@@ -31,6 +31,7 @@ use Bitrix\Calendar\Core\Event\Tools\UidGenerator;
 use Bitrix\Calendar\OpenEvents;
 use Bitrix\Calendar\Sync\Managers\Synchronization;
 use Bitrix\Calendar\Sync\Util\Context;
+use Bitrix\Calendar\Synchronization\Internal\Service\Logger\RequestLogger;
 use Bitrix\Calendar\Synchronization\Internal\Service\Push\PushStorageManager;
 use Bitrix\Calendar\Synchronization\Public\Service\SynchronizationFeature;
 use Bitrix\Calendar\Ui\CountersManager;
@@ -46,13 +47,18 @@ use Bitrix\Main\SiteTable;
 use Bitrix\Main\Type;
 use Bitrix\Socialnetwork\UserToGroupTable;
 use Bitrix\Calendar\Integration\Bitrix24Manager;
+use Bitrix\Calendar\Internal\GuestLink;
 use Bitrix\Calendar\Rooms;
 use Bitrix\Calendar\Sharing;
 use Bitrix\Tasks\Internals\Task\Status;
 use Bitrix\Tasks\Provider\TaskList;
 use Bitrix\Tasks\Provider\Query\TaskQuery;
+use Bitrix\Main\Web\Uri;
 
 IncludeModuleLangFile(__FILE__);
+
+use Bitrix\Calendar\Internal\Event\ExclusionSaveTransaction;
+use Bitrix\Calendar\Internal\Event\EventSaveEffects;
 
 class CCalendar
 {
@@ -65,6 +71,8 @@ class CCalendar
 		DAY_LENGTH = 86400; // 60 * 60 * 24
 
 	public const EDIT_PREFIX = 'EDIT';
+	public const DEFAULT_MAX_PLANNER_USERS = 50;
+	private const DESTINATION_NODE_BATCH_SIZE = 500;
 
 	private static
 		$id = false,
@@ -458,6 +466,10 @@ class CCalendar
 			'locationFeatureEnabled' => !$isCollabUser && Bitrix24Manager::isFeatureEnabled(FeatureDictionary::CALENDAR_LOCATION),
 			'plannerFeatureEnabled' => Bitrix24Manager::isPlannerFeatureEnabled(),
 			'eventWithEmailGuestEnabled' => Bitrix24Manager::isFeatureEnabled(FeatureDictionary::CALENDAR_EVENTS_WITH_EMAIL_GUESTS),
+			'guestLinkAvailable' => !$isExtranetUser
+				&& !$isCollabUser
+				&& ServiceLocator::getInstance()->get(GuestLink\AvailabilityService::class)->isAvailable(),
+			'guestLinkUrl' => null,
 			'sharingFeatureLimitEnable' => Bitrix24Manager::isFeatureEnabled(FeatureDictionary::CALENDAR_SHARING),
 			'projectFeatureEnabled' => SocialNetwork\FeatureService::isProjectFeatureEnabled(),
 			'teamsAsAttendeeEnabled' => HumanResources\FeatureService::isTeamsAsAttendeeEnabled(),
@@ -1102,6 +1114,33 @@ class CCalendar
 				return Loc::getMessage('EC_ACCESS_DENIED');
 			}
 
+			try
+			{
+			$deletionBoundary = CCalendarEvent::prepareDeletionOccupancyBoundary($event, [
+				'originalFrom' => $originalFrom,
+				'readActorId' => self::$userId,
+				'occupancyLock' => $params['occupancyLock'] ?? null,
+				'lockDeletionFamily' => true,
+				'deleteParentFromCopy' => true,
+				'deleteRecurrenceChildren' => true,
+				'recursionMode' => $recursionMode,
+			]);
+			try
+			{
+			if ($deletionBoundary['event'] === null)
+			{
+				return false;
+			}
+			$event = $deletionBoundary['event'];
+			if ($deletionBoundary['lock'] !== null && $checkPermissions)
+			{
+				$eventModel = CCalendarEvent::getEventModelForPermissionCheck((int)$event['ID'], $event, self::$userId);
+				if (!$accessController->check(ActionDictionary::ACTION_EVENT_DELETE, $eventModel))
+				{
+					return Loc::getMessage('EC_ACCESS_DENIED');
+				}
+			}
+
 			CCalendarSect::UpdateModificationLabel($event['SECT_ID']);
 
 			if ($doExternalSync !== false && $event['SECT_ID'])
@@ -1136,6 +1175,7 @@ class CCalendar
 				'userId' => $userId,
 				'sendNotification' => $sendNotification,
 				'requestUid' => $params['requestUid'] ?? null,
+				'occupancyLock' => $deletionBoundary['lock'],
 			]);
 
 			if (!empty($event['RECURRENCE_ID']) && !in_array($recursionMode, ['this', 'false'], true))
@@ -1143,6 +1183,7 @@ class CCalendar
 				self::DeleteEvent($event['RECURRENCE_ID'], $doExternalSync, [
 					'sendNotification' => $sendNotification,
 					'originalFrom' => $originalFrom,
+					'occupancyLock' => $deletionBoundary['lock'],
 				]);
 			}
 
@@ -1155,6 +1196,7 @@ class CCalendar
 					self::DeleteEvent($ev['ID'], $doExternalSync, [
 						'sendNotification' => $sendNotification,
 						'originalFrom' => $originalFrom,
+						'occupancyLock' => $deletionBoundary['lock'],
 					]);
 				}
 			}
@@ -1180,6 +1222,19 @@ class CCalendar
 			}
 
 			return $res;
+			}
+			finally
+			{
+				if ($deletionBoundary['ownsLock'])
+				{
+					EventSaveEffects::releaseOccupancyLock($id, $deletionBoundary['lock']);
+				}
+			}
+			}
+			catch (Rooms\OccupancyLockedException)
+			{
+				return false;
+			}
 		}
 
 		return false;
@@ -1478,7 +1533,7 @@ class CCalendar
 
 	public static function GetMaxPlannerUsers(): int
 	{
-		return (int)\Bitrix\Main\Config\Option::get('calendar', 'maxPlannerUsers', 0);
+		return (int)\Bitrix\Main\Config\Option::get('calendar', 'maxPlannerUsers', self::DEFAULT_MAX_PLANNER_USERS);
 	}
 
 	public static function GetOwnerName($type = '', $ownerId = '')
@@ -1790,7 +1845,7 @@ class CCalendar
 				$event['DT_FROM_TS'] = $fromTs;
 				$event['DT_TO_TS'] = $toTs;
 
-				$event['~URL'] = \CHTTP::urlAddParams($pathToCalendar, [
+				$event['~URL'] = (string)(new Uri($pathToCalendar))->addParams([
 					'EVENT_ID' => $event['ID'],
 					'EVENT_DATE' => self::Date($fromTs, false),
 				]);
@@ -1946,6 +2001,10 @@ class CCalendar
 	public static function SaveEvent($params = [])
 	{
 		$res = self::SaveEventEx($params);
+		if ($res === false)
+		{
+			return false;
+		}
 
 		if (is_array($res) && isset($res['originalDavXmlId']))
 		{
@@ -1966,6 +2025,13 @@ class CCalendar
 	public static function SaveEventEx($params = [])
 	{
 		$arFields = $params['arFields'];
+		if (is_string($arFields['RRULE'] ?? null))
+		{
+			$arFields[CCalendarEvent::OCCUPANCY_RRULE_SOURCE_FIELD]
+				= CCalendarEvent::OCCUPANCY_RRULE_SOURCE_REQUEST_STRING;
+			$params['arFields'][CCalendarEvent::OCCUPANCY_RRULE_SOURCE_FIELD]
+				= CCalendarEvent::OCCUPANCY_RRULE_SOURCE_REQUEST_STRING;
+		}
 		if (self::$type && !isset($arFields['CAL_TYPE']))
 		{
 			$arFields['CAL_TYPE'] = self::$type;
@@ -2020,865 +2086,657 @@ class CCalendar
 
 		$bPersonal = self::IsPersonal($arFields['CAL_TYPE'] ?? null, $arFields['OWNER_ID'] ?? null, $userId);
 		$checkPermission = !isset($params['checkPermission']) || $params['checkPermission'] !== false;
+		$incomingOccupancyLock = $params['occupancyLock'] ?? null;
+		$ownRecurrenceOccupancyLock = null;
 		$silentErrorModePrev = self::$silentErrorMode;
 		self::SetSilentErrorMode();
-
-		if (
-			isset($arFields['DT_FROM'], $arFields['DT_TO'])
-			&& !isset($arFields['DATE_FROM'])
-			&& !isset($arFields['DATE_TO'])
-		)
+		try
 		{
-			$arFields['DATE_FROM'] = $arFields['DT_FROM'];
-			$arFields['DATE_TO'] = $arFields['DT_TO'];
-			unset($arFields['DT_FROM'], $arFields['DT_TO']);
-		}
-
-		// Fetch current event
-		$curEvent = false;
-		$bNew = !isset($arFields['ID']) || !$arFields['ID'];
-		if (!$bNew)
-		{
-			$curEvent = self::getCurrentEventForSaving((int)$arFields['ID'], $userId, $checkPermission);
-
 			if (
-				in_array(
-					$curEvent['EVENT_TYPE'] ?? '',
-					Sharing\SharingEventManager::getSharingEventTypes(),
-					true
-				)
+				isset($arFields['DT_FROM'], $arFields['DT_TO'])
+				&& !isset($arFields['DATE_FROM'])
+				&& !isset($arFields['DATE_TO'])
 			)
 			{
-				unset(
-					$arFields['SECTIONS'],
-					$arFields['DATE_FROM'],
-					$arFields['DATE_TO'],
-					$arFields['SKIP_TIME'],
-					$arFields['TZ_FROM'],
-					$arFields['TZ_TO'],
-				);
-				$arFields['RRULE'] = [
-					'FREQ' => 'NONE',
-					'INTERVAL' => 1,
-				];
+				$arFields['DATE_FROM'] = $arFields['DT_FROM'];
+				$arFields['DATE_TO'] = $arFields['DT_TO'];
+				unset($arFields['DT_FROM'], $arFields['DT_TO']);
 			}
 
-			if (!isset($arFields['DATE_FROM']) && isset($curEvent['DATE_FROM']))
+			// Fetch current event
+			$curEvent = false;
+			$bNew = !isset($arFields['ID']) || !$arFields['ID'];
+			if (!$bNew)
 			{
-				$arFields['DATE_FROM'] = $curEvent['DATE_FROM'];
-			}
-			if (!isset($arFields['DATE_TO']) && isset($curEvent['DATE_TO']))
-			{
-				$arFields['DATE_TO'] = $curEvent['DATE_TO'];
-			}
+				$curEvent = self::getCurrentEventForSaving((int)$arFields['ID'], $userId, $checkPermission);
 
-			$isSkipTime = isset($arFields['SKIP_TIME']) || isset($arFields['DT_SKIP_TIME'])
-				? (
-					($arFields['SKIP_TIME'] ?? null) === true
-					|| ($arFields['SKIP_TIME'] ?? null) === 'Y'
-					|| ($arFields['DT_SKIP_TIME'] ?? null) === 'Y'
+				if (
+					in_array(
+						$curEvent['EVENT_TYPE'] ?? '',
+						Sharing\SharingEventManager::getSharingEventTypes(),
+						true
+					)
 				)
-				: (($curEvent['DT_SKIP_TIME'] ?? null) === 'Y')
-			;
-
-			$eventModel = CCalendarEvent::getEventModelForPermissionCheck((int)($curEvent['ID'] ?? 0), $curEvent, $userId);
-
-			$accessCheckParams = ($params['checkCurrentEventPermission'] ?? false)
-				? ['checkCurrentEvent' => 'Y']
-				: null
-			;
-			$accessCheckResult = $accessController->check(
-				ActionDictionary::ACTION_EVENT_EDIT,
-				$eventModel,
-				$accessCheckParams,
-			);
-			$bChangeMeeting = !$checkPermission || $accessCheckResult;
-
-			if (!$bChangeMeeting)
-			{
-				return Loc::getMessage('EC_ACCESS_DENIED');
-			}
-
-			$canChangeDateRecurrenceEvent = isset($params['recursionEditMode'])
-				&& in_array($params['recursionEditMode'], ['all', ''], true)
-				&& (($arFields['DATE_FROM'] ?? null) !== ($curEvent['DATE_FROM'] ?? null))
-				&& ($arFields['RRULE']['FREQ'] ?? null) !== 'NONE'
-			;
-
-			if ($canChangeDateRecurrenceEvent)
-			{
-				if (($params['recursionEditMode'] ?? null) === 'all')
 				{
-					$recurrentDateDelta = self::getRecurrentEventTimestampDelta(
-						$params['currentEventDateFrom'] ?? null,
+					unset(
+						$arFields['SECTIONS'],
 						$arFields['DATE_FROM'],
-						$curEvent['DATE_FROM'],
-						$isSkipTime
-					);
-					$params['recurrentDateDelta'] = $recurrentDateDelta;
-					$recurrentDayDelta = self::getRecurrentEventDayDelta(
-						$params['currentEventDateFrom'] ?? null,
-						$arFields['DATE_FROM'],
-						$curEvent['DATE_FROM']
-					);
-					$params['recurrentDayDelta'] = $recurrentDayDelta;
-					$arFields['EXDATE'] = self::shiftRecurrentExDatesByDays(
-						$arFields['EXDATE'] ?? $curEvent['EXDATE'] ?? null,
-						$recurrentDayDelta
-					);
-					$newDuration = self::Timestamp($arFields['DATE_TO'], false)
-						- self::Timestamp($arFields['DATE_FROM'], false)
-					;
-					$newDurationDays = self::getRecurrentEventDayDuration(
-						$arFields['DATE_FROM'],
-						$arFields['DATE_TO']
-					);
-
-					if ($isSkipTime)
-					{
-						$arFields['DATE_FROM'] = self::shiftRecurrentDateByDays(
-							$curEvent['DATE_FROM'],
-							$recurrentDayDelta,
-							false
-						);
-						$arFields['DATE_TO'] = self::shiftRecurrentDateByDays(
-							$arFields['DATE_FROM'],
-							$newDurationDays,
-							false
-						);
-					}
-					else
-					{
-						$newDateFromTimestamp = self::Timestamp(
-							self::shiftRecurrentDateByDays(
-								$curEvent['DATE_FROM'],
-								$recurrentDayDelta,
-								true
-							),
-							false
-						);
-						$newDateFromTimestamp = self::DateWithNewTime(
-							self::Timestamp($arFields['DATE_FROM'], false),
-							$newDateFromTimestamp
-						);
-
-						$arFields['DATE_FROM'] = self::Date($newDateFromTimestamp);
-						$arFields['DATE_TO'] = self::Date($newDateFromTimestamp + $newDuration);
-					}
-				}
-				else
-				{
-					$arFields['DATE_FROM'] = self::GetOriginalDate(
-						$arFields['DATE_FROM'],
-						$curEvent['DATE_FROM'],
-						$arFields['TZ_FROM'] ?? null
-					);
-					$arFields['DATE_TO'] = self::GetOriginalDate(
 						$arFields['DATE_TO'],
-						$curEvent['DATE_TO'],
-						$arFields['TZ_TO'] ?? null
+						$arFields['SKIP_TIME'],
+						$arFields['TZ_FROM'],
+						$arFields['TZ_TO'],
 					);
+					$arFields['RRULE'] = [
+						'FREQ' => 'NONE',
+						'INTERVAL' => 1,
+					];
 				}
-			}
 
-			$bPersonal = $bPersonal && self::IsPersonal($curEvent['CAL_TYPE'], $curEvent['OWNER_ID'], $userId);
-
-			$arFields['CAL_TYPE'] = $curEvent['CAL_TYPE'];
-			$arFields['OWNER_ID'] = $curEvent['OWNER_ID'];
-			$arFields['CREATED_BY'] = $curEvent['CREATED_BY'];
-			$arFields['ACTIVE'] = $curEvent['ACTIVE'] ?? null;
-
-			if (!isset($arFields['NAME']))
-			{
-				$arFields['NAME'] = $curEvent['NAME'];
-			}
-			if (!isset($arFields['DESCRIPTION']))
-			{
-				$arFields['DESCRIPTION'] = $curEvent['DESCRIPTION'];
-			}
-			if (!isset($arFields['COLOR']) && $curEvent['COLOR'])
-			{
-				$arFields['COLOR'] = $curEvent['COLOR'];
-			}
-			if (!isset($arFields['TEXT_COLOR']) && !empty($curEvent['TEXT_COLOR']))
-			{
-				$arFields['TEXT_COLOR'] = $curEvent['TEXT_COLOR'];
-			}
-			if (!isset($arFields['SECTIONS']))
-			{
-				$arFields['SECTIONS'] = [$curEvent['SECT_ID']];
-				$sectionId = !empty($arFields['SECTIONS']) ? $arFields['SECTIONS'][0] : 0;
-			}
-			if (!isset($arFields['IS_MEETING']))
-			{
-				$arFields['IS_MEETING'] = $curEvent['IS_MEETING'];
-			}
-			if (!isset($arFields['MEETING_HOST']))
-			{
-				$arFields['MEETING_HOST'] = $curEvent['MEETING_HOST'];
-			}
-			if (!isset($arFields['MEETING_STATUS']))
-			{
-				$arFields['MEETING_STATUS'] = $curEvent['MEETING_STATUS'];
-			}
-			if (!isset($arFields['ACTIVE']) && isset($curEvent['ACTIVE']))
-			{
-				$arFields['ACTIVE'] = $curEvent['ACTIVE'];
-			}
-			if (!isset($arFields['PRIVATE_EVENT']))
-			{
-				$arFields['PRIVATE_EVENT'] = $curEvent['PRIVATE_EVENT'];
-			}
-			if (!isset($arFields['ACCESSIBILITY']))
-			{
-				$arFields['ACCESSIBILITY'] = $curEvent['ACCESSIBILITY'];
-			}
-			if (!isset($arFields['IMPORTANCE']))
-			{
-				$arFields['IMPORTANCE'] = $curEvent['IMPORTANCE'];
-			}
-			if (!isset($arFields['SKIP_TIME']))
-			{
-				$arFields['SKIP_TIME'] = $curEvent['DT_SKIP_TIME'] === 'Y';
-			}
-			if (!isset($arFields['TZ_FROM']))
-			{
-				$arFields['TZ_FROM'] = $curEvent['TZ_FROM'];
-			}
-			if (!isset($arFields['TZ_TO']))
-			{
-				$arFields['TZ_TO'] = $curEvent['TZ_TO'];
-			}
-			if (!isset($arFields['RELATIONS']))
-			{
-				$arFields['RELATIONS'] = $curEvent['RELATIONS'];
-			}
-			if (!isset($arFields['MEETING']))
-			{
-				$arFields['MEETING'] = $curEvent['MEETING'];
-			}
-			if (!isset($arFields['SYNC_STATUS']) && $curEvent['SYNC_STATUS'])
-			{
-				$arFields['SYNC_STATUS'] = $curEvent['SYNC_STATUS'];
-			}
-			if (!isset($arFields['EVENT_TYPE']) && $curEvent['EVENT_TYPE'])
-			{
-				$arFields['EVENT_TYPE'] = $curEvent['EVENT_TYPE'];
-			}
-			$arFields['MEETING']['LANGUAGE_ID'] = self::getUserLanguageId((int)$userId);
-
-			if (
-				!isset($arFields['ATTENDEES']) && !isset($arFields['ATTENDEES_CODES'])
-				&& $arFields['IS_MEETING']
-				&& !empty($curEvent['ATTENDEE_LIST'])
-				&& is_array($curEvent['ATTENDEE_LIST'])
-			)
-			{
-				$arFields['ATTENDEES'] = [];
-				foreach ($curEvent['ATTENDEE_LIST'] as $attendee)
+				if (!isset($arFields['DATE_FROM']) && isset($curEvent['DATE_FROM']))
 				{
-					$arFields['ATTENDEES'][] = $attendee['id'];
+					$arFields['DATE_FROM'] = $curEvent['DATE_FROM'];
 				}
-			}
-			if (!isset($arFields['ATTENDEES_CODES']) && $arFields['IS_MEETING'])
-			{
-				$arFields['ATTENDEES_CODES'] = $curEvent['ATTENDEES_CODES'];
-			}
-
-			if (!isset($arFields['LOCATION']) && $curEvent['LOCATION'] !== "")
-			{
-				$arFields['LOCATION'] = [
-					'OLD' => $curEvent['LOCATION'],
-					'NEW' => $curEvent['LOCATION'],
-				];
-
-				//if location wasn't change when updating event
-				$parsedLoc = Bitrix\Calendar\Rooms\Util::parseLocation($curEvent['LOCATION']);
-				if ($parsedLoc['room_event_id'])
+				if (!isset($arFields['DATE_TO']) && isset($curEvent['DATE_TO']))
 				{
-					$arFields['LOCATION']['NEW'] = 'calendar_' . $parsedLoc['room_id'];
+					$arFields['DATE_TO'] = $curEvent['DATE_TO'];
 				}
-			}
 
-			if ($arFields['IS_MEETING'] && !$bPersonal && $arFields['CAL_TYPE'] === 'user')
-			{
-				$arFields['SECTION_ID'] = $curEvent['SECT_ID'];
-				$arFields['SECTIONS'] = [$curEvent['SECT_ID']];
-			}
-
-			// If it's attendee but modifying called from CalDav methods
-			if (
-				(!empty($params['bSilentAccessMeeting'])
-					|| (isset($params['fromWebservice']) && $params['fromWebservice'] === true)
-				)
-				&& !empty($curEvent['IS_MEETING'])
-				&& ($curEvent['PARENT_ID'] !== $curEvent['ID'])
-			)
-			{
-				// TODO: It called when changes caused in google/webservise side but can't be
-				// TODO: implemented because user is only attendee, not the owner of the event
-				//Todo: we have to update such events back to revert changes from google
-				return true; // CalDav will return 204
-			}
-
-			if (!isset($arFields["RRULE"]) && $curEvent["RRULE"] !== '' && ($params['fromWebservice'] ?? null) !== true)
-			{
-				$arFields["RRULE"] = CCalendarEvent::ParseRRULE($curEvent["RRULE"]);
-			}
-
-			if (
-				(($params['fromWebservice'] ?? null) === true)
-				&& $arFields["RRULE"] === -1
-				&& CCalendarEvent::CheckRecurcion($curEvent)
-			)
-			{
-				$arFields["RRULE"] = CCalendarEvent::ParseRRULE($curEvent['RRULE']);
-			}
-
-			if (!isset($arFields['EXDATE']) && !empty($arFields["RRULE"]))
-			{
-				$arFields['EXDATE'] = $curEvent['EXDATE'];
-			}
-
-			else if (
-				isset($arFields['EXDATE'], $curEvent['EXDATE'])
-				&& $arFields['EXDATE']
-				&& $curEvent['EXDATE']
-				&& !empty($arFields["RRULE"])
-			)
-			{
-				$arFields['EXDATE'] = self::mergeExcludedDates($curEvent['EXDATE'], $arFields['EXDATE']);
-			}
-
-			if ($curEvent)
-			{
-				$params['currentEvent'] = $curEvent;
-			}
-		}
-
-		if ($params['autoDetectSection'] && $sectionId <= 0)
-		{
-			$sectionId = false;
-			if ($arFields['CAL_TYPE'] === 'user')
-			{
-				$autoCreateUserSection = array_key_exists('autoCreateSection', $params)
-					? (bool)$params['autoCreateSection']
-					: true
+				$isSkipTime = isset($arFields['SKIP_TIME']) || isset($arFields['DT_SKIP_TIME'])
+					? (
+						($arFields['SKIP_TIME'] ?? null) === true
+						|| ($arFields['SKIP_TIME'] ?? null) === 'Y'
+						|| ($arFields['DT_SKIP_TIME'] ?? null) === 'Y'
+					)
+					: (($curEvent['DT_SKIP_TIME'] ?? null) === 'Y')
 				;
 
-				$sectionId = self::GetMeetingSection($arFields['OWNER_ID'], false);
-				if (
-					!$sectionId
-					&& $autoCreateUserSection
-				)
-				{
-					if (
-						$checkPermission
-						&& !self::canAutoCreateSectionForEvent($arFields, (int)$userId)
-					)
-					{
-						return self::ThrowError(Loc::getMessage('EC_ACCESS_DENIED'));
-					}
+				$eventModel = CCalendarEvent::getEventModelForPermissionCheck((int)($curEvent['ID'] ?? 0), $curEvent, $userId);
 
-					$sectionId = self::GetMeetingSection($arFields['OWNER_ID'], true);
+				$accessCheckParams = ($params['checkCurrentEventPermission'] ?? false)
+					? ['checkCurrentEvent' => 'Y']
+					: null
+				;
+				$accessCheckResult = $accessController->check(
+					ActionDictionary::ACTION_EVENT_EDIT,
+					$eventModel,
+					$accessCheckParams,
+				);
+				$bChangeMeeting = !$checkPermission || $accessCheckResult;
+
+				if (!$bChangeMeeting)
+				{
+					return Loc::getMessage('EC_ACCESS_DENIED');
 				}
 
-				if ($sectionId)
-				{
-					$res = CCalendarSect::GetList(
-						[
-							'arFilter' => [
-								'CAL_TYPE' => $arFields['CAL_TYPE'],
-								'OWNER_ID' => $arFields['OWNER_ID'],
-								'ID' => $sectionId,
-							],
-						]
-					);
-
-
-					if (!$res || !$res[0] || CCalendarSect::CheckGoogleVirtualSection($res[0]['GAPI_CALENDAR_ID']))
-					{
-						$sectionId = false;
-					}
-				}
-				else
-				{
-					$sectionId = false;
-				}
-
-				if ($sectionId)
-				{
-					$arFields['SECTIONS'] = [$sectionId];
-				}
-			}
-
-			if (!$sectionId)
-			{
-				if (empty($arFields['CAL_TYPE']) || empty($arFields['OWNER_ID']))
+				if ($curEvent && Rooms\Manager::hasMissingReservation(self::collectReservationSourceIds($params, $curEvent)))
 				{
 					return false;
 				}
 
-				$sectRes = CCalendarSect::GetSectionForOwner(
-					$arFields['CAL_TYPE'],
-					$arFields['OWNER_ID'],
-					false
-				);
+				$canChangeDateRecurrenceEvent = isset($params['recursionEditMode'])
+					&& in_array($params['recursionEditMode'], ['all', ''], true)
+					&& (($arFields['DATE_FROM'] ?? null) !== ($curEvent['DATE_FROM'] ?? null))
+					&& ($arFields['RRULE']['FREQ'] ?? null) !== 'NONE'
+				;
+
+				if ($canChangeDateRecurrenceEvent)
+				{
+					if (($params['recursionEditMode'] ?? null) === 'all')
+					{
+						$recurrentDateDelta = self::getRecurrentEventTimestampDelta(
+							$params['currentEventDateFrom'] ?? null,
+							$arFields['DATE_FROM'],
+							$curEvent['DATE_FROM'],
+							$isSkipTime
+						);
+						$params['recurrentDateDelta'] = $recurrentDateDelta;
+						$recurrentDayDelta = self::getRecurrentEventDayDelta(
+							$params['currentEventDateFrom'] ?? null,
+							$arFields['DATE_FROM'],
+							$curEvent['DATE_FROM']
+						);
+						$params['recurrentDayDelta'] = $recurrentDayDelta;
+						$arFields['EXDATE'] = self::shiftRecurrentExDatesByDays(
+							$arFields['EXDATE'] ?? $curEvent['EXDATE'] ?? null,
+							$recurrentDayDelta
+						);
+						$newDuration = self::Timestamp($arFields['DATE_TO'], false)
+							- self::Timestamp($arFields['DATE_FROM'], false)
+						;
+						$newDurationDays = self::getRecurrentEventDayDuration(
+							$arFields['DATE_FROM'],
+							$arFields['DATE_TO']
+						);
+
+						if ($isSkipTime)
+						{
+							$arFields['DATE_FROM'] = self::shiftRecurrentDateByDays(
+								$curEvent['DATE_FROM'],
+								$recurrentDayDelta,
+								false
+							);
+							$arFields['DATE_TO'] = self::shiftRecurrentDateByDays(
+								$arFields['DATE_FROM'],
+								$newDurationDays,
+								false
+							);
+						}
+						else
+						{
+							$newDateFromTimestamp = self::Timestamp(
+								self::shiftRecurrentDateByDays(
+									$curEvent['DATE_FROM'],
+									$recurrentDayDelta,
+									true
+								),
+								false
+							);
+							$newDateFromTimestamp = self::DateWithNewTime(
+								self::Timestamp($arFields['DATE_FROM'], false),
+								$newDateFromTimestamp
+							);
+
+							$arFields['DATE_FROM'] = self::Date($newDateFromTimestamp);
+							$arFields['DATE_TO'] = self::Date($newDateFromTimestamp + $newDuration);
+						}
+					}
+					else
+					{
+						$arFields['DATE_FROM'] = self::GetOriginalDate(
+							$arFields['DATE_FROM'],
+							$curEvent['DATE_FROM'],
+							$arFields['TZ_FROM'] ?? null
+						);
+						$arFields['DATE_TO'] = self::GetOriginalDate(
+							$arFields['DATE_TO'],
+							$curEvent['DATE_TO'],
+							$arFields['TZ_TO'] ?? null
+						);
+					}
+				}
+
+				$bPersonal = $bPersonal && self::IsPersonal($curEvent['CAL_TYPE'], $curEvent['OWNER_ID'], $userId);
+
+				$arFields['CAL_TYPE'] = $curEvent['CAL_TYPE'];
+				$arFields['OWNER_ID'] = $curEvent['OWNER_ID'];
+				$arFields['CREATED_BY'] = $curEvent['CREATED_BY'];
+				$arFields['ACTIVE'] = $curEvent['ACTIVE'] ?? null;
+
+				if (!isset($arFields['NAME']))
+				{
+					$arFields['NAME'] = $curEvent['NAME'];
+				}
+				if (!isset($arFields['DESCRIPTION']))
+				{
+					$arFields['DESCRIPTION'] = $curEvent['DESCRIPTION'];
+				}
+				if (!isset($arFields['COLOR']) && $curEvent['COLOR'])
+				{
+					$arFields['COLOR'] = $curEvent['COLOR'];
+				}
+				if (!isset($arFields['TEXT_COLOR']) && !empty($curEvent['TEXT_COLOR']))
+				{
+					$arFields['TEXT_COLOR'] = $curEvent['TEXT_COLOR'];
+				}
+				if (!isset($arFields['SECTIONS']))
+				{
+					$arFields['SECTIONS'] = [$curEvent['SECT_ID']];
+					$sectionId = !empty($arFields['SECTIONS']) ? $arFields['SECTIONS'][0] : 0;
+				}
+				if (!isset($arFields['IS_MEETING']))
+				{
+					$arFields['IS_MEETING'] = $curEvent['IS_MEETING'];
+				}
+				if (!isset($arFields['MEETING_HOST']))
+				{
+					$arFields['MEETING_HOST'] = $curEvent['MEETING_HOST'];
+				}
+				if (!isset($arFields['MEETING_STATUS']))
+				{
+					$arFields['MEETING_STATUS'] = $curEvent['MEETING_STATUS'];
+				}
+				if (!isset($arFields['ACTIVE']) && isset($curEvent['ACTIVE']))
+				{
+					$arFields['ACTIVE'] = $curEvent['ACTIVE'];
+				}
+				if (!isset($arFields['PRIVATE_EVENT']))
+				{
+					$arFields['PRIVATE_EVENT'] = $curEvent['PRIVATE_EVENT'];
+				}
+				if (!isset($arFields['ACCESSIBILITY']))
+				{
+					$arFields['ACCESSIBILITY'] = $curEvent['ACCESSIBILITY'];
+				}
+				if (!isset($arFields['IMPORTANCE']))
+				{
+					$arFields['IMPORTANCE'] = $curEvent['IMPORTANCE'];
+				}
+				if (!isset($arFields['SKIP_TIME']))
+				{
+					$arFields['SKIP_TIME'] = $curEvent['DT_SKIP_TIME'] === 'Y';
+				}
+				if (!isset($arFields['TZ_FROM']))
+				{
+					$arFields['TZ_FROM'] = $curEvent['TZ_FROM'];
+				}
+				if (!isset($arFields['TZ_TO']))
+				{
+					$arFields['TZ_TO'] = $curEvent['TZ_TO'];
+				}
+				if (!isset($arFields['RELATIONS']))
+				{
+					$arFields['RELATIONS'] = $curEvent['RELATIONS'];
+				}
+				if (!isset($arFields['MEETING']))
+				{
+					$arFields['MEETING'] = $curEvent['MEETING'];
+				}
+				if (!isset($arFields['SYNC_STATUS']) && $curEvent['SYNC_STATUS'])
+				{
+					$arFields['SYNC_STATUS'] = $curEvent['SYNC_STATUS'];
+				}
+				if (!isset($arFields['EVENT_TYPE']) && $curEvent['EVENT_TYPE'])
+				{
+					$arFields['EVENT_TYPE'] = $curEvent['EVENT_TYPE'];
+				}
+				$arFields['MEETING']['LANGUAGE_ID'] = self::getUserLanguageId((int)$userId);
+
 				if (
-					!($sectRes['sectionId'] > 0)
-					&& ($params['autoCreateSection'] ?? false)
+					!isset($arFields['ATTENDEES']) && !isset($arFields['ATTENDEES_CODES'])
+					&& $arFields['IS_MEETING']
+					&& !empty($curEvent['ATTENDEE_LIST'])
+					&& is_array($curEvent['ATTENDEE_LIST'])
 				)
 				{
+					$arFields['ATTENDEES'] = [];
+					foreach ($curEvent['ATTENDEE_LIST'] as $attendee)
+					{
+						$arFields['ATTENDEES'][] = $attendee['id'];
+					}
+				}
+				if (!isset($arFields['ATTENDEES_CODES']) && $arFields['IS_MEETING'])
+				{
+					$arFields['ATTENDEES_CODES'] = $curEvent['ATTENDEES_CODES'];
+				}
+
+				if (!isset($arFields['LOCATION']) && $curEvent['LOCATION'] !== "")
+				{
+					$arFields['LOCATION'] = [
+						'OLD' => $curEvent['LOCATION'],
+						'NEW' => $curEvent['LOCATION'],
+					];
+
+					//if location wasn't change when updating event
+					$parsedLoc = Bitrix\Calendar\Rooms\Util::parseLocation($curEvent['LOCATION']);
+					if ($parsedLoc['room_event_id'])
+					{
+						$arFields['LOCATION']['NEW'] = 'calendar_' . $parsedLoc['room_id'];
+					}
+				}
+
+				if ($arFields['IS_MEETING'] && !$bPersonal && $arFields['CAL_TYPE'] === 'user')
+				{
+					$arFields['SECTION_ID'] = $curEvent['SECT_ID'];
+					$arFields['SECTIONS'] = [$curEvent['SECT_ID']];
+				}
+
+				// If it's attendee but modifying called from CalDav methods
+				if (
+					(!empty($params['bSilentAccessMeeting'])
+						|| (isset($params['fromWebservice']) && $params['fromWebservice'] === true)
+					)
+					&& !empty($curEvent['IS_MEETING'])
+					&& ($curEvent['PARENT_ID'] !== $curEvent['ID'])
+				)
+				{
+					// TODO: It called when changes caused in google/webservise side but can't be
+					// TODO: implemented because user is only attendee, not the owner of the event
+					//Todo: we have to update such events back to revert changes from google
+					return true; // CalDav will return 204
+				}
+
+				if (!isset($arFields["RRULE"]) && $curEvent["RRULE"] !== '' && ($params['fromWebservice'] ?? null) !== true)
+				{
+					$arFields["RRULE"] = CCalendarEvent::ParseRRULE($curEvent["RRULE"]);
+				}
+
+				if (
+					(($params['fromWebservice'] ?? null) === true)
+					&& $arFields["RRULE"] === -1
+					&& CCalendarEvent::CheckRecurcion($curEvent)
+				)
+				{
+					$arFields["RRULE"] = CCalendarEvent::ParseRRULE($curEvent['RRULE']);
+				}
+
+				if (!isset($arFields['EXDATE']) && !empty($arFields["RRULE"]))
+				{
+					$arFields['EXDATE'] = $curEvent['EXDATE'];
+				}
+
+				else if (
+					isset($arFields['EXDATE'], $curEvent['EXDATE'])
+					&& $arFields['EXDATE']
+					&& $curEvent['EXDATE']
+					&& !empty($arFields["RRULE"])
+				)
+				{
+					$arFields['EXDATE'] = self::mergeExcludedDates($curEvent['EXDATE'], $arFields['EXDATE']);
+				}
+
+				if ($curEvent)
+				{
+					$params['currentEvent'] = $curEvent;
+				}
+			}
+
+			if ($params['autoDetectSection'] && $sectionId <= 0)
+			{
+				$sectionId = false;
+				if ($arFields['CAL_TYPE'] === 'user')
+				{
+					$autoCreateUserSection = array_key_exists('autoCreateSection', $params)
+						? (bool)$params['autoCreateSection']
+						: true
+					;
+
+					$sectionId = self::GetMeetingSection($arFields['OWNER_ID'], false);
 					if (
-						$checkPermission
-						&& !self::canAutoCreateSectionForEvent($arFields, (int)$userId)
+						!$sectionId
+						&& $autoCreateUserSection
 					)
 					{
-						return self::ThrowError(Loc::getMessage('EC_ACCESS_DENIED'));
+						if (
+							$checkPermission
+							&& !self::canAutoCreateSectionForEvent($arFields, (int)$userId)
+						)
+						{
+							return self::ThrowError(Loc::getMessage('EC_ACCESS_DENIED'));
+						}
+
+						$sectionId = self::GetMeetingSection($arFields['OWNER_ID'], true);
+					}
+
+					if ($sectionId)
+					{
+						$res = CCalendarSect::GetList(
+							[
+								'arFilter' => [
+									'CAL_TYPE' => $arFields['CAL_TYPE'],
+									'OWNER_ID' => $arFields['OWNER_ID'],
+									'ID' => $sectionId,
+								],
+							]
+						);
+
+
+						if (!$res || !$res[0] || CCalendarSect::CheckGoogleVirtualSection($res[0]['GAPI_CALENDAR_ID']))
+						{
+							$sectionId = false;
+						}
+					}
+					else
+					{
+						$sectionId = false;
+					}
+
+					if ($sectionId)
+					{
+						$arFields['SECTIONS'] = [$sectionId];
+					}
+				}
+
+				if (!$sectionId)
+				{
+					if (empty($arFields['CAL_TYPE']) || empty($arFields['OWNER_ID']))
+					{
+						return false;
 					}
 
 					$sectRes = CCalendarSect::GetSectionForOwner(
 						$arFields['CAL_TYPE'],
 						$arFields['OWNER_ID'],
-						true
+						false
 					);
-				}
-
-				if ($sectRes['sectionId'] > 0)
-				{
-					$sectionId = $sectRes['sectionId'];
-					$arFields['SECTIONS'] = [$sectionId];
-					if ($sectRes['autoCreated'])
+					if (
+						!($sectRes['sectionId'] > 0)
+						&& ($params['autoCreateSection'] ?? false)
+					)
 					{
-						$params['bAffectToDav'] = false;
+						if (
+							$checkPermission
+							&& !self::canAutoCreateSectionForEvent($arFields, (int)$userId)
+						)
+						{
+							return self::ThrowError(Loc::getMessage('EC_ACCESS_DENIED'));
+						}
+
+						$sectRes = CCalendarSect::GetSectionForOwner(
+							$arFields['CAL_TYPE'],
+							$arFields['OWNER_ID'],
+							true
+						);
 					}
+
+					if ($sectRes['sectionId'] > 0)
+					{
+						$sectionId = $sectRes['sectionId'];
+						$arFields['SECTIONS'] = [$sectionId];
+						if ($sectRes['autoCreated'])
+						{
+							$params['bAffectToDav'] = false;
+						}
+					}
+					else
+					{
+						return false;
+					}
+				}
+			}
+
+			if (
+				$bNew
+				&& $checkPermission
+				&& $sectionId > 0
+			)
+			{
+				$section = is_array($sectRes['section'] ?? null) ? $sectRes['section'] : null;
+				if ($section === null || (int)($section['ID'] ?? 0) !== (int)$sectionId)
+				{
+					$section = self::normalizeEventSectionFields((int)$sectionId, $arFields);
 				}
 				else
 				{
-					return false;
+					$arFields['CAL_TYPE'] = $section['CAL_TYPE'];
+					$arFields['OWNER_ID'] = $section['OWNER_ID'];
+				}
+
+				if (
+					$section === null
+					|| !self::checkSectionAddPermission((int)$sectionId, $section, $accessController, $userId)
+				)
+				{
+					return self::ThrowError(Loc::getMessage('EC_ACCESS_DENIED'));
 				}
 			}
-		}
 
-		if (
-			$bNew
-			&& $checkPermission
-			&& $sectionId > 0
-		)
-		{
-			$section = is_array($sectRes['section'] ?? null) ? $sectRes['section'] : null;
-			if ($section === null || (int)($section['ID'] ?? 0) !== (int)$sectionId)
+			if (isset($arFields["RRULE"]))
 			{
-				$section = self::normalizeEventSectionFields((int)$sectionId, $arFields);
-			}
-			else
-			{
-				$arFields['CAL_TYPE'] = $section['CAL_TYPE'];
-				$arFields['OWNER_ID'] = $section['OWNER_ID'];
+				$arFields["RRULE"] = CCalendarEvent::CheckRRULE($arFields["RRULE"]);
 			}
 
-			if (
-				$section === null
-				|| !self::checkSectionAddPermission((int)$sectionId, $section, $accessController, $userId)
-			)
+			if (!empty($arFields['TZ_FROM']) && is_string($arFields['TZ_FROM']))
 			{
-				return self::ThrowError(Loc::getMessage('EC_ACCESS_DENIED'));
-			}
-		}
+				$tzFrom = Util::prepareTimezone($arFields['TZ_FROM']);
 
-		if (isset($arFields["RRULE"]))
-		{
-			$arFields["RRULE"] = CCalendarEvent::CheckRRULE($arFields["RRULE"]);
-		}
+				if (
+					!empty($arFields['TZ_TO'])
+					&& is_string($arFields['TZ_TO'])
+					&& $arFields['TZ_TO'] !== $arFields['TZ_FROM']
+				)
+				{
+					$tzTo = Util::prepareTimezone($arFields['TZ_TO']);
+					$arFields['TZ_TO'] = $tzTo->getName();
+				}
+				else
+				{
+					$arFields['TZ_TO'] = $tzFrom->getName();
+				}
 
-		if (!empty($arFields['TZ_FROM']) && is_string($arFields['TZ_FROM']))
-		{
-			$tzFrom = Util::prepareTimezone($arFields['TZ_FROM']);
-
-			if (
-				!empty($arFields['TZ_TO'])
-				&& is_string($arFields['TZ_TO'])
-				&& $arFields['TZ_TO'] !== $arFields['TZ_FROM']
-			)
-			{
-				$tzTo = Util::prepareTimezone($arFields['TZ_TO']);
-				$arFields['TZ_TO'] = $tzTo->getName();
-			}
-			else
-			{
-				$arFields['TZ_TO'] = $tzFrom->getName();
+				$arFields['TZ_FROM'] = $tzFrom->getName();
 			}
 
-			$arFields['TZ_FROM'] = $tzFrom->getName();
-		}
-
-		if ($bNew && !$params['editInstance'] && !($arFields['DAV_XML_ID'] ?? null))
-		{
-			$arFields['DAV_XML_ID'] = UidGenerator::createInstance()
-				->setDate(
-					new Date(
-						Util::getDateObject(
-							$arFields['DATE_FROM'],
-							$arFields['SKIP_TIME'] ?? null,
-							$arFields['TZ_FROM'] ?? null,
+			if ($bNew && !$params['editInstance'] && !($arFields['DAV_XML_ID'] ?? null))
+			{
+				$arFields['DAV_XML_ID'] = UidGenerator::createInstance()
+					->setDate(
+						new Date(
+							Util::getDateObject(
+								$arFields['DATE_FROM'],
+								$arFields['SKIP_TIME'] ?? null,
+								$arFields['TZ_FROM'] ?? null,
+							)
 						)
 					)
-				)
-				->setPortalName(Util::getServerName())
-				->setUserId((int)$arFields['OWNER_ID'])
-				->getUidWithDate();
-		}
-		elseif ($params['editInstance'])
-		{
-			$arFields['DAV_XML_ID'] = $params['currentEvent']['DAV_XML_ID'];
-		}
-
-		// Set version
-		if (!isset($arFields['VERSION']) || ($arFields['VERSION'] <= ($curEvent['VERSION'] ?? null)))
-		{
-			$arFields['VERSION'] = ($curEvent['VERSION'] ?? null)
-				? $curEvent['VERSION'] + 1
-				: 1
-			;
-		}
-
-		$bExchange = self::IsExchangeEnabled() && $arFields['CAL_TYPE'] === 'user';
-		$bCalDav = self::IsCalDAVEnabled() && $arFields['CAL_TYPE'] === 'user';
-
-		if (
-			(($params['editNextEvents'] ?? null) === false && ($params['recursionEditMode'] ?? null) === 'next')
-			|| (in_array($params['recursionEditMode'] ?? null, ['this', 'skip'])
-				&& ($params['editInstance'] ?? null) === false)
-		)
-		{
-			$params['modeSync'] = false;
-
-			if (($params['editParentEvents'] ?? null) === true)
-			{
-				$params['modeSync'] = true;
+					->setPortalName(Util::getServerName())
+					->setUserId((int)$arFields['OWNER_ID'])
+					->getUidWithDate();
 			}
-		}
-
-		if (
-			(
-				($params['bAffectToDav'] ?? null) !== false
-				&& ($bExchange || $bCalDav)
-				&& $sectionId > 0
-				&& !(isset($params['dontSyncParent']) && $params['dontSyncParent'])
-				&& ($params['overSaving'] ?? false) !== true
-			)
-			|| $params['syncCaldav']
-		)
-		{
-			$davParams = [
-				'bCalDav' => $bCalDav,
-				'bExchange' => $bExchange,
-				'sectionId' => $sectionId,
-				'modeSync' => $params['modeSync'],
-				'editInstance' => $params['editInstance'],
-				'originalDavXmlId' => $params['originalDavXmlId'],
-				'instanceTz' => $params['instanceTz'],
-				'editParentEvents' => $params['editParentEvents'],
-				'editNextEvents' => $params['editNextEvents'],
-				'syncCaldav' => $params['syncCaldav'],
-				'parentDateFrom' => ($params['parentDateFrom'] ?? null),
-				'parentDateTo' => ($params['parentDateTo'] ?? null),
-			];
-
-			$res = CCalendarSync::DoSaveToDav( $arFields, $davParams, $curEvent);
-
-			if ($res !== true && self::$silentErrorMode === true)
+			elseif ($params['editInstance'])
 			{
-				self::ThrowError($res);
+				$arFields['DAV_XML_ID'] = $params['currentEvent']['DAV_XML_ID'];
 			}
-		}
 
-		$params['arFields'] = $arFields;
-		$params['userId'] = $userId;
-		$params['path'] = self::GetPath($arFields['CAL_TYPE'], $arFields['OWNER_ID'], 1);
-
-		$isSharingEvent =
-			isset($curEvent['EVENT_TYPE'])
-			&& in_array($curEvent['EVENT_TYPE'], SharingEventManager::getSharingEventTypes(), true)
-		;
-
-		$params['isSharingEvent'] = $isSharingEvent;
-
-		if (!empty($arFields['ID']) && $isSharingEvent)
-		{
-			SharingEventManager::onSharingEventEdit($arFields);
-		}
-
-		if (
-			$curEvent
-			&& in_array(($params['recursionEditMode'] ?? null), ['this', 'next'], true)
-			&& CCalendarEvent::CheckRecurcion($curEvent)
-		)
-		{
-			// Edit only current instance of the set of recurrent events
-			if ($params['recursionEditMode'] === 'this')
+			// Set version
+			if (!isset($arFields['VERSION']) || ($arFields['VERSION'] <= ($curEvent['VERSION'] ?? null)))
 			{
-				// 1. Edit current reccurent event: exclude current date
-				$excludeDates = CCalendarEvent::GetExDate($curEvent['EXDATE']);
-				$excludeDate = self::Date(
-					self::Timestamp($params['currentEventDateFrom'] ?? $arFields['DATE_FROM']),
-					false
-				);
-				$excludeDates[] = $excludeDate;
-
-				$saveEventData = [
-					'recursionEditMode' => 'skip',
-					'silentErrorMode' => $params['silentErrorMode'],
-					'sendInvitesToDeclined' => $params['sendInvitesToDeclined'],
-					'sendInvitations' => false,
-					'sendEditNotification' => false,
-					'userId' => $userId,
-					'requestUid' => $params['requestUid'] ?? null,
-					'checkPermission' => $checkPermission,
-				];
-
-				$arFieldsCurrent = [
-					'ID' => $curEvent["ID"],
-					'EXDATE' => CCalendarEvent::SetExDate($excludeDates),
-				];
-
-				if (
-					!empty($params['arFields']['SECTIONS'][0])
-					&& (int)$curEvent['SECTION_ID'] !== (int)$params['arFields']['SECTIONS'][0]
-				)
-				{
-					$arFieldsCurrent['SECTIONS'] = $params['arFields']['SECTIONS'];
-					$arFieldsCurrent['CAL_TYPE'] = $params['arFields']['CAL_TYPE'];
-					$arFieldsCurrent['OWNER_ID'] = $userId;
-				}
-
-				$saveEventData['arFields'] = $arFieldsCurrent;
-
-				// Save current event
-				$id = self::SaveEvent($saveEventData);
-
-				// 2. Copy event with new changes, but without recursion
-				$newParams = $params;
-
-				if (!($newParams['arFields']['MEETING']['REINVITE'] ?? null))
-				{
-					$newParams['saveAttendeesStatus'] = true;
-				}
-
-				$newParams['arFields']['RECURRENCE_ID'] = $curEvent['RECURRENCE_ID'] ?: $newParams['arFields']['ID'];
-				$newParams['arFields']['ORIGINAL_RECURSION_ID'] = (int)($curEvent['ORIGINAL_RECURSION_ID'] ?? $newParams['arFields']['ID']);
-
-				unset(
-					$newParams['arFields']['ID'],
-					$newParams['arFields']['DAV_XML_ID'],
-					$newParams['arFields']['G_EVENT_ID'],
-					$newParams['arFields']['SYNC_STATUS'],
-					$newParams['arFields']['CAL_DAV_LABEL'],
-					$newParams['arFields']['RRULE'],
-					$newParams['arFields']['EXDATE'],
-					$newParams['recursionEditMode'],
-				);
-
-				$newParams['arFields']['REMIND'] = $params['currentEvent']['REMIND'];
-
-				$fromTs = self::Timestamp($newParams['currentEventDateFrom']);
-				$currentFromTs = self::Timestamp($newParams['arFields']['DATE_FROM']);
-				$length = self::Timestamp($newParams['arFields']['DATE_TO']) - self::Timestamp($newParams['arFields']['DATE_FROM']);
-
-				if (!isset($newParams['arFields']['DATE_FROM'], $newParams['arFields']['DATE_TO']))
-				{
-					$length = $curEvent['DT_LENGTH'];
-					$currentFromTs = self::Timestamp($curEvent['DATE_FROM']);
-				}
-
-				$instanceDate = !isset($newParams['arFields']['DATE_FROM'])
-					|| self::Date(self::Timestamp($curEvent['DATE_FROM']), false) === self::Date($currentFromTs, false);
-
-				if ($newParams['arFields']['SKIP_TIME'])
-				{
-					if ($instanceDate)
-					{
-						$newParams['arFields']['DATE_FROM'] = self::Date($fromTs, false);
-						$newParams['arFields']['DATE_TO'] = self::Date($fromTs + $length - self::GetDayLen(), false);
-					}
-					else
-					{
-						$newParams['arFields']['DATE_FROM'] = self::Date($currentFromTs, false);
-						$newParams['arFields']['DATE_TO'] = self::Date($currentFromTs + $length - self::GetDayLen(), false);
-					}
-				}
-				elseif ($instanceDate)
-				{
-					$newFromTs = self::DateWithNewTime($currentFromTs, $fromTs);
-					$newParams['arFields']['DATE_FROM'] = self::Date($newFromTs);
-					$newParams['arFields']['DATE_TO'] = self::Date($newFromTs + $length);
-				}
-
-				$eventMod = $curEvent;
-				if (!isset($eventMod['~DATE_FROM']))
-				{
-					$eventMod['~DATE_FROM'] = $eventMod['DATE_FROM'];
-				}
-
-				$eventMod['DATE_FROM'] = $newParams['currentEventDateFrom'];
-				$commentXmlId = CCalendarEvent::GetEventCommentXmlId($eventMod);
-				$newParams['arFields']['RELATIONS'] = ['COMMENT_XML_ID' => $commentXmlId];
-				$newParams['editInstance'] = true;
-				$newParams['sendEditNotification'] = true;
-
-				//original instance date start
-				$newParams['arFields']['ORIGINAL_DATE_FROM'] = self::GetOriginalDate(
-					$params['currentEvent']['DATE_FROM'],
-					$eventMod['DATE_FROM'],
-					$newParams['arFields']['TZ_FROM']
-				);
-				$newParams['originalDavXmlId'] = $params['currentEvent']['G_EVENT_ID'];
-				$newParams['instanceTz'] = $params['currentEvent']['TZ_FROM'];
-				$newParams['parentDateFrom'] = $params['currentEvent']['DATE_FROM'];
-				$newParams['parentDateTo'] = $params['currentEvent']['DATE_TO'];
-				$newParams['requestUid'] = $params['requestUid'] ?? null;
-				$newParams['sendInvitesToDeclined'] = $params['sendInvitesToDeclined'] ?? null;
-
-				// check instance changes from original recurrent event
-				$eventMod['DATE_FROM'] = $newParams['arFields']['ORIGINAL_DATE_FROM'];
-				$eventMod['DATE_TO'] = self::Date(
-					self::Timestamp($eventMod['DATE_FROM'], false) + $curEvent['DT_LENGTH']
-				);
-				unset($eventMod['RRULE']);
-
-				$instanceChanges = CCalendarEvent::CheckEntryChanges($newParams['arFields'], $eventMod);
-				if (!empty($instanceChanges))
-				{
-					$newParams['instanceChanges'] = $instanceChanges;
-				}
-
-				$result['recEventId'] = self::SaveEvent($newParams);
-				(new Core\Managers\EventOriginalRecursion())->add(
-					$result['recEventId'] ?? 0,
-					$newParams['arFields']['ORIGINAL_RECURSION_ID'] ?? 0,
-				);
-			}
-			// Edit all next instances of the set of recurrent events
-			elseif(($params['recursionEditMode']) === 'next')
-			{
-				$currentDateTimestamp = self::Timestamp($params['currentEventDateFrom'] ?? null);
-
-				// Copy event with new changes
-				$newParams = $params;
-				$recId = $curEvent['RECURRENCE_ID'] ?: $newParams['arFields']['ID'];
-
-				$newParams['arFields']['RELATIONS'] ??= [];
-				$newParams['arFields']['RELATIONS'] = [
-					'ORIGINAL_RECURSION_ID' => $curEvent['RELATIONS']['ORIGINAL_RECURSION_ID'] ?? $recId,
-				];
-				$newParams['arFields']['ORIGINAL_RECURSION_ID'] = (int)($curEvent['ORIGINAL_RECURSION_ID'] ?? $recId);
-
-				if (empty($newParams['arFields']['MEETING']['REINVITE']))
-				{
-					$newParams['saveAttendeesStatus'] = true;
-				}
-
-				$currentFromTs = self::Timestamp($newParams['arFields']['DATE_FROM'] ?? null);
-				$length = self::Timestamp($newParams['arFields']['DATE_TO']) - self::Timestamp($newParams['arFields']['DATE_FROM']);
-
-				if (!isset($newParams['arFields']['DATE_FROM'], $newParams['arFields']['DATE_TO']))
-				{
-					$length = $curEvent['DT_LENGTH'];
-					$currentFromTs = self::Timestamp($curEvent['DATE_FROM']);
-				}
-
-				// Check location changes
-				[$isRecurrentLocationChanged, $newParams] = self::checkRecurrenceLocationChanges($newParams, $curEvent);
-				// Check name changes
-				$isRecurrentNameChanged = !empty($newParams['arFields']['NAME']) && ($curEvent['NAME'] !== $newParams['arFields']['NAME']);
-				// Check time changes
-				$isRecurrentTimeChanged = (self::Timestamp($curEvent['DATE_FROM'], false) % self::DAY_LENGTH) !== ($currentFromTs % self::DAY_LENGTH);
-				// Check attendees changes
-				$isRecurrentAttendeesChanged = self::checkRecurrenceAttendeesChanges($newParams, $curEvent);
-
-				$instanceDate = !isset($newParams['arFields']['DATE_FROM'])
-					|| self::Date(self::Timestamp($curEvent['DATE_FROM']), false) === self::Date($currentFromTs, false)
+				$arFields['VERSION'] = ($curEvent['VERSION'] ?? null)
+					? $curEvent['VERSION'] + 1
+					: 1
 				;
+			}
 
-				if ($newParams['arFields']['SKIP_TIME'])
+			$bExchange = self::IsExchangeEnabled() && $arFields['CAL_TYPE'] === 'user';
+			$bCalDav = self::IsCalDAVEnabled() && $arFields['CAL_TYPE'] === 'user';
+
+			if (
+				(($params['editNextEvents'] ?? null) === false && ($params['recursionEditMode'] ?? null) === 'next')
+				|| (in_array($params['recursionEditMode'] ?? null, ['this', 'skip'])
+					&& ($params['editInstance'] ?? null) === false)
+			)
+			{
+				$params['modeSync'] = false;
+
+				if (($params['editParentEvents'] ?? null) === true)
 				{
-					if ($instanceDate)
-					{
-						$newParams['arFields']['DATE_FROM'] = self::Date($currentDateTimestamp, false);
-						$newParams['arFields']['DATE_TO'] = self::Date($currentDateTimestamp + $length, false);
-					}
-					else
-					{
-						$newParams['arFields']['DATE_FROM'] = self::Date($currentFromTs, false);
-						$newParams['arFields']['DATE_TO'] = self::Date($currentFromTs + $length, false);
-					}
+					$params['modeSync'] = true;
 				}
-				elseif ($instanceDate)
-				{
-					$newFromTs = self::DateWithNewTime($currentFromTs, $currentDateTimestamp);
-					$newParams['arFields']['DATE_FROM'] = self::Date($newFromTs);
-					$newParams['arFields']['DATE_TO'] = self::Date($newFromTs + $length);
-				}
+			}
 
-				if (isset($curEvent['EXDATE']) && $curEvent['EXDATE'] !== '')
-				{
-					$newParams['arFields']['EXDATE'] = $curEvent['EXDATE'];
-				}
-
-				if (!isset($newParams['arFields']['REMIND']) && !empty($curEvent['REMIND']))
-				{
-					$newParams['arFields']['REMIND'] = $curEvent['REMIND'];
-				}
-
-				if (isset($newParams['arFields']['RRULE']['COUNT']) && $newParams['arFields']['RRULE']['COUNT'] > 0)
-				{
-					$countParams = [
-						'rrule' => $newParams['arFields']['RRULE'],
-						'dateFrom' => $curEvent['DATE_FROM'],
-						'dateTo' => !empty($params['currentEventDateFrom'])
-							? $params['currentEventDateFrom']
-							: $newParams['arFields']['DATE_FROM'],
-						'timeZone' => $curEvent['TZ_FROM'],
-					];
-
-					$newParams['arFields']['RRULE']['COUNT'] = self::CountNumberFollowEvents($countParams);
-					unset($newParams['arFields']['RRULE']['UNTIL'], $newParams['arFields']['RRULE']['~UNTIL']);
-				}
-
-				if (
-					isset($newParams['arFields']['RRULE']['FREQ'], $curEvent['RRULE']['FREQ'])
-					&& $newParams['arFields']['RRULE']['FREQ'] === 'WEEKLY'
-					&& $curEvent['RRULE']['FREQ'] === 'WEEKLY'
-					&& $newParams['arFields']['RRULE']['BYDAY'] === $curEvent['RRULE']['BYDAY']
+			if (
+				(
+					($params['bAffectToDav'] ?? null) !== false
+					&& ($bExchange || $bCalDav)
+					&& $sectionId > 0
+					&& !(isset($params['dontSyncParent']) && $params['dontSyncParent'])
+					&& ($params['overSaving'] ?? false) !== true
 				)
-				{
-					$currentDate = new Type\Date($params['currentEventDateFrom']);
-					$currentFromDate = new Type\Date($newParams['arFields']['DATE_FROM']);
-					$currentDateWeekday = self::WeekDayByInd($currentDate->format('w'));
-					$currentFromDateWeekday = self::WeekDayByInd($currentFromDate->format('w'));
+				|| $params['syncCaldav']
+			)
+			{
+				$davParams = [
+					'bCalDav' => $bCalDav,
+					'bExchange' => $bExchange,
+					'sectionId' => $sectionId,
+					'modeSync' => $params['modeSync'],
+					'editInstance' => $params['editInstance'],
+					'originalDavXmlId' => $params['originalDavXmlId'],
+					'instanceTz' => $params['instanceTz'],
+					'editParentEvents' => $params['editParentEvents'],
+					'editNextEvents' => $params['editNextEvents'],
+					'syncCaldav' => $params['syncCaldav'],
+					'parentDateFrom' => ($params['parentDateFrom'] ?? null),
+					'parentDateTo' => ($params['parentDateTo'] ?? null),
+				];
 
-					if (isset($newParams['arFields']['RRULE']['BYDAY'][$currentDateWeekday]))
+				$deferredDavSync = EventSaveEffects::prepareDav($arFields, $davParams, $curEvent ?: null, $res);
+				if ($res !== true && self::$silentErrorMode === true)
+				{
+					self::ThrowError($res);
+				}
+			}
+
+			$params['arFields'] = $arFields;
+			$params['userId'] = $userId;
+			$params['path'] = self::GetPath($arFields['CAL_TYPE'], $arFields['OWNER_ID'], 1);
+
+			$isSharingEvent =
+				isset($curEvent['EVENT_TYPE'])
+				&& in_array($curEvent['EVENT_TYPE'], SharingEventManager::getSharingEventTypes(), true)
+			;
+
+			$params['isSharingEvent'] = $isSharingEvent;
+
+			if (!empty($arFields['ID']) && $isSharingEvent)
+			{
+				SharingEventManager::onSharingEventEdit($arFields);
+			}
+
+			if (
+				$curEvent
+				&& in_array(($params['recursionEditMode'] ?? null), ['this', 'next'], true)
+				&& CCalendarEvent::CheckRecurcion($curEvent)
+			)
+			{
+				$recurrenceOccupancyLock = null;
+				if (($params['recursionEditMode'] ?? null) === 'this')
+				{
+					$recurrenceOccupancyLock = self::checkRecurrenceLocationOccupancy(
+						$arFields,
+						$params,
+						$curEvent,
+						$userId,
+					);
+					if (
+						$recurrenceOccupancyLock instanceof Rooms\OccupancyLock
+						&& $recurrenceOccupancyLock !== $incomingOccupancyLock
+					)
 					{
-						unset($newParams['arFields']['RRULE']['BYDAY'][$currentDateWeekday]);
+						$ownRecurrenceOccupancyLock = $recurrenceOccupancyLock;
 					}
 
-					$newParams['arFields']['RRULE']['BYDAY'][$currentFromDateWeekday] = $currentFromDateWeekday;
+					$params['occupancyLock'] = $recurrenceOccupancyLock;
 				}
 
-				// Check if it's first instance of the series, so we shouldn't create another event
-				if (self::Date(self::Timestamp($curEvent['DATE_FROM']), false) === self::Date($currentDateTimestamp, false))
+				// Edit only current instance of the set of recurrent events
+				if ($params['recursionEditMode'] === 'this')
 				{
-					$newParams['recursionEditMode'] = 'skip';
-				}
-				else
-				{
-					// 1. Edit current recurrent event: set finish date with date of current instance
-					$arFieldsCurrent = [
-						"ID" => $curEvent["ID"],
-						"RRULE" => CCalendarEvent::ParseRRULE($curEvent['RRULE']),
+					// 1. Edit current reccurent event: exclude current date
+					$excludeDates = CCalendarEvent::GetExDate($curEvent['EXDATE']);
+					$excludeDate = self::Date(
+						self::Timestamp($params['currentEventDateFrom'] ?? $arFields['DATE_FROM']),
+						false
+					);
+					$excludeDates[] = $excludeDate;
+
+					$saveEventData = [
+						'checkLocationOccupancy' => $params['checkLocationOccupancy'] ?? null,
+						'recursionEditMode' => 'skip',
+						'internalSeriesResave' => true,
+						'occupancyLock' => $recurrenceOccupancyLock ?? null,
+						'silentErrorMode' => $params['silentErrorMode'] ?? null,
+						'sendInvitesToDeclined' => $params['sendInvitesToDeclined'],
+						'sendInvitations' => false,
+						'sendEditNotification' => false,
+						'userId' => $userId,
+						'requestUid' => $params['requestUid'] ?? null,
+						'checkPermission' => $checkPermission,
 					];
-					$arFieldsCurrent['RRULE']['UNTIL'] = self::Date($currentDateTimestamp - self::GetDayLen(), false);
-					unset($arFieldsCurrent['RRULE']['~UNTIL'], $arFieldsCurrent['RRULE']['COUNT']);
+
+					$arFieldsCurrent = [
+						'ID' => $curEvent["ID"],
+						'EXDATE' => CCalendarEvent::SetExDate($excludeDates),
+					];
 
 					if (
 						!empty($params['arFields']['SECTIONS'][0])
@@ -2886,440 +2744,883 @@ class CCalendar
 					)
 					{
 						$arFieldsCurrent['SECTIONS'] = $params['arFields']['SECTIONS'];
+						$arFieldsCurrent['CAL_TYPE'] = $params['arFields']['CAL_TYPE'];
+						$arFieldsCurrent['OWNER_ID'] = $userId;
 					}
 
+					$saveEventData['arFields'] = $arFieldsCurrent;
+
 					// Save current event
-					$id = self::SaveEvent([
-						'arFields' => $arFieldsCurrent,
-						'silentErrorMode' => $params['silentErrorMode'] ?? null,
-						'recursionEditMode' => 'skip',
-						'sendInvitations' => false,
-						'sendEditNotification' => false,
-						'sendInvitesToDeclined' => $params['sendInvitesToDeclined'] ?? null,
-						'userId' => $userId,
-						'editNextEvents' => true,
-						'editParentEvents' => true,
-						'checkPermission' => $checkPermission,
-						'requestUid' => $params['requestUid'] ?? null,
-						'checkLocationOccupancyFields' => $newParams['arFields'],
-						'checkLocationOccupancy' => $params['checkLocationOccupancy'] ?? false,
-					]);
+					$id = self::SaveEvent($saveEventData);
+					$masterSave = self::recognizeRecurrenceSaveResult($id);
+					if ($masterSave['kind'] === 'failure')
+					{
+						return false;
+					}
+					if ($masterSave['kind'] === 'ack')
+					{
+						$masterSave = self::recognizeRecurrenceSaveResult($arFieldsCurrent['ID'] ?? null);
+						if ($masterSave['kind'] !== 'id')
+						{
+							return true;
+						}
+					}
+					$id = $masterSave['id'];
+
+					// 2. Copy event with new changes, but without recursion
+					$newParams = $params;
+
+					if (!($newParams['arFields']['MEETING']['REINVITE'] ?? null))
+					{
+						$newParams['saveAttendeesStatus'] = true;
+					}
+
+					$newParams['arFields']['RECURRENCE_ID'] = $curEvent['RECURRENCE_ID'] ?: $newParams['arFields']['ID'];
+					$newParams['arFields']['ORIGINAL_RECURSION_ID'] = (int)($curEvent['ORIGINAL_RECURSION_ID'] ?? $newParams['arFields']['ID']);
 
 					unset(
 						$newParams['arFields']['ID'],
 						$newParams['arFields']['DAV_XML_ID'],
 						$newParams['arFields']['G_EVENT_ID'],
-						$newParams['recursionEditMode']
-					);
-				}
-
-				if (empty($newParams['arFields']['DAV_XML_ID']))
-				{
-					$newParams['arFields']['DAV_XML_ID'] = UidGenerator::createInstance()
-						->setPortalName(Util::getServerName())
-						->setDate(new Date(
-							Util::getDateObject(
-								$newParams['arFields']['ORIGINAL_DATE_FROM'] ?? null,
-								$newParams['arFields']['SKIP_TIME'] ?? null,
-								$newParams['arFields']['TZ_FROM'] ?? null
-							)
-						))
-						->setUserId((int)($newParams['arFields']['OWNER_ID'] ?? null))
-						->getUidWithDate()
-					;
-				}
-
-				$newParams['sendInvitesToDeclined'] = $params['sendInvitesToDeclined'];
-				$newParams['editNextEvents'] = true;
-				$newParams['previousRecurrentId'] = $recId;
-
-				$result = self::SaveEvent($newParams);
-
-				if (!is_array($result))
-				{
-					$result = [
-						'id' => $result,
-						'recEventId' => $result,
-					];
-				}
-				(new Core\Managers\EventOriginalRecursion())->add(
-					$result['id'] ?? 0,
-					$newParams['arFields']['ORIGINAL_RECURSION_ID'] ?? 0,
-				);
-
-				if ($recId)
-				{
-					$recRelatedEvents = CCalendarEvent::GetEventsByRecId($recId, false);
-
-					foreach($recRelatedEvents as $recRelatedEvent)
-					{
-						if ($recRelatedEvent['ID'] === $result['id'])
-						{
-							continue;
-						}
-
-						if ((int)$recRelatedEvent['ID'] !== (int)$recRelatedEvent['PARENT_ID'])
-						{
-							continue;
-						}
-
-						$evFromTs = self::Timestamp($recRelatedEvent['DATE_FROM'], false);
-						$instanceLength = $recRelatedEvent['DT_LENGTH'] ?? $length;
-
-						if ($evFromTs > $currentDateTimestamp)
-						{
-							$newParams['arFields']['ID'] = $recRelatedEvent['ID'];
-							$newParams['arFields']['RRULE'] = CCalendarEvent::ParseRRULE($recRelatedEvent['RRULE']);
-
-							/*
-							 * Set correct date for related
-							 * if full day event - set related date
-							 * else if recurrent event time change - set related date and recurrent event time
-							 * else - keep related date and related time
-							 */
-							if ($newParams['arFields']['SKIP_TIME'])
-							{
-								$newParams['arFields']['DATE_FROM'] = self::Date($evFromTs, false);
-								$newParams['arFields']['DATE_TO'] = self::Date(self::Timestamp($recRelatedEvent['DATE_TO']), false);
-							}
-							else if ($isRecurrentTimeChanged)
-							{
-								$newFromTs = self::DateWithNewTime($currentFromTs, $evFromTs);
-								$newParams['arFields']['DATE_FROM'] = self::Date($newFromTs);
-								$newParams['arFields']['DATE_TO'] = self::Date($newFromTs + $length);
-							}
-							else
-							{
-								$newParams['arFields']['DATE_FROM'] = self::Date($evFromTs);
-								$newParams['arFields']['DATE_TO'] = self::Date($evFromTs + $instanceLength);
-							}
-
-							/*
-							 * Set correct location for related
-							 * Entry condition - location on recurrent was not changed
-							 * if related has no location or different - keep it
-							 */
-							$newRecurrentLocation = null;
-							if (!$isRecurrentLocationChanged)
-							{
-								$newRecurrentLocation = $newParams['arFields']['LOCATION'] ?? '';
-
-								if (!empty($recRelatedEvent['LOCATION']))
-								{
-									$parsedRelatedLocation = Rooms\Util::parseLocation($recRelatedEvent['LOCATION']);
-									if (!empty($parsedRelatedLocation['room_event_id']))
-									{
-										$recRelatedEvent['LOCATION'] = 'calendar_' . $parsedRelatedLocation['room_id'];
-									}
-								}
-
-								$newParams['arFields']['LOCATION'] = $recRelatedEvent['LOCATION'] ?? '';
-							}
-
-							/*
-							 * Set correct name for related
-							 */
-							if (!$isRecurrentNameChanged)
-							{
-								$newParams['arFields']['NAME'] = $recRelatedEvent['NAME'] ?? $newParams['arFields']['NAME'];
-							}
-
-							/*
-							 * Set correct attendees for related
-							 * If recurrent attendees has not changed - keep related attendees
-							 */
-							if (!$isRecurrentAttendeesChanged)
-							{
-								$newParams['arFields']['ATTENDEES_CODES'] = $recRelatedEvent['ATTENDEES_CODES']
-									?? $newParams['arFields']['ATTENDEES_CODES']
-								;
-							}
-
-							/*
-							 * Set additional params
-							 */
-							$newParams['arFields']['RECURRENCE_ID'] = $result['id'];
-							$newParams['originalDavXmlId'] = $result['originalDavXmlId'];
-
-							$parentDateTime = self::Date($currentFromTs);
-							$newParams['arFields']['ORIGINAL_DATE_FROM'] = self::GetOriginalDate(
-								$parentDateTime,
-								$recRelatedEvent['ORIGINAL_DATE_FROM'] ?? $newParams['currentEventDateFrom'],
-								$result['instanceTz']
-							);
-
-							$newParams['instanceTz'] = $result['instanceTz'];
-							$newParams['editInstance'] = true;
-
-							unset($newParams['arFields']['EXDATE']);
-
-							if (isset($newParams['arFields']['RELATIONS']['ORIGINAL_RECURSION_ID']))
-							{
-								unset($newParams['arFields']['RELATIONS']);
-							}
-
-							self::SaveEvent($newParams);
-
-							if ($newRecurrentLocation !== null)
-							{
-								$newParams['arFields']['LOCATION'] = $newRecurrentLocation;
-							}
-						}
-					}
-				}
-			}
-		}
-		else
-		{
-			if (($params['recursionEditMode'] ?? null) !== 'all')
-			{
-				$params['recursionEditMode'] = 'skip';
-			}
-			else
-			{
-				$params['recursionEditMode'] = '';
-			}
-
-			$id = CCalendarEvent::Edit($params);
-
-			if ($id)
-			{
-				$UFs = $params['UF'] ?? null;
-				if(!empty($UFs) && is_array($UFs))
-				{
-					CCalendarEvent::UpdateUserFields($id, $UFs, false);
-
-					if (!empty($arFields['IS_MEETING']) && !empty($UFs['UF_WEBDAV_CAL_EVENT']))
-					{
-						$UF = $GLOBALS['USER_FIELD_MANAGER']->GetUserFields("CALENDAR_EVENT", $id, LANGUAGE_ID);
-						self::UpdateUFRights(
-							$UFs['UF_WEBDAV_CAL_EVENT'],
-							$arFields['ATTENDEES_CODES'] ?? null,
-							$UF['UF_WEBDAV_CAL_EVENT'] ?? null
-						);
-					}
-
-					CCalendarEvent::updateSearchIndex((int)$id, [
-						'updateAllByParent' => true,
-					]);
-				}
-			}
-
-			if ($params['editNextEvents'] === true && $params['editParentEvents'] === false)
-			{
-				$result['originalDate'] = $params['arFields']['DATE_FROM'];
-				$result['originalDavXmlId'] = $params['arFields']['DAV_XML_ID'];
-				$result['instanceTz'] = $params['arFields']['TZ_FROM'];
-				$result['recEventId'] = $id;
-			}
-
-			// Here we should select all events connected with edited via RECURRENCE_ID:
-			// It could be original source event (without RECURRENCE_ID) or sibling events
-			if (
-				$curEvent
-				&& !$params['recursionEditMode']
-				&& !($params['arFields']['RECURRENCE_ID'] ?? null)
-				&& CCalendarEvent::CheckRecurcion($curEvent)
-			)
-			{
-				$events = [];
-				$recId = $curEvent['RECURRENCE_ID'] ?: $curEvent['ID'];
-
-				/**
-				 * @deprecated potentially
-				 */
-//				if ($curEvent['RECURRENCE_ID'] && $curEvent['RECURRENCE_ID'] !== $curEvent['ID'])
-//				{
-//					$masterEvent = CCalendarEvent::GetById($curEvent['RECURRENCE_ID']);
-//					if ($masterEvent)
-//					{
-//						$events[] = $masterEvent;
-//					}
-//				}
-
-				$currentFromTs = self::Timestamp($params['arFields']['DATE_FROM'], false);
-				$length = self::Timestamp($params['arFields']['DATE_TO'], false)
-					- self::Timestamp($params['arFields']['DATE_FROM'], false)
-				;
-				$allDayDurationDays = self::getRecurrentEventDayDuration(
-					$params['arFields']['DATE_FROM'],
-					$params['arFields']['DATE_TO']
-				);
-
-				if (!isset($params['arFields']['DATE_FROM'], $params['arFields']['DATE_TO']))
-				{
-					$length = $curEvent['DT_LENGTH'];
-					$currentFromTs = self::Timestamp($curEvent['DATE_FROM']);
-					$allDayDurationDays = self::getRecurrentEventDayDuration(
-						$curEvent['DATE_FROM'],
-						$curEvent['DATE_TO']
-					);
-				}
-
-				// Check location changes
-				[$isRecurrentLocationChanged, $params] = self::checkRecurrenceLocationChanges($params, $curEvent);
-				// Check name changes
-				$isRecurrentNameChanged = !empty($params['arFields']['NAME']) && ($curEvent['NAME'] !== $params['arFields']['NAME']);
-				// Check time changes
-				$isRecurrentTimeChanged = (self::Timestamp($curEvent['DATE_FROM'], false) % self::DAY_LENGTH) !== ($currentFromTs % self::DAY_LENGTH);
-				$recurrentDateDelta = (int)($params['recurrentDateDelta'] ?? 0);
-				$recurrentDayDelta = (int)($params['recurrentDayDelta'] ?? 0);
-				// Check attendees changes
-				$isRecurrentAttendeesChanged = self::checkRecurrenceAttendeesChanges($params, $curEvent);
-
-
-				if ($recId)
-				{
-					$instances = CCalendarEvent::GetEventsByRecId($recId, false);
-
-					if ($instances)
-					{
-						$events = array_merge($events, $instances);
-					}
-				}
-
-				foreach ($events as $ev)
-				{
-					if ($ev['ID'] === $curEvent['ID'])
-					{
-						continue;
-					}
-
-					if ($ev['PARENT_ID'] !== $ev['ID'])
-					{
-						continue;
-					}
-
-					$newParams = $params;
-
-					$newParams['arFields']['ID'] = $ev['ID'];
-					$newParams['arFields']['RECURRENCE_ID'] = $ev['RECURRENCE_ID'];
-					$newParams['arFields']['DAV_XML_ID'] = $ev['DAV_XML_ID'];
-					$newParams['arFields']['G_EVENT_ID'] = $ev['G_EVENT_ID'];
-					$newParams['arFields']['ORIGINAL_DATE_FROM'] = self::shiftRecurrentOriginalDate(
-						$ev['ORIGINAL_DATE_FROM'] ?? null,
-						$recurrentDateDelta,
-						$recurrentDayDelta,
-						(bool)($ev['DT_SKIP_TIME'] === 'Y'),
-						$arFields['DATE_FROM'] ?? null,
-						$arFields['TZ_FROM'] ?? null
-					);
-					$newParams['arFields']['CAL_DAV_LABEL'] = $ev['CAL_DAV_LABEL'];
-					$newParams['arFields']['RRULE'] = CCalendarEvent::ParseRRULE($ev['RRULE']);
-					$newParams['recursionEditMode'] = 'skip';
-					$newParams['currentEvent'] = $ev;
-
-					$instanceLength = $ev['DT_LENGTH'] ?? $length;
-					$shiftedEventFromTs = self::Timestamp(
-						self::shiftRecurrentDateByDays($ev['DATE_FROM'], $recurrentDayDelta, true)
+						$newParams['arFields']['SYNC_STATUS'],
+						$newParams['arFields']['CAL_DAV_LABEL'],
+						$newParams['arFields']['RRULE'],
+						$newParams['arFields']['EXDATE'],
+						$newParams['recursionEditMode'],
 					);
 
-					/*
-					 * Set correct date for related
-					 * if full day event - set related date
-					 * else if recurrent event time change - set related date and recurrent event time
-					 * else - keep related date and related time
-					 */
+					$newParams['arFields']['REMIND'] = $params['currentEvent']['REMIND'];
+
+					$fromTs = self::Timestamp($newParams['currentEventDateFrom']);
+					$currentFromTs = self::Timestamp($newParams['arFields']['DATE_FROM']);
+					$length = self::Timestamp($newParams['arFields']['DATE_TO']) - self::Timestamp($newParams['arFields']['DATE_FROM']);
+
+					if (!isset($newParams['arFields']['DATE_FROM'], $newParams['arFields']['DATE_TO']))
+					{
+						$length = $curEvent['DT_LENGTH'];
+						$currentFromTs = self::Timestamp($curEvent['DATE_FROM']);
+					}
+
+					$instanceDate = !isset($newParams['arFields']['DATE_FROM'])
+						|| self::Date(self::Timestamp($curEvent['DATE_FROM']), false) === self::Date($currentFromTs, false);
+
 					if ($newParams['arFields']['SKIP_TIME'])
 					{
-						$newParams['arFields']['DATE_FROM'] = self::shiftRecurrentDateByDays(
-							$ev['DATE_FROM'],
-							$recurrentDayDelta,
-							false
-						);
-						$newParams['arFields']['DATE_TO'] = self::shiftRecurrentDateByDays(
-							$newParams['arFields']['DATE_FROM'],
-							$allDayDurationDays,
-							false
-						);
+						if ($instanceDate)
+						{
+							$newParams['arFields']['DATE_FROM'] = self::Date($fromTs, false);
+							$newParams['arFields']['DATE_TO'] = self::Date($fromTs + $length - self::GetDayLen(), false);
+						}
+						else
+						{
+							$newParams['arFields']['DATE_FROM'] = self::Date($currentFromTs, false);
+							$newParams['arFields']['DATE_TO'] = self::Date($currentFromTs + $length - self::GetDayLen(), false);
+						}
 					}
-					else if ($isRecurrentTimeChanged)
+					elseif ($instanceDate)
 					{
-						$newFromTs = self::DateWithNewTime($currentFromTs, $shiftedEventFromTs);
+						$newFromTs = self::DateWithNewTime($currentFromTs, $fromTs);
 						$newParams['arFields']['DATE_FROM'] = self::Date($newFromTs);
 						$newParams['arFields']['DATE_TO'] = self::Date($newFromTs + $length);
 					}
-					else
+
+					$eventMod = $curEvent;
+					if (!isset($eventMod['~DATE_FROM']))
 					{
-						$newParams['arFields']['DATE_FROM'] = self::Date($shiftedEventFromTs);
-						$newParams['arFields']['DATE_TO'] = self::Date($shiftedEventFromTs + $instanceLength);
+						$eventMod['~DATE_FROM'] = $eventMod['DATE_FROM'];
 					}
 
-					/*
-					 * Set correct location for related
-					 * Entry condition - location on recurrent was not changed
-					 * if related has no location or different - keep it
-					 */
-					if (!$isRecurrentLocationChanged)
+					$eventMod['DATE_FROM'] = $newParams['currentEventDateFrom'];
+					$commentXmlId = CCalendarEvent::GetEventCommentXmlId($eventMod);
+					$newParams['arFields']['RELATIONS'] = ['COMMENT_XML_ID' => $commentXmlId];
+					$newParams['editInstance'] = true;
+					$newParams['sendEditNotification'] = true;
+
+					//original instance date start
+					$newParams['arFields']['ORIGINAL_DATE_FROM'] = self::GetOriginalDate(
+						$params['currentEvent']['DATE_FROM'],
+						$eventMod['DATE_FROM'],
+						$newParams['arFields']['TZ_FROM']
+					);
+					$newParams['originalDavXmlId'] = $params['currentEvent']['G_EVENT_ID'];
+					$newParams['instanceTz'] = $params['currentEvent']['TZ_FROM'];
+					$newParams['parentDateFrom'] = $params['currentEvent']['DATE_FROM'];
+					$newParams['parentDateTo'] = $params['currentEvent']['DATE_TO'];
+					$newParams['requestUid'] = $params['requestUid'] ?? null;
+					$newParams['sendInvitesToDeclined'] = $params['sendInvitesToDeclined'] ?? null;
+
+					// check instance changes from original recurrent event
+					$eventMod['DATE_FROM'] = $newParams['arFields']['ORIGINAL_DATE_FROM'];
+					$eventMod['DATE_TO'] = self::Date(
+						self::Timestamp($eventMod['DATE_FROM'], false) + $curEvent['DT_LENGTH']
+					);
+					unset($eventMod['RRULE']);
+
+					$instanceChanges = CCalendarEvent::CheckEntryChanges($newParams['arFields'], $eventMod);
+					if (!empty($instanceChanges))
 					{
-						if (!empty($ev['LOCATION']))
+						$newParams['instanceChanges'] = $instanceChanges;
+					}
+
+					$newParams['occupancyAuditSourceEventId'] = (int)$curEvent['ID'];
+					$exceptionSave = self::recognizeRecurrenceSaveResult(self::SaveEvent($newParams));
+					if ($exceptionSave['kind'] === 'failure')
+					{
+						return false;
+					}
+					if ($exceptionSave['kind'] === 'ack')
+					{
+						return true;
+					}
+					$result['recEventId'] = $exceptionSave['id'];
+					(new Core\Managers\EventOriginalRecursion())->add(
+						$result['recEventId'] ?? 0,
+						$newParams['arFields']['ORIGINAL_RECURSION_ID'] ?? 0,
+					);
+				}
+				// Edit all next instances of the set of recurrent events
+				elseif(($params['recursionEditMode']) === 'next')
+				{
+					$currentDateTimestamp = self::Timestamp($params['currentEventDateFrom'] ?? null);
+
+					// Copy event with new changes
+					$newParams = $params;
+					$recId = $curEvent['RECURRENCE_ID'] ?: $newParams['arFields']['ID'];
+
+					$newParams['arFields']['RELATIONS'] ??= [];
+					$newParams['arFields']['RELATIONS'] = [
+						'ORIGINAL_RECURSION_ID' => $curEvent['RELATIONS']['ORIGINAL_RECURSION_ID'] ?? $recId,
+					];
+					$newParams['arFields']['ORIGINAL_RECURSION_ID'] = (int)($curEvent['ORIGINAL_RECURSION_ID'] ?? $recId);
+
+					if (empty($newParams['arFields']['MEETING']['REINVITE']))
+					{
+						$newParams['saveAttendeesStatus'] = true;
+					}
+
+					$currentFromTs = self::Timestamp($newParams['arFields']['DATE_FROM'] ?? null);
+					$length = self::Timestamp($newParams['arFields']['DATE_TO']) - self::Timestamp($newParams['arFields']['DATE_FROM']);
+
+					if (!isset($newParams['arFields']['DATE_FROM'], $newParams['arFields']['DATE_TO']))
+					{
+						$length = $curEvent['DT_LENGTH'];
+						$currentFromTs = self::Timestamp($curEvent['DATE_FROM']);
+					}
+
+					// Check location changes
+					[$isRecurrentLocationChanged, $newParams] = self::checkRecurrenceLocationChanges($newParams, $curEvent);
+					$recRelatedEvents = $recId
+						? CCalendarEvent::GetEventsByRecId($recId, false)
+						: []
+					;
+					$relatedRoomIds = self::getRecurrenceRelatedRoomIds(
+						$recRelatedEvents,
+						$currentDateTimestamp,
+						$isRecurrentLocationChanged,
+						$newParams['arFields']['LOCATION'] ?? null,
+					);
+					$relatedRoomEventIds = self::getRecurrenceRelatedRoomEventIds(
+						$recRelatedEvents,
+						$currentDateTimestamp,
+					);
+					// Check name changes
+					$isRecurrentNameChanged = !empty($newParams['arFields']['NAME']) && ($curEvent['NAME'] !== $newParams['arFields']['NAME']);
+					// Check time changes
+					$isRecurrentTimeChanged = (self::Timestamp($curEvent['DATE_FROM'], false) % self::DAY_LENGTH) !== ($currentFromTs % self::DAY_LENGTH);
+					// Check attendees changes
+					$isRecurrentAttendeesChanged = self::checkRecurrenceAttendeesChanges($newParams, $curEvent);
+
+					$instanceDate = !isset($newParams['arFields']['DATE_FROM'])
+						|| self::Date(self::Timestamp($curEvent['DATE_FROM']), false) === self::Date($currentFromTs, false)
+					;
+
+					if ($newParams['arFields']['SKIP_TIME'])
+					{
+						if ($instanceDate)
 						{
-							$parsedRelatedLocation = Rooms\Util::parseLocation($ev['LOCATION']);
-							if (!empty($parsedRelatedLocation['room_event_id']))
-							{
-								$ev['LOCATION'] = 'calendar_' . $parsedRelatedLocation['room_id'];
-							}
+							$newParams['arFields']['DATE_FROM'] = self::Date($currentDateTimestamp, false);
+							$newParams['arFields']['DATE_TO'] = self::Date($currentDateTimestamp + $length, false);
+						}
+						else
+						{
+							$newParams['arFields']['DATE_FROM'] = self::Date($currentFromTs, false);
+							$newParams['arFields']['DATE_TO'] = self::Date($currentFromTs + $length, false);
+						}
+					}
+					elseif ($instanceDate)
+					{
+						$newFromTs = self::DateWithNewTime($currentFromTs, $currentDateTimestamp);
+						$newParams['arFields']['DATE_FROM'] = self::Date($newFromTs);
+						$newParams['arFields']['DATE_TO'] = self::Date($newFromTs + $length);
+					}
+
+					if (isset($curEvent['EXDATE']) && $curEvent['EXDATE'] !== '')
+					{
+						$newParams['arFields']['EXDATE'] = $curEvent['EXDATE'];
+					}
+
+					if (!isset($newParams['arFields']['REMIND']) && !empty($curEvent['REMIND']))
+					{
+						$newParams['arFields']['REMIND'] = $curEvent['REMIND'];
+					}
+
+					if (isset($newParams['arFields']['RRULE']['COUNT']) && $newParams['arFields']['RRULE']['COUNT'] > 0)
+					{
+						$countParams = [
+							'rrule' => $newParams['arFields']['RRULE'],
+							'dateFrom' => $curEvent['DATE_FROM'],
+							'dateTo' => !empty($params['currentEventDateFrom'])
+								? $params['currentEventDateFrom']
+								: $newParams['arFields']['DATE_FROM'],
+							'timeZone' => $curEvent['TZ_FROM'],
+						];
+
+						$newParams['arFields']['RRULE']['COUNT'] = self::CountNumberFollowEvents($countParams);
+						unset($newParams['arFields']['RRULE']['UNTIL'], $newParams['arFields']['RRULE']['~UNTIL']);
+					}
+
+					if (
+						isset($newParams['arFields']['RRULE']['FREQ'], $curEvent['RRULE']['FREQ'])
+						&& $newParams['arFields']['RRULE']['FREQ'] === 'WEEKLY'
+						&& $curEvent['RRULE']['FREQ'] === 'WEEKLY'
+						&& $newParams['arFields']['RRULE']['BYDAY'] === $curEvent['RRULE']['BYDAY']
+					)
+					{
+						$currentDate = new Type\Date($params['currentEventDateFrom']);
+						$currentFromDate = new Type\Date($newParams['arFields']['DATE_FROM']);
+						$currentDateWeekday = self::WeekDayByInd($currentDate->format('w'));
+						$currentFromDateWeekday = self::WeekDayByInd($currentFromDate->format('w'));
+
+						if (isset($newParams['arFields']['RRULE']['BYDAY'][$currentDateWeekday]))
+						{
+							unset($newParams['arFields']['RRULE']['BYDAY'][$currentDateWeekday]);
 						}
 
-						$newParams['arFields']['LOCATION'] = $ev['LOCATION'] ?? '';
+						$newParams['arFields']['RRULE']['BYDAY'][$currentFromDateWeekday] = $currentFromDateWeekday;
 					}
 
-					/*
-					 * Set correct name for related
-					 */
-					if (!$isRecurrentNameChanged)
+					$futureRelatedEventFieldsById = [];
+					$futureRelatedEvents = [];
+					$occupancyCandidates = [[
+						'fields' => $newParams['arFields'],
+						'params' => $newParams,
+						'event' => $curEvent,
+					]];
+					foreach ($recRelatedEvents as $recRelatedEvent)
 					{
-						$newParams['arFields']['NAME'] = $ev['NAME'] ?? $newParams['arFields']['NAME'];
+						$eventId = (int)($recRelatedEvent['ID'] ?? 0);
+						if (
+							$eventId <= 0
+							|| $eventId !== (int)($recRelatedEvent['PARENT_ID'] ?? 0)
+							|| self::Timestamp($recRelatedEvent['DATE_FROM'] ?? null, false) <= $currentDateTimestamp
+						)
+						{
+							continue;
+						}
+
+						$eventFields = self::getRecurrenceAllLocationOccupancyFields(
+							$newParams['arFields'],
+							$recRelatedEvent,
+							$currentFromTs,
+							$length,
+							self::getRecurrentEventDayDuration(
+								$recRelatedEvent['DATE_FROM'],
+								$recRelatedEvent['DATE_TO'],
+							),
+							$isRecurrentTimeChanged,
+							$isRecurrentLocationChanged,
+							0,
+						);
+						$eventFields['ID'] = $eventId;
+						$eventFields['RRULE'] = CCalendarEvent::ParseRRULE($recRelatedEvent['RRULE']);
+						$futureRelatedEventFieldsById[$eventId] = array_intersect_key(
+							$eventFields,
+							array_fill_keys(['ID', 'RRULE', 'DATE_FROM', 'DATE_TO', 'LOCATION'], true),
+						);
+						$futureRelatedEvents[] = $recRelatedEvent;
+
+						$eventParams = $newParams;
+						$eventParams['recursionEditMode'] = 'this';
+						$occupancyCandidates[] = [
+							'fields' => $eventFields,
+							'params' => $eventParams,
+							'event' => $recRelatedEvent,
+						];
 					}
 
-					/*
-					 * Set correct attendees for related
-					 * If recurrent attendees has not changed - keep related attendees
-					 */
-					if (!$isRecurrentAttendeesChanged)
+					$hasOccupancyConflict = false;
+					$recurrenceOccupancyLock = self::checkRecurrenceLocationOccupancyBatch(
+						$occupancyCandidates,
+						$userId,
+						$relatedRoomIds,
+						$relatedRoomEventIds,
+						$hasOccupancyConflict,
+					);
+					if (
+						$recurrenceOccupancyLock instanceof Rooms\OccupancyLock
+						&& $recurrenceOccupancyLock !== $incomingOccupancyLock
+					)
 					{
-						$newParams['arFields']['ATTENDEES_CODES'] = $ev['ATTENDEES_CODES']
-							?? $newParams['arFields']['ATTENDEES_CODES']
-						;
+						$ownRecurrenceOccupancyLock = $recurrenceOccupancyLock;
 					}
 
-					if (isset($ev['EXDATE']) && $ev['EXDATE'])
+					if ($recurrenceOccupancyLock instanceof Rooms\OccupancyLock)
 					{
-						$newParams['arFields']['EXDATE'] = self::shiftRecurrentExDatesByDays(
-							$ev['EXDATE'],
-							$recurrentDayDelta
+						self::assertRecurrenceRelatedMasterEventsUnchanged(
+							$recId,
+							$recRelatedEvents,
+							$currentDateTimestamp,
+						);
+						$newParams['occupancySnapshots'] = self::createRecurrenceOccupancySnapshots(
+							$futureRelatedEvents,
+							$curEvent,
+						);
+					}
+					$newParams['occupancyLock'] = $recurrenceOccupancyLock;
+					if ($recurrenceOccupancyLock instanceof Rooms\OccupancyLock)
+					{
+						$newParams['locationOccupancyPrechecked'] = true;
+					}
+					if (
+						$hasOccupancyConflict
+						&& (($params['checkLocationOccupancy'] ?? null) === 'N'
+							|| ($params['checkLocationOccupancy'] ?? null) === false)
+					)
+					{
+						$newParams['occupancyConflictDetected'] = true;
+					}
+					if (!empty($relatedRoomEventIds))
+					{
+						$newParams['occupancyExcludedEventIds'] = $relatedRoomEventIds;
+					}
+
+					// Check if it's first instance of the series, so we shouldn't create another event
+					if (self::Date(self::Timestamp($curEvent['DATE_FROM']), false) === self::Date($currentDateTimestamp, false))
+					{
+						$newParams['recursionEditMode'] = 'skip';
+					}
+					else
+					{
+						// 1. Edit current recurrent event: set finish date with date of current instance
+						$arFieldsCurrent = [
+							"ID" => $curEvent["ID"],
+							"RRULE" => CCalendarEvent::ParseRRULE($curEvent['RRULE']),
+						];
+						$arFieldsCurrent['RRULE']['UNTIL'] = self::Date($currentDateTimestamp - self::GetDayLen(), false);
+						unset($arFieldsCurrent['RRULE']['~UNTIL'], $arFieldsCurrent['RRULE']['COUNT']);
+
+						if (
+							!empty($params['arFields']['SECTIONS'][0])
+							&& (int)$curEvent['SECTION_ID'] !== (int)$params['arFields']['SECTIONS'][0]
+						)
+						{
+							$arFieldsCurrent['SECTIONS'] = $params['arFields']['SECTIONS'];
+						}
+
+						// Save current event
+						$id = self::SaveEvent([
+							'arFields' => $arFieldsCurrent,
+							'internalSeriesResave' => true,
+							'occupancyLock' => $recurrenceOccupancyLock,
+							'silentErrorMode' => $params['silentErrorMode'] ?? null,
+							'recursionEditMode' => 'skip',
+							'sendInvitations' => false,
+							'sendEditNotification' => false,
+							'sendInvitesToDeclined' => $params['sendInvitesToDeclined'] ?? null,
+							'userId' => $userId,
+							'editNextEvents' => true,
+							'editParentEvents' => true,
+							'checkPermission' => $checkPermission,
+							'requestUid' => $params['requestUid'] ?? null,
+							'checkLocationOccupancyFields' => $newParams['arFields'],
+							'checkLocationOccupancy' => $params['checkLocationOccupancy'] ?? null,
+							'occupancyExcludedEventIds' => $relatedRoomEventIds,
+							'occupancySnapshots' => $newParams['occupancySnapshots'] ?? [],
+						]);
+						$masterSave = self::recognizeRecurrenceSaveResult($id);
+						if ($masterSave['kind'] === 'failure')
+						{
+							return false;
+						}
+						if ($masterSave['kind'] === 'ack')
+						{
+							$masterSave = self::recognizeRecurrenceSaveResult($arFieldsCurrent['ID'] ?? null);
+							if ($masterSave['kind'] !== 'id')
+							{
+								return true;
+							}
+						}
+						$id = $masterSave['id'];
+
+						unset(
+							$newParams['arFields']['ID'],
+							$newParams['arFields']['DAV_XML_ID'],
+							$newParams['arFields']['G_EVENT_ID'],
+							$newParams['recursionEditMode']
 						);
 					}
 
-					if (isset($newParams['arFields']['RELATIONS']['ORIGINAL_RECURSION_ID']))
+					if (empty($newParams['arFields']['DAV_XML_ID']))
 					{
-						unset($newParams['arFields']['RELATIONS']);
+						$newParams['arFields']['DAV_XML_ID'] = UidGenerator::createInstance()
+							->setPortalName(Util::getServerName())
+							->setDate(new Date(
+								Util::getDateObject(
+									$newParams['arFields']['ORIGINAL_DATE_FROM'] ?? null,
+									$newParams['arFields']['SKIP_TIME'] ?? null,
+									$newParams['arFields']['TZ_FROM'] ?? null
+								)
+							))
+							->setUserId((int)($newParams['arFields']['OWNER_ID'] ?? null))
+							->getUidWithDate()
+						;
+						}
+					$newParams['sendInvitesToDeclined'] = $params['sendInvitesToDeclined'];
+					$newParams['editNextEvents'] = true;
+					$newParams['previousRecurrentId'] = $recId;
+					$newParams['occupancyAuditSourceEventId'] = (int)$curEvent['ID'];
+
+					$result = self::SaveEvent($newParams);
+					$continuationSave = self::recognizeRecurrenceSaveResult($result);
+					if ($continuationSave['kind'] === 'failure')
+					{
+						return false;
+					}
+					if ($continuationSave['kind'] === 'ack')
+					{
+						$continuationSave = self::recognizeRecurrenceSaveResult($newParams['arFields']['ID'] ?? null);
+						$currentSave = self::recognizeRecurrenceSaveResult($curEvent['ID'] ?? null);
+						if (
+							$continuationSave['kind'] !== 'id'
+							|| $currentSave['kind'] !== 'id'
+							|| $continuationSave['id'] !== $currentSave['id']
+						)
+						{
+							return true;
+						}
+						$result = [
+							'id' => $continuationSave['id'],
+							'recEventId' => $continuationSave['id'],
+							'originalDavXmlId' => $curEvent['DAV_XML_ID'] ?? null,
+							'instanceTz' => $curEvent['TZ_FROM'] ?? null,
+						];
+					}
+					unset($newParams['occupancyConflictDetected']);
+
+					$continuationId = $continuationSave['id'];
+					if (!is_array($result))
+					{
+						$result = [
+							'id' => $continuationId,
+							'recEventId' => $continuationId,
+						];
+					}
+					$result['recEventId'] = $continuationId;
+					$continuationXmlId = $result['originalDavXmlId'] ?? null;
+					$continuationTz = $result['instanceTz'] ?? null;
+					(new Core\Managers\EventOriginalRecursion())->add(
+						$continuationId,
+						$newParams['arFields']['ORIGINAL_RECURSION_ID'] ?? 0,
+					);
+					if (!is_string($continuationXmlId) || $continuationXmlId === '')
+					{
+						return true;
 					}
 
-					self::SaveEvent($newParams);
+					if ($recId)
+					{
+						foreach($recRelatedEvents as $recRelatedEvent)
+						{
+							if ($recRelatedEvent['ID'] === $continuationId)
+							{
+								continue;
+							}
+
+							if ((int)$recRelatedEvent['ID'] !== (int)$recRelatedEvent['PARENT_ID'])
+							{
+								continue;
+							}
+
+							$eventId = (int)$recRelatedEvent['ID'];
+							if (isset($futureRelatedEventFieldsById[$eventId]))
+							{
+								$newRecurrentLocation = !$isRecurrentLocationChanged
+									? ($newParams['arFields']['LOCATION'] ?? '')
+									: null
+								;
+								foreach ($futureRelatedEventFieldsById[$eventId] as $fieldName => $fieldValue)
+								{
+									$newParams['arFields'][$fieldName] = $fieldValue;
+								}
+
+								/*
+								 * Set correct name for related
+								 */
+								if (!$isRecurrentNameChanged)
+								{
+									$newParams['arFields']['NAME'] = $recRelatedEvent['NAME'] ?? $newParams['arFields']['NAME'];
+								}
+
+								/*
+								 * Set correct attendees for related
+								 * If recurrent attendees has not changed - keep related attendees
+								 */
+								if (!$isRecurrentAttendeesChanged)
+								{
+									$newParams['arFields']['ATTENDEES_CODES'] = $recRelatedEvent['ATTENDEES_CODES']
+										?? $newParams['arFields']['ATTENDEES_CODES']
+									;
+								}
+
+								/*
+								 * Set additional params
+								 */
+								$newParams['arFields']['RECURRENCE_ID'] = $continuationId;
+								$newParams['originalDavXmlId'] = $continuationXmlId;
+
+								$parentDateTime = self::Date($currentFromTs);
+								$newParams['arFields']['ORIGINAL_DATE_FROM'] = self::GetOriginalDate(
+									$parentDateTime,
+									$recRelatedEvent['ORIGINAL_DATE_FROM'] ?? $newParams['currentEventDateFrom'],
+									$continuationTz
+								);
+
+								$newParams['instanceTz'] = $continuationTz;
+								$newParams['editInstance'] = true;
+
+								unset($newParams['arFields']['EXDATE']);
+
+								if (isset($newParams['arFields']['RELATIONS']['ORIGINAL_RECURSION_ID']))
+								{
+									unset($newParams['arFields']['RELATIONS']);
+								}
+
+								self::SaveEvent($newParams);
+
+								if ($newRecurrentLocation !== null)
+								{
+									$newParams['arFields']['LOCATION'] = $newRecurrentLocation;
+								}
+							}
+						}
+					}
 				}
 			}
-
-			if ($id)
+			else
 			{
-				self::syncChange($id, $arFields, $params, $curEvent ?: null);
-			}
-
-			$arFields['ID'] = $id;
-			if (($params['overSaving'] ?? false) !== true)
-			{
-				foreach(GetModuleEvents("calendar", "OnAfterCalendarEventEdit", true) as $arEvent)
+				$recurrenceOccupancyLock = null;
+				if (
+					$curEvent
+					&& ($params['recursionEditMode'] ?? null) === 'all'
+				)
 				{
-					ExecuteModuleEventEx($arEvent, array($arFields, $bNew, $userId));
+					$recurrenceOccupancyLock = self::checkRecurrenceAllLocationOccupancy(
+						$params,
+						$curEvent,
+						$userId,
+					);
+					if (
+						$recurrenceOccupancyLock instanceof Rooms\OccupancyLock
+						&& $recurrenceOccupancyLock !== $incomingOccupancyLock
+					)
+					{
+						$ownRecurrenceOccupancyLock = $recurrenceOccupancyLock;
+					}
+
+					if ($recurrenceOccupancyLock instanceof Rooms\OccupancyLock)
+					{
+						$params['occupancyLock'] = $recurrenceOccupancyLock;
+					}
 				}
+
+				if (($params['recursionEditMode'] ?? null) !== 'all')
+				{
+					$params['recursionEditMode'] = 'skip';
+				}
+				else
+				{
+					$params['recursionEditMode'] = '';
+				}
+
+				$id = CCalendarEvent::Edit($params);
+				if ($id === false)
+				{
+					return false;
+				}
+
+				if ($id)
+				{
+					$UFs = $params['UF'] ?? null;
+					if(!empty($UFs) && is_array($UFs))
+					{
+						CCalendarEvent::UpdateUserFields($id, $UFs, false);
+
+						if (!empty($arFields['IS_MEETING']) && !empty($UFs['UF_WEBDAV_CAL_EVENT']))
+						{
+							$UF = $GLOBALS['USER_FIELD_MANAGER']->GetUserFields("CALENDAR_EVENT", $id, LANGUAGE_ID);
+							self::UpdateUFRights(
+								$UFs['UF_WEBDAV_CAL_EVENT'],
+								$arFields['ATTENDEES_CODES'] ?? null,
+								$UF['UF_WEBDAV_CAL_EVENT'] ?? null
+							);
+						}
+
+						self::scheduleParentInstanceSync($id);
+					}
+				}
+
+				if ($params['editNextEvents'] === true && $params['editParentEvents'] === false)
+				{
+					$result['originalDate'] = $params['arFields']['DATE_FROM'];
+					$result['originalDavXmlId'] = $params['arFields']['DAV_XML_ID'];
+					$result['instanceTz'] = $params['arFields']['TZ_FROM'];
+					$result['recEventId'] = $id;
+				}
+
+				// Here we should select all events connected with edited via RECURRENCE_ID:
+				// It could be original source event (without RECURRENCE_ID) or sibling events
+				if (
+					$curEvent
+					&& !$params['recursionEditMode']
+					&& !($params['arFields']['RECURRENCE_ID'] ?? null)
+					&& CCalendarEvent::CheckRecurcion($curEvent)
+				)
+				{
+					$events = [];
+					$recId = $curEvent['RECURRENCE_ID'] ?: $curEvent['ID'];
+
+					/**
+					 * @deprecated potentially
+					 */
+	//				if ($curEvent['RECURRENCE_ID'] && $curEvent['RECURRENCE_ID'] !== $curEvent['ID'])
+	//				{
+	//					$masterEvent = CCalendarEvent::GetById($curEvent['RECURRENCE_ID']);
+	//					if ($masterEvent)
+	//					{
+	//						$events[] = $masterEvent;
+	//					}
+	//				}
+
+					$currentFromTs = self::Timestamp($params['arFields']['DATE_FROM'], false);
+					$length = self::Timestamp($params['arFields']['DATE_TO'], false)
+						- self::Timestamp($params['arFields']['DATE_FROM'], false)
+					;
+					$allDayDurationDays = self::getRecurrentEventDayDuration(
+						$params['arFields']['DATE_FROM'],
+						$params['arFields']['DATE_TO']
+					);
+
+					if (!isset($params['arFields']['DATE_FROM'], $params['arFields']['DATE_TO']))
+					{
+						$length = $curEvent['DT_LENGTH'];
+						$currentFromTs = self::Timestamp($curEvent['DATE_FROM']);
+						$allDayDurationDays = self::getRecurrentEventDayDuration(
+							$curEvent['DATE_FROM'],
+							$curEvent['DATE_TO']
+						);
+					}
+
+					// Check location changes
+					[$isRecurrentLocationChanged, $params] = self::checkRecurrenceLocationChanges($params, $curEvent);
+					// Check name changes
+					$isRecurrentNameChanged = !empty($params['arFields']['NAME']) && ($curEvent['NAME'] !== $params['arFields']['NAME']);
+					// Check time changes
+					$isRecurrentTimeChanged = (self::Timestamp($curEvent['DATE_FROM'], false) % self::DAY_LENGTH) !== ($currentFromTs % self::DAY_LENGTH);
+					$recurrentDateDelta = (int)($params['recurrentDateDelta'] ?? 0);
+					$recurrentDayDelta = (int)($params['recurrentDayDelta'] ?? 0);
+					// Check attendees changes
+					$isRecurrentAttendeesChanged = self::checkRecurrenceAttendeesChanges($params, $curEvent);
+
+
+					if ($recId)
+					{
+						$instances = CCalendarEvent::GetEventsByRecId($recId, false);
+
+						if ($instances)
+						{
+							$events = array_merge($events, $instances);
+						}
+					}
+
+					foreach ($events as $ev)
+					{
+						if ($ev['ID'] === $curEvent['ID'])
+						{
+							continue;
+						}
+
+						if ($ev['PARENT_ID'] !== $ev['ID'])
+						{
+							continue;
+						}
+
+						$newParams = $params;
+
+						$newParams['arFields']['ID'] = $ev['ID'];
+						$newParams['arFields']['RECURRENCE_ID'] = $ev['RECURRENCE_ID'];
+						$newParams['arFields']['DAV_XML_ID'] = $ev['DAV_XML_ID'];
+						$newParams['arFields']['G_EVENT_ID'] = $ev['G_EVENT_ID'];
+						$newParams['arFields']['ORIGINAL_DATE_FROM'] = self::shiftRecurrentOriginalDate(
+							$ev['ORIGINAL_DATE_FROM'] ?? null,
+							$recurrentDateDelta,
+							$recurrentDayDelta,
+							(bool)($ev['DT_SKIP_TIME'] === 'Y'),
+							$arFields['DATE_FROM'] ?? null,
+							$arFields['TZ_FROM'] ?? null
+						);
+						$newParams['arFields']['CAL_DAV_LABEL'] = $ev['CAL_DAV_LABEL'];
+						$newParams['arFields']['RRULE'] = CCalendarEvent::ParseRRULE($ev['RRULE']);
+						$newParams['recursionEditMode'] = 'skip';
+						$newParams['currentEvent'] = $ev;
+
+						$newParams['arFields'] = self::getRecurrenceAllLocationOccupancyFields(
+							$newParams['arFields'],
+							$ev,
+							$currentFromTs,
+							$length,
+							$allDayDurationDays,
+							$isRecurrentTimeChanged,
+							$isRecurrentLocationChanged,
+							$recurrentDayDelta,
+						);
+
+						/*
+						 * Set correct name for related
+						 */
+						if (!$isRecurrentNameChanged)
+						{
+							$newParams['arFields']['NAME'] = $ev['NAME'] ?? $newParams['arFields']['NAME'];
+						}
+
+						/*
+						 * Set correct attendees for related
+						 * If recurrent attendees has not changed - keep related attendees
+						 */
+						if (!$isRecurrentAttendeesChanged)
+						{
+							$newParams['arFields']['ATTENDEES_CODES'] = $ev['ATTENDEES_CODES']
+								?? $newParams['arFields']['ATTENDEES_CODES']
+							;
+						}
+
+						if (isset($ev['EXDATE']) && $ev['EXDATE'])
+						{
+							$newParams['arFields']['EXDATE'] = self::shiftRecurrentExDatesByDays(
+								$ev['EXDATE'],
+								$recurrentDayDelta
+							);
+						}
+
+						if (isset($newParams['arFields']['RELATIONS']['ORIGINAL_RECURSION_ID']))
+						{
+							unset($newParams['arFields']['RELATIONS']);
+						}
+
+						$newParams['internalSeriesResave'] = true;
+						unset($newParams['occupancyConflictDetected']);
+
+						self::SaveEvent($newParams);
+					}
+				}
+
+				self::releaseRecurrenceOccupancyLock($ownRecurrenceOccupancyLock);
+
+				if ($id)
+				{
+					EventSaveEffects::scheduleDav((int)$id, $arFields, $deferredDavSync ?? null);
+
+					self::scheduleSavedEventSync($id, $arFields, $params, $curEvent ?: null);
+				}
+
+				$arFields['ID'] = $id;
+				if (($params['overSaving'] ?? false) !== true)
+				{
+					foreach(GetModuleEvents("calendar", "OnAfterCalendarEventEdit", true) as $arEvent)
+					{
+						self::scheduleEventEditHandler($arEvent, $arFields, $bNew, $userId);
+					}
+				}
+			}
+
+			$result['id'] = $id ?? null;
+
+			return $result;
+		}
+		finally
+		{
+			try
+			{
+				self::releaseRecurrenceOccupancyLock($ownRecurrenceOccupancyLock);
+			}
+			finally
+			{
+				self::SetSilentErrorMode($silentErrorModePrev);
+			}
+		}
+	}
+
+	private static function recognizeRecurrenceSaveResult(mixed $raw): array
+	{
+		if ($raw === true)
+		{
+			return ['kind' => 'ack', 'id' => null];
+		}
+
+		$id = is_array($raw) ? ($raw['id'] ?? null) : $raw;
+		if (is_int($id) && $id > 0)
+		{
+			return ['kind' => 'id', 'id' => $id];
+		}
+
+		if (is_string($id) && preg_match('/\A[1-9][0-9]*\z/', $id))
+		{
+			$max = (string)PHP_INT_MAX;
+			if (
+				strlen($id) < strlen($max)
+				|| (strlen($id) === strlen($max) && strcmp($id, $max) <= 0)
+			)
+			{
+				return ['kind' => 'id', 'id' => (int)$id];
 			}
 		}
 
-		self::SetSilentErrorMode($silentErrorModePrev);
+		return ['kind' => 'failure', 'id' => null];
+	}
 
-		$result['id'] = $id ?? null;
+	private static function collectReservationSourceIds(array $params, array $curEvent): array
+	{
+		$sourceId = (int)($curEvent['ID'] ?? 0);
+		$sourceIds = $sourceId > 0 ? [$sourceId => $sourceId] : [];
+		$mode = $params['recursionEditMode'] ?? null;
+		if (
+			!CCalendarEvent::CheckRecurcion($curEvent)
+			|| !in_array($mode, ['all', 'next'], true)
+			|| ($mode === 'all' && !empty($params['arFields']['RECURRENCE_ID']))
+		)
+		{
+			return array_values($sourceIds);
+		}
 
-		return $result;
+		$recId = (int)($curEvent['RECURRENCE_ID'] ?: $sourceId);
+		$currentDateTimestamp = $mode === 'next'
+			? self::Timestamp($params['currentEventDateFrom'] ?? null)
+			: null
+		;
+		foreach (CCalendarEvent::GetEventsByRecId($recId, false) as $event)
+		{
+			$eventId = (int)($event['ID'] ?? 0);
+			if (
+				$eventId <= 0
+				|| $eventId !== (int)($event['PARENT_ID'] ?? 0)
+				|| ($mode === 'next' && self::Timestamp($event['DATE_FROM'] ?? null, false) <= $currentDateTimestamp)
+			)
+			{
+				continue;
+			}
+			$sourceIds[$eventId] = $eventId;
+		}
+
+		return array_values($sourceIds);
 	}
 
 	private static function canAutoCreateSectionForEvent(array $arFields, int $userId): bool
@@ -4556,6 +4857,7 @@ class CCalendar
 		// strictly before delegating and expand to direct team members (flat, no sub-teams).
 		// This is the single point of SNT expansion in the calendar module.
 		$teamNodeIds = [];
+		$departmentIds = [];
 		$passthroughCodes = [];
 		foreach ($codes as $code)
 		{
@@ -4564,7 +4866,16 @@ class CCalendar
 				: null;
 			if ($nodeId !== null)
 			{
-				$teamNodeIds[] = $nodeId;
+				$teamNodeIds[$nodeId] = $nodeId;
+			}
+			elseif (
+				!$fetchUsers
+				&& is_string($code)
+				&& preg_match('/^DR([0-9]+)\z/', $code, $match) === 1
+				&& ($departmentId = (int)$match[1]) > 0
+			)
+			{
+				$departmentIds[$departmentId] = $departmentId;
 			}
 			else
 			{
@@ -4576,7 +4887,16 @@ class CCalendar
 
 		if (!empty($teamNodeIds))
 		{
-			$users = self::mergeTeamMembersIntoDestination($users, $teamNodeIds, $fetchUsers);
+			$users = self::mergeTeamMembersIntoDestination($users, array_values($teamNodeIds), $fetchUsers);
+		}
+
+		if (!empty($departmentIds))
+		{
+			$users = self::mergeDepartmentMembersIntoDestination(
+				$users,
+				array_values($departmentIds),
+				$fetchUsers,
+			);
 		}
 
 		if ($fetchUsers)
@@ -4613,7 +4933,53 @@ class CCalendar
 	private static function mergeTeamMembersIntoDestination(array $users, array $teamNodeIds, bool $fetchUsers): array
 	{
 		$teamUserIds = (new TeamMemberService())->getDirectMemberUserIds($teamNodeIds);
-		if (empty($teamUserIds))
+
+		return self::mergeUserIdsIntoDestination($users, $teamUserIds, $fetchUsers);
+	}
+
+	private static function mergeDepartmentMembersIntoDestination(
+		array $users,
+		array $departmentIds,
+		bool $fetchUsers,
+	): array
+	{
+		if (!Loader::includeModule('intranet'))
+		{
+			return $users;
+		}
+
+		$departmentUserIds = [];
+		foreach (array_chunk($departmentIds, self::DESTINATION_NODE_BATCH_SIZE) as $departmentIdBatch)
+		{
+			try
+			{
+				$result = \Bitrix\Intranet\Util::getDepartmentEmployees([
+					'DEPARTMENTS' => $departmentIdBatch,
+					'RECURSIVE' => 'Y',
+					'ACTIVE' => 'Y',
+					'SELECT' => ['ID'],
+				]);
+				while ($user = $result->Fetch())
+				{
+					$userId = (int)$user['ID'];
+					if ($userId > 0)
+					{
+						$departmentUserIds[$userId] = $userId;
+					}
+				}
+			}
+			catch (\Throwable)
+			{
+				continue;
+			}
+		}
+
+		return self::mergeUserIdsIntoDestination($users, array_values($departmentUserIds), $fetchUsers);
+	}
+
+	private static function mergeUserIdsIntoDestination(array $users, array $userIds, bool $fetchUsers): array
+	{
+		if (empty($userIds))
 		{
 			return $users;
 		}
@@ -4623,7 +4989,7 @@ class CCalendar
 			// $users is a list of user records; reuse the resolver to fetch missing members
 			// in the exact same shape, then rely on dedup by user id.
 			$existingIds = array_map('intval', array_column($users, 'ID'));
-			$missingIds = array_values(array_diff($teamUserIds, $existingIds));
+			$missingIds = array_values(array_diff($userIds, $existingIds));
 			if (!empty($missingIds))
 			{
 				$codes = array_map(static fn($id) => 'U' . $id, $missingIds);
@@ -4633,7 +4999,7 @@ class CCalendar
 		else
 		{
 			// $users is an associative map keyed by user id.
-			foreach ($teamUserIds as $userId)
+			foreach ($userIds as $userId)
 			{
 				if (!array_key_exists($userId, $users))
 				{
@@ -5508,7 +5874,7 @@ class CCalendar
 	 */
 	public static function getEntryUrl(string $calType, int $ownerId, int $entryId, string $dateFrom): string
 	{
-		$uri = new Main\Web\Uri(Util::getPathToCalendar($ownerId, $calType));
+		$uri = new Uri(Util::getPathToCalendar($ownerId, $calType));
 
 		try
 		{
@@ -6656,6 +7022,14 @@ class CCalendar
 	/**
 	 * Does not check access to the passed sections: that list is taken on trust from the caller.
 	 * Per-event view rights are still applied by CCalendarEvent::GetList(): checkPermissions is on by default.
+	 * The delta border $params['modifiedSince'] arrives already cast to Main\Type\DateTime; a value of another
+	 * type stops the read with an ArgumentTypeException instead of widening it back to the whole window.
+	 * The border alone keeps the read out of the event list cache: a delta is always built from the
+	 * database, never from a record of that cache. Going past the cache follows from the border and is
+	 * not an input of the method.
+	 * The border alone also widens the read to soft deleted rows, so that a deletion reaches the client as a
+	 * tombstone carrying DELETED = 'Y'. Both follow from the border: a read without one keeps the view of
+	 * living rows it has always had.
 	 *
 	 * @param array $params
 	 * @param array $arAttendees
@@ -6686,6 +7060,14 @@ class CCalendar
 		{
 			$arFilter["TO_LIMIT"] = $params['toLimit'];
 		}
+		if (isset($params['modifiedSince']))
+		{
+			$arFilter['TIMESTAMP_X_FROM'] = $params['modifiedSince'];
+			// a delta reads tombstones too, otherwise a deletion never reaches the client: the mark of a
+			// soft deleted row moves, but the default view of the read path drops the row. Without a border
+			// the read keeps its usual view, so the answer of the method without the parameter is untouched
+			$arFilter['DELETED'] = false;
+		}
 
 		$arFilter["OWNER_ID"] = $ownerId;
 
@@ -6704,7 +7086,7 @@ class CCalendar
 
 		$arFilter['SECTION'] = $sectionIds;
 
-		$res = CCalendarEvent::GetList([
+		$getListParams = [
 			'arFilter' => $arFilter,
 			'parseRecursion' => true,
 			'parseDescription' => false,
@@ -6714,7 +7096,15 @@ class CCalendar
 			'setDefaultLimit' => false,
 			'limit' => $params['limit'] ?? null,
 			'getUserfields' => true,
-		]);
+		];
+
+		// the key is absent by default: it is hashed into the event_list cache key
+		if (isset($params['modifiedSince']))
+		{
+			$getListParams['skipCache'] = true;
+		}
+
+		$res = CCalendarEvent::GetList($getListParams);
 
 		$result = [];
 		foreach ($res as $event)
@@ -6948,10 +7338,103 @@ class CCalendar
 			{
 				self::$accessNames[$code] = trim(htmlspecialcharsbx($name['name']));
 			}
+
+			$userCodesToFill = [];
+			foreach ($codes as $code)
+			{
+				if (self::shouldFillUserAccessName($code, (string)(self::$accessNames[$code] ?? '')))
+				{
+					$userCodesToFill[] = $code;
+				}
+			}
+
+			self::fillUserAccessNames($userCodesToFill);
 			self::$accessNames['UA'] = Loc::getMessage('EC_ENTITY_SELECTOR_ALL_EMPLOYEES');
 		}
 
 		return self::$accessNames;
+	}
+
+	private static function fillUserAccessNames(array $codes): void
+	{
+		$userIds = self::getUserIdsFromAccessCodes($codes);
+		if (empty($userIds))
+		{
+			return;
+		}
+
+		foreach (self::GetUserList($userIds) as $user)
+		{
+			if (!is_array($user))
+			{
+				continue;
+			}
+
+			$name = self::getUserAccessName($user);
+			if ($name !== '')
+			{
+				self::$accessNames['U' . $user['ID']] = htmlspecialcharsbx($name);
+			}
+		}
+	}
+
+	private static function getUserIdsFromAccessCodes(array $codes): array
+	{
+		$userIds = [];
+		foreach ($codes as $code)
+		{
+			if (preg_match('/^U(\d+)$/', $code, $matches))
+			{
+				$userIds[(int)$matches[1]] = (int)$matches[1];
+			}
+		}
+
+		return array_values($userIds);
+	}
+
+	private static function shouldFillUserAccessName(string $code, string $name): bool
+	{
+		if (!preg_match('/^U(\d+)$/', $code, $matches))
+		{
+			return false;
+		}
+
+		return self::isRawUserAccessName($name, (int)$matches[1]);
+	}
+
+	private static function getUserAccessName(array $user): string
+	{
+		$userId = (int)$user['ID'];
+		$name = trim(self::GetUserName($user));
+		if (!self::isRawUserAccessName($name, $userId))
+		{
+			return $name;
+		}
+
+		// Invited users can be displayed as a raw access code, so use stable profile fields as fallback.
+		foreach (['LOGIN', 'EMAIL'] as $field)
+		{
+			$name = trim((string)($user[$field] ?? ''));
+			if (!self::isRawUserAccessName($name, $userId))
+			{
+				return $name;
+			}
+		}
+
+		return '';
+	}
+
+	private static function isRawUserAccessName(?string $name, int $userId): bool
+	{
+		$name = trim((string)$name);
+
+		return
+			$name === ''
+			|| $name === 'U' . $userId
+			|| $name === (string)$userId
+			|| $name === '[' . $userId . ']'
+			|| $name === $userId . ' [' . $userId . ']'
+		;
 	}
 
 	public static function SetSilentErrorMode($silentErrorMode = true)
@@ -7396,6 +7879,745 @@ class CCalendar
 		return implode(';', array_unique(array_merge($currentExDates, $newExDates)));
 	}
 
+	private static function checkRecurrenceAllLocationOccupancy(
+		array &$params,
+		array $curEvent,
+		int $userId,
+	): ?Rooms\OccupancyLock
+	{
+		$incomingOccupancyLock = $params['occupancyLock'] ?? null;
+		if (!CCalendarEvent::CheckRecurcion($curEvent))
+		{
+			return null;
+		}
+
+		$recId = $curEvent['RECURRENCE_ID'] ?: $curEvent['ID'];
+		if (!$recId)
+		{
+			return null;
+		}
+
+		$currentFromTs = self::Timestamp($params['arFields']['DATE_FROM'], false);
+		$length = self::Timestamp($params['arFields']['DATE_TO'], false)
+			- self::Timestamp($params['arFields']['DATE_FROM'], false)
+		;
+		$allDayDurationDays = self::getRecurrentEventDayDuration(
+			$params['arFields']['DATE_FROM'],
+			$params['arFields']['DATE_TO'],
+		);
+
+		if (!isset($params['arFields']['DATE_FROM'], $params['arFields']['DATE_TO']))
+		{
+			$length = $curEvent['DT_LENGTH'];
+			$currentFromTs = self::Timestamp($curEvent['DATE_FROM']);
+			$allDayDurationDays = self::getRecurrentEventDayDuration(
+				$curEvent['DATE_FROM'],
+				$curEvent['DATE_TO'],
+			);
+		}
+
+		[$isRecurrentLocationChanged, $params] = self::checkRecurrenceLocationChanges($params, $curEvent);
+		$isRecurrentTimeChanged = (self::Timestamp($curEvent['DATE_FROM'], false) % self::DAY_LENGTH)
+			!== ($currentFromTs % self::DAY_LENGTH)
+		;
+		$recurrentDayDelta = (int)($params['recurrentDayDelta'] ?? 0);
+		$events = CCalendarEvent::GetEventsByRecId($recId, false) ?: [];
+		$relatedRoomIds = self::getRecurrenceRelatedRoomIds(
+			$events,
+			null,
+			$isRecurrentLocationChanged,
+			$params['arFields']['LOCATION'] ?? null,
+		);
+		$relatedRoomEventIds = self::getRecurrenceRelatedRoomEventIds(
+			[...$events, $curEvent],
+			null,
+		);
+		$params['occupancyExcludedEventIds'] = $relatedRoomEventIds;
+
+		$occupancyLock = null;
+		try
+		{
+			$occupancyCandidates = [[
+				'fields' => $params['arFields'],
+				'params' => $params,
+				'event' => $curEvent,
+			]];
+
+			foreach ($events as $event)
+			{
+				if ((int)$event['ID'] === (int)$curEvent['ID'] || (int)$event['PARENT_ID'] !== (int)$event['ID'])
+				{
+					continue;
+				}
+
+				$eventParams = $params;
+				$eventParams['recursionEditMode'] = 'this';
+				$eventFields = self::getRecurrenceAllLocationOccupancyFields(
+					$params['arFields'],
+					$event,
+					$currentFromTs,
+					$length,
+					$allDayDurationDays,
+					$isRecurrentTimeChanged,
+					$isRecurrentLocationChanged,
+					$recurrentDayDelta,
+				);
+				$occupancyCandidates[] = [
+					'fields' => $eventFields,
+					'params' => $eventParams,
+					'event' => $event,
+				];
+			}
+
+			$hasOccupancyConflict = false;
+			$occupancyLock = self::checkRecurrenceLocationOccupancyBatch(
+				$occupancyCandidates,
+				$userId,
+				$relatedRoomIds,
+				$relatedRoomEventIds,
+				$hasOccupancyConflict,
+			);
+			if ($occupancyLock instanceof Rooms\OccupancyLock)
+			{
+				self::assertRecurrenceRelatedMasterEventsUnchanged($recId, $events);
+				$params['occupancySnapshots'] = self::createRecurrenceOccupancySnapshots($events, $curEvent);
+				$params['locationOccupancyPrechecked'] = true;
+			}
+			$checkLocationOccupancy = $params['checkLocationOccupancy'] ?? null;
+			if (
+				$hasOccupancyConflict
+				&& ($checkLocationOccupancy === 'N' || $checkLocationOccupancy === false)
+			)
+			{
+				$params['occupancyConflictDetected'] = true;
+			}
+
+			return $occupancyLock;
+		}
+		catch (\Throwable $exception)
+		{
+			if ($occupancyLock !== $incomingOccupancyLock)
+			{
+				self::releaseRecurrenceOccupancyLock($occupancyLock);
+			}
+			throw $exception;
+		}
+	}
+
+	private static function createRecurrenceOccupancySnapshots(array $events, array $curEvent): array
+	{
+		$oldLocations = [];
+		foreach ([...$events, $curEvent] as $event)
+		{
+			$eventId = (int)($event['ID'] ?? 0);
+			if ($eventId <= 0 || array_key_exists($eventId, $oldLocations))
+			{
+				continue;
+			}
+
+			if (
+				$event === $curEvent
+				|| (int)($event['PARENT_ID'] ?? 0) === $eventId
+			)
+			{
+				$oldLocations[$eventId] = $event['LOCATION'] ?? null;
+			}
+		}
+
+		return Rooms\Manager::createOccupancySnapshots(array_keys($oldLocations), $oldLocations);
+	}
+
+	private static function assertRecurrenceRelatedMasterEventsUnchanged(
+		int $recurrenceId,
+		array $expectedEvents,
+		?int $currentDateTimestamp = null,
+	): void
+	{
+		$expectedVersions = self::getRecurrenceRelatedMasterEventVersions($expectedEvents, $currentDateTimestamp);
+		$currentEvents = EventTable::query()
+			->setSelect(['ID', 'PARENT_ID', 'DATE_FROM', 'VERSION'])
+			->where('RECURRENCE_ID', $recurrenceId)
+			->where('DELETED', 'N')
+			->whereColumn('ID', 'PARENT_ID')
+			->exec()
+			->fetchAll()
+		;
+		$currentVersions = self::getRecurrenceRelatedMasterEventVersions($currentEvents, $currentDateTimestamp);
+
+		if ($expectedVersions !== $currentVersions)
+		{
+			throw new Rooms\OccupancyLockedException();
+		}
+	}
+
+	private static function getRecurrenceRelatedMasterEventVersions(
+		array $events,
+		?int $currentDateTimestamp,
+	): array
+	{
+		$eventVersions = [];
+		foreach ($events as $event)
+		{
+			$eventId = (int)($event['ID'] ?? 0);
+			if (
+				$eventId <= 0
+				|| $eventId !== (int)($event['PARENT_ID'] ?? 0)
+				|| (
+					$currentDateTimestamp !== null
+					&& self::Timestamp($event['DATE_FROM'] ?? null, false) <= $currentDateTimestamp
+				)
+			)
+			{
+				continue;
+			}
+
+			$eventVersions[$eventId] = (int)($event['VERSION'] ?? 0);
+		}
+
+		ksort($eventVersions, SORT_NUMERIC);
+
+		return $eventVersions;
+	}
+
+	private static function releaseRecurrenceOccupancyLock(?Rooms\OccupancyLock &$occupancyLock): void
+	{
+		if (!$occupancyLock)
+		{
+			return;
+		}
+
+		$releaseException = null;
+		try
+		{
+			$isReleased = $occupancyLock->release();
+		}
+		catch (\Throwable $exception)
+		{
+			$isReleased = false;
+			$releaseException = $exception;
+		}
+
+		$occupancyLock = null;
+
+		if (!$isReleased)
+		{
+			self::logRecurrenceOccupancyLockReleaseFailure($releaseException);
+		}
+	}
+
+	private static function logRecurrenceOccupancyLockReleaseFailure(?\Throwable $exception): void
+	{
+		try
+		{
+			ServiceLocator::getInstance()
+				->get(RequestLogger::class)
+				->error(
+					'Calendar location occupancy lock release failure',
+					[
+						'exception' => $exception ? get_class($exception) : null,
+						'exceptionMessage' => $exception?->getMessage(),
+					]
+				)
+			;
+		}
+		catch (\Throwable)
+		{
+		}
+	}
+
+	private static function getRecurrenceAllLocationOccupancyFields(
+		array $arFields,
+		array $event,
+		int $currentFromTs,
+		int $length,
+		int $allDayDurationDays,
+		bool $isRecurrentTimeChanged,
+		bool $isRecurrentLocationChanged,
+		int $recurrentDayDelta,
+	): array
+	{
+		$fields = $arFields;
+		$instanceLength = $event['DT_LENGTH'] ?? $length;
+		$shiftedEventFromTs = self::Timestamp(
+			self::shiftRecurrentDateByDays($event['DATE_FROM'], $recurrentDayDelta, true),
+		);
+
+		if ($fields['SKIP_TIME'] ?? false)
+		{
+			$fields['DATE_FROM'] = self::shiftRecurrentDateByDays(
+				$event['DATE_FROM'],
+				$recurrentDayDelta,
+				false,
+			);
+			$fields['DATE_TO'] = self::shiftRecurrentDateByDays(
+				$fields['DATE_FROM'],
+				$allDayDurationDays,
+				false,
+			);
+		}
+		elseif ($isRecurrentTimeChanged)
+		{
+			$newFromTs = self::DateWithNewTime($currentFromTs, $shiftedEventFromTs);
+			$fields['DATE_FROM'] = self::Date($newFromTs);
+			$fields['DATE_TO'] = self::Date($newFromTs + $length);
+		}
+		else
+		{
+			$fields['DATE_FROM'] = self::Date($shiftedEventFromTs);
+			$fields['DATE_TO'] = self::Date($shiftedEventFromTs + $instanceLength);
+		}
+
+		if (!$isRecurrentLocationChanged)
+		{
+			$fields['LOCATION'] = $event['LOCATION'] ?? '';
+			if (!empty($fields['LOCATION']))
+			{
+				$parsedRelatedLocation = Rooms\Util::parseLocation($fields['LOCATION']);
+				if (!empty($parsedRelatedLocation['room_event_id']))
+				{
+					$fields['LOCATION'] = 'calendar_' . $parsedRelatedLocation['room_id'];
+				}
+			}
+		}
+
+		return $fields;
+	}
+
+	private static function checkRecurrenceLocationOccupancy(
+		array $arFields,
+		array $params,
+		array $curEvent,
+		int $userId,
+		array $additionalRoomIds = [],
+		array $additionalEventIds = [],
+		array $additionalCurrentEventIds = [],
+	): ?Rooms\OccupancyLock
+	{
+		return self::checkRecurrenceLocationOccupancyBatch(
+			[[
+				'fields' => $arFields,
+				'params' => $params,
+				'event' => $curEvent,
+			]],
+			$userId,
+			$additionalRoomIds,
+			$additionalEventIds,
+			additionalCurrentEventIds: $additionalCurrentEventIds,
+		);
+	}
+
+	private static function checkRecurrenceLocationOccupancyBatch(
+		array $candidates,
+		int $userId,
+		array $additionalRoomIds = [],
+		array $additionalEventIds = [],
+		?bool &$hasOccupancyConflict = null,
+		array $additionalCurrentEventIds = [],
+	): ?Rooms\OccupancyLock
+	{
+		$hasOccupancyConflict = false;
+		if ($candidates === [])
+		{
+			return null;
+		}
+
+		$firstParams = is_array($candidates[0]['params'] ?? null) ? $candidates[0]['params'] : [];
+		$checkLocationOccupancy = $firstParams['checkLocationOccupancy'] ?? null;
+		$isConfirmedSyncSource = CCalendarEvent::isConfirmedSyncSource($firstParams['originalFrom'] ?? null);
+		if ($isConfirmedSyncSource)
+		{
+			return null;
+		}
+
+		$isOccupancyEnabled = \Bitrix\Main\Config\Option::get(
+			'calendar',
+			'isOccupancyCheckerEnabled',
+			'Y',
+			'-',
+		) !== 'N';
+		$roomIds = $isOccupancyEnabled
+			? array_fill_keys(array_map('intval', $additionalRoomIds), true)
+			: []
+		;
+		$additionalLocationConnectionCache = [];
+		$fieldsToCheck = [];
+		foreach ($candidates as $candidate)
+		{
+			$arFields = $candidate['fields'] ?? null;
+			$curEvent = $candidate['event'] ?? null;
+			$params = is_array($candidate['params'] ?? null) ? $candidate['params'] : $firstParams;
+			if (!is_array($arFields) || !is_array($curEvent))
+			{
+				continue;
+			}
+
+			$location = $arFields['LOCATION'] ?? null;
+			if (is_array($location))
+			{
+				$location = $location['NEW'] ?? null;
+			}
+
+			$oldLocation = $curEvent['LOCATION'] ?? null;
+			if ($oldLocation === null && is_array($arFields['LOCATION'] ?? null))
+			{
+				$oldLocation = $arFields['LOCATION']['OLD'] ?? null;
+			}
+
+			$newRoomId = (int)(Rooms\Util::parseLocation($location)['room_id'] ?? 0);
+			foreach (
+				Rooms\OccupancyLock::resolveRoomIds(
+					$oldLocation,
+					$location,
+					$additionalLocationConnectionCache,
+				) as $roomId
+			)
+			{
+				if ($isOccupancyEnabled)
+				{
+					$roomIds[$roomId] = true;
+				}
+			}
+			if (!$isOccupancyEnabled || $newRoomId <= 0)
+			{
+				continue;
+			}
+
+			$fieldsToCheckEntry = $arFields;
+			$fieldsToCheckEntry['ID'] = (int)($curEvent['ID'] ?? $arFields['ID'] ?? 0);
+			$fieldsToCheckEntry['PARENT_ID'] = ($params['recursionEditMode'] ?? null) === 'this'
+				? (int)($curEvent['ID'] ?? $fieldsToCheckEntry['ID'])
+				: (int)($curEvent['PARENT_ID'] ?? $curEvent['ID'] ?? $fieldsToCheckEntry['ID'])
+			;
+			$fieldsToCheckEntry['LOCATION'] = ['NEW' => $location];
+			$fieldsToCheckEntry['DATE_FROM_TS_UTC'] = self::getDateTimestampUtc(
+				$fieldsToCheckEntry,
+				'DATE_FROM',
+				'TZ_FROM',
+			);
+			$fieldsToCheckEntry['DATE_TO_TS_UTC'] = self::getDateTimestampUtc(
+				$fieldsToCheckEntry,
+				'DATE_TO',
+				'TZ_TO',
+			);
+			if (
+				!empty($fieldsToCheckEntry['TZ_FROM'])
+				&& $fieldsToCheckEntry['DATE_FROM_TS_UTC'] > 0
+			)
+			{
+				$fieldsToCheckEntry['TZ_OFFSET_FROM'] = self::Timestamp(
+					$fieldsToCheckEntry['DATE_FROM'],
+					false,
+					true,
+				) - $fieldsToCheckEntry['DATE_FROM_TS_UTC'];
+			}
+			else
+			{
+				$fieldsToCheckEntry['TZ_OFFSET_FROM'] ??= $curEvent['TZ_OFFSET_FROM'] ?? 0;
+			}
+			if (
+				!empty($fieldsToCheckEntry['TZ_TO'])
+				&& $fieldsToCheckEntry['DATE_TO_TS_UTC'] > 0
+			)
+			{
+				$fieldsToCheckEntry['TZ_OFFSET_TO'] = self::Timestamp(
+					$fieldsToCheckEntry['DATE_TO'],
+					false,
+					true,
+				) - $fieldsToCheckEntry['DATE_TO_TS_UTC'];
+			}
+			else
+			{
+				$fieldsToCheckEntry['TZ_OFFSET_TO'] ??= $curEvent['TZ_OFFSET_TO'] ?? 0;
+			}
+			$fieldsToCheckEntry = self::normalizeRecurrenceLocationOccupancyFields(
+				$fieldsToCheckEntry,
+				$curEvent,
+			);
+			$rrule = CCalendarEvent::ParseRRULE($fieldsToCheckEntry['RRULE'] ?? null);
+			if (($params['recursionEditMode'] ?? null) === 'this')
+			{
+				unset($fieldsToCheckEntry['RRULE']);
+			}
+			elseif (isset($rrule['COUNT']))
+			{
+				$fieldsToCheckEntry['DATE_TO_TS_UTC'] = CCalendarEvent::calculateUntilForCountRRule($fieldsToCheckEntry);
+			}
+			else
+			{
+				$fieldsToCheckEntry['DATE_TO_TS_UTC'] = self::getRecurrenceLocationOccupancyEndTimestamp(
+					$fieldsToCheckEntry,
+					$rrule,
+				);
+			}
+
+			$fieldsToCheck[] = $fieldsToCheckEntry;
+		}
+
+		$roomIds = array_values(array_filter(array_map('intval', array_keys($roomIds))));
+		sort($roomIds, SORT_NUMERIC);
+		if ($roomIds === [])
+		{
+			return null;
+		}
+
+		$occupancyLock = $firstParams['occupancyLock'] ?? null;
+		$ownsOccupancyLock = !($occupancyLock instanceof Rooms\OccupancyLock);
+		if ($ownsOccupancyLock)
+		{
+			$occupancyLock = new Rooms\OccupancyLock();
+		}
+		$occupancyLock->acquire($roomIds);
+
+		try
+		{
+			$currentEventIds = array_fill_keys(array_map('intval', $additionalCurrentEventIds), true);
+			foreach ($candidates as $candidate)
+			{
+				$eventId = (int)($candidate['event']['ID'] ?? 0);
+				if ($eventId > 0)
+				{
+					$currentEventIds[$eventId] = true;
+				}
+			}
+			$currentEventIds = array_values(array_filter(array_map('intval', array_keys($currentEventIds))));
+			$currentEventsById = [];
+			foreach (array_chunk($currentEventIds, 300) as $eventIdChunk)
+			{
+				$currentEvents = EventTable::query()
+					->setSelect(['ID', 'LOCATION'])
+					->whereIn('ID', $eventIdChunk)
+					->where('DELETED', 'N')
+					->exec()
+					->fetchAll()
+				;
+				foreach ($currentEvents as $currentEvent)
+				{
+					$currentEventsById[(int)$currentEvent['ID']] = $currentEvent;
+				}
+			}
+			if (count($currentEventsById) !== count($currentEventIds))
+			{
+				throw new Rooms\OccupancyLockedException();
+			}
+			foreach ($currentEventsById as $currentEvent)
+			{
+				$requiredRoomIds = Rooms\OccupancyLock::resolveRoomIds(
+					$currentEvent['LOCATION'] ?? null,
+					null,
+					$additionalLocationConnectionCache,
+				);
+				if (!$occupancyLock->hasAcquiredRoomIds($requiredRoomIds))
+				{
+					throw new Rooms\OccupancyLockedException();
+				}
+			}
+
+			$occupancyCheckParams = [
+				'checkPermission' => $firstParams['checkPermission'] ?? null,
+				'occupancyExcludedEventIds' => $additionalEventIds,
+			];
+			$checkLocationOccupancyPermission = ($firstParams['checkPermission'] ?? null) !== false;
+			if (array_key_exists('checkLocationOccupancyPermission', $firstParams))
+			{
+				$occupancyCheckParams['checkLocationOccupancyPermission'] = $firstParams['checkLocationOccupancyPermission'];
+				$checkLocationOccupancyPermission = $firstParams['checkLocationOccupancyPermission'] === true;
+			}
+
+			if ($fieldsToCheck !== [])
+			{
+				$hasModernOccupancyConflict = CCalendarEvent::checkLocationOccupancyBatch(
+					$fieldsToCheck,
+					$occupancyCheckParams,
+					$checkLocationOccupancy === null
+						? null
+						: $checkLocationOccupancy !== 'N' && $checkLocationOccupancy !== false,
+					$checkLocationOccupancyPermission,
+				);
+				$hasOccupancyConflict = $hasOccupancyConflict || $hasModernOccupancyConflict;
+			}
+		}
+		catch (\Throwable $exception)
+		{
+			if ($ownsOccupancyLock)
+			{
+				self::releaseRecurrenceOccupancyLock($occupancyLock);
+			}
+
+			throw $exception;
+		}
+
+		return $occupancyLock;
+	}
+
+	private static function normalizeRecurrenceLocationOccupancyFields(array $fields, array $curEvent): array
+	{
+		$skipTime = array_key_exists('SKIP_TIME', $fields)
+			? $fields['SKIP_TIME']
+			: ($fields['DT_SKIP_TIME'] ?? $curEvent['DT_SKIP_TIME'] ?? 'N')
+		;
+		$fields['DT_SKIP_TIME'] = self::normalizeRecurrenceSkipTime($skipTime);
+		$fields['DT_LENGTH'] = max(
+			0,
+			(int)$fields['DATE_TO_TS_UTC'] - (int)$fields['DATE_FROM_TS_UTC'],
+		);
+		if ($fields['DT_SKIP_TIME'] === 'Y')
+		{
+			$fields['DT_LENGTH'] += self::GetDayLen();
+		}
+
+		return $fields;
+	}
+
+	private static function normalizeRecurrenceSkipTime(mixed $skipTime): string
+	{
+		if (is_bool($skipTime))
+		{
+			return $skipTime ? 'Y' : 'N';
+		}
+
+		return in_array(mb_strtoupper((string)$skipTime), ['1', 'TRUE', 'Y'], true) ? 'Y' : 'N';
+	}
+
+	private static function getRecurrenceLocationOccupancyEndTimestamp(array $fields, ?array $rrule = null): int
+	{
+		$maxTimestamp = self::Timestamp(self::GetMaxDate(), false);
+		$rrule ??= CCalendarEvent::ParseRRULE($fields['RRULE'] ?? null);
+		$untilTimestamp = (int)($rrule['UNTIL_TS'] ?? 0);
+		if ($untilTimestamp <= 0 && is_string($rrule['UNTIL'] ?? null))
+		{
+			$untilTimestamp = self::TimestampUTC($rrule['UNTIL']);
+		}
+
+		if ($untilTimestamp > 0 && $untilTimestamp < $maxTimestamp)
+		{
+			return min($maxTimestamp, $untilTimestamp + self::GetDayLen());
+		}
+
+		return $maxTimestamp;
+	}
+
+	private static function getRecurrenceRelatedRoomIds(
+		array $events,
+		?int $currentDateTimestamp,
+		bool $isLocationChanged,
+		mixed $newLocation,
+	): array
+	{
+		$roomIds = [];
+		$additionalLocationConnectionCache = [];
+		if (is_array($newLocation))
+		{
+			$newLocation = $newLocation['NEW'] ?? null;
+		}
+
+		foreach ($events as $event)
+		{
+			$isRoomReservation = ($event['CAL_TYPE'] ?? null) === Rooms\Manager::TYPE;
+			if (!$isRoomReservation && (int)($event['ID'] ?? 0) !== (int)($event['PARENT_ID'] ?? 0))
+			{
+				continue;
+			}
+
+			if (
+				$currentDateTimestamp !== null
+				&& self::Timestamp($event['DATE_FROM'] ?? null, false) <= $currentDateTimestamp
+			)
+			{
+				continue;
+			}
+
+			$oldLocation = $event['LOCATION'] ?? null;
+			$relatedLocation = $newLocation;
+			if (!$isLocationChanged)
+			{
+				$relatedLocation = $oldLocation;
+				$parsedLocation = Rooms\Util::parseLocation($relatedLocation);
+				if (!empty($parsedLocation['room_event_id']))
+				{
+					$relatedLocation = 'calendar_' . $parsedLocation['room_id'];
+				}
+			}
+
+			foreach (
+				Rooms\OccupancyLock::resolveRoomIds(
+					$oldLocation,
+					$relatedLocation,
+					$additionalLocationConnectionCache,
+				) as $roomId
+			)
+			{
+				$roomIds[$roomId] = true;
+			}
+		}
+
+		$roomIds = array_values(array_filter(array_map('intval', array_keys($roomIds))));
+		sort($roomIds, SORT_NUMERIC);
+
+		return $roomIds;
+	}
+
+	private static function getRecurrenceRelatedRoomEventIds(
+		array $events,
+		?int $currentDateTimestamp,
+	): array
+	{
+		$roomEventIds = [];
+		foreach ($events as $event)
+		{
+			$isRoomReservation = ($event['CAL_TYPE'] ?? null) === Rooms\Manager::TYPE;
+
+			if (
+				$currentDateTimestamp !== null
+				&& self::Timestamp($event['DATE_FROM'] ?? null, false) <= $currentDateTimestamp
+			)
+			{
+				continue;
+			}
+
+			$roomEventId = $isRoomReservation
+				? ($event['ID'] ?? false)
+				: (Rooms\Util::parseLocation($event['LOCATION'] ?? null)['room_event_id'] ?? false)
+			;
+			if ($roomEventId)
+			{
+				$roomEventIds[] = (int)$roomEventId;
+			}
+		}
+
+		return array_values(array_unique(array_filter($roomEventIds)));
+	}
+
+	private static function getDateTimestampUtc(array $fields, string $dateField, string $timezoneField): int
+	{
+		if (empty($fields[$dateField]))
+		{
+			return 0;
+		}
+
+		try
+		{
+			$timezone = !empty($fields[$timezoneField])
+				? new \DateTimeZone($fields[$timezoneField])
+				: null
+			;
+			$timestamp = self::Timestamp($fields[$dateField], false, true);
+			if ($timestamp <= 0)
+			{
+				return 0;
+			}
+			if (!\CTimeZone::OptionEnabled())
+			{
+				return $timestamp;
+			}
+
+			return (new \DateTimeImmutable(gmdate('Y-m-d H:i:s', $timestamp), $timezone))->getTimestamp();
+		}
+		catch (\Throwable)
+		{
+			return 0;
+		}
+	}
+
 	/**
 	 * @param array $params
 	 * @param array $curEvent
@@ -7656,4 +8878,32 @@ class CCalendar
 
 		return $createDefault;
 	}
+	private static function scheduleParentInstanceSync($id): void
+	{
+		ExclusionSaveTransaction::afterCommit(static function () use ($id): void {
+			CCalendarEvent::updateSearchIndex((int)$id, [
+				'updateAllByParent' => true,
+			]);
+		});
+	}
+
+
+	private static function scheduleSavedEventSync($id, $syncEventFields, $syncParams, $syncCurrentEvent): void
+	{
+		ExclusionSaveTransaction::afterCommit(
+			static function () use ($id, $syncEventFields, $syncParams, $syncCurrentEvent): void {
+				self::syncChange($id, $syncEventFields, $syncParams, $syncCurrentEvent);
+			},
+		);
+	}
+
+	private static function scheduleEventEditHandler($arEvent, $eventFields, $bNew, $userId): void
+	{
+		ExclusionSaveTransaction::afterCommit(
+			static function () use ($arEvent, $eventFields, $bNew, $userId): void {
+				ExecuteModuleEventEx($arEvent, [$eventFields, $bNew, $userId]);
+			},
+		);
+	}
+
 }

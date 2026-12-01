@@ -1,4 +1,5 @@
 <?php
+$MESS['SOD_BASKET_LIST_TITLE'] = 'Тапсырыс құрамы';
 $MESS["SOD_COMMON_DISCOUNT"] = "Үнемдеу";
 $MESS["SOD_COMMON_SUM_NEW"] = "Құны";
 $MESS["SOD_DELIVERY"] = "Жеткізу";
@@ -6,6 +7,7 @@ $MESS["SOD_FREE"] = "Тегін";
 $MESS["SOD_SUB_PAYMENT_TITLE"] = "#DATE_ORDER_CREATE# күнгі №#ACCOUNT_NUMBER# төлем";
 $MESS["SOD_SUB_PAYMENT_TITLE_SHORT"] = "№#ACCOUNT_NUMBER# төлем";
 $MESS["SOD_SUMMARY"] = "Барлығы";
+$MESS['SOD_TOTALS_TABLE_TITLE'] = 'Тапсырыс қорытындысы';
 $MESS["SPOD_ACCESS_DENIED"] = "Қолжетімділік шектеулі";
 $MESS["SPOD_CATALOG_MODULE_NOT_INSTALL"] = "Тапсырысты қарау үшін авторландырылу қажет.";
 $MESS["SPOD_DOCUMENT_ACTION_DOWNLOAD"] = "Жүктеу";

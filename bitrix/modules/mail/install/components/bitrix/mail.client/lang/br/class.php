@@ -9,6 +9,7 @@ $MESS["MAIL_CLIENT_ELEMENT_DENIED"] = "Acesso negado";
 $MESS["MAIL_CLIENT_ELEMENT_NOT_FOUND"] = "O item não foi encontrado.";
 $MESS["MAIL_CLIENT_FORM_ERROR"] = "Erro ao processar o formulário";
 $MESS["MAIL_CLIENT_HOME_TITLE"] = "E-mail";
+$MESS["MAIL_CLIENT_HOME_TITLE_MSGVER_1"] = "E-mail";
 $MESS["MAIL_CLIENT_MAILBOX_ADD"] = "Conectar novo";
 $MESS["MAIL_CLIENT_MAILBOX_INDEX_BAR"] = "Indexando";
 $MESS["MAIL_CLIENT_MAILBOX_SYNC_BAR"] = "Sincronização";
@@ -22,6 +23,8 @@ $MESS["MAIL_FOLDER_SORT_BTN_HINT"] = "Ordem de classificação da pasta";
 $MESS["MAIL_FOLDER_SORT_DEFAULT"] = "Padrão";
 $MESS["MAIL_FOLDER_SORT_GUIDE_DESCRIPTION"] = "Você pode classificar as pastas em ordem alfabética ou usar a classificação do serviço de e-mail.";
 $MESS["MAIL_FOLDER_SORT_GUIDE_TITLE"] = "Selecionar ordem de classificação da pasta";
+$MESS["MAIL_FOLDER_SORT_MANUAL"] = "Personalizado";
+$MESS["MAIL_FOLDER_SORT_MODE_SAVE_ERROR"] = "Não foi possível salvar o modo de ordenação da pasta. Tente novamente.";
 $MESS["MAIL_MAILBOX_LICENSE_CONNECTED_MAILBOXES_LIMIT_BODY"] = "O número de caixas de correio por colaborador depende do plano Bitrix24 ativo.
 <br><br>
 Seu plano atual permite #LIMIT# caixas de correio por colaborador.";
@@ -70,6 +73,7 @@ $MESS["MAIL_MESSAGE_ICAL_NOTIFY_ERROR"] = "Erro ao processar o pedido.";
 $MESS["MAIL_MESSAGE_ICAL_NOTIFY_REJECT"] = "Convite recusado";
 $MESS["MAIL_MESSAGE_ICAL_REJECT"] = "Recusar";
 $MESS["MAIL_MESSAGE_LIST_ADDRESSBOOK_LINK"] = "Contatos";
+$MESS["MAIL_MESSAGE_LIST_ADDRESSBOOK_LINK_MSGVER_1"] = "Meus contatos de e-mail";
 $MESS["MAIL_MESSAGE_LIST_ATTACH_ICON_HINT"] = "Contém anexos";
 $MESS["MAIL_MESSAGE_LIST_BLACKLIST_LINK"] = "Contatos bloqueados";
 $MESS["MAIL_MESSAGE_LIST_BTN_DELETE"] = "Excluir";

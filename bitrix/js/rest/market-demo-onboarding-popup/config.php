@@ -15,6 +15,7 @@ return [
 		'ui.buttons',
 		'ui.icon-set.api.core',
 		'ui.icon-set.outline',
+		'ui.info-helper',
 		'ui.system.typography',
 	],
 	'skip_core' => false,

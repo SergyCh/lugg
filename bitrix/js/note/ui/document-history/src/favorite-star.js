@@ -8,17 +8,16 @@ import { FavoriteApi } from './favorite-api';
 // purpose: note.sidebar already depends on this extension for the bell popover, so it cannot be
 // imported back.
 const FAVORITE_CHANGED_EVENT = 'Note:favoriteChanged';
-import { extractErrorMessage } from './error-message';
 import { showErrorToast } from './show-error-toast';
 
-// [P4.T3] Star of the activity line: adds the open document to the personal favorites list and takes
+// Star of the activity line: adds the open document to the personal favorites list and takes
 // it back out. Unlike the bell it is NOT gated by the notifications setting - the list exists on its
-// own - and it needs document VIEW, not edit (AC-001), the same right the bell needs.
+// own - and it needs document VIEW, not edit, the same right the bell needs.
 //
 // State is one and the same as the sidebar's: when the sidebar is on the page its store is the owner
 // of the flag (optimistic toggles, EVENT-01 pushes, the loaded pages of the block all land there), so
 // a change made in a row of the sidebar shows up here without a reload. `initialFavorite` is the
-// bootstrap value (TPL-01) for the case where the store has never heard of this document; the local
+// bootstrap value for the case where the store has never heard of this document; the local
 // flag on top of both is what the user's own press flips this frame.
 export const FavoriteStarComponent = {
 	name: 'NoteDocumentHistoryFavoriteStar',
@@ -144,7 +143,7 @@ export const FavoriteStarComponent = {
 				},
 			}));
 		},
-		// [DTO-01] Second announcement of the same press, this one with the server's answer behind it -
+		// Second announcement of the same press, this one with the server's answer behind it -
 		// including the refusal that rolls the press back, which settles the state just as well. Until it
 		// arrives the sidebar holds the press against a page read of its own; `confirmed` is what releases
 		// it, the same convention the bell of the line follows. `item` is the finished row of the block: it
@@ -199,8 +198,8 @@ export const FavoriteStarComponent = {
 				}
 				else
 				{
-					const response = await FavoriteApi.add({ documentId });
-					this.emitFavoriteConfirmed(true, response?.data?.item ?? null);
+					const added = await FavoriteApi.add({ documentId });
+					this.emitFavoriteConfirmed(true, added?.item ?? null);
 				}
 			}
 			catch (error)
@@ -209,10 +208,9 @@ export const FavoriteStarComponent = {
 				// A refused write leaves the server holding the state from before the press, so the
 				// roll-back is as settled as an answer: it releases the press instead of opening a new one.
 				this.emitFavoriteConfirmed(previous, null);
-				showErrorToast(extractErrorMessage(
-					error,
-					previous ? this.messages.favoriteRemoveError : this.messages.favoriteAddError,
-				));
+				showErrorToast(
+					error?.message || (previous ? this.messages.favoriteRemoveError : this.messages.favoriteAddError),
+				);
 			}
 			finally
 			{
@@ -221,6 +219,10 @@ export const FavoriteStarComponent = {
 		},
 	},
 	// language=Vue
+	// The star reports a write of its own while it is on the wire, the way the bell beside it does: a
+	// press made in the meantime is dropped (see toggle), and dropped by a control that looks live it
+	// left the reader with nothing at all - on a slow portal the press that undoes the first one went
+	// missing, and the star stayed as the first press had left it.
 	template: `
 		<button
 			type="button"
@@ -229,6 +231,7 @@ export const FavoriteStarComponent = {
 			:title="starTitle"
 			:aria-label="messages.activityFavoriteState"
 			:aria-pressed="isFavorite ? 'true' : 'false'"
+			:disabled="isSaving"
 			data-testid="note-activity-favorite"
 			@click="toggle"
 		>

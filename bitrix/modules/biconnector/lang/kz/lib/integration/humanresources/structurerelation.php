@@ -15,4 +15,4 @@ $MESS["HR_BIC_STRUCTURE_RELATION_FIELD_PARENT_NODE_FULL"] = "Бас бөлімі
 $MESS["HR_BIC_STRUCTURE_RELATION_FIELD_PARENT_NODE_NAME"] = "Бас бөлімінің атауы";
 $MESS["HR_BIC_STRUCTURE_RELATION_FIELD_PARENT_NODE_NAME_FULL"] = "Бас бөлімінің атауы";
 $MESS["HR_BIC_STRUCTURE_RELATION_TABLE"] = "Бөлімдер иерархиясы";
-$MESS["HR_BIC_STRUCTURE_RELATION_TABLE_DESCRIPTION_FULL"] = "Жинақта компанияның бөлімдері арасындағы байланыстар туралы мәліметтер бар: жоғары және бағынышты бөлімшелердің идентификаторлары, олардың атаулары және салым деңгейі.";
+$MESS["HR_BIC_STRUCTURE_RELATION_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Компания бөлімдерінің иерархиясы туралы деректер: жоғары тұрған және бағынышты бөлімдердің байланысы және олардың тірку деңгейлері.";

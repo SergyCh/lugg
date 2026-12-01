@@ -6,6 +6,7 @@ $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_BUTTON_CONFIRM"] = "Confermo i dati";
 $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_BUTTON_SETTINGS"] = "Apri impostazioni";
 $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_DESCRIPTION"] = "Assicurati che le informazioni seguenti siano valide. Questi parametri servono a confermare il tuo accesso.";
 $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_DEVICE_TITLE"] = "Dispositivo sicuro";
+$MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_EMAIL_TITLE"] = "Invia codice di conferma a";
 $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_PHONE_NUMBER_NOT_SET"] = "non specificato";
 $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_PHONE_NUMBER_TITLE"] = "Numero di telefono per ricevere i codici";
 $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_TITLE"] = "Controlla i tuoi parametri di accesso";

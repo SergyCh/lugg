@@ -14,7 +14,7 @@ jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/drawn-bounds', 
 	 * the raw track would zoom out onto geometry that is not drawn. Markers count on their own: an
 	 * employee whose every point is stale keeps no line at all, only the last-position avatar.
 	 *
-	 * A layer's vertices come either as [lat, lng] pairs (polyline) or as { lat, lng } objects (arrows);
+	 * A layer's vertices come either as [lat, lng] pairs (polyline) or as { lat, lng } objects (headings);
 	 * both are read, so a layer kind added later takes part in the frame instead of silently dropping
 	 * out of it. Anything that does not resolve to a finite pair is skipped.
 	 *

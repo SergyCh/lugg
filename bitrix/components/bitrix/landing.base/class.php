@@ -732,7 +732,7 @@ class LandingBaseComponent extends \CBitrixComponent
 		$googleImagesKey = \CUtil::jsEscape(
 			(string) $googleImagesKey
 		);
-		$allowKeyChange = true;
+		$allowKeyChange = \Bitrix\Landing\Rights::canChangePortalOptions();
 
 		Asset::getInstance()->addString("
 			<script>
@@ -1004,7 +1004,7 @@ class LandingBaseComponent extends \CBitrixComponent
 	}
 
 	/**
-	 * Detect, if error occurred on small tarrifs.
+	 * Detect, if error occurred on small tariffs.
 	 * @param string $errorCode Error code.
 	 * @return bool
 	 */

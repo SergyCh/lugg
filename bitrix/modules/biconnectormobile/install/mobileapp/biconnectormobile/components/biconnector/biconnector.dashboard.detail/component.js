@@ -15,6 +15,7 @@
 			super(props);
 
 			this.dashboardId = props.dashboardId;
+			this.isPinned = props.isPinned === true;
 			this.layout = props.layout;
 		}
 
@@ -26,7 +27,7 @@
 						flex: 1,
 					},
 				},
-				new DashboardDetail({ dashboardId: this.dashboardId, layout: this.layout }),
+				new DashboardDetail({ dashboardId: this.dashboardId, isPinned: this.isPinned, layout: this.layout }),
 			);
 		}
 	}
@@ -34,10 +35,11 @@
 	BX.onViewLoaded(() => {
 		const dashboardId = BX.componentParameters.get('DASHBOARD_ID', null);
 		const title = BX.componentParameters.get('DASHBOARD_TITLE', '');
+		const isPinned = BX.componentParameters.get('DASHBOARD_IS_PINNED', false);
 
 		layout.setTitle({
 			text: title || Loc.getMessage('M_BIC_DASHBOARD_DETAIL_TITLE'),
 		});
-		layout.showComponent(new BIConnectorDashboardDetailComponent({ dashboardId, layout }));
+		layout.showComponent(new BIConnectorDashboardDetailComponent({ dashboardId, isPinned, layout }));
 	});
 })();

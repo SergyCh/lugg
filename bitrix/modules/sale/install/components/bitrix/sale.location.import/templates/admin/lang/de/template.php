@@ -38,6 +38,7 @@ $MESS["SALE_SLI_SOURCE"] = "Quelle des Standortes auswählen";
 $MESS["SALE_SLI_SOURCE_FILE"] = "Aus der Datei";
 $MESS["SALE_SLI_SOURCE_FILE_NOTES"] = "Bei diesem Hochladen-Typ müssen Sie #ANCHOR_LOCTYPES#Standorttypen#ANCHOR_END# sowie #ANCHOR_EXT_SERVS#externe Services#ANCHOR_END# manuell erstellen.";
 $MESS["SALE_SLI_SOURCE_REMOTE"] = "Remote-Server";
+$MESS['SALE_SLI_STAGE_CHECK_FILE_TYPES'] = 'Standorttypen in der CSV-Datei prüfen';
 $MESS["SALE_SLI_STAGE_CLEANUP_TEMP_TABLE"] = "Temporäre Daten löschen";
 $MESS["SALE_SLI_STAGE_COMPLETE"] = "Import abgeschlossen";
 $MESS["SALE_SLI_STAGE_DELETE_ALL"] = "Alle Standorte löschen";

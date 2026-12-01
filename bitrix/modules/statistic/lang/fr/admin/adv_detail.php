@@ -1,12 +1,12 @@
-<?
+<?php
 $MESS["STAT_ACTIVITY"] = "Activité";
-$MESS["STAT_ACTIVITY_ALT"] = "nombre moyen de tous les évènements (entrée directe et retour) pour un visiteur";
+$MESS["STAT_ACTIVITY_ALT"] = "nombre moyen de tous les événements (entrée directe et retour) pour un visiteur";
 $MESS["STAT_ADV_BACK_ALT"] = "sont revenus après la campagne publicitaire";
 $MESS["STAT_ADV_CAMPAIGN_TITLE"] = "Analyse de la campagne de publicité";
 $MESS["STAT_ALL_ENTERS"] = "Tous les points d'entrée";
-$MESS["STAT_ALL_EVENTS"] = "Tous les évènements";
+$MESS["STAT_ALL_EVENTS"] = "Tous les événements";
 $MESS["STAT_ALL_EXITS"] = "Tous les points de sortie";
-$MESS["STAT_ALL_FINANCE_EVENTS"] = "Tous les évènements financiers de la campagne de publicité";
+$MESS["STAT_ALL_FINANCE_EVENTS"] = "Tous les événements financiers de la campagne de publicité";
 $MESS["STAT_ALL_FULL_PATH"] = "Tous les chemins complets";
 $MESS["STAT_ALL_RECORDS_LIST"] = "Toutes les sections et pages";
 $MESS["STAT_ALL_SEGMENT_PATH"] = "Toutes les branches de chemin";
@@ -21,7 +21,7 @@ $MESS["STAT_CAMPAIGN_STATISTICS"] = "Statistiques de la campagne de publicité";
 $MESS["STAT_DESCRIPTION"] = "Description";
 $MESS["STAT_DYNAMICS_LIST"] = "Dynamique de la campagne de publicité";
 $MESS["STAT_ENTERS"] = "Les points d'entrée";
-$MESS["STAT_EVENTS"] = "Evénements";
+$MESS["STAT_EVENTS"] = "Événements";
 $MESS["STAT_EXITS"] = "Points de sortie";
 $MESS["STAT_FINANCES"] = "Finances";
 $MESS["STAT_FINANCE_EVENTS"] = "vénements financiers";
@@ -63,7 +63,7 @@ $MESS["STAT_SESSION_COST_ALT"] = "quantité moyenne de dépenses pour chaque ses
 $MESS["STAT_STATISTICS"] = "Statistique";
 $MESS["STAT_STRAIGHT"] = "DIR";
 $MESS["STAT_TODAY"] = "Aujourd'hui";
-$MESS["STAT_VIEW_EVENT_LIST"] = "Retour à la liste des évènements";
+$MESS["STAT_VIEW_EVENT_LIST"] = "Retour à la liste des événements";
 $MESS["STAT_VISITORS_PER_DAY"] = "Visiteurs par jour";
 $MESS["STAT_VISITORS_PER_DAY_ALT"] = "nombre moyen de visiteurs par jour";
 $MESS["STAT_VISITOR_COST"] = "Coût par visiteur";
@@ -71,4 +71,3 @@ $MESS["STAT_VISITOR_COST_ALT"] = "dépense moyenne pour chaque visiteur d'un cou
 $MESS["STAT_VISITS"] = "Populaire";
 $MESS["STAT_WAIT_DATA_LOADING"] = "S'il vous plaît patienter pendant le chargement des données.";
 $MESS["STAT_YESTERDAY"] = "Hier";
-?>

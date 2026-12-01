@@ -189,19 +189,29 @@ this.BX.VisualEditor.Integration = this.BX.VisualEditor.Integration || {};
 			if (!main_core.Type.isString(text)) {
 				throw new TypeError('VisualEditor request text is unavailable');
 			}
+			const chatId = await this.openChat();
+			if (chatId !== null && !this.#destroyed) {
+				this.#messenger.insertText(chatId, text);
+			}
+		};
+		async openChat() {
+			if (this.#destroyed) {
+				return null;
+			}
+			if (!this.#editor) {
+				throw new Error('Editor is not attached');
+			}
 			const getChatIdForOpen = this.#getChatIdForOpen;
 			if (!main_core.Type.isFunction(getChatIdForOpen)) {
 				throw new TypeError('getChatIdForOpen is required');
 			}
 			const chatId = await getChatIdForOpen();
 			if (this.#destroyed) {
-				return;
+				return null;
 			}
 			await this.#messenger.openCopilot(chatId);
-			if (!this.#destroyed) {
-				this.#messenger.insertText(chatId, text);
-			}
-		};
+			return chatId;
+		}
 		destroy = async () => {
 			if (this.#destroyed) {
 				return;

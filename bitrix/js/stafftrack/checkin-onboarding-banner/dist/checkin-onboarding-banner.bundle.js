@@ -73,6 +73,7 @@ this.BX = this.BX || {};
 			const settings = main_core.Extension.getSettings('stafftrack.checkin-onboarding-banner');
 			const showAiReportsFeature = Boolean(settings.get('showAiReportsFeature'));
 			const isGeoFeaturesAvailable = Boolean(settings.get('isGeoFeaturesAvailable'));
+			const copilotName = settings.get('copilotName');
 			const geoFeature = {
 				icon: ui_iconSet_api_vue.Outline.CLOCK,
 				title: main_core.Loc.getMessage('STAFFTRACK_CHECKIN_BANNER_SUBTITLE_1'),
@@ -81,7 +82,9 @@ this.BX = this.BX || {};
 			const aiFeature = showAiReportsFeature ? {
 				icon: ui_iconSet_api_vue.Outline.AI_STARS,
 				title: main_core.Loc.getMessage('STAFFTRACK_CHECKIN_BANNER_SUBTITLE_2'),
-				description: main_core.Loc.getMessage('STAFFTRACK_CHECKIN_BANNER_DESCRIPTION_2_MSGVER_1')
+				description: main_core.Loc.getMessage('STAFFTRACK_CHECKIN_BANNER_DESCRIPTION_2_MSGVER_1', {
+					'#COPILOT_NAME#': copilotName
+				})
 			} : {
 				icon: ui_iconSet_api_vue.Outline.AI_STARS,
 				title: main_core.Loc.getMessage('STAFFTRACK_CHECKIN_BANNER_SUBTITLE_2_ALT'),

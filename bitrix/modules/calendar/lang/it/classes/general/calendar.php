@@ -116,6 +116,7 @@ $MESS["EC_CALENDAR_DEL_ERROR"] = "Errore durante l'eliminazione del calendario."
 $MESS["EC_CALENDAR_ERROR_CHAT_USER_NOT_FOUND"] = "Errore! Solo un partecipante all'evento può creare una chat";
 $MESS["EC_CALENDAR_IM_NOT_FOUND"] = "Il modulo Web Messenger non è installato.";
 $MESS["EC_CALENDAR_SAVE_ERROR"] = "Errore durante il salvataggio del calendario.";
+$MESS["EC_CALENDAR_TIMEZONE_SETTINGS_HINT"] = "Apri il tuo profilo utente per modificare il fuso orario.";
 $MESS["EC_CALENDAR_TO_EXCH"] = "Sincronizza calendario con Microsoft Exchange";
 $MESS["EC_CALS_ARE_ABSENT"] = "Nessun calendario disponibile";
 $MESS["EC_CAL_ACCESS_SETTINGS"] = "Autorizzazioni di accesso";

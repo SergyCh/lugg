@@ -1,0 +1,5 @@
+<?php
+$MESS["IMOL_BOT_END_SESSION_ACTIVITY_ERROR_CANNOT_END_SESSION"] = "Impossible de mettre fin à la conversation du chatbot.";
+$MESS["IMOL_BOT_END_SESSION_ACTIVITY_ERROR_CHAT_NOT_EXISTS"] = "Le chat est introuvable.";
+$MESS["IMOL_BOT_END_SESSION_ACTIVITY_ERROR_MODULE_NOT_INCLUDED"] = "Le module \"#MODULE#\" est requis.";
+$MESS["IMOL_BOT_END_SESSION_ACTIVITY_PARAM_CHAT_ID_NAME"] = "ID du chat";

@@ -17,4 +17,4 @@ $MESS["SONET_UFE_T_NO_FRIENDS"] = "Brak znajomych.";
 $MESS["SONET_UFE_T_NO_PERMS"] = "Nie masz uprawnień do zarządzania znajomymi tego użytkownika.";
 $MESS["SONET_UFE_T_SESSION_WRONG"] = "Twoja sesja wygasła. Prosimy spróbować ponownie.";
 $MESS["SONET_UFE_T_USER_ID_NOT_DEFINED"] = "Nie znaleziono użytkownika.";
-$MESS["SONET_UFE_T_WAIT"] = "Proszę czekać…";
+$MESS["SONET_UFE_T_WAIT"] = "Proszę czekać...";

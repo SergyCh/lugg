@@ -8,7 +8,9 @@ jn.define('im/messenger/controller/recent/service/vuex/task', (require, exports,
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { AnchorMutationHandler } = require('im/messenger/controller/recent/service/vuex/lib/handlers/anchor');
 	const { CounterMutationHandler } = require('im/messenger/controller/recent/service/vuex/lib/handlers/counter');
+	const { FolderPinMutationHandler } = require('im/messenger/controller/recent/service/vuex/lib/handlers/folder-pin');
 	const { RecentFilteredSync } = require('im/messenger/controller/recent/service/vuex/lib/sync/filter');
+	const { createFolderPinSorter } = require('im/messenger/controller/recent/service/lib/folder-pin');
 	const { isOnline } = require('device/connection');
 
 	/**
@@ -23,6 +25,7 @@ jn.define('im/messenger/controller/recent/service/vuex/task', (require, exports,
 
 			this.anchor = new AnchorMutationHandler(this.recentLocator, this.logger);
 			this.counter = new CounterMutationHandler(this.recentLocator, this.logger);
+			this.folderPin = new FolderPinMutationHandler(this.recentLocator, this.logger);
 			this.recentFilteredSync = new RecentFilteredSync(this.recentLocator, this.logger);
 			this.subscribeEvents();
 		}
@@ -37,11 +40,13 @@ jn.define('im/messenger/controller/recent/service/vuex/task', (require, exports,
 
 		subscribeEvents()
 		{
+			super.subscribeEvents();
 			this.#subscribeStoreMutation();
 		}
 
 		unsubscribeEvents()
 		{
+			super.unsubscribeEvents();
 			this.#unsubscribeStoreMutation();
 		}
 
@@ -65,6 +70,9 @@ jn.define('im/messenger/controller/recent/service/vuex/task', (require, exports,
 				.on('anchorModel/add', this.anchor.addHandler)
 				.on('anchorModel/delete', this.anchor.deleteHandler)
 				.on('anchorModel/deleteMany', this.anchor.deleteManyHandler)
+				.on('folderPinModel/add', this.folderPin.addHandler)
+				.on('folderPinModel/delete', this.folderPin.deleteHandler)
+				.on('folderPinModel/set', this.folderPin.setHandler)
 			;
 		}
 
@@ -89,6 +97,9 @@ jn.define('im/messenger/controller/recent/service/vuex/task', (require, exports,
 				.off('anchorModel/add', this.anchor.addHandler)
 				.off('anchorModel/delete', this.anchor.deleteHandler)
 				.off('anchorModel/deleteMany', this.anchor.deleteManyHandler)
+				.off('folderPinModel/add', this.folderPin.addHandler)
+				.off('folderPinModel/delete', this.folderPin.deleteHandler)
+				.off('folderPinModel/set', this.folderPin.setHandler)
 		}
 
 		/**
@@ -159,6 +170,9 @@ jn.define('im/messenger/controller/recent/service/vuex/task', (require, exports,
 			}
 
 			this.#updateItems(recentItems);
+			// the add mutation only fires for records new to the model, and the items are already
+			// filtered by the tab collection: a chat appeared in the tab set
+			this.recentLocator.get('render')?.markCompositionChanged();
 		};
 
 		/**
@@ -198,7 +212,7 @@ jn.define('im/messenger/controller/recent/service/vuex/task', (require, exports,
 				return;
 			}
 
-			const firstPageItems = this.storeManager.store.getters['recentModel/getTaskFirstPage']();
+			const firstPageItems = this.#getFirstPageItems();
 			if (firstPageItems.length === 0)
 			{
 				this.logger.log('recentFirstPageHandler: firstPageItems is empty');
@@ -222,11 +236,49 @@ jn.define('im/messenger/controller/recent/service/vuex/task', (require, exports,
 				return;
 			}
 
-			const firstPageItems = this.storeManager.store.getters['recentModel/getTaskFirstPage']();
-
-			this.recentLocator.get('render').setItems(firstPageItems);
-			void this.recentLocator.get('render').renderInstant();
+			this.#setFirstPageToRender();
 		};
+
+		/**
+		 * @desc Puts the set in the render queue without an immediate pass: the delivery is kept, the
+		 * immediacy is not. The immediate pass is added by the caller only when the user changed the
+		 * filter, so under an active filter a live event reaches the screen on the next queue tick.
+		 */
+		#setFirstPageToRender()
+		{
+			this.recentLocator.get('render').setItems(this.#getFirstPageItems());
+		}
+
+		/**
+		 * The first page of the tab, ordered by the pin set of the folder behind it while the list
+		 * has a folder-scoped source of the pin. The page query of the model is called directly and
+		 * not through recentModel/getTaskFirstPage: that getter is shared with the forward selector,
+		 * which stays on the general pin flag.
+		 *
+		 * @return {Array<RecentModelState>}
+		 */
+		#getFirstPageItems()
+		{
+			const idCollection = this.storeManager.store.getters['recentModel/getTaskIdCollection']();
+
+			return this.storeManager.store.getters['recentModel/getFirstPageByIdCollection'](
+				idCollection,
+				createFolderPinSorter(this.recentLocator),
+			);
+		}
+
+		/**
+		 * @return {boolean}
+		 */
+		#isFilterChangedBySelf()
+		{
+			if (!this.recentLocator.has('filter'))
+			{
+				return false;
+			}
+
+			return this.recentLocator.get('filter').consumeChangedBySelf();
+		}
 
 		/**
 		 * @param {MutationPayload<RecentDeleteData>} payload
@@ -251,7 +303,7 @@ jn.define('im/messenger/controller/recent/service/vuex/task', (require, exports,
 		recentDeleteFromIdCollectionHandler = ({ payload }) => {
 			this.logger.log('recentDeleteFromIdCollectionHandler', payload);
 
-			const hideActions = ['hideByNavigationTabs', 'hideByRecentConfigTabs'];
+			const hideActions = ['hideByRecentConfigTabs'];
 			if (!hideActions.includes(payload.actionName))
 			{
 				return;
@@ -280,7 +332,7 @@ jn.define('im/messenger/controller/recent/service/vuex/task', (require, exports,
 				return;
 			}
 
-			if (!this.recentLocator.get('render').hasItemRendered(itemId))
+			if (!this.recentLocator.get('render').hasItemPending(itemId))
 			{
 				this.logger.log('recentDeleteFromIdCollectionHandler: deleting an item not from the Task tab, skipping', itemId);
 
@@ -355,7 +407,7 @@ jn.define('im/messenger/controller/recent/service/vuex/task', (require, exports,
 		/**
 		 * @param {Array<RecentModelState>} items
 		 * @param {Set<string>} collection
-		 * @param {object} render
+		 * @param {IRenderService} render
 		 * @returns {{ toUpsert: Array<RecentModelState>, toDelete: Array<RecentModelState> }}
 		 */
 		#partitionItemsForUpdate(items, collection, render)
@@ -374,7 +426,7 @@ jn.define('im/messenger/controller/recent/service/vuex/task', (require, exports,
 				{
 					toUpsert.push(item);
 				}
-				else if (render.hasItemRendered(id))
+				else if (render.hasItemPending(id))
 				{
 					toDelete.push({ id });
 				}
@@ -397,6 +449,14 @@ jn.define('im/messenger/controller/recent/service/vuex/task', (require, exports,
 			}
 
 			serviceLocator.get('messenger-header-manager').redrawRightButtonsIfNeeded(NavigationTabId.task);
+
+			// the filtered item list is recalculated by the sync subscribed to this mutation before this handler
+			if (this.#isFilterChangedBySelf())
+			{
+				this.#setFirstPageToRender();
+				// an explicit filter change is a direct user action: the call goes through a scope
+				void this.recentLocator.get('render').renderInstant({ force: true });
+			}
 		};
 
 		/**

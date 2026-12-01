@@ -1,6 +1,6 @@
 <?php
-$MESS["M_DISK_COLLAB_FILES_EMPTY_DESCRIPTION"] = "Hier finden Sie die Dateien aus Chat, Aufgaben und Kalender des Collabs.";
-$MESS["M_DISK_COLLAB_FILES_EMPTY_TITLE"] = "Dateien des Collabs";
+$MESS["M_DISK_COLLAB_FILES_EMPTY_DESCRIPTION"] = "Hier finden Sie die Dateien aus Chat, Aufgaben und Kalender des Projekts.";
+$MESS["M_DISK_COLLAB_FILES_EMPTY_TITLE"] = "Dateien des Projekts";
 $MESS["M_DISK_COMMON_ERROR_OK"] = "OK";
 $MESS["M_DISK_COMMON_READ_MORE"] = "Mehr";
 $MESS["M_DISK_EMPTY_FOLDER_TITLE"] = "Keine Dateien hier";
@@ -21,5 +21,5 @@ $MESS["M_DISK_SHARED_FILES_EMPTY_DESCRIPTION"] = "Hier werden die freigegebenen 
 $MESS["M_DISK_SHARED_FILES_EMPTY_TITLE"] = "Dateien gesamt";
 $MESS["M_DISK_STORAGE_LOAD_ERROR_TEXT"] = "Bitte versuchen es später erneut. Wenn das Problem weiterhin besteht, wenden Sie sich an Ihren Bitrix24 Administrator.";
 $MESS["M_DISK_STORAGE_LOAD_ERROR_TITLE"] = "Speicher ist vorübergehend nicht verfügbar";
-$MESS["M_DISK_UPLOAD_BUTTON_FOR_COLLABER_AHA_MOMENT"] = "Fügen Sie Dateien hinzu und besprechen Sie sie \nmit Collab-Teilnehmern";
-$MESS["M_DISK_UPLOAD_IS_POSSIBLE_ONLY_TO_COLLAB_DIR"] = "Öffnen Sie den Ordner des Collabs, um Dateien hinzuzufügen.";
+$MESS["M_DISK_UPLOAD_BUTTON_FOR_COLLABER_AHA_MOMENT"] = "Fügen Sie Dateien hinzu und besprechen Sie sie \nmit Projektteilnehmern";
+$MESS["M_DISK_UPLOAD_IS_POSSIBLE_ONLY_TO_COLLAB_DIR"] = "Öffnen Sie den Ordner des Projekts, um Dateien hinzuzufügen.";

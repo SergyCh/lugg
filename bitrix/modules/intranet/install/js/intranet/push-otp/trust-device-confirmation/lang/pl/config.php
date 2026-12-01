@@ -6,6 +6,7 @@ $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_BUTTON_CONFIRM"] = "Wszystko jest w po
 $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_BUTTON_SETTINGS"] = "Otwórz ustawienia";
 $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_DESCRIPTION"] = "Upewnij się, że poniższe informacje są poprawne. Parametry te służą do potwierdzenia logowania.";
 $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_DEVICE_TITLE"] = "Zaufane urządzenie";
+$MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_EMAIL_TITLE"] = "Wyślij kod potwierdzenia na";
 $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_PHONE_NUMBER_NOT_SET"] = "nie określono";
 $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_PHONE_NUMBER_TITLE"] = "Numer telefonu do odbierania kodów";
 $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_TITLE"] = "Sprawdź parametry logowania";

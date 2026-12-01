@@ -30,6 +30,31 @@ final class UserAttributesRepository
 		return $row[$attr->value] ?? null;
 	}
 
+	/**
+	 * @param list<int> $userIds
+	 * @return array<int, mixed>
+	 */
+	public function getMany(array $userIds, UserAttribute $attr): array
+	{
+		if ($userIds === [])
+		{
+			return [];
+		}
+
+		$rows = UserAttributesTable::query()
+			->setSelect(['USER_ID', $attr->value])
+			->whereIn('USER_ID', $userIds)
+			->fetchAll();
+
+		$values = [];
+		foreach ($rows as $row)
+		{
+			$values[(int)$row['USER_ID']] = $row[$attr->value] ?? null;
+		}
+
+		return $values;
+	}
+
 	public function set(int $userId, UserAttribute $attr, mixed $value): void
 	{
 		$now = new DateTime();

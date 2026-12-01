@@ -17,7 +17,7 @@ final class AgentTestSuiteResolver
 
 	public function resolve(string $agentName): AgentTestSuite
 	{
-		if (!preg_match('/^[a-z0-9_]+$/', $agentName))
+		if (!preg_match('/^[a-z0-9_]+$/D', $agentName))
 		{
 			throw new \InvalidArgumentException("Invalid agent name: '$agentName'.");
 		}

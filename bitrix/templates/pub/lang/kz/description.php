@@ -1,2 +1,2 @@
 <?php
-$MESS["TEMPLATE_NAME"] = "Жария беттер үлгісі";
+$MESS["TEMPLATE_NAME"] = "Жария парақшалар үлгісі";

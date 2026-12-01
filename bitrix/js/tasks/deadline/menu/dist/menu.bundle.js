@@ -7,6 +7,7 @@ this.BX.Tasks = this.BX.Tasks || {};
 	class Item {
 		ACCEPTED_ITEM_CLASS = 'menu-popup-item-accept';
 		DISABLED_ITEM_CLASS = 'menu-popup-item-disabled';
+		OPTION_ROLE = 'menuitemradio';
 		#item;
 		#hintManager;
 		getItem() {
@@ -42,6 +43,19 @@ this.BX.Tasks = this.BX.Tasks || {};
 			return [];
 		}
 		refreshIcons(subItems, subMenu) {}
+
+		/**
+		 * The role is set from here and not from the item options: main.popup applies `attrs` before
+		 * forcing `role="menuitem"` on the very same node, so a role passed with the options is lost.
+		 */
+		markOption(item, selected) {
+			const node = item?.getLayout().item;
+			if (!main_core.Type.isElementNode(node) || !item.isFocusable()) {
+				return;
+			}
+			main_core.Dom.attr(node, 'role', this.OPTION_ROLE);
+			main_core.Dom.attr(node, 'aria-checked', selected ? 'true' : 'false');
+		}
 		#getHtml() {
 			const node = main_core.Tag.render`
 			<div class="tasks-deadline-menu_${this.TITLE}-deadline-item__text">
@@ -180,14 +194,17 @@ this.BX.Tasks = this.BX.Tasks || {};
 					customItem = item;
 				} else if (currentDeadline === this.defaultDeadline) {
 					main_core.Dom.addClass(node, this.ACCEPTED_ITEM_CLASS);
+					this.markOption(item, true);
 					isDefaultDeadlineFound = true;
 					return;
 				}
 				main_core.Dom.removeClass(node, this.ACCEPTED_ITEM_CLASS);
+				this.markOption(item, false);
 			});
 			if (!main_core.Type.isNull(customItem)) {
 				const customItemClass = isDefaultDeadlineFound ? this.DISABLED_ITEM_CLASS : this.ACCEPTED_ITEM_CLASS;
 				main_core.Dom.addClass(customItem.getLayout().item, customItemClass);
+				this.markOption(customItem, !isDefaultDeadlineFound);
 				return;
 			}
 			if (isDefaultDeadlineFound) {
@@ -200,7 +217,7 @@ this.BX.Tasks = this.BX.Tasks || {};
 				text: main_core.Loc.getMessage('TASKS_DEADLINE_MENU_DEFAULT_ITEM_CUSTOM'),
 				className: `${this.#SUBITEMS_CLASS_NAME} ${this.ACCEPTED_ITEM_CLASS}`
 			});
-			this.#subMenu.addMenuItem(customItem);
+			this.markOption(this.#subMenu.addMenuItem(customItem), true);
 		}
 		#onMenuItemClick(event, item) {
 			const deadline = item.value;
@@ -335,7 +352,9 @@ this.BX.Tasks = this.BX.Tasks || {};
 					return;
 				}
 				const currentSkipPeriod = item.value;
-				if (currentSkipPeriod === this.skipPeriod) {
+				const isSelected = currentSkipPeriod === this.skipPeriod;
+				this.markOption(item, isSelected);
+				if (isSelected) {
 					main_core.Dom.addClass(node, this.ACCEPTED_ITEM_CLASS);
 					return;
 				}

@@ -1,0 +1,20 @@
+<?php
+$MESS["TASKS_ADD_RESULT_ACCESS_CHECK_ERROR"] = "Não foi possível verificar a permissão para adicionar o resumo do status da tarefa.";
+$MESS["TASKS_ADD_RESULT_ACCESS_DENIED"] = "Permissão insuficiente para adicionar o resumo do status da tarefa.";
+$MESS["TASKS_ADD_RESULT_ACTOR_NOT_SINGLE"] = "O resumo do status só pode ser adicionado em nome de um colaborador.";
+$MESS["TASKS_ADD_RESULT_ACTOR_RESOLVE_ERROR"] = "O usuário em nome de quem adicionar o resumo do status é inválido.";
+$MESS["TASKS_ADD_RESULT_ACTOR_UNAVAILABLE"] = "Não foi possível identificar o usuário em nome de quem adicionar o resumo do status da tarefa.";
+$MESS["TASKS_ADD_RESULT_COMMAND_VALIDATION_ERROR"] = "Não foi possível adicionar o resumo do status da tarefa. Verifique os dados.";
+$MESS["TASKS_ADD_RESULT_INPUT_ERROR"] = "Não foi possível obter o texto do resumo do status da tarefa.";
+$MESS["TASKS_ADD_RESULT_INVALID_TEXT_ENCODING"] = "O texto do resumo do status da tarefa é inválido.";
+$MESS["TASKS_ADD_RESULT_INVALID_TYPE"] = "O tipo do texto do resumo do status da tarefa é inválido.";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY"] = "Autor do resumo do status";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY_DESCRIPTION"] = "Será verificado se o colaborador selecionado tem permissão para adicionar o resumo do status da tarefa.";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY_EMPTY_PROP"] = "Selecione o autor do resumo do status.";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY_NOT_SINGLE"] = "Selecione um colaborador ou uma função com um único participante.";
+$MESS["TASKS_ADD_RESULT_MODULE_NOT_AVAILABLE"] = "Não foi possível adicionar o resumo do status da tarefa.";
+$MESS["TASKS_ADD_RESULT_RESULT_OUTCOME_UNKNOWN"] = "O resumo do status pode ter sido adicionado. Verifique a tarefa.";
+$MESS["TASKS_ADD_RESULT_TARGET_UNAVAILABLE"] = "Não foi possível identificar a tarefa.";
+$MESS["TASKS_ADD_RESULT_TEXT"] = "Texto do resumo do status da tarefa";
+$MESS["TASKS_ADD_RESULT_TEXT_DESCRIPTION"] = "Este texto será adicionado à tarefa como resumo do status.";
+$MESS["TASKS_ADD_RESULT_TEXT_TOO_LONG"] = "Não foi possível adicionar o resumo do status da tarefa.";

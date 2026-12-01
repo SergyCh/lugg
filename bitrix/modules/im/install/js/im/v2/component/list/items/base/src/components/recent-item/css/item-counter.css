@@ -3,8 +3,8 @@
 	--im-list-recent-item__background-color_muted: var(--im-color-palette-gray-40);
 	--im-list-recent-item__background-color_comments: var(--im-color-palette-green-55);
 	--im-list-recent-item__color_counter: var(--im-color-palette-white-base);
-	--im-list-recent-item__border-color_unread: var(--im-color-palette-white-base);
-	--im-list-recent-item__border-color_unread-hover: #f1f4f6;
+	--im-list-recent-item__border-color_unread: var(--im-list-recent-item__background-color);
+	--im-list-recent-item__border-color_unread-hover: var(--im-list-recent-item__background-color_hover);
 
 	align-self: center;
 	display: flex;
@@ -14,6 +14,12 @@
 	min-width: 27px;
 	height: 20px;
 	margin-left: 8px;
+}
+
+.bx-im-list-recent-item__counters_wrap.--compact {
+	min-width: 0;
+	height: 28px;
+	gap: 0 8px;
 }
 
 .bx-im-list-recent-item__counters_container {

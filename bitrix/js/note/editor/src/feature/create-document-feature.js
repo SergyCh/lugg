@@ -1,25 +1,29 @@
-import { ajax, Type } from 'main.core';
+import { Type } from 'main.core';
+import { Outline } from 'ui.icon-set.api.vue';
 import { BaseEvent, EventEmitter } from 'main.core.events';
 import { NoteEvent } from 'note.sidebar';
 import { createDocumentMessages } from './messages';
 import { createEmptyDocument, cloneDocumentContent } from './create-document-state';
 import { normalizeCurrentUser } from '../utils/normalize';
 import { getEditorSchema } from '../utils/build-schema';
-import { extractErrorMessage } from '../utils/error-message';
 import { crc32Utf8 } from '../utils/checksum';
 import { createOperationId } from '../utils/operation-id';
 import { resolveFileNodes } from '../utils/resolve-file-nodes';
 import { showErrorToast } from '../utils/show-error-toast';
 import { computeHeadingEntries } from '../utils/heading-slug';
 import { headingAnchorPluginKey } from '../extensions/heading-anchor-plugin';
+import { releaseOwnedVideoEmbedForms } from '../extensions/attachments/video-embed-form.ts';
 import { CollaborationStatus } from '../collaboration/collaboration-status';
 import { PatchPersistence } from '../collaboration/patch-persistence';
 import { ProviderLifecycle } from './provider-lifecycle';
 import { EditorMount } from './editor-mount';
 import { saveDocument } from './document-persistence';
 import { applyImportedContent } from './import/apply-imported-content';
+import { buildAncestorsFromTree } from './public-breadcrumbs';
 import { parseInternalNoteLink } from '../utils/internal-link';
-import { DocumentService } from '../application/document-service';
+import { getDocumentService } from '../application/document-service';
+import { FileMetaStore } from '../services/file-meta-store';
+import { getNoteClient } from 'note.client';
 import type { CollaborationContext, DocumentData } from '../type';
 
 function extractCollaborationContext(documentData: DocumentData): CollaborationContext
@@ -55,24 +59,54 @@ class DocumentFeatureController
 		getDocumentId,
 		nextTick,
 		messages,
+		client,
 		onOpenInternalLink = null,
 		onHardDelete = null,
 		onAccessRevoked = null,
 		onContentChange = null,
 		onOpenHistory = null,
-		historyEnabled = false,
 		notificationsEnabled = false,
+		diskAttachmentsEnabled = false,
+		videoEmbedLinkEnabled = false,
+		aiEditorEnabled = false,
+		aiEditorImageEnabled = false,
+		aiEditorName = '',
+		aiEditorCategory = '',
+		aiEditorReadonlyCategory = '',
+		isPublicMode = false,
+		routerBase = '/note/',
 		showActivityLine = true,
 	})
 	{
 		this.state = state;
+		this.client = client ?? getNoteClient();
 		this.getDocumentId = getDocumentId;
 		this.nextTick = nextTick;
 		this.messages = messages;
-		// [P8.T2/T3] Bootstrap-level UI flags. history_enabled gates the chip's history-open
-		// affordance; notifications_enabled gates the subscription bell. Default off.
-		this.historyEnabled = Boolean(historyEnabled);
+		// Bootstrap-level UI flag for the subscription bell. Default off.
 		this.notificationsEnabled = Boolean(notificationsEnabled);
+		// Gates the Disk source of the file button. Travels as a prop through EditorMount for the same
+		// reason the notification flag does: the editor is its own Vue app, and note.app's provide()
+		// stops at its border — an inject there would silently read the default and the source would never
+		// appear.
+		this.diskAttachmentsEnabled = Boolean(diskAttachmentsEnabled);
+		// Travels the same way and for the same reason: gates the video link entry points of the
+		// toolbar, of the paste handler and of a standing player's source panel.
+		this.videoEmbedLinkEnabled = Boolean(videoEmbedLinkEnabled);
+		// DTO-01 verdict on AI in the editor. Travels the same way and for the same reason: the
+		// toolbar that reads it lives in the editor's own Vue app, out of reach of note.app's provide.
+		this.aiEditorEnabled = Boolean(aiEditorEnabled);
+		this.aiEditorImageEnabled = Boolean(aiEditorImageEnabled);
+		this.aiEditorName = String(aiEditorName ?? '');
+		this.aiEditorCategory = String(aiEditorCategory ?? '');
+		this.aiEditorReadonlyCategory = String(aiEditorReadonlyCategory ?? '');
+		this.isPublicMode = Boolean(isPublicMode);
+		// The base of the addresses of this circuit: the editor builds the address of a document
+		// mention from it (see NoteMentionResolverExtension). Travels as a prop like the flag above.
+		this.routerBase = typeof routerBase === 'string' && routerBase !== '' ? routerBase : '/note/';
+		// The file-reading actions of the public circuit differ only in name, and the service is
+		// where that name is chosen; the resolvers sitting deeper read the same single instance.
+		getDocumentService().setPublicMode(this.isPublicMode);
 		// Embedded surfaces (the collection description) render the editor without the activity line.
 		this.showActivityLine = showActivityLine !== false;
 		this.onOpenInternalLink = typeof onOpenInternalLink === 'function' ? onOpenInternalLink : null;
@@ -81,7 +115,7 @@ class DocumentFeatureController
 		// Optional reporter of the editor's live emptiness so an embedding surface can react to
 		// content becoming (non-)empty -- including remote edits -- without a mode/save/ACL flip.
 		this.notifyContentEmpty = typeof onContentChange === 'function' ? onContentChange : null;
-		// [P1.T5 relocation] Activity line chip lives inside DocumentEditorComponent now
+		// Activity line chip lives inside DocumentEditorComponent now
 		// (own createApp() instance) — bridge its "open history" click back to the page
 		// component the same way onOpenInternalLink bridges mention clicks.
 		this.onOpenHistory = typeof onOpenHistory === 'function' ? onOpenHistory : null;
@@ -89,20 +123,30 @@ class DocumentFeatureController
 		// Handles internal-link mention clicks (document/collection) from NodeView dispatcher.
 		// NodeView dispatches by navKind: slider types open SidePanel directly;
 		// internal-link types call this callback so the feature can emit open-internal-link.
-		this.onMentionClick = ({ type, id, url }) => {
-			void type;
-			void id;
-
-			if (!url || !this.onOpenInternalLink)
+		this.onMentionClick = ({ type, id, url, origin = 'pointer' }) => {
+			if (!this.onOpenInternalLink)
 			{
-				return;
+				return null;
+			}
+
+			const entityId = Number(id);
+			if (type === 'document' && Number.isInteger(entityId) && entityId > 0)
+			{
+				return this.onOpenInternalLink({ type, id: entityId, hash: '', origin });
+			}
+
+			if (!url)
+			{
+				return null;
 			}
 
 			const parsed = parseInternalNoteLink(url);
 			if (parsed)
 			{
-				this.onOpenInternalLink(parsed);
+				return this.onOpenInternalLink({ ...parsed, origin });
 			}
+
+			return null;
 		};
 		this.capabilityRefreshTimer = null;
 		// Guards the overwrite handler against a parallel entry for the SAME document: the rebuild it
@@ -150,6 +194,13 @@ class DocumentFeatureController
 			onGenesisRefused: (params) => this.#handleGenesisRefused(params),
 			onSaveRefused: (params) => { void this.#handleSaveRefused(params); },
 			onConnectionSettled: (params) => this.#settleCollaborationOutcome(Number(params?.documentId) || 0),
+			publicMode: this.isPublicMode,
+			// The video-link card is a node of the collaborative document but not content, and only the
+			// session that inserted one may take it back out. Every way out of a document ends in a
+			// provider teardown - the tab leaving for another document, the editor being unmounted, a
+			// remount after an overwrite - so the card leaves from there, while the patch still has a
+			// transport to travel on.
+			onBeforeTeardown: () => releaseOwnedVideoEmbedForms(this.editorMount.vm?.editor),
 		});
 
 		this.handleTitleRename = (newTitle) => {
@@ -309,11 +360,10 @@ class DocumentFeatureController
 
 	collectionLabel(): string
 	{
-		if (this.state.isTrashed || this.state.isArchived)
-		{
-			return '';
-		}
-
+		// A deleted or archived document names its base too - the lists it is read from are grouped
+		// by base, and the path repeats that: "Archive > Knowledge base > Document". The name is not
+		// a link there (see DocumentHeader.canOpenCollection); an orphan of the bin, whose base is
+		// gone for good, carries no name and gets no segment.
 		// Shared access has no collectionId (the workspace is closed to this user), but the
 		// container name is still shown — as plain text, see DocumentHeader.pathCrumbs.
 		if (!this.state.sharedAccess && !this.state.collectionId)
@@ -358,6 +408,16 @@ class DocumentFeatureController
 	{
 		if (documentData?.contentFormat !== 'md')
 		{
+			return;
+		}
+
+		// A visitor never converts a document into the collaborative format: this whole path exists to
+		// write a baseline, and writing is what the public circuit has no right to. The markdown the
+		// response carried is already mounted read-only, so there is nothing left to do here.
+		if (this.isPublicMode)
+		{
+			this.state.collaborationStatus = CollaborationStatus.DISCONNECTED;
+
 			return;
 		}
 
@@ -454,7 +514,7 @@ class DocumentFeatureController
 				return;
 			}
 			this.providerLifecycle.startIdleTracking();
-			this.editorMount.unmount();
+			this.#unmountForRemount();
 			await this.nextTick();
 			// Remount with the CURRENT mode, not a hardcoded false: genesis runs after isLoading is
 			// cleared, so the user can enter edit mode while it is still in flight. Remounting
@@ -481,7 +541,7 @@ class DocumentFeatureController
 				await this.nextTick();
 				await this.#mountEditorWithContext(false);
 			}
-			showErrorToast(extractErrorMessage(error, this.messages.loadError));
+			showErrorToast(error?.message || this.messages.loadError);
 		}
 		finally
 		{
@@ -589,17 +649,25 @@ class DocumentFeatureController
 			return;
 		}
 
+		// The rebuild reads the document through the collaboration read, which the public circuit does not
+		// have. A visitor keeps what is on screen until they reload the page themselves: stale text beats
+		// a 401 in the console and beats a document that stops drawing halfway.
+		if (this.isPublicMode)
+		{
+			return;
+		}
+
 		const requestId = this.state.loadRequestId + 1;
 		this.state.loadRequestId = requestId;
 
 		let response = null;
 		try
 		{
-			response = await DocumentService.loadForCollaboration({ documentId });
+			response = await getDocumentService().loadForCollaboration({ documentId });
 		}
 		catch (error)
 		{
-			showErrorToast(extractErrorMessage(error, this.messages.loadError));
+			showErrorToast(error?.message || this.messages.loadError);
 
 			return;
 		}
@@ -612,7 +680,7 @@ class DocumentFeatureController
 			return;
 		}
 
-		const data = response?.data ?? {};
+		const data = response ?? {};
 		const contentFormat = String(data.contentFormat ?? 'md');
 		const patches = Array.isArray(data.patches) ? data.patches : [];
 		const lastPatchId = data.lastPatchId ?? null;
@@ -651,8 +719,12 @@ class DocumentFeatureController
 		{
 			this.state.createdAt = data.createdAt;
 		}
+		if (typeof data.updatedAt === 'string' && data.updatedAt !== '')
+		{
+			this.state.updatedAt = data.updatedAt;
+		}
 		this.state.content = this.resolveDocumentContent(documentData);
-		this.editorMount.unmount();
+		this.#unmountForRemount();
 		await this.nextTick();
 		await this.#mountEditorWithContext(this.isEditMode());
 
@@ -691,7 +763,7 @@ class DocumentFeatureController
 			this.providerLifecycle.startIdleTracking();
 			// The editor was mounted above with provider=null (just destroyed); remount so its
 			// collaboration binding (ySync/flush/pull) attaches to the freshly created provider.
-			this.editorMount.unmount();
+			this.#unmountForRemount();
 			await this.nextTick();
 			await this.#mountEditorWithContext(this.isEditMode());
 			if (this.providerLifecycle.provider)
@@ -752,7 +824,7 @@ class DocumentFeatureController
 		{
 			this.state.content = rescued;
 		}
-		this.editorMount.unmount();
+		this.#unmountForRemount();
 		await this.nextTick();
 		// A navigation may have started while the tick resolved. Mounting here would then paint the text
 		// of the document being left over the one being opened, and the navigation would mount again.
@@ -1030,7 +1102,11 @@ class DocumentFeatureController
 		this.expectedContentOverwriteOperationId = '';
 		this.state.collectionId = Number(documentData.collectionId || 0);
 		this.state.collectionTitle = String(documentData.collectionTitle || '');
+		// An answer built before the field shipped names no state, and the base is read as live -
+		// which is what the overwhelming majority of them are.
+		this.state.collectionState = String(documentData.collectionState || 'live');
 		this.state.ancestors = Array.isArray(documentData.ancestors) ? documentData.ancestors : [];
+		this.#hydratePublicAncestors(Number(this.getDocumentId()));
 		this.state.canEdit = Boolean(documentData.canEdit);
 		this.state.canEditCollection = Boolean(documentData.canEditCollection);
 		this.state.canManagePermissions = Boolean(documentData.canManagePermissions);
@@ -1043,27 +1119,40 @@ class DocumentFeatureController
 		this.state.isOrphan = Boolean(documentData.isOrphan);
 		this.state.canRestore = Boolean(documentData.canRestore);
 		this.state.canHardDelete = Boolean(documentData.canHardDelete);
+		// The size of the level of the node, added to the open context. Missing from an older
+		// answer, and then the screen simply draws no counter.
+		this.state.childCount = Number(documentData.childCount) || 0;
+		this.state.hasChildren = Boolean(documentData.hasChildren);
+		this.state.trashExpiresAt = documentData.trashExpiresAt ?? null;
+		this.state.trashedWithCollection = Boolean(documentData.trashedWithCollection);
 		this.state.sharedAccess = Boolean(documentData.sharedAccess);
 		this.state.title = String(documentData.title || '');
 		this.state.titleDraft = this.state.title;
 		this.state.content = this.resolveDocumentContent(documentData);
 		// [#6] Base snapshot for the views widget — null falls back to its own getViews call.
 		this.state.initialViews = Type.isPlainObject(documentData.views) ? documentData.views : null;
-		// [DTO-01] Backlinks counter for the chip of incoming links. A payload without the key (an
+		// Backlinks counter for the chip of incoming links. A payload without the key (an
 		// older answer, or the feature switched off) stays null — the widget then reads the count
 		// itself and gets a neutral zero, which renders no chip at all.
 		this.state.initialBacklinks = Type.isPlainObject(documentData.backlinks) ? documentData.backlinks : null;
+		// An answer without the key (an older backend) leaves every file to the resolver.
+		this.state.initialFiles = Type.isPlainObject(documentData.files) ? documentData.files : null;
 		// [#2] Bootstrap snapshot for the activity-line chip — already normalized upstream in
 		// note.app's route-document-resolver.js (or null if the backend has nothing to report yet).
 		this.state.lastChange = Type.isPlainObject(documentData.lastChange) ? documentData.lastChange : null;
-		// [P8.T5] ISO creation timestamp — spread from the resolver payload (route-document-resolver's
+		// ISO creation timestamp - spread from the resolver payload (route-document-resolver's
 		// ...row). Used for the chip's "Created …" fallback when there is no last-change info.
 		this.state.createdAt = typeof documentData.createdAt === 'string' && documentData.createdAt !== ''
 			? documentData.createdAt
 			: null;
+		// The date of the last change - the only piece of the meta line a visitor keeps besides the
+		// incoming links. Read from the public answer, which reports it as updatedAt.
+		this.state.updatedAt = typeof documentData.updatedAt === 'string' && documentData.updatedAt !== ''
+			? documentData.updatedAt
+			: null;
 		// Bell state — null falls back to the bell's own getState call on mount.
 		this.state.initialSubscription = Type.isPlainObject(documentData.subscription) ? documentData.subscription : null;
-		// [TPL-01] Star state - bundled next to the bell. A payload without the key (an older answer)
+		// Star state - bundled next to the bell. A payload without the key (an older answer)
 		// stays null, which leaves the star exactly as it behaved before: sidebar store only.
 		this.state.initialFavorite = typeof documentData.isFavorite === 'boolean' ? documentData.isFavorite : null;
 		const collaborationContext = extractCollaborationContext(documentData);
@@ -1072,6 +1161,30 @@ class DocumentFeatureController
 			collaborationContext.readOnly = true;
 		}
 		this.applyCollaborationContext(collaborationContext);
+	}
+
+	// The chain of parents of the public circuit. The combat answer already carries it, truncated by the
+	// server at the first parent the reader may not see; the public answer carries none at all, so it is
+	// walked here over the tree of the shared scope. Deliberately not awaited: the breadcrumb fills in
+	// when the tree arrives, and the document does not wait for it.
+	#hydratePublicAncestors(documentId: number): void
+	{
+		if (!this.isPublicMode || !(documentId > 0))
+		{
+			return;
+		}
+
+		void getDocumentService().readPublicTree()
+			.then((tree) => {
+				// The visitor may have moved on to another document while the tree was in flight.
+				if (Number(this.getDocumentId()) === documentId)
+				{
+					this.state.ancestors = buildAncestorsFromTree(tree, documentId);
+				}
+			})
+			.catch(() => {
+				// A path that could not be read is no path: the breadcrumb keeps the base and the document.
+			});
 	}
 
 	applyDocumentPreview(preview: mixed): void
@@ -1119,6 +1232,7 @@ class DocumentFeatureController
 		this.state.isSaving = false;
 		this.state.mode = 'view';
 		this.state.collectionTitle = '';
+		this.state.collectionState = 'live';
 		this.state.ancestors = [];
 		this.state.canEdit = false;
 		this.state.canEditCollection = false;
@@ -1132,13 +1246,19 @@ class DocumentFeatureController
 		this.state.isOrphan = false;
 		this.state.canRestore = false;
 		this.state.canHardDelete = false;
+		this.state.childCount = 0;
+		this.state.hasChildren = false;
+		this.state.trashExpiresAt = null;
+		this.state.trashedWithCollection = false;
 		this.state.sharedAccess = false;
 		this.state.readOnly = false;
 		this.state.currentUser = {};
 		this.state.initialViews = null;
 		this.state.initialBacklinks = null;
+		this.state.initialFiles = null;
 		this.state.lastChange = null;
 		this.state.createdAt = null;
+		this.state.updatedAt = null;
 		this.state.initialSubscription = null;
 		this.state.initialFavorite = null;
 		this.editorMount.unmount();
@@ -1159,6 +1279,7 @@ class DocumentFeatureController
 			this.state.titleDraft = '';
 			this.state.collectionId = 0;
 			this.state.collectionTitle = '';
+			this.state.collectionState = 'live';
 			this.state.ancestors = [];
 			this.state.isArchived = false;
 			await this.providerLifecycle.destroy();
@@ -1824,7 +1945,7 @@ class DocumentFeatureController
 
 				return;
 			}
-			showErrorToast(extractErrorMessage(error, this.messages.saveError));
+			showErrorToast(error?.message || this.messages.saveError);
 		}
 		finally
 		{
@@ -1834,28 +1955,15 @@ class DocumentFeatureController
 
 	#isTrashedError(error: mixed): boolean
 	{
-		if (!Type.isPlainObject(error))
-		{
-			return false;
-		}
-
-		const errors = Array.isArray(error?.errors) ? error.errors : [];
-		for (const item of errors)
-		{
-			if (Type.isPlainObject(item) && String(item?.code || '') === 'DOCUMENT_TRASHED')
-			{
-				return true;
-			}
-		}
-
-		return false;
+		// The whole list of codes: the server is free to state this reason after another one.
+		return (error?.codes ?? []).includes('DOCUMENT_TRASHED');
 	}
 
 	#handleTrashedDuringEdit(error: mixed): void
 	{
 		this.state.isTrashed = true;
 		this.state.canEdit = false;
-		showErrorToast(extractErrorMessage(error, this.messages.saveError));
+		showErrorToast(error?.message || this.messages.saveError);
 		this.#applyEditorState();
 	}
 
@@ -1869,11 +1977,9 @@ class DocumentFeatureController
 
 		try
 		{
-			await ajax.runAction('note.infrastructure.DocumentController.update', {
-				data: {
-					id: documentId,
-					title: newTitle,
-				},
+			await this.client.run('note.infrastructure.DocumentController.update', {
+				id: documentId,
+				title: newTitle,
 			});
 
 			this.state.title = newTitle;
@@ -1932,10 +2038,9 @@ class DocumentFeatureController
 
 		try
 		{
-			const response = await ajax.runAction('note.infrastructure.DocumentController.getMyAccess', {
-				data: { id: documentId },
+			const access = await this.client.run('note.infrastructure.DocumentController.getMyAccess', {
+				id: documentId,
 			});
-			const access = response?.data ?? null;
 			if (!Type.isPlainObject(access))
 			{
 				return;
@@ -1975,6 +2080,14 @@ class DocumentFeatureController
 			this.state.canRestore = Boolean(access.canRestore);
 			this.state.canHardDelete = Boolean(access.canHardDelete);
 			this.state.isOrphan = Boolean(access.isOrphan);
+			// The state of the base travels with the rights: a base put into the bin or brought back
+			// changes what the page says above the text, and this is where the page learns of it
+			// without a reload. An answer built before the field shipped names no state and is left
+			// alone.
+			if (typeof access.collectionState === 'string' && access.collectionState !== '')
+			{
+				this.state.collectionState = access.collectionState;
+			}
 			if (Number.isInteger(Number(access.collectionId)) && Number(access.collectionId) > 0)
 			{
 				const previousCollectionId = Number(this.state.collectionId) || 0;
@@ -2056,6 +2169,19 @@ class DocumentFeatureController
 
 	// Single source of truth for editor UI state - recomputed from `state`, applied to
 	// the mounted Vue editor and Yjs provider. All lifecycle / ACL handlers funnel here.
+	// The glyph that stands before the title: a box for a document in the archive, a trash can for
+	// one in the bin - the same two the lists and the segments of the path use. A live document
+	// stands in no state worth naming and gets none.
+	documentStateIcon(): string
+	{
+		if (this.state.isTrashed)
+		{
+			return Outline.TRASHCAN;
+		}
+
+		return this.state.isArchived ? Outline.BOX_WITH_LID : '';
+	}
+
 	#applyEditorState(): void
 	{
 		const locked = this.#isEditingLocked();
@@ -2075,6 +2201,7 @@ class DocumentFeatureController
 		{
 			this.editorMount.setEditable(editable);
 			this.editorMount.setShowToolbar(showToolbar);
+			this.editorMount.setTitleIcon(this.documentStateIcon());
 		}
 
 		const provider = this.providerLifecycle.provider;
@@ -2094,7 +2221,7 @@ class DocumentFeatureController
 		this.providerLifecycle.setMode(editable ? 'edit' : 'view');
 	}
 
-	// [P1.T5 restore flow, SDD 455-468] Exposes the periodic auto-compact path (see
+	// Exposes the periodic auto-compact path (see
 	// provider-lifecycle.js#startCompaction / compact-manager.js) for an on-demand call —
 	// the client always compacts the pending patch window right before a version restore.
 	async compactBeforeRestore(): Promise<void>
@@ -2112,16 +2239,25 @@ class DocumentFeatureController
 	// editor Vue app (EditorMount) — the caller (document-page.js) owns fetching the version
 	// markdown (HistoryApi.getVersion) and the restore/compact/409-retry flow (SDD P1.T2); this
 	// controller only pushes the resulting state across the createApp() boundary.
-	showVersionPreview({ loading = false, markdown = null, meta = null, error = false, highlight = null, baseMarkdown = null }: {
+	showVersionPreview({
+		loading = false,
+		markdown = null,
+		meta = null,
+		error = false,
+		highlight = null,
+		baseMarkdown = null,
+		files = null,
+	}: {
 		loading?: boolean,
 		markdown?: string | null,
 		meta?: Object | null,
 		error?: boolean,
 		highlight?: boolean | null,
 		baseMarkdown?: string | null,
+		files?: Object | null,
 	} = {}): void
 	{
-		this.editorMount.setPreview({ loading, markdown, meta, error, highlight, baseMarkdown });
+		this.editorMount.setPreview({ loading, markdown, meta, error, highlight, baseMarkdown, files });
 	}
 
 	hideVersionPreview(): void
@@ -2237,6 +2373,18 @@ class DocumentFeatureController
 		}
 	}
 
+	// The files map of the old editor is released with it; what it learned through resolve goes on to the
+	// next one, which the saved addresses keep from asking again.
+	#unmountForRemount(): void
+	{
+		const known = FileMetaStore.snapshot(this.editorMount.vm?.editor);
+		if (Object.keys(known).length > 0)
+		{
+			this.state.initialFiles = { ...this.state.initialFiles, ...known };
+		}
+		this.editorMount.unmount();
+	}
+
 	async #mountEditorWithContext(editable: boolean): Promise<boolean>
 	{
 		const mounted = await this.editorMount.mount(editable, {
@@ -2244,14 +2392,27 @@ class DocumentFeatureController
 			currentUser: this.state.currentUser,
 			readOnly: this.state.readOnly,
 			title: this.state.title,
+			titleIcon: this.documentStateIcon(),
 			initialViews: this.state.initialViews,
 			initialBacklinks: this.state.initialBacklinks,
+			initialFiles: this.state.initialFiles,
 			lastChange: this.state.lastChange,
 			createdAt: this.state.createdAt,
+			updatedAt: this.state.updatedAt,
 			initialSubscription: this.state.initialSubscription,
 			initialFavorite: this.state.initialFavorite,
-			historyEnabled: this.historyEnabled,
 			notificationsEnabled: this.notificationsEnabled,
+			diskAttachmentsEnabled: this.diskAttachmentsEnabled,
+			videoEmbedLinkEnabled: this.videoEmbedLinkEnabled,
+			aiEditorEnabled: this.aiEditorEnabled,
+			aiEditorImageEnabled: this.aiEditorImageEnabled,
+			aiEditorName: this.aiEditorName,
+			aiEditorCategory: this.aiEditorCategory,
+			aiEditorReadonlyCategory: this.aiEditorReadonlyCategory,
+			// The meta line lives in the editor's own app too, and its incoming-links chip has to know
+			// which pair of actions to ask - see BacklinksApi.
+			isPublicMode: this.isPublicMode,
+			routerBase: this.routerBase,
 			showActivityLine: this.showActivityLine,
 			onRenameTitle: this.handleTitleRename,
 			onOpenInternalLink: this.onOpenInternalLink,
@@ -2274,8 +2435,12 @@ class DocumentFeatureController
 export function createDocumentFeature(options)
 {
 	const messages = createDocumentMessages();
+	// The two requests the feature makes itself go through the client it is given here; everything
+	// else in the editor goes through DocumentService, which holds a client of its own.
+	const client = getNoteClient();
 	const controller = new DocumentFeatureController({
 		...options,
+		client,
 		messages,
 	});
 

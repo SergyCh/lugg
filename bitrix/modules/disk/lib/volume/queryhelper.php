@@ -36,6 +36,8 @@ class QueryHelper
 
 	/**
 	 * Get filter parameters as SQL code.
+	 * Conditions on a field that is neither an alias nor a plain identifier,
+	 * or with a non-scalar value in a scalar position, are dropped.
 	 * @param array $filterFields Gets filter parameters.
 	 * @param array $filterAlias Aliases for the filter fields.
 	 * @return string
@@ -51,7 +53,7 @@ class QueryHelper
 		{
 			if ($key === 'LOGIC')
 			{
-				$logic = $val;
+				$logic = self::normalizeLogic($val);
 				continue;
 			}
 			$operator = '=';
@@ -76,7 +78,25 @@ class QueryHelper
 				{
 					$key = $filterAlias[$key];
 				}
+				elseif (!self::isSafeIdentifier($key))
+				{
+					continue;
+				}
 			}
+			elseif (!is_array($val))
+			{
+				continue;
+			}
+
+			if (
+				!in_array($operator, ['@', '!@'], true)
+				&& !is_numeric($key)
+				&& (is_array($val) || $val instanceof SqlSubQuery)
+			)
+			{
+				continue;
+			}
+
 			switch ($operator)
 			{
 				case '!':
@@ -98,9 +118,13 @@ class QueryHelper
 						$val = array_map([$sqlHelper, 'forSql'], $val);
 						$where[] = "$key IN('".implode("', '", $val)."')";
 					}
-					elseif (is_string($val) && $val <> '')
+					elseif ($val instanceof SqlSubQuery)
 					{
-						$where[] = "$key IN(".$val.')';
+						$where[] = "$key IN(".$val->getSql().')';
+					}
+					elseif ((is_string($val) || is_int($val) || is_float($val)) && (string)$val <> '')
+					{
+						$where[] = "$key IN('".$sqlHelper->forSql((string)$val)."')";
 					}
 					break;
 				}
@@ -112,27 +136,35 @@ class QueryHelper
 						$val = array_map([$sqlHelper, 'forSql'], $val);
 						$where[] = "$key NOT IN('".implode("', '", $val)."')";
 					}
-					elseif (is_string($val) && $val <> '')
+					elseif ($val instanceof SqlSubQuery)
 					{
-						$where[] = "$key NOT IN(".$val.')';
+						$where[] = "$key NOT IN(".$val->getSql().')';
+					}
+					elseif ((is_string($val) || is_int($val) || is_float($val)) && (string)$val <> '')
+					{
+						$where[] = "$key NOT IN('".$sqlHelper->forSql((string)$val)."')";
 					}
 					break;
 				}
 
 				default:
 				{
-					if (is_array($val))// && isset($val['LOGIC']))// && $val['LOGIC'] === 'OR')// OR condition
+					if (is_array($val))
 					{
 						$subLogic = 'AND';
-						if (isset($val['LOGIC']) && $val['LOGIC'] === 'OR')
+						if (array_key_exists('LOGIC', $val))
 						{
-							$subLogic = 'OR';
+							$subLogic = self::normalizeLogic($val['LOGIC']);
 							unset($val['LOGIC']);
 						}
 
 						$condition = [];
 						foreach ($val as $k => $v)
 						{
+							if (!is_string($k) || is_array($v) || $v instanceof SqlSubQuery)
+							{
+								continue;
+							}
 							$subOperator = '=';
 							if (preg_match("/^([=<>!@%]+)([^=<>!@%]+)$/", $k, $parts))
 							{
@@ -141,6 +173,10 @@ class QueryHelper
 							if (isset($filterAlias[$k]))
 							{
 								$k = $filterAlias[$k];
+							}
+							elseif (!self::isSafeIdentifier($k))
+							{
+								continue;
 							}
 							switch ($subOperator)
 							{
@@ -157,7 +193,10 @@ class QueryHelper
 									$condition[] = "$k $subOperator '".$sqlHelper->forSql($v)."'";
 							}
 						}
-						$where[] = '('.implode(" $subLogic ", $condition).')';
+						if (count($condition) > 0)
+						{
+							$where[] = '('.implode(" $subLogic ", $condition).')';
+						}
 					}
 					else
 					{
@@ -175,6 +214,21 @@ class QueryHelper
 		}
 
 		return $whereSql;
+	}
+
+	private static function normalizeLogic(mixed $logic): string
+	{
+		if (is_string($logic) && strtoupper(trim($logic)) === 'OR')
+		{
+			return 'OR';
+		}
+
+		return 'AND';
+	}
+
+	private static function isSafeIdentifier(string $field): bool
+	{
+		return (bool)preg_match('/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)?$/D', $field);
 	}
 
 
@@ -197,6 +251,7 @@ class QueryHelper
 
 	/**
 	 * Gets sort order fields as SQL code.
+	 * Pairs with a direction other than ASC/DESC or an unsafe field without alias are dropped.
 	 * @param string[] $orderFields Order fields set.
 	 * @param string[] $fieldAlias Aliases for the order fields.
 	 * @return string
@@ -206,9 +261,19 @@ class QueryHelper
 		$order = [];
 		foreach ($orderFields as $field => $direction)
 		{
+			$direction = self::normalizeOrderDirection($direction);
+			if ($direction === null || !is_string($field))
+			{
+				continue;
+			}
+
 			if (isset($fieldAlias[$field]))
 			{
 				$field = $fieldAlias[$field];
+			}
+			elseif (!self::isSafeIdentifier($field))
+			{
+				continue;
 			}
 			$order[] = "$field $direction";
 		}
@@ -219,6 +284,18 @@ class QueryHelper
 		}
 
 		return $orderSql;
+	}
+
+	private static function normalizeOrderDirection(mixed $direction): ?string
+	{
+		if (!is_string($direction))
+		{
+			return null;
+		}
+
+		$direction = strtoupper(trim($direction));
+
+		return ($direction === 'ASC' || $direction === 'DESC') ? $direction : null;
 	}
 
 	/**

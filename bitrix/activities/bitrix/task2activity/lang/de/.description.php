@@ -7,3 +7,4 @@ $MESS["BPTA2_DESCR_IS_DELETED"] = "Aufgabe wurde gelöscht";
 $MESS["BPTA2_DESCR_NAME"] = "Aufgabe";
 $MESS["BPTA2_DESCR_NAME_1"] = "Aufgabe erstellen";
 $MESS["BPTA2_DESCR_TASKID"] = "Aufgaben-ID";
+$MESS["TASKS_ACTIVITY_OBJECT_TASK"] = "Aufgabe";

@@ -7,6 +7,7 @@ jn.define('bizproc/task/details', (require, exports, module) => {
 	const { H4 } = require('ui-system/typography/heading');
 	const { Text5 } = require('ui-system/typography/text');
 	const { Alert, confirmClosing } = require('alert');
+	const { ajaxPublicErrorHandler } = require('error');
 	const { EventEmitter } = require('event-emitter');
 	const { Haptics } = require('haptics');
 	const { inAppUrl } = require('in-app-url');
@@ -368,7 +369,7 @@ jn.define('bizproc/task/details', (require, exports, module) => {
 						commentCounter: data.commentCounter,
 					});
 				})
-				.catch(({ errors }) => {
+				.catch(async ({ errors }) => {
 					this.customEventEmitter.emit(
 						'TaskDetails:onLoadFailed',
 						[{ errors, taskId: this.props.taskId, workflowId: this.props.workflowId }],
@@ -386,12 +387,12 @@ jn.define('bizproc/task/details', (require, exports, module) => {
 
 					if (Array.isArray(errors) && errors.length > 0)
 					{
-						Alert.alert(errors[0].message, '', () => {
-							if (this.layout)
-							{
-								this.layout.close();
-							}
-						});
+						await ajaxPublicErrorHandler({ errors });
+
+						if (this.layout)
+						{
+							this.layout.close();
+						}
 					}
 				})
 			;
@@ -486,8 +487,16 @@ jn.define('bizproc/task/details', (require, exports, module) => {
 				return Promise.resolve(null);
 			}
 
-			const isValid = button.TARGET_USER_STATUS === TaskUserStatus.CANCEL ? true : this.fieldList.isValid();
-			if (isValid)
+			const userStatus = button.TARGET_USER_STATUS;
+			const commentRequired = this.task.parameters?.CommentRequired;
+			const isDecline = TaskUserStatus.isDecline(userStatus);
+			const isCommentRequired = commentRequired === 'Y'
+				|| (commentRequired === 'YA' && !isDecline)
+				|| (commentRequired === 'YR' && isDecline)
+			;
+			const isValid = userStatus === TaskUserStatus.CANCEL || this.fieldList.isValid();
+			const isCommentValid = this.fieldList.validateComment(isCommentRequired);
+			if (isValid && isCommentValid)
 			{
 				let errors = null;
 				const data = await this.fieldList.getData().catch((err) => {

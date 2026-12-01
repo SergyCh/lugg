@@ -7,6 +7,7 @@ import DefaultController from './default-controller';
 export default class SettingsController extends DefaultController
 {
 	menuId = 'leftMenuSettingsPopup';
+	#menu: ?Menu = null;
 
 	createPopup(): Popup
 	{
@@ -19,7 +20,52 @@ export default class SettingsController extends DefaultController
 			offsetLeft: 50,
 		});
 
-		return menu.getPopupWindow();
+		this.#menu = menu;
+		const popup = menu.getPopupWindow();
+		popup.subscribe('onBeforeShow', () => {
+			EventEmitter.emit(this, Options.eventName('onBeforeShow'));
+		});
+		popup.subscribe('onDestroy', () => {
+			if (this.#menu === menu)
+			{
+				this.#menu = null;
+			}
+		});
+
+		return popup;
+	}
+
+	setMenuItem(id: string, data: ?MenuItemOptions, targetIds: string[]): void
+	{
+		if (!this.#menu || this.#menu.getPopupWindow() !== this.popup || this.popup.isDestroyed())
+		{
+			return;
+		}
+
+		const item = this.#menu.getMenuItem(id);
+		if (!data)
+		{
+			if (item)
+			{
+				this.#menu.removeMenuItem(id);
+			}
+
+			return;
+		}
+
+		if (!item)
+		{
+			const targetId = targetIds.find((target) => this.#menu.getMenuItem(target));
+			this.#menu.addMenuItem(this.#getMenuItem(data), targetId ?? null);
+		}
+		else if (data.disabled)
+		{
+			item.disable();
+		}
+		else
+		{
+			item.enable();
+		}
 	}
 
 	getItems(): Array
@@ -48,15 +94,22 @@ export default class SettingsController extends DefaultController
 			return null;
 		}
 
-		const { text, html, onclick, className, items = [], delimiter = false } = data;
+		const { id, text, html, onclick, className, disabled, items = [], delimiter = false } = data;
 
 		return {
+			id,
 			html,
 			text: html ? undefined : text,
 			items: this.#getMenuItems(items),
 			delimiter,
+			disabled,
 			className: `menu-popup-no-icon ${className}`,
 			onclick: (event, item: MenuItem) => {
+				if (item.isDisabled())
+				{
+					return;
+				}
+
 				if (!Type.isArrayFilled(items))
 				{
 					item.getMenuWindow().close();

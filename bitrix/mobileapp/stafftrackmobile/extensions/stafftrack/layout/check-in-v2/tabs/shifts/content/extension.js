@@ -23,6 +23,10 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 	const { Feature } = require('stafftrack/feature');
 	const { Geo, GeoStatus } = require('utils/geo');
 	const { MoreMenu } = require('stafftrack/check-in-v2/more-menu');
+	const {
+		LOCATION_PERMISSION_GRANTED_REMEMBERED,
+	} = require('stafftrack/check-in-v2/location-permission-popup/const');
+	const { showAccessHintIfDue, AccessHintResult } = require('stafftrack/geo-access');
 	const { stubImageUri } = require('stafftrack/layout/check-in-v2/tabs/shifts/stub');
 	const { Type } = require('type');
 	const { withCurrentDomain } = require('utils/url');
@@ -55,13 +59,11 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 	const { usersUpserted, usersSelector } = require('statemanager/redux/slices/users');
 	const { batchActions } = require('statemanager/redux/batched-actions');
 	let WorkDayPill = null;
-	let subscribeToWorkDayState = null;
 	let WorkdayState = null;
 	try
 	{
 		const workdayPill = require('timeman/workday-pill');
 		WorkDayPill = workdayPill.WorkDayPill;
-		subscribeToWorkDayState = workdayPill.subscribeToWorkDayState;
 		WorkdayState = workdayPill.WorkdayState;
 	}
 	catch (error)
@@ -91,12 +93,36 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 	const BOTTOM_BUTTON_HEIGHT = 58;
 	const BOTTOM_BUTTON_AVATAR_SIZE = 32;
 
+	/**
+	 * The two shapes this screen can be ready to carry a popup in: with the map behind it, and on the
+	 * view a denied geoposition leaves in its place. They carry the names the next generation of the
+	 * tab gives the modes of its tour, because the decision to show the hint about the geo access is
+	 * one and the same text in both shells and reads them by these names.
+	 */
+	const AhaRunMode = Object.freeze({
+		FULL: 'full',
+		NO_GEO: 'no_geo',
+	});
+
+	// The button of three dots on the navigation panel, by the id it is registered under there. The
+	// hint about the geo access is hung on that id, so the button and the hint name it from one place.
+	const MORE_BUTTON_ID = 'shifts-more-button';
+
+	/**
+	 * @extends {LayoutComponent<CheckInV2ContentProps, CheckInV2ContentState>}
+	 */
 	class Content extends LayoutComponent
 	{
-		#worktimeUnsubscribe = null;
 		#workdayState = null;
 		#initialFocusApplied = false;
+		// The single show of the hint about the geo access: one attempt in the air at a time, and
+		// no attempts at all once it settled either way.
+		#accessHintPending = false;
+		#accessHintSettled = false;
 
+		/**
+		 * @param {CheckInV2ContentProps} props
+		 */
 		constructor(props)
 		{
 			super(props);
@@ -114,19 +140,20 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 				isGeoDisabled: false,
 				isLoading: true,
 				isSearchResultEmpty: false,
+				isTextSearchApplied: false,
 				viewMode: VIEW_MODE.EMPLOYEE_LIST,
 				selectedEmployeeId: null,
 				isMapReady: false,
 				routeStatus: ROUTE_STATUS.IDLE,
 			};
 
-			/** @type {Map} */
+			/** @type {Map|null} */
 			this.mapRef = null;
 
-			/** @type {Search} */
+			/** @type {Search|null} */
 			this.search = null;
 
-			/** @type {DateFilter} */
+			/** @type {DateFilter|null} */
 			this.dateFilter = null;
 
 			this.employees = [];
@@ -165,26 +192,16 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 			BX.addCustomEvent('onTabsSelected', this.#onBottomTabSelected);
 			BX.addCustomEvent('stafftrack.check-in-v2.tabs:onTabSelected', this.#onTopTabSelected);
 
-			this.#subscribeToWorktime();
-
 			if (Feature.isCheckinMapSupported() && !this.state.isDisabled)
 			{
 				void this.#requestGeo();
 			}
 		}
 
-		#subscribeToWorktime()
-		{
-			if (!subscribeToWorkDayState)
-			{
-				return;
-			}
-
-			this.#worktimeUnsubscribe = subscribeToWorkDayState((widgetState) => {
-				this.#workdayState = widgetState;
-				this.#updateMapGrayscale(widgetState);
-			});
-		}
+		#onWorkdayStateChanged = (workdayState) => {
+			this.#workdayState = workdayState;
+			this.#updateMapGrayscale(workdayState);
+		};
 
 		#updateMapGrayscale(widgetState)
 		{
@@ -199,7 +216,6 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 		componentWillUnmount()
 		{
 			this.#unsubscribeFromEvents();
-			this.#worktimeUnsubscribe?.();
 		}
 
 		#unsubscribeFromEvents()
@@ -221,6 +237,14 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 					!isDisabled && !isGeoDisabled && !isLoading && this.search?.getSearchButton(),
 					!isDisabled && !isGeoDisabled && !isLoading && this.dateFilter?.getDateFilterButton(),
 					{
+						// The id and the badge code are what the native side finds the button by when a popup
+						// is hung on it; the hint about the geo access is hung on this one. The testId is the
+						// same string on purpose - one name for the button wherever it is looked for - and it
+						// is written out instead of asked of the generator of the screen: a button named apart
+						// from the popup hung on it is the very thing this name was made to prevent.
+						id: MORE_BUTTON_ID,
+						badgeCode: MORE_BUTTON_ID,
+						testId: MORE_BUTTON_ID,
 						type: Icon.MORE.getIconName(),
 						callback: () => {
 							this.moreMenu ??= new MoreMenu({ layoutWidget: parentWidget });
@@ -229,11 +253,148 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 					},
 				].filter(Boolean),
 			);
+
+			this.#tryShowAccessHint();
+		}
+
+		/**
+		 * Whether the screen is ready to carry a popup of the aha moments with the map behind it -
+		 * the hint about the geo access being the only popup this generation of the tab ever shows.
+		 *
+		 * The map is the last thing to arrive here and the navigation panel is described along with
+		 * it: a popup asked for before that is measured against a button the panel has not laid out
+		 * yet, and the native side answers a target it cannot find with an empty rectangle rather
+		 * than with a refusal.
+		 *
+		 * @return {boolean}
+		 */
+		#isAhaScreenReadyWithGeo()
+		{
+			const { isDisabled, isGeoDisabled, isMapReady, isLoading } = this.state;
+
+			return isDisabled === false
+				&& isGeoDisabled === false
+				&& isMapReady === true
+				&& isLoading === false
+				&& this.isBottomTabActive
+				&& this.isTopTabActive;
+		}
+
+		/**
+		 * Whether the screen is ready to carry a popup with no map behind it at all: the view a
+		 * denied geoposition puts in place of the map. Nothing is waited for there - no map is built
+		 * and no day is loaded - so the readiness above never comes on that view, and the employee
+		 * who denied the geoposition is the very one the hint is written for. The navigation panel is
+		 * described there all the same and keeps the button of three dots: the search and the filter
+		 * of dates are the ones dropped without the geo. Where the map is not supported at all the
+		 * screen shows neither view, so that is asked first.
+		 *
+		 * @return {boolean}
+		 */
+		#isAhaScreenReadyWithoutGeo()
+		{
+			const { isDisabled, isGeoDisabled } = this.state;
+
+			return Feature.isCheckinMapSupported()
+				&& isDisabled === false
+				&& isGeoDisabled === true
+				&& this.isBottomTabActive
+				&& this.isTopTabActive;
+		}
+
+		/**
+		 * Which of the two shapes of readiness the screen is in, and null when it is in neither. It
+		 * carries the name the generation that runs the whole tour gives it, because the decision to
+		 * show the hint is one and the same text in both shells and asks it by that name.
+		 *
+		 * @return {?string} one of AhaRunMode
+		 */
+		#resolveAhaRunMode()
+		{
+			if (this.#isAhaScreenReadyWithGeo())
+			{
+				return AhaRunMode.FULL;
+			}
+
+			if (this.#isAhaScreenReadyWithoutGeo())
+			{
+				return AhaRunMode.NO_GEO;
+			}
+
+			return null;
+		}
+
+		/**
+		 * Whether the tour of the aha moments has the screen. This generation of the tab runs no
+		 * tour at all, so nothing ever takes the screen from the hint here - the question is kept so
+		 * that the decision to show the hint reads the same in both shells of the tab, which is what
+		 * the sync test of the two holds them to.
+		 *
+		 * @return {boolean}
+		 */
+		#isAhaTourHoldingScreen()
+		{
+			return false;
+		}
+
+		/**
+		 * The hint about where the access to the geoposition is granted. It hangs on the button of
+		 * three dots of the navigation panel, by the id that button is registered under there - so it
+		 * is asked for from the very place the button is described.
+		 *
+		 * Asked only off a screen that is ready to carry a popup at all. Readiness is not guessed at
+		 * again here: it is the very question the tour of the aha moments asks of this screen, asked
+		 * through the same method - and ready in either shape the screen has, not in the full one
+		 * alone. The employee who denied the geoposition is left on a view with no map, which the full
+		 * shape will never call ready, and that employee is the one this hint was written for. The
+		 * button of three dots is on the panel of that view all the same: the search and the filter of
+		 * dates are the ones dropped without the geo.
+		 *
+		 * The tour has the priority and is given the screen whole: while it runs, or while it still
+		 * owes the geo step it put off, no attempt is made at all. Both hold the single semaphore of
+		 * the moments, and a hint that loses that race is a show spent on nothing.
+		 *
+		 * A show that did not reach the screen leaves the mark of the debt where it was: the single
+		 * show the employee ever gets must not be spent on a popup they never saw. Every point the
+		 * screen reaches its readiness through asks again, and so does the selection of a tab.
+		 */
+		#tryShowAccessHint()
+		{
+			if (this.#accessHintSettled
+				|| this.#accessHintPending
+				|| this.#isAhaTourHoldingScreen()
+				|| !this.#resolveAhaRunMode())
+			{
+				return;
+			}
+
+			this.#accessHintPending = true;
+
+			void showAccessHintIfDue({
+				targetRef: MORE_BUTTON_ID,
+				grantedMarker: LOCATION_PERMISSION_GRANTED_REMEMBERED,
+				// The check above is taken whole ticks before the popup is measured - two reads of
+				// the marks and the delay of the moment itself - and the employee can leave the tab
+				// inside any of them. This is the same question asked last, right before the native
+				// show, and it is what keeps the hint off the panel of another tab.
+				canShow: () => this.isBottomTabActive && this.isTopTabActive,
+			})
+				.catch((error) => {
+					console.error('Content.#tryShowAccessHint', error);
+
+					return AccessHintResult.DEFERRED;
+				})
+				.then((result) => {
+					this.#accessHintPending = false;
+					this.#accessHintSettled = result !== AccessHintResult.DEFERRED;
+				})
+			;
 		}
 
 		#onBottomTabSelected = (tabId) => {
 			this.isBottomTabActive = tabId === 'check-in';
 			this.#tryFlushPendingCheckInEnabled();
+			this.#tryShowAccessHint();
 		};
 
 		#onTopTabSelected = ({ tabId, changed }) => {
@@ -241,6 +402,7 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 			{
 				this.isTopTabActive = tabId === 'shifts';
 				this.#tryFlushPendingCheckInEnabled();
+				this.#tryShowAccessHint();
 			}
 		};
 
@@ -324,6 +486,7 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 			BX.addCustomEvent('onAppActive', this.requestGeo);
 		}
 
+		/** @return {Promise<void>} */
 		async #init()
 		{
 			await this.loadMapData();
@@ -353,6 +516,8 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 					isDisabled: false,
 					isGeoDisabled: false,
 					isLoading: false,
+					isTextSearchApplied: false,
+					isSearchResultEmpty: false,
 				},
 				() => {
 					this.#setRightButtons();
@@ -378,19 +543,28 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 			this.showEmployeeList();
 		}
 
-		#onSearchShow = () => this.mapRef?.updateSettings({ fitBoundsPadding: BoundsPaddingToFit.SEARCH });
+		/** @return {void} */
+		#onSearchShow = () => {
+			this.mapRef?.updateSettings({ fitBoundsPadding: BoundsPaddingToFit.SEARCH });
+		};
 
-		#onSearchHide = () => this.mapRef?.updateSettings({ fitBoundsPadding: BoundsPaddingToFit.DEFAULT });
+		/** @return {void} */
+		#onSearchHide = () => {
+			this.mapRef?.updateSettings({ fitBoundsPadding: BoundsPaddingToFit.DEFAULT });
+		};
 
+		/** @return {void} */
 		#onSearchChange = () => {
+			this.setState({ isTextSearchApplied: this.search.isActive() });
 			this.#setRightButtons();
 			this.#showFilteredEmployees();
 		};
 
+		/** @return {void} */
 		#onSearchReset = () => {
 			this.#setRightButtons();
-			this.#onSearchHide();
-			this.setState({ isSearchResultEmpty: false }, () => this.showEmployeeList());
+			this.mapRef?.updateSettings({ fitBoundsPadding: BoundsPaddingToFit.DEFAULT });
+			this.setState({ isSearchResultEmpty: false, isTextSearchApplied: false }, () => this.showEmployeeList());
 		};
 
 		#showFilteredEmployees(toFitBounds = true)
@@ -832,8 +1006,8 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 					loadingOverlayImageUri: stubImageUri,
 					onReceiveEvent: this.onReceiveEvent,
 				}),
-				this.renderBottomButtons(),
 				this.shouldShowSearchEmptyState() && SearchEmptyState(),
+				this.renderBottomButtons(),
 				this.renderWorktimePill(),
 			);
 		}
@@ -872,7 +1046,14 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 
 			this.mapRef?.initMap(mapProps);
 			this.#updateMapGrayscale(this.#workdayState);
-			this.setState({ isMapReady: true }, () => this.showEmployeeList());
+			this.setState({ isMapReady: true }, () => {
+				this.showEmployeeList();
+				// The readiness of this screen arrives here, and the buttons were described long
+				// before it. This generation runs no tour to hand the screen on from, so the hint is
+				// asked for at the point itself - without it, it waits for a search, a filter of
+				// dates or a round trip through the tabs, none of which the employee owes anybody.
+				this.#tryShowAccessHint();
+			});
 		}
 
 		showEmployeeList(toFitBounds = true)
@@ -1246,13 +1427,18 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 						alignItems: 'flex-start',
 					},
 				},
-				WorkDayPill({}),
+				WorkDayPill({
+					onStateChanged: this.#onWorkdayStateChanged,
+				}),
 			);
 		}
 
+		/**
+		 * @return {ReturnType<typeof View>|null}
+		 */
 		renderBottomButtons()
 		{
-			const { viewMode, selectedEmployeeId, routeStatus } = this.state;
+			const { viewMode, selectedEmployeeId, routeStatus, isTextSearchApplied } = this.state;
 			const isRouteView = viewMode === VIEW_MODE.EMPLOYEE_ROUTE;
 
 			let leftButton = null;
@@ -1261,9 +1447,17 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 				leftButton = this.renderCheckInsButton(selectedEmployeeId);
 			}
 
-			const rightBottomButton = !this.dateFilter || this.dateFilter.isTodaySelected()
-				? this.renderAddCheckInButton()
-				: this.renderDateButton();
+			const isTodaySelected = !this.dateFilter || this.dateFilter.isTodaySelected();
+			const isAddCheckInButtonRendered = isTodaySelected && !isTextSearchApplied;
+			let rightBottomButton = null;
+			if (!isTodaySelected)
+			{
+				rightBottomButton = this.renderDateButton();
+			}
+			else if (isAddCheckInButtonRendered)
+			{
+				rightBottomButton = this.renderAddCheckInButton();
+			}
 
 			if (!leftButton && !rightBottomButton)
 			{
@@ -1549,10 +1743,7 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 							backgroundColor: Color.accentMainPrimary.toHex(),
 							flexShrink: 1,
 						},
-						onClick: () => CheckInForm.openInBottomSheet({
-							parentWidget: this.props.parentWidget,
-							onCheckInAdded: this.#onManualCheckInAdded,
-						}),
+						onClick: this.onAddCheckInButtonClick,
 					},
 					IconView({
 						icon: Icon.LOCATION_PLUS,
@@ -1574,6 +1765,16 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 			);
 		}
 
+		onAddCheckInButtonClick = () => {
+			const { parentWidget } = this.props;
+
+			CheckInForm.openInBottomSheet({
+				parentWidget,
+				onCheckInAdded: this.#onManualCheckInAdded,
+				shouldShowSuccessToast: false,
+			});
+		};
+
 		getEmployeeById(employeeId)
 		{
 			return this.employees.find((employee) => employee.id === employeeId) || null;
@@ -1591,6 +1792,10 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content', (require, exports
 	};
 
 	module.exports = {
+		/**
+		 * @param {CheckInV2ContentProps} props
+		 * @return {Content}
+		 */
 		Content: (props) => new Content(props),
 	};
 });

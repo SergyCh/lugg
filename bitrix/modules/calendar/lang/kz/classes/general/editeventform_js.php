@@ -65,3 +65,4 @@ $MESS["EC_SEC_SLIDER_TYPE_RESOURCE_LIST"] = "Ресурстар күнтізбе
 $MESS["EC_SEC_SLIDER_USER_CALENDARS_LIST"] = "Пайдаланушы күнтізбелері";
 $MESS["EC_SOCNET_DESTINATION_3"] = "Барлық қызметкерге";
 $MESS["EC_SOCNET_DESTINATION_4"] = "Барлық пайдаланушыға";
+$MESS['EC_GUEST_LINK_HINT'] = 'Қонақ сілтемесі оқиға сақталғаннан кейін пайда болады.';

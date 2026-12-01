@@ -1,6 +1,10 @@
 <?php
 $MESS["TASKS_V2_FLOW_ABOUT"] = "Ағын туралы";
+$MESS["TASKS_V2_FLOW_ADD_ARIA_LABEL"] = "Ағын қосу";
+$MESS["TASKS_V2_FLOW_ARIA_LABEL"] = "Ағын";
 $MESS["TASKS_V2_FLOW_CHANGE"] = "Өзгерту";
+$MESS["TASKS_V2_FLOW_CLEAR_ARIA_LABEL"] = "Ағынды алып тастау";
 $MESS["TASKS_V2_FLOW_DETACH"] = "Ажырату";
 $MESS["TASKS_V2_FLOW_TITLE"] = "Ағын";
 $MESS["TASKS_V2_FLOW_TITLE_CHIP"] = "Ағын";
+$MESS["TASKS_V2_FLOW_VALUE_ARIA_LABEL"] = "Ағын: #FLOW_NAME#";

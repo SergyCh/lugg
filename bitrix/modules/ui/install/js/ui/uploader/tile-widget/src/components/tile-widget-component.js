@@ -67,6 +67,10 @@ export const TileWidgetComponent: BitrixVueComponentProps = {
 		{
 			return this.widgetOptions.enableDropzone !== false;
 		},
+		fieldLabel(): string
+		{
+			return Type.isString(this.widgetOptions.fieldLabel) ? this.widgetOptions.fieldLabel : '';
+		},
 	},
 	created(): void
 	{
@@ -75,6 +79,9 @@ export const TileWidgetComponent: BitrixVueComponentProps = {
 				? this.widgetOptions.autoCollapse
 				: this.items.length > 0
 		);
+
+		// Not reactive: nothing renders from it.
+		this.quietDepth = 0;
 
 		this.adapter.subscribe('Item:onAdd', this.clearError);
 		this.adapter.subscribe('Item:onRemove', this.clearError);
@@ -104,8 +111,21 @@ export const TileWidgetComponent: BitrixVueComponentProps = {
 		this.adapter.unsubscribe('Uploader:onError', this.announceUploaderError);
 	},
 	methods: {
+		enterQuietScope(): void
+		{
+			this.quietDepth++;
+		},
+		leaveQuietScope(): void
+		{
+			this.quietDepth = Math.max(0, this.quietDepth - 1);
+		},
 		announceItemAdd(event: BaseEvent): void
 		{
+			if (this.quietDepth > 0)
+			{
+				return;
+			}
+
 			const { item } = event.getData();
 
 			LiveAnnouncer.announce(
@@ -114,6 +134,11 @@ export const TileWidgetComponent: BitrixVueComponentProps = {
 		},
 		announceItemRemove(event: BaseEvent): void
 		{
+			if (this.quietDepth > 0)
+			{
+				return;
+			}
+
 			const { item } = event.getData();
 
 			LiveAnnouncer.announce(
@@ -171,6 +196,7 @@ export const TileWidgetComponent: BitrixVueComponentProps = {
 				:items="items"
 				:autoCollapse="autoCollapse"
 				:readonly="widgetOptions.readonly"
+				:fieldLabel="fieldLabel"
 				:removeFromServer="widgetOptions.removeFromServer"
 				:forceDisableSelection="widgetOptions.forceDisableSelection"
 				@onUnmount="autoCollapse = false"

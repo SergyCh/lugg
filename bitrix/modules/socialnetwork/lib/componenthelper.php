@@ -3524,6 +3524,16 @@ class ComponentHelper
 		return $allowToAll;
 	}
 
+	/**
+	 * Marker of the post form accepting a recipient set chosen by the caller.
+	 * Modules are released independently, so a neighbouring module tells the feature apart
+	 * by the existence of this method, not by the signature of the form init action.
+	 */
+	public static function isPostFormPreselectedRecipientsSupported(): bool
+	{
+		return true;
+	}
+
 	public static function getLivefeedStepper()
 	{
 		$res = array();
@@ -4427,6 +4437,73 @@ class ComponentHelper
 					}
 				}
 				else
+				{
+					$resultFields['ERROR_MESSAGE'] = Loc::getMessage('SONET_HELPER_NO_PERMISSIONS');
+				}
+			}
+		}
+
+		if (
+			!empty($newUserIdList)
+			&& !$extranetUser
+			&& Loader::includeModule('extranet')
+			&& !\CExtranet::isExtranetAdmin()
+		)
+		{
+			$targetUserIdList = array_values(array_unique(array_filter(
+				$newUserIdList,
+				static fn(int $userId): bool => $userId > 0,
+			)));
+			$newExtranetUserIdList = [];
+			$adminUserIdList = [];
+			$extranetUserGroupId = (int)\CExtranet::getExtranetUserGroupID();
+
+			if ($extranetUserGroupId > 0 && !empty($targetUserIdList))
+			{
+				$relationResult = \Bitrix\Main\UserGroupTable::getList([
+					'filter' => [
+						[
+							'LOGIC' => 'OR',
+							['=GROUP_ID' => $extranetUserGroupId],
+							[
+								'=GROUP_ID' => 1,
+								'=GROUP.ACTIVE' => 'Y',
+								[
+									'LOGIC' => 'OR',
+									['=DATE_ACTIVE_FROM' => null],
+									['<=DATE_ACTIVE_FROM' => new \Bitrix\Main\Type\DateTime()],
+								],
+								[
+									'LOGIC' => 'OR',
+									['=DATE_ACTIVE_TO' => null],
+									['>=DATE_ACTIVE_TO' => new \Bitrix\Main\Type\DateTime()],
+								],
+							],
+						],
+						'@USER_ID' => $targetUserIdList,
+						'USER.UF_DEPARTMENT_SINGLE' => false,
+					],
+					'select' => [ 'USER_ID', 'GROUP_ID' ],
+				]);
+				while ($relationFields = $relationResult->fetch())
+				{
+					if ((int)$relationFields['GROUP_ID'] === 1)
+					{
+						$adminUserIdList[] = (int)$relationFields['USER_ID'];
+					}
+					else
+					{
+						$newExtranetUserIdList[] = (int)$relationFields['USER_ID'];
+					}
+				}
+				$newExtranetUserIdList = array_diff($newExtranetUserIdList, $adminUserIdList);
+			}
+
+			if (!empty($newExtranetUserIdList))
+			{
+				$availableExtranetUserIdList = \CExtranet::getMyGroupsUsersSimple(\CExtranet::getExtranetSiteID());
+
+				if (!empty(array_diff($newExtranetUserIdList, $availableExtranetUserIdList)))
 				{
 					$resultFields['ERROR_MESSAGE'] = Loc::getMessage('SONET_HELPER_NO_PERMISSIONS');
 				}

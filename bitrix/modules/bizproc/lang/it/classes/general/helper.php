@@ -25,6 +25,7 @@ $MESS["BPCGHLP_PROP_INTERNALSELECT_1"] = "Associa a elenchi di elementi";
 $MESS["BPCGHLP_PROP_SELECT"] = "Elenco";
 $MESS["BPCGHLP_PROP_STRING"] = "Stringa";
 $MESS["BPCGHLP_PROP_TEXT"] = "Testo multiriga";
+$MESS["BPCGHLP_PROP_TIME"] = "Ora";
 $MESS["BPCGHLP_PROP_USER"] = "Utente";
 $MESS["BPCGHLP_SEC1"] = "secondo";
 $MESS["BPCGHLP_SEC2"] = "secondi";

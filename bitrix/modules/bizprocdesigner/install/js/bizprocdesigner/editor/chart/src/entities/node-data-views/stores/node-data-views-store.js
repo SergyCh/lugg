@@ -2,6 +2,7 @@ import { defineStore } from 'ui.vue3.pinia';
 import { Type, Text } from 'main.core';
 import { UI } from 'ui.notification';
 
+import { isTemplateId } from '../../../shared/utils';
 import { dataViewApi } from '../api';
 
 export type DataViewItem = {
@@ -48,7 +49,7 @@ export const useNodeDataViewsStore = defineStore('bizprocdesigner-editor-node-da
 	{
 		async load(templateId: number, activityName: string): Promise<void>
 		{
-			if (!Type.isNumber(templateId) || templateId <= 0 || !Type.isStringFilled(activityName))
+			if (!isTemplateId(templateId) || !Type.isStringFilled(activityName))
 			{
 				return;
 			}

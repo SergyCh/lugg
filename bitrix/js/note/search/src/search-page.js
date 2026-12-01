@@ -1,11 +1,19 @@
 import { Loc, Type } from 'main.core';
 import 'ui.notification';
 import { NoteAnalytics } from 'note.analytics';
-import { DocumentList } from 'note.ui.document-list';
+import { DocumentList, createLevelLoader } from 'note.ui.document-list';
+import { notifyError } from 'note.ui.notify';
 import { SearchService } from './services/search-service';
 import { syncIMEModel } from './utils/sync-ime-model';
 
-const PAGE_SIZE = 30;
+// A page of findings inside one section. Short on purpose: a section of the search is a handful of
+// hits under a header, and the price of reading one is bytes of documents - every row carries the
+// indexed text the snippet is cut out of. A short page is what lets the whole page of sections be
+// asked about at once instead of a request per screenful of scrolling.
+const PAGE_SIZE = 10;
+// How many sections one batch of levels names here: the page of sections whole, so scrolling
+// through the findings of a query costs one request and not one per base the reader passes.
+const SEARCH_BATCH_SECTIONS = 50;
 const MIN_QUERY_LENGTH = 3;
 const DEBOUNCE_MS = 400;
 
@@ -23,12 +31,41 @@ export const NoteSearchPageComponent = {
 	emits: ['open', 'update-query'],
 	data()
 	{
+		// The levels of the search are the sections themselves: inside a section there is no tree,
+		// the structure of a finding is carried by its path.
+		const tree = createLevelLoader({
+			load: ({ collectionId, cursor, limit }) => this.service.level({
+				query: this.trimmedQuery,
+				collectionId,
+				cursor,
+				limit,
+			}),
+			// A screenful of sections in one request. The query goes along - a section of the
+			// findings means nothing without the question it answers - and it is read at the moment
+			// the request goes out, so a batch queued for the previous query cannot come back as an
+			// answer about this one.
+			loadMany: ({ collectionIds, limit }) => this.service.levels({
+				query: this.trimmedQuery,
+				collectionIds,
+				limit,
+			}),
+			maxBatch: SEARCH_BATCH_SECTIONS,
+			limit: PAGE_SIZE,
+			onError: (error) => this.showErrorToast(error?.message || ''),
+		});
+
 		return {
 			inputQuery: this.query || '',
-			items: [],
+			sections: [],
+			// The bases the query hits are read a page at a time, by their place in the ranking.
+			hasMoreSections: false,
+			sectionCursor: null,
+			sectionsLoading: false,
+			// The last page of sections came back with a failure: automatic paging stops until the
+			// reader asks again, or every re-render walks the page into the same failing request.
+			sectionsLoadFailed: false,
+			tree,
 			loading: false,
-			hasMore: false,
-			page: 0,
 			hasError: false,
 			requestId: 0,
 			analyticsClickTracked: false,
@@ -42,19 +79,6 @@ export const NoteSearchPageComponent = {
 		isTooShort(): boolean
 		{
 			return this.trimmedQuery.length > 0 && this.trimmedQuery.length < MIN_QUERY_LENGTH;
-		},
-		listItems(): Array
-		{
-			return this.items.map((item) => ({
-				id: item.documentId,
-				title: item.title,
-				snippet: item.snippet || '',
-				documentId: item.documentId,
-				collectionId: item.collectionId,
-				collectionTitle: item.collectionTitle || '',
-				author: item.author || null,
-				score: item.score,
-			}));
 		},
 		placeholderText(): string
 		{
@@ -72,14 +96,14 @@ export const NoteSearchPageComponent = {
 		},
 		trimmedQuery(): void
 		{
-			this.runSearch(false);
+			void this.runSearch();
 		},
 	},
 	created()
 	{
 		this.service = new SearchService();
 		this.debounceTimer = null;
-		this.runSearch(false);
+		void this.runSearch();
 	},
 	beforeUnmount()
 	{
@@ -117,42 +141,43 @@ export const NoteSearchPageComponent = {
 			// Re-arm click_search so a click after leaving the field counts again.
 			this.analyticsClickTracked = false;
 		},
-		async runSearch(append: boolean): Promise<void>
+		// A new query resets the results outright: a cursor of the previous query says nothing
+		// about the new one.
+		async runSearch(): Promise<void>
 		{
-			if (!append)
-			{
-				this.items = [];
-				this.page = 0;
-				this.hasMore = false;
-				this.hasError = false;
-			}
+			const currentRequestId = ++this.requestId;
+			this.sections = [];
+			this.hasMoreSections = false;
+			this.sectionCursor = null;
+			this.tree.reset();
+			this.hasError = false;
+			this.sectionsLoadFailed = false;
 
 			if (this.trimmedQuery.length < MIN_QUERY_LENGTH)
 			{
 				this.loading = false;
+
 				return;
 			}
-
-			const nextPage = this.page + 1;
-			const currentRequestId = ++this.requestId;
 
 			this.loading = true;
 
 			try
 			{
-				const response = await this.service.search(this.trimmedQuery, {
-					page: nextPage,
-					pageSize: PAGE_SIZE,
-				});
+				const { sections, hasMoreSections, nextSectionCursor, levels } = await this.service.sections(
+					this.trimmedQuery,
+					PAGE_SIZE,
+				);
 
 				if (currentRequestId !== this.requestId)
 				{
 					return;
 				}
 
-				this.items = append ? [...this.items, ...response.items] : response.items;
-				this.hasMore = response.hasMore;
-				this.page = nextPage;
+				this.sections = sections;
+				this.hasMoreSections = hasMoreSections;
+				this.sectionCursor = nextSectionCursor;
+				this.tree.seedSections(levels);
 			}
 			catch (error)
 			{
@@ -161,10 +186,7 @@ export const NoteSearchPageComponent = {
 					return;
 				}
 
-				if (!append)
-				{
-					this.hasError = true;
-				}
+				this.hasError = true;
 				this.showErrorToast(error?.message || '');
 			}
 			finally
@@ -175,14 +197,70 @@ export const NoteSearchPageComponent = {
 				}
 			}
 		},
-		onLoadMore(): void
+		onOpenPathSegment(segment: Object): void
 		{
-			if (this.loading || !this.hasMore)
+			// A segment carries the state of what it points at: a deleted or archived parent leads
+			// into that node inside the recycle bin or the archive, a live one into the document.
+			if (Number(segment?.documentId) > 0)
+			{
+				this.$emit('open', { documentId: Number(segment.documentId) });
+
+				return;
+			}
+
+			if (Number(segment?.collectionId) > 0)
+			{
+				this.$router.push({ name: 'workspace', params: { id: Number(segment.collectionId) } });
+			}
+		},
+		// The next page of bases the query hits, appended to what is on screen. A page of the previous
+		// query is never appended: runSearch drops the cursor together with the results.
+		async loadMoreSections(): Promise<void>
+		{
+			if (this.sectionsLoading || this.sectionCursor === null)
 			{
 				return;
 			}
-			this.runSearch(true);
+
+			const currentRequestId = this.requestId;
+			this.sectionsLoading = true;
+
+			try
+			{
+				const { sections, hasMoreSections, nextSectionCursor, levels } = await this.service.sections(
+					this.trimmedQuery,
+					PAGE_SIZE,
+					this.sectionCursor,
+				);
+
+				if (currentRequestId !== this.requestId)
+				{
+					return;
+				}
+
+				this.sections = [...this.sections, ...sections];
+				this.hasMoreSections = hasMoreSections;
+				this.sectionCursor = nextSectionCursor;
+				this.tree.seedSections(levels);
+			}
+			catch (error)
+			{
+				this.sectionsLoadFailed = true;
+				this.showErrorToast(error?.message || '');
+			}
+			finally
+			{
+				this.sectionsLoading = false;
+			}
 		},
+		// The page of sections stopped after a failure, and this is the way back: the reader asks
+		// again, and only then does the automatic paging resume.
+		retryLoadMoreSections(): void
+		{
+			this.sectionsLoadFailed = false;
+			void this.loadMoreSections();
+		},
+
 		onOpen(item): void
 		{
 			this.$emit('open', { documentId: item.documentId });
@@ -208,7 +286,7 @@ export const NoteSearchPageComponent = {
 				return;
 			}
 
-			BX.UI.Notification.Center.notify({ content: message, position: 'top-right' });
+			notifyError({ content: message, position: 'top-right' });
 		},
 	},
 	// language=Vue
@@ -218,6 +296,7 @@ export const NoteSearchPageComponent = {
 				<input
 					type="text"
 					class="note-search-page-input"
+					:aria-label="placeholderText"
 					:placeholder="placeholderText"
 					:value="inputQuery"
 					@input="onInput"
@@ -233,12 +312,18 @@ export const NoteSearchPageComponent = {
 			<DocumentList
 				v-else-if="!hasError"
 				mode="search"
-				:items="listItems"
-				:has-more="hasMore"
+				:sections="sections"
+				:has-more-sections="hasMoreSections"
+				:sections-loading="sectionsLoading"
+				:sections-load-failed="sectionsLoadFailed"
+				:tree="tree"
+				:expand-nodes="false"
 				:loading="loading"
 				@open="onOpen"
 				@open-collection="onOpenCollection"
-				@load-more="onLoadMore"
+				@open-path-segment="onOpenPathSegment"
+				@load-more-sections="loadMoreSections"
+				@retry-load-more-sections="retryLoadMoreSections"
 			/>
 		</div>
 	`,

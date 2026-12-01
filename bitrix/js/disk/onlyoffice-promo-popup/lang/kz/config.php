@@ -1,8 +1,8 @@
 <?php
 $MESS["JS_DISK_ONLYOFFICE_END_DEMO_POPUP_1"] = "Енді ақылы тарифтерде мүмкін:";
 $MESS["JS_DISK_ONLYOFFICE_END_DEMO_POPUP_CONTINUE_WORK_WITH_DOCS"] = "Битрикс24. Құжаттармен жұмысты жалғастыру";
-$MESS["JS_DISK_ONLYOFFICE_END_DEMO_POPUP_LIST_1"] = "әріптестермен бірге құжаттарды Битрикс24-тен шықпай редакциялау;";
-$MESS["JS_DISK_ONLYOFFICE_END_DEMO_POPUP_LIST_2"] = "кез-келген құралдан құжаттарды редакциялау: міндеттер, чат, жаңалықтар арнасы, күнтізбе;";
+$MESS["JS_DISK_ONLYOFFICE_END_DEMO_POPUP_LIST_1"] = "әріптестермен бірге құжаттарды Битрикс24-тен шықпай өңдеу;";
+$MESS["JS_DISK_ONLYOFFICE_END_DEMO_POPUP_LIST_2"] = "кез-келген құралдан құжаттарды өңдеу: тапсырмалар, чат, жаңалықтар арнасы, күнтізбе;";
 $MESS["JS_DISK_ONLYOFFICE_END_DEMO_POPUP_LIST_3"] = "Битрикс24-те жоқ адамдармен құжаттарға сілтемені бөлісу.";
 $MESS["JS_DISK_ONLYOFFICE_END_DEMO_POPUP_NOTICE"] = "Онлайн-редактордың барлық ыңғайлы мүмкіндіктерін қайтару үшін Битрикс24. Құжаттармен жұмысты жалғастырыңыз.";
 $MESS["JS_DISK_ONLYOFFICE_END_DEMO_POPUP_SETUP_WORK"] = "Баптау";

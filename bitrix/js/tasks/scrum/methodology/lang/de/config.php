@@ -16,4 +16,5 @@ $MESS["TSF_TEAM_SPEED_DIAGRAM"] = "Burn-Down-Chart";
 $MESS["TSF_TEAM_SPEED_LABEL"] = "Bald";
 $MESS["TSF_TUTORIAL_TEXT"] = "Kostenloses Tutorial";
 $MESS["TSF_TUTORIAL_TITLE"] = "So funktioniert SCRUM";
+$MESS["TSM_ACCESSIBLE_TITLE"] = "SCRUM-Elemente";
 $MESS["TSM_ERROR_POPUP_TITLE"] = "Das ist ein Fehler.";

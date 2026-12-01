@@ -42,6 +42,22 @@ type SetupTemplateFieldsData = {
 export { ActivatorAppComponent } from './component/app';
 export { FormElement } from './component/item';
 export type { FieldsSubmitReview, SetupTemplateData } from './types';
+// ALG-01 and the picker plumbing of a date constant: the setup wizard renders the same value with
+// the same serialization, so it reuses these instead of keeping its own copy.
+export {
+	createBoundPicker,
+	createDateFromText,
+	formatDate,
+	isPickerOpenKey,
+	parseValue,
+	PICKER_ROW_SELECTOR,
+	serializeValue,
+	VALUE_FORMATS,
+} from './lib/constant-date/constant-date';
+export type { ConstantTimezone, ParsedConstantDateValue } from './lib/constant-date/constant-date';
+// The wire format of a bool constant: the wizard shows the same stored value, so the synonyms the
+// server normalizes to Y/N are recognized in one place for both surfaces.
+export { BOOL_VALUES, isBoolValueChecked, normalizeBoolValue } from './lib/constant-bool/constant-bool';
 
 export class SetupTemplate
 {

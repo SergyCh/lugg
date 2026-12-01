@@ -4,5 +4,5 @@ $MESS["CRM_ACTIVITY_SMS_MESSAGE_STATUS"] = "Status da mensagem";
 $MESS["CRM_ACTIVITY_SMS_PHONE_NUMBER"] = "Enviar para o número";
 $MESS["CRM_ACTIVITY_SMS_RECIPIENT_CLIENT"] = "cliente";
 $MESS["CRM_ACTIVITY_SMS_RECIPIENT_NAME"] = "Destinatário";
-$MESS["CRM_ACTIVITY_SMS_RECIPIENT_USER"] = "сolaborador";
+$MESS["CRM_ACTIVITY_SMS_RECIPIENT_USER"] = "colaborador";
 $MESS["CRM_ACTIVITY_SMS_SENDER_ROBOT"] = "A mensagem foi enviada por robô SMS";

@@ -11,6 +11,7 @@ $MESS["MAIL_MAILBOX_CONNECTOR_CLIENT_THERE_ARE_NO_MAIL_SERVICES"] = "Dostawca us
 $MESS["MAIL_MAILBOX_CONNECTOR_EMAIL_EXISTS_NEW_OWNER"] = "Ta skrzynka mailowa jest już podłączona dla tego użytkownika. Spróbuj wybrać innego użytkownika lub odłącz skrzynkę mailową.";
 $MESS["MAIL_MAILBOX_CONNECTOR_REMOVE_DELETE_ERROR_DENIED"] = "Niewystarczające uprawnienia do odłączenia skrzynki mailowej. Skontaktuj się z administratorem Bitrix24.";
 $MESS["MAIL_MAILBOX_CONNECTOR_REMOVE_DELETE_ERROR_NO_MAILBOX"] = "Ta skrzynka mailowa jest już odłączona.";
+$MESS["MAIL_MAILBOX_CONNECTOR_SHARED_LIMIT_EXCEEDED"] = "Osiągnięto maksymalną liczbę udostępnionych skrzynek mailowych dozwoloną w planie. Wyłącz współdzielony dostęp dla jednej ze skrzynek mailowych i spróbuj ponownie.";
 $MESS["MAIL_MAILBOX_CONNECTOR_SMTP_PASS_BAD_SYMBOLS"] = "Hasło SMTP zawiera nieprawidłowe znaki. Skontaktuj się z administratorem Bitrix24.";
 $MESS["MAIL_MAILBOX_CONNECTOR_SMTP_PORT_BAD"] = "Nieprawidłowy port serwera SMTP.";
 $MESS["MAIL_MAILBOX_CONNECTOR_SMTP_SERVER_BAD"] = "Nieprawidłowy adres serwera SMTP.";

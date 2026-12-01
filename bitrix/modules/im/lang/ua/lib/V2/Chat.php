@@ -7,6 +7,7 @@ $MESS["IM_CHAT_AVATAR_CHANGE_F"] = "#USER_NAME# змінила іконку ча
 $MESS["IM_CHAT_AVATAR_CHANGE_M"] = "#USER_NAME# змінив іконку чату.";
 $MESS["IM_CHAT_CAN_POST_ALL_MSGVER_1"] = "Усі учасники";
 $MESS["IM_CHAT_CAN_POST_MANAGERS_MSGVER_1"] = "Власник та адміністратори";
+$MESS["IM_CHAT_CAN_POST_MANAGERS_MSGVER_2"] = "Власник і модератори";
 $MESS["IM_CHAT_CAN_POST_NONE"] = "Ніхто";
 $MESS["IM_CHAT_CAN_POST_OWNER_MSGVER_1"] = "Власник";
 $MESS["IM_CHAT_JOIN_F"] = "#USER_1_NAME# запросила в чат #USER_2_NAME#";

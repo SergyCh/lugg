@@ -1,0 +1,3 @@
+<?php
+$MESS["BIZPROC_FIELDS_FILE_REQUIRED_DESCRIPTION"] = "Толтыруға міндетті өріс.";
+$MESS["BIZPROC_FIELDS_FILE_VALUE_MODE_FILE"] = "Файл";

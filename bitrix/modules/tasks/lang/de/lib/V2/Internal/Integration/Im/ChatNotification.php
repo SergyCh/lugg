@@ -178,7 +178,9 @@ $MESS["TASKS_IM_RESULT_MODIFIED_MSGVER_1_M"] = "#USER# hat Zusammenfassung des A
 $MESS["TASKS_IM_RESULT_MODIFIED_M_MSGVER_2"] = "#USER# hat [URL=#OPEN_RESULT_URL#]Zusammenfassung des Aufgabenstatus[/URL] geändert, #DATE#.";
 $MESS["TASKS_IM_RESULT_REQUESTED"] = "Der Aufgabenbesitzer fordert eine Statuszusammenfassung für die Aufgabe an.\nSie können einen Kommentar schreiben und ihn als eine Statuszusammenfassung markieren.";
 $MESS["TASKS_IM_TASK_ACCESS_REQUESTED_F"] = "#USER# möchte als Beobachter hinzugefügt werden.";
+$MESS["TASKS_IM_TASK_ACCESS_REQUESTED_F_MSGVER_2"] = "#USER# fordert Zugriff auf diese Aufgabe an. [URL=#ADD_OBSERVER_URL#]Fügen Sie sie/ihn zu Beobachtern hinzu[/URL]";
 $MESS["TASKS_IM_TASK_ACCESS_REQUESTED_M"] = "#USER# möchte als Beobachter hinzugefügt werden.";
+$MESS["TASKS_IM_TASK_ACCESS_REQUESTED_M_MSGVER_2"] = "#USER# fordert Zugriff auf diese Aufgabe an. [URL=#ADD_OBSERVER_URL#]Fügen Sie sie/ihn zu Beobachtern hinzu[/URL]";
 $MESS["TASKS_IM_TASK_ACCOMPLICES_NEW_F"] = "#USER# hat Mitwirkende #NEW_ACCOMPLICES# hinzugefügt.";
 $MESS["TASKS_IM_TASK_ACCOMPLICES_NEW_F_MSGVER_1"] = "#USER# hat Mitwirkende #NEW_ACCOMPLICES# hinzugefügt.";
 $MESS["TASKS_IM_TASK_ACCOMPLICES_NEW_F_MSGVER_1_PLURAL_0"] = "#USER# hat Mitwirkende #NEW_ACCOMPLICES# hinzugefügt.";

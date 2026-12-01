@@ -2,6 +2,8 @@ import { EventEmitter } from 'main.core.events';
 
 import { EventType } from 'im.v2.const';
 
+import { MentionListEvents, getSelectionOffset } from './mention-detector';
+
 import type { ApplicationContext } from 'im.v2.const';
 
 type TextareaLike = { value: string, selectionEnd: number };
@@ -138,6 +140,8 @@ export class SlashCommandManager extends EventEmitter
 		if (hasItems && this.#isNavigateCombination(event))
 		{
 			event.preventDefault();
+			// the popup reuses MentionItemsContainer, which walks its items on the shared move event
+			this.#emitter.emit(MentionListEvents.moveSelection, { offset: getSelectionOffset(event) });
 
 			return true;
 		}

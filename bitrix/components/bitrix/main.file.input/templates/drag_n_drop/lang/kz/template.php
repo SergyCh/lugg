@@ -6,6 +6,6 @@ $MESS["BFDND_FILE_EXISTS"] = "Мұндай атаумен файл бұрынн�
 $MESS["BFDND_FILE_LOADING"] = "Жүктеу";
 $MESS["BFDND_SELECT_EXIST"] = "немесе компьютерден файлды таңдаңыз";
 $MESS["BFDND_SELECT_LOCAL"] = "Файлдарды жүктеу";
-$MESS["BFDND_UPLOAD_ERROR"] = "Файлды сақтау кезінде қате пайда болды.";
+$MESS["BFDND_UPLOAD_ERROR"] = "Файлды сақтау кезінде қате орын алды.";
 $MESS["BFDND_UPLOAD_FILES"] = "Файлдарды жүктеу";
 $MESS["BFDND_UPLOAD_IMAGES"] = "Суреттерді жүктеу";

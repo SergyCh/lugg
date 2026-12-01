@@ -6,8 +6,11 @@ jn.define('more-menu/block/company/users-floating-banner', (require, exports, mo
 	const { Loc } = require('loc');
 	const { showErrorToast } = require('toast');
 	const { Color, Indent } = require('tokens');
+	const { Tourist } = require('tourist');
+	const { requireLazy } = require('require-lazy');
 
-	const { FloatingPromo } = require('layout/ui/floating-promo');
+	const { FloatingPromo, getFloatingPromoReserve, getFloatingPromoCover } = require('layout/ui/floating-promo');
+	const { getAppFontScale, NORMAL_APP_FONT_SCALE } = require('more-menu/block/company/app-font-scale');
 	const { Card, CardDesign, CardCorner } = require('ui-system/layout/card');
 	const { IconView, Icon } = require('ui-system/blocks/icon');
 	const { Text3, Text5 } = require('ui-system/typography/text');
@@ -23,6 +26,22 @@ jn.define('more-menu/block/company/users-floating-banner', (require, exports, mo
 
 	const ANALYTICS_SECTION = 'ava_menu';
 	const ICON_SIZE = 28;
+	const DESCRIPTION_OPACITY = 0.8;
+	const SHOWN_EVENT = 'mobile_users_floating_banner_shown';
+
+	// Worked out of the layout of the card below rather than measured, so the layer states its frame from
+	// the very first frame: every change of that layout has this number counted by hand anew.
+	const EXPANDED_HEIGHT = getAppFontScale() === NORMAL_APP_FONT_SCALE ? 82 : 92;
+
+	const FLOATING_PROMO_PARAMS = {
+		expandedHeight: EXPANDED_HEIGHT,
+		collapsedHeight: COLLAPSED_BUTTON_SIZE,
+		collapsedWidth: COLLAPSED_BUTTON_SIZE,
+		// lined up with the native voice button that stacks above the collapsed button
+		collapsedInsetEnd: Indent.XL4.toNumber(),
+		// the tab panel of the menu lies under the banner and has paid for the bottom safe area already
+		safeArea: false,
+	};
 
 	/**
 	 * @extends {PureComponent<UsersFloatingBannerProps>}
@@ -42,14 +61,29 @@ jn.define('more-menu/block/company/users-floating-banner', (require, exports, mo
 			this.openRequest = null;
 		}
 
+		componentDidMount()
+		{
+			if (Tourist.firstTime(SHOWN_EVENT))
+			{
+				Tourist.remember(SHOWN_EVENT);
+			}
+
+			this.props.onMounted?.();
+		}
+
+		componentWillUnmount()
+		{
+			this.props.onUnmounted?.();
+		}
+
 		render()
 		{
-			const { testId, onLayout } = this.props;
+			const { testId, onCollapseStarted } = this.props;
 
 			return FloatingPromo({
 				testId,
-				onLayout,
-				collapsedSize: { width: COLLAPSED_BUTTON_SIZE, height: COLLAPSED_BUTTON_SIZE },
+				onCollapseStarted,
+				...FLOATING_PROMO_PARAMS,
 				expanded: ({ collapse }) => this.#renderExpanded(collapse),
 				collapsed: () => this.#renderCollapsed(),
 			});
@@ -67,8 +101,18 @@ jn.define('more-menu/block/company/users-floating-banner', (require, exports, mo
 					design: CardDesign.ACCENT,
 					corner: CardCorner.XL,
 					hideCross: false,
-					// follows the shrinking frame of the floating layer instead of keeping its own height
-					style: { flex: 1 },
+					crossColor: Color.baseWhiteFixed,
+					style: {
+						// fills the stated height of the floating layer instead of keeping its own
+						flex: 1,
+						// That height is counted for a description of two lines, and the card is a column: a
+						// description of one line would leave the row against the top edge, over an empty band.
+						justifyContent: 'center',
+						// One saturated fill rather than a gradient, a step deeper than the primary accent the
+						// invite banner of the messenger carries. `CardDesign.ACCENT` paints the soft blue of a
+						// light card underneath, and this is what the banner shows instead.
+						backgroundColor: Color.accentMainLink.toHex(),
+					},
 					onClick: () => {
 						void this.#openInviteAndCollapse(collapse);
 					},
@@ -81,11 +125,13 @@ jn.define('more-menu/block/company/users-floating-banner', (require, exports, mo
 							alignItems: 'center',
 						},
 					},
+					// the banner stands on a saturated fill now, so its icon and captions are the light
+					// pair rather than the accent one they were over a white card
 					IconView({
 						testId: this.getTestId('expanded-icon'),
 						icon: Icon.ADD_PERSON,
 						size: ICON_SIZE,
-						color: Color.accentMainPrimary,
+						color: Color.baseWhiteFixed,
 					}),
 					View(
 						{
@@ -99,15 +145,20 @@ jn.define('more-menu/block/company/users-floating-banner', (require, exports, mo
 						Text3({
 							testId: this.getTestId('expanded-title'),
 							text: Loc.getMessage('MORE_MENU_COMPANY_USERS_FLOATING_BANNER_TITLE'),
-							color: Color.base1,
+							color: Color.baseWhiteFixed,
+							numberOfLines: 1,
+							ellipsize: 'end',
 						}),
 						Text5({
 							testId: this.getTestId('expanded-description'),
 							text: Loc.getMessage('MORE_MENU_COMPANY_USERS_FLOATING_BANNER_DESCRIPTION'),
-							color: Color.base2,
 							style: {
 								marginTop: Indent.XS2.toNumber(),
+								// the quieter half of the pair: one color from the theme, told apart by opacity
+								color: Color.baseWhiteFixed.toHex(DESCRIPTION_OPACITY),
 							},
+							numberOfLines: 2,
+							ellipsize: 'end',
 						}),
 					),
 				),
@@ -137,6 +188,7 @@ jn.define('more-menu/block/company/users-floating-banner', (require, exports, mo
 		{
 			if (!this.openRequest)
 			{
+				this.props.onInviteClick?.();
 				this.openRequest = this.#requestInvite().finally(() => {
 					this.openRequest = null;
 				});
@@ -191,7 +243,11 @@ jn.define('more-menu/block/company/users-floating-banner', (require, exports, mo
 	UsersFloatingBannerComponent.propTypes = {
 		testId: PropTypes.string.isRequired,
 		layout: PropTypes.object.isRequired,
-		onLayout: PropTypes.func,
+		onCollapseStarted: PropTypes.func,
+		onMounted: PropTypes.func,
+		onUnmounted: PropTypes.func,
+		// a new opening of the invite flow has started, from either state of the banner
+		onInviteClick: PropTypes.func,
 	};
 
 	module.exports = {
@@ -200,5 +256,16 @@ jn.define('more-menu/block/company/users-floating-banner', (require, exports, mo
 		 * @returns {UsersFloatingBannerComponent}
 		 */
 		UsersFloatingBanner: (props) => new UsersFloatingBannerComponent(props),
+		/**
+		 * The room the banner takes of the content of the screen, of the very numbers the layer is given
+		 * above: the screen holds a stub of it in the tail of its list.
+		 * @type {FloatingPromoReserve}
+		 */
+		UsersFloatingBannerReserve: getFloatingPromoReserve(FLOATING_PROMO_PARAMS),
+		/**
+		 * The part of the screen the banner covers: native floating controls keep above it.
+		 * @type {FloatingPromoReserve}
+		 */
+		UsersFloatingBannerCover: getFloatingPromoCover(FLOATING_PROMO_PARAMS),
 	};
 });

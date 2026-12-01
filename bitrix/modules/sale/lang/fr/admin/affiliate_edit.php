@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["SAE_ACTIVE"] = "Actif(ve) : ";
 $MESS["SAE_AFFILIATE_ALREADY_EXISTS"] = "Une société affiliée pour l'utilisateur #USER_ID# existe déjà sur le site #SITE_ID#";
 $MESS["SAE_AFFILIATE_REG"] = "Enregistré par affiliation : ";
@@ -23,10 +23,9 @@ $MESS["SAE_NO_USER"] = "Un utilisateur n'est pas indiqué";
 $MESS["SAE_PAYED_SUM"] = "Montant payé:";
 $MESS["SAE_PENDING_SUM"] = "En attendant montant : ";
 $MESS["SAE_PLAN"] = "Régime : ";
-$MESS["SAE_PROFILE"] = "Evènements du profil utilisateur";
+$MESS["SAE_PROFILE"] = "Évènements du profil utilisateur";
 $MESS["SAE_SITE"] = "Site : ";
 $MESS["SAE_TITLE_ADD_AFF"] = "Nouvelle affiliation";
 $MESS["SAE_TITLE_UPDATE_AFF"] = "Modifier affiliation #ID#";
 $MESS["SAE_USER"] = "Utilisateur : ";
 $MESS["SAE_WAIT"] = "attendre";
-?>

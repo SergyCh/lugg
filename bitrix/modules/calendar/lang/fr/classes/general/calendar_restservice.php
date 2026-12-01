@@ -1,10 +1,10 @@
 <?php
 $MESS["CAL_REST_ACCESS_DENIED"] = "Accès refusé";
 $MESS["CAL_REST_CRM_FIELDS_ERROR"] = "La liste des événements associés au CRM doit être un tableau.";
-$MESS["CAL_REST_EVENT_DELETE_ERROR"] = "Lors de la suppression de l'évènement une erreur s'est produite";
-$MESS["CAL_REST_EVENT_ID_EXCEPTION"] = "ID d'évènement non renseignée";
-$MESS["CAL_REST_EVENT_NEW_ERROR"] = "Lors de la création de l'évènement une erreur s'est produite";
-$MESS["CAL_REST_EVENT_UPDATE_ERROR"] = "Lors de modification d'évènement une erreur s'est produite";
+$MESS["CAL_REST_EVENT_DELETE_ERROR"] = "Lors de la suppression de l'événement une erreur s'est produite";
+$MESS["CAL_REST_EVENT_ID_EXCEPTION"] = "ID d'événement non renseignée";
+$MESS["CAL_REST_EVENT_NEW_ERROR"] = "Lors de la création de l'événement une erreur s'est produite";
+$MESS["CAL_REST_EVENT_UPDATE_ERROR"] = "Lors de modification d'événement une erreur s'est produite";
 $MESS["CAL_REST_GET_DATA_ERROR"] = "Une erreur est survenue lors de la sélection de données.";
 $MESS["CAL_REST_GET_STATUS_ERROR"] = "Une erreur s'est produite lors du choix du statut";
 $MESS["CAL_REST_PARAM_ERROR"] = "La valeur du paramètre '#PARAM_NAME#' n'est pas valide";

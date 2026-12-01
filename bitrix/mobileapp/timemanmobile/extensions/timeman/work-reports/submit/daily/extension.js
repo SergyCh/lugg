@@ -10,6 +10,8 @@ jn.define('timeman/work-reports/submit/daily', (require, exports, module) => {
 	const { showToast, showErrorToast } = require('toast');
 	const { StatusBox } = require('timeman/layout/status-box');
 	const { DailyReportContainer } = require('timeman/work-reports/submit/daily/src/container');
+	const { DailyReportView } = require('timeman/work-reports/submit/daily/src/report-view');
+	const { WorkdayAnalytics } = require('timeman/analytics/workday-analytics');
 
 	class DailyReportBox
 	{
@@ -18,16 +20,19 @@ jn.define('timeman/work-reports/submit/daily', (require, exports, module) => {
 		#saved = false;
 		#latestReport = '';
 		#recordId = null;
+		#analytics = null;
 
 		/**
 		 * @param {DailyReportBoxOptions} [options]
 		 */
-		constructor({ parentWidget } = {})
+		constructor({ parentWidget, analytics = null } = {})
 		{
 			if (parentWidget)
 			{
 				this.#parentWidget = parentWidget;
 			}
+
+			this.#analytics = analytics;
 		}
 
 		/**
@@ -40,6 +45,7 @@ jn.define('timeman/work-reports/submit/daily', (require, exports, module) => {
 
 		/**
 		 * @param {DailyReportBoxOpenReportOptions} options
+		 * @returns {Promise<LayoutWidget>} resolved once the sheet is up, with the report still on its way
 		 */
 		static async openReport(options)
 		{
@@ -66,6 +72,11 @@ jn.define('timeman/work-reports/submit/daily', (require, exports, module) => {
 				return;
 			}
 
+			if (!data.settings?.isAiReportsEnabled)
+			{
+				return;
+			}
+
 			this.#openSheet({
 				component: this.#createContainerComponent({ data }),
 				height: StatusBox.getContentHeight({
@@ -73,30 +84,47 @@ jn.define('timeman/work-reports/submit/daily', (require, exports, module) => {
 					hasGpt: data.hasGpt,
 					hasTitle: true,
 				}),
-			});
+			})
+				.catch(console.error);
 		}
 
 		/**
+		 * The sheet is opened before the report is asked for, so the tap answers at once: the view draws
+		 * the shimmer of the form until the report arrives and swaps the form in afterwards. The height
+		 * of the open is counted here once, from the cards the caller expects the report to carry, and
+		 * the view is told the same number so that it can tell whether the answer disproved it.
+		 *
+		 * The returned promise is settled by the OPEN of the sheet and says nothing about the report:
+		 * it resolves while the shimmer is still running, and the failure of the report is told to the
+		 * employee by the view itself, which takes the sheet down and shows the error.
+		 *
 		 * @param {DailyReportBoxOpenReportOptions} [options]
+		 * @returns {Promise<LayoutWidget>} resolved once the sheet is up
 		 */
-		async openReport({ userId, dateFilter, recordId, data: prefetchedData, viewOptions } = {})
+		async openReport({
+			userId,
+			dateFilter,
+			recordId,
+			dayTimestamp,
+			data: prefetchedData,
+			reportFlags,
+			viewOptions,
+		} = {})
 		{
-			const data = prefetchedData ?? await this.#fetch({ userId, dateFilter, recordId });
+			const initialHeight = DailyReportView.getInitialHeight({ data: prefetchedData, reportFlags });
 
-			if (!data)
-			{
-				throw new Error('Failed to fetch report data');
-			}
-
-			const { checkInCount, hasAutoReport, hasGpt } = data;
-
-			this.#openSheet({
-				component: this.#createReportComponent({ data, viewOptions }),
-				height: WorkReportForm.getContentHeight({
-					hasAutoReport,
-					hasGpt,
-					hasMap: checkInCount > 0,
+			return this.#openSheet({
+				component: this.#createReportComponent({
+					userId,
+					dateFilter,
+					recordId,
+					dayTimestamp,
+					data: prefetchedData,
+					reportFlags,
+					initialHeight,
+					viewOptions,
 				}),
+				height: initialHeight,
 			});
 		}
 
@@ -108,6 +136,11 @@ jn.define('timeman/work-reports/submit/daily', (require, exports, module) => {
 		{
 			const data = await this.#fetch({ dateFilter, recordId });
 			if (!data)
+			{
+				return null;
+			}
+
+			if (!data.settings?.isAiReportsEnabled)
 			{
 				return null;
 			}
@@ -134,6 +167,7 @@ jn.define('timeman/work-reports/submit/daily', (require, exports, module) => {
 					data,
 					layoutWidget,
 					parentWidget: this.#parentWidget,
+					analytics: this.#analytics,
 					onReportChange: this.#onReportChange,
 					onSave: this.#onSaveReport({
 						layoutWidget,
@@ -190,11 +224,49 @@ jn.define('timeman/work-reports/submit/daily', (require, exports, module) => {
 
 		/**
 		 * @param {CreateReportComponentParams} params
-		 * @returns {function(LayoutWidget): WorkReportForm}
+		 * @returns {function(LayoutWidget): DailyReportView}
 		 */
-		#createReportComponent({ data, viewOptions })
+		#createReportComponent({
+			userId,
+			dateFilter,
+			recordId,
+			dayTimestamp,
+			data,
+			reportFlags,
+			initialHeight,
+			viewOptions,
+		})
 		{
-			return (layoutWidget) => new WorkReportForm({
+			return (layoutWidget) => new DailyReportView({
+				layoutWidget,
+				data,
+				reportFlags,
+				initialHeight,
+				loadData: () => this.#fetch({ userId, dateFilter, recordId, dayTimestamp }),
+				renderReport: (report) => this.#createReportForm({ data: report, layoutWidget, viewOptions }),
+				onLoadError: () => this.#onReportLoadFailure({ layoutWidget }),
+			});
+		}
+
+		/**
+		 * The sheet is already open when the report fails to arrive, so it is taken down and the failure
+		 * is told the way a failed save is told: an empty sheet under a running shimmer says nothing.
+		 *
+		 * @param {ReportLoadFailureParams} params
+		 */
+		#onReportLoadFailure({ layoutWidget })
+		{
+			layoutWidget.close();
+			showErrorToast();
+		}
+
+		/**
+		 * @param {CreateReportFormParams} params
+		 * @returns {WorkReportForm}
+		 */
+		#createReportForm({ data, layoutWidget, viewOptions })
+		{
+			return new WorkReportForm({
 				layoutWidget,
 				buttonText: Loc.getMessage('M_TIMEMAN_DAILY_REPORT_SAVE_BUTTON'),
 				onClick: this.#onSaveReport({
@@ -222,12 +294,15 @@ jn.define('timeman/work-reports/submit/daily', (require, exports, module) => {
 		#onSaveReport = ({ recordId, layoutWidget }) => async ({ report }) => {
 			this.#saved = true;
 
+			const reportText = report ?? '';
+			this.#sendSaveAnalytics(reportText.trim().length > 0);
+
 			let error = null;
 			try
 			{
 				await this.#api.saveDailyReport({
 					recordId,
-					reportText: report ?? '',
+					reportText,
 				});
 			}
 			catch (caught)
@@ -249,24 +324,44 @@ jn.define('timeman/work-reports/submit/daily', (require, exports, module) => {
 		};
 
 		/**
+		 * @param {boolean} hasComment
+		 */
+		#sendSaveAnalytics(hasComment)
+		{
+			const { section, element } = this.#analytics ?? {};
+			if (!section)
+			{
+				return;
+			}
+
+			WorkdayAnalytics.sendDaySummarySave(section, element, hasComment);
+		}
+
+		/**
 		 * @param {OpenSheetOptions} params
+		 * @returns {Promise<LayoutWidget>} settled by the open of the sheet, not by its content
 		 */
 		#openSheet({ component, height, title })
 		{
-			openDialogSheet({
+			return openDialogSheet({
 				parentWidget: this.#parentWidget,
 				component,
 				height,
 				title,
-			})
-				.catch(console.error);
+			});
 		}
 
 		/**
 		 * @param {DailyReportBoxFetchOptions} [options]
 		 * @returns {Promise<DailyReport|null>}
 		 */
-		async #fetch({ prepareRequest = null, userId = env.userId, dateFilter = null, recordId = null } = {})
+		async #fetch({
+			prepareRequest = null,
+			userId = env.userId,
+			dateFilter = null,
+			recordId = null,
+			dayTimestamp = null,
+		} = {})
 		{
 			const isSuccess = (res) => res.status === 'fulfilled';
 
@@ -279,9 +374,10 @@ jn.define('timeman/work-reports/submit/daily', (require, exports, module) => {
 				resolvedRecordId = result?.recordId ?? resolvedRecordId;
 			}
 
+			// the count stands next to the report, so it is asked for the same employee and the same day
 			const [reportRes, checkInRes] = await Promise.allSettled([
 				this.#api.getDailyReport({ userId, dateFilter: resolvedDateFilter, recordId: resolvedRecordId }),
-				this.#api.getManualCheckInCount(),
+				this.#api.getManualCheckInCount({ userId, timestamp: dayTimestamp }),
 			]);
 
 			if (!isSuccess(reportRes) || !reportRes.value)
@@ -289,6 +385,14 @@ jn.define('timeman/work-reports/submit/daily', (require, exports, module) => {
 				console.error('DailyReportBox: getDailyReport failed', reportRes.reason ?? 'no data');
 
 				return null;
+			}
+
+			// A count that was refused is not a day without check-ins, but the report is readable without
+			// it and the map is the only thing the zero takes off the sheet, so the refusal is logged
+			// rather than shown - showing the count of anybody but this employee is what it guards against.
+			if (!isSuccess(checkInRes))
+			{
+				console.error('DailyReportBox: getManualCheckInCount failed', checkInRes.reason ?? 'no data');
 			}
 
 			return {

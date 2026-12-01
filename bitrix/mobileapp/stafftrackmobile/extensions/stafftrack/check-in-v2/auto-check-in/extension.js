@@ -21,7 +21,6 @@ jn.define('stafftrack/check-in-v2/auto-check-in', (require, exports, module) => 
 	let selectIsWorkTimeOpened;
 	let selectIsExpired;
 	let fetchWorkTimeStatus;
-	let subscribeToPullEvent;
 	try
 	{
 		({
@@ -29,7 +28,6 @@ jn.define('stafftrack/check-in-v2/auto-check-in', (require, exports, module) => 
 			selectIsExpired,
 			fetchCurrentRecord: fetchWorkTimeStatus,
 		} = require('timeman/statemanager/redux/slices/worktime'));
-		({ subscribeToPullEvent } = require('timeman/statemanager/redux/slices/worktime/utils'));
 	}
 	catch (error)
 	{
@@ -83,8 +81,7 @@ jn.define('stafftrack/check-in-v2/auto-check-in', (require, exports, module) => 
 			BX.addCustomEvent('onAppPaused', this.stopTracking);
 			BX.addCustomEvent('onAppActive', this.startTracking);
 			BX.addCustomEvent('online', this.handleOnline);
-			BX.addCustomEvent('onPullEvent-timeman', (command, params) => {
-				subscribeToPullEvent({ command, params });
+			BX.addCustomEvent('onPullEvent-timeman', (command) => {
 				if (command === 'stop')
 				{
 					this.handleWorkDayStop();

@@ -1,9 +1,22 @@
 <?php
 $MESS["VOTE_ADD_QUESTION"] = "Frage hinzufügen";
+$MESS["VOTE_PUBLISH_ERROR"] = "Umfrage konnte nicht veröffentlicht werden.";
+$MESS["VOTE_PUBLISH_RETRY"] = "Wiederholen";
 $MESS["VOTE_QUESTION_ADD_ANSWER"] = "Option hinzufügen";
 $MESS["VOTE_QUESTION_ANSWER_OPTIONS"] = "Optionen";
+$MESS["VOTE_QUESTION_ERROR_ANSWERS_MIN_PLURAL_0"] = "Fügen Sie mindestens #COUNT# Option hinzu.";
+$MESS["VOTE_QUESTION_ERROR_ANSWERS_MIN_PLURAL_1"] = "Fügen Sie mindestens #COUNT# Optionen hinzu.";
+$MESS["VOTE_QUESTION_ERROR_ANSWERS_MIN_PLURAL_2"] = "Fügen Sie mindestens #COUNT# Optionen hinzu.";
+$MESS["VOTE_QUESTION_ERROR_EMPTY"] = "Geben Sie eine Frage ein.";
 $MESS["VOTE_QUESTION_LABEL"] = "Frage";
 $MESS["VOTE_QUESTION_MULTIPLE_ANSWERS"] = "Mehrere Auswahlmöglichkeiten erlauben";
 $MESS["VOTE_SETTINGS_TITLE"] = "Einstellungen";
 $MESS["VOTE_SETTING_ALLOW_REVOTING"] = "Neue Abstimmung erlauben";
 $MESS["VOTE_SETTING_ANONYMOUS"] = "Anonyme Umfrage";
+$MESS["VOTE_SETTING_ANONYMOUS_POLL"] = "Anonyme Umfrage";
+$MESS["VOTE_SETTING_CAN_REVOTE"] = "Erneutes Abstimmen erlauben";
+$MESS["VOTE_SETTING_MULTIPLE_ANSWERS"] = "Mehrfachauswahl erlauben";
+$MESS["VOTE_SETTING_MULTIPLE_ANSWERS_HINT"] = "Teilnehmer können mehrere Optionen auswählen.";
+$MESS["VOTE_SETTING_OWN_ANSWER"] = "Option \"Sonstiges\" hinzufügen";
+$MESS["VOTE_SETTING_OWN_ANSWER_ANONYMOUS_WARNING"] = "Eigene Antworten sind in den Ergebnissen sichtbar. Anhand des Textes lässt sich möglicherweise erkennen, wer sie verfasst hat.";
+$MESS["VOTE_SETTING_OWN_ANSWER_HINT"] = "Teilnehmer können mit eigenen Worten antworten.";

@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["MAIL_FLT_EDT_ACT"] = "Actif(ve) : ";
 $MESS["MAIL_FLT_EDT_ACTIONS"] = "Actions";
 $MESS["MAIL_FLT_EDT_ACT_CANCEL"] = "Ne pas traiter avec d'autres règles : ";
@@ -52,7 +52,6 @@ $MESS["MAIL_FLT_EDT_SETTINGS"] = "Paramètres";
 $MESS["MAIL_FLT_EDT_SORT"] = "Ordre de triage : ";
 $MESS["MAIL_FLT_EDT_TITILE_1"] = "Modifier les paramètres de règles: # #ID#";
 $MESS["MAIL_FLT_EDT_TITILE_2"] = "Ajouter une règle";
-$MESS["MAIL_FLT_EDT_WHEN"] = "Appliquer à des évènements : ";
+$MESS["MAIL_FLT_EDT_WHEN"] = "Appliquer à des événements :";
 $MESS["MAIL_FLT_EDT_WHEN_MANUAL"] = "Lors du traitement d'une règle manuellement";
 $MESS["MAIL_FLT_EDT_WHEN_RETR"] = "Lorsque la réception d'un e-mail";
-?>

@@ -2,15 +2,16 @@
  * @module stafftrack/layout/check-in-v3/inline-form/src/inline-view
  */
 jn.define('stafftrack/layout/check-in-v3/inline-form/src/inline-view', (require, exports, module) => {
-	const { Avatar } = require('ui-system/blocks/avatar');
+	const { Avatar, AvatarEntityType } = require('ui-system/blocks/avatar');
 	const { Card, CardCorner, CardDesign } = require('ui-system/layout/card');
+	const { IconView, Icon } = require('ui-system/blocks/icon');
 	const { ChipStatus, ChipStatusDesign, ChipStatusMode } = require('ui-system/blocks/chips/chip-status');
 	const { Color, Component, Indent } = require('tokens');
 	const { Ellipsize } = require('utils/enums/style');
 	const { Loc } = require('loc');
 	const { ShimmerView } = require('layout/polyfill');
 	const { makeLibraryImagePath } = require('asset-manager');
-	const { Text4 } = require('ui-system/typography/text');
+	const { Text4, Text5, Text6 } = require('ui-system/typography/text');
 	const { Type } = require('type');
 	const { withCurrentDomain } = require('utils/url');
 	const {
@@ -51,7 +52,14 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/inline-view', (require,
 	// the moment of the mount.
 	const DESCRIPTION_PREVIEW_MAX_LINES = 3;
 	const DESCRIPTION_PREVIEW_LINE_HEIGHT = 20;
+	const PREVIEW_ACTION_ICON_SIZE = 20;
+	const PREVIEW_ACTIONS_MARGIN_TOP = Indent.XS.toNumber();
+	const PREVIEW_ACTION_TOUCH_HEIGHT = 36;
+	const PREVIEW_ACTION_TOUCH_INSET_V = (PREVIEW_ACTION_TOUCH_HEIGHT - PREVIEW_ACTION_ICON_SIZE) / 2;
+	const PREVIEW_ACTION_TOUCH_INSET_H = Indent.L.toNumber() / 2;
 	const DESCRIPTION_PREVIEW_MIN_HEIGHT = DESCRIPTION_PREVIEW_LINE_HEIGHT
+		+ PREVIEW_ACTIONS_MARGIN_TOP
+		+ PREVIEW_ACTION_ICON_SIZE
 		+ Component.cardPaddingT.toNumber()
 		+ Component.cardPaddingB.toNumber();
 	const DESCRIPTION_PREVIEW_MARGIN_TOP = Indent.XL.toNumber();
@@ -63,13 +71,16 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/inline-view', (require,
 		[InlineFormStubReason.NO_GEO_PERMISSION]: CompactDisabledGeoViewReason.NO_GEO_PERMISSION,
 		[InlineFormStubReason.POSITION_UNAVAILABLE]: CompactDisabledGeoViewReason.POSITION_UNAVAILABLE,
 		[InlineFormStubReason.MAP_UNAVAILABLE]: CompactDisabledGeoViewReason.MAP_UNAVAILABLE,
+		[InlineFormStubReason.LOCATION_SERVICE_DISABLED]: CompactDisabledGeoViewReason.LOCATION_SERVICE_DISABLED,
 	};
 
 	const CONTENT_HEIGHT = {
 		[InlineFormState.HIDDEN]: 0,
 		[InlineFormState.STUB]: MAP_SNAPSHOT_HEIGHT,
 		[InlineFormState.LOADING]: MAP_SNAPSHOT_HEIGHT,
-		[InlineFormState.READY]: MAP_SNAPSHOT_HEIGHT + DESCRIPTION_PREVIEW_MARGIN_TOP + DESCRIPTION_PREVIEW_MIN_HEIGHT,
+		[InlineFormState.READY]: MAP_SNAPSHOT_HEIGHT
+			+ DESCRIPTION_PREVIEW_MARGIN_TOP
+			+ DESCRIPTION_PREVIEW_MIN_HEIGHT,
 	};
 
 	/**
@@ -159,6 +170,89 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/inline-view', (require,
 	};
 
 	/**
+	 * @param {InlinePreviewActionProps} props
+	 */
+	const InlinePreviewAction = ({
+		testId,
+		icon,
+		isActive,
+		onClick,
+		counter = null,
+		avatarUri = null,
+	}) => {
+		const color = isActive ? Color.accentMainPrimary : Color.base4;
+
+		return View(
+			{
+				testId,
+				onClick,
+				style: {
+					flexDirection: 'row',
+					alignItems: 'center',
+					height: PREVIEW_ACTION_TOUCH_HEIGHT,
+					marginVertical: -PREVIEW_ACTION_TOUCH_INSET_V,
+					paddingHorizontal: PREVIEW_ACTION_TOUCH_INSET_H,
+				},
+			},
+			Type.isStringFilled(avatarUri)
+				? Avatar({
+					testId: `${testId}-avatar`,
+					uri: withCurrentDomain(avatarUri),
+					entityType: AvatarEntityType.GROUP,
+					size: PREVIEW_ACTION_ICON_SIZE,
+					withRedux: false,
+				})
+				: IconView({
+					icon,
+					color,
+					size: PREVIEW_ACTION_ICON_SIZE,
+				}),
+			counter === null ? null : Text6({
+				testId: `${testId}-counter`,
+				text: String(counter),
+				color,
+				style: {
+					marginLeft: Indent.XS2.toNumber(),
+				},
+			}),
+		);
+	};
+
+	/**
+	 * @param {InlineViewProps} props
+	 */
+	const renderChatAction = ({ testId, dialogName, chatAvatarUri, onChatClick }) => {
+		const hasChat = Type.isStringFilled(dialogName);
+
+		return InlinePreviewAction({
+			testId: testId(`chat-button-${hasChat ? 'selected' : 'empty'}`),
+			icon: Icon.MESSAGES,
+			isActive: hasChat,
+			avatarUri: hasChat ? chatAvatarUri : null,
+			onClick: onChatClick,
+		});
+	};
+
+	/**
+	 * @param {InlineViewProps} props
+	 */
+	const renderPreviewActions = (props) => View(
+		{
+			testId: props.testId('preview-actions'),
+			style: {
+				flexDirection: 'row',
+				justifyContent: 'flex-end',
+				alignItems: 'center',
+				height: PREVIEW_ACTION_ICON_SIZE,
+				marginTop: PREVIEW_ACTIONS_MARGIN_TOP,
+				marginRight: -PREVIEW_ACTION_TOUCH_INSET_H,
+			},
+		},
+		props.filesButton ?? null,
+		renderChatAction(props),
+	);
+
+	/**
 	 * Tapping the preview is the only way into the description editor: the block itself has
 	 * neither an input nor a send button.
 	 *
@@ -167,7 +261,8 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/inline-view', (require,
 	 * its sheet by a number nobody can compute before the text is measured.
 	 * @param {InlineViewProps} props
 	 */
-	const renderDescriptionPreview = ({ testId, description, onDescriptionClick, onPreviewHeightChange }) => {
+	const renderDescriptionPreview = (props) => {
+		const { testId, description, onDescriptionClick, onPreviewHeightChange } = props;
 		const hasDescription = Type.isStringFilled(description);
 
 		return View(
@@ -193,9 +288,44 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/inline-view', (require,
 					numberOfLines: DESCRIPTION_PREVIEW_MAX_LINES,
 					ellipsize: Ellipsize.END,
 				}),
+				renderPreviewActions(props),
 			),
 		);
 	};
+
+	/**
+	 * What the skeleton of the automatic repeat says. The first request says nothing - the block is
+	 * simply loading, as it always has - and the phrase belongs to the wait an employee would
+	 * otherwise have already been given the stub for.
+	 *
+	 * It is a layer of its own over the shimmer rather than a node in the flow: the height of the
+	 * block is a contract with the hosting box, and a phrase taking place of its own would make the
+	 * sheet of the box jump.
+	 * @param {InlineViewProps} props
+	 */
+	const renderRetryLabel = ({ testId }) => View(
+		{
+			testId: testId('retry-label'),
+			style: {
+				position: 'absolute',
+				top: 0,
+				left: 0,
+				right: 0,
+				bottom: 0,
+				alignItems: 'center',
+				justifyContent: 'center',
+				paddingHorizontal: MAP_SNAPSHOT_PADDING_HORIZONTAL,
+			},
+		},
+		Text5({
+			testId: testId('retry-label-text'),
+			text: Loc.getMessage('M_STAFFTRACK_INLINE_CHECK_IN_POSITION_RETRY'),
+			color: Color.base3,
+			style: {
+				textAlign: 'center',
+			},
+		}),
+	);
 
 	/**
 	 * Placeholder of the snapshot while the position and the map are on their way: the map graphic
@@ -205,11 +335,11 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/inline-view', (require,
 	 * for why it cannot simply wrap it.
 	 * @param {InlineViewProps} props
 	 */
-	const renderLoadingSnapshot = ({ testId }) => View(
+	const renderLoadingSnapshot = (props) => View(
 		{
 			// Deliberately not a `snapshot-*` id: the story case asserts the absence of
 			// `inline-check-in-snapshot` in this very state, and a prefix of it would read as present.
-			testId: testId('map-skeleton'),
+			testId: props.testId('map-skeleton'),
 			style: {
 				width: '100%',
 				height: MAP_SNAPSHOT_HEIGHT,
@@ -247,6 +377,7 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/inline-view', (require,
 				}),
 			),
 		),
+		props.isRetryingPosition === true ? renderRetryLabel(props) : null,
 	);
 
 	/**
@@ -310,6 +441,7 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/inline-view', (require,
 
 	module.exports = {
 		InlineView,
+		InlinePreviewAction,
 		getInlineViewHeight,
 	};
 });

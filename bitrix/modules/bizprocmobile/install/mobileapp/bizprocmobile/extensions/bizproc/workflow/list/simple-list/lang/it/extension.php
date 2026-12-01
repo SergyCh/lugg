@@ -1,3 +1,4 @@
 <?php
+$MESS["BPMOBILE_WORKFLOW_SIMPLE_LIST_NETWORK_ERROR"] = "Verifica la connessione Internet.";
 $MESS["BPMOBILE_WORKFLOW_SIMPLE_LIST_STATUS"] = "Stato";
 $MESS["BPMOBILE_WORKFLOW_SIMPLE_LIST_TASK_TOUCHED"] = "L'assegnazione #TASK_NAME# è stata completata";

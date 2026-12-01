@@ -7,6 +7,10 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 
 use Bitrix\Bizproc\FieldType;
 use Bitrix\Crm;
+use Bitrix\Crm\Binding\DealContactTable;
+use Bitrix\Crm\Binding\EntityBinding;
+use Bitrix\Crm\Binding\LeadContactTable;
+use Bitrix\Crm\Binding\QuoteContactTable;
 use Bitrix\Crm\Conversion\ConversionManager;
 use Bitrix\Crm\Integration\BizProc\Document\Item;
 use Bitrix\Crm\Integration\BizProc\Document\Quote;
@@ -97,6 +101,14 @@ class CBPCrmGetConversionDataActivity extends CBPActivity implements IBPConfigur
 				}
 
 				$mappedFields = $wizard->mapEntityFields($targetEntityTypeId, []);
+				if (!empty($mappedFields) && self::isContactOwningTarget($targetEntityTypeId))
+				{
+					unset($mappedFields[Crm\Item::FIELD_NAME_CONTACT_BINDINGS]);
+					$mappedFields[Crm\Item::FIELD_NAME_CONTACT_IDS] = self::loadSourceContactIds(
+						$entityTypeId,
+						(int)$entityId,
+					);
+				}
 			}
 
 			$dstFields = self::formatUserValues($this->normalizeFields($mappedFields), $targetEntityTypeId);
@@ -230,6 +242,15 @@ class CBPCrmGetConversionDataActivity extends CBPActivity implements IBPConfigur
 						$map,
 						$targetDocumentType,
 					);
+
+					if (self::isContactOwningTarget($dstEntityTypeId))
+					{
+						$properties[self::TARGET_ENTITY_FIELDS] = self::addContactIdsField(
+							$properties[self::TARGET_ENTITY_FIELDS],
+							$dstEntityTypeId,
+							$targetDocumentType,
+						);
+					}
 				}
 			}
 		}
@@ -241,11 +262,65 @@ class CBPCrmGetConversionDataActivity extends CBPActivity implements IBPConfigur
 	{
 		try
 		{
-			return Container::getInstance()->getConversionMapper()->getMap(
-				new RelationIdentifier($srcEntityTypeId, $dstEntityTypeId),
+			if (\CCrmOwnerType::isUseDynamicTypeBasedApproach($dstEntityTypeId))
+			{
+				return Container::getInstance()->getConversionMapper()->getMap(
+					new RelationIdentifier($srcEntityTypeId, $dstEntityTypeId),
+				);
+			}
+
+			// The stored map of a legacy pair belongs to the legacy converter, which creates and actualizes it
+			// in a format of its own, so it is only read here.
+			$map = Crm\Conversion\EntityConversionMap::load(
+				$srcEntityTypeId,
+				$dstEntityTypeId,
+				['ENABLE_ACTUALIZATION' => false],
 			);
+			if ($map === null)
+			{
+				return self::createLegacyDefaultMap($srcEntityTypeId, $dstEntityTypeId);
+			}
+
+			return $map->isOutOfDate() ? self::createActualizedCopy($map) : $map;
 		}
 		catch (Exception $e)
+		{
+			return null;
+		}
+	}
+
+	/**
+	 * The loaded map is the instance EntityConversionMap::load() caches for the converter, and updateMap()
+	 * changes the items of a map in place, so the user fields added since the map was stored are matched
+	 * on a copy. Storing the actualized map is left to the converter.
+	 */
+	private static function createActualizedCopy(
+		Crm\Conversion\EntityConversionMap $map,
+	): Crm\Conversion\EntityConversionMap
+	{
+		$copy = new Crm\Conversion\EntityConversionMap();
+		$copy->internalize($map->externalize());
+		Crm\Conversion\EntityConversionMapper::updateMap($copy);
+
+		return $copy;
+	}
+
+	private static function createLegacyDefaultMap(
+		int $srcEntityTypeId,
+		int $dstEntityTypeId,
+	): ?Crm\Conversion\EntityConversionMap
+	{
+		try
+		{
+			return match ($srcEntityTypeId)
+			{
+				\CCrmOwnerType::Lead => Crm\Conversion\LeadConversionMapper::createMap($dstEntityTypeId),
+				\CCrmOwnerType::Deal => Crm\Conversion\DealConversionMapper::createMap($dstEntityTypeId),
+				\CCrmOwnerType::Quote => Crm\Conversion\QuoteConversionMapper::createMap($dstEntityTypeId),
+				default => null,
+			};
+		}
+		catch (\Throwable)
 		{
 			return null;
 		}
@@ -458,7 +533,7 @@ class CBPCrmGetConversionDataActivity extends CBPActivity implements IBPConfigur
 
 		foreach ($map->getItems() as $mapItem)
 		{
-			$fieldId = $mapItem->getDestinationField();
+			$fieldId = self::resolvePackageFieldId($mapItem->getDestinationField());
 			if ($fieldId === '' || $fieldId === '-')
 			{
 				continue;
@@ -492,6 +567,87 @@ class CBPCrmGetConversionDataActivity extends CBPActivity implements IBPConfigur
 		}
 
 		return $targetEntityFields;
+	}
+
+	/**
+	 * The legacy converters map the contacts as CONTACT_BINDINGS, which the document of the target does not
+	 * know: the package carries them under the code of the document field.
+	 */
+	private static function resolvePackageFieldId(string $mapDestinationField): string
+	{
+		return $mapDestinationField === Crm\Item::FIELD_NAME_CONTACT_BINDINGS
+			? Crm\Item::FIELD_NAME_CONTACT_IDS
+			: $mapDestinationField
+		;
+	}
+
+	/**
+	 * The contacts of these targets belong to the action itself, not to the conversion map: depending on
+	 * the stored map they come as bindings, as a list or not at all (the map of the lead for the deal).
+	 */
+	private static function isContactOwningTarget(int $dstEntityTypeId): bool
+	{
+		return $dstEntityTypeId === \CCrmOwnerType::Deal || $dstEntityTypeId === \CCrmOwnerType::Quote;
+	}
+
+	private static function addContactIdsField(
+		array $targetEntityFields,
+		int $dstEntityTypeId,
+		array $targetDocumentType,
+	): array
+	{
+		$fieldId = Crm\Item::FIELD_NAME_CONTACT_IDS;
+		if (isset($targetEntityFields[$fieldId]))
+		{
+			return $targetEntityFields;
+		}
+
+		try
+		{
+			$documentFields = Item::getEntityFields($dstEntityTypeId);
+		}
+		catch (\Throwable)
+		{
+			return $targetEntityFields;
+		}
+
+		if (isset($documentFields[$fieldId]))
+		{
+			$targetEntityFields[$fieldId] = self::markTargetFieldAsRelationPackage(
+				$documentFields[$fieldId],
+				$fieldId,
+				$targetDocumentType,
+			);
+		}
+
+		return $targetEntityFields;
+	}
+
+	/**
+	 * @return list<int> The contacts of the source, the primary one first.
+	 */
+	private static function loadSourceContactIds(int $srcEntityTypeId, int $srcEntityId): array
+	{
+		$bindings = match ($srcEntityTypeId)
+		{
+			\CCrmOwnerType::Lead => LeadContactTable::getLeadBindings($srcEntityId),
+			\CCrmOwnerType::Deal => DealContactTable::getDealBindings($srcEntityId),
+			\CCrmOwnerType::Quote => QuoteContactTable::getQuoteBindings($srcEntityId),
+			default => [],
+		};
+
+		$contactIds = EntityBinding::prepareEntityIDs(\CCrmOwnerType::Contact, $bindings);
+		$primaryBinding = EntityBinding::findPrimaryBinding($bindings);
+		if (is_array($primaryBinding))
+		{
+			$primaryContactId = EntityBinding::prepareEntityID(\CCrmOwnerType::Contact, $primaryBinding);
+			$contactIds = [
+				$primaryContactId,
+				...array_filter($contactIds, static fn(int $contactId): bool => $contactId !== $primaryContactId),
+			];
+		}
+
+		return array_values($contactIds);
 	}
 
 	private static function buildSourceDocumentProperties(array $sourceDocumentType): array

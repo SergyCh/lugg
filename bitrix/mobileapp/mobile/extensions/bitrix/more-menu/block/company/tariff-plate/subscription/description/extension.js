@@ -16,10 +16,10 @@ jn.define('more-menu/block/company/tariff-plate/subscription/description', (requ
 	const { showErrorToast } = require('toast');
 	const { checkFeatureFlag, FeatureFlagType } = require('feature-flag');
 	const { SubscriptionSuccess } = require('more-menu/block/company/tariff-plate/subscription/success');
+	const { openTariffPlanTable } = require('tariff-plan-table');
 	const { createTestIdGenerator } = require('utils/test');
 	const { PropTypes } = require('utils/validation');
-
-	const SUBSCRIPTION_DESCRIPTION_HEIGHT = 640;
+	const { isPurchaseAllowed } = require('utils/store');
 
 	/**
 	 * @extends {LayoutComponent<SubscriptionDescriptionProps, SubscriptionDescriptionState>}
@@ -27,7 +27,7 @@ jn.define('more-menu/block/company/tariff-plate/subscription/description', (requ
 	class SubscriptionDescription extends LayoutComponent
 	{
 		/**
-		 * @param {PageManager} parentWidget
+		 * @param {LayoutWidget} parentWidget
 		 * @param {{ subscription: SubscriptionData }} options
 		 * @return {void}
 		 */
@@ -37,7 +37,9 @@ jn.define('more-menu/block/company/tariff-plate/subscription/description', (requ
 				component: (layout) => new SubscriptionDescription({ layout, parentWidget, ...options }),
 			})
 				.setParentWidget(parentWidget)
-				.setMediumPositionHeight(SUBSCRIPTION_DESCRIPTION_HEIGHT)
+				// the content is a full page of its own: a fixed height of the medium position left
+				// the list of the features cut off on a small screen
+				.showOnTop()
 				.setNavigationBarColor(Color.bgContentPrimary.toHex())
 				.open()
 			;
@@ -64,6 +66,9 @@ jn.define('more-menu/block/company/tariff-plate/subscription/description', (requ
 			return Box(
 				{
 					testId: this.getTestId(),
+					// the box hands its background over to the footer as well: without it the footer
+					// stays transparent and the scrolled content shows through under the footnote
+					backgroundColor: Color.bgSecondary,
 					withScroll: true,
 					footer: BoxFooter(
 						{
@@ -87,7 +92,10 @@ jn.define('more-menu/block/company/tariff-plate/subscription/description', (requ
 							loading: this.state.isActivating,
 							onClick: () => this.#onEnableDemoClick(),
 						}),
-						subscription?.cta && Button({
+						subscription?.cta
+						&& subscription?.canBuy
+						&& isPurchaseAllowed(subscription?.ctaForced)
+						&& Button({
 							style: {
 								marginTop: Indent.L.toNumber(),
 							},
@@ -202,7 +210,11 @@ jn.define('more-menu/block/company/tariff-plate/subscription/description', (requ
 
 		#onChooseTariffClick()
 		{
-			// TODO: navigate to tariff purchase (behind the CTA flag, separate task)
+			const { layout, parentWidget } = this.props;
+
+			// the sheet steps aside the way it does after the demo has been activated: the table is a
+			// page of its own and opens from the widget this sheet was opened over
+			layout.close?.(() => openTariffPlanTable({ parentWidget }));
 		}
 	}
 

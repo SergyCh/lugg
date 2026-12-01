@@ -170,9 +170,19 @@ export default class ToDo extends Item
 		this.#toDoEditor.setDescription(description);
 	}
 
+	activateClientBlock(): void
+	{
+		this.#toDoEditor.activateClientBlock();
+	}
+
 	focus(): void
 	{
 		this.#toDoEditor.setFocused();
+	}
+
+	hasCollapsedState(): Boolean
+	{
+		return true;
 	}
 
 	setVisible(visible: Boolean): void

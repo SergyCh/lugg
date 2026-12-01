@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["CRM_EMAIL_MAILBOX_NEW"] = "[La nouvelle boîte aux lettres POP3]";
 $MESS["CRM_EMAIL_MAILBOX_SEL"] = "(selectionner une boite aux lettres)";
 $MESS["CRM_ERROR_CHECK_SERVER_CONNECTION"] = "Échec de la connexion au serveur '#SERVER#'. #ERROR#";
@@ -57,6 +57,5 @@ $MESS["CRM_SECTION_MAIL_PROCESSING"] = "Traitement de lettres reçues";
 $MESS["CRM_SECTION_MAIL_RULES"] = "Définition de règles pour le traitement de messages entrants sur le sujet (pour les utilisateurs avancés)";
 $MESS["CRM_SECTION_OUTGOING_MAIL_PROCESSING"] = "Traitement d'e-mails sortants";
 $MESS["CRM_SS_LIST"] = "Intégration avec E-mail";
-$MESS["CRM_SS_RULE"] = "Ajoutet des évènements au CRM";
+$MESS["CRM_SS_RULE"] = "Ajoutet des événements au CRM";
 $MESS["MAIL_MODULE_NOT_INSTALLED"] = "Module de la messagerie non installé.";
-?>

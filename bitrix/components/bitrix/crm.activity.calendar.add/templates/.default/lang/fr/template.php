@@ -1,5 +1,5 @@
 <?php
-$MESS["BX_CRM_CACA_PRIORITY"] = "Importance de l'évènement";
+$MESS["BX_CRM_CACA_PRIORITY"] = "Importance de l'événement";
 $MESS["BX_CRM_CACA_PRIORITY_HIGH"] = "Augmenté";
 $MESS["BX_CRM_CACA_PRIORITY_LOW"] = "Bas";
 $MESS["BX_CRM_CACA_PRIORITY_NORMAL"] = "Moyen";
@@ -11,6 +11,6 @@ $MESS["CRM_CALENDAR_ADD_TITLE"] = "Ajouter un appel ou un événement au calendr
 $MESS["CRM_CALENDAR_DATE"] = "Date et temps";
 $MESS["CRM_CALENDAR_DESC"] = "Description";
 $MESS["CRM_CALENDAR_DESC_TITLE"] = "Veuillez saisir votre commentaire";
-$MESS["CRM_CALENDAR_REMIND"] = "Rappeler de l'évènement";
+$MESS["CRM_CALENDAR_REMIND"] = "Rappeler de l'événement";
 $MESS["CRM_CALENDAR_REMIND_FROM"] = "Dans";
 $MESS["CRM_CALENDAR_TOPIC"] = "Objet";

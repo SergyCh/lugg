@@ -2,7 +2,7 @@
 this.BX = this.BX || {};
 this.BX.UI = this.BX.UI || {};
 this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
-(function (exports, main_core, main_core_events, ui_buttons, ui_dialogs_messagebox, ui_vue3, ui_vue3_vuex, ui_entitySelector, main_popup, ui_vue3_components_richMenu, ui_switcher, ui_accessrights_v2_itemListSelector, ui_vue3_directives_hint, ui_system_chip_vue, ui_icon, ui_iconSet_actions, ui_iconSet_api_vue, ui_vue3_components_switcher, ui_system_label_vue, ui_system_label, ui_iconSet_api_core, ui_vue3_components_button, ui_system_checkbox_vue, ui_system_checkbox, ui_system_radiobutton, ui_system_radiobutton_vue, ui_vue3_components_popup, ui_ears, ui_hint, ui_notification, ui_analytics, main_loader) {
+(function (exports, main_core, main_core_events, ui_buttons, ui_dialogs_messagebox, ui_vue3, ui_vue3_vuex, ui_entitySelector, ui_vue3_components_popup, main_popup, ui_vue3_components_richMenu, ui_switcher, ui_accessrights_v2_itemListSelector, ui_vue3_directives_hint, ui_system_chip_vue, ui_icon, ui_iconSet_actions, ui_iconSet_api_vue, ui_vue3_components_switcher, ui_system_label_vue, ui_system_label, ui_iconSet_api_core, ui_vue3_components_button, ui_system_checkbox_vue, ui_system_checkbox, ui_system_radiobutton, ui_system_radiobutton_vue, ui_ears, ui_hint, ui_notification, ui_analytics, main_loader) {
 	'use strict';
 
 	/**
@@ -415,6 +415,106 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 		}
 	}
 
+	const SingleMember = {
+		name: 'SingleMember',
+		props: {
+			accessCode: {
+				type: String,
+				required: true
+			},
+			member: {
+				/** @type Member */
+				type: Object,
+				required: true
+			}
+		},
+		computed: {
+			avatarBackgroundImage() {
+				return `url('${encodeURI(this.member.avatar)}')`;
+			},
+			noAvatarClass() {
+				if (this.member.type === 'groups') {
+					return 'ui-icon-common-user-group';
+				}
+				if (this.member.type === 'sonetgroups' || this.member.type === 'departments' || this.member.type === 'structuredepartments') {
+					return 'ui-icon-common-company';
+				}
+				if (this.member.type === 'usergroups') {
+					return 'ui-icon-common-user-group';
+				}
+				if (this.member.type === 'structureteams') {
+					return 'ui-icon-common-my-plan';
+				}
+				return 'ui-icon-common-user';
+			},
+			memberTitle() {
+				if (main_core.Type.isStringFilled(this.member.name)) {
+					return this.member.name;
+				}
+				return '';
+			}
+		},
+		template: `
+		<div
+			class='ui-access-rights-v2-members-item'
+			:data-testid="'ui-accessrights-member-' + accessCode"
+		>
+			<a
+				v-if="member.avatar"
+				class='ui-access-rights-v2-members-item-avatar'
+				:title="memberTitle"
+				:style="{
+						backgroundImage: avatarBackgroundImage,
+						backgroundSize: 'cover',
+					}"
+			>
+			</a>
+			<a v-else class='ui-icon ui-access-rights-v2-members-item-icon' :class="noAvatarClass" :title="memberTitle">
+				<i></i>
+			</a>
+		</div>
+	`
+	};
+
+	const MembersList = {
+		name: 'MembersList',
+		components: {
+			SingleMember
+		},
+		props: {
+			members: {
+				/** @type MemberCollection */
+				type: Map,
+				required: true
+			}
+		},
+		mounted() {
+			void this.$nextTick(() => {
+				// the keyboard user lands in the list, so Esc closes it right away
+				this.$refs.list?.focus({
+					preventScroll: true
+				});
+			});
+		},
+		methods: {
+			contains(element) {
+				return Boolean(element) && this.$el.contains(element);
+			}
+		},
+		template: `
+		<ul ref="list" class="ui-access-rights-v2-members-list" tabindex="-1">
+			<li
+				v-for="[accessCode, member] in members"
+				:key="accessCode"
+				class="ui-access-rights-v2-members-list-item"
+			>
+				<SingleMember :access-code="accessCode" :member="member"/>
+				<span class="ui-access-rights-v2-members-list-name" :title="member.name">{{ member.name }}</span>
+			</li>
+		</ul>
+	`
+	};
+
 	const Selector$1 = {
 		name: 'Selector',
 		emits: ['close'],
@@ -478,73 +578,14 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 		template: '<div hidden></div>'
 	};
 
-	const SingleMember = {
-		name: 'SingleMember',
-		props: {
-			accessCode: {
-				type: String,
-				required: true
-			},
-			member: {
-				/** @type Member */
-				type: Object,
-				required: true
-			}
-		},
-		computed: {
-			avatarBackgroundImage() {
-				return `url('${encodeURI(this.member.avatar)}')`;
-			},
-			noAvatarClass() {
-				if (this.member.type === 'groups') {
-					return 'ui-icon-common-user-group';
-				}
-				if (this.member.type === 'sonetgroups' || this.member.type === 'departments' || this.member.type === 'structuredepartments') {
-					return 'ui-icon-common-company';
-				}
-				if (this.member.type === 'usergroups') {
-					return 'ui-icon-common-user-group';
-				}
-				if (this.member.type === 'structureteams') {
-					return 'ui-icon-common-my-plan';
-				}
-				return 'ui-icon-common-user';
-			},
-			memberTitle() {
-				if (main_core.Type.isStringFilled(this.member.name)) {
-					return this.member.name;
-				}
-				return '';
-			}
-		},
-		template: `
-		<div
-			class='ui-access-rights-v2-members-item'
-			:data-testid="'ui-accessrights-member-' + accessCode"
-		>
-			<a
-				v-if="member.avatar"
-				class='ui-access-rights-v2-members-item-avatar'
-				:title="memberTitle"
-				:style="{
-						backgroundImage: avatarBackgroundImage,
-						backgroundSize: 'cover',
-					}"
-			>
-			</a>
-			<a v-else class='ui-icon ui-access-rights-v2-members-item-icon' :class="noAvatarClass" :title="memberTitle">
-				<i></i>
-			</a>
-		</div>
-	`
-	};
-
 	const MAX_SHOWN_MEMBERS$1 = 5;
 	const Members = {
 		name: 'Members',
 		components: {
 			SingleMember,
-			Selector: Selector$1
+			Selector: Selector$1,
+			Popup: ui_vue3_components_popup.Popup,
+			MembersList
 		},
 		props: {
 			userGroup: {
@@ -556,7 +597,8 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 		data() {
 			return {
 				isSelectorShown: false,
-				isSelectedMembersPopupShown: false
+				isSelectedMembersPopupShown: false,
+				isMembersListShown: false
 			};
 		},
 		popup: null,
@@ -577,21 +619,79 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 			bindNode() {
 				return this.$refs.container;
 			},
+			...ui_vue3_vuex.mapGetters({
+				isUserGroupManagementDisabled: 'application/isUserGroupManagementDisabled'
+			}),
 			isReadOnly() {
 				return this.userGroup.isReadOnly === true;
+			},
+			canChangeMembers() {
+				return !this.isReadOnly && !this.isUserGroupManagementDisabled;
+			},
+			canViewMembersList() {
+				return this.isUserGroupManagementDisabled && this.userGroup.members.size > 0;
+			},
+			membersButtonLabel() {
+				const names = [...this.shownMembers.values()].map(member => member.name).filter(name => Boolean(name));
+				if (this.notShownMembersCount > 0) {
+					names.push(`+ ${this.notShownMembersCount}`);
+				}
+				return names.join(', ');
+			},
+			membersListPopupOptions() {
+				return {
+					bindElement: this.$refs.membersButton,
+					autoHide: true,
+					closeByEsc: true,
+					cacheable: false,
+					className: 'ui-access-rights-v2-members-list-popup'
+				};
 			}
 		},
 		methods: {
 			handleClick() {
-				if (this.isReadOnly) {
+				if (!this.canChangeMembers) {
 					return;
 				}
 				this.isSelectorShown = true;
+			},
+			showMembersList() {
+				this.isMembersListShown = true;
+			},
+			onMembersListClose() {
+				const focused = document.activeElement;
+				const isFocusLeftInList = !focused || focused === document.body || this.$refs.membersList?.contains(focused);
+				this.isMembersListShown = false;
+				if (isFocusLeftInList) {
+					// a click on another control keeps its focus, Esc returns the focus to the members
+					this.$refs.membersButton?.focus({
+						preventScroll: true
+					});
+				}
 			}
 		},
 		template: `
 		<div ref="container" class="ui-access-rights-v2-members-container" @click="handleClick">
-			<div v-if="userGroup.members.size > 0" class='ui-access-rights-v2-members'>
+			<button
+				v-if="canViewMembersList"
+				ref="membersButton"
+				type="button"
+				class="ui-access-rights-v2-members ui-access-rights-v2-members-button"
+				:aria-label="membersButtonLabel"
+				:aria-expanded="isMembersListShown ? 'true' : 'false'"
+				@click.stop="showMembersList"
+			>
+				<SingleMember
+					v-for="[accessCode, member] in shownMembers"
+					:key="accessCode"
+					:access-code="accessCode"
+					:member="member"
+				/>
+				<span v-if="notShownMembersCount > 0" class="ui-access-rights-v2-members-more">
+					+ {{ notShownMembersCount }}
+				</span>
+			</button>
+			<div v-else-if="userGroup.members.size > 0" class='ui-access-rights-v2-members'>
 				<SingleMember
 					v-for="[accessCode, member] in shownMembers"
 					:key="accessCode"
@@ -603,7 +703,7 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 				</span>
 			</div>
 			<div
-				v-if="!isReadOnly"
+				v-if="canChangeMembers"
 				class='ui-access-rights-v2-members-item ui-access-rights-v2-members-item-add'
 				:class="{
 					'--show-always': userGroup.members.size <= 0,
@@ -618,6 +718,13 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 				:bind-node="bindNode"
 				@close="isSelectorShown = false"
 			/>
+			<Popup
+				v-if="isMembersListShown"
+				:options="membersListPopupOptions"
+				@close="onMembersListClose"
+			>
+				<MembersList ref="membersList" :members="userGroup.members"/>
+			</Popup>
 		</div>
 	`
 	};
@@ -651,10 +758,29 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 			...ui_vue3_vuex.mapGetters({
 				isMaxVisibleUserGroupsReached: 'userGroups/isMaxVisibleUserGroupsReached',
 				isMaxValueSetForAny: 'accessRights/isMaxValueSetForAny',
-				isMinValueSetForAny: 'accessRights/isMinValueSetForAny'
+				isMinValueSetForAny: 'accessRights/isMinValueSetForAny',
+				isUserGroupManagementDisabled: 'application/isUserGroupManagementDisabled'
 			}),
 			isReadOnly() {
 				return this.userGroup.isReadOnly === true;
+			},
+			canSetMaxValues() {
+				return this.isMaxValueSetForAny && !this.isReadOnly;
+			},
+			canSetMinValues() {
+				return this.isMinValueSetForAny && !this.isReadOnly;
+			},
+			canRename() {
+				return !this.isReadOnly && !this.isUserGroupManagementDisabled;
+			},
+			canCopy() {
+				return !this.isUserGroupManagementDisabled;
+			},
+			canRemove() {
+				return !this.isReadOnly && !this.isUserGroupManagementDisabled;
+			},
+			hasMenuItems() {
+				return this.canSetMaxValues || this.canSetMinValues || this.canRename || this.canCopy || this.canRemove;
 			},
 			title: {
 				get() {
@@ -768,13 +894,13 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 			},
 			onEnableEditClick() {
 				this.isPopupShown = false;
-				if (this.isReadOnly) {
+				if (!this.canRename) {
 					return;
 				}
 				this.isEdit = true;
 			},
 			onCopyRoleClick() {
-				if (this.isMaxVisibleUserGroupsReached) {
+				if (this.isMaxVisibleUserGroupsReached || !this.canCopy) {
 					return;
 				}
 				this.isPopupShown = false;
@@ -784,7 +910,7 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 			},
 			onDeleteRoleClick() {
 				this.isPopupShown = false;
-				if (this.isReadOnly) {
+				if (!this.canRemove) {
 					return;
 				}
 				this.showDeleteConfirmation();
@@ -794,7 +920,7 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 		<div ref="container" class='ui-access-rights-v2-role'>
 			<div class="ui-access-rights-v2-role-value-container">
 				<input
-					v-if="isEdit && !isProgress && !isReadOnly"
+					v-if="isEdit && !isProgress && canRename"
 					ref="input"
 					type='text'
 					class='ui-access-rights-v2-role-input'
@@ -804,7 +930,8 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 				/>
 				<div v-else class='ui-access-rights-v2-role-value' :title="title">{{ title }}</div>
 			</div>
-			<div 
+			<div
+				v-if="hasMenuItems"
 				ref="menu"
 				class="ui-icon-set --more-l ui-access-rights-v2-icon-more"
 				style="position: absolute; right: 11px; top: 5px;"
@@ -812,27 +939,28 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 			>
 				<RichMenuPopup v-if="isPopupShown" @close="isPopupShown = false" :popup-options="{bindElement: $refs.menu}">
 					<RichMenuItem
-						v-if="isMaxValueSetForAny && !isReadOnly"
+						v-if="canSetMaxValues"
 						:icon="RichMenuItemIcon.check"
 						:title="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_SET_MAX_ACCESS_RIGHTS')"
 						:subtitle="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_SET_MAX_ACCESS_RIGHTS_SUBTITLE')"
 						@click="onSetMaxValuesClick"
 					/>
 					<RichMenuItem
-						v-if="isMinValueSetForAny && !isReadOnly"
+						v-if="canSetMinValues"
 						:icon="RichMenuItemIcon['red-lock']"
 						:title="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_SET_MIN_ACCESS_RIGHTS')"
 						:subtitle="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_SET_MIN_ACCESS_RIGHTS_SUBTITLE')"
 						@click="onSetMinValuesClick"
 					/>
 					<RichMenuItem
-						v-if="!isReadOnly"
+						v-if="canRename"
 						:icon="RichMenuItemIcon.pencil"
 						:title="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_RENAME')"
 						:subtitle="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_RENAME_SUBTITLE')"
 						@click="onEnableEditClick"
 					/>
 					<RichMenuItem
+						v-if="canCopy"
 						:icon="RichMenuItemIcon.copy"
 						:title="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_COPY')"
 						:subtitle="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_COPY_ROLE_SUBTITLE')"
@@ -847,7 +975,7 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 						@click="onCopyRoleClick"
 					/>
 					<RichMenuItem
-						v-if="!isReadOnly"
+						v-if="canRemove"
 						:icon="RichMenuItemIcon['trash-bin']"
 						:title="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_REMOVE')"
 						:subtitle="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_REMOVE_SUBTITLE')"
@@ -1029,6 +1157,10 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 				defaultAccessRightValues: (state, getters, rootState) => {
 					const result = new Map();
 					for (const section of rootState.accessRights.collection.values()) {
+						if (section.isReadOnly === true) {
+							// the host drops values of a read only section on save, so a new role gets none there
+							continue;
+						}
 						for (const [rightId, right] of section.rights) {
 							if (main_core.Type.isNil(right.defaultValue)) {
 								continue;
@@ -1093,27 +1225,48 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 					this.#setMaxAccessRightValuesForRight(store, payload);
 				},
 				setRoleTitle: (store, payload) => {
+					if (this.#isUserGroupManagementRefused(store, 'setRoleTitle', payload)) {
+						return;
+					}
 					this.#setRoleTitleAction(store, payload);
 				},
 				addMember: (store, payload) => {
+					if (this.#isUserGroupManagementRefused(store, 'addMember', payload)) {
+						return;
+					}
 					this.#addMemberAction(store, payload);
 				},
 				removeMember: (store, payload) => {
+					if (this.#isUserGroupManagementRefused(store, 'removeMember', payload)) {
+						return;
+					}
 					this.#removeMemberAction(store, payload);
 				},
 				updateMembersForUserGroup: (store, payload) => {
+					if (this.#isUserGroupManagementRefused(store, 'updateMembersForUserGroup', payload)) {
+						return;
+					}
 					this.#updateMembersForUserGroupAction(store, payload);
 				},
 				copyUserGroup: (store, payload) => {
+					if (this.#isUserGroupManagementRefused(store, 'copyUserGroup', payload)) {
+						return;
+					}
 					this.#copyUserGroupAction(store, payload);
 				},
 				copySectionValues: (store, payload) => {
 					this.#copySectionValuesAction(store, payload);
 				},
 				addUserGroup: store => {
+					if (this.#isUserGroupManagementRefused(store, 'addUserGroup')) {
+						return;
+					}
 					this.#addUserGroupAction(store);
 				},
 				removeUserGroup: (store, payload) => {
+					if (this.#isUserGroupManagementRefused(store, 'removeUserGroup', payload)) {
+						return;
+					}
 					this.#removeUserGroupAction(store, payload);
 				},
 				updateUserGroupSort: (store, payload) => {
@@ -1127,6 +1280,9 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 				},
 				deleteRight: (store, payload) => {
 					this.#deleteRightAction(store, payload);
+				},
+				copyRowValues: (store, payload) => {
+					this.#copyRowValuesAction(store, payload);
 				},
 				selectMember: (store, payload) => {
 					this.#selectMemberAction(store, payload);
@@ -1146,15 +1302,42 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 				// mass actions legally target every shown group, so a read-only one is skipped without a warning
 				return;
 			}
+			if (store.rootGetters['accessRights/isSectionReadOnly'](payload.sectionCode)) {
+				// mass actions legally walk every section, so a read-only one is skipped without a warning
+				return;
+			}
 			if (!this.#isValueExistsInStructure(store, payload.sectionCode, payload.valueId)) {
 				console.warn('ui.accessrights.v2: Attempt to set value to a right that dont exists in structure', payload);
 				return;
 			}
+			if (store.rootGetters['accessRights/getRightLock'](payload.sectionCode, payload.valueId).isLocked) {
+				// mass actions legally target every right of a column or a section, so a locked one is skipped silently
+				return;
+			}
+			const emptyValue = store.rootGetters['accessRights/getEmptyValue'](payload.sectionCode, payload.valueId);
+			const storedValue = store.state.collection.get(payload.userGroupId).accessRights.get(payload.valueId);
+			const currentValues = storedValue?.values ?? emptyValue;
+
+			// use native Sets instead of Vue-wrapped proxy-sets, they throw an error on `symmetricDifference`
+			const isChanged = !this.#isSetsEqual(new Set(currentValues), new Set(payload.values));
+			const isModified = this.#isValueModified(payload.userGroupId, payload.valueId, payload.values, emptyValue);
 			store.commit('setAccessRightValues', {
 				userGroupId: payload.userGroupId,
 				valueId: payload.valueId,
 				values: payload.values,
-				isModified: this.#isValueModified(payload.userGroupId, payload.valueId, payload.values, store.rootGetters['accessRights/getEmptyValue'](payload.sectionCode, payload.valueId))
+				isModified
+			});
+			if (!isChanged) {
+				// the commit is kept for an equal value: it records an explicit empty value the save payload relies on
+				return;
+			}
+			main_core_events.EventEmitter.emit('BX.UI.AccessRights.V2:onValueChange', {
+				guid: store.rootGetters['application/guid'],
+				sectionCode: payload.sectionCode,
+				userGroupId: payload.userGroupId,
+				rightId: payload.valueId,
+				values: new Set(payload.values),
+				isModified
 			});
 		}
 		#setAccessRightValuesForShownAction(store, payload) {
@@ -1441,12 +1624,30 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 				// is a new group all values are modified
 				value.isModified = true;
 			}
+			for (const section of store.rootState.accessRights.collection.values()) {
+				if (section.isReadOnly !== true) {
+					continue;
+				}
+
+				// the host drops values of a read only section on save, so the copy carries none there
+				for (const rightId of section.rights.keys()) {
+					copy.accessRights.delete(rightId);
+				}
+			}
 			const updatedSortConfig = this.#updateSortConfig(store.state.sortConfig, copy.id);
 			this.#updateSortConfigAction(store, {
 				sortConfig: updatedSortConfig
 			});
 			store.commit('addUserGroup', {
 				userGroup: copy
+			});
+
+			// the copy is already in the state: the host copies its own data of the source role, which the matrix
+			// does not know, and may set values of the copy right away
+			main_core_events.EventEmitter.emit('BX.UI.AccessRights.V2:onUserGroupCopy', {
+				guid: store.rootGetters['application/guid'],
+				sourceUserGroupId: userGroupId,
+				userGroupId: copy.id
 			});
 		}
 		#addUserGroupAction(store) {
@@ -1574,6 +1775,16 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 			const group = this.#getUserGroup(store.state, userGroupId);
 			return Boolean(group);
 		}
+		#isUserGroupManagementRefused(store, action, payload = null) {
+			if (store.rootGetters['application/isUserGroupManagementDisabled'] !== true) {
+				return false;
+			}
+			console.warn('ui.accessrights.v2: Attempt to manage user groups when it is disabled', {
+				action,
+				payload
+			});
+			return true;
+		}
 		#isUserGroupReadOnly(store, userGroupId) {
 			return this.#getUserGroup(store.state, userGroupId)?.isReadOnly === true;
 		}
@@ -1595,6 +1806,38 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 		#isValueExistsInStructure(store, sectionCode, valueId) {
 			const section = store.rootState.accessRights.collection.get(sectionCode);
 			return section?.rights.has(valueId);
+		}
+
+		// fills new rows of a group with the values the roles already have in the source rows
+		#copyRowValuesAction(store, {
+			sectionCode,
+			valuesFrom
+		}) {
+			for (const userGroup of store.state.collection.values()) {
+				for (const [rowId, sourceRightId] of valuesFrom) {
+					const sourceValues = userGroup.accessRights.get(sourceRightId)?.values;
+					if (!sourceValues || sourceValues.size === 0) {
+						continue;
+					}
+					const values = new Set(sourceValues);
+					if (userGroup.isReadOnly) {
+						// a read-only role can not change, the copy only shows the value it already has in the source row
+						store.commit('setAccessRightValues', {
+							userGroupId: userGroup.id,
+							valueId: rowId,
+							values,
+							isModified: false
+						});
+						continue;
+					}
+					void store.dispatch('setAccessRightValues', {
+						sectionCode,
+						userGroupId: userGroup.id,
+						valueId: rowId,
+						values
+					});
+				}
+			}
 		}
 		#deleteRightAction(store, {
 			rightId
@@ -1812,6 +2055,22 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 	`;
 	}
 
+	// the phrase of the host, or the phrase of ui when the host gives none
+	function getReadOnlySectionHint(readOnlyHint) {
+		return main_core.Type.isStringFilled(readOnlyHint) ? readOnlyHint : main_core.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_SECTION_READ_ONLY_HINT');
+	}
+
+	// without a list of values the hint starts with the full name of the value: the cell may cut it,
+	// and a read only cell opens no selector to read it there
+	function appendReadOnlyHintHtml(valuesHintHtml, readOnlyHint, valueTitle = '') {
+		const phrase = main_core.Text.encode(getReadOnlySectionHint(readOnlyHint));
+		let html = valuesHintHtml ?? '';
+		if (!main_core.Type.isStringFilled(html.trim()) && main_core.Type.isStringFilled(valueTitle)) {
+			html = `<p>${main_core.Text.encode(valueTitle)}</p>`;
+		}
+		return `${html}<div class="ui-access-rights-v2-read-only-section-hint-text">${phrase}</div>`;
+	}
+
 	// a single name is already shown in the cell itself, so the list pays off from the second one
 	// or when the cell hides values whose names never arrived
 	function isHintWorthShowing(shownCount, restItemsCount) {
@@ -1931,7 +2190,8 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 			...ui_vue3_vuex.mapGetters({
 				isMaxVisibleUserGroupsSet: 'application/isMaxVisibleUserGroupsSet',
 				isMaxVisibleUserGroupsReached: 'userGroups/isMaxVisibleUserGroupsReached',
-				userGroupsBySelectedMember: 'userGroups/userGroupsBySelectedMember'
+				userGroupsBySelectedMember: 'userGroups/userGroupsBySelectedMember',
+				isUserGroupManagementDisabled: 'application/isUserGroupManagementDisabled'
 			}),
 			shownGroupsCounter() {
 				return this.$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_ROLE_COUNTER', {
@@ -1964,7 +2224,7 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 		},
 		methods: {
 			onCreateNewRoleClick() {
-				if (this.isMaxVisibleUserGroupsReached) {
+				if (this.isMaxVisibleUserGroupsReached || this.isUserGroupManagementDisabled) {
 					return;
 				}
 				this.isPopupShown = false;
@@ -1975,7 +2235,7 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 				this.showViewDialog(this.$refs.configure);
 			},
 			onCopyRoleClick() {
-				if (this.isMaxVisibleUserGroupsReached) {
+				if (this.isMaxVisibleUserGroupsReached || this.isUserGroupManagementDisabled) {
 					return;
 				}
 				this.isPopupShown = false;
@@ -2055,6 +2315,7 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 					>
 						<RichMenuPopup v-if="isPopupShown" @close="isPopupShown = false" :popup-options="{bindElement: $refs.configure}">
 							<RichMenuItem
+								v-if="!isUserGroupManagementDisabled"
 								:icon="RichMenuItemIcon.role"
 								:title="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_NEW_ROLE')"
 								:subtitle="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_NEW_ROLE_SUBTITLE')"
@@ -2069,6 +2330,7 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 								@click="onCreateNewRoleClick"
 							/>
 							<RichMenuItem
+								v-if="!isUserGroupManagementDisabled"
 								:icon="RichMenuItemIcon.copy"
 								:title="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_COPY_ROLE')"
 								:subtitle="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_COPY_ROLE_SUBTITLE')"
@@ -2258,12 +2520,13 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 				maxVisibleUserGroups: state => state.application.options.maxVisibleUserGroups
 			}),
 			...ui_vue3_vuex.mapGetters({
-				isMaxVisibleUserGroupsReached: 'userGroups/isMaxVisibleUserGroupsReached'
+				isMaxVisibleUserGroupsReached: 'userGroups/isMaxVisibleUserGroupsReached',
+				isUserGroupManagementDisabled: 'application/isUserGroupManagementDisabled'
 			})
 		},
 		methods: {
 			onCreateNewRoleClick() {
-				if (this.isMaxVisibleUserGroupsReached) {
+				if (this.isMaxVisibleUserGroupsReached || this.isUserGroupManagementDisabled) {
 					return;
 				}
 				this.$store.dispatch('userGroups/addUserGroup');
@@ -2290,20 +2553,22 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 						</ColumnLayout>
 						<ColumnLayout>
 							<div class="ui-access-rights-v2-header-role-add">
-								<button class="ui-btn ui-btn-light-border ui-btn-round ui-btn-disabled"
-										v-if="isMaxVisibleUserGroupsReached"
-										v-hint="$Bitrix.Loc.getMessage(
-									 'JS_UI_ACCESSRIGHTS_V2_ROLE_ADDING_DISABLED', 
-									 {'#COUNT#': maxVisibleUserGroups,})"
-								>
-									<div class="ui-icon-set --plus-20"/>
-								</button>
-								<button class="ui-btn ui-btn-light-border ui-btn-round"
-										v-else
-										@click="onCreateNewRoleClick"
-								>
-									<div class="ui-icon-set --plus-20"/>
-								</button>
+								<template v-if="!isUserGroupManagementDisabled">
+									<button class="ui-btn ui-btn-light-border ui-btn-round ui-btn-disabled"
+											v-if="isMaxVisibleUserGroupsReached"
+											v-hint="$Bitrix.Loc.getMessage(
+										 'JS_UI_ACCESSRIGHTS_V2_ROLE_ADDING_DISABLED', 
+										 {'#COUNT#': maxVisibleUserGroups,})"
+									>
+										<div class="ui-icon-set --plus-20"/>
+									</button>
+									<button class="ui-btn ui-btn-light-border ui-btn-round"
+											v-else
+											@click="onCreateNewRoleClick"
+									>
+										<div class="ui-icon-set --plus-20"/>
+									</button>
+								</template>
 							</div>
 						</ColumnLayout>
 					</SyncHorizontalScroll>
@@ -2583,6 +2848,9 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 			},
 			isReadOnly() {
 				return this.userGroup.isReadOnly === true;
+			},
+			isSectionReadOnly() {
+				return this.section.isReadOnly === true;
 			}
 		},
 		methods: {
@@ -2630,7 +2898,8 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 			}
 		},
 		template: `
-		<CellLayout class="ui-access-rights-v2-menu-cell" style="cursor: pointer" @click="toggleMenu">
+		<CellLayout v-if="isSectionReadOnly" class="ui-access-rights-v2-menu-cell"/>
+		<CellLayout v-else class="ui-access-rights-v2-menu-cell" style="cursor: pointer" @click="toggleMenu">
 			<div
 				ref="icon"
 				class="ui-icon-set --more-l ui-access-rights-v2-icon-more"
@@ -4164,6 +4433,10 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 			currentAlias() {
 				return this.$store.getters['accessRights/getSelectedVariablesAlias'](this.section.sectionCode, this.value.id, this.value.values);
 			},
+			// false when the cell shows the "add" caption instead of a value
+			hasValue() {
+				return main_core.Type.isString(this.currentAlias) || this.selectedVariables.size > 0;
+			},
 			title() {
 				if (main_core.Type.isString(this.currentAlias)) {
 					return this.currentAlias;
@@ -4177,6 +4450,12 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 				return isUseGroupHeadValuesInHintByVariables(this.selectedVariables);
 			},
 			hintHtml() {
+				if (this.section.isReadOnly === true) {
+					return appendReadOnlyHintHtml(this.valuesHintHtml, this.section.readOnlyHint, this.hasValue ? this.title : '');
+				}
+				return this.valuesHintHtml;
+			},
+			valuesHintHtml() {
 				if (this.right.group && this.isUseGroupHeadValuesInHint) {
 					return getMultipleSelectedVariablesHintHtml(this.parentSelectedVariables, this.title, this.parentRight.variables, true);
 				}
@@ -4190,6 +4469,12 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 			}
 		},
 		methods: {
+			openPopup() {
+				if (this.section.isReadOnly === true) {
+					return;
+				}
+				this.isPopupShown = true;
+			},
 			apply({
 				values
 			}) {
@@ -4204,7 +4489,7 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 		template: `
 		<div class='ui-access-rights-v2-column-item-text-link' :class="{
 			'ui-access-rights-v2-text-ellipsis': !hintHtml
-		}" @click="isPopupShown = true">
+		}" @click="openPopup">
 			<SelectedHint v-if="hintHtml" :html="hintHtml">{{title}}</SelectedHint>
 			<div v-else :title="title">{{title}}</div>
 			<ValuePopup v-if="isPopupShown" @close="isPopupShown = false">
@@ -4261,6 +4546,10 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 			currentAlias() {
 				return this.$store.getters['accessRights/getSelectedVariablesAlias'](this.section.sectionCode, this.value.id, this.value.values);
 			},
+			// false when the cell shows the "add" caption instead of a value
+			hasValue() {
+				return main_core.Type.isString(this.currentAlias) || this.isAllSelected || this.hasVariablesSource && this.selectedValuesCount > 0 || this.selectedVariables.size > 0;
+			},
 			title() {
 				if (main_core.Type.isString(this.currentAlias)) {
 					return this.currentAlias;
@@ -4297,6 +4586,12 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 				});
 			},
 			hintHtml() {
+				if (this.section.isReadOnly === true) {
+					return appendReadOnlyHintHtml(this.valuesHintHtml, this.section.readOnlyHint, this.hasValue ? this.title : '');
+				}
+				return this.valuesHintHtml;
+			},
+			valuesHintHtml() {
 				if (this.right.group && this.isUseGroupHeadValuesInHint) {
 					return getMultipleSelectedVariablesHintHtml(this.parentSelectedVariables, this.title, this.parentRight.variables, true);
 				}
@@ -4338,6 +4633,9 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 		},
 		methods: {
 			showSelector() {
+				if (this.section.isReadOnly === true) {
+					return;
+				}
 				this.isSelectorShown = true;
 			},
 			setValues({
@@ -4386,6 +4684,9 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 		components: {
 			Switcher: ui_vue3_components_switcher.Switcher
 		},
+		directives: {
+			hint: ui_vue3_directives_hint.hint
+		},
 		props: {
 			value: {
 				/** @type AccessRightValue */
@@ -4393,13 +4694,21 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 				required: true
 			}
 		},
-		inject: ['section', 'userGroup'],
+		inject: ['section', 'userGroup', 'right'],
 		computed: {
 			isChecked() {
 				return this.value.values.has('1');
 			},
 			isReadOnly() {
-				return this.userGroup.isReadOnly === true;
+				return this.userGroup.isReadOnly === true || this.section?.isReadOnly === true || this.isLocked === true;
+			},
+			isLocked() {
+				return this.$store.getters['accessRights/getRightLock'](this.section.sectionCode, this.right.id).isLocked;
+			},
+			readOnlyHintOptions() {
+				return {
+					text: getReadOnlySectionHint(this.section.readOnlyHint)
+				};
 			},
 			switcherOptions() {
 				return createAirSwitcherOptions();
@@ -4417,7 +4726,19 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 		},
 		// eslint-disable-next-line quotes
 		template: `
+		<div
+			v-if="section.isReadOnly"
+			v-hint="readOnlyHintOptions"
+			class="ui-access-rights-v2-read-only-section-hint"
+		>
+			<Switcher
+				:is-checked="isChecked"
+				:is-disabled="isReadOnly"
+				:options="switcherOptions"
+			/>
+		</div>
 		<Switcher
+			v-else
 			:is-checked="isChecked"
 			:is-disabled="isReadOnly"
 			@check="setValue('1')"
@@ -4471,6 +4792,12 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 				return variable.title;
 			},
 			hintHtml() {
+				if (this.section.isReadOnly === true) {
+					return appendReadOnlyHintHtml(this.valuesHintHtml, this.section.readOnlyHint, this.currentVariable ? this.currentVariableTitle : '');
+				}
+				return this.valuesHintHtml;
+			},
+			valuesHintHtml() {
 				if (this.right.group && this.isUseGroupHeadValuesInHint) {
 					return getMultipleSelectedVariablesHintHtml(this.parentSelectedVariables, this.currentVariableTitle, this.parentRight.variables, true);
 				}
@@ -4499,6 +4826,9 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 		},
 		methods: {
 			showSelector(event) {
+				if (this.section.isReadOnly === true) {
+					return;
+				}
 				const menuItems = [];
 				for (const variable of this.right.variables.values()) {
 					menuItems.push({
@@ -4574,12 +4904,17 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 			}
 		},
 		inject: ['section', 'userGroup'],
+		// the right is provided as computed: after a reset or a change of the row by the host a mounted cell gets
+		// another object of the same right, and the value components must not keep the former one
 		provide() {
 			return {
-				right: this.right
+				right: ui_vue3.computed(() => this.right)
 			};
 		},
 		computed: {
+			...ui_vue3_vuex.mapState({
+				guid: state => state.application.guid
+			}),
 			value() {
 				const value = this.userGroup.accessRights.get(this.right.id);
 				return value || this.$store.getters['userGroups/getEmptyAccessRightValue'](this.userGroup.id, this.section.sectionCode, this.right.id);
@@ -4590,10 +4925,92 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 			isReadOnly() {
 				return this.userGroup.isReadOnly === true;
 			},
+			isSectionReadOnly() {
+				return this.section.isReadOnly === true;
+			},
+			lock() {
+				return this.$store.getters['accessRights/getRightLock'](this.section.sectionCode, this.right.id);
+			},
+			isLocked() {
+				return this.lock.isLocked;
+			},
+			lockHint() {
+				return this.isLocked ? this.lock.hint : null;
+			},
 			// the dictionary of a right is shared by every role and is merged into in place, so its own reference
 			// never changes: the count is what invalidates the memoized cells when a picked value brings its title
 			variablesCount() {
 				return this.right.variables?.size ?? 0;
+			},
+			isValueClickable() {
+				// the host editor must not open from a section the user may not change
+				return this.right.isValueClickable === true && !this.isSectionReadOnly && !this.isLocked;
+			},
+			// a cell without the flag keeps its former markup: no attributes and no listeners at all
+			valueClickableBindings() {
+				if (!this.isValueClickable) {
+					return {};
+				}
+				return {
+					tabindex: 0,
+					role: 'button',
+					onClickCapture: this.onValueClickCapture,
+					onKeydown: this.onValueKeydown
+				};
+			}
+		},
+		beforeUnmount() {
+			this.hideLockHint();
+		},
+		methods: {
+			showLockHint() {
+				if (this.lockHint) {
+					ServiceLocator.getHint(this.guid).show(this.$el, main_core.Text.encode(this.lockHint));
+				}
+			},
+			hideLockHint() {
+				if (this.lockHint) {
+					ServiceLocator.getHint(this.guid).hide();
+				}
+			},
+			// the capture phase stops the click before the value component opens its popup or switches the toggler
+			onValueClickCapture(event) {
+				event.stopPropagation();
+				event.preventDefault();
+				this.emitValueClick();
+			},
+			onValueKeydown(event) {
+				if (event.key !== 'Enter' && event.key !== ' ' || event.target !== this.$el) {
+					return;
+				}
+				event.preventDefault();
+				// a held key repeats keydown: the host gets one click per press, not a stream
+				if (event.repeat) {
+					return;
+				}
+				this.emitValueClick();
+			},
+			emitValueClick() {
+				this.hideValueHints();
+				main_core_events.EventEmitter.emit('BX.UI.AccessRights.V2:onValueClick', {
+					guid: this.$store.getters['application/guid'],
+					sectionCode: this.section.sectionCode,
+					right: this.right,
+					userGroup: {
+						id: this.userGroup.id,
+						title: this.userGroup.title,
+						isReadOnly: this.isReadOnly
+					},
+					values: new Set(this.value.values),
+					bindElement: this.$el
+				});
+			},
+			// Enter/Space and a click stopped before the hint has shown never reach the hint, so it would stay above
+			// the host editor; mouseleave does not bubble and does not come back to the capture listener of the cell
+			hideValueHints() {
+				this.$el.querySelectorAll('[data-hint-init="vue"]').forEach(element => {
+					element.dispatchEvent(new MouseEvent('mouseleave'));
+				});
 			}
 		},
 		// data attributes are needed for e2e automated tests
@@ -4602,15 +5019,25 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 			:class="{
 				'ui-access-rights-v2-group-children': right.group,
 				'--modified': value.isModified,
-				'--read-only': isReadOnly
+				'--read-only': isReadOnly,
+				'--read-only-section': isSectionReadOnly,
+				'--value-clickable': isValueClickable,
+				'--locked': isLocked,
 			}"
-			v-memo="[userGroup.id, value.values, value.isModified, isReadOnly, variablesCount]"
+			v-bind="valueClickableBindings"
+			v-memo="[userGroup.id, value.values, value.isModified, isReadOnly, section.isReadOnly, variablesCount, isValueClickable, isLocked, lockHint]"
+			@mouseenter="showLockHint"
+			@mouseleave="hideLockHint"
 		>
 			<Component
 				:is="cellComponent"
 				:value="value"
 				:data-accessrights-right-id="right.id"
 			/>
+			<span
+				v-if="lockHint"
+				class="ui-access-rights-v2-visually-hidden"
+			>{{ lockHint }}</span>
 		</CellLayout>
 	`
 	};
@@ -4890,6 +5317,11 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 			Icon
 		},
 		inject: ['section'],
+		computed: {
+			readOnlyCaption() {
+				return getReadOnlySectionHint(this.section.readOnlyHint);
+			}
+		},
 		methods: {
 			toggleSection() {
 				this.$store.dispatch('accessRights/toggleSection', {
@@ -4911,7 +5343,7 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 			:class="{
 				'--expanded': section.isExpanded,
 			}" 
-			v-memo="[section.isExpanded]"
+			v-memo="[section.isExpanded, section.isReadOnly, section.readOnlyHint]"
 		>
 			<div class="ui-access-rights-v2-section-header-expander">
 				<div class='ui-icon-set' :class="{
@@ -4921,8 +5353,9 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 				></div>
 			</div>
 			<Icon/>
-			<span 
+			<span
 				class="ui-access-rights-v2-text-ellipsis ui-access-rights-v2-section-title"
+				:id="section.isReadOnly ? section.titleId : null"
 				:title="section.sectionTitle"
 			>{{ section.sectionTitle }}</span>
 			<span
@@ -4933,8 +5366,15 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 				{{ section.sectionSubTitle }}
 			</span>
 			<Hint v-if="section.sectionHint" :html="section.sectionHint"/>
-			<span 
-				v-if="section.action"
+			<template v-if="section.isReadOnly">
+				<span class="ui-icon-set --lock ui-access-rights-v2-section-read-only-lock" aria-hidden="true"></span>
+				<span
+					:id="section.readOnlyCaptionId"
+					class="ui-access-rights-v2-section-read-only"
+				>{{ readOnlyCaption }}</span>
+			</template>
+			<span
+				v-else-if="section.action"
 				class="ui-btn ui-btn-light-border ui-btn-xs ui-access-rights-v2-section-action"
 				@click.stop="onSectionEventButtonClick"
 			>{{ section.action.buttonText }}</span>
@@ -4985,9 +5425,11 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 			}
 		},
 		inject: ['section'],
+		// the right is provided as computed: after a reset or a change of the row by the host a mounted cell gets
+		// another object of the same right, and the value components must not keep the former one
 		provide() {
 			return {
-				right: this.right
+				right: ui_vue3.computed(() => this.right)
 			};
 		},
 		data() {
@@ -5004,11 +5446,24 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 			isMaxValueSet() {
 				return this.$store.getters['accessRights/isMaxValueSet'](this.section.sectionCode, this.right.id);
 			},
+			isLocked() {
+				return this.$store.getters['accessRights/getRightLock'](this.section.sectionCode, this.right.id).isLocked;
+			},
 			isRowValueConfigurable() {
 				return ServiceLocator.getValueTypeByRight(this.right)?.isRowValueConfigurable() ?? false;
 			},
 			isRightDeletable() {
 				return this.right.isDeletable;
+			},
+			isSectionReadOnly() {
+				return this.section.isReadOnly === true;
+			},
+			// a locked row keeps only the deletion in its menu: without it the menu would open empty
+			hasRowMenu() {
+				return !this.isSectionReadOnly && (!this.isLocked || this.isRightDeletable);
+			},
+			isTitleClickable() {
+				return this.right.isClickable && !this.isSectionReadOnly;
 			},
 			rightCellStyle() {
 				return {
@@ -5018,8 +5473,13 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 			}
 		},
 		methods: {
-			toggleGroup() {
+			toggleGroup(event) {
 				if (!this.right.groupHead) {
+					return;
+				}
+
+				// the title link belongs to the host; the click is not stopped so it still closes auto-hide popups
+				if (event?.target?.closest?.('.ui-access-rights-v2-column-item-title-link')) {
 					return;
 				}
 				this.$store.dispatch('accessRights/toggleGroup', {
@@ -5051,6 +5511,9 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 				this.isRowValueShown = true;
 			},
 			onRightClick() {
+				if (!this.isTitleClickable) {
+					return;
+				}
 				const eventData = {
 					guid: this.$store.getters['application/guid'],
 					right: this.right
@@ -5079,7 +5542,7 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 			:style="{
 				cursor: right.groupHead ? 'pointer' : null,
 			}"
-			v-memo="[right.isGroupExpanded, right.title, right.subtitle]"
+			v-memo="[right, right.isGroupExpanded, right.groupHead, right.title, right.subtitle, right.isClickable, right.iconClass, section.isReadOnly]"
 			:data-accessrights-right-id="right.id"
 		>
 			<span
@@ -5097,7 +5560,7 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 			><i></i></div>
 			<div class="ui-access-rights-v2-column-item-title-block" :style="rightCellStyle">
 				<span
-					v-if="right.isClickable"
+					v-if="isTitleClickable"
 					class="ui-access-rights-v2-column-item-title-link ui-access-rights-v2-text-ellipsis"
 					@click="onRightClick"
 				>
@@ -5116,7 +5579,8 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 			</div>
 		</div>
 		<div
-			ref="icon" 
+			v-if="hasRowMenu"
+			ref="icon"
 			class="ui-icon-set --more-l ui-access-rights-v2-icon-more ui-access-rights-v2-title-column-menu" 
 			@click="toggleMenu"
 		>
@@ -5126,21 +5590,21 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 				:popup-options="{bindElement: $refs.icon, width: 300}"
 			>
 				<RichMenuItem
-					v-if="isMaxValueSet"
+					v-if="isMaxValueSet && !isLocked"
 					:icon="RichMenuItemIcon.check"
 					:title="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_SET_MAX_ACCESS_RIGHTS_ROW')"
 					:subtitle="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_SET_MAX_ACCESS_RIGHTS_ROW_SUBTITLE')"
 					@click="setMaxValuesForRight"
 				/>
 				<RichMenuItem
-					v-if="isMinValueSet"
+					v-if="isMinValueSet && !isLocked"
 					:icon="RichMenuItemIcon['red-lock']"
 					:title="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_SET_MIN_ACCESS_RIGHTS_ROW')"
 					:subtitle="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_SET_MIN_ACCESS_RIGHTS_ROW_SUBTITLE')"
 					@click="setMinValuesForRight"
 				/>
 				<RichMenuItem
-					v-if="isRowValueConfigurable"
+					v-if="isRowValueConfigurable && !isLocked"
 					:icon="RichMenuItemIcon.settings"
 					:title="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_OPEN_ROW_VALUE')"
 					:subtitle="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_OPEN_ROW_VALUE_SUBTITLE')"
@@ -5244,7 +5708,22 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 			action: {
 				/** @type AccessRightSectionAction */
 				type: Object
+			},
+			isReadOnly: {
+				type: Boolean,
+				default: false
+			},
+			readOnlyHint: {
+				type: String,
+				default: null
 			}
+		},
+		data() {
+			const uid = main_core.Text.getRandom(8);
+			return {
+				titleId: `ui-access-rights-v2-section-title-${uid}`,
+				readOnlyCaptionId: `ui-access-rights-v2-section-read-only-${uid}`
+			};
 		},
 		provide() {
 			return {
@@ -5257,14 +5736,23 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 						sectionHint: this.hint,
 						isExpanded: this.isExpanded,
 						rights: this.rights,
-						action: this.action
+						action: this.action,
+						isReadOnly: this.isReadOnly,
+						readOnlyHint: this.readOnlyHint,
+						titleId: this.titleId,
+						readOnlyCaptionId: this.readOnlyCaptionId
 					};
 				})
 			};
 		},
 		// data attributes are needed for e2e automated tests
 		template: `
-		<div class="ui-access-rights-v2-section" :data-accessrights-section-code="code">
+		<div
+			class="ui-access-rights-v2-section"
+			:data-accessrights-section-code="code"
+			:role="isReadOnly ? 'group' : null"
+			:aria-labelledby="isReadOnly ? titleId + ' ' + readOnlyCaptionId : null"
+		>
 			<Header/>
 			<div v-if="isExpanded" class='ui-access-rights-v2-section-container'>
 				<div class='ui-access-rights-v2-section-head'>
@@ -5310,15 +5798,19 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 		mounted() {
 			ServiceLocator.getHint(this.guid).initOwnerDocument(this.$refs.container);
 			main_core_events.EventEmitter.subscribe('BX.UI.AccessRights.V2:addRight', this.addRight);
+			main_core_events.EventEmitter.subscribe('BX.UI.AccessRights.V2:setGroupRows', this.setGroupRows);
 			main_core_events.EventEmitter.subscribe('BX.UI.AccessRights.V2:updateRightTitle', this.updateRightTitle);
 			main_core_events.EventEmitter.subscribe('BX.UI.AccessRights.V2:updateRightSubtitle', this.updateRightSubtitle);
 			main_core_events.EventEmitter.subscribe('BX.UI.AccessRights.V2:markRightAsModified', this.markRightAsModified);
+			main_core_events.EventEmitter.subscribe('BX.UI.AccessRights.V2:setAccessRightValues', this.setAccessRightValues);
 		},
 		beforeUnmount() {
 			main_core_events.EventEmitter.unsubscribe('BX.UI.AccessRights.V2:addRight', this.addRight);
+			main_core_events.EventEmitter.unsubscribe('BX.UI.AccessRights.V2:setGroupRows', this.setGroupRows);
 			main_core_events.EventEmitter.unsubscribe('BX.UI.AccessRights.V2:updateRightTitle', this.updateRightTitle);
 			main_core_events.EventEmitter.unsubscribe('BX.UI.AccessRights.V2:updateRightSubtitle', this.updateRightSubtitle);
 			main_core_events.EventEmitter.unsubscribe('BX.UI.AccessRights.V2:markRightAsModified', this.markRightAsModified);
+			main_core_events.EventEmitter.unsubscribe('BX.UI.AccessRights.V2:setAccessRightValues', this.setAccessRightValues);
 		},
 		methods: {
 			scrollToSection(sectionCode) {
@@ -5346,6 +5838,32 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 						right
 					});
 				}
+			},
+			setGroupRows(event) {
+				const {
+					guid,
+					sectionCode,
+					groupId,
+					rows,
+					valuesFrom
+				} = event.data;
+				if (!guid) {
+					console.warn('ui.accessrights.v2: setGroupRows: application guid should be passed in event data');
+					return;
+				}
+				if (guid !== this.$store.getters['application/guid']) {
+					return;
+				}
+				if (!main_core.Type.isArray(rows) || !main_core.Type.isNil(valuesFrom) && !main_core.Type.isPlainObject(valuesFrom)) {
+					console.warn('ui.accessrights.v2: setGroupRows: rows should be an array and valuesFrom a plain object', event.data);
+					return;
+				}
+				this.$store.dispatch('accessRights/setGroupRows', {
+					sectionCode,
+					groupId: String(groupId),
+					rows,
+					valuesFrom
+				});
 			},
 			updateRightTitle(event) {
 				const {
@@ -5403,6 +5921,32 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 						isModified
 					});
 				}
+			},
+			setAccessRightValues(event) {
+				const {
+					guid,
+					sectionCode,
+					userGroupId,
+					rightId,
+					values
+				} = event.data;
+				if (!guid) {
+					console.warn('ui.accessrights.v2: setAccessRightValues: application guid should be passed in event data');
+					return;
+				}
+				if (guid !== this.$store.getters['application/guid']) {
+					return;
+				}
+				if (!main_core.Type.isArray(values) && !main_core.Type.isSet(values)) {
+					console.warn('ui.accessrights.v2: setAccessRightValues: values should be a Set or an array', event.data);
+					return;
+				}
+				this.$store.dispatch('userGroups/setAccessRightValues', {
+					sectionCode,
+					userGroupId: String(userGroupId),
+					valueId: String(rightId),
+					values: new Set([...values].map(String))
+				});
 			}
 		},
 		template: `
@@ -5427,6 +5971,8 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 					:icon="accessRightSection.sectionIcon"
 					:rights="accessRightSection.rights"
 					:action="accessRightSection.action"
+					:is-read-only="accessRightSection.isReadOnly"
+					:read-only-hint="accessRightSection.readOnlyHint"
 					:user-groups="userGroups"
 					ref="sections"
 				/>
@@ -5606,7 +6152,9 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 				rights: new Map(),
 				isExpanded: true,
 				isShown: true,
-				action: this.#internalizeExternalSectionAction(externalSection.action)
+				action: this.#internalizeExternalSectionAction(externalSection.action),
+				isReadOnly: main_core.Type.isBoolean(externalSection.isReadOnly) ? externalSection.isReadOnly : false,
+				readOnlyHint: main_core.Type.isStringFilled(externalSection.readOnlyHint) ? externalSection.readOnlyHint : null
 			};
 			for (const externalItem of externalSection.rights) {
 				const internalizedItem = this.internalizeExternalItem(externalItem);
@@ -5663,9 +6211,12 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 				dependentVariablesPopupHint: main_core.Type.isStringFilled(externalItem.dependentVariablesPopupHint) ? externalItem.dependentVariablesPopupHint : null,
 				iconClass: main_core.Type.isStringFilled(externalItem.iconClass) ? externalItem.iconClass : null,
 				isClickable: main_core.Type.isBoolean(externalItem.isClickable) ? externalItem.isClickable : false,
+				isValueClickable: main_core.Type.isBoolean(externalItem.isValueClickable) ? externalItem.isValueClickable : false,
 				isDeletable: main_core.Type.isBoolean(externalItem.isDeletable) ? externalItem.isDeletable : false,
 				isNew: main_core.Type.isBoolean(externalItem.isNew) ? externalItem.isNew : false,
-				isModified: main_core.Type.isBoolean(externalItem.isModified) ? externalItem.isModified : false
+				isModified: main_core.Type.isBoolean(externalItem.isModified) ? externalItem.isModified : false,
+				isLocked: externalItem.isLocked === true,
+				lockHint: main_core.Type.isStringFilled(externalItem.lockHint) ? externalItem.lockHint : null
 			};
 			if (normalizedItem.groupHead || normalizedItem.group) {
 				normalizedItem.isGroupExpanded = false;
@@ -5790,6 +6341,60 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 			this.#initialRights = rights;
 			return this;
 		}
+		clearStateKeepingView() {
+			const view = this.#captureView();
+			this.clearState();
+			this.#restoreView(view);
+		}
+		#captureView() {
+			const state = this.store.state[this.getNamespace()];
+			const expandedSections = new Map();
+			const expandedGroups = new Map();
+			for (const section of state.collection.values()) {
+				expandedSections.set(section.sectionCode, section.isExpanded);
+				const sectionGroups = new Map();
+				for (const item of section.rights.values()) {
+					if (item.groupHead) {
+						sectionGroups.set(item.id, Boolean(item.isGroupExpanded));
+					}
+				}
+				expandedGroups.set(section.sectionCode, sectionGroups);
+			}
+			return {
+				searchQuery: state.searchQuery,
+				expandedSections,
+				expandedGroups
+			};
+		}
+		#restoreView(view) {
+			const namespace = this.getNamespace();
+			const state = this.store.state[namespace];
+			if (view.searchQuery !== '') {
+				this.store.dispatch(`${namespace}/search`, {
+					query: view.searchQuery
+				});
+			}
+			for (const section of state.collection.values()) {
+				const sectionCode = section.sectionCode;
+				const sectionGroups = view.expandedGroups.get(sectionCode);
+				for (const item of section.rights.values()) {
+					const wasGroupExpanded = sectionGroups?.get(item.id);
+					if (item.groupHead && main_core.Type.isBoolean(wasGroupExpanded) && wasGroupExpanded !== Boolean(item.isGroupExpanded)) {
+						this.store.commit(`${namespace}/toggleGroup`, {
+							sectionCode,
+							groupId: item.id
+						});
+					}
+				}
+				const wasSectionExpanded = view.expandedSections.get(sectionCode);
+				if (main_core.Type.isBoolean(wasSectionExpanded)) {
+					const mutation = wasSectionExpanded ? 'expandSection' : 'collapseSection';
+					this.store.commit(`${namespace}/${mutation}`, {
+						sectionCode
+					});
+				}
+			}
+		}
 		getState() {
 			return {
 				collection: main_core.Runtime.clone(this.#initialRights),
@@ -5889,6 +6494,22 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 					}
 					return false;
 				},
+				getRightLock: state => (sectionCode, rightId) => {
+					const item = state.collection.get(sectionCode)?.rights.get(rightId);
+					if (!item?.isLocked) {
+						return {
+							isLocked: false,
+							hint: null
+						};
+					}
+					return {
+						isLocked: true,
+						hint: item.lockHint
+					};
+				},
+				isSectionReadOnly: state => sectionCode => {
+					return state.collection.get(sectionCode)?.isReadOnly === true;
+				},
 				getAccessRightItemById: state => (sectionCode, rightId) => {
 					const item = state.collection.get(sectionCode)?.rights.get(rightId);
 					if (!item) {
@@ -5958,6 +6579,12 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 				}) => {
 					if (!store.state.collection.has(sectionCode)) {
 						console.warn('ui.accessrights.v2: Adding right to section that doesn`t exists', {
+							sectionCode
+						});
+						return;
+					}
+					if (store.getters.isSectionReadOnly(sectionCode)) {
+						console.warn('ui.accessrights.v2: Attempt to add right to read only section', {
 							sectionCode
 						});
 						return;
@@ -6038,6 +6665,12 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 						});
 						return;
 					}
+					if (store.getters.isSectionReadOnly(sectionCode)) {
+						console.warn('ui.accessrights.v2: Attempt to delete right of read only section', {
+							sectionCode
+						});
+						return;
+					}
 					const section = store.state.collection.get(sectionCode);
 					if (!section.rights.has(rightId)) {
 						console.warn('ui.accessrights.v2: Deleting right that doesn`t exists', {
@@ -6052,6 +6685,9 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 						sectionCode,
 						rightId
 					});
+				},
+				setGroupRows: (store, payload) => {
+					this.#setGroupRowsAction(store, payload);
 				},
 				markRightAsModified: (store, {
 					sectionCode,
@@ -6114,6 +6750,79 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 					});
 				}
 			};
+		}
+		#setGroupRowsAction(store, {
+			sectionCode,
+			groupId,
+			rows,
+			valuesFrom
+		}) {
+			const section = store.state.collection.get(sectionCode);
+			const head = section?.rights.get(groupId);
+			if (!head || head.group) {
+				console.warn('ui.accessrights.v2: Setting rows of a group that doesn`t exists', {
+					sectionCode,
+					groupId
+				});
+				return;
+			}
+			const previousRowIds = new Set();
+			for (const item of section.rights.values()) {
+				if (item.group === groupId && item.id !== groupId) {
+					previousRowIds.add(item.id);
+				}
+			}
+			const internalizer = new AccessRightsInternalizer();
+			const items = [];
+			const rowIds = new Set();
+			for (const row of rows) {
+				const item = internalizer.internalizeExternalItem(row);
+				const isTakenElsewhere = item.id === groupId || section.rights.has(item.id) && !previousRowIds.has(item.id);
+				if (isTakenElsewhere || rowIds.has(item.id)) {
+					console.warn('ui.accessrights.v2: Skipping a group row with an id taken by another row', row);
+					continue;
+				}
+				item.group = groupId;
+				item.groupHead = false;
+				items.push(item);
+				rowIds.add(item.id);
+			}
+			store.commit('setGroupRows', {
+				sectionCode,
+				groupId,
+				items
+			});
+			const newRowsValuesFrom = new Map();
+			for (const [rowId, sourceRightId] of Object.entries(valuesFrom ?? {})) {
+				if (rowIds.has(rowId) && !previousRowIds.has(rowId)) {
+					newRowsValuesFrom.set(rowId, String(sourceRightId));
+				}
+			}
+			if (newRowsValuesFrom.size > 0) {
+				void store.dispatch('userGroups/copyRowValues', {
+					sectionCode,
+					valuesFrom: newRowsValuesFrom
+				}, {
+					root: true
+				});
+			}
+
+			// the values of removed rows go only after the copy: a removed row may be the source of a new one
+			for (const rowId of previousRowIds) {
+				if (!rowIds.has(rowId)) {
+					// the host rebuilds the rows from its own data: a removed row is not a deleted right to save
+					void store.dispatch('userGroups/deleteRight', {
+						rightId: rowId
+					}, {
+						root: true
+					});
+				}
+			}
+			if (store.state.searchQuery !== '') {
+				this.#searchAction(store, {
+					query: store.state.searchQuery
+				});
+			}
 		}
 		#searchAction(store, {
 			query
@@ -6187,6 +6896,37 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 				}) => {
 					const section = state.collection.get(sectionCode);
 					section.rights.set(right.id, right);
+				},
+				setGroupRows: (state, {
+					sectionCode,
+					groupId,
+					items
+				}) => {
+					const section = state.collection.get(sectionCode);
+					const head = section.rights.get(groupId);
+					head.groupHead = items.length > 0;
+					if (head.groupHead && !main_core.Type.isBoolean(head.isGroupExpanded)) {
+						head.isGroupExpanded = false;
+					}
+					const rights = new Map();
+					for (const [rightId, item] of section.rights) {
+						if (item.group === groupId && rightId !== groupId) {
+							continue;
+						}
+						rights.set(rightId, item);
+						if (rightId !== groupId) {
+							continue;
+						}
+						for (const newItem of items) {
+							const existingItem = section.rights.get(newItem.id);
+							// an existing row keeps its object: the cells inject it and keep the view state on it
+							const row = existingItem ? Object.assign(existingItem, newItem) : newItem;
+							row.isGroupExpanded = head.isGroupExpanded;
+							row.isShown = head.isShown;
+							rights.set(row.id, row);
+						}
+					}
+					section.rights = rights;
 				},
 				setRightTitle: (state, {
 					sectionCode,
@@ -6379,6 +7119,9 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 				},
 				additionalMembersParams: state => {
 					return state.options.additionalMembersParams;
+				},
+				isUserGroupManagementDisabled: state => {
+					return state.options.isUserGroupManagementDisabled === true;
 				}
 			};
 		}
@@ -6404,7 +7147,7 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 			store,
 			resetState: () => {
 				userGroupsModel.clearState();
-				accessRightsModel.clearState();
+				accessRightsModel.clearStateKeepingView();
 				main_core_events.EventEmitter.emit('BX.UI.AccessRights.V2:onResetState', {
 					guid: appGuid
 				});
@@ -6530,7 +7273,8 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 				},
 				userSortConfigName: String(externalSource.userSortConfigName ?? externalSource.component),
 				isSaveAccessRightsList: main_core.Type.isBoolean(externalSource.isSaveAccessRightsList) ? externalSource.isSaveAccessRightsList : false,
-				moduleId: main_core.Type.isString(externalSource.moduleId) ? externalSource.moduleId : ''
+				moduleId: main_core.Type.isString(externalSource.moduleId) ? externalSource.moduleId : '',
+				isUserGroupManagementDisabled: main_core.Type.isBoolean(externalSource.isUserGroupManagementDisabled) ? externalSource.isUserGroupManagementDisabled : false
 			});
 		}
 		#deepFreeze(target) {
@@ -6796,6 +7540,10 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 				}).catch(response => {
 					this.#analyticsManager.onSaveError(response);
 					console.warn('ui.accessrights.v2: error during save', response);
+					if (this.#options.isSaveErrorHandled?.(response)) {
+						reject(response);
+						return;
+					}
 					if (this.#tryShowFeaturePromoter(response)) {
 						reject(response);
 						return;
@@ -7010,5 +7758,5 @@ this.BX.UI.AccessRights = this.BX.UI.AccessRights || {};
 
 	exports.App = App;
 
-})(this.BX.UI.AccessRights.V2 = this.BX.UI.AccessRights.V2 || {}, BX, BX.Event, BX.UI, BX.UI.Dialogs, BX.Vue3, BX.Vue3.Vuex, BX.UI.EntitySelector, BX.Main, BX.UI.Vue3.Components, BX.UI, BX.UI.AccessRights.V2, BX.Vue3.Directives, BX.UI.System.Chip.Vue, BX, window, BX.UI.IconSet, BX.UI.Vue3.Components, BX.UI.System.Label.Vue, BX.UI.System.Label, BX.UI.IconSet, BX.Vue3.Components, BX.UI.System.Checkbox.Vue, BX.UI.System.Checkbox, BX.UI.System.RadioButton, BX.UI.System.RadioButton.Vue, BX.UI.Vue3.Components, BX.UI, BX.UI, BX.UI.Notification, BX.UI.Analytics, BX);
+})(this.BX.UI.AccessRights.V2 = this.BX.UI.AccessRights.V2 || {}, BX, BX.Event, BX.UI, BX.UI.Dialogs, BX.Vue3, BX.Vue3.Vuex, BX.UI.EntitySelector, BX.UI.Vue3.Components, BX.Main, BX.UI.Vue3.Components, BX.UI, BX.UI.AccessRights.V2, BX.Vue3.Directives, BX.UI.System.Chip.Vue, BX, window, BX.UI.IconSet, BX.UI.Vue3.Components, BX.UI.System.Label.Vue, BX.UI.System.Label, BX.UI.IconSet, BX.Vue3.Components, BX.UI.System.Checkbox.Vue, BX.UI.System.Checkbox, BX.UI.System.RadioButton, BX.UI.System.RadioButton.Vue, BX.UI, BX.UI, BX.UI.Notification, BX.UI.Analytics, BX);
 //# sourceMappingURL=v2.bundle.js.map

@@ -5,6 +5,8 @@ jn.define('im/messenger/controller/sidebar-v2/controller/group-chat', (require, 
 	const { Type } = require('type');
 	const { inAppUrl } = require('in-app-url');
 	const { isOnline } = require('device/connection');
+	const { requireLazy } = require('require-lazy');
+	const { ChatEntityType } = require('im/messenger/const');
 	const { Loc } = require('im/messenger/controller/sidebar-v2/loc');
 	const { SidebarBaseController } = require('im/messenger/controller/sidebar-v2/controller/base');
 	const { GroupChatSidebarView } = require('im/messenger/controller/sidebar-v2/controller/group-chat/src/view');
@@ -12,6 +14,7 @@ jn.define('im/messenger/controller/sidebar-v2/controller/group-chat', (require, 
 	const { SidebarFilesTab } = require('im/messenger/controller/sidebar-v2/tabs/files');
 	const { SidebarAudioTab } = require('im/messenger/controller/sidebar-v2/tabs/audio');
 	const { SidebarMediaTab } = require('im/messenger/controller/sidebar-v2/tabs/media');
+	const { SidebarThreadTab } = require('im/messenger/controller/sidebar-v2/tabs/thread');
 	const { SidebarParticipantsTab } = require('im/messenger/controller/sidebar-v2/tabs/participants');
 	const {
 		SidebarContextMenuActionId,
@@ -22,7 +25,7 @@ jn.define('im/messenger/controller/sidebar-v2/controller/group-chat', (require, 
 	const { Notification } = require('im/messenger/lib/ui/notification');
 	const { onAddParticipants } = require('im/messenger/controller/sidebar-v2/user-actions/participants');
 	const { onLeaveChat } = require('im/messenger/controller/sidebar-v2/user-actions/user');
-	const { onDeleteChat, onClearHistoryChat } = require('im/messenger/controller/sidebar-v2/user-actions/chat');
+	const { onDeleteChat } = require('im/messenger/controller/sidebar-v2/user-actions/chat');
 	const { getAttachChatMenuItem } = require('im/messenger/controller/sidebar-v2/user-actions/attach-chat');
 	const {
 		createEntityButton,
@@ -33,6 +36,7 @@ jn.define('im/messenger/controller/sidebar-v2/controller/group-chat', (require, 
 		createAutoDeleteButton,
 	} = require('im/messenger/controller/sidebar-v2/ui/primary-button/factory');
 
+	const VIBECODE_APP_PAGE_PATH = '/mobile/vibecode/open-app/';
 
 	class GroupChatSidebarController extends SidebarBaseController
 	{
@@ -82,16 +86,6 @@ jn.define('im/messenger/controller/sidebar-v2/controller/group-chat', (require, 
 		handleDeleteDialogAction()
 		{
 			onDeleteChat(this.dialogId);
-		}
-
-		handleClearHistoryForMeDialogAction()
-		{
-			onClearHistoryChat({ dialogId: this.dialogId, forAll: false });
-		}
-
-		handleClearHistoryForAllDialogAction()
-		{
-			onClearHistoryChat({ dialogId: this.dialogId, forAll: true });
 		}
 
 		async handleEditDialogAction()
@@ -147,6 +141,9 @@ jn.define('im/messenger/controller/sidebar-v2/controller/group-chat', (require, 
 					onClick: (ref) => this.handleToggleAutoDeleteAction(ref),
 					selected: this.dialogHelper.isMessagesAutoDeleteDelayEnabled,
 				}),
+				// the fallback controller of the sidebar factory also serves chat types outside the
+				// whitelist of the feature; the item weeds them out by the type of the chat
+				this.getScheduledMessagesButton(),
 			];
 		}
 
@@ -163,7 +160,8 @@ jn.define('im/messenger/controller/sidebar-v2/controller/group-chat', (require, 
 				return null;
 			}
 
-			const { type: entityType, url: entityUrl } = dialog.entityLink;
+			const { entityLink } = dialog;
+			const { type: entityType, url: entityUrl } = entityLink;
 
 			if (!Type.isStringFilled(entityType) || !Type.isStringFilled(entityUrl))
 			{
@@ -172,16 +170,19 @@ jn.define('im/messenger/controller/sidebar-v2/controller/group-chat', (require, 
 
 			return createEntityButton({
 				entityType,
-				onClick: () => this.handleOpenEntityAction(entityUrl),
+				onClick: () => this.handleOpenEntityAction(entityLink, dialog.name),
 				separatorAfter: true,
 			});
 		}
 
 		/**
-		 * @param {string} entityUrl
+		 * @param {{type?: string, url?: string, id?: string}} entityLink chat entity link in the REST format
+		 * @param {string} entityTitle
 		 */
-		handleOpenEntityAction(entityUrl)
+		async handleOpenEntityAction(entityLink, entityTitle)
 		{
+			// REST format of the entity link (EntityLink::toRestFormat): the entity id travels under `id`
+			const { type: entityType, url: entityUrl, id: entityId } = entityLink ?? {};
 			if (!Type.isStringFilled(entityUrl))
 			{
 				return;
@@ -194,11 +195,36 @@ jn.define('im/messenger/controller/sidebar-v2/controller/group-chat', (require, 
 				return;
 			}
 
+			const catalogItemId = Number(entityId);
+			if (
+				entityType === ChatEntityType.vibecodeApp
+				&& Number.isSafeInteger(catalogItemId)
+				&& catalogItemId > 0
+			)
+			{
+				const { openInApp } = await requireLazy('vibecode/catalog');
+				openInApp(`${VIBECODE_APP_PAGE_PATH}?catalogItemId=${catalogItemId}`, {
+					title: entityTitle,
+					componentCode: `vibecode-app-${catalogItemId}`,
+				});
+
+				return;
+			}
+
 			const url = `${currentDomain}${entityUrl}`;
 			inAppUrl.open(url);
 		}
 
-		// region tabs
+		// region tabs and initial data
+
+		/**
+		 * @protected
+		 * @return {SidebarDataProvider[]}
+		 */
+		getInitialDataProviders()
+		{
+			return [this.scheduledMessageService];
+		}
 
 		createTabs()
 		{
@@ -206,6 +232,7 @@ jn.define('im/messenger/controller/sidebar-v2/controller/group-chat', (require, 
 
 			return [
 				new SidebarParticipantsTab(props),
+				...SidebarThreadTab.createForChat(props),
 				new SidebarMediaTab(props),
 				new SidebarFilesTab(props),
 				new SidebarLinksTab(props),

@@ -178,7 +178,9 @@ $MESS["TASKS_IM_RESULT_MODIFIED_MSGVER_1_M"] = "#USER# #DATE# күнгі мін�
 $MESS["TASKS_IM_RESULT_MODIFIED_M_MSGVER_2"] = "#USER# [URL=#OPEN_RESULT_URL#]#DATE# күнгі міндетінің нәтижесін[/URL] өзгертті";
 $MESS["TASKS_IM_RESULT_REQUESTED"] = "Қоюшы жұмыстың нәтижесін сұрады.\nМіндетке пікір жазыңыз және оны есеп ретінде белгілеңіз";
 $MESS["TASKS_IM_TASK_ACCESS_REQUESTED_F"] = "#USER# оны бақылаушыларға қосуды сұрайды";
+$MESS["TASKS_IM_TASK_ACCESS_REQUESTED_F_MSGVER_2"] = "#USER# міндетке қолжетімділік сұрады. [URL=#ADD_OBSERVER_URL#]Бақылаушыларға қосу[/URL]";
 $MESS["TASKS_IM_TASK_ACCESS_REQUESTED_M"] = "#USER# оны бақылаушыларға қосуды сұрайды";
+$MESS["TASKS_IM_TASK_ACCESS_REQUESTED_M_MSGVER_2"] = "#USER# міндетке қолжетімділік сұрады. [URL=#ADD_OBSERVER_URL#]Бақылаушыларға қосу[/URL]";
 $MESS["TASKS_IM_TASK_ACCOMPLICES_NEW_F"] = "#USER# #NEW_ACCOMPLICES# бірлесіп орындаушыны(ларды)  қосты";
 $MESS["TASKS_IM_TASK_ACCOMPLICES_NEW_F_MSGVER_1"] = "#USER# бірлескен орындаушыны қосты #NEW_ACCOMPLICES#";
 $MESS["TASKS_IM_TASK_ACCOMPLICES_NEW_F_MSGVER_1_PLURAL_0"] = "#USER# бірлескен орындаушыны қосты #NEW_ACCOMPLICES#";

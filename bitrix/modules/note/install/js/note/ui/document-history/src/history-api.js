@@ -1,4 +1,5 @@
-import { ajax, Type } from 'main.core';
+import { Type } from 'main.core';
+import { getNoteClient } from 'note.client';
 
 // Server rejects restoreVersion with 409 when the patch window is non-empty (SDD P1.T2):
 // the client is expected to compact() and retry once — see VersionTimelineComponent.
@@ -6,27 +7,23 @@ export const RESTORE_DIRTY_WINDOW_ERROR_CODE = 'NOTE_RESTORE_DIRTY_WINDOW';
 
 export function isRestoreDirtyWindowError(error: mixed): boolean
 {
-	const errors = Array.isArray(error?.errors) ? error.errors : [];
-
-	return errors.some((item) => String(item?.code || '') === RESTORE_DIRTY_WINDOW_ERROR_CODE);
+	return (error?.codes ?? []).includes(RESTORE_DIRTY_WINDOW_ERROR_CODE);
 }
 
 export class HistoryApi
 {
-	// [API-02] Lazy body fetch — only called on click (version-preview), never in a list.
+	// Lazy body fetch - only called on click (version-preview), never in a list.
 	static async getVersion(
 		{ documentId, versionId }: { documentId: number, versionId: number },
 	): Promise<Object>
 	{
-		return ajax.runAction('note.infrastructure.DocumentController.getVersion', {
-			data: {
-				documentId: Number(documentId),
-				versionId: Number(versionId),
-			},
+		return getNoteClient().run('note.infrastructure.DocumentController.getVersion', {
+			documentId: Number(documentId),
+			versionId: Number(versionId),
 		});
 	}
 
-	// [API-03] Requires a prior compact() of the patch window — see the 409 retry flow in
+	// Requires a prior compact() of the patch window - see the 409 retry flow in
 	// VersionTimelineComponent.restoreCurrentVersion().
 	//
 	// `operationId` is the caller's name for this restore. The server does not store it - it echoes the
@@ -51,10 +48,10 @@ export class HistoryApi
 			data.operationId = operationId;
 		}
 
-		return ajax.runAction('note.infrastructure.DocumentController.restoreVersion', { data });
+		return getNoteClient().run('note.infrastructure.DocumentController.restoreVersion', data);
 	}
 
-	// [API-04, P2.T4] Keyset feed page — role visibility is applied server-side before the
+	// Keyset feed page - role visibility is applied server-side before the
 	// `types` filter, the filter can only narrow it further (see FeedProvider). An empty
 	// `types` list is the server's own "select all"; the caller must NOT send [] when the user
 	// deselected everything (that reads as "all") — it short-circuits locally instead.
@@ -80,13 +77,13 @@ export class HistoryApi
 			data.afterCursor = afterCursor;
 		}
 
-		return ajax.runAction('note.infrastructure.DocumentController.listFeed', { data });
+		return getNoteClient().run('note.infrastructure.DocumentController.listFeed', data);
 	}
 
-	// [API-06, P3.T3/T4] Server snapshot of "who viewed the document" — the views widget uses
+	// Server snapshot of "who viewed the document" - the views widget uses
 	// this as its base and overlays live awareness join/heartbeat events on top (see
 	// views-widget.js). No separate track call exists here on purpose: a view is recorded
-	// server-side as a side effect of the awareness `join` message (P3.T2), not by this read.
+	// server-side as a side effect of the awareness `join` message, not by this read.
 	static async getViews(
 		{ documentId, limit = 50, afterCursor = null }: {
 			documentId: number,
@@ -108,6 +105,6 @@ export class HistoryApi
 			};
 		}
 
-		return ajax.runAction('note.infrastructure.DocumentController.getViews', { data });
+		return getNoteClient().run('note.infrastructure.DocumentController.getViews', data);
 	}
 }

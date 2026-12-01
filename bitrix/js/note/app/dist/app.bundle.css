@@ -12,8 +12,18 @@ body {
 	font-family: var(--ui-font-family-primary);
 }
 
-#note-editor-app {
+/* The class, not the id: the public circuit mounts the same application under `note-public-app`
+   (see the note.public template), and the id-scoped rule missed it - the page then inherited the
+   text colour of the site template of the public pages, a fixed black that turns invisible on the
+   dark theme. */
+.note-editor-app {
 	color: var(--ui-color-base-1);
+}
+
+/* Personal preference "documents at full width": lifts the cap of the document column. The default
+   width lives with the document layout itself, in note.editor. */
+.note-editor-app--full-width {
+	--note-document-width: 100%;
 }
 
 /* A row, not a column: the right rail is a sibling of the whole left side, so the header is squeezed
@@ -266,7 +276,7 @@ body.note-sidebar-resizing .note-page-brand::after {
 	}
 }
 
-/* [ALG-02] Overlay: the document keeps its width, so the placeholder must not reserve anything —
+/* Overlay: the document keeps its width, so the placeholder must not reserve anything —
    it slides over the page instead, on the layer the panel itself will use. */
 .note-page-ai-chat-pending.is-overlay {
 	position: absolute;
@@ -300,13 +310,21 @@ body.note-sidebar-resizing .note-page-brand::after {
 	overflow: hidden;
 }
 
-.content {
+/* `.content` is the site template's class as much as ours, and under /pub/ the template of the
+   public pages carries its own rule for it - a white card with a margin, a radius and a
+   min-height of 400px. Same weight as a bare `.content` and loaded later, so it used to win: the
+   article area stayed white under dark-theme text. Naming the ancestors puts our rule above it,
+   and the four properties it sets are answered here so the layout does not depend on which of the
+   two sheets came last. In the workspace nothing changes. */
+.note-page .main-layout > .content {
 	position: relative;
 	flex: 1 1 auto;
 	overflow-y: auto;
 	/* @chef-ignore */
 	scrollbar-gutter: stable;
 	min-height: 0;
+	margin: 0;
+	border-radius: 0;
 	background: var(--ui-color-bg-content-primary);
 	/* @chef-ignore */
 	overscroll-behavior: contain;
@@ -446,6 +464,81 @@ body.note-sidebar-resizing .note-page-brand::after {
 }
 
 
+.note-public-password-dialog,
+.note-public-access-denied {
+	font-weight: var(--ui-font-weight-normal);
+	font-size: var(--ui-font-size-lg, 15px);
+	color: var(--ui-color-base-1, #333333);
+	line-height: 1.4;
+	padding: 8px 0;
+}
+
+/* The shell behind the "access closed" window keeps its header and its panel and loses what was
+   being read: the window is uncloseable, and the overlay of a dialog is translucent, so an article
+   left under it stays readable to a visitor who no longer has the right to it. */
+.note-public-access-denied-mode .note-page .main-layout > .content {
+	visibility: hidden;
+}
+
+.note-public-password-hint {
+	padding-bottom: 8px;
+}
+
+/* The error of `ui.system.input` hangs below the field on absolute positioning, so the room for it
+   is reserved here - without it the message runs into whatever stands next. */
+.note-public-password-field {
+	padding-bottom: 10px;
+}
+
+.note-public-password-captcha {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding-top: 4px;
+	padding-bottom: 10px;
+}
+
+.note-public-captcha-image {
+	flex: 0 0 auto;
+	border-radius: var(--ui-border-radius-2xs, 4px);
+}
+
+.note-public-password-notice {
+	padding-top: 8px;
+	color: var(--ui-color-accent-main-alert, #f2543d);
+}
+
+/* WCAG 2.4.1. The link stands off screen until it takes the focus, so the very first Tab of the page
+   leads to the text of the article past the whole panel. */
+.note-page-skip-link {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 992;
+	padding: 10px 16px;
+	transform: translateY(-200%);
+	border-radius: 0 0 var(--ui-border-radius-sm, 8px) 0;
+	background: var(--ui-color-bg-content-primary, #ffffff);
+	color: var(--ui-color-accent-main-link, #2066b0);
+	font-size: var(--ui-font-size-md, 14px);
+	text-decoration: none;
+}
+
+/* The link colour of the dark context gives 4.44:1 on this surface, just under AA; the lighter step
+   of the main accent is the token that reaches 4.88:1 there. The light context keeps the link colour
+   at 6.77:1. */
+.--ui-context-content-dark .note-page-skip-link {
+	color: var(--ui-color-accent-main-primary-alt-2, #2a94ff);
+}
+
+.note-page-skip-link:focus {
+	transform: translateY(0);
+}
+
+.note-page .main-layout > .content:focus {
+	outline: none;
+}
+
 /* ===== Tokens =====
  * Defined under html.note-mobile so they don't pollute desktop :root.
  *
@@ -460,7 +553,7 @@ body.note-sidebar-resizing .note-page-brand::after {
  *   color-gap:           palette cell gap
  *   color-container-pad: margin around palette
  *
- *   mobile-header-h:     compact header height (P3)
+ *   mobile-header-h:     compact header height
  *   drawer-w:            sidebar drawer width
  *   drawer-z:            drawer z-index (< PopupWindow baseIndex 1000, see main.popup ZIndexStack)
  *   backdrop-z:          backdrop z-index (just below drawer)
@@ -490,6 +583,12 @@ html.note-mobile body {
 	height: auto;
 	min-height: 100%;
 	overflow-x: hidden;
+	/* The elastic scroll of iOS pulls the content away from the edge and shows what lies under it -
+	   the root of the document, which the app never paints. Left to itself it is white, and in a dark
+	   theme the reader gets a white strip at the end of every page. The context of the theme reaches
+	   the root inside the shell (note-app's applyThemeClass), so the token resolves to the colour of
+	   the theme rather than to the light one. */
+	background-color: var(--ui-color-bg-content-primary);
 }
 
 html.note-mobile .popup-window-overlay {
@@ -534,6 +633,12 @@ html.note-mobile .main-layout {
 	overflow: visible;
 }
 
+/* The whole page scrolls on the narrow layout, and `.content` stops being a scroller of its own.
+   Selector matched to `.note-page .main-layout > .content` of app.css on purpose: the shorter one
+   this rule used to carry weighed less than the desktop declaration and never applied, so the
+   content area stayed a scroll container that had nothing to scroll - and with
+   `overscroll-behavior: contain` on it the wheel died there instead of reaching the page. */
+html.note-mobile .note-page .main-layout > .content,
 html.note-mobile .content {
 	overflow: visible;
 	/* @chef-ignore */
@@ -565,21 +670,21 @@ html.note-mobile .note-page-header {
 	height: var(--note-mobile-header-h);
 	padding: 0;
 	gap: 0;
-	transition: height 200ms ease;
+	transition: transform 200ms ease;
 }
 
 html.note-mobile .main-layout {
 	padding-top: var(--note-mobile-header-h);
-	transition: padding-top 200ms ease;
 }
 
-/* @chef-ignore */
-html.note-mobile:has(.note-page-header.is-compact) {
-	--note-mobile-header-h: 0px;
-}
-
+/* The header leaves the screen without touching the layout of the page under it. Collapsing it by
+   height carried `.main-layout`'s padding along, so the article moved 48px up under the finger on
+   every flip - and that jump, being larger than the 24px of movement that triggered it, was enough
+   to trigger the next flip on its own. The height also lived in a custom property redefined on the
+   root element, which put a style recalculation of the whole document (~90ms on a page of a
+   thousand nodes) inside the same frame as the scroll. */
 html.note-mobile .note-page-header.is-compact {
-	overflow: hidden;
+	transform: translateY(-100%);
 }
 
 /* The header carries no left block on mobile: the burger stands where the brand does on a desktop, and
@@ -619,7 +724,6 @@ html.note-mobile .note-page-mobile-burger {
 	border: 0;
 	color: var(--ui-color-base-1);
 	cursor: pointer;
-	transition: width 200ms ease, height 200ms ease;
 }
 
 html.note-mobile .note-page-mobile-burger:focus-visible {
@@ -637,8 +741,14 @@ html.note-mobile .sidebar {
 	height: 100dvh;
 	z-index: var(--note-drawer-z);
 	transform: translateX(-100%);
-	transition: transform 220ms ease;
-	box-shadow: 0 0 24px rgba(0, 0, 0, 0.25);
+	/* The closed drawer stands off screen but stays in the document. `inert` takes it out of the tab
+	   order where it is supported, and `visibility` does the same everywhere else; the delay keeps the
+	   closing slide visible. */
+	visibility: hidden;
+	transition: transform 220ms ease, visibility 0s linear 220ms;
+	/* Both the drawer shadow below and the edge shadow the panel carries on the desktop: off-screen
+	   either one still paints past the left edge of the page. */
+	box-shadow: none;
 	flex: none;
 }
 
@@ -646,8 +756,13 @@ html.note-mobile .sidebar:not(.is-collapsed) {
 	min-width: 0;
 }
 
+/* The drop shadow belongs to the open drawer alone: a closed one sits off-screen, but its shadow
+   still spreads past the left edge and reads as a grey strip down the side of the page. */
 html.note-mobile .main-layout.is-mobile-sidebar-open .sidebar {
 	transform: translateX(0);
+	box-shadow: 0 0 24px rgba(0, 0, 0, 0.25);
+	visibility: visible;
+	transition: transform 220ms ease, visibility 0s;
 }
 
 html.note-mobile .note-page-mobile-backdrop {

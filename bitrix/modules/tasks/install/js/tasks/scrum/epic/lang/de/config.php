@@ -2,9 +2,15 @@
 $MESS["TASKS_SCRUM_ADD_EPIC_FORM_TITLE"] = "Neuer Epic";
 $MESS["TASKS_SCRUM_ADD_EPIC_NOTIFY"] = "Epic wurde erstellt";
 $MESS["TASKS_SCRUM_EDIT_EPIC_FORM_TITLE"] = "Epic bearbeiten";
+$MESS["TASKS_SCRUM_EDIT_EPIC_NOTIFY"] = "Epic wurde aktualisiert";
 $MESS["TASKS_SCRUM_EPICS_EMPTY_FIRST_TITLE"] = "Diese Ansicht zeigt Ihre Epics an";
 $MESS["TASKS_SCRUM_EPICS_EMPTY_SECOND_TITLE"] = "Einen ersten Epic erstellen";
+$MESS["TASKS_SCRUM_EPIC_COLOR_BUTTON_LABEL"] = "Epicfarbe auswählen";
+$MESS["TASKS_SCRUM_EPIC_COLOR_DIALOG_LABEL"] = "Epicfarbe";
+$MESS["TASKS_SCRUM_EPIC_DESCRIPTION_LABEL"] = "Epicbeschreibung";
 $MESS["TASKS_SCRUM_EPIC_EDIT_BUTTON"] = "Bearbeiten";
+$MESS["TASKS_SCRUM_EPIC_NAME_LABEL"] = "Epicname";
+$MESS["TASKS_SCRUM_EPIC_SAVE_EDITOR_ERROR"] = "Der Epic konnte nicht gespeichert werden: Der Beschreibungseditor wurde nicht geladen. Schließen Sie das Formular und öffnen Sie es erneut.";
 $MESS["TASKS_SCRUM_SPRINT_ADD_EPIC_COMPLETED_TASKS_LIST_TITLE"] = "Erledigte Aufgaben";
 $MESS["TASKS_SCRUM_SPRINT_ADD_EPIC_LIST_TITLE"] = "Epics";
 $MESS["TASKS_SCRUM_SPRINT_ADD_EPIC_LIST_TOOLBAR_BUTTON"] = "Epic erstellen";

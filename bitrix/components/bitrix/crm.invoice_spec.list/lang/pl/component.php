@@ -17,6 +17,6 @@ $MESS["CRM_MODULE_NOT_INSTALLED_SALE"] = "Moduł e-Sklepu nie jest zainstalowany
 $MESS["CRM_PERMISSION_DENIED"] = "Odmowa dostępu.";
 $MESS["CRM_PRODUCT_CREATE"] = "Utwórz nowy produkt";
 $MESS["CRM_PRODUCT_CREATE_AJAX_ERR"] = "Błąd przetwarzania żądania nowego produktu<br>";
-$MESS["CRM_PRODUCT_CREATE_WAIT"] = "Utwórz produkt…";
+$MESS["CRM_PRODUCT_CREATE_WAIT"] = "Utwórz produkt...";
 $MESS["CRM_UNSUPPORTED_OWNER_TYPE"] = "Nieobsługiwany typ właściciela: \"#OWNER_TYPE#\".";
 ?>

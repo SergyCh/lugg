@@ -75,6 +75,20 @@ class RecentProvider
 		]);
 	}
 
+	/**
+	 * Pinned rows of the user inside one parent chat. b_im_recent keeps no parent of its own, so the
+	 * condition goes through the CHAT reference onto b_im_chat.PARENT_ID; the reference is one-to-one
+	 * (ITEM_CID -> primary key of the chat), so the join adds no row to the count.
+	 */
+	public function countPinnedByParentChat(int $userId, int $parentChatId): int
+	{
+		return RecentTable::getCount([
+			'=USER_ID' => $userId,
+			'=PINNED' => 'Y',
+			'=CHAT.PARENT_ID' => $parentChatId,
+		]);
+	}
+
 	public function getItem(int $userId, int $chatId): ?RecentItem
 	{
 		if ($this->cache->has($userId, $chatId))
@@ -136,6 +150,7 @@ class RecentProvider
 				'PINNED',
 				'DATE_LAST_ACTIVITY',
 				'DATE_UPDATE',
+				'MARKED_ID',
 				'RELATION.LAST_ID',
 				'PREVIEW_SOURCE_CID',
 				'PREVIEW_SOURCE_MID',

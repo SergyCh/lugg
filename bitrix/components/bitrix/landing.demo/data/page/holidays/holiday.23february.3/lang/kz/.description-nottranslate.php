@@ -1,6 +1,6 @@
 <?php
 $MESS["NOTTRANSLATE__LANDING_DEMO_23FEB3_TEXT"] = "Мереке құтты болсын, қымбатты ер азаматтар!";
-$MESS["NOTTRANSLATE__LANDING_DEMO_23FEB3_TEXT1"] = "Парақшаның басы";
+$MESS["NOTTRANSLATE__LANDING_DEMO_23FEB3_TEXT1"] = "Беттің басы";
 $MESS["NOTTRANSLATE__LANDING_DEMO_23FEB3_TEXT2"] = "Біз туралы";
 $MESS["NOTTRANSLATE__LANDING_DEMO_23FEB3_TEXT3"] = "Біздің өнімдер";
 $MESS["NOTTRANSLATE__LANDING_DEMO_23FEB3_TEXT4"] = "Ой-пікірлер";

@@ -1,11 +1,19 @@
 <?php
 $MESS["TASKS_V2_FILES_ADD"] = "Adicionar";
 $MESS["TASKS_V2_FILES_CLEAR"] = "Excluir tudo";
+$MESS["TASKS_V2_FILES_CLOSE"] = "Fechar";
+$MESS["TASKS_V2_FILES_COLLAPSE"] = "Mostrar menos";
 $MESS["TASKS_V2_FILES_COUNT"] = "Arquivos: #COUNT#";
 $MESS["TASKS_V2_FILES_DOWNLOAD_ARCHIVE"] = "Baixar tudo (#FILES_SIZE#)";
+$MESS["TASKS_V2_FILES_EXPAND"] = "Mostrar mais";
 $MESS["TASKS_V2_FILES_LOADING"] = "Carregando arquivos";
 $MESS["TASKS_V2_FILES_MORE"] = "mais";
 $MESS["TASKS_V2_FILES_MY_DRIVE"] = "Meu Drive";
 $MESS["TASKS_V2_FILES_TITLE"] = "Arquivos";
 $MESS["TASKS_V2_FILES_UPLOAD"] = "Carregar arquivos";
 $MESS["TASKS_V2_FILES_UPLOAD_BUTTON"] = "Carregar";
+$MESS["TASKS_V2_FILES_VIEW_LIST"] = "Lista";
+$MESS["TASKS_V2_FILES_VIEW_ONBOARDING_TEXT"] = "Selecione o modo de visualização de arquivo preferido: lista ou lado a lado.";
+$MESS["TASKS_V2_FILES_VIEW_ONBOARDING_TITLE"] = "Definir o modo de visualização do arquivo";
+$MESS["TASKS_V2_FILES_VIEW_SWITCHER_TITLE"] = "Modo de exibição";
+$MESS["TASKS_V2_FILES_VIEW_TILE"] = "Lado a lado";

@@ -18,6 +18,7 @@ final class UserEventMessage extends AbstractMessage
 		public int $occurredAt,
 		public int $enqueuedAt,
 		public ?bool $isAdmin = null,
+		public ?bool $isIntegrator = null,
 		public ?int $groupEventSequence = null,
 		public ?int $firstAttemptAt = null,
 		public bool $attemptPrepared = false,
@@ -25,17 +26,22 @@ final class UserEventMessage extends AbstractMessage
 	) {
 		if ($this->change === UserEventChange::GroupsChanged)
 		{
-			if ($this->isAdmin === null || $this->groupEventSequence === null || $this->groupEventSequence <= 0)
+			if (
+				$this->isAdmin === null
+				|| $this->isIntegrator === null
+				|| $this->groupEventSequence === null
+				|| $this->groupEventSequence <= 0
+			)
 			{
 				throw new \InvalidArgumentException(
-					'Groups changed event requires admin flag and positive group event sequence',
+					'Groups changed event requires admin flag, integrator flag and positive group event sequence',
 				);
 			}
 
 			return;
 		}
 
-		if ($this->isAdmin !== null || $this->groupEventSequence !== null)
+		if ($this->isAdmin !== null || $this->isIntegrator !== null || $this->groupEventSequence !== null)
 		{
 			throw new \InvalidArgumentException('Group event fields are only allowed for groups changed event');
 		}
@@ -69,7 +75,7 @@ final class UserEventMessage extends AbstractMessage
 		$data['change'] = $this->change->value;
 		if ($this->change !== UserEventChange::GroupsChanged)
 		{
-			unset($data['isAdmin'], $data['groupEventSequence']);
+			unset($data['isAdmin'], $data['isIntegrator'], $data['groupEventSequence']);
 		}
 
 		return $data;
@@ -82,20 +88,27 @@ final class UserEventMessage extends AbstractMessage
 			if (
 				!array_key_exists('isAdmin', $data)
 				|| !is_bool($data['isAdmin'])
+				|| !array_key_exists('isIntegrator', $data)
+				|| !is_bool($data['isIntegrator'])
 				|| !array_key_exists('groupEventSequence', $data)
 				|| !is_int($data['groupEventSequence'])
 				|| $data['groupEventSequence'] <= 0
 			)
 			{
 				throw new \InvalidArgumentException(
-					'Groups changed event requires boolean admin flag and positive integer group event sequence',
+					'Groups changed event requires boolean admin and integrator flags'
+					. ' and positive integer group event sequence',
 				);
 			}
 
 			return;
 		}
 
-		if (($data['isAdmin'] ?? null) !== null || ($data['groupEventSequence'] ?? null) !== null)
+		if (
+			($data['isAdmin'] ?? null) !== null
+			|| ($data['isIntegrator'] ?? null) !== null
+			|| ($data['groupEventSequence'] ?? null) !== null
+		)
 		{
 			throw new \InvalidArgumentException('Group event fields are only allowed for groups changed event');
 		}

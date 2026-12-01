@@ -10,6 +10,7 @@ return [
 	'js' => 'dist/timeline.bundle.js',
 	'rel' => [
 		'crm.field.color-selector',
+		'crm.timeline.dialog',
 		'crm.timeline.item',
 		'crm.timeline.tools',
 		'main.core',

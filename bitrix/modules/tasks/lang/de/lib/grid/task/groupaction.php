@@ -1,4 +1,5 @@
 <?php
+
 $MESS["TASKS_LIST_CHOOSE_ACTION"] = "Aktion auswählen";
 $MESS["TASKS_LIST_GROUP_ACTION_ADD_ACCOMPLICE"] = "Mitwirkende hinzufügen";
 $MESS["TASKS_LIST_GROUP_ACTION_ADD_AUDITOR"] = "Beobachter hinzufügen";

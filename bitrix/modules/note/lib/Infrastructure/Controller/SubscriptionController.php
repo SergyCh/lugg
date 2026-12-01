@@ -5,25 +5,29 @@ declare(strict_types=1);
 namespace Bitrix\Note\Infrastructure\Controller;
 
 use Bitrix\Main\Command\Exception\CommandException;
+use Bitrix\Main\Config\Feature;
 use Bitrix\Main\Context;
 use Bitrix\Main\Engine\Controller;
 use Bitrix\Main\Error;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Note\Internal\Access\Service\CollectionAccessService;
 use Bitrix\Note\Internal\Access\Service\DocumentAccessService;
+use Bitrix\Note\Internal\Config\Feature\DocumentNotifications;
 use Bitrix\Note\Internal\Exceptions\AccessDeniedException;
 use Bitrix\Note\Internal\Exceptions\DocumentNotFoundException;
 use Bitrix\Note\Internal\Model\SubscriptionTable;
 use Bitrix\Note\Internal\Repository\DocumentRepository;
+use Bitrix\Note\Internal\Service\Notification\NotificationShippingPolicy;
 use Bitrix\Note\Internal\Service\Subscription\CoverageResolver;
+use Bitrix\Note\Internal\Service\Subscription\SubscriptionListService;
 use Bitrix\Note\Public\Command\RemoveSubscriptionCommand;
 use Bitrix\Note\Public\Command\SetSubscriptionCommand;
 use Bitrix\Note\Public\Provider\SubscriptionProvider;
 
 /**
- * [P6.T3 / API-07..09] Bell control: subscribe/change scope, unsubscribe, and
- * read state. No auto-subscription anywhere in the module — every row here is
- * created by an explicit user action.
+ * Bell control: subscribe/change scope, unsubscribe, and
+ * read state, plus the sidebar's list of subscribed articles. No auto-subscription anywhere in the
+ * module: every row here is created by an explicit user action.
  */
 class SubscriptionController extends Controller
 {
@@ -35,10 +39,6 @@ class SubscriptionController extends Controller
 	// number in STATES_BATCH_SIZE), because a branch is read whole on every page it grows by and a
 	// silently trimmed tail would draw rows with no bell where a bell belongs.
 	private const MAX_STATES_BATCH = 200;
-	private const ALLOWED_MODES_BY_SCOPE = [
-		SubscriptionTable::SCOPE_DOCUMENT => [SubscriptionTable::MODE_SELF, SubscriptionTable::MODE_SUBTREE, SubscriptionTable::MODE_MUTED],
-		SubscriptionTable::SCOPE_COLLECTION => [SubscriptionTable::MODE_ALL],
-	];
 
 	protected function getDefaultPreFilters(): array
 	{
@@ -51,11 +51,45 @@ class SubscriptionController extends Controller
 	}
 
 	/**
-	 * [API-07] Subscribe / change scope. Idempotent upsert; requires LEVEL_VIEW on
+	 * One page of the caller's own subscribed articles, ordered (ID DESC). The end of the list is
+	 * `nextCursor === null`, never the number of returned rows, which the visibility predicate and
+	 * a document lost between two queries may leave short.
+	 *
+	 * The cursor is a bare `{id}`: this list carries no manual order, so unlike the favorites one it
+	 * needs no position in the key. No filters either: scope and mode are what the list IS.
+	 *
+	 * With the portal feature off the block offering this list is hidden, so an empty page is the
+	 * honest answer: there is nothing to show and nothing went wrong.
+	 *
+	 * @param array{id: int}|null $afterCursor
+	 */
+	public function listAction(int $limit = SubscriptionListService::DEFAULT_LIMIT, ?array $afterCursor = null): ?array
+	{
+		$userId = (int)$this->getCurrentUser()->getId();
+		if ($userId <= 0 || !Feature::isEnabled(DocumentNotifications::class))
+		{
+			return ['items' => [], 'nextCursor' => null];
+		}
+
+		return (new SubscriptionProvider())->getPage($userId, $limit, $afterCursor);
+	}
+
+	/**
+	 * Subscribe / change scope. Idempotent upsert; requires LEVEL_VIEW on
 	 * the target (you can only subscribe to something you can see).
 	 */
 	public function setAction(string $scope, int $entityId, string $mode): ?array
 	{
+		// The bell offering this is hidden while the feature is off, so a call arriving here is not one
+		// the interface can make. Refused rather than stored: a row written now would start delivering
+		// the moment the option goes on, without the user ever having asked for it.
+		if (!Feature::isEnabled(DocumentNotifications::class))
+		{
+			$this->addError(new Error(Loc::getMessage('NOTE_SUBSCRIPTION_SET_ERROR')));
+
+			return null;
+		}
+
 		$scope = mb_strtolower(trim($scope));
 		$mode = mb_strtolower(trim($mode));
 
@@ -72,7 +106,7 @@ class SubscriptionController extends Controller
 		$userId = (int)$this->getCurrentUser()->getId();
 		try
 		{
-			$result = (new SetSubscriptionCommand($userId, $scope, $entityId, $mode))->run();
+			(new SetSubscriptionCommand($userId, $scope, $entityId, $mode))->run();
 		}
 		catch (CommandException)
 		{
@@ -81,24 +115,11 @@ class SubscriptionController extends Controller
 			return null;
 		}
 
-		// [API-05] The invariant refuses through Result data, not an exception: AbstractCommand::run()
-		// wraps every exception of execute() into CommandException, so a typed catch cannot tell the
-		// reasons apart.
-		if (($result->getData()['errorCode'] ?? null) === SetSubscriptionCommand::ERROR_FAVORITE_REQUIRED)
-		{
-			$this->addError(new Error(
-				Loc::getMessage('NOTE_SUBSCRIPTION_FAVORITE_REQUIRED'),
-				SetSubscriptionCommand::ERROR_FAVORITE_REQUIRED,
-			));
-
-			return null;
-		}
-
 		return ['success' => true];
 	}
 
 	/**
-	 * [API-08] Unsubscribe — removes the caller's own subscription. No
+	 * Unsubscribe - removes the caller's own subscription. No
 	 * target-access check: a user must be able to unsubscribe even after losing
 	 * view rights on the target.
 	 */
@@ -129,7 +150,7 @@ class SubscriptionController extends Controller
 	}
 
 	/**
-	 * [API-09] State for the bell control. `collectionId` is normally the
+	 * State for the bell control. `collectionId` is normally the
 	 * document's own collection and only needs passing when the caller wants to
 	 * confirm it explicitly (e.g. a stale client-side breadcrumb).
 	 */
@@ -157,7 +178,7 @@ class SubscriptionController extends Controller
 	}
 
 	/**
-	 * [P4.T6 / API-06] Coverage states of a whole branch in one call. The tree endpoints carry no
+	 * Coverage states of a whole branch in one call. The tree endpoints carry no
 	 * notification state (the main tree draws no bells), yet the nested rows of an expanded favorites
 	 * row have to show coverage and mute - hence this batch read.
 	 *
@@ -174,6 +195,13 @@ class SubscriptionController extends Controller
 
 		$userId = (int)$this->getCurrentUser()->getId();
 		if ($userId <= 0 || $collectionId <= 0)
+		{
+			return $empty;
+		}
+
+		// A deleted base draws no bells: its documents are read from the recycle bin, and the states
+		// of the subscriptions that survive there are nothing the interface offers to change.
+		if (!DocumentAccessService::isCollectionAlive($collectionId))
 		{
 			return $empty;
 		}
@@ -234,7 +262,9 @@ class SubscriptionController extends Controller
 			return false;
 		}
 
-		if (!in_array($mode, self::ALLOWED_MODES_BY_SCOPE[$scope], true))
+		// Which modes exist at all is a shipping decision, not the transport's own: the whitelist
+		// comes from the policy so that widening delivery never leaves the endpoint behind.
+		if (!in_array($mode, NotificationShippingPolicy::shippedModes($scope), true))
 		{
 			$this->addError(new Error(Loc::getMessage('NOTE_SUBSCRIPTION_INVALID_MODE'), 'INVALID_MODE'));
 

@@ -1,10 +1,12 @@
 import { Type } from 'main.core';
 import { BIcon } from 'ui.icon-set.api.vue';
 import { Outline, Main } from 'ui.icon-set.api.core';
+import { parseValue } from 'bizproc.setup-template';
 import './constant-field.css';
 import { CONSTANT_TYPES } from '../../constants';
 import { buildUserPreselectedItems } from '../../lib/user-value';
 import { resolveUserNames } from '../../lib/user-name-resolver';
+import { getBoolValueLabel } from '../constant-value/bool';
 import type { ConstantConfiguration } from '../../types';
 
 // @vue/component
@@ -59,6 +61,24 @@ export const ConstantField = {
 		{
 			return this.item.constantType === CONSTANT_TYPES.USER;
 		},
+		isBoolConstant(): boolean
+		{
+			return this.item.constantType === CONSTANT_TYPES.BOOL;
+		},
+		isDateConstant(): boolean
+		{
+			return [CONSTANT_TYPES.DATE, CONSTANT_TYPES.DATETIME].includes(this.item.constantType);
+		},
+		/**
+		 * User, date and bool values are not plain text: they carry preselected items, a timezone suffix
+		 * or the stored Y/N, so the card only shows them and the constant form owns editing. The input is
+		 * readonly rather than disabled: the value stays in the Tab order, is read out by a screen reader
+		 * and can be selected.
+		 */
+		isValueReadonly(): boolean
+		{
+			return this.isUserConstant || this.isDateConstant || this.isBoolConstant;
+		},
 		displayValue(): string
 		{
 			if (this.isUserConstant)
@@ -67,6 +87,22 @@ export const ConstantField = {
 			}
 
 			const value = this.item.default;
+			if (this.isBoolConstant)
+			{
+				// The stored value stays Y/N, the card shows the human-readable option.
+				return Type.isArray(value)
+					? value.map((item: string) => getBoolValueLabel(item)).join(', ')
+					: getBoolValueLabel(value);
+			}
+
+			// The timezone suffix stays in the stored value, the card shows the date only.
+			if (this.isDateConstant)
+			{
+				return Type.isArray(value)
+					? value.map((item: string) => parseValue(item).text).join(', ')
+					: parseValue(value).text;
+			}
+
 			if (Type.isArray(value))
 			{
 				return value.join(', ');
@@ -144,7 +180,10 @@ export const ConstantField = {
 		},
 	},
 	template: `
-		<div class="bizproc-setuptemplateactivity-field-wrapper">
+		<div
+			class="bizproc-setuptemplateactivity-field-wrapper"
+			:data-testid="'bizproc-setup-template-constant-field-' + item.id"
+		>
 			<div
 				class="bizproc-setuptemplateactivity-field-drag-icon"
 				@mousedown.prevent="handleDragStart"
@@ -164,7 +203,7 @@ export const ConstantField = {
 								:value="displayValue"
 								class="ui-ctl-element"
 								type="text"
-								:readonly="isUserConstant"
+								:readonly="isValueReadonly"
 								data-testid="bizproc-setup-template-constant-field-value"
 								@input="onInput"
 							/>
@@ -175,12 +214,14 @@ export const ConstantField = {
 							:name="Outline.EDIT_L"
 							:size="18"
 							class="bizproc-setuptemplateactivity-constant-edit__control-icon"
+							data-testid="bizproc-setup-template-constant-field-edit-btn"
 							@click="onEdit"
 						/>
 						<BIcon
 							:name="Outline.CROSS_L"
 							:size="18"
 							class="bizproc-setuptemplateactivity-constant-edit__control-icon"
+							data-testid="bizproc-setup-template-constant-field-delete-btn"
 							@click="$emit('delete')"
 						/>
 					</div>

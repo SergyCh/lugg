@@ -1,6 +1,8 @@
 <?php
 $MESS["CRM_BIC_DEAL_PRODUCT_ROW_FIELD_CATEGORY"] = "Pipeline";
 $MESS["CRM_BIC_DEAL_PRODUCT_ROW_FIELD_CATEGORY_NAME"] = "Pipeline-Name";
+$MESS['CRM_BIC_DEAL_PRODUCT_ROW_FIELD_CURRENCY_ID'] = 'Währung';
+$MESS['CRM_BIC_DEAL_PRODUCT_ROW_FIELD_CURRENCY_ID_FULL'] = 'Währung des Auftrags, in der die Beträge der Produktposition berechnet werden.';
 $MESS["CRM_BIC_DEAL_PRODUCT_ROW_FIELD_CUSTOMIZED"] = "Geändert";
 $MESS["CRM_BIC_DEAL_PRODUCT_ROW_FIELD_CUSTOMIZED_FULL"] = "Element wurde manuell geändert, nachdem es zum CRM-Auftrag hinzugefügt wurde (Y - ja, N - nein)";
 $MESS["CRM_BIC_DEAL_PRODUCT_ROW_FIELD_DEAL_CLOSEDATE"] = "Auftrag geschlossen am";
@@ -28,10 +30,16 @@ $MESS["CRM_BIC_DEAL_PRODUCT_ROW_FIELD_PRODUCT_ID"] = "ID des Produkts";
 $MESS["CRM_BIC_DEAL_PRODUCT_ROW_FIELD_PRODUCT_NAME"] = "Produktname";
 $MESS["CRM_BIC_DEAL_PRODUCT_ROW_FIELD_QUANTITY"] = "Menge";
 $MESS["CRM_BIC_DEAL_PRODUCT_ROW_FIELD_SORT"] = "Sortierordnung";
+$MESS['CRM_BIC_DEAL_PRODUCT_ROW_FIELD_SUM_EXCLUSIVE'] = 'Betrag mit Rabatt, ohne Steuer';
+$MESS['CRM_BIC_DEAL_PRODUCT_ROW_FIELD_SUM_EXCLUSIVE_FULL'] = 'Preis mit Rabatt, ohne Steuer, multipliziert mit der Menge. Wird auf die im Währungsformat des Auftrags angegebene Anzahl von Nachkommastellen gerundet.';
+$MESS['CRM_BIC_DEAL_PRODUCT_ROW_FIELD_SUM_NETTO'] = 'Betrag ohne Rabatt und ohne Steuer';
+$MESS['CRM_BIC_DEAL_PRODUCT_ROW_FIELD_SUM_NETTO_FULL'] = 'Preis ohne Rabatt und ohne Steuer, multipliziert mit der Menge. Wird auf die im Währungsformat des Auftrags angegebene Anzahl von Nachkommastellen gerundet.';
+$MESS['CRM_BIC_DEAL_PRODUCT_ROW_FIELD_SUM_TOTAL'] = 'Betrag mit Rabatt und Steuer';
+$MESS['CRM_BIC_DEAL_PRODUCT_ROW_FIELD_SUM_TOTAL_FULL'] = 'Gesamtbetrag der Position. Ist die Steuer im Preis enthalten, entspricht der Betrag dem Preis multipliziert mit der Menge. Andernfalls wird die Steuer zum Preis mit Rabatt, ohne Steuer, multipliziert mit der Menge addiert. Wird auf die im Währungsformat des Auftrags angegebene Anzahl von Nachkommastellen gerundet. Wenn in Bitrix24 standortabhängige Steuern aktiviert sind, enthält dieser Betrag die Steuer. Die Produkttabelle im Formular des Auftrags zeigt in diesem Modus den Betrag ohne Steuer.';
 $MESS["CRM_BIC_DEAL_PRODUCT_ROW_FIELD_SUPERPARENT"] = "Übergeordneter Produktbereich";
 $MESS["CRM_BIC_DEAL_PRODUCT_ROW_FIELD_SUPERSUPERPARENT"] = "Übergeordnetes Element des übergeordneten Produktbereichs";
 $MESS["CRM_BIC_DEAL_PRODUCT_ROW_FIELD_TAX_INCLUDED"] = "Steuer in den Preis einschließen";
 $MESS["CRM_BIC_DEAL_PRODUCT_ROW_FIELD_TAX_INCLUDED_FULL"] = "Y - ja, N - nein";
 $MESS["CRM_BIC_DEAL_PRODUCT_ROW_FIELD_TAX_RATE"] = "Steuer";
 $MESS["CRM_BIC_DEAL_PRODUCT_ROW_TABLE"] = "Auftrag: Produkte";
-$MESS["CRM_BIC_DEAL_PRODUCT_ROW_TABLE_DESCRIPTION_FULL"] = "Beinhaltet Informationen über Produkte in Aufträgen aus den Standardfeldern.";
+$MESS["CRM_BIC_DEAL_PRODUCT_ROW_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Daten zu Waren und Dienstleistungen in CRM-Deals: Preise, Menge, Rabatte, Steuern, Maßeinheiten und Katalogabschnitte.";

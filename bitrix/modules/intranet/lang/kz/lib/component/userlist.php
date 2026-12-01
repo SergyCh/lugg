@@ -1,4 +1,5 @@
 <?php
+$MESS['INTRANET_USER_LIST_DELETE_FAILED'] = 'Қызметкерді жою мүмкін болмады. Қайталап көріңіз';
 $MESS["INTRANET_USER_LIST_STATUS_ABSENT"] = "Кеңседен тыс";
 $MESS["INTRANET_USER_LIST_STATUS_ADMIN"] = "Әкімші";
 $MESS["INTRANET_USER_LIST_STATUS_INTEGRATOR"] = "Интегратор";

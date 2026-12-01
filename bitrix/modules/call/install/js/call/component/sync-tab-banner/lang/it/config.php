@@ -1,0 +1,2 @@
+<?php
+$MESS["CALL_SYNC_TAB_BANNER_FEATURE_LINK"] = "Chiamata individuale con ospite";

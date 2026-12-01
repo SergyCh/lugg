@@ -26,9 +26,18 @@ export const CopilotTextarea = {
 			type: [Boolean, Object],
 			default: true,
 		},
+		// pass-through only: this wrapper serves both the messenger and the embeddable widget
+		withKeyboardNavigation: {
+			type: Boolean,
+			default: false,
+		},
 		deferredDialogPromise: {
 			type: Object,
 			default: null,
+		},
+		allowBeforeSendOnUninitedTemp: {
+			type: Boolean,
+			default: false,
 		},
 		heightConfig: {
 			/** @type {{ storageKey?: string, minHeight?: number }} */
@@ -71,7 +80,9 @@ export const CopilotTextarea = {
 			:withSmileSelector="false"
 			:disabled="disabled"
 			:withDraft="withDraft"
+			:withKeyboardNavigation="withKeyboardNavigation"
 			:deferredDialogPromise="deferredDialogPromise"
+			:allowBeforeSendOnUninitedTemp="allowBeforeSendOnUninitedTemp"
 			:heightConfig="heightConfig"
 		>
 			<template #bottom-panel-buttons>

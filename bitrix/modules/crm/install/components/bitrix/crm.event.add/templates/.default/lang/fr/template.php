@@ -1,10 +1,10 @@
 <?php
 $MESS["CRM_EVENT_ADD_BUTTON"] = "Ajouter";
 $MESS["CRM_EVENT_ADD_FILE"] = "Attacher le fichier";
-$MESS["CRM_EVENT_ADD_ID"] = "Type d'évènement";
-$MESS["CRM_EVENT_ADD_TITLE"] = "Créer un nouvel évènement";
-$MESS["CRM_EVENT_DATE"] = "Date de l'évènement";
-$MESS["CRM_EVENT_DESC_TITLE"] = "Veuillez saisir la description de l'évènement";
+$MESS["CRM_EVENT_ADD_ID"] = "Type d'événement";
+$MESS["CRM_EVENT_ADD_TITLE"] = "Créer un nouvel événement";
+$MESS["CRM_EVENT_DATE"] = "Date de l'événement";
+$MESS["CRM_EVENT_DESC_TITLE"] = "Veuillez saisir la description de l'événement";
 $MESS["CRM_EVENT_MESSAGE_OBSOLETE"] = "Le type 'Adresse email envoyé' est périmé, et il ne sert qu'à assurer une compatibilité inverse. Veuillez utiliser l'instruction 'Écrire une lettre'.";
 $MESS["CRM_EVENT_PHONE_OBSOLETE"] = "Le type 'Appel téléphonique' est périmé et laissé seulement pour assurer la rétrocompatibilité. Veuille utiliser l'instruction 'Ajouter un appel'.";
 $MESS["CRM_EVENT_QUOTE_STATUS_ID_MSGVER_2"] = "Étape du devis";

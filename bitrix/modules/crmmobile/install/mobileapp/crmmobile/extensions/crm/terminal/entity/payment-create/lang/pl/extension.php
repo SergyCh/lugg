@@ -1,6 +1,6 @@
 <?php
 $MESS["M_CRM_TL_EPC_FINISH_STEP_BACK_TO_DEAL"] = "Powrót do deala";
-$MESS["M_CRM_TL_EPC_FINISH_STEP_CREATING_PAYMENT"] = "Zapisywanie…";
+$MESS["M_CRM_TL_EPC_FINISH_STEP_CREATING_PAYMENT"] = "Zapisywanie...";
 $MESS["M_CRM_TL_EPC_FINISH_STEP_ERROR_TEXT"] = "Spróbuj ponownie i skontaktuj się z administratorem Bitrix24";
 $MESS["M_CRM_TL_EPC_FINISH_STEP_ERROR_TITLE"] = "Nie można utworzyć płatności";
 $MESS["M_CRM_TL_EPC_FINISH_STEP_RECEIVE_PAYMENT"] = "Odbierz płatność";

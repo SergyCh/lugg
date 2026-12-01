@@ -7,6 +7,9 @@ use Bitrix\Disk\SystemUser;
 use \Bitrix\Im as IM;
 use Bitrix\Im\V2\Entity\File\Param\Transcribable;
 use Bitrix\Im\V2\Entity\File\ParamCollection;
+use Bitrix\Im\V2\Integration\Disk\UploadCleanupService;
+use Bitrix\Im\V2\Integration\Disk\UploadQuotaService;
+use Bitrix\Im\V2\Integration\Disk\UploadQuotaStop;
 use Bitrix\Main\Engine\Response\Converter;
 use Bitrix\Main\Loader;
 use \Bitrix\Main\Localization\Loc;
@@ -439,11 +442,17 @@ class CIMDisk
 
 		/** global \CUser $USER */
 		global $USER;
+		$messageIdsOfFile = [];
 		if (
 			$fileModel->getCreatedBy() == self::GetUserId()
 			|| $USER->IsAdmin()
 		)
 		{
+			// read before the deletion: OnAfterDeleteFile strips FILE_ID, and the messages of the file
+			// are no longer reachable by it afterwards. The chat is a part of the filter on purpose: the
+			// folder of the file is already known to belong to it, and only there the user acted
+			$messageIdsOfFile = \CIMMessageParam::GetMessageIdByParam('FILE_ID', $fileId, $chatId);
+
 			// allow deleting only owned files
 			$fileModel->delete(self::GetUserId());
 			$notifyUsers = array_keys($chatRelation);
@@ -496,7 +505,96 @@ class CIMDisk
 			}
 		}
 
+		self::deleteMessagesLeftWithoutContent($messageIdsOfFile);
+
 		return true;
+	}
+
+	/**
+	 * A message whose whole content was the deleted file must not stay in the chat. The send path refuses
+	 * to create such a message at all (@see \Bitrix\Im\V2\Message::isCompletelyEmpty), so a row left
+	 * behind breaks an invariant the rest of the product relies on: clients draw it as a stub, and the
+	 * menu of that stub offers no way out of it. A video note and a voice message are exactly this case.
+	 *
+	 * The regular message deletion is used on purpose and not a direct removal: it is what weighs the read
+	 * state of the message and chooses between a complete and a soft delete, the same way the menu of the
+	 * message does. A message that keeps text, another file or any other content is left alone - there the
+	 * deletion of one file is what the person asked for.
+	 *
+	 * One message per file is the usual case, but not the only one: in a collab the same disk file is reused
+	 * instead of copied, so a note sent twice leaves two empty messages behind. They come from one chat -
+	 * the filter of the read above says so - and are handed to the deletion as one collection, which is what
+	 * weighs the access of the chat and cleans its cache once for all of them.
+	 *
+	 * @param array $messageIds ids of the messages that declared the file, read before its deletion
+	 */
+	protected static function deleteMessagesLeftWithoutContent(array $messageIds): void
+	{
+		$ids = array_values(array_map('intval', $messageIds));
+		if (empty($ids))
+		{
+			return;
+		}
+
+		$messages = new IM\V2\MessageCollection($ids);
+		$messages->fillParams();
+
+		$emptyMessages = $messages->filter(
+			static fn(IM\V2\Message $message): bool => $message->isCompletelyEmpty()
+		);
+
+		if ($emptyMessages->count() === 0)
+		{
+			return;
+		}
+
+		// the outcome is not propagated on purpose: the file is already gone, and a refusal of the
+		// message deletion (no access to the chat of a foreign copy of the file) must not turn the
+		// successful deletion of the file into a failure. It goes to the log instead - a refused
+		// deletion leaves behind exactly the message this method exists to remove
+		$deleteService = new IM\V2\Message\Delete\DeleteService($emptyMessages);
+
+		// the modes are asked before the deletion and kept along with the messages: a refused message is
+		// dropped from the collection by delete() itself, and it is the one the log exists for
+		$messagesWithMode = [];
+		foreach ($emptyMessages as $message)
+		{
+			$messagesWithMode[] = [$message, $deleteService->canDelete((int)$message->getMessageId())];
+		}
+
+		$deleteResult = $deleteService->delete();
+
+		foreach ($messagesWithMode as [$message, $deletionMode])
+		{
+			if ($deletionMode === IM\V2\Message\Delete\DeletionMode::None || !$deleteResult->isSuccess())
+			{
+				self::logMessageLeftWithoutContent($message, $deleteResult);
+			}
+		}
+	}
+
+	/**
+	 * The deletion of the file answers success either way, so the log is the only trace of a message that
+	 * stayed in the chat without any content. The refusal is silent by design and it is not exotic: the right
+	 * to delete the file and the right to delete the message are decided by different predicates. An
+	 * administrator of the portal passes \CUser::IsAdmin() of the file branch, while the deletion of the
+	 * message asks \Bitrix\Im\V2\Entity\User\User::isSuperAdmin and the actions of the chat; a member of a
+	 * channel may hold no right to delete even own message. An empty error list means the rights of the chat
+	 * refused the deletion, a filled one means the chat itself was unreachable.
+	 *
+	 * @param IM\V2\Message $message message that kept no content after the deletion of the file
+	 * @param \Bitrix\Main\Result $result outcome of the message deletion
+	 */
+	private static function logMessageLeftWithoutContent(IM\V2\Message $message, \Bitrix\Main\Result $result): void
+	{
+		(new IM\V2\Logger('chat_message_left_without_content'))->logArray([
+			'messageId' => $message->getMessageId(),
+			'chatId' => $message->getChatId(),
+			'errors' => array_map(
+				static fn(\Bitrix\Main\Error $error): string => $error->getCode() . ': ' . $error->getMessage(),
+				$result->getErrors()
+			),
+		]);
 	}
 
 	/**
@@ -509,6 +607,37 @@ class CIMDisk
 	 */
 	public static function UploadFileFromDisk($chatId, $files, $text = '', $options = [], $robot = false)
 	{
+		$preparedFiles = self::prepareFilesInChat($chatId, $files, $options, $robot, true);
+		if ($preparedFiles === false)
+		{
+			return false;
+		}
+
+		return self::createMessageWithFiles($chatId, $preparedFiles, $text, $options, $robot);
+	}
+
+	/**
+	 * Brings files into the chat folder as a copy or a symlink, shares them with the chat members
+	 * and writes messenger file params. Does not create a message.
+	 *
+	 * @internal The first half of {@see UploadFileFromDisk()}, split out so the edit of a message can bring files
+	 *           into the chat without sending one. Not part of the compatibility surface of this class: use
+	 *           {@see UploadFileFromDisk()} from outside the im module.
+	 *
+	 * @param int $chatId
+	 * @param array $files
+	 * @param array $options
+	 * @param bool $robot
+	 * @return array|bool
+	 */
+	public static function prepareFilesInChat(
+		$chatId,
+		$files,
+		$options = [],
+		$robot = false,
+		bool $claimUploadsForPublication = false,
+	)
+	{
 		if ((int)$chatId <= 0 || empty($files))
 		{
 			return false;
@@ -520,38 +649,24 @@ class CIMDisk
 			return false;
 		}
 
-		if (isset($options['USER_ID']))
+		$userId = self::resolveUploadUserId($options);
+		if ($userId === null)
 		{
-			$userId = (int)$options['USER_ID'];
-		}
-		else
-		{
-			$userId = self::GetUserId();
-			if (!$userId)
-			{
-				return false;
-			}
+			return false;
 		}
 
 		$skipUserCheck = isset($options['SKIP_USER_CHECK']) && $options['SKIP_USER_CHECK'] === true;
-		$linesSilentMode = isset($options['LINES_SILENT_MODE']) && $options['LINES_SILENT_MODE'] === true;
 		$makeSymlink = isset($options['SYMLINK']) && $options['SYMLINK'] === true;
-		$templateId = isset($options['TEMPLATE_ID']) && $options['TEMPLATE_ID'] <> '' ? $options['TEMPLATE_ID'] : '';
-		$fileTemplateId = isset($options['FILE_TEMPLATE_ID']) && $options['FILE_TEMPLATE_ID'] <> '' ? $options['FILE_TEMPLATE_ID'] : '';
-		$attach = $options['ATTACH'] ?? null;
 		$asFile = isset($options['AS_FILE']) && $options['AS_FILE'] === 'Y';
-		$params = isset($options['PARAMS']) && is_array($options['PARAMS']) ? $options['PARAMS'] : null;
 		$fileParams =
 			isset($options['FILE_PARAMS']) && is_array($options['FILE_PARAMS'])
 				? $options['FILE_PARAMS']
 				: null
 		;
-
-		$waitFullExecution = $options['WAIT_FULL_EXECUTION'] ?? 'Y';
-		if ($chat->getEntityType() === 'LINES' || $chat->getEntityType() === 'LIVECHAT')
-		{
-			$waitFullExecution = 'Y';
-		}
+		$preloadedFileModels = is_array($options['PRELOADED_FILE_MODELS'] ?? null)
+			? $options['PRELOADED_FILE_MODELS']
+			: []
+		;
 
 		$chatRelation = $chat->getRelations();
 
@@ -575,28 +690,104 @@ class CIMDisk
 		$result['FILES'] = [];
 		$result['DISK_ID'] = [];
 		$result['FILE_MODELS'] = [];
+		$result['CREATED_FILE_MODELS'] = [];
 		$uploadedFileIds = [];
+		$preparedBatch = self::prepareUploadedFilesForChat(
+			(int)$chatId,
+			$files,
+			$skipUserCheck ? null : $userId,
+			$claimUploadsForPublication,
+		);
+		if ($preparedBatch === false)
+		{
+			return false;
+		}
+		$preparedUploads = $preparedBatch['files'];
+		$confirmedRevokedIds = array_fill_keys($preparedBatch['confirmedRevokedIds'], true);
+		$publicationClaims = [];
+		foreach ($preparedBatch['publicationClaims'] as $objectId => $claimToken)
+		{
+			$file = $preparedUploads['upload' . $objectId] ?? null;
+			if ($file instanceof File)
+			{
+				$publicationClaims[$objectId] = [
+					'file' => $file,
+					'claimToken' => $claimToken,
+					'expectedGlobalContentVersion' => (int)$file->getGlobalContentVersion(),
+				];
+			}
+		}
+
 		foreach ($files as $fileId)
 		{
+			// a preloaded model is a cache for getFileModel(), never a permission to read the file
+			$preloadedFileModel = $preloadedFileModels[$fileId] ?? null;
+			if (
+				!$preloadedFileModel instanceof File
+				|| !self::canReadFileModel($preloadedFileModel, $skipUserCheck ? 0 : $userId)
+			)
+			{
+				$preloadedFileModel = null;
+			}
+
 			$uploaded = false;
+			$sourceFileId = null;
 			if (mb_substr($fileId, 0, 6) === 'upload')
 			{
 				$uploaded = true;
-				$newFile = self::uploadFromLocalDisk($chatId, (int)mb_substr($fileId, 6), $skipUserCheck ? 0 : $userId, $asFile);
+				$sourceFileId = (int)mb_substr($fileId, 6);
+				$uploadFileModel = $preparedUploads[(string)$fileId] ?? null;
+				// the cleanup marker is revoked per source id, so a model of another object must not be published
+				if ($preloadedFileModel !== null && (int)$preloadedFileModel->getId() === $sourceFileId)
+				{
+					$uploadFileModel = $preloadedFileModel;
+				}
+				$newFile = self::uploadFromLocalDisk(
+					$chatId,
+					$sourceFileId,
+					$skipUserCheck ? 0 : $userId,
+					$asFile,
+					$uploadFileModel,
+					isset($confirmedRevokedIds[$sourceFileId]),
+				);
 			}
 			else
 			{
-				$newFile = self::SaveFromLocalDisk($chatId, (int)mb_substr($fileId, 4), $makeSymlink, $skipUserCheck? 0: $userId);
+				$sourceFileId = (int)mb_substr($fileId, 4);
+				$newFile = self::saveFromLocalDiskModel(
+					$chatId,
+					$sourceFileId,
+					$makeSymlink,
+					$skipUserCheck ? 0 : $userId,
+					$preloadedFileModel,
+				);
+			}
+
+			if (!$newFile)
+			{
+				self::cleanupCreatedFiles($result['CREATED_FILE_MODELS'], $userId);
+				(new UploadCleanupService())->rollbackPublicationClaims($publicationClaims, $userId);
+
+				return false;
 			}
 
 			if ($newFile)
 			{
 				$result['DISK_ID'][] = $newFile->getId();
 				$result['FILE_MODELS'][$fileId] = $newFile;
+				if (!$uploaded && (int)$newFile->getId() !== $sourceFileId)
+				{
+					$result['CREATED_FILE_MODELS'][] = $newFile;
+				}
 
 				if ($uploaded)
 				{
 					$uploadedFileIds[] = $newFile->getId();
+					if (isset($publicationClaims[(int)$newFile->getId()]))
+					{
+						$publicationClaims[(int)$newFile->getId()]['expectedGlobalContentVersion'] =
+							(int)$newFile->getGlobalContentVersion();
+					}
 				}
 
 				if ($robot)
@@ -649,45 +840,23 @@ class CIMDisk
 		}
 		if (empty($result['DISK_ID']))
 		{
+			(new UploadCleanupService())->rollbackPublicationClaims($publicationClaims, $userId);
+
 			return false;
 		}
-
-		$result['MESSAGE_ID'] = 0;
-
-		$ar = [
-			"TO_CHAT_ID" => $chatId,
-			"FROM_USER_ID" => $userId,
-			"MESSAGE_TYPE" => $chat->getType(),
-			"SILENT_CONNECTOR" => $linesSilentMode?'Y':'N',
-			"SKIP_USER_CHECK" => ($skipUserCheck || !$userId || $chat->getEntityType() == 'LIVECHAT'),
-			"TEMPLATE_ID" => $templateId,
-			"FILE_TEMPLATE_ID" => $fileTemplateId,
-			"FILE_MODELS" => $result['FILE_MODELS'] ?? [],
-			"WAIT_FULL_EXECUTION" => $waitFullExecution,
-		];
-
-		if ($chat->getEntityType() == 'LIVECHAT')
+		if ($publicationClaims !== [])
 		{
-			[$lineId] = explode("|", $chat->getEntityId());
-			$ar["EXTRA_PARAMS"] = [
-				"CONTEXT" => "LIVECHAT",
-				"LINE_ID" => $lineId
-			];
-			//TODO: fix 0135872
-			//$ar['SKIP_CONNECTOR'] = 'Y';
+			$result['UPLOAD_CLEANUP_PUBLICATION_CLAIMS'] = $publicationClaims;
 		}
 
-		$ar['FILES'] = $result['DISK_ID'];
-
-		if ($params)
-		{
-			$ar['PARAMS'] = $params;
-		}
+		// params of a file that is not in any chat yet belong to a deleted file whose id came back into use:
+		// an inherited flag would make a plain video a video note. A file already sent keeps its own params
+		IM\V2\Entity\File\ParamCollection::deleteParams(self::selectFilesOutsideChats($result['DISK_ID']));
 
 		if ($fileParams !== null)
 		{
 			$fileParams = self::prepareFileParams(
-				$ar['FILE_MODELS'],
+				$result['FILE_MODELS'],
 				$fileParams,
 				$result['DISK_ID'],
 				$uploadedFileIds
@@ -708,6 +877,83 @@ class CIMDisk
 			}
 		}
 
+		return $result;
+	}
+
+	/**
+	 * Creates a message for the files already prepared in the chat folder by prepareFilesInChat().
+	 * Removes the prepared file models when the message was not created.
+	 *
+	 * @param int $chatId
+	 * @param array $result files prepared by prepareFilesInChat()
+	 * @param string $text
+	 * @param array $options
+	 * @param bool $robot
+	 * @return array|bool
+	 */
+	protected static function createMessageWithFiles($chatId, array $result, $text = '', $options = [], $robot = false)
+	{
+		// prepareFilesInChat() has already rejected a missing chat and options naming no user on the same input
+		$chat = IM\V2\Chat::getInstance($chatId);
+		$userId = (int)self::resolveUploadUserId($options);
+		$createdFileModels = $result['CREATED_FILE_MODELS'] ?? [];
+		unset($result['CREATED_FILE_MODELS']);
+		$publicationClaims = $result['UPLOAD_CLEANUP_PUBLICATION_CLAIMS'] ?? [];
+		unset($result['UPLOAD_CLEANUP_PUBLICATION_CLAIMS']);
+
+		$skipUserCheck = isset($options['SKIP_USER_CHECK']) && $options['SKIP_USER_CHECK'] === true;
+		$linesSilentMode = isset($options['LINES_SILENT_MODE']) && $options['LINES_SILENT_MODE'] === true;
+		$sentFromUi = isset($options['SENT_FROM_UI']) && $options['SENT_FROM_UI'] === true;
+		$templateId = isset($options['TEMPLATE_ID']) && $options['TEMPLATE_ID'] <> '' ? $options['TEMPLATE_ID'] : '';
+		$fileTemplateId = isset($options['FILE_TEMPLATE_ID']) && $options['FILE_TEMPLATE_ID'] <> '' ? $options['FILE_TEMPLATE_ID'] : '';
+		$attach = $options['ATTACH'] ?? null;
+		$params = isset($options['PARAMS']) && is_array($options['PARAMS']) ? $options['PARAMS'] : null;
+		$messageUuidReservation = $options['MESSAGE_UUID_RESERVATION'] ?? null;
+
+		$waitFullExecution = $options['WAIT_FULL_EXECUTION'] ?? 'Y';
+		if ($chat->getEntityType() === 'LINES' || $chat->getEntityType() === 'LIVECHAT')
+		{
+			$waitFullExecution = 'Y';
+		}
+
+		$result['MESSAGE_ID'] = 0;
+
+		$ar = [
+			"TO_CHAT_ID" => $chatId,
+			"FROM_USER_ID" => $userId,
+			"MESSAGE_TYPE" => $chat->getType(),
+			"SILENT_CONNECTOR" => $linesSilentMode?'Y':'N',
+			"SKIP_USER_CHECK" => ($skipUserCheck || !$userId || $chat->getEntityType() == 'LIVECHAT'),
+			"TEMPLATE_ID" => $templateId,
+			"FILE_TEMPLATE_ID" => $fileTemplateId,
+			"FILE_MODELS" => $result['FILE_MODELS'] ?? [],
+			"WAIT_FULL_EXECUTION" => $waitFullExecution,
+			"SENT_FROM_UI" => $sentFromUi,
+		];
+
+		if ($messageUuidReservation instanceof \Bitrix\Im\Message\Uuid)
+		{
+			$ar['MESSAGE_UUID_RESERVATION'] = $messageUuidReservation;
+		}
+
+		if ($chat->getEntityType() == 'LIVECHAT')
+		{
+			[$lineId] = explode("|", $chat->getEntityId());
+			$ar["EXTRA_PARAMS"] = [
+				"CONTEXT" => "LIVECHAT",
+				"LINE_ID" => $lineId
+			];
+			//TODO: fix 0135872
+			//$ar['SKIP_CONNECTOR'] = 'Y';
+		}
+
+		$ar['FILES'] = $result['DISK_ID'];
+
+		if ($params)
+		{
+			$ar['PARAMS'] = $params;
+		}
+
 		if ($attach)
 		{
 			$ar['ATTACH'] = $attach;
@@ -722,14 +968,22 @@ class CIMDisk
 		$messageId = \CIMMessage::Add($ar);
 		if (!$messageId)
 		{
-			foreach ($result['FILE_MODELS'] as $file)
-			{
-				$file->delete($userId);
-			}
+			self::cleanupCreatedFiles($createdFileModels, $userId);
+			(new UploadCleanupService())->rollbackPublicationClaims($publicationClaims, $userId);
+
 			return false;
 		}
 
+		if ($publicationClaims !== [])
+		{
+			(new UploadCleanupService())->commitPublicationClaims($publicationClaims);
+		}
+
 		$result['MESSAGE_ID'] = $messageId;
+		if ($messageUuidReservation instanceof \Bitrix\Im\Message\Uuid)
+		{
+			$messageUuidReservation->updateMessageId((int)$messageId);
+		}
 
 		if (
 			!$robot
@@ -809,6 +1063,26 @@ class CIMDisk
 	}
 
 	/**
+	 * @param array $options
+	 * @return int|null null when there is no user to act on behalf of
+	 */
+	protected static function resolveUploadUserId(array $options): ?int
+	{
+		if (isset($options['USER_ID']))
+		{
+			return (int)$options['USER_ID'];
+		}
+
+		$userId = self::GetUserId();
+		if (!$userId)
+		{
+			return null;
+		}
+
+		return $userId;
+	}
+
+	/**
 	 * @param File[] $fileModels
 	 * @param array $params
 	 * @return array
@@ -834,22 +1108,61 @@ class CIMDisk
 				continue;
 			}
 
+			$fileParams = [];
 			foreach ($params[$fileId] ?? [] as $name => $value)
 			{
 				$name = $converter->process($name);
 				$uploaded = in_array($fileId, $uploadedFileIds, true);
 
 				$param = IM\V2\Entity\File\Param\ParamName::tryFrom($name);
-				if (!$param?->isValidForFile($file, $uploaded))
+				if (!$param?->isValidForFile($file, $uploaded) || !is_scalar($value))
 				{
 					continue;
 				}
 
-				$result[] = IM\V2\Entity\File\Param\BaseParam::getInstance($fileId, $param, $value)->toArray();
+				$value = (string)$value;
+				if (!$param->isValidValue($value))
+				{
+					continue;
+				}
+
+				$fileParams[$param->value] = IM\V2\Entity\File\Param\BaseParam::getInstance($fileId, $param, $value);
+			}
+
+			foreach ($fileParams as $fileParam)
+			{
+				$result[] = $fileParam->toArray();
 			}
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Params of a file live under the id of its disk object. The send path writes them together with the
+	 * record of the file in a chat, and that record dies with the file, so params found under an id no chat
+	 * knows were left there by a deleted file whose id came back into use.
+	 *
+	 * @param int[] $fileIds
+	 * @return int[]
+	 */
+	protected static function selectFilesOutsideChats(array $fileIds): array
+	{
+		$fileIds = array_values(array_unique(array_filter(array_map('intval', $fileIds))));
+
+		if (empty($fileIds))
+		{
+			return [];
+		}
+
+		$rows = IM\Model\LinkFileTable::query()
+			->setSelect(['DISK_FILE_ID'])
+			->whereIn('DISK_FILE_ID', $fileIds)
+			->setGroup(['DISK_FILE_ID'])
+			->fetchAll()
+		;
+
+		return array_values(array_diff($fileIds, array_map('intval', array_column($rows, 'DISK_FILE_ID'))));
 	}
 
 	protected static function checkDirectlyUseFileAccess(
@@ -887,10 +1200,12 @@ class CIMDisk
 		int $chatId,
 		int $fileId,
 		?int $userId = null,
-		bool $asFile = false
+		bool $asFile = false,
+		?File $fileModel = null,
+		bool $markerAlreadyRevoked = false,
 	): File|false
 	{
-		$fileModel = self::getFileModel($fileId, $userId);
+		$fileModel ??= self::getFileModel($fileId, $userId);
 		$chat = Bitrix\Im\V2\Chat::getInstance($chatId);
 		if (!isset($fileModel) || $chat instanceof IM\V2\Chat\NullChat)
 		{
@@ -908,9 +1223,19 @@ class CIMDisk
 		if (!$checkResult->isSuccess())
 		{
 			(new IM\V2\Logger('chat_incorrect_file_upload'))->logErrors($checkResult->getErrorCollection());
+
+			return false;
 		}
 
-		$fileModel->increaseGlobalContentVersion();
+		$increaseVersion = static fn(): bool => $fileModel->increaseGlobalContentVersion();
+		$versionIncreased = $markerAlreadyRevoked
+			? (new UploadCleanupService())->runWithConfirmedRevokedMarker((int)$fileModel->getId(), $increaseVersion)
+			: $increaseVersion()
+		;
+		if (!$versionIncreased)
+		{
+			return false;
+		}
 
 		if ($asFile)
 		{
@@ -920,6 +1245,96 @@ class CIMDisk
 		(new IM\V2\Analytics\ChatAnalytics($chat))->addUploadFile($fileModel);
 
 		return $fileModel;
+	}
+
+	/**
+	 * @param array<int, string|int> $files
+	 * @return array{files: array<string, File>, confirmedRevokedIds: int[], publicationClaims: array<int, string>}|false
+	 */
+	protected static function prepareUploadedFilesForChat(
+		int $chatId,
+		array $files,
+		?int $userId,
+		bool $claimForPublication = false,
+	): array|false
+	{
+		$folder = self::GetFolderModel($chatId);
+		if (!$folder)
+		{
+			return false;
+		}
+
+		$prepared = [];
+		$identities = [];
+		foreach ($files as $wireId)
+		{
+			$wireId = (string)$wireId;
+			if (mb_substr($wireId, 0, 6) !== 'upload')
+			{
+				continue;
+			}
+
+			$file = self::getFileModel((int)mb_substr($wireId, 6), $userId ?? 0);
+			if (!$file)
+			{
+				return false;
+			}
+
+			if ($userId !== null)
+			{
+				$checkResult = self::checkDirectlyUseFileAccess($file, $folder, $userId);
+				if (!$checkResult->isSuccess())
+				{
+					(new IM\V2\Logger('chat_incorrect_file_upload'))->logErrors($checkResult->getErrorCollection());
+					if ((new UploadCleanupService())->hasMarker((int)$file->getId()))
+					{
+						return false;
+					}
+				}
+			}
+
+			$objectId = (int)$file->getId();
+			$prepared[$wireId] = $file;
+			if ((int)$file->getCreatedBy() > 0)
+			{
+				$identities[$objectId] = [
+					'userId' => (int)$file->getCreatedBy(),
+					'parentId' => (int)$file->getParentId(),
+				];
+			}
+		}
+
+		$reserved = (new UploadCleanupService())->reserveBatchBeforeUse($identities, $claimForPublication);
+		if ($reserved === null)
+		{
+			return false;
+		}
+
+		return [
+			'files' => $prepared,
+			'confirmedRevokedIds' => $reserved['confirmedRevokedIds'],
+			'publicationClaims' => $reserved['publicationClaims'],
+		];
+	}
+
+	/**
+	 * @param File[] $files
+	 */
+	private static function cleanupCreatedFiles(array $files, int $userId): void
+	{
+		$unique = [];
+		foreach ($files as $file)
+		{
+			if ($file instanceof File)
+			{
+				$unique[(int)$file->getId()] = $file;
+			}
+		}
+
+		foreach ($unique as $file)
+		{
+			$file->delete($userId);
+		}
 	}
 
 	/**
@@ -1105,7 +1520,29 @@ class CIMDisk
 			return false;
 		}
 
-		$fileModel = self::getFileModel((int)$fileId, $userId);
+		return self::saveFromLocalDiskModel(
+			(int)$chatId,
+			(int)$fileId,
+			$symlink,
+			$userId,
+			self::getFileModel((int)$fileId, $userId),
+		);
+	}
+
+	protected static function saveFromLocalDiskModel(
+		int $chatId,
+		int $fileId,
+		bool $symlink,
+		?int $userId,
+		?File $fileModel,
+	): File|false
+	{
+		if (!self::Enabled())
+		{
+			return false;
+		}
+
+		$fileModel ??= self::getFileModel($fileId, $userId);
 		$folderModel = self::GetFolderModel($chatId);
 		$chat = IM\V2\Chat::getInstance($chatId);
 
@@ -1156,6 +1593,52 @@ class CIMDisk
 		return $newFileModel;
 	}
 
+	/**
+	 * Classifies quota before copying existing Disk files into a chat.
+	 * Invalid or unreadable source ids deliberately return no verdict and stay on the
+	 * regular SAVE_ERROR path, so this pre-check cannot become an object oracle.
+	 */
+	public static function GetFileCommitQuotaStop(int $chatId, array $fileIds, int $userId): ?UploadQuotaStop
+	{
+		// GetFolderModel() answers with false, not null, so ?-> would not short-circuit here
+		$folder = self::GetFolderModel($chatId);
+		$storage = $folder ? $folder->getStorage() : null;
+		$chat = IM\V2\Chat::getInstance($chatId);
+		if (!$storage || $chat instanceof IM\V2\Chat\NullChat)
+		{
+			return null;
+		}
+
+		$totalSize = 0;
+		foreach ($fileIds as $fileId)
+		{
+			$file = self::getFileModel((int)$fileId, $userId);
+			if (!$file)
+			{
+				return null;
+			}
+			if ($chat instanceof IM\V2\Chat\CollabChat && (int)$file->getParentId() === (int)$folder->getId())
+			{
+				continue;
+			}
+			if ($file instanceof FileLink)
+			{
+				$file = $file->getRealObject();
+				if (!$file)
+				{
+					return null;
+				}
+			}
+			$totalSize += max(0, (int)$file->getSize());
+		}
+		if ($totalSize === 0)
+		{
+			return null;
+		}
+
+		return (new UploadQuotaService())->detectStop($storage, $totalSize);
+	}
+
 	protected static function createSymlink(
 		File $fileModel,
 		int $chatId,
@@ -1196,7 +1679,7 @@ class CIMDisk
 		);
 	}
 
-	protected static function getFileModel(int $fileId, ?int $contextUserId): ?File
+	public static function getFileModel(int $fileId, ?int $contextUserId): ?File
 	{
 		if (!self::Enabled())
 		{
@@ -1214,10 +1697,18 @@ class CIMDisk
 			return null;
 		}
 
+		return self::canReadFileModel($fileModel, $contextUserId) ? $fileModel : null;
+	}
+
+	/**
+	 * A context user id of 0 means a system call without a security context.
+	 */
+	protected static function canReadFileModel(File $fileModel, ?int $contextUserId): bool
+	{
 		$storageModel = $fileModel->getStorage();
 		if (!$storageModel)
 		{
-			return null;
+			return false;
 		}
 
 		$securityContext = null;
@@ -1230,12 +1721,7 @@ class CIMDisk
 			$securityContext = $storageModel->getSecurityContext($contextUserId);
 		}
 
-		if ($securityContext && !$fileModel->canRead($securityContext))
-		{
-			return null;
-		}
-
-		return $fileModel;
+		return !$securityContext || $fileModel->canRead($securityContext);
 	}
 
 	/**
@@ -1549,9 +2035,10 @@ class CIMDisk
 			return $fileArray;
 		}
 
-		if ($relation['LAST_FILE_ID'] > 0)
+		$lastFileId = self::getHistoryFileBorder((int)$chatId, $relation);
+		if ($lastFileId > 0)
 		{
-			$filter['>ID'] = $relation['LAST_FILE_ID'];
+			$filter['>ID'] = $lastFileId;
 		}
 
 		/**
@@ -1620,9 +2107,10 @@ class CIMDisk
 			return $fileArray;
 		}
 
-		if ($relation['LAST_FILE_ID'] > 0)
+		$lastFileId = self::getHistoryFileBorder((int)$chatId, $relation);
+		if ($lastFileId > 0)
 		{
-			$filter['>ID'] = $relation['LAST_FILE_ID'];
+			$filter['>ID'] = $lastFileId;
 		}
 
 		/**
@@ -1646,6 +2134,29 @@ class CIMDisk
 		}
 
 		return $fileArray;
+	}
+
+	/**
+	 * The folder of the chat is read by a single threshold of disk ids. The relation carries one for a
+	 * cleanup for oneself; a cleanup for everyone leaves its border on the chat, and a member the walk of
+	 * that cleanup has not reached yet still carries the old relation, so the threshold is the higher of
+	 * the two. The walk raises START_ID and LAST_FILE_ID of a relation together, so a relation standing
+	 * at the border of the chat carries the file border already, and the folder is not scanned for it.
+	 */
+	private static function getHistoryFileBorder(int $chatId, array $relation): int
+	{
+		$lastFileId = (int)($relation['LAST_FILE_ID'] ?? 0);
+		$historyStartId = IM\V2\Chat::getInstance($chatId)->getHistoryStartId();
+
+		if ($historyStartId <= 0 || (int)($relation['START_ID'] ?? 0) >= $historyStartId)
+		{
+			return $lastFileId;
+		}
+
+		return max(
+			$lastFileId,
+			IM\V2\Chat\Cleanup\ChatContentCollector::findLastFileIdBehindBorder($chatId, $historyStartId - 1)
+		);
 	}
 
 	/**

@@ -1,6 +1,8 @@
 import {Text, Type} from "main.core";
 import {TaskCollection} from "tasks.task-model";
 
+const START_WITHOUT_TOTAL_COUNT = -1;
+
 class ControllerTaskRepository
 {
 	#repository = {
@@ -58,7 +60,10 @@ class ControllerTaskRepository
 				case 'collectionSiftThroughFilter':
 					result[type] = {
 						cmd: item.cmd,
-						param: TaskCollection.internalize(item.filter),
+						param: {
+							...TaskCollection.internalize(item.filter),
+							start: START_WITHOUT_TOTAL_COUNT,
+						},
 					}
 					break;
 				case 'collectionGrid':

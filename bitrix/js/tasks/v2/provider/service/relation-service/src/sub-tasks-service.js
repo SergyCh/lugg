@@ -1,6 +1,6 @@
 import { Loc, type AjaxResponse } from 'main.core';
 
-import { Limit, Model, TaskField, Endpoint } from 'tasks.v2.const';
+import { Limit, Model, RelationKind, TaskField, Endpoint } from 'tasks.v2.const';
 import { apiClient } from 'tasks.v2.lib.api-client';
 import { idUtils, type TaskId } from 'tasks.v2.lib.id-utils';
 import { taskService, type TaskDto } from 'tasks.v2.provider.service.task-service';
@@ -78,7 +78,7 @@ export class SubTasksService extends RelationService
 			return null;
 		}
 
-		const error = await this.add(parentId, [taskId], false);
+		const error = await this.add(parentId, [taskId], false, RelationKind.Parent);
 
 		if (error)
 		{
@@ -88,7 +88,12 @@ export class SubTasksService extends RelationService
 		return error;
 	}
 
-	async add(taskId: number, taskIds: number[], noOverride: boolean = true): Promise<?string>
+	async add(
+		taskId: number,
+		taskIds: number[],
+		noOverride: boolean = true,
+		relationKind: string = RelationKind.Subtask,
+	): Promise<?string>
 	{
 		let error = null;
 
@@ -105,7 +110,7 @@ export class SubTasksService extends RelationService
 
 		const ids = taskIds.filter((id: number) => id !== taskId && id !== parentId);
 
-		const parentError = await super.add(taskId, ids, noOverride);
+		const parentError = await super.add(taskId, ids, noOverride, relationKind);
 
 		error ??= parentError;
 
@@ -247,11 +252,16 @@ export class SubTasksService extends RelationService
 	}
 
 	/** @protected */
-	requestAdd(taskId: number, taskIds: number[], noOverride: boolean = false): Promise<?AjaxResponse>
+	requestAdd(
+		taskId: number,
+		taskIds: number[],
+		noOverride: boolean = false,
+		relationKind: string = RelationKind.Subtask,
+	): Promise<?AjaxResponse>
 	{
 		if (!idUtils.isTemplate(taskId))
 		{
-			return super.requestAdd(taskId, taskIds, noOverride);
+			return super.requestAdd(taskId, taskIds, noOverride, relationKind);
 		}
 
 		return this.requestUpdate(Endpoint.TemplateRelationChildAdd, {

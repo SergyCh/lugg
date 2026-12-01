@@ -3,7 +3,7 @@ import { Type } from 'main.core';
 import { isNumberOrString } from '../../../utils/format';
 import { formatFieldsWithConfig, type FieldsConfig } from '../../../utils/validate.js';
 
-import { prepareSources } from './format-functions.js';
+import { prepareFooter, prepareSources } from './format-functions.js';
 
 export const builderFieldsConfig: FieldsConfig = [
 	{
@@ -97,10 +97,29 @@ export const blocksBuilderFieldsConfig: FieldsConfig = [
 		formatFunction: (target) => prepareSources(target, sourceItemFieldsConfig),
 	},
 	{
+		fieldName: 'footer',
+		targetFieldName: 'footer',
+		checkFunction: Type.isArray,
+		formatFunction: (target) => prepareFooter(target, footerElementFieldsConfig),
+	},
+	// Beside the footer and not inside it: the footer stays an array of rows for every client that
+	// reads it, the application among them.
+	{
+		fieldName: 'footerSpacing',
+		targetFieldName: 'footerSpacing',
+		checkFunction: Type.isString,
+	},
+	{
 		fieldName: 'fold',
 		targetFieldName: 'fold',
 		checkFunction: Type.isPlainObject,
 		formatFunction: (target) => formatFieldsWithConfig(target, foldFieldsConfig),
+	},
+	{
+		fieldName: 'progress',
+		targetFieldName: 'progress',
+		checkFunction: Type.isPlainObject,
+		formatFunction: (target) => formatFieldsWithConfig(target, progressFieldsConfig),
 	},
 	{
 		fieldName: 'buttons',
@@ -126,6 +145,11 @@ export const blocksBuilderFieldsConfig: FieldsConfig = [
 		fieldName: 'fileIds',
 		targetFieldName: 'fileIds',
 		checkFunction: Type.isArray,
+	},
+	{
+		fieldName: 'fileId',
+		targetFieldName: 'fileId',
+		checkFunction: Type.isNumber,
 	},
 	{
 		fieldName: 'label',
@@ -221,6 +245,74 @@ const buttonFieldsConfig: FieldsConfig = [
 	},
 ];
 
+// An element of a block footer (DTO-01). `kind` says how it is drawn, `type` says what it does;
+// `url` belongs to a link element and `actionId` with `actionParams` to the ones that reach the server.
+const footerElementFieldsConfig: FieldsConfig = [
+	{
+		fieldName: 'id',
+		targetFieldName: 'id',
+		checkFunction: isNumberOrString,
+	},
+	{
+		fieldName: 'kind',
+		targetFieldName: 'kind',
+		checkFunction: Type.isString,
+	},
+	{
+		fieldName: 'type',
+		targetFieldName: 'type',
+		checkFunction: Type.isString,
+	},
+	{
+		fieldName: 'title',
+		targetFieldName: 'title',
+		checkFunction: Type.isString,
+	},
+	{
+		fieldName: 'design',
+		targetFieldName: 'design',
+		checkFunction: Type.isString,
+	},
+	{
+		fieldName: 'url',
+		targetFieldName: 'url',
+		checkFunction: Type.isString,
+	},
+	{
+		fieldName: 'actionId',
+		targetFieldName: 'actionId',
+		checkFunction: Type.isString,
+	},
+	{
+		fieldName: 'actionParams',
+		targetFieldName: 'actionParams',
+		checkFunction: Type.isPlainObject,
+	},
+	// Who the action is addressed to, whether the caption is drawn, which pictogram stands in its
+	// place and how big a chip is drawn. A field missing here is dropped before the component sees
+	// it, so the footer reads the element as if the server never sent them.
+	{
+		fieldName: 'forUsers',
+		targetFieldName: 'forUsers',
+		checkFunction: Type.isArray,
+	},
+	{
+		fieldName: 'showTitle',
+		targetFieldName: 'showTitle',
+		checkFunction: Type.isBoolean,
+	},
+	{
+		fieldName: 'icon',
+		targetFieldName: 'icon',
+		checkFunction: Type.isString,
+	},
+	{
+		fieldName: 'size',
+		targetFieldName: 'size',
+		checkFunction: Type.isString,
+	},
+];
+
 const sourceItemFieldsConfig: FieldsConfig = [
 	{
 		fieldName: 'url',
@@ -257,6 +349,19 @@ const foldFieldsConfig: FieldsConfig = [
 	{
 		fieldName: 'title',
 		targetFieldName: 'title',
+		checkFunction: Type.isString,
+	},
+];
+
+const progressFieldsConfig: FieldsConfig = [
+	{
+		fieldName: 'value',
+		targetFieldName: 'value',
+		checkFunction: Type.isNumber,
+	},
+	{
+		fieldName: 'colorToken',
+		targetFieldName: 'colorToken',
 		checkFunction: Type.isString,
 	},
 ];

@@ -3,7 +3,12 @@
  */
 jn.define('stafftrack/check-in-v3/timeline/src/ui/timeline-content', (require, exports, module) => {
 	const { TimelineHeader } = require('stafftrack/check-in-v3/timeline/src/ui/timeline-header');
+	const { GeoPermissionPlaque } = require('stafftrack/check-in-v3/timeline/src/ui/geo-permission-plaque');
 	const { TimelineList } = require('stafftrack/check-in-v3/timeline/src/ui/timeline-list');
+
+	// The plaque scrolls away with the ribbon while the header of the day stays, so it is drawn by the list at
+	// the head of its rows. The content decides what the plaque is and hands the list a render of it.
+	const renderGeoPermissionPlaque = () => GeoPermissionPlaque({ testId: 'timeline-geo-permission-plaque' });
 
 	class TimelineContent extends LayoutComponent
 	{
@@ -18,6 +23,7 @@ jn.define('stafftrack/check-in-v3/timeline/src/ui/timeline-content', (require, e
 				selectedItemId,
 				isDayClosed,
 				onEventTap,
+				showGeoPermissionPlaque = false,
 			} = this.props;
 
 			return View(
@@ -33,7 +39,14 @@ jn.define('stafftrack/check-in-v3/timeline/src/ui/timeline-content', (require, e
 					eventCount,
 					distanceMeters,
 				}),
-				new TimelineList({ items, withFooterStub, selectedItemId, isDayClosed, onEventTap }),
+				new TimelineList({
+					items,
+					withFooterStub,
+					selectedItemId,
+					isDayClosed,
+					onEventTap,
+					renderGeoPermissionPlaque: showGeoPermissionPlaque ? renderGeoPermissionPlaque : null,
+				}),
 			);
 		}
 	}

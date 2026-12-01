@@ -34,6 +34,7 @@ $MESS["INTRANET_SETTINGS_FIELD_LABEL_POST_FEED_MSGVER_1"] = "Consenti post in tr
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_PUBLISH_TO_ALL_DEFAULT"] = "Aggiungi tutti i dipendenti ai destinatari per impostazione predefinita (trasmissione)";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_SELECT_FILE_VIEWER"] = "Visualizza documenti usando:";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_SELECT_UNIFIED_LINK_DEFAULT_ACCESS"] = "Autorizzazione predefinita per link ai file:";
+$MESS["INTRANET_SETTINGS_FIELD_LABEL_SELECT_UNIFIED_LINK_FOLDER_DEFAULT_ACCESS"] = "Autorizzazione predefinita per link alle cartelle:";
 $MESS["INTRANET_SETTINGS_SECTION_TITLE_CHANNELS"] = "Canali generali";
 $MESS["INTRANET_SETTINGS_SECTION_TITLE_CHATS"] = "Chat";
 $MESS["INTRANET_SETTINGS_SECTION_TITLE_DISK"] = "Drive";

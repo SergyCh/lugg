@@ -1,7 +1,7 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.Intranet = this.BX.Intranet || {};
-(function (exports, main_core, main_core_cache, main_core_events, main_popup, ui_vue3, ui_iconSet_api_vue, ui_vue3_components_button, ui_iconSet_outline, ui_iconSet_solid, ui_vue3_components_avatar, humanresources_companyStructure_public, ui_vue3_components_menu, ui_vue3_components_richMenu, ui_vue3_directives_hint, ui_iconSet_api_core, main_date, ui_notification) {
+(function (exports, main_core, main_core_cache, main_core_events, main_popup, ui_vue3, ui_iconSet_api_vue, ui_vue3_components_button, ui_iconSet_main, ui_iconSet_outline, ui_iconSet_solid, ui_vue3_components_avatar, humanresources_companyStructure_public, ui_system_menu_vue, ui_vue3_components_richMenu, ui_vue3_directives_hint, ui_iconSet_api_core, main_date, ui_notification) {
 	'use strict';
 
 	class Backend {
@@ -21,8 +21,13 @@ this.BX.Intranet = this.BX.Intranet || {};
 	}
 
 	const InitialParamDict = {
-		RightSideExpand: 'right-side-expand'
+		RightSideExpand: 'right-side-expand',
+		RightSideView: 'right-side-view'
 	};
+	const RightSideViewDict = Object.freeze({
+		Structure: 'structure',
+		Map: 'map'
+	});
 	const prefix = 'intranet-user-mini-profile';
 	class InitialParamService {
 		// eslint-disable-next-line flowtype/require-return-type
@@ -200,6 +205,99 @@ this.BX.Intranet = this.BX.Intranet || {};
 	`
 	};
 
+	// @vue/mixin
+	const LocMixin = {
+		methods: {
+			loc(code, replacements = null) {
+				return main_core.Loc.getMessage(code, replacements);
+			},
+			locPlural(code, value, replacements = null) {
+				return main_core.Loc.getMessagePlural(code, value, replacements);
+			}
+		}
+	};
+
+	const LocationBlockExtension = 'stafftrack.profile-location-block';
+	const LocationViewState = Object.freeze({
+		Loading: 'loading',
+		Drawing: 'drawing',
+		Ready: 'ready',
+		Empty: 'empty',
+		Error: 'error'
+	});
+
+	// @vue/component
+	const LocationView = {
+		name: 'LocationView',
+		mixins: [LocMixin],
+		props: {
+			userId: {
+				type: Number,
+				required: true
+			}
+		},
+		emits: ['render', 'empty'],
+		data() {
+			return {
+				state: LocationViewState.Loading
+			};
+		},
+		computed: {
+			isLoading() {
+				return this.state === LocationViewState.Loading;
+			},
+			isError() {
+				return this.state === LocationViewState.Error;
+			},
+			errorText() {
+				return this.loc('INTRANET_USER_MINI_PROFILE_LOCATION_LOAD_ERROR');
+			}
+		},
+		mounted() {
+			void this.renderLocationBlock();
+		},
+		methods: {
+			async renderLocationBlock() {
+				this.state = await this.drawLocationBlock();
+				if (this.state === LocationViewState.Empty) {
+					this.$emit('empty');
+				}
+				this.$emit('render');
+			},
+			async drawLocationBlock() {
+				const exports = await main_core.Runtime.loadExtension(LocationBlockExtension).catch(() => null);
+				const ProfileLocationBlock = exports?.ProfileLocationBlock;
+				if (!ProfileLocationBlock) {
+					return LocationViewState.Error;
+				}
+				this.state = LocationViewState.Drawing;
+				try {
+					const isDrawn = await new ProfileLocationBlock(this.$el, {
+						employeeId: this.userId
+					}).render();
+					return isDrawn ? LocationViewState.Ready : LocationViewState.Empty;
+				} catch {
+					return LocationViewState.Error;
+				}
+			}
+		},
+		template: `
+		<div data-test-id="usermp_location-view">
+			<div v-if="isLoading"
+				class="intranet-user-mini-profile__location-view-placeholder"
+				data-test-id="usermp_location-view-placeholder"
+			>
+				<div class="intranet-user-mini-profile__location-view-placeholder-title"></div>
+				<div class="intranet-user-mini-profile__location-view-placeholder-snapshot"></div>
+			</div>
+			<div v-if="isError"
+				class="intranet-user-mini-profile__location-view-error"
+				data-test-id="usermp_location-view-error"
+			>{{ errorText }}</div>
+		</div>
+	`
+	};
+
 	const ButtonMixin = {
 		components: {
 			Button: ui_vue3_components_button.Button
@@ -217,18 +315,6 @@ this.BX.Intranet = this.BX.Intranet || {};
 			set: () => ui_iconSet_api_vue.Set,
 			outlineSet: () => ui_iconSet_api_vue.Outline,
 			solidSet: () => ui_iconSet_api_vue.Solid
-		}
-	};
-
-	// @vue/mixin
-	const LocMixin = {
-		methods: {
-			loc(code, replacements = null) {
-				return main_core.Loc.getMessage(code, replacements);
-			},
-			locPlural(code, value, replacements = null) {
-				return main_core.Loc.getMessagePlural(code, value, replacements);
-			}
 		}
 	};
 
@@ -856,15 +942,40 @@ this.BX.Intranet = this.BX.Intranet || {};
 	`
 	};
 
+	const MINI_PROFILE_CLOSE_EVENT = 'Intranet.User.MiniProfile:close';
+	const ONLINE_DIALOG_URL = '/online/?IM_DIALOG=';
 	class ChatService {
-		static openMessenger(userId) {
-			top.BX.Messenger.Public?.openChat(String(userId));
+		static openMessenger(userId, openInNewTab = false) {
+			const messenger = top.BX.Messenger?.Public;
+			if (openInNewTab && messenger?.v2enabled === true) {
+				window.open(`${ONLINE_DIALOG_URL}${encodeURIComponent(String(userId))}`, '_blank');
+				main_core_events.EventEmitter.emit(MINI_PROFILE_CLOSE_EVENT);
+				return;
+			}
+			messenger?.openChat(String(userId));
 		}
 		static call(userId, withVideo) {
 			top.BX.Messenger.Public?.startVideoCall(String(userId), withVideo);
 		}
 		static isMessengerAvailable() {
 			return Boolean(top.BX.Messenger.Public);
+		}
+
+		// a messenger older than the menu item has no such method: then there is no item
+		static isSyncCallMenuItemEnabled() {
+			const messenger = top.BX.Messenger?.Public;
+			if (!main_core.Type.isFunction(messenger?.isSyncCallMenuItemEnabled)) {
+				return false;
+			}
+			return messenger.isSyncCallMenuItemEnabled('user', {
+				withoutCurrentCall: true
+			}) === true;
+		}
+		static startSyncUserCall(userId) {
+			const messenger = top.BX.Messenger?.Public;
+			if (main_core.Type.isFunction(messenger?.startSyncUserCall)) {
+				messenger.startSyncUserCall(userId);
+			}
 		}
 	}
 
@@ -1232,7 +1343,7 @@ this.BX.Intranet = this.BX.Intranet || {};
 			RichMenuPopup: ui_vue3_components_richMenu.RichMenuPopup,
 			UserTime,
 			Avatar: ui_vue3_components_avatar.Avatar,
-			BMenu: ui_vue3_components_menu.BMenu,
+			BMenu: ui_system_menu_vue.BMenu,
 			FirstAdminBadge
 		},
 		mixins: [LocMixin, IconSetMixin],
@@ -1257,36 +1368,32 @@ this.BX.Intranet = this.BX.Intranet || {};
 			canChat: {
 				type: Boolean,
 				default: false
+			},
+			isShowMapButton: {
+				type: Boolean,
+				default: false
+			},
+			isMapView: {
+				type: Boolean,
+				default: false
+			},
+			openChatInNewTab: {
+				type: Boolean,
+				default: false
+			},
+			shownCount: {
+				type: Number,
+				default: 0
 			}
 		},
-		emits: ['expand'],
+		emits: ['expand', 'toggleView'],
 		data() {
 			return {
-				isShowCallMenu: false
+				isShowCallMenu: false,
+				isSyncCallMenuItemEnabled: false
 			};
 		},
 		computed: {
-			callMenuPopupOptions() {
-				return {
-					id: `${PopupPrefixId}call-menu`,
-					autoHide: true,
-					bindElement: this.$refs.callActionMenu,
-					bindOptions: {
-						forceBindPosition: true
-					},
-					minWidth: 190,
-					width: 190,
-					items: [{
-						title: this.loc('INTRANET_USER_MINI_PROFILE_ACTION_CALL_WITH_VIDEO'),
-						icon: this.outlineSet.RECORD_VIDEO,
-						onClick: () => this.onCallMenuItemClick()
-					}, {
-						title: this.loc('INTRANET_USER_MINI_PROFILE_ACTION_CALL'),
-						icon: this.outlineSet.HEADSET,
-						onClick: () => this.onCallMenuItemClick(false)
-					}]
-				};
-			},
 			shouldShowStatus() {
 				return Boolean(this.info.status) && !this.info.isSystemUser;
 			},
@@ -1312,19 +1419,45 @@ this.BX.Intranet = this.BX.Intranet || {};
 				return UserAvatarTypeByRole[this.info.role] ?? 'round';
 			}
 		},
+		watch: {
+			// the card is reused between shows, and a call of the messenger may have begun or ended in between
+			shownCount: {
+				handler() {
+					this.isSyncCallMenuItemEnabled = ChatService.isSyncCallMenuItemEnabled();
+				},
+				immediate: true
+			}
+		},
 		methods: {
+			// not a computed: the arrow is rendered anew whenever Sync comes back, and a computed would keep the old one
+			getCallMenuOptions() {
+				return {
+					id: `${PopupPrefixId}call-menu`,
+					autoHide: true,
+					bindElement: this.$refs.callActionMenu,
+					bindOptions: {
+						forceBindPosition: true
+					},
+					minWidth: 190,
+					width: 190,
+					items: [{
+						title: this.loc('INTRANET_USER_MINI_PROFILE_ACTION_SYNC_CALL'),
+						onClick: () => this.onSyncCallMenuItemClick()
+					}]
+				};
+			},
 			openChat() {
-				ChatService.openMessenger(this.userId);
+				ChatService.openMessenger(this.userId, this.openChatInNewTab);
 			},
 			openNotes() {
 				ChatService.openMessenger(this.currentUserId);
 			},
-			call(withVideo = true) {
-				ChatService.call(this.userId, withVideo);
+			call() {
+				ChatService.call(this.userId, true);
 			},
-			onCallMenuItemClick(withVideo = true) {
+			onSyncCallMenuItemClick() {
 				this.isShowCallMenu = false;
-				this.call(withVideo);
+				ChatService.startSyncUserCall(this.userId);
 			},
 			openProfile() {
 				OpenActionService.openUserProfile(this.info.url);
@@ -1413,11 +1546,13 @@ this.BX.Intranet = this.BX.Intranet || {};
 					<div v-if="shouldShowCallAction"
 						class="intranet-user-mini-profile__base-info__action"
 					>
-						<div class="ui-btn-split --air ui-btn-sm --style-filled ui-btn-no-caps">
+						<div v-if="isSyncCallMenuItemEnabled"
+							class="ui-btn-split --air ui-btn-sm --style-filled ui-btn-no-caps"
+						>
 							<button
 								class="ui-btn-main --air"
 								data-test-id="usermp_call-video-button"
-								@click="call()"
+								@click="call"
 							>
 								<span class="ui-btn-text">
 									{{ loc('INTRANET_USER_MINI_PROFILE_ACTION_CALL_WITH_VIDEO') }}
@@ -1430,20 +1565,39 @@ this.BX.Intranet = this.BX.Intranet || {};
 								@click="isShowCallMenu = !isShowCallMenu"
 							>
 								<BMenu v-if="isShowCallMenu"
-									:options="callMenuPopupOptions"
+									:options="getCallMenuOptions()"
 									@close="isShowCallMenu = false"
 								/>
 							</button>
 						</div>
+						<button v-else
+							class="ui-btn ui-btn-sm ui-btn-no-caps --air --wide --style-filled"
+							data-test-id="usermp_call-video-button"
+							@click="call"
+						>
+							<span class="ui-btn-text">
+								{{ loc('INTRANET_USER_MINI_PROFILE_ACTION_CALL_WITH_VIDEO') }}
+							</span>
+						</button>
 					</div>
 				</template>
 			</div>
-			<div v-if="isShowExpand"
-				class="intranet-user-mini-profile__expand"
-				data-test-id="usermp_expand-button"
-				@click="() => $emit('expand')"
-			>
-				<BIcon :name="!isExpanded ? outlineSet.OPEN_CHAT : outlineSet.CLOSE_CHAT"/>
+			<div class="intranet-user-mini-profile__header-actions">
+				<div v-if="isShowMapButton"
+					class="intranet-user-mini-profile__header-action"
+					:class="{ '--active': isMapView }"
+					data-test-id="usermp_map-button"
+					@click="() => $emit('toggleView')"
+				>
+					<BIcon :name="set.PERSON_LOCATION"/>
+				</div>
+				<div v-if="isShowExpand"
+					class="intranet-user-mini-profile__header-action"
+					data-test-id="usermp_expand-button"
+					@click="() => $emit('expand')"
+				>
+					<BIcon :name="!isExpanded ? outlineSet.OPEN_CHAT : outlineSet.CLOSE_CHAT"/>
+				</div>
 			</div>
 			<div class="intranet-user-mini-profile__base-info__role">
 				<UserRole 
@@ -1913,7 +2067,8 @@ this.BX.Intranet = this.BX.Intranet || {};
 			StructureViewList,
 			CollapseTransition,
 			ErrorState,
-			LoaderTransition
+			LoaderTransition,
+			LocationView
 		},
 		props: {
 			popup: {
@@ -1924,6 +2079,10 @@ this.BX.Intranet = this.BX.Intranet || {};
 			userId: {
 				type: Number,
 				required: true
+			},
+			openChatInNewTab: {
+				type: Boolean,
+				default: false
 			}
 		},
 		data() {
@@ -1934,7 +2093,10 @@ this.BX.Intranet = this.BX.Intranet || {};
 				isLoading: false,
 				isExpanded: true,
 				isExpandBlocked: false,
-				backendData: null
+				backendData: null,
+				rightSideView: RightSideViewDict.Structure,
+				isLocationBlockEmpty: false,
+				shownCount: 0
 			};
 		},
 		computed: {
@@ -1981,8 +2143,26 @@ this.BX.Intranet = this.BX.Intranet || {};
 			isSystemUser() {
 				return this.backendData?.baseInfo?.isSystemUser === true;
 			},
+			hasLocationBlock() {
+				return this.backendData?.isLocationAvailable === true;
+			},
+			hasLocationView() {
+				return this.hasLocationBlock && !this.isLocationBlockEmpty;
+			},
+			canShowRightSide() {
+				return (this.canShowDepartments || this.hasLocationView) && !this.isSystemUser;
+			},
+			isMapView() {
+				return this.rightSideView === RightSideViewDict.Map;
+			},
 			isShowStructure() {
-				return this.canShowDepartments && this.isExpanded && !this.isSystemUser;
+				return this.canShowDepartments && this.isExpanded && !this.isSystemUser && !this.isMapView;
+			},
+			isShowLocation() {
+				return this.hasLocationView && this.isExpanded && !this.isSystemUser && this.isMapView;
+			},
+			isShowRightSide() {
+				return this.isShowStructure || this.isShowLocation;
 			},
 			isShowInlineStructure() {
 				return this.canShowDepartments && this.isSystemUser;
@@ -1994,6 +2174,7 @@ this.BX.Intranet = this.BX.Intranet || {};
 				void Backend.load(this.userId).then(data => {
 					this.backendData = data;
 					this.isLoaded = true;
+					this.applyInitialRightSideView();
 				}).catch(errorCode => {
 					if (errorCode === 'ACCESS_DENIED') {
 						this.errorType = ErrorStateDict.AccessDenied;
@@ -2010,8 +2191,15 @@ this.BX.Intranet = this.BX.Intranet || {};
 		},
 		mounted() {
 			this.adjustPopup();
+			this.popup?.subscribe('onShow', this.onPopupShow);
+		},
+		unmounted() {
+			this.popup?.unsubscribe('onShow', this.onPopupShow);
 		},
 		methods: {
+			onPopupShow() {
+				this.shownCount++;
+			},
 			onExpand() {
 				if (this.isExpandBlocked) {
 					return;
@@ -2021,6 +2209,43 @@ this.BX.Intranet = this.BX.Intranet || {};
 				this.$nextTick(() => {
 					this.adjustPopup();
 				});
+			},
+			applyInitialRightSideView() {
+				const savedView = InitialParamService.getValue(InitialParamDict.RightSideView);
+				this.rightSideView = this.isRightSideViewAvailable(savedView) ? savedView : this.getAvailableRightSideView();
+			},
+			isRightSideViewAvailable(view) {
+				if (view === RightSideViewDict.Map) {
+					return this.hasLocationView;
+				}
+				if (view === RightSideViewDict.Structure) {
+					return this.canShowDepartments;
+				}
+				return false;
+			},
+			getAvailableRightSideView() {
+				return this.canShowDepartments ? RightSideViewDict.Structure : RightSideViewDict.Map;
+			},
+			onToggleRightSideView() {
+				const nextView = this.isMapView ? RightSideViewDict.Structure : RightSideViewDict.Map;
+				if (!this.isRightSideViewAvailable(nextView)) {
+					return;
+				}
+				this.rightSideView = nextView;
+				InitialParamService.save(InitialParamDict.RightSideView, nextView);
+				if (!this.isExpanded) {
+					this.onExpand();
+					return;
+				}
+				this.$nextTick(() => {
+					this.adjustPopup();
+				});
+			},
+			onLocationBlockEmpty() {
+				this.isLocationBlockEmpty = true;
+				if (this.canShowDepartments) {
+					this.rightSideView = RightSideViewDict.Structure;
+				}
 			},
 			adjustPopup() {
 				this.popup?.adjustPosition();
@@ -2066,10 +2291,15 @@ this.BX.Intranet = this.BX.Intranet || {};
 							<UserBaseInfo
 								:userId="userId"
 								:info="backendData.baseInfo"
-								:isShowExpand="canShowDepartments && !isSystemUser"
+								:isShowExpand="canShowRightSide"
+								:isShowMapButton="hasLocationView && !isSystemUser"
+								:isMapView="isMapView"
 								:isExpanded="isExpanded"
 								:canChat="canChat"
+								:openChatInNewTab="openChatInNewTab"
+								:shownCount="shownCount"
 								@expand="onExpand"
+								@toggleView="onToggleRightSideView"
 							/>
 							<template v-if="backendData.detailInfo">
 								<Divider style="margin-top: 18px; margin-bottom: 14px"/>
@@ -2090,16 +2320,21 @@ this.BX.Intranet = this.BX.Intranet || {};
 								/>
 							</template>
 						</div>
-						<div v-if="isShowStructure" 
+						<div v-if="isShowRightSide"
 							class="intranet-user-mini-profile-wrapper__content__right-wrapper"
 							data-test-id="usermp_structure-wrapper"
 						>
 							<Divider isVertical style="margin: 0 18px"/>
 							<div class="intranet-user-mini-profile-wrapper__column --right" data-test-id="usermp_structure-column">
-								<StructureViewList
+								<StructureViewList v-if="isShowStructure"
 									:structure="backendData.structure"
 									:user="getUserData()"
 									data-test-id="usermp_structure-view-list"
+								/>
+								<LocationView v-else-if="isShowLocation"
+									:userId="userId"
+									@empty="onLocationBlockEmpty"
+									@render="() => this.adjustPopup()"
 								/>
 							</div>
 						</div>
@@ -2114,15 +2349,60 @@ this.BX.Intranet = this.BX.Intranet || {};
 	};
 
 	/**
-	 * Picks the vertical side the mini-profile popup should open to.
+	 * Picks the vertical side the mini-profile popup should open to: the one that has room for it.
 	 *
-	 * @param anchorCenterY vertical center of the anchor element, viewport-relative, px
+	 * @param anchorBounds top and bottom edges of the anchor, viewport-relative, px
 	 * @param viewportHeight viewport height, px (window.innerHeight)
-	 * @returns 'bottom' — open downward (anchor at or above viewport middle),
-	 *          'top' — open upward (anchor below viewport middle)
+	 * @param scrollTop how far the page is scrolled down, px (window.pageYOffset)
+	 * @param reservedHeight room the popup takes on each side, px - the sides differ, see the caller
+	 *
+	 * The side under the anchor is always granted: the extension binds the popup with `forceTop`, and
+	 * both corrections inside main.popup that move a popup from one side to the other are gated on that
+	 * flag being off. The side above it is not - main.popup measures that one against the top of the
+	 * DOCUMENT, and a card that does not fit there is put under the anchor whatever this rule asks for.
+	 * Hence the scroll position: the anchor is measured in the viewport, the core decides in the
+	 * document, and asking for a side the core will not give means the card lands where nothing was
+	 * counted for it.
+	 *
+	 * @returns 'top' — main.popup can hold the card above the anchor and the viewport cuts less off it
+	 *          there, 'bottom' — the card fits under the anchor, or the side above it is out of reach,
+	 *          or the viewport cuts less off the card below
 	 */
-	function resolveViewportDirection(anchorCenterY, viewportHeight) {
-		return anchorCenterY <= viewportHeight / 2 ? 'bottom' : 'top';
+	function resolveViewportDirection(anchorBounds, viewportHeight, scrollTop, reservedHeight) {
+		const clippedBelow = reservedHeight.bottom - (viewportHeight - anchorBounds.bottom);
+		if (clippedBelow <= 0) {
+			return 'bottom';
+		}
+		if (!canOpenAbove(anchorBounds.top + scrollTop, reservedHeight)) {
+			return 'bottom';
+		}
+
+		// The card is clipped below, and the reserve is an upper bound - the card opens as a shorter
+		// loader and grows to it - so what is left is choosing the smaller loss. A side that loses
+		// nothing wins by the same comparison.
+		return getClippedAbove(anchorBounds.top, scrollTop, reservedHeight) < clippedBelow ? 'top' : 'bottom';
+	}
+
+	/**
+	 * main.popup gives the side above the anchor up when the card does not fit between the anchor and
+	 * the top of the document: calculatePopupTopFromAbove() checks that before anything else and puts
+	 * the card under the anchor instead, and `forceTop` leaves that check on. The height it measures
+	 * there is the card with its angle - the same room the side below the anchor asks for. Taken with
+	 * the angle, the threshold holds for both angle states, so it does not move with the angle the
+	 * previous show has left on the card.
+	 */
+	function canOpenAbove(anchorDocumentTop, reservedHeight) {
+		return anchorDocumentTop >= reservedHeight.bottom;
+	}
+
+	/**
+	 * How much of the card the top of the viewport cuts off when it opens above the anchor. The core
+	 * lifts the card by the whole reserve and then clamps a card lifted above the top of the document
+	 * down to it: on an unscrolled page that clamp costs the card nothing - it starts right at the top
+	 * of the viewport - and on a scrolled one the card loses at most the scroll itself.
+	 */
+	function getClippedAbove(roomAbove, scrollTop, reservedHeight) {
+		return Math.max(0, Math.min(reservedHeight.top - roomAbove, scrollTop));
 	}
 
 	const ShowDelayMs = 1000;
@@ -2241,6 +2521,7 @@ this.BX.Intranet = this.BX.Intranet || {};
 
 	const PopupPrefixId = 'intranet-user-mini-profile-';
 	const FixedAngleOffset = 23;
+	const PopupMaxHeight = 517;
 	class UserMiniProfile {
 		#options;
 		#cache = new main_core_cache.MemoryCache();
@@ -2290,6 +2571,17 @@ this.BX.Intranet = this.BX.Intranet || {};
 			this.#tracking.setBindElement(element);
 			this.#options.bindElement = element;
 		}
+		setDirection(direction) {
+			if (this.#options.direction === direction) {
+				return;
+			}
+			this.#options.direction = direction;
+			this.#popupDirection = null;
+			const popup = this.#getPopup();
+			if (popup.isShown()) {
+				popup.adjustPosition();
+			}
+		}
 		getBindElement() {
 			return this.#options.bindElement;
 		}
@@ -2301,7 +2593,7 @@ this.BX.Intranet = this.BX.Intranet || {};
 					targetContainer: document.body,
 					bindElement: this.#options.bindElement,
 					maxWidth: 643,
-					maxHeight: 517,
+					maxHeight: PopupMaxHeight,
 					padding: 0,
 					contentNoPaddings: true,
 					angle: {
@@ -2310,23 +2602,48 @@ this.BX.Intranet = this.BX.Intranet || {};
 					animation: 'fading',
 					bindOptions: this.#getBindOptions()
 				});
-				this.#enforceViewportDirection(popup);
+				this.#interceptAdjustPosition(popup);
 				return popup;
 			});
 		}
-		#enforceViewportDirection(popup) {
-			if (this.#options.direction !== MiniProfileDirection.Viewport) {
-				return;
-			}
+
+		// the direction is read on every call: an anchor may ask for another one after the popup has been created
+		#interceptAdjustPosition(popup) {
 			const adjustPosition = popup.adjustPosition.bind(popup);
-			popup.adjustPosition = () => {
+			popup.adjustPosition = targetOptions => {
+				if (this.#options.direction !== MiniProfileDirection.Viewport) {
+					// own bind options, otherwise the popup keeps the side the viewport branch has left in them
+					adjustPosition(targetOptions ?? this.#getBindOptions());
+					return;
+				}
 				const bindOptions = this.#getBindOptions();
 				bindOptions.position = this.#popupDirection ?? bindOptions.position;
+				this.#pointAngleAt(popup, bindOptions.position);
 				adjustPosition(bindOptions);
 				if (popup.isShown() && this.#popupDirection === null) {
 					this.#popupDirection = popup.isBottomAngle() ? 'top' : 'bottom';
 				}
 			};
+		}
+
+		/**
+		 * main.popup measures the card against the angle the previous show has left on it: opening
+		 * downwards with the angle still at the bottom costs angleTopOffset twice - once as the angle
+		 * height, once on the flip - so the card takes more room than #getReservedHeight() counted for
+		 * it. Turning the angle over first keeps the geometry that reserve is built on.
+		 *
+		 * An upward card is left to main.popup: it checks the top edge of the document against the angle
+		 * the card still carries and turns the angle over only after that check, so turning it over here
+		 * makes the check angleTopOffset stricter. A card sent upwards for having more room there would
+		 * then be pushed under the anchor - into the room the rule has just found smaller.
+		 */
+		#pointAngleAt(popup, position) {
+			if (position !== 'bottom' || !popup.isTopOrBottomAngle()) {
+				return;
+			}
+			popup.setAngle({
+				position: 'top'
+			});
 		}
 		#getBindOptions() {
 			const defaultOptions = {
@@ -2341,12 +2658,28 @@ this.BX.Intranet = this.BX.Intranet || {};
 			if (direction !== MiniProfileDirection.Viewport || !bindElement) {
 				return defaultOptions;
 			}
-			const rect = bindElement.getBoundingClientRect();
-			const anchorCenterY = rect.top + rect.height / 2;
 			return {
 				...defaultOptions,
-				position: resolveViewportDirection(anchorCenterY, window.innerHeight)
+				position: resolveViewportDirection(bindElement.getBoundingClientRect(), window.innerHeight, window.pageYOffset, this.#getReservedHeight())
 			};
+		}
+
+		/**
+		 * Room the popup really takes on each side. main.popup shifts a popup with a vertical angle by
+		 * angleTopOffset, so a side chosen against the container height alone is short by that offset.
+		 * Above the anchor it also applies positionTopXOffset, negative by default, which lifts the card
+		 * that much higher again - so the sides cost differently and a single reserve is wrong for one
+		 * of them.
+		 */
+		#getReservedHeight() {
+			return this.#cache.remember('reservedHeight', () => {
+				const angleTopOffset = Number(main_popup.Popup.getOption('angleTopOffset')) || 0;
+				const positionTopXOffset = Number(main_popup.Popup.getOption('positionTopXOffset')) || 0;
+				return {
+					bottom: PopupMaxHeight + angleTopOffset,
+					top: PopupMaxHeight + angleTopOffset - positionTopXOffset
+				};
+			});
 		}
 		#getContainer() {
 			return this.#cache.remember('container', () => {
@@ -2360,12 +2693,14 @@ this.BX.Intranet = this.BX.Intranet || {};
 				return;
 			}
 			const {
-				userId
+				userId,
+				openChatInNewTab = false
 			} = this.#options;
 			const popup = this.#getPopup();
 			this.#app = ui_vue3.BitrixVue.createApp(UserMiniProfileComponent, {
 				userId,
-				popup
+				popup,
+				openChatInNewTab
 			});
 			this.#app.mount(this.#getContainer());
 		}
@@ -2387,7 +2722,8 @@ this.BX.Intranet = this.BX.Intranet || {};
 		static create(options) {
 			const {
 				id,
-				bindElement
+				bindElement,
+				direction
 			} = options;
 
 			// If other widget was already binded to element, we need to unbind it
@@ -2406,6 +2742,7 @@ this.BX.Intranet = this.BX.Intranet || {};
 					this.#instanceByBindElementMap.delete(previousBindElement);
 					instance.setBindElement(bindElement);
 				}
+				instance.setDirection(direction);
 				this.#instanceByBindElementMap.set(bindElement, instance);
 				return instance;
 			}
@@ -2418,5 +2755,5 @@ this.BX.Intranet = this.BX.Intranet || {};
 
 	exports.UserMiniProfileManager = UserMiniProfileManager;
 
-})(this.BX.Intranet.User = this.BX.Intranet.User || {}, BX, BX.Cache, BX.Event, BX.Main, BX.Vue3, BX.UI.IconSet, BX.Vue3.Components, window, window, BX.UI.Vue3.Components, BX.Humanresources.CompanyStructure, BX.UI.Vue3.Components, BX.UI.Vue3.Components, BX.Vue3.Directives, BX.UI.IconSet, BX.Main, BX.UI.Notification);
+})(this.BX.Intranet.User = this.BX.Intranet.User || {}, BX, BX.Cache, BX.Event, BX.Main, BX.Vue3, BX.UI.IconSet, BX.Vue3.Components, window, window, window, BX.UI.Vue3.Components, BX.Humanresources.CompanyStructure, BX.UI.System.Menu, BX.UI.Vue3.Components, BX.Vue3.Directives, BX.UI.IconSet, BX.Main, BX.UI.Notification);
 //# sourceMappingURL=user-mini-profile.bundle.js.map

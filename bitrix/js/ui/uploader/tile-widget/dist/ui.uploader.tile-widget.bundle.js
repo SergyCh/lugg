@@ -1127,6 +1127,14 @@ this.BX.UI = this.BX.UI || {};
 			ariaLabel: {
 				type: String,
 				default: undefined
+			},
+			/**
+			 * The visible label of the field the list belongs to. It goes into the default name of the list
+			 * as text, so that the lists of several fields differ by name; an explicit `ariaLabel` wins.
+			 */
+			fieldLabel: {
+				type: String,
+				default: ''
 			}
 		},
 		data: () => ({
@@ -1207,7 +1215,23 @@ this.BX.UI = this.BX.UI || {};
 				return main_core.Text.getRandom(16);
 			},
 			listLabel() {
-				return this.ariaLabel === undefined ? main_core.Loc.getMessage('TILE_UPLOADER_FILE_LIST_LABEL') : this.ariaLabel;
+				if (this.ariaLabel !== undefined) {
+					return this.ariaLabel;
+				}
+				const defaultLabel = main_core.Loc.getMessage('TILE_UPLOADER_FILE_LIST_LABEL');
+				if (!main_core.Type.isStringFilled(this.fieldLabel) || this.fieldLabel.trim() === '') {
+					return defaultLabel;
+				}
+				const phraseId = this.readonly ? 'TILE_UPLOADER_FILE_LIST_FIELD_READONLY_LABEL' : 'TILE_UPLOADER_FILE_LIST_FIELD_LABEL';
+
+				// a language without the phrase yet keeps the former name rather than an empty one
+				if (!main_core.Loc.hasMessage(phraseId)) {
+					return defaultLabel;
+				}
+				const label = main_core.Loc.getMessage(phraseId, {
+					'#FIELD_LABEL#': this.fieldLabel
+				});
+				return main_core.Type.isStringFilled(label) ? label : defaultLabel;
 			}
 		},
 		methods: {
@@ -1389,10 +1413,16 @@ this.BX.UI = this.BX.UI || {};
 			},
 			enableDropzone() {
 				return this.widgetOptions.enableDropzone !== false;
+			},
+			fieldLabel() {
+				return main_core.Type.isString(this.widgetOptions.fieldLabel) ? this.widgetOptions.fieldLabel : '';
 			}
 		},
 		created() {
 			this.autoCollapse = main_core.Type.isBoolean(this.widgetOptions.autoCollapse) ? this.widgetOptions.autoCollapse : this.items.length > 0;
+
+			// Not reactive: nothing renders from it.
+			this.quietDepth = 0;
 			this.adapter.subscribe('Item:onAdd', this.clearError);
 			this.adapter.subscribe('Item:onRemove', this.clearError);
 			this.adapter.subscribe('Item:onAdd', this.announceItemAdd);
@@ -1415,7 +1445,16 @@ this.BX.UI = this.BX.UI || {};
 			this.adapter.unsubscribe('Uploader:onError', this.announceUploaderError);
 		},
 		methods: {
+			enterQuietScope() {
+				this.quietDepth++;
+			},
+			leaveQuietScope() {
+				this.quietDepth = Math.max(0, this.quietDepth - 1);
+			},
 			announceItemAdd(event) {
+				if (this.quietDepth > 0) {
+					return;
+				}
 				const {
 					item
 				} = event.getData();
@@ -1424,6 +1463,9 @@ this.BX.UI = this.BX.UI || {};
 				}));
 			},
 			announceItemRemove(event) {
+				if (this.quietDepth > 0) {
+					return;
+				}
 				const {
 					item
 				} = event.getData();
@@ -1475,6 +1517,7 @@ this.BX.UI = this.BX.UI || {};
 				:items="items"
 				:autoCollapse="autoCollapse"
 				:readonly="widgetOptions.readonly"
+				:fieldLabel="fieldLabel"
 				:removeFromServer="widgetOptions.removeFromServer"
 				:forceDisableSelection="widgetOptions.forceDisableSelection"
 				@onUnmount="autoCollapse = false"
@@ -1504,6 +1547,27 @@ this.BX.UI = this.BX.UI || {};
 		}
 		defineComponent() {
 			return TileWidgetComponent;
+		}
+
+		/**
+		 * Runs a consumer action with files without announcing it to screen readers.
+		 *
+		 * The action runs synchronously once; its result is returned and its exception is rethrown.
+		 * Only files added or removed before the action returns are kept quiet: anything that happens
+		 * later (after a promise the action returned, for example) is announced as usual.
+		 * File and uploader errors are announced inside the action too.
+		 */
+		runQuietly(action) {
+			const root = this.getRootComponent();
+			if (root === null) {
+				return action();
+			}
+			root.enterQuietScope();
+			try {
+				return action();
+			} finally {
+				root.leaveQuietScope();
+			}
 		}
 	}
 

@@ -1,0 +1,7 @@
+<?php
+$MESS['BICONNECTOR_TABLE_CELL_RULE_ERROR_FOREIGN_TABLE'] = 'Berechtigungen nicht gespeichert: Für die Tabelle #TABLE# ist eine Regel einer anderen Tabelle ausgewählt. Wählen Sie eine Regel dieser Tabelle aus und speichern Sie erneut.';
+$MESS['BICONNECTOR_TABLE_CELL_RULE_ERROR_INVALID'] = 'Berechtigungen nicht gespeichert: Zeilenregeln konnten nicht verarbeitet werden. Aktualisieren Sie die Seite und legen Sie die Berechtigungen erneut fest.';
+$MESS['BICONNECTOR_TABLE_CELL_RULE_ERROR_LIMIT'] = 'Berechtigungen nicht gespeichert: Für die Tabelle #TABLE# sind mehr als #LIMIT# Zeilenregeln ausgewählt. Entfernen Sie die überzähligen Regeln und speichern Sie erneut.';
+$MESS['BICONNECTOR_TABLE_CELL_RULE_ERROR_NOT_FOUND'] = 'Die Regel wurde gelöscht, wählen Sie eine andere aus. Berechtigungen nicht gespeichert: Die Regel für die Tabelle #TABLE# existiert nicht mehr.';
+$MESS['BICONNECTOR_TABLE_CELL_RULE_ERROR_ROLE_NOT_FOUND'] = 'Berechtigungen nicht gespeichert: Die Rolle, für die Sie Zeilenregeln ausgewählt haben, existiert nicht mehr. Aktualisieren Sie die Seite und legen Sie die Berechtigungen erneut fest.';
+$MESS['BICONNECTOR_TABLE_CELL_RULE_ERROR_TABLE_WITHOUT_GROUP'] = 'Berechtigungen nicht gespeichert: Die Tabelle #TABLE# mit ausgewählten Zeilenregeln ist keiner Tabellengruppe zugeordnet. Fügen Sie sie einer beliebigen Tabellengruppe auf dieser Seite hinzu und speichern Sie erneut.';

@@ -12,6 +12,7 @@ return [
 		'utils/date/formats',
 		'utils/test',
 		'timeman:work-reports/actions',
+		'timeman:work-reports/analytics',
 		'timeman:work-reports/api',
 		'timeman:work-reports/enum',
 		'timeman:work-reports/loc',

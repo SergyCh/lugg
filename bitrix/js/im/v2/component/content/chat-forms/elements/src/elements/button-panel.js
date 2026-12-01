@@ -34,6 +34,12 @@ export const ButtonPanel = {
 			required: false,
 			default: null,
 		},
+		// A screen drawn after the switch to the current design system has no legacy look to fall back
+		// to: it asks for the buttons of the design system whatever the portal option says.
+		forceAirDesign: {
+			type: Boolean,
+			default: false,
+		},
 	},
 	emits: ['create', 'cancel'],
 	setup(): Object
@@ -48,7 +54,7 @@ export const ButtonPanel = {
 		AirButtonStyle: () => AirButtonStyle,
 		isAirDesignEnabled(): boolean
 		{
-			return FeatureManager.isFeatureAvailable(Feature.isAirDesignEnabled);
+			return this.forceAirDesign || FeatureManager.isFeatureAvailable(Feature.isAirDesignEnabled);
 		},
 		cancelButtonTitle(): string
 		{
@@ -68,7 +74,11 @@ export const ButtonPanel = {
 	// Both buttons keep the default size of the design system, the one the footer of the project
 	// wizard stands on: it is the 38px of the layout, while the size above it draws 46px.
 	template: `
-		<div class="bx-im-chat-forms-button-panel__container" :data-testid="PANEL_TEST_ID">
+		<div
+			class="bx-im-chat-forms-button-panel__container"
+			:class="{ '--air-design': isAirDesignEnabled }"
+			:data-testid="PANEL_TEST_ID"
+		>
 			<template v-if="isAirDesignEnabled">
 				<UiButton
 					:size="UiButtonSize.LARGE"

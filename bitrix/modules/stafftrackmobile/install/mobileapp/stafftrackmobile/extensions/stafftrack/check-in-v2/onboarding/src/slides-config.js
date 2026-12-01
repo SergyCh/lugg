@@ -15,6 +15,7 @@ jn.define('stafftrack/check-in-v2/onboarding/src/slides-config', (require, expor
 			description: Loc.getMessage('STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_SLIDE_1_DESCRIPTION'),
 			image: makeLibraryImagePath('map.png', 'onboarding', 'stafftrack', false),
 			buttonText: ENABLE_BUTTON_TEXT,
+			requireGeoFeatures: true,
 		},
 		{
 			id: 'slide-2',
@@ -22,6 +23,7 @@ jn.define('stafftrack/check-in-v2/onboarding/src/slides-config', (require, expor
 			description: Loc.getMessage('STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_SLIDE_2_DESCRIPTION'),
 			image: makeLibraryImagePath('route.png', 'onboarding', 'stafftrack', false),
 			buttonText: ENABLE_BUTTON_TEXT,
+			requireGeoFeatures: true,
 		},
 		{
 			id: 'slide-3',
@@ -44,6 +46,7 @@ jn.define('stafftrack/check-in-v2/onboarding/src/slides-config', (require, expor
 			description: Loc.getMessage('STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_SLIDE_5_DESCRIPTION'),
 			image: makeLibraryImagePath('timeline.png', 'onboarding', 'stafftrack', false),
 			buttonText: ENABLE_BUTTON_TEXT,
+			requireGeoFeatures: true,
 		},
 		{
 			id: 'slide-6',
@@ -51,17 +54,31 @@ jn.define('stafftrack/check-in-v2/onboarding/src/slides-config', (require, expor
 			description: Loc.getMessage('STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_SLIDE_6_DESCRIPTION'),
 			image: makeLibraryImagePath('worktime.png', 'onboarding', 'stafftrack', false),
 			buttonText: ENABLE_BUTTON_TEXT,
+			requireGeoFeatures: true,
 		},
 	];
 
 	/**
 	 * @param {object} [options]
 	 * @param {boolean} [options.isPlanningServiceEnabled=true]
+	 * @param {boolean} [options.isGeoFeaturesAvailableByRegion=true]
 	 * @returns {OnboardingSlideConfig[]}
 	 */
-	function getSlidesConfig({ isPlanningServiceEnabled = true } = {})
+	function getSlidesConfig({ isPlanningServiceEnabled = true, isGeoFeaturesAvailableByRegion = true } = {})
 	{
-		return SLIDES_CONFIG.filter((slide) => isPlanningServiceEnabled || !slide.requiresPlanningService);
+		return SLIDES_CONFIG.filter((slide) => {
+			if (!isPlanningServiceEnabled && slide.requiresPlanningService)
+			{
+				return false;
+			}
+
+			if (!isGeoFeaturesAvailableByRegion && slide.requireGeoFeatures)
+			{
+				return false;
+			}
+
+			return true;
+		});
 	}
 
 	module.exports = {

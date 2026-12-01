@@ -1,7 +1,7 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.Crm = this.BX.Crm || {};
-(function (exports, crm_ai_nameService, crm_timeline_tools, main_core, main_core_events, main_date, ui_notification, ui_textEditor, ui_vue3, main_popup, ui_infoHelper, ui_analytics, location_core, location_widget, calendar_controls, calendar_planner, calendar_util, ui_designTokens, ui_entitySelector, calendar_sectionmanager, ui_sidepanel, crm_clientSelector, ui_uploader_tileWidget, crm_field_colorSelector, ui_vue3_directives_hint, crm_field_pingSelector) {
+(function (exports, crm_ai_nameService, crm_timeline_tools, main_core, main_core_events, main_date, ui_notification, ui_textEditor, ui_vue3, main_popup, ui_infoHelper, ui_analytics, location_core, location_widget, calendar_controls, calendar_planner, calendar_util, ui_designTokens, ui_entitySelector, ui_system_alert, ui_system_alert_vue, calendar_sectionmanager, ui_sidepanel, crm_clientSelector, ui_uploader_tileWidget, crm_field_colorSelector, ui_vue3_directives_hint, crm_field_pingSelector) {
 	'use strict';
 
 	BX.Location = BX.Location || {};
@@ -11,6 +11,8 @@ this.BX.Crm = this.BX.Crm || {};
 		EVENT_DEADLINE_CHANGE: 'crm:timeline:todo:deadline-changed',
 		EVENT_CALENDAR_CHANGE: 'crm:timeline:todo:calendar-changed',
 		EVENT_ACTIONS_POPUP_ITEM_CLICK: 'crm:timeline:todo:actions-popup-item-click',
+		EVENT_ACTIONS_POPUP_SHOW: 'crm:timeline:todo:actions-popup-show',
+		EVENT_ACTIONS_POPUP_CLOSE: 'crm:timeline:todo:actions-popup-close',
 		EVENT_UPDATE_CLICK: 'crm:timeline:todo:update',
 		EVENT_REPEAT_CLICK: 'crm:timeline:todo:repeat'
 	};
@@ -39,7 +41,17 @@ this.BX.Crm = this.BX.Crm || {};
 					offsetLeft: 50,
 					angle: true,
 					closeByEsc: false,
-					items: this.#getPreparedItems()
+					items: this.#getPreparedItems(),
+					events: {
+						// Keep the trigger button's aria-expanded in sync with the menu.
+						// Covers every close path (item click, outside click), not only item click.
+						onPopupShow: () => {
+							main_core_events.EventEmitter.emit(this, Events.EVENT_ACTIONS_POPUP_SHOW);
+						},
+						onPopupClose: () => {
+							main_core_events.EventEmitter.emit(this, Events.EVENT_ACTIONS_POPUP_CLOSE);
+						}
+					}
 				});
 			}
 			return this.#menu;
@@ -127,6 +139,24 @@ this.BX.Crm = this.BX.Crm || {};
 		}
 	}
 
+	const REQUIRED_SLICE_KEYS = ['c_section', 'c_sub_section'];
+	function isSliceFilled(data) {
+		return REQUIRED_SLICE_KEYS.every(key => main_core.Type.isStringFilled(data?.[key])) && Object.values(data).every(value => !main_core.Type.isNil(value));
+	}
+	function normalizeOffsets(values) {
+		if (!main_core.Type.isArray(values)) {
+			return [];
+		}
+		const numbers = values.map(value => Number(value)).filter(number => Number.isFinite(number));
+		return [...new Set(numbers)].sort((first, second) => first - second);
+	}
+
+	// the provider yields offsets as numbers before the first save and as strings after it
+	function isPingCustom(selected, defaults) {
+		const selectedOffsets = normalizeOffsets(selected);
+		const defaultOffsets = normalizeOffsets(defaults);
+		return selectedOffsets.length !== defaultOffsets.length || selectedOffsets.some((offset, index) => offset !== defaultOffsets[index]);
+	}
 	const EventIds = Object.freeze({
 		activityView: 'activity_view',
 		activityCreate: 'activity_create',
@@ -244,7 +274,7 @@ this.BX.Crm = this.BX.Crm || {};
 		}
 		send() {
 			const data = this.getData();
-			if (this.#validate(data)) {
+			if (isSliceFilled(data)) {
 				ui_analytics.sendData(data);
 			}
 		}
@@ -261,9 +291,9 @@ this.BX.Crm = this.BX.Crm || {};
 			};
 			if (main_core.Type.isStringFilled(this.#notificationSkipPeriod)) {
 				if (this.#notificationSkipPeriod === 'forever') {
-					data.p2 = 'skipPeriod_custom';
-				} else {
 					data.p2 = 'skipPeriod_forever';
+				} else {
+					data.p2 = 'skipPeriod_custom';
 				}
 			} else if (main_core.Type.isStringFilled(this.#pingSettings)) {
 				data.p2 = 'ping_custom';
@@ -290,15 +320,6 @@ this.BX.Crm = this.BX.Crm || {};
 				data.p5 = p5Items.join(',');
 			}
 			return data;
-		}
-		#validate(data) {
-			let isValid = true;
-			Object.keys(data).forEach(key => {
-				if (main_core.Type.isNil(data[key])) {
-					isValid = false;
-				}
-			});
-			return isValid;
 		}
 	}
 
@@ -891,8 +912,142 @@ this.BX.Crm = this.BX.Crm || {};
 	`
 	};
 
+	function invalidatePlannerRequests(context) {
+		context.destroyed = true;
+		context.plannerRequestId += 1;
+	}
+	function normalizeUserId(userId) {
+		if (!main_core.Type.isNumber(userId) && !main_core.Type.isStringFilled(userId)) {
+			return 0;
+		}
+		const normalizedUserId = Number(userId);
+		return main_core.Type.isInteger(normalizedUserId) && normalizedUserId > 0 ? normalizedUserId : 0;
+	}
+	function createSelectedUserIds(userIds, hostId) {
+		const selectedUserIds = new Set();
+		if (userIds?.[Symbol.iterator]) {
+			for (const userId of userIds) {
+				const normalizedUserId = normalizeUserId(userId);
+				if (normalizedUserId > 0) {
+					selectedUserIds.add(normalizedUserId);
+				}
+			}
+		}
+		const normalizedHostId = normalizeUserId(hostId);
+		return selectedUserIds.has(normalizedHostId) ? new Set([normalizedHostId, ...selectedUserIds]) : selectedUserIds;
+	}
+	function prepareCalendarBlockForCopy(calendarBlock, hostId, from) {
+		calendarBlock.data.calendarEventId = 0;
+		calendarBlock.data.hostId = normalizeUserId(hostId);
+		calendarBlock.data.from = from;
+	}
+	function requestPlannerUpdate(context, data) {
+		if (context.destroyed) {
+			return Promise.resolve();
+		}
+		const requestId = ++context.plannerRequestId;
+		context.getPlanner().showLoader();
+
+		// wrap BX.Promise in native js promise
+		return new Promise((resolve, reject) => {
+			main_core.ajax.runAction('calendar.api.calendarajax.updatePlanner', {
+				data
+			}).then(resolve).catch(reject);
+		}).then(response => {
+			if (requestId !== context.plannerRequestId) {
+				return response;
+			}
+			context.plannerLoadError = false;
+			context.plannerLimitState = {
+				exceeded: response.data.plannerLimitExceeded === true,
+				maxPlannerUsers: parseInt(response.data.maxPlannerUsers, 10) || 0,
+				peopleCount: parseInt(response.data.plannerLimitPeopleCount ?? response.data.plannerPeopleCount, 10) || 0
+			};
+			context.getPlanner().update(main_core.Type.isArray(response.data.entries) ? response.data.entries : [], main_core.Type.isObject(response.data.accessibility) ? response.data.accessibility : {});
+			context.onDataUpdate();
+			return response;
+		}, response => {
+			if (requestId === context.plannerRequestId) {
+				context.plannerLoadError = true;
+			}
+			return response;
+		}).catch(errors => {
+			if (requestId === context.plannerRequestId) {
+				context.plannerLoadError = true;
+			}
+			return errors;
+		}).finally(() => {
+			if (requestId === context.plannerRequestId) {
+				context.plannerInstance?.hideLoader();
+			}
+		});
+	}
+	function teardownCalendar(context) {
+		invalidatePlannerRequests(context);
+		context.$Bitrix.eventEmitter.unsubscribe(Events.EVENT_RESPONSIBLE_USER_CHANGE, context.onResponsibleUserChange);
+		context.$Bitrix.eventEmitter.unsubscribe(Events.EVENT_DEADLINE_CHANGE, context.onDeadlineChange);
+		context.plannerInstance?.selector?.unsubscribe('onChange', context.plannerSelectorChangeHandler);
+	}
+	const calendarMethods = {
+		normalizeCalendarConfig(config) {
+			const normalizedConfig = main_core.Type.isObject(config) ? config : {};
+			return {
+				...normalizedConfig,
+				sections: main_core.Type.isArray(normalizedConfig.sections) ? normalizedConfig.sections : []
+			};
+		},
+		loadConfig(data) {
+			// wrap BX.Promise in native js promise
+			return new Promise((resolve, reject) => {
+				this.fetchConfig().then(resolve).catch(reject);
+			}).then(response => {
+				if (this.destroyed) {
+					return;
+				}
+				this.config = this.normalizeCalendarConfig(response.data);
+				this.sectionSelectorReadOnly = this.config.readOnly ?? false;
+				this.applyCalendarUserSettings(this.config);
+				if (main_core.Type.isNil(data.sectionId)) {
+					const defaultSection = this.config.sections.find(section => section.DEFAULT === true);
+					if (main_core.Type.isObject(defaultSection)) {
+						this.sectionId = defaultSection.ID;
+					} else {
+						const firstUserSection = this.config.sections.find(section => section.OWNER_ID === data.ownerId);
+						this.sectionId = firstUserSection?.ID ?? 0;
+					}
+				}
+			}).catch(error => {
+				return error;
+			}).finally(() => {
+				if (!this.destroyed) {
+					void this.$nextTick(() => this.initPlanner());
+				}
+			});
+		},
+		updatePlannerForSelectedUsers() {
+			const data = this.prepareUpdatePlannerData([...this.selectedUserIds]);
+			return this.updatePlanner(data);
+		},
+		onResponsibleUserChange(event) {
+			const {
+				responsibleUserId
+			} = event.getData();
+			this.ownerId = responsibleUserId;
+			this.selectedUserIds.add(responsibleUserId);
+			void this.updatePlannerForSelectedUsers();
+		},
+		onDeadlineChange(event) {
+			const data = event.getData();
+			if (data) {
+				const deadline = data.deadline.getTime();
+				this.from = deadline;
+				this.to = this.from + this.duration;
+			}
+		}
+	};
 	const TodoEditorBlocksCalendar = {
 		components: {
+			Alert: ui_system_alert_vue.Alert,
 			LocationSelector,
 			SectionSelector
 		},
@@ -927,8 +1082,8 @@ this.BX.Crm = this.BX.Crm || {};
 		emits: ['close', 'updateFilledValues'],
 		data() {
 			const ownerId = this.settings.ownerId || this.context.userId;
-			const selectedUserIds = new Set([this.settings.userId]);
-			selectedUserIds.add(ownerId);
+			const hostId = normalizeUserId(this.settings.hostId) || normalizeUserId(this.settings.userId);
+			const selectedUserIds = createSelectedUserIds([hostId, ownerId], hostId);
 			const timestamp = (this.settings.from || main_date.Timezone.UserTime.getTimestamp()) * 1000;
 			const millisecondsInFiveMinutes = 5 * 60 * 1000;
 
@@ -945,10 +1100,18 @@ this.BX.Crm = this.BX.Crm || {};
 				locationId: null,
 				timezoneName: this.settings.timezoneName,
 				ownerId,
+				hostId,
+				calendarEventId: normalizeUserId(this.settings.calendarEventId),
 				sectionId: this.settings.sectionId || null,
 				config: {},
 				canUseCalendarSectionSelector: main_core.Type.isFunction(calendar_controls.SectionSelector.getModes) && calendar_controls.SectionSelector.getModes().includes('inline'),
-				sectionSelectorReadOnly: this.settings.sectionSelectorReadOnly ?? false
+				sectionSelectorReadOnly: this.settings.sectionSelectorReadOnly ?? false,
+				plannerLimitState: {
+					exceeded: false,
+					maxPlannerUsers: 0,
+					peopleCount: 0
+				},
+				plannerLoadError: false
 			};
 			return this.getPreparedData(data);
 		},
@@ -960,83 +1123,86 @@ this.BX.Crm = this.BX.Crm || {};
 			}
 		},
 		beforeUnmount() {
-			this.$Bitrix.eventEmitter.unsubscribe(Events.EVENT_DEADLINE_CHANGE, this.onDeadlineChange);
+			teardownCalendar(this);
 		},
 		methods: {
-			/* eslint-disable no-param-reassign */
+			...calendarMethods,
 			getPreparedData(data) {
 				const {
 					filledValues
 				} = this;
-				if (main_core.Type.isObject(filledValues)) {
-					if (main_core.Type.isObject(filledValues.attendeesEntityList)) {
-						Object.values(filledValues.attendeesEntityList).filter(({
-							entityId
-						}) => entityId === 'user').forEach(({
-							id
-						}) => data.selectedUserIds.add(id));
-					}
-					if (main_core.Type.isStringFilled(filledValues.location)) {
-						data.showLocation = true;
-						data.locationId = Number(filledValues.location.split('_')[1]); //calendar_7_123, need 7 as id
-					}
-					if (main_core.Type.isObject(filledValues.selectedUserIds)) {
-						data.selectedUserIds = filledValues.selectedUserIds;
-					}
-					data.from = Number(filledValues.from);
-					data.to = Number(filledValues.to);
-					data.duration = Number(filledValues.duration);
-					data.timezoneName = filledValues.timezoneFrom;
-					data.sectionId = filledValues.sectionId;
-					data.calendarEventId = filledValues.calendarEventId ?? 0;
-					if (!main_core.Type.isNil(filledValues.ownerId)) {
-						data.ownerId = filledValues.ownerId;
-					}
-					if (!main_core.Type.isNil(filledValues.sectionId)) {
-						data.sectionId = Number(filledValues.sectionId);
-					}
-				}
-				data.config = {};
-				data.sectionSelectorReadOnly = false;
-				if (main_core.Type.isObject(filledValues?.config)) {
-					data.config = filledValues.config;
+				let preparedData = {
+					...this.applyFilledValues(data, filledValues),
+					config: {},
+					sectionSelectorReadOnly: false
+				};
+				if (main_core.Type.isArray(filledValues?.config?.sections)) {
+					const config = this.normalizeCalendarConfig(filledValues.config);
+					preparedData = {
+						...preparedData,
+						config,
+						sectionSelectorReadOnly: config.readOnly ?? false
+					};
+					this.applyCalendarUserSettings(config);
 					void this.$nextTick(() => this.initPlanner());
-				} else if (data.canUseCalendarSectionSelector) {
-					void this.fetchConfig().then(response => {
-						this.config = response.data ?? {};
-						this.sectionSelectorReadOnly = data.config.readOnly ?? false;
-						calendar_util.Util.setUserSettings(this.config.userSettings);
-						const hasSelectedSection = this.config.sections.some(section => section.ID === this.sectionId);
-						if (this.sectionSelectorReadOnly && !hasSelectedSection) {
-							this.plannerInstance?.setReadonly();
-						}
-						if (main_core.Type.isNil(data.sectionId)) {
-							const defaultSection = data.config.sections.find(section => section.DEFAULT === true);
-							if (main_core.Type.isObject(defaultSection)) {
-								this.sectionId = defaultSection.ID;
-							} else {
-								const firstUserSection = data.config.sections.find(section => section.OWNER_ID === data.ownerId);
-								this.sectionId = firstUserSection?.ID ?? 0;
-							}
-						}
-						void this.$nextTick(() => this.initPlanner());
-					});
+				} else if (preparedData.canUseCalendarSectionSelector) {
+					void this.loadConfig(preparedData);
 				} else {
 					void this.$nextTick(() => this.initPlanner());
 				}
-				return data;
+				return preparedData;
+			},
+			applyFilledValues(data, filledValues) {
+				if (!main_core.Type.isObject(filledValues)) {
+					return data;
+				}
+				let selectedUsers = data.selectedUserIds;
+				if (main_core.Type.isObject(filledValues.selectedUserIds)) {
+					selectedUsers = filledValues.selectedUserIds;
+				} else if (main_core.Type.isObject(filledValues.attendeesEntityList)) {
+					selectedUsers = Object.values(filledValues.attendeesEntityList).filter(({
+						entityId
+					}) => entityId === 'user').map(({
+						id
+					}) => id);
+				}
+				const isExistingEvent = normalizeUserId(filledValues.calendarEventId ?? data.calendarEventId) > 0;
+				const hostId = normalizeUserId(filledValues.hostId) || (isExistingEvent ? 0 : data.hostId);
+				const selectedUserIds = createSelectedUserIds(selectedUsers, hostId);
+				return {
+					...data,
+					selectedUserIds,
+					hostId,
+					from: Number(filledValues.from),
+					to: Number(filledValues.to),
+					duration: Number(filledValues.duration),
+					timezoneName: filledValues.timezoneFrom,
+					sectionId: main_core.Type.isNil(filledValues.sectionId) ? filledValues.sectionId : Number(filledValues.sectionId),
+					calendarEventId: filledValues.calendarEventId ?? 0,
+					...(main_core.Type.isStringFilled(filledValues.location) ? {
+						showLocation: true,
+						locationId: Number(filledValues.location.split('_')[1]) // calendar_7_123, need 7 as id
+					} : {}),
+					...(!main_core.Type.isNil(filledValues.ownerId) ? {
+						ownerId: filledValues.ownerId
+					} : {})
+				};
+			},
+			applyCalendarUserSettings(config) {
+				if (main_core.Type.isObject(config.userSettings)) {
+					calendar_util.Util.setUserSettings(config.userSettings);
+				}
 			},
 			initPlanner() {
-				if (this.plannerInstance) {
+				if (this.destroyed || this.plannerInstance) {
 					return;
 				}
 				this.showPlanner();
-				this.getPlanner().selector.subscribe('onChange', this.handlePlannerSelectorChanges.bind(this));
+				this.getPlanner().selector.subscribe('onChange', this.plannerSelectorChangeHandler);
 				const userIds = [...this.selectedUserIds];
 				const data = this.prepareUpdatePlannerData(userIds);
-				this.updatePlanner(userIds, data);
+				void this.updatePlanner(data);
 			},
-			/* eslint-enable no-param-reassign */
 			getId() {
 				return 'calendar';
 			},
@@ -1054,24 +1220,33 @@ this.BX.Crm = this.BX.Crm || {};
 						height: 104,
 						width: 770,
 						entryTimezone: this.config.userSettings?.timezoneName ?? this.timezoneName,
-						readonly: !this.selectedUserIds.has(this.context.userId) && this.sectionSelectorReadOnly
+						readonly: this.isPlannerReadOnly()
 					});
 				}
 				return this.plannerInstance;
 			},
-			prepareUpdatePlannerData(newUserIds, oldUserIds = []) {
+			isPlannerReadOnly() {
+				if (!this.sectionSelectorReadOnly) {
+					return false;
+				}
+				const hasSelectedSection = main_core.Type.isArray(this.config.sections) && this.config.sections.some(section => section.ID === this.sectionId);
+				return !hasSelectedSection || !this.selectedUserIds.has(this.context.userId);
+			},
+			prepareUpdatePlannerData(newUserIds) {
 				const location = this.locationId ? this.location : '';
 				const data = {
 					entryId: this.calendarEventId ?? 0,
 					ownerId: this.ownerId,
+					hostId: this.hostId,
 					type: 'user',
 					entityList: [],
+					attendeesProvided: 'Y',
 					dateFrom: this.getFormattedDate('beforeOneWeek'),
 					dateTo: this.getFormattedDate('afterTwoWeeks'),
 					timezone: this.timezoneName,
 					location,
 					entries: false,
-					prevUserList: oldUserIds,
+					prevUserList: [],
 					skipFeatureCheck: 'Y'
 				};
 				newUserIds.forEach(userId => {
@@ -1083,31 +1258,8 @@ this.BX.Crm = this.BX.Crm || {};
 				});
 				return data;
 			},
-			updatePlanner(userIds, data) {
-				this.getPlanner().showLoader();
-				main_core.ajax.runAction('calendar.api.calendarajax.updatePlanner', {
-					data
-				}).then(response => {
-					const accessibility = {};
-					userIds.forEach(userId => {
-						if (response.data.accessibility[userId]) {
-							accessibility[userId] = response.data.accessibility[userId];
-						} else {
-							accessibility[userId] = [];
-						}
-					});
-					if (this.locationId) {
-						const roomId = `room_${this.locationId}`;
-						accessibility[roomId] = response.data.accessibility[roomId];
-					}
-					this.getPlanner().hideLoader();
-					this.getPlanner().update(response.data.entries, accessibility);
-					this.onDataUpdate();
-				}, response => {
-					console.error(response);
-				}).catch(errors => {
-					console.error(errors);
-				});
+			updatePlanner(data) {
+				return requestPlannerUpdate(this, data);
 			},
 			onDataUpdate() {
 				this.updatePlannerSelector();
@@ -1128,6 +1280,7 @@ this.BX.Crm = this.BX.Crm || {};
 					location,
 					selectedUserIds,
 					ownerId,
+					hostId,
 					sectionId,
 					config
 				} = this;
@@ -1138,6 +1291,7 @@ this.BX.Crm = this.BX.Crm || {};
 					location,
 					selectedUserIds,
 					ownerId,
+					hostId,
 					sectionId,
 					config
 				};
@@ -1217,7 +1371,6 @@ this.BX.Crm = this.BX.Crm || {};
 				this.selectedUsersIdsArray.forEach(id => {
 					preselectedItems.push(['user', id]);
 				});
-				const undeselectedItems = [['user', this.context.userId], ['user', this.settings.userId]];
 				return new ui_entitySelector.Dialog({
 					id: 'todo-editor-calendar-user-selector-dialog',
 					targetNode: this.$refs.userSelector,
@@ -1232,7 +1385,6 @@ this.BX.Crm = this.BX.Crm || {};
 						id: 'user'
 					}],
 					preselectedItems,
-					undeselectedItems,
 					events: {
 						'Item:onBeforeSelect': this.onBeforeSelectUser,
 						'Item:onBeforeDeselect': this.onBeforeSelectUser,
@@ -1244,6 +1396,10 @@ this.BX.Crm = this.BX.Crm || {};
 			onBeforeSelectUser(event) {
 				if (this.sectionSelectorReadOnly) {
 					event.preventDefault();
+					ui_notification.UI.Notification.Center.notify({
+						content: main_core.Loc.getMessage('CRM_ACTIVITY_TODO_CALENDAR_PARTICIPANTS_AUTHOR_ONLY'),
+						autoHideDelay: 5000
+					});
 				}
 			},
 			onSelectUser({
@@ -1251,32 +1407,25 @@ this.BX.Crm = this.BX.Crm || {};
 					item
 				}
 			}) {
+				if (this.sectionSelectorReadOnly || this.selectedUserIds.has(item.id)) {
+					return;
+				}
 				this.selectedUserIds.add(item.id);
+				void this.updatePlannerForSelectedUsers();
 			},
 			onDeselectUser({
 				data: {
 					item
 				}
 			}) {
+				if (this.sectionSelectorReadOnly || !this.selectedUserIds.has(item.id)) {
+					return;
+				}
 				this.selectedUserIds.delete(item.id);
+				void this.updatePlannerForSelectedUsers();
 			},
 			getSelectedUserIds() {
 				return this.selectedUserIds ?? [];
-			},
-			onResponsibleUserChange(event) {
-				const {
-					responsibleUserId
-				} = event.getData();
-				this.ownerId = responsibleUserId;
-				this.selectedUserIds.add(responsibleUserId);
-			},
-			onDeadlineChange(event) {
-				const data = event.getData();
-				if (data) {
-					const deadline = data.deadline.getTime();
-					this.from = deadline;
-					this.to = this.from + deadline;
-				}
 			},
 			handlePlannerSelectorChanges({
 				data: {
@@ -1312,9 +1461,14 @@ this.BX.Crm = this.BX.Crm || {};
 					sectionId
 				} = this;
 				const microsecondsInSecond = 1000;
+
+				// `from`/`to` are absolute UTC timestamps and the server consumes them as such
+				// (DateTime::createFromTimestamp). Passing them through UserTime.toBrowser shifted the
+				// moment whenever the browser timezone differed from the user's Bitrix profile timezone,
+				// which silently moved the linked calendar event and tripped the deadline edit guard.
 				return {
-					from: main_date.Timezone.UserTime.toBrowser(from / microsecondsInSecond),
-					to: main_date.Timezone.UserTime.toBrowser((from + duration) / microsecondsInSecond),
+					from: from / microsecondsInSecond,
+					to: (from + duration) / microsecondsInSecond,
 					duration: duration / microsecondsInSecond,
 					selectedUserIds: [...this.getSelectedUserIds()],
 					sectionId,
@@ -1330,6 +1484,9 @@ this.BX.Crm = this.BX.Crm || {};
 
 				// eslint-disable-next-line no-param-reassign
 				data.settings.userId = params.userId;
+
+				// eslint-disable-next-line no-param-reassign
+				data.settings.hostId = params.userId;
 			},
 			fetchConfig() {
 				const data = {
@@ -1337,12 +1494,8 @@ this.BX.Crm = this.BX.Crm || {};
 					entityTypeId: this.context.itemIdentifier?.entityTypeId,
 					entityId: this.context.itemIdentifier?.entityId
 				};
-				return new Promise(resolve => {
-					void main_core.ajax.runAction('crm.activity.todo.getCalendarConfig', {
-						data
-					}).then(response => {
-						resolve(response);
-					});
+				return main_core.ajax.runAction('crm.activity.todo.getCalendarConfig', {
+					data
 				});
 			},
 			onChangeSection(sectionId) {
@@ -1391,23 +1544,25 @@ this.BX.Crm = this.BX.Crm || {};
 			},
 			changeTitle() {
 				return this.$Bitrix.Loc.getMessage('CRM_ACTIVITY_TODO_CALENDAR_BLOCK_CHANGE_ACTION');
+			},
+			plannerWarningText() {
+				if (this.plannerLoadError) {
+					return main_core.Loc.getMessage('CRM_ACTIVITY_TODO_CALENDAR_PLANNER_LOAD_ERROR');
+				}
+				return main_core.Loc.getMessage('CRM_ACTIVITY_TODO_CALENDAR_PLANNER_LIMIT_WARNING', {
+					'#COUNT#': this.plannerLimitState.peopleCount,
+					'#MAX#': this.plannerLimitState.maxPlannerUsers
+				});
+			},
+			plannerWarningDesign() {
+				return this.plannerLoadError ? ui_system_alert.AlertDesign.tintedAlert : ui_system_alert.AlertDesign.tintedWarning;
 			}
 		},
 		created() {
 			this.plannerInstance = null;
-			this.$watch('ownerId', (newOwnerId, oldOwnerId) => {
-				if (this.selectedUserIds.has(newOwnerId)) {
-					const userIds = this.selectedUsersIdsArray;
-					const data = this.prepareUpdatePlannerData(userIds);
-					this.updatePlanner(userIds, data);
-				}
-			});
-			this.$watch('selectedUserIds', (newUserIds, oldUserIds) => {
-				const data = this.prepareUpdatePlannerData(newUserIds, oldUserIds);
-				this.updatePlanner(newUserIds, data);
-			}, {
-				deep: true
-			});
+			this.plannerRequestId = 0;
+			this.destroyed = false;
+			this.plannerSelectorChangeHandler = this.handlePlannerSelectorChanges.bind(this);
 			this.$watch('settings', (newSettings, oldSettings) => {
 				const showLocation = Boolean(newSettings.showLocation ?? false);
 				this.showLocation = main_core.Type.isStringFilled(this.filledValues?.location) || showLocation;
@@ -1431,11 +1586,11 @@ this.BX.Crm = this.BX.Crm || {};
 			locationId(newLocationId, oldLocationId) {
 				const newUserIds = this.selectedUsersIdsArray;
 				const data = this.prepareUpdatePlannerData(newUserIds);
-				this.updatePlanner(newUserIds, data);
+				void this.updatePlanner(data);
 			}
 		},
 		template: `
-		<div class="crm-activity__todo-editor-v2_block-header">
+		<div class="crm-activity__todo-editor-v2_block-header" data-testid="crm-todo-calendar-header">
 			<span
 				class="crm-activity__todo-editor-v2_block-header-icon"
 				:style="iconStyles"
@@ -1444,6 +1599,7 @@ this.BX.Crm = this.BX.Crm || {};
 			<span
 				v-if="canUseCalendarSectionSelector"
 				class="crm-activity__todo-editor-v2_block-header-data"
+				data-testid="crm-todo-calendar-selector"
 			>
 				<SectionSelector 
 					ref="sectionSelector"
@@ -1466,6 +1622,7 @@ this.BX.Crm = this.BX.Crm || {};
 			<div
 				@click="$emit('close', id)"
 				class="crm-activity__todo-editor-v2_block-header-close"
+				data-testid="crm-todo-calendar-close"
 			></div>
 		</div>
 		<div class="crm-activity__todo-editor-v2_block-subheader">
@@ -1479,6 +1636,17 @@ this.BX.Crm = this.BX.Crm || {};
 		</div>
 		<div class="crm-activity__todo-editor-v2_block-body">
 			<div class="crm-activity__settings_popup__calendar-container">
+				<div
+					v-if="plannerLimitState.exceeded || plannerLoadError"
+					class="crm-activity__todo-editor-v2_calendar-warning"
+					role="status"
+					aria-live="polite"
+					aria-atomic="true"
+				>
+					<Alert :design="plannerWarningDesign">
+						{{ plannerWarningText }}
+					</Alert>
+				</div>
 				<div ref="plannerContainer" class="crm-activity__settings_popup__calendar__planner-container"></div>
 			</div>
 		</div>
@@ -2580,6 +2748,9 @@ this.BX.Crm = this.BX.Crm || {};
 				};
 			}
 		},
+		beforeUnmount() {
+			this.clearDeselectUserTimeout();
+		},
 		methods: {
 			onSelectUser(event) {
 				const selectedItem = event.getData().item.getDialog().getSelectedItems()[0];
@@ -2590,17 +2761,27 @@ this.BX.Crm = this.BX.Crm || {};
 					});
 				}
 			},
-			onDeselectUser() {
-				setTimeout(() => {
-					const selectedItems = this.userSelectorDialog.getSelectedItems();
+			onDeselectUser(event) {
+				const dialog = event.getData().item.getDialog();
+				this.clearDeselectUserTimeout();
+				this.deselectUserTimeoutId = setTimeout(() => {
+					this.deselectUserTimeoutId = null;
+					if (this.userSelectorDialog !== dialog) {
+						return;
+					}
+					const selectedItems = dialog.getSelectedItems();
 					if (selectedItems.length === 0) {
 						this.userAvatarUrl = this.imageUrl;
-						this.userSelectorDialog.hide();
+						dialog.hide();
 						this.$Bitrix.eventEmitter.emit(Events.EVENT_RESPONSIBLE_USER_CHANGE, {
 							responsibleUserId: this.userId
 						});
 					}
 				}, 100);
+			},
+			clearDeselectUserTimeout() {
+				clearTimeout(this.deselectUserTimeoutId);
+				this.deselectUserTimeoutId = null;
 			},
 			showUserDialog() {
 				setTimeout(() => {
@@ -2608,15 +2789,11 @@ this.BX.Crm = this.BX.Crm || {};
 				}, 5);
 			},
 			resetToDefault() {
+				this.clearDeselectUserTimeout();
 				this.userAvatarUrl = this.imageUrl;
 				if (this.userSelectorDialog) {
-					const defaultUserItem = this.userSelectorDialog.getItem({
-						id: this.userId,
-						entityId: 'user'
-					});
-					if (defaultUserItem) {
-						defaultUserItem.select(true);
-					}
+					this.userSelectorDialog.destroy();
+					this.userSelectorDialog = null;
 				}
 			},
 			getUserSelectorDialog() {
@@ -2637,6 +2814,7 @@ this.BX.Crm = this.BX.Crm || {};
 						preselectedItems: [['user', this.userId]],
 						undeselectedItems: [['user', this.userId]],
 						events: {
+							onDestroy: this.clearDeselectUserTimeout,
 							'Item:onSelect': this.onSelectUser,
 							'Item:onDeselect': this.onDeselectUser
 						}
@@ -2665,6 +2843,9 @@ this.BX.Crm = this.BX.Crm || {};
 	};
 
 	const ADD_MODE = 'add';
+
+	// The deadline pill has to change its format, not just its size: see the reflow region in todo-editor.css.
+	const NARROW_LAYOUT_QUERY = '(max-width: 768px)';
 	const CALENDAR_BLOCK_ID = TodoEditorBlocksCalendar.methods.getId();
 	const TodoEditor = {
 		components: {
@@ -2713,7 +2894,8 @@ this.BX.Crm = this.BX.Crm || {};
 				default: null,
 				required: false
 			},
-			textEditor: ui_textEditor.TextEditor
+			textEditor: ui_textEditor.TextEditor,
+			onEditStart: Function
 		},
 		data() {
 			const currentDeadline = this.deadline ?? new Date();
@@ -2736,14 +2918,26 @@ this.BX.Crm = this.BX.Crm || {};
 				wasUsed: false,
 				blocksData,
 				modeData: this.mode,
-				currentUserData: this.currentUser
+				currentUserData: this.currentUser,
+				isActionsPopupShown: false,
+				isNarrowLayout: window.matchMedia(NARROW_LAYOUT_QUERY).matches,
+				canChangeDeadline: true,
+				isEdit: this.mode !== ADD_MODE
 			};
 		},
 		computed: {
+			deadlineTabIndex() {
+				return this.isEdit ? 0 : -1;
+			},
 			deadlineFormatted() {
 				let converter = new crm_timeline_tools.DatetimeConverter(this.currentDeadline);
 				let deadlineFormatted = converter.toDatetimeString({
-					withDayOfWeek: true,
+					// Measured at a card width of 241px: the full form ("Ср, 26 августа, 19:00") needs 185px
+					// of the 118px its container has and runs past the card edge, while the short one
+					// ("26 авг, 19:00") takes 111px. The day of the week goes first because it is the part
+					// the date itself already carries.
+					withDayOfWeek: !this.isNarrowLayout,
+					withFullMonth: !this.isNarrowLayout,
 					delimiter: ', '
 				});
 
@@ -2774,6 +2968,9 @@ this.BX.Crm = this.BX.Crm || {};
 			}
 		},
 		methods: {
+			onNarrowLayoutChange(event) {
+				this.isNarrowLayout = event.matches;
+			},
 			/* @internal */
 			prepareBlockDataWithEditorParams(blocksData, {
 				currentDeadline
@@ -2805,12 +3002,14 @@ this.BX.Crm = this.BX.Crm || {};
 				id,
 				colorId,
 				currentUser,
-				pingOffsets
+				pingOffsets,
+				canChangeDeadline
 			}) {
 				this.title = title;
 				this.textEditor.setText(description);
 				this.currentDeadline = new Date(deadline);
 				this.currentActivityId = id;
+				this.canChangeDeadline = canChangeDeadline ?? true;
 				this.currentUserData = currentUser;
 				this.responsibleUserId = currentUser.userId;
 				void this.$nextTick(() => {
@@ -2822,6 +3021,7 @@ this.BX.Crm = this.BX.Crm || {};
 			},
 			setMode(mode) {
 				this.modeData = mode;
+				this.isEdit = mode !== ADD_MODE;
 			},
 			resetCurrentActivityId() {
 				this.currentActivityId = null;
@@ -2846,6 +3046,14 @@ this.BX.Crm = this.BX.Crm || {};
 				this.title = title;
 			},
 			onDeadlineClick() {
+				if (!this.canChangeDeadline) {
+					ui_notification.UI.Notification.Center.notify({
+						content: this.$Bitrix.Loc.getMessage('CRM_ACTIVITY_TODO_EDITOR_V2_CALENDAR_EVENT_ACCESS_DENIED'),
+						autoHideDelay: 5000
+					});
+					return;
+				}
+
 				// eslint-disable-next-line @bitrix24/bitrix24-rules/no-bx
 				BX.calendar({
 					node: this.$refs.deadline,
@@ -2855,6 +3063,12 @@ this.BX.Crm = this.BX.Crm || {};
 					value: main_date.DateTimeFormat.format(crm_timeline_tools.DatetimeConverter.getSiteDateTimeFormat(), this.currentDeadline),
 					callback: this.onSetDeadlineByCalendar.bind(this)
 				});
+			},
+			onDeadlineKeydown(event) {
+				if (event.key === 'Enter' || event.key === ' ') {
+					event.preventDefault();
+					this.onDeadlineClick();
+				}
 			},
 			onSetDeadlineByCalendar(deadline) {
 				this.setDeadline(deadline);
@@ -2983,6 +3197,7 @@ this.BX.Crm = this.BX.Crm || {};
 				}
 			},
 			handleTextEditorFocus(event) {
+				this.isEdit = true;
 				this.descriptionBeforeFocus = this.textEditor.getText();
 			},
 			handleTextEditorBlur(event) {
@@ -3007,6 +3222,9 @@ this.BX.Crm = this.BX.Crm || {};
 					block.focused = false;
 				});
 				const block = this.getBlockDataById(actionId);
+				if (!main_core.Type.isObject(block)) {
+					return;
+				}
 				if (main_core.Type.isPlainObject(componentParams)) {
 					block.settings = {
 						...componentParams,
@@ -3021,11 +3239,21 @@ this.BX.Crm = this.BX.Crm || {};
 				block.active = true;
 				block.focused = true;
 				block.sort = this.getNextBlockSortValue();
+				if (main_core.Type.isFunction(this.onEditStart)) {
+					this.onEditStart();
+				}
+				this.isEdit = true;
 				this.textEditor.focus();
 				if (!this.addBlockSended) {
 					this.addBlockSended = true;
 					this.sendAnalytics(EventIds.activityView, ElementIds.addBlock);
 				}
+			},
+			onActionsPopupShow() {
+				this.isActionsPopupShown = true;
+			},
+			onActionsPopupClose() {
+				this.isActionsPopupShown = false;
 			},
 			getNextBlockSortValue() {
 				let maxSortValue = 0;
@@ -3044,6 +3272,7 @@ this.BX.Crm = this.BX.Crm || {};
 				this.resetBlock(block);
 			},
 			closeBlocks() {
+				this.isEdit = false;
 				this.blocksData.forEach(block => {
 					this.resetBlock(block);
 				});
@@ -3055,8 +3284,9 @@ this.BX.Crm = this.BX.Crm || {};
 				block.focused = false;
 				// eslint-disable-next-line no-param-reassign
 				block.sort = 0;
-				if (main_core.Type.isFunction(this.$refs[block.id]?.reset)) {
-					this.$refs[block.id].reset();
+				const blockRef = main_core.Type.isArray(this.$refs[block.id]) ? this.$refs[block.id][0] : this.$refs[block.id];
+				if (main_core.Type.isFunction(blockRef?.reset)) {
+					blockRef.reset();
 				}
 				const blockData = this.getBlockDataById(block.id);
 				if (main_core.Type.isObject(blockData)) {
@@ -3064,14 +3294,19 @@ this.BX.Crm = this.BX.Crm || {};
 				}
 			},
 			getExecutedBlocksData() {
-				const data = [];
-				this.blocksData.filter(block => block.active).forEach(block => {
-					data.push({
+				return this.blocksData.map(block => {
+					if (!block.active) {
+						return {
+							id: block.id,
+							active: false
+						};
+					}
+					return {
 						...this.$refs[block.id][0].getExecutedData(),
-						id: block.id
-					});
+						id: block.id,
+						active: true
+					};
 				});
-				return data;
 			},
 			getBlockComponentName(blockId) {
 				return `TodoEditorBlocks${blockId.charAt(0).toUpperCase()}${blockId.slice(1)}`;
@@ -3096,11 +3331,18 @@ this.BX.Crm = this.BX.Crm || {};
 			this.$Bitrix.eventEmitter.subscribe(Events.EVENT_RESPONSIBLE_USER_CHANGE, this.onResponsibleUserChange);
 			this.$Bitrix.eventEmitter.subscribe(Events.EVENT_CALENDAR_CHANGE, this.onCalendarChange);
 			main_core_events.EventEmitter.subscribe(this.actionsPopup, Events.EVENT_ACTIONS_POPUP_ITEM_CLICK, this.onActionsPopupItemClick);
+			main_core_events.EventEmitter.subscribe(this.actionsPopup, Events.EVENT_ACTIONS_POPUP_SHOW, this.onActionsPopupShow);
+			main_core_events.EventEmitter.subscribe(this.actionsPopup, Events.EVENT_ACTIONS_POPUP_CLOSE, this.onActionsPopupClose);
+			this.narrowLayoutQuery = window.matchMedia(NARROW_LAYOUT_QUERY);
+			this.narrowLayoutQuery.addEventListener('change', this.onNarrowLayoutChange);
 		},
 		beforeUnmount() {
 			this.$Bitrix.eventEmitter.unsubscribe(Events.EVENT_RESPONSIBLE_USER_CHANGE, this.onResponsibleUserChange);
 			this.$Bitrix.eventEmitter.unsubscribe(Events.EVENT_CALENDAR_CHANGE, this.onCalendarChange);
 			main_core_events.EventEmitter.unsubscribe(this.actionsPopup, Events.EVENT_ACTIONS_POPUP_ITEM_CLICK, this.onActionsPopupItemClick);
+			main_core_events.EventEmitter.unsubscribe(this.actionsPopup, Events.EVENT_ACTIONS_POPUP_SHOW, this.onActionsPopupShow);
+			main_core_events.EventEmitter.unsubscribe(this.actionsPopup, Events.EVENT_ACTIONS_POPUP_CLOSE, this.onActionsPopupClose);
+			this.narrowLayoutQuery?.removeEventListener('change', this.onNarrowLayoutChange);
 		},
 		template: `
 		<div class="crm-activity__todo-editor-v2_container">
@@ -3108,6 +3350,8 @@ this.BX.Crm = this.BX.Crm || {};
 				<button
 					class="crm-activity__todo-show-actions-popup-button ui-btn ui-btn-sm ui-btn-base-light"
 					@click="showActionsPopup"
+					aria-haspopup="menu"
+					:aria-expanded="isActionsPopupShown ? 'true' : 'false'"
 				>
 					{{ popupMenuButtonTitle }}
 					<span class="crm-activity__todo-show-actions-popup-button-arrow"></span>
@@ -3146,7 +3390,10 @@ this.BX.Crm = this.BX.Crm || {};
 							<div class="crm-activity__todo-editor-v2_left_tools">
 								<div
 									ref="deadline"
+									role="button"
+									:tabindex="deadlineTabIndex"
 									@click="onDeadlineClick"
+									@keydown="onDeadlineKeydown"
 									class="crm-activity__todo-editor-v2_deadline"
 								>
 								<span class="crm-activity__todo-editor-v2_deadline-pill">
@@ -3171,12 +3418,13 @@ this.BX.Crm = this.BX.Crm || {};
 			<div
 				class="crm-activity__todo-editor-v2_block-wrapper"
 				v-for="block in orderedBlocksData"
-				key="block.id"
+				:key="block.id"
 				v-show="block?.active"
 			>
 				<component
 					v-if="block?.active"
 					v-bind:is="getBlockComponentName(block.id)"
+					:key="block.id + '-' + block.sort"
 					:ref="block.id"
 					@close="onBlockCloseClick"
 					:id="getBlockDataById(block.id).id"
@@ -3325,6 +3573,7 @@ this.BX.Crm = this.BX.Crm || {};
 				mode: this.#mode,
 				analytics: this.#getAnalyticsInstance(),
 				textEditor: this.getTextEditor(),
+				onEditStart: () => main_core.Dom.addClass(this.#container, '--is-edit'),
 				itemIdentifier: {
 					entityTypeId: this.#ownerTypeId,
 					entityId: this.#ownerId
@@ -3468,7 +3717,6 @@ this.BX.Crm = this.BX.Crm || {};
 				entityData,
 				blocksData
 			} = await this.#getUpdateOrRepeatActionData(event.getData());
-			this.setActivityId(entityData.id).setCurrentUser(entityData.currentUser);
 			await this.#showPrefilledComponent(entityData, blocksData, TodoEditorMode.UPDATE);
 		}
 		async #canShowPrefilledComponent() {
@@ -3503,11 +3751,13 @@ this.BX.Crm = this.BX.Crm || {};
 				blocksData
 			} = await this.#getUpdateOrRepeatActionData(event.getData());
 			this.#setActiveMenuBarItem();
-			this.setActivityId(null).setCurrentUser(entityData.currentUser).setDefaultDeadLine();
+			this.setDefaultDeadLine();
 			entityData.deadline = this.#deadline;
+			// a copy is not linked to the source calendar event, so its deadline is always editable
+			entityData.canChangeDeadline = true;
 			const calendar = blocksData?.find(blockData => blockData.id === 'calendar');
 			if (main_core.Type.isObject(calendar)) {
-				calendar.data.from = this.#deadline.getTime();
+				prepareCalendarBlockForCopy(calendar, this.#user.userId, this.#deadline.getTime());
 			}
 			await this.#showPrefilledComponent(entityData, blocksData, TodoEditorMode.COPY);
 		}
@@ -3539,11 +3789,15 @@ this.BX.Crm = this.BX.Crm || {};
 			};
 		}
 		async #showPrefilledComponent(entityData, blocksData, mode = TodoEditorMode.ADD) {
-			await this.#initLayoutComponentForEdit(entityData, blocksData);
+			await this.setActivityData(entityData, blocksData, mode);
 			this.getTextEditor().expand();
 			this.#scrollToTop();
-			this.setMode(mode);
 			this.setFocused();
+		}
+		async setActivityData(entityData, blocksData, mode = TodoEditorMode.ADD) {
+			await this.#initLayoutComponentForEdit(entityData, blocksData);
+			this.setActivityId(mode === TodoEditorMode.UPDATE ? entityData.id : null).setCurrentUser(entityData.currentUser).setMode(mode);
+			return this;
 		}
 		async #initLayoutComponentForEdit(entityData, blocksData) {
 			return new Promise(resolve => {
@@ -3599,7 +3853,9 @@ this.BX.Crm = this.BX.Crm || {};
 			this.#loadingPromise = new Promise((resolve, reject) => {
 				this.#getSaveActionData().then(data => {
 					const analytics = this.#getAnalyticsLabel(data);
-					main_core.ajax.runAction(this.#getSaveActionPath(), {
+					main_core.ajax.runAction(this.#getSaveActionPath(), analytics === null ? {
+						data
+					} : {
 						data,
 						analytics
 					}).then(response => {
@@ -3663,9 +3919,7 @@ this.BX.Crm = this.BX.Crm || {};
 
 			// eslint-disable-next-line no-param-reassign
 			data = main_core.Runtime.clone(data);
-			const pingOffsets = data.pingOffsets.map(value => Number(value));
-			const defaultOffsets = this.#pingSettings.selectedValues;
-			if (JSON.stringify(pingOffsets) !== JSON.stringify(defaultOffsets)) {
+			if (isPingCustom(data.pingOffsets, this.#pingSettings.selectedValues)) {
 				analyticsLabel.setPingSettings(data.pingOffsets.join(','));
 			}
 			const defaultColorId = 'default';
@@ -3675,6 +3929,9 @@ this.BX.Crm = this.BX.Crm || {};
 			const blockTypes = [];
 			const calendarBlockId = TodoEditorBlocksCalendar.methods.getId();
 			data.settings.forEach(block => {
+				if (block.active === false) {
+					return;
+				}
 				if (data.isCalendarSectionChanged && block.id === calendarBlockId) {
 					blockTypes.push('section_calendar');
 				} else {
@@ -3690,7 +3947,8 @@ this.BX.Crm = this.BX.Crm || {};
 			if (this.#defaultDescription !== data.description && main_core.Type.isStringFilled(data.description)) {
 				analyticsLabel.setIsDescriptionChanged();
 			}
-			return analyticsLabel.getData();
+			const analyticsData = analyticsLabel.getData();
+			return isSliceFilled(analyticsData) ? analyticsData : null;
 		}
 		#getBlocks() {
 			const blocks = [];
@@ -3809,6 +4067,10 @@ this.BX.Crm = this.BX.Crm || {};
 			this.getTextEditor().setText(description);
 			return this;
 		}
+		activateClientBlock() {
+			this.#layoutComponent?.setBlockActive('client');
+			return this;
+		}
 		cancel(params = {}) {
 			const animateCollapse = this.#shouldAnimateCollapse();
 			if (params?.sendAnalytics === false) {
@@ -3910,5 +4172,5 @@ this.BX.Crm = this.BX.Crm || {};
 	exports.TodoEditorMode = TodoEditorMode;
 	exports.TodoEditorV2 = TodoEditorV2;
 
-})(this.BX.Crm.Activity = this.BX.Crm.Activity || {}, BX.Crm.AI, BX.Crm.Timeline, BX, BX.Event, BX.Main, BX, BX.UI.TextEditor, BX.Vue3, BX.Main, BX.UI, BX.UI.Analytics, BX.Location.Core, BX.Location.Widget, BX.Calendar.Controls, BX.Calendar, BX.Calendar, BX, BX.UI.EntitySelector, BX.Calendar, BX, BX.Crm, BX.UI.Uploader, BX.Crm.Field, BX.Vue3.Directives, BX.Crm.Field);
+})(this.BX.Crm.Activity = this.BX.Crm.Activity || {}, BX.Crm.AI, BX.Crm.Timeline, BX, BX.Event, BX.Main, BX.UI.Notification, BX.UI.TextEditor, BX.Vue3, BX.Main, BX.UI, BX.UI.Analytics, BX.Location.Core, BX.Location.Widget, BX.Calendar.Controls, BX.Calendar, BX.Calendar, window, BX.UI.EntitySelector, BX.UI.System.Alert, BX.UI.System.Alert.Vue, BX.Calendar, BX, BX.Crm, BX.UI.Uploader, BX.Crm.Field, BX.Vue3.Directives, BX.Crm.Field);
 //# sourceMappingURL=todo-editor-v2.bundle.js.map

@@ -17,9 +17,11 @@ import {
 	type EntityTextEditor,
 } from 'tasks.v2.component.entity-text';
 import { TasksAiPromo } from 'tasks.v2.lib.promotion';
+import { focusVisible } from 'tasks.v2.lib.focus-visible';
 import type { TaskModel } from 'tasks.v2.model.tasks';
 
 import { DescriptionCheckListMixin } from './description-check-list-mixin';
+import { EditorActionsToolbar } from './editor-actions-toolbar';
 import { CheckList } from './actions/check-list';
 import { FullDescription } from './actions/full-description';
 
@@ -28,8 +30,10 @@ import './description.css';
 // @vue/component
 export const MiniForm = {
 	name: 'TaskDescriptionMiniForm',
+	directives: { focusVisible },
 	components: {
 		CheckList,
+		EditorActionsToolbar,
 		CopilotButton,
 		AttachButton,
 		MentionButton,
@@ -158,8 +162,12 @@ export const MiniForm = {
 		},
 	},
 	template: `
-		<div class="tasks-card-change-description-mini-container">
+		<div
+			class="tasks-card-change-description-mini-container"
+			:data-testid="'tasks-description-mini-form-' + taskId"
+		>
 			<div
+				v-focus-visible
 				class="tasks-full-card-field-container --description-preview"
 				ref="container"
 				tabindex="-1"
@@ -177,7 +185,7 @@ export const MiniForm = {
 				</Teleport>
 				<div class="tasks-card-description-footer-container">
 					<div class="tasks-card-description-footer">
-						<div class="tasks-card-description-action-list">
+						<EditorActionsToolbar class="tasks-card-description-action-list">
 							<AttachButton v-if="isDiskModuleInstalled" :fileService/>
 							<MentionButton :editor/>
 							<BulletListButton :editor/>
@@ -190,7 +198,7 @@ export const MiniForm = {
 								:loading="isAiCommandProcessing"
 								@click="handleCheckListButtonClick"
 							/>
-						</div>
+						</EditorActionsToolbar>
 						<div
 							class="tasks-card-description-footer-buttons"
 							ref="fullDescriptionArea"

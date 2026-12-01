@@ -37,6 +37,7 @@
 		#admission;
 		#releaseAdmission = () => {};
 		#destroyed = false;
+		#preparationReads = null;
 		constructor(adapterId, context, runAction = (action, options) => main_core.ajax.runAction(action, options), onLoadResult = () => {}, uploadMode = 'inline', initialAdmission) {
 			if (uploadMode !== 'inline' && uploadMode !== 'file') {
 				throw new TypeError('Unknown VisualEditor upload mode');
@@ -69,8 +70,17 @@
 				this.#releaseAdmission();
 			}
 		}
+		beginPreparationRead() {
+			this.#preparationReads = new Map();
+		}
+		endPreparationRead(preparationId) {
+			const reads = this.#preparationReads;
+			this.#preparationReads = null;
+			return preparationId === undefined ? undefined : reads?.get(preparationId);
+		}
 		destroy() {
 			this.#destroyed = true;
+			this.endPreparationRead();
 			this.#releaseAdmission();
 		}
 		async list() {
@@ -78,7 +88,9 @@
 			this.#onLoadResult(result.ok === false ? result : null, 'list');
 			return result;
 		}
-		async read(path) {
+		async read(path, context) {
+			const reads = this.#preparationReads;
+			const preparationId = context?.purpose === 'editing-prepare' ? context.preparationId : undefined;
 			const result = await this.#request('read', {
 				path
 			});
@@ -86,14 +98,24 @@
 			if (result.ok === false) {
 				return result;
 			}
+			const payload = result;
 			const {
 				contentBase64
-			} = result;
+			} = payload;
 			if (main_core.Type.isNull(contentBase64)) {
 				return null;
 			}
 			const binary = atob(contentBase64);
-			return Uint8Array.from(binary, character => character.codePointAt(0) ?? 0);
+			const bytes = Uint8Array.from(binary, character => character.codePointAt(0) ?? 0);
+			if (reads && reads === this.#preparationReads && preparationId) {
+				const {
+					meta
+				} = payload;
+				reads.set(preparationId, Object.hasOwn(payload, 'meta') ? {
+					meta
+				} : {});
+			}
+			return bytes;
 		}
 		async save(changeSet) {
 			const {
@@ -219,7 +241,8 @@
 		#cycle = null;
 		#completed = new Set();
 		#destroyed = false;
-		constructor(sdk, options = {}, pendingAdmission = () => false, openAdmission = () => {}) {
+		#preparationReader;
+		constructor(sdk, options = {}, pendingAdmission = () => false, openAdmission = () => {}, preparationReader) {
 			validateAiOptions(options);
 			this.#sdk = sdk;
 			this.#options = {
@@ -230,6 +253,7 @@
 			};
 			this.#pendingAdmission = pendingAdmission;
 			this.#openAdmission = openAdmission;
+			this.#preparationReader = preparationReader;
 		}
 		get activeCycleId() {
 			return this.#cycle?.id ?? null;
@@ -289,14 +313,15 @@
 				};
 			});
 		}
-		finish(cycleId) {
-			return this.#complete(cycleId, true);
+		finish(cycleId, options = {}) {
+			return this.#complete(cycleId, true, false, options.historyStep);
 		}
 		cancel(cycleId, options = {}) {
-			return this.#complete(cycleId, options.finished === true);
+			return this.#complete(cycleId, options.finished === true, true);
 		}
 		destroy() {
 			this.#destroyed = true;
+			this.#preparationReader?.endPreparationRead();
 			if (this.#cycle) {
 				this.#clearTimer(this.#cycle);
 			}
@@ -331,7 +356,7 @@
 					};
 				}
 			}
-			const prepared = await this.#sdk.prepareEditing(cycle.lockId);
+			const prepared = await this.#prepareDocument();
 			inactive = this.#inactive(cycle);
 			if (inactive) {
 				return inactive;
@@ -360,27 +385,53 @@
 			if (context?.ok === false) {
 				return context;
 			}
+			return this.#begin(prepared, context);
+		}
+		async #begin(prepared, context) {
+			const cycle = this.#cycle;
 			const begun = await this.#sdk.beginEditingOperation(cycle.lockId, {
 				preparationId: prepared.preparationId
 			});
+			const read = cycle.preparation?.read;
 			if (begun.ok && begun.operationId) {
 				cycle.operationId = begun.operationId;
+				cycle.preparation = undefined;
 			}
-			inactive = this.#inactive(cycle);
+			const inactive = this.#inactive(cycle);
 			if (inactive) {
 				return inactive;
 			}
 			if (!begun.ok || !cycle.operationId || !this.#sameDocument(prepared.document, begun.document)) {
 				return this.#failure(begun, cycle);
 			}
+			cycle.beforeVersion = read && Object.hasOwn(read, 'meta') ? begun.document.version : undefined;
 			cycle.external = true;
 			this.#startTimer();
 			return {
 				ok: true,
 				cycleId: cycle.id,
 				document: prepared.document,
-				context
+				context,
+				...read
 			};
+		}
+		async #prepareDocument() {
+			const cycle = this.#cycle;
+			let prepared = null;
+			this.#preparationReader?.beginPreparationRead();
+			try {
+				prepared = await this.#sdk.prepareEditing(cycle.lockId);
+				return prepared;
+			} finally {
+				const id = prepared?.ok && prepared.document ? prepared.preparationId : undefined;
+				const read = this.#preparationReader?.endPreparationRead(id);
+				if (id && !this.#inactive(cycle) && (read || cycle.preparation?.id !== id)) {
+					cycle.preparation = {
+						id,
+						read
+					};
+				}
+			}
 		}
 		async #selection(prepared, cycle) {
 			if (this.#options.features?.selectionContext === false) {
@@ -406,7 +457,7 @@
 			delete selection.preparationId;
 			return selection;
 		}
-		#complete(cycleId, finished) {
+		#complete(cycleId, finished, cancelling, requestedStep) {
 			if (this.#destroyed) {
 				return Promise.resolve(this.#failure('editor-destroyed'));
 			}
@@ -420,53 +471,135 @@
 			if (!cycle || cycle.id !== cycleId) {
 				return Promise.resolve(this.#failure('cycle-not-found'));
 			}
-			if (cycle.completing && cycle.pending) {
-				return cycle.pending;
+			if (cycle.completion) {
+				return cycle.completion;
 			}
 			if (cycle.external && !finished) {
 				return Promise.resolve(this.#failure('external-completion-required', cycle));
 			}
+			let historyStep = cancelling || cycle.syncedWithoutHistory ? undefined : cycle.historyStep;
+			if (requestedStep !== undefined) {
+				const validated = this.#validateHistoryStep(cycle, requestedStep);
+				if (!validated) {
+					return Promise.resolve(this.#failure('invalid-argument', cycle));
+				}
+				historyStep = validated;
+			}
 			cycle.cancelRequested = true;
 			this.#clearTimer(cycle);
-			if (cycle.pending) {
-				return cycle.pending.then(() => this.#complete(cycleId, finished));
+			cycle.completion = Promise.resolve(cycle.pending).then(() => this.#release(cycle.id, historyStep)).catch(error => this.#failure(error, cycle)).finally(() => {
+				cycle.completion = undefined;
+			});
+			return cycle.completion;
+		}
+		#validateHistoryStep(cycle, requestedStep) {
+			if (!cycle.beforeVersion || cycle.syncedWithoutHistory || !main_core.Type.isPlainObject(requestedStep)) {
+				return null;
 			}
-			cycle.completing = true;
-			return this.#run(async () => {
-				let release = {
-					cancel: true
+			const {
+				id,
+				expectedVersion,
+				label
+			} = requestedStep;
+			if (!main_core.Type.isString(id) || id.length === 0 || !main_core.Type.isString(expectedVersion) || !/^[\da-f]{12}$/.test(expectedVersion) || label !== undefined && (!main_core.Type.isString(label) || label.length === 0)) {
+				return null;
+			}
+			const previous = cycle.historyStep;
+			if (previous && (id !== previous.id || expectedVersion !== previous.expectedVersion || label !== previous.label)) {
+				return null;
+			}
+			return previous ?? {
+				id,
+				expectedVersion,
+				...(label === undefined ? {} : {
+					label
+				})
+			};
+		}
+		async #release(cycleId, historyStep) {
+			const cycle = this.#cycle;
+			if (this.#destroyed || cycle?.id !== cycleId) {
+				return this.#failure(this.#destroyed ? 'editor-destroyed' : 'cycle-not-found');
+			}
+			if (cycle.lockId) {
+				const unlocked = await this.#releaseLock(historyStep);
+				if (this.#destroyed || this.#cycle !== cycle) {
+					return this.#failure('editor-destroyed');
+				}
+				if (!unlocked.ok) {
+					return this.#failure(unlocked, cycle);
+				}
+			}
+			this.#completed.add(cycle.id);
+			this.#cycle = null;
+			return {
+				ok: true,
+				cycleId: cycle.id
+			};
+		}
+		async #releaseLock(historyStep) {
+			const cycle = this.#cycle;
+			const unlocked = await this.#unlock(cycle, historyStep);
+			if (!cycle.syncId || unlocked.ok || unlocked.code !== 'editing-sync-stale') {
+				return unlocked;
+			}
+			cycle.syncId = undefined;
+			const retried = await this.#unlock(cycle, historyStep);
+			if (!retried.ok && retried.code === 'editing-sync-stale') {
+				cycle.syncId = undefined;
+			}
+			return retried;
+		}
+		async #unlock(cycle, historyStep) {
+			if (this.#destroyed || this.#cycle !== cycle) {
+				return {
+					ok: false,
+					code: 'editor-destroyed'
 				};
-				if (cycle.operationId) {
-					const synced = await this.#sdk.syncEditingLock(cycle.lockId, {
-						operationId: cycle.operationId,
-						finished: true
-					});
-					if (this.#destroyed || this.#cycle !== cycle) {
-						return this.#failure('editor-destroyed');
-					}
-					if (!synced.ok || !synced.syncId) {
-						return this.#failure(synced, cycle);
-					}
-					release = {
-						syncId: synced.syncId
+			}
+			if (cycle.operationId && !cycle.syncId) {
+				const synced = await this.#sync(historyStep);
+				if (!synced.ok || !cycle.syncId || this.#destroyed || this.#cycle !== cycle) {
+					return {
+						...synced,
+						ok: false
 					};
 				}
-				if (cycle.lockId) {
-					const unlocked = await this.#sdk.unlockEditing(cycle.lockId, release);
-					if (this.#destroyed || this.#cycle !== cycle) {
-						return this.#failure('editor-destroyed');
-					}
-					if (!unlocked.ok) {
-						return this.#failure(unlocked, cycle);
-					}
-				}
-				this.#completed.add(cycle.id);
-				this.#cycle = null;
-				return {
-					ok: true,
-					cycleId: cycle.id
-				};
+			}
+			return this.#sdk.unlockEditing(cycle.lockId, cycle.syncId ? {
+				syncId: cycle.syncId
+			} : {
+				cancel: true
 			});
+		}
+		async #sync(historyStep) {
+			const cycle = this.#cycle;
+			const previous = cycle.historyStep;
+			if (historyStep) {
+				cycle.historyStep = historyStep;
+			}
+			const synced = await this.#sdk.syncEditingLock(cycle.lockId, {
+				operationId: cycle.operationId,
+				finished: true,
+				...(historyStep && {
+					expectedVersion: historyStep.expectedVersion,
+					history: {
+						id: historyStep.id,
+						beforeVersion: cycle.beforeVersion,
+						...(historyStep.label === undefined ? {} : {
+							label: historyStep.label
+						})
+					}
+				})
+			});
+			if (synced.ok === false && synced.code !== 'editing-sync-stale' && synced.code !== 'mount-failed') {
+				cycle.historyStep = previous;
+			}
+			if (synced.ok && synced.syncId) {
+				cycle.syncId = synced.syncId;
+				cycle.syncedWithoutHistory = historyStep === undefined;
+			}
+			return synced;
 		}
 		#run(operation) {
 			const cycle = this.#cycle;
@@ -483,7 +616,6 @@
 			}).then(result => {
 				if (cycle.pending === pending) {
 					cycle.pending = null;
-					cycle.completing = false;
 				}
 				settle(result);
 			});
@@ -494,7 +626,6 @@
 				id: main_core.Text.getRandom(32),
 				external: mode === 'hold',
 				cancelRequested: false,
-				completing: false,
 				pending: null,
 				requestTimeoutMs
 			};
@@ -625,7 +756,7 @@
 		frame = container.querySelector('iframe.ve-shell');
 		if (main_core.Type.isObjectLike(editor) && Object.isExtensible(editor)) {
 			const instance = editor;
-			const ai = new AiCycle(instance, options.ai, () => adapter.admissionPending, () => adapter.releaseAdmission());
+			const ai = new AiCycle(instance, options.ai, () => adapter.admissionPending, () => adapter.releaseAdmission(), adapter);
 			instance.ai = ai;
 			const destroy = editor.destroy;
 			instance.destroy = (...args) => {

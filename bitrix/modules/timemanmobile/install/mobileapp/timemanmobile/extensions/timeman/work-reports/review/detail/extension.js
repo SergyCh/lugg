@@ -3,7 +3,7 @@
  */
 jn.define('timeman/work-reports/review/detail', (require, exports, module) => {
 	const { PureComponent } = require('layout/pure-component');
-	const { showErrorToast } = require('toast');
+	const { showToast, showErrorToast } = require('toast');
 	const { Color, Component, Corner, Indent } = require('tokens');
 	const { Button, ButtonDesign, ButtonSize } = require('ui-system/form/buttons/button');
 	const { Box, BoxFooter } = require('ui-system/layout/box');
@@ -20,24 +20,41 @@ jn.define('timeman/work-reports/review/detail', (require, exports, module) => {
 	const { AvatarPair } = require('timeman/work-reports/ui/avatar-pair');
 	const { GptReportCard } = require('timeman/work-reports/ui/gpt-report-card');
 	const { MarkEnum } = require('timeman/work-reports/enum');
+	const { WorkReportsAnalytics } = require('timeman/work-reports/analytics');
 
 	const api = new WorkReportsApi();
 
+	const NETWORK_ERROR_CODE = 'NETWORK_ERROR';
+
+	/**
+	 * @extends {PureComponent<WorkReportDetailProps, WorkReportDetailState>}
+	 */
 	class WorkReportDetail extends PureComponent
 	{
-		/** @param {WorkReportDetailOpenOptions} options */
-		static open({ item, onApproveChange, parentWidget = PageManager })
+		/**
+		 * The card is named by the period of its report, so a holder that has loaded the report itself
+		 * names its own widget the same way.
+		 *
+		 * @param {FullReportToSend} item
+		 * @returns {string}
+		 */
+		static getTitle(item)
 		{
-			const periodLabel = formatPeriod(item.dateFrom, item.dateTo);
-			const title = Loc.getMessage('M_TIMEMAN_WORK_REPORTS_DETAIL_TITLE', { '#PERIOD#': periodLabel });
+			return Loc.getMessage('M_TIMEMAN_WORK_REPORTS_DETAIL_TITLE', {
+				'#PERIOD#': formatPeriod(item.dateFrom, item.dateTo),
+			});
+		}
 
+		/** @param {WorkReportDetailOpenOptions} options */
+		static open({ item, settings, onMarkChange, parentWidget = PageManager })
+		{
 			parentWidget
 				.openWidget('layout', {
-					titleParams: { text: title },
+					titleParams: { text: WorkReportDetail.getTitle(item) },
 					backgroundColor: Color.bgContentSecondary.toHex(),
 				})
 				.then((layout) => {
-					layout.showComponent(new WorkReportDetail({ item, onApproveChange }));
+					layout.showComponent(new WorkReportDetail({ item, settings, onMarkChange }));
 				})
 				.catch(console.error);
 		}
@@ -63,10 +80,94 @@ jn.define('timeman/work-reports/review/detail', (require, exports, module) => {
 			super(props);
 
 			this.state = {
-				isApproved: MarkEnum.isLiked(props.item?.mark),
+				markState: MarkEnum.toState(props.item?.mark),
+				discussionUrl: null,
+				isAiReportsSchemeOn: WorkReportDetail.#readAiReportsScheme(props.settings),
 			};
 
 			this.getTestId = createTestIdGenerator({ prefix: 'work-report-detail', context: this });
+		}
+
+		#isClosed = false;
+
+		// The mark menu stands at its icon, and the icon reports its ref once, at mount: the holder outlives
+		// the rerenders that ApproveButton goes through.
+		#markMenuTarget = { current: null };
+
+		/**
+		 * The mode the settings name, and nothing when they name none: a missing setting is not the layer
+		 * being off, so it is left unknown until the server is asked about it.
+		 *
+		 * @param {ReportSettings|null|undefined} settings
+		 * @returns {boolean|null}
+		 */
+		static #readAiReportsScheme(settings)
+		{
+			const isAiReportsSchemeOn = settings?.isAiReportsSchemeOn;
+
+			return isAiReportsSchemeOn === true || isAiReportsSchemeOn === false ? isAiReportsSchemeOn : null;
+		}
+
+		componentDidMount()
+		{
+			this.#loadDiscussion().catch(console.error);
+		}
+
+		componentWillUnmount()
+		{
+			this.#isClosed = true;
+		}
+
+		/**
+		 * The layer the card is read in: true, false, or nothing while it is still unknown.
+		 *
+		 * @returns {boolean|null}
+		 */
+		get #isAiReportsSchemeOn()
+		{
+			return this.state.isAiReportsSchemeOn;
+		}
+
+		/**
+		 * The AI reports layer discusses a report in a chat, so there is no livefeed entry to address; the
+		 * old scheme has one. A card that does not know its layer yet asks the server for it first instead
+		 * of reading the missing settings as one of the two answers.
+		 */
+		async #loadDiscussion()
+		{
+			const isAiReportsSchemeOn = await this.#resolveAiReportsScheme();
+
+			if (isAiReportsSchemeOn === false)
+			{
+				await this.#loadDiscussionUrl();
+			}
+		}
+
+		/**
+		 * The settings are asked for once, and their answer is what the card reads its layer from
+		 * afterwards. An answer that names no layer either leaves the card without one: nothing is guessed
+		 * here, the same way the transport guesses nothing before a write.
+		 *
+		 * @returns {Promise<boolean|null>}
+		 */
+		async #resolveAiReportsScheme()
+		{
+			if (this.#isAiReportsSchemeOn !== null)
+			{
+				return this.#isAiReportsSchemeOn;
+			}
+
+			const isAiReportsSchemeOn = WorkReportDetail.#readAiReportsScheme(await api.getReportSettings());
+
+			// A card closed while the settings were on their way has no layer to read and nothing to load.
+			if (this.#isClosed || isAiReportsSchemeOn === null)
+			{
+				return null;
+			}
+
+			this.setState({ isAiReportsSchemeOn });
+
+			return isAiReportsSchemeOn;
 		}
 
 		get reportItem()
@@ -150,38 +251,56 @@ jn.define('timeman/work-reports/review/detail', (require, exports, module) => {
 
 		#renderApproveButton()
 		{
-			const { isApproved } = this.state;
+			const { markState } = this.state;
 
 			return ApproveButton({
-				isApproved,
+				state: markState,
 				testId: this.getTestId('approve-button'),
 				userId: this.reportItem.userId,
-				onClick: this.#handleApproveClick,
+				onChange: this.#handleMarkChange,
+				markMenuTarget: this.#markMenuTarget,
 			});
 		}
 
-		#handleApproveClick = async () => {
+		/**
+		 * @param {MarkStateValue} nextState
+		 */
+		#handleMarkChange = async (nextState) => {
 			const reportId = this.reportItem?.id;
-			if (!reportId)
+			// A tap while the write of this report is in flight is dropped silently: there is no error to report.
+			if (!reportId || api.isMarkWriteInFlight(reportId))
 			{
 				return;
 			}
 
-			const wasApproved = this.state.isApproved;
-			const nextApproved = !wasApproved;
-
-			this.setState({ isApproved: nextApproved });
+			const prevState = this.state.markState;
 
 			try
 			{
-				await api.approveToggle(reportId, nextApproved);
+				this.setState({ markState: nextState });
 
-				this.props.onApproveChange?.(reportId, nextApproved);
+				await api.saveMarkState(reportId, nextState);
+
+				this.props.onMarkChange?.(reportId, nextState);
+
+				// The legacy decision publishes the entry when it finds none, so a report sent before the entry
+				// existed gets one on its first decision: an absent url is worth asking for again.
+				if (this.#isAiReportsSchemeOn === false && !this.state.discussionUrl)
+				{
+					this.#loadDiscussionUrl().catch(console.error);
+				}
 			}
 			catch (error)
 			{
-				this.setState({ isApproved: wasApproved });
-				showErrorToast();
+				this.setState({ markState: prevState });
+				if (WorkReportsApi.isAccessDeniedError(error))
+				{
+					showToast({ message: Loc.getMessage('M_TIMEMAN_WORK_REPORTS_APPROVE_SELF_TOAST') });
+				}
+				else
+				{
+					showErrorToast();
+				}
 				console.error(error);
 			}
 		};
@@ -264,11 +383,20 @@ jn.define('timeman/work-reports/review/detail', (require, exports, module) => {
 		}
 
 		#handleDiscussClick = async () => {
+			const { discussionUrl, isAiReportsSchemeOn } = this.state;
+			if (isAiReportsSchemeOn !== true && !discussionUrl)
+			{
+				return;
+			}
+
+			WorkReportsAnalytics.sendReportDiscuss();
 			this.discussButtonRef?.setLoading(true);
 
 			try
 			{
-				await openDiscussChat({ reportId: this.reportItem.id });
+				await (isAiReportsSchemeOn
+					? openDiscussChat({ reportId: this.reportItem.id })
+					: openReportLink({ url: discussionUrl }));
 			}
 			catch (error)
 			{
@@ -281,8 +409,100 @@ jn.define('timeman/work-reports/review/detail', (require, exports, module) => {
 			}
 		};
 
+		async #loadDiscussionUrl()
+		{
+			const reportId = this.reportItem?.id;
+			if (!reportId)
+			{
+				return;
+			}
+
+			const discussionUrl = await this.#requestDiscussionUrl(reportId);
+
+			if (this.#isClosed)
+			{
+				return;
+			}
+
+			// The entry is created once and is never removed, so an empty answer only means this request went out
+			// before it existed: applying it would erase the address another request has already brought.
+			if (!discussionUrl)
+			{
+				return;
+			}
+
+			this.setState({ discussionUrl });
+		}
+
+		/**
+		 * A refused request is not an empty answer, and the only refusal with a chance of answering
+		 * differently is the one of a request that never reached the server, so that is the one asked again.
+		 * The action refuses the same way every time it is asked, and the card is left without an address:
+		 * it reads that the way it reads an entry that does not exist yet. Every refusal reaches the log
+		 * and none of them the user.
+		 *
+		 * @param {number} reportId
+		 * @returns {Promise<string|null>}
+		 */
+		async #requestDiscussionUrl(reportId)
+		{
+			try
+			{
+				return await api.getDiscussionUrl(reportId);
+			}
+			catch (error)
+			{
+				console.error(error);
+
+				if (!WorkReportDetail.#isNetworkFailure(error))
+				{
+					return null;
+				}
+			}
+
+			try
+			{
+				return await api.getDiscussionUrl(reportId);
+			}
+			catch (error)
+			{
+				console.error(error);
+
+				return null;
+			}
+		}
+
+		/**
+		 * A request that never reached the server is refused by the transport itself, under a code of its
+		 * own; a refusal of the action carries the codes the action answers with.
+		 *
+		 * @param {unknown} refusal
+		 * @returns {boolean}
+		 */
+		static #isNetworkFailure(refusal)
+		{
+			const errors = refusal?.errors;
+
+			return Array.isArray(errors) && errors.some((error) => error?.code === NETWORK_ERROR_CODE);
+		}
+
+		/**
+		 * Each layer has its own reason to hide the button: the chat needs a recipient other than the author,
+		 * the livefeed entry needs to exist and to be readable by the viewer. A card that does not know its
+		 * layer yet claims neither of them and shows no button at all.
+		 */
 		#shouldRenderDiscussButton()
 		{
+			if (this.#isAiReportsSchemeOn === null)
+			{
+				return false;
+			}
+
+			if (!this.#isAiReportsSchemeOn)
+			{
+				return Boolean(this.state.discussionUrl);
+			}
+
 			const { fromUser } = this.reportItem;
 			const toUser = this.#getToUser();
 

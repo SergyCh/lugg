@@ -1,5 +1,6 @@
 <?php
 $MESS["DASHBOARD_CREATE_FORM_DEFAULT_TITLE"] = "Nouveau tableau de bord";
+$MESS["DASHBOARD_CREATE_FORM_DEFAULT_TITLE_NUMBER"] = "Nouveau tableau de bord (#NUMBER#)";
 $MESS["DASHBOARD_CREATE_FORM_EMPTY_TITLE_ERROR"] = "Le nom du tableau de bord est requis.";
 $MESS["DASHBOARD_CREATE_FORM_ERROR"] = "Impossible de créer le tableau de bord. Veuillez réessayer.";
 $MESS["DASHBOARD_CREATE_FORM_OPEN_ACCESS_ERROR"] = "Autorisations insuffisantes pour créer un tableau de bord.";

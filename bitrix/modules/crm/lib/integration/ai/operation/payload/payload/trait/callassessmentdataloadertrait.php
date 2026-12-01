@@ -4,8 +4,6 @@ namespace Bitrix\Crm\Integration\AI\Operation\Payload\Payload\Trait;
 
 use Bitrix\Crm\Copilot\CallAssessment\Controller\CopilotCallAssessmentController;
 use Bitrix\Crm\Copilot\CallAssessment\Controller\CopilotCallAssessmentCriteriaController;
-use Bitrix\Crm\Copilot\CallAssessment\Enum\CallType;
-use Bitrix\Crm\Copilot\CallAssessment\Enum\ClientType;
 
 trait CallAssessmentDataLoaderTrait
 {
@@ -37,16 +35,20 @@ trait CallAssessmentDataLoaderTrait
 	}
 
 	/**
-	 * @return array{callType: string, clientTypes: string[]}
+	 * Raw dictionary values of the script as they are stored, without any title resolving.
+	 *
+	 * @return array{callType: int, clientTypeIds: int[]}
 	 */
-	protected function loadAssessmentTypeContext(int $assessmentSettingsId): array
+	protected function loadAssessmentTypeIds(int $assessmentSettingsId): array
 	{
+		$empty = [
+			'callType' => 0,
+			'clientTypeIds' => [],
+		];
+
 		if ($assessmentSettingsId <= 0)
 		{
-			return [
-				'callType' => '',
-				'clientTypes' => [],
-			];
+			return $empty;
 		}
 
 		$collection = CopilotCallAssessmentController::getInstance()->getList([
@@ -71,23 +73,18 @@ trait CallAssessmentDataLoaderTrait
 
 		if ($entity === null)
 		{
-			return [
-				'callType' => '',
-				'clientTypes' => [],
-			];
+			return $empty;
 		}
-
-		$callTypeTitle = CallType::getTitle($entity->getCallType()) ?? '';
 
 		$clientTypeIds = [];
 		foreach ($entity->getClientTypes() ?? [] as $clientType)
 		{
-			$clientTypeIds[] = $clientType->getClientTypeId();
+			$clientTypeIds[] = (int)$clientType->getClientTypeId();
 		}
 
 		return [
-			'callType' => $callTypeTitle,
-			'clientTypes' => ClientType::getTitleList($clientTypeIds),
+			'callType' => (int)$entity->getCallType(),
+			'clientTypeIds' => $clientTypeIds,
 		];
 	}
 

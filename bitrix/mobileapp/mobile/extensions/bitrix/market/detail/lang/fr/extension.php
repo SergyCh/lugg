@@ -1,0 +1,12 @@
+<?php
+$MESS["MOBILE_MARKET_DETAIL_MENU_ACTION_ERROR"] = "Impossible de terminer l'action.";
+$MESS["MOBILE_MARKET_DETAIL_MENU_CONTACT_DEVELOPER"] = "Contacter le développeur";
+$MESS["MOBILE_MARKET_DETAIL_MENU_DELETE"] = "Supprimer";
+$MESS["MOBILE_MARKET_DETAIL_MENU_DELETE_CONFIRMATION"] = "Voulez-vous vraiment supprimer cette application ?";
+$MESS["MOBILE_MARKET_DETAIL_MENU_DELETE_CONFIRM_TITLE"] = "Supprimer l'application";
+$MESS["MOBILE_MARKET_DETAIL_MENU_OPEN_APP"] = "Ouvrir";
+$MESS["MOBILE_MARKET_DETAIL_MENU_PARTNER_PAGE"] = "Page du développeur";
+$MESS["MOBILE_MARKET_DETAIL_MENU_REQUEST_DEMO"] = "Demander une démonstration";
+$MESS["MOBILE_MARKET_DETAIL_MENU_SHARE"] = "Partager";
+$MESS["MOBILE_MARKET_DETAIL_MENU_UPDATE"] = "Mettre à jour";
+$MESS["MOBILE_MARKET_DETAIL_OPENER_TITLE"] = "Market";

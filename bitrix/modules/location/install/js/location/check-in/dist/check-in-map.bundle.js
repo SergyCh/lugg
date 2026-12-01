@@ -752,6 +752,32 @@ this.BX.Location = this.BX.Location || {};
 	// released, and the arrival is played once, by the release that empties the set.
 	const holdsByContainer = new WeakMap();
 
+	// The arrival class a delivery has left on the container, and the timer that takes it off at the end of its
+	// window (deliverMarkers). A hold taken while that window is open ends it at once (closeArrival).
+	const arrivalsByContainer = new WeakMap();
+
+	/**
+	 * Takes the class of the latest arrival off the container before its window is over, together with the timer
+	 * that would have done it. The next arrival must not share the container with it: while both classes stand
+	 * the stylesheet's later rule wins, so the newer arrival would play the older one's animation, started on
+	 * markers still held - and taking the older class off on its own timer would switch the markers standing by
+	 * then to the newer arrival, played over a day that has been on the screen for seconds.
+	 *
+	 * @param {HTMLElement} container
+	 */
+	function closeArrival(container) {
+		const arrival = arrivalsByContainer.get(container);
+		if (!arrival) {
+			return;
+		}
+		arrivalsByContainer.delete(container);
+		clearTimeout(arrival.timer);
+		container.classList.remove(arrival.revealClass);
+		if (arrival.revealClass === INTRO_SCATTER_CLASS) {
+			clearScatterVectors(container);
+		}
+	}
+
 	/**
 	 * Plays the arrival of the whole held set. Called once per hold, by the release that let the last hold
 	 * go, so what is delivered here is every marker standing under the class.
@@ -771,12 +797,10 @@ this.BX.Location = this.BX.Location || {};
 		const revealClass = isScatter ? INTRO_SCATTER_CLASS : INTRO_REVEAL_CLASS;
 		container.classList.remove(INTRO_HOLD_CLASS);
 		container.classList.add(revealClass);
-		setTimeout(() => {
-			container.classList.remove(revealClass);
-			if (isScatter) {
-				clearScatterVectors(container);
-			}
-		}, INTRO_REVEAL_WINDOW_MS);
+		arrivalsByContainer.set(container, {
+			revealClass,
+			timer: setTimeout(() => closeArrival(container), INTRO_REVEAL_WINDOW_MS)
+		});
 	}
 
 	/**
@@ -784,18 +808,21 @@ this.BX.Location = this.BX.Location || {};
 	 *
 	 * A hold taken while another one is still on the container joins it rather than replaces it: the
 	 * markers stay hidden until every hold has been released, and they arrive once, on the last release.
+	 * A hold taken in the window of an earlier arrival ends that window (closeArrival).
 	 *
 	 * @param {Object} options
 	 * @param {HTMLElement} options.container the map's container - classes that hold and deliver the
 	 *   markers go here
 	 * @param {string} [options.mode] one of INTRO_REVEAL_MODE; see it for which arrival suits what
+	 * @param {Function} [options.onReveal] called once when this hold releases, even if another hold remains
 	 * @returns {{reveal: Function}} handle the INTRO_REVEAL command calls; idempotent, and called by the
 	 *   fallback timer when the command never arrives. It releases THIS hold; the markers arrive when the
 	 *   last hold on the container has been released
 	 */
 	function startIntroHold({
 		container,
-		mode = INTRO_REVEAL_MODE.DROP
+		mode = INTRO_REVEAL_MODE.DROP,
+		onReveal
 	}) {
 		const held = holdsByContainer.get(container) ?? {
 			holders: new Set(),
@@ -809,6 +836,7 @@ this.BX.Location = this.BX.Location || {};
 		holdsByContainer.set(container, held);
 		const holder = {};
 		held.holders.add(holder);
+		closeArrival(container);
 		container.classList.add(INTRO_HOLD_CLASS);
 		let isReleased = false;
 		const reveal = () => {
@@ -817,11 +845,11 @@ this.BX.Location = this.BX.Location || {};
 			}
 			isReleased = true;
 			held.holders.delete(holder);
-			if (held.holders.size > 0) {
-				return;
+			if (held.holders.size === 0) {
+				holdsByContainer.delete(container);
+				deliverMarkers(container, held.mode);
 			}
-			holdsByContainer.delete(container);
-			deliverMarkers(container, held.mode);
+			onReveal?.();
 		};
 		setTimeout(reveal, INTRO_HOLD_FALLBACK_MS);
 		return {
@@ -1038,7 +1066,7 @@ this.BX.Location = this.BX.Location || {};
 	// accentMainPrimary. So one drawing follows the theme instead of two being kept in sync.
 	const PLACEHOLDER_VIEW_BOX = '0 0 41 41';
 	const PLACEHOLDER_PATHS = Object.freeze([['ci-photo-figure', 'M35.556 43.1056C35.8321 43.1056 36.0567 42.8764 36.0489 42.6004C35.7773 32.9963 27.7347 30.5747 20.5001 30.5747C13.2655 30.5747 5.22292 32.9963 4.95131 42.6004'], ['ci-photo-outline', 'M9.74899 32.3891C12.8558 30.4865 16.8246 29.8748 20.5001 29.8748C24.1756 29.8748 28.1444 30.4865 31.2512 32.3891C34.4054 34.3207 36.6062 37.5462 36.7486 42.5807C36.7677 43.2542 36.2231 43.8057 35.556 43.8057H5.44423C4.77706 43.8057 4.23254 43.2542 4.25158 42.5807C4.39396 37.5462 6.59483 34.3207 9.74899 32.3891ZM5.65848 42.4057H35.3417C35.1581 37.9631 33.2205 35.2368 30.5201 33.583C27.729 31.8738 24.0592 31.2748 20.5001 31.2748C16.941 31.2748 13.2712 31.8738 10.4801 33.583C7.77967 35.2368 5.84206 37.9631 5.65848 42.4057Z'], ['ci-photo-figure', 'M20.4808 26.7782C11.111 26.7782 8.90934 12.9583 15.5433 8.07482C16.6449 7.26391 18.7623 6.5 20.4809 6.5C32.7012 6.5 31.73 26.7782 20.4808 26.7782Z'], ['ci-photo-outline', 'M18.2213 8.3122C17.4344 8.57305 16.773 8.90805 16.3733 9.20228C13.6289 11.2225 12.5663 15.2592 13.3781 18.9577C14.1786 22.6047 16.6582 25.3782 20.4808 25.3782C22.8204 25.3782 24.5977 24.3437 25.8409 22.749C27.1093 21.1219 27.8276 18.8908 27.8823 16.6056C27.937 14.3192 27.3252 12.1154 26.1055 10.5181C24.9187 8.96385 23.0995 7.9 20.4809 7.9C19.8104 7.9 19.0036 8.05286 18.2213 8.3122ZM15.5433 8.07482C8.90934 12.9583 11.111 26.7782 20.4808 26.7782C31.73 26.7782 32.7012 6.5 20.4809 6.5C18.7623 6.5 16.6449 7.26391 15.5433 8.07482Z']]);
-	const OFFICE_BUILDING_PATH = 'M5 4h5a1 1 0 0 1 1 1v15H4V5a1 1 0 0 1 1-1Z ' + 'M14 9h5a1 1 0 0 1 1 1v10h-7V10a1 1 0 0 1 1-1Z ' + 'M5.5 6.5h1.5v1.5H5.5Z M8 6.5h1.5v1.5H8Z ' + 'M5.5 9.5h1.5v1.5H5.5Z M8 9.5h1.5v1.5H8Z ' + 'M5.5 12.5h1.5v1.5H5.5Z M8 12.5h1.5v1.5H8Z ' + 'M14.5 11.5h1.5v1.5H14.5Z M17 11.5h1.5v1.5H17Z ' + 'M14.5 14.5h1.5v1.5H14.5Z M17 14.5h1.5v1.5H17Z';
+	const OFFICE_BUILDING_PATH = 'M15.0369 10.3196C15.0369 10.2708 15.0428 10.2221 15.0543 10.1747C15.1327 ' + '9.85457 15.4504 9.65992 15.7639 9.73996L18.4943 10.437C18.7548 10.5035 18.9376 10.7425 18.9376 11.0167V16.5253' + 'H19.9127V18.517H4.31006V16.5253H5.28523V6.87877C5.28523 6.39044 5.63197 5.97415 6.10396 5.89582L12.9301 4.7629' + 'C12.9819 4.75432 13.0341 4.75 13.0865 4.75C13.6251 4.75 14.0618 5.19586 14.0618 5.74585V16.5253H15.0369V10.3196Z' + 'M9.35806 16.6811V13.4688H7.52246V16.6811H9.35806ZM12.1115 15.3044V13.4688H10.2759V15.3044H12.1115Z' + 'M18.0771 13.0098H16.2415V14.8454H18.0771V13.0098ZM12.1115 7.50293H10.2759V9.33853H12.1115V7.50293Z' + 'M9.35806 7.50293H7.52246V9.33853H9.35806V7.50293ZM12.1114 10.7157H10.2758V12.5513H12.1114V10.7157Z' + 'M9.35796 10.7157H7.52236V12.5513H9.35796V10.7157Z';
 	const OFFICE_PLACEHOLDER_TRANSFORM = 'translate(4 4) scale(1.375)';
 
 	// The shapes a photo's address arrives in, and the only ones let into `src`: a path of the portal - the
@@ -1986,6 +2014,22 @@ this.BX.Location = this.BX.Location || {};
 		}
 
 		/**
+		 * `countCollapsedOnly` is a cross-bundle key the host puts on the "you are here" avatar, read for that
+		 * marker type only: unselected, that pin keeps its disc and so falls outside the rule that hides a
+		 * selected pin's count, while the route beside it is just as open. Its count is the summary of the
+		 * collapse, shown by css only then.
+		 */
+		static #markCountCollapsedOnly(data, config) {
+			if (data.countCollapsedOnly !== true) {
+				return config;
+			}
+			return {
+				...config,
+				className: `${config.className} ci-avatar-marker--count-collapsed-only`
+			};
+		}
+
+		/**
 		 * Create icon configuration based on marker type.
 		 * Pass `data.loading = true` to overlay a bullet loader above the marker.
 		 */
@@ -2039,7 +2083,7 @@ this.BX.Location = this.BX.Location || {};
 					// `checkInCount` is a cross-bundle contract key filled by the host (stafftrack check-in v3):
 					// the badge on the pin says how many check-ins that employee has for the day being shown.
 					// Absent leaves the pin bare, which is what every caller that does not track a count gets.
-					config = this.getEmployeeAvatarIconConfig(data.avatarUrl, data.name, data.id, data.active, data.isAuto === true, Number.isFinite(data.checkInCount) ? data.checkInCount : null, data.live === true, Number.isFinite(data.tremble) ? data.tremble : null);
+					config = this.#markCountCollapsedOnly(data, this.getEmployeeAvatarIconConfig(data.avatarUrl, data.name, data.id, data.active, data.isAuto === true, Number.isFinite(data.checkInCount) ? data.checkInCount : null, data.live === true, Number.isFinite(data.tremble) ? data.tremble : null));
 					break;
 				case MarkerType.STACK:
 					config = this.getStackIconConfig(data);
@@ -2529,6 +2573,15 @@ this.BX.Location = this.BX.Location || {};
 	// ends on the finish disc, which the design gives the day's count to. A day that puts up neither is not
 	// collapsed (check-in-map.js applyZoomState): traded against nothing, a collapse is an erasure.
 	const COLLAPSE_PIN_TYPES = new Set([MarkerType.EMPLOYEE_AVATAR, MarkerType.FINISH_POINT]);
+
+	// The avatar is measured but never becomes a place: it is not in MARKER_BOX_PX, so a live position
+	// cannot add a join to the day, it can only hold the day open until it touches the day's figures.
+	//
+	// Nor is it centred on its point the way the figures are: it is a pin standing ON the point (its anchor is
+	// the bottom of the box), and what it draws there is a disc as wide as the box - the 56 shape and its ring -
+	// with its centre this far above the point.
+	const AVATAR_DISC_RADIUS_PX = CI_MARKER_SIZE.EMPLOYEE_AVATAR.iconSize[0] / 2;
+	const AVATAR_DISC_RISE_PX = CI_MARKER_SIZE.EMPLOYEE_AVATAR.iconAnchor[1] - AVATAR_DISC_RADIUS_PX;
 	const isFinitePair = point => Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1]);
 	const isUsablePlace = place => isFinitePair(place?.coords) && MARKER_BOX_PX[place?.type] > 0;
 	function metresPerPixel(zoom, latitude) {
@@ -2537,12 +2590,13 @@ this.BX.Location = this.BX.Location || {};
 		}
 		return EQUATOR_METRES_PER_PIXEL * Math.cos(latitude * Math.PI / 180) / 2 ** zoom;
 	}
+	const EARTH_RADIUS_METRES = 6_371_000;
 	function haversineMeters(a, b) {
 		const toRad = deg => deg * Math.PI / 180;
 		const dLat = toRad(b[0] - a[0]);
 		const dLng = toRad(b[1] - a[1]);
 		const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(dLng / 2) ** 2;
-		return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+		return EARTH_RADIUS_METRES * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 	}
 
 	/**
@@ -2729,13 +2783,62 @@ this.BX.Location = this.BX.Location || {};
 	}
 
 	/**
-	 * Whether the route's figures should come off the map at this camera.
+	 * The employee avatars in a marker batch, keyed by marker id: the "you are here" position a live day is
+	 * left standing on. Only an avatar the map can place is kept - one without coordinates has no gap to
+	 * measure.
 	 *
-	 * @param {number} zoom
-	 * @param {Array<{coords: [number, number], type: string}>} places the tracked route figures
-	 * @returns {boolean}
+	 * @param {Array<{id: string, config?: {coords?: [number, number], markerIcon?: {type?: string}}}>} markers
+	 * @returns {Map<string, [number, number]>}
 	 */
-	function shouldCollapseRoute(zoom, places) {
+	function collectCollapseAvatars(markers) {
+		const collected = new Map();
+		(Array.isArray(markers) ? markers : []).forEach(marker => {
+			const coords = marker?.config?.coords;
+			if (marker?.config?.markerIcon?.type === MarkerType.EMPLOYEE_AVATAR && isFinitePair(coords)) {
+				collected.set(String(marker.id), coords);
+			}
+		});
+		return collected;
+	}
+
+	/**
+	 * The scale at which an avatar's disc touches the nearest figure of the day, on a north-up screen.
+	 *
+	 * A figure L metres from the avatar's point, n of them north, stands (e, -n) / s from the point at s metres a
+	 * pixel, while the centre of the disc stands RISE px above it. The two touch once the centres are the disc's
+	 * radius plus the figure's half-box apart (the reach): (L / s)^2 - 2 * RISE * n / s + RISE^2 = reach^2, whose
+	 * root for s is the expression below. Due north that is L / (reach + RISE): the disc runs into the figure
+	 * further out than the two half-boxes would say. Due south it is L / (reach - RISE): the figure has to come up
+	 * under the point. The reach is past RISE for every figure, so the scale is positive for a figure off the
+	 * point and 0 for one standing on it. A turned map carries the figure round the point while the pin stays
+	 * upright; the rule keeps north up.
+	 *
+	 * @param {[number, number]} avatar
+	 * @param {Array<{coords: [number, number], type: string}>} distinct
+	 * @returns {number}
+	 */
+	function avatarTouchingScale(avatar, distinct) {
+		return Math.min(...distinct.map(place => {
+			const ground = haversineMeters(avatar, place.coords);
+			const northward = EARTH_RADIUS_METRES * ((place.coords[0] - avatar[0]) * Math.PI / 180);
+			const reach = AVATAR_DISC_RADIUS_PX + MARKER_BOX_PX[place.type] / 2;
+			const span = reach ** 2 - AVATAR_DISC_RISE_PX ** 2;
+			const rise = AVATAR_DISC_RISE_PX * northward;
+			return (Math.sqrt(rise ** 2 + ground ** 2 * span) - rise) / span;
+		}));
+	}
+
+	/**
+	 * The camera at which the day may be traded for the marker it is left standing on, in ground metres per
+	 * screen pixel: its figures have run together (touchingScaleMetresPerPixel) AND every avatar has touched
+	 * the nearest of them, so the farthest avatar decides. An avatar standing on a figure has a gap of zero
+	 * and changes nothing; a finish disc is a place, not an avatar.
+	 *
+	 * @param {Array<{coords: [number, number], type: string}>} places the tracked route figures
+	 * @param {Array<[number, number]>} avatars the tracked avatar positions
+	 * @returns {?{metresPerPixel: number, latitude: number}} null for fewer than two usable places
+	 */
+	function collapseThreshold(places, avatars = []) {
 		const touchingScale = touchingScaleMetresPerPixel(places);
 		if (touchingScale === null) {
 			// One place, so there is no room between figures to run out and nothing that can read as a pile.
@@ -2747,10 +2850,23 @@ this.BX.Location = this.BX.Location || {};
 			// as the route-end dot under the employee's pin on an open day, and as the finish disc on a closed
 			// one - and leaving that dot out of the count is what kept a day of two fixes 6.7 m apart on the
 			// map as a start disc glued to a pin, at every zoom, for ever.
-			return false;
+			return null;
 		}
-		const latitude = distinctPlaces(places)[0].coords[0];
-		return metresPerPixel(zoom, latitude) > touchingScale;
+		const distinct = distinctPlaces(places);
+		const avatarScale = (Array.isArray(avatars) ? avatars : []).filter(avatar => isFinitePair(avatar)).reduce((farthest, avatar) => Math.max(farthest, avatarTouchingScale(avatar, distinct)), 0);
+		return {
+			metresPerPixel: Math.max(touchingScale, avatarScale),
+			latitude: distinct[0].coords[0]
+		};
+	}
+
+	/**
+	 * @param {number} zoom
+	 * @param {?{metresPerPixel: number, latitude: number}} threshold see collapseThreshold
+	 * @returns {boolean}
+	 */
+	function shouldCollapseAt(zoom, threshold) {
+		return threshold !== null && metresPerPixel(zoom, threshold.latitude) > threshold.metresPerPixel;
 	}
 
 	const MAP_CONTAINER_SELECTOR = '#check-in-map';
@@ -2780,6 +2896,17 @@ this.BX.Location = this.BX.Location || {};
 	// a drag is. Everything else the host sends is the host drawing its own scene, the frames of the camera
 	// it follows the live marker with included, and must stay silent.
 	const USER_CAMERA_COMMANDS = new Set([location_core.CheckinMapCommandType.ZOOM_IN, location_core.CheckinMapCommandType.ZOOM_OUT, location_core.CheckinMapCommandType.FIT_TO_LAYERS]);
+
+	// The hold choreography by the names the host sends it over the bridge (CommandType of layout/ui/map in
+	// mobile). The page ships apart from location.core and may run with a core that predates these commands:
+	// its enum has no keys for them then, and a missed MARKERS_DROP would leave the day hidden until the
+	// hold's own fallback. The core's name is followed whenever it has one.
+	const HOLD_COMMAND_WIRE_NAMES = {
+		INTRO_REVEAL: 'introReveal',
+		MARKERS_HOLD: 'markersHold',
+		MARKERS_DROP: 'markersDrop'
+	};
+	const holdCommandName = key => location_core.CheckinMapCommandType[key] ?? HOLD_COMMAND_WIRE_NAMES[key];
 
 	/**
 	 * Where the touches sit and how widely they are spread. A drag moves the centre; a pinch changes the
@@ -2841,9 +2968,16 @@ this.BX.Location = this.BX.Location || {};
 			// ends on instead - kept the same way and for the same reason: the collapse hands the day over to
 			// one of them, so whether there is one to hand it to is a part of the decision (see applyZoomState).
 			this.collapsePinIds = new Set();
-			// The camera the collapse was last judged at, so a change to the MARKERS re-judges it without
+			// The you-are-here avatars by id: a live day collapses only once they touch its figures.
+			this.collapseAvatarsById = new Map();
+			// Recomputed on every change to the markers and only compared against on a zoom.
+			this.collapseThreshold = null;
+			// The zoom the camera last stopped at, so a change to the MARKERS re-judges the collapse without
 			// waiting for the next zoom event.
 			this.lastZoom = null;
+			// The zoom of the latest frame of a zoom still in progress, null once it ends: until then a change
+			// to the markers is judged at it, not at lastZoom (see refreshZoomState).
+			this.frameZoom = null;
 			// The two states the heading arrows are held down by, kept as facts rather than as container
 			// classes: the arrows are a layer of the engine now, and no stylesheet reaches a layer.
 			this.routePointsCollapsed = false;
@@ -2941,15 +3075,50 @@ this.BX.Location = this.BX.Location || {};
 			}
 			this.introHold = startIntroHold({
 				container,
-				mode: INTRO_REVEAL_MODE.SCATTER
+				mode: INTRO_REVEAL_MODE.SCATTER,
+				onReveal: () => {
+					this.introHold = null;
+					if (this.mapService) {
+						this.setPageBackground();
+					}
+				}
 			});
 		}
 		trackCollapsePoints(markers) {
 			collectCollapsePoints(markers).forEach((place, id) => this.collapsePointsById.set(id, place));
 			collectCollapsePins(markers).forEach(id => this.collapsePinIds.add(id));
+			// An id re-sent as another marker is no avatar any more.
+			const avatars = collectCollapseAvatars(markers);
+			(Array.isArray(markers) ? markers : []).forEach(marker => {
+				const id = String(marker?.id);
+				if (!avatars.has(id)) {
+					this.collapseAvatarsById.delete(id);
+				}
+			});
+			avatars.forEach((coords, id) => this.collapseAvatarsById.set(id, coords));
+			this.refreshCollapseThreshold();
 			this.refreshZoomState();
 		}
+		refreshCollapseThreshold() {
+			this.collapseThreshold = collapseThreshold([...this.collapsePointsById.values()], [...this.collapseAvatarsById.values()]);
+		}
+
+		/**
+		 * Collapsing is a trade, so a day with no marker to be handed to is never collapsed (see
+		 * applyZoomState).
+		 * @param {number} zoom
+		 * @returns {boolean}
+		 */
+		isCollapsedAt(zoom) {
+			return this.collapsePinIds.size > 0 && shouldCollapseAt(zoom, this.collapseThreshold);
+		}
+
+		// In the course of a zoom only the collapse is judged, at its latest frame: the rest waits for the end.
 		refreshZoomState() {
+			if (Number.isFinite(this.frameZoom)) {
+				this.applyCollapseFrame(this.frameZoom);
+				return;
+			}
 			if (Number.isFinite(this.lastZoom)) {
 				this.applyZoomState(this.lastZoom);
 			}
@@ -3004,6 +3173,9 @@ this.BX.Location = this.BX.Location || {};
 				this.notifyCameraChanged(zoom);
 			};
 
+			// Optional: an engine that reports no frames leaves the collapse to the end of the zoom.
+			mapService.onZoomFrame = zoom => this.applyCollapseFrame(zoom);
+
 			// The end of a turn or a tilt picks the arrows again and does nothing else: the zoom is as it was, so
 			// there are no points to collapse and nothing to report to the host, which regroups by the zoom. On a
 			// tilted camera the pass picks them without the crossing rule, the stretch rule and the overlap of arrows,
@@ -3012,9 +3184,24 @@ this.BX.Location = this.BX.Location || {};
 				this.applyHeadingState();
 			};
 			mapService.init(preparedProps);
+			if (!this.introHold) {
+				this.setPageBackground();
+			}
 			// INIT itself may carry the first markers of the new map. What the previous one had was let go of
 			// before this one was built (see forgetPreviousMap).
 			this.trackCollapsePoints(props?.markers);
+		}
+		setPageBackground() {
+			const container = document.querySelector(MAP_CONTAINER_SELECTOR);
+			if (!container) {
+				return;
+			}
+			const backgroundColor = getComputedStyle(container).backgroundColor;
+			// The full-page paint stays behind the map and its native intro cover.
+			// eslint-disable-next-line @bitrix24/bitrix24-rules/no-style
+			document.documentElement.style.backgroundColor = backgroundColor;
+			// eslint-disable-next-line @bitrix24/bitrix24-rules/no-style
+			document.body.style.backgroundColor = backgroundColor;
 		}
 
 		/**
@@ -3037,7 +3224,10 @@ this.BX.Location = this.BX.Location || {};
 		forgetPreviousMap() {
 			this.collapsePointsById.clear();
 			this.collapsePinIds.clear();
+			this.collapseAvatarsById.clear();
+			this.refreshCollapseThreshold();
 			this.lastZoom = null;
+			this.frameZoom = null;
 			this.routePointsCollapsed = false;
 			this.toggleContainerClass(ZOOM_FAR_CLASS, false);
 			this.toggleContainerClass(ZOOM_COLLAPSED_CLASS, false);
@@ -3201,6 +3391,7 @@ this.BX.Location = this.BX.Location || {};
 			// off the map altogether and hands the day's count to the marker it is left standing on. Markers are
 			// dom nodes, so the class is enough for them - nothing is added or removed from the map on a zoom.
 			this.lastZoom = zoom;
+			this.frameZoom = null;
 			// Not a zoom threshold: the points come off when their own spacing stops being readable - when the
 			// median figure of the day begins to TOUCH its nearest neighbour, each pair measured by the boxes
 			// the two are drawn in. A packed day collapses close in, a spread-out day stays readable far out,
@@ -3214,7 +3405,7 @@ this.BX.Location = this.BX.Location || {};
 			// against nothing, the collapse is not a collapse but an erasure: line, points and arrows all go
 			// and the map is left blank where a day was. A crowded day still reads as a day; an empty map does
 			// not.
-			const isCollapsed = this.collapsePinIds.size > 0 && shouldCollapseRoute(zoom, [...this.collapsePointsById.values()]);
+			const isCollapsed = this.isCollapsedAt(zoom);
 			this.toggleContainerClass(ZOOM_COLLAPSED_CLASS, isCollapsed);
 			this.routePointsCollapsed = isCollapsed;
 			// The route's lines are style layers and no stylesheet reaches them, so they are toggled through
@@ -3225,6 +3416,28 @@ this.BX.Location = this.BX.Location || {};
 			// them through the engine as well. This is also where the arrows are picked again for a new zoom,
 			// and for a change to the MARKERS, which re-judges the collapse with no camera move at all.
 			this.applyHeadingState();
+		}
+
+		/**
+		 * The collapse on a frame of a zoom still in progress, so the markers and the lines go and come back while
+		 * the hand is on the glass. The arrows go with them - their layer is no collapsible line - but come back and
+		 * are picked again only at the end of the zoom, as the far class, lastZoom and the report to the host are
+		 * (applyZoomState). The frame's zoom is kept for the markers that change until then. A frame is compared
+		 * against the cached threshold and does nothing unless the verdict turns.
+		 * @param {number} zoom
+		 */
+		applyCollapseFrame(zoom) {
+			this.frameZoom = zoom;
+			const isCollapsed = this.isCollapsedAt(zoom);
+			if (isCollapsed === this.routePointsCollapsed) {
+				return;
+			}
+			this.toggleContainerClass(ZOOM_COLLAPSED_CLASS, isCollapsed);
+			this.routePointsCollapsed = isCollapsed;
+			this.mapService?.setRouteLinesCollapsed?.(isCollapsed);
+			if (isCollapsed) {
+				this.mapService?.setHeadingLayerVisible?.(false);
+			}
 		}
 
 		/**
@@ -3385,7 +3598,7 @@ this.BX.Location = this.BX.Location || {};
 			} = event;
 			// The reveal is about the page's own classes, not the map service - it must land even if the
 			// engine never came up, or the day would sit hidden behind the hold until its fallback.
-			if (eventType === location_core.CheckinMapCommandType.INTRO_REVEAL) {
+			if (eventType === holdCommandName('INTRO_REVEAL')) {
 				this.introHold?.reveal();
 				return;
 			}
@@ -3393,7 +3606,7 @@ this.BX.Location = this.BX.Location || {};
 			// The route-appear choreography: hold what is about to be added, drop it all at once. Handled
 			// before the service guard for the same reason INTRO_REVEAL is - these are about the page's own
 			// classes, not the engine.
-			if (eventType === location_core.CheckinMapCommandType.MARKERS_HOLD) {
+			if (eventType === holdCommandName('MARKERS_HOLD')) {
 				const container = document.querySelector(MAP_CONTAINER_SELECTOR);
 				if (container) {
 					// A hold on top of a hold: the previous one lets go first, or it would go on holding
@@ -3408,7 +3621,7 @@ this.BX.Location = this.BX.Location || {};
 				}
 				return;
 			}
-			if (eventType === location_core.CheckinMapCommandType.MARKERS_DROP) {
+			if (eventType === holdCommandName('MARKERS_DROP')) {
 				this.routeHold?.reveal();
 				this.routeHold = null;
 				return;
@@ -3439,17 +3652,23 @@ this.BX.Location = this.BX.Location || {};
 					(Array.isArray(data.ids) ? data.ids : []).forEach(id => {
 						this.collapsePointsById.delete(String(id));
 						this.collapsePinIds.delete(String(id));
+						this.collapseAvatarsById.delete(String(id));
 					});
+					this.refreshCollapseThreshold();
 					this.refreshZoomState();
 					break;
 				case location_core.CheckinMapCommandType.CLEAR_MARKERS:
 					this.mapService.clearMarkers();
 					this.collapsePointsById.clear();
 					this.collapsePinIds.clear();
+					this.collapseAvatarsById.clear();
+					this.refreshCollapseThreshold();
 					this.refreshZoomState();
 					break;
 				case location_core.CheckinMapCommandType.ADD_LAYERS:
 					this.mapService.addLayers(data.layers);
+					// A collapsible layer that arrives on a collapsed day is born hidden, with any engine.
+					this.mapService?.setRouteLinesCollapsed?.(this.routePointsCollapsed);
 					this.holdHeadingsWhileSettling();
 					break;
 				case location_core.CheckinMapCommandType.REMOVE_LAYERS:

@@ -1,6 +1,6 @@
 <?php
 $MESS["SIGN_KANBAN_STUB_BODY_FEATURE_1"] = "Клиенттермен СМС, E-mail немесе WhatsApp арқылы шексіз құжаттарға қол қойыңыз";
-$MESS["SIGN_KANBAN_STUB_BODY_FEATURE_2"] = "Ыңғайлы конструкторда құжат үлгілерін жылдам жасаңыз";
+$MESS["SIGN_KANBAN_STUB_BODY_FEATURE_2"] = "Ыңғайлы құрастырушыда құжат үлгілерін жылдам жасаңыз";
 $MESS["SIGN_KANBAN_STUB_BODY_FEATURE_3"] = "Қол қою үшін құжаттарды тікелей CRM-ге жіберіңіз және мәмілелерді тездетіңіз";
 $MESS["SIGN_KANBAN_STUB_BODY_FEATURE_4"] = "Құжаттарды толтыруға, басып шығаруға, поштаға және курьерлерге кететін ақша мен уақытты үнемдеңіз";
 $MESS["SIGN_KANBAN_STUB_BODY_FEATURE_5"] = "Қол қою процесін автоматтандырыңыз";

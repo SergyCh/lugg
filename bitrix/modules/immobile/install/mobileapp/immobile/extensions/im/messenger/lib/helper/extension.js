@@ -24,6 +24,9 @@ jn.define('im/messenger/lib/helper', (require, exports, module) => {
 	const { EntitySelectorHelper } = require('im/messenger/lib/helper/entity-selector');
 	const { CounterHelper } = require('im/messenger/lib/helper/counter');
 	const { StickerHelper } = require('im/messenger/lib/helper/sticker');
+	const { isCopilotMentionByGestureAvailable } = require('im/messenger/lib/helper/copilot-mention');
+	const { isGuestOpeningByLink } = require('im/messenger/lib/helper/guest-call');
+	const { isFreshAt, FRESH_WINDOW_MS } = require('im/messenger/lib/helper/freshness');
 
 	module.exports = {
 		DateHelper: new DateHelper(),
@@ -44,5 +47,9 @@ jn.define('im/messenger/lib/helper', (require, exports, module) => {
 		EntitySelectorHelper,
 		CounterHelper,
 		StickerHelper,
+		isCopilotMentionByGestureAvailable,
+		isGuestOpeningByLink,
+		isFreshAt,
+		FRESH_WINDOW_MS,
 	};
 });

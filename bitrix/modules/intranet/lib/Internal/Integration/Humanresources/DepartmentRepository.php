@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bitrix\Intranet\Internal\Integration\Humanresources;
 
 use Bitrix\HumanResources\Enum\DepthLevel;
+use Bitrix\HumanResources\Enum\NodeActiveFilter;
 use Bitrix\HumanResources\Item\Collection\NodeCollection;
 use Bitrix\HumanResources\Item\NodeMember;
 use Bitrix\HumanResources\Public\Service\Container as PublicContainer;
@@ -26,6 +27,7 @@ use Bitrix\HumanResources\Builder\Structure\Sort\NodeSort;
 use Bitrix\HumanResources\Builder\Structure\NodeDataBuilder;
 use Bitrix\HumanResources\Type\NodeEntityType;
 use Bitrix\HumanResources\Type\StructureAction;
+use Bitrix\HumanResources\Util\StructureHelper;
 use Bitrix\HumanResources\Enum\SortDirection;
 
 class DepartmentRepository
@@ -37,6 +39,11 @@ class DepartmentRepository
 	{
 		$this->isAvailable = Loader::includeModule('humanresources');
 		$this->departmentMapper = new DepartmentMapper();
+	}
+
+	public function isAvailable(): bool
+	{
+		return $this->isAvailable;
 	}
 
 	public function getDepartmentHeadsByDepartmentCollection(DepartmentCollection $departmentCollection): UserCollection
@@ -144,6 +151,41 @@ class DepartmentRepository
 		);
 
 		return $allowedDepartments->getIds();
+	}
+
+	public function allDepartmentsExist(array $departmentIds): bool
+	{
+		$nodes = PublicContainer::getNodeService()->findAllByIds(
+			nodeIds: $departmentIds,
+			activeFilter: NodeActiveFilter::ALL,
+		);
+
+		return !array_diff($departmentIds, $nodes->getIds());
+	}
+
+	public function areValidDepartmentIds(array $departmentIds): bool
+	{
+		if (!$this->isAvailable)
+		{
+			return false;
+		}
+
+		$structureId = StructureHelper::getDefaultStructure()?->id;
+		if (!$structureId)
+		{
+			return false;
+		}
+
+		$nodes = PublicContainer::getNodeService()->findAllByIds(
+			nodeIds: $departmentIds,
+			structureId: $structureId,
+			nodeTypes: [NodeEntityType::DEPARTMENT],
+		);
+		$foundIds = array_map('intval', $nodes->getIds());
+		sort($foundIds);
+		sort($departmentIds);
+
+		return $foundIds === $departmentIds;
 	}
 
 	/**

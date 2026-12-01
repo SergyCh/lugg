@@ -56,6 +56,7 @@ $MESS["SIGN_EDITOR_ERROR_REFERENCE_BLOCK_FIELD_NOT_SELECTED_HINT_TEXT"] = "Wähl
 $MESS["SIGN_EDITOR_ERROR_REQUISITE_BLOCK_REQUISITE_ACCESS_DENIED"] = "Sie haben nicht genügend Rechte, um das Unternehmen anzuzeigen.\nBitte wenden Sie sich an Ihren Vorgesetzten oder Bitrix24 Administrator.";
 $MESS["SIGN_EDITOR_ERROR_SAVE_REFERENCE_BACK"] = "Zurück";
 $MESS["SIGN_EDITOR_ERROR_SAVE_REFERENCE_BACK_TITLE"] = "Wichtig";
+$MESS['SIGN_EDITOR_ERROR_STAMP_NOT_SAVED'] = 'Der Stempel konnte nicht gespeichert werden.';
 $MESS["SIGN_EDITOR_HIDE_IN_MASTER"] = "Klicken Sie hier, um den Dokumenteditor für alle Ihre Dokumente in der Zukunft zu überspringen.";
 $MESS["SIGN_EDITOR_SAVE"] = "Fortfahren";
 $MESS["SIGN_EDITOR_SHOW_IN_MASTER"] = "Klicken Sie hier, um den Dokumenteditor für alle Ihre Dokumente in der Zukunft anzuzeigen.";

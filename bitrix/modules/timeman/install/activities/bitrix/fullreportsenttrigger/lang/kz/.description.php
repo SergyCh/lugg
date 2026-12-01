@@ -1,8 +1,11 @@
 <?php
-$MESS["FULL_REPORT_SENT_TRIGGER_DESCR"] = "Қызметкер кезең бойынша есепті басшыға жіберген кезде жұмыс істейді";
+$MESS['FULL_REPORT_SENT_TRIGGER_DESCR_MSGVER_1'] = 'Есеп басшыға жіберілгеннен кейін процесті іске қосады';
 $MESS["FULL_REPORT_SENT_TRIGGER_NAME"] = "Есеп басшыға жіберілді";
+$MESS["FULL_REPORT_SENT_TRIGGER_RETURN_FIELD_EVENT_DATE_TIME"] = "Жіберу күні мен уақыты";
 $MESS["FULL_REPORT_SENT_TRIGGER_RETURN_FIELD_MANAGER"] = "Басшы";
+$MESS["FULL_REPORT_SENT_TRIGGER_RETURN_FIELD_PERIOD_FROM"] = "Есеп кезеңінің басы";
 $MESS["FULL_REPORT_SENT_TRIGGER_RETURN_FIELD_PERIOD_PHRASE"] = "Есеп беру кезеңінің тіркесі";
+$MESS["FULL_REPORT_SENT_TRIGGER_RETURN_FIELD_PERIOD_TO"] = "Есеп кезеңінің соңы";
 $MESS["FULL_REPORT_SENT_TRIGGER_RETURN_FIELD_REPORT"] = "Есеп мәтіні";
 $MESS["FULL_REPORT_SENT_TRIGGER_RETURN_FIELD_REPORT_EXTENDED"] = "Есептің кеңейтілген мәтіні";
 $MESS["FULL_REPORT_SENT_TRIGGER_RETURN_FIELD_REPORT_ID"] = "Есеп идентификаторы";

@@ -11,6 +11,6 @@ $MESS["M_CRM_PRODUCT_GRID_EMPTY_TITLE2_LEAD"] = "Лидке тауарларды
 $MESS["M_CRM_PRODUCT_GRID_EMPTY_TITLE2_NO_RIGHTS"] = "Тауарлар \nкаталогына қолжетімділік жоқ";
 $MESS["M_CRM_PRODUCT_GRID_EMPTY_TITLE2_QUOTE_MSGVER_1"] = "Ұсынысқа тауарларды қосыңыз";
 $MESS["M_CRM_PRODUCT_GRID_EMPTY_TITLE2_SMART_INVOICE"] = "Шотқа тауарларды қосыңыз";
-$MESS["M_CRM_PRODUCT_GRID_SUM_LOADING_ERROR"] = "Соманы жаңарту кезінде қате пайда болды. Кейінірек қайталап көріңіз.";
+$MESS["M_CRM_PRODUCT_GRID_SUM_LOADING_ERROR"] = "Соманы жаңарту кезінде қате орын алды. Кейінірек қайталап көріңіз.";
 $MESS["M_CRM_RECEIVE_PAYMENT_PRODUCT_GRID_PICK_UP_PRODUCTS"] = "Тауарларды қосыңыз";
 $MESS["M_CRM_RECEIVE_PAYMENT_PRODUCT_GRID_PICK_UP_PRODUCTS_DESCRIPTION"] = "Мәміледе төленбеген тауарлар жоқ. Оларды дәл осы жерге қосыңыз";

@@ -7,6 +7,7 @@ import { Button as UiButton, AirButtonStyle, ButtonSize } from 'ui.vue3.componen
 import { HeadlineXl, TextXs } from 'ui.system.typography.vue';
 
 import { focusEditable, resolveEditableElement, type FocusTarget } from '../../lib/focus-editable/focus-editable';
+import { limitHubDescriptionEdit, type HubDescriptionEdit } from '../../lib/hub-description/hub-description';
 import { shouldEndEditing } from '../../lib/should-end-editing/should-end-editing';
 
 import './passport-hero.css';
@@ -59,6 +60,10 @@ export const CrmHubPassportHero = defineComponent({
 			default: false,
 		},
 		descriptionReadOnly: {
+			type: Boolean,
+			default: false,
+		},
+		limitDescription: {
 			type: Boolean,
 			default: false,
 		},
@@ -173,7 +178,41 @@ export const CrmHubPassportHero = defineComponent({
 		},
 		handleDescriptionInput(value: string): void
 		{
-			this.$emit('update:description', value);
+			if (!this.limitDescription)
+			{
+				this.$emit('update:description', value);
+
+				return;
+			}
+
+			const field = this.resolveDescriptionField();
+			const limited = limitHubDescriptionEdit(this.description, value, field?.selectionEnd ?? value.length);
+			if (limited.value !== value)
+			{
+				this.writeBackDescription(limited);
+			}
+
+			this.$emit('update:description', limited.value);
+		},
+		resolveDescriptionField(): HTMLTextAreaElement | null
+		{
+			const host = resolveEditableElement(this.$refs.descriptionInput as FocusTarget);
+
+			return host?.querySelector('textarea') ?? null;
+		},
+		// The parent echoes the cut value, which usually equals the current prop, so BInput does not re-render and
+		// the field would keep the extra text. Native maxlength is no help: it counts UTF-16 units, not
+		// characters.
+		writeBackDescription(edit: HubDescriptionEdit): void
+		{
+			const field = this.resolveDescriptionField();
+			if (!field)
+			{
+				return;
+			}
+
+			field.value = edit.value;
+			field.setSelectionRange(edit.caret, edit.caret);
 		},
 		// The NAME is one line, so Enter there means "done" — there is nothing for a line break to do
 		// and letting it through would put a second line inside a heading.

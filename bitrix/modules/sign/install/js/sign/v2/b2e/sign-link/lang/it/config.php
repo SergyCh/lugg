@@ -11,4 +11,6 @@ $MESS["SIGN_V2_B2E_LINK_EMPLOYEE_SIGNED_DOC_NOT_READY"] = "Il documento è in fa
 $MESS["SIGN_V2_B2E_LINK_ERROR_CODE_ACCESS_DENIED"] = "Accesso al documento negato";
 $MESS["SIGN_V2_B2E_LINK_ERROR_MESSAGE_PLACEHOLDER"] = "Riprova più tardi.";
 $MESS["SIGN_V2_B2E_LINK_ERROR_TITLE_PLACEHOLDER"] = "Qualcosa è andato storto.";
+$MESS["SIGN_V2_B2E_LINK_PROCESS_DONE_EDITOR"] = "Campi completati. Il documento è stato inviato alle parti firmatarie successive.";
+$MESS["SIGN_V2_B2E_LINK_PROCESS_DONE_REVIEWER"] = "Il documento è stato approvato.";
 $MESS["SIGN_V2_B2E_LINK_SLIDER_TITLE"] = "Firma";

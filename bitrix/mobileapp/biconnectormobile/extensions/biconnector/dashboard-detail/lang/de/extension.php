@@ -1,0 +1,23 @@
+<?php
+$MESS["M_BIC_DASHBOARD_DETAIL_CREATING_DESC"] = "Wird ein Dashboard zum ersten Mal erstellt, kann es einige Minuten in Anspruch nehmen. Sie können Ihr Bitrix24 weiterhin nutzen. Sie werden benachrichtigt, sobald das Dashboard fertig ist.";
+$MESS["M_BIC_DASHBOARD_DETAIL_CREATING_TITLE"] = "Dashboard wird erstellt…";
+$MESS["M_BIC_DASHBOARD_DETAIL_DESCRIPTION_TITLE"] = "Beschreibung";
+$MESS["M_BIC_DASHBOARD_DETAIL_ERROR_COMMON_DESC"] = "Das Dashboard konnte nicht geöffnet werden. Bitte versuchen Sie es erneut.";
+$MESS["M_BIC_DASHBOARD_DETAIL_ERROR_COMMON_TITLE"] = "Etwas ist schiefgelaufen";
+$MESS["M_BIC_DASHBOARD_DETAIL_ERROR_NO_ACCESS_DESC"] = "Sie haben nicht genügend Rechte, um das Dashboard anzuzeigen.";
+$MESS["M_BIC_DASHBOARD_DETAIL_ERROR_NO_ACCESS_TITLE"] = "Zugriff verweigert";
+$MESS["M_BIC_DASHBOARD_DETAIL_ERROR_TIMEOUT_DESC"] = "Das Dashboard wird zu lange geladen. Überprüfen Sie Ihre Verbindung und versuchen Sie es erneut.";
+$MESS["M_BIC_DASHBOARD_DETAIL_ERROR_TIMEOUT_TITLE"] = "Timeout";
+$MESS["M_BIC_DASHBOARD_DETAIL_ERROR_UNAVAILABLE_DESC"] = "BI-Builder ist nicht verfügbar. Versuchen Sie es später erneut.";
+$MESS["M_BIC_DASHBOARD_DETAIL_ERROR_UNAVAILABLE_TITLE"] = "Dashboard ist nicht verfügbar";
+$MESS["M_BIC_DASHBOARD_DETAIL_LONG_WAIT_DESC"] = "Ihr Dashboard wird immer noch vorbereitet. Sie können Ihr Bitrix24 weiterhin nutzen.";
+$MESS["M_BIC_DASHBOARD_DETAIL_LONG_WAIT_NOTIFY_DESC"] = "Ihr Dashboard wird immer noch vorbereitet. Sie werden benachrichtigt, sobald das Dashboard fertig ist.";
+$MESS["M_BIC_DASHBOARD_DETAIL_LONG_WAIT_TITLE"] = "Ihr Dashboard wird vorbereitet. Kommen Sie etwas später wieder";
+$MESS["M_BIC_DASHBOARD_DETAIL_OPENING_DESC"] = "Wird das Dashboard zum ersten Mal geöffnet, kann es einige Minuten in Anspruch nehmen. Sie können Ihr Bitrix24 weiterhin nutzen. Sie werden benachrichtigt, sobald das Dashboard fertig ist.";
+$MESS["M_BIC_DASHBOARD_DETAIL_OPENING_TITLE"] = "Dashboard wird geladen…";
+$MESS["M_BIC_DASHBOARD_DETAIL_RETRY"] = "Erneut versuchen";
+$MESS['M_BIC_DASHBOARD_DETAIL_UNPIN'] = 'Lösen';
+$MESS['M_BIC_DASHBOARD_DETAIL_UNPIN_CANCEL'] = 'Abbrechen';
+$MESS['M_BIC_DASHBOARD_DETAIL_UNPIN_CONFIRM'] = 'Lösen';
+$MESS['M_BIC_DASHBOARD_DETAIL_UNPIN_CONFIRM_DESC'] = 'Der Bericht verschwindet von der obersten Ebene, der Zugriff darauf bleibt jedoch unverändert.';
+$MESS['M_BIC_DASHBOARD_DETAIL_UNPIN_CONFIRM_TITLE'] = 'Bericht lösen?';

@@ -21,6 +21,11 @@ abstract class AbstractEmail extends AbstractController
 		return $value;
 	}
 
+	protected function validateOptionalPositiveId(?int $value, string $fieldName): ?int
+	{
+		return $value === null ? null : $this->validatePositiveId($value, $fieldName);
+	}
+
 	protected function validateBody(?string $body): string
 	{
 		if ($body === null || trim($body) === '')

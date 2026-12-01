@@ -5,12 +5,24 @@ jn.define('timeman/work-reports/presentation', (require, exports, module) => {
 	const { RecordReportTypeEnum } = require('timeman/work-reports/enum');
 
 	/**
+	 * Only settings can tell the ai reports mode of the portal. A caller that has none knows nothing
+	 * about the mode, which is not the same as the mode being off, so nothing is turned off for it.
+	 *
+	 * @param {ReportSettings} [settings]
+	 * @returns {boolean}
+	 */
+	function isAiReportsOff(settings)
+	{
+		return Boolean(settings) && settings.isAiReportsEnabled !== true;
+	}
+
+	/**
 	 * @param {ReportSettings} [settings]
 	 * @returns {RecordReportPresentationFlags}
 	 */
 	function flagsFromSettings(settings)
 	{
-		if (!settings?.isReportGenerationAvailable || !settings?.isReportsSettingTurnedOn)
+		if (!settings?.isAiReportsEnabled)
 		{
 			return { hasGpt: false, hasAutoReport: false };
 		}
@@ -30,6 +42,11 @@ jn.define('timeman/work-reports/presentation', (require, exports, module) => {
 	 */
 	function getReportCardFlags(recordType, settings)
 	{
+		if (isAiReportsOff(settings))
+		{
+			return { hasGpt: false, hasAutoReport: false };
+		}
+
 		if (recordType?.equal(RecordReportTypeEnum.AI_REPORT))
 		{
 			return { hasGpt: true, hasAutoReport: false };

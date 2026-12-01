@@ -43,8 +43,8 @@ jn.define('im/messenger/controller/recent/service/server-load/nested-list', (req
 		getInitRequestOptions(mode, { currentFilterId } = {})
 		{
 			const filter = {
-				parentId: this.recentLocator.get('parentChatId'),
-				recentSection: this.props.recentSection,
+				parentId: this.requestParentId,
+				recentSection: this.recentSection,
 			};
 
 			if (currentFilterId === RecentFilterId.unread)
@@ -61,6 +61,32 @@ jn.define('im/messenger/controller/recent/service/server-load/nested-list', (req
 		get store()
 		{
 			return serviceLocator.get('core').getStore();
+		}
+
+		/**
+		 * @return {string}
+		 */
+		get recentSection()
+		{
+			return this.props.recentSection ?? this.recentLocator.get('recentSection');
+		}
+
+		/**
+		 * The parent scope of the request. A tab whose folder flattens nested chats into the root
+		 * list asks for the whole section: zero would close the answer down to top-level chats,
+		 * and the chats of project meetings would never arrive. Null is what the server reads as
+		 * "any parent" - the web list of the same folder asks the same way.
+		 *
+		 * @return {number|null}
+		 */
+		get requestParentId()
+		{
+			if (this.props.ignoreParentChatId)
+			{
+				return null;
+			}
+
+			return this.recentLocator.get('parentChatId');
 		}
 
 		/**
@@ -143,7 +169,7 @@ jn.define('im/messenger/controller/recent/service/server-load/nested-list', (req
 					this.store.dispatch(
 						recentAction,
 						{
-							recentSection: this.recentLocator.get('recentSection'),
+							recentSection: this.recentSection,
 							itemList: regularRecentItems,
 							parentChatId: this.recentLocator.get('parentChatId'),
 							tabId: this.recentLocator.get('id'),
@@ -160,7 +186,7 @@ jn.define('im/messenger/controller/recent/service/server-load/nested-list', (req
 
 				await Promise.all(dispatches);
 
-				const section = this.recentLocator.get('recentSection');
+				const section = this.recentSection;
 				const dialogIds = regularRecentItems.map((item) => String(item.dialogId));
 				await serviceLocator.get('core').getRepository().recent
 					.ensureSectionForDialogIds(dialogIds, section);
@@ -382,8 +408,8 @@ jn.define('im/messenger/controller/recent/service/server-load/nested-list', (req
 			}
 			const filter = {
 				lastActivityDate: currentLastItem.lastActivityDate,
-				parentId: this.recentLocator.get('parentChatId'),
-				recentSection: this.props.recentSection,
+				parentId: this.requestParentId,
+				recentSection: this.recentSection,
 			};
 
 			if (this.recentLocator.get('filter')?.getCurrentFilterId() === RecentFilterId.unread)

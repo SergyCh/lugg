@@ -16,4 +16,4 @@ $MESS["CATALOG_STORE_DOCUMENT_FIELD_TOTAL"] = "Gesamtbetrag der Bestandsobjekte"
 $MESS["CATALOG_STORE_DOCUMENT_FIELD_WAS_CANCELLED"] = "Bestandsobjekt storniert";
 $MESS["CATALOG_STORE_DOCUMENT_FIELD_WAS_CANCELLED_FULL"] = "Bestandsobjekt storniert, Y/N";
 $MESS["CATALOG_STORE_DOCUMENT_TABLE"] = "Bestandsobjekte";
-$MESS["CATALOG_STORE_DOCUMENT_TABLE_DESCRIPTION_FULL"] = "Beinhaltet die Informationen über Bestandsobjekte (Empfang, Verschiebung, Abschreibung usw.)";
+$MESS["CATALOG_STORE_DOCUMENT_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Daten zu Lagerdokumenten: Typen, Status, Datum, Warenkosten, Währung und Verantwortliche.";

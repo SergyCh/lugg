@@ -1,0 +1,8 @@
+<?php
+$MESS["DISK_FILE_PICKER_FILE_WITHOUT_NAME"] = "Fichier sans titre";
+$MESS["DISK_FILE_PICKER_FOLDER_WITHOUT_NAME"] = "Dossier sans titre";
+$MESS["DISK_FILE_PICKER_STORAGE_COLLAB"] = "Drive de projet";
+$MESS["DISK_FILE_PICKER_STORAGE_COMMON"] = "Drive partagé";
+$MESS["DISK_FILE_PICKER_STORAGE_GROUP"] = "Drive de groupe de travail";
+$MESS["DISK_FILE_PICKER_STORAGE_PROJECT"] = "Drive de projet";
+$MESS["DISK_FILE_PICKER_STORAGE_USER"] = "Mon Drive";

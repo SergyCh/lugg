@@ -30,14 +30,19 @@
 	gap: var(--ui-space-stack-2xs);
 }
 
-/* The top margin separates one group from the disks above it. Margin plus height is what
-   the row occupies, so SOURCE_GROUP_HEIGHT in source-sidebar.ts counts 12 + 28. */
+/* The top padding separates one group from the disks above it, the bottom one holds the heading
+   off its own disks, and the whole block is the advance declared in picker-layout.css — the one
+   the virtual scroll counts. It is padding rather than margin so that the row occupies exactly
+   that advance and nothing of it can collapse. */
 .disk-picker-source-sidebar__group-title {
 	display: flex;
 	align-items: center;
-	height: 28px;
-	margin-top: var(--ui-space-stack-sm);
-	padding: 0 var(--ui-space-inset-xs);
+	box-sizing: border-box;
+	height: var(--disk-picker-source-group-advance);
+	padding:
+		var(--ui-space-stack-sm)
+		var(--ui-space-inset-xs)
+		var(--ui-space-stack-2xs2);
 	color: var(--ui-color-base-5);
 }
 
@@ -51,12 +56,13 @@
 	align-items: center;
 	gap: var(--ui-space-inline-xs);
 	width: 100%;
-	/* 8 + 28 avatar + 8, plus the gap below: the row advance feeds SOURCE_ROW_HEIGHT in
-	   source-sidebar.ts, so the two move together or the virtual scroll drifts. The air is a
-	   margin rather than a gap on the list, because a gap would also apply to the virtual
-	   spacer and push the computed offsets out of step with the rendered rows. */
-	height: 44px;
-	margin-bottom: var(--ui-space-stack-2xs);
+	/* Height and gap are derived from the advance declared in picker-layout.css, the number the
+	   virtual scroll counts. The air is a margin rather than a gap on the list, because a gap
+	   would also apply to the virtual spacer and push the computed offsets out of step with the
+	   rendered rows. */
+	box-sizing: border-box;
+	height: calc(var(--disk-picker-source-row-advance) - var(--disk-picker-source-row-gap));
+	margin-bottom: var(--disk-picker-source-row-gap);
 	flex-shrink: 0;
 	padding: var(--ui-space-inset-xs);
 	border: none;
@@ -80,7 +86,7 @@
    its neighbours — the fill and the ring below are what mark the row. */
 .disk-picker-source-sidebar__item.--active {
 	position: relative;
-	background: color-mix(in srgb, var(--ui-color-base-white-fixed) 14%, transparent);
+	background: var(--ui-color-bg-vibrant-less);
 }
 
 /* The ring runs the corners as one gradient rather than as four edge colours: at full
@@ -90,7 +96,7 @@
    every step. The whole ring is then taken to half strength, the weight it has in the design.
 
    Drawn over the fill and cut out by a mask, not set in the element's edge: a border would
-   add 2px to the row, and the row advance feeds SOURCE_ROW_HEIGHT — the virtual scroll would
+   add 2px to the row, and the row advance feeds the virtual scroll — it would
    drift by a row's worth every screen. */
 .disk-picker-source-sidebar__item.--active::after {
 	content: '';
@@ -102,7 +108,7 @@
 		160deg,
 		var(--ui-color-base-white-fixed) 0%,
 		transparent 55%,
-		color-mix(in srgb, var(--ui-color-base-white-fixed) 40%, transparent) 100%
+		var(--ui-color-base-6) 100%
 	);
 	-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
 	-webkit-mask-composite: xor;
@@ -113,16 +119,28 @@
 }
 
 .disk-picker-source-sidebar__item:focus-visible {
-	outline: 2px solid var(--ui-color-accent-main-primary);
+	/* White, because the rail stands on dark glass, and inside the row rather than outside it:
+	   the rail scrolls, and an outward ring would be cut at its edges. */
+	outline: 2px solid var(--ui-color-base-white-fixed);
 	outline-offset: -2px;
 }
 
+/* The picked disk already carries a pale ring of its own along the same edge, and a focus ring
+   drawn over it merged with it. On this row the focus steps inward, so the fill of the row shows
+   between the two lines and the focus reads as the inner one. */
+.disk-picker-source-sidebar__item.--active:focus-visible {
+	outline-offset: -5px;
+}
+
+/* Solid white, not a step of the scale: in this context base-3 is white at seven tenths, and
+   over the picture behind the dialog the names came out washed. base-1 is the same white at
+   full strength. */
 .disk-picker-source-sidebar__name {
 	min-width: 0;
 	overflow: hidden;
 	white-space: nowrap;
 	text-overflow: ellipsis;
-	color: var(--ui-color-base-3);
+	color: var(--ui-color-base-1);
 }
 
 .disk-picker-source-sidebar__avatar {
@@ -135,13 +153,12 @@
    avatar-sized circle so the list keeps one column of round marks. */
 .disk-picker-source-sidebar__icon-avatar {
 	/* The glyph is a mask over `background`, so its colour variable takes a gradient. The
-	   circle under it carries its own blue gradient in every theme, so the glyph stays
-	   fixed white rather than following the context — the contextual whites are
-	   translucent and would let that gradient wash the glyph out. */
+	   circle under it is a filled surface with its own blue gradient in every theme, so the
+	   glyph takes the content colours of a filled design, fading to its secondary step. */
 	--ui-icon-set__icon-color: linear-gradient(
 		180deg,
-		var(--ui-color-base-white-fixed) 0%,
-		color-mix(in srgb, var(--ui-color-base-white-fixed) 80%, transparent) 100%
+		var(--ui-color-design-filled-content-icon) 0%,
+		var(--ui-color-design-filled-content-secondary) 100%
 	);
 
 	box-sizing: border-box;
@@ -168,9 +185,9 @@
 	border-radius: inherit;
 	background: linear-gradient(
 		140deg,
-		color-mix(in srgb, var(--ui-color-base-8) 30%, transparent) 0%,
-		color-mix(in srgb, var(--ui-color-divider-vibrant-accent-more-alt) 30%, transparent) 50%,
-		color-mix(in srgb, var(--ui-color-base-8) 30%, transparent) 100%
+		var(--ui-color-divider-vibrant-default-alt) 0%,
+		var(--ui-color-divider-vibrant-less-alt) 50%,
+		var(--ui-color-divider-vibrant-default-alt) 100%
 	);
 	-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
 	-webkit-mask-composite: xor;
@@ -278,7 +295,7 @@
 }
 
 .disk-picker-source-sidebar__retry:focus-visible {
-	outline: 2px solid var(--ui-color-accent-main-primary);
+	outline: 2px solid var(--ui-color-accent-main-link);
 	outline-offset: 2px;
 }
 

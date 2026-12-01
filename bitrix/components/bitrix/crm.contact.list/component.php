@@ -6,6 +6,7 @@ use Bitrix\Crm\Agent\Duplicate\Background\ContactMerge;
 use Bitrix\Crm\Agent\Duplicate\Volatile\IndexRebuild;
 use Bitrix\Crm\Agent\Requisite\ContactAddressConvertAgent;
 use Bitrix\Crm\Agent\Requisite\ContactUfAddressConvertAgent;
+use Bitrix\Crm\Component\EntityList\ClientTab\ClientTabContext;
 use Bitrix\Crm\Component\EntityList\FieldRestrictionManager;
 use Bitrix\Crm\Component\EntityList\FieldRestrictionManagerTypes;
 use Bitrix\Crm\Component\EntityList\UserField\GridHeaders;
@@ -14,6 +15,7 @@ use Bitrix\Crm\EntityAddress;
 use Bitrix\Crm\EntityAddressType;
 use Bitrix\Crm\Filter\RelatedEntity;
 use Bitrix\Crm\Format\AddressFormatter;
+use Bitrix\Crm\Integration\BizProc\ListDocumentStateReader;
 use Bitrix\Crm\Integrity\Volatile;
 use Bitrix\Crm\Service\Container;
 use Bitrix\Crm\Settings\ContactSettings;
@@ -71,15 +73,46 @@ $factory = Container::getInstance()->getFactory(\CCrmOwnerType::Contact);
 $category = $factory?->getCategory($arResult['CATEGORY_ID']);
 $arResult['IS_DEFAULT_CATEGORY'] = $factory?->getDefaultCategory()?->getId() === $category?->getId();
 
-if (!$isErrorOccured && !$userPermissionsService->entityType()->canReadItemsInCategory(CCrmOwnerType::Contact, $arResult['CATEGORY_ID']))
+//region Client tab
+// The contacts bound to the owner. The parameter comes only from the signed parameters of the tab loader.
+// The tab is admitted by the read access to the owner only, the right to the contact type is not required:
+// without it all the rows are hidden.
+$clientTabContext = null;
+$isClientTab = !$isErrorOccured && ClientTabContext::hasParameter($arParams);
+if ($isClientTab)
+{
+	$clientTabContext = ClientTabContext::tryCreate($arParams, CCrmOwnerType::Contact);
+	if ($clientTabContext === null)
+	{
+		$errorMessage = GetMessage('CRM_PERMISSION_DENIED');
+		$isErrorOccured = true;
+	}
+	else
+	{
+		unset($arParams['INTERNAL_FILTER'], $arParams['~INTERNAL_FILTER']);
+		$arParams['GRID_ID_SUFFIX'] = $clientTabContext->getGridIdSuffix();
+	}
+}
+//endregion
+
+if (
+	!$isErrorOccured
+	&& !$isClientTab
+	&& !$userPermissionsService->entityType()->canReadItemsInCategory(CCrmOwnerType::Contact, $arResult['CATEGORY_ID'])
+)
 {
 	$errorMessage = GetMessage('CRM_PERMISSION_DENIED');
 	$isErrorOccured = true;
 }
 
 //region Export params
-$sExportType = !empty($arParams['EXPORT_TYPE']) ?
-	strval($arParams['EXPORT_TYPE']) : (!empty($_REQUEST['type']) ? strval($_REQUEST['type']) : '');
+// The tab of a card is never exported: the export is an action of the main list
+$sExportType = '';
+if ($clientTabContext === null)
+{
+	$sExportType = !empty($arParams['EXPORT_TYPE']) ?
+		strval($arParams['EXPORT_TYPE']) : (!empty($_REQUEST['type']) ? strval($_REQUEST['type']) : '');
+}
 $isInExportMode = false;
 $isStExport = false;    // Step-by-step export mode
 if (!empty($sExportType))
@@ -266,9 +299,12 @@ $arFilter = $arSort = array();
 $bInternal = false;
 $arResult['FORM_ID'] = isset($arParams['FORM_ID']) ? $arParams['FORM_ID'] : '';
 $arResult['TAB_ID'] = isset($arParams['TAB_ID']) ? $arParams['TAB_ID'] : '';
-if (!empty($arParams['INTERNAL_FILTER']) || $isInGadgetMode)
+if (!empty($arParams['INTERNAL_FILTER']) || $isInGadgetMode || $clientTabContext !== null)
 	$bInternal = true;
 $arResult['INTERNAL'] = $bInternal;
+
+$arResult['ENABLE_GROUP_ACTIONS'] = (($arParams['ENABLE_GROUP_ACTIONS'] ?? 'N') === 'Y');
+
 if (!empty($arParams['INTERNAL_FILTER']) && is_array($arParams['INTERNAL_FILTER']))
 {
 	if(empty($arParams['GRID_ID_SUFFIX']))
@@ -428,7 +464,8 @@ $addressLabels = EntityAddress::getShortLabels();
 $requisite = new \Bitrix\Crm\EntityRequisite();
 
 //region Filter Presets Initialization
-if (!$bInternal)
+// the client tab has the presets, as the "Deals" tab of a contact card (EXTENDED_INTERNAL_MODE of crm.deal.list)
+if (!$bInternal || $clientTabContext !== null)
 {
 	$filterFlags = Crm\Filter\ContactSettings::FLAG_NONE;
 	if($enableOutmodedFields)
@@ -473,7 +510,8 @@ $fieldRestrictionManager->removeRestrictedFields($filterOptions, $gridOptions);
 //endregion
 
 //region Filter initialization
-if (!$bInternal)
+// the client tab builds the filter fields as the regular list, the owner binding is applied after the user filter
+if (!$bInternal || $clientTabContext !== null)
 {
 	$arResult['FILTER2LOGIC'] = ['TITLE', 'NAME', 'LAST_NAME', 'SECOND_NAME', 'POST', 'COMMENTS'];
 
@@ -568,6 +606,12 @@ $arResult['HEADERS'] = array_merge(
 			'editable' => false,
 		],
 		array('id' => 'TYPE_ID', 'name' => GetMessage('CRM_COLUMN_TYPE'), 'sort' => 'type_id', 'type' => 'list', 'editable' => array('items' => CCrmStatus::GetStatusList('CONTACT_TYPE'))),
+		[
+			'id' => 'OPENED',
+			'name' => \CCrmContact::GetFieldCaption('OPENED'),
+			'sort' => false,
+			'default' => false,
+		],
 		array('id' => 'ASSIGNED_BY', 'name' => GetMessage('CRM_COLUMN_ASSIGNED_BY'), 'sort' => 'assigned_by', 'default' => true, 'editable' => false, 'class' => 'username'),
 		[
 			'id' => Crm\Item::FIELD_NAME_OBSERVERS,
@@ -619,7 +663,15 @@ $arResult['HEADERS'] = array_merge(
 	$arResult['HEADERS'],
 	array(
 		array('id' => 'COMMENTS', 'name' => GetMessage('CRM_COLUMN_COMMENTS'), 'sort' => false /**because of MSSQL**/, 'editable' => false),
-		array('id' => 'SOURCE_ID', 'name' => GetMessage('CRM_COLUMN_SOURCE'), 'sort' => 'source_id', 'type' => 'list', 'editable' => array('items' => CCrmStatus::GetStatusList('SOURCE'))),
+		array(
+			'id' => 'SOURCE_ID',
+			'name' => GetMessage('CRM_COLUMN_SOURCE'),
+			'sort' => 'source_id',
+			'type' => 'list',
+			'editable' => array(
+				'items' => Crm\Filter\SourceDataProvider::getListWithEmptyValue(),
+			),
+		),
 		array('id' => 'SOURCE_DESCRIPTION', 'name' => GetMessage('CRM_COLUMN_SOURCE_DESCRIPTION'), 'sort' => false /**because of MSSQL**/, 'editable' => false),
 		array('id' => 'EXPORT', 'name' => GetMessage('CRM_COLUMN_EXPORT_NEW'), 'type' => 'checkbox', 'type' => 'checkbox', 'editable' => true),
 		array('id' => 'CREATED_BY', 'name' => GetMessage('CRM_COLUMN_CREATED_BY'), 'sort' => 'created_by', 'editable' => false, 'class' => 'username'),
@@ -747,6 +799,17 @@ unset($arHeader);
 if (!($isInExportMode && $isStExport && $isStExportRequisiteMultiline))
 {
 	$requisite->prepareEntityListHeaderFields($arResult['HEADERS']);
+	if (
+		\Bitrix\Main\Config\Feature::isEnabled(
+			\Bitrix\Crm\Public\Features\RequisiteGridSections::class
+		)
+	)
+	{
+		$requisiteCountryIds = Crm\EntityRequisite::prepareEntityListHeaderSections($arResult['HEADERS']);
+		$arResult['HEADERS_SECTIONS'] = \Bitrix\Crm\Filter\HeaderSections::getInstance()
+			->appendRequisiteGridSections($arResult['HEADERS_SECTIONS'], $requisiteCountryIds, $factory)
+		;
+	}
 }
 
 //endregion Headers initialization
@@ -758,6 +821,7 @@ $settings = \CCrmViewHelper::initGridSettings(
 	$isInExportMode,
 	$category?->getId(),
 );
+$settings->setClientTab($clientTabContext?->toPanelOptions());
 
 $arResult['PANEL'] = \CCrmViewHelper::initGridPanel(
 	\CCrmOwnerType::Contact,
@@ -827,7 +891,11 @@ $CCrmUserType->PrepareListFilterValues($arResult['FILTER'], $arFilter, $arResult
 
 $USER_FIELD_MANAGER->AdminListAddFilter(CCrmContact::$sUFEntityID, $arFilter);
 
-$arFilter['@CATEGORY_ID'] = $arResult['CATEGORY_ID'];
+// the client tab lists the items bound to the owner in any category, each row is checked by ClientTabContext
+if ($clientTabContext === null)
+{
+	$arFilter['@CATEGORY_ID'] = $arResult['CATEGORY_ID'];
+}
 
 //region Apply Search Restrictions
 $searchRestriction = \Bitrix\Crm\Restriction\RestrictionManager::getSearchLimitRestriction();
@@ -1006,6 +1074,11 @@ foreach ($arFilter as $k => $v)
 
 \Bitrix\Crm\UI\Filter\EntityHandler::internalize($arResult['FILTER'], $arFilter);
 
+if ($clientTabContext !== null)
+{
+	$arFilter = $clientTabContext->applyTo($arFilter);
+}
+
 //region POST & GET actions processing
 \CCrmViewHelper::processGridRequest(\CCrmOwnerType::Contact, $arResult['GRID_ID'], $arResult['PANEL']);
 
@@ -1074,21 +1147,18 @@ $arResult['ENABLE_TASK'] = IsModuleInstalled('tasks');
 
 if($arResult['ENABLE_TASK'])
 {
-	$arResult['TASK_CREATE_URL'] = CHTTP::urlAddParams(
-		CComponentEngine::MakePathFromTemplate(
+	$arResult['TASK_CREATE_URL'] = str_replace('__ENTITY_KEYS__', '#ENTITY_KEYS#', (string)(new Uri(CComponentEngine::MakePathFromTemplate(
 			COption::GetOptionString('tasks', 'paths_task_user_edit', ''),
 			array(
 				'task_id' => 0,
 				'user_id' => $userID
 			)
-		),
-		array(
-			'UF_CRM_TASK' => '#ENTITY_KEYS#',
-			'TITLE' => urlencode(GetMessage('CRM_TASK_TITLE_PREFIX')),
-			'TAGS' => urlencode(GetMessage('CRM_TASK_TAG')),
-			'back_url' => urlencode($arParams['PATH_TO_CONTACT_LIST'])
-		)
-	);
+		)))->addParams(array(
+			'UF_CRM_TASK' => '__ENTITY_KEYS__',
+			'TITLE' => GetMessage('CRM_TASK_TITLE_PREFIX'),
+			'TAGS' => GetMessage('CRM_TASK_TAG'),
+			'back_url' => $arParams['PATH_TO_CONTACT_LIST'],
+		)));
 }
 
 // Export all fields
@@ -1410,6 +1480,43 @@ if ($isInExportMode && $isStExport && $pageNum === 1)
 $lastExportedId = -1;
 $limit = $pageSize + 1;
 
+//region Client tab listing
+// The ID step goes without permissions: the filter is restricted to the owner the user can read.
+// The page is split afterwards, only readable rows are selected, the hidden ones stay IDs.
+$clientTabListFilter = $arFilter;
+$clientTabListOptions = $arOptions;
+if ($clientTabContext?->isPermissionFreeListing($arFilter))
+{
+	// IS_EXTERNAL_CONTEXT drops CHECK_PERMISSIONS from the filter: the filter is sanitized the same way here
+	// and the option is not passed
+	if (isset($clientTabListOptions['IS_EXTERNAL_CONTEXT']))
+	{
+		unset(
+			$clientTabListFilter['CHECK_PERMISSIONS'],
+			$clientTabListFilter['__JOINS'],
+			$clientTabListFilter['__CONDITIONS'],
+			$clientTabListOptions['IS_EXTERNAL_CONTEXT'],
+		);
+	}
+	$clientTabListFilter['CHECK_PERMISSIONS'] = 'N';
+}
+$clientTabPageIds = [];
+$clientTabHiddenIds = [];
+$clientTabSplitPage = static function (array $pageIds) use ($clientTabContext, &$clientTabPageIds, &$clientTabHiddenIds): array
+{
+	if ($clientTabContext === null)
+	{
+		return $pageIds;
+	}
+
+	$split = $clientTabContext->splitReadable($pageIds);
+	$clientTabPageIds = array_map('intval', $pageIds);
+	$clientTabHiddenIds = $split['hidden'];
+
+	return $split['readable'];
+};
+//endregion
+
 /**
  * During step export, sorting will only be done by ID
  * and optimized selection with pagination by ID > LAST_ID instead of offset
@@ -1484,7 +1591,7 @@ elseif(isset($arSort['nearest_activity']))
 	$navListOptions = ($isInExportMode && !$isStExport)
 		? array()
 		: array_merge(
-			$arOptions,
+			$clientTabListOptions,
 			array('QUERY_OPTIONS' => array('LIMIT' => $limit, 'OFFSET' => $pageSize * ($pageNum - 1)))
 		);
 
@@ -1492,7 +1599,7 @@ elseif(isset($arSort['nearest_activity']))
 		CCrmOwnerType::Contact,
 		$userID,
 		$arSort['nearest_activity'],
-		$arFilter,
+		$clientTabListFilter,
 		false,
 		$navListOptions
 	);
@@ -1523,7 +1630,7 @@ elseif(isset($arSort['nearest_activity']))
 	$_SESSION['CRM_GRID_DATA'][$arResult['GRID_ID']] = array('FILTER' => $arFilter);
 	//endregion
 
-	$entityIDs = array_keys($arResult['CONTACT']);
+	$entityIDs = $clientTabSplitPage(array_keys($arResult['CONTACT']));
 	if(!empty($entityIDs))
 	{
 		//Permissions are already checked.
@@ -1557,14 +1664,14 @@ else
 		$navListOptions = ($isInExportMode && !$isStExport)
 			? array()
 			: array_merge(
-				$arOptions,
+				$clientTabListOptions,
 				array('QUERY_OPTIONS' => array('LIMIT' => $limit, 'OFFSET' => $pageSize * ($pageNum - 1)))
 			);
 
 		$navDbResult = \Bitrix\Crm\ContactAddress::getEntityList(
 			EntityAddressType::Primary,
 			$addressSort,
-			$arFilter,
+			$clientTabListFilter,
 			false,
 			$navListOptions
 		);
@@ -1593,7 +1700,7 @@ else
 		$_SESSION['CRM_GRID_DATA'][$arResult['GRID_ID']] = array('FILTER' => $arFilter);
 		//endregion
 
-		$entityIDs = array_keys($arResult['CONTACT']);
+		$entityIDs = $clientTabSplitPage(array_keys($arResult['CONTACT']));
 		if(!empty($entityIDs))
 		{
 			$arSort['ID'] = array_shift(array_slice($addressSort, 0, 1));
@@ -1605,6 +1712,63 @@ else
 				false,
 				$arSelect,
 				$arOptions
+			);
+			while($arContact = $dbResult->GetNext())
+			{
+				$arResult['CONTACT'][$arContact['ID']] = $arContact;
+			}
+		}
+	}
+	elseif ($clientTabContext !== null && !$isInExportMode)
+	{
+		// The same two steps as ListEntity\Entity::getItems, the second one selects readable rows only
+		$navDbResult = CCrmContact::GetListEx(
+			$arSort,
+			$clientTabListFilter,
+			false,
+			false,
+			['ID'],
+			array_merge(
+				$clientTabListOptions,
+				['QUERY_OPTIONS' => ['LIMIT' => $limit, 'OFFSET' => $pageSize * ($pageNum - 1)]]
+			)
+		);
+
+		$qty = 0;
+		while($arContact = $navDbResult->Fetch())
+		{
+			if($pageSize > 0 && ++$qty > $pageSize)
+			{
+				$enableNextPage = true;
+				break;
+			}
+
+			$arResult['CONTACT'][$arContact['ID']] = $arContact;
+			$arResult['CONTACT_ID'][$arContact['ID']] = $arContact['ID'];
+			$arResult['CONTACT_UF'][$arContact['ID']] = array();
+		}
+
+		//region Navigation data storing
+		$arResult['PAGINATION'] = array('PAGE_NUM' => $pageNum, 'ENABLE_NEXT_PAGE' => $enableNextPage);
+		$arResult['DB_FILTER'] = $arFilter;
+		if(!isset($_SESSION['CRM_GRID_DATA']))
+		{
+			$_SESSION['CRM_GRID_DATA'] = array();
+		}
+		$_SESSION['CRM_GRID_DATA'][$arResult['GRID_ID']] = array('FILTER' => $arFilter);
+		//endregion
+
+		$entityIDs = $clientTabSplitPage(array_keys($arResult['CONTACT']));
+		if(!empty($entityIDs))
+		{
+			//Permissions are already checked.
+			$dbResult = CCrmContact::GetListEx(
+				$arSort,
+				array('@ID' => $entityIDs, 'CHECK_PERMISSIONS' => 'N'),
+				false,
+				false,
+				$arSelect,
+				$clientTabListOptions
 			);
 			while($arContact = $dbResult->GetNext())
 			{
@@ -1671,6 +1835,11 @@ else
 	}
 }
 
+foreach ($clientTabHiddenIds as $hiddenId)
+{
+	unset($arResult['CONTACT'][$hiddenId], $arResult['CONTACT_ID'][$hiddenId], $arResult['CONTACT_UF'][$hiddenId]);
+}
+
 $arResult['STEXPORT_IS_FIRST_PAGE'] = $pageNum === 1 ? 'Y' : 'N';
 $arResult['STEXPORT_IS_LAST_PAGE'] = $enableNextPage ? 'N' : 'Y';
 
@@ -1696,17 +1865,10 @@ if ($arResult['ENABLE_BIZPROC'] && !empty($arResult['CONTACT']))
 		},
 		$arResult['CONTACT']);
 
-	$documentStates = CBPDocument::GetDocumentStates(
-		array('crm', 'CCrmDocumentContact', 'CONTACT'),
-		array('crm', 'CCrmDocumentContact', $entityIds)
+	$allDocumentStates = (new ListDocumentStateReader())->read(
+		['crm', 'CCrmDocumentContact', 'CONTACT'],
+		$entityIds,
 	);
-	foreach ($documentStates as $stateId => $documentState)
-	{
-		if (isset($documentState['DOCUMENT_ID']))
-		{
-			$allDocumentStates[$documentState['DOCUMENT_ID'][2]][$stateId] = $documentState;
-		}
-	}
 }
 
 $observersDataProvider->appendResult($arResult['CONTACT']);
@@ -1803,13 +1965,10 @@ foreach($arResult['CONTACT'] as &$arContact)
 
 	if ($arResult['PERM_DEAL'])
 	{
-		$arContact['PATH_TO_DEAL_EDIT'] = CHTTP::urlAddParams(
-			CComponentEngine::MakePathFromTemplate(
+		$arContact['PATH_TO_DEAL_EDIT'] = (string)(new Uri(CComponentEngine::MakePathFromTemplate(
 				$arResult['ENABLE_SLIDER'] ? $arParams['PATH_TO_DEAL_DETAILS'] : $arParams['PATH_TO_DEAL_EDIT'],
 				array('deal_id' => 0)
-			),
-			array('contact_id' => $entityID, 'company_id' => $arContact['COMPANY_ID'])
-		);
+			)))->addParams(array('contact_id' => $entityID, 'company_id' => $arContact['COMPANY_ID']));
 	}
 
 	$analyticsEventBuilder = \Bitrix\Crm\Integration\Analytics\Builder\Entity\CopyOpenEvent::createDefault(\CCrmOwnerType::Contact)
@@ -1854,14 +2013,11 @@ foreach($arResult['CONTACT'] as &$arContact)
 			->getUri()
 		;
 	}
-	$arContact['PATH_TO_CONTACT_DELETE'] =  CHTTP::urlAddParams(
-		$bInternal ? $APPLICATION->GetCurPage() : $arParams['PATH_TO_CONTACT_LIST'],
-		array(
+	$arContact['PATH_TO_CONTACT_DELETE'] =  (string)(new Uri($bInternal ? $APPLICATION->GetCurPage() : $arParams['PATH_TO_CONTACT_LIST']))->addParams(array(
 			'action_'.$arResult['GRID_ID'] => 'delete',
 			'ID' => $entityID,
 			'sessid' => $arResult['SESSION_ID']
-		)
-	);
+		));
 	$arContact['PATH_TO_USER_PROFILE'] = CComponentEngine::MakePathFromTemplate(
 		$arParams['PATH_TO_USER_PROFILE'],
 		array('user_id' => $arContact['ASSIGNED_BY'] ?? 0)
@@ -1881,6 +2037,10 @@ foreach($arResult['CONTACT'] as &$arContact)
 		$typeID = isset($arContact['TYPE_ID']) ? $arContact['TYPE_ID'] : '';
 		$arContact['CONTACT_TYPE_NAME'] = isset($arResult['TYPE_LIST'][$typeID]) ? $arResult['TYPE_LIST'][$typeID] : $typeID;
 	}
+
+	$sourceID = $arContact['~SOURCE_ID'] ?? $arContact['SOURCE_ID'] ?? '';
+	$arContact['~SOURCE_ID'] = $sourceID;
+	$arContact['SOURCE_ID'] = $sourceID;
 
 	$arContact['PATH_TO_USER_CREATOR'] = CComponentEngine::MakePathFromTemplate(
 		$arParams['PATH_TO_USER_PROFILE'],
@@ -1927,41 +2087,32 @@ foreach($arResult['CONTACT'] as &$arContact)
 
 	if ($arResult['ENABLE_TASK'])
 	{
-		$arContact['PATH_TO_TASK_EDIT'] = CHTTP::urlAddParams(
-			CComponentEngine::MakePathFromTemplate(
+		$arContact['PATH_TO_TASK_EDIT'] = (string)(new Uri(CComponentEngine::MakePathFromTemplate(
 				COption::GetOptionString('tasks', 'paths_task_user_edit', ''),
 				array(
 					'task_id' => 0,
 					'user_id' => $userID
 				)
-			),
-			array(
+			)))->addParams(array(
 				'UF_CRM_TASK' => "C_{$entityID}",
 				'TITLE' => urlencode(GetMessage('CRM_TASK_TITLE_PREFIX').' '),
 				'TAGS' => urlencode(GetMessage('CRM_TASK_TAG')),
 				'back_url' => urlencode($arParams['PATH_TO_CONTACT_LIST'])
-			)
-		);
+			));
 	}
 
 	if (IsModuleInstalled('sale'))
 	{
 		$arContact['PATH_TO_QUOTE_ADD'] =
-			CHTTP::urlAddParams(
-				CComponentEngine::makePathFromTemplate(
+			(string)(new Uri(CComponentEngine::makePathFromTemplate(
 					$arParams['PATH_TO_QUOTE_EDIT'],
 					array('quote_id' => 0)
-				),
-				array('contact_id' => $entityID)
-			);
+				)))->addParams(array('contact_id' => $entityID));
 		$arContact['PATH_TO_INVOICE_ADD'] =
-			CHTTP::urlAddParams(
-				CComponentEngine::makePathFromTemplate(
+			(string)(new Uri(CComponentEngine::makePathFromTemplate(
 					$arParams['PATH_TO_INVOICE_EDIT'],
 					array('invoice_id' => 0)
-				),
-				array('contact' => $entityID)
-			);
+				)))->addParams(array('contact' => $entityID));
 	}
 
 	if ($arResult['ENABLE_BIZPROC'])
@@ -1972,13 +2123,10 @@ foreach($arResult['CONTACT'] as &$arContact)
 		$arDocumentStates = is_array($allDocumentStates["CONTACT_{$entityID}"] ?? null) ?
 			$allDocumentStates["CONTACT_{$entityID}"] : [];
 
-		$arContact['PATH_TO_BIZPROC_LIST'] =  CHTTP::urlAddParams(
-			CComponentEngine::MakePathFromTemplate(
+		$arContact['PATH_TO_BIZPROC_LIST'] =  (string)(new Uri(CComponentEngine::MakePathFromTemplate(
 				$arParams['PATH_TO_CONTACT_SHOW'],
 				array('contact_id' => $entityID)
-			),
-			array('CRM_CONTACT_SHOW_V12_active_tab' => 'tab_bizproc')
-		);
+			)))->addParams(array('CRM_CONTACT_SHOW_V12_active_tab' => 'tab_bizproc'));
 
 		$totalTaskQty = 0;
 		$docStatesQty = count($arDocumentStates);
@@ -2161,10 +2309,7 @@ if($arResult['ENABLE_TOOLBAR'])
 
 	if(!empty($addParams))
 	{
-		$arResult['PATH_TO_CONTACT_ADD'] = CHTTP::urlAddParams(
-			$arResult['PATH_TO_CONTACT_ADD'],
-			$addParams
-		);
+		$arResult['PATH_TO_CONTACT_ADD'] = (string)(new Uri($arResult['PATH_TO_CONTACT_ADD']))->addParams($addParams);
 	}
 }
 
@@ -2231,6 +2376,39 @@ if (is_array($arResult['CONTACT_ID']) && !empty($arResult['CONTACT_ID']))
 	$entityBadges = new Bitrix\Crm\Kanban\EntityBadge(CCrmOwnerType::Contact, $arResult['CONTACT_ID']);
 	$entityBadges->appendToEntityItems($arResult['CONTACT']);
 }
+
+//region Client tab result
+if ($clientTabContext !== null)
+{
+	$arResult['CLIENT_TAB'] = [
+		'OWNER' => $clientTabContext->getOwner(),
+		'CAN_UPDATE_OWNER' => $clientTabContext->canUpdateOwner(),
+		'CLIENT_FIELD_NAME' => $clientTabContext->getClientFieldName(),
+		'SUPPORTS_PRIMARY' => $clientTabContext->supportsPrimary(),
+		'CAN_BIND' => $clientTabContext->canBindChildren(),
+		'CAN_CREATE' => $clientTabContext->canCreateChild(),
+		'CAN_READ_CHILD_TYPE' => $clientTabContext->canReadChildType(),
+	];
+	$arResult['CLIENT_TAB_HIDDEN_IDS'] = $clientTabHiddenIds;
+	$arResult['CLIENT_TAB_PRIMARY_ID'] = $clientTabContext->getPrimaryChildId();
+
+	// Hidden rows keep their place on the page and carry nothing but the ID
+	$clientTabRows = [];
+	foreach ($clientTabPageIds as $pageId)
+	{
+		if (isset($arResult['CONTACT'][$pageId]))
+		{
+			$clientTabRows[$pageId] = $arResult['CONTACT'][$pageId];
+		}
+		elseif (in_array($pageId, $clientTabHiddenIds, true))
+		{
+			$clientTabRows[$pageId] = ['ID' => $pageId];
+		}
+	}
+	$arResult['CONTACT'] = $clientTabRows;
+	unset($clientTabRows, $pageId);
+}
+//endregion
 
 if (!$isInExportMode)
 {

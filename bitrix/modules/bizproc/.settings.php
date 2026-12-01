@@ -1,5 +1,6 @@
 <?php
 
+use Bitrix\Bizproc\Integration\UI\EntitySelector\AccessTemplateProvider;
 use Bitrix\Bizproc\Integration\UI\EntitySelector\AutomationTemplateProvider;
 use Bitrix\Bizproc\Integration\UI\EntitySelector\DocumentProvider;
 use Bitrix\Bizproc\Integration\UI\EntitySelector\DocumentTypeProvider;
@@ -7,8 +8,10 @@ use Bitrix\Bizproc\Integration\UI\EntitySelector\ScriptTemplateProvider;
 use Bitrix\Bizproc\Integration\UI\EntitySelector\StartWorkflowTemplateProvider;
 use Bitrix\Bizproc\Integration\UI\EntitySelector\StorageProvider;
 use Bitrix\Bizproc\Integration\UI\EntitySelector\SystemProvider;
+use Bitrix\Bizproc\Integration\UI\EntitySelector\TemplateEditorProvider;
 use Bitrix\Bizproc\Integration\UI\EntitySelector\TemplateProvider;
 use Bitrix\Bizproc\Internal\Service\Trigger\SectionService;
+use Bitrix\Bizproc\Internal\Service\WorkflowTemplate\ManualStartTemplateAvailabilityService;
 use Bitrix\Bizproc\Internal\Service\Scheduler\Messenger\Model\WorkflowStartMessageTable;
 use Bitrix\Bizproc\Internal\Service\Scheduler\Messenger\Model\WorkflowResumeMessageTable;
 use Bitrix\Bizproc\Internal\Service\Scheduler\Messenger\Receiver\WorkflowStartReceiver;
@@ -95,6 +98,12 @@ return [
 							new \Bitrix\Bizproc\Public\Service\ActivityGroup\NodeAvailabilityGroupRule(
 								\Bitrix\Bizproc\Activity\Enum\ActivityGroup::MCP,
 								$nodeAvailabilityService,
+							),
+							// Still under internal rollout: hidden until the option is set to 'Y'.
+							new \Bitrix\Bizproc\Public\Service\ActivityGroup\OptionGroupRule(
+								\Bitrix\Bizproc\Activity\Enum\ActivityGroup::WORKFLOW_STATE,
+								\Bitrix\Bizproc\Internal\Config\WorkflowStateGroupFeature::MODULE_ID,
+								\Bitrix\Bizproc\Internal\Config\WorkflowStateGroupFeature::OPTION_NAME,
 							),
 						],
 					];
@@ -198,9 +207,22 @@ return [
 			],
 			'bizproc.runtime.activitysearcher.searcher' => [
 				'className' => \Bitrix\Bizproc\Runtime\ActivitySearcher\Searcher::class,
+				// Explicit DI: no Service Locator inside Searcher.
+				'constructorParams' => static function() {
+					return [
+						\Bitrix\Main\DI\ServiceLocator::getInstance()
+							->get('bizproc.service.activity.unifiedPanelDescriptor'),
+					];
+				},
+			],
+			'bizproc.service.activity.unifiedPanelDescriptor' => [
+				'className' => \Bitrix\Bizproc\Internal\Service\Activity\UnifiedPanelDescriptorProvider::class,
 			],
 			'bizproc.service.activity.targetDocumentResolverRegistry' => [
 				'className' => \Bitrix\Bizproc\Public\Activity\Registry\TargetDocumentResolverRegistry::class,
+			],
+			'bizproc.service.activity.documentContextResolver' => [
+				'className' => \Bitrix\Bizproc\Public\Activity\Service\DocumentContextResolver::class,
 			],
 			'bizproc.service.activity.targetDocumentAccessGuardRegistry' => [
 				'className' => \Bitrix\Bizproc\Public\Activity\Registry\TargetDocumentAccessGuardRegistry::class,
@@ -254,6 +276,9 @@ return [
 						$locator->get('bizproc.service.dataView.periodResolver'),
 						$locator->get('bizproc.service.dataView.limitsService'),
 						\Bitrix\Bizproc\Internal\Container::getDataViewRepository(),
+						null,
+						\Bitrix\Bizproc\Internal\Service\DataView\CombineEngine::DEFAULT_DATA_BYTE_LIMIT,
+						$locator->get('bizproc.service.dataView.valuePresenter'),
 					];
 				},
 			],
@@ -329,6 +354,9 @@ return [
 			'bizproc.access.repository.mapper.permission' => [
 				'className' => '\\Bitrix\\Bizproc\\Internal\\Repository\\Mapper\\AccessPermissionMapper',
 			],
+			'bizproc.access.template.authorship.provider' => [
+				'className' => '\\Bitrix\\Bizproc\\Internal\\Access\\Service\\TemplateAuthorshipProvider',
+			],
 			'bizproc.storage.item.repository.mapper' => [
 				'className' => '\\Bitrix\\Bizproc\\Internal\\Repository\\Mapper\\StorageItemMapper',
 			],
@@ -394,6 +422,9 @@ return [
 			],
 			'bizproc.workflow.template.repository' => [
 				'className' => '\\Bitrix\\Bizproc\\Internal\\Repository\\WorkflowTemplate\\WorkflowTemplateRepository',
+			],
+			'bizproc.service.workflowTemplate.manualStartAvailability' => [
+				'className' => ManualStartTemplateAvailabilityService::class,
 			],
 			'bizproc.service.activity.complex' => [
 				'className' => '\\Bitrix\\Bizproc\\Internal\\Service\\Activity\\ComplexActivityService',
@@ -542,6 +573,86 @@ return [
 			'bizproc.storage.item.model' => [
 				'className' => '\\Bitrix\\Bizproc\\Internal\\Model\\StorageRecordDataTable',
 			],
+			'bizproc.ai_agent.managed_instance.repository.mapper' => [
+				'className' => \Bitrix\Bizproc\Internal\Repository\Mapper\ManagedAgentInstanceMapper::class,
+			],
+			'bizproc.ai_agent.managed_instance.repository' => [
+				'className' => \Bitrix\Bizproc\Internal\Repository\AiAgent\ManagedAgentInstanceRepository::class,
+				'constructorParams' => static function() {
+					return [
+						\Bitrix\Bizproc\Internal\Container::getManagedAgentInstanceRepositoryMapper(),
+					];
+				},
+			],
+			'bizproc.ai_agent.managed_resource.repository.mapper' => [
+				'className' => \Bitrix\Bizproc\Internal\Repository\Mapper\ManagedAgentResourceMapper::class,
+			],
+			'bizproc.ai_agent.managed_resource.repository' => [
+				'className' => \Bitrix\Bizproc\Internal\Repository\AiAgent\ManagedAgentResourceRepository::class,
+				'constructorParams' => static function() {
+					return [
+						\Bitrix\Bizproc\Internal\Container::getManagedAgentResourceRepositoryMapper(),
+					];
+				},
+			],
+			/** @see \Bitrix\Bizproc\Internal\AiAgent\Lifecycle\Service\ManagedAgentResourceRegistry::SERVICE_CODE */
+			'bizproc.ai_agent.lifecycle.resource_registry' => [
+				'className' => \Bitrix\Bizproc\Internal\AiAgent\Lifecycle\Service\ManagedAgentResourceRegistry::class,
+				// Keep this a singleton: the operation scope, the one time start markers and the template
+				// classification live in the memory of one object for the request. A second instance would refuse
+				// the start of a managed copy and would not see the operation of the orchestrator.
+			],
+			'bizproc.ai_agent.lifecycle.cleanup.schedule' => [
+				'className' => \Bitrix\Bizproc\Internal\AiAgent\Lifecycle\Cleanup\ScheduleCleanup::class,
+			],
+			'bizproc.ai_agent.lifecycle.cleanup.workflow' => [
+				'className' => \Bitrix\Bizproc\Internal\AiAgent\Lifecycle\Cleanup\WorkflowCleanup::class,
+			],
+			// One implementation serves both bot types as two separately constructed participants.
+			'bizproc.ai_agent.lifecycle.cleanup.bizproc_bot' => [
+				'className' => \Bitrix\Bizproc\Internal\AiAgent\Lifecycle\Cleanup\BotCleanup::class,
+				'constructorParams' => static function() {
+					return [
+						\Bitrix\Bizproc\Internal\Entity\AiAgent\ManagedAgentResourceType::BizprocBot,
+					];
+				},
+			],
+			'bizproc.ai_agent.lifecycle.cleanup.openlines_bot' => [
+				'className' => \Bitrix\Bizproc\Internal\AiAgent\Lifecycle\Cleanup\BotCleanup::class,
+				'constructorParams' => static function() {
+					return [
+						\Bitrix\Bizproc\Internal\Entity\AiAgent\ManagedAgentResourceType::OpenLinesBot,
+					];
+				},
+			],
+			'bizproc.ai_agent.lifecycle.cleanup.storage_scope' => [
+				'className' => \Bitrix\Bizproc\Internal\AiAgent\Lifecycle\Cleanup\StorageScopeCleanup::class,
+			],
+			/** @see \Bitrix\Bizproc\Internal\AiAgent\Lifecycle\Service\SystemAiAgentLifecycleService::SERVICE_CODE */
+			'bizproc.ai_agent.lifecycle.service' => [
+				'className' => \Bitrix\Bizproc\Internal\AiAgent\Lifecycle\Service\SystemAiAgentLifecycleService::class,
+				'constructorParams' => static function() {
+					$locator = ServiceLocator::getInstance();
+
+					// The participants of a removal pass also answer which resource types are supported at all,
+					// so the capability validator is built from this very list and is not registered separately.
+					return [
+						[
+							$locator->get('bizproc.ai_agent.lifecycle.cleanup.schedule'),
+							$locator->get('bizproc.ai_agent.lifecycle.cleanup.workflow'),
+							$locator->get('bizproc.ai_agent.lifecycle.cleanup.bizproc_bot'),
+							$locator->get('bizproc.ai_agent.lifecycle.cleanup.openlines_bot'),
+							$locator->get('bizproc.ai_agent.lifecycle.cleanup.storage_scope'),
+						],
+					];
+				},
+			],
+			// Registered by class name so the transfer action of the controller and the grid action share
+			// one instance; the managed instance repository and the lifecycle service are resolved by the
+			// constructor itself, exactly as they are for the lifecycle participants above.
+			\Bitrix\Bizproc\Internal\Service\AiAgentGrid\OwnershipTransferService::class => [
+				'className' => \Bitrix\Bizproc\Internal\Service\AiAgentGrid\OwnershipTransferService::class,
+			],
 		],
 	],
 	'ui.entity-selector' => [
@@ -603,8 +714,47 @@ return [
 						'className' => StorageProvider::class,
 					],
 				],
+				[
+					// Literal, not ::class: a class constant read here would autoload bizproc before its
+					// own autoloader is up, fataling the Messenger worker.
+					'entityId' => 'bizproc-access-template',
+					'provider' => [
+						'moduleId' => 'bizproc',
+						'className' => AccessTemplateProvider::class,
+					],
+				],
+				[
+					// Literal, see above.
+					'entityId' => 'bizproc-template-editor',
+					// Mandatory: the substitution only happens while the entity being substituted names it back
+					// (Bitrix\UI\EntitySelector\Configuration::getProvider()). Without this line nothing is
+					// refused - the ordinary user provider is taken silently and the hint stops being narrowed.
+					'substitutes' => 'user',
+					'provider' => [
+						'moduleId' => 'bizproc',
+						'className' => TemplateEditorProvider::class,
+					],
+				],
 			],
 			'extensions' => ['bizproc.entity-selector'],
+		],
+		'readonly' => true,
+	],
+	'bizproc.field-types' => [
+		'value' => [
+			'types' => [
+				['type' => 'string', 'extension' => 'bizproc.fields.string'],
+				['type' => 'text', 'extension' => 'bizproc.fields.text'],
+				['type' => 'int', 'extension' => 'bizproc.fields.int'],
+				['type' => 'bool', 'extension' => 'bizproc.fields.bool'],
+				['type' => 'double', 'extension' => 'bizproc.fields.double'],
+				['type' => 'date', 'extension' => 'bizproc.fields.date'],
+				['type' => 'datetime', 'extension' => 'bizproc.fields.datetime'],
+				['type' => 'select', 'extension' => 'bizproc.fields.select'],
+				['type' => 'user', 'extension' => 'bizproc.fields.user'],
+				['type' => 'file', 'extension' => 'bizproc.fields.file'],
+			],
+			'extensions' => [],
 		],
 		'readonly' => true,
 	],

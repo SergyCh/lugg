@@ -21,3 +21,4 @@ $MESS["ROLE_LIBRARY_GRID_NOTIFICATION_SHOW_ROLE_USERS_ERROR"] = "Пайдала�
 $MESS["ROLE_LIBRARY_GRID_TOUR_DESCRIPTION"] = "Жұмыста пайдалы болуы мүмкін өз рөлдеріңізді жасаңыз. Рөлдерді әріптестермен бөлісуге болады";
 $MESS["ROLE_LIBRARY_GRID_TOUR_TITLE"] = "CoPilot-қа өз рөліңізді қосыңыз";
 $MESS["ROLE_LIBRARY_GRID_TOUR_TITLE_MSGVER_1"] = "#COPILOT_NAME# рөліңізді қосыңыз";
+$MESS["ROLE_LIBRARY_GRID_ACTIVITY_NOT_AUTHOR"] = "Рөлдің белсенділігін тек оның авторы өзгерте алады. Өзіңіз жасаған рөлдерді таңдаңыз.";

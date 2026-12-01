@@ -9,4 +9,5 @@ export const DRAG_ITEM_SLOT_NAMES: { [string]: string } = {
 	[BLOCK_TYPES.TOOL]: `drag-item:${BLOCK_TYPES.TOOL}`,
 	[BLOCK_TYPES.OPERATORS]: `drag-item:${BLOCK_TYPES.OPERATORS}`,
 	[BLOCK_TYPES.SERVICES]: `drag-item:${BLOCK_TYPES.SERVICES}`,
+	[BLOCK_TYPES.POOL]: `drag-item:${BLOCK_TYPES.POOL}`,
 };

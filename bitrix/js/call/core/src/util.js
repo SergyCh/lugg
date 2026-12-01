@@ -11,6 +11,9 @@ import { JoinResponseError } from './sdk/errors';
 import { CallTokenManager } from 'call.lib.call-token-manager';
 import { CallSettingsManager } from 'call.lib.settings-manager';
 import { stuckCallFinishTracker } from 'call.lib.stuck-call-finish-tracker';
+import { MediaLog, MediaLogEvent, MediaLogLevel } from 'call.lib.media-log';
+import { EventEmitter } from 'main.core.events';
+import { isRoomClosedJoinError } from './utils/is-room-closed-join-error';
 
 import { Event } from 'main.core';
 
@@ -23,11 +26,14 @@ const MediaKind = {
 import { CallCommonRecordState } from './call_common_record';
 
 const blankAvatar = '/bitrix/js/im/images/blank.gif';
+const RINGING_DEVICE_ID_STORAGE_KEY = 'call_ringing_device_id';
+
+let ringingDeviceId = '';
+
+export const CALL_ALREADY_FINISHED_EVENT = 'BX.Call.Engine:callAlreadyFinished';
 
 let userData = {}
 let usersInProcess = {}
-
-let abortController = null;
 
 /* User role & room permission */
 let roomPermissions =
@@ -612,6 +618,34 @@ const getUuidv4 = () =>
 	});
 }
 
+const getRingingDeviceId = () =>
+{
+	if (ringingDeviceId)
+	{
+		return ringingDeviceId;
+	}
+
+	try
+	{
+		const storedId = window.localStorage.getItem(RINGING_DEVICE_ID_STORAGE_KEY);
+		if (Type.isStringFilled(storedId))
+		{
+			ringingDeviceId = storedId;
+
+			return ringingDeviceId;
+		}
+
+		ringingDeviceId = getUuidv4();
+		window.localStorage.setItem(RINGING_DEVICE_ID_STORAGE_KEY, ringingDeviceId);
+	}
+	catch
+	{
+		ringingDeviceId = getUuidv4();
+	}
+
+	return ringingDeviceId;
+}
+
 function reportConnectionResult(callId, connectionResult)
 {
 	BX.ajax.runAction("call.CallManager.reportConnection", {
@@ -712,7 +746,7 @@ function getConferenceProvider(): string{
 	return Provider.Plain;
 }
 
-const getRoomType = (provider: string, chatId?: number): RoomType => {
+const getRoomType = (chatId?: number): RoomType => {
 	if (isLargeCallEnabled())
 	{
 		return RoomType.Large;
@@ -966,16 +1000,17 @@ function getTimeText(startTime)
 
 	const nowDate = new Date();
 	let startDate = new Date(startTime);
-	if (startDate.getTime() < nowDate.getTime())
+	if (!Number.isFinite(startDate.getTime()))
+	{
+		return '';
+	}
+
+	if (startDate > nowDate)
 	{
 		startDate = nowDate;
 	}
 
-	let totalTime = nowDate - startDate;
-	if (totalTime <= 0)
-	{
-		totalTime = 0;
-	}
+	const totalTime = nowDate - startDate;
 
 	let second = Math.floor(totalTime / 1000);
 
@@ -1001,23 +1036,22 @@ function getTimeInSeconds(startTime)
 {
 	if (!startTime)
 	{
-		return '';
+		return 0;
 	}
 
 	const nowDate = new Date();
 	let startDate = new Date(startTime);
-	if (startDate.getTime() < nowDate.getDate())
+	if (!Number.isFinite(startDate.getTime()))
+	{
+		return 0;
+	}
+
+	if (startDate > nowDate)
 	{
 		startDate = nowDate;
 	}
 
-	let totalTime = nowDate - startDate;
-	if (totalTime <= 0)
-	{
-		totalTime = 0;
-	}
-
-	return Math.floor(totalTime / 1000);
+	return Math.floor((nowDate - startDate) / 1000);
 }
 
 const isConferenceChatEnabled = () =>
@@ -1031,21 +1065,27 @@ const isConferenceChatEnabled = () =>
  */
 function getCallConnectionErrorCode(error)
 {
-	let errorCode = 'UNKNOWN_ERROR';
+	let errorCode = 'CLIENT_UNCLASSIFIED';
 	if (Type.isString(error) && error)
 	{
 		errorCode = error;
 	}
 	else if (Type.isObject(error) && error instanceof JoinResponseError)
 	{
-		errorCode = error.name;
+		// Codes outside JoinRequestFailedCodes collapse into name 'UnknownError',
+		// while the raw server code (e.g. all_users_busy) survives in error.code.
+		errorCode = error.name === 'UnknownError' && Type.isStringFilled(error.code)
+			? error.code
+			: error.name;
 	}
 	else if (Type.isObject(error) && error.code)
 	{
 		errorCode = error.code === 'access_denied' ? 'ACCESS_DENIED' : error.code;
 	}
 
-	return errorCode;
+	// Whitespace in a server code is percent-encoded on the way to analytics and splits
+	// one status into several ('internal error' -> error_internal error / error_internalpct20error).
+	return Type.isString(errorCode) ? errorCode.replaceAll(/\s+/g, '_') : errorCode;
 }
 
 /**
@@ -1064,21 +1104,169 @@ function getCallConnectionErrorMessage(error)
 	return errorMessage;
 }
 
-const getCallConnectionData = async (callOptions, chatId, mustCreate = true) => {
-	if (!Type.isPlainObject(callOptions))
+/**
+ * Name of the rejection: its own name when it has one, its type otherwise. Never an empty
+ * string, so an error carrying no message still reaches analytics identifiable.
+ *
+ * @param {*} error
+ * @returns {string}
+ */
+function getCallConnectionErrorClass(error)
+{
+	if (Type.isStringFilled(error?.name))
 	{
-		return Promise.reject(new Error('Incorrect type of callOptions'));
+		return error.name;
 	}
 
+	if (Type.isObject(error))
+	{
+		return 'Object';
+	}
+
+	// '[object Null]' -> 'null': the own type name of a primitive rejection
+	return Object.prototype.toString.call(error).slice(8, -1).toLowerCase();
+}
+
+const EMPTY_CALL_TOKEN_CODE = 'EMPTY_CALL_TOKEN';
+
+/**
+ * The call token is missing: every caller of this says the same thing the same way, so the outcome is
+ * one status on the dashboard and not one per call site. The code is explicit - the text rule of
+ * `getUnknownErrorType` stays as the fallback for builds that do not carry the code yet.
+ *
+ * @returns {Error}
+ */
+function createEmptyCallTokenError()
+{
+	const error = new Error('Empty callToken');
+	error.code = EMPTY_CALL_TOKEN_CODE;
+
+	return error;
+}
+
+/**
+ * Offline reclassification gate (STATUS-01): a network failure of the entry reported while the
+ * client is confirmed offline. All three shapes such a failure takes belong here - a request that
+ * failed outright, one that ran out of its own time, and a token the server was never asked for
+ * (`CallTokenManager.getToken` swallows the failed load and answers with nothing) - because an
+ * offline client produces any of them for the same reason. navigator is not read here — isOnline is
+ * passed in for testability, so the boundary stays strictly navigator.onLine === false at the single
+ * call site (controller.js).
+ *
+ * @param {string} errorCode
+ * @param {boolean} isOnline
+ * @returns {boolean}
+ */
+function isOfflineJoinFailure(errorCode, isOnline)
+{
+	const isNetworkFailure = errorCode === JoinRequestFailedCodes.FailedRequest
+		|| errorCode === JoinRequestFailedCodes.JoinTimeout
+		|| errorCode === EMPTY_CALL_TOKEN_CODE;
+
+	return isNetworkFailure && isOnline === false;
+}
+
+// Bounded resilience for the user-initiated /v2/join: a transient network blip
+// (fetch TypeError or a per-attempt timeout) is retried with a growing backoff.
+// The reconnect path (getCallConnectionDataById) opts out and stays single-shot.
+const JOIN_RETRY_MAX_ATTEMPTS = 3;
+const JOIN_RETRY_BASE_DELAY_MS = 300;
+const JOIN_RETRY_MAX_DELAY_MS = 2000;
+const JOIN_REQUEST_TIMEOUT_MS = 10000;
+
+// Registry of in-flight getCallConnectionData calls. abortGetCallConnectionData()
+// (called externally without a handle) walks it to cancel every active join. Each
+// call owns its abortController/externalAborted/backoff-cancel, so a per-attempt
+// timeout aborts only its own attempt and never a concurrent call's fetch.
+const activeJoinInvocations = new Set();
+
+const createJoinInvocationState = () =>
+{
+	const state = {
+		abortController: null,
+		externalAborted: false,
+		cancelBackoff: null,
+	};
+
+	state.handle = {
+		abort: () => state.abortController?.abort(),
+		markExternalAborted: () => { state.externalAborted = true; },
+		cancelBackoff: () => state.cancelBackoff?.(),
+	};
+
+	return state;
+};
+
+const getJoinRetryDelay = (attempt) => Math.min(
+	JOIN_RETRY_BASE_DELAY_MS * (2 ** (attempt - 1)),
+	JOIN_RETRY_MAX_DELAY_MS,
+);
+
+// The last attempt has no retry to fall back on, so it gets a longer, still bounded window.
+const JOIN_LAST_ATTEMPT_TIMEOUT_MS = 30000;
+
+const getJoinAttemptTimeout = (attempt) => (
+	attempt < JOIN_RETRY_MAX_ATTEMPTS ? JOIN_REQUEST_TIMEOUT_MS : JOIN_LAST_ATTEMPT_TIMEOUT_MS
+);
+
+const isTransientJoinFailure = (error) => (
+	error instanceof JoinResponseError && error.code === JoinRequestFailedCodes.FailedRequest
+);
+
+const createJoinAbortError = (lastAttemptError = null) =>
+{
+	const error = new Error('Join request aborted');
+	error.name = 'AbortError';
+	// Keep the machine-readable cancel code so a retry aborted out of the loop (external cancel
+	// during backoff) still classifies as AbortedRequest in getCallConnectionErrorCode, not
+	// CLIENT_UNCLASSIFIED — this plain Error skips the fetch-catch JoinResponseError wrapping.
+	error.code = JoinRequestFailedCodes.AbortedRequest;
+
+	// The cancel hides why the join was still retrying; the caller reports that reason instead.
+	if (lastAttemptError)
+	{
+		error.lastAttemptError = lastAttemptError;
+	}
+
+	return error;
+};
+
+const waitJoinRetryBackoff = (state, ms) => new Promise((resolve) => {
+	const timeoutId = setTimeout(() => {
+		state.cancelBackoff = null;
+		resolve();
+	}, ms);
+
+	state.cancelBackoff = () => {
+		clearTimeout(timeoutId);
+		state.cancelBackoff = null;
+		resolve();
+	};
+});
+
+const runJoinAttempt = (state, abortController, callOptions, chatId, mustCreate) =>
+{
 	return new Promise(async (resolve, reject) =>
 	{
 		try
 		{
-			abortController = new AbortController();
+			// The caller owns the controller so the per-attempt timeout/external abort can bound the
+			// whole attempt (token load included), not just the fetch after the token resolves.
+			state.abortController = abortController;
 			const callBalancerUrl = CallSettingsManager.callBalancerUrl;
 			const url = `${callBalancerUrl}/v2/join?mustCreate=${Boolean(mustCreate)}`;
 
 			const userToken = await CallTokenManager.getUserToken(chatId);
+
+			// Aborted (timed out or externally) while the token was loading: settle as an abort and
+			// issue no network request, so a late token cannot leak a stray fetch to the balancer.
+			if (abortController.signal.aborted)
+			{
+				reject(createJoinAbortError());
+
+				return;
+			}
+
 			const isPlainCall = callOptions.provider === Provider.Plain;
 
 			const data = JSON.stringify({
@@ -1173,6 +1361,9 @@ const getCallConnectionData = async (callOptions, chatId, mustCreate = true) => 
 					{
 						if (response?.error)
 						{
+							const errorCode = response.error?.code;
+							const joinError = new JoinResponseError(response.error?.message, errorCode);
+
 							// Stuck call on join (mustCreate=false): the media room is gone,
 							// finish the DB record silently so it disappears from recent.
 							// On mustCreate=true the same codes mean "can not create" — skip.
@@ -1181,25 +1372,26 @@ const getCallConnectionData = async (callOptions, chatId, mustCreate = true) => 
 							// path when the backend already closed the call) can cancel
 							// it before it hits the server. Engine pull handlers call
 							// stuckCallFinishTracker.cancelPending(id, uuid) on arrival.
-							const errorCode = response.error?.code;
-							if (
-								mustCreate === false
-								&& callOptions.callUuid
-								&& (
-									errorCode === JoinRequestFailedCodes.RoomNotFound
-									|| errorCode === JoinRequestFailedCodes.CanNotCreateRoom
-								)
-							)
+							if (isRoomClosedJoinError({
+								mustCreate,
+								callUuid: callOptions.callUuid,
+								errorCode,
+							}))
 							{
+								stuckCallFinishTracker.markClosed(callOptions.callUuid);
 								stuckCallFinishTracker.scheduleFinish(null, callOptions.callUuid, () => BX.ajax.runAction('call.CallManager.finish', {
 									data: {
 										callUuid: callOptions.callUuid,
 										silent: true,
 									},
 								}));
+								EventEmitter.emit(CALL_ALREADY_FINISHED_EVENT, { callUuid: callOptions.callUuid });
+								// The event above and this error travel different paths, so the outcome rides
+								// on the error itself: the analytics send point reads it, not the event.
+								joinError.isRoomClosed = true;
 							}
 
-							throw new JoinResponseError(response?.error?.message, response?.error?.code);
+							throw joinError;
 						}
 						else
 						{
@@ -1238,9 +1430,6 @@ const getCallConnectionData = async (callOptions, chatId, mustCreate = true) => 
 					}
 
 					reject(error);
-				})
-				.finally(() => {
-					abortController = null;
 				});
 		}
 		catch (error)
@@ -1250,12 +1439,122 @@ const getCallConnectionData = async (callOptions, chatId, mustCreate = true) => 
 	});
 };
 
+const getCallConnectionData = async (callOptions, chatId, mustCreate = true, withRetry = false) =>
+{
+	if (!Type.isPlainObject(callOptions))
+	{
+		return Promise.reject(new Error('Incorrect type of callOptions'));
+	}
+
+	if (
+		mustCreate === false
+		&& callOptions.callUuid
+		&& stuckCallFinishTracker.isRecentlyClosed(callOptions.callUuid)
+	)
+	{
+		EventEmitter.emit(CALL_ALREADY_FINISHED_EVENT, { callUuid: callOptions.callUuid });
+
+		const recentlyClosedError = new JoinResponseError('room recently closed', JoinRequestFailedCodes.CanNotCreateRoom);
+		recentlyClosedError.isRoomClosed = true;
+
+		return Promise.reject(recentlyClosedError);
+	}
+
+	// Per-call state + registry entry so an external abort can reach this call while a
+	// per-attempt timeout stays scoped to its own attempt (no shared controller).
+	const state = createJoinInvocationState();
+	activeJoinInvocations.add(state.handle);
+
+	try
+	{
+		if (!withRetry)
+		{
+			const abortController = new AbortController();
+			state.abortController = abortController;
+
+			return await runJoinAttempt(state, abortController, callOptions, chatId, mustCreate);
+		}
+
+		let lastError = null;
+
+		for (let attempt = 1; attempt <= JOIN_RETRY_MAX_ATTEMPTS; attempt++)
+		{
+			let timedOut = false;
+			// Fresh controller per attempt; abort() (from the timeout or an external cancel) bounds the
+			// whole attempt via the race below — including a hung getUserToken, not only the fetch.
+			const abortController = new AbortController();
+			state.abortController = abortController;
+
+			const attemptSettled = new Promise((_, rejectAttempt) => {
+				abortController.signal.addEventListener('abort', () => {
+					rejectAttempt(createJoinAbortError());
+				}, { once: true });
+			});
+
+			const timeoutId = setTimeout(() => {
+				timedOut = true;
+				abortController.abort();
+			}, getJoinAttemptTimeout(attempt));
+
+			try
+			{
+				return await Promise.race([
+					runJoinAttempt(state, abortController, callOptions, chatId, mustCreate),
+					attemptSettled,
+				]);
+			}
+			catch (error)
+			{
+				// External abort (abortGetCallConnectionData) stops the cycle at once, no retry.
+				if (state.externalAborted)
+				{
+					throw createJoinAbortError(lastError);
+				}
+
+				// A self-inflicted per-attempt timeout is an online transport failure (externalAborted
+				// is already handled above): keep it FailedRequest so the outcome is not reclassified
+				// as AbortedRequest outside the navigator.onLine boundary.
+				lastError = timedOut
+					? new JoinResponseError(error, JoinRequestFailedCodes.FailedRequest)
+					: error;
+				const canRetry = (timedOut || isTransientJoinFailure(error)) && attempt < JOIN_RETRY_MAX_ATTEMPTS;
+				if (!canRetry)
+				{
+					// A self-inflicted timeout is our own limit running out, not a request the network
+					// refused: its own code keeps the two apart on the dashboard (externalAborted is
+					// already handled above, so this is never a cancellation). The offline gate counts it
+					// alongside FailedRequest, so an offline client is still not reported as an error.
+					throw timedOut
+						? new JoinResponseError(error, JoinRequestFailedCodes.JoinTimeout)
+						: error;
+				}
+
+				await waitJoinRetryBackoff(state, getJoinRetryDelay(attempt));
+				if (state.externalAborted)
+				{
+					throw createJoinAbortError(lastError);
+				}
+			}
+			finally
+			{
+				clearTimeout(timeoutId);
+			}
+		}
+
+		throw lastError;
+	}
+	finally
+	{
+		activeJoinInvocations.delete(state.handle);
+	}
+};
+
 const getCallConnectionDataById = async (callUuid) => {
 	try
 	{
 		const call = await _primaryEngine.getCallWithId(callUuid);
 		const chatId = call.call.associatedEntity.chatId;
-		const roomType = getRoomType(call.call.provider, chatId);
+		const roomType = getRoomType(chatId);
 
 		return getCallConnectionData({
 			roomType,
@@ -1273,7 +1572,13 @@ const getCallConnectionDataById = async (callUuid) => {
 };
 
 const abortGetCallConnectionData = () => {
-	abortController?.abort();
+	// Abort every in-flight join: preserves the external-cancel contract (called
+	// without a handle) now that state is per-call rather than module-global.
+	activeJoinInvocations.forEach((handle) => {
+		handle.markExternalAborted();
+		handle.abort();
+		handle.cancelBackoff();
+	});
 };
 
 function startSelfTest()
@@ -1348,19 +1653,32 @@ const isStreamQualityFeatureEnabled = () =>
 	return Extension.getSettings('call.core')?.isStreamQualityFeatureEnabled;
 }
 
+const isAudioLossResilienceEnabled = () =>
+{
+	return Extension.getSettings('call.core')?.isAudioLossResilienceEnabled;
+}
+
+const getMediaSwitchParams = () => {
+	const callSettings = Extension.getSettings('call.core')?.call || {};
+	return {
+		answerTimeoutMs: callSettings.mediaSwitchAnswerTimeoutMs,
+		deadlineMs: callSettings.mediaSwitchDeadlineMs,
+	};
+};
+
 const isPictureInPictureFeatureEnabled = () =>
 {
 	return Extension.getSettings('call.core')?.isPictureInPictureFeatureEnabled;
 }
 
-const isMetricsEnabled = () =>
+const isWebPushToTalkEnabled = () =>
 {
-	return Extension.getSettings('call.core')?.isMetricsEnabled;
+	return Extension.getSettings('call.core')?.isWebPushToTalkEnabled;
 }
 
-const isMetricsLogsEnabled = () =>
+const isPushToTalkAvailable = () =>
 {
-	return Extension.getSettings('call.core')?.isMetricsLogsEnabled;
+	return isDesktop() || isWebPushToTalkEnabled() === true;
 }
 
 const isKibanaLogsEnabled = () =>
@@ -1386,14 +1704,75 @@ const isCloudRecordLogEnabled = () => {
 	return Extension.getSettings('call.core')?.isCloudRecordLogEnabled;
 };
 
+const getNqeParams = () => {
+	const callSettings = Extension.getSettings('call.core')?.call || {};
+	return {
+		autoBalanceEnabled: callSettings.autoBalanceEnabled,
+		nqeDowngradeWindowSec: callSettings.nqeDowngradeWindowSec,
+		nqeUpgradeWindowSec: callSettings.nqeUpgradeWindowSec,
+		nqeWarmupSec: callSettings.nqeWarmupSec,
+		nqeHighDowngradePacketsLostPct: callSettings.nqeHighDowngradePacketsLostPct,
+		nqeHighDowngradeRttMs: callSettings.nqeHighDowngradeRttMs,
+		nqeHighDowngradeJitterMs: callSettings.nqeHighDowngradeJitterMs,
+		nqeMedDowngradePacketsLostPct: callSettings.nqeMedDowngradePacketsLostPct,
+		nqeMedDowngradeRttMs: callSettings.nqeMedDowngradeRttMs,
+		nqeMedDowngradeJitterMs: callSettings.nqeMedDowngradeJitterMs,
+		nqeMedUpgradePacketsLostPct: callSettings.nqeMedUpgradePacketsLostPct,
+		nqeMedUpgradeRttMs: callSettings.nqeMedUpgradeRttMs,
+		nqeMedUpgradeJitterMs: callSettings.nqeMedUpgradeJitterMs,
+		nqeLowUpgradePacketsLostPct: callSettings.nqeLowUpgradePacketsLostPct,
+		nqeLowUpgradeRttMs: callSettings.nqeLowUpgradeRttMs,
+		nqeLowUpgradeJitterMs: callSettings.nqeLowUpgradeJitterMs,
+	};
+};
+
 const isCommonRecordStateInactive = (state) => {
 	return [CallCommonRecordState.Stopped, CallCommonRecordState.Destroyed].includes(state);
 };
 
 /* ws logger */
 
+// built on demand: a page that does not serve call.lib.media-log yet must not break the whole
+// extension at import time
+let mediaLogEvents = null;
+
+function isMediaLogEvent(event)
+{
+	mediaLogEvents ??= new Set(Object.values(MediaLogEvent));
+
+	return mediaLogEvents.has(event);
+}
+
+function toMediaLogEntry(params)
+{
+	if (Type.isPlainObject(params))
+	{
+		if (isMediaLogEvent(params.event))
+		{
+			return params;
+		}
+
+		// an old record can mean something else by `event` - a DOM event name, say. Such a value stays
+		// a field of the record and does not enter the event namespace of the journal
+		return {
+			...params,
+			event: MediaLogEvent.LegacyText,
+			...(Type.isUndefined(params.event) ? {} : { legacyEvent: params.event }),
+		};
+	}
+
+	return {
+		event: MediaLogEvent.LegacyText,
+		message: logToString(params),
+		level: MediaLogLevel.Info,
+	};
+}
+
 function sendLog(params)
 {
+	MediaLog.setConsoleMirror(isConsoleLogsEnabled);
+	MediaLog.write(toMediaLogEntry(params));
+
 	const evnt = new Event.BaseEvent({data: params});
 	Event.EventEmitter.emit('BX.Call.Logger:sendLog', evnt);
 }
@@ -1456,6 +1835,18 @@ function getCallIdentifier(call)
 	}
 
 	return isLegacyCall(call.provider, call.scheme) ? call.id : call.uuid;
+}
+
+function getAnalyticsCallIdentifier(call)
+{
+	if (!call)
+	{
+		return null;
+	}
+
+	// The numeric fallback is for a call with an empty room identifier: historical records have such,
+	// and a numeric key names the call better than no key at all.
+	return Type.isStringFilled(call.uuid) ? call.uuid : call.id;
 }
 
 function getClickLinkInterceptor()
@@ -1522,10 +1913,6 @@ function getDisconnectedUsers(currentCall)
 	return result;
 }
 
-const isVueEnabled = () => {
-	return Extension.getSettings('call.core')?.isVueEnabled || false;
-};
-
 const getCallInvitePeriod = () => {
 	return Extension.getSettings('call.core')?.call?.callInvitePeriod ?? 30000;
 };
@@ -1563,6 +1950,7 @@ export default {
 	getLogMessage,
 	logToString,
 	getUuidv4,
+	getRingingDeviceId,
 	reportConnectionResult,
 	sendTelemetryEvent,
 	isDesktop,
@@ -1602,11 +1990,14 @@ export default {
 	canUseNewCallApi,
 	getSyncCallInvitePeriod,
 	isStreamQualityFeatureEnabled,
+	isAudioLossResilienceEnabled,
+	getMediaSwitchParams,
 	getCloudRecordSettings,
+	getNqeParams,
 	isUserControlFeatureEnabled,
 	isPictureInPictureFeatureEnabled,
-	isMetricsEnabled,
-	isMetricsLogsEnabled,
+	isWebPushToTalkEnabled,
+	isPushToTalkAvailable,
 	sendLog,
 	isChatMountInPage,
 	roomPermissions,
@@ -1637,10 +2028,13 @@ export default {
 	isCloudRecordLogEnabled,
 	getCallConnectionErrorCode,
 	getCallConnectionErrorMessage,
+	getCallConnectionErrorClass,
+	isOfflineJoinFailure,
+	createEmptyCallTokenError,
 	isLegacyCall,
 	getCallIdentifier,
+	getAnalyticsCallIdentifier,
 	getClickLinkInterceptor,
 	getDisconnectedUsers,
-	isVueEnabled,
 	getCallInvitePeriod,
 };

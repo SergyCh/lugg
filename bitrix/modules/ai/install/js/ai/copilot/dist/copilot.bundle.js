@@ -962,14 +962,9 @@ this.BX = this.BX || {};
 				glow.innerHTML = '<svg width="100%" height="100%" viewBox="0 0 314 78" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">' + '<g opacity="0.4" clip-path="url(#ai-copilot-glow-clip)">' + '<g filter="url(#ai-copilot-glow-blur)">' + '<g clip-path="url(#ai-copilot-glow-shape)"><g transform="matrix(-5.79497e-09 -0.0559167 0.157 -2.45592e-09 157 61)">' + '<foreignObject x="-1090.91" y="-1090.91" width="2181.82" height="2181.82">' + '<div xmlns="http://www.w3.org/1999/xhtml" style="background:conic-gradient(from 90deg,rgba(255,255,255,0) 0deg,rgba(255,255,255,0) 0.539121deg,rgba(0,151,233,1) 18deg,rgba(63,104,255,1) 28.8deg,rgba(157,71,255,1) 39.6deg,rgba(239,70,183,1) 57.6deg,rgba(249,98,105,1) 75.6deg,rgba(255,255,255,0) 90.2231deg,rgba(255,255,255,0) 360deg);height:100%;width:100%"></div>' + '</foreignObject></g></g>' + '</g></g>' + '<defs>' + '<filter id="ai-copilot-glow-blur" x="-32" y="-32" width="378" height="186" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">' + '<feGaussianBlur stdDeviation="16" result="effect1_foregroundBlur"/></filter>' + '<clipPath id="ai-copilot-glow-shape"><path d="M314 70.835C313.911 42.7443 291.112 20 263.001 20H51.001C22.8345 20 0.000976562 42.8335 0.000976562 71C0.000976562 99.1665 22.8345 122 51.001 122H0V0H314V70.835ZM314 122H263.001C291.113 122 313.912 99.2551 314 71.1641V122Z"/></clipPath>' + '<clipPath id="ai-copilot-glow-clip"><rect width="314" height="122" fill="white"/></clipPath>' + '</defs></svg>';
 			}
 			const roleLeftClassName = this.#isBitrixGptV2Available && this.#isDefaultRoleAvatar(avatar) ? 'ai__copilot-menu_role-left --bitrixgpt-default-avatar' : 'ai__copilot-menu_role-left';
-			const roleTitle = main_core.Tag.render`
-			<span
-				class="ai__copilot-menu_role-title"
-				title="${name}"
-			>
-				${name}
-			</span>
-		`;
+			const roleTitle = main_core.Tag.render`<span class="ai__copilot-menu_role-title"></span>`;
+			main_core.Dom.attr(roleTitle, 'title', name);
+			roleTitle.textContent = name;
 			const roleSubtitle = main_core.Tag.render`<span class="ai__copilot-menu_role-subtitle">${subtitle}</span>`;
 			const roleTextContainer = main_core.Tag.render`<div class="ai__copilot-menu_role-right"></div>`;
 			if (this.#isBitrixGptV2Available) {
@@ -1140,7 +1135,7 @@ this.BX = this.BX || {};
 						if (this.#roleInfoContainer && p === 'name') {
 							const nameContainer = this.#roleInfoContainer.querySelector('.ai__copilot-menu_role-title');
 							main_core.Dom.attr(nameContainer, 'title', newValue);
-							nameContainer.innerText = newValue;
+							nameContainer.textContent = newValue;
 						}
 						if (this.#roleInfoContainer && p === 'avatar') {
 							const avatarImg = this.#roleInfoContainer.querySelector('.ai__copilot-menu_role-avatar');
@@ -1208,15 +1203,32 @@ this.BX = this.BX || {};
 			this.#rawResult = '';
 			return this.#container;
 		}
-		addResult(result, resultPreview) {
+		addResult(result, resultPreview, responseFormat = 'default') {
 			this.#rawResult = result;
-			this.#contentContainer.innerHTML += resultPreview ?? result;
-			this.#container.classList.toggle('--has-content', this.#contentContainer.hasChildNodes());
+			const preview = resultPreview ?? result;
+			if (responseFormat === 'html') {
+				this.#contentContainer.insertAdjacentHTML('beforeend', preview);
+			} else {
+				const lines = String(preview).split(/\r\n|\r|\n/);
+				lines.forEach((line, index) => {
+					if (index > 0) {
+						this.#contentContainer.append(this.#contentContainer.ownerDocument.createElement('br'));
+					}
+					if (line !== '') {
+						this.#contentContainer.append(this.#contentContainer.ownerDocument.createTextNode(line));
+					}
+				});
+			}
+			if (this.#contentContainer.hasChildNodes()) {
+				main_core.Dom.addClass(this.#container, '--has-content');
+			} else {
+				main_core.Dom.removeClass(this.#container, '--has-content');
+			}
 		}
 		clearResult() {
 			this.#rawResult = '';
 			this.#contentContainer.innerHTML = '';
-			this.#container.classList.remove('--has-content');
+			main_core.Dom.removeClass(this.#container, '--has-content');
 		}
 		getResult() {
 			return this.#rawResult;
@@ -8287,6 +8299,7 @@ this.BX = this.BX || {};
 			return this.#container?.root;
 		}
 		clear() {
+			this.#isLoading = false;
 			this.#setTextareaValue('', false);
 			this.#voiceButton?.enable();
 		}
@@ -8776,10 +8789,21 @@ this.BX = this.BX || {};
 		IMAGE: 'image',
 		TEXT_AND_IMAGE: 'text-and-image'
 	});
+	/**
+	 * Events of Copilot (namespace AI.Copilot). Event data:
+	 * - TEXT_SAVE, TEXT_PLACE_BELOW: { result: string, code: string } (result text and the last command code);
+	 * - TEXT_COMPLETION_RESULT: { result: string }, only when the result is not shown inside Copilot:
+	 *   Copilot is not readonly and showResultInCopilot is not true (if it is undefined, only without selectedText);
+	 *   the legacy 'aiResult' event is emitted along with it;
+	 * - IMAGE_SAVE, IMAGE_COMPLETION_RESULT: { imageUrl: ?string };
+	 * - SHOW: emitted right after the popup is shown, before the text or image controller starts;
+	 * - the rest carry no data.
+	 */
 	const CopilotEvents = {
 		START_INIT: 'start-init',
 		FINISH_INIT: 'finish-init',
 		FAILED_INIT: 'failed-init',
+		SHOW: 'show',
 		HIDE: 'hide',
 		IMAGE_SAVE: 'save-image',
 		TEXT_SAVE: 'save',
@@ -8871,7 +8895,8 @@ this.BX = this.BX || {};
 				contextId: options.contextId,
 				moduleId: options.moduleId,
 				contextParameters: options.contextParameters,
-				extraMarkers: options.extraMarkers
+				extraMarkers: options.extraMarkers,
+				feature: options.feature
 			});
 			this.#inputField = new CopilotInput({
 				readonly: options.readonly === true
@@ -8945,6 +8970,7 @@ this.BX = this.BX || {};
 				bindElement: options.bindElement
 			});
 			this.#copilotPopup.show();
+			this.emit(CopilotEvents.SHOW);
 			if (this.#useText) {
 				this.#copilotTextController?.setCopilotContainer(this.#container);
 				this.#copilotTextController?.start();
@@ -9060,6 +9086,7 @@ this.BX = this.BX || {};
 						this.#copilotTextController?.finish();
 						this.#copilotImageController?.finish();
 						this.#inputField.stopRecording();
+						this.#inputField.clear();
 						this.#getBaasPopup()?.close();
 						this.emit(CopilotEvents.HIDE);
 						main_core.Event.unbind(window, 'resize', this.#windowResizeHandler);
@@ -9077,6 +9104,11 @@ this.BX = this.BX || {};
 			this.#engine.setModuleId(initEngineOptions.moduleId).setContextId(initEngineOptions.contextId).setContextParameters(initEngineOptions.contextParameters).setParameters({
 				promptCategory: initEngineOptions.category
 			});
+
+			// ai.engine loaded before the feature code was introduced has no setter
+			if (main_core.Type.isFunction(this.#engine.setFeatureCode)) {
+				this.#engine.setFeatureCode(initEngineOptions.feature);
+			}
 			this.setExtraMarkers(initEngineOptions.extraMarkers);
 		}
 		async #initCopilotImageController() {
@@ -9825,7 +9857,8 @@ this.BX = this.BX || {};
 				moduleId: options.moduleId,
 				contextId: options.contextId,
 				category: options.category,
-				contextParameters: options.contextParameters
+				contextParameters: options.contextParameters,
+				feature: options.feature
 			};
 		}
 		async init() {
@@ -10004,7 +10037,8 @@ this.BX = this.BX || {};
 				moduleId: initEngineOptions.moduleId,
 				contextParameters: initEngineOptions.contextParameters,
 				contextId: initEngineOptions.contextId,
-				category: initEngineOptions.category
+				category: initEngineOptions.category,
+				feature: initEngineOptions.feature
 			});
 			this.#copilotTextControllerEngine.setContext(this.#selectedText || this.#context);
 			await this.#copilotTextControllerEngine.init();

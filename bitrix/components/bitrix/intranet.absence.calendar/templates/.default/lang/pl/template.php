@@ -81,4 +81,4 @@ $MESS["INTR_ABSENCE_TITLE"] = "Dodaj wpis";
 $MESS["INTR_ABSENCE_TITLE_EDIT"] = "Edytuj wpis o nieobecności";
 $MESS["INTR_CLOSE_BUTTON"] = "Zamknij";
 $MESS["INTR_IAC_MAIN_TITLE"] = "Kalendarz nieobecności";
-$MESS["INTR_LOADING"] = "Ładowanie…";
+$MESS["INTR_LOADING"] = "Ładowanie...";

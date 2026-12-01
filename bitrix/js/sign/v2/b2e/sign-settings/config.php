@@ -9,7 +9,7 @@ return [
 	'js' => 'dist/sign-settings.bundle.js',
 	'rel' => [
 		'main.core',
-		'main.core.cache',
+		'main.core.events',
 		'sign.feature-storage',
 		'sign.type',
 		'sign.v2.api',
@@ -22,8 +22,6 @@ return [
 		'sign.v2.editor',
 		'sign.v2.helper',
 		'sign.v2.sign-settings',
-		'ui.sidepanel.layout',
-		'ui.uploader.core',
 	],
 	'skip_core' => false,
 ];

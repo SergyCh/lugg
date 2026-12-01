@@ -20,6 +20,10 @@ return [
 		// Readiness of the report arrives as a pull event; the extension is what puts BX.PULL in place.
 		'pull/client/events', // @keep
 		'debug/prism',
+		'alert',
+		'utils/prop', // @keep
+		'toast',
+		'device/connection',
 	],
 	'bundle' => [
 		'./src/pulse-loader',

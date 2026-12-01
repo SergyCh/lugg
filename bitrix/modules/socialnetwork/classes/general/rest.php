@@ -1,5 +1,7 @@
 <?php
 
+use Bitrix\Socialnetwork\Collab\Control\ExternalMembershipValidator;
+use Bitrix\Socialnetwork\Collab\Control\ExternalMembershipValidationContext;
 use Bitrix\Disk\File;
 use Bitrix\Intranet\Integration\Templates\Bitrix24\ThemePicker;
 use Bitrix\Main\ArgumentException;
@@ -8,6 +10,7 @@ use Bitrix\Main\Type\DateTime;
 use Bitrix\Socialnetwork\ComponentHelper;
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\Loader;
+use Bitrix\Main\ObjectNotFoundException;
 use Bitrix\Rest\RestException;
 use Bitrix\Main\ModuleManager;
 use Bitrix\Socialnetwork\Helper\Workgroup;
@@ -21,6 +24,7 @@ use Bitrix\Socialnetwork\V2\Internal\Entity\Project\ProjectDates;
 use Bitrix\Socialnetwork\V2\Public\Command\Project\AddProjectCommand;
 use Bitrix\Socialnetwork\V2\Public\Dto\Project\Avatar;
 use Bitrix\Socialnetwork\V2\Public\Dto\Project\Project;
+use Bitrix\Socialnetwork\Rest\BlogCommentReader;
 
 if (!Loader::includeModule('rest'))
 {
@@ -32,6 +36,8 @@ class CSocNetLogRestService extends IRestService
 	public const PERM_DENY = 'D';
 	public const PERM_READ = 'R';
 	public const PERM_WRITE = 'W';
+
+	private const CURSOR_LIMIT_MAX = 200;
 
 	private static $arAllowedOperations = array('', '!', '<', '<=', '>', '>=', '><', '!><', '?', '=', '!=', '%', '!%', '');
 
@@ -47,6 +53,7 @@ class CSocNetLogRestService extends IRestService
 				"log.blogpost.delete" => array("CSocNetLogRestService", "deleteBlogPost"),
 				"log.blogpost.getusers.important" => array("CSocNetLogRestService", "getBlogPostUsersImprtnt"),
 				"log.blogcomment.add" => array("CSocNetLogRestService", "addBlogComment"),
+				"log.blogcomment.get" => array("CSocNetLogRestService", "getBlogComment"),
 				'log.blogcomment.user.get' =>  array('callback' => array(__CLASS__, 'getUserBlogComment'), 'options' => array('private' => true)),
 				"log.blogcomment.delete" => array("CSocNetLogRestService", "deleteBlogComment"),
 				'log.comment.user.get' =>  array('callback' => array(__CLASS__, 'getUserLogComment'), 'options' => array('private' => true)),
@@ -138,6 +145,178 @@ class CSocNetLogRestService extends IRestService
 		return $logCommentEventIdList;
 	}
 
+	/**
+	 * A blank value means the bound has not been given: the selection is not narrowed by it.
+	 *
+	 * @return int|null timestamp of the bound, null for a bound that has not been given
+	 */
+	private static function parseWindowBound($value, string $fieldName): ?int
+	{
+		if ($value === '')
+		{
+			return null;
+		}
+
+		$timestamp = is_string($value) ? strtotime($value) : false;
+		if ($timestamp === false)
+		{
+			throw new RestException(
+				"Wrong date format in {$fieldName}",
+				RestException::ERROR_ARGUMENT,
+				CRestServer::STATUS_WRONG_REQUEST
+			);
+		}
+
+		return $timestamp;
+	}
+
+	/**
+	 * CSocNetLog::GetList takes a LOG_DATE filter value as user time and shifts it to server time itself,
+	 * so the bound has to be given in user time.
+	 */
+	private static function formatWindowBound(int $timestamp): string
+	{
+		return ConvertTimeStamp($timestamp + CTimeZone::getOffset(), 'FULL');
+	}
+
+	/**
+	 * @return array LOG_DATE conditions of the window, to be merged into the selection filter
+	 */
+	private static function getDateWindowFilter(array $fields): array
+	{
+		$upperTimestamp = isset($fields['LOG_DATE_TO'])
+			? self::parseWindowBound($fields['LOG_DATE_TO'], 'LOG_DATE_TO')
+			: null;
+		$lowerTimestamp = isset($fields['LOG_DATE_FROM'])
+			? self::parseWindowBound($fields['LOG_DATE_FROM'], 'LOG_DATE_FROM')
+			: null;
+
+		if (
+			$lowerTimestamp !== null
+			&& $upperTimestamp !== null
+			&& $lowerTimestamp > $upperTimestamp
+		)
+		{
+			throw new RestException(
+				'LOG_DATE_FROM is later than LOG_DATE_TO',
+				RestException::ERROR_ARGUMENT,
+				CRestServer::STATUS_WRONG_REQUEST
+			);
+		}
+
+		$filter = [];
+
+		if (
+			$upperTimestamp !== null
+			&& $upperTimestamp < time()
+		)
+		{
+			$filter['<=LOG_DATE'] = self::formatWindowBound($upperTimestamp);
+		}
+
+		if ($lowerTimestamp !== null)
+		{
+			$filter['>=LOG_DATE'] = self::formatWindowBound($lowerTimestamp);
+		}
+
+		return $filter;
+	}
+
+	private static function getCursorLimit(array $fields): int
+	{
+		// a non-numeric or non-positive value is treated the same way as a missing one
+		$value = $fields['LIMIT'] ?? null;
+		$limit = is_numeric($value) ? (int)$value : 0;
+		if ($limit <= 0)
+		{
+			return static::LIST_LIMIT;
+		}
+
+		return min($limit, self::CURSOR_LIMIT_MAX);
+	}
+
+	/**
+	 * A blank value and a zero alike mean the walk starts from the edge of the selection.
+	 */
+	private static function parseCursorBound($value, string $fieldName): int
+	{
+		if (
+			$value === ''
+			|| $value === []
+		)
+		{
+			return 0;
+		}
+
+		if (
+			!is_numeric($value)
+			|| (float)$value < 0
+		)
+		{
+			throw new RestException(
+				"Wrong {$fieldName} value",
+				RestException::ERROR_ARGUMENT,
+				CRestServer::STATUS_WRONG_REQUEST
+			);
+		}
+
+		return (int)$value;
+	}
+
+	/**
+	 * @return array{order: array, navParams: array, filter: array} sorting and paging of the chosen mode;
+	 *   filter holds the cursor condition and has to be merged into the selection filter
+	 */
+	private static function getSelectionParams(array $fields, $offset, bool $cursorMode): array
+	{
+		if (!$cursorMode)
+		{
+			return [
+				'order' => ['LOG_UPDATE' => 'DESC'],
+				'navParams' => self::getNavData($offset),
+				'filter' => [],
+			];
+		}
+
+		$navParams = ['nTopCount' => self::getCursorLimit($fields)];
+
+		if (isset($fields['FIRST_ID']))
+		{
+			$firstId = self::parseCursorBound($fields['FIRST_ID'], 'FIRST_ID');
+
+			return [
+				'order' => ['ID' => 'ASC'],
+				'navParams' => $navParams,
+				'filter' => $firstId > 0 ? ['>ID' => $firstId] : [],
+			];
+		}
+
+		$lastId = self::parseCursorBound($fields['LAST_ID'], 'LAST_ID');
+
+		return [
+			'order' => ['ID' => 'DESC'],
+			'navParams' => $navParams,
+			'filter' => $lastId > 0 ? ['<ID' => $lastId] : [],
+		];
+	}
+
+	/**
+	 * Returns published blog posts of the livefeed the current user has access to.
+	 *
+	 * @param array $fields selection parameters:
+	 *   POST_ID, LOG_RIGHTS narrow the selection to a single post or to right codes;
+	 *   LOG_DATE_FROM, LOG_DATE_TO are window bounds in user time, ISO-8601, a blank bound means a missing
+	 *   one and LOG_DATE_FROM later than LOG_DATE_TO is rejected;
+	 *   LAST_ID and FIRST_ID turn the cursor mode on, a zero and a blank value alike open a walk,
+	 *   FIRST_ID wins when both are passed;
+	 *   LIMIT is the page size of the cursor mode, clamped to CURSOR_LIMIT_MAX, a non-numeric and
+	 *   a non-positive value falls back to the default page size.
+	 * @param int $n offset of the paged mode, ignored in the cursor mode
+	 * @param CRestServer|null $server
+	 * @return array posts plus the key next: the offset of the following page in the paged mode, the ID of
+	 *   the last read log entry in the cursor mode. Sorting is LOG_UPDATE DESC without a cursor,
+	 *   ID DESC with LAST_ID and ID ASC with FIRST_ID.
+	 */
 	public static function getBlogPost($fields, $n, $server): array
 	{
 		global $USER_FIELD_MANAGER;
@@ -149,7 +328,6 @@ class CSocNetLogRestService extends IRestService
 		}
 
 		$tzOffset = CTimeZone::getOffset();
-		$arOrder = [ 'LOG_UPDATE' => 'DESC' ];
 
 		$res = CUser::getById(self::getCurrentUserId());
 		if ($userFields = $res->Fetch())
@@ -192,6 +370,8 @@ class CSocNetLogRestService extends IRestService
 			"<=LOG_DATE" => "NOW"
 		];
 
+		$filter = array_merge($filter, self::getDateWindowFilter($fields));
+
 		if (
 			isset($fields['POST_ID'])
 			&& (int)$fields['POST_ID'] > 0
@@ -213,19 +393,28 @@ class CSocNetLogRestService extends IRestService
 			"USE_SUBSCRIBE" => "N"
 		);
 
+		$cursorMode = isset($fields['LAST_ID']) || isset($fields['FIRST_ID']);
+
+		$selectionParams = self::getSelectionParams($fields, $n, $cursorMode);
+		$arOrder = $selectionParams['order'];
+		$navParams = $selectionParams['navParams'];
+		$filter = array_merge($filter, $selectionParams['filter']);
+
 		$dbLog = CSocNetLog::GetList(
 			$arOrder,
 			$filter,
 			false,
-			self::getNavData($n),
+			$navParams,
 			array("ID", "SOURCE_ID"),
 			$arListParams
 		);
 
 		$arPostId = $arPostIdToGet = array();
+		$lastLogId = 0;
 
 		while ($arLog = $dbLog->Fetch())
 		{
+			$lastLogId = (int)$arLog["ID"];
 			$arPostId[] = $arLog["SOURCE_ID"];
 		}
 
@@ -332,7 +521,22 @@ class CSocNetLogRestService extends IRestService
 
 		ksort($result);
 
-		return self::setNavData($result, $dbLog);
+		if (!$cursorMode)
+		{
+			return self::setNavData($result, $dbLog);
+		}
+
+		$result = array_values($result);
+
+		// an incremental walk has to be resumable after an incomplete page, so the end of the
+		// selection is reported by the next empty page instead of a missing cursor.
+		// The cursor comes from the last read log entry even when its post has been dropped.
+		if ($lastLogId > 0)
+		{
+			$result['next'] = $lastLogId;
+		}
+
+		return $result;
 	}
 
 	public static function getUserBlogPost($arParams, $offset, CRestServer $server): array
@@ -848,6 +1052,126 @@ class CSocNetLogRestService extends IRestService
 				$cache->EndDataCache($result);
 			}
 		}
+
+		return $result;
+	}
+
+	public static function getBlogComment($arParams): array
+	{
+		$result = [
+			'COMMENTS' => [],
+			'FILES' => [],
+		];
+
+		if (!Loader::includeModule('blog'))
+		{
+			return $result;
+		}
+
+		try
+		{
+			$commentReader = new BlogCommentReader();
+			$commentList = $commentReader->read($arParams);
+		}
+		catch (ObjectNotFoundException $exception)
+		{
+			throw new RestException(
+				$exception->getMessage(),
+				RestException::ERROR_NOT_FOUND,
+				CRestServer::STATUS_NOT_FOUND,
+				$exception,
+			);
+		}
+		catch (\InvalidArgumentException $exception)
+		{
+			throw new RestException(
+				$exception->getMessage(),
+				RestException::ERROR_ARGUMENT,
+				CRestServer::STATUS_WRONG_REQUEST,
+				$exception,
+			);
+		}
+
+		$attachedIdList = [];
+		$commentAttachedList = [];
+		foreach ($commentList as $commentFields)
+		{
+			$commentId = (int)$commentFields['ID'];
+			$result['COMMENTS'][$commentId] = [
+				'ID' => $commentId,
+				'COMMENT_ID' => $commentId,
+				'POST_ID' => (int)$commentFields['POST_ID'],
+				'PARENT_ID' => (int)$commentFields['PARENT_ID'],
+				'AUTHOR_ID' => (int)$commentFields['AUTHOR_ID'],
+				'DATE' => $commentFields['DATE_CREATE'],
+				'TEXT' => (string)$commentFields['POST_TEXT'],
+				'ATTACH' => [],
+			];
+
+			if ($commentAuxProvider = \Bitrix\Socialnetwork\CommentAux\Base::findProvider(
+				$commentFields,
+				[
+					'mobile' => false,
+					'bPublicPage' => true,
+					'cache' => true,
+				],
+			))
+			{
+				$result['COMMENTS'][$commentId]['TEXT'] = $commentAuxProvider->getText();
+			}
+
+			$result['COMMENTS'][$commentId]['TEXT'] = Emoji::decode(
+				$result['COMMENTS'][$commentId]['TEXT'],
+			);
+
+			$attached = $commentFields['UF_BLOG_COMMENT_FILE'] ?? [];
+			if (!is_array($attached))
+			{
+				$attached = (int)$attached > 0 ? [(int)$attached] : [];
+			}
+
+			$attached = array_map('intval', $attached);
+			if (!empty($attached))
+			{
+				$attachedIdList = array_merge($attachedIdList, $attached);
+				$commentAttachedList[$commentId] = $attached;
+			}
+		}
+
+		$attachedObjectList = [];
+		if (!empty($attachedIdList) && Loader::includeModule('disk'))
+		{
+			$attachedFiles = $commentReader->readAttachedFiles($attachedIdList);
+			$attachedObjectList = $attachedFiles['ATTACHED_OBJECTS'];
+			foreach ($attachedFiles['FILES'] as $diskObjectId => $fileModel)
+			{
+				$result['FILES'][$diskObjectId] = self::getFileDataByModel($fileModel);
+			}
+		}
+
+		foreach ($result['COMMENTS'] as $commentId => $comment)
+		{
+			if ($comment['DATE'] instanceof DateTime)
+			{
+				$result['COMMENTS'][$commentId]['DATE'] = date('c', $comment['DATE']->getTimestamp());
+			}
+
+			foreach ($commentAttachedList[$commentId] ?? [] as $attachedId)
+			{
+				if (isset($attachedObjectList[$attachedId]))
+				{
+					$result['COMMENTS'][$commentId]['ATTACH'][] = $attachedObjectList[$attachedId];
+				}
+			}
+
+			$result['COMMENTS'][$commentId] = array_change_key_case(
+				$result['COMMENTS'][$commentId],
+				CASE_LOWER,
+			);
+		}
+
+		$result['COMMENTS'] = array_values($result['COMMENTS']);
+		$result['FILES'] = self::convertFileData($result['FILES']);
 
 		return $result;
 	}
@@ -1600,65 +1924,67 @@ class CSocNetLogRestService extends IRestService
 
 	private static function getFileData($diskObjectId)
 	{
-		$result = false;
-
 		$diskObjectId = (int)$diskObjectId;
 		if ($diskObjectId <= 0)
 		{
-			return $result;
+			return false;
 		}
 
 		if ($fileModel = \Bitrix\Disk\File::getById($diskObjectId))
 		{
-			/** @var \Bitrix\Disk\File $fileModel */
-			$contentType = 'file';
-			$imageParams = false;
-			if (\Bitrix\Disk\TypeFile::isImage($fileModel))
-			{
-				$contentType = 'image';
-				$params = $fileModel->getFile();
-				$imageParams = Array(
-					'width' => (int)$params['WIDTH'],
-					'height' => (int)$params['HEIGHT'],
-				);
-			}
-			else if (\Bitrix\Disk\TypeFile::isVideo($fileModel->getName()))
-			{
-				$contentType = 'video';
-				$params = $fileModel->getView()->getPreviewData();
-				$imageParams = Array(
-					'width' => (int)$params['WIDTH'],
-					'height' => (int)$params['HEIGHT'],
-				);
-			}
+			return self::getFileDataByModel($fileModel);
+		}
 
-			$isImage = \Bitrix\Disk\TypeFile::isImage($fileModel);
-			$urlManager = \Bitrix\Disk\Driver::getInstance()->getUrlManager();
+		return false;
+	}
 
-			$result = array(
-				'id' => (int)$fileModel->getId(),
-				'date' => $fileModel->getCreateTime(),
-				'type' => $contentType,
-				'name' => $fileModel->getName(),
-				'size' => (int)$fileModel->getSize(),
-				'image' => $imageParams,
-				'authorId' => (int)$fileModel->getCreatedBy(),
-				'authorName' => CUser::FormatName(CSite::getNameFormat(false), $fileModel->getCreateUser(), true, true),
-				'urlPreview' => (
-					$fileModel->getPreviewId()
-						? $urlManager->getUrlForShowPreview($fileModel, [ 'width' => 640, 'height' => 640])
-						: (
-							$isImage
-								? $urlManager->getUrlForShowFile($fileModel, [ 'width' => 640, 'height' => 640])
-								: null
-						)
-				),
-				'urlShow' => ($isImage ? $urlManager->getUrlForShowFile($fileModel) : $urlManager->getUrlForDownloadFile($fileModel)),
-				'urlDownload' => $urlManager->getUrlForDownloadFile($fileModel)
+	private static function getFileDataByModel(\Bitrix\Disk\File $fileModel): array
+	{
+		$contentType = 'file';
+		$imageParams = false;
+		if (\Bitrix\Disk\TypeFile::isImage($fileModel))
+		{
+			$contentType = 'image';
+			$params = $fileModel->getFile();
+			$imageParams = Array(
+				'width' => (int)$params['WIDTH'],
+				'height' => (int)$params['HEIGHT'],
+			);
+		}
+		else if (\Bitrix\Disk\TypeFile::isVideo($fileModel->getName()))
+		{
+			$contentType = 'video';
+			$params = $fileModel->getView()->getPreviewData();
+			$imageParams = Array(
+				'width' => (int)$params['WIDTH'],
+				'height' => (int)$params['HEIGHT'],
 			);
 		}
 
-		return $result;
+		$isImage = \Bitrix\Disk\TypeFile::isImage($fileModel);
+		$urlManager = \Bitrix\Disk\Driver::getInstance()->getUrlManager();
+
+		return array(
+			'id' => (int)$fileModel->getId(),
+			'date' => $fileModel->getCreateTime(),
+			'type' => $contentType,
+			'name' => $fileModel->getName(),
+			'size' => (int)$fileModel->getSize(),
+			'image' => $imageParams,
+			'authorId' => (int)$fileModel->getCreatedBy(),
+			'authorName' => CUser::FormatName(CSite::getNameFormat(false), $fileModel->getCreateUser(), true, true),
+			'urlPreview' => (
+				$fileModel->getPreviewId()
+					? $urlManager->getUrlForShowPreview($fileModel, [ 'width' => 640, 'height' => 640])
+					: (
+						$isImage
+							? $urlManager->getUrlForShowFile($fileModel, [ 'width' => 640, 'height' => 640])
+							: null
+					)
+			),
+			'urlShow' => ($isImage ? $urlManager->getUrlForShowFile($fileModel) : $urlManager->getUrlForDownloadFile($fileModel)),
+			'urlDownload' => $urlManager->getUrlForDownloadFile($fileModel)
+		);
 	}
 
 	private static function convertFileData($fileData): array
@@ -2101,6 +2427,12 @@ class CSocNetLogRestService extends IRestService
 			}
 		}
 
+		$preflight = ExternalMembershipValidator::validateFields((int)$groupID, $arFields);
+		if (!$preflight->isSuccess())
+		{
+			throw new RestException(implode('; ', $preflight->getErrorMessages()));
+		}
+
 		$res = CSocNetGroup::Update($groupID, $arFields, false);
 		if ((int)$res <= 0)
 		{
@@ -2384,6 +2716,12 @@ class CSocNetLogRestService extends IRestService
 			throw new RestException('Socialnetwork group not found');
 		}
 
+		$preflight = ExternalMembershipValidator::validateUsers((int)$groupID, $arUserID, UserToGroupTable::ROLE_USER);
+		if (!$preflight->isSuccess())
+		{
+			throw new RestException(implode('; ', $preflight->getErrorMessages()));
+		}
+
 		foreach ($arUserID as $user_id)
 		{
 			$isCurrentUserTmp = (self::getCurrentUserId() === (int)$user_id);
@@ -2465,17 +2803,61 @@ class CSocNetLogRestService extends IRestService
 			$userIdList = [ $userIdList ];
 		}
 
-		$res = CSocNetGroup::getList(array(), array(
-			"ID" => $groupId
-		));
+		$res = CSocNetGroup::getList([], ['ID' => $groupId], false, false, ['ID', 'OWNER_ID', 'TYPE']);
 		$groupFields = $res->fetch();
 		if (!is_array($groupFields))
 		{
 			throw new RestException('Socialnetwork group not found');
 		}
 
+		$useMembershipPolicy = !Loader::includeModule('extranet') && $groupFields['TYPE'] === Type::Collab->value;
+		if ($useMembershipPolicy)
+		{
+			$userIdList = array_values(array_filter(array_unique(array_map('intval', $userIdList)),
+				static fn(int $id): bool => $id > 0,
+			));
+			$existingUserIds = [];
+			foreach (array_chunk($userIdList, 500) as $batch)
+			{
+				$users = \Bitrix\Main\UserTable::getList([
+					'select' => ['ID'],
+					'filter' => ['@ID' => $batch],
+				]);
+				while ($user = $users->fetch())
+				{
+					$existingUserIds[] = (int)$user['ID'];
+				}
+			}
+			$userIdList = array_values(array_intersect($userIdList, $existingUserIds));
+			if ($userIdList === [])
+			{
+				return [];
+			}
+			$relations = UserToGroupTable::getList([
+				'select' => ['USER_ID'],
+				'filter' => ['=GROUP_ID' => $groupId, '@USER_ID' => $userIdList],
+			]);
+			$relatedUserIds = [];
+			while ($relation = $relations->fetch())
+			{
+				$relatedUserIds[] = (int)$relation['USER_ID'];
+			}
+			$userIdList = array_values(array_diff($userIdList, $relatedUserIds));
+			if ($userIdList === [])
+			{
+				return [];
+			}
+
+			$preflight = ExternalMembershipValidator::validateUsers((int)$groupId, $userIdList, UserToGroupTable::ROLE_USER);
+			if (!$preflight->isSuccess())
+			{
+				throw new RestException(implode('; ', $preflight->getErrorMessages()));
+			}
+		}
+
 		if (
 			!empty($userIdList)
+			&& !$useMembershipPolicy
 			&& Loader::includeModule('intranet')
 		)
 		{
@@ -2523,6 +2905,9 @@ class CSocNetLogRestService extends IRestService
 			}
 		}
 
+		$validationContext = $useMembershipPolicy ? ExternalMembershipValidationContext::create(
+			(int)$groupId, $userIdList, UserToGroupTable::ROLE_USER,
+		) : null;
 		$successUserId = [];
 
 		foreach ($userIdList as $userId)
@@ -2542,7 +2927,7 @@ class CSocNetLogRestService extends IRestService
 				"MESSAGE" => '',
 				"INITIATED_BY_TYPE" => UserToGroupTable::INITIATED_BY_GROUP,
 				"INITIATED_BY_USER_ID" => $groupFields['OWNER_ID']
-			]))
+			], validationContext: $validationContext))
 			{
 				$successUserId[] = $userId;
 
@@ -2592,38 +2977,50 @@ class CSocNetLogRestService extends IRestService
 			$userIdList = [ $userIdList ];
 		}
 
-		$res = CSocNetGroup::getList(array(), array(
-			"ID" => $groupId
-		));
+		$res = CSocNetGroup::getList([], ['ID' => $groupId], false, false, ['ID', 'OWNER_ID', 'TYPE']);
 		$groupFields = $res->fetch();
 		if (!is_array($groupFields))
 		{
 			throw new RestException('Socialnetwork group not found');
 		}
 
-		$successUserId = [];
-
-		$resRelation = UserToGroupTable::getList(array(
-			'filter' => array(
-				'GROUP_ID' => $groupId,
-				'@USER_ID' => $userIdList
-			),
-			'select' => array('ID', 'USER_ID', 'ROLE')
-		));
+		$relationsToUpdate = [];
+		$resRelation = UserToGroupTable::getList([
+			'filter' => ['=GROUP_ID' => $groupId, '@USER_ID' => $userIdList],
+			'select' => ['ID', 'USER_ID', 'ROLE'],
+		]);
 		while ($relation = $resRelation->fetch())
 		{
-			if (
-				$relation['ROLE'] === $role
-				|| $relation['ROLE'] === UserToGroupTable::ROLE_OWNER
-			)
+			if ($relation['ROLE'] !== $role && $relation['ROLE'] !== UserToGroupTable::ROLE_OWNER)
 			{
-				continue;
+				$relationsToUpdate[] = $relation;
 			}
+		}
+		if ($relationsToUpdate === [])
+		{
+			return [];
+		}
+		$userIdList = array_column($relationsToUpdate, 'USER_ID');
+		$useMembershipPolicy = !Loader::includeModule('extranet') && $groupFields['TYPE'] === Type::Collab->value;
+		if ($useMembershipPolicy)
+		{
+			$preflight = ExternalMembershipValidator::validateUsers((int)$groupId, $userIdList, $role);
+			if (!$preflight->isSuccess())
+			{
+				throw new RestException(implode('; ', $preflight->getErrorMessages()));
+			}
+		}
+		$validationContext = $useMembershipPolicy ? ExternalMembershipValidationContext::create(
+			(int)$groupId, $userIdList, $role,
+		) : null;
+		$successUserId = [];
 
+		foreach ($relationsToUpdate as $relation)
+		{
 			if (CSocNetUserToGroup::update($relation['ID'], [
 				"ROLE" => $role,
 				"=DATE_UPDATE" => CDatabase::currentTimeFunction(),
-			]))
+			], $validationContext))
 			{
 				$successUserId[] = $relation['USER_ID'];
 			}

@@ -1,7 +1,12 @@
 import { Type } from 'main.core';
+import { readPublicTree } from 'note.client';
 import type { Collection, SidebarDocument, GlobalPermissions } from '../type';
 
 const PAGE_SIZE = 50;
+// The public read actions. Neither takes a knowledge base: the link points at exactly
+// one, and the pre-filter of the contour has already checked it.
+const PUBLIC_ACTION_COLLECTION = 'note.external.CollectionController.get';
+const PUBLIC_ACTION_LIST_BY_PARENT = 'note.external.DocumentController.listByParent';
 // Mirror of SubscriptionController::MAX_STATES_BATCH - the ceiling the endpoint silently trims to.
 const STATES_BATCH_SIZE = 200;
 
@@ -53,10 +58,10 @@ type ApiClient = {
 	run(action: string, data?: Object): Promise<mixed>,
 };
 
-// [DTO-01] Cursor and target of the favorites list. entityType is the server's own wording.
+// Cursor and target of the favorites list. entityType is the server's own wording.
 type FavoriteCursor = { position: number, id: number };
 type FavoriteTarget = { entityType: string, entityId: number };
-type FavoriteNotifyState = {
+export type FavoriteNotifyState = {
 	mode: string | null,
 	subscribed: boolean,
 	muted: boolean,
@@ -76,20 +81,46 @@ type FavoriteRow = {
 	expandVia: string,
 	notify: FavoriteNotifyState,
 };
+// DTO-01. A favorites row minus the position - the list has no order to keep - plus the star of the
+// article, which a row of this list cannot be assumed to carry.
+type SubscriptionCursor = { id: number };
+type SubscriptionRow = {
+	id: number,
+	entityType: string,
+	entityId: number,
+	title: string,
+	collectionId: number,
+	parentId: number | null,
+	hasChildren: boolean,
+	expandVia: string,
+	isFavorite: boolean,
+	notify: FavoriteNotifyState,
+};
 
 export class SidebarApi
 {
 	#client: ApiClient;
 
-	constructor(client: ApiClient)
+	// The circuit is asked of the layer of requests, not of the components: a visitor gets 401 on
+	// every combat reading, and a refusal in the middle of the panel reads as a broken list rather
+	// than as an absent right.
+	#publicMode: boolean = false;
+
+	constructor(client: ApiClient, { publicMode = false }: { publicMode?: boolean } = {})
 	{
 		this.#client = client;
+		this.#publicMode = publicMode === true;
 	}
 
 	async listCollections(
 		{ limit = PAGE_SIZE, cursor = null }: ListCollectionsParams = {},
 	): Promise<ListCollectionsResult>
 	{
+		if (this.#publicMode)
+		{
+			return this.#loadPublicCollection();
+		}
+
 		const params: Object = { limit };
 		if (cursor !== null && Type.isPlainObject(cursor))
 		{
@@ -126,18 +157,31 @@ export class SidebarApi
 	{
 		try
 		{
-			const params: Object = {
-				collectionId,
-				parentId,
-				limit,
-			};
+			// The public action takes no knowledge base - the link points at exactly one - and takes its
+			// cursor whole, the way the public list of articles does.
+			const params: Object = this.#publicMode
+				? { parentId, limit }
+				: { collectionId, parentId, limit }
+			;
 			if (cursor !== null && Type.isPlainObject(cursor))
 			{
-				params.afterPosition = cursor.position;
-				params.afterId = cursor.id;
+				if (this.#publicMode)
+				{
+					params.afterCursor = cursor;
+				}
+				else
+				{
+					params.afterPosition = cursor.position;
+					params.afterId = cursor.id;
+				}
 			}
 
-			const data: RawDocumentListResponse = await this.#client.run('note.infrastructure.DocumentController.listByParent', params);
+			const data: RawDocumentListResponse = await this.#client.run(
+				this.#publicMode
+					? PUBLIC_ACTION_LIST_BY_PARENT
+					: 'note.infrastructure.DocumentController.listByParent',
+				params,
+			);
 
 			if (!Type.isPlainObject(data) || !Array.isArray(data.documents))
 			{
@@ -166,7 +210,7 @@ export class SidebarApi
 		}
 	}
 
-	// [API-03] Pruned tree of documents reachable via document-level grants only (no collection VIEW),
+	// Pruned tree of documents reachable via document-level grants only (no collection VIEW),
 	// grouped by container collection. Flat keyset pagination over the whole accessible set; the
 	// cursor is {collectionId, id}, NOT per-parent — the client rebuilds the hierarchy from parentId.
 	async listAccessibleTree(
@@ -194,7 +238,7 @@ export class SidebarApi
 		return { containers, nextCursor };
 	}
 
-	// [API-03b] Direct children of one node of the accessible tree. Separate from listByParent,
+	// Direct children of one node of the accessible tree. Separate from listByParent,
 	// which gates on collection VIEW — a right this section's users do not hold by definition.
 	// The cursor is per-parent {position, id}, exactly like the collection tree's.
 	async listAccessibleChildren(
@@ -269,18 +313,16 @@ export class SidebarApi
 		return { collectionId, id };
 	}
 
-	// [API-04] One page of the personal favorites list. The end of the list is nextCursor === null:
+	// One page of the personal favorites list. The end of the list is nextCursor === null:
 	// the server refills a page whose rows the access filter dropped, so a short page is not the end.
 	async listFavorites(
-		{ limit = PAGE_SIZE, afterCursor = null, onlyNotified = false }: {
+		{ limit = PAGE_SIZE, afterCursor = null }: {
 			limit?: number,
 			afterCursor?: FavoriteCursor | null,
-			onlyNotified?: boolean,
 		} = {},
 	): Promise<{ items: FavoriteRow[], hasNextPage: boolean, nextCursor: FavoriteCursor | null }>
 	{
-		// The flag travels as 1/0: a urlencoded `false` reaches the server as a truthy string.
-		const params: Object = { limit, onlyNotified: onlyNotified === true ? 1 : 0 };
+		const params: Object = { limit };
 		if (Type.isPlainObject(afterCursor))
 		{
 			params.afterCursor = afterCursor;
@@ -291,7 +333,38 @@ export class SidebarApi
 		return this.normalizeFavoritePage(data);
 	}
 
-	// [TPL-02] One mapper for both sources of a page: the list action and the payload the page carries
+	// One page of the personal subscriptions list (API-01). A separate list, not a filtered view of
+	// the favorites: it has no order of its own, so its cursor is the row id alone and the rows carry no
+	// position. The end of the list is nextCursor === null, for the same reason it is above.
+	async listSubscriptions(
+		{ limit = PAGE_SIZE, afterCursor = null }: {
+			limit?: number,
+			afterCursor?: SubscriptionCursor | null,
+		} = {},
+	): Promise<{ items: SubscriptionRow[], nextCursor: SubscriptionCursor | null }>
+	{
+		const params: Object = { limit };
+		const cursor = this.#normalizeSubscriptionCursor(afterCursor);
+		if (cursor !== null)
+		{
+			params.afterCursor = cursor;
+		}
+
+		const data: mixed = await this.#client.run('note.infrastructure.SubscriptionController.list', params);
+		if (!Type.isPlainObject(data) || !Array.isArray(data.items))
+		{
+			return { items: [], nextCursor: null };
+		}
+
+		return {
+			items: data.items
+				.map((item) => this.#normalizeSubscriptionRow(item))
+				.filter((item) => item !== null),
+			nextCursor: this.#normalizeSubscriptionCursor(data.nextCursor),
+		};
+	}
+
+	// One mapper for both sources of a page: the list action and the payload the page carries
 	// for the first one. Public because the store hydrates from the second without going through here.
 	normalizeFavoritePage(
 		data: mixed,
@@ -313,7 +386,7 @@ export class SidebarApi
 		};
 	}
 
-	// [API-01] position is the ordinal of the insertion point (1 - first row); null puts the row first.
+	// position is the ordinal of the insertion point (1 - first row); null puts the row first.
 	// `item` is the finished row, in the shape `list` hands out - null when the object is not visible to
 	// the caller any more (no rights, trashed, deleted), which is the caller's cue to re-read the list.
 	async addFavorite(
@@ -351,10 +424,9 @@ export class SidebarApi
 		return this.#normalizeFavoriteRow(item);
 	}
 
-	// [API-02] Reports the state that was taken away: the position of the row and its notification depth.
-	async removeFavorite(
-		target: FavoriteTarget,
-	): Promise<{ position: number | null, notifyMode: string | null } | null>
+	// Reports the state that was taken away: the position the row stood at. A subscription is no
+	// longer among it - taking a star off leaves the subscription alone (EVENT-01).
+	async removeFavorite(target: FavoriteTarget): Promise<{ position: number | null } | null>
 	{
 		const data: mixed = await this.#client.run('note.infrastructure.FavoriteController.remove', {
 			entityType: target.entityType,
@@ -365,13 +437,10 @@ export class SidebarApi
 			return null;
 		}
 
-		return {
-			position: this.#toInt(data.removed.position),
-			notifyMode: this.#normalizeNotifyMode(data.removed.notifyMode),
-		};
+		return { position: this.#toInt(data.removed.position) };
 	}
 
-	// [API-03] Reorders one row of the personal list; the response carries the recomputed positions.
+	// Reorders one row of the personal list; the response carries the recomputed positions.
 	async moveFavorite(
 		target: FavoriteTarget,
 		position: number | null,
@@ -393,8 +462,8 @@ export class SidebarApi
 		};
 	}
 
-	// [API-05] Subscription depth. The server invariant refuses a depth on an object that is not in the
-	// favorites list, so the row has to be there first (FAVORITE_REQUIRED).
+	// Subscription depth. Independent of the favorites list: the server accepts a depth on any
+	// object the caller can read, whether or not it has a favorites row.
 	setSubscription(target: FavoriteTarget, mode: string): Promise<mixed>
 	{
 		return this.#client.run('note.infrastructure.SubscriptionController.set', {
@@ -404,7 +473,7 @@ export class SidebarApi
 		});
 	}
 
-	// [API-05] Removes the caller's own subscription row - both "off" and lifting a mute.
+	// Removes the caller's own subscription row - both "off" and lifting a mute.
 	removeSubscription(target: FavoriteTarget): Promise<mixed>
 	{
 		return this.#client.run('note.infrastructure.SubscriptionController.remove', {
@@ -413,7 +482,7 @@ export class SidebarApi
 		});
 	}
 
-	// [API-06] Coverage states of the documents of one knowledge base. Documents the user cannot see are
+	// Coverage states of the documents of one knowledge base. Documents the user cannot see are
 	// absent from the answer, so an absent key means "no bell", not "no coverage".
 	//
 	// Asked in batches: the endpoint answers for STATES_BATCH_SIZE ids and drops the rest without saying
@@ -496,7 +565,7 @@ export class SidebarApi
 		};
 	}
 
-	// [DTO-02] Coverage state of one row. Absent state reads as "no notifications" - the safe default.
+	// Coverage state of one row. Absent state reads as "no notifications" - the safe default.
 	#normalizeNotifyState(notify: mixed): FavoriteNotifyState
 	{
 		const source = Type.isPlainObject(notify) ? notify : {};
@@ -518,6 +587,51 @@ export class SidebarApi
 	#normalizeNotifyMode(mode: mixed): string | null
 	{
 		return ['self', 'subtree', 'all', 'muted'].includes(mode) ? mode : null;
+	}
+
+	// DTO-01 as the server hands it over: validated, never widened. The favorites normalizer is not
+	// reused because it fills in a `position`, and a subscription row has none.
+	#normalizeSubscriptionRow(row: mixed): SubscriptionRow | null
+	{
+		if (!Type.isPlainObject(row))
+		{
+			return null;
+		}
+
+		const id = this.#toPositiveInt(row.id);
+		const entityId = this.#toPositiveInt(row.entityId);
+		const collectionId = this.#toPositiveInt(row.collectionId);
+		if (id === null || entityId === null || collectionId === null || row.entityType !== 'document')
+		{
+			return null;
+		}
+
+		return {
+			id,
+			entityType: row.entityType,
+			entityId,
+			title: String(row.title ?? ''),
+			collectionId,
+			parentId: this.#toNullableInt(row.parentId),
+			hasChildren: Boolean(row.hasChildren),
+			expandVia: row.expandVia === 'accessibleTree' ? 'accessibleTree' : 'tree',
+			// The other fact about the article, carried by the row so its star is drawn from the server's
+			// answer instead of from whichever favorites pages happen to be loaded.
+			isFavorite: row.isFavorite === true,
+			notify: this.#normalizeNotifyState(row.notify),
+		};
+	}
+
+	#normalizeSubscriptionCursor(cursor: mixed): SubscriptionCursor | null
+	{
+		if (!Type.isPlainObject(cursor))
+		{
+			return null;
+		}
+
+		const id = this.#toPositiveInt(cursor.id);
+
+		return id === null ? null : { id };
 	}
 
 	#normalizeFavoriteCursor(cursor: mixed): FavoriteCursor | null
@@ -618,10 +732,14 @@ export class SidebarApi
 
 	async moveCollection(
 		id: number,
-		position: number | null,
+		targetId: number,
+		placement: 'before' | 'after',
 	): Promise<{ position: number | null, affectedPositions: { id: number, position: number }[] }>
 	{
-		const data: mixed = await this.#client.run('note.infrastructure.CollectionController.move', { id, position });
+		const data: mixed = await this.#client.run(
+			'note.infrastructure.CollectionController.move',
+			{ id, targetId, placement },
+		);
 		if (!Type.isPlainObject(data))
 		{
 			return { position: null, affectedPositions: [] };
@@ -796,26 +914,69 @@ export class SidebarApi
 
 	async #loadParentFromTree(collectionId: number, parentId: number | null): Promise<SidebarDocument[]>
 	{
-		const tree = await this.#client.run('note.infrastructure.DocumentController.getTree', { collectionId });
-		if (!Array.isArray(tree))
-		{
-			return [];
-		}
-
-		const docs = this.#collectTreeDocumentsByParent(tree, parentId ?? null);
+		const tree = await this.#readTree(collectionId);
+		const docs = this.#collectTreeDocumentsByParent(tree, parentId ?? null, collectionId);
 		this.#sortDocumentsByPosition(docs);
 
 		return docs;
 	}
 
-	#collectTreeDocumentsByParent(tree: Object[], targetParentId: number | null): SidebarDocument[]
+	// The answer is the name of one knowledge base and nothing else. The two rights the panel reads
+	// are substituted false instead of being guessed from a missing field - the dictionary of a
+	// visitor is all-false - and there is no page after this one.
+	async #loadPublicCollection(): Promise<ListCollectionsResult>
+	{
+		const data: mixed = await this.#client.run(PUBLIC_ACTION_COLLECTION, {});
+		const collection = Type.isPlainObject(data)
+			? this.#normalizeCollection({
+				id: data.id,
+				name: data.title,
+				position: 0,
+				canEditCollection: false,
+				canManagePermissions: false,
+			})
+			: null
+		;
+
+		return {
+			items: collection === null ? [] : [collection],
+			hasNextPage: false,
+			nextCursor: null,
+			permissions: null,
+		};
+	}
+
+	// The tree of the panel: a plain array of nodes in the combat circuit, `{items, truncated}` in the
+	// public one. `truncated` is read and deliberately dropped: there is no second page to ask for -
+	// the contract carries no cursor in any shape - and the combat circuit on the same budget of 5000
+	// nodes tells the user nothing either.
+	async #readTree(collectionId: number): Promise<Object[]>
+	{
+		if (!this.#publicMode)
+		{
+			const tree = await this.#client.run('note.infrastructure.DocumentController.getTree', { collectionId });
+
+			return Array.isArray(tree) ? tree : [];
+		}
+
+		// One tree of the link serves every parent the panel opens, and the same one serves the list of
+		// articles and the breadcrumb of the editor: the memory of it belongs to the circuit, not to
+		// this service.
+		return readPublicTree(this.#client);
+	}
+
+	#collectTreeDocumentsByParent(
+		tree: Object[],
+		targetParentId: number | null,
+		collectionId: number,
+	): SidebarDocument[]
 	{
 		const docs = [];
 		const stack = [...tree];
 		while (stack.length > 0)
 		{
 			const node = stack.pop();
-			const normalizedNode = this.#normalizeTreeNode(node, targetParentId);
+			const normalizedNode = this.#normalizeTreeNode(node, targetParentId, collectionId);
 			if (normalizedNode)
 			{
 				docs.push(normalizedNode);
@@ -827,7 +988,11 @@ export class SidebarApi
 		return docs;
 	}
 
-	#normalizeTreeNode(node: mixed, targetParentId: number | null): SidebarDocument | null
+	#normalizeTreeNode(
+		node: mixed,
+		targetParentId: number | null,
+		collectionId: number,
+	): SidebarDocument | null
 	{
 		if (!Type.isPlainObject(node))
 		{
@@ -844,6 +1009,9 @@ export class SidebarApi
 
 		return this.#normalizeDocument({
 			...node,
+			// The node of the public answer carries no knowledge base: the only one it
+			// can be is the base of the link, which the panel already knows.
+			collectionId: node.collectionId ?? collectionId,
 			hasChildren: children.length > 0,
 		});
 	}

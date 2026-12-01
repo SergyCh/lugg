@@ -6,12 +6,14 @@
 	BX.onViewLoaded(() => {
 		const dialogId = BX.componentParameters.get('DIALOG_ID', null);
 		const dialogName = BX.componentParameters.get('DIALOG_NAME', null);
+		const chatExpected = BX.componentParameters.get('CHAT_EXPECTED', false);
 		const openSettings = BX.componentParameters.get('OPEN_SETTINGS', false);
 
 		layout.showComponent(
 			new CheckIn({
 				dialogId,
 				dialogName,
+				chatExpected,
 				openSettings,
 				layoutWidget: layout,
 			}),

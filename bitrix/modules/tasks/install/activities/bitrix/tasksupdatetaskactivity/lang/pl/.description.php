@@ -1,4 +1,5 @@
 <?php
+$MESS["TASKS_ACTIVITY_OBJECT_TASK"] = "Zadanie";
 $MESS["TASKS_UTA_CATEGORY"] = "Zadania";
 $MESS["TASKS_UTA_DESC"] = "Edytuj zadanie";
 $MESS["TASKS_UTA_DESC_1"] = "Zmienia określone zadanie lub dodaje do niego określone dane.";

@@ -1,0 +1,4 @@
+<?php
+$MESS['CRM_COPILOT_CALL_HINT_NAVIGATION_ARIA_LABEL'] = 'Ansicht des Anrufskripts';
+$MESS['CRM_COPILOT_CALL_HINT_TAB_HINT'] = 'Hinweis';
+$MESS['CRM_COPILOT_CALL_HINT_TAB_RULES'] = 'Gesprächsregeln';

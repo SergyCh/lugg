@@ -1,9 +1,7 @@
-import { SubscriptionData, TariffPlateProps } from '../../types';
-
-type PageManager = TariffPlateProps['layout'];
+import { SubscriptionData } from '../../types';
 
 export type SubscriptionPlateProps = {
-	layout: PageManager,
+	layout: LayoutWidget,
 	subscription?: SubscriptionData,
 	testId?: string,
 };

@@ -127,7 +127,12 @@ export const LegacyAvatar = {
 		},
 		showSpecialTypeIcon(): boolean
 		{
-			if (!this.withSpecialTypes || !this.withSpecialTypeIcon || this.isChannel)
+			if (
+				!this.withSpecialTypes
+				|| !this.withSpecialTypeIcon
+				|| this.isChannel
+				|| this.dialog.type === ChatType.vibecodeApp
+			)
 			{
 				return false;
 			}

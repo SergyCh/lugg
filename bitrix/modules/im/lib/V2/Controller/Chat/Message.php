@@ -6,11 +6,15 @@ use Bitrix\Im\V2\Analytics\MessageAnalytics;
 use Bitrix\Im\V2\Chat;
 use Bitrix\Im\V2\Controller\BaseController;
 use Bitrix\Im\V2\Controller\Filter\CheckActionAccess;
+use Bitrix\Im\V2\Controller\Filter\CheckThreadPostAccess;
 use Bitrix\Im\V2\Controller\Filter\PlatformContext;
 use Bitrix\Im\V2\Controller\Filter\DiskQuickAccessGrantor;
 use Bitrix\Im\V2\Entity\View\ViewCollection;
 use Bitrix\Im\V2\Message\Delete\DeletionMode;
 use Bitrix\Im\V2\Message\Delete\DisappearService;
+use Bitrix\Im\V2\Message\Forward\ForwardMessageCollection;
+use Bitrix\Im\V2\Message\Forward\ForwardResult;
+use Bitrix\Im\V2\Message\Forward\ForwardResultFormatter;
 use Bitrix\Im\V2\Message\Forward\ForwardService;
 use Bitrix\Im\V2\Message\MessageError;
 use Bitrix\Im\V2\Message\PushFormat;
@@ -21,6 +25,7 @@ use Bitrix\Im\V2\MessageCollection;
 use Bitrix\Im\V2\Message\MessageService;
 use Bitrix\Im\V2\Permission\Action;
 use Bitrix\Im\V2\Reading\Reader;
+use Bitrix\Im\V2\Reading\Unreader;
 use Bitrix\Im\V2\Result;
 use Bitrix\Main\Engine\AutoWire\ExactParameter;
 use Bitrix\Main\Engine\CurrentUser;
@@ -35,6 +40,7 @@ class Message extends BaseController
 		'KEYBOARD',
 		'MENU',
 		'BLOCK',
+		'FILE_ID',
 	];
 	private const ALLOWED_FIELDS_SEND = [
 		'MESSAGE',
@@ -52,6 +58,7 @@ class Message extends BaseController
 		'STICKER_PARAMS',
 		'AI_ASSISTANT',
 		'BLOCK',
+		'CONTACT',
 	];
 
 	public function getPrimaryAutoWiredParameter()
@@ -95,13 +102,19 @@ class Message extends BaseController
 					}
 
 					$forwardIds = array_map('intval', $forwardIds);
-					$messageCollection = new MessageCollection($forwardIds);
+					$messageCollection = new ForwardMessageCollection($forwardIds);
+					if ($messageCollection->count() !== count(array_unique($forwardIds)))
+					{
+						$this->addError(new MessageError(MessageError::NOT_FOUND));
+
+						return null;
+					}
 					foreach ($messageCollection as $message)
 					{
 						$messageId = $message->getId();
 
 						$uuid = array_search($messageId, $forwardIds, true);
-						if ($uuid)
+						if (is_string($uuid))
 						{
 							$message->setForwardUuid($uuid);
 
@@ -125,6 +138,9 @@ class Message extends BaseController
 		return [
 			'send' => [
 				'+prefilters' => [
+					// ahead of the general check, which answers every refusal alike: a discussion has
+					// reasons of its own to refuse, and each of them is a different text on the client
+					new CheckThreadPostAccess(),
 					new CheckActionAccess(Action::Send),
 					new PlatformContext(),
 				],
@@ -165,7 +181,13 @@ class Message extends BaseController
 	/**
 	 * @restMethod im.v2.Chat.Message.tailViewers
 	 */
-	public function tailViewersAction(\Bitrix\Im\V2\Message $message, array $filter = [], array $order = [], int $limit = 50): ?array
+	public function tailViewersAction(
+		\Bitrix\Im\V2\Message $message,
+		array $filter = [],
+		array $order = [],
+		int $limit = 50,
+		string $includeViewedCount = 'N',
+	): ?array
 	{
 		$viewFilter = [
 			'LAST_ID' => isset($filter['lastId']) ? (int)$filter['lastId'] : null,
@@ -176,7 +198,13 @@ class Message extends BaseController
 
 		$views = ViewCollection::find($viewFilter, $viewOrder, $limit);
 
-		return $this->toRestFormatWithPaginationData([$views], $limit, $views->count());
+		$rest = $this->toRestFormatWithPaginationData([$views], $limit, $views->getTailPageSize());
+		if ($this->convertCharToBool($includeViewedCount))
+		{
+			$rest['viewedCount'] = $message->getViewedCount();
+		}
+
+		return $rest;
 	}
 
 	/**
@@ -197,10 +225,34 @@ class Message extends BaseController
 	}
 
 	/**
+	 * Marks the chat unread starting from the message: real unread rows plus a rolled back read
+	 * position, unlike `mark` which only writes the read-later flag of the recent row.
+	 *
+	 * The typed `Message` argument is what brings access, history start and tariff checks from the
+	 * base prefilter chain: an int id with a lookup inside would leave that filter with nothing to do.
+	 *
+	 * @restMethod im.v2.Chat.Message.unread
+	 */
+	public function unreadAction(Unreader $unreader, CurrentUser $user, \Bitrix\Im\V2\Message $message): ?array
+	{
+		$unreadResult = $unreader->unreadTo($message, (int)$user->getId());
+
+		if (!$unreadResult->isSuccess())
+		{
+			$this->addErrors($unreadResult->getErrors());
+
+			return null;
+		}
+
+		return ['result' => true];
+	}
+
+	/**
 	 * @restMethod im.v2.Chat.Message.list
 	 */
 	public function listAction(Chat $chat, int $limit = self::MESSAGE_ON_PAGE_COUNT, string $ignoreMark = 'N'): ?array
 	{
+		$limit = $this->getContextRadius($limit);
 		$messageService = new MessageService($chat->getLoadContextMessage($this->convertCharToBool($ignoreMark)));
 		$messages = $messageService->getMessageContext($limit, \Bitrix\Im\V2\Message::REST_FIELDS)->getResult();
 
@@ -214,12 +266,23 @@ class Message extends BaseController
 	 */
 	public function getContextAction(\Bitrix\Im\V2\Message $message, int $range = self::MESSAGE_ON_PAGE_COUNT): ?array
 	{
+		$range = $this->getContextRadius($range);
 		$messageService = new MessageService($message);
 		$messages = $messageService->getMessageContext($range, \Bitrix\Im\V2\Message::REST_FIELDS)->getResult();
 
 		return $this->enrichCopilotVotes(
 			$messageService->fillContextPaginationData($this->toRestFormat($messages), $messages, $range)
 		);
+	}
+
+	/**
+	 * The radius of the context around a message, unlike a plain limit: zero and below are not an
+	 * invalid value here but a request for the message itself, and the published methods have always
+	 * answered exactly that. Normalisation touches only the upper bound.
+	 */
+	private function getContextRadius(int $radius): int
+	{
+		return $radius <= 0 ? 0 : $this->getLimit($radius);
 	}
 
 	/**
@@ -265,6 +328,44 @@ class Message extends BaseController
 	public function unpinAction(\Bitrix\Im\V2\Message $message): ?array
 	{
 		$unpinResult = $message->unpin();
+
+		if (!$unpinResult->isSuccess())
+		{
+			$this->addErrors($unpinResult->getErrors());
+
+			return null;
+		}
+
+		return [];
+	}
+
+	/**
+	 * A personal mark carries no right to pin for the whole chat: in a channel a plain member may not
+	 * pin, but marking a message for themselves stays available. Access to the message itself is
+	 * checked by the entity prefilter of the base controller.
+	 *
+	 * @restMethod im.v2.Chat.Message.pinPersonal
+	 */
+	public function pinPersonalAction(\Bitrix\Im\V2\Message $message): ?array
+	{
+		$pinResult = $message->pinPersonal();
+
+		if (!$pinResult->isSuccess())
+		{
+			$this->addErrors($pinResult->getErrors());
+
+			return null;
+		}
+
+		return [];
+	}
+
+	/**
+	 * @restMethod im.v2.Chat.Message.unpinPersonal
+	 */
+	public function unpinPersonalAction(\Bitrix\Im\V2\Message $message): ?array
+	{
+		$unpinResult = $message->unpinPersonal();
 
 		if (!$unpinResult->isSuccess())
 		{
@@ -341,6 +442,15 @@ class Message extends BaseController
 		{
 			return null;
 		}
+		if (
+			$forwardMessages !== null
+			&& $forwardMessages->count() > MessageService::getMultipleActionMessageLimit()
+		)
+		{
+			$this->addError(new MessageError(MessageError::TOO_MANY_MESSAGES));
+
+			return null;
+		}
 
 		$fields['message'] = $this->getRawValue('fields')['message'] ?? $fields['message'] ?? null;
 		$fields = $this->prepareFields($fields, self::ALLOWED_FIELDS_SEND);
@@ -353,39 +463,87 @@ class Message extends BaseController
 			return null;
 		}
 
+		$sentFromUi = $restServer === null;
 		$fields = $result->getResult();
-		$fields['SKIP_USER_CHECK'] = 'Y';
-		$fields['WAIT_FULL_EXECUTION'] = 'N';
+		$messageId = null;
 
-		$messageId = \CIMMessenger::Add($fields);
+		if (!empty($fields))
+		{
+			$fields['SKIP_USER_CHECK'] = 'Y';
+			$fields['WAIT_FULL_EXECUTION'] = 'N';
+
+			if ($sentFromUi)
+			{
+				$fields['SENT_FROM_UI'] = true;
+			}
+
+			$messageId = \CIMMessenger::Add($fields);
+		}
 
 		if (isset($forwardMessages) && $forwardMessages->count() > 0)
 		{
-			$forwardResult = $this->sendForwardMessages($chat, $forwardMessages);
-			if (!$forwardResult->isSuccess())
-			{
-				$this->addErrors($forwardResult->getErrors());
-
-				return null;
-			}
+			$forwardResult = $this->sendForwardMessages($chat, $forwardMessages, $sentFromUi);
+			$forwardResultFormatter = new ForwardResultFormatter($forwardResult);
 
 			foreach ($forwardMessages as $message)
 			{
-				(new MessageAnalytics($message))->addShareMessage($chat);
+				if ($forwardResult instanceof ForwardResult && $forwardResult->isMessageSuccessful($message))
+				{
+					$this->addForwardMessageAnalytics($message, $chat);
+				}
 			}
 		}
 
-		if ($messageId === false && !isset($forwardResult))
+		if ($messageId === false && !isset($forwardResultFormatter))
 		{
 			$this->addError(new MessageError(MessageError::SENDING_FAILED));
 
 			return null;
 		}
+		if (!$messageId && isset($forwardResultFormatter) && !$forwardResultFormatter->hasSuccess())
+		{
+			$errors = $forwardResultFormatter->getErrors();
+			if (empty($errors))
+			{
+				$this->addError(new MessageError(MessageError::SENDING_FAILED));
+			}
+			else
+			{
+				$this->addErrors($errors);
+			}
 
-		return [
+			return null;
+		}
+
+		$response = [
 			'id' => $messageId ?: null,
-			'uuidMap' => isset($forwardResult) ? $forwardResult->getResult() : []
+			'uuidMap' => isset($forwardResultFormatter) ? $forwardResultFormatter->getUuidMap() : [],
+			'failureMap' => isset($forwardResultFormatter) ? $forwardResultFormatter->getFailureMap() : [],
 		];
+		$legacyFailureMap = isset($forwardResultFormatter)
+			? $forwardResultFormatter->getLegacyFailureMap()
+			: [];
+		if (!empty($legacyFailureMap))
+		{
+			$response['legacyFailureMap'] = $legacyFailureMap;
+		}
+
+		if ($chat instanceof Chat\CommentChat)
+		{
+			$response['commentInfo'] = [
+				'chatId' => (int)$chat->getId(),
+				'dialogId' => $chat->getDialogId(),
+				'messageId' => $chat->getParentMessageId(),
+				'replyCount' => $chat->getReplyCount(),
+			];
+		}
+
+		return $response;
+	}
+
+	protected function addForwardMessageAnalytics(\Bitrix\Im\V2\Message $message, Chat $targetChat): void
+	{
+		(new MessageAnalytics($message))->addShareMessage($targetChat);
 	}
 
 	/**
@@ -516,7 +674,7 @@ class Message extends BaseController
 		return $this->enrichCopilotVotes($rest);
 	}
 
-	private function sendForwardMessages(Chat $chat, MessageCollection $messages): Result
+	private function sendForwardMessages(Chat $chat, MessageCollection $messages, bool $sentFromUi): Result
 	{
 		$result = new Result();
 
@@ -525,14 +683,7 @@ class Message extends BaseController
 			return $result->addError(new MessageError(MessageError::TOO_MANY_MESSAGES));
 		}
 
-		$service = new ForwardService($chat);
-		$result = $service->createMessages($messages);
-
-		if (!$result->hasResult())
-		{
-			return $result->addErrors($result->getErrors());
-		}
-
-		return $result;
+		$service = new ForwardService($chat, $sentFromUi);
+		return $service->createMessages($messages);
 	}
 }

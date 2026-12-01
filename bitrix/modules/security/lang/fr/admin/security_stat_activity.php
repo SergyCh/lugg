@@ -1,10 +1,10 @@
-<?
+<?php
 $MESS["SEC_STATACT_503_TEMPLATE"] = "Modèle de page qui sera affichée à l'utilisateur bloqué";
 $MESS["SEC_STATACT_BUTTON_OFF"] = "Désactiver le Contrôle de l'Activité";
 $MESS["SEC_STATACT_BUTTON_ON"] = "Activer le contrôle de l'activité";
 $MESS["SEC_STATACT_DEFENCE_DELAY"] = "Bloquer pour un certain temps";
 $MESS["SEC_STATACT_DEFENCE_DELAY_MEAS"] = "(sec.)";
-$MESS["SEC_STATACT_DEFENCE_LOG"] = "Ajouter une entrée au journal des évènements : ";
+$MESS["SEC_STATACT_DEFENCE_LOG"] = "Ajouter une entrée au journal des événements :";
 $MESS["SEC_STATACT_DEFENCE_MAX_HITS"] = "il a été effectué plus de";
 $MESS["SEC_STATACT_DEFENCE_MAX_HITS_MEAS"] = "des hits";
 $MESS["SEC_STATACT_DEFENCE_STACK_TIME"] = "si au cours de";
@@ -20,4 +20,3 @@ $MESS["SEC_STATACT_ON"] = "Contrôle d'activité est activé.";
 $MESS["SEC_STATACT_PARAMS_TAB"] = "Paramètres";
 $MESS["SEC_STATACT_PARAMS_TAB_TITLE"] = "Réglages des paramètres du contrôle d'activité.";
 $MESS["SEC_STATACT_TITLE"] = "Contrôle de l'activité";
-?>

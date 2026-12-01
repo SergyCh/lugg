@@ -2,13 +2,14 @@
 this.BX = this.BX || {};
 this.BX.Tasks = this.BX.Tasks || {};
 this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
-(function (exports, main_core, main_popup, ui_system_skeleton, tasks_v2_lib_idUtils) {
+(function (exports, main_core, main_popup, ui_a11y, ui_system_skeleton, tasks_v2_lib_idUtils) {
 	'use strict';
 
 	const settings = main_core.Extension.getSettings('tasks.v2.application.task-card');
 	const load = top.BX.Runtime.loadExtension;
 	class TaskCard {
 		static showCompactCard(params = {}) {
+			TaskCard.#captureInputModality(params);
 			if (window !== top) {
 				void load('tasks.v2.application.task-card').then(exports => exports.TaskCard.showCompactCard(params));
 				return;
@@ -35,6 +36,10 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 				content,
 				cacheable: false,
 				closeByEsc: true,
+				autoHide: true,
+				// Keep and restore focus regardless of the server-side accessibility default (trap is off by default).
+				focusTrap: true,
+				ariaLabel: main_core.Loc.getMessage('TASKS_V2_TC_COMPACT_DIALOG_LABEL'),
 				events: {
 					onAfterClose: () => card?.unmount()
 				},
@@ -48,9 +53,13 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 				card = new exports.TaskCompactCard(params);
 				card.mount(popup);
 			});
+
+			// main.popup does not set aria-modal; set it before show() so the dialog is modal even if the app fails to load.
+			main_core.Dom.attr(popup.getPopupContainer(), 'aria-modal', 'true');
 			popup.show();
 		}
 		static showFullCard(params = {}) {
+			TaskCard.#captureInputModality(params);
 			let card = null;
 			const options = {
 				contentCallback: async slider => {
@@ -78,6 +87,7 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 			return {
 				mount: container => {
 					const skeleton = main_core.Tag.render`<div style="width: 100%; height: 100%" />`;
+					main_core.Dom.attr(container, 'aria-busy', 'true');
 					main_core.Dom.append(skeleton, container);
 					void ui_system_skeleton.renderSkeleton('/bitrix/js/tasks/v2/application/task-card/src/skeleton-full-embedded.html?v=1', skeleton);
 					void loading.then(exports => {
@@ -85,6 +95,7 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 							return;
 						}
 						main_core.Dom.remove(skeleton, container);
+						main_core.Dom.attr(container, 'aria-busy', null);
 						card = new exports.TaskFullCard(params);
 						void card.mountEmbedded(container);
 					});
@@ -107,9 +118,17 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 			}
 			return new main_core.Uri(path).setQueryParam('id', id).toString();
 		}
+
+		// Written once, at the gesture: showCompactCard runs again in the top window, where a second
+		// read would already report a different modality. Pointer and unknown suppress the initial ring.
+		static #captureInputModality(params) {
+			if (params.focusVisible === undefined && ui_a11y.FocusMonitor.Instance.getLastInputModality() !== 'keyboard') {
+				params.focusVisible = false;
+			}
+		}
 	}
 
 	exports.TaskCard = TaskCard;
 
-})(this.BX.Tasks.V2.Application = this.BX.Tasks.V2.Application || {}, BX, BX.Main, BX.UI.System, BX.Tasks.V2.Lib);
+})(this.BX.Tasks.V2.Application = this.BX.Tasks.V2.Application || {}, BX, BX.Main, BX.UI.Accessibility, BX.UI.System, BX.Tasks.V2.Lib);
 //# sourceMappingURL=task-card.bundle.js.map

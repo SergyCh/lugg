@@ -1,0 +1,19 @@
+<?php
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_BUTTON_SCHEDULE'] = 'Planen';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_CLOSING_ALERT_DESCRIPTION'] = 'Die Nachricht wird nicht geplant, der eingegebene Text wird nicht gespeichert';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_CLOSING_ALERT_TITLE'] = 'Ohne Speichern beenden';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_ERROR_ACCESS_DENIED'] = 'Sie haben nicht genügend Rechte, um Nachrichten in diesem Chat zu senden.';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_ERROR_CHAT_LIMIT'] = 'In diesem Chat gibt es bereits tausend geplante Nachrichten von allen Teilnehmern. Bitte senden oder löschen Sie einige Ihrer geplanten Nachrichten.';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_ERROR_CHAT_NOT_FOUND'] = 'Chat wurde nicht gefunden.';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_ERROR_MESSAGE_TOO_LONG'] = 'Der Nachrichtentext überschreitet 20.000 Zeichen';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_ERROR_NOT_FOUND'] = 'Diese geplante Nachricht wurde bereits gesendet oder gelöscht';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_ERROR_SEND_AT_OUT_OF_RANGE'] = 'Wählen Sie einen Zeitpunkt frühestens in 1 Minute und spätestens in einem Jahr';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_MESSAGE_PLACEHOLDER'] = 'Nachricht schreiben';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_PICKER_CONFIRM'] = 'Planen';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_PICKER_ITEM_IN_HOUR'] = 'In 1 Stunde';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_PICKER_ITEM_TOMORROW'] = 'Morgen, #TIME#';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_PICKER_TITLE'] = 'Sendezeit wählen';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_SEND_AT_LABEL'] = 'Sendezeit';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_TITLE'] = 'Geplante Nachricht';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_TOAST_RESCHEDULED'] = 'Sendezeit auf #DATE# geändert';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_TOAST_SCHEDULED'] = 'Nachricht geplant: #DATE#';

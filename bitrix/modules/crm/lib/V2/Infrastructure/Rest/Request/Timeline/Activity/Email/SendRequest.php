@@ -21,4 +21,8 @@ class SendRequest extends Request
 	public ?string $body = null;
 
 	public ?string $from = null;
+
+	public ?int $senderId = null;
+
+	public ?int $mailboxId = null;
 }

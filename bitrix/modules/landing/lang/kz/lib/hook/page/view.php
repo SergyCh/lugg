@@ -6,4 +6,4 @@ $MESS["LANDING_HOOK_VIEW_TYPE_ALL"] = "Барлық жағынан шегіні�
 $MESS["LANDING_HOOK_VIEW_TYPE_LTR"] = "Үстіңгі және бүйірлік шегініс";
 $MESS["LANDING_HOOK_VIEW_TYPE_MOBILE"] = "Мобильді құрылғылар үшін";
 $MESS["LANDING_HOOK_VIEW_TYPE_NO"] = "Шегініссіз";
-$MESS["LANDING_HOOK_VIEW_USE"] = "Парақшаны жеке ұсыну";
+$MESS["LANDING_HOOK_VIEW_USE"] = "Бетті жеке ұсыну";

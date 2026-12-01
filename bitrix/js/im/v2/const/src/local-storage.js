@@ -12,6 +12,9 @@ export const LocalStorageKey = Object.freeze({
 	audioPlaybackRate: 'audioPlaybackRate',
 	emotePopupTab: 'emotePopupTab',
 	invitePopupTab: 'invitePopupTab',
+	invitePopupGuestTabReset: 'invitePopupGuestTabReset',
 	taskCommentsCardOpened: 'taskCommentsCardOpened',
 	copilotWidgetLastDialogId: 'copilotWidgetLastDialogId',
+	defaultReactionPending: 'defaultReactionPending',
+	threadLocalMarks: 'threadLocalMarks',
 });

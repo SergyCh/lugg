@@ -18,6 +18,7 @@ $MESS["SIGN_SIGNERS_GRID_DELETE_HINT_FAIL"] = "Gruppe konnte nicht gelöscht wer
 $MESS["SIGN_SIGNERS_GRID_DELETE_HINT_SUCCESS"] = "Gruppe wurde gelöscht.";
 $MESS["SIGN_SIGNERS_GRID_DELETE_POPUP_NO"] = "Abbrechen";
 $MESS["SIGN_SIGNERS_GRID_DELETE_POPUP_YES"] = "Ja";
+$MESS['SIGN_SIGNERS_GRID_HAND_OUT_HINT_FAIL'] = 'Das Formular für die Aushändigung konnte nicht geöffnet werden. Versuchen Sie es erneut';
 $MESS["SIGN_SIGNERS_GRID_LIST_CREATE_FAIL"] = "Fehler beim Erstellen einer Gruppe.";
 $MESS["SIGN_SIGNERS_GRID_LIST_CREATE_SUCCESS"] = "Gruppe wurde erstellt.";
 $MESS["SIGN_SIGNERS_GRID_LIST_RENAME_FAIL"] = "Gruppe konnte nicht umbenannt werden. Versuchen Sie es später erneut.";

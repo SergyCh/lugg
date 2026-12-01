@@ -40,7 +40,7 @@ jn.define('more-menu/block/company/integrator/src/contact-card', (require, expor
 		/**
 		 * @param {Object} props
 		 * @param {IntegratorInfo} props.integrator
-		 * @param {PageManager} [props.parentWidget]
+		 * @param {LayoutWidget} [props.parentWidget]
 		 */
 		static open(props = {})
 		{

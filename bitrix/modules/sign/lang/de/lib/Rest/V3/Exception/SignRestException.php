@@ -1,0 +1,23 @@
+<?php
+$MESS["SIGN_REST_V3_EXCEPTION_AUTHTYPENOTALLOWEDEXCEPTION_MSG"] = 'Diese Methode ist nur für Apps und eingehende WebHooks verfügbar.';
+$MESS["SIGN_REST_V3_EXCEPTION_B2EACCESSDENIEDEXCEPTION_MSG"] = 'Sie haben nicht genügend Rechte, um diese Aktion in HR-Dokumenten auszuführen. Bitte wenden Sie sich an Ihren Bitrix24-Administrator.';
+$MESS["SIGN_REST_V3_EXCEPTION_B2ETARIFFRESTRICTEDEXCEPTION_MSG"] = 'HR-Dokumente sind in Ihrem aktuellen Tarif nicht verfügbar.';
+$MESS["SIGN_REST_V3_EXCEPTION_B2EUNAVAILABLEEXCEPTION_MSG"] = 'HR-Dokumente sind in diesem Bitrix24 nicht verfügbar.';
+$MESS["SIGN_REST_V3_EXCEPTION_BATCHNOTSUPPORTEDEXCEPTION_MSG"] = 'Diese Methode kann nicht in einer Batch-Anfrage aufgerufen werden. Rufen Sie sie einzeln auf.';
+$MESS["SIGN_REST_V3_EXCEPTION_EXTERNALSETTINGSFROMINTEGRATIONEXCEPTION_MSG"] = 'Dieses Feld wird gemäß den Vorlageneinstellungen aus 1C übernommen. Entfernen Sie es aus der Anfrage.';
+$MESS["SIGN_REST_V3_EXCEPTION_LEGALACCESSDENIEDEXCEPTION_MSG"] = 'Sie haben nicht genügend Rechte, um persönliche Informationen im Mitarbeiterprofil anzuzeigen oder zu bearbeiten. Bitte wenden Sie sich an Ihren Bitrix24-Administrator.';
+$MESS["SIGN_REST_V3_EXCEPTION_LEGALFIELDSINVALIDEXCEPTION_MSG"] = 'Prüfen Sie die übergebenen Felder mit persönlichen Informationen.';
+$MESS["SIGN_REST_V3_EXCEPTION_LEGALUSERINACTIVEEXCEPTION_MSG"] = 'Persönliche Informationen können nicht angegeben werden, da dieser Mitarbeiter entlassen wurde.';
+$MESS["SIGN_REST_V3_EXCEPTION_LEGALUSERNOTFOUNDEXCEPTION_MSG"] = 'Mitarbeiter mit dieser ID wurde nicht gefunden.';
+$MESS["SIGN_REST_V3_EXCEPTION_LEGALUSERNOTSUPPORTEDEXCEPTION_MSG"] = 'Persönliche Informationen können nicht angegeben werden, da dieser Mitarbeiter ein Dienstkonto oder ein Projektgast ist.';
+$MESS["SIGN_REST_V3_EXCEPTION_MEMBERROLENOTRESOLVEDEXCEPTION_MSG"] = 'Für diesen Unterzeichner wurde kein Mitarbeiter mit der in der Vorlage festgelegten Rolle gefunden. Prüfen Sie die Unternehmensstruktur oder geben Sie einen anderen Unterzeichner an.';
+$MESS["SIGN_REST_V3_EXCEPTION_RESPONSIBLENOTALLOWEDEXCEPTION_MSG"] = 'Dieser Mitarbeiter kann nicht als verantwortliche Person zugewiesen werden. Geben Sie einen Mitarbeiter an, der Dokumente mit dieser Vorlage senden darf.';
+$MESS["SIGN_REST_V3_EXCEPTION_SCOPEREQUIREDEXCEPTION_MSG"] = 'Fehlendes Zugriffsrecht: #SCOPE#. Fügen Sie es in den Einstellungen der App oder des eingehenden WebHooks hinzu.';
+$MESS["SIGN_REST_V3_EXCEPTION_SIGNERNOTFOUNDEXCEPTION_MSG"] = 'Mitarbeiter wurde nicht gefunden oder kann keine Dokumente unterschreiben. Bitte geben Sie einen anderen Unterzeichner an.';
+$MESS["SIGN_REST_V3_EXCEPTION_SIGNINGSERVICETEMPORARYERROREXCEPTION_MSG"] = 'Der Signaturdienst ist vorübergehend nicht verfügbar. Das Dokument konnte nicht gesendet werden. Bitte wiederholen Sie die Anfrage später.';
+$MESS["SIGN_REST_V3_EXCEPTION_TEMPLATECOMPANYNOTFOUNDEXCEPTION_MSG"] = 'Das mit der Vorlage verknüpfte Unternehmen konnte nicht gefunden werden.';
+$MESS["SIGN_REST_V3_EXCEPTION_TEMPLATEFILEINVALIDEXCEPTION_MSG"] = 'Die Vorlagendatei ist nicht verfügbar. Ersetzen Sie die Datei in Bitrix24 oder wählen Sie eine andere Vorlage aus.';
+$MESS["SIGN_REST_V3_EXCEPTION_TEMPLATEFOLDERNOTFOUNDEXCEPTION_MSG"] = 'Das Paket wurde nicht gefunden oder ist für den Versand nicht verfügbar. Wählen Sie eines der verfügbaren Pakete aus.';
+$MESS["SIGN_REST_V3_EXCEPTION_TEMPLATEFOLDERSUNAVAILABLEEXCEPTION_MSG"] = 'Vorlagenpakete sind in diesem Bitrix24 nicht verfügbar.';
+$MESS["SIGN_REST_V3_EXCEPTION_TEMPLATENOTFOUNDEXCEPTION_MSG"] = 'Die Vorlage wurde nicht gefunden oder ist für den Versand nicht verfügbar. Wählen Sie eine der verfügbaren Vorlagen aus.';
+$MESS["SIGN_REST_V3_EXCEPTION_TEMPLATESUNAVAILABLEEXCEPTION_MSG"] = 'Vorlagen für HR-Dokumente sind in diesem Bitrix24 nicht verfügbar.';

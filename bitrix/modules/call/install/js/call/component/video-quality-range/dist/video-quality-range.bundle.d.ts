@@ -19,6 +19,7 @@ declare namespace BX.Call.Component {
 		constructor(config: VideoQualityRangeConfig);
 		init(): HTMLElement;
 		setDisabled(value: boolean): void;
+		setDefaultHeight(value: number): void;
 		destroy(): void;
 	}
 }

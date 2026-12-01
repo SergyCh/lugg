@@ -21,9 +21,11 @@ jn.define('stafftrack/check-in-v2/onboarding/src/slides/base', (require, exports
 
 			this.state = {
 				loadingButton: false,
+				hasWidth: false,
 			};
 
 			this.handleOnEnableClick = this.handleOnEnableClick.bind(this);
+			this.handleOnLayout = this.handleOnLayout.bind(this);
 		}
 
 		render()
@@ -32,6 +34,7 @@ jn.define('stafftrack/check-in-v2/onboarding/src/slides/base', (require, exports
 
 			return View(
 				{
+					onLayout: this.handleOnLayout,
 					style: {
 						flex: 1,
 						backgroundColorGradient: {
@@ -115,10 +118,23 @@ jn.define('stafftrack/check-in-v2/onboarding/src/slides/base', (require, exports
 			);
 		}
 
+		handleOnLayout({ width })
+		{
+			if (width > 0 && !this.state.hasWidth)
+			{
+				this.setState({ hasWidth: true });
+			}
+		}
+
 		renderButton()
 		{
-			const { loadingButton } = this.state;
+			const { loadingButton, hasWidth } = this.state;
 			const text = this.props.buttonText;
+
+			if (!hasWidth)
+			{
+				return View({ style: { height: 48 } });
+			}
 
 			return Button({
 				testId: `onboarding-slide-button-${this.props.id}-next`,

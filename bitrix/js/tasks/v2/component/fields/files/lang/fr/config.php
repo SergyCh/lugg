@@ -1,11 +1,19 @@
 <?php
 $MESS["TASKS_V2_FILES_ADD"] = "Ajouter";
 $MESS["TASKS_V2_FILES_CLEAR"] = "Tout supprimer";
+$MESS["TASKS_V2_FILES_CLOSE"] = "Fermer";
+$MESS["TASKS_V2_FILES_COLLAPSE"] = "Afficher moins";
 $MESS["TASKS_V2_FILES_COUNT"] = "Fichiers : #COUNT#";
 $MESS["TASKS_V2_FILES_DOWNLOAD_ARCHIVE"] = "Télécharger tout (#FILES_SIZE#)";
+$MESS["TASKS_V2_FILES_EXPAND"] = "Afficher plus";
 $MESS["TASKS_V2_FILES_LOADING"] = "Chargement des fichiers";
 $MESS["TASKS_V2_FILES_MORE"] = "plus";
 $MESS["TASKS_V2_FILES_MY_DRIVE"] = "Mon Drive";
 $MESS["TASKS_V2_FILES_TITLE"] = "Fichiers";
 $MESS["TASKS_V2_FILES_UPLOAD"] = "Importer les fichiers";
 $MESS["TASKS_V2_FILES_UPLOAD_BUTTON"] = "Chargement";
+$MESS["TASKS_V2_FILES_VIEW_LIST"] = "Liste";
+$MESS["TASKS_V2_FILES_VIEW_ONBOARDING_TEXT"] = "Sélectionnez le mode d'affichage préféré des fichiers : liste ou vignettes.";
+$MESS["TASKS_V2_FILES_VIEW_ONBOARDING_TITLE"] = "Définir le mode d'affichage des fichiers";
+$MESS["TASKS_V2_FILES_VIEW_SWITCHER_TITLE"] = "Mode d'affichage";
+$MESS["TASKS_V2_FILES_VIEW_TILE"] = "Vignettes";

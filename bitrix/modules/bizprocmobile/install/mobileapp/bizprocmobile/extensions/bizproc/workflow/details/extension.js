@@ -5,8 +5,8 @@ jn.define('bizproc/workflow/details', (require, exports, module) => {
 	const { Color } = require('tokens');
 	const AppTheme = require('apptheme');
 	const { Alert } = require('alert');
+	const { ajaxPublicErrorHandler } = require('error');
 	const { Loc } = require('loc');
-	const { NotifyManager } = require('notify-manager');
 	const { EventEmitter } = require('event-emitter');
 	const { Haptics } = require('haptics');
 	const { PureComponent } = require('layout/pure-component');
@@ -247,20 +247,23 @@ jn.define('bizproc/workflow/details', (require, exports, module) => {
 						});
 					}
 				})
-				.catch((response) => {
-					console.error(response.errors);
-
+				.catch(async (response) => {
 					const isNetworkErrorHandled = handleNetworkError(response.errors, this.layout);
-					if (!isNetworkErrorHandled && Array.isArray(response.errors))
-					{
-						NotifyManager.showErrors(response.errors);
-					}
 
 					this.setState({
 						workflow: {},
 						additionalContentIsLoaded: true,
 						canView: true,
 					});
+
+					if (!isNetworkErrorHandled && Array.isArray(response.errors))
+					{
+						await ajaxPublicErrorHandler(response);
+					}
+					else
+					{
+						console.error(response.errors);
+					}
 				})
 			;
 		}

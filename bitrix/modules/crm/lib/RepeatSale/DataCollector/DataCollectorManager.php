@@ -80,6 +80,11 @@ final class DataCollectorManager
 				return [];
 			}
 
+			$baseDeal = $this->baseDealIdentifier !== null
+				? $this->fetchBaseDeal($this->baseDealIdentifier)
+				: []
+			;
+
 			$dealCollectorParams = [
 				'entityId' => $this->entityIdentifier->getEntityId(),
 				'clientIdentifiers' => [
@@ -89,15 +94,17 @@ final class DataCollectorManager
 			if ($this->baseDealIdentifier !== null)
 			{
 				$dealCollectorParams['excludeId'] = $this->baseDealIdentifier->getEntityId();
+
+				if (!empty($baseDeal))
+				{
+					// the base deal goes to the AI apart from the history, but the purchases aggregate
+					// counts it - and only the one this user was allowed to read
+					$dealCollectorParams['baseEntityId'] = $this->baseDealIdentifier->getEntityId();
+				}
 			}
 
 			[$dealsList, $ordersSummary] = $this->getDealCollector()->getMarkers($dealCollectorParams);
 			$dealsList ??= [];
-
-			$baseDeal = $this->baseDealIdentifier !== null
-				? $this->fetchBaseDeal($this->baseDealIdentifier)
-				: []
-			;
 
 			$dealsListForChannel = empty($baseDeal) ? $dealsList : [...$dealsList, $baseDeal];
 
@@ -113,6 +120,8 @@ final class DataCollectorManager
 				$result['base_deal'] = $baseDeal;
 			}
 
+			$this->applyTranscriptBudget($result);
+
 			return $result;
 		}
 		catch (Throwable $exception)
@@ -127,6 +136,36 @@ final class DataCollectorManager
 
 			return [];
 		}
+	}
+
+	/**
+	 * Applies the aggregate transcript budget (layer A) across the client's communication_data,
+	 * base deal first, then deals_list by freshness. No-op when the feature or budget is off.
+	 *
+	 * @param array<string, mixed> $result
+	 */
+	private function applyTranscriptBudget(array &$result): void
+	{
+		$commBlocks = [];
+
+		if (isset($result['base_deal']['communication_data']) && is_array($result['base_deal']['communication_data']))
+		{
+			$commBlocks[] = &$result['base_deal']['communication_data'];
+		}
+
+		if (isset($result['deals_list']) && is_array($result['deals_list']))
+		{
+			foreach ($result['deals_list'] as &$deal)
+			{
+				if (isset($deal['communication_data']) && is_array($deal['communication_data']))
+				{
+					$commBlocks[] = &$deal['communication_data'];
+				}
+			}
+			unset($deal);
+		}
+
+		(new TranscriptBudgetTrimmer())->trimResult($commBlocks);
 	}
 
 	private function getClientCollector(): ClientDataCollector

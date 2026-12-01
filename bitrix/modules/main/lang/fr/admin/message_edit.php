@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["ACTIVE"] = "Actif(ve) : ";
 $MESS["ADD"] = "Ajouter";
 $MESS["ATTACHMENT_DYNAMIC"] = "Utilisez les champs de emailevent Adresse";
@@ -13,7 +13,7 @@ $MESS["ATTACHMENT_TAB_TITLE"] = "Adresse pièces jointes";
 $MESS["AVAILABLE_FIELDS"] = "Champs accessibles : ";
 $MESS["AVAILABLE_FIELDS_ATTACHMENT"] = "Images jointes : ";
 $MESS["EDIT_MESSAGE_TITLE"] = "Modifier adresse email # #ID#";
-$MESS["EVENT_NAME"] = "Type de l'évènement : ";
+$MESS["EVENT_NAME"] = "Type de l'événement :";
 $MESS["LAST_UPDATE"] = "A été modifié(e) : ";
 $MESS["LID"] = "Site : ";
 $MESS["MAIN_COPY_RECORD"] = "Copie";
@@ -52,9 +52,8 @@ $MESS["RECORD_LIST_TITLE"] = "Accéder à la liste de modèles";
 $MESS["RESET"] = "Annuler";
 $MESS["SAVE"] = "Enregistrer";
 $MESS["SUBJECT"] = "Sujet : ";
-$MESS["TYPE_EDIT"] = "Type d'évènement";
-$MESS["TYPE_EDIT_TITLE"] = "Modifier le type d'évènement email";
+$MESS["TYPE_EDIT"] = "Type d'événement";
+$MESS["TYPE_EDIT_TITLE"] = "Modifier le type d'événement email";
 $MESS["main_mess_edit_fields"] = "Champs de message";
 $MESS["main_mess_edit_lang"] = "Langue : ";
 $MESS["main_mess_edit_lang_not_set"] = "(non défini)";
-?>

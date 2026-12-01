@@ -1,0 +1,7 @@
+<?php
+$MESS["STAFFTRACKMOBILE_LOCATION_PERMISSION_GRANTED_POPUP_AUTO_DESCRIPTION"] = "L'accesso alla posizione è stato consentito. Ora i tuoi check-in sono automatizzati.";
+$MESS["STAFFTRACKMOBILE_LOCATION_PERMISSION_GRANTED_POPUP_AUTO_TITLE"] = "Check-in automatico abilitato";
+$MESS["STAFFTRACKMOBILE_LOCATION_PERMISSION_GRANTED_POPUP_BUTTON"] = "Visualizza check-in";
+$MESS["STAFFTRACKMOBILE_LOCATION_PERMISSION_GRANTED_POPUP_HEADER"] = "Check-in";
+$MESS["STAFFTRACKMOBILE_LOCATION_PERMISSION_GRANTED_POPUP_TIMEMAN_DESCRIPTION"] = "Condividi la tua posizione all'inizio di ogni giornata lavorativa.";
+$MESS["STAFFTRACKMOBILE_LOCATION_PERMISSION_GRANTED_POPUP_TIMEMAN_TITLE"] = "Check-in all'inizio della giornata lavorativa abilitato";

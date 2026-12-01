@@ -1,7 +1,5 @@
 <?php
-$MESS["CALL_LIST_RECENT_ACTIVE_CALL_ANOTHER_DEVICE"] = "A chamada foi feita em outro dispositivo";
-$MESS["CALL_LIST_RECENT_ACTIVE_CALL_HANGUP"] = "Desligar";
-$MESS["CALL_LIST_RECENT_ACTIVE_CALL_JOIN"] = "Participar";
-$MESS["CALL_LIST_RECENT_ACTIVE_CALL_JOIN_AUDIO"] = "Apenas áudio";
-$MESS["CALL_LIST_RECENT_ACTIVE_CALL_JOIN_VIDEO"] = "Com vídeo";
-$MESS["CALL_LIST_RECENT_ACTIVE_CALL_RETURN"] = "Voltar para chamada";
+$MESS["CALL_MULTI_DEVICE_DIALOG_CANCEL"] = "Cancelar";
+$MESS["CALL_MULTI_DEVICE_DIALOG_CONFIRM"] = "Sim";
+$MESS["CALL_MULTI_DEVICE_DIALOG_MESSAGE"] = "A chamada já está em andamento em outro dispositivo. Entrar aqui encerrará a chamada naquele dispositivo. Deseja entrar na chamada novamente?";
+$MESS["CALL_MULTI_DEVICE_DIALOG_TITLE"] = "Chamada em andamento";

@@ -11,4 +11,5 @@ $MESS["GROUPING_DATE"] = "Күні";
 $MESS["GROUPING_LINE"] = "Желілер";
 $MESS["GROUPING_RESPONSIBLE"] = "Жауаптыға";
 $MESS["REPORT_OPERATOR_DEMO_NAME_PREFIX_NEW"] = "Оператор";
+$MESS["REPORT_STATISTICS_ACCESS_DENIED"] = "Статистиканы қарауға құқық жеткіліксіз";
 $MESS["WHAT_WILL_CALCULATE"] = "Не санаймыз:";

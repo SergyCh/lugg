@@ -14,7 +14,11 @@ import './card.css';
 // @vue/component
 export const CardBlock = defineComponent({
 	name: 'CardBlock',
-	components: { BaseBlock, TextContent, ButtonBlock },
+	components: { BaseBlock, TextContent, ButtonBlock } as {
+		BaseBlock: typeof BaseBlock,
+		TextContent: typeof TextContent,
+		ButtonBlock: typeof ButtonBlock,
+	},
 	props: {
 		message: {
 			type: Object,

@@ -19,6 +19,7 @@ return [
 		'im.v2.const',
 		'im.v2.lib.access',
 		'im.v2.lib.auto-delete',
+		'im.v2.lib.entity-selector-config',
 		'im.v2.lib.feature',
 		'im.v2.lib.utils',
 		'im.v2.provider.service.chat',

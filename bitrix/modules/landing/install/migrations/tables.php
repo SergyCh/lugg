@@ -61,6 +61,7 @@ $migration->table('b_landing_block')->create(function (\Bitrix\Main\UpdateSystem
 	$columns->char('ACCESS', 1)->notNull()->default('X');
 	$columns->mediumText('SOURCE_PARAMS');
 	$columns->mediumText('CONTENT')->notNull();
+	$columns->mediumText('MARKUP_MANIFEST');
 	$columns->mediumText('SEARCH_CONTENT');
 	$columns->text('ASSETS');
 	$columns->text('FAVORITE_META');
@@ -109,6 +110,7 @@ $migration->table('b_landing_site')->create(function (\Bitrix\Main\UpdateSystem\
 	$table->addIndex('IX_B_SITE_DELETED', ['DELETED']);
 	$table->addIndex('IX_B_SITE_XML_ID', ['XML_ID']);
 	$table->addIndex('IX_B_SITE_SPECIAL', ['SPECIAL']);
+	$table->addIndex('IX_B_LANDING_SITE_CREATED_BY_DATE', ['CREATED_BY_ID', 'DATE_CREATE']);
 });
 
 $migration->table('b_landing_domain')->create(function (\Bitrix\Main\UpdateSystem\Migration\CreateTableBuilder $table) {
@@ -551,6 +553,8 @@ $migration->table('b_landing_copilot_generations')->create(function (\Bitrix\Mai
 	$columns->datetime('DATE_CREATE')->notNull();
 	$columns->datetime('DATE_FINISHED');
 	$table->addIndex('IX_LANDING_COPILOT_GENERATION_SITE', ['SITE_ID']);
+	$table->addIndex('IX_LANDING_COPILOT_GENERATION_SCENARIO_ID', ['SCENARIO', 'ID']);
+	$table->addIndex('IX_B_LANDING_COPILOT_GENERATIONS_AUTHOR_SCENARIO', ['CREATED_BY_ID', 'SCENARIO']);
 });
 
 $migration->table('b_landing_copilot_requests')->create(function (\Bitrix\Main\UpdateSystem\Migration\CreateTableBuilder $table) {
@@ -620,6 +624,39 @@ $migration->table('b_landing_ai_site_binding')->create(function (\Bitrix\Main\Up
 	$table->addUniqueIndex('UX_LANDING_AI_SITE_BINDING_USER_SITE', ['USER_ID', 'SITE_ID']);
 	$table->addIndex('IX_LANDING_AI_SITE_BINDING_USER_DRAFT', ['USER_ID', 'SITE_ID', 'GENERATION_ID']);
 	$table->addUniqueIndex('UX_LANDING_AI_SITE_BINDING_GENERATION', ['GENERATION_ID']);
+	$table->addIndex('IX_LANDING_AI_SITE_BINDING_SITE', ['SITE_ID']);
+});
+
+$migration->table('b_landing_ai_prompt_handoff')->create(function (\Bitrix\Main\UpdateSystem\Migration\CreateTableBuilder $table) {
+	$table->addId();
+	$columns = $table->addColumn();
+	$columns->char('TOKEN_HASH', 64)->notNull();
+	$columns->int('USER_ID')->notNull();
+	$columns->varchar('TARGET', 16)->notNull();
+	$columns->int('SITE_ID');
+	$columns->int('BINDING_ID');
+	$columns->text('PROMPT');
+	$columns->datetime('DATE_CREATE')->notNull();
+	$columns->datetime('DATE_EXPIRE')->notNull();
+	$columns->datetime('DATE_USED');
+	$table->addUniqueIndex('UX_LANDING_AI_PROMPT_HANDOFF_HASH', ['TOKEN_HASH']);
+	$table->addIndex('IX_LANDING_AI_PROMPT_HANDOFF_EXPIRE', ['DATE_EXPIRE']);
+	$table->addIndex('IX_LANDING_AI_PROMPT_HANDOFF_USER', ['USER_ID', 'DATE_CREATE']);
+});
+
+$migration->table('b_landing_markup_upload')->create(function (\Bitrix\Main\UpdateSystem\Migration\CreateTableBuilder $table) {
+	$table->addId();
+	$columns = $table->addColumn();
+	$columns->varchar('UID', 32)->notNull();
+	$columns->int('CREATED_BY_ID')->notNull();
+	$columns->varchar('TARGET_MODE', 10)->notNull();
+	$columns->int('TARGET_ID')->notNull();
+	$columns->mediumText('FILES');
+	$columns->datetime('DATE_CREATE');
+	$columns->datetime('DATE_MODIFY')->notNull();
+	$table->addUniqueIndex('UX_LANDING_MARKUP_UPLOAD_UID', ['UID']);
+	$table->addIndex('IX_LANDING_MARKUP_UPLOAD_DATE_MODIFY', ['DATE_MODIFY']);
+	$table->addIndex('IX_LANDING_MARKUP_UPLOAD_CREATED_BY_MODIFY', ['CREATED_BY_ID', 'DATE_MODIFY']);
 });
 
 $migration->table('b_landing_vibe')->create(function (\Bitrix\Main\UpdateSystem\Migration\CreateTableBuilder $table) {

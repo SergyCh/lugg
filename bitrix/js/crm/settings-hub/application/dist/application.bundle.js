@@ -2,53 +2,119 @@
 this.BX = this.BX || {};
 this.BX.Crm = this.BX.Crm || {};
 this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
-(function (exports, main_core, ui_notification, ui_vue3, ui_vue3_mixins_locMixin, ui_iconSet_api_vue, ui_iconSet_outline, ui_buttons, ui_system_input_vue, ui_vue3_components_popup, ui_system_label, ui_system_label_vue, ui_vue3_components_switcher, ui_switcher) {
+(function (exports, main_core, ui_notification, ui_vue3, ui_vue3_mixins_locMixin, ui_system_input_vue, ui_iconSet_api_vue, ui_iconSet_outline, ui_buttons, ui_vue3_components_popup, ui_vue3_components_button, ui_system_label, ui_system_label_vue, ui_vue3_directives_hint, ui_vue3_components_switcher, ui_switcher) {
 	'use strict';
 
-	const CrmSettingsHubActiveCapabilityChip = ui_vue3.defineComponent({
-		name: 'CrmSettingsHubActiveCapabilityChip',
+	const CrmSettingsHubHubSearch = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubHubSearch',
 		components: {
-			BIcon: ui_iconSet_api_vue.BIcon
+			BInput: ui_system_input_vue.BInput
 		},
 		mixins: [ui_vue3_mixins_locMixin.locMixin],
 		props: {
-			title: {
+			modelValue: {
 				type: String,
 				required: true
 			}
 		},
-		emits: ['clear'],
+		emits: ['update:modelValue', 'clear', 'focus'],
 		setup() {
 			return {
-				Outline: ui_iconSet_api_vue.Outline
+				InputDesign: ui_system_input_vue.InputDesign,
+				InputSize: ui_system_input_vue.InputSize
 			};
 		},
 		computed: {
-			prefixText() {
-				return this.loc('CRM_SETTINGS_HUB_ACTIVE_PREFIX');
-			},
-			clearText() {
-				return this.loc('CRM_SETTINGS_HUB_ACTIVE_CLEAR');
+			placeholderText() {
+				return this.loc('CRM_SETTINGS_HUB_SEARCH_PLACEHOLDER');
 			}
 		},
 		template: `
 		<div
-			class="crm-settings-hub-application__active"
-			data-testid="crm-settings-hub-application-active-capability"
+			class="crm-settings-hub-application__search"
+			data-testid="crm-settings-hub-application-search-input"
+			role="search"
 		>
-			<span class="crm-settings-hub-application__active-label">{{ prefixText }}</span>
-			<span class="crm-settings-hub-application__active-title">{{ title }}</span>
-			<button
-				type="button"
-				class="crm-settings-hub-application__active-clear"
-				data-testid="crm-settings-hub-application-active-capability-clear"
-				:aria-label="clearText"
-				:title="clearText"
-				@click="$emit('clear')"
-			>
-				<BIcon :name="Outline.CROSS_M" class="crm-settings-hub-application__active-clear-icon"/>
-			</button>
+			<BInput
+				:model-value="modelValue"
+				:placeholder="placeholderText"
+				:aria-label="placeholderText"
+				type="search"
+				:size="InputSize.Lg"
+				:design="InputDesign.Grey"
+				:with-search="true"
+				:with-clear="modelValue !== ''"
+				:stretched="true"
+				@update:model-value="$emit('update:modelValue', $event)"
+				@clear="$emit('clear')"
+				@focus="$emit('focus')"
+			/>
 		</div>
+	`
+	});
+
+	const CrmSettingsHubHubSidebar = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubHubSidebar',
+		components: {
+			CrmSettingsHubHubSearch
+		},
+		mixins: [ui_vue3_mixins_locMixin.locMixin],
+		props: {
+			sections: {
+				type: Array,
+				required: true
+			},
+			selectedId: {
+				type: String,
+				default: null
+			},
+			query: {
+				type: String,
+				required: true
+			}
+		},
+		emits: ['select-section', 'update-query', 'clear-query'],
+		computed: {
+			menuTitle() {
+				return this.loc('CRM_SETTINGS_HUB_TITLE');
+			},
+			emptyMenuText() {
+				return this.loc('CRM_SETTINGS_HUB_MENU_EMPTY');
+			}
+		},
+		template: `
+		<aside
+			class="crm-settings-hub-application__menu"
+			data-testid="crm-settings-hub-application-sidebar"
+			:aria-label="menuTitle"
+		>
+			<div class="crm-settings-hub-application__menu-title">{{ menuTitle }}</div>
+			<CrmSettingsHubHubSearch
+				:model-value="query"
+				@update:model-value="$emit('update-query', $event)"
+				@clear="$emit('clear-query')"
+			/>
+			<nav
+				class="crm-settings-hub-application__menu-list"
+				data-testid="crm-settings-hub-application-sidebar-menu-list"
+			>
+				<button
+					v-for="section in sections"
+					:key="section.id"
+					type="button"
+					class="crm-settings-hub-application__menu-item"
+					:class="{ '--active': section.id === selectedId }"
+					:data-testid="'crm-settings-hub-application-menu-' + section.id"
+					:aria-current="section.id === selectedId ? 'page' : null"
+					@click="section.id !== selectedId && $emit('select-section', section.id)"
+				>
+					<span class="crm-settings-hub-application__menu-text">{{ section.title }}</span>
+				</button>
+				<div v-if="sections.length === 0" class="crm-settings-hub-application__menu-empty">
+					{{ emptyMenuText }}
+				</div>
+			</nav>
+		</aside>
 	`
 	});
 
@@ -200,6 +266,9 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 	});
 
 	const emptyChangeHandler = () => {};
+	function composeNavigationSearchText(title, optionKey, note, why) {
+		return [title, optionKey, note, why].filter(value => value !== null && value !== '').join(' ');
+	}
 	class HubFilter {
 		#query = '';
 		#capability = null;
@@ -247,13 +316,13 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 			this.#notify();
 		}
 		matchesCapability(capability) {
-			return this.#matchesText([capability.title, capability.task]);
+			return this.#matchesText(`${capability.title} ${capability.task}`);
 		}
 		matchesSetting(setting) {
-			return this.#matchesText(setting.searchText);
+			return this.#query === '' || this.#matchesText(setting.searchText);
 		}
 		filterBlock(title, settings) {
-			const blockMatchesQuery = this.#query !== '' && this.#matchesText([title]);
+			const blockMatchesQuery = this.#query !== '' && this.#matchesText(title);
 			const matchingIds = new Set();
 			settings.forEach(setting => {
 				const matches = blockMatchesQuery || this.matchesSetting(setting);
@@ -267,9 +336,9 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 			});
 			return settings.filter(setting => matchingIds.has(setting.id));
 		}
-		#matchesText(values) {
+		#matchesText(value) {
 			const query = this.#query.toLowerCase();
-			return values.some(value => value.toLowerCase().includes(query));
+			return value.toLowerCase().includes(query);
 		}
 		#notify() {
 			this.#onChange({
@@ -376,164 +445,103 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 	`
 	});
 
-	const CrmSettingsHubHubSearch = ui_vue3.defineComponent({
-		name: 'CrmSettingsHubHubSearch',
+	const CrmSettingsHubActiveCapabilityChip = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubActiveCapabilityChip',
 		components: {
-			BInput: ui_system_input_vue.BInput
+			BIcon: ui_iconSet_api_vue.BIcon
 		},
 		mixins: [ui_vue3_mixins_locMixin.locMixin],
 		props: {
-			modelValue: {
+			title: {
 				type: String,
 				required: true
 			}
 		},
-		emits: ['update:modelValue', 'clear', 'focus'],
+		emits: ['clear'],
 		setup() {
 			return {
-				InputDesign: ui_system_input_vue.InputDesign,
-				InputSize: ui_system_input_vue.InputSize
+				Outline: ui_iconSet_api_vue.Outline
 			};
 		},
 		computed: {
-			placeholderText() {
-				return this.loc('CRM_SETTINGS_HUB_SEARCH_PLACEHOLDER');
+			prefixText() {
+				return this.loc('CRM_SETTINGS_HUB_ACTIVE_PREFIX');
+			},
+			clearText() {
+				return this.loc('CRM_SETTINGS_HUB_ACTIVE_CLEAR');
 			}
 		},
 		template: `
 		<div
-			class="crm-settings-hub-application__search"
-			data-testid="crm-settings-hub-application-search-input"
-			role="search"
+			class="crm-settings-hub-application__active"
+			data-testid="crm-settings-hub-application-active-capability"
 		>
-			<BInput
-				:model-value="modelValue"
-				:placeholder="placeholderText"
-				:aria-label="placeholderText"
-				type="search"
-				:size="InputSize.Lg"
-				:design="InputDesign.Grey"
-				:with-search="true"
-				:with-clear="true"
-				:stretched="true"
-				@update:model-value="$emit('update:modelValue', $event)"
-				@clear="$emit('clear')"
-				@focus="$emit('focus')"
-			/>
-		</div>
-	`
-	});
-
-	const CrmSettingsHubHubSidebar = ui_vue3.defineComponent({
-		name: 'CrmSettingsHubHubSidebar',
-		components: {
-			CrmSettingsHubHubSearch
-		},
-		mixins: [ui_vue3_mixins_locMixin.locMixin],
-		props: {
-			sections: {
-				type: Array,
-				required: true
-			},
-			selectedId: {
-				type: String,
-				default: null
-			},
-			query: {
-				type: String,
-				required: true
-			}
-		},
-		emits: ['select-section', 'update-query', 'clear-query'],
-		computed: {
-			menuTitle() {
-				return this.loc('CRM_SETTINGS_HUB_TITLE');
-			},
-			emptyMenuText() {
-				return this.loc('CRM_SETTINGS_HUB_MENU_EMPTY');
-			}
-		},
-		template: `
-		<aside
-			class="crm-settings-hub-application__menu"
-			data-testid="crm-settings-hub-application-sidebar"
-			:aria-label="menuTitle"
-		>
-			<div class="crm-settings-hub-application__menu-title">{{ menuTitle }}</div>
-			<CrmSettingsHubHubSearch
-				:model-value="query"
-				@update:model-value="$emit('update-query', $event)"
-				@clear="$emit('clear-query')"
-			/>
-			<nav
-				class="crm-settings-hub-application__menu-list"
-				data-testid="crm-settings-hub-application-sidebar-menu-list"
+			<span class="crm-settings-hub-application__active-label">{{ prefixText }}</span>
+			<span class="crm-settings-hub-application__active-title">{{ title }}</span>
+			<button
+				type="button"
+				class="crm-settings-hub-application__active-clear"
+				data-testid="crm-settings-hub-application-active-capability-clear"
+				:aria-label="clearText"
+				:title="clearText"
+				@click="$emit('clear')"
 			>
-				<button
-					v-for="section in sections"
-					:key="section.id"
-					type="button"
-					class="crm-settings-hub-application__menu-item"
-					:class="{ '--active': section.id === selectedId }"
-					:data-testid="'crm-settings-hub-application-menu-' + section.id"
-					:aria-current="section.id === selectedId ? 'page' : null"
-					@click="section.id !== selectedId && $emit('select-section', section.id)"
-				>
-					<span class="crm-settings-hub-application__menu-text">{{ section.title }}</span>
-				</button>
-				<div v-if="sections.length === 0" class="crm-settings-hub-application__menu-empty">
-					{{ emptyMenuText }}
-				</div>
-			</nav>
-		</aside>
+				<BIcon :name="Outline.CROSS_M" class="crm-settings-hub-application__active-clear-icon"/>
+			</button>
+		</div>
 	`
 	});
 
 	const navigation = {
 		kind: 'navigation'
 	};
-	const unsupported = {
-		kind: 'unsupported'
-	};
-	function v2(code, valuePath) {
+	const aiTuningMutationGroup = 'ai:tuning';
+	function v2(id, valuePath) {
 		return {
 			kind: 'v2',
-			code,
+			id,
 			valuePath
 		};
 	}
-	const settingBindingRegistry = new Map([['enable_slider', v2('crm.layout.slider.enabled')], ['enable_user_name_sorting', v2('crm.layout.user_name_sorting.enabled')], ['lead_opened_flag', v2('crm.lead.opened')], ['lead_default_list_view', v2('crm.lead.default_list_view')], ['enable_auto_gen_rc', v2('crm.lead.return_customer_auto_generation.enabled')], ['enable_auto_using_finished_lead', v2('crm.lead.finished_for_return_customer.enabled')], ['contact_opened_flag', v2('crm.contact.opened')], ['contact_default_list_view', v2('crm.contact.default_list_view')], ['company_opened_flag', v2('crm.company.opened')], ['company_default_list_view', v2('crm.company.default_list_view')], ['deal_opened_flag', v2('crm.deal.opened')], ['deal_default_list_view', v2('crm.deal.default_list_view')], ['enable_close_date_sync', v2('crm.deal.close_date_sync.enabled')], ['invoice_default_list_view', v2('crm.invoice.default_list_view')], ['quote_opened_flag', v2('crm.quote.opened')], ['conversion_enable_autocreate', v2('crm.conversion.autocreation.enabled')], ['crm_sender', v2('crm.notifications.sender')], ['rest_enable_req_uf_check', v2('crm.rest.required_user_field_check.enabled')], ['is_create_calendar_event_for_call', v2('crm.activity.call_creates_calendar_event.enabled')], ['act_cal_show_compl_call', v2('crm.activity.calendar.completed_calls.displayed')], ['act_cal_show_compl_meeting', v2('crm.activity.calendar.completed_meetings.displayed')], ['act_cal_keep_reassign_call', v2('crm.activity.calendar.reassigned_calls.kept')], ['act_cal_keep_reassign_meeting', v2('crm.activity.calendar.reassigned_meetings.kept')], ['act_task_keep_unbound', v2('crm.activity.unbound_tasks.kept')], ['is_counters_use_activity_responsible', v2('crm.counter.activity_responsible.used')], ['lead_act_completion_cfg', v2('crm.lead.conversion.completed_activity_provider_codes')], ['activity_remove_entity_badges_interval_days', v2('crm.activity.entity_badge_removal_days')], ['act_mark_fwd_emai_outgoing', v2('crm.activity.forwarded_email_as_outgoing.enabled')], ['activity_enable_unconnected_recipients', v2('crm.activity.unconnected_recipients.enabled')], ['activity_outgoing_email_owner_type', v2('crm.activity.outgoing_email_owner_type')], ['email_service_code_allocation', v2('crm.email.service_code_allocation')], ['enable_b24_email_sign', v2('crm.email.bitrix24_signature.enabled')], ['history_enable_export_event', v2('crm.history.export_event.enabled')], ['history_enable_view_event', v2('crm.history.view_event.enabled')], ['history_view_event_group_interval', v2('crm.history.view_event_grouping_interval')], ['history_enable_lead_rm_event', v2('crm.history.lead_deletion_event.enabled')], ['history_enable_contact_rm_event', v2('crm.history.contact_deletion_event.enabled')], ['history_enable_company_rm_event', v2('crm.history.company_deletion_event.enabled')], ['history_enable_deal_rm_event', v2('crm.history.deal_deletion_event.enabled')], ['history_enable_quote_rm_event', v2('crm.history.quote_deletion_event.enabled')], ['prsn_nm_frmt_id', v2('crm.format.person_name')], ['callto_frmt', v2('crm.format.callto', 'format')], ['callto_url_template', v2('crm.format.callto', 'urlTemplate')], ['callto_click_handler', v2('crm.format.callto', 'clickHandler')], ['callto_normalize_number', v2('crm.format.callto', 'normalizeNumber')], ['enable_simple_time_format', v2('crm.format.simple_time.enabled')], ['ent_addr_frmt_id', v2('crm.format.entity_address')], ['dup_ctrl_lead', v2('crm.duplicate_control.lead.enabled')], ['dup_ctrl_contact', v2('crm.duplicate_control.contact.enabled')], ['dup_ctrl_company', v2('crm.duplicate_control.company.enabled')], ['enable_depricated_statuses', v2('crm.status.deprecated.enabled')], ['enable_lead_recycle_bin', v2('crm.recycle_bin.lead.enabled')], ['enable_contact_recycle_bin', v2('crm.recycle_bin.contact.enabled')], ['enable_company_recycle_bin', v2('crm.recycle_bin.company.enabled')], ['enable_deal_recycle_bin', v2('crm.recycle_bin.deal.enabled')], ['recyclebin_ttl', v2('crm.recycle_bin.ttl_days')], ['permissions', navigation], ['bizproc', navigation], ['deal_automation', navigation], ['lead_automation', navigation], ['order_automation', navigation], ['currencies', navigation], ['measures', navigation], ['product_props', navigation], ['taxes', navigation], ['integrations', navigation], ['mail_sendsave', navigation], ['mail_templates', navigation], ['mail_tracker', navigation], ['sms_limits', navigation], ['sms_marketplace', navigation], ['doc_numerators', navigation], ['my_companies_requisites', navigation], ['numerator_invoices_old', navigation], ['numerator_invoices', navigation], ['numerator_quotes', navigation], ['payment_marketplace', navigation], ['payment_systems', navigation], ['requisites_templates', navigation], ['volume', navigation], ['crm_migration', navigation], ['external_sale', navigation], ['integrations_1c', navigation], ['integrations_sms', navigation], ['app_configuration', navigation], ['marketplace', navigation], ['analytics_reports', navigation], ['directories', navigation], ['locations', navigation], ['pipelines', navigation], ['stop_list', navigation], ['user_fields', navigation], ['ai_call_processing_auto', unsupported], ['copilot_analyze_communication', unsupported], ['copilot_call_assessment', unsupported], ['copilot_fill_crm_text', unsupported], ['copilot_fill_item_from_call', unsupported], ['copilot_message_sender_editor', unsupported], ['copilot_repeat_sale', unsupported], ['copilot_summarize', unsupported]]);
+	function aiTuning(id) {
+		return {
+			kind: 'v2',
+			id,
+			mutationGroup: aiTuningMutationGroup
+		};
+	}
+	const settingBindingRegistry = new Map([['enable_slider', v2('crm.layout.slider.enabled')], ['enable_user_name_sorting', v2('crm.layout.user_name_sorting.enabled')], ['lead_opened_flag', v2('crm.lead.opened')], ['lead_default_list_view', v2('crm.lead.default_list_view')], ['file_previewer', v2('crm.layout.file_previewer.enabled')], ['livefeed_merge', v2('crm.livefeed.merge.enabled')], ['activity_default_list_view', v2('crm.activity.default_list_view')], ['enable_auto_gen_rc', v2('crm.lead.return_customer_auto_generation.enabled')], ['enable_auto_using_finished_lead', v2('crm.lead.finished_for_return_customer.enabled')], ['contact_opened_flag', v2('crm.contact.opened')], ['contact_default_list_view', v2('crm.contact.default_list_view')], ['company_opened_flag', v2('crm.company.opened')], ['company_default_list_view', v2('crm.company.default_list_view')], ['deal_opened_flag', v2('crm.deal.opened')], ['deal_default_list_view', v2('crm.deal.default_list_view')], ['enable_close_date_sync', v2('crm.deal.close_date_sync.enabled')], ['deal_days_before_close', v2('crm.deal.days_before_close')], ['invoice_default_list_view', v2('crm.invoice.default_list_view')], ['quote_days_before_close', v2('crm.quote.days_before_close')], ['smart_invoice_days_before_close', v2('crm.smart_invoice.days_before_close')], ['legacy_invoice', v2('crm.invoice.legacy.enabled')], ['public_invoice_signature', v2('crm.invoice.public_bitrix24_signature.enabled')], ['quote_opened_flag', v2('crm.quote.opened')], ['conversion_enable_autocreate', v2('crm.conversion.autocreation.enabled')], ['crm_sender', v2('crm.notifications.sender')], ['rest_enable_req_uf_check', v2('crm.rest.required_user_field_check.enabled')], ['is_create_calendar_event_for_call', v2('crm.activity.call_creates_calendar_event.enabled')], ['act_cal_show_compl_call', v2('crm.activity.calendar.completed_calls.displayed')], ['act_cal_show_compl_meeting', v2('crm.activity.calendar.completed_meetings.displayed')], ['act_cal_keep_reassign_call', v2('crm.activity.calendar.reassigned_calls.kept')], ['act_cal_keep_reassign_meeting', v2('crm.activity.calendar.reassigned_meetings.kept')], ['act_task_keep_unbound', v2('crm.activity.unbound_tasks.kept')], ['is_counters_use_activity_responsible', v2('crm.counter.activity_responsible.used')], ['activityless_items_counter', v2('crm.counter.activityless_items.included')], ['lead_act_completion_cfg', v2('crm.lead.conversion.completed_activity_provider_codes')], ['activity_remove_entity_badges_interval_days', v2('crm.activity.entity_badge_removal_days')], ['act_mark_fwd_emai_outgoing', v2('crm.activity.forwarded_email_as_outgoing.enabled')], ['activity_enable_unconnected_recipients', v2('crm.activity.unconnected_recipients.enabled')], ['activity_outgoing_email_owner_type', v2('crm.activity.outgoing_email_owner_type')], ['email_service_code_allocation', v2('crm.email.service_code_allocation')], ['enable_b24_email_sign', v2('crm.email.bitrix24_signature.enabled')], ['history_enable_export_event', v2('crm.history.export_event.enabled')], ['history_enable_view_event', v2('crm.history.view_event.enabled')], ['history_view_event_group_interval', v2('crm.history.view_event_grouping_interval')], ['history_enable_lead_rm_event', v2('crm.history.lead_deletion_event.enabled')], ['history_enable_contact_rm_event', v2('crm.history.contact_deletion_event.enabled')], ['history_enable_company_rm_event', v2('crm.history.company_deletion_event.enabled')], ['history_enable_deal_rm_event', v2('crm.history.deal_deletion_event.enabled')], ['history_enable_quote_rm_event', v2('crm.history.quote_deletion_event.enabled')], ['prsn_nm_frmt_id', v2('crm.format.person_name')], ['callto_frmt', v2('crm.format.callto', 'format')], ['callto_url_template', v2('crm.format.callto', 'urlTemplate')], ['callto_click_handler', v2('crm.format.callto', 'clickHandler')], ['callto_normalize_number', v2('crm.format.callto', 'normalizeNumber')], ['enable_simple_time_format', v2('crm.format.simple_time.enabled')], ['ent_addr_frmt_id', v2('crm.format.entity_address')], ['dup_ctrl_lead', v2('crm.duplicate_control.lead.enabled')], ['dup_ctrl_contact', v2('crm.duplicate_control.contact.enabled')], ['dup_ctrl_company', v2('crm.duplicate_control.company.enabled')], ['enable_depricated_statuses', v2('crm.status.deprecated.enabled')], ['enable_lead_recycle_bin', v2('crm.recycle_bin.lead.enabled')], ['enable_contact_recycle_bin', v2('crm.recycle_bin.contact.enabled')], ['enable_company_recycle_bin', v2('crm.recycle_bin.company.enabled')], ['enable_deal_recycle_bin', v2('crm.recycle_bin.deal.enabled')], ['recyclebin_ttl', v2('crm.recycle_bin.ttl_days')], ['full_catalog', v2('crm.layout.full_catalog.enabled')], ['commodity_item_creation', v2('crm.product.entity_commodity_item_creation.enabled')], ['lead_product_rows_export', v2('crm.lead.product_rows_export.enabled')], ['deal_product_rows_export', v2('crm.deal.product_rows_export.enabled')], ['permissions', navigation], ['bizproc', navigation], ['deal_automation', navigation], ['lead_automation', navigation], ['order_automation', navigation], ['currencies', navigation], ['measures', navigation], ['product_props', navigation], ['taxes', navigation], ['integrations', navigation], ['mail_sendsave', navigation], ['mail_templates', navigation], ['mail_tracker', navigation], ['sms_limits', navigation], ['sms_marketplace', navigation], ['doc_numerators', navigation], ['my_companies_requisites', navigation], ['numerator_invoices_old', navigation], ['numerator_invoices', navigation], ['numerator_quotes', navigation], ['payment_marketplace', navigation], ['payment_systems', navigation], ['requisites_templates', navigation], ['volume', navigation], ['crm_migration', navigation], ['external_sale', navigation], ['integrations_1c', navigation], ['integrations_sms', navigation], ['app_configuration', navigation], ['marketplace', navigation], ['analytics_reports', navigation], ['directories', navigation], ['locations', navigation], ['pipelines', navigation], ['stop_list', navigation], ['user_fields', navigation], ['ai_call_processing_auto', v2('crm.copilot.call_processing.automatic.enabled')], ['copilot_analyze_communication', aiTuning('crm.copilot.analyze_communication.enabled')], ['copilot_call_assessment', aiTuning('crm.copilot.call_assessment.enabled')], ['copilot_fill_crm_text', aiTuning('crm.copilot.fill_crm_text.enabled')], ['copilot_fill_item_from_call', aiTuning('crm.copilot.fill_item_from_call.enabled')], ['copilot_fill_fields_lead', v2('crm.copilot.fill_fields.lead.enabled')], ['copilot_fill_fields_contact', v2('crm.copilot.fill_fields.contact.enabled')], ['copilot_fill_fields_company', v2('crm.copilot.fill_fields.company.enabled')], ['copilot_fill_fields_deal', v2('crm.copilot.fill_fields.deal.enabled')], ['copilot_message_sender_editor', aiTuning('crm.copilot.message_sender_editor.enabled')], ['copilot_repeat_sale', aiTuning('crm.copilot.repeat_sale.enabled')], ['copilot_summarize', aiTuning('crm.copilot.summarize.enabled')]]);
 
-	function fail(path, message) {
+	function fail$1(path, message) {
 		throw new TypeError(`Invalid settings presentation at ${path}: ${message}`);
 	}
 	function isPlainRecord(value) {
 		return main_core.Type.isPlainObject(value);
 	}
-	function readRecord(value, path) {
-		return isPlainRecord(value) ? value : fail(path, 'plain object expected');
+	function readRecord$1(value, path) {
+		return isPlainRecord(value) ? value : fail$1(path, 'plain object expected');
 	}
-	function assertExactKeys(record, keys, path) {
+	function assertExactKeys$1(record, keys, path) {
 		const actualKeys = Object.keys(record);
 		if (actualKeys.length !== keys.length || actualKeys.some(key => !keys.includes(key))) {
-			fail(path, `expected fields ${keys.join(', ')}`);
+			fail$1(path, `expected fields ${keys.join(', ')}`);
 		}
 	}
 	function readString(value, path) {
-		return main_core.Type.isString(value) ? value : fail(path, 'string expected');
+		return main_core.Type.isString(value) ? value : fail$1(path, 'string expected');
 	}
 	function readNonEmptyString(value, path) {
 		const result = readString(value, path);
-		return result === '' ? fail(path, 'non-empty string expected') : result;
+		return result === '' ? fail$1(path, 'non-empty string expected') : result;
 	}
 	function readNullableString(value, path) {
 		return value === null ? null : readString(value, path);
 	}
 	function readBoolean(value, path) {
-		return main_core.Type.isBoolean(value) ? value : fail(path, 'boolean expected');
+		return main_core.Type.isBoolean(value) ? value : fail$1(path, 'boolean expected');
 	}
 	function readInteger(value, path) {
-		return Number.isInteger(value) ? value : fail(path, 'integer expected');
+		return Number.isInteger(value) ? value : fail$1(path, 'integer expected');
 	}
 	function readNullableInteger(value, path) {
 		return value === null ? null : readInteger(value, path);
@@ -545,44 +553,47 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		return readInteger(value, path);
 	}
 	function parseOption(value, path) {
-		const option = readRecord(value, path);
-		assertExactKeys(option, ['value', 'title', 'hint'], path);
+		const option = readRecord$1(value, path);
+		assertExactKeys$1(option, ['value', 'title', 'description'], path);
 		return {
 			value: parseScalarValue(option.value, `${path}.value`),
 			title: readString(option.title, `${path}.title`),
-			hint: readNullableString(option.hint, `${path}.hint`)
+			description: readNullableString(option.description, `${path}.description`)
 		};
 	}
 	function parseOptions(value, path) {
 		if (!Array.isArray(value) || value.length === 0) {
-			fail(path, 'non-empty options list expected');
+			fail$1(path, 'non-empty options list expected');
 		}
 		const options = value.map((option, index) => parseOption(option, `${path}[${index}]`));
 		for (const [index, option] of options.entries()) {
 			if (options.slice(0, index).some(existing => existing.value === option.value)) {
-				fail(`${path}[${index}].value`, 'duplicate option value');
+				fail$1(`${path}[${index}].value`, 'duplicate option value');
 			}
 		}
 		return options;
 	}
 	function parseObjectField(value, path) {
-		const field = readRecord(value, path);
-		assertExactKeys(field, ['code', 'title', 'hint', 'required', 'schema'], path);
+		const field = readRecord$1(value, path);
+		assertExactKeys$1(field, ['id', 'title', 'description', 'note', 'optionKey', 'searchText', 'required', 'schema'], path);
 		return {
-			code: readNonEmptyString(field.code, `${path}.code`),
+			id: readNonEmptyString(field.id, `${path}.id`),
 			title: readString(field.title, `${path}.title`),
-			hint: readNullableString(field.hint, `${path}.hint`),
+			description: readNullableString(field.description, `${path}.description`),
+			note: readNullableString(field.note, `${path}.note`),
+			optionKey: readNullableString(field.optionKey, `${path}.optionKey`),
+			searchText: readString(field.searchText, `${path}.searchText`),
 			required: readBoolean(field.required, `${path}.required`),
 			schema: parseSettingSchema(field.schema, `${path}.schema`)
 		};
 	}
 	function parseIntegerSchema(schema, path) {
-		assertExactKeys(schema, ['type', 'min', 'max', 'step'], path);
+		assertExactKeys$1(schema, ['type', 'min', 'max', 'step'], path);
 		const min = readNullableInteger(schema.min, `${path}.min`);
 		const max = readNullableInteger(schema.max, `${path}.max`);
 		const step = readInteger(schema.step, `${path}.step`);
 		if (step < 1 || min !== null && max !== null && min > max) {
-			fail(path, 'invalid integer constraints');
+			fail$1(path, 'invalid integer constraints');
 		}
 		return {
 			type: 'integer',
@@ -592,11 +603,11 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		};
 	}
 	function parseStringSchema(schema, path) {
-		assertExactKeys(schema, ['type', 'minLength', 'maxLength'], path);
+		assertExactKeys$1(schema, ['type', 'minLength', 'maxLength'], path);
 		const minLength = readNullableInteger(schema.minLength, `${path}.minLength`);
 		const maxLength = readNullableInteger(schema.maxLength, `${path}.maxLength`);
 		if (minLength !== null && minLength < 0 || maxLength !== null && maxLength < 0 || minLength !== null && maxLength !== null && minLength > maxLength) {
-			fail(path, 'invalid string constraints');
+			fail$1(path, 'invalid string constraints');
 		}
 		return {
 			type: 'string',
@@ -605,14 +616,14 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		};
 	}
 	function parseObjectSchema(schema, path) {
-		assertExactKeys(schema, ['type', 'fields'], path);
+		assertExactKeys$1(schema, ['type', 'fields'], path);
 		if (!Array.isArray(schema.fields) || schema.fields.length === 0) {
-			fail(`${path}.fields`, 'non-empty fields list expected');
+			fail$1(`${path}.fields`, 'non-empty fields list expected');
 		}
 		const fields = schema.fields.map((field, index) => parseObjectField(field, `${path}.fields[${index}]`));
 		for (const [index, field] of fields.entries()) {
-			if (fields.slice(0, index).some(existing => existing.code === field.code)) {
-				fail(`${path}.fields[${index}].code`, 'duplicate object field');
+			if (fields.slice(0, index).some(existing => existing.id === field.id)) {
+				fail$1(`${path}.fields[${index}].id`, 'duplicate object field');
 			}
 		}
 		return {
@@ -621,11 +632,11 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		};
 	}
 	function parseSettingSchema(value, path) {
-		const schema = readRecord(value, path);
+		const schema = readRecord$1(value, path);
 		const type = readString(schema.type, `${path}.type`);
 		switch (type) {
 			case 'boolean':
-				assertExactKeys(schema, ['type'], path);
+				assertExactKeys$1(schema, ['type'], path);
 				return {
 					type
 				};
@@ -635,7 +646,7 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 				return parseStringSchema(schema, path);
 			case 'select':
 			case 'multiSelect':
-				assertExactKeys(schema, ['type', 'options'], path);
+				assertExactKeys$1(schema, ['type', 'options'], path);
 				return {
 					type,
 					options: parseOptions(schema.options, `${path}.options`)
@@ -643,14 +654,14 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 			case 'object':
 				return parseObjectSchema(schema, path);
 			default:
-				return fail(`${path}.type`, `unknown schema type "${type}"`);
+				return fail$1(`${path}.type`, `unknown schema type "${type}"`);
 		}
 	}
 	function parseIntegerValue(value, schema, path) {
 		const integer = readInteger(value, path);
 		const stepBase = schema.min ?? 0;
 		if (schema.min !== null && integer < schema.min || schema.max !== null && integer > schema.max || (integer - stepBase) % schema.step !== 0) {
-			fail(path, 'integer violates schema constraints');
+			fail$1(path, 'integer violates schema constraints');
 		}
 		return integer;
 	}
@@ -658,49 +669,49 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		const string = readString(value, path);
 		const length = [...string].length;
 		if (schema.minLength !== null && length < schema.minLength || schema.maxLength !== null && length > schema.maxLength) {
-			fail(path, 'string violates schema constraints');
+			fail$1(path, 'string violates schema constraints');
 		}
 		return string;
 	}
 	function parseSelectValue(value, schema, path) {
 		const scalar = parseScalarValue(value, path);
 		if (!schema.options.some(option => option.value === scalar)) {
-			fail(path, 'value is not an allowed option');
+			fail$1(path, 'value is not an allowed option');
 		}
 		return scalar;
 	}
 	function parseMultiSelectValue(value, schema, path) {
 		if (!Array.isArray(value)) {
-			fail(path, 'list expected');
+			fail$1(path, 'list expected');
 		}
 		const result = value.map((item, index) => parseScalarValue(item, `${path}[${index}]`));
 		for (const [index, item] of result.entries()) {
 			if (!schema.options.some(option => option.value === item)) {
-				fail(`${path}[${index}]`, 'value is not an allowed option');
+				fail$1(`${path}[${index}]`, 'value is not an allowed option');
 			}
 			if (result.slice(0, index).includes(item)) {
-				fail(`${path}[${index}]`, 'duplicate value');
+				fail$1(`${path}[${index}]`, 'duplicate value');
 			}
 		}
 		return result;
 	}
 	function parseObjectValue(value, schema, path) {
-		const object = readRecord(value, path);
-		const fieldsByCode = new Map(schema.fields.map(field => [field.code, field]));
-		for (const code of Object.keys(object)) {
-			if (!fieldsByCode.has(code)) {
-				fail(`${path}.${code}`, 'unknown object field');
+		const object = readRecord$1(value, path);
+		const fieldsById = new Map(schema.fields.map(field => [field.id, field]));
+		for (const id of Object.keys(object)) {
+			if (!fieldsById.has(id)) {
+				fail$1(`${path}.${id}`, 'unknown object field');
 			}
 		}
 		const result = {};
 		for (const field of schema.fields) {
-			if (!Object.hasOwn(object, field.code)) {
+			if (!Object.hasOwn(object, field.id)) {
 				if (field.required) {
-					fail(`${path}.${field.code}`, 'required object field is missing');
+					fail$1(`${path}.${field.id}`, 'required object field is missing');
 				}
 				continue;
 			}
-			result[field.code] = parseValue(object[field.code], field.schema, `${path}.${field.code}`);
+			result[field.id] = parseValue(object[field.id], field.schema, `${path}.${field.id}`);
 		}
 		return result;
 	}
@@ -719,43 +730,52 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 			case 'object':
 				return parseObjectValue(value, schema, path);
 			default:
-				return fail(path, 'unknown schema type');
+				return fail$1(path, 'unknown schema type');
 		}
 	}
 	function parseSettingPresentation(value, path) {
-		const setting = readRecord(value, path);
-		assertExactKeys(setting, ['code', 'value', 'visible', 'canEdit', 'meta'], path);
+		const setting = readRecord$1(value, path);
+		assertExactKeys$1(setting, ['id', 'value', 'visible', 'editable', 'disabledReason', 'meta'], path);
 		if (setting.visible !== true) {
-			fail(`${path}.visible`, 'literal true expected');
+			fail$1(`${path}.visible`, 'literal true expected');
 		}
-		const meta = readRecord(setting.meta, `${path}.meta`);
-		assertExactKeys(meta, ['title', 'hint', 'schema'], `${path}.meta`);
+		const editable = readBoolean(setting.editable, `${path}.editable`);
+		const disabledReason = setting.disabledReason === null ? null : readString(setting.disabledReason, `${path}.disabledReason`);
+		if (editable ? disabledReason !== null : disabledReason === null || disabledReason.trim() === '') {
+			fail$1(`${path}.disabledReason`, 'incompatible with editable');
+		}
+		const meta = readRecord$1(setting.meta, `${path}.meta`);
+		assertExactKeys$1(meta, ['title', 'description', 'note', 'optionKey', 'searchText', 'schema'], `${path}.meta`);
 		const schema = parseSettingSchema(meta.schema, `${path}.meta.schema`);
 		return {
-			code: readNonEmptyString(setting.code, `${path}.code`),
+			id: readNonEmptyString(setting.id, `${path}.id`),
 			value: parseValue(setting.value, schema, `${path}.value`),
 			visible: true,
-			canEdit: readBoolean(setting.canEdit, `${path}.canEdit`),
+			editable,
+			disabledReason,
 			meta: {
 				title: readString(meta.title, `${path}.meta.title`),
-				hint: readNullableString(meta.hint, `${path}.meta.hint`),
+				description: readNullableString(meta.description, `${path}.meta.description`),
+				note: readNullableString(meta.note, `${path}.meta.note`),
+				optionKey: readNullableString(meta.optionKey, `${path}.meta.optionKey`),
+				searchText: readString(meta.searchText, `${path}.meta.searchText`),
 				schema
 			}
 		};
 	}
 	function parseSettingsPresentation(value) {
-		const presentation = readRecord(value, 'root');
-		assertExactKeys(presentation, ['settings'], 'root');
+		const presentation = readRecord$1(value, 'root');
+		assertExactKeys$1(presentation, ['settings'], 'root');
 		if (!Array.isArray(presentation.settings)) {
-			fail('root.settings', 'list expected');
+			fail$1('root.settings', 'list expected');
 		}
 		const settings = presentation.settings.map((setting, index) => parseSettingPresentation(setting, `root.settings[${index}]`));
-		const codes = new Set();
+		const ids = new Set();
 		for (const setting of settings) {
-			if (codes.has(setting.code)) {
-				fail('root.settings', `duplicate setting code "${setting.code}"`);
+			if (ids.has(setting.id)) {
+				fail$1('root.settings', `duplicate setting id "${setting.id}"`);
 			}
-			codes.add(setting.code);
+			ids.add(setting.id);
 		}
 		return {
 			settings
@@ -766,21 +786,27 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 			return {
 				value: setting.value,
 				title: setting.meta.title,
-				hint: setting.meta.hint,
+				description: setting.meta.description,
+				note: setting.meta.note,
+				optionKey: setting.meta.optionKey,
+				searchText: setting.meta.searchText,
 				schema: setting.meta.schema
 			};
 		}
 		if (setting.meta.schema.type !== 'object' || !isPlainRecord(setting.value)) {
-			return fail(setting.code, `object schema expected for value path "${valuePath}"`);
+			return fail$1(setting.id, `object schema expected for value path "${valuePath}"`);
 		}
-		const field = setting.meta.schema.fields.find(item => item.code === valuePath);
+		const field = setting.meta.schema.fields.find(item => item.id === valuePath);
 		if (field === undefined || !Object.hasOwn(setting.value, valuePath)) {
-			return fail(setting.code, `value path "${valuePath}" is missing`);
+			return fail$1(setting.id, `value path "${valuePath}" is missing`);
 		}
 		return {
 			value: setting.value[valuePath],
 			title: field.title,
-			hint: field.hint,
+			description: field.description,
+			note: field.note,
+			optionKey: field.optionKey,
+			searchText: field.searchText,
 			schema: field.schema
 		};
 	}
@@ -789,11 +815,15 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		const commonState = {
 			state: 'explicit',
 			raw: projected.value,
-			code: setting.code,
+			id: setting.id,
 			valuePath: binding.valuePath,
-			canEdit: setting.canEdit,
+			editable: setting.editable,
+			disabledReason: setting.disabledReason,
 			title: projected.title,
-			hint: projected.hint,
+			description: projected.description,
+			note: projected.note,
+			optionKey: projected.optionKey,
+			searchText: projected.searchText,
 			schema: projected.schema,
 			setting
 		};
@@ -826,7 +856,7 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 	}
 	function hydrateSettingsPresentation(value) {
 		const presentation = parseSettingsPresentation(value);
-		const settingsByCode = new Map(presentation.settings.map(setting => [setting.code, setting]));
+		const settingsById = new Map(presentation.settings.map(setting => [setting.id, setting]));
 		const settingsState = {};
 		const visibleSettingIds = new Set();
 		for (const [id, binding] of settingBindingRegistry) {
@@ -837,7 +867,7 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 			if (binding.kind === 'unsupported') {
 				continue;
 			}
-			const setting = settingsByCode.get(binding.code);
+			const setting = settingsById.get(binding.id);
 			if (setting === undefined) {
 				continue;
 			}
@@ -846,7 +876,7 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		}
 		return {
 			presentation,
-			settingsByCode,
+			settingsById,
 			settingsState,
 			visibleSettingIds
 		};
@@ -858,7 +888,7 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 	};
 	const ignoreUpdate = async () => {};
 	function isHydratedPresentation(value) {
-		return 'settingsByCode' in value && value.settingsByCode instanceof Map;
+		return 'settingsById' in value && value.settingsById instanceof Map;
 	}
 	function isPresentation(value) {
 		return 'settings' in value && Array.isArray(value.settings);
@@ -869,15 +899,6 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		}
 		return main_core.Type.isFunction(value.get) && main_core.Type.isFunction(value.update) && main_core.Type.isFunction(value.isPending);
 	}
-	function collectSchemaSearchText(schema) {
-		if (schema.type === 'select' || schema.type === 'multiSelect') {
-			return schema.options.flatMap(option => [option.title, option.hint ?? '']);
-		}
-		if (schema.type === 'object') {
-			return schema.fields.flatMap(field => [field.title, field.hint ?? '', ...collectSchemaSearchText(field.schema)]);
-		}
-		return [];
-	}
 	function resolveHydratedPresentation(input) {
 		if (isHydratedPresentation(input)) {
 			return input;
@@ -885,29 +906,32 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		return isPresentation(input) ? hydrateSettingsPresentation(input) : null;
 	}
 	function replacePresentationSetting(presentation, snapshot) {
-		const hasSetting = presentation.settings.some(setting => setting.code === snapshot.code);
-		const settings = presentation.settings.map(setting => setting.code === snapshot.code ? snapshot : setting);
+		const hasSetting = presentation.settings.some(setting => setting.id === snapshot.id);
+		const settings = presentation.settings.map(setting => setting.id === snapshot.id ? snapshot : setting);
 		return {
 			settings: hasSetting ? settings : [...settings, snapshot]
 		};
 	}
-	function updatePendingCodes(pendingCodes, code, pending) {
-		const nextPendingCodes = new Set(pendingCodes);
+	function updatePendingIds(pendingIds, id, pending) {
+		const nextPendingIds = new Set(pendingIds);
 		if (pending) {
-			nextPendingCodes.add(code);
+			nextPendingIds.add(id);
 		} else {
-			nextPendingCodes.delete(code);
+			nextPendingIds.delete(id);
 		}
-		return nextPendingCodes;
+		return nextPendingIds;
 	}
-	function createSettingsStateContext(input) {
+	function createSettingsStateContext(input, drafts = {}) {
 		const initialHydrated = resolveHydratedPresentation(input);
 		const hydrated = ui_vue3.shallowRef(initialHydrated);
 		const legacyState = ui_vue3.shallowRef(initialHydrated === null ? input : {});
-		const pendingCodes = ui_vue3.shallowRef(new Set());
+		const pendingIds = ui_vue3.shallowRef(new Set());
 		let updateHandler = ignoreUpdate;
 		function replacePresentation(presentation) {
-			hydrated.value = hydrateSettingsPresentation(presentation);
+			replaceHydratedPresentation(hydrateSettingsPresentation(presentation));
+		}
+		function replaceHydratedPresentation(presentation) {
+			hydrated.value = presentation;
 			legacyState.value = {};
 		}
 		function replaceSetting(snapshot) {
@@ -918,6 +942,8 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 			replacePresentation(replacePresentationSetting(current.presentation, snapshot));
 		}
 		const controller = {
+			beginDraft: drafts.beginDraft,
+			endDraft: drafts.endDraft,
 			get(id) {
 				return hydrated.value?.settingsState[id] ?? legacyState.value[id] ?? unknownSettingState;
 			},
@@ -925,13 +951,13 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 				await updateHandler(id, value);
 			},
 			isPending(id) {
-				const code = hydrated.value?.settingsState[id]?.code;
-				return code !== undefined && pendingCodes.value.has(code);
+				const backendId = hydrated.value?.settingsState[id]?.id;
+				return backendId !== undefined && pendingIds.value.has(backendId);
 			},
-			applyOptimisticValue(code, value) {
-				const setting = hydrated.value?.settingsByCode.get(code);
+			applyOptimisticValue(id, value) {
+				const setting = hydrated.value?.settingsById.get(id);
 				if (setting === undefined) {
-					throw new TypeError(`Unknown setting code: "${code}"`);
+					throw new TypeError(`Unknown setting id: "${id}"`);
 				}
 				replaceSetting({
 					...setting,
@@ -945,24 +971,25 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 				return hydrated.value?.presentation ?? null;
 			},
 			getSearchText(id) {
-				const state = hydrated.value?.settingsState[id];
-				if (state === undefined) {
-					return [];
+				const state = hydrated.value?.settingsState[id] ?? legacyState.value[id];
+				if (!main_core.Type.isString(state?.searchText)) {
+					return '';
 				}
-				return [state.title, state.hint ?? '', ...collectSchemaSearchText(state.schema)];
+				return state.searchText;
 			},
-			isCodePending(code) {
-				return pendingCodes.value.has(code);
+			isIdPending(id) {
+				return pendingIds.value.has(id);
 			},
 			isVisible(id) {
 				return hydrated.value?.visibleSettingIds.has(id) ?? Object.hasOwn(legacyState.value, id);
 			},
 			replacePresentation,
+			replaceHydratedPresentation,
 			restoreSnapshot(snapshot) {
 				replaceSetting(snapshot);
 			},
-			setPending(code, pending) {
-				pendingCodes.value = updatePendingCodes(pendingCodes.value, code, pending);
+			setPending(id, pending) {
+				pendingIds.value = updatePendingIds(pendingIds.value, id, pending);
 			},
 			setUpdateHandler(handler) {
 				updateHandler = handler;
@@ -970,8 +997,8 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		};
 		return controller;
 	}
-	function provideSettingsState(input) {
-		const context = isRuntimeContext(input) ? input : createSettingsStateContext(input);
+	function provideSettingsState(input, drafts = {}) {
+		const context = isRuntimeContext(input) ? input : createSettingsStateContext(input, drafts);
 		ui_vue3.provide(settingsStateKey, context);
 		return context;
 	}
@@ -989,7 +1016,8 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 	const CrmSettingsHubMatrixDialog = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubMatrixDialog',
 		components: {
-			Popup: ui_vue3_components_popup.Popup
+			Popup: ui_vue3_components_popup.Popup,
+			UiButton: ui_vue3_components_button.Button
 		},
 		mixins: [ui_vue3_mixins_locMixin.locMixin],
 		props: {
@@ -1009,17 +1037,24 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		emits: ['close'],
 		setup() {
 			return {
-				settingsStateContext: useSettingsStateContext()
+				settingsStateContext: useSettingsStateContext(),
+				AirButtonStyle: ui_vue3_components_button.AirButtonStyle,
+				ButtonSize: ui_vue3_components_button.ButtonSize
 			};
 		},
 		data() {
 			return {
-				selectedIds: []
+				initialSelectedIds: [],
+				selectedIds: [],
+				draftId: null
 			};
 		},
 		computed: {
+			pending() {
+				return this.settingId !== null && this.settingsStateContext.isPending(this.settingId);
+			},
 			controlsDisabled() {
-				return this.settingId === null || this.settingsStateContext.get(this.settingId).canEdit !== true || this.settingsStateContext.isPending(this.settingId);
+				return this.settingId === null || this.settingsStateContext.get(this.settingId).editable !== true || this.pending;
 			},
 			popupId() {
 				return 'crm-settings-hub-application-matrix-dialog';
@@ -1051,6 +1086,11 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 			},
 			emptyText() {
 				return this.loc('CRM_SETTINGS_HUB_MATRIX_EMPTY');
+			},
+			isDirty() {
+				const initialSelectedIds = this.normalizeSelectedIds(this.initialSelectedIds);
+				const selectedIds = this.normalizeSelectedIds(this.selectedIds);
+				return initialSelectedIds.length !== selectedIds.length || initialSelectedIds.some((id, index) => id !== selectedIds[index]);
 			}
 		},
 		watch: {
@@ -1059,15 +1099,19 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 				handler(isOpen) {
 					if (isOpen) {
 						this.syncSelection();
+					} else {
+						this.releaseDraft();
 					}
 				}
 			},
-			matrix: {
-				deep: true,
-				handler() {
-					if (this.open) {
-						this.syncSelection();
-					}
+			settingId(id) {
+				if (this.draftId !== null && this.draftId !== id) {
+					this.releaseDraft();
+				}
+			},
+			matrix() {
+				if (this.open && this.draftId === null) {
+					this.syncSelection();
 				}
 			}
 		},
@@ -1077,21 +1121,65 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		updated() {
 			this.markPopupTestIds();
 		},
+		beforeUnmount() {
+			this.releaseDraft();
+		},
 		methods: {
+			releaseDraft() {
+				if (this.draftId !== null) {
+					this.settingsStateContext.endDraft?.(this.draftId);
+					this.draftId = null;
+				}
+			},
+			normalizeSelectedIds(selectedIds) {
+				const selectedIdsSet = new Set(selectedIds);
+				return this.matrix?.types.filter(type => selectedIdsSet.has(type.id)).map(type => type.id) ?? [];
+			},
 			syncSelection() {
-				this.selectedIds = this.matrix?.types.filter(type => type.checked === true).map(type => type.id) ?? [];
+				const selectedIds = this.matrix?.types.filter(type => type.checked === true).map(type => type.id) ?? [];
+				this.initialSelectedIds = [...selectedIds];
+				this.selectedIds = [...selectedIds];
 			},
 			isSelected(id) {
 				return this.selectedIds.includes(id);
 			},
-			async handleSelectionChange(id, event) {
-				if (this.settingId === null || this.settingsStateContext.get(this.settingId).canEdit !== true || this.settingsStateContext.isPending(this.settingId)) {
+			handleSelectionChange(id, event) {
+				if (this.controlsDisabled) {
 					return;
 				}
 				const checked = event.target.checked;
-				const selectedIds = checked ? [...new Set([...this.selectedIds, id])] : this.selectedIds.filter(selectedId => selectedId !== id);
-				this.selectedIds = selectedIds;
-				await this.settingsStateContext.update(this.settingId, selectedIds);
+				this.selectedIds = this.normalizeSelectedIds(checked ? [...new Set([...this.selectedIds, id])] : this.selectedIds.filter(selectedId => selectedId !== id));
+				if (this.settingId !== null) {
+					if (this.isDirty) {
+						if (this.draftId === null) {
+							this.settingsStateContext.beginDraft?.(this.settingId);
+							this.draftId = this.settingId;
+						}
+					} else {
+						this.releaseDraft();
+					}
+				}
+			},
+			async handleSave() {
+				const settingId = this.settingId;
+				if (settingId === null || this.controlsDisabled) {
+					return;
+				}
+				if (!this.isDirty) {
+					this.handleCancel();
+					return;
+				}
+				const save = this.settingsStateContext.update(settingId, this.normalizeSelectedIds(this.selectedIds));
+				this.releaseDraft();
+				try {
+					await save;
+				} finally {
+					this.handleCancel();
+				}
+			},
+			handleCancel() {
+				this.releaseDraft();
+				this.$emit('close');
 			},
 			markPopupTestIds() {
 				const popup = this.$refs.popup;
@@ -1115,7 +1203,7 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 			ref="popup"
 			:id="popupId"
 			:options="popupOptions"
-			@close="$emit('close')"
+			@close="handleCancel"
 		>
 			<div
 				class="crm-settings-hub-application__matrix"
@@ -1154,6 +1242,25 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 					data-testid="crm-settings-hub-application-matrix-empty"
 				>
 					{{ emptyText }}
+				</div>
+				<div class="crm-settings-hub-application__matrix-actions">
+					<UiButton
+						:text="loc('UI_BUTTONS_SAVE_BTN_TEXT')"
+						:size="ButtonSize.MEDIUM"
+						:style="AirButtonStyle.FILLED_SUCCESS"
+						:disabled="!isDirty || controlsDisabled"
+						:loading="pending"
+						:dataset="{ testid: 'crm-settings-hub-application-matrix-save' }"
+						@click="handleSave"
+					/>
+					<UiButton
+						:text="loc('UI_BUTTONS_CANCEL_BTN_TEXT')"
+						:size="ButtonSize.MEDIUM"
+						:style="AirButtonStyle.PLAIN"
+						:disabled="pending"
+						:dataset="{ testid: 'crm-settings-hub-application-matrix-cancel' }"
+						@click="handleCancel"
+					/>
 				</div>
 			</div>
 		</Popup>
@@ -1230,6 +1337,7 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 	`
 	});
 
+	const independentCopilotChildIds$1 = new Set(['copilot_fill_fields_lead', 'copilot_fill_fields_contact', 'copilot_fill_fields_company', 'copilot_fill_fields_deal']);
 	const CrmSettingsHubSettingsGroupPanel = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubSettingsGroupPanel',
 		components: {
@@ -1260,8 +1368,18 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 			}
 		},
 		methods: {
+			settingProps(setting) {
+				if (setting.id === 'activity_enable_unconnected_recipients') {
+					return {
+						showDependent: this.visibleSettingIds.has('activity_outgoing_email_owner_type')
+					};
+				}
+				return setting.id === 'copilot_fill_item_from_call' ? {
+					visibleDependentIds: this.visibleSettingIds
+				} : {};
+			},
 			visibleRootSettings(block) {
-				return block.settings.filter(setting => setting.parentId === undefined && this.visibleSettingIds.has(setting.id));
+				return block.settings.filter(setting => (setting.parentId === undefined || independentCopilotChildIds$1.has(setting.id) && !this.visibleSettingIds.has(setting.parentId)) && this.visibleSettingIds.has(setting.id));
 			},
 			hasVisibleSettings(block) {
 				return this.visibleRootSettings(block).length > 0;
@@ -1291,6 +1409,7 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 					:is="setting.component"
 					v-for="setting in visibleRootSettings(block)"
 					:key="setting.id"
+					v-bind="settingProps(setting)"
 					:data-testid="'crm-settings-hub-application-setting-' + setting.id"
 					@activate="activate"
 				/>
@@ -1304,201 +1423,336 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 	`
 	});
 
-	const CrmSettingsHubCapabilityCard = ui_vue3.defineComponent({
-		name: 'CrmSettingsHubCapabilityCard',
-		components: {
-			BIcon: ui_iconSet_api_vue.BIcon,
-			UiLabel: ui_system_label_vue.UiLabel
-		},
-		mixins: [ui_vue3_mixins_locMixin.locMixin],
-		props: {
-			capability: {
-				type: Object,
-				required: true
+	const navigationContextKey = Symbol('crm-settings-hub-navigation');
+	function createNavigationContext(navigation) {
+		const targets = ui_vue3.shallowRef(navigation);
+		return {
+			get(navigationId) {
+				return Object.hasOwn(targets.value, navigationId) ? targets.value[navigationId] : null;
 			},
-			interactive: {
-				type: Boolean,
-				required: true
+			replaceTargets(nextNavigation) {
+				targets.value = nextNavigation;
 			}
-		},
-		emits: ['select'],
-		setup() {
+		};
+	}
+	function useNavigationContext() {
+		const context = ui_vue3.inject(navigationContextKey, null);
+		if (context === null) {
+			throw new Error('CRM Settings Hub navigation provider is missing');
+		}
+		return context;
+	}
+
+	function fail(path, message) {
+		throw new TypeError(`Invalid Settings Hub bootstrap at ${path}: ${message}`);
+	}
+	function readRecord(value, path) {
+		return main_core.Type.isPlainObject(value) ? value : fail(path, 'plain object expected');
+	}
+	function assertExactKeys(record, keys, path) {
+		const actualKeys = Object.keys(record);
+		if (actualKeys.length !== keys.length || actualKeys.some(key => !keys.includes(key))) {
+			fail(path, `expected fields ${keys.join(', ')}`);
+		}
+	}
+	function parseNavigationTarget(value, path) {
+		const target = readRecord(value, path);
+		if (target.available === false) {
+			assertExactKeys(target, ['available', 'disabledReason', 'restrictionSliderCode'], path);
+			if (!main_core.Type.isString(target.disabledReason) || target.disabledReason.trim() === '') {
+				return fail(`${path}.disabledReason`, 'non-empty string expected');
+			}
+			if (target.restrictionSliderCode !== null && (!main_core.Type.isString(target.restrictionSliderCode) || target.restrictionSliderCode.trim() === '')) {
+				return fail(`${path}.restrictionSliderCode`, 'null or non-empty string expected');
+			}
 			return {
-				LabelSize: ui_system_label.LabelSize
+				available: false,
+				disabledReason: target.disabledReason,
+				restrictionSliderCode: target.restrictionSliderCode
 			};
-		},
-		computed: {
-			safeIcon() {
-				return resolveSectionIcon(this.capability.icon);
-			},
-			badge() {
-				const badges = {
-					on: {
-						text: this.loc('CRM_SETTINGS_HUB_CAP_STATE_ON'),
-						style: ui_system_label.LabelStyle.FILLED_SUCCESS
-					},
-					partial: {
-						text: this.loc('CRM_SETTINGS_HUB_CAP_STATE_PARTIAL'),
-						style: ui_system_label.LabelStyle.FILLED_WARNING
-					},
-					off: {
-						text: this.loc('CRM_SETTINGS_HUB_CAP_STATE_OFF'),
-						style: ui_system_label.LabelStyle.OUTLINE_NO_ACCENT
-					}
-				};
-				return badges[this.capability.state] ?? null;
-			},
-			interactiveAttributes() {
-				return this.interactive ? {
-					role: 'button',
-					tabindex: 0
-				} : {};
-			},
-			interactiveListeners() {
-				return this.interactive ? {
-					click: this.handleSelect,
-					keydown: this.handleKeydown
-				} : {};
+		}
+		if (target.available !== true) {
+			return fail(`${path}.available`, 'boolean expected');
+		}
+		assertExactKeys(target, ['available', 'url'], path);
+		if (!main_core.Type.isString(target.url) || target.url.trim() === '') {
+			return fail(`${path}.url`, 'non-empty string expected');
+		}
+		return {
+			available: true,
+			url: target.url
+		};
+	}
+	function parseNavigationTargets(value, path) {
+		const source = readRecord(value, path);
+		const navigation = Object.create(null);
+		for (const [navigationId, target] of Object.entries(source)) {
+			navigation[navigationId] = parseNavigationTarget(target, `${path}.${navigationId}`);
+		}
+		return navigation;
+	}
+	function parseFeatures(value, path) {
+		const features = readRecord(value, path);
+		assertExactKeys(features, ['capabilitiesEnabled'], path);
+		if (!main_core.Type.isBoolean(features.capabilitiesEnabled)) {
+			return fail(`${path}.capabilitiesEnabled`, 'boolean expected');
+		}
+		return {
+			capabilitiesEnabled: features.capabilitiesEnabled
+		};
+	}
+	function hydrateSettingsHubBootstrap(value) {
+		const bootstrap = readRecord(value, 'root');
+		assertExactKeys(bootstrap, ['settings', 'navigation', 'features'], 'root');
+		return {
+			settings: hydrateSettingsPresentation({
+				settings: bootstrap.settings
+			}),
+			navigation: parseNavigationTargets(bootstrap.navigation, 'root.navigation'),
+			features: parseFeatures(bootstrap.features, 'root.features')
+		};
+	}
+	function parseSettingsHubUpdatePresentation(value) {
+		const presentation = readRecord(value, 'root');
+		assertExactKeys(presentation, ['settings', 'navigation'], 'root');
+		return {
+			settings: parseSettingsPresentation({
+				settings: presentation.settings
+			}),
+			navigation: parseNavigationTargets(presentation.navigation, 'root.navigation')
+		};
+	}
+
+	class SettingsPresentationRefreshError extends Error {
+		constructor() {
+			super('SETTINGS_PRESENTATION_REFRESH_FAILED');
+		}
+	}
+
+	const LIST_ACTION = 'crm.v2.SettingsHub.list';
+	const UPDATE_ACTION = 'crm.v2.SettingsHub.update';
+	const PRESENTATION_REFRESH_FAILED = 'SETTINGS_PRESENTATION_REFRESH_FAILED';
+	function isPresentationRefreshFailure(reason) {
+		if (!main_core.Type.isPlainObject(reason) || !('errors' in reason)) {
+			return false;
+		}
+		const {
+			errors
+		} = reason;
+		return Array.isArray(errors) && errors.some(error => main_core.Type.isPlainObject(error) && 'code' in error && error.code === PRESENTATION_REFRESH_FAILED);
+	}
+	async function requestUpdate(client, id, value, eventId) {
+		try {
+			return await client.runAction(UPDATE_ACTION, {
+				json: eventId === undefined ? {
+					id,
+					value
+				} : {
+					id,
+					value,
+					eventId
+				}
+			});
+		} catch (error) {
+			if (isPresentationRefreshFailure(error)) {
+				throw new SettingsPresentationRefreshError();
 			}
-		},
-		methods: {
-			handleSelect() {
-				this.$emit('select', this.capability);
-			},
-			handleKeydown(event) {
-				if (!['Enter', ' '].includes(event.key)) {
+			throw error;
+		}
+	}
+	class SettingsService {
+		#ajaxClient;
+		constructor(ajaxClient = main_core.ajax) {
+			this.#ajaxClient = ajaxClient;
+		}
+		async get() {
+			const response = await this.#ajaxClient.runAction(LIST_ACTION, {
+				json: {}
+			});
+			return parseSettingsPresentation(response.data.presentation);
+		}
+		async update(id, value, eventId) {
+			const response = await requestUpdate(this.#ajaxClient, id, value, eventId);
+			try {
+				return parseSettingsHubUpdatePresentation(response.data.presentation);
+			} catch {
+				throw new SettingsPresentationRefreshError();
+			}
+		}
+	}
+
+	const ignoreUpdateError$1 = () => {};
+	const copilotFillFieldIds = new Set(['copilot_fill_fields_lead', 'copilot_fill_fields_contact', 'copilot_fill_fields_company', 'copilot_fill_fields_deal']);
+	function isBlockedByCopilotParent(context, id) {
+		return copilotFillFieldIds.has(id) && context.isVisible('copilot_fill_item_from_call') && (context.get('copilot_fill_item_from_call').raw !== true || context.isPending('copilot_fill_item_from_call'));
+	}
+	function isSettingObjectValue(value) {
+		return main_core.Type.isPlainObject(value);
+	}
+	function applyOptimisticValues(presentation, optimisticValues) {
+		return {
+			settings: presentation.settings.map(setting => {
+				const optimisticValue = optimisticValues.get(setting.id);
+				return optimisticValue === undefined ? setting : {
+					...setting,
+					value: optimisticValue
+				};
+			})
+		};
+	}
+	function hydrateUpdatePresentation(presentation, optimisticValues) {
+		try {
+			return hydrateSettingsPresentation(applyOptimisticValues(presentation, optimisticValues));
+		} catch {
+			throw new SettingsPresentationRefreshError();
+		}
+	}
+	function discardQueuedOptimisticValue(context, id, snapshot, optimisticValues) {
+		optimisticValues.delete(id);
+		context.replaceHydratedPresentation(hydrateUpdatePresentation(snapshot, optimisticValues));
+		context.setPending(id, false);
+	}
+	function skipQueuedUpdate(execution) {
+		const {
+			context,
+			binding,
+			id,
+			snapshot,
+			state
+		} = execution;
+		const {
+			coordinator,
+			reservation
+		} = execution;
+		const current = context.getHydrated(id);
+		if (state.refreshRequired) {
+			state.optimisticValues.delete(binding.id);
+			context.restoreSnapshot(snapshot);
+			context.setPending(binding.id, false);
+			if (reservation !== undefined) {
+				coordinator?.cancelSave(reservation);
+			}
+			return true;
+		}
+		const authoritative = state.authoritativePresentation?.settings.find(setting => setting.id === binding.id);
+		const lostAccess = state.authoritativePresentation !== null && (authoritative?.editable !== true || !authoritative.visible);
+		if (current?.editable !== true || !context.isVisible(id) || lostAccess || isBlockedByCopilotParent(context, id)) {
+			if (state.authoritativePresentation !== null && coordinator === null) {
+				discardQueuedOptimisticValue(context, binding.id, state.authoritativePresentation, state.optimisticValues);
+			}
+			state.optimisticValues.delete(binding.id);
+			context.setPending(binding.id, false);
+			if (reservation !== undefined) {
+				coordinator?.cancelSave(reservation);
+			}
+			return true;
+		}
+		return false;
+	}
+	async function runUpdate(execution) {
+		if (skipQueuedUpdate(execution)) {
+			return;
+		}
+		const {
+			context,
+			navigationContext,
+			service,
+			onError,
+			binding,
+			value,
+			snapshot,
+			state
+		} = execution;
+		const {
+			coordinator,
+			reservation
+		} = execution;
+		try {
+			if (reservation !== undefined) {
+				coordinator?.sentSave(reservation);
+			}
+			const presentation = await service.update(binding.id, value, reservation?.eventId);
+			state.optimisticValues.delete(binding.id);
+			const hydrated = hydrateUpdatePresentation(presentation.settings, state.optimisticValues);
+			state.authoritativePresentation = presentation.settings;
+			if (coordinator === null || reservation === undefined) {
+				context.replaceHydratedPresentation(hydrated);
+			} else {
+				coordinator.finishSave(reservation, presentation.settings);
+			}
+			navigationContext.replaceTargets(presentation.navigation);
+		} catch (error) {
+			state.optimisticValues.delete(binding.id);
+			if (reservation !== undefined) {
+				coordinator?.finishSave(reservation, null);
+			}
+			if (error instanceof SettingsPresentationRefreshError) {
+				state.refreshRequired = true;
+				onError('refresh');
+			} else {
+				context.restoreSnapshot(snapshot);
+				onError('write');
+			}
+		} finally {
+			context.setPending(binding.id, false);
+		}
+	}
+	function createUpdateSetting(context, navigationContext, service, onError = ignoreUpdateError$1, coordinator = null) {
+		let saveQueue = null;
+		const state = {
+			optimisticValues: new Map(),
+			authoritativePresentation: context.getPresentation(),
+			refreshRequired: false
+		};
+		return async (id, projectedValue) => {
+			const binding = settingBindingRegistry.get(id);
+			const currentState = context.getHydrated(id);
+			if (binding?.kind !== 'v2' || currentState === null || !currentState.editable || context.isIdPending(binding.id) || isBlockedByCopilotParent(context, id) || state.refreshRequired) {
+				return;
+			}
+			if (saveQueue === null) {
+				state.authoritativePresentation = context.getPresentation();
+			}
+			const snapshot = currentState.setting;
+			let value = projectedValue;
+			if (binding.valuePath !== undefined) {
+				if (!isSettingObjectValue(snapshot.value)) {
 					return;
 				}
-				event.preventDefault();
-				this.handleSelect();
+				value = {
+					...snapshot.value,
+					[binding.valuePath]: projectedValue
+				};
 			}
-		},
-		template: `
-		<div
-			class="crm-settings-hub-application__cap-card"
-			:class="{ '--clickable': interactive }"
-			:data-testid="'crm-settings-hub-application-capability-' + capability.id"
-			v-bind="interactiveAttributes"
-			v-on="interactiveListeners"
-		>
-			<div class="crm-settings-hub-application__cap-card-head">
-				<span class="crm-settings-hub-application__cap-icon"><BIcon :name="safeIcon"/></span>
-				<UiLabel v-if="badge" :size="LabelSize.SM" :style="badge.style" :value="badge.text"/>
-			</div>
-			<span class="crm-settings-hub-application__cap-title">{{ capability.title }}</span>
-			<span class="crm-settings-hub-application__cap-task">{{ capability.task }}</span>
-		</div>
-	`
-	});
-
-	const CrmSettingsHubSettingField = ui_vue3.defineComponent({
-		name: 'CrmSettingsHubSettingField',
-		components: {
-			BIcon: ui_iconSet_api_vue.BIcon
-		},
-		props: {
-			title: {
-				type: String,
-				required: true
-			},
-			description: {
-				type: String,
-				default: ''
-			},
-			titleId: {
-				type: String,
-				default: ''
-			},
-			showChevron: {
-				type: Boolean,
-				default: false
+			try {
+				context.applyOptimisticValue(binding.id, value);
+			} catch {
+				return;
 			}
-		},
-		setup() {
-			return {
-				Outline: ui_iconSet_api_vue.Outline
-			};
-		},
-		computed: {
-			hasControl() {
-				return Boolean(this.$slots.control);
+			state.optimisticValues.set(binding.id, value);
+			const reservation = coordinator?.reserveSave(coordinator.createEventId());
+			const update = () => runUpdate({
+				context,
+				navigationContext,
+				service,
+				onError,
+				binding,
+				id,
+				value,
+				snapshot,
+				state,
+				coordinator,
+				reservation
+			});
+			context.setPending(binding.id, true);
+			const queued = saveQueue === null ? update() : saveQueue.then(update, update);
+			saveQueue = queued;
+			await queued;
+			if (saveQueue === queued) {
+				saveQueue = null;
 			}
-		},
-		template: `
-		<div class="crm-settings-hub-application__setting-field" :class="{ '--no-toggle': !hasControl }">
-			<div class="crm-settings-hub-application__setting-field-header">
-				<slot name="control"/>
-				<div :id="titleId || null" class="crm-settings-hub-application__setting-field-title">{{ title }}</div>
-				<BIcon
-					v-if="showChevron"
-					:name="Outline.CHEVRON_RIGHT_M"
-					class="crm-settings-hub-application__setting-field-chevron"
-				/>
-			</div>
-			<div class="crm-settings-hub-application__setting-field-body">
-				<div class="crm-settings-hub-application__setting-field-main">
-					<div class="crm-settings-hub-application__setting-field-desc">{{ description }}</div>
-					<slot name="value"/><slot name="meta"/><slot name="dependents"/>
-				</div>
-			</div>
-		</div>
-	`
-	});
-
-	const BADGE_STYLES = {
-		filled: ui_system_label.LabelStyle.FILLED,
-		'outline-na': ui_system_label.LabelStyle.OUTLINE_NO_ACCENT,
-		'filled-warning': ui_system_label.LabelStyle.FILLED_WARNING,
-		'filled-success': ui_system_label.LabelStyle.FILLED_SUCCESS,
-		'filled-alert': ui_system_label.LabelStyle.FILLED_ALERT
-	};
-	const CrmSettingsHubSettingMeta = ui_vue3.defineComponent({
-		name: 'CrmSettingsHubSettingMeta',
-		components: {
-			UiLabel: ui_system_label_vue.UiLabel
-		},
-		mixins: [ui_vue3_mixins_locMixin.locMixin],
-		props: {
-			text: {
-				type: String,
-				default: ''
-			},
-			badge: {
-				type: Object,
-				default: null
-			},
-			unknownValue: {
-				type: Boolean,
-				default: false
-			}
-		},
-		setup() {
-			return {
-				LabelSize: ui_system_label.LabelSize
-			};
-		},
-		computed: {
-			displayText() {
-				const parts = [];
-				if (this.unknownValue) {
-					parts.push(this.loc('CRM_SETTINGS_HUB_VALUE_UNKNOWN'));
-				}
-				if (this.text !== '') {
-					parts.push(this.text);
-				}
-				return parts.join(' - ');
-			},
-			mappedStyle() {
-				return BADGE_STYLES[this.badge?.design ?? ''] ?? ui_system_label.LabelStyle.OUTLINE_NO_ACCENT;
-			}
-		},
-		template: `
-		<div v-if="displayText || badge" class="crm-settings-hub-application__meta">
-			<span v-if="displayText" class="crm-settings-hub-application__meta-text">{{ displayText }}</span>
-			<UiLabel v-if="badge" :size="LabelSize.SM" :style="mappedStyle" :value="badge.text"/>
-		</div>
-	`
-	});
+		};
+	}
 
 	function isConfigTargetFollowable(target) {
 		if (target.type === 'helper') {
@@ -1537,6 +1791,210 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		}
 		return href;
 	}
+
+	const CrmSettingsHubCapabilityCard = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubCapabilityCard',
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon
+		},
+		props: {
+			capability: {
+				type: Object,
+				required: true
+			},
+			interactive: {
+				type: Boolean,
+				required: true
+			}
+		},
+		emits: ['select'],
+		computed: {
+			safeIcon() {
+				return resolveSectionIcon(this.capability.icon);
+			},
+			interactiveAttributes() {
+				return this.interactive ? {
+					role: 'button',
+					tabindex: 0
+				} : {};
+			},
+			interactiveListeners() {
+				return this.interactive ? {
+					click: this.handleSelect,
+					keydown: this.handleKeydown
+				} : {};
+			}
+		},
+		methods: {
+			handleSelect() {
+				this.$emit('select', this.capability);
+			},
+			handleKeydown(event) {
+				if (!['Enter', ' '].includes(event.key)) {
+					return;
+				}
+				event.preventDefault();
+				this.handleSelect();
+			}
+		},
+		template: `
+		<div
+			class="crm-settings-hub-application__cap-card"
+			:class="{ '--clickable': interactive }"
+			:data-testid="'crm-settings-hub-application-capability-' + capability.id"
+			v-bind="interactiveAttributes"
+			v-on="interactiveListeners"
+		>
+			<div class="crm-settings-hub-application__cap-card-head">
+				<span class="crm-settings-hub-application__cap-icon"><BIcon :name="safeIcon"/></span>
+			</div>
+			<span class="crm-settings-hub-application__cap-title">{{ capability.title }}</span>
+			<span class="crm-settings-hub-application__cap-task">{{ capability.task }}</span>
+		</div>
+	`
+	});
+
+	const reasons = new WeakMap();
+	function toNativeBinding(element, value) {
+		if (!value) {
+			return {
+				value
+			};
+		}
+		const title = element.querySelector('.crm-settings-hub-application__setting-field-title-text');
+		return {
+			value: {
+				...value,
+				popupOptions: {
+					ariaLabel: value.text,
+					...(title ? {
+						bindElement: title
+					} : {})
+				}
+			}
+		};
+	}
+	const unavailableHint = {
+		mounted(element, binding) {
+			reasons.set(element, binding.value?.text ?? null);
+			ui_vue3_directives_hint.hint.mounted(element, toNativeBinding(element, binding.value));
+		},
+		updated(element, binding) {
+			const previousReason = reasons.get(element) ?? null;
+			const reason = binding.value?.text ?? null;
+			if (previousReason !== reason) {
+				ui_vue3_directives_hint.hint.updated(element, toNativeBinding(element, null));
+			}
+			reasons.set(element, reason);
+			ui_vue3_directives_hint.hint.updated(element, toNativeBinding(element, binding.value));
+		},
+		beforeUnmount(element) {
+			ui_vue3_directives_hint.hint.beforeUnmount(element);
+			reasons.delete(element);
+		}
+	};
+
+	const CrmSettingsHubSettingField = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubSettingField',
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon,
+			UiLabel: ui_system_label_vue.Label
+		},
+		directives: {
+			unavailableHint
+		},
+		mixins: [ui_vue3_mixins_locMixin.locMixin],
+		props: {
+			title: {
+				type: String,
+				required: true
+			},
+			description: {
+				type: String,
+				default: ''
+			},
+			titleId: {
+				type: String,
+				default: ''
+			},
+			showChevron: {
+				type: Boolean,
+				default: false
+			},
+			unavailable: {
+				type: Boolean,
+				default: false
+			},
+			disabledReason: {
+				type: String,
+				default: null
+			}
+		},
+		setup() {
+			return {
+				LabelSize: ui_system_label.LabelSize,
+				LabelStyle: ui_system_label.LabelStyle,
+				Outline: ui_iconSet_api_vue.Outline
+			};
+		},
+		computed: {
+			hintParams() {
+				return this.unavailable && this.disabledReason?.trim() ? {
+					text: this.disabledReason
+				} : null;
+			},
+			disabledReasonId() {
+				return this.titleId === '' ? null : `${this.titleId}-disabled-reason`;
+			},
+			hasControl() {
+				return Boolean(this.$slots.control);
+			},
+			unavailableTestId() {
+				const titleSuffix = '-title';
+				if (this.titleId === '') {
+					return null;
+				}
+				return this.titleId.endsWith(titleSuffix) ? `${this.titleId.slice(0, -titleSuffix.length)}-unavailable` : `${this.titleId}-unavailable`;
+			}
+		},
+		template: `
+		<div class="crm-settings-hub-application__setting-field" :class="{ '--no-toggle': !hasControl }">
+			<div
+				v-unavailable-hint="hintParams"
+				class="crm-settings-hub-application__setting-field-header"
+				:tabindex="hintParams ? 0 : -1"
+				:role="hintParams ? 'group' : null"
+				:aria-labelledby="hintParams && titleId ? titleId : null"
+				:aria-label="hintParams && !titleId ? title : null"
+				:aria-describedby="hintParams ? disabledReasonId : null"
+			>
+				<slot name="control"/>
+				<div :id="titleId || null" class="crm-settings-hub-application__setting-field-title">
+					<span class="crm-settings-hub-application__setting-field-title-text">{{ title }}</span>
+					<UiLabel
+						v-if="unavailable"
+						:size="LabelSize.SM"
+						:style="LabelStyle.FILLED_NO_ACCENT"
+						:value="loc('CRM_SETTINGS_HUB_SETTING_UNAVAILABLE_BADGE')"
+						:data-testid="unavailableTestId"
+					/>
+				</div>
+				<BIcon
+					v-if="showChevron"
+					:name="Outline.CHEVRON_RIGHT_M"
+					class="crm-settings-hub-application__setting-field-chevron"
+				/>
+			</div>
+			<span v-if="hintParams && disabledReasonId" :id="disabledReasonId" hidden>{{ disabledReason }}</span>
+			<div class="crm-settings-hub-application__setting-field-body">
+				<div class="crm-settings-hub-application__setting-field-main">
+					<div class="crm-settings-hub-application__setting-field-desc">{{ description }}</div>
+					<slot name="value"/><slot name="dependents"/>
+				</div>
+			</div>
+		</div>
+	`
+	});
 
 	const CrmSettingsHubSettingRow = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubSettingRow',
@@ -1630,7 +2088,6 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		name: 'CrmSettingsHubConfigSettingView',
 		components: {
 			CrmSettingsHubSettingField,
-			CrmSettingsHubSettingMeta,
 			CrmSettingsHubSettingRow
 		},
 		props: {
@@ -1646,16 +2103,16 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 				type: String,
 				default: ''
 			},
-			metaText: {
-				type: String,
-				default: ''
-			},
-			badge: {
+			target: {
 				type: Object,
 				default: null
 			},
-			target: {
-				type: Object,
+			unavailable: {
+				type: Boolean,
+				default: false
+			},
+			disabledReason: {
+				type: String,
 				default: null
 			}
 		},
@@ -1667,74 +2124,261 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 			});
 			return {};
 		},
+		computed: {
+			titleId() {
+				return `crm-settings-hub-application-setting-${this.settingId}-title`;
+			}
+		},
 		template: `
 		<CrmSettingsHubSettingRow :action="target" @activate="$emit('activate', $event)">
 			<CrmSettingsHubSettingField
 				:title="title"
+				:title-id="titleId"
 				:description="description"
 				:show-chevron="target !== null"
+				:unavailable="unavailable || target?.type === 'unavailable'"
+				:disabled-reason="disabledReason"
 			>
-				<template #meta>
-					<CrmSettingsHubSettingMeta :text="metaText" :badge="badge"/>
-				</template>
 			</CrmSettingsHubSettingField>
 		</CrmSettingsHubSettingRow>
 	`
 	});
 
-	function getMessage$1O(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$1z = 'permissions';
-	const title$1z = getMessage$1O('CRM_SETTINGS_HUB_SETTING_PERMISSIONS_TITLE');
-	const why$1z = getMessage$1O('CRM_SETTINGS_HUB_SETTING_PERMISSIONS_WHY');
-	const note$1z = getMessage$1O('CRM_SETTINGS_HUB_SETTING_PERMISSIONS_NOTE');
-	const optionKey$1z = '';
-	const description$1z = why$1z || note$1z || optionKey$1z;
-	const metaText$1z = [why$1z !== '' && note$1z !== '' ? note$1z : '', optionKey$1z === description$1z ? '' : optionKey$1z].filter(text => text !== '').join(' - ');
-	const badge$1z = null;
-	const target$f = {
-		type: 'unavailable'
+	const sidePanelOptionsByNavigationId = {
+		'business-processes': {
+			cacheable: false,
+			allowChangeHistory: false
+		},
+		currencies: {
+			cacheable: false
+		},
+		taxes: {
+			cacheable: false,
+			allowChangeHistory: false
+		},
+		'product-properties': {
+			cacheable: false,
+			allowChangeHistory: false
+		},
+		'mail-sendsave': {
+			cacheable: false,
+			allowChangeHistory: false
+		},
+		'sms-marketplace': {
+			cacheable: false,
+			customLeftBoundary: 0
+		},
+		'sms-integrations': {
+			width: 920,
+			cacheable: false
+		},
+		'document-numerators': {
+			cacheable: false,
+			allowChangeHistory: false
+		},
+		'smart-invoice-numerator': {
+			width: 480
+		},
+		'legacy-invoice-numerator': {
+			width: 480
+		},
+		'quote-numerator': {
+			width: 480
+		},
+		'payment-systems': {
+			cacheable: false,
+			allowChangeHistory: false
+		},
+		'requisite-templates': {
+			cacheable: false,
+			allowChangeHistory: false
+		},
+		'external-sale': {
+			cacheable: false,
+			allowChangeHistory: false
+		},
+		'exchange-1c': {
+			cacheable: false,
+			allowChangeHistory: false
+		},
+		locations: {
+			cacheable: false,
+			customLeftBoundary: 40
+		},
+		directories: {
+			cacheable: false,
+			allowChangeHistory: false,
+			customLeftBoundary: 40
+		},
+		pipelines: {
+			cacheable: false,
+			allowChangeHistory: false,
+			customLeftBoundary: 40
+		},
+		'user-fields': {
+			cacheable: false,
+			allowChangeHistory: false
+		},
+		'analytics-reports': {
+			cacheable: false
+		},
+		'crm-volume': {
+			cacheable: false,
+			allowChangeHistory: false
+		}
 	};
-	const CrmSettingsHubPermissionsSetting = ui_vue3.defineComponent({
-		name: 'CrmSettingsHubPermissionsSetting',
+
+	function sanitizeOptions(options) {
+		const sanitizedOptions = {};
+		if (main_core.Type.isBoolean(options.cacheable)) {
+			sanitizedOptions.cacheable = options.cacheable;
+		}
+		if (main_core.Type.isBoolean(options.allowChangeHistory)) {
+			sanitizedOptions.allowChangeHistory = options.allowChangeHistory;
+		}
+		if (main_core.Type.isNumber(options.width)) {
+			sanitizedOptions.width = options.width;
+		}
+		if (main_core.Type.isNumber(options.customLeftBoundary)) {
+			sanitizedOptions.customLeftBoundary = options.customLeftBoundary;
+		}
+		return sanitizedOptions;
+	}
+	const CrmSettingsHubSidePanelLink = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubSidePanelLink',
 		components: {
 			CrmSettingsHubConfigSettingView
 		},
+		props: {
+			settingId: {
+				type: String,
+				required: true
+			},
+			navigationId: {
+				type: String,
+				required: true
+			},
+			title: {
+				type: String,
+				required: true
+			},
+			description: {
+				type: String,
+				default: ''
+			}
+		},
 		emits: ['activate'],
-		setup() {
-			useSettingState(settingId$1z);
+		setup(props) {
+			const navigation = useNavigationContext();
+			const navigationTarget = ui_vue3.computed(() => navigation.get(props.navigationId));
+			const normalizedUrl = ui_vue3.computed(() => {
+				return navigationTarget.value?.available === true ? normalizeSafeUrl(navigationTarget.value.url) : null;
+			});
+			const unavailable = ui_vue3.computed(() => navigationTarget.value?.available === false);
+			const disabledReason = ui_vue3.computed(() => navigationTarget.value?.available === false ? navigationTarget.value.disabledReason : null);
+			const target = ui_vue3.computed(() => {
+				if (navigationTarget.value?.available === false) {
+					const code = navigationTarget.value.restrictionSliderCode;
+					return code === null ? {
+						type: 'unavailable'
+					} : {
+						type: 'helper',
+						id: code
+					};
+				}
+				return normalizedUrl.value === null ? {
+					type: 'unavailable'
+				} : {
+					type: 'url',
+					href: normalizedUrl.value
+				};
+			});
+			const activate = async () => {
+				const currentTarget = target.value;
+				if (currentTarget.type === 'helper') {
+					const exports = await main_core.Runtime.loadExtension('ui.info-helper').catch(() => null);
+					if (main_core.Type.isFunction(exports?.InfoHelper?.show)) {
+						exports.InfoHelper.show(currentTarget.id);
+					}
+					return;
+				}
+				if (currentTarget.type !== 'url') {
+					return;
+				}
+				const url = normalizedUrl.value;
+				if (url !== null) {
+					const exports = await main_core.Runtime.loadExtension('main.sidepanel').catch(() => null);
+					if (!main_core.Type.isFunction(exports?.SidePanel?.Instance?.open)) {
+						return;
+					}
+					exports.SidePanel.Instance.open(url, sanitizeOptions(sidePanelOptionsByNavigationId[props.navigationId] ?? {}));
+				}
+			};
 			return {
-				badge: badge$1z,
-				description: description$1z,
-				metaText: metaText$1z,
-				target: target$f,
-				title: title$1z
+				activate,
+				target,
+				unavailable,
+				disabledReason
 			};
 		},
 		template: `
 		<CrmSettingsHubConfigSettingView
-			setting-id="permissions"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:target="target"
+			:data-testid="$attrs['data-testid'] ?? ('crm-settings-hub-application-setting-' + settingId)"
+			:setting-id="settingId"
 			:title="title"
-			@activate="$emit('activate', $event)"
+			:description="description"
+			:target="target"
+			:unavailable="unavailable"
+			:disabled-reason="disabledReason"
+			@activate="activate"
 		/>
 	`
 	});
-	const registration$1z = {
-		id: settingId$1z,
-		component: CrmSettingsHubPermissionsSetting,
-		searchText: [title$1z, why$1z, note$1z]
+
+	function getMessage$O(key) {
+		return main_core.Loc.getMessage(key) ?? '';
+	}
+	const settingId$1Q = 'permissions';
+	const navigationId$z = 'crm-permissions';
+	const title$z = getMessage$O('CRM_SETTINGS_HUB_SETTING_PERMISSIONS_TITLE');
+	const why$z = getMessage$O('CRM_SETTINGS_HUB_SETTING_PERMISSIONS_WHY');
+	const note$h = getMessage$O('CRM_SETTINGS_HUB_SETTING_PERMISSIONS_NOTE');
+	const optionKey$z = '';
+	const description$z = why$z || note$h || optionKey$z;
+	const CrmSettingsHubPermissionsLink = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubPermissionsSetting',
+		components: {
+			CrmSettingsHubSidePanelLink
+		},
+		setup() {
+			return {
+				description: description$z,
+				navigationId: navigationId$z,
+				settingId: settingId$1Q,
+				title: title$z
+			};
+		},
+		template: `
+		<CrmSettingsHubSidePanelLink
+			:setting-id="settingId"
+			:navigation-id="navigationId"
+			:description="description"
+			:title="title"
+		/>
+	`
+	});
+	const CrmSettingsHubPermissionsSetting = CrmSettingsHubPermissionsLink;
+	const registration$1Q = {
+		id: settingId$1Q,
+		navigationId: navigationId$z,
+		component: CrmSettingsHubPermissionsLink,
+		searchText: composeNavigationSearchText(title$z, optionKey$z, note$h, why$z)
 	};
 
 	const CrmSettingsHubToggleSettingView = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubToggleSettingView',
 		components: {
 			CrmSettingsHubSettingField,
-			CrmSettingsHubSettingMeta,
 			CrmSettingsHubSettingRow,
 			Switcher: ui_vue3_components_switcher.Switcher
 		},
@@ -1751,13 +2395,13 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 				type: String,
 				default: ''
 			},
-			metaText: {
+			readonlyTrueLabel: {
 				type: String,
 				default: ''
 			},
-			badge: {
-				type: Object,
-				default: null
+			additionalDisabled: {
+				type: Boolean,
+				default: false
 			}
 		},
 		setup() {
@@ -1772,16 +2416,16 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 				return this.settingsStateContext.get(this.settingId);
 			},
 			displayTitle() {
-				return this.state.title ?? this.title;
+				return this.state.title ?? '';
 			},
 			displayDescription() {
-				return this.state.hint === undefined ? this.description : this.state.hint ?? '';
+				return this.state.description || this.state.note || this.state.optionKey || '';
 			},
 			isDisabled() {
-				return this.state.canEdit !== true || this.settingsStateContext.isPending(this.settingId);
+				return this.state.editable !== true || this.settingsStateContext.isPending(this.settingId) || this.additionalDisabled;
 			},
-			isUnknown() {
-				return this.state.state === 'undefined';
+			showReadonlyTrue() {
+				return this.readonlyTrueLabel !== '' && this.state.editable === false && this.state.raw === true;
 			},
 			titleId() {
 				return `crm-settings-hub-application-setting-${this.settingId}-title`;
@@ -1801,9 +2445,16 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 				:title="displayTitle"
 				:title-id="titleId"
 				:description="displayDescription"
+				:unavailable="state.editable === false"
+				:disabled-reason="state.disabledReason ?? null"
 			>
 				<template #control>
+					<span
+						v-if="showReadonlyTrue"
+						class="crm-settings-hub-application__setting-field-readonly-value"
+					>{{ readonlyTrueLabel }}</span>
 					<Switcher
+						v-else
 						class="crm-settings-hub-application__setting-field-switch"
 						:data-testid="'crm-settings-hub-application-setting-' + settingId + '-switcher'"
 						:is-checked="state.raw === true"
@@ -1821,237 +2472,134 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 						@uncheck="updateValue(false)"
 					/>
 				</template>
-				<template #meta>
-					<CrmSettingsHubSettingMeta :text="metaText" :badge="badge" :unknown-value="isUnknown"/>
-				</template>
 				<template #dependents><slot name="dependents"/></template>
 			</CrmSettingsHubSettingField>
 		</CrmSettingsHubSettingRow>
 	`
 	});
 
-	function getMessage$1N(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$1y = 'lead_opened_flag';
-	const title$1y = getMessage$1N('CRM_SETTINGS_HUB_SETTING_LEAD_OPENED_FLAG_TITLE');
-	const why$1y = getMessage$1N('CRM_SETTINGS_HUB_SETTING_LEAD_OPENED_FLAG_WHY');
-	const note$1y = '';
-	const optionKey$1y = 'lead_opened_flag';
-	const description$1y = why$1y || note$1y || optionKey$1y;
-	const metaText$1y = ['', optionKey$1y === description$1y ? '' : optionKey$1y].filter(text => text !== '').join(' - ');
-	const badge$1y = null;
+	const settingId$1P = 'lead_opened_flag';
 	const CrmSettingsHubLeadOpenedFlagSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubLeadOpenedFlagSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$1y);
-			return {
-				badge: badge$1y,
-				description: description$1y,
-				metaText: metaText$1y,
-				title: title$1y
-			};
+			useSettingState(settingId$1P);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="lead_opened_flag"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$1y = {
-		id: settingId$1y,
-		component: CrmSettingsHubLeadOpenedFlagSetting,
-		searchText: [title$1y, why$1y, optionKey$1y]
+	const registration$1P = {
+		id: settingId$1P,
+		component: CrmSettingsHubLeadOpenedFlagSetting
 	};
 
-	function getMessage$1M(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$1x = 'contact_opened_flag';
-	const title$1x = getMessage$1M('CRM_SETTINGS_HUB_SETTING_CONTACT_OPENED_FLAG_TITLE');
-	const why$1x = getMessage$1M('CRM_SETTINGS_HUB_SETTING_CONTACT_OPENED_FLAG_WHY');
-	const note$1x = '';
-	const optionKey$1x = 'contact_opened_flag';
-	const description$1x = why$1x || note$1x || optionKey$1x;
-	const metaText$1x = ['', optionKey$1x === description$1x ? '' : optionKey$1x].filter(text => text !== '').join(' - ');
-	const badge$1x = null;
+	const settingId$1O = 'contact_opened_flag';
 	const CrmSettingsHubContactOpenedFlagSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubContactOpenedFlagSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$1x);
-			return {
-				badge: badge$1x,
-				description: description$1x,
-				metaText: metaText$1x,
-				title: title$1x
-			};
+			useSettingState(settingId$1O);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="contact_opened_flag"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$1x = {
-		id: settingId$1x,
-		component: CrmSettingsHubContactOpenedFlagSetting,
-		searchText: [title$1x, why$1x, optionKey$1x]
+	const registration$1O = {
+		id: settingId$1O,
+		component: CrmSettingsHubContactOpenedFlagSetting
 	};
 
-	function getMessage$1L(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$1w = 'company_opened_flag';
-	const title$1w = getMessage$1L('CRM_SETTINGS_HUB_SETTING_COMPANY_OPENED_FLAG_TITLE');
-	const why$1w = getMessage$1L('CRM_SETTINGS_HUB_SETTING_COMPANY_OPENED_FLAG_WHY');
-	const note$1w = '';
-	const optionKey$1w = 'company_opened_flag';
-	const description$1w = why$1w || note$1w || optionKey$1w;
-	const metaText$1w = ['', optionKey$1w === description$1w ? '' : optionKey$1w].filter(text => text !== '').join(' - ');
-	const badge$1w = null;
+	const settingId$1N = 'company_opened_flag';
 	const CrmSettingsHubCompanyOpenedFlagSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubCompanyOpenedFlagSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$1w);
-			return {
-				badge: badge$1w,
-				description: description$1w,
-				metaText: metaText$1w,
-				title: title$1w
-			};
+			useSettingState(settingId$1N);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="company_opened_flag"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$1w = {
-		id: settingId$1w,
-		component: CrmSettingsHubCompanyOpenedFlagSetting,
-		searchText: [title$1w, why$1w, optionKey$1w]
+	const registration$1N = {
+		id: settingId$1N,
+		component: CrmSettingsHubCompanyOpenedFlagSetting
 	};
 
-	function getMessage$1K(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$1v = 'deal_opened_flag';
-	const title$1v = getMessage$1K('CRM_SETTINGS_HUB_SETTING_DEAL_OPENED_FLAG_TITLE');
-	const why$1v = getMessage$1K('CRM_SETTINGS_HUB_SETTING_DEAL_OPENED_FLAG_WHY');
-	const note$1v = '';
-	const optionKey$1v = 'deal_opened_flag';
-	const description$1v = why$1v || note$1v || optionKey$1v;
-	const metaText$1v = ['', optionKey$1v === description$1v ? '' : optionKey$1v].filter(text => text !== '').join(' - ');
-	const badge$1v = null;
+	const settingId$1M = 'deal_opened_flag';
 	const CrmSettingsHubDealOpenedFlagSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubDealOpenedFlagSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$1v);
-			return {
-				badge: badge$1v,
-				description: description$1v,
-				metaText: metaText$1v,
-				title: title$1v
-			};
+			useSettingState(settingId$1M);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="deal_opened_flag"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$1v = {
-		id: settingId$1v,
-		component: CrmSettingsHubDealOpenedFlagSetting,
-		searchText: [title$1v, why$1v, optionKey$1v]
+	const registration$1M = {
+		id: settingId$1M,
+		component: CrmSettingsHubDealOpenedFlagSetting
 	};
 
-	function getMessage$1J(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$1u = 'quote_opened_flag';
-	const title$1u = getMessage$1J('CRM_SETTINGS_HUB_SETTING_QUOTE_OPENED_FLAG_TITLE');
-	const why$1u = getMessage$1J('CRM_SETTINGS_HUB_SETTING_QUOTE_OPENED_FLAG_WHY');
-	const note$1u = '';
-	const optionKey$1u = 'quote_opened_flag';
-	const description$1u = why$1u || note$1u || optionKey$1u;
-	const metaText$1u = ['', optionKey$1u === description$1u ? '' : optionKey$1u].filter(text => text !== '').join(' - ');
-	const badge$1u = null;
+	const settingId$1L = 'quote_opened_flag';
 	const CrmSettingsHubQuoteOpenedFlagSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubQuoteOpenedFlagSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$1u);
-			return {
-				badge: badge$1u,
-				description: description$1u,
-				metaText: metaText$1u,
-				title: title$1u
-			};
+			useSettingState(settingId$1L);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="quote_opened_flag"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$1u = {
-		id: settingId$1u,
-		component: CrmSettingsHubQuoteOpenedFlagSetting,
-		searchText: [title$1u, why$1u, optionKey$1u]
+	const registration$1L = {
+		id: settingId$1L,
+		component: CrmSettingsHubQuoteOpenedFlagSetting
 	};
 
-	function getMessage$1I(key) {
+	function getMessage$N(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
 	const accessSection = {
 		id: 'access',
-		title: getMessage$1I('CRM_SETTINGS_HUB_SECTION_ACCESS_TITLE'),
+		title: getMessage$N('CRM_SETTINGS_HUB_SECTION_ACCESS_TITLE'),
 		type: 'settings-group',
 		blocks: [{
 			id: 'rights',
-			title: getMessage$1I('CRM_SETTINGS_HUB_BLOCK_RIGHTS_TITLE'),
+			title: getMessage$N('CRM_SETTINGS_HUB_BLOCK_RIGHTS_TITLE'),
 			icon: 'o-key',
-			settings: [registration$1z]
+			settings: [registration$1Q]
 		}, {
 			id: 'default_openness',
-			title: getMessage$1I('CRM_SETTINGS_HUB_BLOCK_DEFAULT_OPENNESS_TITLE'),
+			title: getMessage$N('CRM_SETTINGS_HUB_BLOCK_DEFAULT_OPENNESS_TITLE'),
 			icon: 'o-three-persons',
-			settings: [registration$1y, registration$1x, registration$1w, registration$1v, registration$1u]
+			settings: [registration$1P, registration$1O, registration$1N, registration$1M, registration$1L]
 		}]
 	};
 
@@ -2060,7 +2608,6 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		components: {
 			BIcon: ui_iconSet_api_vue.BIcon,
 			CrmSettingsHubSettingField,
-			CrmSettingsHubSettingMeta,
 			CrmSettingsHubSettingRow,
 			Popup: ui_vue3_components_popup.Popup
 		},
@@ -2078,13 +2625,13 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 				type: String,
 				default: ''
 			},
-			metaText: {
+			showSelectedOptionHint: {
+				type: Boolean,
+				default: false
+			},
+			unavailableNote: {
 				type: String,
 				default: ''
-			},
-			badge: {
-				type: Object,
-				default: null
 			}
 		},
 		setup() {
@@ -2104,10 +2651,10 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 				return this.settingsStateContext.get(this.settingId);
 			},
 			displayTitle() {
-				return this.state.title ?? this.title;
+				return this.state.title ?? '';
 			},
 			displayDescription() {
-				return this.state.hint === undefined ? this.description : this.state.hint ?? '';
+				return this.state.description || this.state.note || this.state.optionKey || '';
 			},
 			displayValue() {
 				return this.state.label ?? '';
@@ -2118,14 +2665,24 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 			titleId() {
 				return `crm-settings-hub-application-setting-${this.settingId}-title`;
 			},
+			ariaDescribedBy() {
+				const ids = [this.state.editable === false && this.state.disabledReason?.trim() ? `${this.titleId}-disabled-reason` : null, this.selectedOptionHint ? `${this.titleId}-example` : null, this.showUnavailableNote ? `${this.titleId}-unavailable-note` : null].filter(Boolean);
+				return ids.length > 0 ? ids.join(' ') : null;
+			},
 			popupId() {
 				return `crm-settings-hub-application-setting-${this.settingId}-select-popup`;
 			},
 			options() {
 				return this.state.schema?.type === 'select' ? this.state.schema.options : [];
 			},
+			selectedOptionHint() {
+				return this.showSelectedOptionHint ? this.options.find(option => option.value === this.state.raw)?.description ?? '' : '';
+			},
+			showUnavailableNote() {
+				return this.state.editable === false && this.unavailableNote !== '';
+			},
 			isDisabled() {
-				return this.state.canEdit !== true || this.settingsStateContext.isPending(this.settingId);
+				return this.state.editable !== true || this.settingsStateContext.isPending(this.settingId);
 			},
 			selectedOptionIndex() {
 				const selectedIndex = this.options.findIndex(option => option.value === this.state.raw);
@@ -2209,6 +2766,8 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 				:title="displayTitle"
 				:title-id="titleId"
 				:description="displayDescription"
+				:unavailable="state.editable === false"
+				:disabled-reason="state.disabledReason ?? null"
 			>
 				<template #value>
 					<div
@@ -2226,6 +2785,7 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 								:data-testid="'crm-settings-hub-application-setting-' + settingId + '-select'"
 								:aria-expanded="open"
 								:aria-labelledby="titleId"
+								:aria-describedby="ariaDescribedBy"
 								:aria-controls="popupId"
 								aria-haspopup="listbox"
 								:disabled="isDisabled"
@@ -2242,6 +2802,16 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 								<BIcon class="ui-system-input-dropdown" :name="Outline.CHEVRON_DOWN_L"/>
 							</button>
 						</div>
+						<div
+							v-if="selectedOptionHint"
+							:id="titleId + '-example'"
+							class="crm-settings-hub-application__select-example"
+						>{{ selectedOptionHint }}</div>
+						<div
+							v-if="showUnavailableNote"
+							:id="titleId + '-unavailable-note'"
+							class="crm-settings-hub-application__select-unavailable-note"
+						>{{ unavailableNote }}</div>
 						<Popup
 							v-if="open"
 							:id="popupId"
@@ -2267,130 +2837,63 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 									@keydown="handleOptionKeydown($event, index)"
 								>
 									<span class="crm-settings-hub-application__select-option-title">{{ option.title }}</span>
-									<span v-if="option.hint" class="crm-settings-hub-application__select-option-hint">{{ option.hint }}</span>
+									<span v-if="option.description" class="crm-settings-hub-application__select-option-hint">{{ option.description }}</span>
 								</button>
 							</div>
 						</Popup>
 					</div>
-				</template>
-				<template #meta>
-					<CrmSettingsHubSettingMeta :text="metaText" :badge="badge"/>
 				</template>
 			</CrmSettingsHubSettingField>
 		</CrmSettingsHubSettingRow>
 	`
 	});
 
-	function getMessage$1H(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$1t = 'is_counters_use_activity_responsible';
-	const title$1t = getMessage$1H('CRM_SETTINGS_HUB_SETTING_IS_COUNTERS_USE_ACTIVITY_RESPONSIBLE_TITLE');
-	const why$1t = getMessage$1H('CRM_SETTINGS_HUB_SETTING_IS_COUNTERS_USE_ACTIVITY_RESPONSIBLE_WHY');
-	const note$1t = '';
-	const optionKey$1t = 'is_counters_use_activity_responsible';
-	const description$1t = why$1t || note$1t || optionKey$1t;
-	const metaText$1t = ['', optionKey$1t === description$1t ? '' : optionKey$1t].filter(text => text !== '').join(' - ');
-	const options$x = [{
-		value: 'act',
-		label: getMessage$1H('CRM_SETTINGS_HUB_SETTING_IS_COUNTERS_USE_ACTIVITY_RESPONSIBLE_OPTION_ACT')
-	}, {
-		value: 'entity',
-		label: getMessage$1H('CRM_SETTINGS_HUB_SETTING_IS_COUNTERS_USE_ACTIVITY_RESPONSIBLE_OPTION_ENTITY')
-	}];
-	const badge$1t = null;
+	const settingId$1K = 'is_counters_use_activity_responsible';
 	const CrmSettingsHubIsCountersUseActivityResponsibleSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubIsCountersUseActivityResponsibleSetting',
 		components: {
 			CrmSettingsHubSelectSettingView
 		},
 		setup() {
-			useSettingState(settingId$1t);
-			return {
-				badge: badge$1t,
-				description: description$1t,
-				metaText: metaText$1t,
-				options: options$x,
-				title: title$1t
-			};
+			useSettingState(settingId$1K);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubSelectSettingView
 			setting-id="is_counters_use_activity_responsible"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$1t = {
-		id: settingId$1t,
-		component: CrmSettingsHubIsCountersUseActivityResponsibleSetting,
-		searchText: [title$1t, why$1t, optionKey$1t, ...options$x.map(({
-			label
-		}) => label)]
+	const registration$1K = {
+		id: settingId$1K,
+		component: CrmSettingsHubIsCountersUseActivityResponsibleSetting
 	};
 
-	function getMessage$1G(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$1s = 'activity_remove_entity_badges_interval_days';
-	const title$1s = getMessage$1G('CRM_SETTINGS_HUB_SETTING_ACTIVITY_REMOVE_ENTITY_BADGES_INTERVAL_DAYS_TITLE');
-	const why$1s = getMessage$1G('CRM_SETTINGS_HUB_SETTING_ACTIVITY_REMOVE_ENTITY_BADGES_INTERVAL_DAYS_WHY');
-	const note$1s = '';
-	const optionKey$1s = 'activity_remove_entity_badges_interval_days';
-	const description$1s = why$1s || note$1s || optionKey$1s;
-	const metaText$1s = ['', optionKey$1s === description$1s ? '' : optionKey$1s].filter(text => text !== '').join(' - ');
-	const options$w = [{
-		value: '30',
-		label: getMessage$1G('CRM_SETTINGS_HUB_SETTING_ACTIVITY_REMOVE_ENTITY_BADGES_INTERVAL_DAYS_OPTION_30')
-	}, {
-		value: '60',
-		label: getMessage$1G('CRM_SETTINGS_HUB_SETTING_ACTIVITY_REMOVE_ENTITY_BADGES_INTERVAL_DAYS_OPTION_60')
-	}, {
-		value: '90',
-		label: getMessage$1G('CRM_SETTINGS_HUB_SETTING_ACTIVITY_REMOVE_ENTITY_BADGES_INTERVAL_DAYS_OPTION_90')
-	}];
-	const badge$1s = null;
+	const settingId$1J = 'activity_remove_entity_badges_interval_days';
 	const CrmSettingsHubActivityRemoveEntityBadgesIntervalDaysSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubActivityRemoveEntityBadgesIntervalDaysSetting',
 		components: {
 			CrmSettingsHubSelectSettingView
 		},
 		setup() {
-			useSettingState(settingId$1s);
-			return {
-				badge: badge$1s,
-				description: description$1s,
-				metaText: metaText$1s,
-				options: options$w,
-				title: title$1s
-			};
+			useSettingState(settingId$1J);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubSelectSettingView
 			setting-id="activity_remove_entity_badges_interval_days"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$1s = {
-		id: settingId$1s,
-		component: CrmSettingsHubActivityRemoveEntityBadgesIntervalDaysSetting,
-		searchText: [title$1s, why$1s, optionKey$1s, ...options$w.map(({
-			label
-		}) => label)]
+	const registration$1J = {
+		id: settingId$1J,
+		component: CrmSettingsHubActivityRemoveEntityBadgesIntervalDaysSetting
 	};
 
 	const CrmSettingsHubMatrixSettingView = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubMatrixSettingView',
 		components: {
 			CrmSettingsHubSettingField,
-			CrmSettingsHubSettingMeta,
 			CrmSettingsHubSettingRow
 		},
 		props: {
@@ -2405,14 +2908,6 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 			description: {
 				type: String,
 				default: ''
-			},
-			metaText: {
-				type: String,
-				default: ''
-			},
-			badge: {
-				type: Object,
-				default: null
 			}
 		},
 		emits: ['activate'],
@@ -2426,10 +2921,13 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 				return this.settingsStateContext.get(this.settingId);
 			},
 			displayTitle() {
-				return this.state.title ?? this.title;
+				return this.state.title ?? '';
 			},
 			displayDescription() {
-				return this.state.hint === undefined ? this.description : this.state.hint ?? '';
+				return this.state.description || this.state.note || this.state.optionKey || '';
+			},
+			titleId() {
+				return `crm-settings-hub-application-setting-${this.settingId}-title`;
 			},
 			matrixAction() {
 				const {
@@ -2444,7 +2942,7 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 				};
 			},
 			isDisabled() {
-				return this.matrixAction === null || this.state.canEdit !== true || this.settingsStateContext.isPending(this.settingId);
+				return this.matrixAction === null || this.state.editable !== true || this.settingsStateContext.isPending(this.settingId);
 			}
 		},
 		methods: {
@@ -2462,28 +2960,18 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		>
 			<CrmSettingsHubSettingField
 				:title="displayTitle"
+				:title-id="titleId"
 				:description="displayDescription"
 				:show-chevron="true"
+				:unavailable="state.editable === false"
+				:disabled-reason="state.disabledReason ?? null"
 			>
-				<template #meta>
-					<CrmSettingsHubSettingMeta :text="metaText" :badge="badge"/>
-				</template>
 			</CrmSettingsHubSettingField>
 		</CrmSettingsHubSettingRow>
 	`
 	});
 
-	function getMessage$1F(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$1r = 'lead_act_completion_cfg';
-	const title$1r = getMessage$1F('CRM_SETTINGS_HUB_SETTING_LEAD_ACT_COMPLETION_CFG_TITLE');
-	const why$1r = getMessage$1F('CRM_SETTINGS_HUB_SETTING_LEAD_ACT_COMPLETION_CFG_WHY');
-	const note$1r = getMessage$1F('CRM_SETTINGS_HUB_SETTING_LEAD_ACT_COMPLETION_CFG_NOTE');
-	const optionKey$1r = 'lead_act_completion_cfg';
-	const description$1r = why$1r || note$1r || optionKey$1r;
-	const metaText$1r = [why$1r !== '' && note$1r !== '' ? note$1r : '', optionKey$1r === description$1r ? '' : optionKey$1r].filter(text => text !== '').join(' - ');
-	const badge$1r = null;
+	const settingId$1I = 'lead_act_completion_cfg';
 	const CrmSettingsHubLeadActCompletionCfgSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubLeadActCompletionCfgSetting',
 		components: {
@@ -2491,375 +2979,176 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		},
 		emits: ['activate'],
 		setup() {
-			useSettingState(settingId$1r);
-			return {
-				badge: badge$1r,
-				description: description$1r,
-				metaText: metaText$1r,
-				title: title$1r
-			};
+			useSettingState(settingId$1I);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubMatrixSettingView
 			setting-id="lead_act_completion_cfg"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 			@activate="$emit('activate', $event)"
 		/>
 	`
 	});
-	const registration$1r = {
-		id: settingId$1r,
-		component: CrmSettingsHubLeadActCompletionCfgSetting,
-		searchText: [title$1r, why$1r, note$1r, optionKey$1r]
+	const registration$1I = {
+		id: settingId$1I,
+		component: CrmSettingsHubLeadActCompletionCfgSetting
 	};
 
-	function getMessage$1E(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$1q = 'is_create_calendar_event_for_call';
-	const title$1q = getMessage$1E('CRM_SETTINGS_HUB_SETTING_IS_CREATE_CALENDAR_EVENT_FOR_CALL_TITLE');
-	const why$1q = getMessage$1E('CRM_SETTINGS_HUB_SETTING_IS_CREATE_CALENDAR_EVENT_FOR_CALL_WHY');
-	const note$1q = '';
-	const optionKey$1q = 'is_create_calendar_event_for_call';
-	const description$1q = why$1q || note$1q || optionKey$1q;
-	const metaText$1q = ['', optionKey$1q === description$1q ? '' : optionKey$1q].filter(text => text !== '').join(' - ');
-	const badge$1q = {
-		text: getMessage$1E('CRM_SETTINGS_HUB_SETTING_IS_CREATE_CALENDAR_EVENT_FOR_CALL_BADGE'),
-		design: 'outline-na'
-	};
+	const settingId$1H = 'is_create_calendar_event_for_call';
 	const CrmSettingsHubIsCreateCalendarEventForCallSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubIsCreateCalendarEventForCallSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$1q);
-			return {
-				badge: badge$1q,
-				description: description$1q,
-				metaText: metaText$1q,
-				title: title$1q
-			};
+			useSettingState(settingId$1H);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="is_create_calendar_event_for_call"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$1q = {
-		id: settingId$1q,
-		component: CrmSettingsHubIsCreateCalendarEventForCallSetting,
-		searchText: [title$1q, why$1q, optionKey$1q]
+	const registration$1H = {
+		id: settingId$1H,
+		component: CrmSettingsHubIsCreateCalendarEventForCallSetting
 	};
 
-	function getMessage$1D(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$1p = 'act_cal_show_compl_call';
-	const title$1p = getMessage$1D('CRM_SETTINGS_HUB_SETTING_ACT_CAL_SHOW_COMPL_CALL_TITLE');
-	const why$1p = getMessage$1D('CRM_SETTINGS_HUB_SETTING_ACT_CAL_SHOW_COMPL_CALL_WHY');
-	const note$1p = '';
-	const optionKey$1p = 'act_cal_show_compl_call';
-	const description$1p = why$1p || note$1p || optionKey$1p;
-	const metaText$1p = ['', optionKey$1p === description$1p ? '' : optionKey$1p].filter(text => text !== '').join(' - ');
-	const badge$1p = {
-		text: getMessage$1D('CRM_SETTINGS_HUB_SETTING_ACT_CAL_SHOW_COMPL_CALL_BADGE'),
-		design: 'outline-na'
-	};
+	const settingId$1G = 'act_cal_show_compl_call';
 	const CrmSettingsHubActCalShowComplCallSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubActCalShowComplCallSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$1p);
-			return {
-				badge: badge$1p,
-				description: description$1p,
-				metaText: metaText$1p,
-				title: title$1p
-			};
+			useSettingState(settingId$1G);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="act_cal_show_compl_call"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$1p = {
-		id: settingId$1p,
-		component: CrmSettingsHubActCalShowComplCallSetting,
-		searchText: [title$1p, why$1p, optionKey$1p]
+	const registration$1G = {
+		id: settingId$1G,
+		component: CrmSettingsHubActCalShowComplCallSetting
 	};
 
-	function getMessage$1C(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$1o = 'act_cal_show_compl_meeting';
-	const title$1o = getMessage$1C('CRM_SETTINGS_HUB_SETTING_ACT_CAL_SHOW_COMPL_MEETING_TITLE');
-	const why$1o = getMessage$1C('CRM_SETTINGS_HUB_SETTING_ACT_CAL_SHOW_COMPL_MEETING_WHY');
-	const note$1o = '';
-	const optionKey$1o = 'act_cal_show_compl_meeting';
-	const description$1o = why$1o || note$1o || optionKey$1o;
-	const metaText$1o = ['', optionKey$1o === description$1o ? '' : optionKey$1o].filter(text => text !== '').join(' - ');
-	const badge$1o = {
-		text: getMessage$1C('CRM_SETTINGS_HUB_SETTING_ACT_CAL_SHOW_COMPL_MEETING_BADGE'),
-		design: 'outline-na'
-	};
+	const settingId$1F = 'act_cal_show_compl_meeting';
 	const CrmSettingsHubActCalShowComplMeetingSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubActCalShowComplMeetingSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$1o);
-			return {
-				badge: badge$1o,
-				description: description$1o,
-				metaText: metaText$1o,
-				title: title$1o
-			};
+			useSettingState(settingId$1F);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="act_cal_show_compl_meeting"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$1o = {
-		id: settingId$1o,
-		component: CrmSettingsHubActCalShowComplMeetingSetting,
-		searchText: [title$1o, why$1o, optionKey$1o]
+	const registration$1F = {
+		id: settingId$1F,
+		component: CrmSettingsHubActCalShowComplMeetingSetting
 	};
 
-	function getMessage$1B(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$1n = 'act_cal_keep_reassign_call';
-	const title$1n = getMessage$1B('CRM_SETTINGS_HUB_SETTING_ACT_CAL_KEEP_REASSIGN_CALL_TITLE');
-	const why$1n = getMessage$1B('CRM_SETTINGS_HUB_SETTING_ACT_CAL_KEEP_REASSIGN_CALL_WHY');
-	const note$1n = '';
-	const optionKey$1n = 'act_cal_keep_reassign_call';
-	const description$1n = why$1n || note$1n || optionKey$1n;
-	const metaText$1n = ['', optionKey$1n === description$1n ? '' : optionKey$1n].filter(text => text !== '').join(' - ');
-	const badge$1n = null;
+	const settingId$1E = 'act_cal_keep_reassign_call';
 	const CrmSettingsHubActCalKeepReassignCallSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubActCalKeepReassignCallSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$1n);
-			return {
-				badge: badge$1n,
-				description: description$1n,
-				metaText: metaText$1n,
-				title: title$1n
-			};
+			useSettingState(settingId$1E);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="act_cal_keep_reassign_call"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$1n = {
-		id: settingId$1n,
-		component: CrmSettingsHubActCalKeepReassignCallSetting,
-		searchText: [title$1n, why$1n, optionKey$1n]
+	const registration$1E = {
+		id: settingId$1E,
+		component: CrmSettingsHubActCalKeepReassignCallSetting
 	};
 
-	function getMessage$1A(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$1m = 'act_cal_keep_reassign_meeting';
-	const title$1m = getMessage$1A('CRM_SETTINGS_HUB_SETTING_ACT_CAL_KEEP_REASSIGN_MEETING_TITLE');
-	const why$1m = getMessage$1A('CRM_SETTINGS_HUB_SETTING_ACT_CAL_KEEP_REASSIGN_MEETING_WHY');
-	const note$1m = '';
-	const optionKey$1m = 'act_cal_keep_reassign_meeting';
-	const description$1m = why$1m || note$1m || optionKey$1m;
-	const metaText$1m = ['', optionKey$1m === description$1m ? '' : optionKey$1m].filter(text => text !== '').join(' - ');
-	const badge$1m = null;
+	const settingId$1D = 'act_cal_keep_reassign_meeting';
 	const CrmSettingsHubActCalKeepReassignMeetingSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubActCalKeepReassignMeetingSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$1m);
-			return {
-				badge: badge$1m,
-				description: description$1m,
-				metaText: metaText$1m,
-				title: title$1m
-			};
+			useSettingState(settingId$1D);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="act_cal_keep_reassign_meeting"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$1m = {
-		id: settingId$1m,
-		component: CrmSettingsHubActCalKeepReassignMeetingSetting,
-		searchText: [title$1m, why$1m, optionKey$1m]
+	const registration$1D = {
+		id: settingId$1D,
+		component: CrmSettingsHubActCalKeepReassignMeetingSetting
 	};
 
-	function getMessage$1z(key) {
+	const settingId$1C = 'activityless_items_counter';
+	const CrmSettingsHubActivitylessItemsCounterSetting = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubActivitylessItemsCounterSetting',
+		components: {
+			CrmSettingsHubToggleSettingView
+		},
+		setup() {
+			useSettingState(settingId$1C);
+			return {};
+		},
+		template: `
+		<CrmSettingsHubToggleSettingView
+			setting-id="activityless_items_counter"
+		/>
+	`
+	});
+	const registration$1C = {
+		id: settingId$1C,
+		component: CrmSettingsHubActivitylessItemsCounterSetting
+	};
+
+	function getMessage$M(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
 	const activitiesSection = {
 		id: 'activities',
-		title: getMessage$1z('CRM_SETTINGS_HUB_SECTION_ACTIVITIES_TITLE'),
+		title: getMessage$M('CRM_SETTINGS_HUB_SECTION_ACTIVITIES_TITLE'),
 		type: 'settings-group',
 		blocks: [{
 			id: 'activity',
-			title: getMessage$1z('CRM_SETTINGS_HUB_BLOCK_ACTIVITY_TITLE'),
+			title: getMessage$M('CRM_SETTINGS_HUB_BLOCK_ACTIVITY_TITLE'),
 			icon: 'o-activity',
-			settings: [registration$1t, registration$1s, registration$1r]
+			settings: [registration$1C, registration$1K, registration$1J, registration$1I]
 		}, {
 			id: 'calendar',
-			title: getMessage$1z('CRM_SETTINGS_HUB_BLOCK_CALENDAR_TITLE'),
+			title: getMessage$M('CRM_SETTINGS_HUB_BLOCK_CALENDAR_TITLE'),
 			icon: 'o-calendar',
-			settings: [registration$1q, registration$1p, registration$1o, registration$1n, registration$1m]
+			settings: [registration$1H, registration$1G, registration$1F, registration$1E, registration$1D]
 		}]
 	};
 
-	function sanitizeOptions(options) {
-		const sanitizedOptions = {};
-		if (main_core.Type.isBoolean(options.cacheable)) {
-			sanitizedOptions.cacheable = options.cacheable;
-		}
-		if (main_core.Type.isBoolean(options.allowChangeHistory)) {
-			sanitizedOptions.allowChangeHistory = options.allowChangeHistory;
-		}
-		if (main_core.Type.isNumber(options.width)) {
-			sanitizedOptions.width = options.width;
-		}
-		if (main_core.Type.isNumber(options.customLeftBoundary)) {
-			sanitizedOptions.customLeftBoundary = options.customLeftBoundary;
-		}
-		return sanitizedOptions;
-	}
-	const CrmSettingsHubSidePanelLink = ui_vue3.defineComponent({
-		name: 'CrmSettingsHubSidePanelLink',
-		components: {
-			CrmSettingsHubConfigSettingView
-		},
-		props: {
-			settingId: {
-				type: String,
-				required: true
-			},
-			title: {
-				type: String,
-				required: true
-			},
-			description: {
-				type: String,
-				default: ''
-			},
-			metaText: {
-				type: String,
-				default: ''
-			},
-			badge: {
-				type: Object,
-				default: null
-			},
-			url: {
-				type: String,
-				required: true
-			},
-			options: {
-				type: Object,
-				default: () => ({})
-			}
-		},
-		emits: ['activate'],
-		setup(props) {
-			const normalizedUrl = ui_vue3.computed(() => normalizeSafeUrl(props.url));
-			const target = ui_vue3.computed(() => {
-				return normalizedUrl.value === null ? {
-					type: 'unavailable'
-				} : {
-					type: 'url',
-					href: normalizedUrl.value
-				};
-			});
-			const activate = async () => {
-				const url = normalizedUrl.value;
-				if (url !== null) {
-					const exports = await main_core.Runtime.loadExtension('main.sidepanel').catch(() => null);
-					if (!main_core.Type.isFunction(exports?.SidePanel?.Instance?.open)) {
-						return;
-					}
-					exports.SidePanel.Instance.open(url, sanitizeOptions(props.options));
-				}
-			};
-			return {
-				activate,
-				target
-			};
-		},
-		template: `
-		<CrmSettingsHubConfigSettingView
-			:setting-id="settingId"
-			:title="title"
-			:description="description"
-			:meta-text="metaText"
-			:badge="badge"
-			:target="target"
-			@activate="activate"
-		/>
-	`
-	});
-
-	function buildPortalUrl(path, siteDir = main_core.Loc.getMessage('SITE_DIR') ?? '/') {
-		const normalizedSiteDir = siteDir.trim().replaceAll(/^\/+|\/+$/g, '');
-		const normalizedPath = path.trim().replace(/^\/+/, '');
-		const siteDirPrefix = normalizedSiteDir === '' ? '' : `${normalizedSiteDir}/`;
-		return `/${siteDirPrefix}${normalizedPath}`;
-	}
-
-	function getMessage$1y(key) {
+	function getMessage$L(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$1l = 'lead_automation';
-	const title$1l = getMessage$1y('CRM_SETTINGS_HUB_SETTING_LEAD_AUTOMATION_TITLE');
-	const why$1l = getMessage$1y('CRM_SETTINGS_HUB_SETTING_LEAD_AUTOMATION_WHY');
-	const note$1l = getMessage$1y('CRM_SETTINGS_HUB_SETTING_LEAD_AUTOMATION_NOTE');
-	const optionKey$1l = '';
-	const description$1l = why$1l || note$1l || optionKey$1l;
-	const metaText$1l = [why$1l !== '' && note$1l !== '' ? note$1l : '', optionKey$1l === description$1l ? '' : optionKey$1l].filter(text => text !== '').join(' - ');
-	const badge$1l = null;
-	const url$j = buildPortalUrl('crm/lead/automation/0/');
-	const options$v = {};
+	const settingId$1B = 'lead_automation';
+	const navigationId$y = 'automation-lead';
+	const title$y = getMessage$L('CRM_SETTINGS_HUB_SETTING_LEAD_AUTOMATION_TITLE');
+	const why$y = getMessage$L('CRM_SETTINGS_HUB_SETTING_LEAD_AUTOMATION_WHY');
+	const optionKey$y = '';
+	const description$y = why$y || optionKey$y;
 	const CrmSettingsHubLeadAutomationLink = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubLeadAutomationSetting',
 		components: {
@@ -2867,46 +3156,37 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		},
 		setup() {
 			return {
-				badge: badge$1l,
-				description: description$1l,
-				metaText: metaText$1l,
-				options: options$v,
-				settingId: settingId$1l,
-				title: title$1l,
-				url: url$j
+				description: description$y,
+				navigationId: navigationId$y,
+				settingId: settingId$1B,
+				title: title$y
 			};
 		},
 		template: `
 		<CrmSettingsHubSidePanelLink
 			:setting-id="settingId"
-			:badge="badge"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:options="options"
 			:title="title"
-			:url="url"
 		/>
 	`
 	});
-	const registration$1l = {
-		id: settingId$1l,
+	const registration$1B = {
+		id: settingId$1B,
+		navigationId: navigationId$y,
 		component: CrmSettingsHubLeadAutomationLink,
-		searchText: [title$1l, why$1l, note$1l]
+		searchText: composeNavigationSearchText(title$y, optionKey$y, '', why$y)
 	};
 
-	function getMessage$1x(key) {
+	function getMessage$K(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$1k = 'deal_automation';
-	const title$1k = getMessage$1x('CRM_SETTINGS_HUB_SETTING_DEAL_AUTOMATION_TITLE');
-	const why$1k = getMessage$1x('CRM_SETTINGS_HUB_SETTING_DEAL_AUTOMATION_WHY');
-	const note$1k = getMessage$1x('CRM_SETTINGS_HUB_SETTING_DEAL_AUTOMATION_NOTE');
-	const optionKey$1k = '';
-	const description$1k = why$1k || note$1k || optionKey$1k;
-	const metaText$1k = [why$1k !== '' && note$1k !== '' ? note$1k : '', optionKey$1k === description$1k ? '' : optionKey$1k].filter(text => text !== '').join(' - ');
-	const badge$1k = null;
-	const url$i = buildPortalUrl('crm/deal/automation/0/');
-	const options$u = {};
+	const settingId$1A = 'deal_automation';
+	const navigationId$x = 'automation-deal';
+	const title$x = getMessage$K('CRM_SETTINGS_HUB_SETTING_DEAL_AUTOMATION_TITLE');
+	const why$x = getMessage$K('CRM_SETTINGS_HUB_SETTING_DEAL_AUTOMATION_WHY');
+	const optionKey$x = '';
+	const description$x = why$x || optionKey$x;
 	const CrmSettingsHubDealAutomationLink = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubDealAutomationSetting',
 		components: {
@@ -2914,49 +3194,37 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		},
 		setup() {
 			return {
-				badge: badge$1k,
-				description: description$1k,
-				metaText: metaText$1k,
-				options: options$u,
-				settingId: settingId$1k,
-				title: title$1k,
-				url: url$i
+				description: description$x,
+				navigationId: navigationId$x,
+				settingId: settingId$1A,
+				title: title$x
 			};
 		},
 		template: `
 		<CrmSettingsHubSidePanelLink
 			:setting-id="settingId"
-			:badge="badge"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:options="options"
 			:title="title"
-			:url="url"
 		/>
 	`
 	});
-	const registration$1k = {
-		id: settingId$1k,
+	const registration$1A = {
+		id: settingId$1A,
+		navigationId: navigationId$x,
 		component: CrmSettingsHubDealAutomationLink,
-		searchText: [title$1k, why$1k, note$1k]
+		searchText: composeNavigationSearchText(title$x, optionKey$x, '', why$x)
 	};
 
-	function getMessage$1w(key) {
+	function getMessage$J(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$1j = 'order_automation';
-	const title$1j = getMessage$1w('CRM_SETTINGS_HUB_SETTING_ORDER_AUTOMATION_TITLE');
-	const why$1j = getMessage$1w('CRM_SETTINGS_HUB_SETTING_ORDER_AUTOMATION_WHY');
-	const note$1j = getMessage$1w('CRM_SETTINGS_HUB_SETTING_ORDER_AUTOMATION_NOTE');
-	const optionKey$1j = '';
-	const description$1j = why$1j || note$1j || optionKey$1j;
-	const metaText$1j = [why$1j !== '' && note$1j !== '' ? note$1j : '', optionKey$1j === description$1j ? '' : optionKey$1j].filter(text => text !== '').join(' - ');
-	const badge$1j = {
-		text: getMessage$1w('CRM_SETTINGS_HUB_SETTING_ORDER_AUTOMATION_BADGE'),
-		design: 'outline-na'
-	};
-	const url$h = buildPortalUrl('shop/orders/automation/0/');
-	const options$t = {};
+	const settingId$1z = 'order_automation';
+	const navigationId$w = 'automation-order';
+	const title$w = getMessage$J('CRM_SETTINGS_HUB_SETTING_ORDER_AUTOMATION_TITLE');
+	const why$w = getMessage$J('CRM_SETTINGS_HUB_SETTING_ORDER_AUTOMATION_WHY');
+	const optionKey$w = '';
+	const description$w = why$w || optionKey$w;
 	const CrmSettingsHubOrderAutomationLink = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubOrderAutomationSetting',
 		components: {
@@ -2964,46 +3232,37 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		},
 		setup() {
 			return {
-				badge: badge$1j,
-				description: description$1j,
-				metaText: metaText$1j,
-				options: options$t,
-				settingId: settingId$1j,
-				title: title$1j,
-				url: url$h
+				description: description$w,
+				navigationId: navigationId$w,
+				settingId: settingId$1z,
+				title: title$w
 			};
 		},
 		template: `
 		<CrmSettingsHubSidePanelLink
 			:setting-id="settingId"
-			:badge="badge"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:options="options"
 			:title="title"
-			:url="url"
 		/>
 	`
 	});
-	const registration$1j = {
-		id: settingId$1j,
+	const registration$1z = {
+		id: settingId$1z,
+		navigationId: navigationId$w,
 		component: CrmSettingsHubOrderAutomationLink,
-		searchText: [title$1j, why$1j, note$1j]
+		searchText: composeNavigationSearchText(title$w, optionKey$w, '', why$w)
 	};
 
-	function getMessage$1v(key) {
+	function getMessage$I(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$1i = 'bizproc';
-	const title$1i = getMessage$1v('CRM_SETTINGS_HUB_SETTING_BIZPROC_TITLE');
-	const why$1i = getMessage$1v('CRM_SETTINGS_HUB_SETTING_BIZPROC_WHY');
-	const note$1i = getMessage$1v('CRM_SETTINGS_HUB_SETTING_BIZPROC_NOTE');
-	const optionKey$1i = '';
-	const description$1i = why$1i || note$1i || optionKey$1i;
-	const metaText$1i = [why$1i !== '' && note$1i !== '' ? note$1i : '', optionKey$1i === description$1i ? '' : optionKey$1i].filter(text => text !== '').join(' - ');
-	const badge$1i = null;
-	const url$g = buildPortalUrl('crm/configs/bp/');
-	const options$s = {};
+	const settingId$1y = 'bizproc';
+	const navigationId$v = 'business-processes';
+	const title$v = getMessage$I('CRM_SETTINGS_HUB_SETTING_BIZPROC_TITLE');
+	const why$v = getMessage$I('CRM_SETTINGS_HUB_SETTING_BIZPROC_WHY');
+	const optionKey$v = '';
+	const description$v = why$v || optionKey$v;
 	const CrmSettingsHubBusinessProcessesLink = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubBizprocSetting',
 		components: {
@@ -3011,68 +3270,57 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		},
 		setup() {
 			return {
-				badge: badge$1i,
-				description: description$1i,
-				metaText: metaText$1i,
-				options: options$s,
-				settingId: settingId$1i,
-				title: title$1i,
-				url: url$g
+				description: description$v,
+				navigationId: navigationId$v,
+				settingId: settingId$1y,
+				title: title$v
 			};
 		},
 		template: `
 		<CrmSettingsHubSidePanelLink
 			:setting-id="settingId"
-			:badge="badge"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:options="options"
 			:title="title"
-			:url="url"
 		/>
 	`
 	});
-	const registration$1i = {
-		id: settingId$1i,
+	const registration$1y = {
+		id: settingId$1y,
+		navigationId: navigationId$v,
 		component: CrmSettingsHubBusinessProcessesLink,
-		searchText: [title$1i, why$1i, note$1i]
+		searchText: composeNavigationSearchText(title$v, optionKey$v, '', why$v)
 	};
 
-	function getMessage$1u(key) {
+	function getMessage$H(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
 	const automationSection = {
 		id: 'automation',
-		title: getMessage$1u('CRM_SETTINGS_HUB_SECTION_AUTOMATION_TITLE'),
+		title: getMessage$H('CRM_SETTINGS_HUB_SECTION_AUTOMATION_TITLE'),
 		type: 'settings-group',
 		blocks: [{
 			id: 'robots',
-			title: getMessage$1u('CRM_SETTINGS_HUB_BLOCK_ROBOTS_TITLE'),
+			title: getMessage$H('CRM_SETTINGS_HUB_BLOCK_ROBOTS_TITLE'),
 			icon: 'o-robot',
-			settings: [registration$1l, registration$1k, registration$1j]
+			settings: [registration$1B, registration$1A, registration$1z]
 		}, {
 			id: 'business_processes',
-			title: getMessage$1u('CRM_SETTINGS_HUB_BLOCK_BUSINESS_PROCESSES_TITLE'),
+			title: getMessage$H('CRM_SETTINGS_HUB_BLOCK_BUSINESS_PROCESSES_TITLE'),
 			icon: 'o-business-process',
-			settings: [registration$1i]
+			settings: [registration$1y]
 		}]
 	};
 
-	function getMessage$1t(key) {
+	function getMessage$G(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$1h = 'currencies';
-	const title$1h = getMessage$1t('CRM_SETTINGS_HUB_SETTING_CURRENCIES_TITLE');
-	const why$1h = getMessage$1t('CRM_SETTINGS_HUB_SETTING_CURRENCIES_WHY');
-	const note$1h = getMessage$1t('CRM_SETTINGS_HUB_SETTING_CURRENCIES_NOTE');
-	const optionKey$1h = '';
-	const description$1h = why$1h || note$1h || optionKey$1h;
-	const metaText$1h = [why$1h !== '' && note$1h !== '' ? note$1h : '', optionKey$1h === description$1h ? '' : optionKey$1h].filter(text => text !== '').join(' - ');
-	const badge$1h = null;
-	const url$f = buildPortalUrl('crm/configs/currency/');
-	const options$r = {
-		cacheable: false
-	};
+	const settingId$1x = 'currencies';
+	const navigationId$u = 'currencies';
+	const title$u = getMessage$G('CRM_SETTINGS_HUB_SETTING_CURRENCIES_TITLE');
+	const why$u = getMessage$G('CRM_SETTINGS_HUB_SETTING_CURRENCIES_WHY');
+	const optionKey$u = '';
+	const description$u = why$u || optionKey$u;
 	const CrmSettingsHubCurrenciesLink = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubCurrenciesSetting',
 		components: {
@@ -3080,49 +3328,37 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		},
 		setup() {
 			return {
-				badge: badge$1h,
-				description: description$1h,
-				metaText: metaText$1h,
-				options: options$r,
-				settingId: settingId$1h,
-				title: title$1h,
-				url: url$f
+				description: description$u,
+				navigationId: navigationId$u,
+				settingId: settingId$1x,
+				title: title$u
 			};
 		},
 		template: `
 		<CrmSettingsHubSidePanelLink
 			:setting-id="settingId"
-			:badge="badge"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:options="options"
 			:title="title"
-			:url="url"
 		/>
 	`
 	});
-	const registration$1h = {
-		id: settingId$1h,
+	const registration$1x = {
+		id: settingId$1x,
+		navigationId: navigationId$u,
 		component: CrmSettingsHubCurrenciesLink,
-		searchText: [title$1h, why$1h, note$1h]
+		searchText: composeNavigationSearchText(title$u, optionKey$u, '', why$u)
 	};
 
-	function getMessage$1s(key) {
+	function getMessage$F(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$1g = 'taxes';
-	const title$1g = getMessage$1s('CRM_SETTINGS_HUB_SETTING_TAXES_TITLE');
-	const why$1g = getMessage$1s('CRM_SETTINGS_HUB_SETTING_TAXES_WHY');
-	const note$1g = getMessage$1s('CRM_SETTINGS_HUB_SETTING_TAXES_NOTE');
-	const optionKey$1g = '';
-	const description$1g = why$1g || note$1g || optionKey$1g;
-	const metaText$1g = [why$1g !== '' && note$1g !== '' ? note$1g : '', optionKey$1g === description$1g ? '' : optionKey$1g].filter(text => text !== '').join(' - ');
-	const badge$1g = {
-		text: getMessage$1s('CRM_SETTINGS_HUB_SETTING_TAXES_BADGE'),
-		design: 'outline-na'
-	};
-	const url$e = buildPortalUrl('crm/configs/tax/');
-	const options$q = {};
+	const settingId$1w = 'taxes';
+	const navigationId$t = 'taxes';
+	const title$t = getMessage$F('CRM_SETTINGS_HUB_SETTING_TAXES_TITLE');
+	const why$t = getMessage$F('CRM_SETTINGS_HUB_SETTING_TAXES_WHY');
+	const optionKey$t = '';
+	const description$t = why$t || optionKey$t;
 	const CrmSettingsHubTaxesLink = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubTaxesSetting',
 		components: {
@@ -3130,49 +3366,37 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		},
 		setup() {
 			return {
-				badge: badge$1g,
-				description: description$1g,
-				metaText: metaText$1g,
-				options: options$q,
-				settingId: settingId$1g,
-				title: title$1g,
-				url: url$e
+				description: description$t,
+				navigationId: navigationId$t,
+				settingId: settingId$1w,
+				title: title$t
 			};
 		},
 		template: `
 		<CrmSettingsHubSidePanelLink
 			:setting-id="settingId"
-			:badge="badge"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:options="options"
 			:title="title"
-			:url="url"
 		/>
 	`
 	});
-	const registration$1g = {
-		id: settingId$1g,
+	const registration$1w = {
+		id: settingId$1w,
+		navigationId: navigationId$t,
 		component: CrmSettingsHubTaxesLink,
-		searchText: [title$1g, why$1g, note$1g]
+		searchText: composeNavigationSearchText(title$t, optionKey$t, '', why$t)
 	};
 
-	function getMessage$1r(key) {
+	function getMessage$E(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$1f = 'measures';
-	const title$1f = getMessage$1r('CRM_SETTINGS_HUB_SETTING_MEASURES_TITLE');
-	const why$1f = getMessage$1r('CRM_SETTINGS_HUB_SETTING_MEASURES_WHY');
-	const note$1f = getMessage$1r('CRM_SETTINGS_HUB_SETTING_MEASURES_NOTE');
-	const optionKey$1f = '';
-	const description$1f = why$1f || note$1f || optionKey$1f;
-	const metaText$1f = [why$1f !== '' && note$1f !== '' ? note$1f : '', optionKey$1f === description$1f ? '' : optionKey$1f].filter(text => text !== '').join(' - ');
-	const badge$1f = {
-		text: getMessage$1r('CRM_SETTINGS_HUB_SETTING_MEASURES_BADGE'),
-		design: 'outline-na'
-	};
-	const url$d = buildPortalUrl('crm/configs/measure/');
-	const options$p = {};
+	const settingId$1v = 'measures';
+	const navigationId$s = 'measures';
+	const title$s = getMessage$E('CRM_SETTINGS_HUB_SETTING_MEASURES_TITLE');
+	const why$s = getMessage$E('CRM_SETTINGS_HUB_SETTING_MEASURES_WHY');
+	const optionKey$s = '';
+	const description$s = why$s || optionKey$s;
 	const CrmSettingsHubMeasuresLink = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubMeasuresSetting',
 		components: {
@@ -3180,49 +3404,37 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		},
 		setup() {
 			return {
-				badge: badge$1f,
-				description: description$1f,
-				metaText: metaText$1f,
-				options: options$p,
-				settingId: settingId$1f,
-				title: title$1f,
-				url: url$d
+				description: description$s,
+				navigationId: navigationId$s,
+				settingId: settingId$1v,
+				title: title$s
 			};
 		},
 		template: `
 		<CrmSettingsHubSidePanelLink
 			:setting-id="settingId"
-			:badge="badge"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:options="options"
 			:title="title"
-			:url="url"
 		/>
 	`
 	});
-	const registration$1f = {
-		id: settingId$1f,
+	const registration$1v = {
+		id: settingId$1v,
+		navigationId: navigationId$s,
 		component: CrmSettingsHubMeasuresLink,
-		searchText: [title$1f, why$1f, note$1f]
+		searchText: composeNavigationSearchText(title$s, optionKey$s, '', why$s)
 	};
 
-	function getMessage$1q(key) {
+	function getMessage$D(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$1e = 'product_props';
-	const title$1e = getMessage$1q('CRM_SETTINGS_HUB_SETTING_PRODUCT_PROPS_TITLE');
-	const why$1e = getMessage$1q('CRM_SETTINGS_HUB_SETTING_PRODUCT_PROPS_WHY');
-	const note$1e = getMessage$1q('CRM_SETTINGS_HUB_SETTING_PRODUCT_PROPS_NOTE');
-	const optionKey$1e = '';
-	const description$1e = why$1e || note$1e || optionKey$1e;
-	const metaText$1e = [why$1e !== '' && note$1e !== '' ? note$1e : '', optionKey$1e === description$1e ? '' : optionKey$1e].filter(text => text !== '').join(' - ');
-	const badge$1e = {
-		text: getMessage$1q('CRM_SETTINGS_HUB_SETTING_PRODUCT_PROPS_BADGE'),
-		design: 'outline-na'
-	};
-	const url$c = buildPortalUrl('crm/configs/productprops/');
-	const options$o = {};
+	const settingId$1u = 'product_props';
+	const navigationId$r = 'product-properties';
+	const title$r = getMessage$D('CRM_SETTINGS_HUB_SETTING_PRODUCT_PROPS_TITLE');
+	const why$r = getMessage$D('CRM_SETTINGS_HUB_SETTING_PRODUCT_PROPS_WHY');
+	const optionKey$r = '';
+	const description$r = why$r || optionKey$r;
 	const CrmSettingsHubProductPropsLink = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubProductPropsSetting',
 		components: {
@@ -3230,435 +3442,349 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		},
 		setup() {
 			return {
-				badge: badge$1e,
-				description: description$1e,
-				metaText: metaText$1e,
-				options: options$o,
-				settingId: settingId$1e,
-				title: title$1e,
-				url: url$c
+				description: description$r,
+				navigationId: navigationId$r,
+				settingId: settingId$1u,
+				title: title$r
 			};
 		},
 		template: `
 		<CrmSettingsHubSidePanelLink
 			:setting-id="settingId"
-			:badge="badge"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:options="options"
 			:title="title"
-			:url="url"
 		/>
 	`
 	});
-	const registration$1e = {
-		id: settingId$1e,
+	const registration$1u = {
+		id: settingId$1u,
+		navigationId: navigationId$r,
 		component: CrmSettingsHubProductPropsLink,
-		searchText: [title$1e, why$1e, note$1e]
+		searchText: composeNavigationSearchText(title$r, optionKey$r, '', why$r)
 	};
 
-	function getMessage$1p(key) {
+	const settingId$1t = 'full_catalog';
+	const CrmSettingsHubFullCatalogSetting = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubFullCatalogSetting',
+		components: {
+			CrmSettingsHubToggleSettingView
+		},
+		setup() {
+			useSettingState(settingId$1t);
+			return {};
+		},
+		template: `
+		<CrmSettingsHubToggleSettingView
+			setting-id="full_catalog"
+		/>
+	`
+	});
+	const registration$1t = {
+		id: settingId$1t,
+		component: CrmSettingsHubFullCatalogSetting
+	};
+
+	const settingId$1s = 'commodity_item_creation';
+	const CrmSettingsHubCommodityItemCreationSetting = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubCommodityItemCreationSetting',
+		components: {
+			CrmSettingsHubToggleSettingView
+		},
+		setup() {
+			useSettingState(settingId$1s);
+			return {};
+		},
+		template: `
+		<CrmSettingsHubToggleSettingView
+			setting-id="commodity_item_creation"
+		/>
+	`
+	});
+	const registration$1s = {
+		id: settingId$1s,
+		component: CrmSettingsHubCommodityItemCreationSetting
+	};
+
+	const settingId$1r = 'lead_product_rows_export';
+	const CrmSettingsHubLeadProductRowsExportSetting = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubLeadProductRowsExportSetting',
+		components: {
+			CrmSettingsHubToggleSettingView
+		},
+		setup() {
+			useSettingState(settingId$1r);
+			return {};
+		},
+		template: `
+		<CrmSettingsHubToggleSettingView
+			setting-id="lead_product_rows_export"
+		/>
+	`
+	});
+	const registration$1r = {
+		id: settingId$1r,
+		component: CrmSettingsHubLeadProductRowsExportSetting
+	};
+
+	const settingId$1q = 'deal_product_rows_export';
+	const CrmSettingsHubDealProductRowsExportSetting = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubDealProductRowsExportSetting',
+		components: {
+			CrmSettingsHubToggleSettingView
+		},
+		setup() {
+			useSettingState(settingId$1q);
+			return {};
+		},
+		template: `
+		<CrmSettingsHubToggleSettingView
+			setting-id="deal_product_rows_export"
+		/>
+	`
+	});
+	const registration$1q = {
+		id: settingId$1q,
+		component: CrmSettingsHubDealProductRowsExportSetting
+	};
+
+	function getMessage$C(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
 	const catalogSection = {
 		id: 'catalog',
-		title: getMessage$1p('CRM_SETTINGS_HUB_SECTION_CATALOG_TITLE'),
+		title: getMessage$C('CRM_SETTINGS_HUB_SECTION_CATALOG_TITLE'),
 		type: 'settings-group',
 		blocks: [{
-			id: 'products_and_directories',
-			title: getMessage$1p('CRM_SETTINGS_HUB_BLOCK_PRODUCTS_AND_DIRECTORIES_TITLE'),
+			id: 'products_work',
+			title: getMessage$C('CRM_SETTINGS_HUB_BLOCK_PRODUCTS_WORK_TITLE'),
 			icon: 'o-product',
-			settings: [registration$1h, registration$1g, registration$1f, registration$1e]
+			settings: [registration$1t, registration$1s, registration$1r, registration$1q]
+		}, {
+			id: 'products_and_directories',
+			title: getMessage$C('CRM_SETTINGS_HUB_BLOCK_PRODUCTS_AND_DIRECTORIES_TITLE'),
+			icon: 'o-product',
+			settings: [registration$1x, registration$1w, registration$1v, registration$1u]
 		}]
 	};
 
-	function getMessage$1o(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$1d = 'dup_ctrl_lead';
-	const title$1d = getMessage$1o('CRM_SETTINGS_HUB_SETTING_DUP_CTRL_LEAD_TITLE');
-	const why$1d = getMessage$1o('CRM_SETTINGS_HUB_SETTING_DUP_CTRL_LEAD_WHY');
-	const note$1d = '';
-	const optionKey$1d = 'dup_ctrl';
-	const description$1d = why$1d || note$1d || optionKey$1d;
-	const metaText$1d = ['', optionKey$1d === description$1d ? '' : optionKey$1d].filter(text => text !== '').join(' - ');
-	const badge$1d = null;
+	const settingId$1p = 'dup_ctrl_lead';
 	const CrmSettingsHubDupCtrlLeadSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubDupCtrlLeadSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$1d);
-			return {
-				badge: badge$1d,
-				description: description$1d,
-				metaText: metaText$1d,
-				title: title$1d
-			};
+			useSettingState(settingId$1p);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="dup_ctrl_lead"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$1d = {
-		id: settingId$1d,
-		component: CrmSettingsHubDupCtrlLeadSetting,
-		searchText: [title$1d, why$1d, optionKey$1d]
+	const registration$1p = {
+		id: settingId$1p,
+		component: CrmSettingsHubDupCtrlLeadSetting
 	};
 
-	function getMessage$1n(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$1c = 'dup_ctrl_contact';
-	const title$1c = getMessage$1n('CRM_SETTINGS_HUB_SETTING_DUP_CTRL_CONTACT_TITLE');
-	const why$1c = getMessage$1n('CRM_SETTINGS_HUB_SETTING_DUP_CTRL_CONTACT_WHY');
-	const note$1c = '';
-	const optionKey$1c = 'dup_ctrl';
-	const description$1c = why$1c || note$1c || optionKey$1c;
-	const metaText$1c = ['', optionKey$1c === description$1c ? '' : optionKey$1c].filter(text => text !== '').join(' - ');
-	const badge$1c = null;
+	const settingId$1o = 'dup_ctrl_contact';
 	const CrmSettingsHubDupCtrlContactSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubDupCtrlContactSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$1c);
-			return {
-				badge: badge$1c,
-				description: description$1c,
-				metaText: metaText$1c,
-				title: title$1c
-			};
+			useSettingState(settingId$1o);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="dup_ctrl_contact"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$1c = {
-		id: settingId$1c,
-		component: CrmSettingsHubDupCtrlContactSetting,
-		searchText: [title$1c, why$1c, optionKey$1c]
+	const registration$1o = {
+		id: settingId$1o,
+		component: CrmSettingsHubDupCtrlContactSetting
 	};
 
-	function getMessage$1m(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$1b = 'dup_ctrl_company';
-	const title$1b = getMessage$1m('CRM_SETTINGS_HUB_SETTING_DUP_CTRL_COMPANY_TITLE');
-	const why$1b = getMessage$1m('CRM_SETTINGS_HUB_SETTING_DUP_CTRL_COMPANY_WHY');
-	const note$1b = '';
-	const optionKey$1b = 'dup_ctrl';
-	const description$1b = why$1b || note$1b || optionKey$1b;
-	const metaText$1b = ['', optionKey$1b === description$1b ? '' : optionKey$1b].filter(text => text !== '').join(' - ');
-	const badge$1b = null;
+	const settingId$1n = 'dup_ctrl_company';
 	const CrmSettingsHubDupCtrlCompanySetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubDupCtrlCompanySetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$1b);
-			return {
-				badge: badge$1b,
-				description: description$1b,
-				metaText: metaText$1b,
-				title: title$1b
-			};
+			useSettingState(settingId$1n);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="dup_ctrl_company"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$1b = {
-		id: settingId$1b,
-		component: CrmSettingsHubDupCtrlCompanySetting,
-		searchText: [title$1b, why$1b, optionKey$1b]
+	const registration$1n = {
+		id: settingId$1n,
+		component: CrmSettingsHubDupCtrlCompanySetting
 	};
 
-	function getMessage$1l(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$1a = 'prsn_nm_frmt_id';
-	const title$1a = getMessage$1l('CRM_SETTINGS_HUB_SETTING_PRSN_NM_FRMT_ID_TITLE');
-	const why$1a = getMessage$1l('CRM_SETTINGS_HUB_SETTING_PRSN_NM_FRMT_ID_WHY');
-	const note$1a = '';
-	const optionKey$1a = 'prsn_nm_frmt_id';
-	const description$1a = why$1a || note$1a || optionKey$1a;
-	const metaText$1a = ['', optionKey$1a === description$1a ? '' : optionKey$1a].filter(text => text !== '').join(' - ');
-	const options$n = [{
-		value: '1',
-		label: getMessage$1l('CRM_SETTINGS_HUB_SETTING_PRSN_NM_FRMT_ID_OPTION_1')
-	}, {
-		value: '6',
-		label: getMessage$1l('CRM_SETTINGS_HUB_SETTING_PRSN_NM_FRMT_ID_OPTION_6')
-	}, {
-		value: '2',
-		label: getMessage$1l('CRM_SETTINGS_HUB_SETTING_PRSN_NM_FRMT_ID_OPTION_2')
-	}, {
-		value: '3',
-		label: getMessage$1l('CRM_SETTINGS_HUB_SETTING_PRSN_NM_FRMT_ID_OPTION_3')
-	}, {
-		value: '4',
-		label: getMessage$1l('CRM_SETTINGS_HUB_SETTING_PRSN_NM_FRMT_ID_OPTION_4')
-	}, {
-		value: '5',
-		label: getMessage$1l('CRM_SETTINGS_HUB_SETTING_PRSN_NM_FRMT_ID_OPTION_5')
-	}];
-	const badge$1a = null;
+	const settingId$1m = 'prsn_nm_frmt_id';
 	const CrmSettingsHubPrsnNmFrmtIdSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubPrsnNmFrmtIdSetting',
 		components: {
 			CrmSettingsHubSelectSettingView
 		},
 		setup() {
-			useSettingState(settingId$1a);
-			return {
-				badge: badge$1a,
-				description: description$1a,
-				metaText: metaText$1a,
-				options: options$n,
-				title: title$1a
-			};
+			useSettingState(settingId$1m);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubSelectSettingView
 			setting-id="prsn_nm_frmt_id"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$1a = {
-		id: settingId$1a,
-		component: CrmSettingsHubPrsnNmFrmtIdSetting,
-		searchText: [title$1a, why$1a, optionKey$1a, ...options$n.map(({
-			label
-		}) => label)]
+	const registration$1m = {
+		id: settingId$1m,
+		component: CrmSettingsHubPrsnNmFrmtIdSetting
 	};
 
-	function getMessage$1k(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$19 = 'ent_addr_frmt_id';
-	const title$19 = getMessage$1k('CRM_SETTINGS_HUB_SETTING_ENT_ADDR_FRMT_ID_TITLE');
-	const why$19 = getMessage$1k('CRM_SETTINGS_HUB_SETTING_ENT_ADDR_FRMT_ID_WHY');
-	const note$19 = getMessage$1k('CRM_SETTINGS_HUB_SETTING_ENT_ADDR_FRMT_ID_NOTE');
-	const optionKey$19 = 'ent_addr_frmt_id';
-	const description$19 = why$19 || note$19 || optionKey$19;
-	const metaText$19 = [why$19 !== '' && note$19 !== '' ? note$19 : '', optionKey$19 === description$19 ? '' : optionKey$19].filter(text => text !== '').join(' - ');
-	const options$m = [{
-		value: '1',
-		label: getMessage$1k('CRM_SETTINGS_HUB_SETTING_ENT_ADDR_FRMT_ID_OPTION_1')
-	}, {
-		value: '2',
-		label: getMessage$1k('CRM_SETTINGS_HUB_SETTING_ENT_ADDR_FRMT_ID_OPTION_2')
-	}, {
-		value: '3',
-		label: getMessage$1k('CRM_SETTINGS_HUB_SETTING_ENT_ADDR_FRMT_ID_OPTION_3')
-	}, {
-		value: '4',
-		label: getMessage$1k('CRM_SETTINGS_HUB_SETTING_ENT_ADDR_FRMT_ID_OPTION_4')
-	}, {
-		value: '5',
-		label: getMessage$1k('CRM_SETTINGS_HUB_SETTING_ENT_ADDR_FRMT_ID_OPTION_5')
-	}, {
-		value: '6',
-		label: getMessage$1k('CRM_SETTINGS_HUB_SETTING_ENT_ADDR_FRMT_ID_OPTION_6')
-	}];
-	const badge$19 = {
-		text: getMessage$1k('CRM_SETTINGS_HUB_SETTING_ENT_ADDR_FRMT_ID_BADGE'),
-		design: 'outline-na'
-	};
+	const settingId$1l = 'ent_addr_frmt_id';
 	const CrmSettingsHubEntAddrFrmtIdSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubEntAddrFrmtIdSetting',
 		components: {
 			CrmSettingsHubSelectSettingView
 		},
 		setup() {
-			useSettingState(settingId$19);
+			const settingsStateContext = useSettingsStateContext();
+			const note = ui_vue3.computed(() => settingsStateContext.get(settingId$1l).note ?? '');
 			return {
-				badge: badge$19,
-				description: description$19,
-				metaText: metaText$19,
-				options: options$m,
-				title: title$19
+				note
 			};
 		},
 		template: `
 		<CrmSettingsHubSelectSettingView
 			setting-id="ent_addr_frmt_id"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
+			:show-selected-option-hint="true"
+			:unavailable-note="note"
 		/>
 	`
 	});
-	const registration$19 = {
-		id: settingId$19,
-		component: CrmSettingsHubEntAddrFrmtIdSetting,
-		searchText: [title$19, why$19, note$19, optionKey$19, ...options$m.map(({
-			label
-		}) => label)]
+	const registration$1l = {
+		id: settingId$1l,
+		component: CrmSettingsHubEntAddrFrmtIdSetting
 	};
 
-	function getMessage$1j(key) {
+	function getMessage$B(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
 	const clientsSection = {
 		id: 'clients',
-		title: getMessage$1j('CRM_SETTINGS_HUB_SECTION_CLIENTS_TITLE'),
+		title: getMessage$B('CRM_SETTINGS_HUB_SECTION_CLIENTS_TITLE'),
 		type: 'settings-group',
 		blocks: [{
 			id: 'duplicates',
-			title: getMessage$1j('CRM_SETTINGS_HUB_BLOCK_DUPLICATES_TITLE'),
+			title: getMessage$B('CRM_SETTINGS_HUB_BLOCK_DUPLICATES_TITLE'),
 			icon: 'o-duplicate',
-			settings: [registration$1d, registration$1c, registration$1b]
+			settings: [registration$1p, registration$1o, registration$1n]
 		}, {
 			id: 'data_formats',
-			title: getMessage$1j('CRM_SETTINGS_HUB_BLOCK_DATA_FORMATS_TITLE'),
+			title: getMessage$B('CRM_SETTINGS_HUB_BLOCK_DATA_FORMATS_TITLE'),
 			icon: 'o-text',
-			settings: [registration$1a, registration$19]
+			settings: [registration$1m, registration$1l]
 		}]
 	};
 
-	function getMessage$1i(key) {
+	function getMessage$A(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$18 = 'integrations';
-	const title$18 = getMessage$1i('CRM_SETTINGS_HUB_SETTING_INTEGRATIONS_TITLE');
-	const why$18 = getMessage$1i('CRM_SETTINGS_HUB_SETTING_INTEGRATIONS_WHY');
-	const note$18 = getMessage$1i('CRM_SETTINGS_HUB_SETTING_INTEGRATIONS_NOTE');
-	const optionKey$18 = '';
-	const description$18 = why$18 || note$18 || optionKey$18;
-	const metaText$18 = [why$18 !== '' && note$18 !== '' ? note$18 : '', optionKey$18 === description$18 ? '' : optionKey$18].filter(text => text !== '').join(' - ');
-	const badge$18 = null;
-	const target$e = {
-		type: 'unavailable'
-	};
+	const settingId$1k = 'integrations';
+	const navigationId$q = 'contact-center';
+	const title$q = getMessage$A('CRM_SETTINGS_HUB_SETTING_INTEGRATIONS_TITLE');
+	const why$q = getMessage$A('CRM_SETTINGS_HUB_SETTING_INTEGRATIONS_WHY');
+	const note$g = getMessage$A('CRM_SETTINGS_HUB_SETTING_INTEGRATIONS_NOTE');
+	const optionKey$q = '';
+	const description$q = why$q || note$g || optionKey$q;
 	const CrmSettingsHubIntegrationsSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubIntegrationsSetting',
 		components: {
-			CrmSettingsHubConfigSettingView
+			CrmSettingsHubSidePanelLink
 		},
-		emits: ['activate'],
 		setup() {
-			useSettingState(settingId$18);
 			return {
-				badge: badge$18,
-				description: description$18,
-				metaText: metaText$18,
-				target: target$e,
-				title: title$18
+				description: description$q,
+				navigationId: navigationId$q,
+				settingId: settingId$1k,
+				title: title$q
 			};
 		},
 		template: `
-		<CrmSettingsHubConfigSettingView
-			setting-id="integrations"
-			:badge="badge"
+		<CrmSettingsHubSidePanelLink
+			:setting-id="settingId"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:target="target"
 			:title="title"
-			@activate="$emit('activate', $event)"
 		/>
 	`
 	});
-	const registration$18 = {
-		id: settingId$18,
+	const registration$1k = {
+		id: settingId$1k,
+		navigationId: navigationId$q,
 		component: CrmSettingsHubIntegrationsSetting,
-		searchText: [title$18, why$18, note$18]
+		searchText: composeNavigationSearchText(title$q, optionKey$q, note$g, why$q)
 	};
 
-	function getMessage$1h(key) {
+	function getMessage$z(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$17 = 'sms_marketplace';
-	const title$17 = getMessage$1h('CRM_SETTINGS_HUB_SETTING_SMS_MARKETPLACE_TITLE');
-	const why$17 = getMessage$1h('CRM_SETTINGS_HUB_SETTING_SMS_MARKETPLACE_WHY');
-	const note$17 = getMessage$1h('CRM_SETTINGS_HUB_SETTING_SMS_MARKETPLACE_NOTE');
-	const optionKey$17 = '';
-	const description$17 = why$17 || note$17 || optionKey$17;
-	const metaText$17 = [why$17 !== '' && note$17 !== '' ? note$17 : '', optionKey$17 === description$17 ? '' : optionKey$17].filter(text => text !== '').join(' - ');
-	const badge$17 = {
-		text: getMessage$1h('CRM_SETTINGS_HUB_SETTING_SMS_MARKETPLACE_BADGE'),
-		design: 'outline-na'
-	};
-	const target$d = {
-		type: 'unavailable'
-	};
+	const settingId$1j = 'sms_marketplace';
+	const navigationId$p = 'sms-marketplace';
+	const title$p = getMessage$z('CRM_SETTINGS_HUB_SETTING_SMS_MARKETPLACE_TITLE');
+	const why$p = getMessage$z('CRM_SETTINGS_HUB_SETTING_SMS_MARKETPLACE_WHY');
+	const note$f = getMessage$z('CRM_SETTINGS_HUB_SETTING_SMS_MARKETPLACE_NOTE');
+	const optionKey$p = '';
+	const description$p = why$p || note$f || optionKey$p;
 	const CrmSettingsHubSmsMarketplaceSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubSmsMarketplaceSetting',
 		components: {
-			CrmSettingsHubConfigSettingView
+			CrmSettingsHubSidePanelLink
 		},
-		emits: ['activate'],
 		setup() {
-			useSettingState(settingId$17);
 			return {
-				badge: badge$17,
-				description: description$17,
-				metaText: metaText$17,
-				target: target$d,
-				title: title$17
+				description: description$p,
+				navigationId: navigationId$p,
+				settingId: settingId$1j,
+				title: title$p
 			};
 		},
 		template: `
-		<CrmSettingsHubConfigSettingView
-			setting-id="sms_marketplace"
-			:badge="badge"
+		<CrmSettingsHubSidePanelLink
+			:setting-id="settingId"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:target="target"
 			:title="title"
-			@activate="$emit('activate', $event)"
 		/>
 	`
 	});
-	const registration$17 = {
-		id: settingId$17,
+	const registration$1j = {
+		id: settingId$1j,
+		navigationId: navigationId$p,
 		component: CrmSettingsHubSmsMarketplaceSetting,
-		searchText: [title$17, why$17, note$17]
+		searchText: composeNavigationSearchText(title$p, optionKey$p, note$f, why$p)
 	};
 
-	function getMessage$1g(key) {
+	function getMessage$y(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$16 = 'mail_sendsave';
-	const title$16 = getMessage$1g('CRM_SETTINGS_HUB_SETTING_MAIL_SENDSAVE_TITLE');
-	const why$16 = getMessage$1g('CRM_SETTINGS_HUB_SETTING_MAIL_SENDSAVE_WHY');
-	const note$16 = getMessage$1g('CRM_SETTINGS_HUB_SETTING_MAIL_SENDSAVE_NOTE');
-	const optionKey$16 = '';
-	const description$16 = why$16 || note$16 || optionKey$16;
-	const metaText$16 = [why$16 !== '' && note$16 !== '' ? note$16 : '', optionKey$16 === description$16 ? '' : optionKey$16].filter(text => text !== '').join(' - ');
-	const badge$16 = {
-		text: getMessage$1g('CRM_SETTINGS_HUB_SETTING_MAIL_SENDSAVE_BADGE'),
-		design: 'outline-na'
-	};
-	const url$b = buildPortalUrl('crm/configs/sendsave/');
-	const options$l = {};
+	const settingId$1i = 'mail_sendsave';
+	const navigationId$o = 'mail-sendsave';
+	const title$o = getMessage$y('CRM_SETTINGS_HUB_SETTING_MAIL_SENDSAVE_TITLE');
+	const why$o = getMessage$y('CRM_SETTINGS_HUB_SETTING_MAIL_SENDSAVE_WHY');
+	const optionKey$o = '';
+	const description$o = why$o || optionKey$o;
 	const CrmSettingsHubMailSendsaveLink = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubMailSendsaveSetting',
 		components: {
@@ -3666,72 +3792,47 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		},
 		setup() {
 			return {
-				badge: badge$16,
-				description: description$16,
-				metaText: metaText$16,
-				options: options$l,
-				settingId: settingId$16,
-				title: title$16,
-				url: url$b
+				description: description$o,
+				navigationId: navigationId$o,
+				settingId: settingId$1i,
+				title: title$o
 			};
 		},
 		template: `
 		<CrmSettingsHubSidePanelLink
 			:setting-id="settingId"
-			:badge="badge"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:options="options"
 			:title="title"
-			:url="url"
 		/>
 	`
 	});
-	const registration$16 = {
-		id: settingId$16,
+	const registration$1i = {
+		id: settingId$1i,
+		navigationId: navigationId$o,
 		component: CrmSettingsHubMailSendsaveLink,
-		searchText: [title$16, why$16, note$16]
+		searchText: composeNavigationSearchText(title$o, optionKey$o, '', why$o)
 	};
 
-	function getMessage$1f(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$15 = 'act_mark_fwd_emai_outgoing';
-	const title$15 = getMessage$1f('CRM_SETTINGS_HUB_SETTING_ACT_MARK_FWD_EMAI_OUTGOING_TITLE');
-	const why$15 = getMessage$1f('CRM_SETTINGS_HUB_SETTING_ACT_MARK_FWD_EMAI_OUTGOING_WHY');
-	const note$15 = '';
-	const optionKey$15 = 'act_mark_fwd_emai_outgoing';
-	const description$15 = why$15 || note$15 || optionKey$15;
-	const metaText$15 = ['', optionKey$15 === description$15 ? '' : optionKey$15].filter(text => text !== '').join(' - ');
-	const badge$15 = null;
+	const settingId$1h = 'act_mark_fwd_emai_outgoing';
 	const CrmSettingsHubActMarkFwdEmaiOutgoingSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubActMarkFwdEmaiOutgoingSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$15);
-			return {
-				badge: badge$15,
-				description: description$15,
-				metaText: metaText$15,
-				title: title$15
-			};
+			useSettingState(settingId$1h);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="act_mark_fwd_emai_outgoing"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$15 = {
-		id: settingId$15,
-		component: CrmSettingsHubActMarkFwdEmaiOutgoingSetting,
-		searchText: [title$15, why$15, optionKey$15]
+	const registration$1h = {
+		id: settingId$1h,
+		component: CrmSettingsHubActMarkFwdEmaiOutgoingSetting
 	};
 
 	const CrmSettingsHubDependentSetting = ui_vue3.defineComponent({
@@ -3752,69 +3853,29 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 	`
 	});
 
-	function getMessage$1e(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$14 = 'activity_outgoing_email_owner_type';
-	const title$14 = getMessage$1e('CRM_SETTINGS_HUB_SETTING_ACTIVITY_OUTGOING_EMAIL_OWNER_TYPE_TITLE');
-	const why$14 = getMessage$1e('CRM_SETTINGS_HUB_SETTING_ACTIVITY_OUTGOING_EMAIL_OWNER_TYPE_WHY');
-	const note$14 = getMessage$1e('CRM_SETTINGS_HUB_SETTING_ACTIVITY_OUTGOING_EMAIL_OWNER_TYPE_NOTE');
-	const optionKey$14 = 'activity_outgoing_email_owner_type';
-	const description$14 = why$14 || note$14 || optionKey$14;
-	const metaText$14 = [why$14 !== '' && note$14 !== '' ? note$14 : '', optionKey$14 === description$14 ? '' : optionKey$14].filter(text => text !== '').join(' - ');
-	const options$k = [{
-		value: '1',
-		label: getMessage$1e('CRM_SETTINGS_HUB_SETTING_ACTIVITY_OUTGOING_EMAIL_OWNER_TYPE_OPTION_1')
-	}, {
-		value: '3',
-		label: getMessage$1e('CRM_SETTINGS_HUB_SETTING_ACTIVITY_OUTGOING_EMAIL_OWNER_TYPE_OPTION_3')
-	}];
-	const badge$14 = null;
+	const settingId$1g = 'activity_outgoing_email_owner_type';
 	const CrmSettingsHubActivityOutgoingEmailOwnerTypeSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubActivityOutgoingEmailOwnerTypeSetting',
 		components: {
 			CrmSettingsHubSelectSettingView
 		},
 		setup() {
-			useSettingState(settingId$14);
-			return {
-				badge: badge$14,
-				description: description$14,
-				metaText: metaText$14,
-				options: options$k,
-				title: title$14
-			};
+			useSettingState(settingId$1g);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubSelectSettingView
 			setting-id="activity_outgoing_email_owner_type"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$14 = {
-		id: settingId$14,
+	const registration$1g = {
+		id: settingId$1g,
 		component: CrmSettingsHubActivityOutgoingEmailOwnerTypeSetting,
-		searchText: [title$14, why$14, note$14, optionKey$14, ...options$k.map(({
-			label
-		}) => label)],
 		parentId: 'activity_enable_unconnected_recipients'
 	};
 
-	function getMessage$1d(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$13 = 'activity_enable_unconnected_recipients';
-	const title$13 = getMessage$1d('CRM_SETTINGS_HUB_SETTING_ACTIVITY_ENABLE_UNCONNECTED_RECIPIENTS_TITLE');
-	const why$13 = getMessage$1d('CRM_SETTINGS_HUB_SETTING_ACTIVITY_ENABLE_UNCONNECTED_RECIPIENTS_WHY');
-	const note$13 = getMessage$1d('CRM_SETTINGS_HUB_SETTING_ACTIVITY_ENABLE_UNCONNECTED_RECIPIENTS_NOTE');
-	const optionKey$13 = 'activity_enable_unconnected_recipients';
-	const description$13 = why$13 || note$13 || optionKey$13;
-	const metaText$13 = [why$13 !== '' && note$13 !== '' ? note$13 : '', optionKey$13 === description$13 ? '' : optionKey$13].filter(text => text !== '').join(' - ');
-	const badge$13 = null;
+	const settingId$1f = 'activity_enable_unconnected_recipients';
 	const CrmSettingsHubActivityEnableUnconnectedRecipientsSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubActivityEnableUnconnectedRecipientsSetting',
 		components: {
@@ -3822,26 +3883,24 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 			CrmSettingsHubDependentSetting,
 			CrmSettingsHubActivityOutgoingEmailOwnerTypeSetting
 		},
+		props: {
+			showDependent: {
+				type: Boolean,
+				default: true
+			}
+		},
 		setup() {
 			const settingsStateContext = useSettingsStateContext();
 			return {
-				badge: badge$13,
-				dependentVisible: ui_vue3.computed(() => settingsStateContext.get(settingId$13).raw === true),
-				description: description$13,
-				metaText: metaText$13,
-				title: title$13
+				dependentVisible: ui_vue3.computed(() => settingsStateContext.get(settingId$1f).raw === true)
 			};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="activity_enable_unconnected_recipients"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		>
 			<template #dependents>
-				<CrmSettingsHubDependentSetting :visible="dependentVisible">
+				<CrmSettingsHubDependentSetting v-if="showDependent" :visible="dependentVisible">
 					<CrmSettingsHubActivityOutgoingEmailOwnerTypeSetting
 						data-testid="crm-settings-hub-application-setting-activity_outgoing_email_owner_type"
 					/>
@@ -3850,177 +3909,101 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		</CrmSettingsHubToggleSettingView>
 	`
 	});
-	const registration$13 = {
-		id: settingId$13,
-		component: CrmSettingsHubActivityEnableUnconnectedRecipientsSetting,
-		searchText: [title$13, why$13, note$13, optionKey$13]
+	const registration$1f = {
+		id: settingId$1f,
+		component: CrmSettingsHubActivityEnableUnconnectedRecipientsSetting
 	};
 
-	function getMessage$1c(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$12 = 'email_service_code_allocation';
-	const title$12 = getMessage$1c('CRM_SETTINGS_HUB_SETTING_EMAIL_SERVICE_CODE_ALLOCATION_TITLE');
-	const why$12 = getMessage$1c('CRM_SETTINGS_HUB_SETTING_EMAIL_SERVICE_CODE_ALLOCATION_WHY');
-	const note$12 = '';
-	const optionKey$12 = 'email_service_code_allocation';
-	const description$12 = why$12 || note$12 || optionKey$12;
-	const metaText$12 = ['', optionKey$12 === description$12 ? '' : optionKey$12].filter(text => text !== '').join(' - ');
-	const options$j = [{
-		value: '2',
-		label: getMessage$1c('CRM_SETTINGS_HUB_SETTING_EMAIL_SERVICE_CODE_ALLOCATION_OPTION_2')
-	}, {
-		value: '1',
-		label: getMessage$1c('CRM_SETTINGS_HUB_SETTING_EMAIL_SERVICE_CODE_ALLOCATION_OPTION_1')
-	}, {
-		value: '0',
-		label: getMessage$1c('CRM_SETTINGS_HUB_SETTING_EMAIL_SERVICE_CODE_ALLOCATION_OPTION_0')
-	}];
-	const badge$12 = null;
+	const settingId$1e = 'email_service_code_allocation';
 	const CrmSettingsHubEmailServiceCodeAllocationSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubEmailServiceCodeAllocationSetting',
 		components: {
 			CrmSettingsHubSelectSettingView
 		},
 		setup() {
-			useSettingState(settingId$12);
-			return {
-				badge: badge$12,
-				description: description$12,
-				metaText: metaText$12,
-				options: options$j,
-				title: title$12
-			};
+			useSettingState(settingId$1e);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubSelectSettingView
 			setting-id="email_service_code_allocation"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$12 = {
-		id: settingId$12,
-		component: CrmSettingsHubEmailServiceCodeAllocationSetting,
-		searchText: [title$12, why$12, optionKey$12, ...options$j.map(({
-			label
-		}) => label)]
+	const registration$1e = {
+		id: settingId$1e,
+		component: CrmSettingsHubEmailServiceCodeAllocationSetting
 	};
 
-	function getMessage$1b(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$11 = 'enable_b24_email_sign';
-	const title$11 = getMessage$1b('CRM_SETTINGS_HUB_SETTING_ENABLE_B24_EMAIL_SIGN_TITLE');
-	const why$11 = getMessage$1b('CRM_SETTINGS_HUB_SETTING_ENABLE_B24_EMAIL_SIGN_WHY');
-	const note$11 = '';
-	const optionKey$11 = 'enable_b24_email_sign';
-	const description$11 = why$11 || note$11 || optionKey$11;
-	const metaText$11 = ['', optionKey$11 === description$11 ? '' : optionKey$11].filter(text => text !== '').join(' - ');
-	const badge$11 = {
-		text: getMessage$1b('CRM_SETTINGS_HUB_SETTING_ENABLE_B24_EMAIL_SIGN_BADGE'),
-		design: 'filled-warning'
-	};
+	const settingId$1d = 'enable_b24_email_sign';
 	const CrmSettingsHubEnableB24EmailSignSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubEnableB24EmailSignSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$11);
-			return {
-				badge: badge$11,
-				description: description$11,
-				metaText: metaText$11,
-				title: title$11
-			};
+			useSettingState(settingId$1d);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="enable_b24_email_sign"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$11 = {
-		id: settingId$11,
-		component: CrmSettingsHubEnableB24EmailSignSetting,
-		searchText: [title$11, why$11, optionKey$11]
+	const registration$1d = {
+		id: settingId$1d,
+		component: CrmSettingsHubEnableB24EmailSignSetting
 	};
 
-	function getMessage$1a(key) {
+	function getMessage$x(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$10 = 'mail_tracker';
-	const title$10 = getMessage$1a('CRM_SETTINGS_HUB_SETTING_MAIL_TRACKER_TITLE');
-	const why$10 = getMessage$1a('CRM_SETTINGS_HUB_SETTING_MAIL_TRACKER_WHY');
-	const note$10 = getMessage$1a('CRM_SETTINGS_HUB_SETTING_MAIL_TRACKER_NOTE');
-	const optionKey$10 = '';
-	const description$10 = why$10 || note$10 || optionKey$10;
-	const metaText$10 = [why$10 !== '' && note$10 !== '' ? note$10 : '', optionKey$10 === description$10 ? '' : optionKey$10].filter(text => text !== '').join(' - ');
-	const badge$10 = {
-		text: getMessage$1a('CRM_SETTINGS_HUB_SETTING_MAIL_TRACKER_BADGE'),
-		design: 'outline-na'
-	};
-	const target$c = {
-		type: 'unavailable'
-	};
+	const settingId$1c = 'mail_tracker';
+	const navigationId$n = 'mail-client';
+	const title$n = getMessage$x('CRM_SETTINGS_HUB_SETTING_MAIL_TRACKER_TITLE');
+	const why$n = getMessage$x('CRM_SETTINGS_HUB_SETTING_MAIL_TRACKER_WHY');
+	const note$e = getMessage$x('CRM_SETTINGS_HUB_SETTING_MAIL_TRACKER_NOTE');
+	const optionKey$n = '';
+	const description$n = why$n || note$e || optionKey$n;
 	const CrmSettingsHubMailTrackerSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubMailTrackerSetting',
 		components: {
-			CrmSettingsHubConfigSettingView
+			CrmSettingsHubSidePanelLink
 		},
-		emits: ['activate'],
 		setup() {
-			useSettingState(settingId$10);
 			return {
-				badge: badge$10,
-				description: description$10,
-				metaText: metaText$10,
-				target: target$c,
-				title: title$10
+				description: description$n,
+				navigationId: navigationId$n,
+				settingId: settingId$1c,
+				title: title$n
 			};
 		},
 		template: `
-		<CrmSettingsHubConfigSettingView
-			setting-id="mail_tracker"
-			:badge="badge"
+		<CrmSettingsHubSidePanelLink
+			:setting-id="settingId"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:target="target"
 			:title="title"
-			@activate="$emit('activate', $event)"
 		/>
 	`
 	});
-	const registration$10 = {
-		id: settingId$10,
+	const registration$1c = {
+		id: settingId$1c,
+		navigationId: navigationId$n,
 		component: CrmSettingsHubMailTrackerSetting,
-		searchText: [title$10, why$10, note$10]
+		searchText: composeNavigationSearchText(title$n, optionKey$n, note$e, why$n)
 	};
 
-	function getMessage$19(key) {
+	function getMessage$w(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$$ = 'mail_templates';
-	const title$$ = getMessage$19('CRM_SETTINGS_HUB_SETTING_MAIL_TEMPLATES_TITLE');
-	const why$$ = getMessage$19('CRM_SETTINGS_HUB_SETTING_MAIL_TEMPLATES_WHY');
-	const note$$ = getMessage$19('CRM_SETTINGS_HUB_SETTING_MAIL_TEMPLATES_NOTE');
-	const optionKey$$ = '';
-	const description$$ = why$$ || note$$ || optionKey$$;
-	const metaText$$ = [why$$ !== '' && note$$ !== '' ? note$$ : '', optionKey$$ === description$$ ? '' : optionKey$$].filter(text => text !== '').join(' - ');
-	const badge$$ = {
-		text: getMessage$19('CRM_SETTINGS_HUB_SETTING_MAIL_TEMPLATES_BADGE'),
-		design: 'outline-na'
-	};
-	const url$a = buildPortalUrl('crm/configs/mailtemplate/');
-	const options$i = {};
+	const settingId$1b = 'mail_templates';
+	const navigationId$m = 'mail-templates';
+	const title$m = getMessage$w('CRM_SETTINGS_HUB_SETTING_MAIL_TEMPLATES_TITLE');
+	const why$m = getMessage$w('CRM_SETTINGS_HUB_SETTING_MAIL_TEMPLATES_WHY');
+	const optionKey$m = '';
+	const description$m = why$m || optionKey$m;
 	const CrmSettingsHubMailTemplatesLink = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubMailTemplatesSetting',
 		components: {
@@ -4028,95 +4011,53 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		},
 		setup() {
 			return {
-				badge: badge$$,
-				description: description$$,
-				metaText: metaText$$,
-				options: options$i,
-				settingId: settingId$$,
-				title: title$$,
-				url: url$a
+				description: description$m,
+				navigationId: navigationId$m,
+				settingId: settingId$1b,
+				title: title$m
 			};
 		},
 		template: `
 		<CrmSettingsHubSidePanelLink
 			:setting-id="settingId"
-			:badge="badge"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:options="options"
 			:title="title"
-			:url="url"
 		/>
 	`
 	});
-	const registration$$ = {
-		id: settingId$$,
+	const registration$1b = {
+		id: settingId$1b,
+		navigationId: navigationId$m,
 		component: CrmSettingsHubMailTemplatesLink,
-		searchText: [title$$, why$$, note$$]
+		searchText: composeNavigationSearchText(title$m, optionKey$m, '', why$m)
 	};
 
-	function getMessage$18(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$_ = 'callto_frmt';
-	const title$_ = getMessage$18('CRM_SETTINGS_HUB_SETTING_CALLTO_FRMT_TITLE');
-	const why$_ = getMessage$18('CRM_SETTINGS_HUB_SETTING_CALLTO_FRMT_WHY');
-	const note$_ = '';
-	const optionKey$_ = 'callto_frmt';
-	const description$_ = why$_ || note$_ || optionKey$_;
-	const metaText$_ = ['', optionKey$_ === description$_ ? '' : optionKey$_].filter(text => text !== '').join(' - ');
-	const options$h = [{
-		value: '1',
-		label: getMessage$18('CRM_SETTINGS_HUB_SETTING_CALLTO_FRMT_OPTION_1')
-	}, {
-		value: '2',
-		label: getMessage$18('CRM_SETTINGS_HUB_SETTING_CALLTO_FRMT_OPTION_2')
-	}, {
-		value: '4',
-		label: getMessage$18('CRM_SETTINGS_HUB_SETTING_CALLTO_FRMT_OPTION_4')
-	}, {
-		value: '3',
-		label: getMessage$18('CRM_SETTINGS_HUB_SETTING_CALLTO_FRMT_OPTION_3')
-	}];
-	const badge$_ = null;
+	const settingId$1a = 'callto_frmt';
 	const CrmSettingsHubCalltoFrmtSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubCalltoFrmtSetting',
 		components: {
 			CrmSettingsHubSelectSettingView
 		},
 		setup() {
-			useSettingState(settingId$_);
-			return {
-				badge: badge$_,
-				description: description$_,
-				metaText: metaText$_,
-				options: options$h,
-				title: title$_
-			};
+			useSettingState(settingId$1a);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubSelectSettingView
 			setting-id="callto_frmt"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$_ = {
-		id: settingId$_,
-		component: CrmSettingsHubCalltoFrmtSetting,
-		searchText: [title$_, why$_, optionKey$_, ...options$h.map(({
-			label
-		}) => label)]
+	const registration$1a = {
+		id: settingId$1a,
+		component: CrmSettingsHubCalltoFrmtSetting
 	};
 
 	const CrmSettingsHubTextSettingView = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubTextSettingView',
 		components: {
 			CrmSettingsHubSettingField,
-			CrmSettingsHubSettingMeta,
 			CrmSettingsHubSettingRow
 		},
 		mixins: [ui_vue3_mixins_locMixin.locMixin],
@@ -4132,14 +4073,6 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 			description: {
 				type: String,
 				default: ''
-			},
-			metaText: {
-				type: String,
-				default: ''
-			},
-			badge: {
-				type: Object,
-				default: null
 			}
 		},
 		setup() {
@@ -4159,10 +4092,10 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 				return this.settingsStateContext.get(this.settingId);
 			},
 			displayTitle() {
-				return this.state.title ?? this.title;
+				return this.state.title ?? '';
 			},
 			displayDescription() {
-				return this.state.hint === undefined ? this.description : this.state.hint ?? '';
+				return this.state.description || this.state.note || this.state.optionKey || '';
 			},
 			displayValue() {
 				return this.draftActive ? this.draft : this.state.label ?? '';
@@ -4176,8 +4109,12 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 			errorId() {
 				return `crm-settings-hub-application-setting-${this.settingId}-error`;
 			},
+			ariaDescribedBy() {
+				const ids = [this.validationError ? this.errorId : null, this.state.editable === false && this.state.disabledReason?.trim() ? `${this.titleId}-disabled-reason` : null].filter(Boolean);
+				return ids.length > 0 ? ids.join(' ') : null;
+			},
 			isDisabled() {
-				return this.state.canEdit !== true || this.settingsStateContext.isPending(this.settingId);
+				return this.state.editable !== true || this.settingsStateContext.isPending(this.settingId);
 			},
 			inputType() {
 				return this.state.schema?.type === 'integer' ? 'number' : 'text';
@@ -4192,10 +4129,18 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 				return this.state.schema?.type === 'integer' ? this.state.schema.step : undefined;
 			}
 		},
+		beforeUnmount() {
+			if (this.draftActive) {
+				this.settingsStateContext.endDraft?.(this.settingId);
+			}
+		},
 		methods: {
 			updateDraft(value) {
 				if (this.isDisabled) {
 					return;
+				}
+				if (!this.draftActive) {
+					this.settingsStateContext.beginDraft?.(this.settingId);
 				}
 				this.draft = value;
 				this.draftActive = true;
@@ -4231,9 +4176,10 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 				this.validationError = true;
 			},
 			saveValue(value) {
+				this.settingsStateContext.update(this.settingId, value);
 				this.draftActive = false;
 				this.validationError = false;
-				void this.settingsStateContext.update(this.settingId, value);
+				this.settingsStateContext.endDraft?.(this.settingId);
 			}
 		},
 		template: `
@@ -4242,6 +4188,8 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 				:title="displayTitle"
 				:title-id="titleId"
 				:description="displayDescription"
+				:unavailable="state.editable === false"
+				:disabled-reason="state.disabledReason ?? null"
 			>
 				<template #value>
 					<div
@@ -4259,7 +4207,7 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 									:placeholder="placeholder"
 									:aria-label="displayTitle"
 									:aria-invalid="validationError ? 'true' : null"
-									:aria-describedby="validationError ? errorId : null"
+									:aria-describedby="ariaDescribedBy"
 									:disabled="isDisabled"
 									:type="inputType"
 									:min="integerMin"
@@ -4282,665 +4230,513 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 						</div>
 					</div>
 				</template>
-				<template #meta>
-					<CrmSettingsHubSettingMeta :text="metaText" :badge="badge"/>
-				</template>
 			</CrmSettingsHubSettingField>
 		</CrmSettingsHubSettingRow>
 	`
 	});
 
-	function getMessage$17(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$Z = 'callto_url_template';
-	const title$Z = getMessage$17('CRM_SETTINGS_HUB_SETTING_CALLTO_URL_TEMPLATE_TITLE');
-	const why$Z = getMessage$17('CRM_SETTINGS_HUB_SETTING_CALLTO_URL_TEMPLATE_WHY');
-	const note$Z = getMessage$17('CRM_SETTINGS_HUB_SETTING_CALLTO_URL_TEMPLATE_NOTE');
-	const optionKey$Z = 'callto_custom_settings';
-	const description$Z = why$Z || note$Z || optionKey$Z;
-	const metaText$Z = [why$Z !== '' && note$Z !== '' ? note$Z : '', optionKey$Z === description$Z ? '' : optionKey$Z].filter(text => text !== '').join(' - ');
-	const badge$Z = null;
+	const settingId$19 = 'callto_url_template';
 	const CrmSettingsHubCalltoUrlTemplateSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubCalltoUrlTemplateSetting',
 		components: {
 			CrmSettingsHubTextSettingView
 		},
 		setup() {
-			useSettingState(settingId$Z);
-			return {
-				badge: badge$Z,
-				description: description$Z,
-				metaText: metaText$Z,
-				title: title$Z
-			};
+			useSettingState(settingId$19);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubTextSettingView
 			setting-id="callto_url_template"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$Z = {
-		id: settingId$Z,
-		component: CrmSettingsHubCalltoUrlTemplateSetting,
-		searchText: [title$Z, why$Z, note$Z, optionKey$Z]
+	const registration$19 = {
+		id: settingId$19,
+		component: CrmSettingsHubCalltoUrlTemplateSetting
 	};
 
-	function getMessage$16(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$Y = 'callto_click_handler';
-	const title$Y = getMessage$16('CRM_SETTINGS_HUB_SETTING_CALLTO_CLICK_HANDLER_TITLE');
-	const why$Y = getMessage$16('CRM_SETTINGS_HUB_SETTING_CALLTO_CLICK_HANDLER_WHY');
-	const note$Y = getMessage$16('CRM_SETTINGS_HUB_SETTING_CALLTO_CLICK_HANDLER_NOTE');
-	const optionKey$Y = 'callto_custom_settings';
-	const description$Y = why$Y || note$Y || optionKey$Y;
-	const metaText$Y = [why$Y !== '' && note$Y !== '' ? note$Y : '', optionKey$Y === description$Y ? '' : optionKey$Y].filter(text => text !== '').join(' - ');
-	const badge$Y = null;
+	const settingId$18 = 'callto_click_handler';
 	const CrmSettingsHubCalltoClickHandlerSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubCalltoClickHandlerSetting',
 		components: {
 			CrmSettingsHubTextSettingView
 		},
 		setup() {
-			useSettingState(settingId$Y);
-			return {
-				badge: badge$Y,
-				description: description$Y,
-				metaText: metaText$Y,
-				title: title$Y
-			};
+			useSettingState(settingId$18);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubTextSettingView
 			setting-id="callto_click_handler"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$Y = {
-		id: settingId$Y,
-		component: CrmSettingsHubCalltoClickHandlerSetting,
-		searchText: [title$Y, why$Y, note$Y, optionKey$Y]
+	const registration$18 = {
+		id: settingId$18,
+		component: CrmSettingsHubCalltoClickHandlerSetting
 	};
 
-	function getMessage$15(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$X = 'callto_normalize_number';
-	const title$X = getMessage$15('CRM_SETTINGS_HUB_SETTING_CALLTO_NORMALIZE_NUMBER_TITLE');
-	const why$X = getMessage$15('CRM_SETTINGS_HUB_SETTING_CALLTO_NORMALIZE_NUMBER_WHY');
-	const note$X = getMessage$15('CRM_SETTINGS_HUB_SETTING_CALLTO_NORMALIZE_NUMBER_NOTE');
-	const optionKey$X = 'callto_custom_settings';
-	const description$X = why$X || note$X || optionKey$X;
-	const metaText$X = [why$X !== '' && note$X !== '' ? note$X : '', optionKey$X === description$X ? '' : optionKey$X].filter(text => text !== '').join(' - ');
-	const badge$X = null;
+	const settingId$17 = 'callto_normalize_number';
 	const CrmSettingsHubCalltoNormalizeNumberSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubCalltoNormalizeNumberSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$X);
-			return {
-				badge: badge$X,
-				description: description$X,
-				metaText: metaText$X,
-				title: title$X
-			};
+			useSettingState(settingId$17);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="callto_normalize_number"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$X = {
-		id: settingId$X,
-		component: CrmSettingsHubCalltoNormalizeNumberSetting,
-		searchText: [title$X, why$X, note$X, optionKey$X]
+	const registration$17 = {
+		id: settingId$17,
+		component: CrmSettingsHubCalltoNormalizeNumberSetting
 	};
 
-	function getMessage$14(key) {
+	function getMessage$v(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$W = 'sms_limits';
-	const title$W = getMessage$14('CRM_SETTINGS_HUB_SETTING_SMS_LIMITS_TITLE');
-	const why$W = getMessage$14('CRM_SETTINGS_HUB_SETTING_SMS_LIMITS_WHY');
-	const note$W = getMessage$14('CRM_SETTINGS_HUB_SETTING_SMS_LIMITS_NOTE');
-	const optionKey$W = '';
-	const description$W = why$W || note$W || optionKey$W;
-	const metaText$W = [why$W !== '' && note$W !== '' ? note$W : '', optionKey$W === description$W ? '' : optionKey$W].filter(text => text !== '').join(' - ');
-	const badge$W = {
-		text: getMessage$14('CRM_SETTINGS_HUB_SETTING_SMS_LIMITS_BADGE'),
-		design: 'outline-na'
-	};
-	const target$b = {
-		type: 'unavailable'
-	};
+	const settingId$16 = 'sms_limits';
+	const navigationId$l = 'sms-limits';
+	const title$l = getMessage$v('CRM_SETTINGS_HUB_SETTING_SMS_LIMITS_TITLE');
+	const why$l = getMessage$v('CRM_SETTINGS_HUB_SETTING_SMS_LIMITS_WHY');
+	const note$d = getMessage$v('CRM_SETTINGS_HUB_SETTING_SMS_LIMITS_NOTE');
+	const optionKey$l = '';
+	const description$l = why$l || note$d || optionKey$l;
 	const CrmSettingsHubSmsLimitsSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubSmsLimitsSetting',
 		components: {
-			CrmSettingsHubConfigSettingView
+			CrmSettingsHubSidePanelLink
 		},
-		emits: ['activate'],
 		setup() {
-			useSettingState(settingId$W);
 			return {
-				badge: badge$W,
-				description: description$W,
-				metaText: metaText$W,
-				target: target$b,
-				title: title$W
+				description: description$l,
+				navigationId: navigationId$l,
+				settingId: settingId$16,
+				title: title$l
 			};
 		},
 		template: `
-		<CrmSettingsHubConfigSettingView
-			setting-id="sms_limits"
-			:badge="badge"
+		<CrmSettingsHubSidePanelLink
+			:setting-id="settingId"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:target="target"
 			:title="title"
-			@activate="$emit('activate', $event)"
 		/>
 	`
 	});
-	const registration$W = {
-		id: settingId$W,
+	const registration$16 = {
+		id: settingId$16,
+		navigationId: navigationId$l,
 		component: CrmSettingsHubSmsLimitsSetting,
-		searchText: [title$W, why$W, note$W]
+		searchText: composeNavigationSearchText(title$l, optionKey$l, note$d, why$l)
 	};
 
-	function getMessage$13(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$V = 'crm_sender';
-	const title$V = getMessage$13('CRM_SETTINGS_HUB_SETTING_CRM_SENDER_TITLE');
-	const why$V = getMessage$13('CRM_SETTINGS_HUB_SETTING_CRM_SENDER_WHY');
-	const note$V = getMessage$13('CRM_SETTINGS_HUB_SETTING_CRM_SENDER_NOTE');
-	const optionKey$V = '~CRM_SENDER';
-	const description$V = why$V || note$V || optionKey$V;
-	const metaText$V = [why$V !== '' && note$V !== '' ? note$V : '', optionKey$V === description$V ? '' : optionKey$V].filter(text => text !== '').join(' - ');
-	const options$g = [{
-		value: 'auto',
-		label: getMessage$13('CRM_SETTINGS_HUB_SETTING_CRM_SENDER_OPTION_AUTO')
-	}, {
-		value: 'bitrix24',
-		label: getMessage$13('CRM_SETTINGS_HUB_SETTING_CRM_SENDER_OPTION_BITRIX24')
-	}, {
-		value: 'sms_provider',
-		label: getMessage$13('CRM_SETTINGS_HUB_SETTING_CRM_SENDER_OPTION_SMS_PROVIDER')
-	}, {
-		value: 'mail',
-		label: getMessage$13('CRM_SETTINGS_HUB_SETTING_CRM_SENDER_OPTION_MAIL')
-	}];
-	const badge$V = null;
+	const settingId$15 = 'crm_sender';
 	const CrmSettingsHubCrmSenderSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubCrmSenderSetting',
 		components: {
 			CrmSettingsHubSelectSettingView
 		},
 		setup() {
-			useSettingState(settingId$V);
-			return {
-				badge: badge$V,
-				description: description$V,
-				metaText: metaText$V,
-				options: options$g,
-				title: title$V
-			};
+			useSettingState(settingId$15);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubSelectSettingView
 			setting-id="crm_sender"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$V = {
-		id: settingId$V,
-		component: CrmSettingsHubCrmSenderSetting,
-		searchText: [title$V, why$V, note$V, optionKey$V, ...options$g.map(({
-			label
-		}) => label)]
+	const registration$15 = {
+		id: settingId$15,
+		component: CrmSettingsHubCrmSenderSetting
 	};
 
-	function getMessage$12(key) {
+	function getMessage$u(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
 	const commsSection = {
 		id: 'comms',
-		title: getMessage$12('CRM_SETTINGS_HUB_SECTION_COMMS_TITLE'),
+		title: getMessage$u('CRM_SETTINGS_HUB_SECTION_COMMS_TITLE'),
 		type: 'settings-group',
 		blocks: [{
 			id: 'mail_and_channels',
-			title: getMessage$12('CRM_SETTINGS_HUB_BLOCK_MAIL_AND_CHANNELS_TITLE'),
+			title: getMessage$u('CRM_SETTINGS_HUB_BLOCK_MAIL_AND_CHANNELS_TITLE'),
 			icon: 'o-open-channels',
-			settings: [registration$18, registration$17, registration$16]
+			settings: [registration$1k, registration$1j, registration$1i]
 		}, {
 			id: 'emails',
-			title: getMessage$12('CRM_SETTINGS_HUB_BLOCK_EMAILS_TITLE'),
+			title: getMessage$u('CRM_SETTINGS_HUB_BLOCK_EMAILS_TITLE'),
 			icon: 'o-mail',
-			settings: [registration$15, registration$13, registration$14, registration$12, registration$11, registration$10, registration$$]
+			settings: [registration$1h, registration$1f, registration$1g, registration$1e, registration$1d, registration$1c, registration$1b]
 		}, {
 			id: 'telephony',
-			title: getMessage$12('CRM_SETTINGS_HUB_BLOCK_TELEPHONY_TITLE'),
+			title: getMessage$u('CRM_SETTINGS_HUB_BLOCK_TELEPHONY_TITLE'),
 			icon: 'o-telephony',
-			settings: [registration$_, registration$Z, registration$Y, registration$X]
+			settings: [registration$1a, registration$19, registration$18, registration$17]
 		}, {
 			id: 'sms',
-			title: getMessage$12('CRM_SETTINGS_HUB_BLOCK_SMS_TITLE'),
+			title: getMessage$u('CRM_SETTINGS_HUB_BLOCK_SMS_TITLE'),
 			icon: 'o-sms',
-			settings: [registration$W]
+			settings: [registration$16]
 		}, {
 			id: 'notifications',
-			title: getMessage$12('CRM_SETTINGS_HUB_BLOCK_NOTIFICATIONS_TITLE'),
+			title: getMessage$u('CRM_SETTINGS_HUB_BLOCK_NOTIFICATIONS_TITLE'),
 			icon: 'o-notification',
-			settings: [registration$V]
+			settings: [registration$15]
 		}]
 	};
 
-	function getMessage$11(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$U = 'ai_call_processing_auto';
-	const title$U = getMessage$11('CRM_SETTINGS_HUB_SETTING_AI_CALL_PROCESSING_AUTO_TITLE');
-	const why$U = getMessage$11('CRM_SETTINGS_HUB_SETTING_AI_CALL_PROCESSING_AUTO_WHY');
-	const note$U = getMessage$11('CRM_SETTINGS_HUB_SETTING_AI_CALL_PROCESSING_AUTO_NOTE');
-	const optionKey$U = 'AI_CALL_PROCESSING_ALLOWED_AUTO_V2';
-	const description$U = why$U || note$U || optionKey$U;
-	const metaText$U = [why$U !== '' && note$U !== '' ? note$U : '', optionKey$U === description$U ? '' : optionKey$U].filter(text => text !== '').join(' - ');
-	const badge$U = {
-		text: getMessage$11('CRM_SETTINGS_HUB_SETTING_AI_CALL_PROCESSING_AUTO_BADGE'),
-		design: 'outline-na'
-	};
+	const settingId$14 = 'ai_call_processing_auto';
 	const CrmSettingsHubAiCallProcessingAutoSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubAiCallProcessingAutoSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$U);
-			return {
-				badge: badge$U,
-				description: description$U,
-				metaText: metaText$U,
-				title: title$U
-			};
+			useSettingState(settingId$14);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="ai_call_processing_auto"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$U = {
-		id: settingId$U,
-		component: CrmSettingsHubAiCallProcessingAutoSetting,
-		searchText: [title$U, why$U, note$U, optionKey$U]
+	const registration$14 = {
+		id: settingId$14,
+		component: CrmSettingsHubAiCallProcessingAutoSetting
 	};
 
-	function getMessage$10(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$T = 'copilot_fill_item_from_call';
-	const title$T = getMessage$10('CRM_SETTINGS_HUB_SETTING_COPILOT_FILL_ITEM_FROM_CALL_TITLE');
-	const why$T = getMessage$10('CRM_SETTINGS_HUB_SETTING_COPILOT_FILL_ITEM_FROM_CALL_WHY');
-	const note$T = '';
-	const optionKey$T = 'crm_copilot_fill_item_from_call_enabled';
-	const description$T = why$T || note$T || optionKey$T;
-	const metaText$T = ['', optionKey$T === description$T ? '' : optionKey$T].filter(text => text !== '').join(' - ');
-	const badge$T = {
-		text: getMessage$10('CRM_SETTINGS_HUB_SETTING_COPILOT_FILL_ITEM_FROM_CALL_BADGE'),
-		design: 'outline-na'
-	};
-	const CrmSettingsHubCopilotFillItemFromCallSetting = ui_vue3.defineComponent({
-		name: 'CrmSettingsHubCopilotFillItemFromCallSetting',
+	const settingId$13 = 'copilot_fill_fields_lead';
+	const CrmSettingsHubCopilotFillFieldsLeadSetting = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubCopilotFillFieldsLeadSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$T);
+			const context = useSettingsStateContext();
 			return {
-				badge: badge$T,
-				description: description$T,
-				metaText: metaText$T,
-				title: title$T
+				parentDisabled: ui_vue3.computed(() => context.isVisible('copilot_fill_item_from_call') && (context.get('copilot_fill_item_from_call').raw !== true || context.isPending('copilot_fill_item_from_call')))
 			};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
-			setting-id="copilot_fill_item_from_call"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
+			setting-id="copilot_fill_fields_lead"
+			:additional-disabled="parentDisabled"
 		/>
 	`
 	});
-	const registration$T = {
-		id: settingId$T,
-		component: CrmSettingsHubCopilotFillItemFromCallSetting,
-		searchText: [title$T, why$T, optionKey$T]
+	const registration$13 = {
+		id: settingId$13,
+		component: CrmSettingsHubCopilotFillFieldsLeadSetting,
+		parentId: 'copilot_fill_item_from_call'
 	};
 
-	function getMessage$$(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$S = 'copilot_call_assessment';
-	const title$S = getMessage$$('CRM_SETTINGS_HUB_SETTING_COPILOT_CALL_ASSESSMENT_TITLE');
-	const why$S = getMessage$$('CRM_SETTINGS_HUB_SETTING_COPILOT_CALL_ASSESSMENT_WHY');
-	const note$S = '';
-	const optionKey$S = 'crm_copilot_call_assessment_enabled';
-	const description$S = why$S || note$S || optionKey$S;
-	const metaText$S = ['', optionKey$S === description$S ? '' : optionKey$S].filter(text => text !== '').join(' - ');
-	const badge$S = {
-		text: getMessage$$('CRM_SETTINGS_HUB_SETTING_COPILOT_CALL_ASSESSMENT_BADGE'),
-		design: 'outline-na'
+	const settingId$12 = 'copilot_fill_fields_contact';
+	const CrmSettingsHubCopilotFillFieldsContactSetting = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubCopilotFillFieldsContactSetting',
+		components: {
+			CrmSettingsHubToggleSettingView
+		},
+		setup() {
+			const context = useSettingsStateContext();
+			return {
+				parentDisabled: ui_vue3.computed(() => context.isVisible('copilot_fill_item_from_call') && (context.get('copilot_fill_item_from_call').raw !== true || context.isPending('copilot_fill_item_from_call')))
+			};
+		},
+		template: `
+		<CrmSettingsHubToggleSettingView
+			setting-id="copilot_fill_fields_contact"
+			:additional-disabled="parentDisabled"
+		/>
+	`
+	});
+	const registration$12 = {
+		id: settingId$12,
+		component: CrmSettingsHubCopilotFillFieldsContactSetting,
+		parentId: 'copilot_fill_item_from_call'
 	};
+
+	const settingId$11 = 'copilot_fill_fields_company';
+	const CrmSettingsHubCopilotFillFieldsCompanySetting = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubCopilotFillFieldsCompanySetting',
+		components: {
+			CrmSettingsHubToggleSettingView
+		},
+		setup() {
+			const context = useSettingsStateContext();
+			return {
+				parentDisabled: ui_vue3.computed(() => context.isVisible('copilot_fill_item_from_call') && (context.get('copilot_fill_item_from_call').raw !== true || context.isPending('copilot_fill_item_from_call')))
+			};
+		},
+		template: `
+		<CrmSettingsHubToggleSettingView
+			setting-id="copilot_fill_fields_company"
+			:additional-disabled="parentDisabled"
+		/>
+	`
+	});
+	const registration$11 = {
+		id: settingId$11,
+		component: CrmSettingsHubCopilotFillFieldsCompanySetting,
+		parentId: 'copilot_fill_item_from_call'
+	};
+
+	const settingId$10 = 'copilot_fill_fields_deal';
+	const CrmSettingsHubCopilotFillFieldsDealSetting = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubCopilotFillFieldsDealSetting',
+		components: {
+			CrmSettingsHubToggleSettingView
+		},
+		setup() {
+			const context = useSettingsStateContext();
+			return {
+				parentDisabled: ui_vue3.computed(() => context.isVisible('copilot_fill_item_from_call') && (context.get('copilot_fill_item_from_call').raw !== true || context.isPending('copilot_fill_item_from_call')))
+			};
+		},
+		template: `
+		<CrmSettingsHubToggleSettingView
+			setting-id="copilot_fill_fields_deal"
+			:additional-disabled="parentDisabled"
+		/>
+	`
+	});
+	const registration$10 = {
+		id: settingId$10,
+		component: CrmSettingsHubCopilotFillFieldsDealSetting,
+		parentId: 'copilot_fill_item_from_call'
+	};
+
+	const settingId$$ = 'copilot_fill_item_from_call';
+	const CrmSettingsHubCopilotFillItemFromCallSetting = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubCopilotFillItemFromCallSetting',
+		components: {
+			CrmSettingsHubToggleSettingView,
+			CrmSettingsHubDependentSetting,
+			CrmSettingsHubCopilotFillFieldsLeadSetting,
+			CrmSettingsHubCopilotFillFieldsContactSetting,
+			CrmSettingsHubCopilotFillFieldsCompanySetting,
+			CrmSettingsHubCopilotFillFieldsDealSetting
+		},
+		props: {
+			visibleDependentIds: {
+				type: Set,
+				default: () => new Set()
+			}
+		},
+		setup() {
+			useSettingState(settingId$$);
+			return {};
+		},
+		template: `
+		<CrmSettingsHubToggleSettingView
+			setting-id="copilot_fill_item_from_call"
+		>
+			<template #dependents>
+				<CrmSettingsHubDependentSetting
+					v-if="visibleDependentIds.has('copilot_fill_fields_lead')"
+					:visible="true"
+				>
+					<CrmSettingsHubCopilotFillFieldsLeadSetting
+						data-testid="crm-settings-hub-application-setting-copilot_fill_fields_lead"
+					/>
+				</CrmSettingsHubDependentSetting>
+				<CrmSettingsHubDependentSetting
+					v-if="visibleDependentIds.has('copilot_fill_fields_contact')"
+					:visible="true"
+				>
+					<CrmSettingsHubCopilotFillFieldsContactSetting
+						data-testid="crm-settings-hub-application-setting-copilot_fill_fields_contact"
+					/>
+				</CrmSettingsHubDependentSetting>
+				<CrmSettingsHubDependentSetting
+					v-if="visibleDependentIds.has('copilot_fill_fields_company')"
+					:visible="true"
+				>
+					<CrmSettingsHubCopilotFillFieldsCompanySetting
+						data-testid="crm-settings-hub-application-setting-copilot_fill_fields_company"
+					/>
+				</CrmSettingsHubDependentSetting>
+				<CrmSettingsHubDependentSetting
+					v-if="visibleDependentIds.has('copilot_fill_fields_deal')"
+					:visible="true"
+				>
+					<CrmSettingsHubCopilotFillFieldsDealSetting
+						data-testid="crm-settings-hub-application-setting-copilot_fill_fields_deal"
+					/>
+				</CrmSettingsHubDependentSetting>
+			</template>
+		</CrmSettingsHubToggleSettingView>
+	`
+	});
+	const registration$$ = {
+		id: settingId$$,
+		component: CrmSettingsHubCopilotFillItemFromCallSetting
+	};
+
+	const settingId$_ = 'copilot_call_assessment';
 	const CrmSettingsHubCopilotCallAssessmentSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubCopilotCallAssessmentSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$S);
-			return {
-				badge: badge$S,
-				description: description$S,
-				metaText: metaText$S,
-				title: title$S
-			};
+			useSettingState(settingId$_);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="copilot_call_assessment"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$S = {
-		id: settingId$S,
-		component: CrmSettingsHubCopilotCallAssessmentSetting,
-		searchText: [title$S, why$S, optionKey$S]
+	const registration$_ = {
+		id: settingId$_,
+		component: CrmSettingsHubCopilotCallAssessmentSetting
 	};
 
-	function getMessage$_(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$R = 'copilot_analyze_communication';
-	const title$R = getMessage$_('CRM_SETTINGS_HUB_SETTING_COPILOT_ANALYZE_COMMUNICATION_TITLE');
-	const why$R = getMessage$_('CRM_SETTINGS_HUB_SETTING_COPILOT_ANALYZE_COMMUNICATION_WHY');
-	const note$R = '';
-	const optionKey$R = 'crm_copilot_analyze_communication_enabled';
-	const description$R = why$R || note$R || optionKey$R;
-	const metaText$R = ['', optionKey$R === description$R ? '' : optionKey$R].filter(text => text !== '').join(' - ');
-	const badge$R = {
-		text: getMessage$_('CRM_SETTINGS_HUB_SETTING_COPILOT_ANALYZE_COMMUNICATION_BADGE'),
-		design: 'outline-na'
-	};
+	const settingId$Z = 'copilot_analyze_communication';
 	const CrmSettingsHubCopilotAnalyzeCommunicationSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubCopilotAnalyzeCommunicationSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$R);
-			return {
-				badge: badge$R,
-				description: description$R,
-				metaText: metaText$R,
-				title: title$R
-			};
+			useSettingState(settingId$Z);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="copilot_analyze_communication"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$R = {
-		id: settingId$R,
-		component: CrmSettingsHubCopilotAnalyzeCommunicationSetting,
-		searchText: [title$R, why$R, optionKey$R]
+	const registration$Z = {
+		id: settingId$Z,
+		component: CrmSettingsHubCopilotAnalyzeCommunicationSetting
 	};
 
-	function getMessage$Z(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$Q = 'copilot_summarize';
-	const title$Q = getMessage$Z('CRM_SETTINGS_HUB_SETTING_COPILOT_SUMMARIZE_TITLE');
-	const why$Q = getMessage$Z('CRM_SETTINGS_HUB_SETTING_COPILOT_SUMMARIZE_WHY');
-	const note$Q = '';
-	const optionKey$Q = 'crm_copilot_summarize_enabled';
-	const description$Q = why$Q || note$Q || optionKey$Q;
-	const metaText$Q = ['', optionKey$Q === description$Q ? '' : optionKey$Q].filter(text => text !== '').join(' - ');
-	const badge$Q = {
-		text: getMessage$Z('CRM_SETTINGS_HUB_SETTING_COPILOT_SUMMARIZE_BADGE'),
-		design: 'outline-na'
-	};
+	const settingId$Y = 'copilot_summarize';
 	const CrmSettingsHubCopilotSummarizeSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubCopilotSummarizeSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$Q);
-			return {
-				badge: badge$Q,
-				description: description$Q,
-				metaText: metaText$Q,
-				title: title$Q
-			};
+			useSettingState(settingId$Y);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="copilot_summarize"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$Q = {
-		id: settingId$Q,
-		component: CrmSettingsHubCopilotSummarizeSetting,
-		searchText: [title$Q, why$Q, optionKey$Q]
+	const registration$Y = {
+		id: settingId$Y,
+		component: CrmSettingsHubCopilotSummarizeSetting
 	};
 
-	function getMessage$Y(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$P = 'copilot_repeat_sale';
-	const title$P = getMessage$Y('CRM_SETTINGS_HUB_SETTING_COPILOT_REPEAT_SALE_TITLE');
-	const why$P = getMessage$Y('CRM_SETTINGS_HUB_SETTING_COPILOT_REPEAT_SALE_WHY');
-	const note$P = '';
-	const optionKey$P = 'crm_copilot_repeat_sale_enabled';
-	const description$P = why$P || note$P || optionKey$P;
-	const metaText$P = ['', optionKey$P === description$P ? '' : optionKey$P].filter(text => text !== '').join(' - ');
-	const badge$P = {
-		text: getMessage$Y('CRM_SETTINGS_HUB_SETTING_COPILOT_REPEAT_SALE_BADGE'),
-		design: 'outline-na'
-	};
+	const settingId$X = 'copilot_repeat_sale';
 	const CrmSettingsHubCopilotRepeatSaleSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubCopilotRepeatSaleSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$P);
-			return {
-				badge: badge$P,
-				description: description$P,
-				metaText: metaText$P,
-				title: title$P
-			};
+			useSettingState(settingId$X);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="copilot_repeat_sale"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$P = {
-		id: settingId$P,
-		component: CrmSettingsHubCopilotRepeatSaleSetting,
-		searchText: [title$P, why$P, optionKey$P]
+	const registration$X = {
+		id: settingId$X,
+		component: CrmSettingsHubCopilotRepeatSaleSetting
 	};
 
-	function getMessage$X(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$O = 'copilot_fill_crm_text';
-	const title$O = getMessage$X('CRM_SETTINGS_HUB_SETTING_COPILOT_FILL_CRM_TEXT_TITLE');
-	const why$O = getMessage$X('CRM_SETTINGS_HUB_SETTING_COPILOT_FILL_CRM_TEXT_WHY');
-	const note$O = '';
-	const optionKey$O = 'crm_copilot_fill_crm_text_enabled';
-	const description$O = why$O || note$O || optionKey$O;
-	const metaText$O = ['', optionKey$O === description$O ? '' : optionKey$O].filter(text => text !== '').join(' - ');
-	const badge$O = {
-		text: getMessage$X('CRM_SETTINGS_HUB_SETTING_COPILOT_FILL_CRM_TEXT_BADGE'),
-		design: 'outline-na'
-	};
+	const settingId$W = 'copilot_fill_crm_text';
 	const CrmSettingsHubCopilotFillCrmTextSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubCopilotFillCrmTextSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$O);
-			return {
-				badge: badge$O,
-				description: description$O,
-				metaText: metaText$O,
-				title: title$O
-			};
+			useSettingState(settingId$W);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="copilot_fill_crm_text"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$O = {
-		id: settingId$O,
-		component: CrmSettingsHubCopilotFillCrmTextSetting,
-		searchText: [title$O, why$O, optionKey$O]
+	const registration$W = {
+		id: settingId$W,
+		component: CrmSettingsHubCopilotFillCrmTextSetting
 	};
 
-	function getMessage$W(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$N = 'copilot_message_sender_editor';
-	const title$N = getMessage$W('CRM_SETTINGS_HUB_SETTING_COPILOT_MESSAGE_SENDER_EDITOR_TITLE');
-	const why$N = getMessage$W('CRM_SETTINGS_HUB_SETTING_COPILOT_MESSAGE_SENDER_EDITOR_WHY');
-	const note$N = '';
-	const optionKey$N = 'crm_copilot_message_sender_editor_enabled';
-	const description$N = why$N || note$N || optionKey$N;
-	const metaText$N = ['', optionKey$N === description$N ? '' : optionKey$N].filter(text => text !== '').join(' - ');
-	const badge$N = {
-		text: getMessage$W('CRM_SETTINGS_HUB_SETTING_COPILOT_MESSAGE_SENDER_EDITOR_BADGE'),
-		design: 'outline-na'
-	};
+	const settingId$V = 'copilot_message_sender_editor';
 	const CrmSettingsHubCopilotMessageSenderEditorSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubCopilotMessageSenderEditorSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$N);
-			return {
-				badge: badge$N,
-				description: description$N,
-				metaText: metaText$N,
-				title: title$N
-			};
+			useSettingState(settingId$V);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="copilot_message_sender_editor"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$N = {
-		id: settingId$N,
-		component: CrmSettingsHubCopilotMessageSenderEditorSetting,
-		searchText: [title$N, why$N, optionKey$N]
+	const registration$V = {
+		id: settingId$V,
+		component: CrmSettingsHubCopilotMessageSenderEditorSetting
 	};
 
-	function getMessage$V(key) {
+	function getMessage$t(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
 	const copilotSection = {
 		id: 'copilot',
-		title: getMessage$V('CRM_SETTINGS_HUB_SECTION_COPILOT_TITLE'),
+		title: getMessage$t('CRM_SETTINGS_HUB_SECTION_COPILOT_TITLE'),
 		type: 'settings-group',
 		blocks: [{
 			id: 'copilot_calls',
-			title: getMessage$V('CRM_SETTINGS_HUB_BLOCK_COPILOT_CALLS_TITLE'),
+			title: getMessage$t('CRM_SETTINGS_HUB_BLOCK_COPILOT_CALLS_TITLE'),
 			icon: 'o-telephony',
-			settings: [registration$U, registration$T, registration$S, registration$R, registration$Q]
+			settings: [registration$13, registration$12, registration$11, registration$10, registration$14, registration$$, registration$_, registration$Z, registration$Y]
 		}, {
 			id: 'copilot_assist',
-			title: getMessage$V('CRM_SETTINGS_HUB_BLOCK_COPILOT_ASSIST_TITLE'),
+			title: getMessage$t('CRM_SETTINGS_HUB_BLOCK_COPILOT_ASSIST_TITLE'),
 			icon: 'o-ai-stars',
-			settings: [registration$P, registration$O, registration$N]
+			settings: [registration$X, registration$W, registration$V]
 		}]
 	};
 
-	function getMessage$U(key) {
+	function getMessage$s(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$M = 'payment_systems';
-	const title$M = getMessage$U('CRM_SETTINGS_HUB_SETTING_PAYMENT_SYSTEMS_TITLE');
-	const why$M = getMessage$U('CRM_SETTINGS_HUB_SETTING_PAYMENT_SYSTEMS_WHY');
-	const note$M = '';
-	const optionKey$M = '';
-	const description$M = why$M || note$M || optionKey$M;
-	const metaText$M = ['', optionKey$M === description$M ? '' : optionKey$M].filter(text => text !== '').join(' - ');
-	const badge$M = null;
-	const url$9 = buildPortalUrl('crm/configs/ps/');
-	const options$f = {};
+	const settingId$U = 'payment_systems';
+	const navigationId$k = 'payment-systems';
+	const title$k = getMessage$s('CRM_SETTINGS_HUB_SETTING_PAYMENT_SYSTEMS_TITLE');
+	const why$k = getMessage$s('CRM_SETTINGS_HUB_SETTING_PAYMENT_SYSTEMS_WHY');
+	const note$c = '';
+	const optionKey$k = '';
+	const description$k = why$k || note$c || optionKey$k;
 	const CrmSettingsHubPaymentSystemsLink = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubPaymentSystemsSetting',
 		components: {
@@ -4948,94 +4744,76 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		},
 		setup() {
 			return {
-				badge: badge$M,
-				description: description$M,
-				metaText: metaText$M,
-				options: options$f,
-				settingId: settingId$M,
-				title: title$M,
-				url: url$9
+				description: description$k,
+				navigationId: navigationId$k,
+				settingId: settingId$U,
+				title: title$k
 			};
 		},
 		template: `
 		<CrmSettingsHubSidePanelLink
 			:setting-id="settingId"
-			:badge="badge"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:options="options"
 			:title="title"
-			:url="url"
 		/>
 	`
 	});
-	const registration$M = {
-		id: settingId$M,
+	const registration$U = {
+		id: settingId$U,
+		navigationId: navigationId$k,
 		component: CrmSettingsHubPaymentSystemsLink,
-		searchText: [title$M, why$M]
+		searchText: composeNavigationSearchText(title$k, optionKey$k, note$c, why$k)
 	};
 
-	function getMessage$T(key) {
+	function getMessage$r(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$L = 'payment_marketplace';
-	const title$L = getMessage$T('CRM_SETTINGS_HUB_SETTING_PAYMENT_MARKETPLACE_TITLE');
-	const why$L = getMessage$T('CRM_SETTINGS_HUB_SETTING_PAYMENT_MARKETPLACE_WHY');
-	const note$L = getMessage$T('CRM_SETTINGS_HUB_SETTING_PAYMENT_MARKETPLACE_NOTE');
-	const optionKey$L = '';
-	const description$L = why$L || note$L || optionKey$L;
-	const metaText$L = [why$L !== '' && note$L !== '' ? note$L : '', optionKey$L === description$L ? '' : optionKey$L].filter(text => text !== '').join(' - ');
-	const badge$L = null;
-	const target$a = {
-		type: 'unavailable'
-	};
+	const settingId$T = 'payment_marketplace';
+	const navigationId$j = 'payment-marketplace';
+	const title$j = getMessage$r('CRM_SETTINGS_HUB_SETTING_PAYMENT_MARKETPLACE_TITLE');
+	const why$j = getMessage$r('CRM_SETTINGS_HUB_SETTING_PAYMENT_MARKETPLACE_WHY');
+	const note$b = getMessage$r('CRM_SETTINGS_HUB_SETTING_PAYMENT_MARKETPLACE_NOTE');
+	const optionKey$j = '';
+	const description$j = why$j || note$b || optionKey$j;
 	const CrmSettingsHubPaymentMarketplaceSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubPaymentMarketplaceSetting',
 		components: {
-			CrmSettingsHubConfigSettingView
+			CrmSettingsHubSidePanelLink
 		},
-		emits: ['activate'],
 		setup() {
-			useSettingState(settingId$L);
 			return {
-				badge: badge$L,
-				description: description$L,
-				metaText: metaText$L,
-				target: target$a,
-				title: title$L
+				description: description$j,
+				navigationId: navigationId$j,
+				settingId: settingId$T,
+				title: title$j
 			};
 		},
 		template: `
-		<CrmSettingsHubConfigSettingView
-			setting-id="payment_marketplace"
-			:badge="badge"
+		<CrmSettingsHubSidePanelLink
+			:setting-id="settingId"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:target="target"
 			:title="title"
-			@activate="$emit('activate', $event)"
 		/>
 	`
 	});
-	const registration$L = {
-		id: settingId$L,
+	const registration$T = {
+		id: settingId$T,
+		navigationId: navigationId$j,
 		component: CrmSettingsHubPaymentMarketplaceSetting,
-		searchText: [title$L, why$L, note$L]
+		searchText: composeNavigationSearchText(title$j, optionKey$j, note$b, why$j)
 	};
 
-	function getMessage$S(key) {
+	function getMessage$q(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$K = 'requisites_templates';
-	const title$K = getMessage$S('CRM_SETTINGS_HUB_SETTING_REQUISITES_TEMPLATES_TITLE');
-	const why$K = getMessage$S('CRM_SETTINGS_HUB_SETTING_REQUISITES_TEMPLATES_WHY');
-	const note$K = getMessage$S('CRM_SETTINGS_HUB_SETTING_REQUISITES_TEMPLATES_NOTE');
-	const optionKey$K = '';
-	const description$K = why$K || note$K || optionKey$K;
-	const metaText$K = [why$K !== '' && note$K !== '' ? note$K : '', optionKey$K === description$K ? '' : optionKey$K].filter(text => text !== '').join(' - ');
-	const badge$K = null;
-	const url$8 = buildPortalUrl('crm/configs/preset/');
-	const options$e = {};
+	const settingId$S = 'requisites_templates';
+	const navigationId$i = 'requisite-templates';
+	const title$i = getMessage$q('CRM_SETTINGS_HUB_SETTING_REQUISITES_TEMPLATES_TITLE');
+	const why$i = getMessage$q('CRM_SETTINGS_HUB_SETTING_REQUISITES_TEMPLATES_WHY');
+	const optionKey$i = '';
+	const description$i = why$i || optionKey$i;
 	const CrmSettingsHubRequisitesTemplatesLink = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubRequisitesTemplatesSetting',
 		components: {
@@ -5043,46 +4821,37 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		},
 		setup() {
 			return {
-				badge: badge$K,
-				description: description$K,
-				metaText: metaText$K,
-				options: options$e,
-				settingId: settingId$K,
-				title: title$K,
-				url: url$8
+				description: description$i,
+				navigationId: navigationId$i,
+				settingId: settingId$S,
+				title: title$i
 			};
 		},
 		template: `
 		<CrmSettingsHubSidePanelLink
 			:setting-id="settingId"
-			:badge="badge"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:options="options"
 			:title="title"
-			:url="url"
 		/>
 	`
 	});
-	const registration$K = {
-		id: settingId$K,
+	const registration$S = {
+		id: settingId$S,
+		navigationId: navigationId$i,
 		component: CrmSettingsHubRequisitesTemplatesLink,
-		searchText: [title$K, why$K, note$K]
+		searchText: composeNavigationSearchText(title$i, optionKey$i, '', why$i)
 	};
 
-	function getMessage$R(key) {
+	function getMessage$p(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$J = 'my_companies_requisites';
-	const title$J = getMessage$R('CRM_SETTINGS_HUB_SETTING_MY_COMPANIES_REQUISITES_TITLE');
-	const why$J = getMessage$R('CRM_SETTINGS_HUB_SETTING_MY_COMPANIES_REQUISITES_WHY');
-	const note$J = getMessage$R('CRM_SETTINGS_HUB_SETTING_MY_COMPANIES_REQUISITES_NOTE');
-	const optionKey$J = '';
-	const description$J = why$J || note$J || optionKey$J;
-	const metaText$J = [why$J !== '' && note$J !== '' ? note$J : '', optionKey$J === description$J ? '' : optionKey$J].filter(text => text !== '').join(' - ');
-	const badge$J = null;
-	const url$7 = buildPortalUrl('crm/configs/mycompany/');
-	const options$d = {};
+	const settingId$R = 'my_companies_requisites';
+	const navigationId$h = 'my-companies';
+	const title$h = getMessage$p('CRM_SETTINGS_HUB_SETTING_MY_COMPANIES_REQUISITES_TITLE');
+	const why$h = getMessage$p('CRM_SETTINGS_HUB_SETTING_MY_COMPANIES_REQUISITES_WHY');
+	const optionKey$h = '';
+	const description$h = why$h || optionKey$h;
 	const CrmSettingsHubMyCompaniesRequisitesLink = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubMyCompaniesRequisitesSetting',
 		components: {
@@ -5090,46 +4859,38 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		},
 		setup() {
 			return {
-				badge: badge$J,
-				description: description$J,
-				metaText: metaText$J,
-				options: options$d,
-				settingId: settingId$J,
-				title: title$J,
-				url: url$7
+				description: description$h,
+				navigationId: navigationId$h,
+				settingId: settingId$R,
+				title: title$h
 			};
 		},
 		template: `
 		<CrmSettingsHubSidePanelLink
 			:setting-id="settingId"
-			:badge="badge"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:options="options"
 			:title="title"
-			:url="url"
 		/>
 	`
 	});
-	const registration$J = {
-		id: settingId$J,
+	const registration$R = {
+		id: settingId$R,
+		navigationId: navigationId$h,
 		component: CrmSettingsHubMyCompaniesRequisitesLink,
-		searchText: [title$J, why$J, note$J]
+		searchText: composeNavigationSearchText(title$h, optionKey$h, '', why$h)
 	};
 
-	function getMessage$Q(key) {
+	function getMessage$o(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$I = 'doc_numerators';
-	const title$I = getMessage$Q('CRM_SETTINGS_HUB_SETTING_DOC_NUMERATORS_TITLE');
-	const why$I = getMessage$Q('CRM_SETTINGS_HUB_SETTING_DOC_NUMERATORS_WHY');
-	const note$I = '';
-	const optionKey$I = '';
-	const description$I = why$I || note$I || optionKey$I;
-	const metaText$I = ['', optionKey$I === description$I ? '' : optionKey$I].filter(text => text !== '').join(' - ');
-	const badge$I = null;
-	const url$6 = buildPortalUrl('crm/configs/document_numerators/');
-	const options$c = {};
+	const settingId$Q = 'doc_numerators';
+	const navigationId$g = 'document-numerators';
+	const title$g = getMessage$o('CRM_SETTINGS_HUB_SETTING_DOC_NUMERATORS_TITLE');
+	const why$g = getMessage$o('CRM_SETTINGS_HUB_SETTING_DOC_NUMERATORS_WHY');
+	const note$a = '';
+	const optionKey$g = '';
+	const description$g = why$g || note$a || optionKey$g;
 	const CrmSettingsHubDocNumeratorsLink = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubDocNumeratorsSetting',
 		components: {
@@ -5137,849 +4898,605 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		},
 		setup() {
 			return {
-				badge: badge$I,
-				description: description$I,
-				metaText: metaText$I,
-				options: options$c,
-				settingId: settingId$I,
-				title: title$I,
-				url: url$6
+				description: description$g,
+				navigationId: navigationId$g,
+				settingId: settingId$Q,
+				title: title$g
 			};
 		},
 		template: `
 		<CrmSettingsHubSidePanelLink
 			:setting-id="settingId"
-			:badge="badge"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:options="options"
 			:title="title"
-			:url="url"
 		/>
 	`
 	});
-	const registration$I = {
-		id: settingId$I,
+	const registration$Q = {
+		id: settingId$Q,
+		navigationId: navigationId$g,
 		component: CrmSettingsHubDocNumeratorsLink,
-		searchText: [title$I, why$I]
+		searchText: composeNavigationSearchText(title$g, optionKey$g, note$a, why$g)
 	};
 
-	function getMessage$P(key) {
+	function getMessage$n(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$H = 'numerator_invoices';
-	const title$H = getMessage$P('CRM_SETTINGS_HUB_SETTING_NUMERATOR_INVOICES_TITLE');
-	const why$H = getMessage$P('CRM_SETTINGS_HUB_SETTING_NUMERATOR_INVOICES_WHY');
-	const note$H = '';
-	const optionKey$H = '';
-	const description$H = why$H || note$H || optionKey$H;
-	const metaText$H = ['', optionKey$H === description$H ? '' : optionKey$H].filter(text => text !== '').join(' - ');
-	const badge$H = null;
-	const target$9 = {
-		type: 'unavailable'
-	};
+	const settingId$P = 'numerator_invoices';
+	const navigationId$f = 'smart-invoice-numerator';
+	const title$f = getMessage$n('CRM_SETTINGS_HUB_SETTING_NUMERATOR_INVOICES_TITLE');
+	const why$f = getMessage$n('CRM_SETTINGS_HUB_SETTING_NUMERATOR_INVOICES_WHY');
+	const note$9 = '';
+	const optionKey$f = '';
+	const description$f = why$f || note$9 || optionKey$f;
 	const CrmSettingsHubNumeratorInvoicesSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubNumeratorInvoicesSetting',
 		components: {
-			CrmSettingsHubConfigSettingView
+			CrmSettingsHubSidePanelLink
 		},
-		emits: ['activate'],
 		setup() {
-			useSettingState(settingId$H);
 			return {
-				badge: badge$H,
-				description: description$H,
-				metaText: metaText$H,
-				target: target$9,
-				title: title$H
+				description: description$f,
+				navigationId: navigationId$f,
+				settingId: settingId$P,
+				title: title$f
 			};
 		},
 		template: `
-		<CrmSettingsHubConfigSettingView
-			setting-id="numerator_invoices"
-			:badge="badge"
+		<CrmSettingsHubSidePanelLink
+			:setting-id="settingId"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:target="target"
 			:title="title"
-			@activate="$emit('activate', $event)"
 		/>
 	`
 	});
-	const registration$H = {
-		id: settingId$H,
+	const registration$P = {
+		id: settingId$P,
+		navigationId: navigationId$f,
 		component: CrmSettingsHubNumeratorInvoicesSetting,
-		searchText: [title$H, why$H]
+		searchText: composeNavigationSearchText(title$f, optionKey$f, note$9, why$f)
 	};
 
-	function getMessage$O(key) {
+	function getMessage$m(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$G = 'numerator_invoices_old';
-	const title$G = getMessage$O('CRM_SETTINGS_HUB_SETTING_NUMERATOR_INVOICES_OLD_TITLE');
-	const why$G = getMessage$O('CRM_SETTINGS_HUB_SETTING_NUMERATOR_INVOICES_OLD_WHY');
-	const note$G = getMessage$O('CRM_SETTINGS_HUB_SETTING_NUMERATOR_INVOICES_OLD_NOTE');
-	const optionKey$G = '';
-	const description$G = why$G || note$G || optionKey$G;
-	const metaText$G = [why$G !== '' && note$G !== '' ? note$G : '', optionKey$G === description$G ? '' : optionKey$G].filter(text => text !== '').join(' - ');
-	const badge$G = {
-		text: getMessage$O('CRM_SETTINGS_HUB_SETTING_NUMERATOR_INVOICES_OLD_BADGE'),
-		design: 'filled-warning'
-	};
-	const target$8 = {
-		type: 'unavailable'
-	};
+	const settingId$O = 'numerator_invoices_old';
+	const navigationId$e = 'legacy-invoice-numerator';
+	const title$e = getMessage$m('CRM_SETTINGS_HUB_SETTING_NUMERATOR_INVOICES_OLD_TITLE');
+	const why$e = getMessage$m('CRM_SETTINGS_HUB_SETTING_NUMERATOR_INVOICES_OLD_WHY');
+	const note$8 = getMessage$m('CRM_SETTINGS_HUB_SETTING_NUMERATOR_INVOICES_OLD_NOTE');
+	const optionKey$e = '';
+	const description$e = why$e || note$8 || optionKey$e;
 	const CrmSettingsHubNumeratorInvoicesOldSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubNumeratorInvoicesOldSetting',
 		components: {
-			CrmSettingsHubConfigSettingView
+			CrmSettingsHubSidePanelLink
 		},
-		emits: ['activate'],
 		setup() {
-			useSettingState(settingId$G);
 			return {
-				badge: badge$G,
-				description: description$G,
-				metaText: metaText$G,
-				target: target$8,
-				title: title$G
+				description: description$e,
+				navigationId: navigationId$e,
+				settingId: settingId$O,
+				title: title$e
 			};
 		},
 		template: `
-		<CrmSettingsHubConfigSettingView
-			setting-id="numerator_invoices_old"
-			:badge="badge"
+		<CrmSettingsHubSidePanelLink
+			:setting-id="settingId"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:target="target"
 			:title="title"
-			@activate="$emit('activate', $event)"
 		/>
 	`
 	});
-	const registration$G = {
-		id: settingId$G,
+	const registration$O = {
+		id: settingId$O,
+		navigationId: navigationId$e,
 		component: CrmSettingsHubNumeratorInvoicesOldSetting,
-		searchText: [title$G, why$G, note$G]
+		searchText: composeNavigationSearchText(title$e, optionKey$e, note$8, why$e)
 	};
 
-	function getMessage$N(key) {
+	function getMessage$l(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$F = 'numerator_quotes';
-	const title$F = getMessage$N('CRM_SETTINGS_HUB_SETTING_NUMERATOR_QUOTES_TITLE');
-	const why$F = getMessage$N('CRM_SETTINGS_HUB_SETTING_NUMERATOR_QUOTES_WHY');
-	const note$F = '';
-	const optionKey$F = '';
-	const description$F = why$F || note$F || optionKey$F;
-	const metaText$F = ['', optionKey$F === description$F ? '' : optionKey$F].filter(text => text !== '').join(' - ');
-	const badge$F = null;
-	const target$7 = {
-		type: 'unavailable'
-	};
+	const settingId$N = 'numerator_quotes';
+	const navigationId$d = 'quote-numerator';
+	const title$d = getMessage$l('CRM_SETTINGS_HUB_SETTING_NUMERATOR_QUOTES_TITLE');
+	const why$d = getMessage$l('CRM_SETTINGS_HUB_SETTING_NUMERATOR_QUOTES_WHY');
+	const note$7 = '';
+	const optionKey$d = '';
+	const description$d = why$d || note$7 || optionKey$d;
 	const CrmSettingsHubNumeratorQuotesSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubNumeratorQuotesSetting',
 		components: {
-			CrmSettingsHubConfigSettingView
+			CrmSettingsHubSidePanelLink
 		},
-		emits: ['activate'],
 		setup() {
-			useSettingState(settingId$F);
 			return {
-				badge: badge$F,
-				description: description$F,
-				metaText: metaText$F,
-				target: target$7,
-				title: title$F
+				description: description$d,
+				navigationId: navigationId$d,
+				settingId: settingId$N,
+				title: title$d
 			};
 		},
 		template: `
-		<CrmSettingsHubConfigSettingView
-			setting-id="numerator_quotes"
-			:badge="badge"
+		<CrmSettingsHubSidePanelLink
+			:setting-id="settingId"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:target="target"
 			:title="title"
-			@activate="$emit('activate', $event)"
 		/>
 	`
 	});
-	const registration$F = {
-		id: settingId$F,
+	const registration$N = {
+		id: settingId$N,
+		navigationId: navigationId$d,
 		component: CrmSettingsHubNumeratorQuotesSetting,
-		searchText: [title$F, why$F]
+		searchText: composeNavigationSearchText(title$d, optionKey$d, note$7, why$d)
 	};
 
-	function getMessage$M(key) {
+	const settingId$M = 'quote_days_before_close';
+	const CrmSettingsHubQuoteDaysBeforeCloseSetting = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubQuoteDaysBeforeCloseSetting',
+		components: {
+			CrmSettingsHubTextSettingView
+		},
+		setup() {
+			useSettingState(settingId$M);
+			return {};
+		},
+		template: `
+		<CrmSettingsHubTextSettingView
+			setting-id="quote_days_before_close"
+		/>
+	`
+	});
+	const registration$M = {
+		id: settingId$M,
+		component: CrmSettingsHubQuoteDaysBeforeCloseSetting
+	};
+
+	const settingId$L = 'smart_invoice_days_before_close';
+	const CrmSettingsHubSmartInvoiceDaysBeforeCloseSetting = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubSmartInvoiceDaysBeforeCloseSetting',
+		components: {
+			CrmSettingsHubTextSettingView
+		},
+		setup() {
+			useSettingState(settingId$L);
+			return {};
+		},
+		template: `
+		<CrmSettingsHubTextSettingView
+			setting-id="smart_invoice_days_before_close"
+		/>
+	`
+	});
+	const registration$L = {
+		id: settingId$L,
+		component: CrmSettingsHubSmartInvoiceDaysBeforeCloseSetting
+	};
+
+	const settingId$K = 'legacy_invoice';
+	const CrmSettingsHubLegacyInvoiceSetting = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubLegacyInvoiceSetting',
+		components: {
+			CrmSettingsHubToggleSettingView
+		},
+		setup() {
+			useSettingState(settingId$K);
+			return {};
+		},
+		template: `
+		<CrmSettingsHubToggleSettingView
+			setting-id="legacy_invoice"
+		/>
+	`
+	});
+	const registration$K = {
+		id: settingId$K,
+		component: CrmSettingsHubLegacyInvoiceSetting
+	};
+
+	const settingId$J = 'public_invoice_signature';
+	const CrmSettingsHubPublicInvoiceSignatureSetting = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubPublicInvoiceSignatureSetting',
+		components: {
+			CrmSettingsHubToggleSettingView
+		},
+		setup() {
+			useSettingState(settingId$J);
+			return {};
+		},
+		template: `
+		<CrmSettingsHubToggleSettingView
+			setting-id="public_invoice_signature"
+		/>
+	`
+	});
+	const registration$J = {
+		id: settingId$J,
+		component: CrmSettingsHubPublicInvoiceSignatureSetting
+	};
+
+	function getMessage$k(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
 	const docsSection = {
 		id: 'docs',
-		title: getMessage$M('CRM_SETTINGS_HUB_SECTION_DOCS_TITLE'),
+		title: getMessage$k('CRM_SETTINGS_HUB_SECTION_DOCS_TITLE'),
 		type: 'settings-group',
 		blocks: [{
+			id: 'invoices_and_quotes',
+			title: getMessage$k('CRM_SETTINGS_HUB_BLOCK_INVOICES_AND_QUOTES_TITLE'),
+			icon: 'o-invoice',
+			settings: [registration$M, registration$L, registration$K, registration$J]
+		}, {
 			id: 'payment',
-			title: getMessage$M('CRM_SETTINGS_HUB_BLOCK_PAYMENT_TITLE'),
+			title: getMessage$k('CRM_SETTINGS_HUB_BLOCK_PAYMENT_TITLE'),
 			icon: 'o-payment',
-			settings: [registration$M, registration$L]
+			settings: [registration$U, registration$T]
 		}, {
 			id: 'requisites',
-			title: getMessage$M('CRM_SETTINGS_HUB_BLOCK_REQUISITES_TITLE'),
+			title: getMessage$k('CRM_SETTINGS_HUB_BLOCK_REQUISITES_TITLE'),
 			icon: 'o-company',
-			settings: [registration$K, registration$J]
+			settings: [registration$S, registration$R]
 		}, {
 			id: 'numerators',
-			title: getMessage$M('CRM_SETTINGS_HUB_BLOCK_NUMERATORS_TITLE'),
+			title: getMessage$k('CRM_SETTINGS_HUB_BLOCK_NUMERATORS_TITLE'),
 			icon: 'o-numbered-list',
-			settings: [registration$I, registration$H, registration$G, registration$F]
+			settings: [registration$Q, registration$P, registration$O, registration$N]
 		}]
 	};
 
-	function getMessage$L(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$E = 'history_enable_export_event';
-	const title$E = getMessage$L('CRM_SETTINGS_HUB_SETTING_HISTORY_ENABLE_EXPORT_EVENT_TITLE');
-	const why$E = getMessage$L('CRM_SETTINGS_HUB_SETTING_HISTORY_ENABLE_EXPORT_EVENT_WHY');
-	const note$E = '';
-	const optionKey$E = 'history_enable_export_event';
-	const description$E = why$E || note$E || optionKey$E;
-	const metaText$E = ['', optionKey$E === description$E ? '' : optionKey$E].filter(text => text !== '').join(' - ');
-	const badge$E = null;
+	const settingId$I = 'history_enable_export_event';
 	const CrmSettingsHubHistoryEnableExportEventSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubHistoryEnableExportEventSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$E);
-			return {
-				badge: badge$E,
-				description: description$E,
-				metaText: metaText$E,
-				title: title$E
-			};
+			useSettingState(settingId$I);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="history_enable_export_event"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$E = {
-		id: settingId$E,
-		component: CrmSettingsHubHistoryEnableExportEventSetting,
-		searchText: [title$E, why$E, optionKey$E]
+	const registration$I = {
+		id: settingId$I,
+		component: CrmSettingsHubHistoryEnableExportEventSetting
 	};
 
-	function getMessage$K(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$D = 'history_enable_view_event';
-	const title$D = getMessage$K('CRM_SETTINGS_HUB_SETTING_HISTORY_ENABLE_VIEW_EVENT_TITLE');
-	const why$D = getMessage$K('CRM_SETTINGS_HUB_SETTING_HISTORY_ENABLE_VIEW_EVENT_WHY');
-	const note$D = '';
-	const optionKey$D = 'history_enable_view_event';
-	const description$D = why$D || note$D || optionKey$D;
-	const metaText$D = ['', optionKey$D === description$D ? '' : optionKey$D].filter(text => text !== '').join(' - ');
-	const badge$D = null;
+	const settingId$H = 'history_enable_view_event';
 	const CrmSettingsHubHistoryEnableViewEventSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubHistoryEnableViewEventSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$D);
-			return {
-				badge: badge$D,
-				description: description$D,
-				metaText: metaText$D,
-				title: title$D
-			};
+			useSettingState(settingId$H);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="history_enable_view_event"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$D = {
-		id: settingId$D,
-		component: CrmSettingsHubHistoryEnableViewEventSetting,
-		searchText: [title$D, why$D, optionKey$D]
+	const registration$H = {
+		id: settingId$H,
+		component: CrmSettingsHubHistoryEnableViewEventSetting
 	};
 
-	function getMessage$J(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$C = 'history_view_event_group_interval';
-	const title$C = getMessage$J('CRM_SETTINGS_HUB_SETTING_HISTORY_VIEW_EVENT_GROUP_INTERVAL_TITLE');
-	const why$C = getMessage$J('CRM_SETTINGS_HUB_SETTING_HISTORY_VIEW_EVENT_GROUP_INTERVAL_WHY');
-	const note$C = '';
-	const optionKey$C = 'history_view_event_group_interval';
-	const description$C = why$C || note$C || optionKey$C;
-	const metaText$C = ['', optionKey$C === description$C ? '' : optionKey$C].filter(text => text !== '').join(' - ');
-	const badge$C = null;
+	const settingId$G = 'history_view_event_group_interval';
 	const CrmSettingsHubHistoryViewEventGroupIntervalSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubHistoryViewEventGroupIntervalSetting',
 		components: {
 			CrmSettingsHubTextSettingView
 		},
 		setup() {
-			useSettingState(settingId$C);
-			return {
-				badge: badge$C,
-				description: description$C,
-				metaText: metaText$C,
-				title: title$C
-			};
+			useSettingState(settingId$G);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubTextSettingView
 			setting-id="history_view_event_group_interval"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$C = {
-		id: settingId$C,
-		component: CrmSettingsHubHistoryViewEventGroupIntervalSetting,
-		searchText: [title$C, why$C, optionKey$C]
+	const registration$G = {
+		id: settingId$G,
+		component: CrmSettingsHubHistoryViewEventGroupIntervalSetting
 	};
 
-	function getMessage$I(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$B = 'history_enable_lead_rm_event';
-	const title$B = getMessage$I('CRM_SETTINGS_HUB_SETTING_HISTORY_ENABLE_LEAD_RM_EVENT_TITLE');
-	const why$B = getMessage$I('CRM_SETTINGS_HUB_SETTING_HISTORY_ENABLE_LEAD_RM_EVENT_WHY');
-	const note$B = '';
-	const optionKey$B = 'history_enable_lead_rm_event';
-	const description$B = why$B || note$B || optionKey$B;
-	const metaText$B = ['', optionKey$B === description$B ? '' : optionKey$B].filter(text => text !== '').join(' - ');
-	const badge$B = null;
+	const settingId$F = 'history_enable_lead_rm_event';
 	const CrmSettingsHubHistoryEnableLeadRmEventSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubHistoryEnableLeadRmEventSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$B);
-			return {
-				badge: badge$B,
-				description: description$B,
-				metaText: metaText$B,
-				title: title$B
-			};
+			useSettingState(settingId$F);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="history_enable_lead_rm_event"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$B = {
-		id: settingId$B,
-		component: CrmSettingsHubHistoryEnableLeadRmEventSetting,
-		searchText: [title$B, why$B, optionKey$B]
+	const registration$F = {
+		id: settingId$F,
+		component: CrmSettingsHubHistoryEnableLeadRmEventSetting
 	};
 
-	function getMessage$H(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$A = 'history_enable_contact_rm_event';
-	const title$A = getMessage$H('CRM_SETTINGS_HUB_SETTING_HISTORY_ENABLE_CONTACT_RM_EVENT_TITLE');
-	const why$A = getMessage$H('CRM_SETTINGS_HUB_SETTING_HISTORY_ENABLE_CONTACT_RM_EVENT_WHY');
-	const note$A = '';
-	const optionKey$A = 'history_enable_contact_rm_event';
-	const description$A = why$A || note$A || optionKey$A;
-	const metaText$A = ['', optionKey$A === description$A ? '' : optionKey$A].filter(text => text !== '').join(' - ');
-	const badge$A = null;
+	const settingId$E = 'history_enable_contact_rm_event';
 	const CrmSettingsHubHistoryEnableContactRmEventSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubHistoryEnableContactRmEventSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$A);
-			return {
-				badge: badge$A,
-				description: description$A,
-				metaText: metaText$A,
-				title: title$A
-			};
+			useSettingState(settingId$E);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="history_enable_contact_rm_event"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$A = {
-		id: settingId$A,
-		component: CrmSettingsHubHistoryEnableContactRmEventSetting,
-		searchText: [title$A, why$A, optionKey$A]
+	const registration$E = {
+		id: settingId$E,
+		component: CrmSettingsHubHistoryEnableContactRmEventSetting
 	};
 
-	function getMessage$G(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$z = 'history_enable_company_rm_event';
-	const title$z = getMessage$G('CRM_SETTINGS_HUB_SETTING_HISTORY_ENABLE_COMPANY_RM_EVENT_TITLE');
-	const why$z = getMessage$G('CRM_SETTINGS_HUB_SETTING_HISTORY_ENABLE_COMPANY_RM_EVENT_WHY');
-	const note$z = '';
-	const optionKey$z = 'history_enable_company_rm_event';
-	const description$z = why$z || note$z || optionKey$z;
-	const metaText$z = ['', optionKey$z === description$z ? '' : optionKey$z].filter(text => text !== '').join(' - ');
-	const badge$z = null;
+	const settingId$D = 'history_enable_company_rm_event';
 	const CrmSettingsHubHistoryEnableCompanyRmEventSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubHistoryEnableCompanyRmEventSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$z);
-			return {
-				badge: badge$z,
-				description: description$z,
-				metaText: metaText$z,
-				title: title$z
-			};
+			useSettingState(settingId$D);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="history_enable_company_rm_event"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$z = {
-		id: settingId$z,
-		component: CrmSettingsHubHistoryEnableCompanyRmEventSetting,
-		searchText: [title$z, why$z, optionKey$z]
+	const registration$D = {
+		id: settingId$D,
+		component: CrmSettingsHubHistoryEnableCompanyRmEventSetting
 	};
 
-	function getMessage$F(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$y = 'history_enable_deal_rm_event';
-	const title$y = getMessage$F('CRM_SETTINGS_HUB_SETTING_HISTORY_ENABLE_DEAL_RM_EVENT_TITLE');
-	const why$y = getMessage$F('CRM_SETTINGS_HUB_SETTING_HISTORY_ENABLE_DEAL_RM_EVENT_WHY');
-	const note$y = '';
-	const optionKey$y = 'history_enable_deal_rm_event';
-	const description$y = why$y || note$y || optionKey$y;
-	const metaText$y = ['', optionKey$y === description$y ? '' : optionKey$y].filter(text => text !== '').join(' - ');
-	const badge$y = null;
+	const settingId$C = 'history_enable_deal_rm_event';
 	const CrmSettingsHubHistoryEnableDealRmEventSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubHistoryEnableDealRmEventSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$y);
-			return {
-				badge: badge$y,
-				description: description$y,
-				metaText: metaText$y,
-				title: title$y
-			};
+			useSettingState(settingId$C);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="history_enable_deal_rm_event"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$y = {
-		id: settingId$y,
-		component: CrmSettingsHubHistoryEnableDealRmEventSetting,
-		searchText: [title$y, why$y, optionKey$y]
+	const registration$C = {
+		id: settingId$C,
+		component: CrmSettingsHubHistoryEnableDealRmEventSetting
 	};
 
-	function getMessage$E(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$x = 'history_enable_quote_rm_event';
-	const title$x = getMessage$E('CRM_SETTINGS_HUB_SETTING_HISTORY_ENABLE_QUOTE_RM_EVENT_TITLE');
-	const why$x = getMessage$E('CRM_SETTINGS_HUB_SETTING_HISTORY_ENABLE_QUOTE_RM_EVENT_WHY');
-	const note$x = '';
-	const optionKey$x = 'history_enable_quote_rm_event';
-	const description$x = why$x || note$x || optionKey$x;
-	const metaText$x = ['', optionKey$x === description$x ? '' : optionKey$x].filter(text => text !== '').join(' - ');
-	const badge$x = null;
+	const settingId$B = 'history_enable_quote_rm_event';
 	const CrmSettingsHubHistoryEnableQuoteRmEventSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubHistoryEnableQuoteRmEventSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$x);
-			return {
-				badge: badge$x,
-				description: description$x,
-				metaText: metaText$x,
-				title: title$x
-			};
+			useSettingState(settingId$B);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="history_enable_quote_rm_event"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$x = {
-		id: settingId$x,
-		component: CrmSettingsHubHistoryEnableQuoteRmEventSetting,
-		searchText: [title$x, why$x, optionKey$x]
+	const registration$B = {
+		id: settingId$B,
+		component: CrmSettingsHubHistoryEnableQuoteRmEventSetting
 	};
 
-	function getMessage$D(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$w = 'enable_deal_recycle_bin';
-	const title$w = getMessage$D('CRM_SETTINGS_HUB_SETTING_ENABLE_DEAL_RECYCLE_BIN_TITLE');
-	const why$w = getMessage$D('CRM_SETTINGS_HUB_SETTING_ENABLE_DEAL_RECYCLE_BIN_WHY');
-	const note$w = '';
-	const optionKey$w = 'enable_deal_recycle_bin';
-	const description$w = why$w || note$w || optionKey$w;
-	const metaText$w = ['', optionKey$w === description$w ? '' : optionKey$w].filter(text => text !== '').join(' - ');
-	const badge$w = null;
+	const settingId$A = 'enable_deal_recycle_bin';
 	const CrmSettingsHubEnableDealRecycleBinSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubEnableDealRecycleBinSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$w);
-			return {
-				badge: badge$w,
-				description: description$w,
-				metaText: metaText$w,
-				title: title$w
-			};
+			useSettingState(settingId$A);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="enable_deal_recycle_bin"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$w = {
-		id: settingId$w,
-		component: CrmSettingsHubEnableDealRecycleBinSetting,
-		searchText: [title$w, why$w, optionKey$w]
+	const registration$A = {
+		id: settingId$A,
+		component: CrmSettingsHubEnableDealRecycleBinSetting
 	};
 
-	function getMessage$C(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$v = 'enable_lead_recycle_bin';
-	const title$v = getMessage$C('CRM_SETTINGS_HUB_SETTING_ENABLE_LEAD_RECYCLE_BIN_TITLE');
-	const why$v = getMessage$C('CRM_SETTINGS_HUB_SETTING_ENABLE_LEAD_RECYCLE_BIN_WHY');
-	const note$v = '';
-	const optionKey$v = 'enable_lead_recycle_bin';
-	const description$v = why$v || note$v || optionKey$v;
-	const metaText$v = ['', optionKey$v === description$v ? '' : optionKey$v].filter(text => text !== '').join(' - ');
-	const badge$v = null;
+	const settingId$z = 'enable_lead_recycle_bin';
 	const CrmSettingsHubEnableLeadRecycleBinSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubEnableLeadRecycleBinSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$v);
-			return {
-				badge: badge$v,
-				description: description$v,
-				metaText: metaText$v,
-				title: title$v
-			};
+			useSettingState(settingId$z);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="enable_lead_recycle_bin"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$v = {
-		id: settingId$v,
-		component: CrmSettingsHubEnableLeadRecycleBinSetting,
-		searchText: [title$v, why$v, optionKey$v]
+	const registration$z = {
+		id: settingId$z,
+		component: CrmSettingsHubEnableLeadRecycleBinSetting
 	};
 
-	function getMessage$B(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$u = 'enable_contact_recycle_bin';
-	const title$u = getMessage$B('CRM_SETTINGS_HUB_SETTING_ENABLE_CONTACT_RECYCLE_BIN_TITLE');
-	const why$u = getMessage$B('CRM_SETTINGS_HUB_SETTING_ENABLE_CONTACT_RECYCLE_BIN_WHY');
-	const note$u = '';
-	const optionKey$u = 'enable_contact_recycle_bin';
-	const description$u = why$u || note$u || optionKey$u;
-	const metaText$u = ['', optionKey$u === description$u ? '' : optionKey$u].filter(text => text !== '').join(' - ');
-	const badge$u = null;
+	const settingId$y = 'enable_contact_recycle_bin';
 	const CrmSettingsHubEnableContactRecycleBinSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubEnableContactRecycleBinSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$u);
-			return {
-				badge: badge$u,
-				description: description$u,
-				metaText: metaText$u,
-				title: title$u
-			};
+			useSettingState(settingId$y);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="enable_contact_recycle_bin"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$u = {
-		id: settingId$u,
-		component: CrmSettingsHubEnableContactRecycleBinSetting,
-		searchText: [title$u, why$u, optionKey$u]
+	const registration$y = {
+		id: settingId$y,
+		component: CrmSettingsHubEnableContactRecycleBinSetting
 	};
 
-	function getMessage$A(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$t = 'enable_company_recycle_bin';
-	const title$t = getMessage$A('CRM_SETTINGS_HUB_SETTING_ENABLE_COMPANY_RECYCLE_BIN_TITLE');
-	const why$t = getMessage$A('CRM_SETTINGS_HUB_SETTING_ENABLE_COMPANY_RECYCLE_BIN_WHY');
-	const note$t = '';
-	const optionKey$t = 'enable_company_recycle_bin';
-	const description$t = why$t || note$t || optionKey$t;
-	const metaText$t = ['', optionKey$t === description$t ? '' : optionKey$t].filter(text => text !== '').join(' - ');
-	const badge$t = null;
+	const settingId$x = 'enable_company_recycle_bin';
 	const CrmSettingsHubEnableCompanyRecycleBinSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubEnableCompanyRecycleBinSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$t);
-			return {
-				badge: badge$t,
-				description: description$t,
-				metaText: metaText$t,
-				title: title$t
-			};
+			useSettingState(settingId$x);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="enable_company_recycle_bin"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$t = {
-		id: settingId$t,
-		component: CrmSettingsHubEnableCompanyRecycleBinSetting,
-		searchText: [title$t, why$t, optionKey$t]
+	const registration$x = {
+		id: settingId$x,
+		component: CrmSettingsHubEnableCompanyRecycleBinSetting
 	};
 
-	function getMessage$z(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$s = 'recyclebin_ttl';
-	const title$s = getMessage$z('CRM_SETTINGS_HUB_SETTING_RECYCLEBIN_TTL_TITLE');
-	const why$s = getMessage$z('CRM_SETTINGS_HUB_SETTING_RECYCLEBIN_TTL_WHY');
-	const note$s = '';
-	const optionKey$s = 'recyclebin_ttl';
-	const description$s = why$s || note$s || optionKey$s;
-	const metaText$s = ['', optionKey$s === description$s ? '' : optionKey$s].filter(text => text !== '').join(' - ');
-	const options$b = [{
-		value: '30',
-		label: getMessage$z('CRM_SETTINGS_HUB_SETTING_RECYCLEBIN_TTL_OPTION_30')
-	}, {
-		value: '60',
-		label: getMessage$z('CRM_SETTINGS_HUB_SETTING_RECYCLEBIN_TTL_OPTION_60')
-	}, {
-		value: '90',
-		label: getMessage$z('CRM_SETTINGS_HUB_SETTING_RECYCLEBIN_TTL_OPTION_90')
-	}, {
-		value: '0',
-		label: getMessage$z('CRM_SETTINGS_HUB_SETTING_RECYCLEBIN_TTL_OPTION_0')
-	}];
-	const badge$s = {
-		text: getMessage$z('CRM_SETTINGS_HUB_SETTING_RECYCLEBIN_TTL_BADGE'),
-		design: 'outline-na'
-	};
+	const settingId$w = 'recyclebin_ttl';
 	const CrmSettingsHubRecyclebinTtlSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubRecyclebinTtlSetting',
 		components: {
 			CrmSettingsHubSelectSettingView
 		},
 		setup() {
-			useSettingState(settingId$s);
-			return {
-				badge: badge$s,
-				description: description$s,
-				metaText: metaText$s,
-				options: options$b,
-				title: title$s
-			};
+			useSettingState(settingId$w);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubSelectSettingView
 			setting-id="recyclebin_ttl"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$s = {
-		id: settingId$s,
-		component: CrmSettingsHubRecyclebinTtlSetting,
-		searchText: [title$s, why$s, optionKey$s, ...options$b.map(({
-			label
-		}) => label)]
+	const registration$w = {
+		id: settingId$w,
+		component: CrmSettingsHubRecyclebinTtlSetting
 	};
 
-	function getMessage$y(key) {
+	function getMessage$j(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$r = 'volume';
-	const title$r = getMessage$y('CRM_SETTINGS_HUB_SETTING_VOLUME_TITLE');
-	const why$r = getMessage$y('CRM_SETTINGS_HUB_SETTING_VOLUME_WHY');
-	const note$r = getMessage$y('CRM_SETTINGS_HUB_SETTING_VOLUME_NOTE');
-	const optionKey$r = '';
-	const description$r = why$r || note$r || optionKey$r;
-	const metaText$r = [why$r !== '' && note$r !== '' ? note$r : '', optionKey$r === description$r ? '' : optionKey$r].filter(text => text !== '').join(' - ');
-	const badge$r = {
-		text: getMessage$y('CRM_SETTINGS_HUB_SETTING_VOLUME_BADGE'),
-		design: 'outline-na'
-	};
-	const target$6 = {
-		type: 'unavailable'
-	};
+	const settingId$v = 'volume';
+	const navigationId$c = 'crm-volume';
+	const title$c = getMessage$j('CRM_SETTINGS_HUB_SETTING_VOLUME_TITLE');
+	const why$c = getMessage$j('CRM_SETTINGS_HUB_SETTING_VOLUME_WHY');
+	const note$6 = getMessage$j('CRM_SETTINGS_HUB_SETTING_VOLUME_NOTE');
+	const optionKey$c = '';
+	const description$c = why$c || note$6 || optionKey$c;
 	const CrmSettingsHubVolumeSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubVolumeSetting',
 		components: {
-			CrmSettingsHubConfigSettingView
+			CrmSettingsHubSidePanelLink
 		},
-		emits: ['activate'],
 		setup() {
-			useSettingState(settingId$r);
 			return {
-				badge: badge$r,
-				description: description$r,
-				metaText: metaText$r,
-				target: target$6,
-				title: title$r
+				description: description$c,
+				navigationId: navigationId$c,
+				settingId: settingId$v,
+				title: title$c
 			};
 		},
 		template: `
-		<CrmSettingsHubConfigSettingView
-			setting-id="volume"
-			:badge="badge"
+		<CrmSettingsHubSidePanelLink
+			:setting-id="settingId"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:target="target"
 			:title="title"
-			@activate="$emit('activate', $event)"
 		/>
 	`
 	});
-	const registration$r = {
-		id: settingId$r,
+	const registration$v = {
+		id: settingId$v,
+		navigationId: navigationId$c,
 		component: CrmSettingsHubVolumeSetting,
-		searchText: [title$r, why$r, note$r]
+		searchText: composeNavigationSearchText(title$c, optionKey$c, note$6, why$c)
 	};
 
-	function getMessage$x(key) {
+	function getMessage$i(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
 	const historySection = {
 		id: 'history',
-		title: getMessage$x('CRM_SETTINGS_HUB_SECTION_HISTORY_TITLE'),
+		title: getMessage$i('CRM_SETTINGS_HUB_SECTION_HISTORY_TITLE'),
 		type: 'settings-group',
 		blocks: [{
 			id: 'events',
-			title: getMessage$x('CRM_SETTINGS_HUB_BLOCK_EVENTS_TITLE'),
+			title: getMessage$i('CRM_SETTINGS_HUB_BLOCK_EVENTS_TITLE'),
 			icon: 'o-timeline',
-			settings: [registration$E, registration$D, registration$C, registration$B, registration$A, registration$z, registration$y, registration$x]
+			settings: [registration$I, registration$H, registration$G, registration$F, registration$E, registration$D, registration$C, registration$B]
 		}, {
 			id: 'recycle_bin',
-			title: getMessage$x('CRM_SETTINGS_HUB_BLOCK_RECYCLE_BIN_TITLE'),
+			title: getMessage$i('CRM_SETTINGS_HUB_BLOCK_RECYCLE_BIN_TITLE'),
 			icon: 'o-trashcan',
-			settings: [registration$w, registration$v, registration$u, registration$t, registration$s]
+			settings: [registration$A, registration$z, registration$y, registration$x, registration$w]
 		}, {
 			id: 'disk_space',
-			title: getMessage$x('CRM_SETTINGS_HUB_BLOCK_DISK_SPACE_TITLE'),
+			title: getMessage$i('CRM_SETTINGS_HUB_BLOCK_DISK_SPACE_TITLE'),
 			icon: 'o-storage',
-			settings: [registration$r]
+			settings: [registration$v]
 		}]
 	};
 
-	function getMessage$w(key) {
+	function getMessage$h(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$q = 'external_sale';
-	const title$q = getMessage$w('CRM_SETTINGS_HUB_SETTING_EXTERNAL_SALE_TITLE');
-	const why$q = getMessage$w('CRM_SETTINGS_HUB_SETTING_EXTERNAL_SALE_WHY');
-	const note$q = getMessage$w('CRM_SETTINGS_HUB_SETTING_EXTERNAL_SALE_NOTE');
-	const optionKey$q = '';
-	const description$q = why$q || note$q || optionKey$q;
-	const metaText$q = [why$q !== '' && note$q !== '' ? note$q : '', optionKey$q === description$q ? '' : optionKey$q].filter(text => text !== '').join(' - ');
-	const badge$q = {
-		text: getMessage$w('CRM_SETTINGS_HUB_SETTING_EXTERNAL_SALE_BADGE'),
-		design: 'filled-warning'
-	};
-	const url$5 = buildPortalUrl('crm/configs/external_sale/');
-	const options$a = {};
+	const settingId$u = 'external_sale';
+	const navigationId$b = 'external-sale';
+	const title$b = getMessage$h('CRM_SETTINGS_HUB_SETTING_EXTERNAL_SALE_TITLE');
+	const why$b = getMessage$h('CRM_SETTINGS_HUB_SETTING_EXTERNAL_SALE_WHY');
+	const optionKey$b = '';
+	const description$b = why$b || optionKey$b;
 	const CrmSettingsHubExternalSaleLink = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubExternalSaleSetting',
 		components: {
@@ -5987,46 +5504,37 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		},
 		setup() {
 			return {
-				badge: badge$q,
-				description: description$q,
-				metaText: metaText$q,
-				options: options$a,
-				settingId: settingId$q,
-				title: title$q,
-				url: url$5
+				description: description$b,
+				navigationId: navigationId$b,
+				settingId: settingId$u,
+				title: title$b
 			};
 		},
 		template: `
 		<CrmSettingsHubSidePanelLink
 			:setting-id="settingId"
-			:badge="badge"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:options="options"
 			:title="title"
-			:url="url"
 		/>
 	`
 	});
-	const registration$q = {
-		id: settingId$q,
+	const registration$u = {
+		id: settingId$u,
+		navigationId: navigationId$b,
 		component: CrmSettingsHubExternalSaleLink,
-		searchText: [title$q, why$q, note$q]
+		searchText: composeNavigationSearchText(title$b, optionKey$b, '', why$b)
 	};
 
-	function getMessage$v(key) {
+	function getMessage$g(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$p = 'integrations_sms';
-	const title$p = getMessage$v('CRM_SETTINGS_HUB_SETTING_INTEGRATIONS_SMS_TITLE');
-	const why$p = getMessage$v('CRM_SETTINGS_HUB_SETTING_INTEGRATIONS_SMS_WHY');
-	const note$p = getMessage$v('CRM_SETTINGS_HUB_SETTING_INTEGRATIONS_SMS_NOTE');
-	const optionKey$p = '';
-	const description$p = why$p || note$p || optionKey$p;
-	const metaText$p = [why$p !== '' && note$p !== '' ? note$p : '', optionKey$p === description$p ? '' : optionKey$p].filter(text => text !== '').join(' - ');
-	const badge$p = null;
-	const url$4 = buildPortalUrl('crm/configs/sms/');
-	const options$9 = {};
+	const settingId$t = 'integrations_sms';
+	const navigationId$a = 'sms-integrations';
+	const title$a = getMessage$g('CRM_SETTINGS_HUB_SETTING_INTEGRATIONS_SMS_TITLE');
+	const why$a = getMessage$g('CRM_SETTINGS_HUB_SETTING_INTEGRATIONS_SMS_WHY');
+	const optionKey$a = '';
+	const description$a = why$a || optionKey$a;
 	const CrmSettingsHubIntegrationsSmsLink = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubIntegrationsSmsSetting',
 		components: {
@@ -6034,49 +5542,37 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		},
 		setup() {
 			return {
-				badge: badge$p,
-				description: description$p,
-				metaText: metaText$p,
-				options: options$9,
-				settingId: settingId$p,
-				title: title$p,
-				url: url$4
+				description: description$a,
+				navigationId: navigationId$a,
+				settingId: settingId$t,
+				title: title$a
 			};
 		},
 		template: `
 		<CrmSettingsHubSidePanelLink
 			:setting-id="settingId"
-			:badge="badge"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:options="options"
 			:title="title"
-			:url="url"
 		/>
 	`
 	});
-	const registration$p = {
-		id: settingId$p,
+	const registration$t = {
+		id: settingId$t,
+		navigationId: navigationId$a,
 		component: CrmSettingsHubIntegrationsSmsLink,
-		searchText: [title$p, why$p, note$p]
+		searchText: composeNavigationSearchText(title$a, optionKey$a, '', why$a)
 	};
 
-	function getMessage$u(key) {
+	function getMessage$f(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$o = 'integrations_1c';
-	const title$o = getMessage$u('CRM_SETTINGS_HUB_SETTING_INTEGRATIONS_1C_TITLE');
-	const why$o = getMessage$u('CRM_SETTINGS_HUB_SETTING_INTEGRATIONS_1C_WHY');
-	const note$o = getMessage$u('CRM_SETTINGS_HUB_SETTING_INTEGRATIONS_1C_NOTE');
-	const optionKey$o = '';
-	const description$o = why$o || note$o || optionKey$o;
-	const metaText$o = [why$o !== '' && note$o !== '' ? note$o : '', optionKey$o === description$o ? '' : optionKey$o].filter(text => text !== '').join(' - ');
-	const badge$o = {
-		text: getMessage$u('CRM_SETTINGS_HUB_SETTING_INTEGRATIONS_1C_BADGE'),
-		design: 'outline-na'
-	};
-	const url$3 = buildPortalUrl('crm/configs/exch1c/');
-	const options$8 = {};
+	const settingId$s = 'integrations_1c';
+	const navigationId$9 = 'exchange-1c';
+	const title$9 = getMessage$f('CRM_SETTINGS_HUB_SETTING_INTEGRATIONS_1C_TITLE');
+	const why$9 = getMessage$f('CRM_SETTINGS_HUB_SETTING_INTEGRATIONS_1C_WHY');
+	const optionKey$9 = '';
+	const description$9 = why$9 || optionKey$9;
 	const CrmSettingsHubIntegrations1cLink = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubIntegrations1cSetting',
 		components: {
@@ -6084,774 +5580,518 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		},
 		setup() {
 			return {
-				badge: badge$o,
-				description: description$o,
-				metaText: metaText$o,
-				options: options$8,
-				settingId: settingId$o,
-				title: title$o,
-				url: url$3
+				description: description$9,
+				navigationId: navigationId$9,
+				settingId: settingId$s,
+				title: title$9
 			};
 		},
 		template: `
 		<CrmSettingsHubSidePanelLink
 			:setting-id="settingId"
-			:badge="badge"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:options="options"
 			:title="title"
-			:url="url"
 		/>
 	`
 	});
-	const registration$o = {
-		id: settingId$o,
+	const registration$s = {
+		id: settingId$s,
+		navigationId: navigationId$9,
 		component: CrmSettingsHubIntegrations1cLink,
-		searchText: [title$o, why$o, note$o]
+		searchText: composeNavigationSearchText(title$9, optionKey$9, '', why$9)
 	};
 
-	function getMessage$t(key) {
+	function getMessage$e(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$n = 'crm_migration';
-	const title$n = getMessage$t('CRM_SETTINGS_HUB_SETTING_CRM_MIGRATION_TITLE');
-	const why$n = getMessage$t('CRM_SETTINGS_HUB_SETTING_CRM_MIGRATION_WHY');
-	const note$n = getMessage$t('CRM_SETTINGS_HUB_SETTING_CRM_MIGRATION_NOTE');
-	const optionKey$n = '';
-	const description$n = why$n || note$n || optionKey$n;
-	const metaText$n = [why$n !== '' && note$n !== '' ? note$n : '', optionKey$n === description$n ? '' : optionKey$n].filter(text => text !== '').join(' - ');
-	const badge$n = {
-		text: getMessage$t('CRM_SETTINGS_HUB_SETTING_CRM_MIGRATION_BADGE'),
-		design: 'outline-na'
-	};
-	const target$5 = {
-		type: 'unavailable'
-	};
+	const settingId$r = 'crm_migration';
+	const navigationId$8 = 'crm-migration';
+	const title$8 = getMessage$e('CRM_SETTINGS_HUB_SETTING_CRM_MIGRATION_TITLE');
+	const why$8 = getMessage$e('CRM_SETTINGS_HUB_SETTING_CRM_MIGRATION_WHY');
+	const note$5 = getMessage$e('CRM_SETTINGS_HUB_SETTING_CRM_MIGRATION_NOTE');
+	const optionKey$8 = '';
+	const description$8 = why$8 || note$5 || optionKey$8;
 	const CrmSettingsHubCrmMigrationSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubCrmMigrationSetting',
 		components: {
-			CrmSettingsHubConfigSettingView
+			CrmSettingsHubSidePanelLink
 		},
-		emits: ['activate'],
 		setup() {
-			useSettingState(settingId$n);
 			return {
-				badge: badge$n,
-				description: description$n,
-				metaText: metaText$n,
-				target: target$5,
-				title: title$n
+				description: description$8,
+				navigationId: navigationId$8,
+				settingId: settingId$r,
+				title: title$8
 			};
 		},
 		template: `
-		<CrmSettingsHubConfigSettingView
-			setting-id="crm_migration"
-			:badge="badge"
+		<CrmSettingsHubSidePanelLink
+			:setting-id="settingId"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:target="target"
 			:title="title"
-			@activate="$emit('activate', $event)"
 		/>
 	`
 	});
-	const registration$n = {
-		id: settingId$n,
+	const registration$r = {
+		id: settingId$r,
+		navigationId: navigationId$8,
 		component: CrmSettingsHubCrmMigrationSetting,
-		searchText: [title$n, why$n, note$n]
+		searchText: composeNavigationSearchText(title$8, optionKey$8, note$5, why$8)
 	};
 
-	function getMessage$s(key) {
+	function getMessage$d(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
 	const integrationsSection = {
 		id: 'integrations',
-		title: getMessage$s('CRM_SETTINGS_HUB_SECTION_INTEGRATIONS_TITLE'),
+		title: getMessage$d('CRM_SETTINGS_HUB_SECTION_INTEGRATIONS_TITLE'),
 		type: 'settings-group',
 		blocks: [{
 			id: 'external_systems',
-			title: getMessage$s('CRM_SETTINGS_HUB_BLOCK_EXTERNAL_SYSTEMS_TITLE'),
+			title: getMessage$d('CRM_SETTINGS_HUB_BLOCK_EXTERNAL_SYSTEMS_TITLE'),
 			icon: 'o-connection',
-			settings: [registration$q, registration$p, registration$o, registration$n]
+			settings: [registration$u, registration$t, registration$s, registration$r]
 		}]
 	};
 
-	function getMessage$r(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$m = 'lead_default_list_view';
-	const title$m = getMessage$r('CRM_SETTINGS_HUB_SETTING_LEAD_DEFAULT_LIST_VIEW_TITLE');
-	const why$m = getMessage$r('CRM_SETTINGS_HUB_SETTING_LEAD_DEFAULT_LIST_VIEW_WHY');
-	const note$m = '';
-	const optionKey$m = 'lead_default_list_view';
-	const description$m = why$m || note$m || optionKey$m;
-	const metaText$m = ['', optionKey$m === description$m ? '' : optionKey$m].filter(text => text !== '').join(' - ');
-	const options$7 = [{
-		value: '1',
-		label: getMessage$r('CRM_SETTINGS_HUB_SETTING_LEAD_DEFAULT_LIST_VIEW_OPTION_1')
-	}, {
-		value: '3',
-		label: getMessage$r('CRM_SETTINGS_HUB_SETTING_LEAD_DEFAULT_LIST_VIEW_OPTION_3')
-	}];
-	const badge$m = null;
+	const settingId$q = 'lead_default_list_view';
 	const CrmSettingsHubLeadDefaultListViewSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubLeadDefaultListViewSetting',
 		components: {
 			CrmSettingsHubSelectSettingView
 		},
 		setup() {
-			useSettingState(settingId$m);
-			return {
-				badge: badge$m,
-				description: description$m,
-				metaText: metaText$m,
-				options: options$7,
-				title: title$m
-			};
+			useSettingState(settingId$q);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubSelectSettingView
 			setting-id="lead_default_list_view"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$m = {
-		id: settingId$m,
-		component: CrmSettingsHubLeadDefaultListViewSetting,
-		searchText: [title$m, why$m, optionKey$m, ...options$7.map(({
-			label
-		}) => label)]
+	const registration$q = {
+		id: settingId$q,
+		component: CrmSettingsHubLeadDefaultListViewSetting
 	};
 
-	function getMessage$q(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$l = 'contact_default_list_view';
-	const title$l = getMessage$q('CRM_SETTINGS_HUB_SETTING_CONTACT_DEFAULT_LIST_VIEW_TITLE');
-	const why$l = getMessage$q('CRM_SETTINGS_HUB_SETTING_CONTACT_DEFAULT_LIST_VIEW_WHY');
-	const note$l = getMessage$q('CRM_SETTINGS_HUB_SETTING_CONTACT_DEFAULT_LIST_VIEW_NOTE');
-	const optionKey$l = 'contact_default_list_view';
-	const description$l = why$l || note$l || optionKey$l;
-	const metaText$l = [why$l !== '' && note$l !== '' ? note$l : '', optionKey$l === description$l ? '' : optionKey$l].filter(text => text !== '').join(' - ');
-	const options$6 = [{
-		value: '1',
-		label: getMessage$q('CRM_SETTINGS_HUB_SETTING_CONTACT_DEFAULT_LIST_VIEW_OPTION_1')
-	}];
-	const badge$l = null;
+	const settingId$p = 'contact_default_list_view';
 	const CrmSettingsHubContactDefaultListViewSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubContactDefaultListViewSetting',
 		components: {
 			CrmSettingsHubSelectSettingView
 		},
 		setup() {
-			useSettingState(settingId$l);
-			return {
-				badge: badge$l,
-				description: description$l,
-				metaText: metaText$l,
-				options: options$6,
-				title: title$l
-			};
+			useSettingState(settingId$p);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubSelectSettingView
 			setting-id="contact_default_list_view"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$l = {
-		id: settingId$l,
-		component: CrmSettingsHubContactDefaultListViewSetting,
-		searchText: [title$l, why$l, note$l, optionKey$l, ...options$6.map(({
-			label
-		}) => label)]
+	const registration$p = {
+		id: settingId$p,
+		component: CrmSettingsHubContactDefaultListViewSetting
 	};
 
-	function getMessage$p(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$k = 'company_default_list_view';
-	const title$k = getMessage$p('CRM_SETTINGS_HUB_SETTING_COMPANY_DEFAULT_LIST_VIEW_TITLE');
-	const why$k = getMessage$p('CRM_SETTINGS_HUB_SETTING_COMPANY_DEFAULT_LIST_VIEW_WHY');
-	const note$k = getMessage$p('CRM_SETTINGS_HUB_SETTING_COMPANY_DEFAULT_LIST_VIEW_NOTE');
-	const optionKey$k = 'company_default_list_view';
-	const description$k = why$k || note$k || optionKey$k;
-	const metaText$k = [why$k !== '' && note$k !== '' ? note$k : '', optionKey$k === description$k ? '' : optionKey$k].filter(text => text !== '').join(' - ');
-	const options$5 = [{
-		value: '1',
-		label: getMessage$p('CRM_SETTINGS_HUB_SETTING_COMPANY_DEFAULT_LIST_VIEW_OPTION_1')
-	}];
-	const badge$k = null;
+	const settingId$o = 'company_default_list_view';
 	const CrmSettingsHubCompanyDefaultListViewSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubCompanyDefaultListViewSetting',
 		components: {
 			CrmSettingsHubSelectSettingView
 		},
 		setup() {
-			useSettingState(settingId$k);
-			return {
-				badge: badge$k,
-				description: description$k,
-				metaText: metaText$k,
-				options: options$5,
-				title: title$k
-			};
+			useSettingState(settingId$o);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubSelectSettingView
 			setting-id="company_default_list_view"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$k = {
-		id: settingId$k,
-		component: CrmSettingsHubCompanyDefaultListViewSetting,
-		searchText: [title$k, why$k, note$k, optionKey$k, ...options$5.map(({
-			label
-		}) => label)]
+	const registration$o = {
+		id: settingId$o,
+		component: CrmSettingsHubCompanyDefaultListViewSetting
 	};
 
-	function getMessage$o(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$j = 'deal_default_list_view';
-	const title$j = getMessage$o('CRM_SETTINGS_HUB_SETTING_DEAL_DEFAULT_LIST_VIEW_TITLE');
-	const why$j = getMessage$o('CRM_SETTINGS_HUB_SETTING_DEAL_DEFAULT_LIST_VIEW_WHY');
-	const note$j = '';
-	const optionKey$j = 'deal_default_list_view';
-	const description$j = why$j || note$j || optionKey$j;
-	const metaText$j = ['', optionKey$j === description$j ? '' : optionKey$j].filter(text => text !== '').join(' - ');
-	const options$4 = [{
-		value: '1',
-		label: getMessage$o('CRM_SETTINGS_HUB_SETTING_DEAL_DEFAULT_LIST_VIEW_OPTION_1')
-	}, {
-		value: '3',
-		label: getMessage$o('CRM_SETTINGS_HUB_SETTING_DEAL_DEFAULT_LIST_VIEW_OPTION_3')
-	}];
-	const badge$j = null;
+	const settingId$n = 'deal_default_list_view';
 	const CrmSettingsHubDealDefaultListViewSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubDealDefaultListViewSetting',
 		components: {
 			CrmSettingsHubSelectSettingView
 		},
 		setup() {
-			useSettingState(settingId$j);
-			return {
-				badge: badge$j,
-				description: description$j,
-				metaText: metaText$j,
-				options: options$4,
-				title: title$j
-			};
+			useSettingState(settingId$n);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubSelectSettingView
 			setting-id="deal_default_list_view"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$j = {
-		id: settingId$j,
-		component: CrmSettingsHubDealDefaultListViewSetting,
-		searchText: [title$j, why$j, optionKey$j, ...options$4.map(({
-			label
-		}) => label)]
+	const registration$n = {
+		id: settingId$n,
+		component: CrmSettingsHubDealDefaultListViewSetting
 	};
 
-	function getMessage$n(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$i = 'invoice_default_list_view';
-	const title$i = getMessage$n('CRM_SETTINGS_HUB_SETTING_INVOICE_DEFAULT_LIST_VIEW_TITLE');
-	const why$i = getMessage$n('CRM_SETTINGS_HUB_SETTING_INVOICE_DEFAULT_LIST_VIEW_WHY');
-	const note$i = '';
-	const optionKey$i = 'invoice_default_list_view';
-	const description$i = why$i || note$i || optionKey$i;
-	const metaText$i = ['', optionKey$i === description$i ? '' : optionKey$i].filter(text => text !== '').join(' - ');
-	const options$3 = [{
-		value: '1',
-		label: getMessage$n('CRM_SETTINGS_HUB_SETTING_INVOICE_DEFAULT_LIST_VIEW_OPTION_1')
-	}, {
-		value: '3',
-		label: getMessage$n('CRM_SETTINGS_HUB_SETTING_INVOICE_DEFAULT_LIST_VIEW_OPTION_3')
-	}];
-	const badge$i = null;
+	const settingId$m = 'invoice_default_list_view';
 	const CrmSettingsHubInvoiceDefaultListViewSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubInvoiceDefaultListViewSetting',
 		components: {
 			CrmSettingsHubSelectSettingView
 		},
 		setup() {
-			useSettingState(settingId$i);
-			return {
-				badge: badge$i,
-				description: description$i,
-				metaText: metaText$i,
-				options: options$3,
-				title: title$i
-			};
+			useSettingState(settingId$m);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubSelectSettingView
 			setting-id="invoice_default_list_view"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$i = {
-		id: settingId$i,
-		component: CrmSettingsHubInvoiceDefaultListViewSetting,
-		searchText: [title$i, why$i, optionKey$i, ...options$3.map(({
-			label
-		}) => label)]
+	const registration$m = {
+		id: settingId$m,
+		component: CrmSettingsHubInvoiceDefaultListViewSetting
 	};
 
-	function getMessage$m(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$h = 'enable_user_name_sorting';
-	const title$h = getMessage$m('CRM_SETTINGS_HUB_SETTING_ENABLE_USER_NAME_SORTING_TITLE');
-	const why$h = getMessage$m('CRM_SETTINGS_HUB_SETTING_ENABLE_USER_NAME_SORTING_WHY');
-	const note$h = '';
-	const optionKey$h = 'enable_user_name_sorting';
-	const description$h = why$h || note$h || optionKey$h;
-	const metaText$h = ['', optionKey$h === description$h ? '' : optionKey$h].filter(text => text !== '').join(' - ');
-	const badge$h = null;
+	const settingId$l = 'enable_user_name_sorting';
 	const CrmSettingsHubEnableUserNameSortingSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubEnableUserNameSortingSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$h);
-			return {
-				badge: badge$h,
-				description: description$h,
-				metaText: metaText$h,
-				title: title$h
-			};
+			useSettingState(settingId$l);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="enable_user_name_sorting"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$h = {
-		id: settingId$h,
-		component: CrmSettingsHubEnableUserNameSortingSetting,
-		searchText: [title$h, why$h, optionKey$h]
+	const registration$l = {
+		id: settingId$l,
+		component: CrmSettingsHubEnableUserNameSortingSetting
 	};
 
-	function getMessage$l(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$g = 'enable_simple_time_format';
-	const title$g = getMessage$l('CRM_SETTINGS_HUB_SETTING_ENABLE_SIMPLE_TIME_FORMAT_TITLE');
-	const why$g = getMessage$l('CRM_SETTINGS_HUB_SETTING_ENABLE_SIMPLE_TIME_FORMAT_WHY');
-	const note$g = '';
-	const optionKey$g = 'enable_simple_time_format';
-	const description$g = why$g || note$g || optionKey$g;
-	const metaText$g = ['', optionKey$g === description$g ? '' : optionKey$g].filter(text => text !== '').join(' - ');
-	const badge$g = null;
+	const settingId$k = 'enable_simple_time_format';
 	const CrmSettingsHubEnableSimpleTimeFormatSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubEnableSimpleTimeFormatSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$g);
-			return {
-				badge: badge$g,
-				description: description$g,
-				metaText: metaText$g,
-				title: title$g
-			};
+			useSettingState(settingId$k);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="enable_simple_time_format"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$g = {
-		id: settingId$g,
-		component: CrmSettingsHubEnableSimpleTimeFormatSetting,
-		searchText: [title$g, why$g, optionKey$g]
+	const registration$k = {
+		id: settingId$k,
+		component: CrmSettingsHubEnableSimpleTimeFormatSetting
 	};
 
-	function getMessage$k(key) {
+	const settingId$j = 'activity_default_list_view';
+	const CrmSettingsHubActivityDefaultListViewSetting = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubActivityDefaultListViewSetting',
+		components: {
+			CrmSettingsHubSelectSettingView
+		},
+		setup() {
+			useSettingState(settingId$j);
+			return {};
+		},
+		template: `
+		<CrmSettingsHubSelectSettingView
+			setting-id="activity_default_list_view"
+		/>
+	`
+	});
+	const registration$j = {
+		id: settingId$j,
+		component: CrmSettingsHubActivityDefaultListViewSetting
+	};
+
+	const settingId$i = 'file_previewer';
+	const CrmSettingsHubFilePreviewerSetting = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubFilePreviewerSetting',
+		components: {
+			CrmSettingsHubToggleSettingView
+		},
+		setup() {
+			useSettingState(settingId$i);
+			return {};
+		},
+		template: `
+		<CrmSettingsHubToggleSettingView
+			setting-id="file_previewer"
+		/>
+	`
+	});
+	const registration$i = {
+		id: settingId$i,
+		component: CrmSettingsHubFilePreviewerSetting
+	};
+
+	const settingId$h = 'livefeed_merge';
+	const CrmSettingsHubLivefeedMergeSetting = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubLivefeedMergeSetting',
+		components: {
+			CrmSettingsHubToggleSettingView
+		},
+		setup() {
+			useSettingState(settingId$h);
+			return {};
+		},
+		template: `
+		<CrmSettingsHubToggleSettingView
+			setting-id="livefeed_merge"
+		/>
+	`
+	});
+	const registration$h = {
+		id: settingId$h,
+		component: CrmSettingsHubLivefeedMergeSetting
+	};
+
+	function getMessage$c(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
 	const interfaceSection = {
 		id: 'interface',
-		title: getMessage$k('CRM_SETTINGS_HUB_SECTION_INTERFACE_TITLE'),
+		title: getMessage$c('CRM_SETTINGS_HUB_SECTION_INTERFACE_TITLE'),
 		type: 'settings-group',
 		blocks: [{
 			id: 'list_views',
-			title: getMessage$k('CRM_SETTINGS_HUB_BLOCK_LIST_VIEWS_TITLE'),
+			title: getMessage$c('CRM_SETTINGS_HUB_BLOCK_LIST_VIEWS_TITLE'),
 			icon: 'o-list-viewer',
-			settings: [registration$m, registration$l, registration$k, registration$j, registration$i]
+			settings: [registration$j, registration$q, registration$p, registration$o, registration$n, registration$m]
 		}, {
 			id: 'display',
-			title: getMessage$k('CRM_SETTINGS_HUB_BLOCK_DISPLAY_TITLE'),
+			title: getMessage$c('CRM_SETTINGS_HUB_BLOCK_DISPLAY_TITLE'),
 			icon: 'o-screen',
-			settings: [registration$h, registration$g]
+			settings: [registration$i, registration$h, registration$l, registration$k]
 		}]
 	};
 
-	function getMessage$j(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$f = 'enable_slider';
-	const title$f = getMessage$j('CRM_SETTINGS_HUB_SETTING_ENABLE_SLIDER_TITLE');
-	const why$f = getMessage$j('CRM_SETTINGS_HUB_SETTING_ENABLE_SLIDER_WHY');
-	const note$f = getMessage$j('CRM_SETTINGS_HUB_SETTING_ENABLE_SLIDER_NOTE');
-	const optionKey$f = 'enable_slider';
-	const description$f = why$f || note$f || optionKey$f;
-	const metaText$f = [why$f !== '' && note$f !== '' ? note$f : '', optionKey$f === description$f ? '' : optionKey$f].filter(text => text !== '').join(' - ');
-	const badge$f = {
-		text: getMessage$j('CRM_SETTINGS_HUB_SETTING_ENABLE_SLIDER_BADGE'),
-		design: 'outline-na'
-	};
+	const settingId$g = 'enable_slider';
 	const CrmSettingsHubEnableSliderSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubEnableSliderSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$f);
-			return {
-				badge: badge$f,
-				description: description$f,
-				metaText: metaText$f,
-				title: title$f
-			};
+			useSettingState(settingId$g);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="enable_slider"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$f = {
-		id: settingId$f,
-		component: CrmSettingsHubEnableSliderSetting,
-		searchText: [title$f, why$f, note$f, optionKey$f]
+	const registration$g = {
+		id: settingId$g,
+		component: CrmSettingsHubEnableSliderSetting
 	};
 
-	function getMessage$i(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$e = 'enable_depricated_statuses';
-	const title$e = getMessage$i('CRM_SETTINGS_HUB_SETTING_ENABLE_DEPRICATED_STATUSES_TITLE');
-	const why$e = getMessage$i('CRM_SETTINGS_HUB_SETTING_ENABLE_DEPRICATED_STATUSES_WHY');
-	const note$e = '';
-	const optionKey$e = 'enable_depricated_statuses';
-	const description$e = why$e || note$e || optionKey$e;
-	const metaText$e = ['', optionKey$e === description$e ? '' : optionKey$e].filter(text => text !== '').join(' - ');
-	const badge$e = {
-		text: getMessage$i('CRM_SETTINGS_HUB_SETTING_ENABLE_DEPRICATED_STATUSES_BADGE'),
-		design: 'filled-warning'
-	};
+	const settingId$f = 'enable_depricated_statuses';
 	const CrmSettingsHubEnableDepricatedStatusesSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubEnableDepricatedStatusesSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$e);
-			return {
-				badge: badge$e,
-				description: description$e,
-				metaText: metaText$e,
-				title: title$e
-			};
+			useSettingState(settingId$f);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="enable_depricated_statuses"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$e = {
-		id: settingId$e,
-		component: CrmSettingsHubEnableDepricatedStatusesSetting,
-		searchText: [title$e, why$e, optionKey$e]
+	const registration$f = {
+		id: settingId$f,
+		component: CrmSettingsHubEnableDepricatedStatusesSetting
 	};
 
-	function getMessage$h(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$d = 'enable_auto_using_finished_lead';
-	const title$d = getMessage$h('CRM_SETTINGS_HUB_SETTING_ENABLE_AUTO_USING_FINISHED_LEAD_TITLE');
-	const why$d = getMessage$h('CRM_SETTINGS_HUB_SETTING_ENABLE_AUTO_USING_FINISHED_LEAD_WHY');
-	const note$d = '';
-	const optionKey$d = 'enable_auto_using_finished_lead';
-	const description$d = why$d || note$d || optionKey$d;
-	const metaText$d = ['', optionKey$d === description$d ? '' : optionKey$d].filter(text => text !== '').join(' - ');
-	const badge$d = {
-		text: getMessage$h('CRM_SETTINGS_HUB_SETTING_ENABLE_AUTO_USING_FINISHED_LEAD_BADGE'),
-		design: 'filled-warning'
-	};
+	const settingId$e = 'enable_auto_using_finished_lead';
 	const CrmSettingsHubEnableAutoUsingFinishedLeadSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubEnableAutoUsingFinishedLeadSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$d);
-			return {
-				badge: badge$d,
-				description: description$d,
-				metaText: metaText$d,
-				title: title$d
-			};
+			useSettingState(settingId$e);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="enable_auto_using_finished_lead"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$d = {
-		id: settingId$d,
-		component: CrmSettingsHubEnableAutoUsingFinishedLeadSetting,
-		searchText: [title$d, why$d, optionKey$d]
+	const registration$e = {
+		id: settingId$e,
+		component: CrmSettingsHubEnableAutoUsingFinishedLeadSetting
 	};
 
-	function getMessage$g(key) {
+	function getMessage$b(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
 	const legacySection = {
 		id: 'legacy',
-		title: getMessage$g('CRM_SETTINGS_HUB_SECTION_LEGACY_TITLE'),
+		title: getMessage$b('CRM_SETTINGS_HUB_SECTION_LEGACY_TITLE'),
 		type: 'settings-group',
 		blocks: [{
 			id: 'compatibility',
-			title: getMessage$g('CRM_SETTINGS_HUB_BLOCK_COMPATIBILITY_TITLE'),
+			title: getMessage$b('CRM_SETTINGS_HUB_BLOCK_COMPATIBILITY_TITLE'),
 			icon: 'o-alert',
-			settings: [registration$f, registration$e, registration$d]
+			settings: [registration$g, registration$f, registration$e]
 		}]
 	};
 
-	function getMessage$f(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$c = 'rest_enable_req_uf_check';
-	const title$c = getMessage$f('CRM_SETTINGS_HUB_SETTING_REST_ENABLE_REQ_UF_CHECK_TITLE');
-	const why$c = getMessage$f('CRM_SETTINGS_HUB_SETTING_REST_ENABLE_REQ_UF_CHECK_WHY');
-	const note$c = getMessage$f('CRM_SETTINGS_HUB_SETTING_REST_ENABLE_REQ_UF_CHECK_NOTE');
-	const optionKey$c = 'rest_enable_req_uf_check';
-	const description$c = why$c || note$c || optionKey$c;
-	const metaText$c = [why$c !== '' && note$c !== '' ? note$c : '', optionKey$c === description$c ? '' : optionKey$c].filter(text => text !== '').join(' - ');
-	const badge$c = null;
+	const settingId$d = 'rest_enable_req_uf_check';
 	const CrmSettingsHubRestEnableReqUfCheckSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubRestEnableReqUfCheckSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$c);
-			return {
-				badge: badge$c,
-				description: description$c,
-				metaText: metaText$c,
-				title: title$c
-			};
+			useSettingState(settingId$d);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="rest_enable_req_uf_check"
-			:badge="badge"
+		/>
+	`
+	});
+	const registration$d = {
+		id: settingId$d,
+		component: CrmSettingsHubRestEnableReqUfCheckSetting
+	};
+
+	function getMessage$a(key) {
+		return main_core.Loc.getMessage(key) ?? '';
+	}
+	const settingId$c = 'marketplace';
+	const navigationId$7 = 'crm-marketplace';
+	const title$7 = getMessage$a('CRM_SETTINGS_HUB_SETTING_MARKETPLACE_TITLE');
+	const why$7 = getMessage$a('CRM_SETTINGS_HUB_SETTING_MARKETPLACE_WHY');
+	const note$4 = getMessage$a('CRM_SETTINGS_HUB_SETTING_MARKETPLACE_NOTE');
+	const optionKey$7 = '';
+	const description$7 = why$7 || note$4 || optionKey$7;
+	const CrmSettingsHubMarketplaceSetting = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubMarketplaceSetting',
+		components: {
+			CrmSettingsHubSidePanelLink
+		},
+		setup() {
+			return {
+				description: description$7,
+				navigationId: navigationId$7,
+				settingId: settingId$c,
+				title: title$7
+			};
+		},
+		template: `
+		<CrmSettingsHubSidePanelLink
+			:setting-id="settingId"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
 			:title="title"
 		/>
 	`
 	});
 	const registration$c = {
 		id: settingId$c,
-		component: CrmSettingsHubRestEnableReqUfCheckSetting,
-		searchText: [title$c, why$c, note$c, optionKey$c]
+		navigationId: navigationId$7,
+		component: CrmSettingsHubMarketplaceSetting,
+		searchText: composeNavigationSearchText(title$7, optionKey$7, note$4, why$7)
 	};
 
-	function getMessage$e(key) {
+	function getMessage$9(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$b = 'marketplace';
-	const title$b = getMessage$e('CRM_SETTINGS_HUB_SETTING_MARKETPLACE_TITLE');
-	const why$b = getMessage$e('CRM_SETTINGS_HUB_SETTING_MARKETPLACE_WHY');
-	const note$b = getMessage$e('CRM_SETTINGS_HUB_SETTING_MARKETPLACE_NOTE');
-	const optionKey$b = '';
-	const description$b = why$b || note$b || optionKey$b;
-	const metaText$b = [why$b !== '' && note$b !== '' ? note$b : '', optionKey$b === description$b ? '' : optionKey$b].filter(text => text !== '').join(' - ');
-	const badge$b = null;
-	const target$4 = {
-		type: 'unavailable'
-	};
-	const CrmSettingsHubMarketplaceSetting = ui_vue3.defineComponent({
-		name: 'CrmSettingsHubMarketplaceSetting',
+	const settingId$b = 'app_configuration';
+	const navigationId$6 = 'app-configuration';
+	const title$6 = getMessage$9('CRM_SETTINGS_HUB_SETTING_APP_CONFIGURATION_TITLE');
+	const why$6 = getMessage$9('CRM_SETTINGS_HUB_SETTING_APP_CONFIGURATION_WHY');
+	const note$3 = getMessage$9('CRM_SETTINGS_HUB_SETTING_APP_CONFIGURATION_NOTE');
+	const optionKey$6 = '';
+	const description$6 = why$6 || note$3 || optionKey$6;
+	const CrmSettingsHubAppConfigurationSetting = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubAppConfigurationSetting',
 		components: {
-			CrmSettingsHubConfigSettingView
+			CrmSettingsHubSidePanelLink
 		},
-		emits: ['activate'],
 		setup() {
-			useSettingState(settingId$b);
 			return {
-				badge: badge$b,
-				description: description$b,
-				metaText: metaText$b,
-				target: target$4,
-				title: title$b
+				description: description$6,
+				navigationId: navigationId$6,
+				settingId: settingId$b,
+				title: title$6
 			};
 		},
 		template: `
-		<CrmSettingsHubConfigSettingView
-			setting-id="marketplace"
-			:badge="badge"
+		<CrmSettingsHubSidePanelLink
+			:setting-id="settingId"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:target="target"
 			:title="title"
-			@activate="$emit('activate', $event)"
 		/>
 	`
 	});
 	const registration$b = {
 		id: settingId$b,
-		component: CrmSettingsHubMarketplaceSetting,
-		searchText: [title$b, why$b, note$b]
-	};
-
-	function getMessage$d(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$a = 'app_configuration';
-	const title$a = getMessage$d('CRM_SETTINGS_HUB_SETTING_APP_CONFIGURATION_TITLE');
-	const why$a = getMessage$d('CRM_SETTINGS_HUB_SETTING_APP_CONFIGURATION_WHY');
-	const note$a = getMessage$d('CRM_SETTINGS_HUB_SETTING_APP_CONFIGURATION_NOTE');
-	const optionKey$a = '';
-	const description$a = why$a || note$a || optionKey$a;
-	const metaText$a = [why$a !== '' && note$a !== '' ? note$a : '', optionKey$a === description$a ? '' : optionKey$a].filter(text => text !== '').join(' - ');
-	const badge$a = {
-		text: getMessage$d('CRM_SETTINGS_HUB_SETTING_APP_CONFIGURATION_BADGE'),
-		design: 'outline-na'
-	};
-	const target$3 = {
-		type: 'unavailable'
-	};
-	const CrmSettingsHubAppConfigurationSetting = ui_vue3.defineComponent({
-		name: 'CrmSettingsHubAppConfigurationSetting',
-		components: {
-			CrmSettingsHubConfigSettingView
-		},
-		emits: ['activate'],
-		setup() {
-			useSettingState(settingId$a);
-			return {
-				badge: badge$a,
-				description: description$a,
-				metaText: metaText$a,
-				target: target$3,
-				title: title$a
-			};
-		},
-		template: `
-		<CrmSettingsHubConfigSettingView
-			setting-id="app_configuration"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:target="target"
-			:title="title"
-			@activate="$emit('activate', $event)"
-		/>
-	`
-	});
-	const registration$a = {
-		id: settingId$a,
+		navigationId: navigationId$6,
 		component: CrmSettingsHubAppConfigurationSetting,
-		searchText: [title$a, why$a, note$a]
+		searchText: composeNavigationSearchText(title$6, optionKey$6, note$3, why$6)
 	};
 
-	function getMessage$c(key) {
+	function getMessage$8(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
 	const restSection = {
 		id: 'rest',
-		title: getMessage$c('CRM_SETTINGS_HUB_SECTION_REST_TITLE'),
+		title: getMessage$8('CRM_SETTINGS_HUB_SECTION_REST_TITLE'),
 		type: 'settings-group',
 		blocks: [{
 			id: 'rest_api',
-			title: getMessage$c('CRM_SETTINGS_HUB_BLOCK_REST_API_TITLE'),
+			title: getMessage$8('CRM_SETTINGS_HUB_BLOCK_REST_API_TITLE'),
 			icon: 'o-developer-resources',
-			settings: [registration$c]
+			settings: [registration$d]
 		}, {
 			id: 'applications',
-			title: getMessage$c('CRM_SETTINGS_HUB_BLOCK_APPLICATIONS_TITLE'),
+			title: getMessage$8('CRM_SETTINGS_HUB_BLOCK_APPLICATIONS_TITLE'),
 			icon: 'o-apps',
-			settings: [registration$b, registration$a]
+			settings: [registration$c, registration$b]
 		}]
 	};
 
-	function getMessage$b(key) {
+	function getMessage$7(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$9 = 'pipelines';
-	const title$9 = getMessage$b('CRM_SETTINGS_HUB_SETTING_PIPELINES_TITLE');
-	const why$9 = getMessage$b('CRM_SETTINGS_HUB_SETTING_PIPELINES_WHY');
-	const note$9 = getMessage$b('CRM_SETTINGS_HUB_SETTING_PIPELINES_NOTE');
-	const optionKey$9 = '';
-	const description$9 = why$9 || note$9 || optionKey$9;
-	const metaText$9 = [why$9 !== '' && note$9 !== '' ? note$9 : '', optionKey$9 === description$9 ? '' : optionKey$9].filter(text => text !== '').join(' - ');
-	const badge$9 = null;
-	const url$2 = buildPortalUrl('crm/configs/deal_category/');
-	const options$2 = {
-		cacheable: false,
-		customLeftBoundary: 40,
-		allowChangeHistory: false
-	};
+	const settingId$a = 'pipelines';
+	const navigationId$5 = 'pipelines';
+	const title$5 = getMessage$7('CRM_SETTINGS_HUB_SETTING_PIPELINES_TITLE');
+	const why$5 = getMessage$7('CRM_SETTINGS_HUB_SETTING_PIPELINES_WHY');
+	const optionKey$5 = '';
+	const description$5 = why$5 || optionKey$5;
 	const CrmSettingsHubPipelinesLink = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubPipelinesSetting',
 		components: {
@@ -6859,46 +6099,37 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		},
 		setup() {
 			return {
-				badge: badge$9,
-				description: description$9,
-				metaText: metaText$9,
-				options: options$2,
-				settingId: settingId$9,
-				title: title$9,
-				url: url$2
+				description: description$5,
+				navigationId: navigationId$5,
+				settingId: settingId$a,
+				title: title$5
 			};
 		},
 		template: `
 		<CrmSettingsHubSidePanelLink
 			:setting-id="settingId"
-			:badge="badge"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:options="options"
 			:title="title"
-			:url="url"
 		/>
 	`
 	});
-	const registration$9 = {
-		id: settingId$9,
+	const registration$a = {
+		id: settingId$a,
+		navigationId: navigationId$5,
 		component: CrmSettingsHubPipelinesLink,
-		searchText: [title$9, why$9, note$9]
+		searchText: composeNavigationSearchText(title$5, optionKey$5, '', why$5)
 	};
 
-	function getMessage$a(key) {
+	function getMessage$6(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$8 = 'user_fields';
-	const title$8 = getMessage$a('CRM_SETTINGS_HUB_SETTING_USER_FIELDS_TITLE');
-	const why$8 = getMessage$a('CRM_SETTINGS_HUB_SETTING_USER_FIELDS_WHY');
-	const note$8 = getMessage$a('CRM_SETTINGS_HUB_SETTING_USER_FIELDS_NOTE');
-	const optionKey$8 = '';
-	const description$8 = why$8 || note$8 || optionKey$8;
-	const metaText$8 = [why$8 !== '' && note$8 !== '' ? note$8 : '', optionKey$8 === description$8 ? '' : optionKey$8].filter(text => text !== '').join(' - ');
-	const badge$8 = null;
-	const url$1 = buildPortalUrl('crm/configs/fields/');
-	const options$1 = {};
+	const settingId$9 = 'user_fields';
+	const navigationId$4 = 'user-fields';
+	const title$4 = getMessage$6('CRM_SETTINGS_HUB_SETTING_USER_FIELDS_TITLE');
+	const why$4 = getMessage$6('CRM_SETTINGS_HUB_SETTING_USER_FIELDS_WHY');
+	const optionKey$4 = '';
+	const description$4 = why$4 || optionKey$4;
 	const CrmSettingsHubUserFieldsLink = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubUserFieldsSetting',
 		components: {
@@ -6906,94 +6137,76 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		},
 		setup() {
 			return {
-				badge: badge$8,
-				description: description$8,
-				metaText: metaText$8,
-				options: options$1,
-				settingId: settingId$8,
-				title: title$8,
-				url: url$1
+				description: description$4,
+				navigationId: navigationId$4,
+				settingId: settingId$9,
+				title: title$4
 			};
 		},
 		template: `
 		<CrmSettingsHubSidePanelLink
 			:setting-id="settingId"
-			:badge="badge"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:options="options"
 			:title="title"
-			:url="url"
+		/>
+	`
+	});
+	const registration$9 = {
+		id: settingId$9,
+		navigationId: navigationId$4,
+		component: CrmSettingsHubUserFieldsLink,
+		searchText: composeNavigationSearchText(title$4, optionKey$4, '', why$4)
+	};
+
+	function getMessage$5(key) {
+		return main_core.Loc.getMessage(key) ?? '';
+	}
+	const settingId$8 = 'directories';
+	const navigationId$3 = 'directories';
+	const title$3 = getMessage$5('CRM_SETTINGS_HUB_SETTING_DIRECTORIES_TITLE');
+	const why$3 = getMessage$5('CRM_SETTINGS_HUB_SETTING_DIRECTORIES_WHY');
+	const note$2 = getMessage$5('CRM_SETTINGS_HUB_SETTING_DIRECTORIES_NOTE');
+	const optionKey$3 = '';
+	const description$3 = why$3 || note$2 || optionKey$3;
+	const CrmSettingsHubDirectoriesSetting = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubDirectoriesSetting',
+		components: {
+			CrmSettingsHubSidePanelLink
+		},
+		setup() {
+			return {
+				description: description$3,
+				navigationId: navigationId$3,
+				settingId: settingId$8,
+				title: title$3
+			};
+		},
+		template: `
+		<CrmSettingsHubSidePanelLink
+			:setting-id="settingId"
+			:navigation-id="navigationId"
+			:description="description"
+			:title="title"
 		/>
 	`
 	});
 	const registration$8 = {
 		id: settingId$8,
-		component: CrmSettingsHubUserFieldsLink,
-		searchText: [title$8, why$8, note$8]
-	};
-
-	function getMessage$9(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$7 = 'directories';
-	const title$7 = getMessage$9('CRM_SETTINGS_HUB_SETTING_DIRECTORIES_TITLE');
-	const why$7 = getMessage$9('CRM_SETTINGS_HUB_SETTING_DIRECTORIES_WHY');
-	const note$7 = getMessage$9('CRM_SETTINGS_HUB_SETTING_DIRECTORIES_NOTE');
-	const optionKey$7 = '';
-	const description$7 = why$7 || note$7 || optionKey$7;
-	const metaText$7 = [why$7 !== '' && note$7 !== '' ? note$7 : '', optionKey$7 === description$7 ? '' : optionKey$7].filter(text => text !== '').join(' - ');
-	const badge$7 = null;
-	const target$2 = {
-		type: 'unavailable'
-	};
-	const CrmSettingsHubDirectoriesSetting = ui_vue3.defineComponent({
-		name: 'CrmSettingsHubDirectoriesSetting',
-		components: {
-			CrmSettingsHubConfigSettingView
-		},
-		emits: ['activate'],
-		setup() {
-			useSettingState(settingId$7);
-			return {
-				badge: badge$7,
-				description: description$7,
-				metaText: metaText$7,
-				target: target$2,
-				title: title$7
-			};
-		},
-		template: `
-		<CrmSettingsHubConfigSettingView
-			setting-id="directories"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:target="target"
-			:title="title"
-			@activate="$emit('activate', $event)"
-		/>
-	`
-	});
-	const registration$7 = {
-		id: settingId$7,
+		navigationId: navigationId$3,
 		component: CrmSettingsHubDirectoriesSetting,
-		searchText: [title$7, why$7, note$7]
+		searchText: composeNavigationSearchText(title$3, optionKey$3, note$2, why$3)
 	};
 
-	function getMessage$8(key) {
+	function getMessage$4(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$6 = 'stop_list';
-	const title$6 = getMessage$8('CRM_SETTINGS_HUB_SETTING_STOP_LIST_TITLE');
-	const why$6 = getMessage$8('CRM_SETTINGS_HUB_SETTING_STOP_LIST_WHY');
-	const note$6 = getMessage$8('CRM_SETTINGS_HUB_SETTING_STOP_LIST_NOTE');
-	const optionKey$6 = '';
-	const description$6 = why$6 || note$6 || optionKey$6;
-	const metaText$6 = [why$6 !== '' && note$6 !== '' ? note$6 : '', optionKey$6 === description$6 ? '' : optionKey$6].filter(text => text !== '').join(' - ');
-	const badge$6 = null;
-	const url = buildPortalUrl('crm/configs/exclusion/');
-	const options = {};
+	const settingId$7 = 'stop_list';
+	const navigationId$2 = 'stop-list';
+	const title$2 = getMessage$4('CRM_SETTINGS_HUB_SETTING_STOP_LIST_TITLE');
+	const why$2 = getMessage$4('CRM_SETTINGS_HUB_SETTING_STOP_LIST_WHY');
+	const optionKey$2 = '';
+	const description$2 = why$2 || optionKey$2;
 	const CrmSettingsHubStopListLink = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubStopListSetting',
 		components: {
@@ -7001,291 +6214,213 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		},
 		setup() {
 			return {
-				badge: badge$6,
-				description: description$6,
-				metaText: metaText$6,
-				options,
-				settingId: settingId$6,
-				title: title$6,
-				url
+				description: description$2,
+				navigationId: navigationId$2,
+				settingId: settingId$7,
+				title: title$2
 			};
 		},
 		template: `
 		<CrmSettingsHubSidePanelLink
 			:setting-id="settingId"
-			:badge="badge"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:options="options"
 			:title="title"
-			:url="url"
+		/>
+	`
+	});
+	const registration$7 = {
+		id: settingId$7,
+		navigationId: navigationId$2,
+		component: CrmSettingsHubStopListLink,
+		searchText: composeNavigationSearchText(title$2, optionKey$2, '', why$2)
+	};
+
+	function getMessage$3(key) {
+		return main_core.Loc.getMessage(key) ?? '';
+	}
+	const settingId$6 = 'analytics_reports';
+	const navigationId$1 = 'analytics-reports';
+	const title$1 = getMessage$3('CRM_SETTINGS_HUB_SETTING_ANALYTICS_REPORTS_TITLE');
+	const why$1 = getMessage$3('CRM_SETTINGS_HUB_SETTING_ANALYTICS_REPORTS_WHY');
+	const note$1 = getMessage$3('CRM_SETTINGS_HUB_SETTING_ANALYTICS_REPORTS_NOTE');
+	const optionKey$1 = '';
+	const description$1 = why$1 || note$1 || optionKey$1;
+	const CrmSettingsHubAnalyticsReportsSetting = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubAnalyticsReportsSetting',
+		components: {
+			CrmSettingsHubSidePanelLink
+		},
+		setup() {
+			return {
+				description: description$1,
+				navigationId: navigationId$1,
+				settingId: settingId$6,
+				title: title$1
+			};
+		},
+		template: `
+		<CrmSettingsHubSidePanelLink
+			:setting-id="settingId"
+			:navigation-id="navigationId"
+			:description="description"
+			:title="title"
 		/>
 	`
 	});
 	const registration$6 = {
 		id: settingId$6,
-		component: CrmSettingsHubStopListLink,
-		searchText: [title$6, why$6, note$6]
+		navigationId: navigationId$1,
+		component: CrmSettingsHubAnalyticsReportsSetting,
+		searchText: composeNavigationSearchText(title$1, optionKey$1, note$1, why$1)
 	};
 
-	function getMessage$7(key) {
+	function getMessage$2(key) {
 		return main_core.Loc.getMessage(key) ?? '';
 	}
-	const settingId$5 = 'analytics_reports';
-	const title$5 = getMessage$7('CRM_SETTINGS_HUB_SETTING_ANALYTICS_REPORTS_TITLE');
-	const why$5 = getMessage$7('CRM_SETTINGS_HUB_SETTING_ANALYTICS_REPORTS_WHY');
-	const note$5 = getMessage$7('CRM_SETTINGS_HUB_SETTING_ANALYTICS_REPORTS_NOTE');
-	const optionKey$5 = '';
-	const description$5 = why$5 || note$5 || optionKey$5;
-	const metaText$5 = [why$5 !== '' && note$5 !== '' ? note$5 : '', optionKey$5 === description$5 ? '' : optionKey$5].filter(text => text !== '').join(' - ');
-	const badge$5 = null;
-	const target$1 = {
-		type: 'unavailable'
-	};
-	const CrmSettingsHubAnalyticsReportsSetting = ui_vue3.defineComponent({
-		name: 'CrmSettingsHubAnalyticsReportsSetting',
+	const settingId$5 = 'locations';
+	const navigationId = 'locations';
+	const title = getMessage$2('CRM_SETTINGS_HUB_SETTING_LOCATIONS_TITLE');
+	const why = getMessage$2('CRM_SETTINGS_HUB_SETTING_LOCATIONS_WHY');
+	const note = getMessage$2('CRM_SETTINGS_HUB_SETTING_LOCATIONS_NOTE');
+	const optionKey = '';
+	const description = why || note || optionKey;
+	const CrmSettingsHubLocationsSetting = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubLocationsSetting',
 		components: {
-			CrmSettingsHubConfigSettingView
+			CrmSettingsHubSidePanelLink
 		},
-		emits: ['activate'],
 		setup() {
-			useSettingState(settingId$5);
 			return {
-				badge: badge$5,
-				description: description$5,
-				metaText: metaText$5,
-				target: target$1,
-				title: title$5
+				description,
+				navigationId,
+				settingId: settingId$5,
+				title
 			};
 		},
 		template: `
-		<CrmSettingsHubConfigSettingView
-			setting-id="analytics_reports"
-			:badge="badge"
+		<CrmSettingsHubSidePanelLink
+			:setting-id="settingId"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:target="target"
 			:title="title"
-			@activate="$emit('activate', $event)"
 		/>
 	`
 	});
 	const registration$5 = {
 		id: settingId$5,
-		component: CrmSettingsHubAnalyticsReportsSetting,
-		searchText: [title$5, why$5, note$5]
-	};
-
-	function getMessage$6(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$4 = 'locations';
-	const title$4 = getMessage$6('CRM_SETTINGS_HUB_SETTING_LOCATIONS_TITLE');
-	const why$4 = getMessage$6('CRM_SETTINGS_HUB_SETTING_LOCATIONS_WHY');
-	const note$4 = getMessage$6('CRM_SETTINGS_HUB_SETTING_LOCATIONS_NOTE');
-	const optionKey$4 = '';
-	const description$4 = why$4 || note$4 || optionKey$4;
-	const metaText$4 = [why$4 !== '' && note$4 !== '' ? note$4 : '', optionKey$4 === description$4 ? '' : optionKey$4].filter(text => text !== '').join(' - ');
-	const badge$4 = null;
-	const target = {
-		type: 'unavailable'
-	};
-	const CrmSettingsHubLocationsSetting = ui_vue3.defineComponent({
-		name: 'CrmSettingsHubLocationsSetting',
-		components: {
-			CrmSettingsHubConfigSettingView
-		},
-		emits: ['activate'],
-		setup() {
-			useSettingState(settingId$4);
-			return {
-				badge: badge$4,
-				description: description$4,
-				metaText: metaText$4,
-				target,
-				title: title$4
-			};
-		},
-		template: `
-		<CrmSettingsHubConfigSettingView
-			setting-id="locations"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:target="target"
-			:title="title"
-			@activate="$emit('activate', $event)"
-		/>
-	`
-	});
-	const registration$4 = {
-		id: settingId$4,
+		navigationId,
 		component: CrmSettingsHubLocationsSetting,
-		searchText: [title$4, why$4, note$4]
+		searchText: composeNavigationSearchText(title, optionKey, note, why)
 	};
 
-	function getMessage$5(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$3 = 'conversion_enable_autocreate';
-	const title$3 = getMessage$5('CRM_SETTINGS_HUB_SETTING_CONVERSION_ENABLE_AUTOCREATE_TITLE');
-	const why$3 = getMessage$5('CRM_SETTINGS_HUB_SETTING_CONVERSION_ENABLE_AUTOCREATE_WHY');
-	const note$3 = '';
-	const optionKey$3 = 'conversion_enable_autocreate';
-	const description$3 = why$3 || note$3 || optionKey$3;
-	const metaText$3 = ['', optionKey$3 === description$3 ? '' : optionKey$3].filter(text => text !== '').join(' - ');
-	const badge$3 = null;
+	const settingId$4 = 'conversion_enable_autocreate';
+	const readonlyTrueLabel = main_core.Loc.getMessage('CRM_SETTINGS_HUB_VALUE_YES') ?? '';
 	const CrmSettingsHubConversionEnableAutocreateSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubConversionEnableAutocreateSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$3);
+			useSettingState(settingId$4);
 			return {
-				badge: badge$3,
-				description: description$3,
-				metaText: metaText$3,
-				title: title$3
+				readonlyTrueLabel
 			};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="conversion_enable_autocreate"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
+			:readonly-true-label="readonlyTrueLabel"
 		/>
 	`
 	});
-	const registration$3 = {
-		id: settingId$3,
-		component: CrmSettingsHubConversionEnableAutocreateSetting,
-		searchText: [title$3, why$3, optionKey$3]
+	const registration$4 = {
+		id: settingId$4,
+		component: CrmSettingsHubConversionEnableAutocreateSetting
 	};
 
-	function getMessage$4(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$2 = 'enable_auto_gen_rc';
-	const title$2 = getMessage$4('CRM_SETTINGS_HUB_SETTING_ENABLE_AUTO_GEN_RC_TITLE');
-	const why$2 = getMessage$4('CRM_SETTINGS_HUB_SETTING_ENABLE_AUTO_GEN_RC_WHY');
-	const note$2 = '';
-	const optionKey$2 = 'enable_auto_gen_rc';
-	const description$2 = why$2 || note$2 || optionKey$2;
-	const metaText$2 = ['', optionKey$2 === description$2 ? '' : optionKey$2].filter(text => text !== '').join(' - ');
-	const badge$2 = null;
+	const settingId$3 = 'enable_auto_gen_rc';
 	const CrmSettingsHubEnableAutoGenRcSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubEnableAutoGenRcSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$2);
-			return {
-				badge: badge$2,
-				description: description$2,
-				metaText: metaText$2,
-				title: title$2
-			};
+			useSettingState(settingId$3);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="enable_auto_gen_rc"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$2 = {
-		id: settingId$2,
-		component: CrmSettingsHubEnableAutoGenRcSetting,
-		searchText: [title$2, why$2, optionKey$2]
+	const registration$3 = {
+		id: settingId$3,
+		component: CrmSettingsHubEnableAutoGenRcSetting
 	};
 
-	function getMessage$3(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId$1 = 'enable_close_date_sync';
-	const title$1 = getMessage$3('CRM_SETTINGS_HUB_SETTING_ENABLE_CLOSE_DATE_SYNC_TITLE');
-	const why$1 = getMessage$3('CRM_SETTINGS_HUB_SETTING_ENABLE_CLOSE_DATE_SYNC_WHY');
-	const note$1 = '';
-	const optionKey$1 = 'enable_close_date_sync';
-	const description$1 = why$1 || note$1 || optionKey$1;
-	const metaText$1 = ['', optionKey$1 === description$1 ? '' : optionKey$1].filter(text => text !== '').join(' - ');
-	const badge$1 = null;
+	const settingId$2 = 'enable_close_date_sync';
 	const CrmSettingsHubEnableCloseDateSyncSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubEnableCloseDateSyncSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId$1);
-			return {
-				badge: badge$1,
-				description: description$1,
-				metaText: metaText$1,
-				title: title$1
-			};
+			useSettingState(settingId$2);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="enable_close_date_sync"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
 		/>
 	`
 	});
-	const registration$1 = {
-		id: settingId$1,
-		component: CrmSettingsHubEnableCloseDateSyncSetting,
-		searchText: [title$1, why$1, optionKey$1]
+	const registration$2 = {
+		id: settingId$2,
+		component: CrmSettingsHubEnableCloseDateSyncSetting
 	};
 
-	function getMessage$2(key) {
-		return main_core.Loc.getMessage(key) ?? '';
-	}
-	const settingId = 'act_task_keep_unbound';
-	const title = getMessage$2('CRM_SETTINGS_HUB_SETTING_ACT_TASK_KEEP_UNBOUND_TITLE');
-	const why = getMessage$2('CRM_SETTINGS_HUB_SETTING_ACT_TASK_KEEP_UNBOUND_WHY');
-	const note = '';
-	const optionKey = 'act_task_keep_unbound';
-	const description = why || note || optionKey;
-	const metaText = ['', optionKey === description ? '' : optionKey].filter(text => text !== '').join(' - ');
-	const badge = null;
+	const settingId$1 = 'act_task_keep_unbound';
 	const CrmSettingsHubActTaskKeepUnboundSetting = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubActTaskKeepUnboundSetting',
 		components: {
 			CrmSettingsHubToggleSettingView
 		},
 		setup() {
-			useSettingState(settingId);
-			return {
-				badge,
-				description,
-				metaText,
-				title
-			};
+			useSettingState(settingId$1);
+			return {};
 		},
 		template: `
 		<CrmSettingsHubToggleSettingView
 			setting-id="act_task_keep_unbound"
-			:badge="badge"
-			:description="description"
-			:meta-text="metaText"
-			:title="title"
+		/>
+	`
+	});
+	const registration$1 = {
+		id: settingId$1,
+		component: CrmSettingsHubActTaskKeepUnboundSetting
+	};
+
+	const settingId = 'deal_days_before_close';
+	const CrmSettingsHubDealDaysBeforeCloseSetting = ui_vue3.defineComponent({
+		name: 'CrmSettingsHubDealDaysBeforeCloseSetting',
+		components: {
+			CrmSettingsHubTextSettingView
+		},
+		setup() {
+			useSettingState(settingId);
+			return {};
+		},
+		template: `
+		<CrmSettingsHubTextSettingView
+			setting-id="deal_days_before_close"
 		/>
 	`
 	});
 	const registration = {
 		id: settingId,
-		component: CrmSettingsHubActTaskKeepUnboundSetting,
-		searchText: [title, why, optionKey]
+		component: CrmSettingsHubDealDaysBeforeCloseSetting
 	};
 
 	function getMessage$1(key) {
@@ -7299,17 +6434,17 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 			id: 'funnels',
 			title: getMessage$1('CRM_SETTINGS_HUB_BLOCK_FUNNELS_TITLE'),
 			icon: 'o-filter-funnel',
-			settings: [registration$9]
+			settings: [registration$a]
 		}, {
 			id: 'fields_and_reports',
 			title: getMessage$1('CRM_SETTINGS_HUB_BLOCK_FIELDS_AND_REPORTS_TITLE'),
 			icon: 'o-table',
-			settings: [registration$8, registration$7, registration$6, registration$5, registration$4]
+			settings: [registration$9, registration$8, registration$7, registration$6, registration$5]
 		}, {
 			id: 'deals',
 			title: getMessage$1('CRM_SETTINGS_HUB_BLOCK_DEALS_TITLE'),
 			icon: 'o-handshake',
-			settings: [registration$3, registration$2, registration$1, registration]
+			settings: [registration, registration$4, registration$3, registration$2, registration$1]
 		}]
 	};
 
@@ -7406,17 +6541,68 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 			};
 		});
 	}
-	function getVisibleSections(nodes, query) {
+	function filterNavigationNodes(nodes, navigationContext) {
+		return nodes.filter(({
+			location: {
+				setting
+			}
+		}) => setting.navigationId === undefined || navigationContext.get(setting.navigationId) !== null);
+	}
+	function filterScopedNodes(nodes, capability, settingsStateContext) {
+		const relatedIds = new Set(capability.relatedSettingIds);
+		const availableIds = new Set(nodes.map(({
+			location
+		}) => location.setting.id));
+		const visibleIds = new Set(nodes.filter(({
+			location: {
+				setting
+			}
+		}) => setting.navigationId !== undefined || settingsStateContext.isVisible(setting.id)).map(({
+			location
+		}) => location.setting.id));
+		return nodes.filter(({
+			location: {
+				setting
+			}
+		}) => {
+			if (!visibleIds.has(setting.id)) {
+				return false;
+			}
+			if (relatedIds.has(setting.id)) {
+				const parentId = setting.parentId;
+				return parentId === undefined || availableIds.has(parentId) && visibleIds.has(parentId);
+			}
+			return nodes.some(({
+				location: {
+					setting: child
+				}
+			}) => child.parentId === setting.id && relatedIds.has(child.id) && visibleIds.has(child.id));
+		});
+	}
+	function getVisibleSections(nodes, query, settingsStateContext) {
 		const filter = new HubFilter();
 		filter.setQuery(query);
 		return settingsSectionRegistry.flatMap(section => {
 			const blocks = section.blocks.flatMap(block => {
-				const visibleSettingIds = new Set(filter.filterBlock(block.title, block.settings).map(setting => setting.id));
-				const visibleNodes = nodes.filter(({
+				const blockNodes = nodes.filter(({
 					location
-				}) => location.section === section && location.block === block && visibleSettingIds.has(location.setting.id)).map(({
-					vnode
-				}) => vnode);
+				}) => location.section === section && location.block === block);
+				const visibleSettingIds = new Set(filter.filterBlock(block.title, blockNodes.map(({
+					location
+				}) => ({
+					...location.setting,
+					searchText: location.setting.navigationId === undefined ? settingsStateContext.getSearchText(location.setting.id) : location.setting.searchText ?? ''
+				}))).map(setting => setting.id));
+				const visibleNodes = blockNodes.filter(({
+					location
+				}) => visibleSettingIds.has(location.setting.id)).filter(({
+					location
+				}) => location.setting.parentId === undefined).map(({
+					vnode,
+					location
+				}) => location.setting.id === 'activity_enable_unconnected_recipients' ? ui_vue3.cloneVNode(vnode, {
+					showDependent: visibleSettingIds.has('activity_outgoing_email_owner_type')
+				}) : vnode);
 				return visibleNodes.length === 0 ? [] : [{
 					registration: block,
 					nodes: visibleNodes
@@ -7446,6 +6632,12 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		name: 'CrmSettingsHubCapabilityPack',
 		props: capabilityPackProps,
 		emits: capabilityPackEmits,
+		setup() {
+			return {
+				navigationContext: useNavigationContext(),
+				settingsStateContext: useSettingsStateContext()
+			};
+		},
 		beforeUnmount() {
 			this.invalidateSectionsChange();
 			stateByInstance.delete(this);
@@ -7487,21 +6679,24 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 			}
 		},
 		render() {
+			if (this.activeCapabilityId !== null && this.activeCapabilityId !== this.capability.id) {
+				this.invalidateSectionsChange();
+				return null;
+			}
+			const slotNodes = this.$slots.default?.() ?? [];
+			const registeredNodes = filterScopedNodes(filterNavigationNodes(registerSlotNodes(flattenSlotChildren(slotNodes)), this.navigationContext), this.capability, this.settingsStateContext);
 			if (this.activeCapabilityId === null) {
 				this.invalidateSectionsChange();
+				if (registeredNodes.length === 0) {
+					return null;
+				}
 				return ui_vue3.h(CrmSettingsHubCapabilityCard, {
 					capability: this.capability,
 					interactive: true,
 					onSelect: this.handleSelectCapability
 				});
 			}
-			if (this.activeCapabilityId !== this.capability.id) {
-				this.invalidateSectionsChange();
-				return null;
-			}
-			const slotNodes = this.$slots.default?.() ?? [];
-			const registeredNodes = registerSlotNodes(flattenSlotChildren(slotNodes));
-			const visibleSections = getVisibleSections(registeredNodes, this.query);
+			const visibleSections = getVisibleSections(registeredNodes, this.query, this.settingsStateContext);
 			this.scheduleSectionsChange(getContentSections(visibleSections));
 			const selectedSection = visibleSections.find(({
 				registration
@@ -8194,240 +7389,7 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 	`
 	});
 
-	function getMessage(messageId) {
-		return main_core.Loc.getMessage(messageId) ?? messageId;
-	}
-	const capabilityCatalog = {
-		groups: [{
-			id: 'sales',
-			title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_GROUP_SALES_TITLE'),
-			capabilities: [{
-				id: 'repeat-sales',
-				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_REPEAT_SALES_TITLE'),
-				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_REPEAT_SALES_TASK'),
-				state: 'off',
-				icon: 'o-refresh',
-				component: CrmSettingsHubRepeatSalesCapability
-			}, {
-				id: 'pipelines',
-				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_PIPELINES_TITLE'),
-				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_PIPELINES_TASK'),
-				state: 'off',
-				icon: 'o-handshake',
-				component: CrmSettingsHubPipelinesCapability
-			}, {
-				id: 'conversion',
-				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_CONVERSION_TITLE'),
-				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_CONVERSION_TASK'),
-				state: 'off',
-				icon: 'o-lead',
-				component: CrmSettingsHubConversionCapability
-			}, {
-				id: 'auto-activities',
-				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_AUTO_ACTIVITIES_TITLE'),
-				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_AUTO_ACTIVITIES_TASK'),
-				state: 'neutral',
-				icon: 'o-calendar',
-				component: CrmSettingsHubAutoActivitiesCapability
-			}, {
-				id: 'automation',
-				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_AUTOMATION_TITLE'),
-				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_AUTOMATION_TASK'),
-				state: 'neutral',
-				icon: 'o-robot',
-				component: CrmSettingsHubAutomationCapability
-			}]
-		}, {
-			id: 'clients',
-			title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_GROUP_CLIENTS_TITLE'),
-			capabilities: [{
-				id: 'communications',
-				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_COMMUNICATIONS_TITLE'),
-				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_COMMUNICATIONS_TASK'),
-				state: 'partial',
-				icon: 'o-phone-up',
-				component: CrmSettingsHubCommunicationsCapability
-			}, {
-				id: 'stoplist',
-				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_STOPLIST_TITLE'),
-				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_STOPLIST_TASK'),
-				state: 'neutral',
-				icon: 'o-black-list',
-				component: CrmSettingsHubStoplistCapability
-			}, {
-				id: 'dup-control',
-				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_DUP_CONTROL_TITLE'),
-				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_DUP_CONTROL_TASK'),
-				state: 'off',
-				icon: 'o-duplicate',
-				component: CrmSettingsHubDupControlCapability
-			}, {
-				id: 'crm-mail',
-				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_CRM_MAIL_TITLE'),
-				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_CRM_MAIL_TASK'),
-				state: 'partial',
-				icon: 'o-mail',
-				component: CrmSettingsHubCrmMailCapability
-			}]
-		}, {
-			id: 'employees',
-			title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_GROUP_EMPLOYEES_TITLE'),
-			capabilities: [{
-				id: 'permissions',
-				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_PERMISSIONS_TITLE'),
-				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_PERMISSIONS_TASK'),
-				state: 'off',
-				icon: 'o-key',
-				component: CrmSettingsHubPermissionsCapability
-			}, {
-				id: 'activities',
-				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_ACTIVITIES_TITLE'),
-				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_ACTIVITIES_TASK'),
-				state: 'off',
-				icon: 'o-calendar',
-				component: CrmSettingsHubActivitiesCapability
-			}, {
-				id: 'distribution',
-				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_DISTRIBUTION_TITLE'),
-				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_DISTRIBUTION_TASK'),
-				state: 'neutral',
-				icon: 'o-business-process',
-				component: CrmSettingsHubDistributionCapability
-			}]
-		}, {
-			id: 'data',
-			title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_GROUP_DATA_TITLE'),
-			capabilities: [{
-				id: 'user-fields',
-				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_USER_FIELDS_TITLE'),
-				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_USER_FIELDS_TASK'),
-				state: 'neutral',
-				icon: 'o-form',
-				component: CrmSettingsHubUserFieldsCapability
-			}, {
-				id: 'requisites',
-				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_REQUISITES_TITLE'),
-				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_REQUISITES_TASK'),
-				state: 'neutral',
-				icon: 'o-company',
-				component: CrmSettingsHubRequisitesCapability
-			}, {
-				id: 'documents',
-				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_DOCUMENTS_TITLE'),
-				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_DOCUMENTS_TASK'),
-				state: 'neutral',
-				icon: 'o-file',
-				component: CrmSettingsHubDocumentsCapability
-			}, {
-				id: 'payments',
-				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_PAYMENTS_TITLE'),
-				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_PAYMENTS_TASK'),
-				state: 'neutral',
-				icon: 'o-payment',
-				component: CrmSettingsHubPaymentsCapability
-			}, {
-				id: 'catalog',
-				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_CATALOG_TITLE'),
-				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_CATALOG_TASK'),
-				state: 'neutral',
-				icon: 'o-box',
-				component: CrmSettingsHubCatalogCapability
-			}]
-		}, {
-			id: 'grow',
-			title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_GROUP_GROW_TITLE'),
-			capabilities: [{
-				id: 'migration',
-				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_MIGRATION_TITLE'),
-				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_MIGRATION_TASK'),
-				state: 'neutral',
-				icon: 'o-refresh',
-				component: CrmSettingsHubMigrationCapability
-			}, {
-				id: 'integrations',
-				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_INTEGRATIONS_TITLE'),
-				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_INTEGRATIONS_TASK'),
-				state: 'neutral',
-				icon: 'o-apps',
-				component: CrmSettingsHubIntegrationsCapability
-			}, {
-				id: 'marketplace',
-				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_MARKETPLACE_TITLE'),
-				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_MARKETPLACE_TASK'),
-				state: 'neutral',
-				icon: 'o-market',
-				component: CrmSettingsHubMarketplaceCapability
-			}, {
-				id: 'rest',
-				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_REST_TITLE'),
-				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_REST_TASK'),
-				state: 'off',
-				icon: 'o-settings',
-				component: CrmSettingsHubRestCapability
-			}]
-		}, {
-			id: 'ai',
-			title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_GROUP_AI_TITLE'),
-			capabilities: [{
-				id: 'bitrix-gpt',
-				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_BITRIX_GPT_TITLE'),
-				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_BITRIX_GPT_TASK'),
-				state: 'off',
-				icon: 'o-copilot',
-				component: CrmSettingsHubBitrixGptCapability
-			}]
-		}]
-	};
-
-	const ignoreUpdateError$1 = () => {};
-	function isSettingObjectValue(value) {
-		return main_core.Type.isPlainObject(value);
-	}
-	function createUpdateSetting(context, service, onError = ignoreUpdateError$1) {
-		return async (id, projectedValue) => {
-			const binding = settingBindingRegistry.get(id);
-			const state = context.getHydrated(id);
-			if (binding?.kind !== 'v2' || state === null || !state.canEdit || context.isCodePending(binding.code)) {
-				return;
-			}
-			const snapshot = state.setting;
-			let value = projectedValue;
-			if (binding.valuePath !== undefined) {
-				if (!isSettingObjectValue(snapshot.value)) {
-					return;
-				}
-				value = {
-					...snapshot.value,
-					[binding.valuePath]: projectedValue
-				};
-			}
-			try {
-				context.applyOptimisticValue(binding.code, value);
-			} catch {
-				return;
-			}
-			context.setPending(binding.code, true);
-			try {
-				const presentation = await service.update(binding.code, value);
-				context.replacePresentation(presentation);
-			} catch {
-				context.restoreSnapshot(snapshot);
-				onError();
-			} finally {
-				context.setPending(binding.code, false);
-			}
-		};
-	}
-
-	const capabilitiesSection = {
-		id: 'capabilities',
-		title: main_core.Loc.getMessage('CRM_SETTINGS_HUB_SECTION_CAPABILITIES_TITLE') ?? '',
-		type: 'capabilities-catalog',
-		catalog: capabilityCatalog
-	};
-	const sectionRegistry = [capabilitiesSection, ...settingsSectionRegistry];
-
-	const callToCode = 'crm.format.callto';
+	const callToId = 'crm.format.callto';
 	const callToValuePaths = ['format', 'urlTemplate', 'clickHandler', 'normalizeNumber'];
 	function validateBindingIds(registry, bindings) {
 		for (const id of registry.keys()) {
@@ -8443,45 +7405,114 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 	}
 	function validateValuePath(id, binding) {
 		if (binding.valuePath === undefined) {
-			if (binding.code === callToCode) {
+			if (binding.id === callToId) {
 				throw new Error(`Missing value path for setting binding: "${id}"`);
 			}
 			return;
 		}
-		if (binding.code !== callToCode || !callToValuePaths.includes(binding.valuePath)) {
+		if (binding.id !== callToId || !callToValuePaths.includes(binding.valuePath)) {
 			throw new Error(`Unknown setting binding value path: "${binding.valuePath}"`);
 		}
 	}
-	function validateCodeCounts(codeCounts) {
-		for (const [code, count] of codeCounts) {
-			if (count > 1 && code !== callToCode) {
-				throw new Error(`Duplicate setting binding code: "${code}"`);
+	function validateIdCounts(idCounts) {
+		for (const [id, count] of idCounts) {
+			if (count > 1 && id !== callToId) {
+				throw new Error(`Duplicate setting binding id: "${id}"`);
 			}
 		}
 	}
 	function validateV2Bindings(bindings) {
-		const codeCounts = new Map();
+		const idCounts = new Map();
 		const actualCallToPaths = new Set();
 		for (const [id, binding] of bindings) {
 			if (binding.kind !== 'v2') {
 				continue;
 			}
 			validateValuePath(id, binding);
-			codeCounts.set(binding.code, (codeCounts.get(binding.code) ?? 0) + 1);
+			idCounts.set(binding.id, (idCounts.get(binding.id) ?? 0) + 1);
 			if (binding.valuePath !== undefined) {
 				actualCallToPaths.add(binding.valuePath);
 			}
 		}
-		validateCodeCounts(codeCounts);
-		if (codeCounts.get(callToCode) !== callToValuePaths.length || actualCallToPaths.size !== callToValuePaths.length) {
-			throw new Error(`Invalid repeated setting binding code: "${callToCode}"`);
+		validateIdCounts(idCounts);
+		if (idCounts.get(callToId) !== callToValuePaths.length || actualCallToPaths.size !== callToValuePaths.length) {
+			throw new Error(`Invalid repeated setting binding id: "${callToId}"`);
+		}
+	}
+	function validateNavigationBindings(registry, bindings) {
+		const navigationIds = new Set();
+		for (const [id, registration] of registry) {
+			const binding = bindings.get(id);
+			if (binding === undefined) {
+				throw new Error(`Missing setting binding: "${id}"`);
+			}
+			const {
+				navigationId
+			} = registration;
+			if (binding.kind === 'navigation') {
+				if (navigationId === undefined || navigationId.trim() === '') {
+					throw new Error(`Missing navigation id for setting registration: "${id}"`);
+				}
+			} else if (navigationId !== undefined) {
+				throw new Error(`Unexpected navigation id for setting registration: "${id}"`);
+			}
+			if (navigationId !== undefined) {
+				if (navigationIds.has(navigationId)) {
+					throw new Error(`Duplicate setting navigation id: "${navigationId}"`);
+				}
+				navigationIds.add(navigationId);
+			}
 		}
 	}
 	function validateSettingBindings(registry, bindings) {
 		validateBindingIds(registry, bindings);
+		validateNavigationBindings(registry, bindings);
 		validateV2Bindings(bindings);
 	}
-	function createSettingRegistry(sections) {
+	function validateParentIds(registry) {
+		for (const [id] of registry) {
+			const visited = new Set([id]);
+			let parentId = registry.get(id)?.parentId;
+			while (parentId !== undefined) {
+				if (!registry.has(parentId)) {
+					throw new Error(`Unknown setting parent id: "${parentId}"`);
+				}
+				if (visited.has(parentId)) {
+					throw new Error(`Circular setting parent: "${id}"`);
+				}
+				visited.add(parentId);
+				parentId = registry.get(parentId)?.parentId;
+			}
+		}
+	}
+	function validateCapabilitySettingIds(ids, registry, bindings) {
+		const seen = new Set();
+		for (const id of ids) {
+			if (!registry.has(id)) {
+				throw new Error(`Unknown capability setting id: "${id}"`);
+			}
+			const binding = bindings.get(id);
+			if (binding === undefined || binding.kind === 'unsupported') {
+				throw new Error(`Unsupported capability setting binding: "${id}"`);
+			}
+			const registration = registry.get(id);
+			if (registration?.navigationId === undefined !== (binding.kind === 'v2')) {
+				throw new Error(`Incompatible capability setting binding: "${id}"`);
+			}
+			if (seen.has(id)) {
+				throw new Error(`Duplicate capability setting id: "${id}"`);
+			}
+			seen.add(id);
+		}
+	}
+	function validateCapabilityLinks(catalog, registry, bindings) {
+		for (const group of catalog.groups) {
+			for (const capability of group.capabilities) {
+				validateCapabilitySettingIds(capability.relatedSettingIds, registry, bindings);
+			}
+		}
+	}
+	function createSettingRegistry(sections, bindings = settingBindingRegistry) {
 		const registry = new Map();
 		for (const section of sections) {
 			for (const block of section.blocks) {
@@ -8493,28 +7524,230 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 				}
 			}
 		}
-		validateSettingBindings(registry, settingBindingRegistry);
+		validateSettingBindings(registry, bindings);
+		validateParentIds(registry);
 		return registry;
 	}
 	const settingRegistry = createSettingRegistry(settingsSectionRegistry);
 
-	function findCapability(id) {
-		for (const group of capabilityCatalog.groups) {
-			const capability = group.capabilities.find(item => item.id === id);
-			if (capability !== undefined) {
-				return capability;
-			}
-		}
-		return null;
+	function getMessage(messageId) {
+		return main_core.Loc.getMessage(messageId) ?? messageId;
 	}
-	function collectVisibleSettingIds(section, filter, settingsStateContext) {
+	const capabilityCatalog = {
+		groups: [{
+			id: 'sales',
+			title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_GROUP_SALES_TITLE'),
+			capabilities: [{
+				id: 'repeat-sales',
+				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_REPEAT_SALES_TITLE'),
+				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_REPEAT_SALES_TASK'),
+				relatedSettingIds: ['enable_auto_gen_rc', 'conversion_enable_autocreate', 'enable_auto_using_finished_lead', 'copilot_repeat_sale'],
+				icon: 'o-refresh',
+				component: CrmSettingsHubRepeatSalesCapability
+			}, {
+				id: 'pipelines',
+				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_PIPELINES_TITLE'),
+				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_PIPELINES_TASK'),
+				relatedSettingIds: ['enable_close_date_sync', 'pipelines'],
+				icon: 'o-handshake',
+				component: CrmSettingsHubPipelinesCapability
+			}, {
+				id: 'conversion',
+				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_CONVERSION_TITLE'),
+				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_CONVERSION_TASK'),
+				relatedSettingIds: ['conversion_enable_autocreate', 'enable_auto_using_finished_lead'],
+				icon: 'o-lead',
+				component: CrmSettingsHubConversionCapability
+			}, {
+				id: 'auto-activities',
+				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_AUTO_ACTIVITIES_TITLE'),
+				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_AUTO_ACTIVITIES_TASK'),
+				relatedSettingIds: ['is_counters_use_activity_responsible', 'activity_remove_entity_badges_interval_days', 'lead_act_completion_cfg', 'act_task_keep_unbound'],
+				icon: 'o-calendar',
+				component: CrmSettingsHubAutoActivitiesCapability
+			}, {
+				id: 'automation',
+				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_AUTOMATION_TITLE'),
+				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_AUTOMATION_TASK'),
+				relatedSettingIds: ['lead_automation', 'deal_automation', 'order_automation', 'bizproc', 'ai_call_processing_auto', 'copilot_fill_item_from_call', 'copilot_call_assessment', 'copilot_analyze_communication', 'copilot_summarize', 'copilot_repeat_sale'],
+				icon: 'o-robot',
+				component: CrmSettingsHubAutomationCapability
+			}]
+		}, {
+			id: 'clients',
+			title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_GROUP_CLIENTS_TITLE'),
+			capabilities: [{
+				id: 'communications',
+				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_COMMUNICATIONS_TITLE'),
+				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_COMMUNICATIONS_TASK'),
+				relatedSettingIds: ['activity_enable_unconnected_recipients', 'enable_b24_email_sign', 'callto_frmt', 'integrations', 'sms_marketplace', 'callto_url_template', 'callto_click_handler', 'callto_normalize_number', 'sms_limits', 'integrations_sms', 'crm_sender', 'ai_call_processing_auto', 'copilot_fill_item_from_call', 'copilot_call_assessment', 'copilot_analyze_communication', 'copilot_summarize', 'copilot_message_sender_editor', 'copilot_fill_crm_text'],
+				icon: 'o-phone-up',
+				component: CrmSettingsHubCommunicationsCapability
+			}, {
+				id: 'stoplist',
+				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_STOPLIST_TITLE'),
+				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_STOPLIST_TASK'),
+				relatedSettingIds: ['stop_list'],
+				icon: 'o-black-list',
+				component: CrmSettingsHubStoplistCapability
+			}, {
+				id: 'dup-control',
+				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_DUP_CONTROL_TITLE'),
+				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_DUP_CONTROL_TASK'),
+				relatedSettingIds: ['dup_ctrl_lead', 'dup_ctrl_contact', 'dup_ctrl_company'],
+				icon: 'o-duplicate',
+				component: CrmSettingsHubDupControlCapability
+			}, {
+				id: 'crm-mail',
+				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_CRM_MAIL_TITLE'),
+				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_CRM_MAIL_TASK'),
+				relatedSettingIds: ['act_mark_fwd_emai_outgoing', 'activity_enable_unconnected_recipients', 'enable_b24_email_sign', 'email_service_code_allocation', 'mail_sendsave', 'activity_outgoing_email_owner_type', 'mail_tracker', 'mail_templates'],
+				icon: 'o-mail',
+				component: CrmSettingsHubCrmMailCapability
+			}]
+		}, {
+			id: 'employees',
+			title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_GROUP_EMPLOYEES_TITLE'),
+			capabilities: [{
+				id: 'permissions',
+				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_PERMISSIONS_TITLE'),
+				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_PERMISSIONS_TASK'),
+				relatedSettingIds: ['lead_opened_flag', 'deal_opened_flag', 'company_opened_flag', 'permissions', 'contact_opened_flag', 'quote_opened_flag'],
+				icon: 'o-key',
+				component: CrmSettingsHubPermissionsCapability
+			}, {
+				id: 'activities',
+				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_ACTIVITIES_TITLE'),
+				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_ACTIVITIES_TASK'),
+				relatedSettingIds: ['act_cal_show_compl_call', 'act_cal_show_compl_meeting', 'is_counters_use_activity_responsible', 'activity_remove_entity_badges_interval_days', 'is_create_calendar_event_for_call', 'act_cal_keep_reassign_call', 'act_cal_keep_reassign_meeting'],
+				icon: 'o-calendar',
+				component: CrmSettingsHubActivitiesCapability
+			}, {
+				id: 'distribution',
+				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_DISTRIBUTION_TITLE'),
+				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_DISTRIBUTION_TASK'),
+				relatedSettingIds: ['lead_automation', 'deal_automation', 'order_automation'],
+				icon: 'o-business-process',
+				component: CrmSettingsHubDistributionCapability
+			}]
+		}, {
+			id: 'data',
+			title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_GROUP_DATA_TITLE'),
+			capabilities: [{
+				id: 'user-fields',
+				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_USER_FIELDS_TITLE'),
+				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_USER_FIELDS_TASK'),
+				relatedSettingIds: ['user_fields', 'rest_enable_req_uf_check'],
+				icon: 'o-form',
+				component: CrmSettingsHubUserFieldsCapability
+			}, {
+				id: 'requisites',
+				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_REQUISITES_TITLE'),
+				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_REQUISITES_TASK'),
+				relatedSettingIds: ['requisites_templates', 'my_companies_requisites'],
+				icon: 'o-company',
+				component: CrmSettingsHubRequisitesCapability
+			}, {
+				id: 'documents',
+				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_DOCUMENTS_TITLE'),
+				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_DOCUMENTS_TASK'),
+				relatedSettingIds: ['doc_numerators', 'numerator_invoices', 'numerator_invoices_old', 'numerator_quotes', 'requisites_templates'],
+				icon: 'o-file',
+				component: CrmSettingsHubDocumentsCapability
+			}, {
+				id: 'payments',
+				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_PAYMENTS_TITLE'),
+				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_PAYMENTS_TASK'),
+				relatedSettingIds: ['payment_systems', 'payment_marketplace'],
+				icon: 'o-payment',
+				component: CrmSettingsHubPaymentsCapability
+			}, {
+				id: 'catalog',
+				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_CATALOG_TITLE'),
+				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_CATALOG_TASK'),
+				relatedSettingIds: ['currencies', 'taxes', 'measures', 'product_props'],
+				icon: 'o-box',
+				component: CrmSettingsHubCatalogCapability
+			}]
+		}, {
+			id: 'grow',
+			title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_GROUP_GROW_TITLE'),
+			capabilities: [{
+				id: 'migration',
+				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_MIGRATION_TITLE'),
+				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_MIGRATION_TASK'),
+				relatedSettingIds: ['crm_migration'],
+				icon: 'o-refresh',
+				component: CrmSettingsHubMigrationCapability
+			}, {
+				id: 'integrations',
+				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_INTEGRATIONS_TITLE'),
+				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_INTEGRATIONS_TASK'),
+				relatedSettingIds: ['integrations_1c', 'external_sale', 'integrations_sms', 'integrations', 'sms_marketplace'],
+				icon: 'o-apps',
+				component: CrmSettingsHubIntegrationsCapability
+			}, {
+				id: 'marketplace',
+				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_MARKETPLACE_TITLE'),
+				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_MARKETPLACE_TASK'),
+				relatedSettingIds: ['marketplace', 'app_configuration', 'sms_marketplace', 'payment_marketplace'],
+				icon: 'o-market',
+				component: CrmSettingsHubMarketplaceCapability
+			}, {
+				id: 'rest',
+				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_REST_TITLE'),
+				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_REST_TASK'),
+				relatedSettingIds: ['rest_enable_req_uf_check', 'app_configuration'],
+				icon: 'o-settings',
+				component: CrmSettingsHubRestCapability
+			}]
+		}, {
+			id: 'ai',
+			title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_GROUP_AI_TITLE'),
+			capabilities: [{
+				id: 'bitrix-gpt',
+				title: getMessage('CRM_SETTINGS_HUB_CAPABILITY_BITRIX_GPT_TITLE'),
+				task: getMessage('CRM_SETTINGS_HUB_CAPABILITY_BITRIX_GPT_TASK'),
+				relatedSettingIds: ['copilot_fill_item_from_call', 'copilot_call_assessment', 'copilot_analyze_communication', 'copilot_summarize', 'copilot_repeat_sale', 'copilot_fill_crm_text', 'copilot_message_sender_editor', 'ai_call_processing_auto'],
+				icon: 'o-copilot',
+				component: CrmSettingsHubBitrixGptCapability
+			}]
+		}]
+	};
+	validateCapabilityLinks(capabilityCatalog, settingRegistry, settingBindingRegistry);
+
+	const capabilitiesSection = {
+		id: 'capabilities',
+		title: main_core.Loc.getMessage('CRM_SETTINGS_HUB_SECTION_CAPABILITIES_TITLE') ?? '',
+		type: 'capabilities-catalog',
+		catalog: capabilityCatalog
+	};
+	[capabilitiesSection, ...settingsSectionRegistry];
+
+	const defaultSectionId = settingsSectionRegistry[0]?.id ?? null;
+	const customCalltoFormat = 3;
+	const customCalltoSettingIds = new Set(['callto_url_template', 'callto_click_handler']);
+	const independentCopilotChildIds = new Set(['copilot_fill_fields_lead', 'copilot_fill_fields_contact', 'copilot_fill_fields_company', 'copilot_fill_fields_deal']);
+	function isVisibleByCalltoFormat(id, settingsStateContext) {
+		return !customCalltoSettingIds.has(id) || settingsStateContext.get('callto_frmt').raw === customCalltoFormat;
+	}
+	function collectVisibleSettingIds(section, filter, settingsStateContext, navigationContext, capability = null) {
 		const ids = new Set();
+		const relatedIds = capability === null ? null : new Set(capability.relatedSettingIds);
 		for (const block of section.blocks) {
-			const availableSettings = block.settings.filter(setting => settingsStateContext.isVisible(setting.id)).map(setting => ({
+			const availableSettings = block.settings.filter(setting => setting.navigationId === undefined || navigationContext.get(setting.navigationId) !== null).filter(setting => setting.navigationId !== undefined || settingsStateContext.isVisible(setting.id)).filter(setting => isVisibleByCalltoFormat(setting.id, settingsStateContext));
+			const availableIds = new Set(availableSettings.map(setting => setting.id));
+			const scopedIds = new Set(availableSettings.filter(setting => relatedIds === null || relatedIds.has(setting.id)).map(setting => setting.id));
+			for (const setting of availableSettings) {
+				if (setting.parentId !== undefined && scopedIds.has(setting.id)) {
+					scopedIds.add(setting.parentId);
+				}
+			}
+			const scopedSettings = availableSettings.filter(setting => scopedIds.has(setting.id)).filter(setting => setting.parentId === undefined || availableIds.has(setting.parentId) || independentCopilotChildIds.has(setting.id)).map(setting => ({
 				...setting,
-				searchText: [...setting.searchText, ...settingsStateContext.getSearchText(setting.id)]
+				searchText: setting.navigationId === undefined ? settingsStateContext.getSearchText(setting.id) : setting.searchText ?? ''
 			}));
-			for (const setting of filter.filterBlock(block.title, availableSettings)) {
+			for (const setting of filter.filterBlock(block.title, scopedSettings)) {
 				ids.add(setting.id);
 			}
 		}
@@ -8525,9 +7758,8 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 			rootElement: ui_vue3.ref(null),
 			contentElement: ui_vue3.ref(null),
 			query: ui_vue3.ref(''),
-			selectedSectionId: ui_vue3.ref('capabilities'),
+			selectedSectionId: ui_vue3.ref(defaultSectionId),
 			activeCapabilityId: ui_vue3.ref(null),
-			activeCapabilitySectionIds: ui_vue3.shallowRef([]),
 			activeMatrixSettingId: ui_vue3.ref(null)
 		};
 	}
@@ -8536,36 +7768,49 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		filter.setQuery(query);
 		return filter;
 	}
-	function createRootDerived(state, settingsStateContext) {
-		const capabilitiesSection = sectionRegistry.find(section => section.type === 'capabilities-catalog') ?? null;
+	function createRootDerived(state, settingsStateContext, navigationContext, capabilitiesEnabled) {
+		const activeCapability = ui_vue3.computed(() => {
+			if (!capabilitiesEnabled.value || state.activeCapabilityId.value === null) {
+				return null;
+			}
+			for (const group of capabilitiesSection.catalog.groups) {
+				const capability = group.capabilities.find(({
+					id
+				}) => id === state.activeCapabilityId.value);
+				if (capability !== undefined) {
+					return capability;
+				}
+			}
+			return null;
+		});
 		const activeMatrix = ui_vue3.computed(() => {
 			const id = state.activeMatrixSettingId.value;
 			return id === null ? null : settingsStateContext.get(id).matrix ?? null;
 		});
-		const activeCapability = ui_vue3.computed(() => state.activeCapabilityId.value === null ? null : findCapability(state.activeCapabilityId.value));
-		const visibleSections = ui_vue3.computed(() => {
-			if (activeCapability.value !== null) {
-				return state.activeCapabilitySectionIds.value.flatMap(id => {
-					const section = sectionRegistry.find(item => item.id === id);
-					return section?.type === 'settings-group' ? [section] : [];
-				});
-			}
-			const filter = createFilter(state.query.value);
-			return sectionRegistry.filter(section => {
-				if (section.type === 'capabilities-catalog') {
-					return section.catalog.groups.some(group => group.capabilities.some(capability => filter.matchesCapability(capability)));
-				}
-				return section.type === 'settings-group' && collectVisibleSettingIds(section, filter, settingsStateContext).size > 0;
-			});
+		const filter = ui_vue3.computed(() => createFilter(state.query.value));
+		const visibleSettingIdsBySection = ui_vue3.computed(() => {
+			const currentFilter = filter.value;
+			return new Map(settingsSectionRegistry.map(section => [section.id, collectVisibleSettingIds(section, currentFilter, settingsStateContext, navigationContext, activeCapability.value)]));
 		});
-		const currentSection = ui_vue3.computed(() => sectionRegistry.find(section => section.id === state.selectedSectionId.value) ?? null);
+		const visibleSections = ui_vue3.computed(() => {
+			const idsBySection = visibleSettingIdsBySection.value;
+			const settingsSections = settingsSectionRegistry.filter(section => (idsBySection.get(section.id)?.size ?? 0) > 0);
+			const showCapabilities = capabilitiesEnabled.value && activeCapability.value === null && (state.query.value === '' || capabilitiesSection.catalog.groups.some(group => group.capabilities.some(capability => filter.value.matchesCapability(capability))));
+			return showCapabilities ? [capabilitiesSection, ...settingsSections] : settingsSections;
+		});
+		const currentSection = ui_vue3.computed(() => {
+			if (capabilitiesEnabled.value && activeCapability.value === null && state.selectedSectionId.value === capabilitiesSection.id) {
+				return capabilitiesSection;
+			}
+			return settingsSectionRegistry.find(section => section.id === state.selectedSectionId.value) ?? null;
+		});
 		const visibleSettingIds = ui_vue3.computed(() => {
 			if (currentSection.value?.type !== 'settings-group') {
 				return new Set();
 			}
-			return collectVisibleSettingIds(currentSection.value, createFilter(state.query.value), settingsStateContext);
+			return visibleSettingIdsBySection.value.get(currentSection.value.id) ?? new Set();
 		});
-		const isNarrowed = ui_vue3.computed(() => state.query.value !== '' || activeCapability.value !== null);
+		const isNarrowed = ui_vue3.computed(() => state.query.value !== '');
 		const panelTitle = ui_vue3.computed(() => currentSection.value?.type === 'settings-group' ? currentSection.value.title : activeCapability.value?.title ?? '');
 		const titleId = ui_vue3.computed(() => {
 			if (activeCapability.value !== null) {
@@ -8577,9 +7822,8 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 			return currentSection.value?.type === 'settings-group' ? `crm-settings-hub-settings-section-${currentSection.value.id}-title` : null;
 		});
 		return {
-			activeMatrix,
 			activeCapability,
-			capabilitiesSection,
+			activeMatrix,
 			currentSection,
 			isNarrowed,
 			panelTitle,
@@ -8631,6 +7875,10 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		function resetQuery() {
 			cancelPendingQuery();
 			query.value = '';
+			if (!derived.visibleSections.value.some(section => section.id === selectedSectionId.value)) {
+				selectedSectionId.value = derived.visibleSections.value[0]?.id ?? null;
+				ui_vue3.nextTick(() => resetContentScroll(contentElement.value));
+			}
 		}
 		return {
 			cancelPendingQuery,
@@ -8638,12 +7886,9 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 			updateQuery
 		};
 	}
-	function createNavigationCommands(state, derived, cancelPendingQuery) {
+	function createNavigationCommands(state, derived) {
 		const {
-			activeCapabilityId,
-			activeCapabilitySectionIds,
 			contentElement,
-			query,
 			rootElement,
 			selectedSectionId
 		} = state;
@@ -8657,57 +7902,8 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 				focusWithin(rootElement.value, '.crm-settings-hub-application__menu-item[aria-current="page"]');
 			});
 		}
-		function selectCapability(capability) {
-			const registeredCapability = findCapability(capability.id);
-			if (registeredCapability === null || registeredCapability.id.trim() === '') {
-				return;
-			}
-			cancelPendingQuery();
-			query.value = '';
-			activeCapabilitySectionIds.value = [];
-			activeCapabilityId.value = registeredCapability.id;
-			selectedSectionId.value = null;
-			ui_vue3.nextTick(() => {
-				resetContentScroll(contentElement.value);
-				focusWithin(rootElement.value, '.crm-settings-hub-application__active-clear');
-			});
-		}
-		function updateContentSections(payload) {
-			if (payload.capabilityId !== activeCapabilityId.value) {
-				return;
-			}
-			const sectionIds = [];
-			for (const {
-				id
-			} of payload.sections) {
-				const section = sectionRegistry.find(item => item.id === id);
-				if (section?.type === 'settings-group') {
-					sectionIds.push(section.id);
-				}
-			}
-			activeCapabilitySectionIds.value = sectionIds;
-			if (selectedSectionId.value !== null && sectionIds.includes(selectedSectionId.value)) {
-				return;
-			}
-			selectedSectionId.value = sectionIds[0] ?? null;
-			ui_vue3.nextTick(() => resetContentScroll(contentElement.value));
-		}
-		function clearCapability() {
-			activeCapabilitySectionIds.value = [];
-			activeCapabilityId.value = null;
-			if (query.value === '') {
-				selectedSectionId.value = 'capabilities';
-			}
-			ui_vue3.nextTick(() => {
-				resetContentScroll(contentElement.value);
-				focusWithin(rootElement.value, '.crm-settings-hub-application__menu-item[aria-current="page"]');
-			});
-		}
 		return {
-			clearCapability,
-			selectCapability,
-			selectSection,
-			updateContentSections
+			selectSection
 		};
 	}
 	function createSettingCommands(state, settingsStateContext) {
@@ -8730,6 +7926,45 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 			closeMatrix
 		};
 	}
+	function createCapabilityCommands(state, derived, settingsStateContext, navigationContext, queryCommands, capabilitiesEnabled) {
+		const {
+			activeCapabilityId,
+			contentElement,
+			rootElement,
+			selectedSectionId
+		} = state;
+		function selectCapability(capability) {
+			if (!capabilitiesEnabled.value || !capabilitiesSection.catalog.groups.some(group => group.capabilities.some(({
+				id
+			}) => id === capability.id))) {
+				return;
+			}
+			const hasVisibleSettings = settingsSectionRegistry.some(section => collectVisibleSettingIds(section, createFilter(''), settingsStateContext, navigationContext, capability).size > 0);
+			if (!hasVisibleSettings) {
+				return;
+			}
+			queryCommands.resetQuery();
+			activeCapabilityId.value = capability.id;
+			selectedSectionId.value = derived.visibleSections.value[0]?.id ?? null;
+			ui_vue3.nextTick(() => {
+				resetContentScroll(contentElement.value);
+				focusWithin(rootElement.value, '[data-testid="crm-settings-hub-application-active-capability-clear"]');
+			});
+		}
+		function clearCapability() {
+			queryCommands.cancelPendingQuery();
+			activeCapabilityId.value = null;
+			selectedSectionId.value = derived.visibleSections.value[0]?.id ?? null;
+			ui_vue3.nextTick(() => {
+				resetContentScroll(contentElement.value);
+				focusWithin(rootElement.value, '.crm-settings-hub-application__menu-item[aria-current="page"]');
+			});
+		}
+		return {
+			selectCapability,
+			clearCapability
+		};
+	}
 	const ignoreUpdateError = () => {};
 	const CrmSettingsHubRoot = ui_vue3.defineComponent({
 		name: 'CrmSettingsHubRoot',
@@ -8742,11 +7977,19 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 			CrmSettingsHubSettingsGroupPanel
 		},
 		props: {
+			capabilitiesEnabled: {
+				type: Boolean,
+				required: true
+			},
 			settingsState: {
 				type: Object,
 				required: true
 			},
 			settingsService: {
+				type: Object,
+				default: null
+			},
+			refreshCoordinator: {
 				type: Object,
 				default: null
 			},
@@ -8761,33 +8004,46 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 		},
 		setup(props) {
 			const {
+				capabilitiesEnabled,
 				onUpdateError,
+				refreshCoordinator,
 				settingsService,
 				settingsState
 			} = ui_vue3.toRefs(props);
-			const settingsStateContext = provideSettingsState(settingsState.value);
+			const navigationContext = useNavigationContext();
+			const settingsStateContext = provideSettingsState(settingsState.value, {
+				beginDraft: id => refreshCoordinator.value?.beginDraft(id),
+				endDraft: id => refreshCoordinator.value?.endDraft(id)
+			});
+			refreshCoordinator.value?.setApplyPresentation(settingsStateContext.replacePresentation);
 			if (settingsService.value !== null) {
-				settingsStateContext.setUpdateHandler(createUpdateSetting(settingsStateContext, settingsService.value, onUpdateError.value));
+				settingsStateContext.setUpdateHandler(createUpdateSetting(settingsStateContext, navigationContext, settingsService.value, onUpdateError.value, refreshCoordinator.value));
 			}
 			const state = createRootState();
-			const derived = createRootDerived(state, settingsStateContext);
+			const derived = createRootDerived(state, settingsStateContext, navigationContext, capabilitiesEnabled);
 			const queryCommands = createQueryCommands(state, derived);
-			const navigationCommands = createNavigationCommands(state, derived, queryCommands.cancelPendingQuery);
+			const capabilityCommands = createCapabilityCommands(state, derived, settingsStateContext, navigationContext, queryCommands, capabilitiesEnabled);
+			const navigationCommands = createNavigationCommands(state, derived);
 			const settingCommands = createSettingCommands(state, settingsStateContext);
 			ui_vue3.onBeforeUnmount(() => {
 				queryCommands.cancelPendingQuery();
 				state.activeMatrixSettingId.value = null;
 			});
+			ui_vue3.watch(capabilitiesEnabled, enabled => {
+				if (!enabled && state.activeCapabilityId.value !== null) {
+					capabilityCommands.clearCapability();
+				}
+			});
 			return {
 				...state,
 				...derived,
 				activate: settingCommands.activate,
-				clearCapability: navigationCommands.clearCapability,
+				clearCapability: capabilityCommands.clearCapability,
 				closeMatrix: settingCommands.closeMatrix,
 				resetQuery: queryCommands.resetQuery,
-				selectCapability: navigationCommands.selectCapability,
 				selectSection: navigationCommands.selectSection,
-				updateContentSections: navigationCommands.updateContentSections,
+				selectCapability: capabilityCommands.selectCapability,
+				capabilitiesSection,
 				updateQuery: queryCommands.updateQuery
 			};
 		},
@@ -8815,7 +8071,7 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 					data-testid="crm-settings-hub-application-content"
 				>
 					<CrmSettingsHubActiveCapabilityChip
-						v-if="activeCapability"
+						v-if="activeCapability !== null"
 						:title="activeCapability.title"
 						@clear="clearCapability"
 					/>
@@ -8828,30 +8084,27 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 						:aria-labelledby="titleId"
 					>
 						<h1
-							v-if="activeCapability"
+							v-if="activeCapability !== null"
 							:id="titleId"
 							class="crm-settings-hub-application__title crm-settings-hub-application__sr-only"
-						>
-							{{ panelTitle }}
-						</h1>
+						>{{ panelTitle }}</h1>
 						<CrmSettingsHubCapabilitiesPanel
-							v-if="capabilitiesSection && (activeCapability || currentSection?.type === 'capabilities-catalog')"
+							v-if="capabilitiesEnabled && (activeCapability !== null || currentSection?.type === 'capabilities-catalog')"
 							:section="capabilitiesSection"
 							:query="query"
 							:active-capability-id="activeCapabilityId"
 							:selected-section-id="selectedSectionId"
 							@select-capability="selectCapability"
-							@content-sections-change="updateContentSections"
-							@activate="activate"
 							@reset-search="resetQuery"
+							@activate="activate"
 						/>
 						<CrmSettingsHubEmptyState
-							v-if="activeCapability && query !== '' && visibleSections.length === 0"
-							:narrowed="true"
+							v-if="visibleSections.length === 0 && (activeCapability !== null || currentSection === null)"
+							:narrowed="isNarrowed"
 							@reset="resetQuery"
 						/>
 						<CrmSettingsHubSettingsGroupPanel
-							v-else-if="activeCapability === null && currentSection?.type === 'settings-group'"
+							v-if="activeCapability === null && currentSection?.type === 'settings-group'"
 							:section="currentSection"
 							:visible-setting-ids="visibleSettingIds"
 							:is-narrowed="isNarrowed"
@@ -8871,60 +8124,291 @@ this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {};
 	`
 	});
 
-	const UPDATE_ACTION = 'crm.v2.Settings.Update.update';
-	class SettingsService {
-		#ajaxClient;
-		constructor(ajaxClient = main_core.ajax) {
-			this.#ajaxClient = ajaxClient;
+	let nextInstanceNumber = 0;
+	class RefreshCoordinator {
+		#read;
+		#apply = null;
+		#instanceId = `${Math.random().toString(36).slice(2)}_${++nextInstanceNumber}`;
+		#nextEventNumber = 0;
+		#ownEventIds = new Set();
+		#draftIds = new Set();
+		#saves = new Map();
+		#externalSeq = 0;
+		#coveredSeq = 0;
+		#interactionEpoch = 0;
+		#appliedVersion = 0;
+		#deadline = 0;
+		#timer = null;
+		#reading = false;
+		#reconcilePending = false;
+		#retryCount = 0;
+		#retryBlocked = false;
+		#savedSnapshot = null;
+		#disposed = false;
+		constructor(read) {
+			this.#read = read;
 		}
-		async update(code, value) {
-			const response = await this.#ajaxClient.runAction(UPDATE_ACTION, {
-				json: {
-					code,
-					value
+		setApplyPresentation(apply) {
+			this.#apply = apply;
+			this.#flush();
+		}
+		onSignal(eventId) {
+			if (this.#disposed || eventId !== null && this.#ownEventIds.has(eventId)) {
+				return;
+			}
+			this.#externalSeq++;
+			this.#deadline = Date.now() + 3000;
+			this.#retryCount = 0;
+			this.#retryBlocked = false;
+			this.#schedule();
+		}
+		beginDraft(id) {
+			if (!this.#disposed && !this.#draftIds.has(id)) {
+				this.#draftIds.add(id);
+				this.#interactionEpoch++;
+				this.#clearTimer();
+			}
+		}
+		endDraft(id) {
+			if (this.#draftIds.delete(id)) {
+				this.#flush();
+			}
+		}
+		createEventId() {
+			const eventId = `${this.#instanceId}_${++this.#nextEventNumber}`;
+			this.#ownEventIds.add(eventId);
+			return eventId;
+		}
+		reserveSave(eventId) {
+			const reservation = {
+				eventId
+			};
+			this.#saves.set(reservation, null);
+			this.#interactionEpoch++;
+			this.#clearTimer();
+			return reservation;
+		}
+		sentSave(reservation) {
+			const cutoff = this.#externalSeq;
+			this.#saves.set(reservation, cutoff);
+			return cutoff;
+		}
+		cancelSave(reservation) {
+			this.#saves.delete(reservation);
+			this.#flush();
+		}
+		finishSave(reservation, presentation) {
+			if (!this.#saves.has(reservation) || this.#disposed) {
+				return;
+			}
+			const cutoff = this.#saves.get(reservation) ?? 0;
+			this.#saves.delete(reservation);
+			if (presentation === null) {
+				const hadExternalDirty = this.#externalSeq > this.#coveredSeq;
+				this.#reconcilePending = true;
+				if (!hadExternalDirty) {
+					this.#deadline = Date.now() + 3000;
 				}
-			});
-			return parseSettingsPresentation(response.data.presentation);
+				this.#retryBlocked = false;
+			} else {
+				this.#coveredSeq = Math.max(this.#coveredSeq, cutoff);
+				this.#savedSnapshot = {
+					presentation,
+					cutoff
+				};
+			}
+			this.#flush();
+		}
+		dispose() {
+			this.#disposed = true;
+			this.#clearTimer();
+			this.#draftIds.clear();
+			this.#saves.clear();
+			this.#apply = null;
+		}
+		#hasBarrier() {
+			return this.#draftIds.size > 0 || this.#saves.size > 0;
+		}
+		#isDirty() {
+			return this.#externalSeq > this.#coveredSeq || this.#reconcilePending;
+		}
+		#clearTimer() {
+			if (this.#timer !== null) {
+				window.clearTimeout(this.#timer);
+				this.#timer = null;
+			}
+		}
+		#flush() {
+			if (this.#disposed || this.#hasBarrier() || this.#apply === null) {
+				return;
+			}
+			if (this.#savedSnapshot !== null) {
+				const snapshot = this.#savedSnapshot;
+				this.#savedSnapshot = null;
+				if (this.#externalSeq <= snapshot.cutoff) {
+					this.#apply(snapshot.presentation);
+					this.#appliedVersion++;
+				}
+			}
+			this.#schedule();
+		}
+		#schedule() {
+			this.#clearTimer();
+			if (this.#disposed || this.#hasBarrier() || this.#reading || !this.#isDirty() || this.#retryBlocked) {
+				return;
+			}
+			const remaining = Math.max(0, this.#deadline - Date.now());
+			this.#timer = window.setTimeout(() => {
+				this.#timer = null;
+				void this.#startRead();
+			}, remaining);
+		}
+		async #startRead() {
+			if (this.#disposed || this.#hasBarrier() || this.#reading || this.#apply === null) {
+				return;
+			}
+			this.#reading = true;
+			const seq = this.#externalSeq;
+			const interactionEpoch = this.#interactionEpoch;
+			const appliedVersion = this.#appliedVersion;
+			try {
+				const presentation = await this.#read();
+				if (!this.#disposed && !this.#hasBarrier() && seq === this.#externalSeq && interactionEpoch === this.#interactionEpoch && appliedVersion === this.#appliedVersion) {
+					this.#apply?.(presentation);
+					this.#appliedVersion++;
+					this.#coveredSeq = seq;
+					this.#reconcilePending = false;
+					this.#retryCount = 0;
+				}
+			} catch (error) {
+				if (!this.#disposed && seq === this.#externalSeq) {
+					const accessDenied = this.#isAccessDenied(error);
+					if (!accessDenied && this.#retryCount === 0) {
+						this.#retryCount = 1;
+						this.#deadline = Date.now() + 3000;
+					} else {
+						this.#retryBlocked = true;
+					}
+				}
+			} finally {
+				this.#reading = false;
+				this.#flush();
+			}
+		}
+		#isAccessDenied(error) {
+			if (!main_core.Type.isObject(error)) {
+				return false;
+			}
+			const failure = error;
+			return failure.status === 403 || failure.code === 'ACCESS_DENIED' || Array.isArray(failure.errors) && failure.errors.some(entry => main_core.Type.isObject(entry) && entry.code === 'ACCESS_DENIED');
 		}
 	}
 
-	class App {
+	let App$1 = class App {
 		static #application = null;
-		static start(container, bootstrap) {
+		static #coordinator = null;
+		static #unsubscribe = null;
+		static start(container, bootstrap, subscribe) {
 			if (!main_core.Type.isElementNode(container)) {
 				throw new TypeError('App.start expects an existing DOM element');
 			}
-			const settingsState = hydrateSettingsPresentation(bootstrap);
+			const {
+				settings: settingsState,
+				navigation,
+				features
+			} = hydrateSettingsHubBootstrap(bootstrap);
+			const navigationContext = createNavigationContext(navigation);
 			const settingsService = new SettingsService();
 			this.stop();
-			this.#application = ui_vue3.BitrixVue.createApp(CrmSettingsHubRoot, {
+			const coordinator = new RefreshCoordinator(() => settingsService.get());
+			this.#coordinator = coordinator;
+			const application = ui_vue3.BitrixVue.createApp(CrmSettingsHubRoot, {
 				settingsState,
+				capabilitiesEnabled: features.capabilitiesEnabled,
 				settingsService,
-				onUpdateError: () => {
+				refreshCoordinator: coordinator,
+				onUpdateError: kind => {
+					if (kind === 'refresh') {
+						ui_notification.Center.notify({
+							id: 'crm-settings-hub-presentation-reload',
+							content: main_core.Loc.getMessage('CRM_SETTINGS_HUB_PRESENTATION_RELOAD') ?? '',
+							autoHideDelay: 0,
+							actions: [{
+								id: 'reload',
+								title: main_core.Loc.getMessage('CRM_SETTINGS_HUB_RELOAD') ?? '',
+								testId: 'crm-settings-hub-presentation-reload-action',
+								events: {
+									click: () => window.location.reload()
+								}
+							}]
+						});
+						return;
+					}
 					ui_notification.Center.notify({
 						content: main_core.Loc.getMessage('CRM_SETTINGS_HUB_SAVE_ERROR') ?? '',
 						autoHideDelay: 5000
 					});
 				}
 			});
+			application.provide(navigationContextKey, navigationContext);
+			this.#application = application;
 			try {
-				this.#application.mount(container);
+				application.mount(container);
 			} catch (error) {
 				this.stop();
 				throw error;
 			}
+			try {
+				this.#unsubscribe = subscribe(eventId => coordinator.onSignal(eventId));
+			} catch {
+				this.#unsubscribe = null;
+			}
 		}
 		static stop() {
 			try {
+				this.#unsubscribe?.();
+				this.#unsubscribe = null;
+				this.#coordinator?.dispose();
+				this.#coordinator = null;
 				this.#application?.unmount();
 			} finally {
 				this.#application = null;
 			}
+		}
+	};
+
+	function subscribeSettingsHub(onChanged) {
+		const pullClient = BX.PULL;
+		const unsubscribe = pullClient.subscribe({
+			moduleId: 'crm',
+			command: 'CRM_SETTINGS_HUB_CHANGED',
+			callback: payload => {
+				const eventId = payload?.eventId;
+				onChanged(main_core.Type.isStringFilled(eventId) ? eventId : null);
+			}
+		});
+		try {
+			pullClient.extendWatch('CRM_SETTINGS_HUB');
+		} catch (error) {
+			unsubscribe();
+			throw error;
+		}
+		return () => {
+			unsubscribe();
+		};
+	}
+
+	class App {
+		static start(container, bootstrap) {
+			App$1.start(container, bootstrap, subscribeSettingsHub);
+		}
+		static stop() {
+			App$1.stop();
 		}
 	}
 
 	exports.App = App;
 	exports.CrmSettingsHubSidePanelLink = CrmSettingsHubSidePanelLink;
 
-})(this.BX.Crm.SettingsHub.Application = this.BX.Crm.SettingsHub.Application || {}, BX, BX.UI.Notification, BX.Vue3, BX.Vue3.Mixins, BX.UI.IconSet, window, BX.UI, BX.UI.System.Input.Vue, BX.UI.Vue3.Components, BX.UI.System.Label, BX.UI.System.Label.Vue, BX.UI.Vue3.Components, BX.UI);
+})(this.BX.Crm.SettingsHub.Application = this.BX.Crm.SettingsHub.Application || {}, BX, BX.UI.Notification, BX.Vue3, BX.Vue3.Mixins, BX.UI.System.Input.Vue, BX.UI.IconSet, window, BX.UI, BX.UI.Vue3.Components, BX.Vue3.Components, BX.UI.System.Label, BX.UI.System.Label.Vue, BX.Vue3.Directives, BX.UI.Vue3.Components, BX.UI);
 //# sourceMappingURL=application.bundle.js.map

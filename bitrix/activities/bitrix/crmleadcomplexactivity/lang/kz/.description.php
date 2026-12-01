@@ -1,6 +1,9 @@
 <?php
-$MESS["CRM_COMPLEX_ACTIVITY_LEAD_DESCRIPTION"] = "Лидтер жасайды және өзгертеді, жауапкершілікті тағайындайды, кезеңдерді өзгертеді және лидтер туралы көп нәрсе жасайды";
+$MESS['CRM_COMPLEX_ACTIVITY_LEAD_DESCRIPTION_1'] = 'CRM-де лидпен орындалатын әрекетті таңдауға мүмкіндік береді: карточканы жасау немесе деректерді өзгерту';
+$MESS["CRM_COMPLEX_ACTIVITY_LEAD_DESCRIPTION_NODE_ACTION_ADD_COMMENT"] = "Пікір қосу";
 $MESS["CRM_COMPLEX_ACTIVITY_LEAD_DESCRIPTION_NODE_ACTION_CHANGE"] = "Лидтерді өзгерту";
 $MESS["CRM_COMPLEX_ACTIVITY_LEAD_DESCRIPTION_NODE_ACTION_CREATE"] = "Лидтерді жасау";
 $MESS["CRM_COMPLEX_ACTIVITY_LEAD_DESCRIPTION_NODE_ACTION_DELETE"] = "Лидтерді жою";
+$MESS["CRM_COMPLEX_ACTIVITY_LEAD_DESCRIPTION_NODE_ACTION_SET_COMPANY"] = "Байланыстырылған компанияны өзгерту";
+$MESS["CRM_COMPLEX_ACTIVITY_LEAD_DESCRIPTION_NODE_ACTION_SET_CONTACT"] = "Байланыстырылған байланысты өзгерту";
 $MESS["CRM_COMPLEX_ACTIVITY_LEAD_NAME"] = "Лид";

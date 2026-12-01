@@ -3,11 +3,15 @@
  */
 jn.define('im/messenger/controller/dialog/lib/header/buttons/buttons/buttons', (require, exports, module) => {
 	const { isOnline } = require('device/connection');
+	const { requireLazy } = require('require-lazy');
+	const { syncEntryLoader } = require('syncconnector-loader');
 
 	const { Type } = require('type');
+	const { PerfPoint } = require('debug/prism');
 
 	const {
 		Analytics,
+		CommentSubscriptionSource,
 		UserRole,
 		DialogType,
 	} = require('im/messenger/const');
@@ -22,18 +26,20 @@ jn.define('im/messenger/controller/dialog/lib/header/buttons/buttons/buttons', (
 		ChatPermission,
 		UserPermission,
 	} = require('im/messenger/lib/permission-manager');
-	const { ProjectAccessGuard } = require('im/messenger/lib/project-access-guard');
 	const { Logger } = require('im/messenger/lib/logger');
+	const { AnalyticsService } = require('im/messenger/provider/services/analytics');
 
+	const { Feature } = require('im/messenger/lib/feature');
 	const {
 		CallAudioButton,
 		CallVideoButton,
 		UnsubscribedFromCommentsButton,
 		SubscribedToCommentsButton,
+		ThreadMenuButton,
 		AddUsersButton,
 	} = require('im/messenger/controller/dialog/lib/header/buttons/buttons/button-configuration');
-
-	const { MemberSelector } = require('im/messenger/controller/selector/member');
+	const { ThreadHeaderMenu } = require('im/messenger/controller/dialog/lib/header/buttons/buttons/thread-menu');
+	const { DialogHeaderCallMenu } = require('im/messenger/controller/dialog/lib/header/buttons/buttons/call-menu');
 
 	/**
 	 * @class HeaderButtons
@@ -105,6 +111,18 @@ jn.define('im/messenger/controller/dialog/lib/header/buttons/buttons/buttons', (
 		 */
 		tapHandler(buttonId)
 		{
+			// the menu opens without the network as well: copying a link or an identifier needs none,
+			// and every item of it that does guards itself
+			if (buttonId === ThreadMenuButton.id)
+			{
+				ThreadHeaderMenu
+					.create({ dialogId: this.dialogId, dialogLocator: this.dialogLocator })
+					.open()
+				;
+
+				return;
+			}
+
 			if (!isOnline())
 			{
 				Notification.showOfflineToast();
@@ -114,28 +132,28 @@ jn.define('im/messenger/controller/dialog/lib/header/buttons/buttons/buttons', (
 
 			switch (buttonId)
 			{
-				case CallVideoButton.id: {
-					CallManager.getInstance().sendAnalyticsEvent(this.dialogId, Analytics.Element.videocall, Analytics.Section.chatWindow);
-					void CallManager.getInstance().createVideoCall(this.dialogId);
-					break;
-				}
-
+				case CallVideoButton.id:
 				case CallAudioButton.id: {
-					CallManager.getInstance().sendAnalyticsEvent(this.dialogId, Analytics.Element.audiocall, Analytics.Section.chatWindow);
-					void CallManager.getInstance().createAudioCall(this.dialogId);
+					this.handleCallButtonTap(buttonId);
 					break;
 				}
 
 				case SubscribedToCommentsButton.id: {
 					Notification.showToast(ToastType.unsubscribeFromComments, this.dialogLocator?.get('view').ui);
-					this.dialogLocator?.get('chat-service').unsubscribeFromComments(this.dialogId);
+					this.dialogLocator?.get('chat-service').unsubscribeFromComments(
+						this.dialogId,
+						CommentSubscriptionSource.threadHeader,
+					);
 
 					break;
 				}
 
 				case UnsubscribedFromCommentsButton.id: {
 					Notification.showToast(ToastType.subscribeToComments, this.dialogLocator?.get('view').ui);
-					this.dialogLocator?.get('chat-service').subscribeToComments(this.dialogId);
+					this.dialogLocator?.get('chat-service').subscribeToComments(
+						this.dialogId,
+						CommentSubscriptionSource.threadHeader,
+					);
 
 					break;
 				}
@@ -149,6 +167,108 @@ jn.define('im/messenger/controller/dialog/lib/header/buttons/buttons/buttons', (
 					break;
 				}
 			}
+		}
+
+		/**
+		 * The chat offers a call of Sync beside the call of the button while Sync is available at the
+		 * moment of the tap; otherwise the button calls as before. A group chat calls all its members by
+		 * Sync, so a chat with nobody else in it has no menu: there is nobody to call.
+		 *
+		 * @private
+		 * @param {string} buttonId
+		 * @return void
+		 */
+		handleCallButtonTap(buttonId)
+		{
+			if (!DialogHelper.isDialogId(this.dialogId))
+			{
+				if (syncEntryLoader.isCallAvailable())
+				{
+					this.openCallMenu(buttonId, () => syncEntryLoader.startCall(Number(this.dialogId)));
+
+					return;
+				}
+
+				this.startPreviousCall(buttonId);
+
+				return;
+			}
+
+			const dialog = this.store.getters['dialoguesModel/getById'](this.dialogId);
+			const verdict = dialog ? ChatPermission.canCall(dialog, true) : false;
+			if (verdict?.canCall === true && dialog.userCounter > 1 && this.isSyncChatCallAvailable())
+			{
+				this.openCallMenu(buttonId, () => syncEntryLoader.startChatCall(Number(dialog.chatId)));
+
+				return;
+			}
+
+			this.startPreviousCall(buttonId);
+		}
+
+		/**
+		 * The loader of an older `mobile` has no such method, and the two modules update separately: its Sync
+		 * counts as unavailable, the button calls as before.
+		 *
+		 * @private
+		 * @return {boolean}
+		 */
+		isSyncChatCallAvailable()
+		{
+			try
+			{
+				return syncEntryLoader.isChatCallAvailable() === true;
+			}
+			catch
+			{
+				return false;
+			}
+		}
+
+		/**
+		 * @private
+		 * @param {string} buttonId
+		 * @param {function(): void} onSyncCall
+		 * @return void
+		 */
+		openCallMenu(buttonId, onSyncCall)
+		{
+			DialogHeaderCallMenu
+				.create({
+					isVideo: buttonId === CallVideoButton.id,
+					onPreviousCall: () => this.startPreviousCall(buttonId),
+					onSyncCall,
+				})
+				.open()
+			;
+		}
+
+		/**
+		 * @private
+		 * @param {string} buttonId
+		 * @return void
+		 */
+		startPreviousCall(buttonId)
+		{
+			const callManager = CallManager.getInstance();
+			if (buttonId === CallVideoButton.id)
+			{
+				callManager.sendAnalyticsEvent(
+					this.dialogId,
+					Analytics.Element.videocall,
+					Analytics.Section.chatWindow,
+				);
+				void callManager.createVideoCall(this.dialogId);
+
+				return;
+			}
+
+			callManager.sendAnalyticsEvent(
+				this.dialogId,
+				Analytics.Element.audiocall,
+				Analytics.Section.chatWindow,
+			);
+			void callManager.createAudioCall(this.dialogId);
 		}
 
 		/**
@@ -234,6 +354,11 @@ jn.define('im/messenger/controller/dialog/lib/header/buttons/buttons/buttons', (
 				return [];
 			}
 
+			if (this.isThread() && Feature.isDialogHeaderButtonIconSupported)
+			{
+				return [ThreadMenuButton];
+			}
+
 			const commentInfo = this.store.getters['commentModel/getByDialogId'](this.dialogId);
 			if (Type.isPlainObject(commentInfo))
 			{
@@ -254,6 +379,18 @@ jn.define('im/messenger/controller/dialog/lib/header/buttons/buttons/buttons', (
 				? [SubscribedToCommentsButton]
 				: [UnsubscribedFromCommentsButton]
 			;
+		}
+
+		/**
+		 * A thread is told from the comments of a channel by its parent: the channel family keeps the
+		 * follow toggle it has today, a thread gets the menu of its own (AC-006).
+		 *
+		 * @private
+		 * @return {boolean}
+		 */
+		isThread()
+		{
+			return Boolean(DialogHelper.createByDialogId(this.dialogId)?.threadSettingsOwner);
 		}
 
 		/**
@@ -281,43 +418,158 @@ jn.define('im/messenger/controller/dialog/lib/header/buttons/buttons/buttons', (
 		}
 
 		/**
+		 * @desc The selector of the "add members" window, asked for on the first tap and kept afterwards.
+		 * The header is drawn for every dialog that opens, so the tree of the org structure, its
+		 * provider, the chat service and the guard of the parent project are not loaded with it.
+		 * @private
+		 * @return {Promise<Object>}
+		 */
+		async getMemberEntitySelector()
+		{
+			this.memberEntitySelectorModule ??= await requireLazy('im:messenger/controller/selector/member-entity');
+
+			return this.memberEntitySelectorModule.MemberEntitySelector;
+		}
+
+		/**
 		 * @private
 		 */
 		callUserAddWidget()
 		{
-			Logger.log(`${this.constructor.name}.callMemberSelector`);
+			Logger.log(`${this.constructor.name}.callUserAddWidget`);
 
-			const memberSelector = new MemberSelector({
-				onSelectMembers: this.onSelectMembers,
+			AnalyticsService.getInstance().sendUserAddButtonClicked({
+				dialogId: this.dialogId,
+				section: Analytics.Section.chatHeader,
 			});
 
-			memberSelector.open();
+			// A refusal to open is not dropped: `open()` passes it on, and without a handler here it
+			// would become an unhandled rejection. A refusal to load the selector is told about the
+			// same way: the window simply never opens.
+			this.openMemberEntitySelector().catch((error) => {
+				Logger.error(`${this.constructor.name}.callUserAddWidget.catch:`, error);
+			});
 		}
 
-		onSelectMembers = (membersIds) => {
-			const dialog = this.store.getters['dialoguesModel/getById'](this.dialogId);
-			const dialogHelper = dialog ? DialogHelper.createByModel(dialog) : null;
-			const accessCheck = dialogHelper?.inheritsParentChatMembership
-				? ProjectAccessGuard.canAddUsersToProjectChildChat(dialog.parentChatId ?? 0, membersIds)
-				: Promise.resolve(true);
+		/**
+		 * @private
+		 * @return {Promise<void>}
+		 */
+		async openMemberEntitySelector()
+		{
+			const MemberEntitySelector = await this.getMemberEntitySelector();
 
-			accessCheck
-				.then((canAdd) => {
-					if (!canAdd)
-					{
-						return null;
-					}
+			const selector = new MemberEntitySelector({
+				dialogId: this.dialogId,
+				onSelectMemberEntities: this.onSelectMemberEntities,
+			});
 
-					const chatSettings = Application.storage.getObject('settings.chat', {
-						historyShow: true,
-					});
-					const chatService = this.dialogLocator.get('chat-service');
+			await selector.open();
+		}
 
-					return chatService.addToChat(dialog.chatId, membersIds, chatSettings.historyShow);
-				})
-				.catch((errors) => {
-					Logger.error('MemberSelector.onSelectMembers error: ', errors);
+		/**
+		 * @param {Array<MemberEntity>} addedEntities the part of the selection the chat does not have
+		 * yet: the selector counts it against the composition the window was opened with
+		 */
+		onSelectMemberEntities = async (addedEntities) => {
+			// One tap costs two requests at most, and they are the calls themselves: the delta comes
+			// counted from the selector. `Confirm Access` holds the wait for the user as well, so that
+			// its time is told apart from the time of the calls.
+			const point = new PerfPoint('IM Add Members Submit', `dialog ${this.dialogId}`).start();
+
+			try
+			{
+				// The two calls take people and nodes and nothing else, so an element of any other type
+				// never reaches the server. It is reported instead of being dropped: silence here reads
+				// as "the whole selection went through".
+				const MemberEntitySelector = await this.getMemberEntitySelector();
+
+				const {
+					userIds,
+					structureNodes,
+					unsupportedEntities,
+				} = MemberEntitySelector.splitEntities(addedEntities);
+
+				if (userIds.length === 0 && structureNodes.length === 0)
+				{
+					// The alert waits for the user, so the measurement stops before it.
+					point.end();
+					await MemberEntitySelector.showUnsupportedEntitiesError(unsupportedEntities);
+
+					return;
+				}
+
+				const dialog = this.store.getters['dialoguesModel/getById'](this.dialogId);
+				if (!dialog)
+				{
+					Logger.error(`${this.constructor.name}.onSelectMemberEntities: unknown dialog`, this.dialogId);
+
+					return;
+				}
+
+				// The confirmation waits for the user, and that wait is unavoidable: it happens before
+				// the calls. It gets a measurement of its own so that it is told apart from the network.
+				point.startPoint('Confirm Access');
+				const isConfirmed = await MemberEntitySelector.confirmAdditionToProjectChildChat(dialog, addedEntities);
+				point.endPoint('Confirm Access', { isConfirmed });
+				if (!isConfirmed)
+				{
+					return;
+				}
+
+				const chatSettings = Application.storage.getObject('settings.chat', {
+					historyShow: true,
 				});
+
+				const { usersErrors, nodesErrors } = await MemberEntitySelector.sendEntities({
+					chatService: this.dialogLocator.get('chat-service'),
+					chatId: dialog.chatId,
+					userIds,
+					structureNodes,
+					historyShow: chatSettings.historyShow,
+					probe: {
+						onUsersCallStart: () => point.startPoint('Add Users'),
+						onUsersCallEnd: () => point.endPoint('Add Users', { itemsCount: userIds.length }),
+						onNodesCallStart: () => point.startPoint('Link Nodes'),
+						onNodesCallEnd: () => point.endPoint('Link Nodes', { itemsCount: structureNodes.length }),
+					},
+				});
+
+				// The alerts below wait for the user, so the measurement stops with the calls. The
+				// `finally` below only covers the branches that never get here.
+				point.end();
+
+				// The linking is confirmed before the alerts and not after them: an alert dismissed with
+				// the system back button never resolves, and word of what went through must not wait on
+				// word of what did not.
+				if (!nodesErrors)
+				{
+					MemberEntitySelector.showStructureNodesLinkedToast(structureNodes.length);
+				}
+
+				// Each call is told about on its own: they are independent, and a message about the whole
+				// selection would name a part that is in the chat already.
+				await MemberEntitySelector.showCallError(usersErrors);
+				await MemberEntitySelector.showCallError(nodesErrors);
+				await MemberEntitySelector.showUnsupportedEntitiesError(unsupportedEntities);
+			}
+			catch (errors)
+			{
+				Logger.error('MemberEntitySelector.onSelectMemberEntities error: ', errors);
+
+				// The alert waits for the user, so the measurement stops before it.
+				point.end();
+
+				// A failure of the handler is told about in the words a refused call is told about by:
+				// this entry point has nothing of its own to say it with. A throw is not a list of
+				// errors of the server, so what is not a list goes on as an empty one.
+				const MemberEntitySelector = await this.getMemberEntitySelector();
+				await MemberEntitySelector.showCallError(Type.isArray(errors) ? errors : []);
+			}
+			finally
+			{
+				point.end();
+			}
 		};
 
 		/**

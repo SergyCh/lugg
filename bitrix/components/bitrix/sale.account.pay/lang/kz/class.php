@@ -1,5 +1,5 @@
 <?php
-$MESS["SALE_ACCESS_DENIED"] = "Пайдаланушы шотын көру үшін авторландыру керек.";
+$MESS["SALE_ACCESS_DENIED"] = "Пайдаланушы шотын қарау үшін авторландыру керек.";
 $MESS["SAP_BASKET_NAME"] = "#SUM# ішкі шотына енгізу";
 $MESS["SAP_EMPTY_CURRENCY_CODE"] = "Валюта мәні таңдалмаған";
 $MESS["SAP_EMPTY_PAY_SYSTEM_ID"] = "Төлем жүйесінің дұрыс емес ID-і";

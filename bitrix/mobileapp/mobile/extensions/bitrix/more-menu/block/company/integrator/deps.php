@@ -14,7 +14,7 @@ return [
 		'layout/pure-component',
 		'layout/ui/info-helper',
 		'layout/ui/feedback-form-opener',
-		'more-menu/analytics',
+		'more-menu/block/company/card-border',
 		'ui-system/blocks/avatar',
 		'ui-system/blocks/chips/chip-button',
 		'ui-system/blocks/icon',

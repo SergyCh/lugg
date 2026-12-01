@@ -64,7 +64,8 @@
 .bizproc-automation-status {
 	clear: both;
 	display: block;
-	width: 100%;
+	width: max-content;
+	min-width: 100%;
 	margin: -25px 0 15px 0;
 }
 
@@ -93,6 +94,10 @@
 	-webkit-box-sizing: border-box;
 	-moz-box-sizing: border-box;
 	box-sizing: border-box;
+}
+
+.bizproc-automation-status-list > .bizproc-automation-status-list-item {
+	width: 190px;
 }
 
 .bizproc-automation-status:last-child .bizproc-automation-status-list-item {
@@ -682,6 +687,7 @@
 	z-index: 9;
 	display: block;
 	margin: 0 4px 0 0;
+	overflow-anchor: none;
 }
 
 

@@ -1,0 +1,6 @@
+<?php
+$MESS['DISK_RENAME_FILE_ACTIVITY_DESCRIPTION_NAME'] = 'Дискіде файл атауын өзгерту';
+$MESS['DISK_RENAME_FILE_ACTIVITY_DESCRIPTION_RETURN_DETAIL_URL'] = 'Қарап шығуға арналған URL';
+$MESS['DISK_RENAME_FILE_ACTIVITY_DESCRIPTION_RETURN_NAME'] = 'Файл атауы';
+$MESS['DISK_RENAME_FILE_ACTIVITY_DESCRIPTION_RETURN_OBJECT_ID'] = 'Дискі файлының ID';
+$MESS['DISK_RENAME_FILE_ACTIVITY_DESCRIPTION_TEXT'] = 'Дискідегі файл жаңа атау алады. Бастапқы кеңейтімі сақталады';

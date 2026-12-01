@@ -84,6 +84,11 @@ export const MessengerAirPopup = defineComponent({
 		{
 			return `#${CONTENT_ID_PREFIX}${this.id}`;
 		},
+		// the dialog id carries a per-instance suffix, so the anchors are built from testId when it is given
+		testAnchor(): string
+		{
+			return this.testId || this.id;
+		},
 	},
 	watch: {
 		title(): void
@@ -100,6 +105,7 @@ export const MessengerAirPopup = defineComponent({
 		this.dialog.show();
 		this.pinPopupToViewport();
 		this.setAccessibleNames();
+		this.markTestAnchors();
 	},
 	mounted(): void
 	{
@@ -122,7 +128,7 @@ export const MessengerAirPopup = defineComponent({
 			const classes = [MESSENGER_SCOPE_CLASS, this.className].filter(Boolean).join(' ');
 
 			const contentId = `${CONTENT_ID_PREFIX}${this.id}`;
-			const contentTestId = `${this.testId || this.id}-content`;
+			const contentTestId = `${this.testAnchor}-content`;
 
 			return Tag.render`<div id="${contentId}" class="${classes}" data-testid="${contentTestId}"></div>`;
 		},
@@ -192,6 +198,7 @@ export const MessengerAirPopup = defineComponent({
 			{
 				this.dialog?.setTitle(this.title);
 				this.setAccessibleNames();
+				this.markTestAnchors();
 
 				return;
 			}
@@ -243,6 +250,13 @@ export const MessengerAirPopup = defineComponent({
 			// the title node keeps its id while its text changes, so the name needs no syncing
 			titleNode.id = `${TITLE_ID_PREFIX}${this.id}`;
 			popupContainer.setAttribute('aria-labelledby', titleNode.id);
+		},
+		// the header of the dialog belongs to ui.system.dialog and carries no anchors of its own, so the
+		// title with its counter and the close button get theirs here, next to the accessible names
+		markTestAnchors(): void
+		{
+			this.getTitleNode()?.setAttribute('data-testid', `${this.testAnchor}-title`);
+			this.getCloseButtonNode()?.setAttribute('data-testid', `${this.testAnchor}-close-btn`);
 		},
 		getCloseButtonNode(): HTMLButtonElement | null
 		{

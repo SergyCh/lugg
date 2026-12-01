@@ -150,25 +150,30 @@ class CIMChat
 
 		$chat = Chat::getInstance($toChatId);
 		$lastMessageIdInChat = $chat->getLastMessageId();
+		// The border of a cleanup for everyone lives on the chat: a reader without a relation has no
+		// other one, and a member the walk of the cleanup has not reached yet still carries the old one.
+		$startId = $chat->getHistoryStartId();
 		$limitById = '';
 		$limitFetchMessages = 30;
 		$relations = \CIMChat::GetRelationById($toChatId, false, $bTimeZone, false);
 		if (isset($relations[$fromUserId]))
 		{
-			if ($relations[$fromUserId]['START_ID'] > 0)
-			{
-				$limitById = 'AND M.ID >= '.intval($relations[$fromUserId]['START_ID']);
-			}
+			$startId = max($startId, (int)$relations[$fromUserId]['START_ID']);
 
 			//if ($relations[$fromUserId]['STATUS'] != IM_STATUS_READ && $relations[$fromUserId]['COUNTER'] > $limitFetchMessages)
 			$messageCountFilter = \Bitrix\Main\ORM\Query\Query::filter()
-				->where('ID', '>=', (int)$relations[$fromUserId]['START_ID'])
+				->where('ID', '>=', $startId)
 				->where('ID', '>=', (int)$relations[$fromUserId]['LAST_ID'])
 				->where('ID', '<=', $lastMessageIdInChat)
 				->where('CHAT_ID', $toChatId)
 			;
 			$messageCount = \Bitrix\Im\Model\MessageTable::getCount($messageCountFilter);
 			$limitFetchMessages = max($messageCount, 30);
+		}
+
+		if ($startId > 0)
+		{
+			$limitById = 'AND M.ID >= '.$startId;
 		}
 
 		if (!$bTimeZone)
@@ -504,11 +509,14 @@ class CIMChat
 		return $arResult;
 	}
 
-	function GetLastMessageLimit($chatId, $messageStartId, $messageEndId = 0, $loadExtraData = false, $bTimeZone = true, $order = 'DESC')
+	function GetLastMessageLimit($chatId, $messageStartId, $messageEndId = 0, $loadExtraData = false, $bTimeZone = true, $order = 'DESC', $limit = 0, $lastId = 0, $lastDate = 0)
 	{
 		$messageStartId = intval($messageStartId);
 		$messageEndId = intval($messageEndId);
 		$chatId = intval($chatId);
+		$limit = intval($limit);
+		$lastId = intval($lastId);
+		$lastDate = intval($lastDate);
 
 		if ($chatId <= 0)
 		{
@@ -523,9 +531,52 @@ class CIMChat
 			return false;
 		}
 
+		$paginated = ($limit > 0 || $lastId > 0);
+
 		global $DB;
 		if (!$bTimeZone)
 			CTimeZone::Disable();
+
+		$keysetFilter = "";
+		if ($lastId > 0)
+		{
+			if ($lastDate > 0)
+			{
+				// Self-contained compound cursor (DATE_CREATE, ID): the boundary date is carried by the
+				// caller, so the cursor stays valid even if the boundary message is physically deleted
+				// between pages. Compared as a timestamp via the same expression used for the output,
+				// which keeps it consistent with the NEXT_DATE the caller received.
+				$cursorDate = (string)$lastDate;
+				$cursorExpr = $DB->DatetimeToTimestampFunction('M.DATE_CREATE');
+			}
+			else
+			{
+				// Backward-compatible fallback (cursor without a date): resolve the boundary date from the
+				// row, scoped to the same chat and message window so a foreign LAST_ID cannot probe.
+				$cursorDate = "(SELECT DATE_CREATE FROM b_im_message WHERE ID = ".$lastId."
+					AND CHAT_ID = ".$chatId."
+					AND ID >= ".$messageStartId.
+					($messageEndId > 0? " AND ID <= ".$messageEndId: "").")";
+				$cursorExpr = "M.DATE_CREATE";
+			}
+
+			if ($order == 'ASC')
+			{
+				$keysetFilter = "
+				AND (
+					".$cursorExpr." > ".$cursorDate."
+					OR (".$cursorExpr." = ".$cursorDate." AND M.ID > ".$lastId.")
+				)";
+			}
+			else
+			{
+				$keysetFilter = "
+				AND (
+					".$cursorExpr." < ".$cursorDate."
+					OR (".$cursorExpr." = ".$cursorDate." AND M.ID < ".$lastId.")
+				)";
+			}
+		}
 
 		$strSql = "
 			SELECT
@@ -541,8 +592,14 @@ class CIMChat
 				M.CHAT_ID = ".$chatId."
 				AND M.ID >= ".$messageStartId."
 				".($messageEndId > 0? "AND M.ID <= ".$messageEndId: "")."
-			ORDER BY M.DATE_CREATE ".($order == 'ASC'? 'ASC': 'DESC')."
+				".$keysetFilter."
+			ORDER BY M.DATE_CREATE ".($order == 'ASC'? 'ASC': 'DESC').($paginated? ", M.ID ".($order == 'ASC'? 'ASC': 'DESC'): "")."
 		";
+
+		if ($limit > 0)
+		{
+			$strSql = $DB->TopSql($strSql, $limit);
+		}
 
 		if (!$bTimeZone)
 			CTimeZone::Enable();
@@ -617,14 +674,20 @@ class CIMChat
 			$arResult['userInChat']  = $arChat['userInChat'];
 			$arResult['userChatBlockStatus'] = $arChat['userChatBlockStatus'];
 
-			$ar = CIMContactList::GetUserData(array(
-					'ID' => $arUsers[$chatId],
-					'DEPARTMENT' => ($bDepartment? 'Y': 'N'),
-					'USE_CACHE' => 'N'
-				)
-			);
-			$arResult['users'] = $ar['users'];
-			$arResult['userInGroup']  = $ar['userInGroup'];
+			// Empty page (a normal pagination outcome) has no authors: GetUserData() returns false for an
+			// empty ID list, so skip it and keep the already-initialized empty users/userInGroup arrays.
+			$authorIds = $arUsers[$chatId] ?? array();
+			if (!empty($authorIds))
+			{
+				$ar = CIMContactList::GetUserData(array(
+						'ID' => $authorIds,
+						'DEPARTMENT' => ($bDepartment? 'Y': 'N'),
+						'USE_CACHE' => 'N'
+					)
+				);
+				$arResult['users'] = $ar['users'];
+				$arResult['userInGroup']  = $ar['userInGroup'];
+			}
 			$arResult['chat'] = $arChat['chat'];
 		}
 
@@ -2540,9 +2603,9 @@ class CIMChat
 			return false;
 		}
 
-		if (isset($arParams['MESSAGE']))
+		if (isset($arParams['MESSAGE']) && is_scalar($arParams['MESSAGE']))
 		{
-			$message = trim($arParams['MESSAGE']);
+			$message = trim((string)$arParams['MESSAGE']);
 		}
 
 		if (isset($message) && $message)
@@ -3174,19 +3237,28 @@ class CIMChat
 	{
 		global $DB;
 
-		self::hide($chatData['ID']);
+		$chatId = (int)$chatData['ID'];
 
-		$strSQL = "DELETE FROM b_im_chat WHERE ID = ".$chatData['ID'];
+		self::hide($chatId);
+
+		// the entries of a comment thread are addressed by its channel and by the key of its post, so the
+		// address is read while the chat still stands and the index is emptied by the background batch
+		\Bitrix\Main\DI\ServiceLocator::getInstance()
+			->get(IM\V2\Integration\Search\IndexService::class)
+			->onChatDeleted(Chat::getInstance($chatId))
+		;
+
+		$strSQL = "DELETE FROM b_im_chat WHERE ID = ".$chatId;
 		$DB->Query($strSQL, true);
 
-		$strSQL = "DELETE FROM b_im_relation WHERE CHAT_ID = ".$chatData['ID'];
+		$strSQL = "DELETE FROM b_im_relation WHERE CHAT_ID = ".$chatId;
 		$DB->Query($strSQL, true);
 
-		$strSQL = "DELETE FROM b_im_message WHERE CHAT_ID = ".$chatData['ID'];
+		$strSQL = "DELETE FROM b_im_message WHERE CHAT_ID = ".$chatId;
 		$DB->Query($strSQL, true);
 
-		IM\V2\Link\Url\UrlCollection::deleteByChatsIds([(int)$chatData['ID']]);
-		IM\V2\Chat::cleanCache((int)$chatData['ID']);
+		IM\V2\Link\Url\UrlCollection::deleteByChatsIds([$chatId]);
+		IM\V2\Chat::cleanCache($chatId);
 
 		if ($chatData['DISK_FOLDER_ID'])
 		{

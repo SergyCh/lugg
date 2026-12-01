@@ -1,4 +1,5 @@
 <?php
+$MESS['CRM_BIC_COMPANY_CATEGORY_DEFAULT_NAME'] = 'Hauptkategorie';
 $MESS["CRM_BIC_COMPANY_FIELD_ADDRESS_1"] = "Adresse 1";
 $MESS["CRM_BIC_COMPANY_FIELD_ADDRESS_2"] = "Adresse 2";
 $MESS["CRM_BIC_COMPANY_FIELD_ADDRESS_CITY"] = "Stadt";
@@ -14,6 +15,10 @@ $MESS["CRM_BIC_COMPANY_FIELD_ASSIGNED_BY_ID_FULL"] = "Die ID des Nutzers, der f�
 $MESS["CRM_BIC_COMPANY_FIELD_ASSIGNED_BY_NAME"] = "Vorname der verantwortlichen Person";
 $MESS["CRM_BIC_COMPANY_FIELD_ASSIGNED_BY_NAME_FULL"] = "Der Name des Nutzers, der für dieses Unternehmen verantwortlich ist";
 $MESS["CRM_BIC_COMPANY_FIELD_BANKING_DETAILS"] = "Bankverbindung";
+$MESS['CRM_BIC_COMPANY_FIELD_CATEGORY'] = 'Unternehmenskategorie';
+$MESS['CRM_BIC_COMPANY_FIELD_CATEGORY_FULL'] = 'Die ID und der Name der Unternehmenskategorie';
+$MESS['CRM_BIC_COMPANY_FIELD_CATEGORY_ID'] = 'Unternehmenskategorie-ID';
+$MESS['CRM_BIC_COMPANY_FIELD_CATEGORY_NAME'] = 'Name der Unternehmenskategorie';
 $MESS["CRM_BIC_COMPANY_FIELD_COMMENTS"] = "Kommentare";
 $MESS["CRM_BIC_COMPANY_FIELD_COMPANY_TYPE"] = "Unternehmenstyp";
 $MESS["CRM_BIC_COMPANY_FIELD_COMPANY_TYPE_ID"] = "ID des Unternehmenstyps";
@@ -58,4 +63,4 @@ $MESS["CRM_BIC_COMPANY_FIELD_UTM_SOURCE"] = "Ad source (utm_source)";
 $MESS["CRM_BIC_COMPANY_FIELD_UTM_TERM"] = "Ad term (utm_term)";
 $MESS["CRM_BIC_COMPANY_FIELD_WEB"] = "URL (mehrfach)";
 $MESS["CRM_BIC_COMPANY_TABLE"] = "Unternehmen";
-$MESS["CRM_BIC_COMPANY_TABLE_DESCRIPTION_FULL"] = "Beinhaltet grundlegende Informationen über Unternehmen: Namen, Branchen, Details sowie verantwortliche Nutzer.";
+$MESS["CRM_BIC_COMPANY_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Daten aus Systemfeldern von CRM-Unternehmen: Namen, Typen und Tätigkeitsbereiche, Verantwortliche, Adressen, Firmendaten, Jahresumsatz und Kontaktdaten.";

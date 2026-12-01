@@ -2,12 +2,16 @@
 $MESS["BIZPROC_EMPLOYEE_COMPATIBLE_MODE"] = "Activer le mode de compatibilité pour le type 'Lier à l'employé'";
 $MESS["BIZPROC_LIMIT_SIMULTANEOUS_PROCESSES"] = "Taille maximale (octets)";
 $MESS["BIZPROC_LOG_CLEANUP_DAYS"] = "La durée de conservation du log d'un processus d’entreprise (jours)";
-$MESS["BIZPROC_LOG_SKIP_TYPES"] = "Ne pas enregistrer les évènements";
+$MESS["BIZPROC_LOG_SKIP_TYPES"] = "Ne pas enregistrer les événements";
 $MESS["BIZPROC_LOG_SKIP_TYPES_1_1"] = "début de l'activité";
 $MESS["BIZPROC_LOG_SKIP_TYPES_2_1"] = "fin de l'activité";
 $MESS["BIZPROC_NAME_TEMPLATE"] = "Format d'affichage du nom";
 $MESS["BIZPROC_OPTIONS_NAME_IN_SITE_FORMAT"] = "Format du site";
 $MESS["BIZPROC_OPT_LOCKED_WI_PATH"] = "Chemin d'accès de la liste des processus d'entreprise en suspens";
+$MESS["BIZPROC_OPT_STORAGE_DISK_BLOCK_BUFFER"] = "Bloquer l'écriture si l'espace libre de Drive est inférieur à (Mo)";
+$MESS["BIZPROC_OPT_STORAGE_DISK_BUFFER_ORDER_ERROR"] = "Le seuil d'espace libre pour l'avertissement doit dépasser celui du blocage de l'écriture, sinon l'avertissement ne s'affichera pas. Les paramètres n'ont pas été enregistrés.";
+$MESS["BIZPROC_OPT_STORAGE_DISK_BUFFER_RANGE_ERROR"] = "Indiquez un entier entre 0 et #MAX# Mo pour les seuils de blocage de l'écriture et d'avertissement. Les paramètres n'ont pas été enregistrés.";
+$MESS["BIZPROC_OPT_STORAGE_DISK_WARNING_BUFFER"] = "Avertir si l'espace libre de Drive est inférieur à (Mo)";
 $MESS["BIZPROC_OPT_TIME_LIMIT"] = "Délai d'attente minimum d'une réponse";
 $MESS["BIZPROC_OPT_TIME_LIMIT_D"] = "jours";
 $MESS["BIZPROC_OPT_TIME_LIMIT_H"] = "heures";

@@ -1,4 +1,5 @@
 <?php
+$MESS['CRM_BIC_COMPANY_CATEGORY_DEFAULT_NAME'] = 'Негізгі';
 $MESS["CRM_BIC_COMPANY_FIELD_ADDRESS_1"] = "Мекенжай 1";
 $MESS["CRM_BIC_COMPANY_FIELD_ADDRESS_2"] = "Мекенжай 2";
 $MESS["CRM_BIC_COMPANY_FIELD_ADDRESS_CITY"] = "Қала";
@@ -14,6 +15,10 @@ $MESS["CRM_BIC_COMPANY_FIELD_ASSIGNED_BY_ID_FULL"] = "Компанияға жа�
 $MESS["CRM_BIC_COMPANY_FIELD_ASSIGNED_BY_NAME"] = "Жауапты адамның аты";
 $MESS["CRM_BIC_COMPANY_FIELD_ASSIGNED_BY_NAME_FULL"] = "Компанияға жауапты болып тағайындалған пайдаланушының аты";
 $MESS["CRM_BIC_COMPANY_FIELD_BANKING_DETAILS"] = "Банк деректемелері";
+$MESS['CRM_BIC_COMPANY_FIELD_CATEGORY'] = 'Компания санаты';
+$MESS['CRM_BIC_COMPANY_FIELD_CATEGORY_FULL'] = 'Компания санатының идентификаторы мен атауы';
+$MESS['CRM_BIC_COMPANY_FIELD_CATEGORY_ID'] = 'Компания санатының идентификаторы';
+$MESS['CRM_BIC_COMPANY_FIELD_CATEGORY_NAME'] = 'Компания санатының атауы';
 $MESS["CRM_BIC_COMPANY_FIELD_COMMENTS"] = "Пікірлер";
 $MESS["CRM_BIC_COMPANY_FIELD_COMPANY_TYPE"] = "Компания түрі";
 $MESS["CRM_BIC_COMPANY_FIELD_COMPANY_TYPE_ID"] = "Компания түрінің идентификаторы";
@@ -58,4 +63,4 @@ $MESS["CRM_BIC_COMPANY_FIELD_UTM_SOURCE"] = "Жарнама көзі (utm_source
 $MESS["CRM_BIC_COMPANY_FIELD_UTM_TERM"] = "Жарнамалық термин (utm_term)";
 $MESS["CRM_BIC_COMPANY_FIELD_WEB"] = "URL (көп.)";
 $MESS["CRM_BIC_COMPANY_TABLE"] = "Компания";
-$MESS["CRM_BIC_COMPANY_TABLE_DESCRIPTION_FULL"] = "Жинақта компаниялар туралы негізгі деректер бар: олардың атаулары, қызмет салалары, деректемелері және олармен жұмыс істейтін қызметкерлер туралы ақпарат.";
+$MESS["CRM_BIC_COMPANY_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "CRM компанияларының жүйелік өрістеріндегі деректер: атаулары, түрлері мен қызмет саласы, жауаптылары, мекенжайлары, деректемелері, жылдық айналымы және байланыс деректері.";

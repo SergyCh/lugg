@@ -9,4 +9,4 @@ $MESS["DETAIL_CARD_DISCARD_CHANGES_ALERT_TITLE"] = "Cofnąć zmiany?";
 $MESS["DETAIL_CARD_RECORD_NOT_FOUND_2"] = "Nie znaleziono pozycji.";
 $MESS["DETAIL_CARD_RECORD_SAVE_SUCCESS_WITH_ERRORS"] = "Dane zostały zapisane, ale wykryto następujące problemy:";
 $MESS["DETAIL_CARD_SAVE"] = "Zapisz";
-$MESS["DETAIL_CARD_SAVING"] = "Zapisywanie…";
+$MESS["DETAIL_CARD_SAVING"] = "Zapisywanie...";

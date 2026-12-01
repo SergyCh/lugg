@@ -12,6 +12,13 @@ this.BX.Note = this.BX.Note || {};
 		[NoteTheme.LIGHT]: '--ui-context-content-light',
 		[NoteTheme.DARK]: '--ui-context-content-dark'
 	});
+
+	/**
+	 * Class of the popup of a `ui.date-picker` calendar owned by the module. Set it on the picker's
+	 * popup, and the dark-theme repaint of the widget in theme-context.css applies - the widget
+	 * predates the air palette and paints itself off tokens that never flip with the context.
+	 */
+	const NOTE_DATE_PICKER_POPUP_CLASS = 'note-date-picker-popup';
 	const NOTE_THEME_EVENT = 'BX.Note.ThemeContext:changed';
 	let currentTheme = NoteTheme.LIGHT;
 	function normalize(theme) {
@@ -132,6 +139,35 @@ this.BX.Note = this.BX.Note || {};
 			}) => apply(data?.theme));
 		},
 		/**
+		 * Theme a foreign popup by its content container — used for Disk's file picker, which hands its
+		 * container back through an `onOpen` callback and knows nothing about the document theme (the
+		 * theme is a module setting, invisible to the portal). Its styles are built on design tokens, so
+		 * scoping the context class over the popup is enough; its own CSS is never touched.
+		 *
+		 * @returns A detach function. Call it when the popup closes — otherwise every reopen would leave
+		 *          another live theme subscription behind.
+		 */
+		themeForeignContainer(container) {
+			const popupEl = container?.closest?.('.popup-window') ?? container ?? null;
+			if (!popupEl) {
+				return () => {};
+			}
+			const apply = theme => {
+				main_core.Dom.removeClass(popupEl, DESIGN_CONTEXT_CLASS[NoteTheme.LIGHT]);
+				main_core.Dom.removeClass(popupEl, DESIGN_CONTEXT_CLASS[NoteTheme.DARK]);
+				main_core.Dom.addClass(popupEl, DESIGN_CONTEXT_CLASS[normalize(theme)]);
+			};
+			apply(currentTheme);
+			const unsubscribe = this.subscribe(({
+				data
+			}) => apply(data?.theme));
+			return () => {
+				unsubscribe();
+				main_core.Dom.removeClass(popupEl, DESIGN_CONTEXT_CLASS[NoteTheme.LIGHT]);
+				main_core.Dom.removeClass(popupEl, DESIGN_CONTEXT_CLASS[NoteTheme.DARK]);
+			};
+		},
+		/**
 		 * Theme an `ui.entity-selector` Dialog (the dropdown popup with tabs/search).
 		 * The selector's outer popup-window is created lazily on first open, so the
 		 * design-system context class is (re)applied every onShow and removed on hide.
@@ -185,6 +221,7 @@ this.BX.Note = this.BX.Note || {};
 		}
 	};
 
+	exports.NOTE_DATE_PICKER_POPUP_CLASS = NOTE_DATE_PICKER_POPUP_CLASS;
 	exports.NoteTheme = NoteTheme;
 	exports.NoteThemeContext = NoteThemeContext;
 

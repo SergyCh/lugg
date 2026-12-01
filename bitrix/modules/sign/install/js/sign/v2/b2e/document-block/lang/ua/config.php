@@ -1,7 +1,9 @@
 <?php
 $MESS["SIGN_DOCUMENT_BLOCK_DELETE_BUTTON"] = "Видалити";
 $MESS["SIGN_DOCUMENT_BLOCK_DOWNLOAD_BUTTON"] = "Завантажити";
+$MESS["SIGN_DOCUMENT_BLOCK_DOWNLOAD_ERROR"] = "Не вдалося звантажити документ.";
 $MESS["SIGN_DOCUMENT_BLOCK_EDIT_BUTTON"] = "Змінити";
+$MESS["SIGN_DOCUMENT_BLOCK_LOADING_INFO"] = "Завантажується...";
 $MESS["SIGN_DOCUMENT_BLOCK_REPLACE_BUTTON"] = "Замінити";
 $MESS["SIGN_DOCUMENT_BLOCK_REPLACE_CONFIRM_OK"] = "Замінити";
 $MESS["SIGN_DOCUMENT_BLOCK_REPLACE_CONFIRM_TEXT"] = "Файл, доданий раніше, буде замінено на вибраний.";

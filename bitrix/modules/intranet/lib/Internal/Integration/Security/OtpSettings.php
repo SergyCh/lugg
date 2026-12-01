@@ -4,10 +4,12 @@ declare(strict_types = 1);
 
 namespace Bitrix\Intranet\Internal\Integration\Security;
 
+use Bitrix\Intranet\Internal\Repository\MandatoryOtpAuditRepository;
 use Bitrix\Intranet\Repository\UserRepository;
 use Bitrix\Main\Analytics\AnalyticsEvent;
 use Bitrix\Main\ArgumentOutOfRangeException;
 use Bitrix\Main\ArgumentTypeException;
+use Bitrix\Main\Engine\CurrentUser;
 use Bitrix\Main\Loader;
 use Bitrix\Main\LoaderException;
 use Bitrix\Main\SystemException;
@@ -20,6 +22,7 @@ class OtpSettings
 	/** @var array<int, PersonalOtp> */
 	private static array $userOtpData = [];
 	private bool $isAvailable;
+	private MandatoryOtpAuditRepository $mandatoryOtpAuditRepository;
 
 	/**
 	 * @throws LoaderException
@@ -27,6 +30,7 @@ class OtpSettings
 	public function __construct()
 	{
 		$this->isAvailable = Loader::includeModule('security');
+		$this->mandatoryOtpAuditRepository = new MandatoryOtpAuditRepository();
 	}
 
 	public function isAvailable(): bool
@@ -155,6 +159,8 @@ class OtpSettings
 			return;
 		}
 
+		$wasMandatory = $this->isMandatoryUsing();
+
 		Otp::setMandatoryUsing($isMandatory);
 
 		if (Loader::includeModule('bitrix24'))
@@ -191,6 +197,27 @@ class OtpSettings
 				(new Bitrix24\Public\Command\Otp\DisableNotificationsCommand())->run();
 			}
 		}
+
+		$this->saveMandatoryChangeTrace($wasMandatory);
+	}
+
+	private function saveMandatoryChangeTrace(bool $wasMandatory): void
+	{
+		$isMandatoryNow = $this->isMandatoryUsing();
+
+		if ($isMandatoryNow === $wasMandatory)
+		{
+			return;
+		}
+
+		if ($isMandatoryNow)
+		{
+			$this->mandatoryOtpAuditRepository->clearDisabling();
+
+			return;
+		}
+
+		$this->mandatoryOtpAuditRepository->saveDisabling((int)CurrentUser::get()->getId(), time());
 	}
 
 	/**

@@ -1,5 +1,3 @@
-@import url('../debug-bar-variables.css');
-
 .debug-bar-panel {
 	height: var(--debug-bar-height-default);
 	display: flex;
@@ -97,6 +95,47 @@
 	flex: 1;
 	overflow-y: auto;
 	padding: var(--debug-bar-spacing-sm) var(--debug-bar-spacing-sm);
+}
+
+.debug-bar-active-run {
+	display: flex;
+	align-items: center;
+	gap: var(--debug-bar-spacing-sm);
+	padding: var(--debug-bar-spacing-sm) var(--debug-bar-spacing-lg);
+	border-bottom: 1px solid var(--debug-bar-border-light);
+	font-size: var(--debug-bar-font-size-base);
+}
+
+.debug-bar-active-run-title {
+	font-weight: var(--ui-font-weight-medium);
+}
+
+.debug-bar-active-run-time {
+	color: var(--debug-bar-text-secondary);
+}
+
+.debug-bar-active-run-document {
+	color: var(--ui-color-link-primary-base);
+}
+
+.debug-bar-active-run-finish {
+	margin-left: auto;
+	border: none;
+	background: transparent;
+	padding: 0;
+	cursor: pointer;
+	color: var(--ui-color-accent-main-alert);
+	font-size: inherit;
+}
+
+.debug-bar-active-run-finish:focus-visible {
+	outline: 2px solid var(--ui-color-primary, #3399FF);
+	outline-offset: 2px;
+	border-radius: var(--debug-bar-border-radius-sm);
+}
+
+.debug-bar-content:focus:not(:focus-visible) {
+	outline: none;
 }
 
 .debug-bar-loading,

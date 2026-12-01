@@ -61,6 +61,14 @@ return [
 					);
 				},
 			],
+			'intranet.service.otp.scenario' => [
+				'className' => \Bitrix\Intranet\Public\Service\Otp\OtpScenarioService::class,
+			],
+			'intranet.service.otp.messenger_confirmation' => [
+				'constructor' => static function () {
+					return \Bitrix\Intranet\Internal\Factory\Otp\MessengerConfirmationFactory::create();
+				},
+			],
 			'intranet.repository.iblock.department' => [
 				'className' => \Bitrix\Intranet\Repository\IblockDepartmentRepository::class,
 			],
@@ -86,6 +94,14 @@ return [
 			],
 			'intranet.service.invitation.token' => [
 				'className' => \Bitrix\Intranet\Service\InviteTokenService::class,
+			],
+			'intranet.service.invitation.email-rate-limiter' => [
+				'constructor' => static fn() => new \Bitrix\Intranet\Internal\Service\Invitation\InvitationEmailRateLimiter(
+					\Bitrix\Main\DI\ServiceLocator::getInstance()->get(
+						\Bitrix\Main\Data\Storage\PersistentStorageInterface::class,
+					),
+					\Bitrix\Main\Application::getConnection(),
+				),
 			],
 			'intranet.repository.user' => [
 				'className' => \Bitrix\Intranet\Repository\UserRepository::class,

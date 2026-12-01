@@ -16,4 +16,6 @@ $MESS["DISK_FOLDER_LIST_ERROR_VALIDATE_BIZPROC"] = "Alle erforderlichen Felder m
 $MESS["DISK_FOLDER_LIST_MESSAGE_CONNECT_GROUP_DISK"] = "Gruppendrive wurde mit Ihrem persönlichen Bitrix24.Drive erfolgreich verbunden";
 $MESS["DISK_FOLDER_LIST_LOCK_IS_DISABLED"] = "Die Sperrfunktion für Dokumente ist deaktiviert. Wenden Sie sich bitte an Ihren Bitrix24 Administrator.";
 $MESS["DISK_FOLDER_LIST_ERROR_DISK_QUOTA"] = "Unzureichender Speicherplatz, um die Aktion abzuschließen";
+$MESS['DISK_FOLDER_LIST_ERROR_EXTERNAL_LINK_DISABLED_BY_TARIFF'] = 'Öffentliche Links sind in Ihrem Tarif nicht verfügbar.';
+$MESS['DISK_FOLDER_LIST_ERROR_EXTERNAL_LINK_DISABLED_ON_PORTAL'] = 'Öffentliche Links sind in den Drive-Einstellungen deaktiviert. Bitte wenden Sie sich an Ihren Bitrix24-Administrator.';
 ?>

@@ -2,8 +2,9 @@
 
 namespace Bitrix\Rest\V3\Realisation\Controller;
 
+use Bitrix\Rest\V3\Controller\ActionFilter\FieldAccessFilter;
 use Bitrix\Rest\V3\Controller\RestController;
-use Bitrix\Rest\V3\Dto\Dto;
+use Bitrix\Rest\V3\Dto\TypeHelper;
 use Bitrix\Rest\V3\Exception\AccessDeniedException;
 use Bitrix\Rest\V3\Interaction\Response\GetResponse;
 use Bitrix\Rest\V3\Interaction\Response\ListResponse;
@@ -16,9 +17,17 @@ final class Field extends RestController
 {
 	private FieldMapper $mapper;
 
+	protected function getDefaultPreFilters()
+	{
+		$filters = parent::getDefaultPreFilters();
+		$filters[] = new FieldAccessFilter();
+
+		return $filters;
+	}
+
 	public function listAction(ListRequest $request): ListResponse
 	{
-		if (!class_exists($request->getDtoClass()) || !is_subclass_of($request->getDtoClass(), Dto::class))
+		if (!TypeHelper::isDto($request->getDtoClass()))
 		{
 			throw new AccessDeniedException();
 		}
@@ -31,18 +40,18 @@ final class Field extends RestController
 
 	public function getAction(GetRequest $request): GetResponse
 	{
-		if (!class_exists($request->getDtoClass()) || !is_subclass_of($request->getDtoClass(), Dto::class))
+		if (!TypeHelper::isDto($request->getDtoClass()))
 		{
 			throw new AccessDeniedException();
 		}
 		$dto = $request->getDtoClass()::create();
-		if (!isset($dto->getFields()[$request->name]))
+		$field = $dto->getFields()->getMeta($request->name);
+		if ($field === null)
 		{
 			throw new FieldNotFoundException($request->name);
 		}
 
 		$selectedFields = $request->select ? $request->select->getList() : [];
-		$field = $dto->getFields()[$request->name];
 		$result = $this->getMapper()->mapOne($field->toArray(), $selectedFields);
 
 		return new GetResponse($result);

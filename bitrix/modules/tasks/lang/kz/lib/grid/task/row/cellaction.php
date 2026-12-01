@@ -1,0 +1,5 @@
+<?php
+$MESS["TASKS_GRID_TASK_ROW_CELL_ACTION_MUTE_MSGVER_1"] = "Мәлімдемелерді өшіру";
+$MESS["TASKS_GRID_TASK_ROW_CELL_ACTION_PIN_MSGVER_1"] = "Міндетті бекіту";
+$MESS["TASKS_GRID_TASK_ROW_CELL_ACTION_UNMUTE_MSGVER_1"] = "Мәлімдемелерді қосу";
+$MESS["TASKS_GRID_TASK_ROW_CELL_ACTION_UNPIN_MSGVER_1"] = "Міндетті бекітуден алу";

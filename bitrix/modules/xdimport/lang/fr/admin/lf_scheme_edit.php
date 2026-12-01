@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["LFP_SCHEME_EDIT_ACTIVE"] = "Actif(ve)";
 $MESS["LFP_SCHEME_EDIT_ADD_TITLE"] = "Une nouvelle connexion pour publication dans le volet d'activité";
 $MESS["LFP_SCHEME_EDIT_DAYS"] = "Publier sur : ";
@@ -12,7 +12,7 @@ $MESS["LFP_SCHEME_EDIT_ENTITY_ID_GROUP"] = "Sélectionnez le groupe de travail";
 $MESS["LFP_SCHEME_EDIT_ENTITY_ID_NEWS"] = "Bandes de nouvelles";
 $MESS["LFP_SCHEME_EDIT_ENTITY_ID_USER"] = "Choisir un utilisateur";
 $MESS["LFP_SCHEME_EDIT_ENTITY_TYPE"] = "Ajouter un évènement pour";
-$MESS["LFP_SCHEME_EDIT_EVENT_ID"] = "Evènement";
+$MESS["LFP_SCHEME_EDIT_EVENT_ID"] = "Évènement";
 $MESS["LFP_SCHEME_EDIT_FRI"] = "Ven";
 $MESS["LFP_SCHEME_EDIT_HOST"] = "Adresse du serveur";
 $MESS["LFP_SCHEME_EDIT_ID"] = "ID";
@@ -76,4 +76,3 @@ $MESS["LFP_SCHEME_EDIT_WED"] = "Mer";
 $MESS["LFP_SCHEME_EDIT_XML_PREDEFINED"] = "Schémas d'échange standards";
 $MESS["LFP_SCHEME_EDIT_XML_PREDEFINED_SALE"] = "Statistique des commandes";
 $MESS["LFP_SCHEME_EDIT_XML_PREDEFINED_STAT"] = "Statistiques du site";
-?>

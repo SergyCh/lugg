@@ -232,7 +232,7 @@ jn.define('im/messenger/controller/dialog/lib/add-to-chat-popup/manager', (requi
 					return;
 				}
 
-				this.#notifyUserAddSuccess();
+				this.notifyUserAddSuccess();
 				this.hide();
 			}
 			catch (error)
@@ -279,7 +279,7 @@ jn.define('im/messenger/controller/dialog/lib/add-to-chat-popup/manager', (requi
 			return true;
 		}
 
-		#notifyUserAddSuccess()
+		notifyUserAddSuccess()
 		{
 			showToast({
 				message: this.#getUserAddSuccessText(),

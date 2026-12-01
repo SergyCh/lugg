@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bitrix\Bizproc\Internal\Service\DataView\Provider;
 
 use Bitrix\Bizproc\FieldType;
+use Bitrix\Bizproc\Internal\Service\DocumentField\FieldValueFormatter;
 use Bitrix\Bizproc\Internal\Service\StorageField\Converter\ValueFieldConverter;
 use Bitrix\Bizproc\Public\DataView\Dto\ExtractQuery;
 use Bitrix\Bizproc\Public\DataView\Dto\ResolvedStampConstant;
@@ -15,6 +16,7 @@ use Bitrix\Bizproc\Public\DataView\Dto\SourceSchema;
 use Bitrix\Bizproc\Public\DataView\Dto\StampConstantDescriptor;
 use Bitrix\Bizproc\Public\DataView\Exception\SourceUnavailableException;
 use Bitrix\Bizproc\Public\DataView\Interface\DataSourceProvider;
+use Bitrix\Bizproc\Public\DataView\Interface\PresentableProvider;
 use Bitrix\Bizproc\Public\DataView\Interface\StampConstantProvider;
 use Bitrix\Bizproc\Public\DataView\Interface\TemplateContextCapableProvider;
 use Bitrix\Bizproc\Workflow\Template\WorkflowTemplateDraftTable;
@@ -24,7 +26,8 @@ use Bitrix\Bizproc\Workflow\Type\GlobalVar;
 final class VariablesDataSourceProvider implements
 	DataSourceProvider,
 	TemplateContextCapableProvider,
-	StampConstantProvider
+	StampConstantProvider,
+	PresentableProvider
 {
 	public const MODULE_ID = 'bizproc';
 
@@ -163,6 +166,44 @@ final class VariablesDataSourceProvider implements
 	public function getRelations(SourceRef $source): array
 	{
 		return [];
+	}
+
+	/**
+	 * A row of such a source is one element of the multiple default, so its value is formatted as a
+	 * single value of the declared type.
+	 *
+	 * @param iterable<int|string, array<string, mixed>> $rows
+	 * @return iterable<int|string, array<string, string>>
+	 * @throws SourceUnavailableException
+	 */
+	public function present(SourceRef $source, iterable $rows, int $actorId = 0): iterable
+	{
+		$rows = is_array($rows) ? $rows : iterator_to_array($rows, true);
+		if ($rows === [])
+		{
+			return [];
+		}
+
+		$field = $this->buildValueField($source, $this->resolveProperty($source));
+		$formatter = FieldValueFormatter::forType($field->type);
+		if ($formatter === null)
+		{
+			return [];
+		}
+
+		FieldValueFormatter::prefetchUsers($rows);
+
+		$presented = [];
+		foreach ($rows as $rowKey => $row)
+		{
+			$row = (array)$row;
+			$presented[$rowKey] = array_key_exists(self::VALUE_FIELD, $row)
+				? [self::VALUE_FIELD => $formatter->format($row[self::VALUE_FIELD])]
+				: []
+			;
+		}
+
+		return $presented;
 	}
 
 	/**
@@ -358,6 +399,7 @@ final class VariablesDataSourceProvider implements
 			multiple: false,
 			joinable: true,
 			indexed: true,
+			presentable: FieldValueFormatter::isPresentableType($type),
 		);
 	}
 

@@ -1,9 +1,11 @@
 <?php
 $MESS["DISK_DOCUMENT_HEADER_ACCESS_ACTION"] = "Сілтеме арқылы қолжетімділік";
-$MESS["DISK_DOCUMENT_HEADER_CONTENT_WARNING"] = "Құжатты қазір басқа пайдаланушы қарап отыр. Құпиясөз, растау коды және басқа жеке деректерді енгізбеңіз";
+$MESS["DISK_DOCUMENT_HEADER_BITRIX_GPT_ACTION"] = 'BitrixGPT';
+$MESS["DISK_DOCUMENT_HEADER_BITRIX_GPT_ACTION_ARIA"] = 'BitrixGPT чатын ашу немесе жабу';
+$MESS["DISK_DOCUMENT_HEADER_CONTENT_WARNING"] = "Бұл файлды басқа біреу жүктеп салған. Ол қауіптерге тексерілмей ашылады. Құпиясөз, растау коды және басқа жеке немесе құпия деректерді енгізбеңіз";
 $MESS["DISK_DOCUMENT_HEADER_COPY_LINK_ACTION"] = "Сілтемені көшіру";
 $MESS["DISK_DOCUMENT_HEADER_COPY_LINK_ERROR"] = "Сілтемені көшіру мүмкін болмады";
-$MESS["DISK_DOCUMENT_HEADER_DOWNLOAD_ACTION"] = "Жүктеу";
+$MESS["DISK_DOCUMENT_HEADER_DOWNLOAD_ACTION"] = "Жүктеп алу";
 $MESS["DISK_DOCUMENT_HEADER_EDIT_ACTION"] = "Өңдеу";
 $MESS["DISK_DOCUMENT_HEADER_EDIT_MENU_ACTION"] = "Көмегімен ашу";
 $MESS["DISK_DOCUMENT_HEADER_LINK_COPIED"] = "Сілтеме көшірілді";
@@ -24,3 +26,4 @@ $MESS["DISK_DOCUMENT_HEADER_SAVE_STATUS_AUTOSAVE"] = "Автосақтау";
 $MESS["DISK_DOCUMENT_HEADER_SAVE_STATUS_FAILED"] = "Сақталмады";
 $MESS["DISK_DOCUMENT_HEADER_SAVE_STATUS_SAVED"] = "Сақталды";
 $MESS["DISK_DOCUMENT_HEADER_SAVE_STATUS_SAVING"] = "Сақталуда";
+$MESS['DISK_DOCUMENT_HEADER_VIEW_ACTION'] = 'Қарау';

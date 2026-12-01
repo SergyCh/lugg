@@ -16,7 +16,6 @@ jn.define('im/messenger/const/rest', (require, exports, module) => {
 		imChatMute: 'im.chat.mute',
 		imChatUpdateTitle: 'im.chat.updateTitle',
 		imChatParentJoin: 'im.chat.parent.join',
-		imChatFileCollectionGet: 'im.chat.file.collection.get',
 		imChatFileGet: 'im.chat.file.get',
 		imChatUrlGet: 'im.chat.url.get',
 		imChatUrlDelete: 'im.chat.url.delete',
@@ -48,9 +47,13 @@ jn.define('im/messenger/const/rest', (require, exports, module) => {
 		imV2FolderUpdate: 'im.v2.Folder.update',
 		imV2FolderDelete: 'im.v2.Folder.delete',
 		imV2FolderSort: 'im.v2.Folder.sort',
-		imV2FolderAddChats: 'im.v2.Folder.addChats',
-		imV2FolderDeleteChats: 'im.v2.Folder.deleteChats',
+		imV2FolderSaveList: 'im.v2.Folder.saveList',
+		imV2FolderHide: 'im.v2.Folder.hide',
+		imV2FolderMute: 'im.v2.Folder.mute',
+		imV2FolderUnmute: 'im.v2.Folder.unmute',
 		imV2FolderSetChatFolders: 'im.v2.Folder.setChatFolders',
+		imV2FolderGetSources: 'im.v2.Folder.getSources',
+		imV2FolderUpdateSources: 'im.v2.Folder.updateSources',
 		imV2FolderRecentTail: 'im.v2.Folder.Recent.tail',
 
 		imV2RecentChannelExtendPullWatch: 'im.v2.Recent.Channel.extendPullWatch',
@@ -58,6 +61,8 @@ jn.define('im/messenger/const/rest', (require, exports, module) => {
 		imV2ChatGet: 'im.v2.Chat.get',
 		imV2ChatExtendPullWatch: 'im.v2.Chat.extendPullWatch',
 
+		imV2ChatClearHistory: 'im.v2.Chat.clearHistory',
+		imV2ChatClearHistoryForAll: 'im.v2.Chat.clearHistoryForAll',
 		imV2ChatDelete: 'im.v2.Chat.delete',
 		imV2ChatAdd: 'im.v2.Chat.add',
 		imV2ChatAttachToParent: 'im.v2.Chat.attachToParent',
@@ -74,6 +79,7 @@ jn.define('im/messenger/const/rest', (require, exports, module) => {
 		imV2ChatMessageGetContext: 'im.v2.Chat.Message.getContext',
 		imV2ChatMessageRead: 'im.v2.Chat.Message.read',
 		imV2ChatMessageMark: 'im.v2.Chat.Message.mark',
+		imV2ChatMessageUnread: 'im.v2.Chat.Message.unread',
 		imV2ChatMessageSend: 'im.v2.Chat.Message.send',
 		imV2ChatMessageUpdate: 'im.v2.Chat.Message.update',
 		imV2ChatMessageDelete: 'im.v2.Chat.Message.delete',
@@ -81,7 +87,12 @@ jn.define('im/messenger/const/rest', (require, exports, module) => {
 		imV2ChatMessageDeleteRichUrl: 'im.v2.Chat.Message.deleteRichUrl',
 		imV2ChatMessagePin: 'im.v2.Chat.Message.pin',
 		imV2ChatMessageUnpin: 'im.v2.Chat.Message.unpin',
+		imV2ChatMessagePinPersonal: 'im.v2.Chat.Message.pinPersonal',
+		imV2ChatMessageUnpinPersonal: 'im.v2.Chat.Message.unpinPersonal',
 		imV2ChatMessageSearch: 'im.v2.Chat.Message.search',
+		imV2ChatMessageDateNavigationGetCalendar: 'im.v2.Chat.Message.DateNavigation.getCalendar',
+		imV2ChatMessageDateNavigationResolveDate: 'im.v2.Chat.Message.DateNavigation.resolveDate',
+		imV2SearchMessageSearch: 'im.v2.Search.Message.search',
 		imV2ChatMemberTail: 'im.v2.Chat.Member.tail',
 		imV2ChatMemberFilterUsersByParticipation: 'im.v2.Chat.Member.filterUsersByParticipation',
 		imV2ChatMemberCheckMembership: 'im.v2.Chat.Member.checkMembership',
@@ -97,6 +108,7 @@ jn.define('im/messenger/const/rest', (require, exports, module) => {
 		imV2ChatDeleteUser: 'im.v2.Chat.deleteUser',
 		imV2ChatUserList: 'im.v2.Chat.User.list',
 		imV2ChatMentionList: 'im.v2.Chat.Mention.list',
+		imV2ChatCommandList: 'im.v2.Chat.Command.list',
 		imV2ChatAddManagers: 'im.v2.Chat.addManagers',
 		imV2ChatDeleteManagers: 'im.v2.Chat.deleteManagers',
 
@@ -110,7 +122,14 @@ jn.define('im/messenger/const/rest', (require, exports, module) => {
 		imV2ChatMessageReactionDelete: 'im.v2.Chat.Message.Reaction.delete',
 		imV2ChatMessageReactionTail: 'im.v2.Chat.Message.Reaction.tail',
 
+		imV2ChatMessageScheduledMessageCreate: 'im.v2.Chat.Message.ScheduledMessage.create',
+		imV2ChatMessageScheduledMessageSendNow: 'im.v2.Chat.Message.ScheduledMessage.sendNow',
+		imV2ChatMessageScheduledMessageReschedule: 'im.v2.Chat.Message.ScheduledMessage.reschedule',
+		imV2ChatMessageScheduledMessageDelete: 'im.v2.Chat.Message.ScheduledMessage.delete',
+		imV2ChatMessageScheduledMessageGetList: 'im.v2.Chat.Message.ScheduledMessage.getList',
+
 		imV2ChatMessageVoteSend: 'im.v2.Chat.Message.Vote.send',
+		imV2ChatMessageBlockActionRun: 'im.v2.Chat.Message.Block.Action.run',
 		imV2ChatMessageBlockFormSubmit: 'im.v2.Chat.Message.Block.Form.submit',
 		imV2CopilotMessageRegenerate: 'im.v2.Copilot.Message.regenerate',
 		imV2CopilotDraftChatGet: 'im.v2.Copilot.DraftChat.get',
@@ -119,11 +138,14 @@ jn.define('im/messenger/const/rest', (require, exports, module) => {
 		imV2ChatCommentSubscribe: 'im.v2.Chat.Comment.subscribe',
 		imV2ChatCommentUnsubscribe: 'im.v2.Chat.Comment.unsubscribe',
 		imV2ChatCommentReadAll: 'im.v2.Chat.Comment.readAll',
+		// the discussions of a parent chat, not to be confused with im.v2.Chat.Message.CommentInfo.list
+		imV2ChatCommentList: 'im.v2.Chat.Comment.list',
 
 		imV2ChatCopilotUpdateRole: 'im.v2.Chat.Copilot.updateRole',
 		imV2ChatCopilotUpdateEngine: 'im.v2.Chat.Copilot.updateEngine',
 		imV2ChatTaskCreateByAi: 'im.v2.Chat.Task.createByAi',
 		imV2ChatMemberEntitiesList: 'im.v2.Chat.MemberEntities.list',
+		imV2ChatStructureLink: 'im.v2.Chat.Structure.link',
 
 		imV2ChatInputActionNotify: 'im.v2.Chat.InputAction.notify',
 
@@ -182,6 +204,7 @@ jn.define('im/messenger/const/rest', (require, exports, module) => {
 		imDiskFileSave: 'im.disk.file.save',
 		imV2DiskFileSave: 'im.v2.Disk.File.save',
 		imV2DiskFileTranscribe: 'im.v2.Disk.File.transcribe',
+		imV2FileDownload: 'im.v2.File.download',
 
 		imRecentGet: 'im.recent.get',
 		imRecentList: 'im.recent.list',
@@ -209,6 +232,9 @@ jn.define('im/messenger/const/rest', (require, exports, module) => {
 		imDepartmentColleaguesGet: 'im.department.colleagues.get',
 
 		imV2SyncList: 'im.v2.Sync.list',
+
+		imV2SettingsGeneralList: 'im.v2.Settings.General.list',
+		imV2SettingsGeneralUpdate: 'im.v2.Settings.General.update',
 
 		mobileBrowserConstGet: 'mobile.browser.const.get',
 
@@ -245,8 +271,16 @@ jn.define('im/messenger/const/rest', (require, exports, module) => {
 		voteAttachedVoteGetAnswerVoted: 'vote.AttachedVote.getAnswerVoted',
 
 		mobileOnboardingGetMessagesAmountByChatId: 'mobile.Onboarding.getMessagesAmountByChatId',
+		mobileProjectGetViewInfo: 'mobile.Project.getViewInfo',
 
 		aiAssistantApiMCPHintSendSelectionHintOnce: 'aiassistant.api.McpHint.sendSelectionHintOnce',
+		aiAssistantApiRequestTemplatePicker: 'aiassistant.api.AiRequestTemplate.picker',
+		aiAssistantApiRequestTemplateSearch: 'aiassistant.api.AiRequestTemplate.search',
+		aiAssistantApiRequestTemplateGet: 'aiassistant.api.AiRequestTemplate.get',
+		aiAssistantApiRequestTemplateCreate: 'aiassistant.api.AiRequestTemplate.create',
+		aiAssistantApiRequestTemplateUpdate: 'aiassistant.api.AiRequestTemplate.update',
+		aiAssistantApiRequestTemplateDelete: 'aiassistant.api.AiRequestTemplate.delete',
+		aiAssistantApiRequestTemplateToggleFavorite: 'aiassistant.api.AiRequestTemplate.toggleFavorite',
 	});
 
 	module.exports = {

@@ -1,6 +1,6 @@
 <?php
 $MESS["CRM_ACTION_SET_TIME"] = "Ustaw czas";
-$MESS["CRM_ACTIVITY_DATA_LOADING"] = "Ładowanie danych…";
+$MESS["CRM_ACTIVITY_DATA_LOADING"] = "Ładowanie danych...";
 $MESS["CRM_ACTIVITY_DISK_ATTACHED_FILES"] = "Załączniki";
 $MESS["CRM_ACTIVITY_DISK_ATTACH_FILE"] = "Dołącz pliki";
 $MESS["CRM_ACTIVITY_DISK_SELECT_FILE"] = "Szukaj w Bitrix24";

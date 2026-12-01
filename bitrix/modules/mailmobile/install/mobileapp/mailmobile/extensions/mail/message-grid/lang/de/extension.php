@@ -1,6 +1,21 @@
 <?php
+$MESS['MAILMOBILE_MESSAGE_GRID_CONVERSATION_ONBOARDING_ACTION'] = 'Menü öffnen';
+$MESS['MAILMOBILE_MESSAGE_GRID_CONVERSATION_ONBOARDING_DESCRIPTION'] = 'Zusammengehörige E-Mails werden in Konversationen gruppiert und benötigen so weniger Platz in der Liste. Sie können die Gruppierung im Menü der E-Mail-Liste deaktivieren.';
+$MESS['MAILMOBILE_MESSAGE_GRID_CONVERSATION_ONBOARDING_TITLE'] = 'E-Mail-Konversationen';
+$MESS['MAILMOBILE_MESSAGE_GRID_CONVERSATION_SETTING_ERROR'] = 'Die Einstellung konnte nicht gespeichert werden. Versuchen Sie es erneut.';
 $MESS["MAILMOBILE_MESSAGE_GRID_DELETE_ERROR"] = "Nachricht konnte nicht gelöscht werden.";
+$MESS["MAILMOBILE_MESSAGE_GRID_DRAFTS_TITLE"] = "Entwürfe";
+$MESS["MAILMOBILE_MESSAGE_GRID_DRAFT_CANCEL"] = "Abbrechen";
+$MESS["MAILMOBILE_MESSAGE_GRID_DRAFT_DELETE"] = "Ja";
+$MESS["MAILMOBILE_MESSAGE_GRID_DRAFT_DELETE_ERROR"] = "Der Entwurf konnte nicht gelöscht werden.";
+$MESS["MAILMOBILE_MESSAGE_GRID_DRAFT_DELETE_TEXT"] = "Der Nachrichtenentwurf wird auf Dauer gelöscht. Fortfahren?";
+$MESS["MAILMOBILE_MESSAGE_GRID_DRAFT_DELETE_TITLE"] = "Entwurf löschen";
+$MESS["MAILMOBILE_MESSAGE_GRID_DRAFT_EMPTY_TEXT"] = "Fangen Sie an, eine Nachricht zu schreiben. Sie wird hier gespeichert.";
+$MESS["MAILMOBILE_MESSAGE_GRID_DRAFT_EMPTY_TITLE"] = "Keine Entwürfe";
+$MESS["MAILMOBILE_MESSAGE_GRID_DRAFT_SEARCH_EMPTY_TEXT"] = "Versuchen Sie eine andere Suchanfrage.";
+$MESS["MAILMOBILE_MESSAGE_GRID_DRAFT_SEARCH_EMPTY_TITLE"] = "Nichts gefunden";
 $MESS["MAILMOBILE_MESSAGE_GRID_EMPTY_STATE_DESCRIPTION_EMPTY_FOLDER"] = "Dieser Ordner ist leer.";
+$MESS['MAILMOBILE_MESSAGE_GRID_MORE_MENU_GROUP_CONVERSATIONS'] = 'E-Mails als Konversationen anzeigen';
 $MESS["MAILMOBILE_MESSAGE_GRID_MULTISELECT_MODE_TITLE_1"] = "#COUNT# E-Mail";
 $MESS["MAILMOBILE_MESSAGE_GRID_MULTISELECT_MODE_TITLE_2"] = "#COUNT# E-Mails";
 $MESS["MAILMOBILE_MESSAGE_GRID_MULTISELECT_MODE_TITLE_5"] = "#COUNT# E-Mails";

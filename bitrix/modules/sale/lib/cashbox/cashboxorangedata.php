@@ -307,10 +307,10 @@ class CashboxOrangeData
 	protected function buildPositionAgentInfo(): array
 	{
 		/**
-		 * tag 1222, 6 - another agent
+		 * tag 1222 is a 7-bit mask where only one bit may be set, 64 - another agent
 		 */
 		return [
-			'agentType' => 6,
+			'agentType' => 64,
 		];
 	}
 
@@ -351,9 +351,9 @@ class CashboxOrangeData
 			$result['supplierInfo']['name'] = mb_substr($supplier['name'], 0, $maxTagLength - $phoneLength);
 		}
 
-		if (!empty($supplier['supplier_info']['inn']))
+		if (!empty($supplier['inn']))
 		{
-			$result['supplierINN'] = $supplier['supplier_info']['inn'];
+			$result['supplierINN'] = $supplier['inn'];
 		}
 
 		return $result;

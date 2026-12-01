@@ -1,0 +1,4 @@
+<?php
+$MESS['IMMOBILE_RECENT_SERVICE_EMPTY_STATE_FOLDER_UNSUPPORTED_BUTTON'] = 'Қосымшаны жаңарту';
+$MESS['IMMOBILE_RECENT_SERVICE_EMPTY_STATE_FOLDER_UNSUPPORTED_TEXT'] = 'Себебі — қосымша нұсқасы. Жаңарақ нұсқада чаттар тізімі көрсетіледі';
+$MESS['IMMOBILE_RECENT_SERVICE_EMPTY_STATE_FOLDER_UNSUPPORTED_TITLE'] = 'Чаттар көрсетілмейді';

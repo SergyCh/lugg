@@ -2,7 +2,7 @@
 $MESS["CRM_ACTIVITY_PLANNER_CANCEL"] = "Annuler";
 $MESS["CRM_ACTIVITY_PLANNER_COMMUNICATION_SEARCH_NO_DATA"] = "Pas de données.";
 $MESS["CRM_ACTIVITY_PLANNER_COMMUNICATION_SEARCH_TAB"] = "Recherche";
-$MESS["CRM_ACTIVITY_PLANNER_DATES_ERR"] = "La date de fin de l'évènement est antérieure à la date de début.";
+$MESS["CRM_ACTIVITY_PLANNER_DATES_ERR"] = "La date de fin de l'événement est antérieure à la date de début.";
 $MESS["CRM_ACTIVITY_PLANNER_DAY1"] = "jour";
 $MESS["CRM_ACTIVITY_PLANNER_DAY2"] = "jour";
 $MESS["CRM_ACTIVITY_PLANNER_DAY3"] = "jours";

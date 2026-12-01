@@ -1,0 +1,438 @@
+/*
+ * The section is the size container: the slider narrows while the chat column is open.
+ * The dark window holds the header with the art, the groups of the cards and the banner of the external agent.
+ */
+.biconnector-ai-agents {
+	--biconnector-ai-agents-radius: var(--ui-border-radius-2xl, 16px);
+	--biconnector-ai-agents-card-radius: calc(var(--ui-border-radius-2xl, 16px) + var(--ui-border-radius-3xs, 2px));
+	--biconnector-ai-agents-line: color-mix(in srgb, var(--ui-color-base-white-fixed) 10%, transparent);
+
+	position: relative;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	padding-top: 10px;
+	font-family: var(--ui-font-family-system);
+	color: var(--ui-color-base-white-fixed);
+	container-type: inline-size;
+}
+
+/*
+ * The window is the slider itself: the wrapper title and its paddings are dropped, the frame is transparent,
+ * so the dimmed page shows above the window and at its rounded corners.
+ */
+.biconnector-ai-agents-slider.ui-page-slider-wrapper {
+	/* The theme paints the slider frame with this background once the frame has loaded. */
+	--air-theme-background: transparent !important;
+
+	padding: 0 !important;
+	background: transparent !important;
+}
+
+.biconnector-ai-agents-slider .ui-side-panel-header {
+	display: none;
+}
+
+/* In the slider the window runs to the bottom of the frame and never scrolls as a whole. */
+.biconnector-ai-agents.--in-slider {
+	height: 100vh;
+	overflow: hidden;
+}
+
+.biconnector-ai-agents__window {
+	position: relative;
+	isolation: isolate;
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	width: 100%;
+	min-height: 0;
+	overflow: clip;
+	border-radius: var(--biconnector-ai-agents-radius);
+	/*
+	 * A multi-tone surface after the BitrixGPT announcement in BI Builder: a soft indigo glow at the top left,
+	 * blue at the top right, violet glows at the bottom left and the bottom.
+	 */
+	background:
+		radial-gradient(60% 45% at 0% 0%, #3A3F8C 0%, transparent 72%),
+		radial-gradient(70% 55% at 100% 0%, #3958B0 0%, transparent 70%),
+		radial-gradient(55% 45% at 0% 62%, #4A377F 0%, transparent 72%),
+		radial-gradient(70% 50% at 65% 100%, #6549B2 0%, transparent 72%),
+		radial-gradient(45% 40% at 100% 85%, #5E47C3 0%, transparent 70%),
+		linear-gradient(155deg, #23275A 0%, #262A60 35%, #2C357B 70%, #3446A8 100%);
+	box-shadow: 0 12px 22px color-mix(in srgb, var(--ui-color-base-black-fixed) 50%, transparent);
+}
+
+.biconnector-ai-agents.--in-slider .biconnector-ai-agents__window {
+	border-radius: var(--biconnector-ai-agents-radius) var(--biconnector-ai-agents-radius) 0 0;
+}
+
+/* The header height follows the text: 36px above and below it. */
+.biconnector-ai-agents__hero {
+	position: relative;
+	flex-shrink: 0;
+	padding: 36px 0;
+}
+
+/* The art lies inside the window over its right part: its visible top is 12px below the window edge. */
+.biconnector-ai-agents__art {
+	position: absolute;
+	z-index: 1;
+	top: -6px;
+	right: 0;
+	width: 612px;
+	height: 214.688px;
+	max-width: none;
+	overflow: visible;
+	pointer-events: none;
+}
+
+/* The text stretches up to the art: the visible art starts 408px from the right edge, plus a 40px gap. */
+.biconnector-ai-agents__intro {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 13px;
+	margin-left: 37.52px;
+	margin-right: calc(408px + 40px);
+}
+
+.biconnector-ai-agents__title {
+	margin: 0;
+	color: inherit;
+	line-height: 26px;
+}
+
+.biconnector-ai-agents__agent {
+	display: flex;
+	align-items: baseline;
+	gap: 4px;
+	margin: 0;
+	opacity: 0.6;
+}
+
+.biconnector-ai-agents__agent > span {
+	color: inherit;
+	line-height: 21px;
+}
+
+.biconnector-ai-agents__divider {
+	flex-shrink: 0;
+	height: 1px;
+	margin: 0 34.48px 0 42.52px;
+	background: linear-gradient(
+		to right,
+		color-mix(in srgb, var(--ui-color-base-white-fixed) 30%, transparent),
+		var(--ui-color-base-white-fixed) 56.25%,
+		color-mix(in srgb, var(--ui-color-base-white-fixed) 30%, transparent)
+	);
+	opacity: 0.1;
+}
+
+/* The only scrolling area; its edges fade out under the header and above the pinned footer. */
+.biconnector-ai-agents__groups {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 26px;
+	min-height: 0;
+	padding: 28px 30px 20px;
+	overflow-y: auto;
+	scrollbar-width: thin;
+	scrollbar-color: color-mix(in srgb, var(--ui-color-base-white-fixed) 30%, transparent) transparent;
+	mask-image: linear-gradient(to bottom, transparent, #000 20px, #000 calc(100% - 20px), transparent);
+}
+
+.biconnector-ai-agents__group {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	min-width: 0;
+}
+
+.biconnector-ai-agents__group-title {
+	margin: 0;
+	padding-left: 12px;
+	color: inherit;
+	line-height: 22px;
+}
+
+.biconnector-ai-agents__card-list {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 14px 20px;
+}
+
+.biconnector-ai-agents-card {
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	min-width: 0;
+	height: 112px;
+	min-height: 112px;
+	padding: 24px;
+	border: 1px solid var(--biconnector-ai-agents-line);
+	border-radius: var(--biconnector-ai-agents-card-radius);
+	background: color-mix(in srgb, var(--ui-color-base-white-fixed) 6%, transparent);
+	font-family: inherit;
+	color: inherit;
+	text-align: start;
+	cursor: pointer;
+	transition: transform 150ms ease, background 150ms ease, border-color 150ms ease;
+}
+
+.biconnector-ai-agents-card:hover {
+	transform: translateY(-1px);
+	background: color-mix(in srgb, var(--ui-color-base-white-fixed) 10%, transparent);
+}
+
+.biconnector-ai-agents-card[aria-disabled="true"] {
+	cursor: default;
+}
+
+.biconnector-ai-agents-card:focus-visible {
+	outline: 2px solid var(--ui-color-base-white-fixed);
+	outline-offset: 2px;
+}
+
+/* The card of the open chat is highlighted as a whole; its plate stays the same. */
+.biconnector-ai-agents-card.--active {
+	border-color: color-mix(in srgb, var(--ui-color-base-white-fixed) 60%, transparent);
+	background: color-mix(in srgb, var(--ui-color-base-white-fixed) 20%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-color-base-white-fixed) 60%, transparent);
+}
+
+.biconnector-ai-agents-card__icon {
+	position: relative;
+	flex-shrink: 0;
+	width: 70px;
+	height: 64px;
+}
+
+/* A 3D plate of the board's plate generator: the tile fills about 60% of the picture, so it overhangs the slot. */
+.biconnector-ai-agents-card__art {
+	position: absolute;
+	top: -16px;
+	left: -13px;
+	width: 96px;
+	height: 96px;
+	max-width: none;
+}
+
+.biconnector-ai-agents-card__body {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+
+.biconnector-ai-agents-card__title {
+	color: inherit;
+	line-height: 20px;
+}
+
+.biconnector-ai-agents-card__text {
+	color: inherit;
+	opacity: 0.5;
+}
+
+/*
+ * The pending state of the card is not shown: a line under the description would grow the card.
+ * The card is highlighted, the chat opens beside it, and the launch notice is told to screen readers.
+ */
+.biconnector-ai-agents-card__state {
+	display: none;
+}
+
+/* The footer stays at the bottom of the window together with its bottom edge. */
+.biconnector-ai-agents__footer {
+	flex-shrink: 0;
+	padding: 8px 30px 20px;
+}
+
+/*
+ * Notices of the launch (the agent is starting, the chat is open) are told to screen readers only:
+ * the card is highlighted and the chat opens beside it. Errors keep their visible region over the banner.
+ */
+.biconnector-ai-agents__status[data-role="section-status"] {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.biconnector-ai-agents__status,
+.biconnector-ai-agents__action {
+	margin-bottom: 8px;
+}
+
+.biconnector-ai-agents__status:empty,
+.biconnector-ai-agents__action:empty {
+	margin: 0;
+}
+
+.biconnector-ai-agents__action {
+	display: flex;
+	justify-content: flex-start;
+}
+
+/* The plate of the external agents takes the surface of the task cards: the cards do not scroll under it. */
+.biconnector-ai-agents__banner {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 20px;
+	padding: 24px;
+	border: 1px solid var(--biconnector-ai-agents-line);
+	border-radius: var(--biconnector-ai-agents-card-radius);
+	background: color-mix(in srgb, var(--ui-color-base-white-fixed) 6%, transparent);
+}
+
+.biconnector-ai-agents__banner-text {
+	min-width: 0;
+	margin: 0;
+	color: inherit;
+}
+
+.biconnector-ai-agents__external {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+}
+
+.biconnector-ai-agents__external:empty {
+	display: none;
+}
+
+.biconnector-ai-agents__external .ui-btn {
+	flex-shrink: 0;
+}
+
+/* The layers of the art follow the pointer by their depth and drift while the pointer is over the header. */
+.biconnector-ai-agents__art-parallax {
+	transform: translate3d(
+		calc(var(--biconnector-ai-agents-nx, 0) * var(--biconnector-ai-agents-depth) * -1),
+		calc(var(--biconnector-ai-agents-ny, 0) * var(--biconnector-ai-agents-depth) * -1),
+		0
+	);
+	transition: transform 700ms ease-out;
+}
+
+.biconnector-ai-agents__art-drift {
+	transform-box: fill-box;
+	transform-origin: center;
+}
+
+.biconnector-ai-agents__art-drift.--hero,
+.biconnector-ai-agents__art-drift.--card {
+	animation-duration: var(--biconnector-ai-agents-duration);
+	animation-timing-function: ease-in-out;
+	animation-delay: var(--biconnector-ai-agents-delay);
+	animation-iteration-count: infinite;
+	animation-play-state: paused;
+	will-change: transform;
+}
+
+.biconnector-ai-agents__art-drift.--hero {
+	animation-name: biconnector-ai-agents-drift-hero;
+}
+
+.biconnector-ai-agents__art-drift.--card {
+	animation-name: biconnector-ai-agents-drift-card;
+}
+
+@keyframes biconnector-ai-agents-drift-hero {
+	0%, 100% {
+		transform: translate3d(0, 0, 0) rotate(0deg);
+	}
+
+	50% {
+		transform: translate3d(0, calc(-1 * var(--biconnector-ai-agents-shift)), 0) rotate(var(--biconnector-ai-agents-tilt));
+	}
+}
+
+@keyframes biconnector-ai-agents-drift-card {
+	0%, 100% {
+		transform: translate3d(0, 0, 0) rotate(0deg);
+	}
+
+	33% {
+		transform: translate3d(2%, calc(-1 * var(--biconnector-ai-agents-shift)), 0) rotate(var(--biconnector-ai-agents-tilt));
+	}
+
+	66% {
+		transform:
+			translate3d(-1.5%, calc(0.6 * var(--biconnector-ai-agents-shift)), 0)
+			rotate(calc(-0.6 * var(--biconnector-ai-agents-tilt)));
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.biconnector-ai-agents__art-parallax {
+		transform: none !important;
+	}
+
+	.biconnector-ai-agents__art-drift {
+		animation: none !important;
+	}
+}
+
+@container (max-width: 940px) {
+	.biconnector-ai-agents__intro {
+		margin-right: calc(37% + 40px);
+	}
+
+	/* The smaller art stands in the middle of the header, which grows with the wrapped title. */
+	.biconnector-ai-agents__art {
+		top: 50%;
+		width: 56%;
+		height: auto;
+		transform: translateY(-50%);
+	}
+
+	.biconnector-ai-agents-card {
+		height: auto;
+		padding: 16px;
+		gap: 8px;
+	}
+
+	.biconnector-ai-agents-card__title {
+		font-size: 15px;
+	}
+}
+
+/* A narrow drawer (the chat column is open on a small screen) keeps the header low and drops the art. */
+@container (max-width: 680px) {
+	.biconnector-ai-agents__hero {
+		padding: 24px;
+	}
+
+	.biconnector-ai-agents__intro {
+		margin: 0;
+	}
+
+	.biconnector-ai-agents__art {
+		display: none;
+	}
+
+	.biconnector-ai-agents__banner {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
+	.biconnector-ai-agents__groups {
+		padding-right: 24px;
+		padding-left: 24px;
+	}
+
+	.biconnector-ai-agents__card-list {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

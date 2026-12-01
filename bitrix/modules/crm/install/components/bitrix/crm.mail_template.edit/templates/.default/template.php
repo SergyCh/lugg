@@ -1,6 +1,7 @@
 <?php
 
 use Bitrix\UI\Toolbar\Facade\Toolbar;
+use Bitrix\Main\Web\Uri;
 
 if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED!==true)die();
 
@@ -30,6 +31,12 @@ if ($_REQUEST['IFRAME'] === 'Y')
 		'ui.design-tokens',
 		'ui.entity-selector',
 	]);
+
+// The very message the server answers with for a title of its own, so both refusals read alike.
+$titleRequiredMessage = (new CCrmMailTemplateError(
+	CCrmMailTemplateError::FieldNotSpecified,
+	['FIEILD_ID' => 'TITLE'],
+))->GetText();
 ?>
 
 <form id="<?=htmlspecialcharsbx($formId)?>">
@@ -51,13 +58,10 @@ if ($_REQUEST['IFRAME'] === 'Y')
 				for="crm_mail_template_<?=(int)$arResult['ELEMENT']['ID'] ?>_active"><?=getMessage('CRM_MAIL_TEMPLATE_IS_ACTIVE') ?></label>
 		</span>
 		<?php if (false && $arResult['ELEMENT']['ID'] > 0 && (\CCrmPerms::isAdmin() || $arResult['USER_ID'] == $arResult['ELEMENT']['OWNER_ID'])):
-			$deleteHref = \CHTTP::urlAddParams(
-				\CComponentEngine::makePathFromTemplate(
+			$deleteHref = (string)(new Uri(\CComponentEngine::makePathFromTemplate(
 					$arParams['PATH_TO_MAIL_TEMPLATE_EDIT'],
 					['element_id' => $arResult['ELEMENT']['ID']]
-				),
-				['delete' => '', 'sessid' => bitrix_sessid()]
-			);?>
+				)))->addParams(['delete' => '', 'sessid' => bitrix_sessid()]);?>
 			<span class="crm-mail-template-edit-form-switch">
 				<label class="crm-mail-template-edit-form-switch-label">
 					<a href="#" onclick="confirm('<?=\CUtil::jsEscape(getMessage('CRM_MAIL_TEMPLATE_DELETE_DLG_MESSAGE')) ?>') && (window.location = '<?=\CUtil::jsEscape($deleteHref); ?>'); return false; "><?=getMessage('CRM_MAIL_TEMPLATE_DELETE_BTN') ?></a>
@@ -209,6 +213,9 @@ BX.ready(function()
 
 	let formNode = BX('<?=\CUtil::jsEscape($formId) ?>');
 	let mailForm = BXMainMailForm.getForm('<?=\CUtil::jsEscape($formId) ?>');
+	// This form edits and saves a mail template, it does not send a message,
+	// so the "forgot attachment" reminder must not run here.
+	mailForm.__attachmentReminderEnabled = false;
 
 	BX.addCustomEvent(mailForm, 'MailForm:field:setMenuExt', function(form, field)
 	{
@@ -284,7 +291,25 @@ BX.ready(function()
 		const button = BX.findChildByClassName(formNode, 'main-mail-form-submit-button', true);
 		BX.bind(formNode, 'submit', BX.proxy(sendForm, formNode));
 
+		const titleFieldNode = formNode.querySelector('[name="TITLE"]');
+
 		function sendForm(e){
+			/*
+			 * The title is marked required for the reader alone, so an empty one used to reach the server and
+			 * come back as an error page this handler drops, leaving the form silent about the refusal. It is
+			 * refused here instead, in the words the server would have answered with. The form marks the button
+			 * as waiting before the submit reaches us, hence the button is let go along with the refusal.
+			 */
+			if (titleFieldNode && titleFieldNode.value.trim() === '')
+			{
+				BX.removeClass(button, 'ui-btn-wait');
+				button.disabled = false;
+				mailForm.showError('<?=\CUtil::jsEscape($titleRequiredMessage) ?>');
+				titleFieldNode.focus();
+
+				return BX.PreventDefault(e);
+			}
+
 			BX.addClass(button, 'ui-btn-wait');
 			let data = new FormData(this);
 
@@ -295,9 +320,39 @@ BX.ready(function()
 				dataType: 'json',
 				processData: false,
 				preparePost: false,
-				onsuccess: function(){
+				onsuccess: function(response){
 					BX.removeClass(button, 'ui-btn-wait');
-					window.top.BX.SidePanel.Instance.postMessage(window, 'CrmMailTemplateEdit:onSubmit');
+					button.disabled = false;
+					const parseResponse = function(value)
+					{
+						if (typeof value !== 'string')
+						{
+							return value;
+						}
+
+						try
+						{
+							return JSON.parse(value);
+						}
+						catch (error)
+						{
+							return null;
+						}
+					};
+					let result = parseResponse(response);
+					result = parseResponse(result && result.data ? result.data : result);
+					const reference = result && result.reference;
+					const operation = result && result.operation;
+					if (!reference || reference.source !== 'crm' || Number(reference.id) <= 0
+						|| (operation !== 'create' && operation !== 'update'))
+					{
+						return;
+					}
+
+					window.top.BX.SidePanel.Instance.postMessage(window, 'CrmMailTemplateEdit:onSubmit', {
+						reference: { source: 'crm', id: Number(reference.id) },
+						operation: operation,
+					});
 					const slider = top.BX.SidePanel.Instance.getSliderByWindow(window);
 					if (slider && slider.close)
 					{

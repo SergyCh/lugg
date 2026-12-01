@@ -40,18 +40,18 @@ type EntityTagSelector = {
 export type EntitySelectorFactory = (options: Object) => EntityTagSelector;
 
 export type CatalogShareDialogViewCallbacks = {
-	onRetry: () => void,
+	onRetryShare: () => void,
+	onRetryLink: () => void,
 	onSelectAudience: (audience: AudienceValue) => void,
 	onSetMembers: (users: CatalogShareParticipant[], departments: CatalogShareParticipant[]) => void,
 	onSaveShare: () => void,
 	onCopyApplicationLink: () => void,
-	onOpenLinkSettings: () => void,
-	onCloseLinkSettings: () => void,
 	onSetLinkExpiryEnabled: (expiryEnabled: boolean) => void,
 	onSetLinkExpiry: (expiresAt: Date) => void,
 	onSetLinkRequireB24Auth: (requireB24Auth: boolean) => void,
 	onSaveAndCopyLink: () => void,
 	onRequestPortalLinkRevoke: () => void,
+	onCreateLink: () => void,
 };
 
 type CatalogShareDialogViewOptions = {
@@ -135,17 +135,9 @@ export class CatalogShareDialogView
 			};
 		}
 
-		if (snapshot.status === CatalogShareViewState.LoadError)
-		{
-			return {
-				content: this.#renderLoadError(),
-				leftButtons: [],
-				rightButtons: [],
-			};
-		}
-
 		if (
-			snapshot.status === CatalogShareViewState.GeneratingDefaultLink
+			snapshot.status === CatalogShareViewState.LinkMissing
+			|| snapshot.status === CatalogShareViewState.GeneratingDefaultLink
 			|| snapshot.status === CatalogShareViewState.LinkSettings
 			|| snapshot.status === CatalogShareViewState.ConfirmAnonymousLink
 			|| snapshot.status === CatalogShareViewState.ConfirmPortalLinkRevoke
@@ -202,23 +194,6 @@ export class CatalogShareDialogView
 		`;
 	}
 
-	#renderLoadError(): HTMLElement
-	{
-		const retryButton = this.#createButton({
-			text: getMessage('VIBECODECONNECTOR_CATALOG_SHARE_RETRY'),
-			style: AirButtonStyle.FILLED,
-			dataset: { testid: 'vibecode-catalog-share-retry' },
-			onclick: this.#callbacks.onRetry,
-		});
-
-		return Tag.render`
-			<div class="vibecode-catalog__share-dialog-error" data-state="loadError">
-				<p class="ui-text --sm">${getMessage('VIBECODECONNECTOR_CATALOG_SHARE_LOAD_ERROR')}</p>
-				${retryButton.render()}
-			</div>
-		`;
-	}
-
 	#renderLinkSettings(snapshot: CatalogShareSnapshot): CatalogShareDialogRendering
 	{
 		const content = document.createElement('div');
@@ -230,17 +205,22 @@ export class CatalogShareDialogView
 				${getMessage('VIBECODECONNECTOR_CATALOG_SHARE_LINK_DESCRIPTION')}
 			</p>
 		`, content);
-		if (snapshot.status === CatalogShareViewState.GeneratingDefaultLink)
+		if (
+			snapshot.status === CatalogShareViewState.LinkMissing
+			|| snapshot.status === CatalogShareViewState.GeneratingDefaultLink
+		)
 		{
-			Dom.append(Tag.render`
-				<p
-					class="vibecode-catalog__share-link-generating ui-text --sm"
-					data-testid="vibecode-catalog-share-link-generating"
-					aria-busy="true"
-				>
-					${getMessage('VIBECODECONNECTOR_CATALOG_SHARE_LINK_GENERATING')}
-				</p>
-			`, content);
+			return this.#renderLinkCreation(snapshot, content);
+		}
+
+		if (snapshot.linkErrorCode !== null)
+		{
+			Dom.append(this.#renderSectionError({
+				message: getMessage('VIBECODECONNECTOR_CATALOG_SHARE_LINK_LOAD_ERROR'),
+				errorTestId: 'vibecode-catalog-share-link-error',
+				retryTestId: 'vibecode-catalog-share-link-retry',
+				onRetry: this.#callbacks.onRetryLink,
+			}), content);
 
 			return { content, leftButtons: [], rightButtons: [] };
 		}
@@ -253,9 +233,7 @@ export class CatalogShareDialogView
 				</p>
 			`, content);
 
-			const buttons = this.#createLinkFooterButtons(snapshot);
-
-			return { content, leftButtons: buttons.left, rightButtons: buttons.right };
+			return { content, leftButtons: [], rightButtons: [] };
 		}
 
 		if (snapshot.linkDraft !== null)
@@ -287,6 +265,41 @@ export class CatalogShareDialogView
 		return { content, leftButtons: buttons.left, rightButtons: buttons.right };
 	}
 
+	#renderLinkCreation(snapshot: CatalogShareSnapshot, content: HTMLElement): CatalogShareDialogRendering
+	{
+		const isGenerating = snapshot.status === CatalogShareViewState.GeneratingDefaultLink;
+		if (isGenerating)
+		{
+			Dom.append(Tag.render`
+				<p
+					class="vibecode-catalog__share-link-generating ui-text --sm"
+					data-testid="vibecode-catalog-share-link-generating"
+					aria-busy="true"
+				>
+					${getMessage('VIBECODECONNECTOR_CATALOG_SHARE_LINK_GENERATING')}
+				</p>
+			`, content);
+		}
+		else if (snapshot.errorCode !== null)
+		{
+			Dom.append(Tag.render`
+				<p class="vibecode-catalog__share-error ui-text --sm" role="alert">
+					${getMessage('VIBECODECONNECTOR_CATALOG_SHARE_LINK_SAVE_ERROR')}
+				</p>
+			`, content);
+		}
+
+		const createButton = this.#createButton({
+			text: getMessage('VIBECODECONNECTOR_CATALOG_SHARE_LINK_CREATE'),
+			style: AirButtonStyle.FILLED,
+			dataset: { testid: 'vibecode-catalog-share-create-link' },
+			disabled: isGenerating,
+			onclick: this.#callbacks.onCreateLink,
+		});
+
+		return { content, leftButtons: [], rightButtons: [createButton] };
+	}
+
 	#renderExpiryInput(snapshot: CatalogShareSnapshot): HTMLElement
 	{
 		const isEditable = snapshot.status === CatalogShareViewState.LinkSettings;
@@ -307,7 +320,7 @@ export class CatalogShareDialogView
 		switchLabel.className = 'vibecode-catalog__share-link-switch-row';
 		Dom.append(expirySwitcher.getNode(), switchLabel);
 		Dom.append(Tag.render`
-			<span>${getMessage('VIBECODECONNECTOR_CATALOG_SHARE_LINK_EXPIRY')}</span>
+			<span class="ui-text --sm">${getMessage('VIBECODECONNECTOR_CATALOG_SHARE_LINK_EXPIRY')}</span>
 		`, switchLabel);
 		Dom.append(switchLabel, section);
 
@@ -390,7 +403,10 @@ export class CatalogShareDialogView
 			onToggle: this.#callbacks.onSetLinkRequireB24Auth,
 		});
 		Dom.append(switcher.getNode(), label);
-		Dom.append(Tag.render`<span>${getMessage('VIBECODECONNECTOR_CATALOG_SHARE_LINK_REQUIRE_AUTH')}</span>`, label);
+		Dom.append(
+			Tag.render`<span class="ui-text --sm">${getMessage('VIBECODECONNECTOR_CATALOG_SHARE_LINK_REQUIRE_AUTH')}</span>`,
+			label,
+		);
 
 		return label;
 	}
@@ -449,18 +465,6 @@ export class CatalogShareDialogView
 	{
 		const isSaving = snapshot.status === CatalogShareViewState.SavingLink;
 		const isExpired = this.#isLinkExpired(snapshot);
-		const left = [this.#createButton({
-			text: getMessage('VIBECODECONNECTOR_CATALOG_SHARE_LINK_BACK'),
-			style: AirButtonStyle.OUTLINE,
-			dataset: { testid: 'vibecode-catalog-share-link-back' },
-			disabled: isSaving,
-			onclick: this.#callbacks.onCloseLinkSettings,
-		})];
-		if (snapshot.linkState?.availability === LinkAvailability.Unavailable)
-		{
-			return { left, right: [] };
-		}
-
 		const right = [];
 		if (snapshot.linkState?.link !== null && snapshot.linkState?.link !== undefined)
 		{
@@ -483,7 +487,7 @@ export class CatalogShareDialogView
 			onclick: this.#callbacks.onSaveAndCopyLink,
 		}));
 
-		return { left, right };
+		return { left: [], right };
 	}
 
 	#isLinkExpired(snapshot: CatalogShareSnapshot): boolean
@@ -512,22 +516,16 @@ export class CatalogShareDialogView
 			</p>
 		`, root);
 		Dom.append(this.#renderApplication(), root);
-		Dom.append(Tag.render`
-			<h3 class="vibecode-catalog__share-audience-title ui-text --sm">
-				${getMessage('VIBECODECONNECTOR_CATALOG_SHARE_AUDIENCE_TITLE')}
-			</h3>
-		`, root);
-		Dom.append(this.#renderAudience(snapshot), root);
+		Dom.append(this.#renderAudienceSection(snapshot), root);
 
-		if (snapshot.status === CatalogShareViewState.MemberDraft)
+		if (this.#hasOnlyLinkLoadError(snapshot))
 		{
-			Dom.append(this.#renderMembers(snapshot), root);
-		}
-
-		const linkSettingsHint = this.#renderLinkSettingsHint(snapshot);
-		if (linkSettingsHint !== null)
-		{
-			Dom.append(linkSettingsHint, root);
+			Dom.append(this.#renderSectionError({
+				message: getMessage('VIBECODECONNECTOR_CATALOG_SHARE_LINK_LOAD_ERROR'),
+				errorTestId: 'vibecode-catalog-share-link-error',
+				retryTestId: 'vibecode-catalog-share-link-retry',
+				onRetry: this.#callbacks.onRetryLink,
+			}), root);
 		}
 
 		if (snapshot.errorCode !== null)
@@ -543,43 +541,90 @@ export class CatalogShareDialogView
 		return root;
 	}
 
-	#renderLinkSettingsHint(snapshot: CatalogShareSnapshot): HTMLElement | null
+	#hasOnlyLinkLoadError(snapshot: CatalogShareSnapshot): boolean
 	{
-		if (
-			snapshot.linkState?.availability !== LinkAvailability.Available
-			|| hasDirectGlobalAccess(snapshot.draftShare?.audience)
-		)
+		return !snapshot.isLinkLoading
+			&& snapshot.linkErrorCode !== null
+			&& !snapshot.isShareLoading
+			&& snapshot.shareErrorCode === null;
+	}
+
+	#renderAudienceSection(snapshot: CatalogShareSnapshot): HTMLElement
+	{
+		const section = document.createElement('div');
+		section.className = 'vibecode-catalog__share-audience-section';
+		section.dataset.testid = 'vibecode-catalog-share-audience-section';
+		Dom.append(Tag.render`
+			<h3 class="vibecode-catalog__share-audience-title ui-text --sm">
+				${getMessage('VIBECODECONNECTOR_CATALOG_SHARE_AUDIENCE_TITLE')}
+			</h3>
+		`, section);
+
+		if (snapshot.isShareLoading)
 		{
-			return null;
+			Dom.append(this.#renderSectionLoading('vibecode-catalog-share-audience-loading'), section);
+
+			return section;
 		}
 
-		const hint = document.createElement('p');
-		hint.className = 'vibecode-catalog__share-link-hint ui-text --sm';
-		const linkSettings = document.createElement('button');
-		linkSettings.type = 'button';
-		linkSettings.className = 'vibecode-catalog__share-link-action';
-		linkSettings.dataset.testid = 'vibecode-catalog-share-link-settings';
-		linkSettings.disabled = snapshot.status !== CatalogShareViewState.Audience
-			&& snapshot.status !== CatalogShareViewState.MemberDraft;
-		Event.bind(linkSettings, 'click', this.#callbacks.onOpenLinkSettings);
-		this.#boundNodes.push(linkSettings);
-
-		const message = getMessage('VIBECODECONNECTOR_CATALOG_SHARE_LINK_HINT');
-		const linkStart = message.indexOf('[link]');
-		const linkEnd = message.indexOf('[/link]');
-		if (linkStart === -1 || linkEnd < linkStart)
+		if (snapshot.shareErrorCode !== null)
 		{
-			hint.textContent = message;
+			Dom.append(this.#renderSectionError({
+				message: getMessage('VIBECODECONNECTOR_CATALOG_SHARE_LOAD_ERROR'),
+				errorTestId: 'vibecode-catalog-share-audience-error',
+				retryTestId: 'vibecode-catalog-share-audience-retry',
+				onRetry: this.#callbacks.onRetryShare,
+			}), section);
 
-			return hint;
+			return section;
 		}
 
-		Dom.append(document.createTextNode(message.slice(0, linkStart)), hint);
-		linkSettings.textContent = message.slice(linkStart + '[link]'.length, linkEnd);
-		Dom.append(linkSettings, hint);
-		Dom.append(document.createTextNode(message.slice(linkEnd + '[/link]'.length)), hint);
+		Dom.append(this.#renderAudience(snapshot), section);
+		if (snapshot.status === CatalogShareViewState.MemberDraft)
+		{
+			Dom.append(this.#renderMembers(snapshot), section);
+		}
 
-		return hint;
+		return section;
+	}
+
+	#renderSectionLoading(testId: string): HTMLElement
+	{
+		const node = document.createElement('p');
+		node.className = 'vibecode-catalog__share-section-loading ui-text --sm';
+		node.dataset.testid = testId;
+		node.setAttribute('aria-busy', 'true');
+		node.textContent = getMessage('VIBECODECONNECTOR_CATALOG_SHARE_LOADING');
+
+		return node;
+	}
+
+	#renderSectionError(options: {
+		message: string,
+		errorTestId: string,
+		retryTestId: string,
+		onRetry: () => void,
+	}): HTMLElement
+	{
+		const section = document.createElement('div');
+		section.className = 'vibecode-catalog__share-section-error';
+		section.dataset.testid = options.errorTestId;
+		section.setAttribute('role', 'alert');
+
+		const message = document.createElement('span');
+		message.className = 'ui-text --sm';
+		message.textContent = options.message;
+		Dom.append(message, section);
+
+		const retryButton = this.#createButton({
+			text: getMessage('VIBECODECONNECTOR_CATALOG_SHARE_RETRY'),
+			style: AirButtonStyle.OUTLINE,
+			dataset: { testid: options.retryTestId },
+			onclick: options.onRetry,
+		});
+		Dom.append(retryButton.render(), section);
+
+		return section;
 	}
 
 	#renderApplication(): HTMLElement
@@ -830,6 +875,7 @@ export class CatalogShareDialogView
 			onclick: this.#callbacks.onSaveShare,
 		});
 		this.updateShareButton(snapshot);
+
 		right.push(this.#shareButton);
 
 		return { left: [], right };
@@ -840,7 +886,8 @@ export class CatalogShareDialogView
 		return snapshot.status === CatalogShareViewState.SavingShare
 			|| snapshot.status === CatalogShareViewState.RefreshingLink
 			|| this.#isShareButtonHidden(snapshot)
-			|| !snapshot.isShareDraftDirty;
+			|| !snapshot.isShareDraftDirty
+			|| snapshot.isShareSaveBlockedByUnknownLink;
 	}
 
 	#isShareButtonHidden(snapshot: CatalogShareSnapshot): boolean

@@ -7,6 +7,7 @@ import { Logger } from 'im.v2.lib.logger';
 import { RestMethod, ErrorCode } from 'im.v2.const';
 import { CopilotManager } from 'im.v2.lib.copilot';
 import { Analytics } from 'im.v2.lib.analytics';
+import { TariffManager } from 'im.v2.lib.feature';
 import { Notifier } from 'im.v2.lib.notifier';
 
 import { type ImModelChat, type ImModelMessage } from 'im.v2.model';
@@ -166,6 +167,26 @@ export class LoadService
 		});
 	}
 
+	// messages loaded but not drawn yet are gone from the server, drawing them would resurrect them;
+	// a message that arrived above the border of the cleanup is still there and keeps its place
+	clearPreparedMessages(lastId: ?number): void
+	{
+		this.#preparedHistoryMessages = this.#keepMessagesAboveBorder(this.#preparedHistoryMessages, lastId);
+		this.#preparedUnreadMessages = this.#keepMessagesAboveBorder(this.#preparedUnreadMessages, lastId);
+	}
+
+	// an absent or zero border means the whole history is gone, the way the models read it
+	#keepMessagesAboveBorder(messages: RawMessage[], lastId: ?number): RawMessage[]
+	{
+		const isBorderKnown = lastId > 0;
+		if (!isBorderKnown)
+		{
+			return [];
+		}
+
+		return messages.filter((message: RawMessage) => message.id > lastId);
+	}
+
 	async loadFirstPage(): Promise
 	{
 		Logger.warn('MessageService: loadFirstPage for: ', this.#chatId);
@@ -220,8 +241,20 @@ export class LoadService
 			})
 			.catch((error) => {
 				this.#sendAnalytics(error);
-				Notifier.message.handleLoadContextError(error);
 				console.error('MessageService: loadContext error:', error);
+
+				// The history window of the tariff has an answer of its own - the upsell of that window.
+				// Every other refusal leaves the list where it was, and that is said on screen.
+				if (error.code === ErrorCode.message.accessDeniedByTariff)
+				{
+					const { dialogId } = this.#getDialog();
+					Analytics.getInstance().historyLimit.onGoToContextLimitExceeded({ dialogId });
+					TariffManager.chatHistory.openFeatureSlider();
+
+					return;
+				}
+
+				Notifier.message.handleLoadContextError(error);
 			})
 			.finally(() => {
 				this.#isLoading = false;

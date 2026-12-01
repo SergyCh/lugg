@@ -43,6 +43,11 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/base/src/list-content', (requ
 			this.subscribeStoreEvents();
 		}
 
+		getListViewRef()
+		{
+			return this.listViewRef;
+		}
+
 		/**
 		 * @protected
 		 * @abstract
@@ -239,6 +244,15 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/base/src/list-content', (requ
 		}
 
 		/**
+		 * @param {SidebarTabListItemModel} item
+		 * @returns {Promise<*>}
+		 */
+		async updateRowByKey(item)
+		{
+			return this.listViewRef.updateRowByKey(item.getKey(), item.toListView());
+		}
+
+		/**
 		 * @protected
 		 * @return {SidebarTabListItemModel[]}
 		 */
@@ -328,10 +342,20 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/base/src/list-content', (requ
 
 		/**
 		 * @protected
+		 * @return {number} where the next page starts. Overridable: a provider whose server filters the
+		 *   window it read leaves fewer cells than places walked, and then the count of items lies
+		 */
+		getNextPageOffset()
+		{
+			return this.getItems().length;
+		}
+
+		/**
+		 * @protected
 		 */
 		onLoadMore()
 		{
-			const offset = this.getItems().length;
+			const offset = this.getNextPageOffset();
 
 			if (this.isLastPage())
 			{
@@ -409,6 +433,7 @@ jn.define('im/messenger/controller/sidebar-v2/tabs/base/src/list-content', (requ
 					onOverscrollBottom,
 					onScrollBeginDrag,
 					onScrollEndDrag,
+					onViewableItemsChanged: this.onViewableItemsChanged,
 					testId: `${testId}-items-container-grid`,
 					ref: (ref) => {
 						this.listViewRef = ref;

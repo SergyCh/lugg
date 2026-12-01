@@ -4,9 +4,17 @@ import {
 	pickerErrorCode,
 } from '../../infrastructure/service/file-picker/file-picker';
 import { type ResolvedPickerItem } from '../../infrastructure/service/file-picker/types';
+import { isCloudSelectionId, useCloudStore } from '../../model/cloud/cloud';
+import { type PickerItem } from '../../model/item/types';
 import { useSelectionStore } from '../../model/selection/selection';
 import { useSessionStore } from '../../model/session/session';
-import { type PickerSelectionItem, type SessionCallbacks } from '../../model/session/types';
+import {
+	type PickerCloudSelectionItem,
+	type PickerSelectionItem,
+	type SessionCallbacks,
+} from '../../model/session/types';
+import { openFolder } from '../open-folder/open-folder';
+import { toggleFileSelection, type ToggleSelectionDeps } from '../toggle-selection/toggle-selection';
 
 const PARTIAL_MESSAGE = 'DISK_PICKER_NOTIFY_PARTIAL';
 const CONFIRM_FAILED_MESSAGE = 'DISK_PICKER_NOTIFY_CONFIRM_FAILED';
@@ -14,6 +22,8 @@ const SELECT_LIMIT_MESSAGE = 'DISK_PICKER_NOTIFY_SELECT_LIMIT';
 const BACKEND_MAX_ITEMS = 100;
 
 export type ConfirmSelectionDeps = Pick<SessionCallbacks, 'notify' | 'onContextInvalid' | 'emitSelection'>;
+
+export type ConfirmItemDeps = ConfirmSelectionDeps & ToggleSelectionDeps;
 
 type SessionStore = ReturnType<typeof useSessionStore>;
 
@@ -73,9 +83,22 @@ function handleConfirmError(session: SessionStore, deps: ConfirmSelectionDeps, e
 	deps.notify(CONFIRM_FAILED_MESSAGE);
 }
 
-// The single point where the selection leaves the picker. It sends the selected
-// ids with the current constraint snapshot to resolveSelection (API-03), then
-// hands only the valid items to the facade through a narrow lifecycle callback.
+// Drive files leave in the order they were picked, as the listing described them: they
+// are not Disk objects, so the server has nothing to check about them.
+function collectCloudItems(selectedIds: number[]): PickerCloudSelectionItem[]
+{
+	const cloud = useCloudStore();
+
+	return selectedIds
+		.filter((selectionId) => isCloudSelectionId(selectionId))
+		.map((selectionId) => cloud.selectedFile(selectionId))
+		.filter((item): item is PickerCloudSelectionItem => item !== null);
+}
+
+// The single point where the selection leaves the picker. Disk ids go with the current
+// constraint snapshot to resolveSelection (API-03); drive files picked alongside them
+// go out without a request. Only valid items reach the facade, through a narrow
+// lifecycle callback.
 export async function submitSelection(deps: ConfirmSelectionDeps): Promise<void>
 {
 	const session = useSessionStore();
@@ -86,7 +109,24 @@ export async function submitSelection(deps: ConfirmSelectionDeps): Promise<void>
 		return;
 	}
 
-	const objectIds = [...selection.selectedIds];
+	const selectedIds = [...selection.selectedIds];
+	const objectIds = selectedIds.filter((selectionId) => !isCloudSelectionId(selectionId));
+	const cloudItems = collectCloudItems(selectedIds);
+
+	if (objectIds.length === 0)
+	{
+		if (cloudItems.length === 0)
+		{
+			deps.notify(PARTIAL_MESSAGE);
+
+			return;
+		}
+
+		deps.emitSelection({ items: [], cloudItems });
+
+		return;
+	}
+
 	session.setConfirming(true);
 	const token = session.nextConfirmationToken();
 
@@ -107,23 +147,49 @@ export async function submitSelection(deps: ConfirmSelectionDeps): Promise<void>
 		session.setConfirming(false);
 
 		const items = buildResultItems(result.items);
-		if (items.length === 0)
+		if (items.length === 0 || result.partial)
 		{
-			// Zero valid: notify, keep the window open, do not call onSelect.
 			deps.notify(PARTIAL_MESSAGE);
+		}
 
+		// Zero valid with nothing else picked: keep the window open, do not call onSelect.
+		if (items.length === 0 && cloudItems.length === 0)
+		{
 			return;
 		}
 
-		if (result.partial)
-		{
-			deps.notify(PARTIAL_MESSAGE);
-		}
-
-		deps.emitSelection({ items });
+		deps.emitSelection({ items, cloudItems });
 	}
 	catch (error)
 	{
 		handleConfirmError(session, deps, error, token);
 	}
+}
+
+// SEL-01 Enter: a folder opens, an unavailable file does nothing, a selectable file
+// confirms the explicit set or, when it is empty, selects itself first. One confirm.
+export function confirmItem(item: PickerItem, deps: ConfirmItemDeps): Promise<void>
+{
+	const session = useSessionStore();
+	if (session.confirming || (session.contentLoading && session.preserveContentOnLoading))
+	{
+		return Promise.resolve();
+	}
+
+	if (item.isFolder)
+	{
+		return openFolder(item, deps);
+	}
+
+	if (!item.selectable)
+	{
+		return Promise.resolve();
+	}
+
+	if (useSelectionStore().count === 0)
+	{
+		toggleFileSelection(item, deps);
+	}
+
+	return submitSelection(deps);
 }

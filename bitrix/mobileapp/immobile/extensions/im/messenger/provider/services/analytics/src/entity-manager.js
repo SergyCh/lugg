@@ -5,7 +5,6 @@ jn.define('im/messenger/provider/services/analytics/entity-manager', (require, e
 	const { AnalyticsEvent } = require('analytics');
 
 	const { Analytics } = require('im/messenger/const');
-	const { DialogHelper } = require('im/messenger/lib/helper');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { AnalyticsHelper } = require('im/messenger/provider/services/analytics/helper');
 
@@ -26,22 +25,14 @@ jn.define('im/messenger/provider/services/analytics/entity-manager', (require, e
 		{
 			const dialog = this.store.getters['dialoguesModel/getById'](dialogId);
 
-			const analytics = new AnalyticsEvent()
+			new AnalyticsEvent()
 				.setTool(Analytics.Tool.im)
-				.setCategory(AnalyticsHelper.getCategoryByChatType(dialog.type))
+				.setCategory(AnalyticsHelper.getCategoryByChat(dialog))
 				.setEvent(Analytics.Event.clickCreateTask)
 				.setSection(Analytics.Section.chatTextarea)
 				.setP1(AnalyticsHelper.getP1ByDialog(dialog))
 				.setP2(AnalyticsHelper.getP2ByUserType())
-				.setP5(AnalyticsHelper.getFormattedChatId(dialog.chatId));
-
-			const isCollab = DialogHelper.createByDialogId(dialogId)?.isCollab;
-			if (isCollab)
-			{
-				analytics.setP4(AnalyticsHelper.getFormattedCollabIdByDialogId(dialog.dialogId));
-			}
-
-			analytics.send();
+				.send();
 		}
 
 		/**
@@ -51,22 +42,39 @@ jn.define('im/messenger/provider/services/analytics/entity-manager', (require, e
 		{
 			const dialog = this.store.getters['dialoguesModel/getById'](dialogId);
 
-			const analytics = new AnalyticsEvent()
+			new AnalyticsEvent()
 				.setTool(Analytics.Tool.im)
-				.setCategory(AnalyticsHelper.getCategoryByChatType(dialog.type))
+				.setCategory(AnalyticsHelper.getCategoryByChat(dialog))
 				.setEvent(Analytics.Event.clickCreateEvent)
 				.setSection(Analytics.Section.chatTextarea)
 				.setP1(AnalyticsHelper.getP1ByDialog(dialog))
 				.setP2(AnalyticsHelper.getP2ByUserType())
-				.setP5(AnalyticsHelper.getFormattedChatId(dialog.chatId));
+				.send();
+		}
 
-			const isCollab = DialogHelper.createByDialogId(dialogId)?.isCollab;
-			if (isCollab)
+		/**
+		 * @param {DialogId} dialogId
+		 */
+		sendClickToOpenCreateCheckIn(dialogId)
+		{
+			/** @type {DialoguesModelState} */
+			const dialog = this.store.getters['dialoguesModel/getById'](dialogId);
+			// the neighbouring entries are guarded by their callers instead: without the dialog neither
+			// the category nor the type of the chat can be resolved, and the helpers dereference it
+			if (!dialog)
 			{
-				analytics.setP4(AnalyticsHelper.getFormattedCollabIdByDialogId(dialog.dialogId));
+				return;
 			}
 
-			analytics.send();
+			new AnalyticsEvent()
+				.setTool(Analytics.Tool.im)
+				.setCategory(AnalyticsHelper.getCategoryByChat(dialog))
+				.setEvent(Analytics.Event.clickCreateCheckIn)
+				.setSection(Analytics.Section.chatTextarea)
+				.setP1(AnalyticsHelper.getP1ByDialog(dialog))
+				.setP2(AnalyticsHelper.getP2ByUserType())
+				.setP5(AnalyticsHelper.getFormattedChatId(dialog.chatId))
+				.send();
 		}
 	}
 

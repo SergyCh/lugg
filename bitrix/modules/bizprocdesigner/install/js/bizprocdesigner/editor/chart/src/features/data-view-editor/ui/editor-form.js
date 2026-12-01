@@ -1,5 +1,6 @@
 import { Loc, Text, Type } from 'main.core';
 import { MessageBox } from 'ui.dialogs.messagebox';
+import { BIcon, Outline } from 'ui.icon-set.api.vue';
 import { Center as Notifier } from 'ui.notification';
 import {
 	ERROR_CATEGORY,
@@ -9,10 +10,15 @@ import {
 	generateColumnCode,
 	mapError,
 } from 'bizproc.dataview';
+import { FeatureCode } from 'bizprocdesigner.feature';
 
+import { InspectorCloseButton } from '../../../entities/node-data-inspector';
+import { useFeature } from '../../../shared/composables/feature';
+import { IconButton } from '../../../shared/ui';
+import { focusFirstAvailable } from '../../../shared/utils';
 import { dataViewEditorApi } from '../api';
-import { useDataViewDefinitionStore, GENERAL_VALIDATION_FIELD } from '../stores/definition-store';
-import { useDataViewMetaStore } from '../stores/meta-store';
+import { EDITOR_MODE, useDataViewDefinitionStore, GENERAL_VALIDATION_FIELD } from '../stores/definition-store';
+import { isSourceRefFilled, sourceKey, useDataViewMetaStore } from '../stores/meta-store';
 import { AddParameterDialog } from './add-parameter-dialog';
 import { AggregatePanel } from './aggregate-panel';
 import { ColumnEditor } from './column-editor';
@@ -20,20 +26,25 @@ import { MonthField } from './month-field';
 import { PreviewGrid } from './preview-grid';
 import { PreviewPager } from './preview-pager';
 import { resolveSourceDescriptor, sourceDescriptorTitle } from './source-selector';
+import { ValueModifierDialog } from './value-modifier-dialog';
 
 const PREVIEW_DEBOUNCE_MS = 350;
+/** Rounding of the scroll offsets leaves a fraction of a pixel at either edge of the preview. */
+const SCROLL_EDGE_EPSILON = 1;
+const SCROLL_STEP_RATIO = 0.8;
 
 let formInstanceCounter = 0;
 
 /**
- * The editor body: title/description, the period select, the aggregate panel, the interactive table
- * with a live preview, the pager line and the footer actions. What the view reads and how it combines
- * it — the operation and the sources — is picked in {@see AddParameterDialog}, together with the
- * columns themselves; whatever the backend rejects there is reported back here, next to the table.
- * Every field of the definition is read from and written to {@see useDataViewDefinitionStore} — the
- * form keeps no copy of its own; only the preview (rows, paging, its own error) is local, because it
- * is a view of the definition rather than part of it. The card chrome lives in
- * {@see DataViewEditorWindow}.
+ * The editor: the header with the title and the description of the table, the period select, the
+ * interactive table with a live preview, the pager line, the grouping and totals of the whole table
+ * ({@see AggregatePanel}) and the footer actions.
+ * What the view reads and how it combines it — the operation and the sources — is picked in
+ * {@see AddParameterDialog}, together with the columns themselves; whatever the backend rejects there
+ * is reported back here, next to the table. Every field of the definition is read from and written to
+ * {@see useDataViewDefinitionStore} — the form keeps no copy of its own; only the preview (rows,
+ * paging, its own error) is local, because it is a view of the definition rather than part of it. The
+ * dialog chrome lives in {@see DataViewEditorWindow}.
  */
 // @vue/component
 export const DataViewEditorForm = {
@@ -41,12 +52,17 @@ export const DataViewEditorForm = {
 	components: {
 		AddParameterDialog,
 		AggregatePanel,
+		BIcon,
 		ColumnEditor,
+		IconButton,
+		InspectorCloseButton,
 		MonthField,
 		PreviewGrid,
 		PreviewPager,
+		ValueModifierDialog,
 	},
 	props: {
+		/** @type DataViewApiClient */
 		apiClient: {
 			type: Object,
 			default: (): Object => dataViewEditorApi,
@@ -57,6 +73,7 @@ export const DataViewEditorForm = {
 		return {
 			definitionStore: useDataViewDefinitionStore(),
 			metaStore: useDataViewMetaStore(),
+			...useFeature(),
 		};
 	},
 	data(): Object
@@ -74,6 +91,11 @@ export const DataViewEditorForm = {
 			previewErrorCategory: '',
 			isLoadingPreview: false,
 			isAddDialogOpen: false,
+			isModifyDialogOpen: false,
+			modifyColumnCode: '',
+			isDescriptionOpen: false,
+			canScrollBack: false,
+			canScrollForward: false,
 		};
 	},
 	computed: {
@@ -96,6 +118,27 @@ export const DataViewEditorForm = {
 			{
 				this.definitionStore.setDescription(value);
 			},
+		},
+		headerCaption(): string
+		{
+			return this.definitionStore.mode === EDITOR_MODE.CREATE
+				? Loc.getMessage('BIZPROC_JS_DATAVIEW_TITLE_CREATE')
+				: Loc.getMessage('BIZPROC_JS_DATAVIEW_TITLE');
+		},
+		/**
+		 * A description an edited view already carries opens the field on its own, so hydrating one
+		 * shows it without the link; an empty one stays behind the link until it is asked for.
+		 */
+		isDescriptionShown(): boolean
+		{
+			return this.isDescriptionOpen || Type.isStringFilled(this.description);
+		},
+		resetIcon: (): string => Outline.CROSS_L,
+		scrollBackIcon: (): string => Outline.CHEVRON_LEFT_L,
+		scrollForwardIcon: (): string => Outline.CHEVRON_RIGHT_L,
+		hasColumns(): boolean
+		{
+			return this.tableColumns.length > 0;
 		},
 		periodMode: {
 			get(): string
@@ -121,18 +164,27 @@ export const DataViewEditorForm = {
 		{
 			return this.definitionStore.columns;
 		},
+		isAggregate(): boolean
+		{
+			return this.definitionStore.operation === OPERATION.AGGREGATE;
+		},
 		/**
 		 * Columns the interactive table renders — headers and cells alike. An aggregate's rows come keyed
 		 * by the backend's result columns (grouping fields + totals), which differ from the projected
 		 * source columns; once a preview has answered, the table follows those so the totals show values.
 		 * A join or a project returns the projected columns unchanged, and before the first answer there
 		 * is nothing else to show, so both fall back to the definition's own columns.
+		 * A result column carries neither source nor kind, so one the definition knows by code — a
+		 * grouped field or a stamp — is taken from the definition instead: that is what its chip menu is
+		 * built from. A total answers to no projected column and stays as it came, with nothing to offer.
 		 */
 		tableColumns(): Array<Object>
 		{
-			if (this.definitionStore.operation === OPERATION.AGGREGATE && this.previewColumns.length > 0)
+			if (this.isAggregate && this.previewColumns.length > 0)
 			{
-				return this.previewColumns;
+				const definedByCode = new Map(this.columns.map((column) => [column.code, column]));
+
+				return this.previewColumns.map((column) => definedByCode.get(column.code) ?? column);
 			}
 
 			return this.columns;
@@ -144,11 +196,30 @@ export const DataViewEditorForm = {
 		 */
 		areColumnsRemovable(): boolean
 		{
-			return this.definitionStore.operation !== OPERATION.AGGREGATE;
+			return !this.isAggregate;
+		},
+		/**
+		 * Whether a column opens {@see ValueModifierDialog} from its chip. All the dialog offers is the
+		 * formula builder, so without the flags that bring it the item would only lead to an empty window.
+		 */
+		areColumnsModifiable(): boolean
+		{
+			return this.isFeatureAvailable(FeatureCode.expressionBuilder)
+				&& this.isFeatureAvailable(FeatureCode.dataTables);
 		},
 		periodModes(): Array<string>
 		{
 			return [PERIOD_MODE.CURRENT, PERIOD_MODE.PREVIOUS, PERIOD_MODE.CALENDAR];
+		},
+		columnsCountLabel(): string
+		{
+			const count = this.tableColumns.length;
+			if (count < 1)
+			{
+				return Loc.getMessage('BIZPROC_JS_DATAVIEW_COLUMNS_COUNT_EMPTY');
+			}
+
+			return Loc.getMessagePlural('BIZPROC_JS_DATAVIEW_COLUMNS_COUNT', count, { '#COUNT#': count });
 		},
 		isCalendarPeriod(): boolean
 		{
@@ -263,6 +334,8 @@ export const DataViewEditorForm = {
 
 			this.schedulePreview();
 		},
+		tableColumns: 'scheduleScrollStateUpdate',
+		previewRows: 'scheduleScrollStateUpdate',
 	},
 	created(): void
 	{
@@ -272,22 +345,25 @@ export const DataViewEditorForm = {
 	async mounted(): Promise<void>
 	{
 		await Promise.all([
-			this.metaStore.loadSources(),
+			// The template the editor was opened for decides what the catalog offers: only its own
+			// editor sees that template's constants and variables among the sources (API-06).
+			this.metaStore.loadSources(this.definitionStore.templateId),
 			this.definitionStore.load(),
 		]);
 
-		if (this.definitionStore.isComplete)
+		// Hydrating an edited view moves the definition, so the watcher below has already taken the
+		// preview upon itself. Mounting only makes that first preview immediate instead of debounced,
+		// and once one has gone out there is nothing left here to do.
+		if (this.definitionStore.isComplete && this.lastPreviewFetchId === 0)
 		{
 			this.runPreview();
 		}
+
+		this.updateScrollState();
 	},
 	beforeUnmount(): void
 	{
-		if (this.previewTimer)
-		{
-			clearTimeout(this.previewTimer);
-			this.previewTimer = null;
-		}
+		this.cancelScheduledPreview();
 	},
 	methods: {
 		periodModeLabel(mode: string): string
@@ -300,6 +376,49 @@ export const DataViewEditorForm = {
 
 			return Loc.getMessage(codes[mode]);
 		},
+		openDescription(): void
+		{
+			this.isDescriptionOpen = true;
+			this.$nextTick(() => {
+				this.$refs.descriptionField?.focus();
+			});
+		},
+		/**
+		 * The reset button goes away with the description it clears, so the focus moves to the button
+		 * that takes its place.
+		 */
+		resetDescription(): void
+		{
+			this.description = '';
+			this.isDescriptionOpen = false;
+			this.$nextTick(() => {
+				focusFirstAvailable(this.$refs.descriptionAddButton);
+			});
+		},
+		scheduleScrollStateUpdate(): void
+		{
+			this.$nextTick(this.updateScrollState);
+		},
+		updateScrollState(): void
+		{
+			const scroll = this.$refs.gridScroll;
+			if (!scroll)
+			{
+				return;
+			}
+
+			const forward = scroll.scrollWidth - scroll.clientWidth - scroll.scrollLeft;
+			this.canScrollBack = scroll.scrollLeft > SCROLL_EDGE_EPSILON;
+			this.canScrollForward = forward > SCROLL_EDGE_EPSILON;
+		},
+		scrollPreview(direction: number): void
+		{
+			const scroll = this.$refs.gridScroll;
+			scroll?.scrollBy({
+				left: direction * scroll.clientWidth * SCROLL_STEP_RATIO,
+				behavior: 'smooth',
+			});
+		},
 		openAddDialog(): void
 		{
 			this.isAddDialogOpen = true;
@@ -308,6 +427,16 @@ export const DataViewEditorForm = {
 		{
 			this.isAddDialogOpen = false;
 		},
+		openModifyDialog(column: ?Object): void
+		{
+			this.modifyColumnCode = column?.code ?? '';
+			this.isModifyDialogOpen = true;
+		},
+		closeModifyDialog(): void
+		{
+			this.isModifyDialogOpen = false;
+			this.modifyColumnCode = '';
+		},
 		/**
 		 * Projects one picked field, unless the column list already reads it.
 		 *
@@ -315,6 +444,40 @@ export const DataViewEditorForm = {
 		 */
 		appendColumn(payload: Object): boolean
 		{
+			if (payload?.kind === 'constant')
+			{
+				const constant = payload.constant;
+				if (!isSourceRefFilled(constant))
+				{
+					return false;
+				}
+
+				const constantKey = sourceKey(constant);
+				if (this.columns.some(
+					(column) => column.kind === 'constant' && sourceKey(column.constant) === constantKey,
+				))
+				{
+					return false;
+				}
+
+				const baseCode = String(constant.params?.code ?? 'CONSTANT');
+				const code = generateColumnCode(baseCode, this.columns.map((column) => column.code));
+				const column = {
+					code,
+					title: Type.isStringFilled(payload.title) ? payload.title : baseCode,
+					kind: 'constant',
+					constant: {
+						module: constant.module,
+						entity: constant.entity,
+						params: Type.isPlainObject(constant.params) ? { ...constant.params } : {},
+					},
+				};
+
+				this.definitionStore.setColumns([...this.columns, column]);
+
+				return true;
+			}
+
 			if (!Type.isStringFilled(payload.alias))
 			{
 				return false;
@@ -327,23 +490,27 @@ export const DataViewEditorForm = {
 			}
 
 			const code = generateColumnCode(payload.field.code, this.columns.map((column) => column.code));
-			const column: Object = { code, title: payload.title, source };
-			if (Type.isStringFilled(payload.description))
-			{
-				column.description = payload.description;
-			}
+			const column = { code, title: payload.title, source };
 
 			this.definitionStore.setColumns([...this.columns, column]);
 
 			return true;
 		},
 		/**
-		 * The columns the dialog built — one for a simple parameter, the checked ones for a merge. The
-		 * join key and the sources they refer to are already in the store: the dialog writes them as the
-		 * user picks them.
+		 * What the dialog changed about the projection: the columns it built, and the codes of the ones
+		 * it unchecked. The join key and the sources they refer to are already in the store — the dialog
+		 * writes them as the user picks them.
 		 */
 		onAddColumns(payload: Object): void
 		{
+			const removedCodes = payload.removedCodes ?? [];
+			if (removedCodes.length > 0)
+			{
+				this.definitionStore.setColumns(
+					this.columns.filter((column) => !removedCodes.includes(column.code)),
+				);
+			}
+
 			const added = payload.columns.filter((column) => this.appendColumn(column));
 			if (added.length < payload.columns.length)
 			{
@@ -352,16 +519,28 @@ export const DataViewEditorForm = {
 
 			this.closeAddDialog();
 		},
+		/**
+		 * A column is dropped from a menu that closes with it, leaving the focus nowhere; it comes
+		 * back to the button that adds the next column.
+		 */
 		onRemoveColumn(code: string): void
 		{
 			this.definitionStore.setColumns(this.columns.filter((item) => item.code !== code));
+			this.$nextTick(() => {
+				focusFirstAvailable(this.$refs.addParameterButton);
+			});
 		},
-		schedulePreview(): void
+		cancelScheduledPreview(): void
 		{
 			if (this.previewTimer)
 			{
 				clearTimeout(this.previewTimer);
+				this.previewTimer = null;
 			}
+		},
+		schedulePreview(): void
+		{
+			this.cancelScheduledPreview();
 
 			this.previewTimer = setTimeout(() => {
 				this.previewTimer = null;
@@ -370,6 +549,10 @@ export const DataViewEditorForm = {
 		},
 		async runPreview(): Promise<void>
 		{
+			// Whatever the debounce was waiting to show is what runs right now, so the pending call
+			// would only repeat this one and blank the grid a second time.
+			this.cancelScheduledPreview();
+
 			const definition = this.definitionStore.definition;
 			if (definition === null)
 			{
@@ -384,7 +567,13 @@ export const DataViewEditorForm = {
 			this.previewErrorCategory = '';
 			try
 			{
-				const result = await this.apiClient.preview(definition, { page: this.page, pageSize: this.pageSize });
+				// The owner rides along with the preview exactly as it does with the save: a definition
+				// reading sources of a template is previewable only under that template.
+				const result = await this.apiClient.preview(definition, {
+					page: this.page,
+					pageSize: this.pageSize,
+					ownerTemplateId: this.definitionStore.templateId,
+				});
 				if (this.lastPreviewFetchId !== fetchId)
 				{
 					return;
@@ -507,38 +696,57 @@ export const DataViewEditorForm = {
 	},
 	template: `
 		<div class="bizproc-dataview-window" data-test-id="bizproc-dataview__app">
-			<div class="bizproc-dataview-window__body">
-				<p class="bizproc-dataview__intro" data-test-id="bizproc-dataview__inbound-hint">
-					{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_INBOUND_HINT') }}
-				</p>
-				<div class="bizproc-dataview__field">
-					<label class="bizproc-dataview__field-label" :for="fieldUid + '-title'">
-						{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_TITLE_LABEL') }}
-					</label>
-					<input
-						type="text"
-						:id="fieldUid + '-title'"
-						class="bizproc-dataview__input"
-						v-model="title"
-						aria-required="true"
-						:aria-invalid="isTitleMissing ? 'true' : null"
-						:placeholder="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_TITLE_PLACEHOLDER')"
-						data-test-id="bizproc-dataview__title"
-					>
+			<div class="bizproc-dataview-header">
+				<div class="bizproc-dataview-header__top">
+					<div class="bizproc-dataview-header__caption" data-test-id="bizproc-dataview__caption">
+						{{ headerCaption }}
+					</div>
+					<InspectorCloseButton
+						data-test-id="bizproc-dataview__panel-close"
+						@click="onCancel"
+					/>
 				</div>
-				<div class="bizproc-dataview__field">
-					<label class="bizproc-dataview__field-label" :for="fieldUid + '-description'">
-						{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_DESCRIPTION_LABEL') }}
-					</label>
+				<input
+					type="text"
+					:id="fieldUid + '-title'"
+					class="bizproc-dataview-header__title"
+					v-model="title"
+					aria-required="true"
+					:aria-invalid="isTitleMissing ? 'true' : null"
+					:aria-label="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_TITLE_LABEL')"
+					:placeholder="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_TITLE_PLACEHOLDER')"
+					data-test-id="bizproc-dataview__title"
+				>
+				<button
+					v-if="!isDescriptionShown"
+					ref="descriptionAddButton"
+					type="button"
+					class="bizproc-dataview-header__description-link"
+					data-test-id="bizproc-dataview__description-add"
+					@click="openDescription"
+				>{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_DESCRIPTION_ADD') }}</button>
+				<div v-else class="bizproc-dataview-header__description">
 					<textarea
+						ref="descriptionField"
 						:id="fieldUid + '-description'"
-						class="bizproc-dataview__textarea"
+						class="bizproc-dataview__textarea bizproc-dataview-header__description-field"
 						v-model="description"
+						:aria-label="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_DESCRIPTION_LABEL')"
 						:placeholder="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_DESCRIPTION_PLACEHOLDER')"
 						data-test-id="bizproc-dataview__description"
 					></textarea>
+					<button
+						type="button"
+						class="bizproc-dataview-header__description-reset"
+						:aria-label="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_DESCRIPTION_RESET')"
+						data-test-id="bizproc-dataview__description-reset"
+						@click="resetDescription"
+					>
+						<BIcon :name="resetIcon" :size="18" aria-hidden="true" />
+					</button>
 				</div>
-				<AggregatePanel :aggregate-error="aggregateError" />
+			</div>
+			<div class="bizproc-dataview-window__body">
 				<div class="bizproc-dataview__field" data-test-id="bizproc-dataview__period">
 					<label class="bizproc-dataview__field-label" :for="fieldUid + '-period'">
 						{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_PERIOD_TITLE') }}
@@ -559,6 +767,9 @@ export const DataViewEditorForm = {
 						role="alert"
 						data-test-id="bizproc-dataview__period-error"
 					>{{ periodError }}</p>
+					<p class="bizproc-dataview__hint" data-test-id="bizproc-dataview__period-hint">
+						{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_PERIOD_HINT') }}
+					</p>
 				</div>
 				<div v-if="isCalendarPeriod" class="bizproc-dataview__field">
 					<label class="bizproc-dataview__field-label" :for="fieldUid + '-month'">
@@ -570,17 +781,41 @@ export const DataViewEditorForm = {
 						data-test-id="bizproc-dataview__period-month"
 					/>
 				</div>
-				<p class="bizproc-dataview__intro" data-test-id="bizproc-dataview__table-hint">
-					{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_TABLE_HINT') }}
-				</p>
+				<div class="bizproc-dataview-section">
+					<div class="bizproc-dataview-section__title" data-test-id="bizproc-dataview__columns-title">
+						{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_COLUMNS_SECTION') }}
+					</div>
+					<div class="bizproc-dataview-section__counter" data-test-id="bizproc-dataview__columns-count">
+						{{ columnsCountLabel }}
+					</div>
+					<button
+						ref="addParameterButton"
+						type="button"
+						class="bizproc-dataview-btn --accent"
+						aria-haspopup="dialog"
+						data-test-id="bizproc-dataview__add-parameter"
+						@click="openAddDialog"
+					>
+						<span aria-hidden="true">＋</span>
+						{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_PARAMETER') }}
+					</button>
+				</div>
+				<p
+					v-if="isAggregate"
+					class="bizproc-dataview__intro"
+					data-test-id="bizproc-dataview__columns-aggregate-hint"
+				>{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_COLUMNS_AGGREGATE_HINT') }}</p>
 				<div class="bizproc-dataview-grid">
-					<div class="bizproc-dataview-grid__scroll">
+					<div ref="gridScroll" class="bizproc-dataview-grid__scroll" @scroll="updateScrollState">
 						<table class="bizproc-dataview-grid__table">
 							<ColumnEditor
+								v-if="hasColumns"
 								:columns="tableColumns"
 								:source-labels="sourceTitles"
 								:removable="areColumnsRemovable"
-								@add="openAddDialog"
+								:modifiable="areColumnsModifiable"
+								@edit="openAddDialog"
+								@modify="openModifyDialog"
 								@remove="onRemoveColumn"
 							/>
 							<PreviewGrid
@@ -592,9 +827,28 @@ export const DataViewEditorForm = {
 								:error-message="previewError"
 								:is-ready="isReady"
 								:incomplete-hint="incompleteHint"
+								@add="openAddDialog"
 							/>
 						</table>
 					</div>
+					<IconButton
+						v-if="canScrollBack"
+						class="bizproc-dataview-grid__nav --prev"
+						:icon-name="scrollBackIcon"
+						:size="20"
+						:aria-label="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_SCROLL_BACK')"
+						data-test-id="bizproc-dataview__scroll-back"
+						@click="scrollPreview(-1)"
+					/>
+					<IconButton
+						v-if="canScrollForward"
+						class="bizproc-dataview-grid__nav --next"
+						:icon-name="scrollForwardIcon"
+						:size="20"
+						:aria-label="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_SCROLL_FORWARD')"
+						data-test-id="bizproc-dataview__scroll-forward"
+						@click="scrollPreview(1)"
+					/>
 					<PreviewPager
 						:page="page"
 						:page-size="pageSize"
@@ -630,6 +884,7 @@ export const DataViewEditorForm = {
 					role="alert"
 					data-test-id="bizproc-dataview__definition-join-error"
 				>{{ joinError }}</p>
+				<AggregatePanel :aggregate-error="aggregateError" />
 			</div>
 			<div class="bizproc-dataview-window__footer">
 				<button
@@ -645,8 +900,8 @@ export const DataViewEditorForm = {
 				<span
 					v-if="!canSave"
 					:id="fieldUid + '-save-hint'"
+					class="bizproc-dataview__visually-hidden"
 					data-test-id="bizproc-dataview__save-hint"
-					style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;"
 				>{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_SAVE_DISABLED_HINT') }}</span>
 				<button
 					type="button"
@@ -667,6 +922,11 @@ export const DataViewEditorForm = {
 				v-if="isAddDialogOpen"
 				@add="onAddColumns"
 				@close="closeAddDialog"
+			/>
+			<ValueModifierDialog
+				v-if="isModifyDialogOpen"
+				:column-code="modifyColumnCode"
+				@close="closeModifyDialog"
 			/>
 		</div>
 	`,

@@ -1,15 +1,47 @@
-import { Extension } from 'main.core';
+import { Extension, Type } from 'main.core';
 import { sendData, type AnalyticsOptions } from 'ui.analytics';
 import { FileOrigin } from 'ui.uploader.core';
 
 import { Analytics, CardType } from 'tasks.v2.const';
 import type { AnalyticsParams } from 'tasks.v2.application.task-card';
+import { type TaskModel } from 'tasks.v2.model.tasks';
 
-export const settings: AnalyticsSettings = Extension.getSettings('tasks.v2.lib.analytics');
+import { buildTaskSnapshot } from './snapshot';
+
+const EXTENSION_NAME = 'tasks.v2.lib.analytics';
+
+export const settings: AnalyticsSettings = Extension.getSettings(EXTENSION_NAME);
 
 export type AnalyticsSettings = {
 	userType: string,
 	isDemo: boolean,
+	p5Format: string,
+};
+
+const SNAPSHOT_FORMAT = 'snapshot';
+
+// The format is re-read per event instead of being captured at import: the settings collection
+// is frozen, so this is the only seam where the switch can be observed from the outside.
+function getP5Format(): string
+{
+	return Extension.getSettings(EXTENSION_NAME).p5Format;
+}
+
+const SNAPSHOT_EVENTS = new Set([
+	Analytics.Event.TaskCreate,
+	Analytics.Event.TaskCreateWithChecklist,
+	Analytics.Event.SubTaskAdd,
+	Analytics.Event.PatternTaskCreate,
+	Analytics.Event.TaskComplete,
+	Analytics.Event.TaskDelete,
+]);
+
+export type ContextMenuActionOptions = {
+	isSuccess: boolean,
+	taskId: number,
+	viewersCount?: number,
+	projectId?: number,
+	coexecutorsCount?: number,
 };
 
 export class AnalyticsSender
@@ -57,8 +89,11 @@ export class AnalyticsSender
 
 	sendTaskComplete(params: AnalyticsParams, options: {
 		taskId: number,
+		task?: TaskModel,
 	}): void
 	{
+		const p5 = this.#resolveLifecycleP5(Analytics.Event.TaskComplete, options.task);
+
 		this.#sendData({
 			event: Analytics.Event.TaskComplete,
 			type: Analytics.Type.Task,
@@ -67,6 +102,7 @@ export class AnalyticsSender
 			...(params.element ? { c_element: params.element } : {}),
 			status: Analytics.Status.Success,
 			p1: Analytics.Params.TaskId(options.taskId),
+			...(p5 ? { p5 } : {}),
 		});
 	}
 
@@ -91,10 +127,13 @@ export class AnalyticsSender
 		coexecutorsCount: number,
 		cardType: string,
 		taskId: number,
+		task?: TaskModel,
 	}): void
 	{
+		const event = options.event ?? Analytics.Event.TaskCreate;
+
 		this.#sendData({
-			event: options.event ?? Analytics.Event.TaskCreate,
+			event,
 			type: this.#getTypeFromCardType(options.cardType),
 			...(params.context ? { c_section: params.context } : {}),
 			...(params.additionalContext ? { c_sub_section: params.additionalContext } : {}),
@@ -104,7 +143,12 @@ export class AnalyticsSender
 			p2: settings.userType,
 			p3: Analytics.Params.ViewersCount(options.viewersCount),
 			...(options.collabId ? { p4: Analytics.Params.CollabId(options.collabId) } : {}),
-			p5: Analytics.Params.CoexecutorsCount(options.coexecutorsCount),
+			p5: this.#resolveSnapshotP5({
+				event,
+				task: options.task,
+				cardType: options.cardType,
+				legacyValue: Analytics.Params.CoexecutorsCount(options.coexecutorsCount),
+			}),
 		});
 	}
 
@@ -116,6 +160,7 @@ export class AnalyticsSender
 		checklistItemsCount: number,
 		taskId: number,
 		cardType: string,
+		task?: TaskModel,
 	}): void
 	{
 		this.#sendData({
@@ -129,7 +174,12 @@ export class AnalyticsSender
 			p2: settings.userType,
 			p3: Analytics.Params.ViewersCount(options.viewersCount),
 			...(options.collabId ? { p4: Analytics.Params.CollabId(options.collabId) } : {}),
-			p5: Analytics.Params.ChecklistCount(options.checklistCount, options.checklistItemsCount),
+			p5: this.#resolveSnapshotP5({
+				event: Analytics.Event.TaskCreateWithChecklist,
+				task: options.task,
+				cardType: options.cardType,
+				legacyValue: Analytics.Params.ChecklistCount(options.checklistCount, options.checklistItemsCount),
+			}),
 		});
 	}
 
@@ -141,8 +191,11 @@ export class AnalyticsSender
 		checklistItemsCount: number,
 		taskId: number,
 		cardType: string,
+		task?: TaskModel,
 	}): void
 	{
+		const p5 = this.#resolveLifecycleP5(Analytics.Event.TaskDelete, options.task);
+
 		this.#sendData({
 			event: Analytics.Event.TaskDelete,
 			type: Analytics.Type.Task,
@@ -151,6 +204,7 @@ export class AnalyticsSender
 			...(params.element ? { c_element: params.element } : {}),
 			status: Analytics.Status.Success,
 			p1: Analytics.Params.TaskId(options.taskId),
+			...(p5 ? { p5 } : {}),
 		});
 	}
 
@@ -225,18 +279,40 @@ export class AnalyticsSender
 		taskId: number,
 		viewersCount: number,
 		coexecutorsCount: number,
+		subSection?: string,
 	}): void
 	{
 		this.#sendData({
 			event: Analytics.Event.DeadlineSet,
 			type: this.#getTypeFromCardType(options.cardType),
 			...(params.context ? { c_section: params.context } : {}),
-			c_sub_section: Analytics.SubSection.TaskCard,
+			c_sub_section: options?.subSection ?? Analytics.SubSection.TaskCard,
 			c_element: options.element,
 			status: Analytics.Status.Success,
 			...(options.taskId ? { p1: Analytics.Params.TaskId(options.taskId) } : {}),
 			p3: Analytics.Params.ViewersCount(options.viewersCount),
 			p5: Analytics.Params.CoexecutorsCount(options.coexecutorsCount),
+		});
+	}
+
+	sendBannerInteraction(params: AnalyticsParams, options: {
+		event: string,
+		element?: string,
+		cardType?: string,
+		type?: string,
+		status?: string,
+	}): void
+	{
+		this.#sendData({
+			event: options.event,
+			// Card banners (events 3-8) derive the type from the card. The notification hint
+			// (events 1-2) has no card, so it passes a fixed `type` that wins over the derivation.
+			type: options.type ?? this.#getTypeFromCardType(options.cardType),
+			...(params.context ? { c_section: params.context } : {}),
+			...(params.additionalContext ? { c_sub_section: params.additionalContext } : {}),
+			// The notification hint carries no element, so `c_element` is omitted when unset.
+			...(options.element ? { c_element: options.element } : {}),
+			...(options.status ? { status: options.status } : {}),
 		});
 	}
 
@@ -411,6 +487,130 @@ export class AnalyticsSender
 			c_sub_section: Analytics.SubSection.TaskCard,
 			status: Analytics.Status.Success,
 			p1: Analytics.Params.TaskId(options.taskId),
+		});
+	}
+
+	#sendContextMenuAction(params: AnalyticsParams, options: ContextMenuActionOptions & {
+		event: string,
+		subSection?: string,
+	}): void
+	{
+		const subSection = options.subSection ?? params.additionalContext;
+
+		this.#sendData({
+			event: options.event,
+			type: Analytics.Type.Task,
+			...(params.context ? { c_section: params.context } : {}),
+			...(subSection ? { c_sub_section: subSection } : {}),
+			...(params.element ? { c_element: params.element } : {}),
+			status: options.isSuccess ? Analytics.Status.Success : Analytics.Status.Error,
+			p1: Analytics.Params.TaskId(options.taskId),
+			p2: settings.userType,
+			...(Type.isNumber(options.viewersCount) ? { p3: Analytics.Params.ViewersCount(options.viewersCount) } : {}),
+			...(Type.isNumber(options.projectId) ? { p4: Analytics.Params.ProjectId(options.projectId) } : {}),
+			...(Type.isNumber(options.coexecutorsCount)
+				? { p5: Analytics.Params.CoexecutorsCount(options.coexecutorsCount) }
+				: {}),
+		});
+	}
+
+	sendSaveAsTemplate(params: AnalyticsParams, options: ContextMenuActionOptions): void
+	{
+		this.#sendContextMenuAction(params, {
+			...options,
+			event: Analytics.Event.SaveAsTemplate,
+		});
+	}
+
+	sendAddToFavourite(params: AnalyticsParams, options: ContextMenuActionOptions): void
+	{
+		this.#sendContextMenuAction(params, {
+			...options,
+			event: Analytics.Event.AddToFavourite,
+		});
+	}
+
+	sendOpenAutomation(params: AnalyticsParams, options: ContextMenuActionOptions): void
+	{
+		this.#sendContextMenuAction(params, {
+			...options,
+			event: Analytics.Event.OpenSection,
+			subSection: Analytics.SubSection.Automation,
+		});
+	}
+
+	sendOpenInNewTab(params: AnalyticsParams, options: ContextMenuActionOptions): void
+	{
+		this.#sendContextMenuAction(params, {
+			...options,
+			event: Analytics.Event.WindowTaskForm,
+		});
+	}
+
+	sendSoundState(params: AnalyticsParams, options: ContextMenuActionOptions): void
+	{
+		this.#sendContextMenuAction(params, {
+			...options,
+			event: Analytics.Event.SoundState,
+		});
+	}
+
+	sendCopyLink(params: AnalyticsParams, options: ContextMenuActionOptions): void
+	{
+		this.#sendContextMenuAction(params, {
+			...options,
+			event: Analytics.Event.CopyLink,
+		});
+	}
+
+	sendCopyClickCreate(params: AnalyticsParams, options: ContextMenuActionOptions): void
+	{
+		this.#sendContextMenuAction(params, {
+			...options,
+			event: Analytics.Event.CopyClickCreate,
+		});
+	}
+
+	sendOpenMarket(params: AnalyticsParams, options: ContextMenuActionOptions): void
+	{
+		this.#sendContextMenuAction(params, {
+			...options,
+			event: Analytics.Event.OpenMarket,
+		});
+	}
+
+	sendStopViewing(params: AnalyticsParams, options: ContextMenuActionOptions): void
+	{
+		this.#sendContextMenuAction(params, {
+			...options,
+			event: Analytics.Event.StopViewing,
+		});
+	}
+
+	#resolveSnapshotP5(options: {
+		event: string,
+		task: ?TaskModel,
+		cardType: string,
+		legacyValue: ?string,
+	}): ?string
+	{
+		if (getP5Format() !== SNAPSHOT_FORMAT || !SNAPSHOT_EVENTS.has(options.event) || !options.task)
+		{
+			return options.legacyValue;
+		}
+
+		return buildTaskSnapshot(options.task, options.cardType) ?? options.legacyValue;
+	}
+
+	#resolveLifecycleP5(event: string, task: ?TaskModel): ?string
+	{
+		// Complete and delete are always reported as type=task no matter where the action came from
+		// (card, list row, chat action), so their snapshot tier is full_form as well.
+		return this.#resolveSnapshotP5({
+			event,
+			task,
+			cardType: CardType.Full,
+			legacyValue: null,
 		});
 	}
 

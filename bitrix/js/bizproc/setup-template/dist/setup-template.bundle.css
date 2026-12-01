@@ -24,9 +24,16 @@
 }
 
 .bizproc-setup-template__label-text {
+	display: inline-flex;
+	align-items: center;
 	font-size: var(--ui-font-size-sm);
 	line-height: var(--ui-font-line-height-sm);
 	color: var(--ui-color-base-3);
+}
+
+.bizproc-setup-template__label-required-mark {
+	margin-left: 2px;
+	color: var(--ui-color-palette-red-60);
 }
 
 .bizproc-setup-template__form .ui-sidepanel-layout-header,
@@ -35,11 +42,13 @@
 	padding-right: 18px;
 }
 
-.bizproc-setup-template__form .ui-form-label.--required {
+.bizproc-setup-template__form .ui-form-label.--required,
+.bizproc-setup-template__form .bizproc-setup-template__switcher-label.--required {
 	position: relative;
 }
 
-.bizproc-setup-template__form .ui-form-label.--required:after {
+.bizproc-setup-template__form .ui-form-label.--required:after,
+.bizproc-setup-template__form .bizproc-setup-template__switcher-label.--required:after {
 	content: '*';
 	position: absolute;
 	right: -5px;
@@ -140,6 +149,14 @@
 	margin-top: 8px;
 }
 
+/* A date, time or bool row of a multiple constant takes the width left by the remove icon. */
+.bizproc-setup-template__field-item > .bizproc-setup-template__date-row,
+.bizproc-setup-template__field-item > .bizproc-setup-template__time-row,
+.bizproc-setup-template__field-item > .bizproc-setup-template__switcher-row {
+	flex: 1;
+	min-width: 0;
+}
+
 /*
  * The icon lives in a child .ui-icon-set: -webkit-mask clips the focus outline,
  * so the focusable element must stay unmasked. The icon custom properties are
@@ -188,6 +205,24 @@
 	border-radius: var(--ui-border-radius-2xs);
 }
 
+.bizproc-setup-template__project-warning {
+	display: inline-flex;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	margin-left: 4px;
+	padding: 0;
+	border: none;
+	background: transparent;
+	cursor: help;
+}
+
+.bizproc-setup-template__project-warning .ui-icon-set {
+	display: block;
+}
+
 .bizproc-setup-template__form .ui-ctl + .ui-ctl.ui-ctl-checkbox,
 .bizproc-setup-template__form .ui-ctl + .ui-ctl.ui-ctl-radio {
 	margin-left: 0;
@@ -216,6 +251,72 @@
 .bizproc-setup-template__time-row > .ui-ctl {
 	flex: 1;
 	min-width: 0;
+}
+
+.bizproc-setup-template__date-row {
+	display: flex;
+	gap: var(--ui-space-inline-xs);
+	align-items: center;
+}
+
+.bizproc-setup-template__date-row > .ui-ctl {
+	flex: 1;
+	min-width: 0;
+}
+
+/* The zone name is the longest text of the row, so it gets the widest column. */
+.bizproc-setup-template__date-row > .ui-ctl.--timezone {
+	flex: 2;
+}
+
+/*
+ * The switcher itself is a library node without keyboard support, so the wrapper
+ * carries the switch role, the tab stop and the focus ring.
+ */
+.bizproc-setup-template__switcher {
+	display: inline-flex;
+	border-radius: var(--ui-border-radius-2xs);
+}
+
+.bizproc-setup-template__switcher:focus-visible {
+	outline: 2px solid var(--ui-color-accent-main-primary);
+	outline-offset: 2px;
+}
+
+/*
+ * The link is the node the Switcher component renders around the library switcher, and that
+ * switcher is an inline-block: a line box around it reserves the descender space of the font
+ * below the switcher and makes the wrapper taller than it. The row centers the wrapper, not the
+ * switcher, so that space pushes the label below the switcher. Laying the link out as a flex
+ * container makes the switcher a flex item: no line box is created and the two centers meet.
+ */
+.bizproc-setup-template__switcher > a {
+	display: flex;
+}
+
+/* The name of a bool constant is the label of the switcher itself, so it shares the row with it. */
+.bizproc-setup-template__switcher-row {
+	display: flex;
+	align-items: center;
+	gap: var(--ui-space-inline-xs);
+	min-width: 0;
+}
+
+.bizproc-setup-template__switcher-row > .bizproc-setup-template__switcher {
+	flex: none;
+}
+
+/*
+ * The family is the one the top label of any other field gets from ui-ctl-label-text; the metric is
+ * the one of the name inside. Left inherited, the line box of this block would be sized by the font
+ * of the theme, and the row centers that box against the track of the switcher.
+ */
+.bizproc-setup-template__switcher-label {
+	min-width: 0;
+	word-break: break-word;
+	font-family: var(--ui-font-family-primary, var(--ui-font-family-helvetica));
+	font-size: var(--ui-font-size-sm);
+	line-height: var(--ui-font-line-height-sm);
 }
 
 .bizproc-setup-template__form .ui-ctl-checkbox .ui-ctl-label-text,
@@ -254,6 +355,12 @@
 	color: var(--ui-color-base-70);
 }
 
+.bizproc-setup-template__hint-text {
+	display: block;
+	color: var(--ui-color-base-70);
+	margin-top: 3px;
+}
+
 .bizproc-setup-template__error-text {
 	display: flex;
 	align-items: center;
@@ -289,7 +396,6 @@
 	color: var(--ui-color-base-90);
 	font-size: var(--ui-font-size-lg);
 	line-height: var(--ui-font-line-height-sm);
-	white-space: pre-line;
 }
 
 .bizproc-setup-template__progress-bar {
@@ -394,4 +500,3 @@
 .bizproc-setup-template__form .ui-tile-uploader-item.--selected .ui-tile-uploader-item-remove {
 	width: auto;
 }
-

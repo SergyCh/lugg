@@ -9,12 +9,12 @@
  */
 
 import { nextTick, toValue } from 'ui.vue3';
-import { useBlockDiagram, useHistory } from 'ui.block-diagram';
+import { runGraphArrange, useBlockDiagram, useHistory } from 'ui.block-diagram';
 
 import { diagramStore as useDiagramStore } from '../../../entities/blocks';
 import type { Block, BlockId, BlockPosition } from '../../../shared/types';
+import { reconcileLaneLists } from '../../pool-lanes';
 import { buildLayoutSnapshot } from '../lib/build-layout-snapshot';
-import { runGraphLayout } from '../lib/graph-layout';
 import {
 	LAYOUT_REJECTED_REASON,
 	LAYOUT_STATUS,
@@ -26,11 +26,11 @@ import type { LayoutRejectedReason, LayoutResult } from './types';
 
 /**
  * What a run reports to the user. Every rejection is reported; of the unchanged outcomes the single
- * rigid frame and the degenerate input are, because the button stays enabled for both and a silent
+ * rigid group and the degenerate input are, because the button stays enabled for both and a silent
  * click would look like a dead control. `alreadyArranged` means the command had nothing to do.
  */
 export type LayoutNoticeReason = LayoutRejectedReason
-	| typeof LAYOUT_UNCHANGED_REASON.singleRigidFrame
+	| typeof LAYOUT_UNCHANGED_REASON.singleRigidGroup
 	| typeof LAYOUT_UNCHANGED_REASON.degenerateInput;
 
 export type UseDiagramLayoutOptions = {
@@ -53,7 +53,7 @@ export function useDiagramLayout(options: UseDiagramLayoutOptions = {}): UseDiag
 
 	function isEditorDisabled(): boolean
 	{
-		return toValue(diagram.isDisabledBlockDiagram) || store.isTemplateNotFound || store.isEditorReadonly;
+		return toValue(diagram.isDisabledBlockDiagram) || store.isTemplateNotFound || store.isWriteLocked;
 	}
 
 	function isAvailable(): boolean
@@ -81,7 +81,7 @@ export function useDiagramLayout(options: UseDiagramLayoutOptions = {}): UseDiag
 			return snapshot;
 		}
 
-		const result = runGraphLayout(snapshot.snapshot);
+		const result = runGraphArrange(snapshot.snapshot);
 		if (result.status === LAYOUT_STATUS.rejected)
 		{
 			notify(result.reason);
@@ -117,8 +117,9 @@ export function useDiagramLayout(options: UseDiagramLayoutOptions = {}): UseDiag
 
 	/**
 	 * One replacement of the whole list in its original order, with a new object only for the blocks
-	 * that moved. The measured geometry follows the same offsets by arithmetic: undo derives its own
-	 * offsets from the model, so geometry left behind here would drift by one move on every cycle.
+	 * that moved and for the pools whose lane lists no longer match where the activities stand. The
+	 * measured geometry follows the same offsets by arithmetic: undo derives its own offsets from the
+	 * model, so geometry left behind here would drift by one move on every cycle.
 	 */
 	function applyPositions(blocks: $ReadOnlyArray<Block>, positions: $ReadOnlyMap<BlockId, BlockPosition>): void
 	{
@@ -137,7 +138,7 @@ export function useDiagramLayout(options: UseDiagramLayoutOptions = {}): UseDiag
 			return { ...block, position: { x: position.x, y: position.y } };
 		});
 
-		diagram.replaceBlocks(nextBlocks);
+		diagram.replaceBlocks(reconcileLaneLists(nextBlocks));
 		diagram.translateBlocksGeometry(offsets);
 	}
 

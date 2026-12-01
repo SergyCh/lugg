@@ -1,0 +1,22 @@
+<?php
+$MESS['SIGN_B2E_PROCESS_LIST_CONTENT_TRIMMED'] = 'Die ersten #COUNT# Mitarbeiter dieses Starts werden angezeigt.';
+$MESS['SIGN_B2E_PROCESS_LIST_CREATE_PROCESS'] = 'Workflow erstellen';
+$MESS['SIGN_B2E_PROCESS_LIST_DOCUMENTS_NONE'] = 'Keine Dokumente';
+$MESS['SIGN_B2E_PROCESS_LIST_DOCUMENT_CREATED'] = 'Dokument erstellt';
+$MESS['SIGN_B2E_PROCESS_LIST_DOCUMENT_LABEL'] = '#DOCUMENT#, #STATUS#';
+$MESS['SIGN_B2E_PROCESS_LIST_DOCUMENT_NOT_CREATED'] = 'Dokument nicht erstellt';
+$MESS['SIGN_B2E_PROCESS_LIST_EMPTY_TEXT'] = 'Workflows leiten Dokumente anhand von Bedingungen, Verzweigungen und Schritten außerhalb von Elektronische Unterschrift für Personalverwaltung zur Genehmigung weiter. Ein Dokument entsteht nur, wenn der Workflow den Unterzeichnungsschritt erreicht.';
+$MESS['SIGN_B2E_PROCESS_LIST_EMPTY_TITLE'] = 'Keine gestarteten Workflows';
+$MESS['SIGN_B2E_PROCESS_LIST_GROUP_NAME'] = '#PROCESS# - Mitarbeiter: #COUNT#';
+$MESS['SIGN_B2E_PROCESS_LIST_PARTICIPANT_LABEL'] = '#NAME#, #DURATION#';
+$MESS['SIGN_B2E_PROCESS_LIST_PROTOCOL'] = 'Protokoll';
+$MESS['SIGN_B2E_PROCESS_LIST_RETRY'] = 'Erneut versuchen';
+$MESS['SIGN_B2E_PROCESS_LIST_RUN_PROCESS'] = 'Workflow starten';
+$MESS['SIGN_B2E_PROCESS_LIST_STATE_COMPLETED'] = 'Abgeschlossen';
+$MESS['SIGN_B2E_PROCESS_LIST_STATE_ERROR'] = 'Nicht gestartet';
+$MESS['SIGN_B2E_PROCESS_LIST_STATE_IN_WORK'] = 'In Arbeit';
+$MESS['SIGN_B2E_PROCESS_LIST_STATE_LAUNCHING'] = 'Wird gestartet';
+$MESS['SIGN_B2E_PROCESS_LIST_TITLE'] = 'Workflows';
+$MESS['SIGN_B2E_PROCESS_LIST_UNAVAILABLE_TEXT'] = 'Der Smartprozess "Personalworkflows" wurde gelöscht oder konnte aufgrund von Tarifbeschränkungen nicht erstellt werden. Solange er nicht verfügbar ist, lassen sich keine Workflows starten oder erstellen.';
+$MESS['SIGN_B2E_PROCESS_LIST_UNAVAILABLE_TITLE'] = 'Workflows nicht verfügbar';
+$MESS['SIGN_B2E_PROCESS_LIST_USER_UNNAMED'] = 'Nutzer #ID#';

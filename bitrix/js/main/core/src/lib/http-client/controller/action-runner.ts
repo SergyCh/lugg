@@ -1,22 +1,22 @@
 import Type from '../../type';
 import { ControllerError, HttpClientError, HttpError, ParseError } from '../errors';
-import type { HttpClient } from '../http-client';
+import { isRelayedResponse } from '../cross-tab-lock';
+import { type HttpClient } from '../http-client';
 import { withRetryCount } from '../retry';
-import { processAssets } from './assets';
-import type { AjaxAssets } from './assets';
+import { processAssets, type AjaxAssets } from './assets';
 import { getCsrfToken, getSiteId, setCsrfToken } from './csrf';
 import { parseEnvelope } from './envelope';
 import { bxAjaxHeaderName, csrfHeaderName, siteIdHeaderName } from './internal/portal-headers';
 import { isSameOrigin } from './internal/same-origin';
-import type {
-	ActionOptions,
-	AjaxEnvelope,
-	AjaxNavigation,
-	ClientConfig,
-	EffectiveRequestConfig,
-	HttpResponse,
-	QueryParams,
-	RequestConfig,
+import {
+	type ActionOptions,
+	type AjaxEnvelope,
+	type AjaxNavigation,
+	type ClientConfig,
+	type EffectiveRequestConfig,
+	type HttpResponse,
+	type QueryParams,
+	type RequestConfig,
 } from '../types';
 
 const defaultControllerEndpoint = '/bitrix/services/main/ajax.php';
@@ -24,7 +24,7 @@ const defaultControllerEndpoint = '/bitrix/services/main/ajax.php';
 // the action name grammar of the backend resolver (main/lib/engine/Router.php + Resolver.php):
 // an optional vendor prefix before ":" (the module id alphabet, see ModuleManager::isValidModule)
 // and at least two dot-separated segments — the module id, then the controller path and the action
-const actionNamePattern = /^(?:[a-zA-Z0-9_.-]+:)?[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)+$/;
+const actionNamePattern = /^(?:[\w.-]+:)?[\w-]+(?:\.[\w-]+)+$/;
 
 function isValidAnalytics(analytics: Record<string, unknown>): boolean
 {
@@ -121,6 +121,7 @@ function buildNavigationValue(navigation: AjaxNavigation | undefined): string | 
 		parts.push(`page-${navigation.page}`);
 	}
 
+	// eslint-disable-next-line unicorn/explicit-length-check -- page size is a number: NaN and 0 skip, -1 is kept
 	if (navigation.size)
 	{
 		parts.push(`size-${navigation.size}`);
@@ -130,20 +131,26 @@ function buildNavigationValue(navigation: AjaxNavigation | undefined): string | 
 }
 
 /**
- * What a silent CSRF re-send carries over from the send that asked for it: the
- * fresh token it must use, the retries the operation has already spent and the
- * moment the operation started.
+ * What a re-send of an action carries over from the send that asked for it: the
+ * retries the operation has already spent, the moment the operation started, the
+ * fresh token of a silent CSRF re-send and whether the call has left the
+ * cross-tab lock for requests of its own.
  *
  * The retry loop of the transport lives inside one `#send`, so the re-send
  * would otherwise open budgets of its own — of attempts and of time — and the
  * two loops would multiply. Carrying both over makes the pair "attempt + its
  * CSRF re-send" cost exactly one unit of the budget, as the layer requires.
  */
-type CsrfRetry = {
-	token: string;
+type Resend = {
+	// the token of the silent CSRF re-send, `null` while the call has not made one
+	csrfToken: string | null;
 	spentRetries: number;
 	startedAt: number;
+	// the waiting tab of the cross-tab lock sends its own requests, see `#needsOwnRequest`
+	ownRequest: boolean;
 };
+
+type SpentBudget = Pick<Resend, 'spentRetries' | 'startedAt'>;
 
 /**
  * Retries the finished send has spent, taken from the error it ended with. A
@@ -156,23 +163,38 @@ function spentRetriesOf(error: unknown): number
 }
 
 /**
- * Hands the request of a CSRF re-send what the send that asked for the token has
- * already consumed, so the re-send continues that series instead of restarting
+ * Hands the request of a re-send what the send that asked for it has already
+ * consumed, so the re-send continues that series instead of restarting
  * it: the attempts from the count it spent, the budget of time from its start.
  * Both fields are internal to the layer and never part of the public config.
  */
-function carryOverSpentBudget(config: RequestConfig, csrfRetry: CsrfRetry | null): void
+function carryOverSpentBudget(config: RequestConfig, resend: Resend | null): void
 {
-	if (csrfRetry === null)
+	if (resend === null)
 	{
 		return;
 	}
 
 	const internal = config as EffectiveRequestConfig;
-	internal.startedAt = csrfRetry.startedAt;
-	if (csrfRetry.spentRetries > 0)
+	internal.startedAt = resend.startedAt;
+	if (resend.spentRetries > 0)
 	{
-		internal.spentRetries = csrfRetry.spentRetries;
+		internal.spentRetries = resend.spentRetries;
+	}
+}
+
+/**
+ * Sends the own request of a waiting tab past the cross-tab lock. The key is set
+ * empty rather than dropped: unlike a missing one, an empty key opts out of an
+ * instance default as well. The key alone is not enough, since a request
+ * interceptor may give it back, so the transport is also told to skip the lock.
+ */
+function leaveCrossTabLock(config: RequestConfig, resend: Resend | null): void
+{
+	if (resend?.ownRequest)
+	{
+		config.crossTabLockKey = '';
+		(config as EffectiveRequestConfig).skipCrossTabLock = true;
 	}
 }
 
@@ -257,7 +279,7 @@ export class ActionRunner
 		return this.#send<T>(name, options, null);
 	}
 
-	async #send<T>(name: string, options: ActionOptions, csrfRetry: CsrfRetry | null): Promise<AjaxEnvelope<T>>
+	async #send<T>(name: string, options: ActionOptions, resend: Resend | null): Promise<AjaxEnvelope<T>>
 	{
 		if (!Type.isString(name) || !actionNamePattern.test(name))
 		{
@@ -265,11 +287,15 @@ export class ActionRunner
 			throw new TypeError(`main.core HttpClient: invalid action name: "${String(name)}".`);
 		}
 
-		// the operation starts with the first send and a CSRF re-send continues it:
-		// both budgets of the policy — of attempts and of time — are measured from here
-		const startedAt = csrfRetry === null ? Date.now() : csrfRetry.startedAt;
-		const config = this.#buildRequestConfig(name, options, csrfRetry);
+		// the operation starts with the first send and a re-send continues it: both
+		// budgets of the policy — of attempts and of time — are measured from here
+		const startedAt = resend === null ? Date.now() : resend.startedAt;
+		// a response relayed from another tab reports no retries of this one, so a re-send
+		// that ended up waiting keeps the count the call has already spent instead of zero
+		const spentBefore = resend?.spentRetries ?? 0;
+		const config = this.#buildRequestConfig(name, options, resend);
 
+		// eslint-disable-next-line init-declarations -- assigned in try; the catch always leaves
 		let response: HttpResponse;
 		try
 		{
@@ -292,8 +318,8 @@ export class ActionRunner
 				errorResponse,
 				name,
 				options,
-				csrfRetry,
-				{ spentRetries: spentRetriesOf(error), startedAt },
+				resend,
+				{ spentRetries: Math.max(spentRetriesOf(error), spentBefore), startedAt },
 			);
 		}
 
@@ -316,8 +342,8 @@ export class ActionRunner
 			response,
 			name,
 			options,
-			csrfRetry,
-			{ spentRetries: response.retryCount, startedAt },
+			resend,
+			{ spentRetries: Math.max(response.retryCount, spentBefore), startedAt },
 		);
 	}
 
@@ -326,11 +352,13 @@ export class ActionRunner
 		response: HttpResponse,
 		name: string,
 		options: ActionOptions,
-		csrfRetry: CsrfRetry | null,
-		spent: Omit<CsrfRetry, 'token'>,
+		resend: Resend | null,
+		spent: SpentBudget,
 	): Promise<AjaxEnvelope<T>>
 	{
-		const csrfRetried = csrfRetry !== null;
+		const csrfToken = resend?.csrfToken ?? null;
+		const ownRequest = resend?.ownRequest ?? false;
+		const csrfRetried = csrfToken !== null;
 		// a fresh token is trusted only from a same-origin response: a cross-origin
 		// controllerEndpoint (or the final url after a redirect) must never be able to
 		// write an arbitrary `bitrix_sessid` into the shared page-wide CSRF state
@@ -345,8 +373,15 @@ export class ActionRunner
 				// the retries this send already spent and the start of the operation, so
 				// the pair costs one unit of the retry budget instead of opening a second
 				// one — of attempts and of time alike
-				return this.#send<T>(name, options, { ...spent, token: freshToken });
+				return this.#send<T>(name, options, { ...spent, csrfToken: freshToken, ownRequest });
 			}
+		}
+
+		if (!ownRequest && this.#needsOwnRequest(envelope, response))
+		{
+			// the call leaves the lock once and for all: every further send of it, the
+			// CSRF re-send included, is a request of this tab answered by the server
+			return this.#send<T>(name, options, { ...spent, csrfToken, ownRequest: true });
 		}
 
 		// a non-2xx envelope is a controller error even when its own status claims success
@@ -369,7 +404,34 @@ export class ActionRunner
 		return envelope;
 	}
 
-	#buildRequestConfig(name: string, options: ActionOptions, csrfRetry: CsrfRetry | null): RequestConfig
+	/**
+	 * A waiting tab of the cross-tab lock settles with a response rebuilt out of a
+	 * channel message, and two decisions of this runner may rest on a real exchange
+	 * only: the token of the silent CSRF re-send and the asset pipeline. When the
+	 * relayed response calls for one of them, the tab repeats the request itself,
+	 * outside the lock, and its own response decides exactly as it does for the
+	 * leader. The message itself decides nothing: its token is never used and the
+	 * assets it lists are never loaded. A foreign endpoint is left alone, since its
+	 * real response would not drive either decision anyway.
+	 */
+	#needsOwnRequest(envelope: AjaxEnvelope<unknown>, response: HttpResponse): boolean
+	{
+		if (!this.#sameOrigin || !isRelayedResponse(response))
+		{
+			return false;
+		}
+
+		// the leader recovers from this envelope with a silent re-send of its own
+		if (extractCsrfRetryToken(envelope) !== null)
+		{
+			return true;
+		}
+
+		// the leader resolves only after the assets have run in its own document
+		return envelope.status === 'success' && response.ok && Boolean(response.headers.get('X-Process-Assets'));
+	}
+
+	#buildRequestConfig(name: string, options: ActionOptions, resend: Resend | null): RequestConfig
 	{
 		const query: QueryParams = {
 			...options.query,
@@ -395,7 +457,7 @@ export class ActionRunner
 
 			// the CSRF token travels in the header only and never crosses the origin
 			headers.set(bxAjaxHeaderName, 'true');
-			const csrfToken = csrfRetry?.token ?? getCsrfToken();
+			const csrfToken = resend?.csrfToken ?? getCsrfToken();
 			if (csrfToken !== null)
 			{
 				headers.set(csrfHeaderName, csrfToken);
@@ -454,7 +516,8 @@ export class ActionRunner
 			config.crossTabLockTimeout = options.crossTabLockTimeout;
 		}
 
-		carryOverSpentBudget(config, csrfRetry);
+		leaveCrossTabLock(config, resend);
+		carryOverSpentBudget(config, resend);
 
 		return config;
 	}

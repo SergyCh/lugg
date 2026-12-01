@@ -8,6 +8,7 @@ jn.define('timeman/work-reports/submit/full', (require, exports, module) => {
 	const { WorkReportForm } = require('timeman/work-reports/ui/form');
 	const { openDialogSheet, formatDate, derivePeriod } = require('timeman/work-reports/utils');
 	const { showToast, showErrorToast } = require('toast');
+	const { WorkReportsAnalytics } = require('timeman/work-reports/analytics');
 
 	class FullReportBox
 	{
@@ -62,7 +63,7 @@ jn.define('timeman/work-reports/submit/full', (require, exports, module) => {
 		/**
 		 * @param {FullReportBoxOpenReportOptions} [options]
 		 */
-		openReport({ reportToSend, onSent, dateReport } = {})
+		openReport({ reportToSend, onSent, dateReport, settings } = {})
 		{
 			if (!reportToSend)
 			{
@@ -80,6 +81,10 @@ jn.define('timeman/work-reports/submit/full', (require, exports, module) => {
 				hasAutoReport,
 				reportType,
 			} = reportToSend;
+
+			// The report of the send screen carries the settings of the portal; a caller with its own state
+			// passes them itself. The send needs them to know which scheme the report belongs to.
+			const reportSettings = settings ?? reportToSend.settings;
 
 			const derived = derivePeriod({ dateFrom, dateTo, reportType });
 
@@ -110,7 +115,12 @@ jn.define('timeman/work-reports/submit/full', (require, exports, module) => {
 					hasAutoReport,
 					period,
 					reportTitle: AutoReportTitleEnum.fromReportType(period).getText({ isRobot: !hasGpt }),
-					onClick: this.#onSendReport({ layoutWidget, onSent, reportId }),
+					onClick: this.#onSendReport({
+						layoutWidget,
+						onSent,
+						reportId,
+						settings: reportSettings,
+					}),
 				}),
 			});
 		}
@@ -119,24 +129,32 @@ jn.define('timeman/work-reports/submit/full', (require, exports, module) => {
 		 * The send runs before the sheet is closed on purpose: the widget takes its JS context down with
 		 * it, so anything awaited inside a `close()` callback never resumes and the toast is never shown.
 		 *
+		 * A refused send keeps the sheet open: the text lives in the state of the sheet alone, so closing it
+		 * would take away what the employee has just written. The form re-enables its own button, so the send
+		 * can be repeated right away.
+		 *
 		 * @param {SendReportParams} params
 		 * @returns {function(WorkReportFormOnClick): Promise<void>}
 		 */
-		#onSendReport = ({ layoutWidget, onSent, reportId }) => async ({ report }) => {
+		#onSendReport = ({ layoutWidget, onSent, reportId, settings }) => async ({ report }) => {
+			const comment = report ?? '';
+			WorkReportsAnalytics.sendReportSent(comment.trim().length > 0);
+
 			let error = null;
 			try
 			{
-				await this.#api.saveFullReport({
-					reportId,
-					comment: report ?? '',
-				});
+				await this.#api.saveFullReport(
+					{
+						reportId,
+						comment,
+					},
+					{ isAiReportsSchemeOn: settings?.isAiReportsSchemeOn },
+				);
 			}
 			catch (caught)
 			{
 				error = caught;
 			}
-
-			layoutWidget.close();
 
 			if (error)
 			{
@@ -145,6 +163,8 @@ jn.define('timeman/work-reports/submit/full', (require, exports, module) => {
 
 				return;
 			}
+
+			layoutWidget.close();
 
 			showToast({ message: Loc.getMessage('M_TIMEMAN_FULL_REPORT_SEND_SUCCESS') });
 

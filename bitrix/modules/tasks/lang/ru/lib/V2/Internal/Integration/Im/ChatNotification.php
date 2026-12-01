@@ -311,3 +311,6 @@ $MESS["TASKS_IM_TASK_MARK_SET_NEGATIVE_F"] = "#USER# отрицательно о
 
 $MESS['TASKS_IM_TASK_ACCESS_REQUESTED_M'] = '#USER# просит добавить его в наблюдатели';
 $MESS['TASKS_IM_TASK_ACCESS_REQUESTED_F'] = '#USER# просит добавить её в наблюдатели';
+
+$MESS['TASKS_IM_TASK_ACCESS_REQUESTED_M_MSGVER_2'] = '#USER# запросил доступ к задаче. [URL=#ADD_OBSERVER_URL#]Добавить в наблюдатели[/URL]';
+$MESS['TASKS_IM_TASK_ACCESS_REQUESTED_F_MSGVER_2'] = '#USER# запросила доступ к задаче. [URL=#ADD_OBSERVER_URL#]Добавить в наблюдатели[/URL]';

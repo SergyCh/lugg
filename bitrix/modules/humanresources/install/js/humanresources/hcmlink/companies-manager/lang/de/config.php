@@ -1,0 +1,12 @@
+<?php
+$MESS['HUMANRESOURCES_HCMLINK_COMPANY_LIST_DISCONNECT_DIALOG_CANCEL'] = 'Abbrechen';
+$MESS['HUMANRESOURCES_HCMLINK_COMPANY_LIST_DISCONNECT_DIALOG_CLOSE'] = 'Schließen';
+$MESS['HUMANRESOURCES_HCMLINK_COMPANY_LIST_DISCONNECT_DIALOG_CONFIRM'] = 'Ja, trennen';
+$MESS['HUMANRESOURCES_HCMLINK_COMPANY_LIST_DISCONNECT_DIALOG_TEXT'] = 'Die Integration "#COMPANY_NAME#" wird getrennt und kann nicht wiederhergestellt werden. Wenn Sie die Integration wieder nutzen möchten, müssen Sie sie erneut verbinden und die Mitarbeiter erneut zuordnen. Vorlagen mit dieser Integration funktionieren nicht mehr, signierte Dokumente bleiben erhalten.';
+$MESS['HUMANRESOURCES_HCMLINK_COMPANY_LIST_DISCONNECT_DIALOG_TITLE'] = 'Integration trennen';
+$MESS['HUMANRESOURCES_HCMLINK_COMPANY_LIST_DISCONNECT_MENU_ITEM'] = 'Integration trennen';
+$MESS['HUMANRESOURCES_HCMLINK_COMPANY_LIST_DISCONNECT_NOTIFY_ALREADY'] = 'Integration "#COMPANY_NAME#" ist bereits getrennt';
+$MESS['HUMANRESOURCES_HCMLINK_COMPANY_LIST_DISCONNECT_NOTIFY_ERROR'] = 'Integration "#COMPANY_NAME#" konnte nicht getrennt werden.';
+$MESS['HUMANRESOURCES_HCMLINK_COMPANY_LIST_DISCONNECT_NOTIFY_RETRY'] = 'Erneut versuchen';
+$MESS['HUMANRESOURCES_HCMLINK_COMPANY_LIST_DISCONNECT_NOTIFY_SUCCESS'] = 'Integration "#COMPANY_NAME#" getrennt';
+$MESS['HUMANRESOURCES_HCMLINK_COMPANY_LIST_TILE_MENU_ARIA_LABEL'] = 'Integrationsaktionen';

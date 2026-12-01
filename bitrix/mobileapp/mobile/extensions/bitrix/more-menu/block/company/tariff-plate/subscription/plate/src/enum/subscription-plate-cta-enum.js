@@ -2,14 +2,14 @@
  * @module more-menu/block/company/tariff-plate/subscription/plate/src/enum/subscription-plate-cta-enum
  */
 jn.define('more-menu/block/company/tariff-plate/subscription/plate/src/enum/subscription-plate-cta-enum', (require, exports, module) => {
-	const { Color } = require('tokens');
 	const { Loc } = require('loc');
 	const { BaseEnum } = require('utils/enums/base');
 	const { ChipButtonMode, ChipButtonDesign, ChipButtonSize } = require('ui-system/blocks/chips/chip-button');
 
 	/**
-	 * Purchase CTA presentation for the subscription card. The call looks the same wherever it is
-	 * drawn, so the preset owns the look outright and no state has a say in it.
+	 * Purchase CTA presentation for the subscription card: the tinted accent of every call to action
+	 * in the section, so the button of the card is not the odd one out. The call looks the same
+	 * wherever it is drawn, so the preset owns the look outright and no state has a say in it.
 	 *
 	 * @extends {BaseEnum<SubscriptionPlateCtaEnum>}
 	 */
@@ -18,12 +18,10 @@ jn.define('more-menu/block/company/tariff-plate/subscription/plate/src/enum/subs
 		static BUY = new SubscriptionPlateCtaEnum('buy', {
 			text: Loc.getMessage('M_TARIFF_PLATE_SUBSCRIPTION_BUY'),
 			chip: () => ({
-				mode: ChipButtonMode.OUTLINE,
+				mode: ChipButtonMode.TINTED,
 				design: ChipButtonDesign.PRIMARY,
-				size: ChipButtonSize.M,
+				size: ChipButtonSize.L,
 				rounded: false,
-				// OUTLINE fills itself with bgPrimary, a white patch on the dark card: repeat the card color
-				backgroundColor: Color.bgContentSecondaryInvert,
 			}),
 		});
 

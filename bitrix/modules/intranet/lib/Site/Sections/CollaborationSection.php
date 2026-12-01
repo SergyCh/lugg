@@ -2,6 +2,8 @@
 
 namespace Bitrix\Intranet\Site\Sections;
 
+use Bitrix\Intranet\Integration\Templates\Air\TopMenu;
+use Bitrix\Intranet\Internal\Integration\Disk\BoardCreateAction;
 use Bitrix\Intranet\Internal\Integration\Extranet\ExtranetService;
 use Bitrix\Intranet\Settings\Tools\Automation;
 use Bitrix\Intranet\Settings\Tools\BIConstructor;
@@ -14,6 +16,8 @@ use Bitrix\Main\Data\Cache;
 use Bitrix\Main\Engine\CurrentUser;
 use Bitrix\Main\Loader;
 use Bitrix\Main\ModuleManager;
+use Bitrix\Intranet\UI\LeftMenu\Preset;
+use Bitrix\Intranet\Internal\Integration\Call;
 
 class CollaborationSection
 {
@@ -91,7 +95,7 @@ class CollaborationSection
 				'URL' => $item['url'] ?? '',
 				'COUNTER_ID' => $menuData['counter_id'] ?? '',
 				'COUNTER' => $menuData['counter_num'] ?? 0,
-				'SUB_LINK' => $menuData['sub_link'] ?? '',
+				'SUB_LINK' => TopMenu::convertSubLink($menuData),
 				'ITEMS' => empty($menuData['sub_menu']) ? [] : $menuData['sub_menu'],
 				'ON_CLICK' => $item['onclick'] ?? '',
 			];
@@ -104,7 +108,7 @@ class CollaborationSection
 	{
 		$userId = (int)CurrentUser::get()->getId();
 		$cache = Cache::createInstance();
-		$cacheId = md5($userId . LANGUAGE_ID . SITE_ID . 'v2');
+		$cacheId = md5($userId . LANGUAGE_ID . SITE_ID . 'v3');
 		$cachePath = static::CACHE_PATH . '/' . substr(md5($userId), 0, 2) . '/' . $userId . '/';
 
 		if ($cache->initCache(static::CACHE_TTL, $cacheId, $cachePath))
@@ -323,6 +327,13 @@ class CollaborationSection
 				if ($item['id'] === 'notification') {
 					continue;
 				}
+
+				// the parent collaboration menu item is the messenger itself
+				if ($item['id'] === 'messenger')
+				{
+					continue;
+				}
+
 				if ($item['available'])
 				{
 					$menuData = $item['menuData'] ?? [];
@@ -405,6 +416,19 @@ class CollaborationSection
 		];
 	}
 
+	public static function getSync(): array
+	{
+		return [
+			'id' => 'sync',
+			'title' => (new Preset\Sync(SITE_ID))->getName(),
+			'available' => Call\Sync::isAvailable(),
+			'url' => SITE_DIR . 'sync/',
+			'menuData' => [
+				'menu_item_id' => 'menu_sync',
+			],
+		];
+	}
+
 	public static function getOnlineDocs(): array
 	{
 		$available = (
@@ -438,15 +462,17 @@ class CollaborationSection
 			'available' => $available,
 			'url' => SITE_DIR . 'company/personal/user/' . CurrentUser::get()->getId() . '/disk/boards/',
 			'menuData' => [
-				'menu_item_id' => 'menu_boards',
+				'menu_item_id' => BoardCreateAction::MENU_ITEM_ID,
+				'sub_link_onclick' => BoardCreateAction::getOnClick(BoardCreateAction::ELEMENT_TOP_MENU),
 			],
 		];
 	}
 
-	public static function getDisk(): array
+	public static function getDisk(bool $includeSubMenu = true): array
 	{
+		$isBitrix24Cloud = static::isBitrix24Cloud();
 		$available = static::isToolAvailable('disk');
-		if (!static::isBitrix24Cloud())
+		if (!$isBitrix24Cloud)
 		{
 			$available = (
 				ModuleManager::isModuleInstalled('disk')
@@ -458,17 +484,23 @@ class CollaborationSection
 		$menuData = [
 			'menu_item_id' => 'menu_files',
 		];
+		$url = SITE_DIR . 'docs/';
 
-		if (static::isBitrix24Cloud())
+		if ($isBitrix24Cloud && $includeSubMenu)
 		{
 			$menuData['sub_menu'] = DiskSection::getSubmenuItems();
+		}
+		elseif (!$isBitrix24Cloud && $includeSubMenu)
+		{
+			$menuData['sub_menu'] = DiskSection::getOnPremiseSubmenuItems();
+			$url = $menuData['sub_menu'][0]['URL'] ?? $url;
 		}
 
 		return [
 			'id' => 'disk',
 			'title' => static::getTitle('disk'),
 			'available' => $available,
-			'url' => SITE_DIR . 'docs/',
+			'url' => $url,
 			'menuData' => $menuData,
 		];
 	}

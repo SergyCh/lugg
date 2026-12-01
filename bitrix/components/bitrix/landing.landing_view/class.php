@@ -9,28 +9,38 @@ use Bitrix\Landing\Copilot\Services\CreateAiSiteChecker;
 use Bitrix\Landing\AI\SiteBuilder\Tailwind\TailwindRuntimeEligibilityService;
 use Bitrix\Landing\Folder;
 use Bitrix\Landing\Integration\AiAssistant\Contract\AiSiteChatBindingContract;
+use Bitrix\Landing\Integration\AiAssistant\Service\AiPromptHandoffService;
 use Bitrix\Landing\Integration\AiAssistant\Service\AiSiteBindingService;
 use Bitrix\Landing\Integration\AiAssistant\Service\AiSiteChatAvailabilityService;
 use Bitrix\Landing\Integration\AiAssistant\Service\AiSiteChatContextService;
 use Bitrix\Landing\Integration\AiAssistant\WidgetDataProvider;
 use Bitrix\Landing\Manager;
+use Bitrix\Landing\Markup\Editor\RetouchEditor;
+use Bitrix\Landing\Markup\Intake;
+use Bitrix\Landing\Markup\Manifest;
+use Bitrix\Landing\Markup\MarkupPage;
 use Bitrix\Landing\Site;
+use Bitrix\Landing\Block;
 use Bitrix\Landing\Landing;
 use Bitrix\Landing\Site\Type;
 use Bitrix\Landing\Syspage;
 use Bitrix\Landing\Hook;
 use Bitrix\Landing\Rights;
+use Bitrix\Landing\Subtype\CustomCode;
 use Bitrix\Landing\TemplateRef;
 use Bitrix\Landing\Source\Selector;
 use Bitrix\Landing\PublicAction\Demos;
 use Bitrix\Landing\Metrika;
 use Bitrix\Landing\Vibe\Vibe;
+use Bitrix\Main\Config\Option;
 use Bitrix\Main\Event;
 use Bitrix\Main\EventManager;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\ModuleManager;
 use Bitrix\Intranet;
+use Bitrix\Main\UI\Extension;
+use Bitrix\Main\Web\Json;
 use Bitrix\Main\Web\Uri;
 
 Loc::loadMessages(__FILE__);
@@ -46,6 +56,11 @@ class LandingViewComponent extends LandingBaseComponent
 	 */
 	private const METRIKA_ELEMENT_AUTO_PUBLICATION_ON = 'on';
 	private const METRIKA_ELEMENT_AUTO_PUBLICATION_OFF = 'off';
+	// the preview document reloaded with this parameter set to N shows the page without the retouch editor
+	private const MARKUP_EDITOR_PARAM = 'markup_editor';
+	private const MARKUP_AI_TURN_TIMEOUT_OPTION = 'markup_editor_ai_turn_timeout';
+	private const MARKUP_AI_TURN_DEFAULT_TIMEOUT_MINUTES = 65;
+	private const MARKUP_AI_TURN_ANSWER_ACTION = 'landing.markupeditor.getAnswerStatus';
 
 	/**
 	 * Total this type sites count.
@@ -60,6 +75,24 @@ class LandingViewComponent extends LandingBaseComponent
 	 * @var int
 	 */
 	protected $pagesCount;
+
+	/**
+	 * Custom page flags by landing id, computed once per hit.
+	 * @var array<int, bool>
+	 */
+	private array $markupPageFlags = [];
+
+	/**
+	 * Retouch editor options by landing id, computed once per hit.
+	 * @var array<int, array{entry: string, landingId: int}|false>
+	 */
+	private array $markupEditorOptions = [];
+
+	/**
+	 * Carrier blocks of the retouch editor by landing id, read once per hit; null for a page without one.
+	 * @var array<int, Block|null>
+	 */
+	private array $markupEditorBlocks = [];
 
 	/**
 	 * Returns Landing preview url for device.
@@ -722,8 +755,15 @@ class LandingViewComponent extends LandingBaseComponent
 				$options['version'] = Manager::getVersion();
 				$options['default_section'] = $this->getCurrentBlockSection($type);
 				$options['blockControlsEnabled'] = !Copilot\Manager::isAiSitesEnabled() || !$isAiSiteCreated;
+				$options['markupPage'] = $this->isMarkupPageLanding((int)$landing->getId());
+				$options['markupEditor'] = $this->getMarkupEditorOption((int)$landing->getId());
+				// the selected element change is a legacy tool: a legacy page of the selected legacy generation only
 				$options['aiSiteSelectedElementEditEnabled'] =
-					Copilot\Manager::isAiSiteSelectedElementEditEnabled() && $isAiSiteCreated;
+					Copilot\Manager::isAiSiteSelectedElementEditEnabled()
+					&& $isAiSiteCreated
+					&& !$options['markupPage']
+					&& Copilot\Manager::isAiSitesLegacyEnabled()
+				;
 				$options['tailwindRuntimeEnabled'] = (new TailwindRuntimeEligibilityService())->isLandingSupported((int)$landing->getId());
 				$options['specialType'] = $this->arResult['SPECIAL_TYPE'];
 				$options['autoPublicationEnabled'] =
@@ -1184,7 +1224,7 @@ class LandingViewComponent extends LandingBaseComponent
 	}
 
 	/**
-	 * Gets conditions for slider init, open in fullscrean
+	 * Gets conditions for slider init, open in fullscreen
 	 * @return array
 	 */
 	public function getSliderFullConditions(): array
@@ -1216,6 +1256,7 @@ class LandingViewComponent extends LandingBaseComponent
 	): void
 	{
 		$this->arResult['AI_SITE_BINDING_ID'] = 0;
+		$this->arResult['AI_SITE_TRIGGER_ENTITY_ID'] = '';
 		$this->arResult['AI_SITE_TRIGGER_CODE'] = AiSiteChatBindingContract::TRIGGER_CODE;
 		$this->arResult['AI_SITE_TRIGGER_CONTEXT'] = [];
 		$this->arResult['AI_SITE_TRIGGER_ENABLED'] = false;
@@ -1233,6 +1274,17 @@ class LandingViewComponent extends LandingBaseComponent
 			return;
 		}
 
+		// An AI page of the generation that is not selected keeps its editor, but gets no site AI:
+		// the format is checked before the binding, so a mismatch leaves no binding row behind.
+		$isMarkupPage = $this->isMarkupPageLanding($pageId);
+		$pageModeAvailability = $this->getAiSiteChatAvailabilityService()
+			->checkPageFormatModeAvailability($isMarkupPage)
+		;
+		if (!$pageModeAvailability->isAvailable())
+		{
+			return;
+		}
+
 		$userId = $this->getCurrentUserId();
 		if ($userId <= 0)
 		{
@@ -1241,12 +1293,18 @@ class LandingViewComponent extends LandingBaseComponent
 
 		$bindingId = $this->getAiSiteBindingService()->getOrCreateForSite($userId, $siteId);
 		$this->arResult['AI_SITE_BINDING_ID'] = $bindingId;
+		// The chat follows the work accepted on the binding, not the page and not the selected
+		// generation; a binding of a site without such a work keeps the bare key.
+		$this->arResult['AI_SITE_TRIGGER_ENTITY_ID'] = $this->getAiSiteBindingService()
+			->getAcceptedWorkChatEntityId($bindingId, $userId)
+		;
 		$this->arResult['AI_SITE_TRIGGER_CONTEXT'] = $this->getAiSiteChatContextService()->getEditorContext(
 			$bindingId,
 			$siteId,
 			$pageId,
 			$siteTitle,
 			$pageTitle,
+			isMarkupPage: $isMarkupPage,
 		);
 		$this->arResult['AI_SITE_TRIGGER_ENABLED'] =
 			$bindingId > 0
@@ -1275,14 +1333,204 @@ class LandingViewComponent extends LandingBaseComponent
 	protected function isAiSiteProductAvailable(): bool
 	{
 		return $this->getAiSiteChatAvailabilityService()
-			->checkSitesAiProductAvailability()
-			->isAvailable()
+			->isAiSiteEditorChatProductAvailable()
 		;
 	}
 
 	protected function getCurrentUserId(): int
 	{
 		return Manager::getUserId();
+	}
+
+	protected function isMarkupPageLanding(int $landingId): bool
+	{
+		return $this->markupPageFlags[$landingId] ??= MarkupPage::isMarkupLanding($landingId);
+	}
+
+	/**
+	 * The retouch editor option of the page: the entry of the package and the id of the page when
+	 * the page is a custom one, the retouch editor is available and the user may edit the page;
+	 * false otherwise, so the editor keeps the frame of the custom page.
+	 * @return array{entry: string, landingId: int}|false
+	 */
+	protected function getMarkupEditorOption(int $landingId): array|false
+	{
+		return $this->markupEditorOptions[$landingId] ??= $this->resolveMarkupEditorOption($landingId);
+	}
+
+	protected function isMarkupEditorAvailable(): bool
+	{
+		return RetouchEditor::isAvailable();
+	}
+
+	protected function canEditLanding(int $landingId): bool
+	{
+		return Rights::hasAccessForLanding($landingId, Rights::ACCESS_TYPES['edit']);
+	}
+
+	/**
+	 * The editor extension reloads the preview document with markup_editor=N when it gave up the mount:
+	 * that render keeps the frame of the custom page. The parameter lives in the address of the reload only.
+	 */
+	protected function isMarkupEditorDeclined(): bool
+	{
+		return $this->request(self::MARKUP_EDITOR_PARAM) === 'N';
+	}
+
+	/**
+	 * The options of the turn controller of the retouch editor in the top window: the page, the deadline
+	 * of one turn of the agent and the action that reports the answer; false when the page has no
+	 * retouch editor.
+	 * @return array{landingId: int, timeoutMs: int, answerAction: string}|false
+	 */
+	protected function getMarkupAiTurnOptions(int $landingId): array|false
+	{
+		if ($this->getMarkupEditorOption($landingId) === false)
+		{
+			return false;
+		}
+
+		return [
+			'landingId' => $landingId,
+			'timeoutMs' => $this->getMarkupAiTurnTimeoutMinutes() * 60 * 1000,
+			'answerAction' => self::MARKUP_AI_TURN_ANSWER_ACTION,
+		];
+	}
+
+	/**
+	 * The deadline of one turn in minutes from the option of the module; a value that is not
+	 * a positive whole number gives the default.
+	 */
+	protected function getMarkupAiTurnTimeoutMinutes(): int
+	{
+		$value = trim((string)Option::get('landing', self::MARKUP_AI_TURN_TIMEOUT_OPTION));
+		if (preg_match('/^[0-9]+$/D', $value) !== 1 || (int)$value <= 0)
+		{
+			return self::MARKUP_AI_TURN_DEFAULT_TIMEOUT_MINUTES;
+		}
+
+		return (int)$value;
+	}
+
+	/**
+	 * The script of the top window that creates the turn controller of the retouch editor before the chat
+	 * panel is built; an empty string for a page without the retouch editor or without the expandable chat.
+	 * The creation is guarded, so the script does nothing until the controller extension is loaded.
+	 */
+	public function getMarkupAiTurnScript(bool $isAiAssistantChatExpandable): string
+	{
+		$options = $this->arResult['MARKUP_AI_TURN'] ?? false;
+		if (!$isAiAssistantChatExpandable || !is_array($options))
+		{
+			return '';
+		}
+
+		return 'if (BX.Landing.MarkupEditorAiTurn?.TurnController)' . "\n"
+			. '{' . "\n"
+			. "\t" . 'BX.Landing.MarkupEditorAiTurn.TurnController.create(' . Json::encode($options) . ');' . "\n"
+			. '}' . "\n"
+		;
+	}
+
+	/**
+	 * Hands the carrier of the page to the retouch editor in the preview document: the extension of
+	 * the editor is loaded and the carrier block is printed without the payload of its source, so the
+	 * sandbox frame of landing.customcode is not mounted. A page without the option is left as is.
+	 * @return bool Whether the page is shown in the retouch editor.
+	 */
+	public function prepareMarkupEditorView(): bool
+	{
+		$option = $this->arResult['MARKUP_EDITOR'] ?? false;
+		if (!is_array($option))
+		{
+			return false;
+		}
+
+		$block = $this->findMarkupEditorBlock((int)$option['landingId']);
+		if ($block === null)
+		{
+			return false;
+		}
+
+		Extension::load('landing.markup-editor');
+		CustomCode::setExternalMount((int)$block->getId());
+
+		return true;
+	}
+
+	/**
+	 * @return array{entry: string, landingId: int}|false
+	 */
+	private function resolveMarkupEditorOption(int $landingId): array|false
+	{
+		if (
+			$landingId <= 0
+			|| $this->isMarkupEditorDeclined()
+			|| !$this->isMarkupPageLanding($landingId)
+			|| !$this->isMarkupEditorAvailable()
+			|| !$this->canEditLanding($landingId)
+		)
+		{
+			return false;
+		}
+
+		$entryPath = $this->getMarkupEntryPath($landingId);
+		if ($entryPath === null)
+		{
+			return false;
+		}
+
+		return [
+			'entry' => $entryPath,
+			'landingId' => $landingId,
+		];
+	}
+
+	/**
+	 * The path of the entry of the stored package of the page. The draft of the page is read, as
+	 * the editor shows it; null for a carrier whose manifest is not saved yet.
+	 */
+	private function getMarkupEntryPath(int $landingId): ?string
+	{
+		$block = $this->findMarkupEditorBlock($landingId);
+		$manifest = $block ? Manifest::fromJson($block->getMarkupManifest()) : null;
+		// a manifest of the first version has no reverse map of links: the adapter refuses it
+		if ($manifest === null || $manifest->getVersion() < 2)
+		{
+			return null;
+		}
+		$entryPath = (string)($manifest->getEntry()['path'] ?? '');
+
+		return $entryPath !== '' ? $entryPath : null;
+	}
+
+	/**
+	 * The carrier block of the page as the editor works with it: the draft blocks, the way the edit mode
+	 * of the landing loads them; null for a page without one.
+	 */
+	private function findMarkupEditorBlock(int $landingId): ?Block
+	{
+		if (array_key_exists($landingId, $this->markupEditorBlocks))
+		{
+			return $this->markupEditorBlocks[$landingId];
+		}
+
+		$landing = $this->arResult['LANDING'] ?? null;
+		if (!$landing instanceof Landing || (int)$landing->getId() !== $landingId)
+		{
+			$editModeBefore = Landing::getEditMode();
+			Landing::setEditMode(true);
+			try
+			{
+				$landing = Landing::createInstance($landingId);
+			}
+			finally
+			{
+				Landing::setEditMode($editModeBefore);
+			}
+		}
+
+		return $this->markupEditorBlocks[$landingId] = $landing->exist() ? Intake::findCustomBlock($landing) : null;
 	}
 
 	protected function getAiSiteBindingService(): AiSiteBindingService
@@ -1303,6 +1551,49 @@ class LandingViewComponent extends LandingBaseComponent
 	protected function getAiSiteTriggerIntegrationAvailableOverride(): ?bool
 	{
 		return null;
+	}
+
+	/**
+	 * A link of the chat carries a request to the editor by a one-time token in the ai_handoff parameter.
+	 * The token is redeemed for the opened site only while the chat panel of the site is enabled; otherwise it
+	 * stays unused and the refusal is logged. The panel strips the parameter from the address in any case.
+	 */
+	private function prepareAiSiteEditorHandoff(int $siteId): void
+	{
+		$this->arResult['AI_SITE_INITIAL_PROMPT'] = '';
+		$this->arResult['AI_SITE_HANDOFF_URL_PARAM'] = '';
+
+		$token = $this->request(AiPromptHandoffService::URL_PARAM);
+		$token = is_string($token) ? trim($token) : '';
+		if ($token === '')
+		{
+			return;
+		}
+
+		$this->arResult['AI_SITE_HANDOFF_URL_PARAM'] = AiPromptHandoffService::URL_PARAM;
+		$userId = $this->getCurrentUserId();
+		$handoffService = $this->getAiPromptHandoffService();
+		if (($this->arResult['AI_SITE_TRIGGER_ENABLED'] ?? false) !== true)
+		{
+			$handoffService->logRefusal($userId, AiPromptHandoffService::TARGET_EDITOR, 'no_access', $siteId);
+
+			return;
+		}
+
+		$handoff = $handoffService->redeem($token, $userId, AiPromptHandoffService::TARGET_EDITOR, $siteId);
+		if ($handoff !== null)
+		{
+			$this->arResult['AI_SITE_INITIAL_PROMPT'] = mb_substr(
+				trim($handoff['prompt']),
+				0,
+				AiPromptHandoffService::MAX_PROMPT_LENGTH,
+			);
+		}
+	}
+
+	protected function getAiPromptHandoffService(): AiPromptHandoffService
+	{
+		return new AiPromptHandoffService();
 	}
 
 	/**
@@ -1516,6 +1807,7 @@ class LandingViewComponent extends LandingBaseComponent
 					(bool)$this->arResult['CAN_EDIT_SITE'],
 					$this->isAiSiteEditorShellContext(),
 				);
+				$this->prepareAiSiteEditorHandoff((int)$landing->getSiteId());
 				$this->arResult['TOP_PANEL_CONFIG'] = $this->getTopPanelConfig(
 					$landing,
 					$this->arResult['SITE'],
@@ -1589,6 +1881,8 @@ class LandingViewComponent extends LandingBaseComponent
 					}
 				}
 				$this->arResult['IS_AREA'] = TemplateRef::landingIsArea($landing->getId());
+				$this->arResult['MARKUP_EDITOR'] = $this->getMarkupEditorOption((int)$landing->getId());
+				$this->arResult['MARKUP_AI_TURN'] = $this->getMarkupAiTurnOptions((int)$landing->getId());
 
 				$this->onLandingView();
 				$this->onEpilog();

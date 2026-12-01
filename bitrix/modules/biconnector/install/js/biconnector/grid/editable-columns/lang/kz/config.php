@@ -1,0 +1,4 @@
+<?php
+$MESS['BICONNECTOR_GRID_EDITABLE_COLUMN_APPLY_ARIA'] = 'Сақтау';
+$MESS['BICONNECTOR_GRID_EDITABLE_COLUMN_CANCEL_ARIA'] = 'Болдырмау';
+$MESS["BICONNECTOR_GRID_EDITABLE_COLUMN_SAVE_ERROR"] = "Өзгерістерді сақтау мүмкін болмады. Қайталап көріңіз";

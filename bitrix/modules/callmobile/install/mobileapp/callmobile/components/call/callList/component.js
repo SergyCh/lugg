@@ -9,7 +9,8 @@
 	const { EmptyView } = require('call/callList/emptyView');
 	const { CallListAnalyticsController } = require('call/callList/analyticsController');
 	const { Icon } = require('ui-system/blocks/icon');
-	const { CallListService, SCOPES } = require('call/callList/core');
+	const { CallListService, SCOPES, CONTENT_STATE } = require('call/callList/core');
+	const { requireLazy } = require('require-lazy');
 
 	const COMPONENT_ID = 'CALL_LIST';
 	const TAB_ID = 'call_list';
@@ -32,6 +33,7 @@
 				isSearchMode: false,
 				searchItems: [],
 				isLoadingTab: false,
+				hasLoadError: false,
 			};
 
 			this.hideTabs = BX.componentParameters.get('hideTabs', false);
@@ -41,6 +43,7 @@
 			}
 
 			this.isMountedFlag = false;
+			this.voiceButtonRevision = 0;
 
 			this.callListService = new CallListService({
 				setState: (updater, callback) => this.setState(updater, callback),
@@ -50,11 +53,13 @@
 			});
 
 			this.boundOnUpdateUserCounters = (data) => this.callListService.onUpdateUserCounters(data);
+			this.boundOnTabsSelected = (id) => this.onTabsSelected(id);
+			this.boundOnTabsReSelected = (id) => this.onTabsReSelected(id);
 			this.boundOnAppActive = () => this.callListService.onAppActive();
 
 			BX.addCustomEvent('onUpdateUserCounters', this.boundOnUpdateUserCounters);
-			BX.addCustomEvent('onTabsSelected', this.onTabsSelected.bind(this));
-			BX.addCustomEvent('onTabsReSelected', this.onTabsReSelected.bind(this));
+			BX.addCustomEvent('onTabsSelected', this.boundOnTabsSelected);
+			BX.addCustomEvent('onTabsReSelected', this.boundOnTabsReSelected);
 			BX.addCustomEvent('onAppActive', this.boundOnAppActive);
 
 			this.callListService.init();
@@ -63,8 +68,12 @@
 		componentDidMount()
 		{
 			this.isMountedFlag = true;
-			this.callListService.searchController.setupSearch();
-			this.initFloatingButton();
+
+			if (!this.callListService.isGuestMode)
+			{
+				this.callListService.searchController.setupSearch();
+				this.initFloatingButton();
+			}
 		}
 
 		initFloatingButton()
@@ -84,6 +93,19 @@
 				showLoader: false,
 				accentByDefault: false,
 			});
+			const revision = ++this.voiceButtonRevision;
+			void requireLazy('bitrix-gpt/button', false).then((button) => {
+				if (!this.isMountedFlag || revision !== this.voiceButtonRevision)
+				{
+					return;
+				}
+
+				button?.setVoiceButton(layout, true, () => ({
+					module: 'call',
+					screen: 'call.list',
+					filter: { scope: this.state.selectedScopeId, search: this.state.searchQuery },
+				}));
+			});
 		}
 
 		onFloatingButtonClick()
@@ -94,10 +116,11 @@
 
 		componentWillUnmount()
 		{
-			this.callListService.destroy();
+			this.voiceButtonRevision++;
+			this.callListService.dispose();
 			BX.removeCustomEvent('onUpdateUserCounters', this.boundOnUpdateUserCounters);
-			BX.removeCustomEvent('onTabsSelected', this.onTabsSelected.bind(this));
-			BX.removeCustomEvent('onTabsReSelected', this.onTabsReSelected.bind(this));
+			BX.removeCustomEvent('onTabsSelected', this.boundOnTabsSelected);
+			BX.removeCustomEvent('onTabsReSelected', this.boundOnTabsReSelected);
 			BX.removeCustomEvent('onAppActive', this.boundOnAppActive);
 			this.isMountedFlag = false;
 		}
@@ -108,6 +131,7 @@
 			{
 				this.isMountedFlag = true;
 				CallListAnalyticsController.sendOpenCallTab();
+				this.callListService.resume();
 			}
 			else if (this.isMountedFlag)
 			{
@@ -163,19 +187,9 @@
 		{
 			const callItems = this.callListService.getSortedItems();
 			const isSearch = this.state.isSearchMode;
-			const noData = (this.state.allItems.length === 0);
-			const showBodyLoader = (
-				((!this.state.isReady) && !isSearch)
-				|| ((this.callListService.isFetching && noData) && !isSearch)
-				|| (this.state.isLoadingTab && this.callListService.wasEmptyBeforeSwitch && !isSearch)
-			);
+			const contentState = this.callListService.resolveContentState(callItems);
+			const isLoading = (contentState === CONTENT_STATE.LOADING);
 			const unseenMissed = Number(this.state.missedCount || 0);
-			const showEmptyState = (
-				!showBodyLoader
-				&& !isSearch
-				&& !this.state.isLoadingTab
-				&& callItems.length === 0
-			);
 
 			const loaderView = View({
 				style: {
@@ -185,7 +199,8 @@
 				},
 			}, this.callListService.loader);
 
-			const onLoadMore = (!showBodyLoader && this.callListService.hasMore && !isSearch)
+			const hasMore = (!isLoading && this.callListService.hasMore && !isSearch);
+			const onLoadMore = hasMore
 				? () => this.callListService.fetchList(false)
 				: null;
 
@@ -197,16 +212,39 @@
 				},
 				onRefresh: () => this.onRefresh(),
 				isRefreshing: this.state.isRefreshing,
-				hasMore: (!showBodyLoader && this.callListService.hasMore && !isSearch),
+				hasMore,
 				onLoadMore,
 				onItemClick: (item) => this.callListService.startCall(item),
 				onOpenChat: (item) => this.callListService.openChat(item),
-				onDelete: (item) => this.callListService.deleteCallItem(item),
+				onDelete: this.callListService.isGuestMode
+					? null
+					: (item) => this.callListService.deleteCallItem(item),
 			});
 
 			const emptyView = EmptyView({
 				text: this.callListService.getTabEmptyStateText(),
+				testId: 'call-list-empty-state',
 			});
+
+			const errorView = EmptyView({
+				text: this.callListService.getErrorStateText(),
+				showImage: false,
+				testId: 'call-list-error-state',
+			});
+
+			let content = listView;
+			if (isLoading)
+			{
+				content = loaderView;
+			}
+			else if (contentState === CONTENT_STATE.ERROR)
+			{
+				content = errorView;
+			}
+			else if (contentState === CONTENT_STATE.EMPTY)
+			{
+				content = emptyView;
+			}
 
 			return View(
 				{
@@ -222,13 +260,7 @@
 					},
 					onChange: (scopeId) => this.onTabChange(scopeId),
 				})),
-				(showBodyLoader
-					? loaderView
-					: (showEmptyState
-						? emptyView
-						: listView
-					)
-				),
+				content,
 			);
 		}
 	}

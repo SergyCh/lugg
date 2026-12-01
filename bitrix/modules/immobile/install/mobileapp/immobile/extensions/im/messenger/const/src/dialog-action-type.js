@@ -19,6 +19,8 @@ jn.define('im/messenger/const/dialog-action-type', (require, exports, module) =>
 		changeOwner: 'changeOwner',
 		changeManagers: 'changeManagers',
 		delete: 'delete',
+		deleteHistoryForAll: 'deleteHistoryForAll',
+		deleteHistoryForSelf: 'deleteHistoryForSelf',
 
 		mention: 'mention',
 		reply: 'reply',
@@ -26,6 +28,8 @@ jn.define('im/messenger/const/dialog-action-type', (require, exports, module) =>
 		readMessage: 'readMessage',
 		openComments: 'openComments',
 		followComments: 'followComments',
+		createThread: 'createThread',
+		postInThread: 'postInThread',
 		openSidebar: 'openSidebar',
 		pinMessage: 'pinMessage',
 		setReaction: 'setReaction',
@@ -39,6 +43,7 @@ jn.define('im/messenger/const/dialog-action-type', (require, exports, module) =>
 		attachToParent: 'attachToParent',
 		detachFromParent: 'detachFromParent',
 		manageGuestLink: 'manageGuestLink',
+		linkStructureNode: 'linkStructureNode',
 	});
 
 	module.exports = { DialogActionType };

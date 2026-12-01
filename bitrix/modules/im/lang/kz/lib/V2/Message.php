@@ -9,3 +9,5 @@ $MESS["IM_MESSAGE_IMAGE"] = "Фото";
 $MESS["IM_MESSAGE_QUOTE"] = "Дәйексөз";
 $MESS["IM_MESSAGE_SYSTEM"] = "Жүйе хабарламасы";
 $MESS["IM_MESSAGE_VIDEO"] = "Видео";
+$MESS['IM_MESSAGE_VOICE_NOTE'] = 'Дауыстық хабарлама';
+$MESS['IM_MESSAGE_VOICE_NOTE_WITH_DURATION'] = 'Дауыстық хабарлама (#DURATION#)';

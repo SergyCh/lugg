@@ -3,6 +3,7 @@
 */
 jn.define('call/calls/engine', (require, exports, module) => {
 	const { EntityReady } = require('entity-ready');
+	const { debounce } = require('utils/function');
 	const { EventType, CallPresence } = require('call/const');
 	const { CallSettingsManager } = require('call/settings-manager');
 	const { BitrixCallJwt } = require('call/calls/bitrix-jwt');
@@ -12,20 +13,61 @@ jn.define('call/calls/engine', (require, exports, module) => {
 	const { PlainCall } = require('call/calls/plain');
 	const { VoximplantCall } = require('call/calls/voximplant');
 	const { stuckCallFinishTracker } = require('call/calls/stuck-call-finish-tracker');
+	const { shouldDeferActiveCallInit } = require('src/should-defer-active-call-init');
 
 
 	const blankAvatar = '/bitrix/js/im/images/blank.gif';
 	const ajaxActions = {
 		createCall: 'call.CallManager.create',
 		createChildCall: 'call.CallManager.createChildCall',
+		getChat: 'im.v2.Chat.get',
 		getPublicChannels: 'pull.channel.public.list',
 		getCall: 'call.CallManager.get',
+		getActive: 'call.Recent.getActive',
 		startTrack: 'call.Track.start',
 		stopTrack: 'call.Track.stop',
 	};
 
+	// Type and version of the `Call::reaction` envelope, shared by every provider.
+	const REACTION_ENVELOPE_TYPE = 'reaction';
+	const REACTION_ENVELOPE_VERSION = 1;
+
 	const pingTTLWebsocket = 10;
 	const pingTTLPush = 45;
+	const RECONCILE_DEBOUNCE_MS = 3000;
+	const CHAT_USER_COUNTER_CACHE_TTL_MS = 60 * 1000;
+	// Matches the default CallStub lifetime: both guard the same window against a finished
+	// call coming back, and it stays well above the ping TTLs above.
+	const FINISHED_CALL_TTL_MS = 120 * 1000;
+
+	// The ringer is raised for a fresh event, or for a manual invitation (a direct human
+	// add to a running conference -- it rings even when stale). Card-only reconciliation
+	// and stale automatic events raise the recent card only, never the ringer.
+	function shouldRaiseRinger(isStale, isCardOnly, isManualInvite)
+	{
+		return !isCardOnly && (!isStale || isManualInvite);
+	}
+
+	function applyKnownChatUserCounter(associatedEntity, chatUserCounters)
+	{
+		const dialogId = associatedEntity?.id;
+		if (dialogId === undefined || !chatUserCounters?.has(String(dialogId)))
+		{
+			return associatedEntity;
+		}
+		const key = String(dialogId);
+		const cachedCounter = chatUserCounters.get(key);
+		chatUserCounters.delete(key);
+		if (Date.now() - cachedCounter.receivedAt > CHAT_USER_COUNTER_CACHE_TTL_MS)
+		{
+			return associatedEntity;
+		}
+
+		return {
+			...associatedEntity,
+			userCounter: cachedCounter.userCount,
+		};
+	}
 
 	BX.Call = {};
 
@@ -95,6 +137,7 @@ jn.define('call/calls/engine', (require, exports, module) => {
 		MediaServerUnreachable: 'MEDIA_SERVER_UNREACHABLE',
 		CallNotFound: 'CALL_NOT_FOUND',
 		AlreadyFinished: 'ALREADY_FINISHED',
+		UnsupportedProvider: 'UNSUPPORTED_PROVIDER',
 	};
 
 	BX.Call.StreamTag = {
@@ -133,6 +176,7 @@ jn.define('call/calls/engine', (require, exports, module) => {
 		onUserVoiceStopped: 'onUserVoiceStopped',
 		onUserFloorRequest: 'onUserFloorRequest', // request for a permission to speak
 		onUserEmotion: 'onUserEmotion',
+		onUserReaction: 'onUserReaction',
 		onLocalMediaReceived: 'onLocalMediaReceived',
 		onLocalMediaStopped: 'onLocalMediaStopped',
 		onDeviceListUpdated: 'onDeviceListUpdated',
@@ -171,6 +215,10 @@ jn.define('call/calls/engine', (require, exports, module) => {
 		onActiveCallNotificationSwitchMicrophoneStatusPress: 'onActiveCallNotificationSwitchMicrophoneStatusPress',
 		onActiveCallNotificationHangupButtonPress: 'onActiveCallNotificationHangupButtonPress',
 		onRemoteTrackAdded: 'onRemoteTrackAdded',
+
+		// QoS: emitted by bitrix-jwt when QoSState arrives from the signaling server (TPL-01 / EVENT-01).
+		// Payload: [{ participantId, state, reason, notify }]
+		onQoSStateChanged: 'onQoSStateChanged',
 	};
 
 	BX.Call.Scheme = {
@@ -184,12 +232,17 @@ jn.define('call/calls/engine', (require, exports, module) => {
 		#needsActiveCallsUpdate = false;
 		#isAppPaused = false;
 		#wasAppPaused = false;
+		#pullWasOffline = true;
+		#reconcileInFlight = false;
+		#reconcilePending = false;
 
 		constructor()
 		{
 			this.legacyCalls = {};
 			this.jwtCalls = {};
 			this.unknownCalls = {};
+			this.chatUserCounters = new Map();
+			this.chatUserCounterRevisions = new WeakMap();
 			this.callsInitializedFromPush = new Set();
 			this.finishedCalls = new Set();
 			this.callsToProcessAfterMessengerReady = {
@@ -205,6 +258,11 @@ jn.define('call/calls/engine', (require, exports, module) => {
 			this._onPullEventHandler = this._onPullEvent.bind(this);
 			this._onPullClientEventHandler = this._onPullClientEvent.bind(this);
 			this._onPullStatusEventHandler = this._onPullStatusEvent.bind(this);
+
+			this.reconcileActiveCallsOnOnline = debounce(
+				this.#requestActiveCallsReconcile.bind(this),
+				RECONCILE_DEBOUNCE_MS,
+			);
 
 			BX.addCustomEvent('onPullEvent-im', this._onPullEventHandler);
 			BX.addCustomEvent('onPullClientEvent-im', this._onPullClientEventHandler);
@@ -296,6 +354,13 @@ jn.define('call/calls/engine', (require, exports, module) => {
 		{
 			console.warn('onActiveCallsReceived', activeCalls);
 			const callsToInstantiate = { ...activeCalls };
+			// Contract: the native/push path owns instantiation only while callservice
+			// still reports the incoming uuid when this handler runs. On iOS CallKit/PushKit
+			// reportNewIncomingCall fires synchronously in the VoIP push handler before JS
+			// wakes, so this holds; both the defer below and the tryToRemoveCall guard key off
+			// this uuid. If native registration ever lagged behind onActiveCallsReceived, the
+			// call would be re-created from the server list without the push context.
+			const nativeIncomingUuid = this.#getNativeIncomingCallUuid();
 
 			const removeEventSubscription = (call) => {
 				if (!BX.type.isFunction(call.off))
@@ -330,6 +395,16 @@ jn.define('call/calls/engine', (require, exports, module) => {
 					return;
 				}
 
+				// Invariant: a uuid still reported by the native incoming call is led
+				// by the native/push path and is deferred by the instantiation loop,
+				// so it must not be torn down here as stale. Self-healing: if the native
+				// record is stale (the server no longer lists the call), the next
+				// onActiveCallsReceived tears it down once callservice stops reporting it.
+				if (call.uuid && call.uuid === nativeIncomingUuid)
+				{
+					return;
+				}
+
 				const isLegacyCall = CallUtil.isLegacyCall(call.provider, call.scheme);
 
 				if (isLegacyCall)
@@ -359,6 +434,18 @@ jn.define('call/calls/engine', (require, exports, module) => {
 				});
 
 			Object.values(callsToInstantiate).forEach((call) => {
+				const isLegacyCall = CallUtil.isLegacyCall(call.PROVIDER, call.SCHEME);
+
+				if (shouldDeferActiveCallInit({
+					isLegacyCall,
+					callUuid: call.UUID,
+					nativeIncomingUuid,
+					initializedFromPush: this.callsInitializedFromPush.has(call.UUID),
+				}))
+				{
+					return;
+				}
+
 				const instantiatedCall = this._instantiateCall(
 					call,
 					call.CONNECTION_DATA,
@@ -367,7 +454,10 @@ jn.define('call/calls/engine', (require, exports, module) => {
 					call.USER_DATA,
 				);
 
-				const isLegacyCall = CallUtil.isLegacyCall(call.PROVIDER, call.SCHEME);
+				if (!instantiatedCall)
+				{
+					return;
+				}
 
 				if (isLegacyCall)
 				{
@@ -452,11 +542,27 @@ jn.define('call/calls/engine', (require, exports, module) => {
 							provider,
 						}], 'calls');
 					}
+					else if (!this.unknownCalls[callId] && !this.legacyCalls[callId])
+					{
+						// The call never materialized - an unsupported provider in the
+						// call.Call.get response is one of the ways. A marker left behind
+						// would make the later legitimate Call::incoming skip call creation.
+						// A `false` from the deduplication is not a refusal: the request still
+						// in flight owns the marker and answers for it.
+						this.callsInitializedFromPush.delete(callUuid);
+					}
 				}).catch((err) => console.error(err));
 			}
 			else
 			{
 				const call = this._instantiateCall(pushParams.PARAMS.call, null, null, pushParams.PARAMS.logToken, null);
+				if (!call)
+				{
+					this.callsInitializedFromPush.delete(callUuid);
+
+					return;
+				}
+
 				this.jwtCalls[callUuid] = call;
 
 				if (!tokenManager.getTokenCached(call.associatedEntity.chatId))
@@ -565,13 +671,21 @@ jn.define('call/calls/engine', (require, exports, module) => {
 				: callParams;
 
 			this.callsInitializedFromPush.add(callUuid);
-			this._instantiateCall(
+			const call = this._instantiateCall(
 				callFields,
 				nativeCall.params.connectionData,
 				nativeCall.params.users,
 				nativeCall.params.logToken,
 				nativeCall.params.userData,
 			);
+
+			if (!call)
+			{
+				this.callsInitializedFromPush.delete(callUuid);
+
+				return;
+			}
+
 			BX.postComponentEvent('CallEvents::incomingCall', [{
 				callId,
 				callUuid,
@@ -593,13 +707,28 @@ jn.define('call/calls/engine', (require, exports, module) => {
 		 * @param {boolean} config.joinExisting
 		 * @param {boolean} config.videoEnabled
 		 * @param {boolean} config.enableMicAutoParameters
-		 * @return Promise<BX.Call.AbstractCall>
+		 * @return Promise<BX.Call.AbstractCall> rejected with
+		 *         {code: BX.Call.CallError.UnsupportedProvider} for a provider outside the
+		 *         known transports, before the call token and the media room are requested.
 		 */
 		createJwtCall(config)
 		{
 			return new Promise(async (resolve, reject) => {
 				const callType = config.type || BX.Call.Type.Instant;
 				const callProvider = config.provider || 'Plain';
+
+				// Refuse before the call token and the media room are requested: the same
+				// refusal further down would leave an orphan room on the media server.
+				const callFactory = this._getCallFactory(callProvider, BX.Call.Scheme.jwt);
+				if (!callFactory)
+				{
+					console.warn('CallEngine.createJwtCall: unsupported call provider', {
+						provider: callProvider,
+						scheme: BX.Call.Scheme.jwt,
+					});
+
+					return reject({ code: BX.Call.CallError.UnsupportedProvider });
+				}
 
 				if (config.joinExisting)
 				{
@@ -674,7 +803,6 @@ jn.define('call/calls/engine', (require, exports, module) => {
 					delete this.jwtCalls[data.result.roomId];
 				}
 
-				const callFactory = this._getCallFactory(callProvider, BX.Call.Scheme.jwt);
 				const call = callFactory.createCall({
 					uuid: data.result.roomId,
 					instanceId: instanceId,
@@ -682,7 +810,7 @@ jn.define('call/calls/engine', (require, exports, module) => {
 					userData: CallUtil.getCurrentUserName(),
 					videoEnabled: (config.videoEnabled === true),
 					enableMicAutoParameters: (config.enableMicAutoParameters !== false),
-					associatedEntity: config.chatInfo,
+					associatedEntity: applyKnownChatUserCounter(config.chatInfo, this.chatUserCounters),
 					events: {
 						[BX.Call.Event.onDestroy]: this._onCallDestroyHandler,
 						[BX.Call.Event.onJoin]: this._onCallJoinHandler,
@@ -694,6 +822,11 @@ jn.define('call/calls/engine', (require, exports, module) => {
 						mediaServerUrl: data.result.mediaServerUrl,
 						roomData: data.result.roomData,
 						roomType: data.result.roomType,
+						monitoringServerUrl: data.result.monitoring?.metricsServerUrl,
+						monitoringLogsServerUrl: data.result.monitoring?.logsServerUrl,
+						monitoringJwtToken: data.result.monitoring?.token,
+						monitoringEnvironment: data.result.monitoring?.env,
+						monitoringRegion: data.result.monitoring?.region,
 					},
 					debug: config.debug === true,
 					scheme: BX.Call.Scheme.jwt,
@@ -720,11 +853,41 @@ jn.define('call/calls/engine', (require, exports, module) => {
 			});
 		}
 
+		/**
+		 * @param {Object} config
+		 * @param {int} config.type
+		 * @param {string} config.provider
+		 * @param {string} config.entityType
+		 * @param {string} config.entityId
+		 * @param {boolean} config.joinExisting
+		 * @param {boolean} config.videoEnabled
+		 * @param {boolean} config.enableMicAutoParameters
+		 * @return Promise<BX.Call.AbstractCall> rejected with
+		 *         {code: BX.Call.CallError.UnsupportedProvider} for a provider outside the
+		 *         known transports, before call.CallManager.create is asked for a call.
+		 */
 		createLegacyCall(config)
 		{
 			return new Promise((resolve, reject) => {
 				const callType = config.type || BX.Call.Type.Instant;
 				const callProvider = config.provider || 'Plain';
+
+				// Refuse before call.CallManager.create: the same refusal further down
+				// would leave a call record on the portal that nothing can ever join.
+				// Note that the transport now follows the requested provider instead of the
+				// one the response carries back: today they always match (createAction
+				// stores the requested provider and searchActive filters by it), but once
+				// the server starts normalizing it, the class built here stops following it.
+				const callFactory = this._getCallFactory(callProvider, BX.Call.Scheme.classic);
+				if (!callFactory)
+				{
+					console.warn('CallEngine.createLegacyCall: unsupported call provider', {
+						provider: callProvider,
+						scheme: BX.Call.Scheme.classic,
+					});
+
+					return reject({ code: BX.Call.CallError.UnsupportedProvider });
+				}
 
 				if (config.joinExisting)
 				{
@@ -797,7 +960,6 @@ jn.define('call/calls/engine', (require, exports, module) => {
 					}
 
 					CallUtil.setUserData(createCallResponse.userData);
-					const callFactory = this._getCallFactory(callFields.PROVIDER, BX.Call.Scheme.classic);
 					const call = callFactory.createCall({
 						id: parseInt(callFields.ID, 10),
 						uuid: callFields.UUID,
@@ -919,8 +1081,20 @@ jn.define('call/calls/engine', (require, exports, module) => {
 							code: 'ALREADY_FINISHED',
 						});
 					}
+					const call = this._instantiateCall(
+						data.call,
+						data.connectionData,
+						data.users,
+						data.logToken,
+						data.userData,
+					);
+					if (!call)
+					{
+						return reject({ code: BX.Call.CallError.UnsupportedProvider });
+					}
+
 					resolve({
-						call: this._instantiateCall(data.call, data.connectionData, data.users, data.logToken, data.userData),
+						call,
 						isNew: false,
 					});
 				}).catch((error) => {
@@ -945,6 +1119,9 @@ jn.define('call/calls/engine', (require, exports, module) => {
 			return findCall(jwtCalls) || findCall(legacyCalls);
 		}
 
+		/**
+		 * @return {?Object} null when the call provider is not supported.
+		 */
 		instantiateCall(callFields, connectionData, users, logToken, userData)
 		{
 			return this._instantiateCall(callFields, connectionData, users, logToken, userData);
@@ -954,6 +1131,14 @@ jn.define('call/calls/engine', (require, exports, module) => {
 		{
 			return new Promise((resolve, reject) =>
 			{
+				// Repeat join from recents reaches getCallConnectionData directly,
+				// bypassing getCallConnectionDataById — guard the closed-room cache
+				// here too so a re-entry does not hit /v2/join again.
+				if (call?.uuid && stuckCallFinishTracker.isRecentlyClosed(call.uuid))
+				{
+					return reject({ code: BX.Call.CallError.AlreadyFinished });
+				}
+
 				const chatId = call.associatedEntity?.chatId;
 
 				if (!chatId)
@@ -982,6 +1167,11 @@ jn.define('call/calls/engine', (require, exports, module) => {
 						mediaServerUrl: data.result.mediaServerUrl,
 						roomData: data.result.roomData,
 						roomType: data.result.roomType,
+						monitoringServerUrl: data.result.monitoring?.metricsServerUrl,
+						monitoringLogsServerUrl: data.result.monitoring?.logsServerUrl,
+						monitoringJwtToken: data.result.monitoring?.token,
+						monitoringEnvironment: data.result.monitoring?.env,
+						monitoringRegion: data.result.monitoring?.region,
 					});
 
 					return resolve();
@@ -1063,16 +1253,28 @@ jn.define('call/calls/engine', (require, exports, module) => {
 		// 	return chatSettings.bitrixCallDevEnable;
 		// }
 
-		isNativeCall(callId)
+		#getNativeCall()
 		{
 			if (!('callservice' in window))
 			{
-				return false;
+				return null;
 			}
 
-			const nativeCall = callservice.currentCall();
+			return callservice.currentCall();
+		}
+
+		isNativeCall(callId)
+		{
+			const nativeCall = this.#getNativeCall();
 
 			return nativeCall && nativeCall.params.call.ID == callId;
+		}
+
+		#getNativeIncomingCallUuid()
+		{
+			const nativeCall = this.#getNativeCall();
+
+			return nativeCall?.params?.call?.uuid || nativeCall?.params?.call?.UUID || null;
 		}
 
 		_isCallSupported(call) {
@@ -1117,6 +1319,7 @@ jn.define('call/calls/engine', (require, exports, module) => {
 				chatUserAdd: this.#onChatUserChange.bind(this),
 				chatUserLeave: this.#onChatUserChange.bind(this),
 				'Call::incoming': this._onPullIncomingCall.bind(this),
+				'Call::associatedEntityReplaced': this.#onAssociatedEntityReplaced.bind(this, call),
 				'Call::logTokenUpdate': this.#onLogTokenUpdate.bind(this),
 				'Call::callTokenUpdate': this._onCallTokenUpdate.bind(this, false),
 				'Call::clearCallTokens': this._onCallTokenClear.bind(this),
@@ -1148,7 +1351,26 @@ jn.define('call/calls/engine', (require, exports, module) => {
 				}
 				else if (command === 'Call::finish' && !isLegacyCall && callUuid)
 				{
-					this.finishedCalls.add(callUuid);
+					// Set.add is idempotent, setTimeout is not: the window runs from the first finish
+					// and a repeated event must not arm a timer that would cut a later mark short.
+					if (!this.finishedCalls.has(callUuid))
+					{
+						this.finishedCalls.add(callUuid);
+						setTimeout(() => this.finishedCalls.delete(callUuid), FINISHED_CALL_TTL_MS);
+					}
+				}
+				// A client already in a call gets no Call::incoming for a parallel one (the server
+				// filters busy users out on purpose), so this is the only event that can bring the
+				// parallel call to the recent list. The finishedCalls check keeps an already finished
+				// call from coming back: no second Call::finish would arrive to remove it.
+				else if (command === 'Call::usersInvited'
+					&& !isLegacyCall
+					&& callUuid
+					&& params.call
+					&& !this.finishedCalls.has(callUuid)
+				)
+				{
+					this._instantiateCall(params.call, null, params.users, params.logToken, params.userData);
 				}
 				else if (command === 'Call::ping')
 				{
@@ -1197,14 +1419,128 @@ jn.define('call/calls/engine', (require, exports, module) => {
 			switch (this.pullStatus)
 			{
 				case 'online':
+					this.#reevaluateNeedsActiveCallsUpdate({ pullStatusJustFired: true });
+					// Reconcile only on the offline -> online front to dedupe status jitter.
+					if (this.#pullWasOffline)
+					{
+						this.#pullWasOffline = false;
+						this.reconcileActiveCallsOnOnline();
+					}
+
+					break;
 				case 'offline':
+					// Real offline arms the reconcile trigger; the next online front runs it.
+					this.#pullWasOffline = true;
+					this.#reevaluateNeedsActiveCallsUpdate({ pullStatusJustFired: true });
+
+					break;
 				case 'connect':
+					// Transient "Connecting" status (initial connect / short reconnects):
+					// refresh recent-card state but do not arm the offline reconcile trigger,
+					// mirroring web which reconciles only on a real offline -> online front.
 					this.#reevaluateNeedsActiveCallsUpdate({ pullStatusJustFired: true });
 
 					break;
 			}
 
 			console.log(`[${CallUtil.getTimeForLog()}]: pull status: ${this.pullStatus}`, e.additional);
+		}
+
+		// Additive catch-up after pull comes online: instantiate the current user's
+		// active calls that never reached recent (e.g. added to a conference mid-call).
+		// Never removes a live card -- finished calls are dropped on the durable path
+		// (CallEvents::inactive on Call::finish).
+		#requestActiveCallsReconcile()
+		{
+			// Serialize overlapping reconciles: the debounce only gates the trigger, not
+			// the async REST chain, so a second offline -> online front could otherwise
+			// start a parallel lean/full pass while the previous one is still awaiting the
+			// network. Coalesce concurrent calls into a single trailing re-run, mirroring
+			// the web in-flight/pending guard.
+			if (this.#reconcileInFlight)
+			{
+				this.#reconcilePending = true;
+
+				return;
+			}
+
+			this.#reconcileInFlight = true;
+
+			// Lean-first: the whitelist form (no USERS/USER_DATA) is enough to learn which
+			// active calls the server reports; fetch the heavy full form only when some of
+			// them are not instantiated locally. Mirrors the web reconcile.
+			this.getRestClient()
+				.callMethod(ajaxActions.getActive, { forceRecalc: false, withUserData: false })
+				.then((response) => {
+					const calls = response?.answer?.result?.calls;
+					if (!BX.type.isPlainObject(calls))
+					{
+						return undefined;
+					}
+
+					const hasMissingCalls = Object.values(calls)
+						.some((call) => !this.#isCallInstantiated(call));
+					if (!hasMissingCalls)
+					{
+						return undefined;
+					}
+
+					// Full form carries USERS/USER_DATA needed to instantiate the missing calls.
+					return this.getRestClient()
+						.callMethod(ajaxActions.getActive, { forceRecalc: false, withUserData: true })
+						.then((fullResponse) => {
+							const fullCalls = fullResponse?.answer?.result?.calls;
+							if (BX.type.isPlainObject(fullCalls))
+							{
+								this.#applyActiveCallsAdditive(fullCalls);
+							}
+						});
+				})
+				.catch((error) => console.error('getActive reconcile failed', error))
+				.then(() => {
+					this.#reconcileInFlight = false;
+
+					// Run at most one queued pass per release to avoid an unbounded loop.
+					if (this.#reconcilePending)
+					{
+						this.#reconcilePending = false;
+						this.#requestActiveCallsReconcile();
+					}
+				});
+		}
+
+		// Mirrors the dedup lookup in _instantiateCall: legacy calls are keyed by ID,
+		// jwt calls by UUID.
+		#isCallInstantiated(call)
+		{
+			const callId = call.ID || call.id;
+			const callUuid = call.UUID || call.uuid;
+
+			return Boolean(this.legacyCalls[callId] || this.jwtCalls[callUuid]);
+		}
+
+		#applyActiveCallsAdditive(calls)
+		{
+			Object.values(calls).forEach((call) => {
+				const callUuid = call.UUID || call.uuid;
+
+				// A Call::finish may have landed between the lean probe and this full
+				// snapshot; re-instantiating here would resurrect a finished JWT
+				// conference with no later event to tear it down. Honour the engine's
+				// finished-call guard (populated by UUID for jwt calls).
+				if (callUuid && this.finishedCalls.has(callUuid))
+				{
+					return;
+				}
+
+				this._instantiateCall(
+					call,
+					call.CONNECTION_DATA,
+					call.USERS,
+					call.LOG_TOKEN,
+					call.USER_DATA,
+				);
+			});
 		}
 
 		_onPullClientEvent(command, params, extra)
@@ -1265,39 +1601,142 @@ jn.define('call/calls/engine', (require, exports, module) => {
 
 		#onChatUserChange(params)
 		{
+			const receivedAt = Date.now();
+			for (const [dialogId, cachedCounter] of this.chatUserCounters)
+			{
+				if (receivedAt - cachedCounter.receivedAt > CHAT_USER_COUNTER_CACHE_TTL_MS)
+				{
+					this.chatUserCounters.delete(dialogId);
+				}
+			}
+
+			let hasMatchingCall = false;
+
 			for (const call of Object.values(this.jwtCalls))
 			{
 				if (call?.associatedEntity?.id == params.dialogId)
 				{
-					call.associatedEntity.userCounter = params.userCount;
+					hasMatchingCall = true;
+					this.#setCallChatUserCounter(call, params.userCount);
 				}
 			}
 			for (const call of Object.values(this.legacyCalls))
 			{
 				if (call?.associatedEntity?.id == params.dialogId)
 				{
-					call.associatedEntity.userCounter = params.userCount;
+					hasMatchingCall = true;
+					this.#setCallChatUserCounter(call, params.userCount);
 				}
 			}
+			if (!hasMatchingCall)
+			{
+				this.chatUserCounters.set(String(params.dialogId), {
+					receivedAt,
+					userCount: params.userCount,
+				});
+			}
 
-			BX.postComponentEvent(EventType.callMobile.chatUserChanged, [{
-				dialogId: params.dialogId,
-				userCount: params.userCount,
-			}], 'calls');
+			this.#notifyChatUserChanged(params.dialogId, params.userCount);
+		}
+
+		#getCallChatUserCounterRevision(call)
+		{
+			return this.chatUserCounterRevisions.get(call) ?? 0;
+		}
+
+		#setCallChatUserCounter(call, userCounter)
+		{
+			const revision = this.#getCallChatUserCounterRevision(call);
+			this.chatUserCounterRevisions.set(call, revision + 1);
+			call.associatedEntity.userCounter = userCounter;
+		}
+
+		#notifyChatUserChanged(dialogId, userCount)
+		{
+			BX.onCustomEvent(EventType.callMobile.chatUserChanged, [{ dialogId, userCount }]);
+		}
+
+		#onAssociatedEntityReplaced(call, params)
+		{
+			const associatedEntity = params.call?.ASSOCIATED_ENTITY || params.call?.associatedEntity;
+			if (!call || !associatedEntity)
+			{
+				return;
+			}
+
+			this.chatUserCounterRevisions.set(
+				call,
+				this.#getCallChatUserCounterRevision(call) + 1,
+			);
+			call.associatedEntity = applyKnownChatUserCounter(associatedEntity, this.chatUserCounters);
+			if (call.associatedEntity.userCounter === undefined)
+			{
+				return;
+			}
+
+			this.#notifyChatUserChanged(
+				call.associatedEntity.id,
+				call.associatedEntity.userCounter,
+			);
+		}
+
+		#refreshChildCallChatUserCounter(call)
+		{
+			const dialogId = call?.associatedEntity?.id;
+			if (!call?.parentUuid || typeof dialogId !== 'string' || !dialogId.startsWith('chat'))
+			{
+				return;
+			}
+			const counterRevision = this.#getCallChatUserCounterRevision(call);
+
+			this.getRestClient()
+				.callMethod(ajaxActions.getChat, { dialogId })
+				.then((response) => {
+					if (response.error())
+					{
+						return;
+					}
+
+					const userCounter = Number(response.data()?.chat?.userCounter);
+					if (!Number.isInteger(userCounter)
+						|| userCounter < 1
+						|| this.jwtCalls[call.uuid] !== call
+						|| this.#getCallChatUserCounterRevision(call) !== counterRevision
+					)
+					{
+						return;
+					}
+
+					this.chatUserCounters.delete(dialogId);
+					const counterChanged = call.associatedEntity.userCounter !== userCounter;
+					this.#setCallChatUserCounter(call, userCounter);
+					if (!counterChanged)
+					{
+						return;
+					}
+
+					this.#notifyChatUserChanged(dialogId, userCounter);
+				})
+				.catch((error) => {
+					call.log('Could not refresh child call chat user counter', error);
+				})
+			;
 		}
 
 		_onPullIncomingCall(params, extra)
 		{
-			if (extra.server_time_ago > 30)
-			{
-				console.error('Call was started too long time ago');
-
-				return;
-			}
+			const isStale = extra.server_time_ago > 30;
+			const isCardOnly = extra.cardOnly === true;
+			const isManualInvite = extra.manualInvite === true;
 
 			const callFields = params.call;
 			const callId = parseInt(callFields.ID, 10);
 			const callUuid = callFields.UUID || callFields.uuid;
+
+			if (isStale && !isManualInvite)
+			{
+				this.log(callUuid, 'Call::incoming is stale (server_time_ago > 30); recent card only, ringer suppressed');
+			}
 
 			// JWT race: `Call::finish` arrived before `Call::incoming` reached us — do not
 			// open the popup for a call that the initiator has already cancelled.
@@ -1327,6 +1766,17 @@ jn.define('call/calls/engine', (require, exports, module) => {
 			{
 				CallUtil.setUserData(params.userData);
 				const callFactory = this._getCallFactory(provider, callScheme);
+				if (!callFactory)
+				{
+					console.warn('CallEngine._onPullIncomingCall: unsupported call provider', {
+						provider,
+						scheme: callScheme,
+						callId,
+						callUuid,
+					});
+
+					return;
+				}
 
 				if (isLegacyCall)
 				{
@@ -1374,10 +1824,10 @@ jn.define('call/calls/engine', (require, exports, module) => {
 						users: params.users,
 						userData: CallUtil.getCurrentUserName(),
 						initiatorId: params.senderId || parseInt(callFields.initiatorId, 10),
-						associatedEntity: {
+						associatedEntity: applyKnownChatUserCounter({
 							userCounter: callFields.userCounter || 0,
 							...callFields.associatedEntity,
-						},
+						}, this.chatUserCounters),
 						type: callFields.type,
 						startDate: callFields.startDate,
 						logToken: params.logToken,
@@ -1392,6 +1842,10 @@ jn.define('call/calls/engine', (require, exports, module) => {
 					});
 
 					this.jwtCalls[callUuid] = call;
+					if (call.parentUuid)
+					{
+						this.#refreshChildCallChatUserCounter(call);
+					}
 					this._onCallActive({ callUuid });
 				}
 			}
@@ -1409,18 +1863,24 @@ jn.define('call/calls/engine', (require, exports, module) => {
 				{
 					tokenManager.getToken(call.associatedEntity.chatId);
 				}
-				BX.postComponentEvent('CallEvents::incomingCall', [{
-					callId: call.id,
-					callUuid: call.uuid,
-					video: params.video === true,
-					isLegacyMobile: params.isLegacyMobile === true,
-					userData: params.userData || null,
-					autoAnswer: this.shouldCallBeAutoAnswered(call.uuid), // need to check data from push
-					ignoreCallTimeout: false,
-					isAlreadyInCall: isAlreadyInCall,
-					isActiveCallPlatformIsMobile: isActiveCallPlatformIsMobile,
-					provider: provider,
-				}], 'calls');
+				if (shouldRaiseRinger(isStale, isCardOnly, isManualInvite))
+				{
+					BX.postComponentEvent('CallEvents::incomingCall', [{
+						callId: call.id,
+						callUuid: call.uuid,
+						video: params.video === true,
+						isLegacyMobile: params.isLegacyMobile === true,
+						userData: params.userData || null,
+						autoAnswer: this.shouldCallBeAutoAnswered(call.uuid), // need to check data from push
+						ignoreCallTimeout: false,
+						isAlreadyInCall: isAlreadyInCall,
+						isActiveCallPlatformIsMobile: isActiveCallPlatformIsMobile,
+						// Distinguishes an automatic redial (repeatInviteUsers) from a fresh
+						// invite so the declined-call guard suppresses only the former.
+						isRepeated: params.isRepeated === true,
+						provider: provider,
+					}], 'calls');
+				}
 				call.log(`Incoming call ${call.uuid}`);
 			}
 		}
@@ -1458,6 +1918,9 @@ jn.define('call/calls/engine', (require, exports, module) => {
 			});
 		}
 
+		/**
+		 * @return {?Object} null when the call provider is not supported.
+		 */
 		_instantiateCall(callFields, connectionData, users, logToken, userData)
 		{
 			const callId = callFields.ID || callFields.id;
@@ -1466,7 +1929,7 @@ jn.define('call/calls/engine', (require, exports, module) => {
 			let call = this.legacyCalls[callId] || this.jwtCalls[callUuid];
 			if (call)
 			{
-				console.warn(`Call ${callId} already exists`);
+				console.warn(`Call ${callId || callUuid} already exists`);
 
 				if (this.callsInitializedFromPush.has(callUuid))
 				{
@@ -1480,6 +1943,18 @@ jn.define('call/calls/engine', (require, exports, module) => {
 			let provider = callFields.PROVIDER || callFields.provider;
 			let scheme = callFields.SCHEME || callFields.scheme;
 			const callFactory = this._getCallFactory(provider, scheme);
+			if (!callFactory)
+			{
+				console.warn('CallEngine._instantiateCall: unsupported call provider', {
+					provider,
+					scheme,
+					callId,
+					callUuid,
+				});
+
+				return null;
+			}
+
 			const isLegacy = CallUtil.isLegacyCall(provider, scheme);
 			const isIncoming = Number(initiatorId) !== Number(env.userId);
 			call = callFactory.createCall({
@@ -1493,10 +1968,10 @@ jn.define('call/calls/engine', (require, exports, module) => {
 				parentUuid: callFields.PARENT_UUID || callFields.parentUuid,
 				direction: isIncoming ? BX.Call.Direction.Incoming : BX.Call.Direction.Outgoing,
 				userData: CallUtil.getCurrentUserName(),
-				associatedEntity: {
+				associatedEntity: applyKnownChatUserCounter({
 					userCounter: users?.length || 0,
 					...callFields.ASSOCIATED_ENTITY || callFields.associatedEntity,
-				},
+				}, this.chatUserCounters),
 				type: callFields.TYPE || callFields.type,
 				startDate: callFields.START_DATE || callFields.startDate,
 				events: {
@@ -1519,6 +1994,10 @@ jn.define('call/calls/engine', (require, exports, module) => {
 			else
 			{
 				this.jwtCalls[callUuid] = call;
+				if (isIncoming && call.parentUuid)
+				{
+					this.#refreshChildCallChatUserCounter(call);
+				}
 				this._onCallActive({ callUuid });
 			}
 
@@ -1577,16 +2056,19 @@ jn.define('call/calls/engine', (require, exports, module) => {
 			return {};
 		}
 
+		/**
+		 * @return {?Object} null for a provider outside the known transports.
+		 */
 		_getCallFactory(providerType, scheme = null)
 		{
-			if (providerType == BX.Call.Provider.Plain)
+			if (providerType === BX.Call.Provider.Plain)
 			{
 				const isJwt = scheme === BX.Call.Scheme.jwt || (!scheme && CallSettingsManager.isJwtInPlainCallsEnabled());
 
 				return isJwt ? PlainCallJwtFactory : PlainCallLegacyFactory;
 			}
 
-			if (providerType == BX.Call.Provider.Voximplant)
+			if (providerType === BX.Call.Provider.Voximplant)
 			{
 				return VoximplantCallFactory;
 			}
@@ -1598,7 +2080,7 @@ jn.define('call/calls/engine', (require, exports, module) => {
 				return isJwt ? BitrixCallJwtFactory : BitrixCallLegacyFactory;
 			}
 
-			throw new Error(`Unknown call provider type ${providerType}`);
+			return null;
 		}
 
 		_onCallJoin(e)
@@ -1821,17 +2303,45 @@ jn.define('call/calls/engine', (require, exports, module) => {
 		{
 			this.userData = {};
 			this.usersInProcess = {};
+			// Participants the role has already been asked for: an answer without a role must not
+			// turn every getUsers call into a new request.
+			this.roleRequestedUsers = new Set();
+
+			// Authoritative display names: filled only from getUsers and Pull.
+			// Read by resolveDisplayName; kept separate from transport-fed userData.
+			this.authoritativeNames = {};
+			this.authoritativeNamesInProcess = {};
+			// Call-scope epoch: async getUsers writes older than the current call scope are discarded.
+			this.storeEpoch = 0;
 
 			/* User role & room permission */
-			this.roomPermissions =
+			this.roomPermissions = this.getDefaultRoomPermissions();
+			this.userPermissions = this.getDefaultUserPermissions();
+
+			const UsersRoles =
 			{
+				ADMIN: 'ADMIN', // chat admin
+				MANAGER: 'MANAGER', // aka moderator
+				USER: 'USER', // regular user
+			}
+
+			this.regularUserRoles = [UsersRoles.USER]; // TODO got this from signaling in future
+
+			this.currentUserRole = UsersRoles.USER;
+		}
+
+		getDefaultRoomPermissions()
+		{
+			return {
 				AudioEnabled: false,
 				VideoEnabled: false,
 				ScreenShareEnabled: false,
 			};
+		}
 
-			this.userPermissions =
-			{
+		getDefaultUserPermissions()
+		{
+			return {
 				ask: false,
 				audio: true,
 				can_approve: false,
@@ -1850,17 +2360,23 @@ jn.define('call/calls/engine', (require, exports, module) => {
 				video: true,
 				view_users: false,
 			};
+		}
 
-			const UsersRoles =
-			{
-				ADMIN: 'ADMIN', // chat admin
-				MANAGER: 'MANAGER', // aka moderator
-				USER: 'USER', // regular user
-			}
+		resetCallScopedState()
+		{
+			this.userPermissions = this.getDefaultUserPermissions();
+			this.roomPermissions = this.getDefaultRoomPermissions();
+			this.currentUserRole = 'USER';
 
-			this.regularUserRoles = [UsersRoles.USER]; // TODO got this from signaling in future
+			// Fresh store per call: no cross-call staleness, no unbounded growth.
+			this.authoritativeNames = {};
+			this.authoritativeNamesInProcess = {};
+			// Same rule for the role guard: a participant whose role the previous call could not
+			// resolve gets one fresh attempt in the new one.
+			this.roleRequestedUsers.clear();
 
-			this.currentUserRole = UsersRoles.USER;
+			// New call scope: in-flight getUsers writes from the previous scope become stale.
+			this.storeEpoch++;
 		}
 
 		setCurrentUserRole(role)
@@ -2008,14 +2524,33 @@ jn.define('call/calls/engine', (require, exports, module) => {
 			}
 		}
 
+		/**
+		 * A record made by transport or pull carries no role, so the role still has to be fetched.
+		 * It is asked for once per participant: a response without it (older backend, participant
+		 * outside the call) must not make every getUsers call send a request again.
+		 */
+		needsRoleRequest(userId)
+		{
+			return !this.userData[userId]?.role && !this.roleRequestedUsers.has(userId);
+		}
+
 		/* ------ */
 
 		updateUserData(callId, users)
 		{
 			const usersToUpdate = [];
+			const requestsInFlight = new Set();
 			for (const user of users)
 			{
-				if (this.userData.hasOwnProperty(user))
+				if (this.usersInProcess.hasOwnProperty(user))
+				{
+					// Another updateUserData already asks for this participant: wait for its request
+					// instead of sending a second one.
+					requestsInFlight.add(this.usersInProcess[user]);
+					continue;
+				}
+
+				if (this.userData.hasOwnProperty(user) && !this.needsRoleRequest(user))
 				{
 					continue;
 				}
@@ -2023,7 +2558,7 @@ jn.define('call/calls/engine', (require, exports, module) => {
 				usersToUpdate.push(user);
 			}
 
-			const result = new Promise((resolve, reject) => {
+			const request = new Promise((resolve, reject) => {
 				if (usersToUpdate.length === 0)
 				{
 					return resolve();
@@ -2031,25 +2566,35 @@ jn.define('call/calls/engine', (require, exports, module) => {
 
 				BX.rest.callMethod('call.CallManager.getUsers', { callId, userIds: usersToUpdate }).then((response) => {
 					const result = BX.type.isPlainObject(response.answer.result) ? response.answer.result : {};
-					users.forEach((userId) => {
+					usersToUpdate.forEach((userId) => {
 						if (result[userId])
 						{
-							this.userData[userId] = result[userId];
+							// Merge, not replace: the record may already carry transport-fed fields and a color.
+							this.setUserData({ [userId]: result[userId] });
 						}
 						delete this.usersInProcess[userId];
 					});
 					resolve();
 				}).catch((error) => {
+					// Release the in-flight guard as well, otherwise a failed request would keep every
+					// later call waiting on a promise that has already been rejected.
+					usersToUpdate.forEach((userId) => delete this.usersInProcess[userId]);
 					reject(error.answer);
 				});
 			});
 
 			for (const element of usersToUpdate)
 			{
-				this.usersInProcess[element] = result;
+				this.usersInProcess[element] = request;
+				this.roleRequestedUsers.add(element);
 			}
 
-			return result;
+			if (requestsInFlight.size === 0)
+			{
+				return request;
+			}
+
+			return Promise.all([request, ...requestsInFlight]).then(() => {});
 		}
 
 		getUser(callId, userId)
@@ -2093,12 +2638,203 @@ jn.define('call/calls/engine', (require, exports, module) => {
 		{
 			for (const userId in userData)
 			{
-				this.userData[userId] = userData[userId];
+				// Merge instead of replace so partial updates don't drop fields populated by a previous fetch
+				this.userData[userId] = { ...(this.userData[userId] ?? {}), ...userData[userId] };
 				if (!this.userData[userId].color)
 				{
 					this.userData[userId].color = this.getAvatarBackground();
 				}
 			}
+		}
+
+		/**
+		 * Mirrors createReactionEnvelope() in call/install/js/call/core/src/engine/types.js.
+		 * `userId` must equal the signaling `senderId`: the receiver drops a reaction where they differ.
+		 *
+		 * @param {string} reactionId
+		 * @param {number|string} authorId - the sending user
+		 * @return {object}
+		 */
+		createReactionEnvelope(reactionId, authorId)
+		{
+			const author = this.userData[authorId] ?? {};
+
+			// iOS signaling stringifies top-level values: an absent name would arrive as "undefined".
+			return {
+				type: REACTION_ENVELOPE_TYPE,
+				v: REACTION_ENVELOPE_VERSION,
+				reactionId,
+				userId: authorId,
+				firstName: author.first_name ?? '',
+				lastName: author.last_name ?? '',
+			};
+		}
+
+		/**
+		 * Returns null for an unknown type or version, so newer senders do not break us.
+		 * The version is compared by value: iOS signaling sends top-level values as strings.
+		 *
+		 * @param {object} envelope
+		 * @return {?object}
+		 */
+		parseReactionEnvelope(envelope)
+		{
+			if (!BX.type.isPlainObject(envelope) || String(envelope.type) !== REACTION_ENVELOPE_TYPE)
+			{
+				return null;
+			}
+
+			if (Number(envelope.v) !== REACTION_ENVELOPE_VERSION)
+			{
+				return null;
+			}
+
+			return {
+				reactionId: envelope.reactionId,
+				userId: envelope.userId,
+				firstName: envelope.firstName,
+				lastName: envelope.lastName,
+			};
+		}
+
+		/**
+		 * Resolves the display name for a user: authoritative (backend/Pull) always wins
+		 * over the frozen transport name (endpoint.userName).
+		 *
+		 * @param {number|string} userId - Bitrix userId (== endpointId)
+		 * @param {string} transportName - endpoint.userName fallback
+		 * @return {string}
+		 */
+		resolveDisplayName(userId, transportName)
+		{
+			const authoritative = this.authoritativeNames[userId];
+			if (BX.type.isNotEmptyString(authoritative))
+			{
+				return authoritative;
+			}
+
+			return transportName;
+		}
+
+		/**
+		 * Stores an authoritative name coming from Pull (onCallUserNameUpdate).
+		 *
+		 * @param {number|string} userId - Bitrix userId
+		 * @param {string} name
+		 */
+		setAuthoritativeUserName(userId, name)
+		{
+			if (BX.type.isNotEmptyString(name))
+			{
+				this.authoritativeNames[userId] = name;
+			}
+		}
+
+		/**
+		 * Force-refreshes authoritative participant profiles via backend getUsers and writes their
+		 * names into the authoritativeNames store. Bypasses the userData dedup on purpose (transport
+		 * may already occupy the userData slot); dedups only by its own in-flight guard, so a prior
+		 * name-only update cannot hide profile fields such as extranet.
+		 *
+		 * @param {object} call - current call (provider, scheme, id, uuid)
+		 * @param {Array<number|string>} userIds - Bitrix userIds (== endpointId)
+		 * @return {Promise<Object>} map { [userId]: record } resolved during this call
+		 */
+		fetchAuthoritativeUserNames(call, userIds)
+		{
+			if (!call || !BX.type.isArray(userIds) || userIds.length === 0)
+			{
+				return Promise.resolve({});
+			}
+
+			// Snapshot the call scope before the async call; a reset bumps storeEpoch.
+			const epoch = this.storeEpoch;
+
+			const idsToFetch = [];
+			const requestsInFlight = new Set();
+			for (const userId of userIds)
+			{
+				if (this.authoritativeNamesInProcess.hasOwnProperty(userId))
+				{
+					requestsInFlight.add(this.authoritativeNamesInProcess[userId]);
+					continue;
+				}
+				idsToFetch.push(userId);
+			}
+
+			if (idsToFetch.length === 0)
+			{
+				return requestsInFlight.size === 0
+					? Promise.resolve({})
+					: Promise.all([...requestsInFlight]).then((records) => Object.assign({}, ...records));
+			}
+
+			// Send exactly one of callId (legacy) / callUuid (jwt).
+			const params = { userIds: idsToFetch };
+			if (this.isLegacyCall(call.provider, call.scheme))
+			{
+				params.callId = call.id;
+			}
+			else
+			{
+				params.callUuid = call.uuid;
+			}
+
+			const request = BX.rest.callMethod('call.CallManager.getUsers', params).then((response) => {
+				// Call scope changed while getUsers was in flight (call closed/reset): the store and
+				// its in-flight map already belong to a new scope. Drop the response so it cannot
+				// bleed in; leave the new scope's in-flight guards untouched.
+				if (epoch !== this.storeEpoch)
+				{
+					return {};
+				}
+
+				const result = BX.type.isPlainObject(response.answer.result) ? response.answer.result : {};
+				const resolvedRecords = {};
+
+				idsToFetch.forEach((userId) => {
+					delete this.authoritativeNamesInProcess[userId];
+
+					const record = result[userId];
+					if (record && BX.type.isNotEmptyString(record.name))
+					{
+						// Pull may have set a fresher name during the fetch window: keep it, but still
+						// return the full record so the card receives profile fields not carried by Pull.
+						if (!this.authoritativeNames.hasOwnProperty(userId))
+						{
+							this.authoritativeNames[userId] = record.name;
+						}
+						resolvedRecords[userId] = {
+							...record,
+							name: this.authoritativeNames[userId],
+						};
+					}
+					else
+					{
+						// Safeguard: requested id absent from getUsers response (guest filtered
+						// by hasUser, or endpointId != Bitrix userId). Never fall back to transport silently.
+						this.warn('fetchAuthoritativeUserNames: missing authoritative name for user', userId, params);
+					}
+				});
+
+				return resolvedRecords;
+			}).catch((error) => {
+				// Graceful degrade (e.g. call_not_found): keep transport name.
+				idsToFetch.forEach((userId) => delete this.authoritativeNamesInProcess[userId]);
+				this.warn('fetchAuthoritativeUserNames: getUsers failed', error?.answer || error);
+
+				return {};
+			});
+
+			// Own in-flight guard: force-refresh bypasses usersInProcess.
+			for (const userId of idsToFetch)
+			{
+				this.authoritativeNamesInProcess[userId] = request;
+			}
+
+			return requestsInFlight.size === 0
+				? request
+				: Promise.all([request, ...requestsInFlight]).then((records) => Object.assign({}, ...records));
 		}
 
 		getCurrentUserName()
@@ -2153,16 +2889,17 @@ jn.define('call/calls/engine', (require, exports, module) => {
 
 			const nowDate = new Date();
 			let startDate = new Date(startTime);
-			if (startDate.getTime() < nowDate.getDate())
+			if (!Number.isFinite(startDate.getTime()))
+			{
+				return '';
+			}
+
+			if (startDate > nowDate)
 			{
 				startDate = nowDate;
 			}
 
-			let totalTime = nowDate - startDate;
-			if (totalTime <= 0)
-			{
-				totalTime = 0;
-			}
+			const totalTime = nowDate - startDate;
 
 			let second = Math.floor(totalTime / 1000);
 
@@ -2188,23 +2925,22 @@ jn.define('call/calls/engine', (require, exports, module) => {
 		{
 			if (!startTime)
 			{
-				return '';
+				return 0;
 			}
 
 			const nowDate = new Date();
 			let startDate = new Date(startTime);
-			if (startDate.getTime() < nowDate.getDate())
+			if (!Number.isFinite(startDate.getTime()))
+			{
+				return 0;
+			}
+
+			if (startDate > nowDate)
 			{
 				startDate = nowDate;
 			}
 
-			let totalTime = nowDate - startDate;
-			if (totalTime <= 0)
-			{
-				totalTime = 0;
-			}
-
-			return Math.floor(totalTime / 1000);
+			return Math.floor((nowDate - startDate) / 1000);
 		}
 
 		lpad(str, length, chr)
@@ -2733,66 +3469,91 @@ jn.define('call/calls/engine', (require, exports, module) => {
 				callOptions = {};
 			}
 
-			return new Promise(async (resolve, reject) => {
+			// The executor must not be async: a user token that never arrives rejects inside it, and
+			// that rejection cannot reach the promise — the start of a call stays pending for good.
+			// The token is taken inside the promise and its refusal is handed to reject explicitly.
+			return new Promise((resolve, reject) => {
 				const roomType = BX.Call.RoomType.Small;
 				const isOneToOne = callOptions.provider === BX.Call.Provider.Plain;
 				const clientVersion = CallUtil.getApiVersion();
 				const clientPlatform = Application.getPlatform();
 				const url = `${CallSettingsManager.callBalancerUrl}/v2/join?mustCreate=${Boolean(mustCreate)}`;
 
-				const userToken = await tokenManager.getUserToken(chatId);
+				tokenManager.getUserToken(chatId).then((userToken) => {
+					const data = JSON.stringify({
+						userToken,
+						roomType,
+						isOneToOne,
+						clientVersion,
+						clientPlatform,
+						...callOptions,
+					});
 
-				const data = JSON.stringify({
-					userToken,
-					roomType,
-					isOneToOne,
-					clientVersion,
-					clientPlatform,
-					...callOptions,
-				});
-
-				this.customAjax({
-					url,
-					data,
-					method: 'POST',
-					prepareData: false,
-					dataType: 'json',
-					skipAuthCheck: true,
-					timeout: 60,
-				}).then((response) => {
-					if (response.result?.mediaServerUrl && response.result?.roomData)
-					{
-						resolve(response);
-					}
-
-					const error = { code: BX.Call.CallError.MediaServerMissingParams };
-					reject(error);
-				}).catch((e) => {
-					let error = e;
-
-					if (e.xhr?.responseText)
-					{
-						try
+					this.customAjax({
+						url,
+						data,
+						method: 'POST',
+						prepareData: false,
+						dataType: 'json',
+						skipAuthCheck: true,
+						timeout: 60,
+					}).then((response) => {
+						if (response.result?.mediaServerUrl && response.result?.roomData)
 						{
-							const response = JSON.parse(e.xhr.responseText);
-							if (response.error.message)
+							resolve(response);
+						}
+						else
+						{
+							const error = { code: BX.Call.CallError.MediaServerMissingParams };
+							reject(error);
+						}
+					}).catch((e) => {
+						let error = e;
+						// Origin of the failure, not the shape of the body, marks transport: a response
+						// never arrived only when the reject came from onerror / ontimeout / the no-activity
+						// abort, which all leave xhr.status === 0. A non-2xx status or an unparseable 2xx
+						// body both mean the server answered — an infrastructural error_, not offline.
+						const noResponse = e?.xhr?.status === 0;
+
+						if (e.xhr?.responseText)
+						{
+							try
 							{
-								error = { code: response.error.message, errorCode: response.error.code };
+								const response = JSON.parse(e.xhr.responseText);
+								if (response.error.message)
+								{
+									error = { code: response.error.message, errorCode: response.error.code };
+								}
+							}
+							catch
+							{
+								error = { code: BX.Call.CallError.MediaServerUnreachable };
 							}
 						}
-						catch
-						{
-							error = { code: BX.Call.CallError.MediaServerUnreachable };
-						}
-					}
 
-					reject(error);
-				});
+						if (noResponse && error && typeof error === 'object')
+						{
+							error.isTransportError = true;
+						}
+
+						reject(error);
+					});
+				}).catch(reject);
 			});
 		}
 
 		async getCallConnectionDataById(callUuid)
 		{
+			// Repeat join to a room the server already confirmed gone: skip the
+			// network round-trip. Controller catch treats alreadyFinished as
+			// room-closed (deduped toast + card dismissal). Only uuids marked
+			// closed after a proven mustCreate=false failure short-circuit, so
+			// an active call's reconnect (never markClosed) is not affected.
+			if (callUuid && stuckCallFinishTracker.isRecentlyClosed(callUuid))
+			{
+				return Promise.reject({ code: BX.Call.CallError.AlreadyFinished });
+			}
+
 			const call = callEngine.jwtCalls[callUuid];
 
 			if (!call)
@@ -2802,14 +3563,21 @@ jn.define('call/calls/engine', (require, exports, module) => {
 				return Promise.reject(error);
 			}
 
+			const chatId = call.associatedEntity.chatId;
+			// An empty cached token is not refused here. This boundary is shared with the reconnect
+			// loops of both JWT engines, where a request without a token still has to reach the
+			// balancer: its input error is what ends a hopeless reconnect at once instead of leaving
+			// it to retry blindly. The answer path names a missing token itself, before it gets here.
+			const callToken = tokenManager.getTokenCached(chatId);
+
 			return this.getCallConnectionData(
 				{
 					callType: call.type,
 					instanceId: call.instanceId,
 					provider: call.provider,
-					callToken: tokenManager.getTokenCached(call.associatedEntity.chatId),
+					callToken,
 				},
-				call.associatedEntity.chatId,
+				chatId,
 				false,
 			);
 		}

@@ -12,6 +12,26 @@ jn.define('more-menu/block/company/tariff-plate/subscription/plate/src/enum/subs
 
 	const SUBSCRIPTION_IMAGE_URI = makeLibraryImagePath('gpt-market.png', 'more-menu/tariff');
 
+	// named rather than typed in place: the character itself is indistinguishable from a plain space in
+	// the source
+	const NON_BREAKING_SPACE = '\u00A0';
+
+	/**
+	 * The date arrives ready to print, and the card is narrow enough for it to wrap - with the year
+	 * left alone on a line of its own. Held together by non-breaking spaces it wraps as a whole, before
+	 * the date rather than inside it.
+	 *
+	 * @param {string} expireText
+	 * @return {string}
+	 */
+	const keepDateTogether = (expireText) => expireText.replaceAll(' ', NON_BREAKING_SPACE);
+
+	/** Nothing is running, so the card carries the purchase: never started and expired look alike. */
+	const PURCHASABLE = {
+		imageUri: SUBSCRIPTION_IMAGE_URI,
+		cta: SubscriptionPlateCtaEnum.BUY,
+	};
+
 	/** A paid subscription looks the same whether it is running out or not: graphic, expiry line, nothing to buy. */
 	const PAID_SUBSCRIPTION = {
 		imageUri: SUBSCRIPTION_IMAGE_URI,
@@ -19,7 +39,7 @@ jn.define('more-menu/block/company/tariff-plate/subscription/plate/src/enum/subs
 			color: Color.base2,
 			format: ({ expireText }) => (
 				expireText
-					? Loc.getMessage('M_TARIFF_PLATE_SUBSCRIPTION_PAID_UNTIL', { '#VALUE#': expireText })
+					? Loc.getMessage('M_TARIFF_PLATE_SUBSCRIPTION_PAID_UNTIL', { '#VALUE#': keepDateTogether(expireText) })
 					: null
 			),
 		},
@@ -33,10 +53,7 @@ jn.define('more-menu/block/company/tariff-plate/subscription/plate/src/enum/subs
 	 */
 	class SubscriptionPlateStateEnum extends BaseEnum
 	{
-		static NONE = new SubscriptionPlateStateEnum('none', {
-			imageUri: SUBSCRIPTION_IMAGE_URI,
-			cta: SubscriptionPlateCtaEnum.BUY,
-		});
+		static NONE = new SubscriptionPlateStateEnum('none', PURCHASABLE);
 
 		// draws nothing: the demo promo lives in a floating banner now (separate task).
 		// the state itself must stay, otherwise fromCode() falls back to NONE and offers a purchase
@@ -45,10 +62,12 @@ jn.define('more-menu/block/company/tariff-plate/subscription/plate/src/enum/subs
 		static DEMO_ACTIVE = new SubscriptionPlateStateEnum('demoActive', {
 			imageUri: SUBSCRIPTION_IMAGE_URI,
 			subtitle: {
+				// the same grey the paid states use: a line of the same meaning is not told apart by colour,
+				// and blue in the app reads as something to tap. The demo is named by its own word instead
 				color: Color.base2,
 				format: ({ expireText }) => (
 					expireText
-						? Loc.getMessage('M_TARIFF_PLATE_SUBSCRIPTION_DEMO_UNTIL', { '#VALUE#': expireText })
+						? Loc.getMessage('M_TARIFF_PLATE_SUBSCRIPTION_DEMO_UNTIL', { '#VALUE#': keepDateTogether(expireText) })
 						: null
 				),
 			},
@@ -59,7 +78,8 @@ jn.define('more-menu/block/company/tariff-plate/subscription/plate/src/enum/subs
 
 		static EXPIRING = new SubscriptionPlateStateEnum('expiring', PAID_SUBSCRIPTION);
 
-		static EXPIRED = new SubscriptionPlateStateEnum('expired', {});
+		// the term is over, whether it was a demo or a paid one: the same offer as a subscription never started
+		static EXPIRED = new SubscriptionPlateStateEnum('expired', PURCHASABLE);
 
 		/**
 		 * Resolves the backend state code (e.g. 'demoActive') into the enum instance.
@@ -86,7 +106,12 @@ jn.define('more-menu/block/company/tariff-plate/subscription/plate/src/enum/subs
 			const { subtitle } = this.getValue();
 			const text = subtitle ? subtitle.format(data) : null;
 
-			return text ? { text, color: subtitle.color } : null;
+			if (!text)
+			{
+				return null;
+			}
+
+			return { text, color: subtitle.color };
 		}
 
 		/**

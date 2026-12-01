@@ -1,0 +1,4 @@
+<?php
+$MESS["CALL_VIEW_INCOMING_CAMERA"] = "Камера";
+$MESS["CALL_VIEW_INCOMING_MICROPHONE"] = "Мікрофон";
+$MESS["CALL_VIEW_INCOMING_SUBTITLE"] = "Відеодзвінок Бітрікс24";

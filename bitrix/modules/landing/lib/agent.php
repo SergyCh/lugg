@@ -385,7 +385,7 @@ class Agent
 
 	/**
 	 * Remove marked for deleting files.
-	 * @param int|null $count Count of files wich will be deleted per once.
+	 * @param int|null $count Count of files which will be deleted per once.
 	 * @return string
 	 */
 	public static function clearFiles(?int $count = null): string
@@ -500,6 +500,40 @@ class Agent
 				'FILE_ID' => -1 * $row['FILE_ID'],
 			]);
 		}
+
+		return __CLASS__ . '::' . __FUNCTION__ . '();';
+	}
+
+	/**
+	 * Drops markup upload buffers idle longer than their lifetime.
+	 * @return string
+	 */
+	public static function clearMarkupUploads(): string
+	{
+		(new Markup\UploadBuffer())->clearExpired();
+
+		return __CLASS__ . '::' . __FUNCTION__ . '();';
+	}
+
+	/**
+	 * Releases markup chat reservations left by creations nobody has reacted on for 2 hours.
+	 * @return string
+	 */
+	public static function releaseStaleMarkupReservations(): string
+	{
+		(new Integration\AiAssistant\Service\StaleReservationSweeper())->sweep();
+
+		return __CLASS__ . '::' . __FUNCTION__ . '();';
+	}
+
+	/**
+	 * Removes free AI site rows not opened for a day and expired request handoff tokens.
+	 * @return string
+	 */
+	public static function clearAiSiteDrafts(): string
+	{
+		(new Integration\AiAssistant\Service\AiSiteDraftSweeper())->sweep();
+		(new Integration\AiAssistant\Service\AiPromptHandoffService())->clearStale();
 
 		return __CLASS__ . '::' . __FUNCTION__ . '();';
 	}

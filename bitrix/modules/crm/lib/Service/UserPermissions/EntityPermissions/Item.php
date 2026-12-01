@@ -193,6 +193,21 @@ class Item
 		return $this->canUpdateItemIdentifier($itemId);
 	}
 
+	/**
+	 * Returns true if user can update the source item and add items in its category.
+	 *
+	 * @param \Bitrix\Crm\Item $item
+	 * @return bool
+	 */
+	public function canCopyItem(\Bitrix\Crm\Item $item): bool
+	{
+		return $this->canUpdateItem($item)
+			&& $this->entityType->canAddItemsInCategory(
+				$item->getEntityTypeId(),
+				(int)$item->getCategoryIdForPermissions(),
+			);
+	}
+
 	public function canDeleteItem(\Bitrix\Crm\Item $item): bool
 	{
 		$itemId = ItemIdentifier::createByParams($item->getEntityTypeId(), $item->getId(), $item->getCategoryIdForPermissions());
@@ -327,13 +342,16 @@ class Item
 	/**
 	 * Preload data for permission attributes to increase performance in group mode permission checks
 	 *
+	 * Does nothing for an admin: {@see self::hasPermissions()} allows the operation before the
+	 * attributes are read, so the preloaded cache would never be used.
+	 *
 	 * @param int $entityTypeId
 	 * @param int[] $ids
 	 * @return void
 	 */
 	public function preloadPermissionAttributes(int $entityTypeId, array $ids): void
 	{
-		if (empty($ids))
+		if (empty($ids) || $this->admin->isAdmin())
 		{
 			return;
 		}
@@ -374,8 +392,16 @@ class Item
 		$entityAttrs = $securityController->getPermissionAttributes($permissionEntity, [$entityId]);
 		$entityAttrs = $entityAttrs[$entityId] ?? [];
 
-		return
+		$hasPermissionWithoutAttributes =
 			$this->permissionsManager->hasPermission($permissionEntity, $permissionType)
+			|| (
+				$permissionType === UserPermissions::OPERATION_UPDATE
+				&& $this->permissionsManager->isObserversWriteEnabled($permissionEntity)
+			)
+		;
+
+		return
+			$hasPermissionWithoutAttributes
 			&& $this->permissionsManager->doUserAttributesMatchesToEntityAttributes($permissionEntity, $permissionType, $entityAttrs)
 		;
 	}

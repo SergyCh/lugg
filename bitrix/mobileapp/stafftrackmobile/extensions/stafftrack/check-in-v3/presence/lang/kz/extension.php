@@ -1,0 +1,26 @@
+<?php
+$MESS['M_STAFFTRACK_PRESENCE_BADGE_CHECKINS'] = 'Чекиндер: #COUNT#';
+$MESS['M_STAFFTRACK_PRESENCE_BADGE_NO_CONSENT_F'] = 'Авточекиндерге рұқсат бермеген';
+$MESS['M_STAFFTRACK_PRESENCE_BADGE_NO_CONSENT_M'] = 'Авточекиндерге рұқсат бермеген';
+$MESS['M_STAFFTRACK_PRESENCE_BADGE_PAUSE'] = 'Үзіліс';
+$MESS['M_STAFFTRACK_PRESENCE_BADGE_SICK_LEAVE'] = 'Сырқаттану демалысы';
+$MESS['M_STAFFTRACK_PRESENCE_BADGE_TIME_OFF'] = 'Қосымша демалыс';
+$MESS['M_STAFFTRACK_PRESENCE_BADGE_VACATION'] = '#DATE# дейін еңбек демалысы';
+$MESS['M_STAFFTRACK_PRESENCE_ERROR_RETRY'] = 'Қайталап көру';
+$MESS['M_STAFFTRACK_PRESENCE_ERROR_TITLE'] = 'Тізімді жүктеу мүмкін болмады';
+$MESS['M_STAFFTRACK_PRESENCE_NOT_STARTED'] = 'Жұмыс күні басталмаған #COUNT#';
+$MESS['M_STAFFTRACK_PRESENCE_NO_CHECKINS_LABEL'] = 'Чекинсіз';
+$MESS['M_STAFFTRACK_PRESENCE_ONBOARDING_TEXT'] = 'Тізімге чекинсіз жұмыста жүргендер де қосылды. Картада адам көрінбесе, бұл енді оның жұмыста емес екенін білдірмейді';
+$MESS['M_STAFFTRACK_PRESENCE_ONBOARDING_TITLE'] = 'Жұмыста жүргендердің бәрі көрінеді';
+$MESS['M_STAFFTRACK_PRESENCE_SHEET_TITLE_TODAY'] = 'Бүгін, #DATE#';
+$MESS['M_STAFFTRACK_PRESENCE_SHEET_TITLE_YESTERDAY'] = 'Кеше, #DATE#';
+$MESS['M_STAFFTRACK_PRESENCE_TAB_ALL'] = 'Барлығы (#COUNT#)';
+$MESS['M_STAFFTRACK_PRESENCE_TAB_CLOSED'] = 'Жұмыс күнін аяқтады (#COUNT#)';
+$MESS['M_STAFFTRACK_PRESENCE_TAB_NOT_STARTED'] = 'Жұмыс күні басталмаған (#COUNT#)';
+$MESS['M_STAFFTRACK_PRESENCE_TAB_NO_CHECKINS'] = 'Чекинсіз (#COUNT#)';
+$MESS['M_STAFFTRACK_PRESENCE_TAB_WITH_CHECKINS'] = 'Чекинмен (#COUNT#)';
+$MESS['M_STAFFTRACK_PRESENCE_TAB_WORKING'] = 'Жұмыста (#COUNT#)';
+$MESS['M_STAFFTRACK_PRESENCE_WORKING'] = 'Жұмыста #COUNT#';
+$MESS['M_STAFFTRACK_PRESENCE_WORKING_CLOSED'] = 'Жұмыс күнін аяқтады #COUNT#';
+$MESS['M_STAFFTRACK_PRESENCE_WORKING_CLOSED_WITH_AVATARS'] = 'Жұмыс күнін аяқтады #COUNT#:';
+$MESS['M_STAFFTRACK_PRESENCE_WORKING_WITH_AVATARS'] = 'Жұмыста #COUNT#:';

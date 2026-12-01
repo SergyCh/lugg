@@ -63,6 +63,7 @@ export function createSidebarActions({
 	collectionDndService,
 	documentDndService,
 	favoriteDndService,
+	keyboardMoveService,
 	fileDropService,
 	messages,
 	router,
@@ -79,7 +80,7 @@ export function createSidebarActions({
 })
 {
 	return {
-		// [TPL-02] The favorites block and all three stars go through the store, nothing else.
+		// The favorites block and all three stars go through the store, nothing else.
 		...favoriteActions,
 		canEditCollection: (collection) => collectionUseCases.canEditCollection(collection),
 		canManageCollectionPermissions: (collection) => collectionUseCases.canManageCollectionPermissions(collection),
@@ -128,6 +129,9 @@ export function createSidebarActions({
 		archiveDocument: async (doc) => documentUseCases.archiveDocument(doc),
 		restoreDocument: async (doc) => documentUseCases.restoreDocument(doc),
 		...createDndActions({ collectionDndService, documentDndService, favoriteDndService }),
+		moveDocumentByKeyboard: (doc, direction) => keyboardMoveService.moveDocument(doc, direction),
+		moveFavoriteByKeyboard: (rows, row, direction) => keyboardMoveService.moveFavorite(rows, row, direction),
+		moveCollectionByKeyboard: (rows, row, direction) => keyboardMoveService.moveCollection(rows, row, direction),
 		...createFileDropActions({ fileDropService }),
 		...createInlineEditActions({ collectionUseCases, documentUseCases }),
 		setSidebarWidth: (width) => setSidebarWidth(width),
@@ -136,7 +140,7 @@ export function createSidebarActions({
 		setSidebarCollapsed: (collapsed) => setSidebarCollapsed(collapsed),
 		toggleSidebarCollapsed: () => toggleSidebarCollapsed(),
 		saveSidebarState: (payload) => saveSidebarState(payload),
-		// [ALG-01] The only way the shell flips the rail panel state — mutation goes through
+		// The only way the shell flips the rail panel state - mutation goes through
 		// actions everywhere in the module.
 		setAiChatOpen: (open) => setAiChatOpen(open),
 		navigateToSearch: (query) => {

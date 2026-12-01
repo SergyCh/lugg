@@ -7,6 +7,11 @@
 	--im-message-sign__color_document: var(--im-color-palette-gray-90);
 	--im-message-sign__color_link: var(--im-color-palette-gray-90);
 	--im-message-sign__border-color_link: var(--im-color-palette-black-solid);
+	--im-message-sign__font-color_user-message: var(--im-color-palette-gray-90);
+	--im-message-sign__border-color_user-message: var(--im-color-palette-gray-30);
+	--im-message-sign__background-color_completed: var(--im-color-palette-gray-10);
+	--im-message-sign__opacity_completed: 0.8;
+	--im-message-sign__background-color_completed-button: var(--ui-color-design-outline-na-bg-alt);
 }
 
 .bx-im-message-sign__container {
@@ -23,6 +28,26 @@
 
 .bx-im-message-sign__container.--self {
 	background: var(--im-message-sign__background-color_self);
+}
+
+/* must stay below .--self: same specificity, the later rule wins */
+.bx-im-message-sign__container.--completed {
+	background: var(--im-message-sign__background-color_completed);
+}
+
+/*
+ * Only the illustration is muted: opacity over a label drops its contrast below WCAG AA, so the
+ * text, the button and the link keep their own colours. The illustration is a ready grey copy, not
+ * a grayscale filter: the filter turns the pale cloud into the very grey of the card.
+ */
+.bx-im-message-sign__container.--completed .bx-im-message-sign__image {
+	opacity: var(--im-message-sign__opacity_completed);
+}
+
+/* a transparent button sinks into the grey card */
+.bx-im-message-sign__container.--completed .bx-im-button__container {
+	--im-button__background-color: var(--im-message-sign__background-color_completed-button);
+	--im-button__background-color_hover: var(--im-message-sign__background-color_completed-button);
 }
 
 .bx-im-message-sign__content {
@@ -76,6 +101,26 @@
 	gap: 8px;
 }
 
+.bx-im-message-sign__user_message {
+	max-width: 100%;
+	margin-top: var(--ui-space-stack-sm);
+	padding-top: var(--ui-space-inset-sm);
+	border-top: 1px solid var(--im-message-sign__border-color_user-message);
+	font-size: var(--im-font-size-md);
+	color: var(--im-message-sign__font-color_user-message);
+	word-break: break-word;
+}
+
+.bx-im-message-sign__user_message-header {
+	margin-bottom: var(--ui-space-stack-2xs);
+	font-weight: var(--im-font-weight-bold);
+}
+
+/* the sender's own words read as a quotation next to the system text */
+.bx-im-message-sign__user_message-text {
+	font-style: italic;
+}
+
 .bx-im-message-sign__status_container {
 	position: absolute;
 	right: 9px;
@@ -104,4 +149,16 @@
 
 .--failure .bx-im-message-sign__image {
 	background-image: url("images/failure.svg");
+}
+
+.--completed.--await .bx-im-message-sign__image {
+	background-image: url("images/await-completed.svg");
+}
+
+.--completed.--success .bx-im-message-sign__image {
+	background-image: url("images/success-completed.svg");
+}
+
+.--completed.--failure .bx-im-message-sign__image {
+	background-image: url("images/failure-completed.svg");
 }

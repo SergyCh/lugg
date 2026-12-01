@@ -1,0 +1,4 @@
+<?php
+$MESS['IMMOBILE_RECENT_SERVICE_EMPTY_STATE_ALL_BUTTON'] = 'Чат құру';
+$MESS['IMMOBILE_RECENT_SERVICE_EMPTY_STATE_ALL_TEXT'] = 'Чат жасаңыз немесе әріптесіңізге жазыңыз';
+$MESS['IMMOBILE_RECENT_SERVICE_EMPTY_STATE_ALL_TITLE'] = 'Чаттар әлі жоқ';

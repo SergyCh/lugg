@@ -9,6 +9,7 @@ jn.define('im/messenger/controller/sidebar/chat/tabs/participants/participants-v
 
 	const { Theme } = require('im/lib/theme');
 	const {
+		Analytics,
 		SidebarActionType,
 		ErrorType,
 		DialogType,
@@ -845,7 +846,10 @@ jn.define('im/messenger/controller/sidebar/chat/tabs/participants/participants-v
 
 		sendAnalyticsAboutOpeningParticipantAddWidget()
 		{
-			AnalyticsService.getInstance().sendUserAddButtonClicked({ dialogId: this.props.dialogId });
+			AnalyticsService.getInstance().sendUserAddButtonClicked({
+				dialogId: this.props.dialogId,
+				section: Analytics.Section.chatSidebar,
+			});
 		}
 
 		androidOnLoadMore()

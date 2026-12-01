@@ -219,6 +219,7 @@ class main extends CModule
 		CAgent::AddAgent(new Callback([CUser::class, 'CleanUpAgent']), "main", "N", 86400, "", "Y", ConvertTimeStamp(strtotime(date('Y-m-d 04:20:00', $nextDay)), 'FULL'));
 		CAgent::AddAgent(new Callback([CUser::class, 'DeactivateAgent']), "main", "N", 86400, "", "Y", ConvertTimeStamp(strtotime(date('Y-m-d 04:25:00', $nextDay)), 'FULL'));
 		CAgent::AddAgent(new Callback([CEventLog::class, 'CleanUpAgent']), "main", "N", 86400, "", "Y", ConvertTimeStamp(strtotime(date('Y-m-d 04:30:00', $nextDay)), 'FULL'));
+		CAgent::AddAgent(new Callback([\Bitrix\Main\UI\EntitySelector\EntityUsageCleanupAgent::class, 'run']), 'main', "N", 86400, "", "Y", ConvertTimeStamp(strtotime(date('Y-m-d', $nextDay) . ' ' . \Bitrix\Main\UI\EntitySelector\EntityUsageCleanupAgent::NIGHT_SLOT), 'FULL'));
 
 		self::InstallDesktop();
 

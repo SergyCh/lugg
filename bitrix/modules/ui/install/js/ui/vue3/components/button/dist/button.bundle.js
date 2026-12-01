@@ -131,6 +131,9 @@ this.BX.Vue3 = this.BX.Vue3 || {};
 		watch: {
 			text(text) {
 				this.button?.setText(text);
+				if (this.collapsed) {
+					this.button?.setCollapsed(true);
+				}
 			},
 			size(size) {
 				this.button?.setSize(size);

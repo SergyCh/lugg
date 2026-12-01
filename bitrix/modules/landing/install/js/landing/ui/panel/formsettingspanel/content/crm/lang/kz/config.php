@@ -7,4 +7,4 @@ $MESS["LANDING_FORM_SETTINGS_PANEL_CRM_ITEM_TEMPLATE"] = "«{text}»";
 $MESS["LANDING_FORM_SETTINGS_PANEL_CRM_SCHEME_CHANGE_CONFIRM_TEXT"] = "Әдепкі өріс мәндерінен {entityName} таңдағанда {fieldsList} және {lastField} жойылады, өйткені олар жоқ.";
 $MESS["LANDING_FORM_SETTINGS_PANEL_CRM_SCHEME_CHANGE_CONFIRM_TEXT_1"] = "{entityName} таңдағанда, әдепкі өріс мәндерінен {fieldName} өрісі жойылады, себебі ол жоқ.";
 $MESS["LANDING_FORM_SETTINGS_PANEL_CRM_SCHEME_CHANGE_CONFIRM_TITLE"] = "Назар аударыңыз";
-$MESS["LANDING_FORM_SETTINGS_PANEL_CRM_SCHEME_CREATE_ORDER_CHANGE_CONFIRM_TITLE"] = "Нысанда төлем қабылдау қосулы";
+$MESS["LANDING_FORM_SETTINGS_PANEL_CRM_SCHEME_CREATE_ORDER_CHANGE_CONFIRM_TITLE"] = "Формада төлем қабылдау қосулы";

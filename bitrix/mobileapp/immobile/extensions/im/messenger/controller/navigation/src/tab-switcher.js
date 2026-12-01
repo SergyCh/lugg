@@ -3,7 +3,6 @@
  */
 jn.define('im/messenger/controller/navigation/tab-switcher', (require, exports, module) => {
 	const { EventType, NonSelectableNavigationTabId } = require('im/messenger/const');
-	const { MessengerParams } = require('im/messenger/lib/params');
 	const { createPromiseWithResolvers } = require('im/messenger/lib/utils');
 	const { getLoggerWithContext } = require('im/messenger/lib/logger');
 	const { AsyncQueue, withTimeout } = require('im/messenger/lib/utils');
@@ -19,6 +18,7 @@ jn.define('im/messenger/controller/navigation/tab-switcher', (require, exports, 
 	} = require('im/messenger/lib/popup-menu/recent-actions');
 
 	const logger = getLoggerWithContext('tabs--switcher', 'TabSwitcher');
+	const NATIVE_MUTATION_TIMEOUT_MS = 2000;
 
 	/**
 	 * @class TabSwitcher
@@ -30,7 +30,8 @@ jn.define('im/messenger/controller/navigation/tab-switcher', (require, exports, 
 		#onTabChanged = null;
 		/** @type {Partial<TabOptions>} */
 		#activatedTabOptions = {};
-		#currentTabId = MessengerParams.get('FIRST_TAB_ID', 'chats');
+		/** @type {string|null} */
+		#currentTabId = NavigationHelper.resolveInitialTabId();
 		#previousTabId;
 		#queue = new AsyncQueue();
 		// Mutations use a separate queue from setActiveTab — they sync the
@@ -208,7 +209,7 @@ jn.define('im/messenger/controller/navigation/tab-switcher', (require, exports, 
 				this.#renderedTabs.set(item.id, this.#extractVisualState(item));
 			});
 
-			await this.#ui.addItems(itemsToAdd, index);
+			await this.#awaitNativeMutation('addItems', this.#ui.addItems(itemsToAdd, index));
 
 			const emitter = serviceLocator.get('emitter');
 			itemsToAdd.forEach((item) => {
@@ -231,7 +232,7 @@ jn.define('im/messenger/controller/navigation/tab-switcher', (require, exports, 
 				this.#renderedTabs.delete(id);
 			});
 
-			return this.#ui.removeItems(ids);
+			await this.#awaitNativeMutation('removeItems', this.#ui.removeItems(ids));
 		}
 
 		/**
@@ -247,13 +248,22 @@ jn.define('im/messenger/controller/navigation/tab-switcher', (require, exports, 
 		#updateItemInternal(id, item)
 		{
 			const current = this.#renderedTabs.get(id);
+			if (!current)
+			{
+				// Recording a tab the bar does not carry would make it rendered for good: `addItems`
+				// routes every id it already knows to `updateItem`, so such a tab could never be added.
+				logger.warn('updateItem for a tab that is not on the bar; ignoring', id);
+
+				return;
+			}
+
 			const next = this.#extractVisualState({
 				id,
 				...current,
 				...item,
 			});
 
-			if (current && this.#isEqualVisualState(current, next))
+			if (this.#isEqualVisualState(current, next))
 			{
 				return;
 			}
@@ -273,7 +283,23 @@ jn.define('im/messenger/controller/navigation/tab-switcher', (require, exports, 
 
 		async #moveItemsInternal(items)
 		{
-			return this.#ui.moveItems(items);
+			await this.#awaitNativeMutation('moveItems', this.#ui.moveItems(items));
+		}
+
+		/**
+		 * The changes of the bar share one queue, and the Android widget leaves some calls unanswered -
+		 * a removal of a tab it does not carry among them. Waiting for such an answer would hold every
+		 * later change of the bar until the app is restarted.
+		 *
+		 * @param {string} action
+		 * @param {Promise<void>|void} nativeCall
+		 * @return {Promise<void>}
+		 */
+		async #awaitNativeMutation(action, nativeCall)
+		{
+			await withTimeout(Promise.resolve(nativeCall), NATIVE_MUTATION_TIMEOUT_MS)
+				.catch((error) => logger.warn(`${action}: the widget did not answer, the queue moves on`, error))
+			;
 		}
 
 		#isTabIdCorrect(tabId)
@@ -395,6 +421,8 @@ jn.define('im/messenger/controller/navigation/tab-switcher', (require, exports, 
 		#rootTabsSelectedHandler = (id) =>	{
 			logger.log('onRootTabsSelected id:', id);
 
+			// Root tab of the application, not a messenger section: the id comes from the
+			// native app tab bar. Unrelated to NavigationTabId.chats, do not "fix" it.
 			const rootTabChatName = 'chats';
 			if (id === rootTabChatName)
 			{

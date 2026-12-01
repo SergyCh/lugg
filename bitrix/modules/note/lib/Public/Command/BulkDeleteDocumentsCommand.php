@@ -19,7 +19,7 @@ use Bitrix\Note\Internal\Service\History\EventLogService;
 use Bitrix\Note\Internal\Service\Search\SearchIndexService;
 
 /**
- * [FEAT-kb2-tree-bulk-archive / P2.T4 / API-02] Bulk soft-delete (move to recycle bin) of a
+ * Bulk soft-delete (move to recycle bin) of a
  * tree selection from the active or archive section. Requires MANAGE on each document's
  * owning collection — undeletable documents are reported as skippedByAccessCount, not errors.
  *
@@ -119,7 +119,7 @@ class BulkDeleteDocumentsCommand extends AbstractBulkCommand
 		// History parity with DeleteDocumentCommand, which records the event on the operation's
 		// ROOT only, not per subtree descendant. With withNested=true $processedDocumentIds is the
 		// whole expanded subtree, so record only the processed selection roots. No live-push.
-		$rootsProcessed = array_values(array_intersect($processedDocumentIds, $this->rootIds));
+		$rootsProcessed = array_values(array_intersect($processedDocumentIds, $this->selectionRootIds()));
 		$this->eventLogService->recordMany(EventTable::SCOPE_DOCUMENT, $rootsProcessed, 'trashed', $this->userId);
 
 		$this->searchIndexService->deindexDocuments($processedDocumentIds);

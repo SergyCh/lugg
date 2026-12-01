@@ -1,5 +1,5 @@
 <?php
-$MESS["M_DISK_COLLAB_FILES_EMPTY_DESCRIPTION"] = "Мұнда чаттан, міндеттерден және коллаб күнтізбесінен файлдар пайда болады";
+$MESS["M_DISK_COLLAB_FILES_EMPTY_DESCRIPTION"] = "Мұнда чаттан, тапсырмалардан және коллаб күнтізбесінен файлдар пайда болады";
 $MESS["M_DISK_COLLAB_FILES_EMPTY_TITLE"] = "Мұнда коллаб файлдары болады";
 $MESS["M_DISK_COMMON_ERROR_OK"] = "Түсінікті";
 $MESS["M_DISK_COMMON_READ_MORE"] = "Толығырақ";

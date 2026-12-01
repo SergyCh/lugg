@@ -1,11 +1,12 @@
 import {ajax, Dom, Event, Loc, Runtime, Tag, Text, Type} from 'main.core';
 import {BaseEvent, EventEmitter} from 'main.core.events';
 
+import {LiveAnnouncer} from 'ui.a11y';
 import {Layout} from 'ui.sidepanel.layout';
 import {Label} from 'ui.label';
 import {UI} from 'ui.notification';
 
-import {RequestSender} from './request.sender';
+import {RequestSender, type AlertOptions} from './request.sender';
 import { Filter } from './filter';
 
 import 'color_picker';
@@ -65,8 +66,11 @@ export class Epic extends EventEmitter
 		this.listData = null;
 		this.filterData = null;
 		this.filter = null;
+		this.filterSlider = null;
+		this.filterInitialization = null;
 
 		this.editorHandler = null;
+		this.editorShowSubscription = null;
 
 		this.colorPickers = new Map();
 		this.defaultColor = '#69dafc';
@@ -178,25 +182,38 @@ export class Epic extends EventEmitter
 
 	showAddForm()
 	{
-		this.id = Text.getRandom();
+		this.releaseEditorShowSubscription();
+
+		const formId = Text.getRandom();
+		this.id = formId;
+		this.editorHandler = null;
+
+		const title = Loc.getMessage('TASKS_SCRUM_ADD_EPIC_FORM_TITLE');
 
 		this.sidePanelManager.open(
 			'tasks-scrum-epic-add-form-side-panel',
 			{
 				cacheable: false,
 				width: 800,
+				title,
+				focusTrap: {
+					initialFocus: () => this.#getNameInput(),
+				},
 				contentCallback: () => {
 					return Layout.createContent({
 						extensions: ['tasks.scrum.epic'],
-						title: Loc.getMessage('TASKS_SCRUM_ADD_EPIC_FORM_TITLE'),
+						title,
 						content: this.createAddContent.bind(this),
 						design: {
 							section: false
 						},
 						buttons: ({cancelButton, SaveButton}) => {
+							cancelButton.setDataSet({ testid: 'tasks-scrum-epic-add-form-cancel-btn' });
+
 							return [
 								new SaveButton({
-									onclick: this.onSaveAddForm.bind(this)
+									onclick: this.onSaveAddForm.bind(this),
+									dataset: { testid: 'tasks-scrum-epic-add-form-save-btn' }
 								}),
 								cancelButton
 							];
@@ -204,7 +221,8 @@ export class Epic extends EventEmitter
 					});
 				},
 				events: {
-					onLoad: this.onLoadAddForm.bind(this)
+					onLoad: this.onLoadAddForm.bind(this),
+					onCloseComplete: this.onCloseFormComplete.bind(this, formId)
 				}
 			}
 		);
@@ -238,12 +256,25 @@ export class Epic extends EventEmitter
 					});
 				},
 				events: {
-					onLoad: (event) => {
-						this.onLoadFilter(event);
-						this.onLoadList(event);
+					onOpen: (event) => {
+						this.filterSlider = event.getSlider();
+						this.filterInitialization = null;
 					},
-					onClose: () => {
-						this.filter?.release();
+					onLoad: this.onLoadFilter.bind(this),
+					onClose: (event) => {
+						if (this.filterSlider === event.getSlider())
+						{
+							this.filterSlider = null;
+							this.filterInitialization = null;
+							const filter = this.filter;
+							this.filter = null;
+
+							return filter?.release().catch((response) => {
+								this.requestSender.showErrorAlert(response);
+							});
+						}
+
+						return null;
 					},
 				}
 			}
@@ -332,25 +363,38 @@ export class Epic extends EventEmitter
 
 	showEditForm()
 	{
-		this.id = Text.getRandom();
+		this.releaseEditorShowSubscription();
+
+		const formId = Text.getRandom();
+		this.id = formId;
+		this.editorHandler = null;
+
+		const title = Loc.getMessage('TASKS_SCRUM_EDIT_EPIC_FORM_TITLE');
 
 		this.sidePanelManager.open(
 			'tasks-scrum-epic-edit-form-side-panel',
 			{
 				cacheable: false,
 				width: 800,
+				title,
+				focusTrap: {
+					initialFocus: () => this.#getNameInput(),
+				},
 				contentCallback: () => {
 					return Layout.createContent({
 						extensions: ['tasks.scrum.epic'],
-						title: Loc.getMessage('TASKS_SCRUM_EDIT_EPIC_FORM_TITLE'),
+						title,
 						content: this.createEditContent.bind(this),
 						design: {
 							section: false
 						},
 						buttons: ({cancelButton, SaveButton}) => {
+							cancelButton.setDataSet({ testid: 'tasks-scrum-epic-edit-form-cancel-btn' });
+
 							return [
 								new SaveButton({
-									onclick: this.onSaveEditForm.bind(this)
+									onclick: this.onSaveEditForm.bind(this),
+									dataset: { testid: 'tasks-scrum-epic-edit-form-save-btn' }
 								}),
 								cancelButton
 							];
@@ -358,7 +402,8 @@ export class Epic extends EventEmitter
 					});
 				},
 				events: {
-					onLoad: this.onLoadEditForm.bind(this)
+					onLoad: this.onLoadEditForm.bind(this),
+					onCloseComplete: this.onCloseFormComplete.bind(this, formId)
 				}
 			}
 		);
@@ -617,11 +662,9 @@ export class Epic extends EventEmitter
 	{
 		this.sidePanel = event.getSlider();
 
-		this.form = this.sidePanel.getContainer().querySelector('.tasks-scrum-epic-form');
+		const descriptionContainer = this.form?.querySelector('.tasks-scrum-epic-form-description');
 
-		const descriptionContainer = this.form.querySelector('.tasks-scrum-epic-form-description');
-
-		if (Type.isUndefined(this.formData.html))
+		if (!descriptionContainer || Type.isUndefined(this.formData.html))
 		{
 			return;
 		}
@@ -631,6 +674,13 @@ export class Epic extends EventEmitter
 
 	onSaveAddForm()
 	{
+		if (!this.isEditorReady())
+		{
+			this.showSaveBlockedAlert();
+
+			return;
+		}
+
 		ajax.runAction(
 			'bitrix:tasks.scrum.epic.createEpic',
 			{
@@ -640,38 +690,83 @@ export class Epic extends EventEmitter
 			.then((response: ResponseAfter) => {
 				this.sidePanel.close(false, () => {
 					EventEmitter.emit(this.getEventNamespace() + ':' + 'afterAdd', response.data);
+
+					const notifyMessage = Loc.getMessage('TASKS_SCRUM_ADD_EPIC_NOTIFY');
+
 					UI.Notification.Center.notify({
-						content: Loc.getMessage('TASKS_SCRUM_ADD_EPIC_NOTIFY')
+						content: notifyMessage,
 					});
+					LiveAnnouncer.announce(notifyMessage);
 				});
 			})
 			.catch((response) => {
-				this.requestSender.showErrorAlert(response);
+				this.requestSender.showErrorAlert(response, null, this.getErrorAlertOptions());
 			})
 		;
 	}
 
 	onLoadFilter(event)
 	{
-		this.sidePanel = event.getSlider();
-
-		const filterContainer = this.sidePanel.getContainer().querySelector('.tasks-scrum-epic-filter');
-
-		if (this.filterData?.html)
+		const slider = event.getSlider();
+		if (this.filterSlider !== slider || !slider.isOpen() || !this.filterData?.html)
 		{
-			Runtime.html(filterContainer, this.filterData.html)
-				.then(() => {
-					this.filter = new Filter({
-						filterId: this.filterId,
-					})
-				})
-			;
+			return Promise.resolve();
 		}
+
+		if (this.filterInitialization)
+		{
+			return this.filterInitialization;
+		}
+
+		const { html, assets = {} } = this.filterData;
+		const filterContainer = slider.getContainer().querySelector('.tasks-scrum-epic-filter');
+
+		const isCurrentSlider = () => this.filterSlider === slider
+			&& slider.isOpen()
+			&& this.filterInitialization === initialization;
+
+		const initialization = new Promise((resolve, reject) => {
+			// eslint-disable-next-line @bitrix24/bitrix24-rules/no-bx
+			BX.load([...(assets.js || []), ...(assets.css || [])], resolve, document, reject);
+		})
+			.then(() => {
+				if (isCurrentSlider())
+				{
+					return Runtime.html(filterContainer, html);
+				}
+
+				return null;
+			})
+			.then(() => {
+				if (isCurrentSlider())
+				{
+					this.filter = new Filter({ filterId: this.filterId });
+
+					return this.onLoadList(event);
+				}
+
+				return null;
+			})
+			.catch((response) => {
+				if (isCurrentSlider())
+				{
+					this.requestSender.showErrorAlert(response ?? {
+						errors: [{ message: Loc.getMessage('TSE_ERROR_POPUP_TITLE') }],
+					});
+				}
+			})
+		;
+
+		this.filterInitialization = initialization;
+
+		return initialization;
 	}
 
 	onLoadList(event)
 	{
-		this.sidePanel = event.getSlider();
+		const slider = event.getSlider();
+		const initialization = this.filterInitialization;
+		this.sidePanel = slider;
 
 		const listContainer = this.sidePanel.getContainer().querySelector('.tasks-scrum-epic-list');
 
@@ -687,13 +782,24 @@ export class Epic extends EventEmitter
 		}
 		else
 		{
-			Runtime.html(listContainer, this.listData.html)
+			return Runtime.html(listContainer, this.listData.html)
 				.then(() => {
+					if (
+						this.filterSlider !== slider
+						|| this.filterInitialization !== initialization
+						|| !slider.isOpen()
+					)
+					{
+						return;
+					}
+
 					EventEmitter.subscribe('Grid::beforeRequest', this.onBeforeGridRequest.bind(this));
 					this.prepareTagsList(listContainer);
 				})
 			;
 		}
+
+		return Promise.resolve();
 	}
 
 	onLoadTasksList(event)
@@ -728,11 +834,9 @@ export class Epic extends EventEmitter
 	{
 		this.sidePanel = event.getSlider();
 
-		this.form = this.sidePanel.getContainer().querySelector('.tasks-scrum-epic-form');
+		const descriptionContainer = this.form?.querySelector('.tasks-scrum-epic-form-description');
 
-		const descriptionContainer = this.form.querySelector('.tasks-scrum-epic-form-description');
-
-		if (Type.isUndefined(this.formData.html))
+		if (!descriptionContainer || Type.isUndefined(this.formData.html))
 		{
 			return;
 		}
@@ -742,6 +846,13 @@ export class Epic extends EventEmitter
 
 	onSaveEditForm()
 	{
+		if (!this.isEditorReady())
+		{
+			this.showSaveBlockedAlert();
+
+			return;
+		}
+
 		ajax.runAction(
 			'bitrix:tasks.scrum.epic.editEpic',
 			{
@@ -751,12 +862,50 @@ export class Epic extends EventEmitter
 			.then((response: ResponseAfter) => {
 				this.sidePanel.close(false, () => {
 					EventEmitter.emit(this.getEventNamespace() + ':' + 'afterEdit', response.data);
+
+					const notifyMessage = Loc.getMessage('TASKS_SCRUM_EDIT_EPIC_NOTIFY');
+
+					UI.Notification.Center.notify({
+						content: notifyMessage,
+					});
+					LiveAnnouncer.announce(notifyMessage);
 				});
 			})
 			.catch((response) => {
-				this.requestSender.showErrorAlert(response);
+				this.requestSender.showErrorAlert(response, null, this.getErrorAlertOptions());
 			})
 		;
+	}
+
+	isEditorReady(): boolean
+	{
+		return Boolean(this.editorHandler);
+	}
+
+	showSaveBlockedAlert()
+	{
+		const message = Loc.getMessage('TASKS_SCRUM_EPIC_SAVE_EDITOR_ERROR');
+
+		this.requestSender.showErrorMessageBox(
+			Text.encode(message),
+			Loc.getMessage('TSE_ERROR_POPUP_TITLE'),
+			this.getErrorAlertOptions(),
+		);
+
+		LiveAnnouncer.announce(message, 'assertive');
+	}
+
+	#getNameInput(): ?HTMLInputElement
+	{
+		return this.form?.querySelector('.tasks-scrum-epic-form-header-title-control');
+	}
+
+	getErrorAlertOptions(): AlertOptions
+	{
+		return {
+			initiator: this.#getNameInput(),
+			targetContainer: this.sidePanel?.getContainer(),
+		};
 	}
 
 	onBeforeGridRequest(event: BaseEvent)
@@ -789,14 +938,16 @@ export class Epic extends EventEmitter
 
 	renderAddForm(): HTMLElement
 	{
-		return Tag.render`
-			<div class="tasks-scrum-epic-form">
+		this.form = Tag.render`
+			<div class="tasks-scrum-epic-form" data-testid="tasks-scrum-epic-add-form">
 				<div class="tasks-scrum-epic-form-container">
 					${this.renderNameField(0, '', this.defaultColor)}
 					${this.renderDescriptionField()}
 				</div>
 			</div>
 		`;
+
+		return this.form;
 	}
 
 	renderContainer(filterContent, listContent): HTMLElement
@@ -862,48 +1013,65 @@ export class Epic extends EventEmitter
 	{
 		this.selectedColor = epic.color;
 
-		return Tag.render`
-			<div class="tasks-scrum-epic-form">
+		this.form = Tag.render`
+			<div class="tasks-scrum-epic-form" data-testid="tasks-scrum-epic-edit-form">
 				<div class="tasks-scrum-epic-form-container">
 					${this.renderNameField(epic.id, epic.name, this.selectedColor)}
 					${this.renderDescriptionField()}
 				</div>
 			</div>
 		`;
+
+		return this.form;
 	}
 
 	renderNameField(epicId: number, name: string, color: string): HTMLElement
 	{
+		const inputId = `tasks-scrum-epic-form-name-${this.id}`;
+
 		const nameField = Tag.render`
 			<div class="tasks-scrum-epic-form-header">
 				<div class="tasks-scrum-epic-form-header-title">
+					<visually-hidden>
+						<label for="${inputId}">${Text.encode(Loc.getMessage('TASKS_SCRUM_EPIC_NAME_LABEL'))}</label>
+					</visually-hidden>
 					<input
+						id="${inputId}"
 						type="text"
 						name="name"
 						value="${Text.encode(name)}"
 						class="tasks-scrum-epic-form-header-title-control"
 						placeholder="${Loc.getMessage('TASKS_SCRUM_SPRINT_ADD_EPIC_NAME_PLACEHOLDER')}"
+						data-testid="tasks-scrum-epic-form-name-input"
 					>
 				</div>
 				<div class="tasks-scrum-epic-form-header-separate"></div>
-				<div class="tasks-scrum-epic-header-color">
-					<div
+				<button
+					type="button"
+					class="tasks-scrum-epic-header-color"
+					aria-label="${Text.encode(Loc.getMessage('TASKS_SCRUM_EPIC_COLOR_BUTTON_LABEL'))}"
+					aria-haspopup="dialog"
+					aria-expanded="false"
+					data-testid="tasks-scrum-epic-form-color-btn"
+				>
+					<span
 						data-epic-id="${parseInt(epicId, 10)}"
 						class="tasks-scrum-epic-header-color-current"
 						style="background-color: ${Text.encode(color)};"
+						aria-hidden="true"
 					>
-					</div>
-					<div class="tasks-scrum-epic-header-color-btn-angle"></div>
-				</div>
+					</span>
+					<span class="tasks-scrum-epic-header-color-btn-angle" aria-hidden="true"></span>
+				</button>
 			</div>
 		`;
 
-		const pickerContainer = nameField.querySelector('.tasks-scrum-epic-header-color');
+		const pickerButton = nameField.querySelector('.tasks-scrum-epic-header-color');
 
-		Event.bind(pickerContainer, 'click', () => {
-			const colorNode = pickerContainer.querySelector('.tasks-scrum-epic-header-color-current');
-			const picker = this.getColorPicker(colorNode);
+		Event.bind(pickerButton, 'click', () => {
+			const picker = this.getColorPicker(pickerButton);
 			picker.open();
+			Dom.attr(pickerButton, 'aria-expanded', true);
 		});
 
 		return nameField;
@@ -913,26 +1081,84 @@ export class Epic extends EventEmitter
 	{
 		return Tag.render`
 			<div class="tasks-scrum-epic-form-body">
-				<div class="tasks-scrum-epic-form-description --editing"></div>
+				<div
+					class="tasks-scrum-epic-form-description --editing"
+					role="group"
+					aria-label="${Text.encode(Loc.getMessage('TASKS_SCRUM_EPIC_DESCRIPTION_LABEL'))}"
+					data-testid="tasks-scrum-epic-form-description"
+				></div>
 			</div>
 		`;
 	}
 
 	renderEditor(container: HTMLElement)
 	{
-		setTimeout(() => {
-			Runtime.html(container, this.formData.html)
-				.then(() => {
-					if (window.LHEPostForm)
-					{
-						this.editorHandler = window.LHEPostForm.getHandler(this.id);
+		Runtime.html(container, this.formData.html)
+			.then(() => {
+				this.editorHandler = window.LHEPostForm?.getHandler(this.id);
 
-						EventEmitter.emit(this.editorHandler.eventNode, 'OnShowLHE', [true]);
-					}
-					this.focusToName();
-				})
-			;
-		}, 300);
+				if (!this.editorHandler)
+				{
+					return;
+				}
+
+				this.keepFocusOnNameField();
+
+				EventEmitter.emit(this.editorHandler.eventNode, 'OnShowLHE', ['justShow', false]);
+			})
+			.catch((error) => {
+				console.error(error);
+			})
+		;
+	}
+
+	keepFocusOnNameField()
+	{
+		const eventNode = this.editorHandler.eventNode;
+		const listener = () => {
+			const nameInput = this.#getNameInput();
+			if (!nameInput)
+			{
+				return;
+			}
+
+			setTimeout(() => {
+				if (this.isEditorFocused())
+				{
+					nameInput.focus();
+				}
+			});
+		};
+
+		EventEmitter.subscribeOnce(eventNode, 'OnAfterShowLHE', listener);
+
+		this.editorShowSubscription = { eventNode, listener };
+	}
+
+	releaseEditorShowSubscription()
+	{
+		if (!this.editorShowSubscription)
+		{
+			return;
+		}
+
+		const { eventNode, listener } = this.editorShowSubscription;
+
+		EventEmitter.unsubscribe(eventNode, 'OnAfterShowLHE', listener);
+
+		this.editorShowSubscription = null;
+	}
+
+	isEditorFocused(): boolean
+	{
+		const activeNode = document.activeElement;
+
+		if (!activeNode)
+		{
+			return false;
+		}
+
+		return activeNode.closest('.tasks-scrum-epic-form-description') !== null;
 	}
 
 	renderListBlank(): HTMLElement
@@ -1018,47 +1244,88 @@ export class Epic extends EventEmitter
 		return tagLabel.getContainer();
 	}
 
-	getColorPicker(colorNode): Object
+	getColorPicker(pickerButton: HTMLElement): Object
 	{
+		const colorNode = pickerButton.querySelector('.tasks-scrum-epic-header-color-current');
 		const epicId = Dom.attr(colorNode, 'data-epic-id');
+		const pickerKey = `${this.id}_${epicId}`;
 
-		if (!this.colorPickers.has(epicId))
+		if (!this.colorPickers.has(pickerKey))
 		{
+			const popupOptions = {
+				angle: {
+					position: 'top',
+					offset: 46,
+				},
+				className: 'tasks-scrum-epic-color-popup',
+				ariaLabel: Loc.getMessage('TASKS_SCRUM_EPIC_COLOR_DIALOG_LABEL'),
+				events: {
+					onPopupClose: (popup) => {
+						const popupContainer = popup.getPopupContainer();
+						const activeNode = document.activeElement;
+
+						Dom.attr(pickerButton, 'aria-expanded', false);
+
+						if (!activeNode || activeNode === document.body || popupContainer.contains(activeNode))
+						{
+							pickerButton.focus();
+						}
+					},
+				},
+			};
+
 			/* eslint-disable */
 			const picker =  new BX.ColorPicker({
-				bindElement: colorNode,
+				bindElement: pickerButton,
 				defaultColor: this.defaultColor,
 				selectedColor: this.selectedColor ? this.selectedColor : this.defaultColor,
 				onColorSelected: (color, picker) => {
 					this.selectedColor = color;
 					colorNode.style.backgroundColor = color;
 				},
-				popupOptions: {
-					angle: {
-						position: 'top',
-						offset: 33
-					},
-					className: 'tasks-scrum-epic-color-popup'
-				},
+				popupOptions,
 				allowCustomColor: false,
 				colors: [
 					['#aae9fc', '#bbecf1', '#98e1dc', '#e3f299', '#ffee95', '#ffdd93', '#dfd3b6', '#e3c6bb'],
 					['#ffad97', '#ffbdbb', '#ffcbd8', '#ffc4e4', '#c4baed', '#dbdde0', '#bfc5cd', '#a2a8b0']
 				]
 			});
-
-			this.colorPickers.set(epicId, picker);
 			/* eslint-enable */
+
+			picker.getPopupWindow().getPopupContainer().dataset.testid = 'tasks-scrum-epic-color-popup';
+
+			this.colorPickers.set(pickerKey, picker);
 		}
 
-		return this.colorPickers.get(epicId);
+		return this.colorPickers.get(pickerKey);
 	}
 
-	focusToName()
+	onCloseFormComplete(formId: string)
 	{
-		setTimeout(() => {
-			this.form.querySelector('.tasks-scrum-epic-form-header-title-control').focus();
-		}, 50);
+		this.destroyColorPickers(formId);
+
+		if (this.id !== formId)
+		{
+			return;
+		}
+
+		this.releaseEditorShowSubscription();
+		this.form = null;
+	}
+
+	destroyColorPickers(formId: string)
+	{
+		const pickerKeyPrefix = `${formId}_`;
+
+		this.colorPickers.forEach((picker, pickerKey) => {
+			if (!pickerKey.startsWith(pickerKeyPrefix))
+			{
+				return;
+			}
+
+			picker.getPopupWindow().destroy();
+			this.colorPickers.delete(pickerKey);
+		});
 	}
 
 	getRequestData()
@@ -1071,7 +1338,7 @@ export class Epic extends EventEmitter
 		}
 
 		requestData.groupId = this.groupId;
-		requestData.name = (this.form.querySelector('[name=name]').value).trim();
+		requestData.name = (this.#getNameInput()?.value ?? '').trim();
 		requestData.description = this.editorHandler.getEditor().GetContent();
 		requestData.color = this.selectedColor ? this.selectedColor : this.defaultColor;
 		requestData.files = this.getAttachmentsFiles();

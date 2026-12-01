@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Bitrix\BizprocDesigner\Internal\Entity;
 
 /**
- * Дефолтные id портов связи по конвенции нулевого индекса: первый выход блока — o0,
- * первый вход — i0. Применяются только как fallback к беспортовой связи (линейная цепочка,
- * где sourcePortId/targetPortId опущены). Число портов блока в общем случае НЕ ограничено
- * (например, динамические выходы SwitchNode), порты адресуются явным id из catalog.list —
- * эти константы не перечень портов, а лишь дефолт нулевого индекса, единый для прямого
- * (AiAssistantDraftConverterService) и обратного (AiAssistantWorkflowTemplateConverterService)
- * конвертеров.
+ * The port ids a connection falls back to, by the convention of the zero index: o0 is the first output of a
+ * block and i0 its first input. They apply only to a connection sent without ports (a linear chain where
+ * sourcePortId/targetPortId are omitted). The number of ports of a block is not bounded in the general case
+ * (the dynamic outputs of SwitchNode, say), and a port is addressed by the explicit id from
+ * catalog.block.get: these constants are not a list of ports but the default of the zero index, one and the
+ * same for the forward (AiAssistantDraftConverterService) and the reverse
+ * (AiAssistantWorkflowTemplateConverterService) converter.
  */
 final class AgentPortDefault
 {

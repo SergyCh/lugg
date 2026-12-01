@@ -1,4 +1,4 @@
-import { Type } from 'main.core';
+import { Extension, Type } from 'main.core';
 
 /** Stable source aliases the window assigns by order of first use (DTO-01 sources[].alias). */
 export const SOURCE_ALIAS = Object.freeze({
@@ -58,6 +58,24 @@ export const PERIOD_MODE = Object.freeze({
 });
 
 const MONTH_REGEX = /^\d{4}-\d{2}$/;
+
+const EXTENSION_NAME = 'bizproc.dataview';
+
+/**
+ * Names of the functions a column formula may call, published by the extension settings from
+ * {@see ColumnFormula::allowedFunctions()} — the same list the server validates a saved definition
+ * against. `null` means the settings are not on the page: no answer at all, as opposed to an empty
+ * list, so a caller offering the functions to the user can fall back to offering them all and leave
+ * the verdict to the server.
+ *
+ * @return {?Array<string>}
+ */
+export function getAllowedFormulaFunctions(): ?Array<string>
+{
+	const functions = Extension.getSettings(EXTENSION_NAME).get('allowedFormulaFunctions');
+
+	return Type.isArray(functions) ? functions : null;
+}
 
 /**
  * Splits an `"alias.FIELD"` reference into its parts.
@@ -397,6 +415,13 @@ function buildColumns(columns: ?Array<Object>): Array<Object>
 		if (Type.isStringFilled(column.description))
 		{
 			serialized.description = column.description;
+		}
+
+		// An expression replacing the source value of the column ({@see ColumnFormula}); an empty one
+		// is no formula at all, so the field is left out rather than sent blank.
+		if (Type.isStringFilled(column.formula))
+		{
+			serialized.formula = column.formula;
 		}
 
 		return serialized;

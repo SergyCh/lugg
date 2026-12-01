@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["BB_NAV_TEMPLATE"] = "Nom du modèle pour navigation page par page";
 $MESS["BC_CACHE_TIME_LONG"] = "Temps de la mise en cache des pages restantes";
 $MESS["BC_COMMENTS_COUNT"] = "Nombre de commentaires sur l'idée de la page";
@@ -20,7 +20,7 @@ $MESS["BC_SEF_PATH_RSS_CATEGORY_STATUS"] = "Adresse de blog dans le format RSS a
 $MESS["BC_SEF_PATH_RSS_STATUS"] = "Adresse du bloque dans le format RSS avec le statut";
 $MESS["BC_SEF_PATH_RSS_USER_IDEAS"] = "Adresse du blog dans le format RSS pour les idées de l'utilisateur";
 $MESS["BC_SEF_PATH_RSS_USER_IDEAS_STATUS"] = "Adresse du blog dans le format RSS pour les idées de l'utilisateur avec statut";
-$MESS["BC_SEF_PATH_USER"] = "Evènements du profil utilisateur";
+$MESS["BC_SEF_PATH_USER"] = "Évènements du profil utilisateur";
 $MESS["BC_SET_NAV_CHAIN"] = "Ajouter le blog dans le fil d'Ariane";
 $MESS["BC_SHOW_LOGIN"] = "Afficher le nom d'utilisateur si le nom n'est pas spécifié";
 $MESS["BC_TAGS_COUNT"] = "Nombre de tags affichés dans le nuage de tags (0 - sans limites)";
@@ -63,4 +63,3 @@ $MESS["IDEA_PARAM_RATING_TEMPLATE_LIKE"] = "J'aime (léger)";
 $MESS["IDEA_PARAM_RATING_TEMPLATE_STANDART"] = "classique";
 $MESS["IDEA_PARAM_RATING_TEMPLATE_TITLE"] = "Modèle de classements";
 $MESS["ONE_BLOG_BLOG_URL"] = "Blog";
-?>

@@ -9,11 +9,11 @@ use Bitrix\Main\Messenger\Internals\Exception\Receiver\RecoverableMessageExcepti
 use Bitrix\Main\Messenger\Internals\Exception\Receiver\UnprocessableMessageException;
 use Bitrix\Main\Messenger\Internals\Exception\Receiver\UnrecoverableMessageException;
 use Bitrix\Main\Messenger\Receiver\AbstractReceiver;
-use Bitrix\Vibecodeconnector\Internal\Entity\Pairing\Pairing;
-use Bitrix\Vibecodeconnector\Internal\Repository\Pairing\PairingRepository;
+use Bitrix\Vibecodeconnector\Internal\Entity\User\UserEventTarget;
 use Bitrix\Vibecodeconnector\Internal\Service\Messenger\Message\UserEventMessage;
 use Bitrix\Vibecodeconnector\Internal\Service\User\UserEventRateLimiter;
 use Bitrix\Vibecodeconnector\Internal\Service\User\UserEventRetryPolicy;
+use Bitrix\Vibecodeconnector\Internal\Service\User\UserEventTargetProvider;
 use Bitrix\Vibecodeconnector\Internal\Service\User\UserEventsAvailability;
 use Bitrix\Vibecodeconnector\Internal\Service\User\Vibecode\UserEventClient;
 
@@ -23,7 +23,7 @@ class UserEventReceiver extends AbstractReceiver
 	private const PREPARE_RETRY_DELAY_SECONDS = 1;
 
 	public function __construct(
-		private readonly PairingRepository $pairingRepository = new PairingRepository(),
+		private readonly UserEventTargetProvider $targetProvider = new UserEventTargetProvider(),
 		private readonly UserEventRateLimiter $rateLimiter = new UserEventRateLimiter(),
 		private readonly UserEventRetryPolicy $retryPolicy = new UserEventRetryPolicy(),
 		private readonly UserEventsAvailability $userEventsAvailability = new UserEventsAvailability(),
@@ -42,8 +42,8 @@ class UserEventReceiver extends AbstractReceiver
 			return;
 		}
 
-		$pairing = $this->findPairing($message->pairingIss);
-		if ($pairing === null)
+		$target = $this->resolveTarget($message->pairingIss);
+		if ($target === null)
 		{
 			return;
 		}
@@ -92,12 +92,13 @@ class UserEventReceiver extends AbstractReceiver
 
 		try
 		{
-			$client = $this->createClient($pairing->endpointUrl);
+			$client = $this->createClient($target->endpointUrl);
 			$result = $client->sendEvent(
 				$message->bitrixUserId,
 				$message->change,
 				$message->occurredAt,
 				$message->isAdmin,
+				$message->isIntegrator,
 				$message->groupEventSequence,
 			);
 		}
@@ -132,9 +133,9 @@ class UserEventReceiver extends AbstractReceiver
 		}
 	}
 
-	protected function findPairing(string $iss): ?Pairing
+	protected function resolveTarget(string $iss): ?UserEventTarget
 	{
-		return $this->pairingRepository->findByIss($iss);
+		return $this->targetProvider->resolve($iss);
 	}
 
 	protected function getCurrentTime(): int

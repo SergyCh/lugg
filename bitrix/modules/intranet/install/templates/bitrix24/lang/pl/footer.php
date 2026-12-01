@@ -1,7 +1,7 @@
 <?php
 $MESS["BITRIX24_COPYRIGHT1"] = "Ciesz się pracą z";
 $MESS["BITRIX24_COPYRIGHT2"] = "&copy; #CURRENT_YEAR# Bitrix24";
-$MESS["BITRIX24_CS_CONNECTING"] = "Łączę z serwerem …";
+$MESS["BITRIX24_CS_CONNECTING"] = "Łączę z serwerem ...";
 $MESS["BITRIX24_CS_OFFLINE"] = "Brak połączenia z serwerem";
 $MESS["BITRIX24_CS_ONLINE"] = "Połączenie z serwerem ustanowione";
 $MESS["BITRIX24_CS_RELOAD"] = "Ponowne załaduj";

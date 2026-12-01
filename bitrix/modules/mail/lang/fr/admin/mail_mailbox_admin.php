@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["MAIL_MBOX_ADM_ACT"] = "Actif(ve)";
 $MESS["MAIL_MBOX_ADM_ACTIONS"] = "Actions";
 $MESS["MAIL_MBOX_ADM_CHANGE"] = "Modifier les paramètres de boîte aux lettres";
@@ -18,7 +18,7 @@ $MESS["MAIL_MBOX_ADM_FILT_USER_TYPE"] = "Destination : ";
 $MESS["MAIL_MBOX_ADM_LANG"] = "Site";
 $MESS["MAIL_MBOX_ADM_LISTEMPTY"] = "La liste est vide";
 $MESS["MAIL_MBOX_ADM_LISTTOTAL"] = "Au total : ";
-$MESS["MAIL_MBOX_ADM_LOG"] = "evènements";
+$MESS["MAIL_MBOX_ADM_LOG"] = "évènements";
 $MESS["MAIL_MBOX_ADM_LOG_ALT"] = "Revoir les enregistrements";
 $MESS["MAIL_MBOX_ADM_MESSAGES"] = "...messages";
 $MESS["MAIL_MBOX_ADM_MESSAGES_NEW"] = "Nouveaux messages";
@@ -43,4 +43,3 @@ $MESS["MAIN_ADMIN_LIST_CHECKED"] = "Coché:";
 $MESS["MAIN_ADMIN_LIST_DEACTIVATE"] = "Désactiver";
 $MESS["MAIN_ADMIN_LIST_DELETE"] = "supprimer";
 $MESS["MAIN_ADMIN_LIST_SELECTED"] = "Sélectionné:";
-?>

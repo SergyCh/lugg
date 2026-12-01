@@ -1,4 +1,14 @@
 <?php
+$MESS["DASHBOARD_EDIT_AHA_TEXT"] = "Якщо відредагувати назву, вона оновиться і в конструкторі звітів — зважайте на це.";
+$MESS["DASHBOARD_EDIT_AHA_TITLE"] = "Назва зміниться";
+$MESS["DASHBOARD_EDIT_ATTACHED_CARD_DETACH"] = "Відв'язати";
+$MESS["DASHBOARD_EDIT_ATTACHED_CARD_TITLE"] = "Звіт прив'язаний із конструктора звітів.";
+$MESS["DASHBOARD_EDIT_ATTACH_CANCEL"] = "Скасувати";
+$MESS["DASHBOARD_EDIT_ATTACH_CONFIRM"] = "Прив'язати";
+$MESS["DASHBOARD_EDIT_ATTACH_DIALOG_SUBTITLE"] = "Вони є в конструкторі звітів, але не завантажені в Бітрікс24.";
+$MESS["DASHBOARD_EDIT_ATTACH_DIALOG_TITLE"] = "Неприв'язані звіти";
+$MESS["DASHBOARD_EDIT_ATTACH_EMPTY_TITLE"] = "Усі звіти прив'язані до Бітрікс24.";
+$MESS["DASHBOARD_EDIT_ATTACH_MENU_ITEM"] = "Прив'язати з конструктора звітів";
 $MESS["DASHBOARD_EDIT_COVER"] = "Обкладинка звіту:";
 $MESS["DASHBOARD_EDIT_COVER_CHANGE"] = "Змінити";
 $MESS["DASHBOARD_EDIT_COVER_HINT"] = "Рекомендований розмір — 16:9, до 10 МБ.";
@@ -14,7 +24,9 @@ $MESS["DASHBOARD_EDIT_GALLERY_UPLOAD_ERROR"] = "Не вдалося завант
 $MESS["DASHBOARD_EDIT_GALLERY_UPLOAD_IN_PROGRESS"] = "Дочекайтеся завершення завантаження зображень із галереї...";
 $MESS["DASHBOARD_EDIT_MAIN_SECTION_TITLE"] = "Про звіт";
 $MESS["DASHBOARD_EDIT_NAME"] = "Назва звіту:";
+$MESS["DASHBOARD_EDIT_PERIOD"] = "Період:";
 $MESS["DASHBOARD_EDIT_PERIOD_FROM"] = "Початок періоду:";
 $MESS["DASHBOARD_EDIT_PERIOD_TO"] = "Кінець періоду:";
 $MESS["DASHBOARD_EDIT_SAVE_RESPONSE_ERROR"] = "Не вдалося отримати дані збереженого звіту. Спробуйте ще раз.";
+$MESS["DASHBOARD_EDIT_TITLE_ATTACH_HINT"] = "Якщо змінити назву тут, після збереження вона оновиться і в конструкторі звітів.";
 $MESS["DASHBOARD_EDIT_TOP_BLOCK"] = "Додайте назву та обкладинку, щоб колегам було простіше зрозуміти, про що йдеться у цьому звіті, та знайти його серед інших.";

@@ -1,0 +1,10 @@
+export { PlaybackService } from './classes/playback-service';
+export type { PlaybackState } from './classes/playback-service';
+export { PlaybackQueue } from './classes/playback-queue';
+export type { PlaybackQueueState } from './classes/playback-queue';
+export { CallPriority } from './classes/call-priority';
+export { PlaybackRate } from './classes/playback-rate';
+export { PlaybackSnapshot, buildPlaybackTrack } from './classes/playback-snapshot';
+export type { PlaybackTrack, RecordAddress } from './classes/playback-snapshot';
+export { PlaybackPauseReason } from './const/pause-reason';
+export { PlaybackQueuePhase, PlaybackQueueStopReason } from './const/queue';

@@ -30,4 +30,4 @@ $MESS["event_type_admin_type_flt"] = "Оқиға түрі";
 $MESS["event_type_admin_type_flt_all"] = "(барлық түр)";
 $MESS["event_type_admin_type_flt_email"] = "Пошта оқиғалары";
 $MESS["event_type_admin_type_flt_sms"] = "СМС-оқиғалары";
-$MESS["type_admin_edit_title1"] = "Оқиғаны редакциялау";
+$MESS["type_admin_edit_title1"] = "Оқиғаны өңдеу";

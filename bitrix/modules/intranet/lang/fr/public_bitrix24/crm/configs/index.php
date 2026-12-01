@@ -14,5 +14,5 @@ $MESS["PS"] = "Mode de paiement";
 $MESS["SENDSAVE"] = "Intégration avec l'email";
 $MESS["SLOT"] = "Rapports analytiques";
 $MESS["STATUS"] = "Listes de sélection";
-$MESS["TAX"] = "Impôts & taxes";
+$MESS["TAX"] = "Taxes";
 $MESS["TITLE"] = "Paramètres";

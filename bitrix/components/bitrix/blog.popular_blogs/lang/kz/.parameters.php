@@ -1,7 +1,7 @@
 <?php
 $MESS["BLG_GROUP_ID"] = "Блогтарды көрсету үшін топ";
 $MESS["BLOG_DESCR_BLOG_NAME"] = "Блог атауы";
-$MESS["BLOG_DESCR_DATE_CREATE"] = "Құрылған күні";
+$MESS["BLOG_DESCR_DATE_CREATE"] = "Жасалған күні";
 $MESS["BLOG_DESCR_LAST_MES"] = "Соңғы хабардың күні";
 $MESS["BLOG_DESCR_N"] = "Жоқ";
 $MESS["BLOG_DESCR_NB_COUNT"] = "Блогтар саны";

@@ -29,6 +29,23 @@ export const UploadAsset = Node.create({
 			uploadToken: {
 				default: null,
 			},
+			// Who uploads: the adapter of the web uploader or the shell. The default keeps the node
+			// exactly as it was, so a document saved before this existed reads as it did.
+			uploadMode: {
+				default: 'web',
+			},
+			uploadId: {
+				default: null,
+			},
+			fileName: {
+				default: '',
+			},
+			fileSize: {
+				default: 0,
+			},
+			progress: {
+				default: 0,
+			},
 		};
 	},
 	parseHTML()
@@ -47,6 +64,11 @@ export const UploadAsset = Node.create({
 				'data-document-id': node.attrs.documentId || '',
 				'data-collection-id': node.attrs.collectionId || '',
 				'data-status': node.attrs.status || 'pending',
+				'data-upload-mode': node.attrs.uploadMode || 'web',
+				'data-upload-id': node.attrs.uploadId || '',
+				'data-file-name': node.attrs.fileName || '',
+				'data-file-size': node.attrs.fileSize || '',
+				'data-progress': node.attrs.progress || 0,
 			}),
 			node.attrs.errorMessage || '',
 		];

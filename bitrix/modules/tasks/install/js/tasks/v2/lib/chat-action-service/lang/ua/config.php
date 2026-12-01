@@ -1,4 +1,10 @@
 <?php
+$MESS["TASKS_V2_CHAT_ACTION_ADD_OBSERVER_ALREADY_OBSERVER"] = "Користувача вже додано.";
+$MESS["TASKS_V2_CHAT_ACTION_ADD_OBSERVER_ERROR"] = "Не вдалося додати, спробуйте ще раз.";
+$MESS["TASKS_V2_CHAT_ACTION_ADD_OBSERVER_NOT_ALLOWED"] = "Не можна додати цього користувача до спостерігачів.";
+$MESS["TASKS_V2_CHAT_ACTION_ADD_OBSERVER_NO_PERMISSION"] = "У вас немає прав на цю дію.";
+$MESS["TASKS_V2_CHAT_ACTION_ADD_OBSERVER_NO_REQUEST"] = "Запит доступу більше не актуальний.";
+$MESS["TASKS_V2_CHAT_ACTION_ADD_OBSERVER_USER_INACTIVE"] = "Користувач більше не працює в компанії.";
 $MESS["TASKS_V2_CHAT_ACTION_CHANGE_DEADLINE_EXCEEDED"] = "Постановник обмежив кількість змін кінцевого терміну. <br><br>Термін більше не можна змінити.";
 $MESS["TASKS_V2_CHAT_ACTION_CHANGE_DEADLINE_NO_PERMISSION"] = "Постановник заборонив змінювати кінцевий термін у цьому завданні.";
 $MESS["TASKS_V2_CHAT_ACTION_CHECK_LIST_ITEMS_REMOVED_HINT"] = "Цей пункт чек-листа вже видалено або переміщено.";

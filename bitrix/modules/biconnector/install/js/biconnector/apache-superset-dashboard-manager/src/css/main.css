@@ -75,7 +75,7 @@
 	display: block;
 	font-size: var(--ui-typography-text-xs-font-size);
 	font-weight: var(--ui-font-weight-bold);
-	color: var(--ui-color-accent-light-blue);
+	color: var(--ui-color-accent-main-link);
 }
 
 .dashboard-login-popup-info-data-row .ui-icon-set {
@@ -105,7 +105,7 @@
 
 .attention-link {
 	cursor: pointer;
-	color: #0a9ac9;
+	color: var(--ui-color-accent-main-link);
 }
 
 .dashboard-login-popup .popup-window-titlebar-text {
@@ -155,5 +155,26 @@
 	100% {
 		transform: rotate(360deg);
 	}
+}
+
+.biconnector-dashboard-grid-menu-item {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+}
+
+.biconnector-dashboard-grid-menu-item-icon {
+	margin-left: 32px;
+	--ui-icon-set__icon-size: 24px;
+	--ui-icon-set__icon-color: var(--ui-color-base-5);
+}
+
+.biconnector-dashboard-grid-menu-item.alert {
+	color: var(--ui-color-red-80);
+}
+
+.biconnector-dashboard-grid-menu-item-icon.alert {
+	background-color: var(--ui-color-accent-soft-border-red);
 }
 

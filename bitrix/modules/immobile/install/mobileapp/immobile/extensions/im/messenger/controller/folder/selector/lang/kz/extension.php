@@ -1,3 +1,6 @@
 <?php
+$MESS['IMMOBILE_FOLDER_PICKER_HIDDEN_SECTION_NOTE'] = 'Чат қосылады, бірақ бума жасырылған болып қалады';
+$MESS['IMMOBILE_FOLDER_PICKER_HIDDEN_SECTION_TITLE'] = 'Жасырылған бумалар';
 $MESS["IMMOBILE_FOLDER_PICKER_SAVE_BUTTON"] = "Сақтау";
 $MESS["IMMOBILE_FOLDER_PICKER_TITLE"] = "Бумалар";
+$MESS['IMMOBILE_FOLDER_PICKER_VISIBLE_SECTION_TITLE'] = 'Көрінетін бумалар';

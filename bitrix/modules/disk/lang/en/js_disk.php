@@ -5,6 +5,7 @@ $MESS["DISK_JS_BTN_DOWNLOAD"] = "Download";
 $MESS["DISK_JS_BTN_OPEN"] = "Open";
 $MESS["DISK_JS_BTN_SAVE"] = "Save";
 $MESS["DISK_JS_DOCUMENT_ONLYOFFICE_SAVED"] = "Document #name# updated";
+$MESS['DISK_JS_DOCUMENT_ONLYOFFICE_SAVE_FAILED'] = 'Could not save the document #name#. Open it again, and the latest changes will be restored.';
 $MESS["DISK_JS_DOCUMENT_ONLYOFFICE_SAVE_PROCESS"] = "Saving the document: #name#";
 $MESS["DISK_JS_HELP_WITH_BDISK"] = "Learn more about using documents";
 $MESS["DISK_JS_PLAYER_ERROR_MESSAGE"] = "Unfortunately your browser cannot play this file.<br />You can <span class=\"disk-player-download\">download it</span> and play it on your computer.";

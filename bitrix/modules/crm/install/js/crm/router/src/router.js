@@ -7,6 +7,7 @@ import 'sidepanel';
 let instance = null;
 
 const CALL_ASSESSMENT_SLIDER_WIDTH = 1045;
+const LEGACY_CALL_ASSESSMENT_SLIDER_WIDTH = 700;
 
 class ListViewTypes
 {
@@ -347,7 +348,7 @@ class Router
 		const isV2Enabled = Extension.getSettings('crm.router').get('isCallScoringV2Enabled') === true;
 		const width = isV2Enabled
 			? CALL_ASSESSMENT_SLIDER_WIDTH
-			: (Type.isNumber(legacyWidth) ? legacyWidth : CALL_ASSESSMENT_SLIDER_WIDTH);
+			: (Type.isNumber(legacyWidth) ? legacyWidth : LEGACY_CALL_ASSESSMENT_SLIDER_WIDTH);
 
 		return Router.openSlider(route, {
 			width,
@@ -415,7 +416,7 @@ class Router
 	{
 		const isAvailableScenario = (
 			Type.isStringFilled(scenario)
-			&& ['call-assessment', 'summary-history'].includes(scenario)
+			&& ['call-assessment', 'summary-history', 'transcript'].includes(scenario)
 		);
 		if (!isAvailableScenario)
 		{
@@ -426,6 +427,11 @@ class Router
 		if (queryParams === null)
 		{
 			return null;
+		}
+
+		if (scenario === 'call-assessment' && ['summary', 'transcription'].includes(drawerRequest.targetBlock))
+		{
+			queryParams.targetBlock = drawerRequest.targetBlock;
 		}
 
 		return new Uri(`/crm/ai-report-drawer/${scenario}/`).setQueryParams(queryParams);
@@ -441,6 +447,43 @@ class Router
 		if (uri)
 		{
 			return this.#openAiReportDrawerSlider(uri, options);
+		}
+
+		return null;
+	}
+
+	openAiReportDrawerOrLegacy(
+		scenario: string,
+		drawerRequest: Object,
+		openLegacy: () => mixed,
+		options: ?Object = {},
+	): ?Promise<?BX.SidePanel.Slider>
+	{
+		try
+		{
+			if (this.#prepareAiReportDrawerQueryParams(drawerRequest) === null)
+			{
+				return null;
+			}
+
+			const isEnabled = Extension.getSettings('crm.router').get('isCallScoringV2Enabled') === true;
+			if (isEnabled)
+			{
+				const uri = this.getAiReportDrawerUrl(scenario, drawerRequest);
+				if (uri)
+				{
+					return this.#openAiReportDrawerSlider(uri, options);
+				}
+			}
+		}
+		catch
+		{
+			// Fall back only while the common drawer is being prepared.
+		}
+
+		if (Type.isFunction(openLegacy))
+		{
+			openLegacy();
 		}
 
 		return null;

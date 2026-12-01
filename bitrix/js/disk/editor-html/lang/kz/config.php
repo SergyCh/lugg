@@ -1,0 +1,26 @@
+<?php
+$MESS['DISK_HTML_EDITOR_ACTION_CLOSE'] = 'Жабу';
+$MESS['DISK_HTML_EDITOR_ACTION_OPENFRESH'] = 'Қайта ашу';
+$MESS['DISK_HTML_EDITOR_ACTION_RELOADVIEWER'] = 'Қарауға оралу';
+$MESS['DISK_HTML_EDITOR_ACTION_RETRY'] = 'Қайталап көру';
+$MESS['DISK_HTML_EDITOR_AI_LOCK_ERROR'] = 'ЖИ HTML файлын өңдеп жатыр. ЖИ жұмысын аяқтағаннан кейін қолмен өңдеу қолжетімді болады.';
+$MESS['DISK_HTML_EDITOR_AI_SAVE_ERROR'] = 'Хабарлама жіберілмеген болуы мүмкін. Оны қайта жібермес бұрын чатта пайда болғанын тексеріңіз.';
+$MESS['DISK_HTML_EDITOR_AI_UNAVAILABLE'] = 'ЖИ күйін тексеру мүмкін болмады. HTML файлын қолмен өңдеу әзірге қолжетімсіз.';
+$MESS['DISK_HTML_EDITOR_CHAT_OPEN_ERROR'] = 'Чатты ашу мүмкін болмады. Қайталап көріңіз';
+$MESS['DISK_HTML_EDITOR_CHAT_TRANSITION_ERROR'] = 'Редакторды ашу мүмкін болмады. Қайталап көріңіз';
+$MESS['DISK_HTML_EDITOR_ERROR_ACCESS_DENIED'] = 'Файлды өңдеуге құқық жеткіліксіз';
+$MESS['DISK_HTML_EDITOR_ERROR_CONTENT_TOO_LARGE'] = 'Файл тым үлкен. Көлемін азайтып, қайталап көріңіз.';
+$MESS['DISK_HTML_EDITOR_ERROR_CONTENT_VERSION_CONFLICT'] = 'Файл өзгертілді. Соңғы өзгерістерді көру үшін оны қайта ашыңыз';
+$MESS['DISK_HTML_EDITOR_ERROR_DIALOG_TITLE'] = 'Өңдеу қатесі';
+$MESS['DISK_HTML_EDITOR_ERROR_DOCUMENT_RECOVERY'] = 'Өңдеу уақытша тоқтатылды. Файлды өңдеуді жалғастыру үшін «Қайталап көру» түймесін басыңыз';
+$MESS['DISK_HTML_EDITOR_ERROR_FILE_LOCKED'] = 'Файлды өңдеу бұғатталған. Кейінірек қайталап көріңіз';
+$MESS['DISK_HTML_EDITOR_ERROR_FORMAT_RESTRICTED'] = 'Бұл форматтағы файлдарды өңдеуге тыйым салынған';
+$MESS['DISK_HTML_EDITOR_ERROR_HISTORICAL_VERSION_NOT_EDITABLE'] = 'Файлдың алдыңғы нұсқасын өңдеу мүмкін емес';
+$MESS['DISK_HTML_EDITOR_ERROR_INLINE_IMAGE_TOO_LARGE'] = 'Кескін тым үлкен. Оның өлшемін кішірейтіп, файлды қайта сақтап көріңіз';
+$MESS['DISK_HTML_EDITOR_ERROR_PERSONAL_QUOTA_EXCEEDED'] = 'Файлды сақтау үшін орын жеткіліксіз';
+$MESS['DISK_HTML_EDITOR_ERROR_SDK_FAILURE'] = 'Редакторды іске қосу мүмкін болмады. Қайталап көріңіз';
+$MESS['DISK_HTML_EDITOR_ERROR_SESSION_BUSY'] = 'Қазір бұл файлды басқа қызметкер өңдеп жатыр. Кейінірек қайталап көріңіз';
+$MESS['DISK_HTML_EDITOR_ERROR_SESSION_EXPIRED'] = 'Өңдеу сессиясы аяқталды. Файлды қайта ашыңыз';
+$MESS['DISK_HTML_EDITOR_ERROR_UNEXPECTED'] = 'Өңдеуді жалғастыру мүмкін болмады';
+$MESS['DISK_HTML_EDITOR_ERROR_UNSUPPORTED_FORMAT'] = 'Бұл форматтағы файлдарды өңдеу мүмкін емес';
+$MESS['DISK_HTML_EDITOR_PRESENTATION_EXIT_ARIA'] = 'Толық экран режимінен шығу';

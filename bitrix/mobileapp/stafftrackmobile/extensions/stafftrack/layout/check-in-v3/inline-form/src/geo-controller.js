@@ -29,6 +29,7 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/geo-controller', (requi
 		NO_GEO_PERMISSION: 'noGeoPermission',
 		POSITION_UNAVAILABLE: 'positionUnavailable',
 		MAP_UNAVAILABLE: 'mapUnavailable',
+		LOCATION_SERVICE_DISABLED: 'locationServiceDisabled',
 	});
 
 	/**
@@ -40,6 +41,9 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/geo-controller', (requi
 	 * It bounds the skeleton and not the wait behind it: nothing cancels the request the watchdog
 	 * gave up on, and a walk to the system settings has no time limit of its own at all. That is
 	 * why the stub still accepts a result arriving after the watchdog has fired.
+	 *
+	 * The budget is spent per request rather than per run: the automatic repeat arms a watchdog of
+	 * its own, so a run that takes it reaches the stub in twice the time at worst.
 	 */
 	const LOADING_TIMEOUT_MS = 15000;
 
@@ -56,6 +60,16 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/geo-controller', (requi
 	const toStub = () => InlineFormState.STUB;
 	const toLoading = () => InlineFormState.LOADING;
 	const toReady = () => InlineFormState.READY;
+
+	/**
+	 * A refusal the run still has a repeat for keeps the block under the skeleton it is already in:
+	 * the second request is made there, and the stub with its button is what an employee is left
+	 * with only once that one has brought nothing either. Whether a repeat is left at all is known
+	 * to the controller alone, so it comes with the event.
+	 */
+	const toStubOrRepeat = (event) => (
+		event.canRetryPosition === true ? InlineFormState.LOADING : InlineFormState.STUB
+	);
 
 	const REMOUNT = {
 		[InlineFormEvent.MOUNT]: enterMount,
@@ -84,7 +98,7 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/geo-controller', (requi
 			...REMOUNT,
 			[InlineFormEvent.INTENT_CHANGED_TO_ABSENCE]: toHidden,
 			[InlineFormEvent.POSITION_SUCCESS]: toLoading,
-			[InlineFormEvent.POSITION_FAILURE]: toStub,
+			[InlineFormEvent.POSITION_FAILURE]: toStubOrRepeat,
 			[InlineFormEvent.FORM_LOADED]: toReady,
 			[InlineFormEvent.FORM_LOAD_FAILURE]: toStub,
 			[InlineFormEvent.LOADING_TIMEOUT]: toStub,
@@ -109,13 +123,41 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/geo-controller', (requi
 		return resolve ? resolve(event) : state;
 	};
 
-	const toNoGeoPermission = () => InlineFormStubReason.NO_GEO_PERMISSION;
 	const toMapUnavailable = () => InlineFormStubReason.MAP_UNAVAILABLE;
 
 	/**
+	 * The permission belongs to the application and the location service to the device as a whole,
+	 * so the two ways out of the stub read differently. The flag is set only where the device said
+	 * so: an unknown status keeps the reason about the permission, the one an employee can act upon.
+	 */
+	const toGeoAccessReason = (event) => (
+		event.isLocationServiceDisabled
+			? InlineFormStubReason.LOCATION_SERVICE_DISABLED
+			: InlineFormStubReason.NO_GEO_PERMISSION
+	);
+
+	/**
+	 * The position of an already granted permission simply never arrived, and asking for that
+	 * permission again would send an employee looking for what they have already given. The
+	 * refusal is named after the permission or the service only where the device explained
+	 * itself; everything else is about the position, and a repeat is what helps there.
+	 * @param {InlineFormTransitionEvent} event
+	 * @return {InlineFormStubReasonValue}
+	 */
+	const toPositionFailureReason = (event) => {
+		if (event.isPermissionDenied || event.isLocationServiceDisabled)
+		{
+			return toGeoAccessReason(event);
+		}
+
+		return InlineFormStubReason.POSITION_UNAVAILABLE;
+	};
+
+	/**
 	 * Each reason says what the employee is left with, so the permission is asked for only where
-	 * it is the one missing: on the way in through the mount and after a request of the position
-	 * that came back refused.
+	 * it is the one missing. On the way in through the mount the device is asked which of the two
+	 * it is, and a refused position is named by the resolver of its own; everywhere else the way
+	 * out of the stub is already known.
 	 *
 	 * The watchdog names the phase it gave up in, and neither of the two is about the permission.
 	 * With the position at hand the map is the one to blame and there is nothing to tap. Without
@@ -125,9 +167,9 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/geo-controller', (requi
 	 * request is what helps in both, and it is what the stub offers.
 	 */
 	const STUB_REASONS = {
-		[InlineFormEvent.MOUNT]: toNoGeoPermission,
-		[InlineFormEvent.INTENT_CHANGED_TO_WORKDAY]: toNoGeoPermission,
-		[InlineFormEvent.POSITION_FAILURE]: toNoGeoPermission,
+		[InlineFormEvent.MOUNT]: toGeoAccessReason,
+		[InlineFormEvent.INTENT_CHANGED_TO_WORKDAY]: toGeoAccessReason,
+		[InlineFormEvent.POSITION_FAILURE]: toPositionFailureReason,
 		[InlineFormEvent.FORM_LOAD_FAILURE]: toMapUnavailable,
 		[InlineFormEvent.LOADING_TIMEOUT]: (event) => (
 			event.hasPosition ? InlineFormStubReason.MAP_UNAVAILABLE : InlineFormStubReason.POSITION_UNAVAILABLE
@@ -144,8 +186,19 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/geo-controller', (requi
 		return resolve ? resolve(event) : InlineFormStubReason.NO_GEO_PERMISSION;
 	};
 
-	const hasCoordinates = (position) => (
-		Number.isFinite(position?.latitude) && Number.isFinite(position?.longitude)
+	/**
+	 * Whether a second request is worth making, named after the stub the refusal would leave behind:
+	 * a missing permission and a service switched off are refusals a repeat cannot change, and the
+	 * position that simply never arrived is the one it can.
+	 * @param {InlineFormTransitionEvent} event the refusal of the request just made
+	 * @return {boolean}
+	 */
+	const isPositionRetryable = (event) => (
+		toPositionFailureReason(event) === InlineFormStubReason.POSITION_UNAVAILABLE
+	);
+
+	const hasCoordinates = (result) => (
+		Number.isFinite(result?.latitude) && Number.isFinite(result?.longitude)
 	);
 
 	/**
@@ -183,6 +236,16 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/geo-controller', (requi
 		#hasPosition = false;
 
 		/**
+		 * Whether the skeleton the block sits under covers the repeat rather than the first request.
+		 * Read by the layout: the repeat says on the skeleton what it is waiting for, and the first
+		 * request keeps the plain one it has always had.
+		 */
+		#isRetryingPosition = false;
+
+		/** Whether the single automatic repeat of the run has been made already. */
+		#isPositionRetrySpent = false;
+
+		/**
 		 * @param {GeoControllerPorts} ports
 		 */
 		constructor(ports)
@@ -204,6 +267,14 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/geo-controller', (requi
 		get stubReason()
 		{
 			return this.#stubReason;
+		}
+
+		/**
+		 * @return {boolean} false everywhere but under the skeleton of the repeat
+		 */
+		get isRetryingPosition()
+		{
+			return this.#isRetryingPosition;
 		}
 
 		/**
@@ -281,8 +352,12 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/geo-controller', (requi
 
 			const isMapSupported = this.#ports.isMapSupported();
 			const isDayStartCheckInEnabled = this.#ports.isDayStartCheckInEnabled();
-			const isPermissionGranted = isMapSupported && isDayStartCheckInEnabled
-				? await this.#hasLocationPermission()
+			const isBlockShown = isMapSupported && isDayStartCheckInEnabled;
+			const isPermissionGranted = isBlockShown ? await this.#hasLocationPermission() : false;
+			// Read on the way into the stub alone: a hidden block says nothing, and a granted
+			// permission takes the block to the map instead.
+			const isLocationServiceDisabled = isBlockShown && !isPermissionGranted
+				? await this.#ports.geo.isLocationServiceDisabled()
 				: false;
 
 			if (this.#isStale(generation))
@@ -295,6 +370,7 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/geo-controller', (requi
 				isMapSupported,
 				isDayStartCheckInEnabled,
 				isPermissionGranted,
+				isLocationServiceDisabled,
 			});
 
 			if (this.#state === InlineFormState.LOADING)
@@ -325,7 +401,7 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/geo-controller', (requi
 			// out what is left of the one it superseded.
 			this.#startLoadingTimeout();
 
-			const position = withAlert
+			const result = withAlert
 				? await this.#ports.geo.requestPositionWithAlert()
 				: await this.#ports.geo.getPositionSilently();
 
@@ -334,9 +410,39 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/geo-controller', (requi
 				return;
 			}
 
-			if (!hasCoordinates(position))
+			if (!hasCoordinates(result))
 			{
-				this.#dispatch({ type: InlineFormEvent.POSITION_FAILURE });
+				// Read anew instead of carried over from the way in: the employee may have turned the
+				// service on in the system settings, and a remembered value would put the block back
+				// to the text that contradicts the alert they have just read.
+				const isLocationServiceDisabled = await this.#ports.geo.isLocationServiceDisabled();
+
+				if (this.#isStale(generation))
+				{
+					return;
+				}
+
+				const failure = {
+					type: InlineFormEvent.POSITION_FAILURE,
+					isLocationServiceDisabled,
+					isPermissionDenied: result?.isPermissionDenied === true,
+				};
+				const canRetryPosition = !this.#isPositionRetrySpent && isPositionRetryable(failure);
+
+				this.#dispatch({ ...failure, canRetryPosition });
+
+				// The state is read back instead of trusted: a refusal that reached a block already
+				// out of the skeleton - the one the watchdog left in the stub, above all - has no
+				// skeleton of its own to repeat under. The run is checked anew as well, because
+				// `#dispatch` notifies the block synchronously and the answer to that notification
+				// can open a run of its own before this frame gets to the repeat.
+				if (canRetryPosition && this.#state === InlineFormState.LOADING && !this.#isStale(generation))
+				{
+					this.#isPositionRetrySpent = true;
+					// Silently, whichever way the first one was asked: the system alert belongs to the
+					// tap of the employee alone.
+					await this.#requestPosition(generation, false);
+				}
 
 				return;
 			}
@@ -346,7 +452,7 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/geo-controller', (requi
 
 			if (this.#state === InlineFormState.LOADING)
 			{
-				await this.#loadFormData(generation, position.latitude, position.longitude);
+				await this.#loadFormData(generation, result.latitude, result.longitude);
 			}
 		}
 
@@ -407,22 +513,37 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/geo-controller', (requi
 		{
 			const nextState = getNextState(this.#state, event);
 			const nextStubReason = nextState === InlineFormState.STUB ? getStubReason(event) : null;
+			// The mark of the repeat is picked by the event the way the reason of the stub is, and it
+			// is read from the very flag that kept the block under the skeleton: a second source for
+			// the same fact would start lying the moment the repeat gains a condition of its own.
+			const nextRetrying = nextState === InlineFormState.LOADING && event?.canRetryPosition === true;
 
 			// A remount can keep the block in the stub and still change its reason: a permission
-			// revoked meanwhile has to bring the button of the stub back.
-			if (nextState === this.#state && nextStubReason === this.#stubReason)
+			// revoked meanwhile has to bring the button of the stub back. The repeat is the same
+			// kind of change under the skeleton: the state it leaves and enters is the one it is in.
+			if (nextState === this.#state
+				&& nextStubReason === this.#stubReason
+				&& nextRetrying === this.#isRetryingPosition)
 			{
 				return;
 			}
 
+			// The watchdog is armed on the way into the skeleton and on the way into the repeat alone.
+			// The mark taken off under the skeleton - the repeat has brought the position - is no wait
+			// of its own: the form data is loaded within what is left of the budget of the repeat, the
+			// way it is after a first request that succeeded.
+			const isEnteringLoading = nextState === InlineFormState.LOADING
+				&& (this.#state !== InlineFormState.LOADING || (nextRetrying && !this.#isRetryingPosition));
+
 			this.#state = nextState;
 			this.#stubReason = nextStubReason;
+			this.#isRetryingPosition = nextRetrying;
 
-			if (nextState === InlineFormState.LOADING)
+			if (isEnteringLoading)
 			{
 				this.#startLoadingTimeout();
 			}
-			else
+			else if (nextState !== InlineFormState.LOADING)
 			{
 				this.#stopLoadingTimeout();
 			}
@@ -466,6 +587,9 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/geo-controller', (requi
 		{
 			this.#generation += 1;
 			this.#hasPosition = false;
+			// The budget of one repeat belongs to the run: a tap on the button of the stub opens a
+			// run with a repeat of its own.
+			this.#isPositionRetrySpent = false;
 
 			return this.#generation;
 		}

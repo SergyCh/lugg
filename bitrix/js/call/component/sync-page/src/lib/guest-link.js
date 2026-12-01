@@ -1,6 +1,6 @@
 // Guest call link formats (see Bitrix\Im\V2\SharingLink\GuestChatLink):
-// deeplink https://b24.to/gi/{portalId}-{code} or fallback {publicDomain}/guest/{code}
-const GUEST_LINK_DEEPLINK_HOST = 'b24.to';
+// deeplink https://{b24.to|bitrix24.net}/gi/{portalId}-{code} or fallback {publicDomain}/guest/{code}
+const GUEST_LINK_DEEPLINK_HOSTS = new Set(['b24.to', 'bitrix24.net']);
 const GUEST_LINK_DEEPLINK_PATH = '/gi/';
 const GUEST_LINK_FALLBACK_PATH = '/guest/';
 
@@ -21,7 +21,7 @@ export const isGuestCallLink = (value) =>
 			return false;
 		}
 
-		if (url.hostname === GUEST_LINK_DEEPLINK_HOST && url.pathname.startsWith(GUEST_LINK_DEEPLINK_PATH))
+		if (GUEST_LINK_DEEPLINK_HOSTS.has(url.hostname) && url.pathname.startsWith(GUEST_LINK_DEEPLINK_PATH))
 		{
 			return true;
 		}

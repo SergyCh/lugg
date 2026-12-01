@@ -1,12 +1,12 @@
 <?php
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_ADMIN_SECTION_TITLE"] = "Барлық қызметкерлерге арналған баптаулар";
-$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_DESCRIPTION"] = "Басшыларға күні бойы қызметкерлердің маршруттарын көруге көмектеседі. Ол тек мобильді қосымша ашық болған кезде жазылады";
-$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_DISABLED"] = "Автоматты чекин өшірілген";
-$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_ENABLED"] = "Автоматты чекин қосулы";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_DESCRIPTION"] = "Басшыларға күні бойы қызметкерлердің маршруттарын көруге көмектеседі. Олар тек мобильді қосымша ашық болған кезде жазылады";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_DISABLED"] = "Авточекиндер өшірілген";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_ENABLED"] = "Авточекиндер қосулы";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_HEAD_ONLY"] = "Баптауды тек бөлім басшысы өзгерте алады";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_HELP_DESCRIPTION"] = "Баптау сіз басшылық ететін барлық бөлімдерге және бағыныстағы бөлімдерге қолданылады.\nБөлім басшылары оны өз қызметкерлері үшін өшіре алады";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_HELP_LINK"] = "Бұл қалай жұмыс істейді?";
-$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_TITLE"] = "Автоматты чекин";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_TITLE"] = "Авточекиндер";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_CHECK_IN_ADMIN_ONLY"] = "Баптауларды тек Битрикс24 әкімшісі өзгерте алады";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_CHECK_IN_DISABLE"] = "Өшіру";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_CHECK_IN_DISABLED"] = "Чекин барлығына өшірілген";

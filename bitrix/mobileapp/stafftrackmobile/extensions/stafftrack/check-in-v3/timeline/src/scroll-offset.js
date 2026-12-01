@@ -69,6 +69,37 @@ jn.define('stafftrack/check-in-v3/timeline/src/scroll-offset', (require, exports
 		return Math.max(0, estimatedHeight - viewportHeight);
 	};
 
+	const resolveFollowingRowSafeOffset = ({
+		rows,
+		heights,
+		targetIndex,
+		targetTop,
+		targetHeight,
+		viewportHeight,
+		maxOffset,
+		desiredOffset,
+	}) => {
+		// Android can report content only down to the selected row while the following row has not
+		// laid out yet. In that case the conservative content bound would make the selected row the
+		// last visible item; allow centering until the next row reports its real height.
+		if (targetHeight >= viewportHeight || targetIndex >= rows.length - 1)
+		{
+			return maxOffset;
+		}
+
+		if (readRowHeight(heights, rows[targetIndex + 1]?.id) !== null)
+		{
+			return maxOffset;
+		}
+
+		if (targetTop + targetHeight < maxOffset + viewportHeight)
+		{
+			return maxOffset;
+		}
+
+		return Math.max(maxOffset, desiredOffset);
+	};
+
 	/**
 	 * How far the list has to travel to put the target row in the middle of the visible area, in
 	 * pixels (positive scrolls down), or null when the geometry is not complete enough to tell.
@@ -128,8 +159,18 @@ jn.define('stafftrack/check-in-v3/timeline/src/scroll-offset', (require, exports
 
 		const desiredOffset = targetTop - ((viewportHeight - targetHeight) / 2);
 		const maxOffset = resolveMaxOffset({ rows, heights, contentHeight, viewportHeight, extraContentHeight });
+		const followingRowSafeOffset = resolveFollowingRowSafeOffset({
+			rows,
+			heights,
+			targetIndex,
+			targetTop,
+			targetHeight,
+			viewportHeight,
+			maxOffset,
+			desiredOffset,
+		});
 
-		return Math.min(Math.max(desiredOffset, 0), maxOffset) - contentOffsetY;
+		return Math.min(Math.max(desiredOffset, 0), followingRowSafeOffset) - contentOffsetY;
 	};
 
 	module.exports = { resolveScrollDelta };

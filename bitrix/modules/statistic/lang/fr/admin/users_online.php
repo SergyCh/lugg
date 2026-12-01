@@ -1,9 +1,9 @@
-<?
+<?php
 $MESS["STAT_ADD_TO_STOPLIST_TITLE"] = "Ajouter IP à la liste d'exclusion ";
 $MESS["STAT_CITY"] = "Ville";
 $MESS["STAT_COUNTRY"] = "Pays";
 $MESS["STAT_DETAIL"] = "détails";
-$MESS["STAT_EDIT_USER"] = "Evènements du profil utilisateur";
+$MESS["STAT_EDIT_USER"] = "Évènements du profil utilisateur";
 $MESS["STAT_FILTER_ERROR"] = "Erreur de filtre";
 $MESS["STAT_FIRST_FROM_PAGE"] = "d'où est-il venu pour la première fois";
 $MESS["STAT_FROM_TILL_DATE"] = "Jusqu'à' date de départ doit être supérieure à la 'de' la date de début dans le filtre";
@@ -52,4 +52,3 @@ $MESS["STAT_WRONG_DATE_END_FROM"] = "S'il vous plaît entrer un valide 'de' date
 $MESS["STAT_WRONG_DATE_END_TILL"] = "S'il vous plaît entrer un valide 'jusqu'à' date de fin dans le filtre";
 $MESS["STAT_WRONG_DATE_FROM"] = "S'il vous plaît entrer un valide 'de' date de début dans le filtre";
 $MESS["STAT_WRONG_DATE_TILL"] = "S'il vous plaît entrer un valide 'jusqu'à' la date de début dans le filtre";
-?>

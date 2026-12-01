@@ -13,8 +13,15 @@ export type AutoTaskStatusParams = {
 	// Bitrix\Im\V2\Integration\AI\TaskCreation\MultipleMessagesCreator::resolveAnchorMessageId()
 	// ((int)max($messageIds)); the client mirrors it via Math.max(...messageIds).
 	messageId: number,
-	chatId: number,
+	// Chat of the anchor message, nullable on the wire: the backend takes it from that message
+	// (`Bitrix\Im\V2\Pull\Event\AutoTaskStatus::getBasePullParamsInternal()`), and with a terminal
+	// `notFound` the anchor may be hard-deleted while no message of the selection survived to lend
+	// its chat. The key is always present, the value is not - so correlation must not depend on it.
+	chatId: number | null,
 	type: AiTaskContentTypeValue,
+	// The task was built without part of the selected sources. Rides only on `taskCreationCompleted`
+	// (the backend drops the field from every other status), and its absence means a plain success.
+	isPartial?: boolean,
 };
 
 export type FileTranscriptionParams = {
@@ -44,6 +51,7 @@ export type CopilotGenerationStateParams = {
 	chatId: number,
 	status: 'generating' | 'stopped' | 'completed' | 'error',
 	initiatorId: number,
+	messageId?: number,
 };
 
 type CopilotChatData = {

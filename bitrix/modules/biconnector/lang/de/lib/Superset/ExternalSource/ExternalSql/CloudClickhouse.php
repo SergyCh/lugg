@@ -1,0 +1,3 @@
+<?php
+$MESS['BICONNECTOR_EXTERNAL_SOURCE_CLOUD_CLICKHOUSE_DESCRIPTION'] = 'Verbinden Sie Ihre ClickHouse-Datenbank über eine Serveranwendung.';
+$MESS['BICONNECTOR_EXTERNAL_SOURCE_CLOUD_CLICKHOUSE_TITLE'] = 'ClickHouse';

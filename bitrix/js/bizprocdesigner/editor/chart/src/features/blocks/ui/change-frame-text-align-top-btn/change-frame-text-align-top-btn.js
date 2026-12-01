@@ -48,8 +48,7 @@ export const ChangeFrameTextAlignTopBtn = {
 	},
 	methods: {
 		...mapActions(useDiagramStore, [
-			'publicDraft',
-			'updateStatus',
+			'saveDraftWithStatus',
 		]),
 		async onUpdateFrameTextAlign(frameTextAlign: string): Promise<void>
 		{
@@ -65,22 +64,14 @@ export const ChangeFrameTextAlignTopBtn = {
 				}
 			}
 
-			try
-			{
-				this.updateBlock({
-					...this.block,
-					node: {
-						...this.block.node,
-						frameTextAlign,
-					},
-				});
-				await this.publicDraft();
-				this.updateStatus(true);
-			}
-			catch
-			{
-				this.updateStatus(false);
-			}
+			this.updateBlock({
+				...this.block,
+				node: {
+					...this.block.node,
+					frameTextAlign,
+				},
+			});
+			await this.saveDraftWithStatus();
 		},
 	},
 	template: `

@@ -199,13 +199,10 @@ jn.define('intranet/qualification/step', (require, exports, module) => {
 		}
 
 		/**
-		 * @param {string} stepId
 		 * @return {boolean}
 		 */
-		onMoveToNextStep(stepId)
+		onMoveToNextStep()
 		{
-			this.getWizard().getStepById(stepId)?.resetFieldsValues();
-
 			return true;
 		}
 

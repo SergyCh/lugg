@@ -1,4 +1,6 @@
 <?php
+$MESS["INTRANET_SETTINGS_CLOSING_DOCUMENTS_DESCRIPTION_ALL"] = "La section est accessible à tous les employés.";
+$MESS["INTRANET_SETTINGS_CLOSING_DOCUMENTS_DESCRIPTION_AUDIENCE"] = "Sélectionnez les employés et les départements qui peuvent accéder à la section.";
 $MESS["INTRANET_SETTINGS_FIELD_HINT_ALLOW_ALL_USER_INSTALL_APPLICATION_CLICK_ON"] = "N'importe quel employé peut installer des applications à partir de Market si le développeur l'autorise. Si cette option est désactivée, seul l'administrateur peut installer les applications.";
 $MESS["INTRANET_SETTINGS_FIELD_HINT_ALLOW_ALL_USER_INSTALL_APPLICATION_CLICK_ON_MSGVER_1"] = "N'importe quel employé peut installer des applications à partir de Market si le développeur l'autorise. Si cette option est désactivée, seul l'administrateur peut installer les applications.";
 $MESS["INTRANET_SETTINGS_FIELD_HINT_ALLOW_MEASURE_STRESS_LEVEL_CLICK_ON_MSGVER_1"] = "La jauge de niveau de stress est visible dans chaque profil. #MORE_DETAILS#";
@@ -17,6 +19,8 @@ $MESS["INTRANET_SETTINGS_FIELD_LABEL_ALL_CAN_BUY_TARIFF"] = "Tous les utilisateu
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_BICONNECTOR_DASHBOARD_LANGUAGE"] = "Langue du tableau de bord :";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_BICONNECTOR_DASHBOARD_TIMEZONE"] = "Fuseau horaire :";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_CHOOSE_REGION_CRM_MAPS"] = "Fournisseur de carte :";
+$MESS["INTRANET_SETTINGS_FIELD_LABEL_CLOSING_DOCUMENTS_ALL_EMPLOYEES"] = "Accès pour tous les employés";
+$MESS["INTRANET_SETTINGS_FIELD_LABEL_CLOSING_DOCUMENTS_AUDIENCE"] = "Qui peut accéder à la section";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_COLLECT_GEO_DATA"] = "Collecter des données de géolocalisation à partir des appareils mobiles des employés";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_DATETIME_REGION_FORMAT"] = "Utiliser les préférences pour :";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_DEFAULT_EMAIL"] = "Adresse e-mail par défaut de l'expéditeur :";
@@ -26,6 +30,7 @@ $MESS["INTRANET_SETTINGS_FIELD_LABEL_TRACK_OUT_MAILS"] = "Suivre le statut des e
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_TRACK_OUT_MAILS_CLICKS"] = "Suivi des clics sur les liens dans les e-mails sortants";
 $MESS["INTRANET_SETTINGS_FIELD_PLACEHOLDER_NOTIFICATION_EMAIL"] = "example@inbox.mail";
 $MESS["INTRANET_SETTINGS_SECTION_TITLE_ADDITIONAL_SETTINGS"] = "Divers";
+$MESS["INTRANET_SETTINGS_SECTION_TITLE_CLOSING_DOCUMENTS"] = "Documents comptables";
 $MESS["INTRANET_SETTINGS_SECTION_TITLE_CONFIGURATION_BICONNECTOR"] = "BI Builder et données analytiques";
 $MESS["INTRANET_SETTINGS_SECTION_TITLE_CONFIGURATION_BICONNECTOR_DASHBOARD_LANGUAGE"] = "BI Builder";
 $MESS["INTRANET_SETTINGS_SECTION_TITLE_CONFIGURATION_DATETIME"] = "Format de la date et de l'heure";

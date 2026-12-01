@@ -1,4 +1,5 @@
 import { EventEmitter } from 'main.core.events';
+import { MediaKind, MediaLog, MediaLogEvent, MediaLogLevel } from 'call.lib.media-log';
 import { FloatingVideo } from '../floating_video';
 import { FloatingScreenShare } from '../floating_screenshare';
 
@@ -13,9 +14,8 @@ export class FloatingWindowService extends EventEmitter
 	 * @param {boolean} config.floatingVideo - Whether to instantiate the floating video window (currently disabled)
 	 * @param {boolean} config.floatingScreenShare - Whether to instantiate the floating screen-share window
 	 * @param {boolean} config.darkMode
-	 * @param {*} [config.callStore]
 	 */
-	constructor({ floatingVideo, floatingScreenShare, darkMode, callStore })
+	constructor({ floatingVideo, floatingScreenShare, darkMode })
 	{
 		super();
 		this.setEventNamespace('BX.Call.FloatingWindowService');
@@ -26,7 +26,6 @@ export class FloatingWindowService extends EventEmitter
 		this.showFloatingWindowTimeout = 0;
 		this.showFloatingScreenShareWindowTimeout = 0;
 		this.darkMode = darkMode ?? false;
-		this.callStore = callStore ?? null;
 
 		if (floatingVideo)
 		{
@@ -47,8 +46,8 @@ export class FloatingWindowService extends EventEmitter
 				onBackToCallClick: () => {
 					this.emit('FloatingWindowService::onBackToCall');
 				},
-				onStopSharingClick: () => {
-					this.emit('FloatingWindowService::onStopSharing');
+				onStopSharingClick: (event) => {
+					this.emit('FloatingWindowService::onStopSharing', event);
 				},
 				onChangeScreenClick: () => {
 					this.emit('FloatingWindowService::onChangeScreen');
@@ -180,7 +179,13 @@ export class FloatingWindowService extends EventEmitter
 					this.floatingScreenShareWindow.show();
 				}
 			}).catch((error) => {
-				console.error('setSharingData error', error);
+				MediaLog.write({
+					event: MediaLogEvent.ScreenshareFloatingWindowError,
+					level: MediaLogLevel.Error,
+					kind: MediaKind.Screen,
+					phase: 'set_sharing_data',
+					error: MediaLog.describeError(error),
+				});
 			});
 		}
 		else
@@ -212,8 +217,6 @@ export class FloatingWindowService extends EventEmitter
 	 */
 	destroy()
 	{
-		this.callStore = null;
-
 		clearTimeout(this.showFloatingWindowTimeout);
 		clearTimeout(this.showFloatingScreenShareWindowTimeout);
 

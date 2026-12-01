@@ -1,0 +1,23 @@
+<?php
+$MESS["LANDING_TRANSFER_EXPORT_ACTION_DESCRIPTION_KNOWLEDGE"] = "Білім қорын мұрағатқа жүктеу үшін батырманы басыңыз.";
+$MESS["LANDING_TRANSFER_EXPORT_ACTION_DESCRIPTION_PAGE"] = "Сайтты мұрағатқа жүктеу үшін батырманы басыңыз.";
+$MESS["LANDING_TRANSFER_EXPORT_ACTION_DESCRIPTION_STORE"] = "Дүкенді мұрағатқа жүктеу үшін батырманы басыңыз.";
+$MESS["LANDING_TRANSFER_EXPORT_ACTION_DESCRIPTION_VIBE"] = "Басты бет мұрағатқа қосылады";
+$MESS["LANDING_TRANSFER_EXPORT_ACTION_TITLE_BLOCK_KNOWLEDGE"] = "Білім қоры экспорттауы";
+$MESS["LANDING_TRANSFER_EXPORT_ACTION_TITLE_BLOCK_PAGE"] = "Сайт экспорттауы";
+$MESS["LANDING_TRANSFER_EXPORT_ACTION_TITLE_BLOCK_STORE"] = "Дүкен экспорттауы";
+$MESS["LANDING_TRANSFER_EXPORT_ACTION_TITLE_BLOCK_VIBE"] = "Басты бетті экспорттау";
+$MESS["LANDING_TRANSFER_GROUP_TITLE_KNOWLEDGE"] = "Білім қорлары";
+$MESS["LANDING_TRANSFER_GROUP_TITLE_PAGE"] = "Сайттар";
+$MESS["LANDING_TRANSFER_GROUP_TITLE_STORE"] = "Дүкендер";
+$MESS["LANDING_TRANSFER_GROUP_TITLE_VIBE"] = "Басты бет";
+$MESS["LANDING_TRANSFER_IMPORT_ACTION_TITLE_BLOCK_CREATE_PAGE"] = "Сайтты жасау";
+$MESS["LANDING_TRANSFER_IMPORT_ACTION_TITLE_BLOCK_KNOWLEDGE"] = "Білім қоры импорттауы";
+$MESS["LANDING_TRANSFER_IMPORT_ACTION_TITLE_BLOCK_PAGE"] = "Сайт импорттауы";
+$MESS["LANDING_TRANSFER_IMPORT_ACTION_TITLE_BLOCK_STORE"] = "Дүкен импорттауы";
+$MESS["LANDING_TRANSFER_IMPORT_ACTION_TITLE_BLOCK_VIBE"] = "Басты бетті импорттау";
+$MESS["LANDING_TRANSFER_IMPORT_DESCRIPTION_STEP_VIBE"] = "Басты бетті орнатыңыз";
+$MESS["LANDING_TRANSFER_IMPORT_DESCRIPTION_UPLOAD_KNOWLEDGE"] = "Білім қорын мұрағаттан жүктеу үшін батырманы басыңыз.";
+$MESS["LANDING_TRANSFER_IMPORT_DESCRIPTION_UPLOAD_PAGE"] = "Сайтты мұрағаттан жүктеу үшін батырманы басыңыз.";
+$MESS["LANDING_TRANSFER_IMPORT_DESCRIPTION_UPLOAD_STORE"] = "Дүкенді мұрағаттан жүктеу үшін батырманы басыңыз.";
+$MESS["LANDING_TRANSFER_IMPORT_DESCRIPTION_UPLOAD_VIBE"] = "Мұрағатты басты бетпен жүктеңіз";

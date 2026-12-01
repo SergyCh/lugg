@@ -11,7 +11,10 @@ jn.define('stafftrack/check-in', (require, exports, module) => {
 	const { Box } = require('ui-system/layout/box');
 	const { ChipButton, ChipButtonDesign, ChipButtonMode } = require('ui-system/blocks/chips/chip-button');
 
+	const { resolveInitialChat } = require('stafftrack/layout/check-in-shared/initial-chat');
+
 	const { Skeleton } = require('stafftrack/check-in/skeleton');
+	const { CheckInAvailability, resolveAvailability } = require('stafftrack/check-in/availability');
 	const { CheckInPage } = require('stafftrack/check-in/pages/check-in');
 	const { DisabledCheckInPage } = require('stafftrack/check-in/pages/disabled-check-in');
 	const { SettingsPage } = require('stafftrack/check-in/pages/settings');
@@ -31,7 +34,13 @@ jn.define('stafftrack/check-in', (require, exports, module) => {
 	class CheckIn extends PureComponent
 	{
 		/**
-		 * @param props {{dialogId: string, dialogName: string, openSettings: boolean, layoutWidget: LayoutWidget}}
+		 * @param props {{
+		 *   dialogId: string,
+		 *   dialogName: string,
+		 *   chatExpected: boolean,
+		 *   openSettings: boolean,
+		 *   layoutWidget: LayoutWidget,
+		 * }}
 		 */
 		constructor(props)
 		{
@@ -52,6 +61,7 @@ jn.define('stafftrack/check-in', (require, exports, module) => {
 				userInfo: null,
 				counter: null,
 				enabledBySettings: true,
+				availableByRegion: true,
 			};
 
 			this.closeLayoutWidget = this.closeLayoutWidget.bind(this);
@@ -72,7 +82,7 @@ jn.define('stafftrack/check-in', (require, exports, module) => {
 				continueButton: null,
 			};
 
-			Analytics.sendCheckinOpen(props.dialogId ? CheckinOpenEnum.CHAT : CheckinOpenEnum.AVA_MENU);
+			Analytics.sendCheckInOpen(props.dialogId ? CheckinOpenEnum.CHAT : CheckinOpenEnum.AVA_MENU);
 		}
 
 		get user()
@@ -93,6 +103,27 @@ jn.define('stafftrack/check-in', (require, exports, module) => {
 		get config()
 		{
 			return this.state.config ?? {};
+		}
+
+		/**
+		 * @return {string} one of the CheckInAvailability values
+		 */
+		get availability()
+		{
+			return resolveAvailability({
+				enabledBySettings: this.state.enabledBySettings,
+				availableByRegion: this.state.availableByRegion,
+			});
+		}
+
+		isCheckInAvailable()
+		{
+			return this.availability === CheckInAvailability.AVAILABLE;
+		}
+
+		isUnavailableByRegion()
+		{
+			return this.availability === CheckInAvailability.UNAVAILABLE_BY_REGION;
 		}
 
 		isCounterMuted()
@@ -131,6 +162,7 @@ jn.define('stafftrack/check-in', (require, exports, module) => {
 			const state = {
 				loading: false,
 				enabledBySettings: SettingsManager.isEnabledBySettings(),
+				availableByRegion: SettingsManager.isAvailableByRegion(),
 				config: BX.prop.getObject(data, 'config', {}),
 				options: BX.prop.getObject(data, 'options', {}),
 				userInfo: BX.prop.getObject(data, 'userInfo', {}),
@@ -139,13 +171,14 @@ jn.define('stafftrack/check-in', (require, exports, module) => {
 			};
 
 			this.heightManager.setStatus(state.shift.getStatus());
-			this.heightManager.setEnabledBySettings(state.config.enabledBySettings);
+			this.heightManager.setEnabledBySettings(state.config.enabledBySettings && state.availableByRegion);
 			this.heightManager.updateSheetHeight();
 
-			if (Type.isNil(this.dialogInfo.dialogName) && Type.isNil(this.dialogInfo.dialogId))
-			{
-				state.dialogInfo = state.config.dialogInfo;
-			}
+			state.dialogInfo = resolveInitialChat({
+				passedChat: { dialogId: this.props.dialogId, dialogName: this.props.dialogName },
+				chatExpected: this.props.chatExpected,
+				serverChat: state.config.dialogInfo,
+			});
 
 			this.setState(state, () => {
 				this.handleFirstHelpView();
@@ -166,8 +199,8 @@ jn.define('stafftrack/check-in', (require, exports, module) => {
 				},
 				this.state.loading && Skeleton(),
 				!this.state.loading && this.renderHeader(),
-				!this.state.loading && this.state.enabledBySettings && this.renderCheckIn(),
-				!this.state.loading && !this.state.enabledBySettings && this.renderDisabledCheckIn(),
+				!this.state.loading && this.isCheckInAvailable() && this.renderCheckIn(),
+				!this.state.loading && !this.isCheckInAvailable() && this.renderDisabledCheckIn(),
 			);
 		}
 
@@ -188,6 +221,7 @@ jn.define('stafftrack/check-in', (require, exports, module) => {
 			return new DisabledCheckInPage({
 				layoutWidget: this.layoutWidget,
 				isAdmin: this.user.isAdmin,
+				unavailableByRegion: this.isUnavailableByRegion(),
 				onHelpClick: this.openHelp,
 				onDepartmentHeadChatButtonClick: this.closeLayoutWidget,
 				userInfo: this.state.userInfo,
@@ -216,7 +250,7 @@ jn.define('stafftrack/check-in', (require, exports, module) => {
 
 		renderHeaderRightIcons()
 		{
-			if (this.state.enabledBySettings)
+			if (this.isCheckInAvailable())
 			{
 				return View(
 					{
@@ -299,6 +333,11 @@ jn.define('stafftrack/check-in', (require, exports, module) => {
 
 		handleFirstHelpView()
 		{
+			if (this.isUnavailableByRegion())
+			{
+				return;
+			}
+
 			if (OptionManager.getOption(OptionEnum.IS_FIRST_HELP_VIEWED) === false)
 			{
 				this.openHelp();
@@ -308,6 +347,12 @@ jn.define('stafftrack/check-in', (require, exports, module) => {
 
 		handleSettingsPage()
 		{
+			// the settings intent must not open a screen with a toggle nobody can use here
+			if (this.isUnavailableByRegion())
+			{
+				return;
+			}
+
 			if (this.props.openSettings && !this.settingsOpened)
 			{
 				SettingsPage.show({

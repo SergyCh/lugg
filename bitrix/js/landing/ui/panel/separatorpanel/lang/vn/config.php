@@ -1,0 +1,5 @@
+<?php
+$MESS["LANDING_SEPARATOR_HEADER"] = "Đầu mục văn bản";
+$MESS["LANDING_SEPARATOR_PAGE"] = "Trang biểu mẫu";
+$MESS["LANDING_SEPARATOR_PANEL_TITLE"] = "Ký hiệu phân cách";
+$MESS["LANDING_SEPARATOR_SOLID_LINE"] = "Dòng";

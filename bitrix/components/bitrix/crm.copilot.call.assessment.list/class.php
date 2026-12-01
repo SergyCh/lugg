@@ -11,17 +11,14 @@ use Bitrix\Crm\Component\Base;
 use Bitrix\Crm\Component\EntityList\BadgeBuilder;
 use Bitrix\Crm\Copilot\AiQualityAssessment\Controller\AiQualityAssessmentController;
 use Bitrix\Crm\Copilot\AiQualityAssessment\RatingCalculator;
+use Bitrix\Crm\Copilot\CallAssessment\Analytics\ClickEventBuilder;
+use Bitrix\Crm\Copilot\CallAssessment\Analytics\ClickEventWrapper;
 use Bitrix\Crm\Copilot\CallAssessment\BiReportButton;
-use Bitrix\Crm\Copilot\CallAssessment\CallAssessmentItem;
-use Bitrix\Crm\Copilot\CallAssessment\Controller\CopilotCallAssessmentAvailabilityController;
 use Bitrix\Crm\Copilot\CallAssessment\Controller\CopilotCallAssessmentClientTypeController;
 use Bitrix\Crm\Copilot\CallAssessment\Controller\CopilotCallAssessmentController;
 use Bitrix\Crm\Copilot\CallAssessment\Entity\CopilotCallAssessment;
-use Bitrix\Crm\Copilot\CallAssessment\Enum\AvailabilityType;
-use Bitrix\Crm\Copilot\CallAssessment\Enum\AvailabilityWeekdayType;
 use Bitrix\Crm\Copilot\CallAssessment\Enum\CallType;
 use Bitrix\Crm\Copilot\CallAssessment\Enum\ClientType;
-use Bitrix\Crm\Feature;
 use Bitrix\Crm\Filter\ListFilter;
 use Bitrix\Crm\Integration\AI\AIManager;
 use Bitrix\Crm\Integration\AI\Enum\GlobalSetting;
@@ -47,7 +44,6 @@ class CrmCopilotCallAssessmentListComponent extends Base
 	private ?Options $gridOptions = null;
 	private ?PageNavigation $pageNavigation = null;
 	private array|string|null $defaultDateTimeFormat = null;
-	private array $currentAvailableAssessmentIds = [];
 	private bool $isV2 = false;
 
 	public function executeComponent(): void
@@ -72,11 +68,6 @@ class CrmCopilotCallAssessmentListComponent extends Base
 		Container::getInstance()->getLocalization()->loadMessages();
 
 		$this->isV2 = AIManager::isCallScoringV2Enabled();
-
-		if (Feature::enabled(Feature\CopilotCallAssessmentAvailability::class))
-		{
-			$this->currentAvailableAssessmentIds = CopilotCallAssessmentAvailabilityController::getInstance()->getCurrentAvailableAssessmentIds();
-		}
 
 		$this->arResult['SORT'] = $this->getOrder();
 		$this->arResult['GRID_ID'] = $this->getGridId();
@@ -506,25 +497,11 @@ class CrmCopilotCallAssessmentListComponent extends Base
 			'readOnly' => $this->isReadOnly(),
 		]);
 
-		$className = 'crm-copilot-call-assessment-list-modified-field';
-		$iconContainer = '';
-		if (
-			Feature::enabled(Feature\CopilotCallAssessmentAvailability::class)
-			&& AvailabilityType::isExtendedAvailabilityType($callAssessmentItem->getAvailabilityType())
-			&& !in_array($id, $this->currentAvailableAssessmentIds, true)
-		)
-		{
-			$className .= ' --not-available';
-			$iconContainer = $this->getAvailabilityIconContainer();
-		}
-
 		return <<<HTML
-			<div class="{$className}">
+			<div class="crm-copilot-call-assessment-list-modified-field">
 				<div class="crm-copilot-call-assessment-list-modified-field-switcher-wrapper">
 					<div id="{$switcherId}"></div>
-					{$iconContainer}
 				</div>
-				{$this->getAvailabilityDataContent($callAssessmentItem)}
 			</div>
 			<script>
 				BX.ready(() => {
@@ -536,72 +513,6 @@ class CrmCopilotCallAssessmentListComponent extends Base
 				});
 			</script>
 HTML;
-	}
-
-	private function getAvailabilityDataContent(CopilotCallAssessment $callAssessmentItem): string
-	{
-		if (!Feature::enabled(Feature\CopilotCallAssessmentAvailability::class))
-		{
-			return '';
-		}
-
-		$item = CallAssessmentItem::createFromEntity($callAssessmentItem);
-		$availabilityData = $item->getAvailabilityData();
-		if (empty($availabilityData))
-		{
-			return '';
-		}
-
-		$availabilityType = $item->getAvailabilityType();
-		if ($availabilityType === AvailabilityType::PERIOD->value)
-		{
-			$format = $this->getCultureDateTimeFormat();
-			$result = array_map(
-				static fn($row) => Loc::getMessage('CRM_COPILOT_CALL_ASSESSMENT_LIST_COLUMN_AVAILABILITY_PERIOD', [
-					'#FROM#' => FormatDate($format, CCrmDateTimeHelper::getUserTime($row['startPoint'])->getTimestamp()),
-					'#TO#' => FormatDate($format, CCrmDateTimeHelper::getUserTime($row['endPoint'])->getTimestamp()),
-				]),
-				$availabilityData,
-			);
-
-			return '
-				<div class="crm-copilot-call-assessment-list-modified-field-availability">'
-				. implode('<br>', $result)
-				. '</div>';
-		}
-
-		if ($availabilityType === AvailabilityType::CUSTOM->value)
-		{
-			$result = array_map(
-				static fn($row) => Loc::getMessage('CRM_COPILOT_CALL_ASSESSMENT_LIST_COLUMN_AVAILABILITY_CUSTOM', [
-					'#WEEKDAY_TYPE#' => AvailabilityWeekdayType::getTitle($row['weekdayType']),
-					'#FROM#' => CCrmDateTimeHelper::getUserTime($row['startPoint'])->format('H:i'),
-					'#TO#' => CCrmDateTimeHelper::getUserTime($row['endPoint'])->format('H:i'),
-				]),
-				$availabilityData,
-			);
-
-			return '
-				<div class="crm-copilot-call-assessment-list-modified-field-availability">'
-				. implode('<br>', $result)
-				. '</div>';
-		}
-
-		return '';
-	}
-
-	private function getAvailabilityIconContainer(): string
-	{
-		return '
-			<div class="crm-copilot-call-assessment-list-modified-field-availability-icon-container">
-				<span
-					class="crm-copilot-call-assessment-list-modified-field-availability-icon"
-					data-hint="' . Loc::getMessage('CRM_COPILOT_CALL_ASSESSMENT_LIST_COLUMN_AVAILABILITY_HINT') . '"
-					data-hint-html
-					data-hint-no-icon
-				></span>
-			</div>
-		';
 	}
 
 	private function getAssessmentAvgField(CopilotCallAssessment $callAssessmentItem, array $fieldsData): string
@@ -725,7 +636,7 @@ HTML;
 	private function getMatchBadge(CopilotCallAssessment $callAssessmentItem, array $fieldsData): string
 	{
 		$value = (int)($fieldsData['assessments'][$callAssessmentItem->getId()] ?? 0);
-		if ($value <= 0)
+		if (($fieldsData['callCounts'][$callAssessmentItem->getId()] ?? 0) <= 0)
 		{
 			return '';
 		}
@@ -752,13 +663,14 @@ HTML;
 	private function getMatchField(CopilotCallAssessment $callAssessmentItem, array $fieldsData): string
 	{
 		$badge = $this->getMatchBadge($callAssessmentItem, $fieldsData);
-		$count = $fieldsData['callCounts'][$callAssessmentItem->getId()] ?? 0;
+		$callAssessmentItemId = $callAssessmentItem->getId();
+		$count = $fieldsData['callCounts'][$callAssessmentItemId] ?? 0;
 		if ($count <= 0)
 		{
 			return $badge;
 		}
 
-		$url = $this->getCallsListUri($callAssessmentItem->getId());
+		$url = $this->getCallsListUri($callAssessmentItemId);
 		$text = Loc::getMessagePlural(
 			'CRM_COPILOT_CALL_ASSESSMENT_LIST_MATCH_CALLS_LINK',
 			$count,
@@ -766,8 +678,9 @@ HTML;
 		);
 
 		return $badge . sprintf(
-				'<a class="crm-copilot-call-assessment-list--match-link" href="%s">%s</a>',
+				'<a class="crm-copilot-call-assessment-list--match-link" href="%s" data-call-assessment-id="%d">%s</a>',
 				htmlspecialcharsbx($url->getUri()),
+				$callAssessmentItemId,
 				htmlspecialcharsbx($text),
 			);
 	}
@@ -924,17 +837,21 @@ HTML;
 		$isCopilotEnabled = AIManager::isEnabledInGlobalSettings(GlobalSetting::CallAssessment);
 		$sliderWidth = AIManager::isCallScoringV2Enabled() ? 729 : 700;
 
+		$isV2Enabled = $this->isV2 ? 'true' : 'false';
 		$buttons[UI\Toolbar\ButtonLocation::AFTER_TITLE][] = new UI\Buttons\Button([
 			'color' => UI\Buttons\Color::SUCCESS,
 			'text' => Loc::getMessage('CRM_COMMON_ACTION_CREATE'),
 			'onclick' => new UI\Buttons\JsCode(
-				"(new BX.Crm.Copilot.CallAssessmentList.ActionButton(" . ($isCopilotEnabled ? 'true' : 'false') . ", $sliderWidth)).execute()",
+				"(new BX.Crm.Copilot.CallAssessmentList.ActionButton(" . ($isCopilotEnabled ? 'true' : 'false') . ", $sliderWidth, $isV2Enabled)).execute()",
 			),
 		]);
 
 		if ($this->isV2)
 		{
-			$biReportOnClick = BiReportButton::getInstance()->getOnClickJsCode('crm_copilot_call_assessment_list');
+			$biReportOnClick = ClickEventWrapper::wrap(
+				BiReportButton::getInstance()->getOnClickJsCode('crm_copilot_call_assessment_list'),
+				ClickEventBuilder::BiReport,
+			);
 			if ($biReportOnClick !== null)
 			{
 				$buttons[UI\Toolbar\ButtonLocation::RIGHT][] = new UI\Buttons\Button([
@@ -974,11 +891,17 @@ HTML;
 				'items' => [
 					[
 						'text' => Loc::getMessage('CRM_COPILOT_CALL_ASSESSMENT_LIST_SETTINGS_ASSESSMENT'),
-						'onclick' => $this->buildOpenAgentSetupOnClick(),
+						'onclick' => ClickEventWrapper::wrap(
+							$this->buildOpenAgentSetupOnClick(),
+							ClickEventBuilder::ScriptWizard,
+						),
 					],
 					[
 						'html' => Loc::getMessage('CRM_COPILOT_CALL_ASSESSMENT_LIST_SETTINGS_REPORTING'),
-						'onclick' => $this->buildOpenSummaryMasterOnClick(),
+						'onclick' => ClickEventWrapper::wrap(
+							$this->buildOpenSummaryMasterOnClick(),
+							ClickEventBuilder::SummaryWizard,
+						),
 					],
 				],
 			],

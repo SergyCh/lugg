@@ -1,4 +1,5 @@
-import { ajax, Dom, Loc, Runtime } from 'main.core';
+import { Dom, Loc, Runtime } from 'main.core';
+import { getNoteClient } from 'note.client';
 import { BaseEvent, EventEmitter } from 'main.core.events';
 import { NoteEvent } from 'note.sidebar';
 import { NoteTheme, NoteThemeContext } from 'note.ui.theme-context';
@@ -6,6 +7,7 @@ import 'ui.notification';
 
 import { createCopilotDialog } from './create-dialog';
 import { PANEL_MIN_WIDTH, resolveRailGeometry } from 'note.ui.rail-geometry';
+import { notifyError } from 'note.ui.notify';
 
 const WRAPPER_EXTENSION = 'intranet.ai-chat-panel';
 
@@ -32,7 +34,7 @@ const RESIZING_CLASS = 'note-ai-chat-resizing';
 /**
  * The rail column that hosts the BitrixGPT widget. Owns the intranet wrapper, the four failure
  * paths and nothing else: whether the panel is open is the shell's state, and the panel asks the
- * shell to close through the same public event everyone else uses (EVENT-01).
+ * shell to close through the same public event everyone else uses.
  */
 export const NoteAiChatPanelComponent = {
 	name: 'NoteAiChatPanel',
@@ -48,7 +50,7 @@ export const NoteAiChatPanelComponent = {
 	data()
 	{
 		return {
-			// [ALG-02] Live inputs of the geometry. clientWidth, not innerWidth: the latter counts the
+			// Live inputs of the geometry. clientWidth, not innerWidth: the latter counts the
 			// scrollbar, which would move the overlay threshold by its width.
 			viewportWidth: document.documentElement.clientWidth,
 			resizeRaf: 0,
@@ -135,7 +137,7 @@ export const NoteAiChatPanelComponent = {
 		{
 			return COLUMN_CONTEXT_CLASS[this.theme] ?? COLUMN_CONTEXT_CLASS[NoteTheme.LIGHT];
 		},
-		// [ALG-02] Single source of the applied width and of the placement mode. Recomputed on every
+		// Single source of the applied width and of the placement mode. Recomputed on every
 		// input change — window resize, navigation collapse, a drag frame — so the mode switches on
 		// the fly without ever closing the panel.
 		geometry(): Object
@@ -312,10 +314,10 @@ export const NoteAiChatPanelComponent = {
 				// goes last. Ordered the other way round, a wrapper that fails to load would leave an
 				// empty copilot chat in the user's history, and one more on every retry.
 				const [response, exports] = await Promise.all([
-					ajax.runAction('note.infrastructure.AiChatController.getWidgetConfig'),
+					getNoteClient().run('note.infrastructure.AiChatController.getWidgetConfig'),
 					Runtime.loadExtension(WRAPPER_EXTENSION),
 				]);
-				const chatWidgetConfig = response?.data?.config ?? {};
+				const chatWidgetConfig = response?.config ?? {};
 				const AiChatPanel = exports?.AiChatPanel ?? BX.Intranet?.AiChatPanel;
 				if (!AiChatPanel)
 				{
@@ -413,14 +415,14 @@ export const NoteAiChatPanelComponent = {
 		notifyFailure(): void
 		{
 			const content = String(Loc.getMessage('NOTE_APP_AI_CHAT_MOUNT_ERROR') ?? '')
-				.replace('#NAME#', String(this.productName ?? ''))
+				.replace('#COPILOT_NAME#', String(this.productName ?? ''))
 				.trim();
 			if (!content)
 			{
 				return;
 			}
 
-			BX.UI.Notification.Center.notify({ content, position: 'top-right', autoHideDelay: 4000 });
+			notifyError({ content, position: 'top-right', autoHideDelay: 4000 });
 		},
 	},
 	template: `

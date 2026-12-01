@@ -1,12 +1,11 @@
 <?php
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_ADMIN_SECTION_TITLE"] = "All users";
-$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_DESCRIPTION"] = "The heads of departments can track the routes of their employees. Check-ins are registered only if the mobile app is running.";
-$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_DISABLED"] = "Auto check-in disabled";
-$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_ENABLED"] = "Auto check-in enabled";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_DISABLED"] = "Auto check-ins disabled";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_ENABLED"] = "Auto check-ins enabled";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_HEAD_ONLY"] = "Only the head of department can change this option";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_HELP_DESCRIPTION"] = "This option applies to all departments where you are the head of department and their subdepartments.\nHeads of subdepartments can disable this option for their employees.";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_HELP_LINK"] = "How does it work?";
-$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_TITLE"] = "Auto check-in";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_TITLE"] = "Auto check-ins";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_CHECK_IN_ADMIN_ONLY"] = "Only your Bitrix24 administrator can change these preferences";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_CHECK_IN_DISABLE"] = "Disable";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_CHECK_IN_DISABLED"] = "Check-in disabled for everyone";
@@ -32,3 +31,4 @@ $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_TIMEMAN_SYNC_DISABLED"] = "Auto clock-
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_TIMEMAN_SYNC_ENABLED"] = "Auto clock-in enabled";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_TIMEMAN_SYNC_TITLE"] = "Auto clock-in";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_WIDGET_TITLE"] = "Settings";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_DESCRIPTION"] = "Supervisors can track the routes of their employees. Check-ins are registered only if the mobile app is running.";

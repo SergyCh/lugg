@@ -1,119 +1,197 @@
 .bx-im-messenger-folder-panel__item {
+	/* the ring of `.--focus-visible` is drawn inwards here: the item fills the width of the strip, and
+	   an outline outside of it would be cut off by the scrolling area */
+	--ui-focus-outline-offset: var(--ui-focus-outline-offset-inset);
+
+	position: relative;
+	width: 100%;
+	height: var(--im-folder-panel__item-height);
+	border-radius: var(--ui-border-radius-md);
+}
+
+/* the button that opens the folder fills the item, which keeps the height the plate counts by;
+   it stays unpositioned, so the counter and the mark inside it are placed against the item */
+.bx-im-messenger-folder-panel-item__button {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
 	width: 100%;
-	padding: 14px 6px;
+	height: 100%;
+	padding: 12px 6px;
+	gap: 4px;
+	font: inherit;
+	background: none;
+	border: none;
+	border-radius: inherit;
 	cursor: pointer;
-	transition: background-color 100ms;
+	appearance: none;
+}
+
+/* the corner opposite the counter and the mark, so the button covers neither of them */
+.bx-im-messenger-folder-panel-item__menu-button {
+	--ui-icon-set__icon-size: 18px;
+	--ui-icon-set__icon-color: var(--ui-color-accent-main-primary-alt-2);
+
+	display: flex;
+	position: absolute;
+	top: 0;
+	left: 0;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	background: none;
+	border: none;
+	border-radius: var(--ui-border-radius-xs);
+	cursor: pointer;
+	opacity: 0;
+	transition: opacity 100ms;
+	appearance: none;
+}
+
+/* the button stays a Tab stop at all times, so the keyboard focus shows it: on the folder next to it and
+   on the button itself. A focus left by a click of the mouse keeps it hidden */
+.bx-im-messenger-folder-panel-item__button:focus-visible ~ .bx-im-messenger-folder-panel-item__menu-button,
+.bx-im-messenger-folder-panel-item__menu-button:focus-visible {
+	opacity: 1;
+}
+
+@media (hover: hover) {
+	.bx-im-messenger-folder-panel__item:hover .bx-im-messenger-folder-panel-item__menu-button {
+		opacity: 1;
+	}
+}
+
+/* a screen with no pointer to hover has no button: a tap on the corner opens the folder */
+@media (hover: none) {
+	.bx-im-messenger-folder-panel-item__menu-button {
+		display: none;
+	}
 }
 
 .bx-im-messenger-folder-panel-item__counter {
-	position: absolute;
-	top: -6px;
-	right: -12px;
+	/* the ring belongs to the counter itself: the filled preset carries a zero stroke, so the item
+	   hands the component the weight and the colour of the mock-up through its own variables */
+	--ui-design-filled-stroke-weight: 1px;
+	--ui-color-design-filled-stroke: var(--ui-color-base-8);
+
+	/* a flex line keeps the box the height of the badge: a block stands taller and drops it lower */
 	display: flex;
-	align-items: center;
-	justify-content: center;
-	min-width: 14px;
-	height: 14px;
-	padding: 0 4px;
-	border-radius: var(--ui-border-radius-xl);
-	background-color: var(--ui-color-design-tinted-na-bg);
-	font: var(--im-font-size-4xs) var(--im-font-family-system);
-	font-weight: var(--im-font-weight-medium);
-	color: var(--ui-color-design-tinted-na-content);
-	transition: background-color 100ms, color 100ms;
+	position: absolute;
+	top: 6px;
+	right: 6px;
+}
+
+/* the mark of a muted folder takes the place of the counter: a folder under the rule counts nothing,
+   so the corner is free exactly when the mark is needed, and the template draws one or the other */
+.bx-im-messenger-folder-panel-item__mute-mark {
+	--ui-icon-set__icon-size: 18px;
+	--ui-icon-set__icon-color: var(--ui-color-base-5);
+
+	position: absolute;
+	top: 6px;
+	right: 6px;
 }
 
 .bx-im-messenger-folder-panel-item__title {
+	width: 100%;
 	font: var(--im-font-size-4xs)/12px var(--im-font-family-system);
-	color: var(--ui-color-base-3);
+	font-weight: var(--im-font-weight-medium);
+	color: var(--ui-color-base-2);
 	text-align: center;
 	transition: color 100ms;
 	user-select: none;
 }
 
 /* hover/active */
+/* the veil of the hover: `overlay` leaves the white of the strip alone and darkens only what is drawn
+   over it, so no grey plate appears in the empty places. `::before` because `::after` holds the outline
+   of the onboarding tour; always laid out, or leaving the card would have nothing left to fade out */
+.bx-im-messenger-folder-panel__item::before {
+	content: '';
+	position: absolute;
+	/* over the badge of unread messages too: the counter of the design system raises its own box to 1 */
+	z-index: 2;
+	inset: 0;
+	border-radius: inherit;
+	background-color: var(--ui-color-bg-state-hover-default-overlay);
+	opacity: var(--im-folder-panel__veil-opacity, 0);
+	mix-blend-mode: overlay;
+	transition: opacity var(--im-folder-panel__veil-duration, 100ms);
+	pointer-events: none;
+}
+
+.bx-im-messenger-folder-panel__item:hover {
+	--im-folder-panel__veil-opacity: 1;
+}
+
 .bx-im-messenger-folder-panel__item:hover .bx-im-messenger-folder-panel-item__title {
 	color: var(--ui-color-base-1);
 }
 
-.bx-im-messenger-folder-panel__item.--selected {
-	background-color: var(--ui-color-accent-soft-blue-2);
-}
-
-.bx-im-messenger-folder-panel__item.--selected .bx-im-messenger-folder-panel-item__counter {
-	background-color: var(--ui-color-design-filled-bg);
-	color: var(--ui-color-design-filled-content);
+/* no background of the selection here: it is a plate of its own, so that it can travel between folders */
+.bx-im-messenger-folder-panel__item.--selected .bx-im-messenger-folder-panel-item__glyph {
+	--ui-icon-set__icon-color: var(--ui-color-accent-main-primary);
 }
 
 .bx-im-messenger-folder-panel__item.--selected .bx-im-messenger-folder-panel-item__title {
-	color: var(--ui-color-base-0);
+	color: var(--ui-color-base-1);
+}
+
+/* the folder in hand: lifted off the panel, and its stacking context leaves the veil no white to blend
+   with - so the veil goes out in the same frame, before a single one of it can show flat grey */
+.bx-im-messenger-folder-panel__item.--dragged {
+	--im-folder-panel__veil-opacity: 0;
+	--im-folder-panel__veil-duration: 0s;
+
+	z-index: 1;
+	box-shadow: var(--ui-shadow-bottom-s);
+}
+
+/* the plate cannot leave its slot, so the active folder in hand carries the background itself */
+.bx-im-messenger-folder-panel__item.--selected.--dragged {
+	background-color: var(--ui-color-accent-soft-blue-2);
+}
+
+/* the folder the gesture has moved: out of the way of the pointer, so that the release of the hand
+   lands in the list under it and the click the browser then sends goes to their common ancestor
+   instead of this item - the panel has no click of its own there, and the folder stays unopened */
+.bx-im-messenger-folder-panel__item.--reordered {
+	pointer-events: none;
+}
+
+/* onboarding highlight: the frame of the design system needs a positioned host, and it is drawn
+   flush inside the item because the panel clips everything outside its own padding box */
+.bx-im-messenger-folder-panel__item.ui-highlighter {
+	--ui-highlighter-radius: var(--ui-border-radius-md);
+
+	position: relative;
+}
+
+.bx-im-messenger-folder-panel__item.ui-highlighter::after {
+	inset: 0;
 }
 
 /* icons */
-.bx-im-messenger-folder-panel-item__icon {
-	position: relative;
-	width: 24px;
-	height: 24px;
-	margin-bottom: 4px;
+.bx-im-messenger-folder-panel-item__glyph {
+	--ui-icon-set__icon-size: 28px;
 
-	background-image: url('./images/folder.webp');
-	background-position: center;
-	background-size: contain;
-	background-repeat: no-repeat;
+	/* the design system pours this variable into the `background` of the glyph and cuts the shape out
+	   with a mask, so a gradient is as good a value here as a flat colour. Its hover modes are not:
+	   `--hoverable-default` and `--hoverable-alt` put the value through `color-mix()`, which takes no
+	   gradient at all, so neither of them can be turned on while the fill stays one */
+	--ui-icon-set__icon-color: linear-gradient(
+		135deg,
+		var(--ui-color-accent-soft-blue-1) 0%,
+		var(--ui-color-accent-main-primary-alt-2) 100%
+	);
 }
 
-.bx-im-messenger-folder-panel-item__icon.--default {
-	background-image: url('./images/default.webp');
-}
-
-.bx-im-messenger-folder-panel-item__icon.--tasksTask {
-	background-image: url('./images/task-comments.webp');
-}
-
-.bx-im-messenger-folder-panel-item__icon.--copilot {
-	background-image: url('./images/copilot.webp');
-}
-
-.bx-im-messenger-folder-panel-item__icon.--openChannel {
-	background-image: url('./images/channel.webp');
-}
-
-.bx-im-messenger-folder-panel-item__icon.--collab {
-	background-image: url('./images/collab.webp');
-}
-
-.bx-im-messenger-folder-panel-item__icon.--lines {
-	background-image: url('./images/lines.webp');
-}
-
-/* active (selected) icons */
-.bx-im-messenger-folder-panel__item.--selected .bx-im-messenger-folder-panel-item__icon {
-	background-image: url('./images/folder-active.webp');
-}
-
-.bx-im-messenger-folder-panel__item.--selected .bx-im-messenger-folder-panel-item__icon.--default {
-	background-image: url('./images/default-active.webp');
-}
-
-.bx-im-messenger-folder-panel__item.--selected .bx-im-messenger-folder-panel-item__icon.--tasksTask {
-	background-image: url('./images/task-comments-active.webp');
-}
-
-.bx-im-messenger-folder-panel__item.--selected .bx-im-messenger-folder-panel-item__icon.--copilot {
-	background-image: url('./images/copilot-active.webp');
-}
-
-.bx-im-messenger-folder-panel__item.--selected .bx-im-messenger-folder-panel-item__icon.--openChannel {
-	background-image: url('./images/channel-active.webp');
-}
-
-.bx-im-messenger-folder-panel__item.--selected .bx-im-messenger-folder-panel-item__icon.--collab {
-	background-image: url('./images/collab-active.webp');
-}
-
-.bx-im-messenger-folder-panel__item.--selected .bx-im-messenger-folder-panel-item__icon.--lines {
-	background-image: url('./images/lines-active.webp');
+/* a temporary stand-in for a glyph of the design system: it carries no colour BitrixGPT logo, so the
+   picture of the mock-up is drawn instead of the mask. Goes away with the modifier in the template. */
+.bx-im-messenger-folder-panel-item__glyph.--bitrix-gpt-logo {
+	-webkit-mask-image: none;
+	mask-image: none;
+	background: url('./images/bitrix-gpt.svg') center / contain no-repeat;
 }

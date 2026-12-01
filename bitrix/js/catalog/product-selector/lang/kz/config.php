@@ -1,5 +1,4 @@
 <?php
-
 $MESS["CATALOG_SELECTOR_1C_CONNECTED"] = "Қосылған";
 $MESS["CATALOG_SELECTOR_1C_CONNECTING"] = "Қосылу";
 $MESS["CATALOG_SELECTOR_1C_HELP_LINK"] = "Толығырақ";
@@ -20,6 +19,8 @@ $MESS["CATALOG_SELECTOR_BARCODE_SCANNER_FIRST_TIME_HINT_TEXT"] = "Смартфо
 $MESS["CATALOG_SELECTOR_BARCODE_SCANNER_FIRST_TIME_HINT_TITLE"] = "Штрих-код бойынша іздеу";
 $MESS["CATALOG_SELECTOR_BEFORE_SEARCH_BARCODE_TITLE"] = "Тауарды штрихкод бойынша табу";
 $MESS["CATALOG_SELECTOR_BEFORE_SEARCH_TITLE"] = "Жаңа тауарды табу немесе жасау";
+$MESS["CATALOG_SELECTOR_CLEAR_ICON_LABEL"] = "Өрісті тазарту";
+$MESS["CATALOG_SELECTOR_DETAIL_LINK_LABEL"] = "Тауар бетін ашу";
 $MESS["CATALOG_SELECTOR_EMPTY_IMAGE_ERROR"] = "Тауардың суретін жүктеңіз";
 $MESS["CATALOG_SELECTOR_EMPTY_TITLE"] = "Тауар атауын енгізіңіз";
 $MESS["CATALOG_SELECTOR_IS_EMPTY_SUBTITLE"] = "Жаңа тауар құру керек пе?";
@@ -36,6 +37,7 @@ $MESS["CATALOG_SELECTOR_RECENT_TAB_STUB_TITLE"] = "Тауар атауын ен�
 $MESS["CATALOG_SELECTOR_SAVING_NOTIFICATION_BARCODE"] = "Тауардың штрихкоды каталогта сақталады.";
 $MESS["CATALOG_SELECTOR_SAVING_NOTIFICATION_CANCEL_TITLE"] = "Болдырмау";
 $MESS["CATALOG_SELECTOR_SAVING_NOTIFICATION_NAME"] = "Тауардың атауы каталогта сақталады.";
+$MESS["CATALOG_SELECTOR_SEARCH_ICON_LABEL"] = "Тауарды табу";
 $MESS["CATALOG_SELECTOR_SEARCH_POPUP_DISABLED_ADMIN_B4_HINT"] = "Өзіңіздің басшыңызға немесе Битрикс24 әкімшісіне жүгініңіз";
 $MESS["CATALOG_SELECTOR_SEARCH_POPUP_DISABLED_ADMIN_HINT"] = "Портал әкімшісіне хабарласыңыз.";
 $MESS["CATALOG_SELECTOR_SEARCH_POPUP_DISABLED_FOOTER_ADD_HINT"] = "Тауарды жасау үшін жеткілікті құқықтар жоқ, тек барын редакциялауға болады. #ADMIN_HINT#";

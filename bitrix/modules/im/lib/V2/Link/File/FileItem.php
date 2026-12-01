@@ -10,6 +10,7 @@ use Bitrix\Im\V2\Link\BaseLinkItem;
 use Bitrix\Im\V2\Rest\PopupData;
 use Bitrix\Im\V2\Rest\RestEntity;
 use Bitrix\Im\V2\Result;
+use Bitrix\Disk\TypeFile;
 use Bitrix\Main\ArgumentTypeException;
 
 class FileItem extends BaseLinkItem
@@ -124,6 +125,14 @@ class FileItem extends BaseLinkItem
 			return Subtype::Other;
 		}
 
+		// A video note is a video on disk, so this check must stay ahead of the disk type branch. The type is
+		// verified along with the flag: an id of a disk file comes back into use, nothing deletes the params
+		// of the deleted file, and an inherited flag would send a plain file to the tab of the video notes.
+		if ($this->getEntity()->isVideoNote() && (int)$diskFile?->getTypeFile() === TypeFile::VIDEO)
+		{
+			return Subtype::VideoNote;
+		}
+
 		return Subtype::tryFromDiskFileType($diskFile?->getTypeFile());
 	}
 
@@ -189,6 +198,21 @@ class FileItem extends BaseLinkItem
 		return (new static($entity))->fillFile();
 	}
 
+	public static function getByMessageIdAndDiskFileId(int $messageId, int $diskFileId): ?self
+	{
+		// nothing keeps the pair unique: its first record stands for it, a later duplicate would skip rows between
+		$entity = LinkFileTable::query()
+			->setSelect(['ID', 'MESSAGE_ID', 'CHAT_ID', 'SUBTYPE', 'DISK_FILE_ID', 'DATE_CREATE', 'AUTHOR_ID'])
+			->where('MESSAGE_ID', $messageId)
+			->where('DISK_FILE_ID', $diskFileId)
+			->setOrder(['ID' => 'ASC'])
+			->setLimit(1)
+			->fetchObject()
+		;
+
+		return $entity === null ? null : new static($entity);
+	}
+
 	public function setChatId(int $chatId): BaseLinkItem
 	{
 		if (isset($this->entity))
@@ -226,10 +250,7 @@ class FileItem extends BaseLinkItem
 
 	public function needToAddLink(): bool
 	{
-		if (
-			$this->getAuthorId() === Entity\User\User::SYSTEM_USER_ID
-			|| $this->getEntity()->isVideoNote()
-		)
+		if ($this->getAuthorId() === Entity\User\User::SYSTEM_USER_ID)
 		{
 			return false;
 		}

@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["BIZPROC_MODULE_NOT_INSTALLED"] = "O módulo Business Processes não está instalado.";
 $MESS["CATEGORY_NAME"] = "Categoria";
 $MESS["IBLOCK_MODULE_NOT_INSTALLED"] = "O módulo Informação Blocos não está instalado.";
@@ -14,9 +14,10 @@ Wiki é um site que permite que aos usuários criar e editar páginas da interne
 O wikipedia.org é o mais conhecido exemplo de Wiki.<br> 
 Leia mais sobre o Wiki: [http://en.wikipedia.org/wiki/Wiki en.wikipedia.org/wiki/Wiki]";
 $MESS["WIKI_MODULE_NOT_INSTALLED"] = "O módulo Wiki não está instalado.";
+$MESS["WIKI_NOTE_ACCESS_DENIED_DESCRIPTION"] = "Entre em contato com o administrador do seu Bitrix24.";
+$MESS["WIKI_NOTE_ACCESS_DENIED_TITLE"] = "O acesso à base de conhecimento foi negado";
 $MESS["WIKI_PAGE_TEXT"] = "Esta página Wiki ainda não foi criada.";
 $MESS["WIKI_PAGE_TEXT_CREATE"] = "Criar [[%NAME%|criar]] agora.";
 $MESS["WIKI_REDIRECT"] = "Redirecionar";
 $MESS["WIKI_REDIRECT_FROM"] = "redirecionado";
 $MESS["WIKI_SOCNET_INITIALIZING_FAILED"] = "Rede social falhou ao inicializar.";
-?>

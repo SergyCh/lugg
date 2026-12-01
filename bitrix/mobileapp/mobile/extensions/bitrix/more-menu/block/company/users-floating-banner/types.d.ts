@@ -1,9 +1,7 @@
-import { PageManager } from '../../../../../../../../../dev/janative/api';
-
 export interface UsersFloatingBannerProps {
 	testId: string,
-	layout: PageManager,
-	onLayout?: (params: { height: number }) => void,
+	layout: LayoutWidget,
+	onCollapseStarted?: (params: { duration: number }) => void,
 }
 
 export interface CollapsedInviteButtonProps {

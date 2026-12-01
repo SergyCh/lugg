@@ -3,6 +3,7 @@ $im_default_option = array(
 	'notify_flash_engine_type' => 'cache',
 	'general_chat_id' => 0,
 	'general_chat_message_join' => true,
+	'general_chat_message_invite' => 'Y',
 	'general_chat_message_leave' => false,
 	'allow_send_to_general_chat_all' => 'Y',
 	'allow_send_to_general_chat_rights' => 'AU',
@@ -28,11 +29,14 @@ $im_default_option = array(
 	'chat_extend_show_history' => true,
 	'disk_storage_id' => 0,
 	'disk_folder_avatar_id' => 0,
+	'disk_im_head_indexing_enabled' => 'N',
+	'disk_im_head_indexing_limit' => 10,
 	'contact_list_birthday' => 'all',
 	'contact_list_load' => true,
 	'contact_list_show_all_bus' => false,
 	'path_to_user_profile' => (!IsModuleInstalled("intranet") ? '/club/user/#user_id#/' : ''),
 	'message_history_index' => false,
+	'forward_multiple_recipients_available' => IsModuleInstalled('bitrix24') ? 'N' : 'Y',
 );
 
 if (file_exists($_SERVER["DOCUMENT_ROOT"]."/bitrix/php_interface/im_options.php"))

@@ -3,6 +3,7 @@ $MESS["CRM_SSMA_ROBOT_DESCRIPTION_CLIENT"] = "Қажетті уақытта ақ
 $MESS["CRM_SSMA_ROBOT_DESCRIPTION_EMPLOYEE"] = "Таңдалған жіберушіден қызметкерге СМС жібереді";
 $MESS["CRM_SSMSA_DESC"] = "СМС жіберу";
 $MESS["CRM_SSMSA_NAME"] = "СМС жіберу";
+$MESS['CRM_SSMSA_NODE_DESCRIPTION'] = 'Клиентке немесе қызметкерге осы кезеңде қажетті мәтінмен SMS жібереді';
 $MESS["CRM_SSMSA_ROBOT_TITLE_CLIENT"] = "СМС жіберу";
 $MESS["CRM_SSMSA_ROBOT_TITLE_CLIENT_1"] = "СМС жіберу";
 $MESS["CRM_SSMSA_ROBOT_TITLE_EMPLOYEE"] = "Қызметкерге СМС жіберу";

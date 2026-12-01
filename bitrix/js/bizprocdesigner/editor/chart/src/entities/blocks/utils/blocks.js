@@ -2,19 +2,34 @@ import { type Block, type BlockId } from '../../../shared/types';
 import { deepEqual } from '../../../shared/utils/object';
 import { BLOCK_TOP_CONTEXT_MENU_PREFIX_NAME } from '../constants';
 
+export { getBlockUserTitle } from '../../../shared/utils/block-title';
+
 export function isBlockPropertiesDifferent(currentBlock: Block, newBlock: Block): boolean
 {
-	if (currentBlock.node.title !== newBlock.node.title)
+	// Defensive invariant: block.id and activity.Name are identical by construction.
+	if (currentBlock?.activity?.Name !== newBlock?.activity?.Name)
 	{
 		return true;
 	}
 
-	for (const [key: string] of Object.entries(newBlock?.activity?.Properties ?? {}))
+	if (currentBlock?.activity?.Type !== newBlock?.activity?.Type)
 	{
-		const currentBlockProperty = currentBlock?.activity?.Properties?.[key] ?? null;
-		const newBlockProperty = newBlock.activity.Properties[key];
+		return true;
+	}
 
-		if (!deepEqual(currentBlockProperty, newBlockProperty))
+	if (currentBlock?.node?.title !== newBlock?.node?.title)
+	{
+		return true;
+	}
+
+	const currentProperties = currentBlock?.activity?.Properties ?? {};
+	const newProperties = newBlock?.activity?.Properties ?? {};
+
+	// Union of both key sets: detects properties removed in the new block too.
+	const keys: Set<string> = new Set([...Object.keys(currentProperties), ...Object.keys(newProperties)]);
+	for (const key: string of keys)
+	{
+		if (!deepEqual(currentProperties[key] ?? null, newProperties[key] ?? null))
 		{
 			return true;
 		}
@@ -52,14 +67,6 @@ export function isBlockActivated(block: Block): boolean
 	}
 
 	return block.activity.Activated !== 'N';
-}
-
-export function getBlockUserTitle(block: Block): ?string
-{
-	const activityTitle = block.activity?.Properties?.Title;
-	const defaultNodeTitle = block.node?.title;
-
-	return activityTitle === defaultNodeTitle ? null : activityTitle;
 }
 
 export function getContextMenuName(blockId: BlockId): string

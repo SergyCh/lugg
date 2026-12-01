@@ -17,4 +17,4 @@ $MESS["CRM_BIC_LSH_FIELD_STATUS_SEMANTIC"] = "Мәртебе түрі";
 $MESS["CRM_BIC_LSH_FIELD_STATUS_SEMANTIC_ID"] = "Мәртебе түрінің идентификаторы";
 $MESS["CRM_BIC_LSH_FIELD_TYPE_ID"] = "Жазба түрі";
 $MESS["CRM_BIC_LSH_TABLE"] = "Лид: мәртебе тарихы";
-$MESS["CRM_BIC_LSH_TABLE_DESCRIPTION_FULL"] = "Жинақта лидтің мәртебесінің өзгеруі туралы мәліметтер бар.";
+$MESS["CRM_BIC_LSH_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "CRM лидтерінің мәртебе тарихы туралы деректер: мәртебенің жасалу және өзгеру жазбалары, күндері, жауаптылары және лид мәртебелері.";

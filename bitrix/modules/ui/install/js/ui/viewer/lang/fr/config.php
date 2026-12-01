@@ -1,6 +1,12 @@
 <?php
+$MESS["JS_UI_VIEWER_AUDIO_DOWNLOAD"] = "Télécharger le fichier audio";
+$MESS["JS_UI_VIEWER_AUDIO_PLAYBACK_ERROR"] = "Le navigateur ne peut pas lire ce fichier audio. Vous pouvez télécharger le fichier et le lire dans une autre application.";
+$MESS["JS_UI_VIEWER_AUDIO_PLAYER_LABEL"] = "Lecteur audio";
 $MESS["JS_UI_VIEWER_DEFAULT_ERROR_TITLE"] = "C’est une erreur.";
 $MESS["JS_UI_VIEWER_IMAGE_VIEW_FULL_SIZE_MSGVER_1"] = "Afficher le fichier original";
+$MESS["JS_UI_VIEWER_ITEM_ACTION_COPY_LINK"] = "Copier le lien";
+$MESS["JS_UI_VIEWER_ITEM_ACTION_COPY_LINK_ERROR"] = "Erreur de copie du lien.";
+$MESS["JS_UI_VIEWER_ITEM_ACTION_COPY_LINK_SUCCESS"] = "Lien copié.";
 $MESS["JS_UI_VIEWER_ITEM_ACTION_DELETE"] = "Supprimer";
 $MESS["JS_UI_VIEWER_ITEM_ACTION_DOWNLOAD"] = "Télécharger";
 $MESS["JS_UI_VIEWER_ITEM_ACTION_EDIT"] = "Éditer";

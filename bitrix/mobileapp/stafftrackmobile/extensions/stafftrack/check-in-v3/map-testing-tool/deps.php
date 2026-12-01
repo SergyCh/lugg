@@ -4,6 +4,7 @@ return [
 	'extensions' => [
 		'alert',
 		'bottom-sheet',
+		'feature-flag',
 		'layout/ui/map',
 		'layout/ui/scroll-view',
 		'loc',
@@ -15,8 +16,12 @@ return [
 		'ui-system/layout/box',
 		'ui-system/typography/text',
 		'utils/test',
+		'stafftrack:check-in-v3/auto-check-in',
+		'stafftrack:check-in-v3/auto-check-in/geo-state-machine',
 		'stafftrack:check-in-v3/auto-check-in/telemetry',
+		'stafftrack:check-in-v3/current-location',
 		'stafftrack:check-in-v3/enums',
+		'stafftrack:layout/check-in-v3/marker-type',
 		'stafftrack:layout/check-in-v3/tabs/shifts/content',
 	],
 	'bundle' => [
@@ -24,5 +29,11 @@ return [
 		'./src/help-sheet',
 		'./src/telemetry-view',
 		'./src/telemetry-panel',
+		'./src/raw-fix-verdict',
+		'./src/raw-fix-classifier',
+		'./src/raw-fix-store',
+		'./src/raw-fix-recorder',
+		'./src/raw-fix-layers',
+		'./src/raw-fix-panel',
 	],
 ];

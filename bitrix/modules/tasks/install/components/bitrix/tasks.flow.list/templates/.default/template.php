@@ -14,6 +14,7 @@ use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\UI\Extension;
 use Bitrix\Main\Web\Json;
 use Bitrix\Main\Web\Uri;
+use Bitrix\Tasks\Flow\Integration\AI\FlowCopilotFeature;
 use Bitrix\Tasks\Helper\RestrictionUrl;
 
 $bodyClass = $APPLICATION->GetPageProperty('BodyClass');
@@ -24,7 +25,6 @@ Extension::load([
 	'tasks.flow.view-form',
 	'tasks.flow.team-popup',
 	'tasks.flow.task-queue',
-	'tasks.flow.copilot-advice',
 	'pull.queuemanager',
 	'ui.icon-set.main',
 	'ui.info-helper',
@@ -33,8 +33,15 @@ Extension::load([
 	'ui.manual',
 	'ui.counter',
 	'ui.notification',
-	'ai.copilot-chat.ui',
 ]);
+
+if (FlowCopilotFeature::isOn())
+{
+	Extension::load([
+		'tasks.flow.copilot-advice',
+		'ai.copilot-chat.ui',
+	]);
+}
 
 $isV2Form = \Bitrix\Tasks\V2\FormV2Feature::isOn();
 Extension::load([

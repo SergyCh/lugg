@@ -19,6 +19,8 @@ use Bitrix\Bizproc\Internal\Service\DataView\DataViewValidator;
 use Bitrix\Bizproc\Internal\Service\DataView\MaterializeService;
 use Bitrix\Bizproc\Public\Command\StorageField\AddStorageFieldCommand;
 use Bitrix\Bizproc\Public\Command\StorageField\AddStorageFieldCommandHandler;
+use Bitrix\Bizproc\Public\Command\StorageField\DeleteStorageFieldCommand;
+use Bitrix\Bizproc\Public\Command\StorageField\DeleteStorageFieldCommandHandler;
 use Bitrix\Bizproc\Public\Command\StorageField\UpdateStorageFieldCommand;
 use Bitrix\Bizproc\Public\Command\StorageField\UpdateStorageFieldCommandHandler;
 use Bitrix\Bizproc\Public\Command\StorageType\AddStorageTypeCommand;
@@ -26,6 +28,7 @@ use Bitrix\Bizproc\Public\Command\StorageType\AddStorageTypeCommandHandler;
 use Bitrix\Bizproc\Public\Command\StorageType\UpdateStorageTypeCommand;
 use Bitrix\Bizproc\Public\Command\StorageType\UpdateStorageTypeCommandHandler;
 use Bitrix\Bizproc\Public\DataView\Exception\RecomputeInProgressException;
+use Bitrix\Bizproc\Public\Provider\SourceCatalogProvider;
 use Bitrix\Main\Application;
 use Bitrix\Main\DB\Connection;
 use Bitrix\Main\DI\ServiceLocator;
@@ -37,11 +40,13 @@ final class SaveDataViewCommandHandler
 	private DataViewRepositoryInterface $dataViewRepository;
 	private StorageTypeRepositoryInterface $storageTypeRepository;
 	private StorageFieldRepositoryInterface $storageFieldRepository;
+	private SourceCatalogProvider $sourceCatalog;
 
 	public function __construct()
 	{
 		$locator = ServiceLocator::getInstance();
 		$this->validator = $locator->get('bizproc.service.dataView.validator');
+		$this->sourceCatalog = new SourceCatalogProvider();
 		$this->materializeService = $locator->get('bizproc.service.dataView.materializeService');
 		$this->dataViewRepository = Container::getDataViewRepository();
 		$this->storageTypeRepository = Container::getStorageTypeRepository();
@@ -93,9 +98,18 @@ final class SaveDataViewCommandHandler
 			$ownerTemplateId = $command->ownerTemplateId ?? $existing?->getOwnerTemplateId();
 			ColumnResolver::assertTemplateSourcesOwned($command->definition, $ownerTemplateId);
 			$this->validator->assertReferencedViewsOwned($command->definition, $ownerTemplateId);
+			$this->sourceCatalog->assertDefinitionSourcesAvailable(
+				$command->definition,
+				$command->actorId,
+				$ownerTemplateId,
+			);
 
 			$definition = $command->definition;
-			$columns = $this->validator->assertValid($definition, $command->storageTypeId);
+			$columns = $this->validator->assertValid(
+				$definition,
+				$command->storageTypeId,
+				$existing?->getDefinition(),
+			);
 			$definition['columns'] = $columns;
 
 			return $this->persistDefinition($command, $existing, $definition, $columns);
@@ -294,11 +308,13 @@ final class SaveDataViewCommandHandler
 		foreach ($columns as $column)
 		{
 			$code = $column['code'];
+			$existingField = $existingByCode[$code] ?? null;
 			$storageField = (new StorageField())
 				->setStorageId($storageTypeId)
 				->setCode($code)
+				// the editor does not carry the description of a column, so a save keeps the stored one
+				->setDescription($column['description'] ?? $existingField?->getDescription())
 				->setName($column['title'] !== '' ? $column['title'] : $code)
-				->setDescription($column['description'] ?? null)
 				->setType($column['type'])
 				->setMultiple($column['multiple'])
 				->setMandatory(false)
@@ -306,31 +322,51 @@ final class SaveDataViewCommandHandler
 			;
 			$sort += 100;
 
-			if (isset($existingByCode[$code]))
-			{
-				$existingField = $existingByCode[$code];
-				if ($this->isFieldUpToDate($existingField, $storageField))
-				{
-					continue;
-				}
-
-				$storageField->setId($existingField->getId());
-				(new UpdateStorageFieldCommandHandler())(
-					new UpdateStorageFieldCommand(storageField: $storageField)
-				);
-			}
-			else
+			if ($existingField === null)
 			{
 				(new AddStorageFieldCommandHandler())(
 					new AddStorageFieldCommand(storageField: $storageField)
 				);
+
+				continue;
 			}
+
+			if ((string)$existingField->getType() !== (string)$storageField->getType())
+			{
+				$this->recreateField($storageTypeId, (int)$existingField->getId(), $storageField);
+
+				continue;
+			}
+
+			if ($this->isFieldUpToDate($existingField, $storageField))
+			{
+				continue;
+			}
+
+			$storageField->setId($existingField->getId());
+			(new UpdateStorageFieldCommandHandler())(
+				new UpdateStorageFieldCommand(storageField: $storageField)
+			);
 		}
 	}
 
 	/**
-	 * Compares exactly the attributes the update path writes: TYPE and CODE are immutable for
-	 * existing fields (the mapper never rewrites them, ColumnResolver rejects type changes).
+	 * The type of a storage field is immutable, so a column that changed its type gets its field
+	 * created anew: the data of a data view is derived and is rewritten by the materialization that
+	 * follows the save. Value writers cache the field map of the storage, so the dropped field must
+	 * not stay in it.
+	 */
+	private function recreateField(int $storageTypeId, int $existingFieldId, StorageField $storageField): void
+	{
+		(new DeleteStorageFieldCommandHandler())(new DeleteStorageFieldCommand($existingFieldId));
+		(new AddStorageFieldCommandHandler())(new AddStorageFieldCommand(storageField: $storageField));
+
+		Container::getStorageFieldValueRepository()?->resetFieldMapCache($storageTypeId);
+	}
+
+	/**
+	 * Compares exactly the attributes the update path writes: CODE is immutable for existing fields
+	 * (the mapper never rewrites it) and a changed TYPE is handled by recreating the field.
 	 */
 	private function isFieldUpToDate(StorageField $existing, StorageField $target): bool
 	{

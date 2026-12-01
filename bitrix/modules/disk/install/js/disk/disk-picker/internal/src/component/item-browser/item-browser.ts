@@ -4,24 +4,42 @@ import { Outline } from 'ui.icon-set.api.vue';
 import { defineComponent } from 'ui.vue3';
 import { TextXs } from 'ui.system.typography.vue';
 
-import { ObjectTypeFilter, SearchQueryLength, StageType, ViewMode } from '../../const/picker';
-import { type ViewModeValue } from '../../const/types';
+import {
+	ObjectTypeFilter,
+	SearchQueryLength,
+	SelectionMode,
+	SORTABLE_TABLE_FIELDS,
+	StageType,
+	ViewMode,
+} from '../../const/picker';
+import { type SortableTableField, type ViewModeValue } from '../../const/types';
+import { changeTableOrder } from '../../feature/change-order/change-order';
 import { loadNextPage, retryNextPage } from '../../feature/load-next-page/load-next-page';
 import { retryInitialStage } from '../../feature/load-initial-stage/load-initial-stage';
-import { reloadCurrentFeed } from '../../feature/open-folder/open-folder';
+import { openParentFolder, reloadCurrentFeed } from '../../feature/open-folder/open-folder';
 import { searchItems } from '../../feature/search-items/search-items';
+import { resolveCollectionName, resolveFallbackTitle } from '../../lib/collection-name/collection-name';
 import { compareDateGroups, resolveDateGroup, type DateGroup } from '../../lib/date-group/date-group';
 import { errorMessageCode } from '../../lib/error-message/error-message';
+import { DEFAULT_METRICS, readMetrics, type PickerMetrics } from '../../lib/metrics/metrics';
 import {
 	focusCompositeItem,
+	isSortHeaderId,
+	isTextEntryTarget,
 	resolveCompositeNavigationIndex,
+	resolveFallbackId,
 	scrollOffsetForEntry,
+	SORT_HEADER_PREFIX,
+	takeCurrentFocus,
+	type CompositeItemId,
 	type CompositeNavigationKey,
+	type DeferredFocus,
 } from '../../lib/composite-navigation/composite-navigation';
 import { useItemStore } from '../../model/item/item';
 import { type PickerItem } from '../../model/item/types';
 import { useSelectionStore } from '../../model/selection/selection';
 import { useSessionStore } from '../../model/session/session';
+import { useSourceStore } from '../../model/source/source';
 import { ItemRowSkeleton } from '../item-row-skeleton/item-row-skeleton';
 import { EmptyState } from '../empty-state/empty-state';
 import { ItemRow } from '../item-row/item-row';
@@ -29,21 +47,17 @@ import { ItemTable } from '../item-table/item-table';
 
 import './item-browser.css';
 
-// 52px row — the inset and the icon inside it — plus the 8px gap below, mirroring item-row.css.
-const LIST_ROW_HEIGHT = 60;
-// 28px of label plus its 4px above and below: the element is content-box, so the padding is
-// added to the height and the row it occupies is 36. The virtual scroll counts this number for
-// every group, so an undercount here shifts the rows below by 8px per group.
-const GROUP_TITLE_HEIGHT = 36;
-// The same 52 plus 8 as the list row, here from the cells' inset and the border-spacing in
-// item-table.css, so the two views scroll alike.
-const TABLE_ROW_HEIGHT = 60;
+// Row and group advances are not declared here: they are read off the layout at mount, from the
+// same custom properties the stylesheets lay the rows out with (see lib/metrics).
 const VIRTUAL_VIEWPORT_HEIGHT = 640;
 const VIRTUAL_OVERSCAN = 440;
 const PAGINATION_ROOT_MARGIN = '120px 0px';
 // The swap animation in item-browser.css: 300ms of travel plus the 210ms the last staggered
 // row waits before it starts. The class has to outlive both.
 const SWITCH_ANIMATION_MS = 510;
+// Retry of a stalled pagination is the last stop of the vertical axis, after the rows.
+const RETRY_ID = 'retry';
+const VERTICAL_KEYS = ['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp'];
 
 // The row as a whole, in both views. `data-composite-id` sits on the element that holds the
 // tab stop, and the eye of the row is not inside it - a sibling in the list, a cell of its
@@ -51,14 +65,26 @@ const SWITCH_ANIMATION_MS = 510;
 const ROW_SELECTOR = '.disk-picker-item-row-wrap, .disk-picker-item-table__row';
 
 // The item the event came from, whichever element of the row holds the focus.
-function compositeIdOfEvent(event: Event): number | null
+function compositeIdOfEvent(event: Event): CompositeItemId | null
 {
 	const target = event.target as HTMLElement;
 	const holder = target.closest<HTMLElement>('[data-composite-id]')
 		?? target.closest<HTMLElement>(ROW_SELECTOR)?.querySelector<HTMLElement>('[data-composite-id]')
 		?? null;
 
-	return holder === null ? null : Number(holder.dataset.compositeId);
+	if (holder === null)
+	{
+		return null;
+	}
+
+	const rawId = holder.dataset.compositeId ?? '';
+
+	return rawId === RETRY_ID || isSortHeaderId(rawId) ? rawId : Number(rawId);
+}
+
+function sortHeaderId(field: SortableTableField): string
+{
+	return `${SORT_HEADER_PREFIX}${field}`;
 }
 
 type ItemGroup = {
@@ -74,6 +100,22 @@ type VirtualEntry = {
 	item: PickerItem | null,
 	top: number,
 	height: number,
+	groupKey: string,
+	positionInSet: number,
+	setSize: number,
+};
+
+type VirtualListBlock = {
+	kind: 'title',
+	key: string,
+	entry: VirtualEntry,
+	hidden: boolean,
+	staggerStep: number,
+} | {
+	kind: 'list',
+	key: string,
+	label: string,
+	rows: { entry: VirtualEntry, staggerStep: number }[],
 };
 
 type VirtualWindow<T> = {
@@ -81,6 +123,9 @@ type VirtualWindow<T> = {
 	top: number,
 	bottom: number,
 };
+
+// The index of the first rendered row keeps the row numbers of the grid absolute.
+type VirtualTableWindow = VirtualWindow<PickerItem> & { start: number };
 
 function firstEntryAfter<T extends { top: number, height: number }>(items: T[], offset: number): number
 {
@@ -122,6 +167,13 @@ function firstEntryAtOrAfter<T extends { top: number }>(items: T[], offset: numb
 	return low;
 }
 
+// The swap animation delays a node by its 1-based position in the flat layout the list had before
+// the group lists wrapped its rows: eight steps of 30ms, the status first and the top spacer at 0.
+export function staggerStep(flatPosition: number): number
+{
+	return Math.min(Math.max(flatPosition - 2, 0), 7);
+}
+
 export function windowByOffset<T extends { top: number, height: number }>(
 	items: T[],
 	scrollTop: number,
@@ -158,11 +210,13 @@ export const ItemBrowser = defineComponent({
 	{
 		// Uneven lengths read as a list of names rather than as a pattern; the count fills the
 		// visible height of the list at its own row advance.
-		return { ViewMode, skeletonWidths: [230, 180, 260, 200, 150, 240, 190] };
+		return { ViewMode, SelectionMode, skeletonWidths: [230, 180, 260, 200, 150, 240, 190] };
 	},
 	data(): {
 		pendingNavFocus: boolean,
-		focusedObjectId: number | null,
+		preferredNavFocusId: number | null,
+		pendingFocus: DeferredFocus | null,
+		focusedObjectId: CompositeItemId | null,
 		virtualScrollTop: number,
 		paginationObserver: IntersectionObserver | null,
 		scrollFrame: number | null,
@@ -172,10 +226,13 @@ export const ItemBrowser = defineComponent({
 		switchPending: boolean,
 		switchDirection: 'forward' | 'back' | 'none',
 		crumbCount: number,
+		metrics: PickerMetrics,
 		}
 	{
 		return {
 			pendingNavFocus: false,
+			preferredNavFocusId: null,
+			pendingFocus: null,
 			focusedObjectId: null,
 			virtualScrollTop: 0,
 			paginationObserver: null,
@@ -186,6 +243,7 @@ export const ItemBrowser = defineComponent({
 			switchPending: false,
 			switchDirection: 'none',
 			crumbCount: 0,
+			metrics: { ...DEFAULT_METRICS },
 		};
 	},
 	computed: {
@@ -207,10 +265,11 @@ export const ItemBrowser = defineComponent({
 		{
 			return this.session.viewMode;
 		},
-		focusObjectId(): number | null
+		// The roving point across rows and the pagination Retry: whatever last took
+		// focus, as long as it is still on the axis, else the active/first row.
+		focusObjectId(): CompositeItemId | null
 		{
-			const focusedExists = this.items.some((item) => item.objectId === this.focusedObjectId);
-			if (focusedExists)
+			if (this.focusedObjectId !== null && this.navigationIds.includes(this.focusedObjectId))
 			{
 				return this.focusedObjectId;
 			}
@@ -220,6 +279,50 @@ export const ItemBrowser = defineComponent({
 			return this.items.some((item) => item.objectId === activeObjectId)
 				? activeObjectId
 				: this.items[0]?.objectId ?? null;
+		},
+		// Numeric-only view of focusObjectId for the table, whose prop never accepts
+		// the Retry key: while it or a sort header holds focus, no row claims the table's own point.
+		tableFocusObjectId(): number | null
+		{
+			if (this.headerFocusId !== null)
+			{
+				return null;
+			}
+
+			return typeof this.focusObjectId === 'number' ? this.focusObjectId : null;
+		},
+		// The sort header holding the roving point of the group; once the headers are gone (another
+		// view, stage or a search) the point falls back to a row through focusObjectId.
+		headerFocusId(): string | null
+		{
+			const id = this.focusedObjectId;
+
+			return this.sortHeadersShown && isSortHeaderId(id) ? id as string : null;
+		},
+		sortHeadersShown(): boolean
+		{
+			return this.session.isSortAvailable && this.rowsRendered;
+		},
+		orderKey(): string
+		{
+			const order = this.session.effectiveOrder;
+
+			return `${order.field}|${order.direction}`;
+		},
+		navigationIds(): CompositeItemId[]
+		{
+			const ids: CompositeItemId[] = this.items.map((item) => item.objectId);
+			if (this.session.paginationStalled)
+			{
+				ids.push(RETRY_ID);
+			}
+
+			return ids;
+		},
+		// ALG-02: a deferred focus outlives none of these.
+		focusVersion(): string
+		{
+			return `${this.feedKey}|${this.viewMode}|${this.session.searchQuery}|${this.orderKey}`;
 		},
 		contentLoading(): boolean
 		{
@@ -260,6 +363,13 @@ export const ItemBrowser = defineComponent({
 		isEmpty(): boolean
 		{
 			return !this.session.contentLoading && !this.hasError && this.session.emptyReason === 'empty';
+		},
+		// True only in the template's row-rendering branch. `navigationIds` can stay
+		// non-empty during loading or after an error - the feed keeps the previous
+		// items in the store - so a focus retry must check this before chasing an id.
+		rowsRendered(): boolean
+		{
+			return !this.fullContentLoading && !this.hasError && !this.isEmpty;
 		},
 		errorTitle(): string
 		{
@@ -346,8 +456,10 @@ export const ItemBrowser = defineComponent({
 		virtualEntries(): VirtualEntry[]
 		{
 			const entries: VirtualEntry[] = [];
+			const hasMore = this.session.hasMore;
 			let top = 0;
 			this.groups.forEach((group) => {
+				const setSize = hasMore ? -1 : group.items.length;
 				if (group.label)
 				{
 					entries.push({
@@ -356,20 +468,26 @@ export const ItemBrowser = defineComponent({
 						label: group.label,
 						item: null,
 						top,
-						height: GROUP_TITLE_HEIGHT,
+						height: this.metrics.groupTitle,
+						groupKey: group.key,
+						positionInSet: 0,
+						setSize,
 					});
-					top += GROUP_TITLE_HEIGHT;
+					top += this.metrics.groupTitle;
 				}
-				group.items.forEach((item) => {
+				group.items.forEach((item, index) => {
 					entries.push({
 						key: `item-${item.objectId}`,
 						type: 'item',
 						label: '',
 						item,
 						top,
-						height: LIST_ROW_HEIGHT,
+						height: this.metrics.listRow,
+						groupKey: group.key,
+						positionInSet: index + 1,
+						setSize,
 					});
-					top += LIST_ROW_HEIGHT;
+					top += this.metrics.listRow;
 				});
 			});
 
@@ -379,21 +497,107 @@ export const ItemBrowser = defineComponent({
 		{
 			return windowByOffset(this.virtualEntries, this.virtualScrollTop);
 		},
-		virtualTableWindow(): VirtualWindow<PickerItem>
+		// The window as the accessibility tree reads it: the rows of a group in the window form one
+		// list named after its heading, which may itself be out of the window. The heading stays a
+		// direct child in its place and is hidden only while the list carries its name.
+		virtualListBlocks(): VirtualListBlock[]
 		{
+			const entries = this.virtualListWindow.items;
+			const groupsWithRows = new Set(
+				entries.filter((entry) => entry.type === 'item').map((entry) => entry.groupKey),
+			);
+			const labels = new Map(this.groups.map((group) => [group.key, group.label]));
+			const blocks: VirtualListBlock[] = [];
+			let list: Extract<VirtualListBlock, { kind: 'list' }> | null = null;
+			entries.forEach((entry, index) => {
+				// The status is first and the top spacer second in the flat layout.
+				const step = staggerStep(index + 3);
+				if (entry.type === 'group')
+				{
+					list = null;
+					blocks.push({
+						kind: 'title',
+						key: entry.key,
+						entry,
+						hidden: groupsWithRows.has(entry.groupKey),
+						staggerStep: step,
+					});
+
+					return;
+				}
+
+				const key = `list-${entry.groupKey}`;
+				if (list === null || list.key !== key)
+				{
+					list = { kind: 'list', key, label: labels.get(entry.groupKey) || this.collectionName, rows: [] };
+					blocks.push(list);
+				}
+				list.rows.push({ entry, staggerStep: step });
+			});
+
+			return blocks;
+		},
+		// The flat positions of the nodes after the rows: the table stands at 2 and the list ends in
+		// its bottom spacer; then come the pagination Retry, the sentinel and the overlay.
+		tailStaggerSteps(): { bottomSpacer: number, more: number, sentinel: number, overlay: number }
+		{
+			const last = this.viewMode === ViewMode.Table ? 2 : this.virtualListWindow.items.length + 3;
+			const sentinel = last + (this.session.paginationStalled ? 2 : 1);
+
+			return {
+				bottomSpacer: staggerStep(last),
+				more: staggerStep(last + 1),
+				sentinel: staggerStep(sentinel),
+				overlay: staggerStep(sentinel + 1),
+			};
+		},
+		virtualTableWindow(): VirtualTableWindow
+		{
+			const rowHeight = this.metrics.tableRow;
 			const start = Math.max(0, Math.floor(
-				(this.virtualScrollTop - VIRTUAL_OVERSCAN) / TABLE_ROW_HEIGHT,
+				(this.virtualScrollTop - VIRTUAL_OVERSCAN) / rowHeight,
 			));
 			const visibleCount = Math.ceil(
-				(VIRTUAL_VIEWPORT_HEIGHT + 2 * VIRTUAL_OVERSCAN) / TABLE_ROW_HEIGHT,
+				(VIRTUAL_VIEWPORT_HEIGHT + 2 * VIRTUAL_OVERSCAN) / rowHeight,
 			);
 			const end = Math.min(this.items.length, start + visibleCount);
 
 			return {
 				items: this.items.slice(start, end),
-				top: start * TABLE_ROW_HEIGHT,
-				bottom: (this.items.length - end) * TABLE_ROW_HEIGHT,
+				top: start * rowHeight,
+				bottom: (this.items.length - end) * rowHeight,
+				start,
 			};
+		},
+		collectionName(): string
+		{
+			const session = this.session;
+			const source = useSourceStore().sources.find((entry) => entry.storageId === session.storageId);
+
+			return resolveCollectionName({
+				searchActive: this.searchActive,
+				crumbNames: session.breadcrumbs.map((crumb) => crumb.name),
+				fallbackTitle: resolveFallbackTitle({
+					isRecent: session.stageType === StageType.Recent,
+					sourceTitle: source?.title ?? null,
+				}),
+			});
+		},
+		// The name of the collection group: the view it shows, never the live announcement. The empty
+		// and error states are named by their titles, as the container is their stable focus point.
+		collectionLabel(): string
+		{
+			if (this.hasError)
+			{
+				return this.errorTitle;
+			}
+
+			if (this.isEmpty)
+			{
+				return this.emptyTitle;
+			}
+
+			return this.collectionName;
 		},
 		announcement(): string
 		{
@@ -434,7 +638,10 @@ export const ItemBrowser = defineComponent({
 			// navigation, playing it there with the wrong direction. If the content is on screen by
 			// the next tick, it is the new content and it travels now.
 			this.$nextTick(() => this.runPendingSwitch());
-			if (root && root.contains(document.activeElement))
+			// ALG-01: also claim focus for a control outside this group (a breadcrumb
+			// link) that armed the handoff before triggering this navigation.
+			const handoff = this.session.consumeFocusHandoffToFiles();
+			if (handoff || (root && root.contains(document.activeElement)))
 			{
 				this.pendingNavFocus = true;
 			}
@@ -451,12 +658,86 @@ export const ItemBrowser = defineComponent({
 		{
 			this.switchDirection = 'none';
 			this.markSwitch();
+			// The scrolling box goes back to the top together with the count of where it stands.
+			// Left behind, it kept its old offset while the virtual window rendered the rows of
+			// the top: the new projection came up blank and jumped into place at the first scroll
+			// event. Both projections of the same feed are laid out differently — a list carries
+			// group titles, a table does not — so there is no offset to carry over.
+			const root = this.$el as HTMLElement | null;
+			if (root)
+			{
+				root.scrollTop = 0;
+			}
+
 			this.virtualScrollTop = 0;
+			this.pendingScrollTop = 0;
 			this.$nextTick(() => this.observePaginationSentinel());
+			// The keyboard is the exception to the reset above: a roving point inside the group
+			// keeps its row, and the scroll follows it to where the new projection put it.
+			if (root && root.contains(document.activeElement) && this.focusObjectId !== null)
+			{
+				this.$nextTick(() => this.moveFocusTo(this.focusObjectId as CompositeItemId));
+			}
+		},
+		// A new order brings the first page of the same feed: the box goes back to the top together
+		// with the count of where it stands, same as on a change of feed.
+		orderKey(): void
+		{
+			const root = this.$el as HTMLElement | null;
+			if (root)
+			{
+				root.scrollTop = 0;
+			}
+
+			this.virtualScrollTop = 0;
+			this.pendingScrollTop = 0;
 		},
 		'items.length': function(): void
 		{
 			this.$nextTick(() => this.observePaginationSentinel());
+			// Backstop for handleRetryContent/handleResetFilters on a stage that never
+			// toggles contentLoading (e.g. Recent, filtered locally).
+			if (this.pendingNavFocus)
+			{
+				this.pendingNavFocus = false;
+				this.$nextTick(() => this.focusAfterNavigation());
+			}
+		},
+		// ALG-01: the pagination Retry leaves the roving axis once its page loads.
+		navigationIds(ids: CompositeItemId[], previousIds: CompositeItemId[]): void
+		{
+			const active = document.activeElement;
+			const focusedKey = active instanceof HTMLElement ? active.dataset.compositeId ?? null : null;
+			// A sort header is not on the axis of rows: a reload under it leaves the focus where it is.
+			if (focusedKey === null || isSortHeaderId(focusedKey) || ids.some((id) => String(id) === focusedKey))
+			{
+				return;
+			}
+
+			const root = this.$el as HTMLElement | undefined;
+			if (!root || !(active === document.body || root.contains(active)))
+			{
+				return;
+			}
+
+			// A folder just left by Backspace already armed a preferred target in the
+			// `feedKey` watcher above (same flush, registered earlier). A parent page
+			// served straight from cache updates `navigationIds` synchronously too, with
+			// no later `items.length`/`contentLoading` change to consume the pending flag
+			// - route through `focusAfterNavigation` here instead of the generic
+			// positional fallback, or focus lands on a row picked by position rather than
+			// the folder the user backed out of.
+			if (this.pendingNavFocus)
+			{
+				this.pendingNavFocus = false;
+				this.$nextTick(() => this.focusAfterNavigation());
+
+				return;
+			}
+
+			const previousIndex = previousIds.findIndex((id) => String(id) === focusedKey);
+			const fallbackId = resolveFallbackId(ids, null, previousIndex);
+			this.$nextTick(() => this.focusRowOrStablePoint(fallbackId));
 		},
 		contentLoading(loading: boolean): void
 		{
@@ -489,6 +770,7 @@ export const ItemBrowser = defineComponent({
 	},
 	mounted(): void
 	{
+		this.metrics = readMetrics(this.$el as Element);
 		this.crumbCount = this.session.breadcrumbs.length;
 		this.paginationObserver = new IntersectionObserver(
 			(entries) => {
@@ -578,12 +860,13 @@ export const ItemBrowser = defineComponent({
 		{
 			return Loc.getMessage(messageCode, replacements) ?? '';
 		},
-		// Focus the first row of the new feed, or the list container itself for an empty
-		// feed, so keyboard focus is never lost after a navigation. Skip it if the user
-		// moved focus elsewhere while the feed was loading.
+		// Restore focus in the new feed: the folder Backspace just left, else the first row,
+		// else the stable point. Skip it if the user moved focus elsewhere while loading.
 		focusAfterNavigation(): void
 		{
 			const root = this.$el as HTMLElement | undefined;
+			const preferredId = this.preferredNavFocusId;
+			this.preferredNavFocusId = null;
 			if (!root)
 			{
 				return;
@@ -596,8 +879,174 @@ export const ItemBrowser = defineComponent({
 				return;
 			}
 
-			const first = root.querySelector<HTMLElement>('[data-composite-id]');
-			(first ?? root).focus();
+			this.focusRowOrStablePoint(resolveFallbackId(this.navigationIds, preferredId, 0));
+		},
+		// Entry point of the files group for Tab: the roving row, else the state's own
+		// control (Retry, Reset), else the container itself.
+		focusEntry(): boolean
+		{
+			if (!this.$el)
+			{
+				return false;
+			}
+
+			if (this.headerFocusId !== null)
+			{
+				this.moveFocusToHeader(this.headerFocusId);
+
+				return true;
+			}
+
+			this.focusRowOrStablePoint(resolveFallbackId(this.navigationIds, this.focusObjectId, 0));
+
+			return true;
+		},
+		focusRowOrStablePoint(id: CompositeItemId | null): void
+		{
+			if (id !== null)
+			{
+				this.moveFocusTo(id);
+
+				return;
+			}
+
+			const root = this.$el as HTMLElement;
+			(root.querySelector<HTMLElement>('button:not([disabled])') ?? root).focus();
+		},
+		// ALG-01: Retry/Reset are about to be removed by the content they requested, and Vue
+		// patches the DOM only on the next flush - not synchronously here. Without this, focus
+		// stays on the vanishing button until that patch runs, and the browser drops it to body
+		// in the gap. Claiming the group's own root now, while the button is still focused,
+		// keeps focus inside the files group for that whole gap; focusAfterNavigation still
+		// moves it on to the real target once the response lands.
+		claimStableFocus(): void
+		{
+			const root = this.$el as HTMLElement | undefined;
+			if (root && root.contains(document.activeElement))
+			{
+				root.focus();
+			}
+		},
+		// Scrolls the target into the virtual window and focuses it once rendered. A newer
+		// request replaces the pending one before the tick runs, so the last command wins.
+		moveFocusTo(id: CompositeItemId): void
+		{
+			const root = this.$el as HTMLElement;
+			const index = this.navigationIds.indexOf(id);
+			if (index < 0)
+			{
+				return;
+			}
+
+			// A method may be called on a bare object in a test, where no data is set up.
+			const metrics = this.metrics ?? DEFAULT_METRICS;
+			const rowHeight = this.viewMode === ViewMode.Table ? metrics.tableRow : metrics.listRow;
+			const viewportHeight = root.clientHeight || VIRTUAL_VIEWPORT_HEIGHT;
+			let nextScrollTop = root.scrollHeight - viewportHeight;
+			if (id !== RETRY_ID)
+			{
+				const entryTop = this.viewMode === ViewMode.Table
+					? index * metrics.tableRow
+					: this.virtualEntries.find((entry) => entry.item?.objectId === id)?.top ?? 0;
+				nextScrollTop = scrollOffsetForEntry(entryTop, rowHeight, root.scrollTop, viewportHeight);
+			}
+			// Tracked for both rows and Retry, so the group keeps a single roving point.
+			this.focusedObjectId = id;
+
+			root.scrollTop = Math.max(0, nextScrollTop);
+			this.pendingScrollTop = root.scrollTop;
+			this.virtualScrollTop = root.scrollTop;
+			this.pendingFocus = { id, version: this.focusVersion };
+			this.$nextTick(() => this.applyPendingFocus());
+		},
+		// The headers stick to the top of the box, so the focus needs no scroll to reach them.
+		moveFocusToHeader(id: string): void
+		{
+			this.focusedObjectId = id;
+			this.pendingFocus = { id, version: this.focusVersion };
+			this.$nextTick(() => this.applyPendingFocus());
+		},
+		handleSort(field: SortableTableField): void
+		{
+			void changeTableOrder(field, this.session.callbacks);
+		},
+		// ADR Q3: the arrows across walk the headers without wrapping; any key down the axis lands on
+		// the first row, End and PageDown on the last one.
+		handleHeaderKeydown(event: KeyboardEvent, id: string): void
+		{
+			if (event.key === 'ArrowLeft' || event.key === 'ArrowRight')
+			{
+				event.preventDefault();
+				const fields = SORTABLE_TABLE_FIELDS;
+				const index = fields.indexOf(id.slice(SORT_HEADER_PREFIX.length) as SortableTableField);
+				const nextIndex = resolveCompositeNavigationIndex(index, fields.length, event.key, 1);
+				this.moveFocusToHeader(sortHeaderId(fields[nextIndex]));
+
+				return;
+			}
+
+			if (!VERTICAL_KEYS.includes(event.key))
+			{
+				return;
+			}
+
+			event.preventDefault();
+			if (this.overlayContentLoading)
+			{
+				event.stopPropagation();
+
+				return;
+			}
+
+			const rowIds = this.items.map((item) => item.objectId);
+			if (event.key === 'ArrowUp' || rowIds.length === 0)
+			{
+				return;
+			}
+
+			const toLast = event.key === 'End' || event.key === 'PageDown';
+			this.moveFocusTo(toLast ? rowIds[rowIds.length - 1] : rowIds[0]);
+		},
+		applyPendingFocus(): void
+		{
+			const pending = takeCurrentFocus(this.pendingFocus, this.focusVersion);
+			this.pendingFocus = null;
+			if (pending === null)
+			{
+				return;
+			}
+
+			if (focusCompositeItem(this.$el as HTMLElement, pending.id))
+			{
+				return;
+			}
+
+			// No row exists to focus while loading/error/empty hide them, even though
+			// navigationIds still lists them - retrying the same id would loop forever.
+			// Fall back to the group's stable point and arm a later restore instead.
+			if (!this.rowsRendered)
+			{
+				this.pendingNavFocus = true;
+				this.focusRowOrStablePoint(null);
+
+				return;
+			}
+
+			this.focusRowOrStablePoint(resolveFallbackId(this.navigationIds, null, 0));
+		},
+		handleBackspace(event: KeyboardEvent): void
+		{
+			if (isTextEntryTarget(event.target))
+			{
+				return;
+			}
+
+			event.preventDefault();
+			const leavingFolderId = openParentFolder(this.session.callbacks);
+			if (leavingFolderId !== null)
+			{
+				this.preferredNavFocusId = leavingFolderId;
+			}
 		},
 		// The focus lands on the eye of a row as readily as on the row itself, and the tab
 		// stop has to follow it there: the row is found the same way the arrows find it.
@@ -611,8 +1060,27 @@ export const ItemBrowser = defineComponent({
 		},
 		handleCompositeKeydown(event: KeyboardEvent): void
 		{
-			const keys = ['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp'];
-			if (!keys.includes(event.key))
+			if (event.key === 'Backspace')
+			{
+				this.handleBackspace(event);
+
+				return;
+			}
+
+			if (isTextEntryTarget(event.target))
+			{
+				return;
+			}
+
+			const eventId = compositeIdOfEvent(event);
+			if (isSortHeaderId(eventId))
+			{
+				this.handleHeaderKeydown(event, eventId as string);
+
+				return;
+			}
+
+			if (!VERTICAL_KEYS.includes(event.key))
 			{
 				return;
 			}
@@ -627,43 +1095,33 @@ export const ItemBrowser = defineComponent({
 				return;
 			}
 
-			const compositeId = compositeIdOfEvent(event);
-			const currentIndex = this.items.findIndex((item) => item.objectId === compositeId);
+			const currentIndex = eventId === null ? -1 : this.navigationIds.indexOf(eventId);
 			if (currentIndex < 0)
 			{
 				return;
 			}
 
 			event.preventDefault();
-			const root = this.$el as HTMLElement;
-			const rowHeight = this.viewMode === ViewMode.Table ? TABLE_ROW_HEIGHT : LIST_ROW_HEIGHT;
-			const pageSize = Math.max(1, Math.floor((root.clientHeight || VIRTUAL_VIEWPORT_HEIGHT) / rowHeight));
-			const nextIndex = resolveCompositeNavigationIndex(
-				currentIndex,
-				this.items.length,
-				event.key as CompositeNavigationKey,
-				pageSize,
-			);
-			const item = this.items[nextIndex];
-			if (!item)
+			// The header row stands above the first row of a folder table.
+			if (event.key === 'ArrowUp' && currentIndex === 0 && eventId !== RETRY_ID && this.sortHeadersShown)
 			{
+				this.moveFocusToHeader(sortHeaderId(SORTABLE_TABLE_FIELDS[0]));
+
 				return;
 			}
 
-			const entryTop = this.viewMode === ViewMode.Table
-				? nextIndex * TABLE_ROW_HEIGHT
-				: this.virtualEntries.find((entry) => entry.item?.objectId === item.objectId)?.top ?? 0;
-			const nextScrollTop = scrollOffsetForEntry(
-				entryTop,
-				rowHeight,
-				root.scrollTop,
-				root.clientHeight || VIRTUAL_VIEWPORT_HEIGHT,
+			const root = this.$el as HTMLElement;
+			// A method may be called on a bare object in a test, where no data is set up.
+			const metrics = this.metrics ?? DEFAULT_METRICS;
+			const rowHeight = this.viewMode === ViewMode.Table ? metrics.tableRow : metrics.listRow;
+			const pageSize = Math.max(1, Math.floor((root.clientHeight || VIRTUAL_VIEWPORT_HEIGHT) / rowHeight));
+			const nextIndex = resolveCompositeNavigationIndex(
+				currentIndex,
+				this.navigationIds.length,
+				event.key as CompositeNavigationKey,
+				pageSize,
 			);
-			this.focusedObjectId = item.objectId;
-			root.scrollTop = nextScrollTop;
-			this.pendingScrollTop = nextScrollTop;
-			this.virtualScrollTop = nextScrollTop;
-			this.$nextTick(() => focusCompositeItem(root, item.objectId));
+			this.moveFocusTo(this.navigationIds[nextIndex]);
 		},
 		isActive(item: PickerItem): boolean
 		{
@@ -703,6 +1161,9 @@ export const ItemBrowser = defineComponent({
 				return;
 			}
 
+			// ALG-01: this button is about to be replaced by the loaded content.
+			this.pendingNavFocus = true;
+			this.claimStableFocus();
 			if (this.searchActive)
 			{
 				void searchItems(this.session.searchQuery, this.session.callbacks);
@@ -730,12 +1191,16 @@ export const ItemBrowser = defineComponent({
 		},
 		handleResetFilters(): void
 		{
+			// ALG-01: this button is about to be replaced by the loaded content.
+			this.pendingNavFocus = true;
+			this.claimStableFocus();
 			this.session.callbacks.resetFilters();
 		},
 	},
 	template: `
 		<div
 			class="disk-picker-item-browser"
+			data-disk-picker-group="files"
 			:class="{
 				'--navigation-blocked': overlayContentLoading,
 				'--scrolled': scrolled,
@@ -744,8 +1209,10 @@ export const ItemBrowser = defineComponent({
 				'--switch-back': switching && switchDirection === 'back',
 				'--table': viewMode === ViewMode.Table,
 			}"
+			role="group"
 			tabindex="-1"
 			:aria-busy="contentLoading"
+			:aria-label="collectionLabel"
 			@focusin="handleCompositeFocus"
 			@keydown="handleCompositeKeydown"
 			@scroll.passive="handleVirtualScroll"
@@ -791,49 +1258,85 @@ export const ItemBrowser = defineComponent({
 					:items="virtualTableWindow.items"
 					:top-spacer-height="virtualTableWindow.top"
 					:bottom-spacer-height="virtualTableWindow.bottom"
-					:focus-object-id="focusObjectId"
+					:focus-object-id="tableFocusObjectId"
+					:label="collectionName"
+					:multiselectable="session.constraints.selectionMode === SelectionMode.Multiple"
+					:row-offset="virtualTableWindow.start"
+					:row-count="session.hasMore ? -1 : items.length + 1"
+					:sortable="session.isSortAvailable"
+					:order="session.effectiveOrder"
+					:header-focus-id="headerFocusId"
+					@sort="handleSort"
 				/>
 
 				<template v-else>
 					<div
 						class="disk-picker-item-browser__spacer"
-						:style="{ height: virtualListWindow.top + 'px' }"
+						:style="{ height: virtualListWindow.top + 'px', '--disk-picker-stagger-step': 0 }"
 						aria-hidden="true"
 					></div>
-					<template v-for="entry in virtualListWindow.items" :key="entry.key">
+					<template v-for="block in virtualListBlocks" :key="block.key">
 						<TextXs
-							v-if="entry.type === 'group'"
+							v-if="block.kind === 'title'"
 							class="disk-picker-item-browser__group-title"
-						>{{ entry.label }}</TextXs>
-						<ItemRow
+							:style="{ '--disk-picker-stagger-step': block.staggerStep }"
+							:aria-hidden="block.hidden ? 'true' : null"
+						>{{ block.entry.label }}</TextXs>
+						<div
 							v-else
-							:item="entry.item"
-							:active="isActive(entry.item)"
-							:selected="isSelected(entry.item)"
-							:tab-index="entry.item.objectId === focusObjectId ? 0 : -1"
-						/>
+							class="disk-picker-item-browser__group-list"
+							role="list"
+							:aria-label="block.label"
+						>
+							<ItemRow
+								v-for="row in block.rows"
+								:key="row.entry.key"
+								:item="row.entry.item"
+								:active="isActive(row.entry.item)"
+								:selected="isSelected(row.entry.item)"
+								:tab-index="row.entry.item.objectId === focusObjectId ? 0 : -1"
+								:position-in-set="row.entry.positionInSet"
+								:set-size="row.entry.setSize"
+								:style="{ '--disk-picker-stagger-step': row.staggerStep }"
+							/>
+						</div>
 					</template>
 					<div
 						class="disk-picker-item-browser__spacer"
-						:style="{ height: virtualListWindow.bottom + 'px' }"
+						:style="{
+							height: virtualListWindow.bottom + 'px',
+							'--disk-picker-stagger-step': tailStaggerSteps.bottomSpacer,
+						}"
 						aria-hidden="true"
 					></div>
 				</template>
 
-				<div v-if="session.paginationStalled" class="disk-picker-item-browser__more">
+				<div
+					v-if="session.paginationStalled"
+					class="disk-picker-item-browser__more"
+					:style="{ '--disk-picker-stagger-step': tailStaggerSteps.more }"
+				>
 					<button
 						type="button"
 						class="disk-picker-item-browser__retry"
+						:tabindex="focusObjectId === 'retry' ? 0 : -1"
+						data-composite-id="retry"
 						data-testid="universal-disk-picker-load-more-retry"
 						@click="handleRetryNextPage"
 					>
 						{{ loc('DISK_PICKER_RETRY') }}
 					</button>
 				</div>
-				<div ref="paginationSentinel" class="disk-picker-item-browser__sentinel" aria-hidden="true"></div>
+				<div
+					ref="paginationSentinel"
+					class="disk-picker-item-browser__sentinel"
+					:style="{ '--disk-picker-stagger-step': tailStaggerSteps.sentinel }"
+					aria-hidden="true"
+				></div>
 				<div
 					v-if="overlayContentLoading"
 					class="disk-picker-item-browser__loading-overlay"
+					:style="{ '--disk-picker-stagger-step': tailStaggerSteps.overlay }"
 					data-testid="universal-disk-picker-content-loading-overlay"
 					aria-hidden="true"
 					@wheel.prevent

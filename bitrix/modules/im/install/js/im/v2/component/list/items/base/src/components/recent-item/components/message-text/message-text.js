@@ -1,13 +1,12 @@
 import { Loc } from 'main.core';
 
 import { Core } from 'im.v2.application.core';
-import { ChatType, Settings } from 'im.v2.const';
+import { ChatType, MessageComponent, Settings } from 'im.v2.const';
 import { Utils } from 'im.v2.lib.utils';
 import { Parser } from 'im.v2.lib.parser';
 import { RecentManager } from 'im.v2.lib.recent';
-import { Feature, FeatureManager } from 'im.v2.lib.feature';
 import { MessageAvatar, ChatAvatar, AvatarSize } from 'im.v2.component.elements.avatar';
-import { type ImModelUser, type ImModelChat, type ImModelRecentItem, type ImModelMessage } from 'im.v2.model';
+import { type ImModelUser, type ImModelChat, type ImModelRecentItem } from 'im.v2.model';
 
 import { MessageDraft } from './components/draft';
 import { InvitationPlaceholder } from './components/invitation';
@@ -40,11 +39,17 @@ export const MessageText = {
 			type: Object,
 			required: true,
 		},
-		isDraftActive: {
-			type: Boolean,
-			default: false,
+		message: {
+			/** @type ?ImModelMessage */
+			type: Object,
+			default: null,
 		},
-		forceOwnMessage: {
+		previewSourceChat: {
+			/** @type ?ImModelChat */
+			type: Object,
+			default: null,
+		},
+		isDraftActive: {
 			type: Boolean,
 			default: false,
 		},
@@ -71,43 +76,6 @@ export const MessageText = {
 		user(): ImModelUser
 		{
 			return this.$store.getters['users/get'](this.recentItem.dialogId, true);
-		},
-		message(): ?ImModelMessage
-		{
-			if (this.forceOwnMessage && this.recentItem.ownMessageId > 0)
-			{
-				const ownMessage = this.$store.getters['recent/getOwnMessage'](this.recentItem.dialogId);
-				if (ownMessage)
-				{
-					return ownMessage;
-				}
-			}
-
-			return this.$store.getters['recent/getMessage'](this.recentItem.dialogId);
-		},
-		isNestedPreviewSource(): boolean
-		{
-			if (this.forceOwnMessage || !this.isNestedPreviewAvailable)
-			{
-				return false;
-			}
-
-			const messageChatId = this.message?.chatId;
-			if (!messageChatId || !this.dialog.chatId)
-			{
-				return false;
-			}
-
-			return messageChatId !== this.dialog.chatId;
-		},
-		previewSourceChat(): ?ImModelChat
-		{
-			if (!this.isNestedPreviewSource)
-			{
-				return null;
-			}
-
-			return this.$store.getters['chats/getByChatId'](this.message?.chatId) ?? null;
 		},
 		needsInvitationPlaceholder(): boolean
 		{
@@ -139,10 +107,6 @@ export const MessageText = {
 
 			return HiddenTitleByChatType[this.dialog.type] ?? HiddenTitleByChatType.default;
 		},
-		isNestedPreviewAvailable(): boolean
-		{
-			return FeatureManager.isFeatureAvailable(Feature.isCollabPreviewSourceEnabled);
-		},
 		isLastMessageAuthor(): boolean
 		{
 			return this.showLastMessage && this.message.authorId === Core.getUserId();
@@ -163,7 +127,11 @@ export const MessageText = {
 				return this.loc('IM_LIST_RECENT_DELETED_MESSAGE');
 			}
 
-			const formattedText = Parser.purifyRecent(this.recentItemForPreview);
+			const isContactMessage = this.message.componentId === MessageComponent.contactMessage;
+			const formattedText = isContactMessage
+				? `${this.loc('IM_LIST_RECENT_CONTACT')} ${Parser.purifyText(this.message.text)}`.trim()
+				: Parser.purifyRecent(this.recentItemForPreview)
+			;
 			if (!this.showLastMessage || !formattedText)
 			{
 				return this.hiddenMessageText;
@@ -198,13 +166,13 @@ export const MessageText = {
 	},
 	template: `
 		<div class="bx-im-list-recent-item__message_container">
-			<span class="bx-im-list-recent-item__message_text">
+			<span class="bx-im-list-recent-item__message_text" data-testid="recent-item-subtitle">
 				<MessageDraft v-if="isDraftActive" :draftText="recentItem.draft.text" />
 				<InvitationPlaceholder v-else-if="needsInvitationPlaceholder" />
 				<BirthdayPlaceholder v-else-if="needsBirthdayPlaceholder" />
 				<VacationPlaceholder v-else-if="needsVacationPlaceholder" :vacationDate="user.absent" />
 				<template v-else>
-					<template v-if="isNestedPreviewSource && previewSourceChat">
+					<template v-if="previewSourceChat">
 						<ChatAvatar
 							:avatarDialogId="previewSourceChat.dialogId"
 							:contextDialogId="previewSourceChat.dialogId"

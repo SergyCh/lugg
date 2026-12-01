@@ -320,7 +320,7 @@ this.BX.Crm.Timeline = this.BX.Crm.Timeline || {};
 				if (!this.segmentAction) {
 					return;
 				}
-				void new crm_timeline_item.Action(this.segmentAction).execute(this);
+				void new crm_timeline_item.ItemAction(this.segmentAction).execute(this);
 			},
 			restCount(row) {
 				return row.prodRest?.length ?? 0;

@@ -5,12 +5,14 @@ if (!defined("B_PROLOG_INCLUDED") || B_PROLOG_INCLUDED !== true)
 	die();
 }
 
+use Bitrix\Main\Config\Feature;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\ModuleManager;
 use Bitrix\Main\Web\Uri;
 use Bitrix\Tasks\Access\ActionDictionary;
 use Bitrix\Tasks\Access\TaskAccessController;
+use Bitrix\Tasks\Feature\RegularTasksSectionFeature;
 use Bitrix\Tasks\Flow\FlowFeature;
 use Bitrix\Tasks\Integration\BIConnector\TaskBIAnalytics;
 use Bitrix\Tasks\Integration\Bitrix24;
@@ -155,7 +157,7 @@ else
 {
 	if (\Bitrix\Socialnetwork\V2\Feature::isNewProjectsOn())
 	{
-		$projectHandler = "BX.Messenger.Public.openChatCreation('collab');";
+		$projectHandler = "BX.Socialnetwork.V2.Lib.trackProjectCreateStart({ element: '" . \Bitrix\Tasks\Helper\Analytics::ELEMENT['horizontal_menu'] . "', kind: 'task' }); BX.Messenger.Public.openChatCreation('collab');";
 	}
 	else
 	{
@@ -168,6 +170,12 @@ $isCollaber = User::isCollaber($arParams['USER_ID']);
 if (!$isCollaber)
 {
 	$canCreateProject = \Bitrix\Socialnetwork\Helper\Workgroup\Access::canCreate();
+
+	if (\Bitrix\Socialnetwork\V2\Feature::isNewProjectsOn())
+	{
+		Extension::load('socialnetwork.v2.lib.event-sender');
+	}
+
 	$subLink = (
 		$canCreateProject
 			? [
@@ -177,6 +185,12 @@ if (!$isCollaber)
 			: []
 	);
 
+	$projectsOpenSectionHandler = '';
+	if (\Bitrix\Socialnetwork\V2\Feature::isNewProjectsOn())
+	{
+		$projectsOpenSectionHandler = "BX.Socialnetwork.V2.Lib.trackOpenSection({ tool: 'projects', category: 'project', event: 'open_section', cSection: '" . \Bitrix\Tasks\Helper\Analytics::SECTION['tasks'] . "', cElement: '" . \Bitrix\Tasks\Helper\Analytics::ELEMENT['section_button'] . "' }); window.location.href = '" . \CUtil::JSEscape($projectsUrl) . "';";
+	}
+
 	$arResult['ITEMS'][] = [
 		"TEXT" => GetMessage("TASKS_PANEL_TAB_PROJECTS"),
 		"URL" => $projectsUrl,
@@ -185,6 +199,7 @@ if (!$isCollaber)
 		'SUB_LINK' => $subLink,
 		'COUNTER' => $arResult['PROJECTS_COUNTER'],
 		'COUNTER_ID' => 'tasks_projects_counter',
+		'ON_CLICK' => $projectsOpenSectionHandler,
 	];
 }
 
@@ -209,6 +224,20 @@ if (FlowFeature::isOn() && !$isCollaber)
 		'IS_ACTIVE' => ($arParams['MARK_SECTION_FLOW_LIST'] === 'Y'),
 		'COUNTER' => $arResult['FLOW_COUNTER'],
 		'COUNTER_ID' => 'tasks_flow_counter',
+	];
+}
+
+// Раздел «Регулярные задачи» — принудительно видим при включённом флаге (SC-S-012),
+// вставляется сразу после блока «Потоки» (итоговая позиция 4, AC-S-001).
+if (Feature::isEnabled(RegularTasksSectionFeature::class))
+{
+	$regularTasksUri = new Uri($tasksLink . RouteDictionary::REGULAR_TASKS_SUFFIX . $strIframe);
+
+	$arResult['ITEMS'][] = [
+		'TEXT' => GetMessage('TASKS_PANEL_TAB_REGULAR_TASKS'),
+		'URL' => $regularTasksUri->getUri(),
+		'ID' => 'view_regular_tasks',
+		'IS_ACTIVE' => (($arParams['MARK_SECTION_REGULAR_TASKS'] ?? 'N') === 'Y'),
 	];
 }
 
@@ -346,7 +375,7 @@ if (!$isCollaber)
 	}
 }
 
-if ($arResult["BX24_RU_ZONE"] && !User::isExtranet())
+if (!$isMenu && $arResult["BX24_RU_ZONE"] && !User::isExtranet())
 {
 	$arResult['ITEMS'][] = array(
 		"TEXT" => GetMessage("TASKS_PANEL_TAB_APPLICATIONS_MSGVER_1"),

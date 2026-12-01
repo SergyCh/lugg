@@ -29,6 +29,8 @@
 		this.init(parent);
 	};
 
+	BX.Grid.PinHeader.cloneCounter = 0;
+
 	BX.Grid.PinHeader.prototype = {
 		init(parent)
 		{
@@ -46,7 +48,7 @@
 
 			if (workArea)
 			{
-				this.parentNodeResizeObserver = new BX.ResizeObserver(BX.proxy(this.refreshRect, this));
+				this.parentNodeResizeObserver = new ResizeObserver(this.refreshRect.bind(this));
 				this.parentNodeResizeObserver.observe(workArea);
 			}
 
@@ -113,7 +115,6 @@
 
 			isPinned && this.pin();
 
-			this.table = null;
 			this.refreshRect();
 
 			this.adjustPosition();
@@ -126,6 +127,19 @@
 			const cells = BX.Grid.Utils.getByTag(this.parent.getHead(), 'th');
 			const cloneThead = BX.clone(this.parent.getHead());
 			const cloneCells = BX.Grid.Utils.getByTag(cloneThead, 'th');
+
+			// The resize handles are registered from this very clone (see Resize.getPinnedTableButtons),
+			// so they stay operable for the pointer while the rest of the copy is taken out of the way.
+			// The class is read defensively: `create` is reachable with a parent that carries the
+			// markup but no settings, and a missing selector only means no exception is made.
+			const resizeButtonClass = this.parent.settings?.get('classResizeButton');
+
+			BX.Grid.Utils.hideFromAssistiveTech(cloneThead, resizeButtonClass ? `.${resizeButtonClass}` : undefined);
+
+			// The clone is a copy of the head down to its ids, so without this the page would
+			// carry every id of the head twice while the pinned header is on it. The counter
+			// keeps the prefix unique across the clones this header goes through on updates.
+			BX.Grid.Utils.makeCloneIdsUnique(cloneThead, `main-grid-pinned-${++BX.Grid.PinHeader.cloneCounter}-`);
 
 			const resizeCloneCells = function()
 			{
@@ -165,8 +179,38 @@
 			});
 
 			this.container.hidden = true;
+			this.table = null;
 
+			// Appended after the live table on purpose: `getHead` takes the first `thead` of
+			// the grid, so inserting the clone before it would make the clone the head.
 			this.parent.getWrapper().appendChild(this.container);
+
+			this.adjustHorizontalPosition();
+		},
+
+		/**
+		 * The clone is a fresh node sitting at the left edge, while the table it heads keeps
+		 * whatever horizontal offset the user scrolled it to. Every rebuild - "show more",
+		 * sorting, a cancelled group edit - therefore has to carry that offset over, or the
+		 * titles end up over the wrong columns.
+		 *
+		 * The fader positions the clone the same way, but only when it hears `Grid::updated`,
+		 * and a rebuild does not always come with one. Placing the clone is part of building
+		 * it, so the header does it itself.
+		 */
+		adjustHorizontalPosition()
+		{
+			const scrollContainer = this.parent.getScrollContainer();
+			const fixedTable = this.getFixedTable();
+
+			if (!scrollContainer || !fixedTable)
+			{
+				return;
+			}
+
+			BX.Grid.Utils.styleForEach([fixedTable], {
+				'margin-left': `${-scrollContainer.scrollLeft}px`,
+			});
 		},
 
 		getContainer()

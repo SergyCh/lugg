@@ -5,5 +5,5 @@ $MESS["USER_TYPE_DT_ERROR"] = "La valeur du champ '#FIELD_NAME#' n'est pas la da
 $MESS["USER_TYPE_DT_NONE"] = "non";
 $MESS["USER_TYPE_DT_NOW"] = "heure actuelle";
 $MESS["USER_TYPE_DT_USE_SECOND"] = "Utiliser les secondes";
-$MESS["USER_TYPE_DT_USE_TIMEZONE"] = "Utiliser les fuseaux horaire";
+$MESS["USER_TYPE_DT_USE_TIMEZONE"] = "Utiliser les fuseaux horaires";
 ?>

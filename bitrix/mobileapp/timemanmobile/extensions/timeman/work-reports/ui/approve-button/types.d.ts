@@ -1,9 +1,17 @@
-type ApproveButtonProps = {
-	isApproved: boolean;
-	onClick?: () => void;
-	userId: number;
-	size?: number;
-	testId?: string;
-};
+declare global
+{
+	type MarkMenuTarget = {
+		current: TargetRef | null;
+	};
 
-export { ApproveButtonProps };
+	type ApproveButtonProps = {
+		state: MarkStateValue;
+		onChange?: (nextState: MarkStateValue) => void;
+		userId: number;
+		size?: number;
+		testId?: string;
+		markMenuTarget?: MarkMenuTarget;
+	};
+}
+
+export {};

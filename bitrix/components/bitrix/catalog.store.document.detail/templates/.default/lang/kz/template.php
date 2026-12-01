@@ -1,6 +1,6 @@
 <?php
 $MESS["DOCUMENT_STATUS_CANCELLED"] = "Қайтарылды";
-$MESS["DOCUMENT_STATUS_N"] = "Бастапқы үлгі";
+$MESS["DOCUMENT_STATUS_N"] = "Шимай";
 $MESS["DOCUMENT_STATUS_Y"] = "Өткізілді";
 $MESS["DOCUMENT_TYPE_DROPDOWN"] = "Құжат түрі: #TYPE#";
 $MESS["DOC_TYPE_CREATION_PAGE_TITLE_A"] = "Кірісті жасау";

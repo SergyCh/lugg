@@ -8,6 +8,7 @@ return [
 		'demo-activation/success',
 		'feature-flag',
 		'loc',
+		'tariff-plan-table',
 		'toast',
 		'tokens',
 		'ui-system/blocks/icon',

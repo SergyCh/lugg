@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["SCEN_2FLIST"] = "Liste des cartes de crédit";
 $MESS["SCEN_2FLIST_TITLE"] = "Voir la liste des cartes";
 $MESS["SCEN_DELETE_CCARD"] = "Supprimer la carte de crédit";
@@ -46,8 +46,7 @@ $MESS["SCE_SUM_CURRENCY"] = "Monnaie de montants : ";
 $MESS["SCE_TIMESTAMP"] = "Date de la dernière modification : ";
 $MESS["SCE_TO_LIST"] = "Cartes de paiement";
 $MESS["SCE_USER"] = "Utilisateur : ";
-$MESS["SCE_USER_PROFILE"] = "Evènements du profil utilisateur";
+$MESS["SCE_USER_PROFILE"] = "Évènements du profil utilisateur";
 $MESS["SCE_WRONG_CARD_NUM"] = "Le numéro de carte de crédit est incorrect";
 $MESS["SCE_WRONG_MONTH"] = "Le mois de carte de crédit d'expiration est pas valable";
 $MESS["SCE_WRONG_YEAR"] = "L'année la carte de crédit d'expiration est pas valable";
-?>

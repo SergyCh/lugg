@@ -16,6 +16,11 @@ export const Reaction = {
 			required: false,
 			default: 16,
 		},
+		useAlternativeImage: {
+			type: Boolean,
+			required: false,
+			default: false,
+		},
 		animate: {
 			type: Boolean,
 			required: false,
@@ -59,6 +64,7 @@ export const Reaction = {
 		this.reaction = markRaw(new JsReaction({
 			name: this.name,
 			size: this.size,
+			useAlternativeImage: this.useAlternativeImage,
 			animation: {
 				animate: this.animate,
 				infinite: this.infiniteAnimate,

@@ -1,15 +1,6 @@
 /* eslint-disable */
 type SettingId = string;
 
-type SettingBadge = Readonly<{
-	text: string;
-	design: BadgeDesign;
-}>;
-
-type BadgeDesign = 'filled' | 'outline-na' | 'filled-warning' | 'filled-success' | 'filled-alert';
-
-type SidePanelLinkOptions = Readonly<Pick<BX.SidePanel.SliderOptions, 'cacheable' | 'allowChangeHistory' | 'width' | 'customLeftBoundary'>>;
-
 type ConfigTarget = Readonly<{
 	type: 'url';
 	href: string;
@@ -38,6 +29,10 @@ declare namespace BX.Crm.SettingsHub.Application {
 			type: BX.Vue3.PropType<SettingId>;
 			required: true;
 		};
+		navigationId: {
+			type: StringConstructor;
+			required: true;
+		};
 		title: {
 			type: StringConstructor;
 			required: true;
@@ -45,28 +40,16 @@ declare namespace BX.Crm.SettingsHub.Application {
 		description: {
 			type: StringConstructor;
 			default: string;
-		};
-		metaText: {
-			type: StringConstructor;
-			default: string;
-		};
-		badge: {
-			type: BX.Vue3.PropType<SettingBadge | null>;
-			default: null;
-		};
-		url: {
-			type: StringConstructor;
-			required: true;
-		};
-		options: {
-			type: BX.Vue3.PropType<SidePanelLinkOptions>;
-			default: () => SidePanelLinkOptions;
 		};
 	}>, Object, {}, {}, {}, BX.Vue3.ComponentOptionsMixin, BX.Vue3.ComponentOptionsMixin, "activate"[], "activate", BX.Vue3.PublicProps, Readonly<BX.Vue3.ExtractPropTypes<{
 		settingId: {
 			type: BX.Vue3.PropType<SettingId>;
 			required: true;
 		};
+		navigationId: {
+			type: StringConstructor;
+			required: true;
+		};
 		title: {
 			type: StringConstructor;
 			required: true;
@@ -75,32 +58,10 @@ declare namespace BX.Crm.SettingsHub.Application {
 			type: StringConstructor;
 			default: string;
 		};
-		metaText: {
-			type: StringConstructor;
-			default: string;
-		};
-		badge: {
-			type: BX.Vue3.PropType<SettingBadge | null>;
-			default: null;
-		};
-		url: {
-			type: StringConstructor;
-			required: true;
-		};
-		options: {
-			type: BX.Vue3.PropType<SidePanelLinkOptions>;
-			default: () => SidePanelLinkOptions;
-		};
 	}>> & Readonly<{
 		onActivate?: ((...args: any[]) => any) | undefined;
 	}>, {
-		options: Readonly<Pick<BX.SidePanel.SliderOptions, "width" | "cacheable" | "allowChangeHistory" | "customLeftBoundary">>;
-		badge: Readonly<{
-			text: string;
-			design: BadgeDesign;
-		}> | null;
 		description: string;
-		metaText: string;
 	}, {}, {
 		CrmSettingsHubConfigSettingView: BX.Vue3.DefineComponent<BX.Vue3.ExtractPropTypes<{
 			settingId: {
@@ -115,19 +76,21 @@ declare namespace BX.Crm.SettingsHub.Application {
 				type: StringConstructor;
 				default: string;
 			};
-			metaText: {
-				type: StringConstructor;
-				default: string;
-			};
-			badge: {
-				type: BX.Vue3.PropType<SettingBadge | null>;
-				default: null;
-			};
 			target: {
 				type: BX.Vue3.PropType<ConfigTarget | null>;
 				default: null;
 			};
-		}>, Object, {}, {}, {}, BX.Vue3.ComponentOptionsMixin, BX.Vue3.ComponentOptionsMixin, "activate"[], "activate", BX.Vue3.PublicProps, Readonly<BX.Vue3.ExtractPropTypes<{
+			unavailable: {
+				type: BooleanConstructor;
+				default: boolean;
+			};
+			disabledReason: {
+				type: BX.Vue3.PropType<string | null>;
+				default: null;
+			};
+		}>, Object, {}, {
+			titleId(): string;
+		}, {}, BX.Vue3.ComponentOptionsMixin, BX.Vue3.ComponentOptionsMixin, "activate"[], "activate", BX.Vue3.PublicProps, Readonly<BX.Vue3.ExtractPropTypes<{
 			settingId: {
 				type: BX.Vue3.PropType<SettingId>;
 				required: true;
@@ -140,28 +103,25 @@ declare namespace BX.Crm.SettingsHub.Application {
 				type: StringConstructor;
 				default: string;
 			};
-			metaText: {
-				type: StringConstructor;
-				default: string;
-			};
-			badge: {
-				type: BX.Vue3.PropType<SettingBadge | null>;
-				default: null;
-			};
 			target: {
 				type: BX.Vue3.PropType<ConfigTarget | null>;
+				default: null;
+			};
+			unavailable: {
+				type: BooleanConstructor;
+				default: boolean;
+			};
+			disabledReason: {
+				type: BX.Vue3.PropType<string | null>;
 				default: null;
 			};
 		}>> & Readonly<{
 			onActivate?: ((...args: any[]) => any) | undefined;
 		}>, {
 			target: ConfigTarget | null;
-			badge: Readonly<{
-				text: string;
-				design: BadgeDesign;
-			}> | null;
+			unavailable: boolean;
 			description: string;
-			metaText: string;
+			disabledReason: string | null;
 		}, {}, {
 			CrmSettingsHubSettingField: BX.Vue3.DefineComponent<BX.Vue3.ExtractPropTypes<{
 				title: {
@@ -180,9 +140,28 @@ declare namespace BX.Crm.SettingsHub.Application {
 					type: BooleanConstructor;
 					default: boolean;
 				};
+				unavailable: {
+					type: BooleanConstructor;
+					default: boolean;
+				};
+				disabledReason: {
+					type: BX.Vue3.PropType<string | null>;
+					default: null;
+				};
 			}>, Object, {}, {
+				hintParams(): {
+					text: string;
+				} | null;
+				disabledReasonId(): string | null;
 				hasControl(): boolean;
-			}, {}, BX.Vue3.ComponentOptionsMixin, BX.Vue3.ComponentOptionsMixin, {}, string, BX.Vue3.PublicProps, Readonly<BX.Vue3.ExtractPropTypes<{
+				unavailableTestId(): string | null;
+			}, {}, {
+				methods: {
+					loc(name: string, replacements?: {
+						[key: string]: string;
+					}): string;
+				};
+			}, BX.Vue3.ComponentOptionsMixin, {}, string, BX.Vue3.PublicProps, Readonly<BX.Vue3.ExtractPropTypes<{
 				title: {
 					type: StringConstructor;
 					required: true;
@@ -199,9 +178,19 @@ declare namespace BX.Crm.SettingsHub.Application {
 					type: BooleanConstructor;
 					default: boolean;
 				};
+				unavailable: {
+					type: BooleanConstructor;
+					default: boolean;
+				};
+				disabledReason: {
+					type: BX.Vue3.PropType<string | null>;
+					default: null;
+				};
 			}>> & Readonly<{}>, {
+				unavailable: boolean;
 				titleId: string;
 				description: string;
+				disabledReason: string | null;
 				showChevron: boolean;
 			}, {}, {
 				BIcon: {
@@ -244,50 +233,6 @@ declare namespace BX.Crm.SettingsHub.Application {
 					};
 					template: string;
 				};
-			}, {}, string, BX.Vue3.ComponentProvideOptions, true, {}, any>;
-			CrmSettingsHubSettingMeta: BX.Vue3.DefineComponent<BX.Vue3.ExtractPropTypes<{
-				text: {
-					type: StringConstructor;
-					default: string;
-				};
-				badge: {
-					type: BX.Vue3.PropType<SettingBadge | null>;
-					default: null;
-				};
-				unknownValue: {
-					type: BooleanConstructor;
-					default: boolean;
-				};
-			}>, Object, {}, {
-				displayText(): string;
-				mappedStyle(): string;
-			}, {}, {
-				methods: {
-					loc(name: string, replacements?: {
-						[key: string]: string;
-					}): string;
-				};
-			}, BX.Vue3.ComponentOptionsMixin, {}, string, BX.Vue3.PublicProps, Readonly<BX.Vue3.ExtractPropTypes<{
-				text: {
-					type: StringConstructor;
-					default: string;
-				};
-				badge: {
-					type: BX.Vue3.PropType<SettingBadge | null>;
-					default: null;
-				};
-				unknownValue: {
-					type: BooleanConstructor;
-					default: boolean;
-				};
-			}>> & Readonly<{}>, {
-				text: string;
-				badge: Readonly<{
-					text: string;
-					design: BadgeDesign;
-				}> | null;
-				unknownValue: boolean;
-			}, {}, {
 				UiLabel: {
 					name: string;
 					props: {
@@ -331,7 +276,21 @@ declare namespace BX.Crm.SettingsHub.Application {
 					mounted(): void;
 					template: string;
 				};
-			}, {}, string, BX.Vue3.ComponentProvideOptions, true, {}, any>;
+			}, {
+				unavailableHint: {
+					mounted(element: HTMLElement, binding: Readonly<{
+						value: Readonly<{
+							text: string;
+						}> | null;
+					}>): void;
+					updated(element: HTMLElement, binding: Readonly<{
+						value: Readonly<{
+							text: string;
+						}> | null;
+					}>): void;
+					beforeUnmount(element: HTMLElement): void;
+				};
+			}, string, BX.Vue3.ComponentProvideOptions, true, {}, any>;
 			CrmSettingsHubSettingRow: BX.Vue3.DefineComponent<BX.Vue3.ExtractPropTypes<{
 				action: {
 					type: BX.Vue3.PropType<SettingRowAction | null>;
@@ -345,10 +304,10 @@ declare namespace BX.Crm.SettingsHub.Application {
 				actionTestId(): string | null;
 				isFollowable(): boolean;
 				actionAttributes(): Record<string, string | number>;
-				actionListeners(): Record<string, never> | Readonly<{
+				actionListeners(): Readonly<{
 					click: (event: MouseEvent) => void;
 					keydown: (event: KeyboardEvent) => void;
-				}>;
+				}> | Record<string, never>;
 			}, {
 				handleClick(event: MouseEvent): void;
 				handleKeydown(event: KeyboardEvent): void;

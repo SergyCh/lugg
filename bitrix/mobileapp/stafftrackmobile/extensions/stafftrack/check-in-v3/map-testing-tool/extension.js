@@ -11,9 +11,12 @@ jn.define('stafftrack/check-in-v3/map-testing-tool', (require, exports, module) 
 	const { confirmDefaultAction, confirmDestructiveAction } = require('alert');
 	const { showToast, showErrorToast } = require('toast');
 	const { Loc } = require('loc');
-	const { MarkerType } = require('stafftrack/layout/check-in-v3/tabs/shifts/content/src/marker-type');
+	const { MarkerType } = require('stafftrack/layout/check-in-v3/marker-type');
 	const { computeFanout } = require('stafftrack/layout/check-in-v3/tabs/shifts/content/src/route-fanout');
-	const { buildDirectionArrows } = require('stafftrack/layout/check-in-v3/tabs/shifts/content/src/route-arrows');
+	const {
+		DEFAULT_GAP_THRESHOLD_SEC,
+		DEFAULT_GAP_DISTANCE_METERS,
+	} = require('stafftrack/layout/check-in-v3/tabs/shifts/content/src/route-segmenter');
 	const { getMapStatePresets } = require('stafftrack/check-in-v3/map-testing-tool/fixtures');
 	const { HelpSheet } = require('stafftrack/check-in-v3/map-testing-tool/src/help-sheet');
 	const { TrackingTelemetry } = require('stafftrack/check-in-v3/auto-check-in/telemetry');
@@ -22,6 +25,19 @@ jn.define('stafftrack/check-in-v3/map-testing-tool', (require, exports, module) 
 		buildClipboardPayload,
 	} = require('stafftrack/check-in-v3/map-testing-tool/src/telemetry-view');
 	const { renderTelemetryPanel } = require('stafftrack/check-in-v3/map-testing-tool/src/telemetry-panel');
+	const {
+		RawFixStore,
+		buildRawFixPayload,
+	} = require('stafftrack/check-in-v3/map-testing-tool/src/raw-fix-store');
+	const { RawFixRecorder, StartRefusal } = require('stafftrack/check-in-v3/map-testing-tool/src/raw-fix-recorder');
+	const {
+		buildRawFixLayers,
+		buildRawFixCallout,
+		countRawFixVerdicts,
+		parseRawFixNumber,
+		findRawFixByNumber,
+	} = require('stafftrack/check-in-v3/map-testing-tool/src/raw-fix-layers');
+	const { renderRawFixPanel } = require('stafftrack/check-in-v3/map-testing-tool/src/raw-fix-panel');
 
 	const MAP_URL = '/mobile/location/check-in-map.php?mapEngine=maplibre';
 	const CENTER = [55.751, 37.6184];
@@ -54,29 +70,45 @@ jn.define('stafftrack/check-in-v3/map-testing-tool', (require, exports, module) 
 		STATES: 'states',
 		MARKERS: 'markers',
 		TELEMETRY: 'telemetry',
+		RAW_FIXES: 'rawfixes',
+	});
+
+	// Why a recording would not start. Every one of them is a refusal of the environment and not of the
+	// tester, so each says what is missing rather than that something went wrong.
+	const RAW_FIX_REFUSAL_MESSAGES = Object.freeze({
+		[StartRefusal.FORBIDDEN]: 'M_STAFFTRACK_MTT_RAW_FIX_ERROR_FORBIDDEN',
+		[StartRefusal.NO_CLASSIFIER]: 'M_STAFFTRACK_MTT_RAW_FIX_ERROR_NO_TRACKER',
+		[StartRefusal.NO_REALTIME]: 'M_STAFFTRACK_MTT_RAW_FIX_ERROR_NO_REALTIME',
 	});
 
 	// Same route style config the orchestrator feeds into the map engine (Content.routeConfig).
+	// Hand copy of the product's routeConfig (check-in-v3 shifts/content extension.js): the tool's whole
+	// point is showing what the real map draws, so a drifted copy is worse than none. The product builds
+	// its config inside the component and exports nothing, which is why this is a copy - keep the two
+	// equal, weights included. The gap rule is the exception: it is taken from the segmenter, and a copy
+	// of the old numbers here would draw the pauses of the tool by a rule the screen no longer follows.
+	const ROUTE_LINE_WEIGHT = 6;
+	const ROUTE_LINE_KANT = 2;
 	const ROUTE_CONFIG = {
-		gapThresholdSec: 300,
-		gapDistanceMeters: 150,
+		gapThresholdSec: DEFAULT_GAP_THRESHOLD_SEC,
+		gapDistanceMeters: DEFAULT_GAP_DISTANCE_METERS,
 		backgroundLayer: {
-			color: Color.baseWhiteFixed.toHex(),
-			weight: 9,
+			color: Color.base8.toHex(),
+			weight: ROUTE_LINE_WEIGHT + (ROUTE_LINE_KANT * 2),
 			opacity: 1,
 			lineCap: 'round',
 			lineJoin: 'round',
 		},
 		mainLayer: {
-			color: '#0075FF',
-			weight: 5,
+			color: Color.accentMainPrimary.toHex(),
+			weight: ROUTE_LINE_WEIGHT,
 			opacity: 1,
 			lineCap: 'round',
 			lineJoin: 'round',
 		},
 		dashLayer: {
-			color: '#0075FF',
-			weight: 4,
+			color: Color.accentMainPrimary.toHex(),
+			weight: ROUTE_LINE_WEIGHT - 1,
 			opacity: 1,
 			lineCap: 'round',
 			lineJoin: 'round',
@@ -91,10 +123,24 @@ jn.define('stafftrack/check-in-v3/map-testing-tool', (require, exports, module) 
 		[55.7526, 37.6188],
 	];
 
-	// Direction arrows built by the production builder from the line itself, so bearings run ALONG the
-	// path and the heads sit on the line (the old hardcoded 20 deg / 200 deg pointed in near-opposite
-	// directions and drifted off the polyline).
-	const DEMO_ARROWS = buildDirectionArrows(DEMO_LINE, DEMO_LINE);
+	// One path that carries BOTH line types, so the solid stretch and the gap bridge can be compared in
+	// one frame instead of two presets apart. Split the way a real route is: the solid parts are the track
+	// the app actually has, the middle is the stretch where the signal was lost while moving.
+	const DEMO_MIXED_SOLID_A = [
+		[55.7505, 37.6182],
+		[55.7512, 37.6188],
+		[55.7519, 37.6182],
+	];
+	const DEMO_MIXED_GAP = [
+		[55.7519, 37.6182],
+		[55.7533, 37.6205],
+	];
+	const DEMO_MIXED_SOLID_B = [
+		[55.7533, 37.6205],
+		[55.7540, 37.6199],
+		[55.7546, 37.6206],
+	];
+	const DEMO_MIXED_BOUNDS = [...DEMO_MIXED_SOLID_A, ...DEMO_MIXED_GAP, ...DEMO_MIXED_SOLID_B];
 
 	// Offset demo built with the same geometric pre-offset as the live team map / team presets
 	// (route-fanout), NOT the engine's native line-offset. Feeding two identical tracks and taking
@@ -107,6 +153,13 @@ jn.define('stafftrack/check-in-v3/map-testing-tool', (require, exports, module) 
 			{ lane: 1, track: DEMO_LINE_POINTS },
 		]).get(1) || DEMO_LINE_POINTS
 	).map((point) => [point.lat, point.lon]);
+
+	// A dead-straight leg, purely so the heading arrow can be judged against it: on a bending path the
+	// arrow's own angle and the line's local angle differ and the two read as unrelated drawings.
+	const DEMO_STRAIGHT = [
+		[55.7500, 37.6182],
+		[55.7540, 37.6182],
+	];
 
 	const METERS_PER_LAT_DEGREE = 111320;
 
@@ -148,12 +201,39 @@ jn.define('stafftrack/check-in-v3/map-testing-tool', (require, exports, module) 
 			{ id: 203, name: 'Олег Попов', avatarUrl: null },
 		];
 
-		const clusterMarkers = range(8).map((index) => marker(
-			`cluster-member-${index}`,
+		// The cluster disc has a layout of its own for every count up to eight and then spends its last
+		// slot on a count of everyone left out, so the presets below sample that range: the smallest
+		// layout, a middle one, the full ring and the overflow.
+		// 3 m, not the 8 the single eight-member preset used: `scatter` spreads its points around a
+		// circle of that radius, so the gap between neighbours GROWS as the count falls (9.4 m at five
+		// against 3.3 m at fifteen). At eight metres the five-member preset came out as two separate
+		// discs - the engine had every right to split points that far apart. Three keeps every count
+		// inside one group.
+		// Every third slot is left without a photo on purpose: the disc has to be judgeable both as a ring
+		// of faces and with the app's placeholder mixed in, and with no photos at all every slot would be
+		// the same drawing and the layout would be impossible to read.
+		const clusterMembers = (count) => range(count).map((index) => marker(
+			`cluster-${count}-member-${index}`,
 			MarkerType.EMPLOYEE_AVATAR,
-			{ id: 300 + index, name: `Сотрудник ${index + 1}`, avatarUrl: null },
-			scatter(index, 8, 8),
+			{
+				id: 300 + index,
+				name: `Сотрудник ${index + 1}`,
+				avatarUrl: index % 3 === 2 ? null : DEMO_AVATAR_URL,
+			},
+			scatter(index, count, 3),
 		));
+
+		const clusterSpec = (count, title, help) => ({
+			id: `mk-cluster-${count}`,
+			title,
+			help,
+			markers: clusterMembers(count),
+			layers: [],
+			clustering: {},
+			grayscale: false,
+			bounds: [CENTER],
+			fitOptions: { maxZoom: 15 },
+		});
 
 		const routeClusterMarkers = range(6).map((index) => marker(
 			`route-cluster-member-${index}`,
@@ -184,36 +264,44 @@ jn.define('stafftrack/check-in-v3/map-testing-tool', (require, exports, module) 
 		];
 
 		const modernItems = [
-			markerSpec('mk-employee-avatar-photo', 'Аватар сотрудника (фото)', 'Аватар сотрудника с загруженным фото: круглая метка с обводкой и хвостиком, указывающим на точку. Появляется в конце дневного маршрута человека или в списке команды и показывает, где он находится.', MarkerType.EMPLOYEE_AVATAR, { id: 101, name: 'Иван Петров', avatarUrl: DEMO_AVATAR_URL }),
-			markerSpec('mk-employee-avatar-initials', 'Аватар сотрудника (инициалы)', 'Аватар сотрудника, у которого нет фото: на цветном круге с обводкой и хвостиком показаны инициалы. Так помечается конечная точка маршрута человека или его место в списке команды, когда фотография не загружена.', MarkerType.EMPLOYEE_AVATAR, { id: 101, name: 'Иван Петров', avatarUrl: null }),
-			markerSpec('mk-employee-avatar-active', 'Аватар сотрудника — active', 'Аватар сотрудника с пульсирующей обводкой: так выделяется выбранный или только что обновившийся человек. Пульсация привлекает внимание к тому, чью точку сейчас смотрят или кто прислал свежую геопозицию.', MarkerType.EMPLOYEE_AVATAR, { id: 101, name: 'Иван Петров', avatarUrl: null, active: true }),
-			markerSpec('mk-current-location', 'Текущая геопозиция', 'Метка «вы здесь»: собственное текущее положение пользователя по GPS в форме капли. Появляется при просмотре своего сегодняшнего маршрута и двигается по карте в реальном времени.', MarkerType.CURRENT_LOCATION, { id: 101, name: 'Иван Петров', avatarUrl: null }),
-			markerSpec('mk-num-pin', 'Номерной пин (NUM_PIN)', 'Значимая точка маршрута с порядковым номером: ручной или объединённый чекин. Номер показывает, каким по счёту событием за день была эта отметка.', MarkerType.NUM_PIN, { num: 3 }),
-			markerSpec('mk-num-pin-active', 'Номерной пин — active', 'Нумерованная точка маршрута в выбранном состоянии: увеличенная и подсвеченная. Появляется, когда руководитель выбирает соответствующее событие в списке событий дня.', MarkerType.NUM_PIN, { num: 3, active: true }),
-			markerSpec('mk-num-pin-stale', 'Номерной пин — stale', 'Нумерованная точка маршрута в приглушённом виде: серее обычного. Так показываются отметки старше порога свежести или относящиеся к уже закрытому дню.', MarkerType.NUM_PIN, { num: 3, stale: true }),
-			markerSpec('mk-auto-dot', 'Авто-точка (AUTO_DOT)', 'Небольшая точка-остановка без номера: автоматический чекин на линии маршрута. Приложение ставит её там, где зафиксировало паузу в движении, без ручной отметки сотрудника.', MarkerType.AUTO_DOT, {}),
-			markerSpec('mk-auto-dot-active', 'Авто-точка — active', 'Автоматическая точка-остановка в выбранном состоянии: подсвечена. Появляется, когда эту остановку выбирают на карте или в списке событий маршрута.', MarkerType.AUTO_DOT, { active: true }),
-			markerSpec('mk-auto-dot-stale', 'Авто-точка — stale', 'Автоматическая точка-остановка в приглушённом виде: серее обычного. Так отображаются остановки старше порога свежести или относящиеся к закрытому дню.', MarkerType.AUTO_DOT, { stale: true }),
-			markerSpec('mk-start-point', 'Старт маршрута (START_POINT)', 'Точка начала дневного маршрута с треугольной иконкой запуска: первая запись трека за день. Показывает, откуда сотрудник начал перемещение.', MarkerType.START_POINT, {}),
-			markerSpec('mk-start-point-active', 'Старт маршрута — active', 'Точка начала маршрута в выбранном состоянии: подсвечена. Появляется, когда старт дня выбирают на карте или в списке событий.', MarkerType.START_POINT, { active: true }),
-			markerSpec('mk-finish-point', 'Финиш маршрута (FINISH_POINT)', 'Точка конца дневного маршрута: последняя запись трека за день, когда она не совпала с аватаром сотрудника. Показывает, где сотрудник завершил перемещение.', MarkerType.FINISH_POINT, {}),
-			markerSpec('mk-finish-point-active', 'Финиш маршрута — active', 'Точка конца маршрута в выбранном состоянии: подсвечена. Появляется, когда финиш дня выбирают на карте или в списке событий.', MarkerType.FINISH_POINT, { active: true }),
-			markerSpec('mk-stack-2', 'Стопка ×2', 'Две значимые точки, попавшие в один радиус, свёрнуты в стопку с числом 2. Так показываются повторные визиты в одно место, чтобы близкие отметки не перекрывали друг друга.', MarkerType.STACK, { count: 2, discs: [{ kind: 'manual', num: 2 }, { kind: 'manual', num: 1 }] }),
-			markerSpec('mk-stack-3', 'Стопка ×3', 'Три значимые точки в одном месте, свёрнутые в стопку с числом 3: на дисках виден состав — ручные отметки с номерами и авто-чекины. Появляется, когда сотрудник несколько раз отметился в одной точке.', MarkerType.STACK, { count: 3, discs: [{ kind: 'manual', num: 3 }, { kind: 'auto' }, { kind: 'manual', num: 1 }] }),
-			markerSpec('mk-stack-5-active', 'Стопка ×5 — active', 'Стопка из пяти совпавших по месту точек в выбранном состоянии: подсвечена. Появляется, когда такую группу повторных визитов выбирают на карте.', MarkerType.STACK, { count: 5, discs: [{ kind: 'manual', num: 5 }, { kind: 'auto' }, { kind: 'green' }], active: true }),
-			markerSpec('mk-stack-stale', 'Стопка ×3 — stale', 'Стопка совпавших по месту точек в приглушённом виде: серее обычного. Так группа повторных визитов выглядит для уже закрытого дня.', MarkerType.STACK, { count: 3, discs: [{ kind: 'manual', num: 3 }, { kind: 'auto' }, { kind: 'green' }], stale: true }),
-			markerSpec('mk-finish-group', 'Групповой финиш (FINISH_GROUP)', 'Групповой финиш команды: несколько сотрудников закончили день в одной точке, их аватары показаны укладкой друг на друга. Появляется в обзоре команды, когда финиши людей совпали по месту.', MarkerType.FINISH_GROUP, { members: teamMembers }),
+			markerSpec('mk-employee-avatar-photo', 'Капля сотрудника (фото)', 'Сотрудник с загруженным фото: круглая капля, стоящая на своей точке. Появляется в конце дневного маршрута человека или в списке команды и показывает, где он находится.', MarkerType.EMPLOYEE_AVATAR, { id: 101, name: 'Иван Петров', avatarUrl: DEMO_AVATAR_URL }),
+			markerSpec('mk-employee-avatar-empty', 'Капля сотрудника (без фото)', 'Сотрудник, у которого не загружено фото: в капле стоит заглушка приложения. Букв нет — инициалы это приём чатов и почты, для людей приложение их не использует.', MarkerType.EMPLOYEE_AVATAR, { id: 101, name: 'Иван Петров', avatarUrl: null }),
+			markerSpec('mk-employee-avatar-badge', 'Капля с бейджем', 'На капле синий бейдж с числом: сколько чекинов у этого сотрудника за показанный день. Без числа капля остаётся пустой.', MarkerType.EMPLOYEE_AVATAR, { id: 101, name: 'Иван Петров', avatarUrl: DEMO_AVATAR_URL, checkInCount: 4 }),
+			markerSpec('mk-employee-avatar-selected', 'Капля — выбранная', 'Выбранный сотрудник: тот же круг вытянут в острие. Капля приподнята над своей координатой на радиус точки (11 пикселей), чтобы не проглатывать чекин, который на этой координате нарисован: точка — это место, капля — кто там. Смотреть вместе с пресетом «Капля поверх точки».', MarkerType.EMPLOYEE_AVATAR, { id: 101, name: 'Иван Петров', avatarUrl: null, active: true }),
 			{
-				id: 'mk-cluster',
-				title: 'Обычный кластер (8)',
-				help: 'Много сотрудников рядом в общем обзоре карты: при отдалении их метки сворачиваются в общий кружок с аватарами и счётчиком. Так метки не слипаются, когда людей на одном участке слишком много.',
-				markers: clusterMarkers,
+				id: 'mk-pin-over-dot',
+				title: 'Капля поверх точки',
+				help: 'Как капля выбранного сотрудника стоит на своей точке — по макету. Острие капли приходит РОВНО в центр точки, и капля закрывает её собой: точка — это место, капля — кто там. Обводка одна и та же у обеих, 4 пикселя наружу и в цвет темы, поэтому на затемнённой карте они читаются как один объект, а не как два наложившихся. Оба маркера здесь стоят на одной координате.',
+				markers: [
+					marker('pin-over-dot-dot', MarkerType.NUM_PIN, { num: 5 }),
+					marker('pin-over-dot-pin', MarkerType.EMPLOYEE_AVATAR, { id: 101, name: 'Иван Петров', avatarUrl: DEMO_AVATAR_URL, active: true }),
+				],
 				layers: [],
-				clustering: {},
+				clustering: null,
 				grayscale: false,
 				bounds: [CENTER],
-				fitOptions: { maxZoom: 15 },
+				fitOptions: { maxZoom: 17 },
 			},
+			markerSpec('mk-current-location', 'Текущая геопозиция', 'Метка «вы здесь»: собственное текущее положение пользователя по GPS в форме капли. Появляется при просмотре своего сегодняшнего маршрута и двигается по карте в реальном времени.', MarkerType.CURRENT_LOCATION, { id: 101, name: 'Иван Петров', avatarUrl: null }),
+			markerSpec('mk-num-pin', 'Точка — ручной чекин', 'Чекин, который сотрудник отметил сам: 14 пикселей заливки и обводка 4 пикселя наружу, по макету. Заливка сплошная — у авто-чекина она же с дыркой. Обводка в цвет темы — белая на светлой карте, почти чёрная на затемнённой; именно она отделяет синюю точку от синей линии, на которой она стоит. Порядковый номер отметки не рисуется: в макете его нет, номер живёт в списке событий дня.', MarkerType.NUM_PIN, { num: 3 }),
+			markerSpec('mk-num-pin-active', 'Точка — выбранная', 'Точка на пути в выбранном состоянии: вокруг обводки появляется мягкое синее свечение. Появляется, когда этот чекин выбирают на карте или в списке событий дня.', MarkerType.NUM_PIN, { num: 3, active: true }),
+			markerSpec('mk-num-pin-stale', 'Точка — приглушённая', 'Точка на пути в приглушённом виде: заливка уходит в серый, обводка остаётся. Так выглядят отметки старше порога свежести и отметки уже закрытого дня — точка не теряет своего места в семействе, теряет только цвет.', MarkerType.NUM_PIN, { num: 3, stale: true }),
+			markerSpec('mk-auto-dot', 'Точка — авто-чекин', 'Чекин, который приложение поставило само на зафиксированной остановке: та же точка, что и ручная, с выбитой серединой. Тот же бокс 14, та же обводка 4 наружу, тот же синий — синего остаётся кольцо 3, а дырка 8 в цвет канта, поэтому она читается как дырка, а не как вторая заливка. Раньше авто-точка была инвертированной (белая заливка, синяя обводка), и это читалось как другой ТИП места, а не как то же место, записанное иначе.', MarkerType.AUTO_DOT, {}),
+			markerSpec('mk-auto-dot-active', 'Точка (авто) — выбранная', 'Автоматическая точка-остановка в выбранном состоянии: подсвечена. Появляется, когда эту остановку выбирают на карте или в списке событий маршрута.', MarkerType.AUTO_DOT, { active: true }),
+			markerSpec('mk-auto-dot-stale', 'Точка (авто) — приглушённая', 'Автоматическая точка-остановка в приглушённом виде: серее обычного. Так отображаются остановки старше порога свежести или относящиеся к закрытому дню.', MarkerType.AUTO_DOT, { stale: true }),
+			markerSpec('mk-start-point', 'Старт маршрута (START_POINT)', 'Точка начала дневного маршрута с треугольной иконкой запуска: первая запись трека за день. 24 пикселя заливки и обводка 4 наружу — та же, что у точки и у кластера точек; раньше обводка была 2 пикселя и рисовалась ВНУТРЬ диска. Иконка внутри в цвет обводки, поэтому обе переворачиваются вместе с темой.', MarkerType.START_POINT, {}),
+			markerSpec('mk-start-point-active', 'Старт маршрута — active', 'Точка начала маршрута в выбранном состоянии: подсвечена. Появляется, когда старт дня выбирают на карте или в списке событий.', MarkerType.START_POINT, { active: true }),
+			markerSpec('mk-finish-point', 'Финиш маршрута (FINISH_POINT)', 'Точка конца дневного маршрута: последняя запись трека за день, когда она не совпала с каплей сотрудника. Те же 24 заливки и 4 обводки наружу, что у старта — от старта отличается только галочкой вместо треугольника.', MarkerType.FINISH_POINT, {}),
+			markerSpec('mk-finish-point-active', 'Финиш маршрута — active', 'Точка конца маршрута в выбранном состоянии: подсвечена. Появляется, когда финиш дня выбирают на карте или в списке событий.', MarkerType.FINISH_POINT, { active: true }),
+			markerSpec('mk-stack-2', 'Кластер точек (2)', 'Чекины, которые на этом приближении не разлепить, собраны в одну точку с их числом внутри. 24 пикселя заливки и та же обводка 4 пикселя, что у одиночной точки — семейство одно, а больший размер читается как «их тут больше». Раньше на этом месте была стопка из мелких дисков, которая пыталась расписать состав группы в размере, в котором его всё равно не прочитать.', MarkerType.STACK, { count: 2, discs: [{ kind: 'manual', num: 2 }, { kind: 'manual', num: 1 }] }),
+			markerSpec('mk-stack-3', 'Кластер точек (3)', 'Три чекина в одном месте, свёрнутые в одну точку с числом 3. Состав группы (что тут было руками, а что поставило приложение) карта больше не расписывает — на это отвечает список событий дня.', MarkerType.STACK, { count: 3, discs: [{ kind: 'manual', num: 3 }, { kind: 'auto' }, { kind: 'manual', num: 1 }] }),
+			markerSpec('mk-stack-5-active', 'Кластер точек (5) — выбранный', 'Кластер из пяти совпавших по месту чекинов в выбранном состоянии: подсвечен. Появляется, когда такую группу повторных визитов выбирают на карте.', MarkerType.STACK, { count: 5, discs: [{ kind: 'manual', num: 5 }, { kind: 'auto' }, { kind: 'green' }], active: true }),
+			markerSpec('mk-stack-stale', 'Кластер точек (3) — приглушённый', 'Кластер совпавших по месту чекинов в приглушённом виде: заливка серая, обводка на месте. Так группа повторных визитов выглядит для уже закрытого дня.', MarkerType.STACK, { count: 3, discs: [{ kind: 'manual', num: 3 }, { kind: 'auto' }, { kind: 'green' }], stale: true }),
+			markerSpec('mk-finish-group', 'Групповой финиш (FINISH_GROUP)', 'Несколько сотрудников закончили день в одной точке (в пределах 30 метров) — в обзоре команды их капли снимаются и на их месте встаёт вот это. Никакого «финиша» здесь не рисуется и не рисовалось: заменяются капли людей, а не флажки. Это то же самое, что кластер сотрудников — больше одного человека в одном месте, — поэтому теперь это ОДИН и тот же диск, а не второй рисунок той же идеи.', MarkerType.FINISH_GROUP, { members: teamMembers }),
+			clusterSpec(2, 'Кластер (2)', 'Двое сотрудников рядом в общем обзоре карты: их метки сворачиваются в общий кружок. На малых числах аватары крупнее — места в кружке хватает.'),
+			clusterSpec(5, 'Кластер (5)', 'Пять сотрудников рядом, свёрнутых в общий кружок: аватары мельчают и укладываются кольцом, чтобы поместиться.'),
+			clusterSpec(8, 'Кластер (8)', 'Восемь сотрудников рядом — полное кольцо аватаров. Это последнее число, у которого есть своя раскладка.'),
+			clusterSpec(15, 'Кластер (15) — перебор', 'Сотрудников больше, чем мест в кружке: кольцо остаётся из восьми, а нижний аватар затемняется и показывает, сколько людей НЕ попало в кружок (15 - 8 = 7), а не сколько их всего.'),
 			{
 				id: 'mk-line-solid',
 				title: 'Линия — сплошная',
@@ -228,25 +316,64 @@ jn.define('stafftrack/check-in-v3/map-testing-tool', (require, exports, module) 
 				bounds: DEMO_LINE,
 			},
 			{
+				id: 'mk-line-mixed',
+				title: 'Путь — сплошная + разрыв',
+				help: 'Оба типа линии на одном пути: сплошные участки — трек, который у приложения есть, пунктир в середине — участок, где сигнал потерялся в движении, и путь между двумя концами неизвестен. Подложка под линией одна и та же у обоих типов и следует теме: светлая на светлой карте, тёмная на затемнённой. На пути стоят старт, номерной чекин, авто-точка и кружок конца.',
+				markers: [
+					marker('mixed-start', MarkerType.START_POINT, {}, DEMO_MIXED_SOLID_A[0]),
+					marker('mixed-num', MarkerType.NUM_PIN, { num: 1 }, DEMO_MIXED_SOLID_A[1]),
+					marker('mixed-auto', MarkerType.AUTO_DOT, {}, DEMO_MIXED_SOLID_B[1]),
+					marker('mixed-end', MarkerType.ROUTE_END, {}, DEMO_MIXED_SOLID_B[2]),
+				],
+				layers: [
+					{ id: 'mixed-a-bg', config: { type: 'polyline', points: DEMO_MIXED_SOLID_A, options: ROUTE_CONFIG.backgroundLayer } },
+					{ id: 'mixed-a-main', config: { type: 'polyline', points: DEMO_MIXED_SOLID_A, options: ROUTE_CONFIG.mainLayer } },
+					{ id: 'mixed-gap-bg', config: { type: 'polyline', points: DEMO_MIXED_GAP, options: ROUTE_CONFIG.backgroundLayer } },
+					{ id: 'mixed-gap', config: { type: 'polyline', points: DEMO_MIXED_GAP, options: ROUTE_CONFIG.dashLayer } },
+					{ id: 'mixed-b-bg', config: { type: 'polyline', points: DEMO_MIXED_SOLID_B, options: ROUTE_CONFIG.backgroundLayer } },
+					{ id: 'mixed-b-main', config: { type: 'polyline', points: DEMO_MIXED_SOLID_B, options: ROUTE_CONFIG.mainLayer } },
+				],
+				clustering: null,
+				grayscale: false,
+				bounds: DEMO_MIXED_BOUNDS,
+				fitOptions: { maxZoom: 17 },
+			},
+			{
+				id: 'mk-line-heading',
+				title: 'Путь — направление',
+				help: 'Большая стрелка направления, перерисованная по кадрам «пример направления»: сплошной наконечник над шахтой ровной толщины 4 пикселя, 136 пикселей в длину. Стоит РЯДОМ с линией — сдвиг 20 пикселей применяется ПОСЛЕ поворота, поэтому стрелка всегда сбоку от линии, в какую бы сторону ни шёл человек. Нужна там, где ни старт, ни финиш не попали в экран и по самой линии не понять направления. Серый инвертируется по теме: тёмный на светлой карте, светлый на затемнённой. Линия здесь нарочно прямая: на изломе угол стрелки и местный угол линии расходятся, и два рисунка перестают читаться как один.',
+				markers: [
+					marker('heading-dot', MarkerType.NUM_PIN, { num: 2 }, [55.7530, 37.6182]),
+				],
+				layers: [
+					{ id: 'heading-bg', config: { type: 'polyline', points: DEMO_STRAIGHT, options: ROUTE_CONFIG.backgroundLayer } },
+					{ id: 'heading-main', config: { type: 'polyline', points: DEMO_STRAIGHT, options: ROUTE_CONFIG.mainLayer } },
+					{
+						id: 'heading-arrows',
+						config: {
+							type: 'headings',
+							// One candidate beside the middle of the straight leg, carrying that leg's own
+							// bearing (due north). A layer and not a marker: the arrow is a feature of the
+							// engine's symbol layer, the way the screen sends it (route-assets, route-headings).
+							// No straightMercatorMeters - the room an arrow has is what the screen measures on a
+							// real route, and the engine reads a missing one as "fits", which is what a preset
+							// showing the glyph wants at every zoom.
+							points: [{ lat: 55.7520, lng: 37.6182, bearing: 0, order: 0 }],
+						},
+					},
+				],
+				clustering: null,
+				grayscale: false,
+				bounds: DEMO_STRAIGHT,
+				fitOptions: { maxZoom: 17 },
+			},
+			{
 				id: 'mk-line-dash',
 				title: 'Линия — пунктир (разрыв)',
 				help: 'Пунктирный участок маршрута: мостик через разрыв геоданных. Появляется там, где связь пропадала и точный путь между двумя точками неизвестен.',
 				markers: [],
 				layers: [
 					{ id: 'demo-line-dash', config: { type: 'polyline', points: DEMO_LINE, options: ROUTE_CONFIG.dashLayer } },
-				],
-				clustering: null,
-				grayscale: false,
-				bounds: DEMO_LINE,
-			},
-			{
-				id: 'mk-line-arrows',
-				title: 'Линия — стрелки направления',
-				help: 'Линия маршрута со стрелками направления: они показывают, в какую сторону сотрудник двигался на каждом отрезке пути. Помогают понять последовательность перемещения по треку.',
-				markers: [],
-				layers: [
-					{ id: 'demo-line-main', config: { type: 'polyline', points: DEMO_LINE, options: ROUTE_CONFIG.mainLayer } },
-					{ id: 'demo-arrows', config: { type: 'arrows', points: DEMO_ARROWS, options: { color: ROUTE_CONFIG.mainLayer.color, opacity: 1 } } },
 				],
 				clustering: null,
 				grayscale: false,
@@ -313,11 +440,22 @@ jn.define('stafftrack/check-in-v3/map-testing-tool', (require, exports, module) 
 			this.catalog = buildMarkerCatalog();
 			this.presets = getMapStatePresets(ROUTE_CONFIG);
 
+			// Built once and shared by the panel and the recorder: the session has one owner, and a second
+			// store over the same record would append to a copy of it made before the last write.
+			this.rawFixStore = new RawFixStore();
+			this.rawFixRecorder = new RawFixRecorder({
+				store: this.rawFixStore,
+				onFix: () => this.#onRawFixRecorded(),
+			});
+
 			this.state = {
 				isMapReady: false,
 				activeSection: Section.STATES,
 				selectedId: null,
 				telemetryRecords: [],
+				rawFixes: [],
+				isRecordingRawFixes: false,
+				selectedRawFixCallout: null,
 			};
 
 			this.getTestId = createTestIdGenerator({
@@ -353,7 +491,21 @@ jn.define('stafftrack/check-in-v3/map-testing-tool', (require, exports, module) 
 			);
 		}
 
+		// The recording outlives neither the screen nor the section: the shared geoposition session counts
+		// its subscribers, and one left behind here would keep the receiver up for a tool nobody has open.
+		componentWillUnmount()
+		{
+			this.rawFixRecorder.stop();
+		}
+
 		#onReceiveEvent = (event) => {
+			if (event.eventType === EventType.MARKER_CLICKED)
+			{
+				this.#onRawFixMarkerTap(event.data?.markerId);
+
+				return;
+			}
+
 			if (event.eventType === EventType.PAGE_WITH_MAP_LOADED)
 			{
 				this.mapRef?.initMap({ mapCenter: CENTER, fitBoundsPadding: FIT_PADDING });
@@ -371,6 +523,16 @@ jn.define('stafftrack/check-in-v3/map-testing-tool', (require, exports, module) 
 						if (firstItem)
 						{
 							this.#applySpec(firstItem);
+
+							return;
+						}
+
+						// The map can turn ready AFTER the tester reached the raw fix section: the draw of
+						// the entry was a no-op then, and nothing else repaints a session that is not
+						// growing - so the entry's draw is repeated here.
+						if (this.state.activeSection === Section.RAW_FIXES)
+						{
+							this.#drawRawFixes({ fitBounds: true });
 						}
 					},
 				);
@@ -394,6 +556,11 @@ jn.define('stafftrack/check-in-v3/map-testing-tool', (require, exports, module) 
 
 		#renderSectionBody()
 		{
+			if (this.state.activeSection === Section.RAW_FIXES)
+			{
+				return this.#renderRawFixPanel();
+			}
+
 			if (this.state.activeSection !== Section.TELEMETRY)
 			{
 				return this.#renderList();
@@ -421,6 +588,7 @@ jn.define('stafftrack/check-in-v3/map-testing-tool', (require, exports, module) 
 				this.#renderTab(Section.STATES, 'Состояния'),
 				this.#renderTab(Section.MARKERS, 'Маркеры'),
 				this.#renderTab(Section.TELEMETRY, 'Телеметрия'),
+				this.#renderTab(Section.RAW_FIXES, 'Фиксы'),
 			);
 		}
 
@@ -514,7 +682,8 @@ jn.define('stafftrack/check-in-v3/map-testing-tool', (require, exports, module) 
 				return this.presets;
 			}
 
-			// The telemetry section draws nothing on the map, so it has no selectable items.
+			// Neither of the remaining sections is a catalogue: the telemetry one draws nothing on the map
+			// at all, and the raw fix one draws a recorded session rather than an item picked from a list.
 			return [];
 		}
 
@@ -744,9 +913,29 @@ jn.define('stafftrack/check-in-v3/map-testing-tool', (require, exports, module) 
 				selectedId: firstItem ? firstItem.id : null,
 			};
 
+			// The recording outlives neither the screen nor the section (the unmount says as much): a
+			// switch away stops it, or the receiver stays up - and the button of the section would come
+			// back saying "recording" over a recorder already stopped by the unmount of the screen.
+			// Unconditionally, not by isRecordingRawFixes: a start still waiting on its permission has
+			// not set the flag yet, and only the stop's generation bump keeps it from subscribing to the
+			// receiver after the tester has already left the section (StartRefusal.DISPOSED).
+			if (this.state.activeSection === Section.RAW_FIXES)
+			{
+				this.rawFixRecorder.stop();
+				nextState.isRecordingRawFixes = false;
+			}
+
 			if (section === Section.TELEMETRY)
 			{
 				nextState.telemetryRecords = this.#readTelemetryJournal();
+			}
+
+			if (section === Section.RAW_FIXES)
+			{
+				// Re-read on every entry: the session outlives the screen, so the tool holds no copy of it
+				// between visits to the section.
+				nextState.rawFixes = this.rawFixStore.read();
+				nextState.selectedRawFixCallout = null;
 			}
 
 			this.setState(
@@ -755,6 +944,13 @@ jn.define('stafftrack/check-in-v3/map-testing-tool', (require, exports, module) 
 					if (firstItem)
 					{
 						this.#applySpec(firstItem);
+
+						return;
+					}
+
+					if (section === Section.RAW_FIXES)
+					{
+						this.#drawRawFixes({ fitBounds: true });
 					}
 				},
 			);
@@ -818,6 +1014,180 @@ jn.define('stafftrack/check-in-v3/map-testing-tool', (require, exports, module) 
 
 			this.setState({ telemetryRecords: [] });
 			showToast({ message: Loc.getMessage('M_STAFFTRACK_MTT_TELEMETRY_CLEARED') });
+		}
+
+		#renderRawFixPanel()
+		{
+			// The same build the map is drawn from, so the note about a trimmed drawing counts the fixes
+			// the map actually shows rather than the ones the session holds.
+			const { renderedCount, totalCount } = buildRawFixLayers(this.state.rawFixes);
+
+			return renderRawFixPanel({
+				counts: countRawFixVerdicts(this.state.rawFixes),
+				isRecording: this.state.isRecordingRawFixes,
+				renderedCount,
+				totalCount,
+				selectedCallout: this.state.selectedRawFixCallout,
+				getTestId: this.getTestId,
+				onToggleRecording: () => this.#onToggleRawFixRecording(),
+				onShare: () => this.#onShareRawFixes(),
+				onClear: () => this.#onClearRawFixes(),
+			});
+		}
+
+		// Every recorded fix repaints the session, so a tester watching the map sees the series grow.
+		// The fixes arrive at the ten-metre filter of the shared geoposition session, which is a rate a
+		// repaint keeps up with; the map is left where the tester put it, so a redraw never fights a pan.
+		#onRawFixRecorded()
+		{
+			if (this.state.activeSection !== Section.RAW_FIXES)
+			{
+				return;
+			}
+
+			this.setState(
+				{ rawFixes: this.rawFixStore.read() },
+				() => this.#drawRawFixes({ fitBounds: false }),
+			);
+		}
+
+		#onToggleRawFixRecording()
+		{
+			if (this.state.isRecordingRawFixes)
+			{
+				this.#stopRawFixRecording();
+
+				return;
+			}
+
+			void this.#startRawFixRecording();
+		}
+
+		async #startRawFixRecording()
+		{
+			const result = await this.rawFixRecorder.start();
+
+			if (!result.ok)
+			{
+				// The screen's own doing, not an error: the tester left the section or the screen while
+				// the start waited on its flag, and the stop cancelled it. Nothing to toast about - and
+				// no message to toast with.
+				if (result.reason === StartRefusal.DISPOSED)
+				{
+					return;
+				}
+
+				showErrorToast({ message: Loc.getMessage(RAW_FIX_REFUSAL_MESSAGES[result.reason]) });
+
+				return;
+			}
+
+			this.setState({ isRecordingRawFixes: true });
+			showToast({ message: Loc.getMessage('M_STAFFTRACK_MTT_RAW_FIX_RECORDING_STARTED') });
+		}
+
+		#stopRawFixRecording()
+		{
+			this.rawFixRecorder.stop();
+
+			this.setState(
+				{
+					isRecordingRawFixes: false,
+					rawFixes: this.rawFixStore.read(),
+				},
+				() => this.#drawRawFixes({ fitBounds: true }),
+			);
+		}
+
+		#onShareRawFixes()
+		{
+			const payload = buildRawFixPayload(this.state.rawFixes);
+
+			void Promise.resolve()
+				.then(() => Application.copyToClipboard(payload))
+				.then(() => showToast({ message: Loc.getMessage('M_STAFFTRACK_MTT_RAW_FIX_COPIED') }))
+				.catch(() => showErrorToast({ message: Loc.getMessage('M_STAFFTRACK_MTT_RAW_FIX_COPY_ERROR') }))
+			;
+		}
+
+		#onClearRawFixes()
+		{
+			confirmDestructiveAction({
+				title: Loc.getMessage('M_STAFFTRACK_MTT_RAW_FIX_CLEAR_TITLE'),
+				description: Loc.getMessage('M_STAFFTRACK_MTT_RAW_FIX_CLEAR_DESC'),
+				destructionText: Loc.getMessage('M_STAFFTRACK_MTT_RAW_FIX_CLEAR_ACTION'),
+				onDestruct: () => this.#clearRawFixes(),
+			});
+		}
+
+		#clearRawFixes()
+		{
+			this.rawFixStore.clear();
+
+			this.setState(
+				{ rawFixes: [], selectedRawFixCallout: null },
+				() => this.#drawRawFixes({ fitBounds: false }),
+			);
+
+			showToast({ message: Loc.getMessage('M_STAFFTRACK_MTT_RAW_FIX_CLEARED') });
+		}
+
+		/**
+		 * @param {{ fitBounds: boolean }} options - a fit is for entering the section and for the end of a
+		 *     recording; a fit on every fix would take the map away from a tester reading it
+		 */
+		#drawRawFixes({ fitBounds })
+		{
+			const map = this.mapRef;
+			if (!map || !this.state.isMapReady)
+			{
+				return;
+			}
+
+			const { markers, layers, bounds } = buildRawFixLayers(this.state.rawFixes);
+
+			map.clearMarkers();
+			map.clearLayers();
+			// A pin folded into a cluster loses its number, and the number is the order of the series.
+			map.disableClustering();
+			map.setGrayscale(false);
+
+			if (layers.length > 0)
+			{
+				map.addLayers(layers);
+			}
+
+			if (markers.length > 0)
+			{
+				map.addMarkers(markers);
+			}
+
+			if (fitBounds && bounds.length > 0)
+			{
+				map.fitBounds(bounds, { padding: FIT_PADDING, animate: true });
+			}
+		}
+
+		/**
+		 * @param {string} markerId
+		 * @returns {boolean} whether the tap belonged to the recorded session
+		 */
+		#onRawFixMarkerTap(markerId)
+		{
+			const number = parseRawFixNumber(markerId);
+
+			if (number === null)
+			{
+				return false;
+			}
+
+			const fix = findRawFixByNumber(this.state.rawFixes, number);
+
+			this.setState({
+				selectedRawFixCallout: fix ? buildRawFixCallout(fix, number) : null,
+			});
+
+			return true;
 		}
 
 		#onSelect(item)

@@ -6,6 +6,7 @@ import { markRaw } from 'ui.vue3';
 import { NoteThemeContext } from 'note.ui.theme-context';
 import { MAX_FILE_SIZE } from '../../const';
 import { toPositiveInt } from '../../utils/normalize';
+import { readVideoSize } from '../../utils/media-size';
 
 function isInProgressStatus(status: string): boolean
 {
@@ -51,6 +52,7 @@ export const UploadAssetNodeViewComponent = {
 			uploaderAdapter: null,
 			currentThemeContextClass: NoteThemeContext.getDesignSystemContext(),
 			unsubscribeTheme: null,
+			videoSizeRead: null,
 		};
 	},
 	computed: {
@@ -63,6 +65,23 @@ export const UploadAssetNodeViewComponent = {
 				removeFromServer: false,
 				contextClass: this.currentThemeContextClass,
 			};
+		},
+		// Who uploads. In the native mode the tile is an indicator and nothing else: the adapter of the
+		// web uploader is not created at all, and everything the tile shows arrives by the bridge.
+		isNativeUpload(): boolean
+		{
+			return String(this.attrs.uploadMode || 'web') === 'native';
+		},
+		fileName(): string
+		{
+			return String(this.attrs.fileName || '');
+		},
+		progressWidth(): string
+		{
+			const progress = Number(this.attrs.progress);
+			const share = Number.isFinite(progress) ? Math.min(1, Math.max(0, progress)) : 0;
+
+			return `${Math.round(share * 100)}%`;
 		},
 		assetKind(): string
 		{
@@ -84,6 +103,11 @@ export const UploadAssetNodeViewComponent = {
 		},
 		nodeTitle(): string
 		{
+			if (this.isNativeUpload && this.fileName !== '')
+			{
+				return this.fileName;
+			}
+
 			switch (this.assetKind)
 			{
 				case 'image':
@@ -110,8 +134,12 @@ export const UploadAssetNodeViewComponent = {
 	},
 	created()
 	{
-		this.uploaderOptions = this.buildUploaderOptions();
-		this.uploaderAdapter = this.createUploaderAdapter(this.uploaderOptions);
+		if (!this.isNativeUpload)
+		{
+			this.uploaderOptions = this.buildUploaderOptions();
+			this.uploaderAdapter = this.createUploaderAdapter(this.uploaderOptions);
+		}
+
 		this.unsubscribeTheme = NoteThemeContext.subscribe((theme: string): void => {
 			this.currentThemeContextClass = NoteThemeContext.resolveDesignSystemContext(theme);
 		});
@@ -138,6 +166,7 @@ export const UploadAssetNodeViewComponent = {
 		buildUploaderOptions(): Object
 		{
 			const events = {
+				[UploaderEvent.FILE_ADD]: this.handleFileAdd,
 				[UploaderEvent.FILE_STATUS_CHANGE]: this.handleFileStatusChange,
 				[UploaderEvent.FILE_UPLOAD_COMPLETE]: this.handleFileUploadComplete,
 				[UploaderEvent.FILE_ERROR]: this.handleFileError,
@@ -184,7 +213,13 @@ export const UploadAssetNodeViewComponent = {
 				this.localError = '';
 			}
 		},
-		handleFileUploadComplete(event: Object): void
+		// Read while the upload runs; a failed read resolves to null and never fails the upload.
+		handleFileAdd(event: Object): void
+		{
+			const binary = this.assetKind === 'video' ? event.getData?.()?.file?.getBinary?.() : null;
+			this.videoSizeRead = binary ? readVideoSize(binary) : null;
+		},
+		async handleFileUploadComplete(event: Object): Promise<void>
 		{
 			const file = event.getData?.()?.file;
 			const payload = this.buildPayload(file);
@@ -195,8 +230,11 @@ export const UploadAssetNodeViewComponent = {
 				return;
 			}
 
+			const videoSize = await this.videoSizeRead;
 			this.localError = '';
-			this.onComplete(payload);
+			this.onComplete(videoSize
+				? { ...payload, naturalWidth: videoSize.width, naturalHeight: videoSize.height }
+				: payload);
 		},
 		handleFileError(event: Object): void
 		{
@@ -251,7 +289,11 @@ export const UploadAssetNodeViewComponent = {
 	template: `
 		<div ref="container" class="note-editor-upload-asset-inner" :class="{'--error': errorMessage !== ''}">
 			<div class="note-editor-upload-asset-title">{{ nodeTitle }}</div>
+				<div v-if="isNativeUpload" class="note-editor-upload-asset-progress">
+					<div class="note-editor-upload-asset-progress-bar" :style="{ width: progressWidth }"></div>
+				</div>
 				<TileWidgetComponent
+					v-else
 					ref="uploader"
 					:uploader-adapter="uploaderAdapter"
 					:widgetOptions="widgetOptions"

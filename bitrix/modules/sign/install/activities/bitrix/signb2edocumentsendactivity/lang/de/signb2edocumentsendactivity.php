@@ -1,0 +1,24 @@
+<?php
+$MESS['SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_DOCUMENT_ID'] = 'ID des Unterzeichnungsdokuments';
+$MESS['SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_DOCUMENT_ID_HINT'] = 'Dokument-ID aus dem Konfigurationsschritt. Wählen Sie im Automatisierungsdesigner die Ausführungsreihenfolge "Nach der vorherigen Automatisierungsregel", um die ID zu erhalten.';
+$MESS['SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_DOMAIN_B2E_RESTRICTED_ON_TARIFF'] = 'Dokumentunterzeichnung mit Mitarbeitern ist in Ihrem aktuellen Tarif nicht verfügbar.';
+$MESS['SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_DOMAIN_DOCUMENT_FINISHED'] = 'Das Dokument ist bereits abgeschlossen.';
+$MESS['SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_DOMAIN_DOCUMENT_STATUS_CHANGED'] = 'Der Dokumentstatus hat sich beim Senden geändert.';
+$MESS['SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_DOMAIN_SIGNING_PERIOD_TOO_LONG'] = 'Die Unterzeichnungsfrist überschreitet die zulässige Dauer. Ändern Sie die Frist im Konfigurationsschritt.';
+$MESS['SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_DOMAIN_SIGNING_PERIOD_TOO_SHORT'] = 'Die Unterzeichnungsfrist ist abgelaufen oder zu kurz. Ändern Sie die Frist im Konfigurationsschritt.';
+$MESS['SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_DOCUMENT_FINISHED'] = 'Das Dokument ist bereits abgeschlossen und kann nicht mehr zum Unterschreiben gesendet werden.';
+$MESS['SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_DOCUMENT_NOT_UPLOADED'] = 'Das Dokument ist noch nicht versandbereit: Die Dokumentdatei wurde nicht hochgeladen.';
+$MESS['SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_DOCUMENT_UNAVAILABLE'] = 'Das Unterzeichnungsdokument wurde nicht gefunden oder ist nicht verfügbar.';
+$MESS['SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_EMPTY_DOCUMENT_ID'] = 'Die ID des Unterzeichnungsdokuments fehlt.';
+$MESS['SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_INITIATED_BY_EMPLOYEE'] = 'Das Dokument wird von einem Mitarbeiter gesendet. Diese Automatisierungsregel unterstützt nur den Versand von Dokumenten vom Unternehmen an Mitarbeiter.';
+$MESS['SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_MODULE_UNAVAILABLE'] = 'Das Dokument zur Unterzeichnung konnte nicht gesendet werden: Die erforderlichen Module der Automatisierungsregel sind in Bitrix24 nicht verfügbar.';
+$MESS['SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_NOT_B2E_DOCUMENT'] = 'Dieses Dokument ist nicht zur Unterzeichnung mit Mitarbeitern vorgesehen.';
+$MESS['SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_NO_MEMBERS'] = 'Das Dokument hat keine Teilnehmer. Konfigurieren Sie zuerst die Unterzeichner.';
+$MESS['SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_START_FAILED'] = 'Das Dokument zur Unterzeichnung konnte nicht gesendet werden.';
+$MESS['SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_START_FAILED_WITH_REASON'] = 'Das Dokument zur Unterzeichnung konnte nicht gesendet werden: #ERRORS#';
+$MESS['SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_TEMPLATE_WITHOUT_AUTHOR'] = 'Die Dokumentberechtigungen konnten nicht geprüft werden: Der Autor des Workflow-Diagramms ist nicht definiert.';
+$MESS['SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_UNAVAILABLE'] = 'Der Versand von Dokumenten zur Unterzeichnung ist in diesem Bitrix24 nicht verfügbar.';
+$MESS['SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_WAIT_EXHAUSTED'] = 'Das Dokument war innerhalb der Wartezeit nicht zur Unterzeichnung bereit und wurde nicht gesendet.';
+$MESS['SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_WAIT_NOT_POSSIBLE'] = 'Der Start der Automatisierungsregel konnte nicht verschoben werden, bis das Dokument bereit ist. Das Dokument wurde nicht gesendet.';
+$MESS['SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_LOG_WAIT_STARTED'] = 'Das Dokument ist noch nicht versandbereit. Seine Bereitschaft wird erneut geprüft. Ist es innerhalb der Wartezeit nicht bereit, wird es nicht gesendet.';
+$MESS['SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ROBOT_TITLE'] = 'Erstelltes Dokument zum Unterschreiben senden';

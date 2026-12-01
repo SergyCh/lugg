@@ -13,4 +13,5 @@ $MESS["MENU_LIVE_FEED"] = "Flux d'activités";
 $MESS["MENU_LIVE_FEED2"] = "Actualités";
 $MESS["MENU_LIVE_FEED3"] = "Actualités";
 $MESS["MENU_PROJECTS"] = "Projets";
+$MESS["MENU_SYNC"] = "Appels";
 $MESS["MENU_TASKS"] = "Tâches";

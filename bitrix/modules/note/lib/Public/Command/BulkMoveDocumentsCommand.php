@@ -18,9 +18,10 @@ use Bitrix\Note\Internal\Service\Collaboration\PushNotificationService;
 use Bitrix\Note\Internal\Service\Document\Position\PositionService;
 use Bitrix\Note\Internal\Service\DomainEventPublisher;
 use Bitrix\Note\Internal\Service\History\EventLogService;
+use Bitrix\Note\Internal\Service\Link\BacklinkLifecycleNotifier;
 
 /**
- * [FEAT-kb2-tree-bulk-archive / P4.T2 / API-05] Bulk move of selected roots (each with its
+ * Bulk move of selected roots (each with its
  * whole subtree) into a target collection/parent. Owner of the API-05 contract.
  *
  * This command does NOT extend AbstractBulkCommand: move has no chunk-level transaction (each
@@ -39,18 +40,21 @@ use Bitrix\Note\Internal\Service\History\EventLogService;
  */
 class BulkMoveDocumentsCommand extends AbstractCommand
 {
-	private readonly int $userId;
+	// protected: an heir substituting a server-resolved set through the seams below reads all of
+	// these — the target, the caller, the selection it came with and the three collaborators.
+	protected readonly int $userId;
 	/** @var int[] */
-	private readonly array $rootIds;
-	private readonly int $targetCollectionId;
-	private readonly ?int $targetParentId;
-	private readonly SelectionResolver $selectionResolver;
+	protected readonly array $rootIds;
+	protected readonly int $targetCollectionId;
+	protected readonly ?int $targetParentId;
+	protected readonly SelectionResolver $selectionResolver;
 	private readonly BulkAccessAggregator $accessAggregator;
-	private readonly PositionService $positionService;
-	private readonly DocumentRepository $repository;
+	protected readonly PositionService $positionService;
+	protected readonly DocumentRepository $repository;
 	private readonly PushNotificationService $pushService;
 	private readonly EventLogService $eventLogService;
 	private readonly DomainEventPublisher $eventPublisher;
+	private readonly BacklinkLifecycleNotifier $backlinkNotifier;
 
 	/**
 	 * @param int[] $documentIds selected root ids
@@ -67,6 +71,7 @@ class BulkMoveDocumentsCommand extends AbstractCommand
 		?PushNotificationService $pushService = null,
 		?EventLogService $eventLogService = null,
 		?DomainEventPublisher $eventPublisher = null,
+		?BacklinkLifecycleNotifier $backlinkNotifier = null,
 	)
 	{
 		$this->userId = $userId;
@@ -80,19 +85,14 @@ class BulkMoveDocumentsCommand extends AbstractCommand
 		$this->pushService = $pushService ?? new PushNotificationService();
 		$this->eventLogService = $eventLogService ?? new EventLogService();
 		$this->eventPublisher = $eventPublisher ?? new DomainEventPublisher();
+		$this->backlinkNotifier = $backlinkNotifier ?? new BacklinkLifecycleNotifier();
 	}
 
 	protected function execute(): Result
 	{
 		$result = new Result();
 
-		// Move keeps only the selected roots (withNested=false): PositionService cascades the
-		// subtree, so expanding here would double-count and break the deterministic root order.
-		$resolution = $this->selectionResolver->resolve(
-			$this->rootIds,
-			SelectionResolver::SECTION_ACTIVE,
-			false,
-		);
+		$resolution = $this->resolveMoveSet();
 		if ($resolution['limitExceeded'] === true)
 		{
 			$result->setData(['outcome' => BulkOutcome::limitExceeded()->toArray(), 'invalidTargetForAll' => false]);
@@ -116,6 +116,22 @@ class BulkMoveDocumentsCommand extends AbstractCommand
 			$metaById[(int)$document->getId()] = $document;
 		}
 
+		// A move is a write into the target base: an archived one takes nothing in, whoever asks.
+		CollectionAccessService::assertCollectionAcceptsWrites($this->targetCollectionId);
+
+		// Narrowing seam: identity by default. The heir that keeps kinship inside the selection
+		// assembles and dismantles the tree here and hands back the nodes the loop travels by.
+		$moveRootIds = $this->prepareMove($access['allowedIds']);
+		if ($moveRootIds === null)
+		{
+			$result->setData([
+				'outcome' => (new BulkOutcome())->toArray(),
+				'invalidTargetForAll' => true,
+			]);
+
+			return $result;
+		}
+
 		$processed = 0;
 		$cycleSkips = 0;
 		$transientSkips = 0;
@@ -126,7 +142,7 @@ class BulkMoveDocumentsCommand extends AbstractCommand
 
 		// Deterministic order (collectionId, parentId, id) = a consistent branch-lock acquisition
 		// order across roots from different branches, so a bulk run cannot deadlock against itself.
-		foreach ($this->orderRoots($access['allowedIds'], $metaById) as $rootId)
+		foreach ($this->orderRoots($moveRootIds, $metaById) as $rootId)
 		{
 			$meta = $metaById[$rootId] ?? null;
 			if ($meta === null)
@@ -214,16 +230,38 @@ class BulkMoveDocumentsCommand extends AbstractCommand
 			// EVENT-NOTE-01 `moved`, one event per moved root: from/to describe that root's old and
 			// new location while the event carries its whole subtree (already rewritten to the target
 			// collection by the move) — the contract MoveDocumentCommand emits for a single move.
-			// Best-effort: the moves are already committed, so a failure here must not fail the run.
+			$subtreeIdsByRoot = [];
+			foreach ($moveEvents as $moveEvent)
+			{
+				$subtreeIds = [$moveEvent['rootId']];
+				try
+				{
+					$subtreeIds = $this->repository->getSubtreeIds(
+						$moveEvent['rootId'],
+						$moveEvent['to']['collectionId'],
+					) ?: $subtreeIds;
+				}
+				catch (\Throwable)
+				{
+				}
+				$subtreeIdsByRoot[$moveEvent['rootId']] = $subtreeIds;
+			}
+
 			try
 			{
-				foreach ($moveEvents as $moveEvent)
+				$this->backlinkNotifier->sourcesChanged(array_values(array_unique(array_merge(
+					...array_values($subtreeIdsByRoot),
+				))));
+			}
+			catch (\Throwable)
+			{
+			}
+
+			foreach ($moveEvents as $moveEvent)
+			{
+				try
 				{
-					$subtreeIds = $this->repository->getSubtreeIds($moveEvent['rootId'], $moveEvent['to']['collectionId']);
-					if (empty($subtreeIds))
-					{
-						$subtreeIds = [$moveEvent['rootId']];
-					}
+					$subtreeIds = $subtreeIdsByRoot[$moveEvent['rootId']];
 
 					$this->eventPublisher->emitLifecycle(
 						OnDocumentLifecycleEvent::MOVED,
@@ -231,11 +269,12 @@ class BulkMoveDocumentsCommand extends AbstractCommand
 						$subtreeIds,
 						$moveEvent['from'],
 						$moveEvent['to'],
+						initiatorId: $this->userId,
 					);
 				}
-			}
-			catch (\Throwable)
-			{
+				catch (\Throwable)
+				{
+				}
 			}
 		}
 
@@ -245,6 +284,44 @@ class BulkMoveDocumentsCommand extends AbstractCommand
 		]);
 
 		return $result;
+	}
+
+	/**
+	 * Where the set to move comes from, with the meta of its nodes. The resolver by default, and only
+	 * the selected roots (withNested=false): PositionService cascades the subtree, so expanding here
+	 * would double-count and break the deterministic root order.
+	 *
+	 * An heir resolving its set on the server returns the same shape and owes rootsMeta — a node
+	 * without meta is counted as a transient skip and moves nowhere.
+	 *
+	 * @return array{
+	 *     ids: int[],
+	 *     byCollection: array<int, int[]>,
+	 *     limitExceeded: bool,
+	 *     hasNested?: bool,
+	 *     rootsMeta: Document[]
+	 * }
+	 */
+	protected function resolveMoveSet(): array
+	{
+		return $this->selectionResolver->resolve($this->rootIds, SelectionResolver::SECTION_ACTIVE, false);
+	}
+
+	/**
+	 * Last stop before the move loop: it is handed the whole allowed set and returns the nodes the
+	 * loop actually travels by — the set itself by default. The set cannot be narrowed earlier, in
+	 * resolveMoveSet(): BulkAccessAggregator would then only see the top nodes and MANAGE would stop
+	 * being checked on every document.
+	 *
+	 * null means the request is unsatisfiable as a whole: nothing moves and the endpoint reads
+	 * invalidTargetForAll out of the same data as always.
+	 *
+	 * @param int[] $allowedIds
+	 * @return int[]|null
+	 */
+	protected function prepareMove(array $allowedIds): ?array
+	{
+		return $allowedIds;
 	}
 
 	/**

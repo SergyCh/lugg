@@ -83,3 +83,4 @@ $MESS["M_CALENDAR_EVENT_EDIT_FORM_TITLE"] = "Жаңа оқиға";
 $MESS["M_CALENDAR_EVENT_EDIT_FORM_TOAST_GO_TO"] = "Өту";
 $MESS["M_CALENDAR_EVENT_EDIT_FORM_TODAY"] = "бүгін";
 $MESS["M_CALENDAR_EVENT_EDIT_SELECT"] = "Таңдау";
+$MESS["M_CALENDAR_EVENT_EDIT_FORM_GUEST_LINK_HINT"] = "Қонаққа арналған сілтеме оқиға сақталғаннан кейін пайда болады";

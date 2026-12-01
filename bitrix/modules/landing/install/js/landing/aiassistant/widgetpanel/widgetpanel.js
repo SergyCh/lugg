@@ -27,6 +27,10 @@
 	]);
 	const PAGE_CONTEXT_MODULE_ID = 'landing';
 	const PAGE_CONTEXT_AI_SITE_KEY = 'ai_site';
+	const PANEL_BAR_CLASS = 'landing-ai-assistant-panel__bar';
+	const SITE_STATUS_CLASS = 'landing-ai-assistant-panel__site-status';
+	const PANEL_BAR_HIDDEN_CLASS = `${PANEL_BAR_CLASS}--hidden`;
+	const SITE_STATUS_HIDDEN_CLASS = `${SITE_STATUS_CLASS}--hidden`;
 
 	class WidgetPanel
 	{
@@ -56,7 +60,9 @@
 			this.topPanelCompactClass = this.options.topPanelCompactClass || 'landing-ai-assistant-panel-top--compact';
 			this.topPanelCompactButtonClass = this.options.topPanelCompactButtonClass || 'ui-btn-sm';
 			this.chatLoadingClass = this.options.chatLoadingClass || 'landing-ai-assistant-panel__chat--loading';
+			this.handoffUrlParam = this.normalizeString(this.options.handoffUrlParam);
 			this.isInitialized = false;
+			this.isSiteDialogResolved = false;
 			this.isInitialPromptApplied = false;
 			this._messageFeedLiveRegionApplied = false;
 			this._loadingAnnounced = false;
@@ -64,6 +70,49 @@
 			this.widgetLoaderContainer = null;
 			this.aiChatPanel = null;
 			this.topPanelSyncAttempts = 0;
+			this.isSiteChatBoundState = true;
+			this.isWidgetDialogWatched = false;
+			this.unwatchWidgetDialog = null;
+			this.panelBar = null;
+			this.siteStatusContainer = null;
+			this.siteStatusText = null;
+			this.siteStatusReturnButton = null;
+
+			this.removeHandoffParamFromUrl();
+		}
+
+		removeHandoffParamFromUrl()
+		{
+			if (this.handoffUrlParam === '' || !window.history?.replaceState)
+			{
+				return;
+			}
+
+			let url = null;
+			try
+			{
+				url = new URL(window.location.href);
+			}
+			catch
+			{
+				return;
+			}
+
+			if (!url.searchParams.has(this.handoffUrlParam))
+			{
+				return;
+			}
+
+			url.searchParams.delete(this.handoffUrlParam);
+
+			try
+			{
+				window.history.replaceState(window.history.state, '', url.toString());
+			}
+			catch (error)
+			{
+				console.warn(`${this.logPrefix}: failed to remove handoff parameter from address`, error);
+			}
 		}
 
 		init()
@@ -73,6 +122,8 @@
 				return this;
 			}
 
+			// the turn of the retouch editor reads the site chat of the panel of the page
+			WidgetPanel.instance = this;
 			this.chatContainer = this.rootContainer.querySelector('.landing-ai-assistant-panel__chat');
 			this.chatToggleButton = this.rootContainer.querySelector('.landing-ai-assistant-panel__toggle');
 			this.widgetContainer = this.rootContainer.querySelector('.landing-ai-assistant-panel__widget');
@@ -108,6 +159,7 @@
 						}
 
 						this.dialogId = dialogId;
+						this.isSiteDialogResolved = true;
 						if (!this.isTriggerMode())
 						{
 							this.resetDialogState();
@@ -233,7 +285,7 @@
 				return;
 			}
 
-			if (!this.isTriggerMode())
+			if (!this.isTriggerMode() || this.isSiteChatBoundState !== true)
 			{
 				PageContext.delete(PAGE_CONTEXT_MODULE_ID, PAGE_CONTEXT_AI_SITE_KEY);
 
@@ -241,7 +293,7 @@
 			}
 
 			const contextData = this.getTriggerContextData();
-			const bindingId = this.normalizePositiveInteger(contextData.bindingId ?? this.triggerOptions.entityId);
+			const bindingId = this.normalizePositiveInteger(contextData.bindingId);
 			if (bindingId <= 0)
 			{
 				PageContext.delete(PAGE_CONTEXT_MODULE_ID, PAGE_CONTEXT_AI_SITE_KEY);
@@ -297,9 +349,195 @@
 				{
 					aiSiteContext.pageTitle = pageTitle;
 				}
+
+				// the server sends only a true value, anything else must not mark the page as custom
+				if (contextData.isMarkupPage === true)
+				{
+					aiSiteContext.isMarkupPage = true;
+				}
 			}
 
 			PageContext.set(PAGE_CONTEXT_MODULE_ID, PAGE_CONTEXT_AI_SITE_KEY, aiSiteContext);
+		}
+
+		deleteAiSitePageContext()
+		{
+			const PageContext = this.getPageContext();
+			if (PageContext?.delete)
+			{
+				PageContext.delete(PAGE_CONTEXT_MODULE_ID, PAGE_CONTEXT_AI_SITE_KEY);
+			}
+		}
+
+		isSiteChatBound(widgetDialogId)
+		{
+			const normalizedDialogId = this.normalizeString(widgetDialogId);
+
+			// the widget has not chosen a chat yet
+			if (normalizedDialogId === '')
+			{
+				return true;
+			}
+
+			return normalizedDialogId === this.dialogId;
+		}
+
+		applySiteChatBinding(isBound)
+		{
+			this.isSiteChatBoundState = isBound === true;
+			this.updateSiteStatus();
+
+			if (this.isSiteChatBoundState)
+			{
+				this.syncAiSitePageContext();
+			}
+			else
+			{
+				this.deleteAiSitePageContext();
+			}
+		}
+
+		getMessengerStore(core)
+		{
+			const messengerApplication = BX.Reflection?.getClass?.('BX.Messenger.v2.Application')
+				|| BX.Messenger?.v2?.Application
+			;
+			const messengerCore = core || messengerApplication?.Core;
+
+			return messengerCore?.getStore?.() || null;
+		}
+
+		watchWidgetDialog(core)
+		{
+			if (!this.isTriggerMode() || this.isWidgetDialogWatched)
+			{
+				return;
+			}
+
+			const store = this.getMessengerStore(core);
+			if (typeof store?.watch !== 'function')
+			{
+				return;
+			}
+
+			this.isWidgetDialogWatched = true;
+			this.renderPanelBar();
+
+			this.unwatchWidgetDialog = store.watch(
+				(state) => state?.copilot?.widgetDialogId,
+				(widgetDialogId) => {
+					this.applySiteChatBinding(this.isSiteChatBound(widgetDialogId));
+				},
+			);
+
+			this.applySiteChatBinding(this.isSiteChatBound(store.state?.copilot?.widgetDialogId));
+		}
+
+		/**
+		 * Stops following the chat of the widget; a panel created anew on the same page watches on its own.
+		 */
+		destroy()
+		{
+			if (typeof this.unwatchWidgetDialog === 'function')
+			{
+				this.unwatchWidgetDialog();
+			}
+			this.unwatchWidgetDialog = null;
+			this.isWidgetDialogWatched = false;
+		}
+
+		renderPanelBar()
+		{
+			if (this.panelBar || !this.isTriggerMode() || !this.widgetContainer?.parentNode)
+			{
+				return;
+			}
+
+			const panelBar = document.createElement('div');
+			panelBar.className = PANEL_BAR_CLASS;
+
+			const container = document.createElement('div');
+			container.className = SITE_STATUS_CLASS;
+			container.setAttribute('role', 'status');
+			container.setAttribute(
+				'aria-label',
+				BX.Landing.Loc.getMessage('LANDING_AI_ASSISTANT_PANEL_ARIA_SITE_STATUS'),
+			);
+
+			const text = document.createElement('span');
+			text.className = `${SITE_STATUS_CLASS}-text`;
+
+			const returnButton = document.createElement('button');
+			returnButton.type = 'button';
+			returnButton.className = `${SITE_STATUS_CLASS}-return`;
+			returnButton.textContent = BX.Landing.Loc.getMessage('LANDING_AI_ASSISTANT_PANEL_RETURN_TO_SITE_CHAT');
+			returnButton.addEventListener('click', () => {
+				this.returnToSiteChat();
+			});
+
+			container.append(text, returnButton);
+			panelBar.append(container);
+
+			this.widgetContainer.parentNode.insertBefore(panelBar, this.widgetContainer);
+
+			this.panelBar = panelBar;
+			this.siteStatusContainer = container;
+			this.siteStatusText = text;
+			this.siteStatusReturnButton = returnButton;
+			this.updateSiteStatus();
+		}
+
+		updateSiteStatus()
+		{
+			if (!this.siteStatusContainer)
+			{
+				return;
+			}
+
+			const isUnbound = this.isSiteChatBoundState !== true;
+			const text = isUnbound ? BX.Landing.Loc.getMessage('LANDING_AI_ASSISTANT_PANEL_STATUS_UNBOUND') : '';
+
+			// the live region stays in the accessibility tree and only its text changes, otherwise a screen reader
+			// does not announce it; the empty region is hidden visually only
+			if (this.siteStatusText.textContent !== text)
+			{
+				this.siteStatusText.textContent = text;
+			}
+			this.siteStatusReturnButton.hidden = !isUnbound;
+			this.siteStatusContainer.classList.toggle(SITE_STATUS_HIDDEN_CLASS, !isUnbound);
+			this.panelBar.classList.toggle(PANEL_BAR_HIDDEN_CLASS, !isUnbound);
+		}
+
+		returnToSiteChat()
+		{
+			if (typeof this.aiChatPanel?.changeDialog !== 'function' || this.dialogId === '')
+			{
+				return Promise.resolve();
+			}
+
+			const wasReturnFocused = document.activeElement === this.siteStatusReturnButton;
+
+			return Promise.resolve()
+				.then(() => this.aiChatPanel.changeDialog(this.dialogId))
+				.then(() => {
+					// the return button disappears together with the status, keep focus inside the chat
+					if (wasReturnFocused && this.siteStatusReturnButton?.hidden === true)
+					{
+						this.chatContainer?.focus({ preventScroll: true });
+					}
+				})
+				.catch((error) => {
+					console.error(`${this.logPrefix}: failed to return to the site chat`, error);
+				})
+			;
+		}
+
+		/**
+		 * The chat of the site once it is resolved, otherwise an empty string.
+		 */
+		getSiteDialogId()
+		{
+			return this.isSiteDialogResolved ? this.dialogId : '';
 		}
 
 		isTriggerMode()
@@ -716,12 +954,14 @@
 		mountWidget()
 		{
 			this.showWidgetLoader();
+			let messengerCore = null;
 
 			return Promise.all([
 				BX.Runtime.loadExtension('im.v2.application.core'),
 				BX.Runtime.loadExtension('intranet.ai-chat-panel'),
 			])
 				.then(([coreExports, aiChatPanelExports]) => {
+					messengerCore = coreExports?.Core || null;
 					if (Object.keys(this.imApplicationData).length > 0)
 					{
 						coreExports.Core.setApplicationData(this.imApplicationData);
@@ -756,6 +996,9 @@
 					return this.aiChatPanel.mount(this.widgetContainer);
 				})
 				.then(() => {
+					this.watchWidgetDialog(messengerCore);
+					this.renderPanelBar();
+
 					return this.waitForWidgetReady();
 				})
 				.then(() => {
@@ -981,6 +1224,8 @@
 		}
 
 	}
+
+	WidgetPanel.instance = null;
 
 	BX.namespace('BX.Landing.AiAssistant');
 	BX.Landing.AiAssistant.WidgetPanel = WidgetPanel;

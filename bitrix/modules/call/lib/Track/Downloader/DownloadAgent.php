@@ -28,6 +28,14 @@ class DownloadAgent
 	public const NETWORK_ERROR_DELAY = 300;
 	public const NETWORK_ERROR_DELAY_EXTENDED = 600;
 
+	/**
+	 * Request-scoped marker: true when the current hit is a pingTracks wake-up
+	 * from callcontroller (set by {@see self::markWakeUpHit()}). Agents execute
+	 * in the end-of-request background job of the same PHP request, so the flag
+	 * is visible in {@see self::run()}. No persistence needed.
+	 */
+	private static bool $wakeUpHit = false;
+
 	private static function getMaxRetryCount(): int
 	{
 		return self::getIntOption('call_download_max_retry_count', self::MAX_RETRY_COUNT);
@@ -57,6 +65,34 @@ class DownloadAgent
 		$value = (int)\Bitrix\Main\Config\Option::get('call', $name, $default);
 
 		return $value > 0 ? $value : $default;
+	}
+
+	/**
+	 * [DEBUG] Download-only-on-ping mode for deterministic QA of the wake-up flow.
+	 * Toggle: \Bitrix\Main\Config\Option::set('call', 'debug_download_only_on_ping', true|false).
+	 * While enabled, run() executes only within a pingTracks hit from callcontroller
+	 * (see markWakeUpHit()); any other hit silently postpones the agent, keeping the
+	 * track "silent" so the KK poller picks it up and the ping itself wakes it.
+	 */
+	private static function isDebugDownloadOnlyPing(): bool
+	{
+		return filter_var(\Bitrix\Main\Config\Option::get('call', 'debug_download_only_on_ping', ''), FILTER_VALIDATE_BOOLEAN);
+	}
+
+	/**
+	 * Mark the current request as a pingTracks wake-up hit.
+	 * Called first thing by CallController::pingTracksAction. No-op while the
+	 * debug_download_only_on_ping option is off, so the production ping hot path
+	 * pays nothing beyond one read from the warmed option cache.
+	 */
+	public static function markWakeUpHit(): void
+	{
+		if (!self::isDebugDownloadOnlyPing())
+		{
+			return;
+		}
+
+		self::$wakeUpHit = true;
 	}
 
 	/**
@@ -136,6 +172,16 @@ class DownloadAgent
 			return self::buildAgentName($trackId, $retryCount, $expectedBytes, $syncRetry, $pauseUntil);
 		}
 
+		// [DEBUG] Download-only-on-ping QA mode: outside a pingTracks hit the agent is
+		// postponed exactly like the pause branch above — no telemetry (UPDATE_TIME on
+		// KK stays untouched, the track keeps looking "silent" to the poller), retry
+		// counters and agent arguments unchanged, the agent stays scheduled in b_agent.
+		if (self::isDebugDownloadOnlyPing() && !self::$wakeUpHit)
+		{
+			$log && $logger->info("DownloadAgent::run: Debug download-only-on-ping mode, postponed. TrackId: {$trackId}");
+			return self::buildAgentName($trackId, $retryCount, $expectedBytes, $syncRetry, $pauseUntil);
+		}
+
 		$log && $logger->info(
 			"DownloadAgent::run: Started. TrackId: {$trackId}, "
 			. "RetryCount: {$retryCount}, ExpectedBytes: {$expectedBytes}, SyncRetry: {$syncRetry}"
@@ -161,7 +207,12 @@ class DownloadAgent
 			// file is on disk but its chat link was not published. Re-run finalization directly
 			// (it is idempotent) — do NOT go through the downloader, because DOWNLOAD_URL is
 			// already cleared and the factory's HEAD request would fail.
-			if ($service->requiresDisk($track))
+			//
+			// Which tracks have such work left is answered by the service and not by the need of
+			// Disk: the delivery of the recordings of a call is carried by the pass of the
+			// preview, and a preview needs no Disk
+			// {@see TrackService::requiresFinalizeRetry()}.
+			if ($service->requiresFinalizeRetry($track))
 			{
 				$log && $logger->info("DownloadAgent::run: Re-finalizing downloaded track. TrackId: {$trackId}");
 
@@ -169,7 +220,7 @@ class DownloadAgent
 				if ($finalizeResult->isSuccess())
 				{
 					self::sendTelemetry($call, $track, 'success', 'finished_success');
-					(new CloudRecordAnalytics($call))->addDownload($track);
+					static::cloudRecordAnalytics($call)->addDownload($track);
 
 					return '';
 				}
@@ -180,8 +231,7 @@ class DownloadAgent
 					. "Errors: " . implode('; ', $finalizeResult->getErrorMessages())
 				);
 
-				$biErrorCode = $finalizeResult->getErrors()[0]?->getCode() ?? 'unknown';
-				(new CloudRecordAnalytics($call))->addDownload($track, $biErrorCode);
+				self::reportFailedDownload($call, $track, $finalizeResult);
 
 				return self::scheduleRetry($call, $track, $retryCount, $finalizeResult);
 			}
@@ -231,7 +281,7 @@ class DownloadAgent
 
 			self::sendTelemetry($call, $track, 'success', 'finished_success');
 
-			(new CloudRecordAnalytics($call))->addDownload($track);
+			static::cloudRecordAnalytics($call)->addDownload($track);
 
 			return '';
 		}
@@ -242,10 +292,63 @@ class DownloadAgent
 			. "Errors: " . implode('; ', $result->getErrorMessages())
 		);
 
-		$biErrorCode = $result->getErrors()[0]?->getCode() ?? 'unknown';
-		(new CloudRecordAnalytics($call))->addDownload($track, $biErrorCode);
+		self::reportFailedDownload($call, $track, $result);
 
 		return self::scheduleRetry($call, $track, $retryCount, $result);
+	}
+
+	/**
+	 * The failure of a pass in the row of the download - left out only for the one failure that
+	 * is not about the download at all.
+	 *
+	 * server_download answers one question: did the file reach the portal. The publication of a
+	 * recording in chat is a step of the finalization that follows
+	 * {@see TrackService::finalizeDownload()}, and on the regular order of a cloud recording it is
+	 * carried by the pass of the preview, whose own file is in place and whose download went
+	 * through: reported here it would put the failure of a delivery into the very row the defect
+	 * of that delivery is counted by, as an error of downloading a file that downloaded fine.
+	 *
+	 * So the row is left alone for that class of failure and for no other
+	 * {@see TrackService::isDeliveryFailure()}, and only while the file really is on the portal
+	 * {@see TrackService::isStoredOnPortal()}. Nothing is hidden by the silence: the pass still
+	 * reschedules the agent, the failure has the telemetry of the retry, and the delivery has a
+	 * mark and a row of its own {@see \Bitrix\Call\NotifyService::sendRecordingReadyMessage()}.
+	 *
+	 * Everything else is written down here as it was: the download itself, the attach of the file,
+	 * the attach to Disk, and the chat link an audio record is published by. That last one is the
+	 * reason the rule is not "the file is in place": attachToDisk() saves DISK_FILE_ID before it
+	 * tries the link {@see \Bitrix\Call\Track::attachToDisk()}, so an audio record whose link
+	 * never reached the chat looks stored in every way - and it has no second row anywhere, since
+	 * the message of a recording is sent for video records alone.
+	 */
+	private static function reportFailedDownload(?Call\Call $call, Track $track, Result $result): void
+	{
+		$service = TrackService::getInstance();
+		$errorCode = $result->getErrors()[0]?->getCode() ?? 'unknown';
+
+		if ($service->isDeliveryFailure($result) && $service->isStoredOnPortal($track))
+		{
+			$log = CallAISettings::isLoggingEnable();
+			$log && Logger::getInstance()->info(
+				"DownloadAgent::run: The delivery is what failed, server_download left alone."
+				. " TrackId: {$track->getId()}, Error: {$errorCode}"
+			);
+
+			return;
+		}
+
+		static::cloudRecordAnalytics($call)->addDownload($track, (string)$errorCode);
+	}
+
+	/**
+	 * The analytics of the row of the download, built here and not inline: the row itself leaves
+	 * no trace a test process can read {@see \Bitrix\Main\Analytics\AnalyticsEvent::send()}, and a
+	 * rule about which failures reach it is worth nothing if nothing can tell whether one did
+	 * {@see self::reportFailedDownload()}.
+	 */
+	protected static function cloudRecordAnalytics(?Call\Call $call): CloudRecordAnalytics
+	{
+		return new CloudRecordAnalytics($call);
 	}
 
 	/**
@@ -370,8 +473,12 @@ class DownloadAgent
 
 	/**
 	 * Check if agent already scheduled for this track
+	 *
+	 * Public because the download of a track is also what tells a row still on its way from one
+	 * whose download was never scheduled or gave up
+	 * {@see \Bitrix\Call\Integration\AI\CallAIService::audioRecordOnItsWay()}.
 	 */
-	private static function hasScheduledAgent(int $trackId): bool
+	public static function hasScheduledAgent(int $trackId): bool
 	{
 		$pattern = self::class . "::run({$trackId},%";
 
@@ -381,6 +488,65 @@ class DownloadAgent
 		]);
 
 		return (bool)$agents->fetch();
+	}
+
+	/**
+	 * Batched variant of {@see self::hasScheduledAgent()}. One SQL hit with an
+	 * OR of per-track LIKE patterns; each pattern is a fixed prefix into
+	 * ix_agent_name(NAME(100)), so the optimiser does N narrow range scans
+	 * instead of one broad scan over every active DownloadAgent::run(...) row.
+	 * The trailing comma in `'::run(<id>,%'` keeps id `1` from matching `10`.
+	 *
+	 * @param int[] $trackIds
+	 * @return array<int,bool> Map [trackId => hasAgent] for every input id.
+	 */
+	public static function hasScheduledAgentsForTracks(array $trackIds): array
+	{
+		$result = [];
+		foreach ($trackIds as $id)
+		{
+			$result[(int)$id] = false;
+		}
+		if (!$result)
+		{
+			return $result;
+		}
+
+		$connection = \Bitrix\Main\Application::getConnection();
+		// LIKE pattern, not exact match — backslashes in the FQCN must be
+		// doubled for the LIKE escape layer first, then forSql doubles again
+		// for the string literal (mirrors CDatabase::ForSqlLike). Plain forSql
+		// would leave a single backslash that LIKE eats as an escape char and
+		// the pattern would match nothing.
+		$prefix = $connection->getSqlHelper()->forSql(
+			str_replace('\\', '\\\\', self::class . '::run(')
+		);
+
+		$likeClauses = [];
+		foreach (array_keys($result) as $trackId)
+		{
+			$likeClauses[] = "NAME LIKE '" . $prefix . (int)$trackId . ",%'";
+		}
+
+		$rs = $connection->query(
+			"SELECT NAME FROM b_agent
+			WHERE MODULE_ID = 'call'
+				AND ACTIVE = 'Y'
+				AND (" . implode(' OR ', $likeClauses) . ")"
+		);
+		while ($row = $rs->fetch())
+		{
+			if (preg_match('/::run\((\d+),/', $row['NAME'], $m))
+			{
+				$trackId = (int)$m[1];
+				if (array_key_exists($trackId, $result))
+				{
+					$result[$trackId] = true;
+				}
+			}
+		}
+
+		return $result;
 	}
 
 	/**

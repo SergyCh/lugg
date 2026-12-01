@@ -10,6 +10,8 @@ jn.define('im/messenger/controller/recent/service/render/lib/convertor/vibecode-
 		UnpinAction,
 		ReadAction,
 		UnreadAction,
+		AddToFolderAction,
+		HideAction,
 	} = require('im/messenger/lib/element/recent/item/action/action');
 
 	const allowedActionIds = new Set([
@@ -19,6 +21,8 @@ jn.define('im/messenger/controller/recent/service/render/lib/convertor/vibecode-
 		UnpinAction.identifier,
 		ReadAction.identifier,
 		UnreadAction.identifier,
+		AddToFolderAction.identifier,
+		HideAction.identifier,
 	]);
 
 	function retainAllowedActions(item)
@@ -34,9 +38,6 @@ jn.define('im/messenger/controller/recent/service/render/lib/convertor/vibecode-
 	}
 
 	/**
-	 * Application chats belong to an automatically managed system folder. Hiding them or adding
-	 * them to a personal folder would either remove them from recent or be rejected by the server.
-	 *
 	 * @param {Array<RecentItem | object>} items
 	 * @returns {Array<RecentWidgetItem | object>}
 	 */

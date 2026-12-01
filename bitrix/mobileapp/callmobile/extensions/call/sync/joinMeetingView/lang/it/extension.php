@@ -1,0 +1,6 @@
+<?php
+$MESS["CALLMOBILE_SYNC_JOIN_MEETING_BUTTON"] = "Partecipa";
+$MESS["CALLMOBILE_SYNC_JOIN_MEETING_CODE_HINT"] = "Incolla il link ricevuto dall'host della chiamata.";
+$MESS["CALLMOBILE_SYNC_JOIN_MEETING_CODE_LABEL"] = "Link di invito:";
+$MESS["CALLMOBILE_SYNC_JOIN_MEETING_CODE_PLACEHOLDER"] = "Link";
+$MESS["CALLMOBILE_SYNC_JOIN_MEETING_TITLE"] = "Partecipa alla chiamata";

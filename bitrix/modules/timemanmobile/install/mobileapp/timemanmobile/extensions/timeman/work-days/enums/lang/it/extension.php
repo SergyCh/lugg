@@ -1,0 +1,6 @@
+<?php
+$MESS["M_TIMEMAN_WORK_DAYS_LEGEND_DAY_OFF"] = "Fine settimana";
+$MESS["M_TIMEMAN_WORK_DAYS_LEGEND_SICK_LEAVE"] = "Congedo per malattia";
+$MESS["M_TIMEMAN_WORK_DAYS_LEGEND_TIME_OFF"] = "Giorno di riposo";
+$MESS["M_TIMEMAN_WORK_DAYS_LEGEND_VACATION"] = "Ferie";
+$MESS["M_TIMEMAN_WORK_DAYS_LEGEND_WORK"] = "Check-in effettuato";

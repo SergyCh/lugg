@@ -26,8 +26,15 @@ jn.define('im/messenger/application/lib/refresher', (require, exports, module) =
 	const { Worker } = require('im/messenger/lib/helper');
 
 	const { MessageQueueRequestManager } = require('im/messenger/application/lib/message-queue-request-manager');
+	const { ReadyState } = require('im/messenger/application/lib/refresher/ready-state');
 
 	const REFRESH_AFTER_ERROR_INTERVAL = 10000;
+
+	// methods of the short form of the first page of a tab: a batch carrying one of them went light
+	const LIGHT_FIRST_PAGE_METHODS = new Set([
+		MessengerInitRestMethod.recentShape,
+		MessengerInitRestMethod.folderRecentShape,
+	]);
 
 	/**
 	 * @class Refresher
@@ -36,6 +43,15 @@ jn.define('im/messenger/application/lib/refresher', (require, exports, module) =
 	{
 		static #instance;
 		#initPerfPoint;
+
+		/**
+		 * Counter the label of every update is issued from. The label goes to the active tab with
+		 * the handler of the answer and with a request of the full first page, and the tab guards
+		 * by it: one update gets no more than one full request of the tab.
+		 *
+		 * @type {number}
+		 */
+		#refreshCounter = 0;
 
 		/**
 		 * @return {Refresher}
@@ -54,15 +70,19 @@ jn.define('im/messenger/application/lib/refresher', (require, exports, module) =
 		{
 			this.logger = getLoggerWithContext('messenger--refresher', this);
 
-			this.isReady = false;
-			this.isFirstLoad = true;
+			/** @type {ReadyState} */
+			this.readyState = new ReadyState({
+				onRuntimeReady: () => this.#publishRuntimeReady(),
+				onStartupComplete: () => this.#completeStartup(),
+			});
 
 			this.core = serviceLocator.get('core');
 
 			this.refreshAfterErrorInterval = REFRESH_AFTER_ERROR_INTERVAL;
 			this.initAfterRefreshErrorWorker();
 
-			EntityReady.addCondition(WaitingEntity.chat, () => this.isReady);
+			// the subscription lives until the end of the context, so it stays out of ReadyState
+			EntityReady.addCondition(WaitingEntity.chat, () => this.readyState.isRuntimeReady);
 
 			/** @type {JSSharedStorage} */
 			this.departmentColleaguesStore = Application.sharedStorage('immobileDepartmentColleagues');
@@ -188,7 +208,8 @@ jn.define('im/messenger/application/lib/refresher', (require, exports, module) =
 			const initMethods = [];
 			if (Type.isFunction(activeRecent?.getRefreshMethod))
 			{
-				initMethods.push(activeRecent.getRefreshMethod(mode));
+				// the tab answers with one method, with a set of them or with nothing at all
+				initMethods.push(...[].concat(activeRecent.getRefreshMethod(mode) ?? []));
 			}
 
 			if (shortMode && Feature.isLocalStorageEnabled)
@@ -264,14 +285,18 @@ jn.define('im/messenger/application/lib/refresher', (require, exports, module) =
 
 			await MessageQueueRequestManager.getInstance().callBatch();
 
+			this.#refreshCounter += 1;
+			const refreshId = this.#refreshCounter;
+
 			const activeRecent = this.#recentManager?.getActiveRecent();
 			if (Type.isFunction(activeRecent?.getRefreshHandler))
 			{
-				this.#messengerInitService.onceOnInit(activeRecent.getRefreshHandler(mode));
+				this.#messengerInitService.onceOnInit(activeRecent.getRefreshHandler(mode, refreshId));
 			}
 
 			const methods = this.getInitRestMethods(shortMode, mode, activeRecent);
 			const options = this.#prepareActionOptions(activeRecent, mode);
+			const isLightBatch = methods.some((method) => LIGHT_FIRST_PAGE_METHODS.has(method));
 
 			this.#initPerfPoint?.startPoint('connection');
 
@@ -279,7 +304,7 @@ jn.define('im/messenger/application/lib/refresher', (require, exports, module) =
 				.then(() => {
 					this.#initPerfPoint?.endPoint('connection');
 
-					return this.#afterRefresh();
+					return this.#afterRefresh(mode, { refreshId, isLightBatch, activeRecent });
 				})
 				.catch((response) => {
 					this.#initPerfPoint?.endPoint('connection', { error: 'refresh error' });
@@ -314,8 +339,26 @@ jn.define('im/messenger/application/lib/refresher', (require, exports, module) =
 			return options;
 		}
 
-		async #afterRefresh()
+		/**
+		 * @param {RefreshModeType} [mode]
+		 * @param {object} [update]
+		 * @param {number} [update.refreshId] label of the update
+		 * @param {boolean} [update.isLightBatch] the first page of the tab went out in its short form
+		 * @param {RecentController} [update.activeRecent] the tab the update was made for
+		 */
+		async #afterRefresh(mode, { refreshId, isLightBatch = false, activeRecent = null } = {})
 		{
+			// Only on startup, and strictly before both status changes: pull interception holds on
+			// "synchronization is running OR the status equals connection", and the synchronization
+			// status does not participate in that condition. Any waiting inserted after the
+			// connection status is dropped would open a window where pull events apply directly.
+			if (mode === RefreshMode.startUp)
+			{
+				this.#initPerfPoint?.startPoint('init-handlers-wait');
+				await this.#messengerInitService.waitOnceInitHandlers();
+				this.#initPerfPoint?.endPoint('init-handlers-wait');
+			}
+
 			if (Feature.isLocalStorageEnabled)
 			{
 				// We're setting the state here to prevent a break between the "connection" and "sync" header text,
@@ -323,6 +366,10 @@ jn.define('im/messenger/application/lib/refresher', (require, exports, module) =
 				await this.core.setAppStatus(AppStatus.sync, true);
 			}
 			await this.core.setAppStatus(AppStatus.connection, false);
+
+			// a single point for both local storage branches: the bootstrap response is already
+			// laid out here, and the synchronization has not started yet
+			this.readyState.markRuntimeReady();
 
 			this.refreshErrorNoticeFlag = false;
 			this.refreshErrorWorker.stop();
@@ -335,7 +382,7 @@ jn.define('im/messenger/application/lib/refresher', (require, exports, module) =
 
 			if (!Feature.isLocalStorageEnabled)
 			{
-				return this.#ready();
+				return this.readyState.markStartupComplete();
 			}
 
 			this.#initPerfPoint?.startPoint('sync');
@@ -344,9 +391,12 @@ jn.define('im/messenger/application/lib/refresher', (require, exports, module) =
 				.then(() => {
 					this.#initPerfPoint?.endPoint('sync');
 
+					// not awaited: the startup completes without waiting for the page of one tab
+					void this.requestFullFirstPageOnReset({ mode, refreshId, isLightBatch, activeRecent });
+
 					return this.prewarmFavoriteReactionsCache();
 				})
-				.then(() => this.#ready())
+				.then(() => this.readyState.markStartupComplete())
 				.then(() => this.syncService?.startBackgroundSync())
 				.catch((error) => {
 					this.#initPerfPoint?.endPoint('sync', { error: error?.message });
@@ -354,6 +404,43 @@ jn.define('im/messenger/application/lib/refresher', (require, exports, module) =
 					throw error;
 				})
 			;
+		}
+
+		/**
+		 * The changelog reports itself broken only in the answer of the synchronization, which comes
+		 * after the batch: a short form already laid over the list leans on a changelog that does not
+		 * bring what it leaves out. So on the first detection of the break the tab is asked for one
+		 * full request of its first page - after the handlers of the batch are done, or the late short
+		 * form would lie over the full page. While the break holds, the white list of the tab keeps the
+		 * full page in the batch itself, so a repeated detection asks for nothing.
+		 *
+		 * A full batch - startUp, scrollUp, any update of a tab without the light path - needs nothing.
+		 *
+		 * @param {object} update
+		 * @param {RefreshModeType} [update.mode]
+		 * @param {number} [update.refreshId]
+		 * @param {boolean} [update.isLightBatch]
+		 * @param {RecentController} [update.activeRecent]
+		 * @return {Promise<void>}
+		 */
+		async requestFullFirstPageOnReset({ mode, refreshId, isLightBatch = false, activeRecent = null } = {})
+		{
+			const isLightMode = mode === RefreshMode.resume || mode === RefreshMode.restoreConnection;
+			if (!isLightBatch || !isLightMode || this.syncService?.isResetDetectedNow?.() !== true)
+			{
+				return;
+			}
+
+			try
+			{
+				this.logger.warn('requestFullFirstPageOnReset: the changelog is broken, the full page is requested');
+				await this.#messengerInitService?.waitOnceInitHandlers();
+				await activeRecent?.requestFullFirstPage?.(refreshId);
+			}
+			catch (error)
+			{
+				this.logger.error('requestFullFirstPageOnReset error', error);
+			}
 		}
 
 		async #afterRefreshError(response)
@@ -385,22 +472,21 @@ jn.define('im/messenger/application/lib/refresher', (require, exports, module) =
 			}, this.refreshAfterErrorInterval);
 		}
 
-		async #ready()
+		#publishRuntimeReady()
 		{
-			this.isReady = true;
+			this.logger.warn('runtime ready');
+			EntityReady.ready(WaitingEntity.chat);
+			this.#initPerfPoint?.endPoint('ready');
+		}
 
-			if (this.isFirstLoad)
-			{
-				this.logger.warn('ready');
-				EntityReady.ready(WaitingEntity.chat);
-			}
-
-			this.isFirstLoad = false;
+		async #completeStartup()
+		{
 			serviceLocator.get('counters-update-system').enableReadingQueue();
 			await serviceLocator.get('counters-update-system').startReadingQueue();
 
 			return this.core.setAppStatus(AppStatus.running, true)
 				.then(() => {
+					this.#initPerfPoint?.endPoint('startup-complete');
 					MessengerEmitter.emit(EventType.messenger.afterRefreshSuccess);
 
 					this.logger.warn('refresh complete');

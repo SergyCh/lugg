@@ -1,3 +1,2 @@
 <?php
-
-$MESS['BICONNECTORMOBILE_UNINSTALL_DESCRIPTION'] = 'Der Bereich verschwindet aus der Mobile App, aber Dashboards und Zugriffsrechte bleiben in der Webversion von BI-Builder erhalten.';
+$MESS["BICONNECTORMOBILE_UNINSTALL_DESCRIPTION"] = "Der Bereich wird aus der mobilen App entfernt. Alle Dashboards und Zugriffsrechte bleiben in der Web-Version von BI-Builder intakt.";

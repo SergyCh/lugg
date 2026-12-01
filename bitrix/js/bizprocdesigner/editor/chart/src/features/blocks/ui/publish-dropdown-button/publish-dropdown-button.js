@@ -1,20 +1,15 @@
-import { UI } from 'ui.notification';
-import { Loc, Type } from 'main.core';
-import { mapState, mapActions } from 'ui.vue3.pinia';
-import { useToastStore } from '../../../../shared/stores';
+import { mapState } from 'ui.vue3.pinia';
 import { AirButtonStyle } from 'ui.vue3.components.button';
+import { useKeyboardShortcuts } from 'ui.block-diagram';
+
 import {
 	diagramStore as useDiagramStore,
 	DropdownMenuButton,
+	usePublishMenuStore,
 	TEMPLATE_PUBLISH_STATUSES,
-	BLOCK_TOAST_TYPES,
 } from '../../../../entities/blocks';
-import type { TimestampMap } from '../../../../shared/types';
-import { handleResponseError } from '../../../../shared/utils';
-
-type PublishDropdownButtonData = {
-	isLoading: boolean,
-};
+import { usePublishTemplate } from '../../composables/use-publish-template';
+import { EDITOR_ACTION_ID } from '../../../../entities/hotkeys';
 
 // @vue/component
 export const PublishDropdownButton = {
@@ -22,31 +17,60 @@ export const PublishDropdownButton = {
 	components: {
 		DropdownMenuButton,
 	},
+	provide(): Object
+	{
+		return {
+			// The item of the menu offering a publication to an audience is an action, and the scenario
+			// of that publication lives here: the item starts it instead of carrying a copy of its own.
+			publishToPilotAudience: this.publishToChosenAudience,
+		};
+	},
 	props: {
 		readonly: {
 			type: Boolean,
 			default: false,
 		},
 	},
-	data(): PublishDropdownButtonData
+	setup(props): Object
 	{
-		return {
-			isLoading: false,
-		};
+		const publish = usePublishTemplate(props);
+
+		useKeyboardShortcuts([
+			{
+				actionId: EDITOR_ACTION_ID.PUBLISH_TEMPLATE,
+				// The same refusal the button computes as isPublishDisabled: publishTemplate() already
+				// guards the write lock and a run already in flight, canPublish (the permission) is the
+				// one condition that lives in the component instead - checked here to match it exactly.
+				handler: () => {
+					if (!publish.canPublish.value)
+					{
+						return;
+					}
+
+					publish.publishTemplate();
+				},
+			},
+		]);
+
+		return publish;
 	},
 	computed: {
 		...mapState(
 			useDiagramStore,
 			[
 				'templatePublishStatus',
-				'blockCurrentTimestamps',
-				'blockSavedTimestamps',
-				'connectionCurrentTimestamps',
-				'connectionSavedTimestamps',
+				'hasUnpublishedChanges',
 				'connections',
 				'isEditorReadonly',
 			],
 		),
+		// The onboarding points at an item of the menu, so the menu is opened for it and stays open until
+		// the tour is over.
+		...mapState(usePublishMenuStore, { isMenuHeldOpen: 'isHeldOpen' }),
+		isPublishDisabled(): boolean
+		{
+			return !this.canPublish || this.isPublishInert;
+		},
 		icon(): string
 		{
 			const icons = {
@@ -59,115 +83,23 @@ export const PublishDropdownButton = {
 		},
 		style(): string
 		{
-			const isChanged = this.isChanged(this.blockCurrentTimestamps, this.blockSavedTimestamps)
-				|| this.isChanged(this.connectionCurrentTimestamps, this.connectionSavedTimestamps)
-			;
-
-			return isChanged
+			return this.hasUnpublishedChanges
 				? AirButtonStyle.FILLED
 				: AirButtonStyle.OUTLINE_ACCENT_2
 			;
 		},
 	},
-	methods: {
-		...mapActions(useDiagramStore, [
-			'publicTemplate',
-		]),
-		...mapActions(useToastStore, {
-			addCustomToast: 'addCustom',
-			clearAllToastOfType: 'clearAllOfType',
-		}),
-		publishTemplate(): void
-		{
-			// A deleted template locks the editor: keep the publish action inert instead
-			// of round-tripping to a template that no longer exists.
-			if (this.readonly || this.isEditorReadonly)
-			{
-				return;
-			}
-
-			({
-				[TEMPLATE_PUBLISH_STATUSES.MAIN]: this.fetchPublishMainTemplate,
-				[TEMPLATE_PUBLISH_STATUSES.USER]: this.fetchPublishUserTemplate,
-				[TEMPLATE_PUBLISH_STATUSES.FULL]: this.fetchPublishFullTemplate,
-			})[this.templatePublishStatus]();
-		},
-		async fetchPublishMainTemplate(): Promise<void>
-		{
-			this.isLoading = true;
-
-			this.clearAllToastOfType(BLOCK_TOAST_TYPES.ACTIVITY_PUBLIC_ERROR);
-
-			try
-			{
-				await this.publicTemplate();
-
-				// The template got deleted mid-publish: the store already surfaced the
-				// "template deleted" toast and locked the editor, so skip the success note.
-				if (this.isEditorReadonly)
-				{
-					return;
-				}
-
-				UI.Notification.Center.notify({
-					content: this.$Bitrix.Loc.getMessage('BIZPROCDESIGNER_EDITOR_MENU_SAVE_SUCCESS') ?? '',
-					autoHideDelay: 5000,
-				});
-			}
-			catch (error)
-			{
-				if (Type.isArrayFilled(error.data?.activityErrors))
-				{
-					this.addCustomToast(
-						Loc.getMessage('BIZPROCDESIGNER_EDITOR_PUBLISH_ERROR_TOAST'),
-						BLOCK_TOAST_TYPES.ACTIVITY_PUBLIC_ERROR,
-					);
-				}
-
-				handleResponseError(error);
-			}
-			finally
-			{
-				this.isLoading = false;
-			}
-		},
-		fetchPublishUserTemplate(): void
-		{
-			alert('doUserPublication');
-			this.loading = false;
-		},
-		fetchPublishFullTemplate(): void
-		{
-			alert('doFullPublication');
-			this.loading = false;
-		},
-		isChanged(current: TimestampMap, published: TimestampMap): boolean
-		{
-			const keysCurrent = Object.keys(current);
-			const keysPublished = Object.keys(published);
-
-			if (keysCurrent.length !== keysPublished.length)
-			{
-				return true;
-			}
-
-			for (const key of keysCurrent)
-			{
-				if (current[key] !== published[key])
-				{
-					return true;
-				}
-			}
-
-			return false;
-		},
-	},
 	template: `
 		<DropdownMenuButton
+			data-testid="bizprocdesigner-editor-publish-button"
+			:data-disabled="isPublishDisabled ? 'true' : 'false'"
 			:text="$Bitrix.Loc.getMessage('BIZPROCDESIGNER_EDITOR_PUBLISH')"
 			:icon="icon"
-			:loading="isLoading"
+			:loading="isPublishing"
 			:style="style"
+			:disabled="isPublishDisabled"
+			:hint="publishHint"
+			:keepOpen="isMenuHeldOpen"
 			@change="publishTemplate"
 		>
 			<template #default>

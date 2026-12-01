@@ -1,0 +1,8 @@
+<?php
+$MESS['NOTE_UPDATE_DOCUMENT_ACTIVITY_ADD_FIELD'] = 'Өрісті қосу';
+$MESS['NOTE_UPDATE_DOCUMENT_ACTIVITY_ERROR_APPLIED'] = 'Өзгертілген өрістер: #FIELDS#';
+$MESS['NOTE_UPDATE_DOCUMENT_ACTIVITY_ERROR_NOT_SUITABLE'] = 'Бұл Білім қорының мақаласы емес';
+$MESS['NOTE_UPDATE_DOCUMENT_ACTIVITY_ERROR_STOPPED_AT'] = 'Өзгерту «#FIELD#» өрісінде тоқтатылды';
+$MESS['NOTE_UPDATE_DOCUMENT_ACTIVITY_ERROR_UNEXPECTED'] = 'Мақаланы өзгерту мүмкін болмады';
+$MESS['NOTE_UPDATE_DOCUMENT_ACTIVITY_FIELDS'] = 'Өзгертілетін өрістер';
+$MESS['NOTE_UPDATE_DOCUMENT_ACTIVITY_MODIFIED_BY'] = 'Өзгерістің авторы';

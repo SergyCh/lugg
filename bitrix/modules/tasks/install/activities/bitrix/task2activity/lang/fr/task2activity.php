@@ -1,6 +1,10 @@
 <?php
 $MESS["BPCDA_FIELD_REQUIED"] = "Le champ '#FIELD#' doit être rempli.";
 $MESS["BPSA_CHECK_LIST_ITEMS"] = "Liste de contrôle";
+$MESS["BPSA_CHECK_LIST_ITEMS_COUNT_ERROR"] = "Une liste de contrôle ne peut pas contenir plus de #LIMIT# éléments.";
+$MESS["BPSA_CHECK_LIST_ITEMS_COUNT_LIMITED"] = "Seuls les #LIMIT# premiers éléments ont été ajoutés à la liste de contrôle. Éléments non créés : #COUNT#.";
+$MESS["BPSA_CHECK_LIST_ITEM_ADD_ERROR"] = "Impossible d'ajouter l'élément n° #NUMBER# à la liste de contrôle.";
+$MESS["BPSA_CHECK_LIST_ITEM_LENGTH_ERROR"] = "Le texte d'un élément de la liste de contrôle ne peut pas dépasser #LIMIT# caractères.";
 $MESS["BPSA_CREATED_BY_ERROR"] = "Créateur de tâche non spécifié.";
 $MESS["BPSA_CYCLING_ERROR_1"] = "La tâche n'a pas été créée parce qu'une ou plusieurs activités peuvent provoquer une récursion infinie.";
 $MESS["BPSA_TRACK_CLOSED"] = "La tâche est accomplie le #DATE#";

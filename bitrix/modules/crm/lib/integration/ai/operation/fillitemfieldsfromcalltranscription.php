@@ -4,6 +4,7 @@ namespace Bitrix\Crm\Integration\AI\Operation;
 
 use Bitrix\AI\Engine;
 use Bitrix\AI\Quality;
+use Bitrix\Crm\Activity\Provider\OpenLine;
 use Bitrix\Crm\Badge;
 use Bitrix\Crm\Dto\Dto;
 use Bitrix\Crm\Entity\FieldDataProvider;
@@ -13,6 +14,7 @@ use Bitrix\Crm\Integration\AI\Dto\FillItemFieldsFromCallTranscriptionPayload;
 use Bitrix\Crm\Integration\AI\Dto\MultipleFieldFillPayload;
 use Bitrix\Crm\Integration\AI\Dto\SingleFieldFillPayload;
 use Bitrix\Crm\Integration\AI\ErrorCode;
+use Bitrix\Crm\Integration\AI\Field\MultipleValueMerger;
 use Bitrix\Crm\Integration\AI\JobRepository;
 use Bitrix\Crm\Integration\AI\Model\EO_Queue;
 use Bitrix\Crm\Integration\AI\Model\QueueTable;
@@ -27,6 +29,7 @@ use Bitrix\Crm\Service\Container;
 use Bitrix\Crm\Service\Context;
 use Bitrix\Crm\Service\Factory;
 use Bitrix\Crm\Timeline\AI\Controller;
+use Bitrix\Crm\V2\Internal\Service\Ai\FieldFillPolicyService;
 use Bitrix\Main;
 use Bitrix\Main\ArgumentException;
 use Bitrix\Main\ArgumentNullException;
@@ -71,7 +74,7 @@ class FillItemFieldsFromCallTranscription extends AbstractOperation
 
 	public static function isSuitableTarget(ItemIdentifier $target): bool
 	{
-		return in_array($target->getEntityTypeId(), self::SUPPORTED_TARGET_ENTITY_TYPE_IDS, true);
+		return AIManager::isEntityTypeSupported($target->getEntityTypeId());
 	}
 
 	protected static function checkPreviousJobs(ItemIdentifier $target, int $parentId): Main\Result
@@ -281,6 +284,37 @@ class FillItemFieldsFromCallTranscription extends AbstractOperation
 		}
 	}
 
+	/**
+	 * Drops the values of fields BitrixGPT is not allowed to fill. The answer of the model is parsed
+	 * against the policy read at that same moment ({@see self::extractPayloadFromAIResult()}), so in the
+	 * live flow nothing reaches here to be dropped; this is kept as the last check standing over the
+	 * payload regardless of how it was built. It runs before conflicts are calculated, before anything is
+	 * written and before the payload is stored back into the queue - the copy the confirmation UI and the
+	 * feedback upload read. The value is not carried anywhere else: only the separate 'comment' result
+	 * reaches Item::FIELD_NAME_COMMENTS.
+	 */
+	private static function removeDisabledFields(
+		FillItemFieldsFromCallTranscriptionPayload $payload,
+		int $entityTypeId
+	): void
+	{
+		$disabledFieldNameMap = FieldFillPolicyService::getInstance()->getDisabledFieldNameMap($entityTypeId);
+		if (empty($disabledFieldNameMap))
+		{
+			return;
+		}
+
+		$payload->singleFields = array_values(array_filter(
+			$payload->singleFields,
+			static fn(SingleFieldFillPayload $field) => !isset($disabledFieldNameMap[$field->name])
+		));
+
+		$payload->multipleFields = array_values(array_filter(
+			$payload->multipleFields,
+			static fn(MultipleFieldFillPayload $field) => !isset($disabledFieldNameMap[$field->name])
+		));
+	}
+
 	protected static function notifyTimelineAfterSuccessfulLaunch(Result $result): void {}
 
 	protected static function onAfterSuccessfulJobFinish(Result $result, ?\Bitrix\AI\Context $context = null): void
@@ -315,6 +349,7 @@ class FillItemFieldsFromCallTranscription extends AbstractOperation
 			return;
 		}
 
+		self::removeDisabledFields($payload, $factory->getEntityTypeId());
 		self::calculateConflicts($payload, $factory, $item);
 
 		$automaticallyHandledFields = self::getAutomaticallyHandledFields(
@@ -335,6 +370,7 @@ class FillItemFieldsFromCallTranscription extends AbstractOperation
 			}
 		}
 
+		$multipleValueMerger = new MultipleValueMerger();
 		foreach ($payload->multipleFields as $multipleField)
 		{
 			if (
@@ -343,12 +379,29 @@ class FillItemFieldsFromCallTranscription extends AbstractOperation
 				&& $item->hasField($multipleField->name)
 			)
 			{
-				$previousValue = $item->get($multipleField->name) ?? [];
-				if (is_array($previousValue))
+				$field = $factory->getFieldsCollection()->getField($multipleField->name);
+				if ($field === null)
 				{
-					$item->set($multipleField->name, array_merge($previousValue, $multipleField->aiValues));
-					$multipleField->isApplied = true;
+					continue;
 				}
+
+				$previousValue = $item->get($multipleField->name);
+				$previousValues = $multipleValueMerger->merge(
+					$field,
+					$previousValue,
+					[],
+				);
+				$newValue = $multipleValueMerger->merge(
+					$field,
+					$previousValue,
+					$multipleField->aiValues,
+				);
+				if (count($newValue) > count($previousValues))
+				{
+					$item->set($multipleField->name, $newValue);
+				}
+
+				$multipleField->isApplied = true;
 			}
 		}
 
@@ -383,6 +436,13 @@ class FillItemFieldsFromCallTranscription extends AbstractOperation
 			}
 
 			$activityId = self::getParentActivityId($result);
+
+			// Per-entity chat baseline (AC-013): record the message volume consumed by THIS fill against
+			// the filled entity ($result->getTarget()), so the next "enough new information" check for
+			// this entity counts only messages that arrived since its own last fill. No-op for calls —
+			// OpenLine::saveLastMessagesVolumeForCopilot self-guards on the chat provider.
+			OpenLine::saveLastMessagesVolumeForCopilot($activityId, $result->getTarget());
+
 			// send 'main scenario ended' event
 			self::sendCallParsingAnalyticsEvent(
 				$result,
@@ -493,7 +553,7 @@ class FillItemFieldsFromCallTranscription extends AbstractOperation
 				? Badge\Type\AiCallFieldsFillingResult::CONFLICT_FIELDS_VALUE
 				: Badge\Type\AiCallFieldsFillingResult::SUCCESS_FIELDS_VALUE
 			;
-			self::syncBadges($activityId, $badgeType);
+			self::syncBadges($activityId, $badgeType, $result->getTarget());
 			self::notifyTimelinesAboutActivityUpdate($activityId);
 		}
 	}
@@ -501,7 +561,8 @@ class FillItemFieldsFromCallTranscription extends AbstractOperation
 	protected static function notifyAboutJobError(
 		Result $result,
 		bool $withSyncBadges = true,
-		bool $withSendAnalytics = true
+		bool $withSendAnalytics = true,
+		?ItemIdentifier $target = null
 	): void
 	{
 		$activityId = self::getParentActivityId($result);
@@ -524,7 +585,8 @@ class FillItemFieldsFromCallTranscription extends AbstractOperation
 					$activityId,
 					self::$engineId === 0
 						? Badge\Type\AiCallFieldsFillingResult::ERROR_PROCESS_VALUE
-						: Badge\Type\AiCallFieldsFillingResult::ERROR_PROCESS_THIRDPARTY_VALUE
+						: Badge\Type\AiCallFieldsFillingResult::ERROR_PROCESS_THIRDPARTY_VALUE,
+					$result->getTarget()
 				);
 			}
 
@@ -545,8 +607,8 @@ class FillItemFieldsFromCallTranscription extends AbstractOperation
 		$activityId = self::getParentActivityId($result);
 		if ($activityId > 0)
 		{
-			static::syncBadges($activityId, Badge\Type\AiCallFieldsFillingResult::ERROR_LIMIT_EXCEEDED);
-			static::notifyTimelinesAboutAutomationLaunchError($result, $activityId);
+			static::syncBadges($activityId, Badge\Type\AiCallFieldsFillingResult::ERROR_LIMIT_EXCEEDED, $result->getTarget());
+			static::notifyTimelinesAboutAutomationLaunchError($result, $activityId, $result->getTarget());
 		}
 	}
 
@@ -638,7 +700,7 @@ class FillItemFieldsFromCallTranscription extends AbstractOperation
 		$activityId = self::getParentActivityId($result);
 		if ($activityId)
 		{
-			self::syncBadges($activityId, Badge\Type\AiCallFieldsFillingResult::SUCCESS_FIELDS_VALUE);
+			self::syncBadges($activityId, Badge\Type\AiCallFieldsFillingResult::SUCCESS_FIELDS_VALUE, $result->getTarget());
 			self::notifyTimelinesAboutActivityUpdate($activityId, true);
 		}
 	}
@@ -648,7 +710,7 @@ class FillItemFieldsFromCallTranscription extends AbstractOperation
 		$activityId = self::getParentActivityId($result);
 		if ($activityId)
 		{
-			self::syncBadges($activityId);
+			self::syncBadges($activityId, '', $result->getTarget());
 			self::notifyTimelinesAboutActivityUpdate($activityId, true);
 		}
 	}

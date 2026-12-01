@@ -1,3 +1,2 @@
-<?
-$MESS["EVENT_LOG_TITLE"] = "Journal d'évènements";
-?>
+<?php
+$MESS["EVENT_LOG_TITLE"] = "Journal d'événements";

@@ -105,7 +105,8 @@ class MentionService
 		$mentionedUserIds = $message->getUserIdsToSendMentions();
 		unset($mentionedUserIds[$message->getAuthorId()]);
 
-		$this->sendMentionsToUsers($message, $chat, $mentionedUserIds);
+		// notify tags are built on the chat of the message itself: $chat may be the parent one (comments)
+		$this->sendMentionsToUsers($message, $chat, $mentionedUserIds, (int)$message->getChatId());
 	}
 
 	protected function needToSendPull(): bool
@@ -207,19 +208,19 @@ class MentionService
 			. $pushMessage;
 	}
 
-	private function prepareNotifyMail(string $chatTitle, string $userGender): callable
+	private function prepareNotifyMail(string $chatTitle, string $userGender, Chat $chat): callable
 	{
 		return fn (?string $languageId = null) => Loc::getMessage(
-			$this->getNotifyTextCode($userGender),
+			$this->getNotifyTextCode($userGender, $chat),
 			['#TITLE#' => $chatTitle],
 			$languageId
 		);
 	}
 
-	private function prepareNotifyMessage(string $chatTitle, Message $message, string $userGender): callable
+	private function prepareNotifyMessage(string $chatTitle, Message $message, string $userGender, Chat $chat): callable
 	{
 		return fn (?string $languageId = null) => Loc::getMessage(
-			$this->getNotifyTextCode($userGender),
+			$this->getNotifyTextCode($userGender, $chat),
 			['#TITLE#' => $this->getTitleWithContext($chatTitle, $message)],
 			$languageId
 		);
@@ -232,7 +233,7 @@ class MentionService
 		return "[CHAT={$chat->getId()}]{$title}[/CHAT]";
 	}
 
-	protected function getNotifyTextCode(string $userGender): string
+	protected function getNotifyTextCode(string $userGender, Chat $chat): string
 	{
 		return "IM_MESSAGE_MENTION_{$userGender}";
 	}
@@ -253,7 +254,7 @@ class MentionService
 		return true;
 	}
 
-	private function sendMentionsToUsers(Message $message, Chat $chat, array $mentionedUserIds): void
+	private function sendMentionsToUsers(Message $message, Chat $chat, array $mentionedUserIds, int $notifyChatId): void
 	{
 		$userGender = $message->getAuthor()?->getGender() === 'F' ? 'F' : 'M';
 		$chatTitle = mb_substr(Text::decodeEmoji($chat->getTitle()), 0, 32);
@@ -268,10 +269,10 @@ class MentionService
 					"NOTIFY_TYPE" => \IM_NOTIFY_FROM,
 					"NOTIFY_MODULE" => "im",
 					"NOTIFY_EVENT" => "mention",
-					"NOTIFY_TAG" => 'IM|MENTION|' . $chat->getChatId(),
-					"NOTIFY_SUB_TAG" => 'IM_MESS_' . $chat->getChatId() . '_' . $userId,
-					"NOTIFY_MESSAGE" => $this->prepareNotifyMessage($chatTitle, $message, $userGender),
-					"NOTIFY_MESSAGE_OUT" => $this->prepareNotifyMail($chatTitle, $userGender),
+					"NOTIFY_TAG" => 'IM|MENTION|' . $notifyChatId,
+					"NOTIFY_SUB_TAG" => 'IM_MESS_' . $notifyChatId . '_' . $userId,
+					"NOTIFY_MESSAGE" => $this->prepareNotifyMessage($chatTitle, $message, $userGender, $chat),
+					"NOTIFY_MESSAGE_OUT" => $this->prepareNotifyMail($chatTitle, $userGender, $chat),
 				];
 				CIMNotify::Add($messageFields);
 			}

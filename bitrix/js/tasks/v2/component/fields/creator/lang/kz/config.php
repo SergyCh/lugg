@@ -3,3 +3,4 @@ $MESS["TASKS_V2_CREATOR_CANT_CHANGE"] = "Басқа қоюшыны таңдау 
 $MESS["TASKS_V2_CREATOR_CANT_CHANGE_FLOW"] = "Қоюшыны өзгерту үшін міндетті ағыннан алып тастаңыз";
 $MESS["TASKS_V2_CREATOR_CANT_CHANGE_MANY"] = "Басқа қоюшыны таңдау үшін тек өзіңізді [action]орындаушы етіп тағайындаңыз[/action]";
 $MESS["TASKS_V2_CREATOR_TITLE"] = "Қоюшы";
+$MESS['TASKS_V2_CREATOR_DELETED_USER'] = 'Жойылған пайдаланушы';

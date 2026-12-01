@@ -150,36 +150,32 @@ jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/route-line-fres
 	}
 
 	/**
-	 * Builds the freshness ramp of an already clipped track: the alpha runs evenly along the LENGTH of
-	 * the drawn line, transparent at its old end and opaque at the employee's last position. Every
-	 * segment consumes its share of the total length, dashed bridges included, so the ramp stays
-	 * continuous across a data gap. Two stops per segment are enough because the engine interpolates a
-	 * segment's own progress linearly by length.
+	 * The shared geometry of every length ramp: each segment consumes its share of the total drawn
+	 * length, dashed bridges included, and gets the colours the ramp function returns for its two ends
+	 * and its middle. Two stops per segment are enough for the solid line because the engine
+	 * interpolates a segment's own progress linearly by length; `midColor` exists for the DASHED
+	 * bridges, which cannot take a gradient at all - MapLibre's line metrics break the dash layout
+	 * into a dense ripple - and are painted the one colour of their midpoint instead. A bridge is
+	 * short, so the hue steps at its two joints stay below what the eye picks up.
 	 *
 	 * @param {Array<{ gap: boolean, points: Array<[number, number]> }>} segments buildRouteSegments output
-	 * @param {?string} color employee colour as '#RGB' / '#RRGGBB'
-	 * @returns {Map<number, Array<[number, string]>>} gradient stops keyed by segment index; a segment
-	 *          with no drawable geometry is absent, and an unusable input yields an empty map
+	 * @param {function(number): string} colorAt colour of the ramp at a 0..1 fraction of the length
+	 * @returns {Map<number, { stops: Array<[number, string]>, midColor: string }>} keyed by segment
+	 *          index; a segment with no drawable geometry is absent
 	 */
-	function buildGeometricRampStops(segments, color)
+	function buildLengthRampPlan(segments, colorAt)
 	{
-		const stopsBySegment = new Map();
+		const plan = new Map();
 		if (!Array.isArray(segments))
 		{
-			return stopsBySegment;
-		}
-
-		const rgb = parseHexRgb(color);
-		if (!rgb)
-		{
-			return stopsBySegment;
+			return plan;
 		}
 
 		const lengths = segments.map((segment) => polylineLength(segment ? segment.points : null));
 		const totalLength = lengths.reduce((sum, length) => sum + length, 0);
 		if (!Number.isFinite(totalLength) || totalLength <= 0)
 		{
-			return stopsBySegment;
+			return plan;
 		}
 
 		let covered = 0;
@@ -190,15 +186,97 @@ jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/route-line-fres
 
 			if (Array.isArray(segment?.points) && segment.points.length >= 2)
 			{
-				stopsBySegment.set(index, [[0, toRgbaColor(rgb, startFrac)], [1, toRgbaColor(rgb, endFrac)]]);
+				plan.set(index, {
+					stops: [[0, colorAt(startFrac)], [1, colorAt(endFrac)]],
+					midColor: colorAt((startFrac + endFrac) / 2),
+				});
 			}
 		});
 
+		return plan;
+	}
+
+	/**
+	 * The freshness ramp of an already clipped track: the alpha runs evenly along the LENGTH of the
+	 * drawn line, transparent at its old end and opaque at the employee's last position.
+	 *
+	 * @param {Array<{ gap: boolean, points: Array<[number, number]> }>} segments buildRouteSegments output
+	 * @param {?string} color employee colour as '#RGB' / '#RRGGBB'
+	 * @returns {Map<number, { stops: Array<[number, string]>, midColor: string }>} see buildLengthRampPlan
+	 */
+	function buildGeometricRampPlan(segments, color)
+	{
+		const rgb = parseHexRgb(color);
+		if (!rgb)
+		{
+			return new Map();
+		}
+
+		return buildLengthRampPlan(segments, (fraction) => toRgbaColor(rgb, fraction));
+	}
+
+	// The stops-only view of the freshness ramp, kept for the tests that predate the plan
+	// (the plan grew out of it when the dashed bridges stopped taking gradients).
+	function buildGeometricRampStops(segments, color)
+	{
+		const stopsBySegment = new Map();
+		buildGeometricRampPlan(segments, color).forEach(({ stops }, index) => stopsBySegment.set(index, stops));
+
 		return stopsBySegment;
+	}
+
+	// The channel mix of `from` and `to` at the given fraction, as an rgb() colour. Plain RGB space:
+	// the two route colours are close enough in brightness that a perceptual space buys nothing here.
+	function mixRgbColor(from, to, fraction)
+	{
+		const channel = (i) => Math.round(from[i] + ((to[i] - from[i]) * fraction));
+
+		return `rgb(${channel(0)}, ${channel(1)}, ${channel(2)})`;
+	}
+
+	/**
+	 * The day gradient of a route: the colour runs evenly along the LENGTH of the drawn line,
+	 * `fromColor` at the start of the day and `toColor` at its latest point.
+	 *
+	 * @param {Array<{ gap: boolean, points: Array<[number, number]> }>} segments buildRouteSegments output
+	 * @param {?string} fromColor '#RGB' / '#RRGGBB' at the route's start
+	 * @param {?string} toColor '#RGB' / '#RRGGBB' at the route's end
+	 * @returns {Map<number, { stops: Array<[number, string]>, midColor: string }>} see buildLengthRampPlan
+	 */
+	function buildDayGradientPlan(segments, fromColor, toColor)
+	{
+		const fromRgb = parseHexRgb(fromColor);
+		const toRgb = parseHexRgb(toColor);
+		if (!fromRgb || !toRgb)
+		{
+			return new Map();
+		}
+
+		return buildLengthRampPlan(segments, (fraction) => mixRgbColor(fromRgb, toRgb, fraction));
+	}
+
+	/**
+	 * The blend of two hex colours at a 0..1 fraction, as an rgb() string - the same mix the day
+	 * gradient paints the line with, exposed so the points standing on the line can wear its colour.
+	 * Null when either colour does not parse.
+	 */
+	function mixHexColors(fromHex, toHex, fraction)
+	{
+		const fromRgb = parseHexRgb(fromHex);
+		const toRgb = parseHexRgb(toHex);
+		if (!fromRgb || !toRgb)
+		{
+			return null;
+		}
+
+		return mixRgbColor(fromRgb, toRgb, Math.min(1, Math.max(0, fraction)));
 	}
 
 	module.exports = {
 		clipTrackToFreshWindow,
 		buildGeometricRampStops,
+		buildGeometricRampPlan,
+		buildDayGradientPlan,
+		mixHexColors,
 	};
 });

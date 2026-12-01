@@ -46,5 +46,5 @@ $MESS["MAIN_T_EDIT_SAVE_PATH"] = "Сақтау жолы:";
 $MESS["MAIN_T_EDIT_STYLES"] = "Стильдер файлы (styles.css):";
 $MESS["MAIN_T_EDIT_TEMPL_LIST"] = "Үлгілер тізімі";
 $MESS["MAIN_T_EDIT_TEMPL_LIST_TITLE"] = "Үлгілер тізіміне өту";
-$MESS["MAIN_T_EDIT_TITLE_EDIT"] = "Үлгіні редакциялау";
+$MESS["MAIN_T_EDIT_TITLE_EDIT"] = "Үлгіні өңдеу";
 $MESS["MAIN_T_EDIT_TITLE_NEW"] = "Жаңа үлгі";

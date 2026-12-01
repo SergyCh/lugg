@@ -1,0 +1,4 @@
+<?php
+$MESS['STAFFTRACK_OFFICE_SELECTOR_ACCESS_ERROR'] = 'Выбор офиса недоступен';
+$MESS['STAFFTRACK_OFFICE_SELECTOR_EMPTY'] = 'Офисы не найдены';
+$MESS['STAFFTRACK_OFFICE_SELECTOR_TITLE'] = 'Офисы';

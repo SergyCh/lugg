@@ -11,6 +11,8 @@ jn.define('timeman/work-days/ui/list', (require, exports, module) => {
 	const { createTestIdGenerator } = require('utils/test');
 
 	const BLINK_DELAY = 600;
+	const DEFAULT_ITEM_HEIGHT = 130;
+	const ESTIMATED_SCROLL_CONTEXT_ROWS = 8;
 
 	class WorkDaysList extends PureComponent
 	{
@@ -23,22 +25,44 @@ jn.define('timeman/work-days/ui/list', (require, exports, module) => {
 
 			this.getTestId = createTestIdGenerator({ prefix: 'work-days-list', context: this });
 			this.blinkRefs = new Map();
-			this.itemOffsets = new Map();
+			this.itemHeights = new Map();
+			this.estimatedItemHeight = DEFAULT_ITEM_HEIGHT;
+			this.dayKeys = [];
 			this.currentScrollOffset = 0;
+			this.scrolledDateKey = null;
+		}
+
+		componentDidMount()
+		{
+			this.#scrollToPendingDate();
 		}
 
 		componentWillReceiveProps(nextProps)
 		{
 			if (nextProps.timestamp !== this.props.timestamp && this.scrollViewRef)
 			{
-				this.itemOffsets.clear();
+				this.itemHeights.clear();
+				this.estimatedItemHeight = DEFAULT_ITEM_HEIGHT;
+				this.scrolledDateKey = null;
 				this.scrollViewRef.scrollTo({ y: 0, animated: false });
+			}
+		}
+
+		componentDidUpdate(prevProps)
+		{
+			if (
+				prevProps.scrollToTimestamp !== this.props.scrollToTimestamp
+				|| prevProps.dayMap !== this.props.dayMap
+			)
+			{
+				this.#scrollToPendingDate();
 			}
 		}
 
 		render()
 		{
 			const days = this.#buildMonthDays();
+			this.dayKeys = days.map(({ id }) => id);
 
 			return View(
 				{
@@ -85,20 +109,22 @@ jn.define('timeman/work-days/ui/list', (require, exports, module) => {
 
 		#renderItem(day, index, total)
 		{
-			const dayNumber = new Moment(day.timestamp).format('D');
+			const dateKey = day.id;
 
 			return View(
 				{
-					key: day.id,
-					onLayout: ({ y }) => {
-						this.itemOffsets.set(dayNumber, y);
+					key: dateKey,
+					onLayout: ({ height }) => {
+						this.itemHeights.set(dateKey, height);
+						this.#updateEstimatedItemHeight();
+						this.#scrollToPendingDate();
 					},
 				},
 				new BlinkView({
-					ref: (ref) => this.blinkRefs.set(dayNumber, ref),
+					ref: (ref) => this.blinkRefs.set(dateKey, ref),
 					highlightColor: Color.accentSoftOrange3.toHex(),
 					slot: () => new WorkDayItem({
-						key: day.id,
+						key: dateKey,
 						item: day,
 						showBorder: index !== total - 1,
 						typeId: day.typeId,
@@ -111,19 +137,107 @@ jn.define('timeman/work-days/ui/list', (require, exports, module) => {
 
 		scrollToDate(timestamp)
 		{
-			const dayNumber = new Moment(timestamp).format('D');
-			const blinkRef = this.blinkRefs.get(dayNumber);
-			const y = this.itemOffsets.get(dayNumber);
+			return this.#scrollToDate(timestamp, false);
+		}
 
-			if (!blinkRef || !this.scrollViewRef || y === undefined)
+		#scrollToPendingDate()
+		{
+			const { scrollToTimestamp } = this.props;
+			if (!scrollToTimestamp)
 			{
 				return;
 			}
 
-			this.scrollViewRef.scrollTo({ y, animated: true });
+			this.#scrollToDate(scrollToTimestamp, true);
+		}
+
+		#scrollToDate(timestamp, skipIfAlreadyScrolled)
+		{
+			const dateKey = this.#getDateKey(timestamp);
+			if (skipIfAlreadyScrolled && this.scrolledDateKey === dateKey)
+			{
+				return true;
+			}
+
+			const blinkRef = this.blinkRefs.get(dateKey);
+			const scrollPosition = this.#getScrollPosition(dateKey);
+
+			if (!blinkRef || !this.scrollViewRef || !scrollPosition)
+			{
+				return false;
+			}
+
+			this.scrollViewRef.scrollTo({ y: scrollPosition.offset, animated: true });
+			if (!scrollPosition.exact)
+			{
+				return false;
+			}
+
+			this.scrolledDateKey = dateKey;
 			setTimeout(() => {
 				blinkRef.blink();
 			}, BLINK_DELAY);
+
+			this.props.onDateScrolled?.(timestamp);
+
+			return true;
+		}
+
+		#getScrollPosition(dateKey)
+		{
+			let offset = 0;
+			let usedEstimatedHeight = false;
+
+			for (const dayKey of this.dayKeys)
+			{
+				if (dayKey === dateKey)
+				{
+					return {
+						offset: this.#prepareScrollOffset(offset, usedEstimatedHeight),
+						exact: !usedEstimatedHeight,
+					};
+				}
+
+				const height = this.itemHeights.get(dayKey);
+				if (height === undefined)
+				{
+					offset += this.estimatedItemHeight;
+					usedEstimatedHeight = true;
+					continue;
+				}
+
+				offset += height;
+			}
+
+			return undefined;
+		}
+
+		#prepareScrollOffset(offset, usedEstimatedHeight)
+		{
+			return usedEstimatedHeight
+				? Math.max(0, offset - this.estimatedItemHeight * ESTIMATED_SCROLL_CONTEXT_ROWS)
+				: offset;
+		}
+
+		#updateEstimatedItemHeight()
+		{
+			const heights = [...this.itemHeights.values()].filter((height) => height > 0);
+			if (heights.length === 0)
+			{
+				return;
+			}
+
+			this.estimatedItemHeight = heights.reduce((sum, height) => sum + height, 0) / heights.length;
+		}
+
+		#getDateKey(timestamp)
+		{
+			const date = new Moment(timestamp).date;
+			const year = date.getFullYear();
+			const month = String(date.getMonth() + 1).padStart(2, '0');
+			const day = String(date.getDate()).padStart(2, '0');
+
+			return `${year}-${month}-${day}`;
 		}
 
 		#buildMonthDays()

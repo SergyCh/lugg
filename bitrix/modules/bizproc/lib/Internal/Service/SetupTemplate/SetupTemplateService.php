@@ -4,8 +4,11 @@ declare(strict_types=1);
 namespace Bitrix\Bizproc\Internal\Service\SetupTemplate;
 
 use Bitrix\Bizproc\Api\Enum\ErrorMessage;
+use Bitrix\Bizproc\Internal\Entity\Activity\SetupTemplateActivity\ItemType;
 use Bitrix\Bizproc\Internal\Event\SetupTemplateUserInputEvent;
 use Bitrix\Bizproc\Internal\Event\SetupTemplateValidationEvent;
+use Bitrix\Bizproc\Internal\Integration\Tasks\DocumentFieldTypes\ProjectFieldStateResolver;
+use Bitrix\Bizproc\Internal\Integration\Tasks\DocumentFieldTypes\ProjectType;
 use Bitrix\Bizproc\Workflow\Template\Entity\WorkflowTemplateTable;
 use Bitrix\Main\ErrorCollection;
 use Bitrix\Main\EventManager;
@@ -13,9 +16,19 @@ use Bitrix\Main\Result;
 
 class SetupTemplateService
 {
+	private const SETUP_TEMPLATE_ACTIVITY_TYPE = 'SetupTemplateActivity';
+	public const SETUP_CONSTANT_SOURCE = 'SetupTemplateActivity';
+	private const SETUP_CONSTANT_SOURCE_KEY = 'Source';
+
 	private ?ErrorCollection $errors = null;
 	private bool $eventReceived = false;
 	private ?int $eventHandler = null;
+	private ProjectFieldStateResolver $projectFieldStateResolver;
+
+	public function __construct(?ProjectFieldStateResolver $projectFieldStateResolver = null)
+	{
+		$this->projectFieldStateResolver = $projectFieldStateResolver ?? new ProjectFieldStateResolver();
+	}
 
 	/**
 	 * @todo Pass parameters by DTO when there will be more of them
@@ -102,12 +115,99 @@ class SetupTemplateService
 	}
 
 	/**
+	 * @param array<int, array<string, mixed>> $blocks
+	 * @param array<string, mixed> $constantValues
+	 * @return array<int, array<string, mixed>>
+	 */
+	public function enrichProjectConstantBlocks(
+		array $blocks,
+		array $constantValues,
+		int $userId,
+	): array
+	{
+		if ($blocks === [] || $constantValues === [] || $userId <= 0)
+		{
+			return $blocks;
+		}
+
+		$projectConstantValues = $this->collectProjectConstantValues($blocks, $constantValues);
+		$this->projectFieldStateResolver->preloadDirect($projectConstantValues, $userId);
+
+		foreach ($blocks as &$block)
+		{
+			if (!is_array($block['items'] ?? null))
+			{
+				continue;
+			}
+
+			foreach ($block['items'] as &$item)
+			{
+				$constantId = $item['id'] ?? null;
+				if (!$this->isProjectConstantWithValue($item, $constantValues))
+				{
+					continue;
+				}
+
+				$projectState = $this->projectFieldStateResolver->resolveDirect(
+					$constantValues[$constantId],
+					$userId,
+				);
+				if ($projectState === null)
+				{
+					continue;
+				}
+
+				$item['meta']['projectState'] = $projectState;
+			}
+			unset($item);
+		}
+		unset($block);
+
+		return $blocks;
+	}
+
+	/**
+	 * @param array<int, array<string, mixed>> $blocks
+	 * @param array<string, mixed> $constantValues
+	 * @return list<mixed>
+	 */
+	private function collectProjectConstantValues(array $blocks, array $constantValues): array
+	{
+		$projectConstantValues = [];
+		foreach ($blocks as $block)
+		{
+			foreach ((array)($block['items'] ?? []) as $item)
+			{
+				$constantId = $item['id'] ?? null;
+				if ($this->isProjectConstantWithValue($item, $constantValues))
+				{
+					$projectConstantValues[] = $constantValues[$constantId];
+				}
+			}
+		}
+
+		return $projectConstantValues;
+	}
+
+	private function isProjectConstantWithValue(mixed $item, array $constantValues): bool
+	{
+		$constantId = is_array($item) ? ($item['id'] ?? null) : null;
+
+		return is_array($item)
+			&& ($item['itemType'] ?? null) === ItemType::Constant->value
+			&& ($item['constantType'] ?? null) === ProjectType::getType()
+			&& is_string($constantId)
+			&& array_key_exists($constantId, $constantValues)
+		;
+	}
+
+	/**
 	 * Codes of submitted values that fail field-type validation against a template's setup blocks.
 	 *
 	 * Reads the template's SetupTemplateActivity blocks and its complex document type, then
 	 * delegates the instance-free field-definition validation to CBPSetupTemplateActivity, so the
 	 * AI-agent upgrade can reject invalid submitted values before it commits (never writing them,
-	 * unlike the post-apply best-effort fill()). Empty values are not reported here — a missing
+	 * unlike the post-apply best-effort fill()). Empty values are not reported here - a missing
 	 * required value is the caller's separate "still missing required" check. Returns an empty
 	 * array when the template has no setup activity or all submitted values are valid.
 	 *
@@ -156,6 +256,90 @@ class SetupTemplateService
 	}
 
 	/**
+	 * Removes setup constants whose setup activity no longer exists in the template.
+	 *
+	 * @param array $template Workflow template tree.
+	 * @param array<string, mixed> $constants Template constants keyed by constant code.
+	 * @return array<string, mixed>
+	 */
+	public function normalizeConstantsByTemplate(array $template, array $constants): array
+	{
+		if ($template === [])
+		{
+			return $constants;
+		}
+
+		$activeSetupConstantIds = $this->getActiveSetupConstantIds($template);
+		if ($activeSetupConstantIds === null)
+		{
+			return $constants;
+		}
+
+		$orphanConstantIds = $this->getOrphanSetupConstantIdsByActiveIds($activeSetupConstantIds, $constants);
+		foreach ($orphanConstantIds as $constantId)
+		{
+			unset($constants[$constantId]);
+		}
+
+		foreach ($activeSetupConstantIds as $constantId)
+		{
+			if (
+				isset($constants[$constantId])
+				&& is_array($constants[$constantId])
+				&& !$this->isSetupConstant($constants[$constantId])
+			)
+			{
+				$constants[$constantId][self::SETUP_CONSTANT_SOURCE_KEY] = self::SETUP_CONSTANT_SOURCE;
+			}
+		}
+
+		return $constants;
+	}
+
+	/**
+	 * @param array $template Workflow template tree.
+	 * @param array<string, mixed> $constants Template constants keyed by constant code.
+	 * @return list<string>
+	 */
+	public function getOrphanSetupConstantIds(array $template, array $constants): array
+	{
+		$activeSetupConstantIds = $this->getActiveSetupConstantIds($template);
+		if ($activeSetupConstantIds === null)
+		{
+			return [];
+		}
+
+		return $this->getOrphanSetupConstantIdsByActiveIds($activeSetupConstantIds, $constants);
+	}
+
+	/**
+	 * @param list<string> $activeSetupConstantIds
+	 * @param array<string, mixed> $constants Template constants keyed by constant code.
+	 * @return list<string>
+	 */
+	private function getOrphanSetupConstantIdsByActiveIds(array $activeSetupConstantIds, array $constants): array
+	{
+		$confirmedSetupConstantIds = [];
+		foreach ($constants as $constantId => $constant)
+		{
+			$constantId = (string)$constantId;
+			if ($this->isSetupConstant($constant))
+			{
+				$confirmedSetupConstantIds[] = $constantId;
+			}
+		}
+
+		return array_values(array_diff($confirmedSetupConstantIds, $activeSetupConstantIds));
+	}
+
+	private function isSetupConstant(mixed $constant): bool
+	{
+		return is_array($constant)
+			&& ($constant[self::SETUP_CONSTANT_SOURCE_KEY] ?? null) === self::SETUP_CONSTANT_SOURCE
+		;
+	}
+
+	/**
 	 * Finds the 'blocks' property of the first SetupTemplateActivity in a template tree.
 	 *
 	 * @return string|array|null Raw blocks value, or null when there is no setup activity.
@@ -168,7 +352,7 @@ class SetupTemplateService
 		}
 
 		if (
-			($node['Type'] ?? null) === 'SetupTemplateActivity'
+			($node['Type'] ?? null) === self::SETUP_TEMPLATE_ACTIVITY_TYPE
 			&& isset($node['Properties']['blocks'])
 		)
 		{
@@ -187,6 +371,81 @@ class SetupTemplateService
 		}
 
 		return null;
+	}
+
+	/**
+	 * @return list<string>|null
+	 */
+	private function getActiveSetupConstantIds(array $template): ?array
+	{
+		if (!\CBPRuntime::getRuntime()->includeActivityFile(self::SETUP_TEMPLATE_ACTIVITY_TYPE))
+		{
+			return null;
+		}
+
+		$constantIds = [];
+		$activityBlocks = $this->collectSetupActivityBlocks($template);
+		if ($activityBlocks === null)
+		{
+			return null;
+		}
+
+		foreach ($activityBlocks as $rawBlocks)
+		{
+			$activityConstantIds = \CBPSetupTemplateActivity::collectConstantCodes($rawBlocks);
+			if ($activityConstantIds === null)
+			{
+				return null;
+			}
+
+			foreach ($activityConstantIds as $constantId)
+			{
+				$constantIds[] = $constantId;
+			}
+		}
+
+		return array_values(array_unique($constantIds));
+	}
+
+	/**
+	 * @return list<string|array>|null
+	 */
+	private function collectSetupActivityBlocks(mixed $node): ?array
+	{
+		if (!is_array($node))
+		{
+			return [];
+		}
+
+		$blocks = [];
+		if (
+			($node['Type'] ?? null) === self::SETUP_TEMPLATE_ACTIVITY_TYPE
+		)
+		{
+			$rawBlocks = $node['Properties']['blocks'] ?? null;
+			if (!is_array($rawBlocks) && !is_string($rawBlocks))
+			{
+				return null;
+			}
+
+			$blocks[] = $rawBlocks;
+		}
+
+		foreach ($node as $child)
+		{
+			$childBlocks = $this->collectSetupActivityBlocks($child);
+			if ($childBlocks === null)
+			{
+				return null;
+			}
+
+			foreach ($childBlocks as $childBlock)
+			{
+				$blocks[] = $childBlock;
+			}
+		}
+
+		return $blocks;
 	}
 
 	private function listenForValidationEvent(int $userId, int $templateId): void

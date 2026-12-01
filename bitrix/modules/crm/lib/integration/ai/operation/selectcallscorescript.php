@@ -7,6 +7,7 @@ use Bitrix\AI\Payload\IPayload;
 use Bitrix\Crm\Activity\Provider\Call;
 use Bitrix\Crm\Copilot\AiCallScriptSelection\Controller\AiCallScriptSelectionController;
 use Bitrix\Crm\Copilot\AiCallScriptSelection\Entity\AiCallScriptSelectionItem;
+use Bitrix\Crm\Copilot\CallAssessment\Analytics\ScriptMatchEvent;
 use Bitrix\Crm\Dto\Dto;
 use Bitrix\Crm\Integration\AI\AIManager;
 use Bitrix\Crm\Integration\AI\Dto\Scoring\SelectCallScoringScriptPayload;
@@ -134,12 +135,20 @@ final class SelectCallScoreScript extends AbstractOperation
 
 	protected static function notifyTimelineAfterSuccessfulLaunch(Result $result): void
 	{
-		// operation is not used in the timeline
+		$activityId = $result->getTarget()?->getEntityId();
+		if ($activityId !== null)
+		{
+			self::notifyTimelinesAboutActivityUpdate($activityId, true);
+		}
 	}
 
 	protected static function notifyTimelineAfterSuccessfulJobFinish(Result $result): void
 	{
-		// operation is not used in the timeline
+		$activityId = $result->getTarget()?->getEntityId();
+		if ($activityId !== null)
+		{
+			self::notifyTimelinesAboutActivityUpdate($activityId, true);
+		}
 	}
 
 	protected static function extractPayloadFromAIResult(\Bitrix\AI\Result $result, EO_Queue $job): Dto
@@ -152,6 +161,18 @@ final class SelectCallScoreScript extends AbstractOperation
 		}
 
 		return new SelectCallScoringScriptPayload($data ?? []);
+	}
+
+	/**
+	 * Selected script straight from the AI result, for consumers that must not depend on the job row
+	 * being persisted yet. The bizproc call assessment activity is woken by the same
+	 * ai:onQueueJobExecute event that persists the row, and the handler order on it is undefined.
+	 */
+	public static function extractScriptIdFromAIResult(\Bitrix\AI\Result $result): ?int
+	{
+		$scriptId = (int)(self::extractPayloadPrettifiedData($result)['scriptSelection']['scriptId'] ?? 0);
+
+		return $scriptId > 0 ? $scriptId : null;
 	}
 
 	protected static function onAfterSuccessfulJobFinish(Result $result, ?Context $context = null): void
@@ -187,12 +208,20 @@ final class SelectCallScoreScript extends AbstractOperation
 				'RATIONALE' => $payload->rationale,
 			]),
 		);
+
+		(new ScriptMatchEvent())
+			->setCallAssessmentId((int)$payload->scriptId)
+			->setConfidenceScore((string)$payload->confidence)
+			->buildEvent()
+			->send()
+		;
 	}
 
 	protected static function notifyAboutJobError(
 		Result $result,
 		bool $withSyncBadges = true,
 		bool $withSendAnalytics = true,
+		?ItemIdentifier $target = null,
 	): void
 	{
 		AIManager::logger()->error(
@@ -202,6 +231,12 @@ final class SelectCallScoreScript extends AbstractOperation
 				'target' => $result->getTarget(),
 			],
 		);
+
+		$activityId = $result->getTarget()?->getEntityId();
+		if ($activityId !== null)
+		{
+			self::notifyTimelinesAboutActivityUpdate($activityId, true);
+		}
 	}
 
 	protected static function getJobFinishEventBuilder(): SelectCallScoreScriptEvent

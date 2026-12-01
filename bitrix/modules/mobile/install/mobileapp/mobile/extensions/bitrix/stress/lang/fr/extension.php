@@ -1,5 +1,5 @@
 <?php
-$MESS["DESC_LOADING"] = "Chargement…";
+$MESS["DESC_LOADING"] = "Chargement...";
 $MESS["STRESS_GREEN_1"] = "L'équilibre parfait entre le travail et le stress";
 $MESS["STRESS_GREEN_2"] = "Occupé, productif, heureux";
 $MESS["STRESS_GREEN_3"] = "Je vais bien, tout va bien.";
@@ -15,7 +15,7 @@ $MESS["STRESS_RED_3"] = "Trop de stress !";
 $MESS["STRESS_RED_4"] = "Évitez de me toucher et tout ira bien";
 $MESS["STRESS_RED_5"] = "Vous avez besoin d'une pause. Vraiment.";
 $MESS["STRESS_SAVING_DONE"] = "Terminé";
-$MESS["STRESS_SAVING_RESULT"] = "Enregistrement…";
+$MESS["STRESS_SAVING_RESULT"] = "Enregistrement...";
 $MESS["STRESS_SHARE_ALERT_GOTIT"] = "Compris !";
 $MESS["STRESS_SHARE_ALERT_TITLE"] = "Cette fonctionnalité n'est pas encore disponible";
 $MESS["STRESS_SHARE_CANCEL"] = "Annuler";
@@ -26,7 +26,7 @@ $MESS["STRESS_SHARE_POST_MESSAGE"] = "Voici mon niveau de stress
 $MESS["STRESS_SHARE_POST_TITLE"] = "Mon niveau de stress !";
 $MESS["STRESS_SHARING_FAILED"] = "Zut ! Un problème est survenu.
 Impossible de partager les résultats.";
-$MESS["STRESS_SHARING_RESULT"] = "Partage des résultats…";
+$MESS["STRESS_SHARING_RESULT"] = "Partage des résultats...";
 $MESS["STRESS_UNKNOWN_1"] = "Ça travaille dur ou peu ?";
 $MESS["STRESS_UNKNOWN_2"] = "T'inquiète, tout va bien";
 $MESS["STRESS_UNKNOWN_3"] = "La vie sans stress, c'est fait";

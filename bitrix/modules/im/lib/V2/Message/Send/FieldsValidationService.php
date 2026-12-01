@@ -2,12 +2,17 @@
 
 namespace Bitrix\Im\V2\Message\Send;
 
+use Bitrix\Im\V2\Analytics\VoiceWidgetLabels;
 use Bitrix\Im\V2\Application\Features;
 use Bitrix\Im\V2\Chat;
 use Bitrix\Im\V2\Entity\User\User;
 use Bitrix\Im\V2\Message\BlocksBuilder\BuilderService;
+use Bitrix\Im\V2\Message\Contact\ChatTypePolicy;
+use Bitrix\Im\V2\Message\Contact\ContactCardError;
+use Bitrix\Im\V2\Message\Contact\ContactCardService;
 use Bitrix\Im\V2\Message\MessageError;
 use Bitrix\Im\V2\Message\Param\ParamError;
+use Bitrix\Im\V2\Message\AiRequestTemplateType;
 use Bitrix\Im\V2\Message\Params;
 use Bitrix\Im\V2\Message\Reply\ReplyValidator;
 use Bitrix\Im\V2\Message\Sticker\PackType;
@@ -30,6 +35,7 @@ class FieldsValidationService
 		'STICKER_PARAMS',
 		'AI_ASSISTANT',
 		'BLOCK',
+		'CONTACT',
 	];
 
 	private Chat $chat;
@@ -59,6 +65,11 @@ class FieldsValidationService
 		}
 
 		$this->fillChatData();
+		$result = $this->checkContactCombination();
+		if (!$result->isSuccess())
+		{
+			return $result;
+		}
 
 		foreach (self::FIELD_KEYS as $fieldKey)
 		{
@@ -73,6 +84,7 @@ class FieldsValidationService
 				'STICKER_PARAMS' => $this->checkStickerParams(),
 				'AI_ASSISTANT' => $this->checkAiAssistant(),
 				'BLOCK' => $this->checkBlock(),
+				'CONTACT' => $this->checkContact(),
 			};
 
 			if (!$result->isSuccess())
@@ -84,6 +96,24 @@ class FieldsValidationService
 		return $result->setResult($this->fields);
 	}
 
+	private function checkContactCombination(): Result
+	{
+		$result = new Result();
+		if (!isset($this->fields['CONTACT']))
+		{
+			return $result;
+		}
+
+		$hasExclusiveContent = isset($this->fields['ATTACH'])
+			|| isset($this->fields['STICKER_PARAMS'])
+			|| isset($this->fields['BLOCK'])
+			|| ($this->fields['SYSTEM'] ?? 'N') === 'Y';
+
+		return $hasExclusiveContent
+			? $result->addError(new ContactCardError(ContactCardError::INVALID))
+			: $result;
+	}
+
 	private function isEmptyMessageWithForward(?MessageCollection $forwardMessages): bool
 	{
 		if (isset($forwardMessages))
@@ -93,6 +123,7 @@ class FieldsValidationService
 				&& !isset($this->fields['ATTACH'])
 				&& !isset($this->fields['STICKER_PARAMS'])
 				&& !isset($this->fields['BLOCK'])
+				&& !isset($this->fields['CONTACT'])
 			)
 			{
 				return true;
@@ -120,6 +151,11 @@ class FieldsValidationService
 					$this->fields['PARAMS'][Params::COPILOT_REASONING] = $item === 'Y' ? 'Y' : 'N';
 				}
 
+				if ($key === 'research' && Features::get()->isBitrixGptResearchAvailable)
+				{
+					$this->fields['PARAMS'][Params::COPILOT_RESEARCH] = $item === 'Y' ? 'Y' : 'N';
+				}
+
 				if ($key === 'agentMode')
 				{
 					$this->fields['PARAMS'][Params::COPILOT_AGENT_MODE] = $item === 'Y' ? 'Y' : 'N';
@@ -135,6 +171,15 @@ class FieldsValidationService
 					$this->fields['PARAMS'][Params::COPILOT_PAGE_CONTEXT] = $item;
 				}
 
+				if ($key === 'analytics' && $this->chat instanceof Chat\CopilotChat)
+				{
+					$labels = VoiceWidgetLabels::fromArray($item);
+					if ($labels !== null)
+					{
+						$this->fields['PARAMS'][Params::COPILOT_ANALYTICS] = $labels->toArray();
+					}
+				}
+
 				if (
 					$key === 'mcpAuthId'
 					&& is_numeric($item)
@@ -145,9 +190,78 @@ class FieldsValidationService
 					$this->fields['PARAMS'][Params::COPILOT_MCP_AUTH_ID] = (int)$item;
 				}
 			}
+
+			$this->fillAiRequestTemplate($this->fields['COPILOT']);
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Пометка происхождения запроса: какая запись библиотеки сценариев его породила.
+	 *
+	 * Рядом с годной тройкой записывается раздел запуска, см. fillAiRequestTemplateSection.
+	 *
+	 * Три значения принимаются только полным набором: неполный набор не записывается вовсе, потому
+	 * что помощнику он бесполезен — по одному лишь ключу записи нельзя отличить устаревший запуск
+	 * от свежего. Смысловой проверки здесь нет: существует ли запись, чья она и та ли это версия,
+	 * знает только сторона AI, а поле отправки доступно и по REST, и из бот-контроллера.
+	 */
+	private function fillAiRequestTemplate(array $copilot): void
+	{
+		$id = $copilot['aiRequestTemplateId'] ?? null;
+		$type = $copilot['aiRequestTemplateType'] ?? null;
+		$version = $copilot['aiRequestTemplateVersion'] ?? null;
+
+		// the flag is asked after the fields: every copilot message goes through here, and building
+		// the whole feature set for a message without a launch mark is work for nothing
+		if (!is_string($id) || trim($id) === '')
+		{
+			return;
+		}
+
+		if (!Features::get()->isAiRequestTemplatesAvailable)
+		{
+			return;
+		}
+
+		if (!in_array($type, AiRequestTemplateType::values(), true))
+		{
+			return;
+		}
+
+		if (!is_numeric($version) || (int)$version <= 0 || (float)$version !== (float)(int)$version)
+		{
+			return;
+		}
+
+		$this->fields['PARAMS'][Params::AI_REQUEST_TEMPLATE_ID] = trim($id);
+		$this->fields['PARAMS'][Params::AI_REQUEST_TEMPLATE_TYPE] = $type;
+		$this->fields['PARAMS'][Params::AI_REQUEST_TEMPLATE_VERSION] = (int)$version;
+
+		$this->fillAiRequestTemplateSection($copilot);
+	}
+
+	/**
+	 * Раздел библиотеки сценариев, из которого запустили запрос: пишется только рядом с годной
+	 * пометкой происхождения и только если годен по форме сам.
+	 *
+	 * Форма — та же, что у ключа записи в разборе стороны AI, чтобы годное на одной стороне было
+	 * годным и на другой. Проверка строже, чем у соседнего ключа записи, сознательно: ключ всё
+	 * равно проходит строгий разбор на стороне AI и неузнанный отбрасывает всю пометку, а раздел
+	 * там необязателен — негодное значение прошло бы молча и осело в аналитике. Негодный раздел
+	 * отбрасывается в одиночку и пометку происхождения не роняет.
+	 */
+	private function fillAiRequestTemplateSection(array $copilot): void
+	{
+		$section = $copilot['aiRequestTemplateSection'] ?? null;
+
+		if (!is_string($section) || !preg_match('/^[A-Za-z0-9_-]{1,100}\z/', $section))
+		{
+			return;
+		}
+
+		$this->fields['PARAMS'][Params::AI_REQUEST_TEMPLATE_SECTION] = $section;
 	}
 
 	private function checkMessage(): Result
@@ -162,11 +276,15 @@ class FieldsValidationService
 
 			$this->fields['MESSAGE'] = trim($this->fields['MESSAGE']);
 
-			if ($this->fields['MESSAGE'] === '' && empty($this->fields['ATTACH']))
+			if (
+				$this->fields['MESSAGE'] === ''
+				&& empty($this->fields['ATTACH'])
+				&& !isset($this->fields['CONTACT'])
+			)
 			{
 				return $result->addError(new MessageError(
 					MessageError::EMPTY_MESSAGE,
-					"Message can't be empty"
+					"Message can't be empty",
 				));
 			}
 		}
@@ -175,6 +293,10 @@ class FieldsValidationService
 			return $result;
 		}
 		elseif (isset($this->fields['BLOCK']))
+		{
+			return $result;
+		}
+		elseif (isset($this->fields['CONTACT']))
 		{
 			return $result;
 		}
@@ -220,16 +342,16 @@ class FieldsValidationService
 		}
 
 		$result = \Bitrix\Rest\AppTable::getList(
-			array(
-				'filter' => array(
-					'=CLIENT_ID' => $clientId
-				),
-				'select' => array(
+			[
+				'filter' => [
+					'=CLIENT_ID' => $clientId,
+				],
+				'select' => [
 					'CODE',
 					'APP_NAME',
 					'APP_NAME_DEFAULT' => 'LANG_DEFAULT.MENU_NAME',
-				)
-			)
+				],
+			],
 		);
 		$result = $result->fetch();
 		$moduleName = !empty($result['APP_NAME'])
@@ -237,8 +359,7 @@ class FieldsValidationService
 			: (!empty($result['APP_NAME_DEFAULT'])
 				? $result['APP_NAME_DEFAULT']
 				: $result['CODE']
-			)
-		;
+			);
 
 		return "[b]" . $moduleName . "[/b]\n" . $message;
 	}
@@ -264,7 +385,7 @@ class FieldsValidationService
 
 			return $result->addError(new ParamError(
 				ParamError::ATTACH_ERROR,
-				'You have exceeded the maximum allowable size of attach'
+				'You have exceeded the maximum allowable size of attach',
 			));
 		}
 
@@ -424,7 +545,7 @@ class FieldsValidationService
 		$stickerParams = StickerService::getStickerMessageParams(
 			(int)$this->fields['STICKER_PARAMS']['id'],
 			(int)$this->fields['STICKER_PARAMS']['packId'],
-			PackType::tryFrom((string)$this->fields['STICKER_PARAMS']['packType'])
+			PackType::tryFrom((string)$this->fields['STICKER_PARAMS']['packType']),
 		);
 
 		if (empty($stickerParams))
@@ -484,6 +605,58 @@ class FieldsValidationService
 		$builder = $builderResult->getBlocksBuilder();
 		$this->fields['PARAMS'][Params::BLOCK] = $builder;
 		$this->fields['MESSAGE'] = $builder->getPayloadText();
+
+		return $result;
+	}
+
+	private function checkContact(): Result
+	{
+		$result = new Result();
+		if (!isset($this->fields['CONTACT']))
+		{
+			return $result;
+		}
+
+		if (!Features::isContactCardAvailable())
+		{
+			return $result->addError(new ContactCardError(ContactCardError::FEATURE_DISABLED));
+		}
+
+		if (!ChatTypePolicy::isAllowed($this->chat))
+		{
+			return $result->addError(new ContactCardError(ContactCardError::CHAT_TYPE_RESTRICTED));
+		}
+
+		$contact = $this->fields['CONTACT'];
+		if (
+			!is_array($contact)
+			|| array_diff(array_keys($contact), ['firstName', 'lastName', 'phones', 'photoId']) !== []
+		)
+		{
+			return $result->addError(new ContactCardError(ContactCardError::INVALID));
+		}
+
+		$contactResult = (new ContactCardService())->prepare(
+			$contact,
+			$this->chat,
+			$this->fields['MESSAGE'] ?? null,
+		);
+		if (!$contactResult->isSuccess())
+		{
+			return $contactResult;
+		}
+
+		$contactFields = $contactResult->getResult();
+		$params = $this->fields['PARAMS'] ?? [];
+		unset(
+			$params[Params::COMPONENT_ID],
+			$params[Params::COMPONENT_PARAMS],
+			$params[Params::FILE_ID],
+		);
+
+		$this->fields['MESSAGE'] = $contactFields['MESSAGE'];
+		$this->fields['PARAMS'] = [...$params, ...$contactFields['PARAMS']];
+		unset($this->fields['CONTACT']);
 
 		return $result;
 	}

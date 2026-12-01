@@ -32,6 +32,11 @@
 	width: clamp(320px, var(--air-right-panel-width, 380px), 40vw);
 }
 
+/* The container takes the focus only programmatically on open: no ring around the whole panel. */
+.dashboard-bitrixgpt-panel:focus-visible {
+	outline: none;
+}
+
 .dashboard-bitrixgpt-panel.--resizing {
 	transition: none;
 }
@@ -58,4 +63,69 @@
 	inset: 0;
 	z-index: 10000;
 	cursor: col-resize;
+}
+
+.dashboard-bitrixgpt-panel__resize-handle:focus-visible {
+	outline: var(--ui-focus-outline-width) solid var(--ui-color-accent-main-link);
+	outline-offset: var(--ui-focus-outline-offset-inset);
+}
+
+.dashboard-bitrixgpt-panel__stub {
+	position: absolute;
+	inset: 0;
+	z-index: 4;
+	display: flex;
+	flex-direction: column;
+	overflow: auto;
+	padding: var(--ui-space-inset-md);
+	background-color: var(--ui-color-bg-content-primary);
+}
+
+.dashboard-bitrixgpt-panel__stub-close {
+	position: relative;
+	flex: none;
+	align-self: flex-end;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border: 0;
+	border-radius: var(--ui-border-radius-sm);
+	background-color: transparent;
+	cursor: pointer;
+}
+
+.dashboard-bitrixgpt-panel__stub-close::before,
+.dashboard-bitrixgpt-panel__stub-close::after {
+	content: '';
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 14px;
+	height: 2px;
+	border-radius: 1px;
+	background-color: var(--ui-color-base-3);
+}
+
+.dashboard-bitrixgpt-panel__stub-close::before {
+	transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.dashboard-bitrixgpt-panel__stub-close::after {
+	transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+.dashboard-bitrixgpt-panel__stub-close:hover {
+	background-color: var(--ui-color-bg-content-secondary);
+}
+
+.dashboard-bitrixgpt-panel__stub-close:focus-visible {
+	outline: var(--ui-focus-outline-width) solid var(--ui-color-accent-main-link);
+	outline-offset: var(--ui-focus-outline-offset);
+}
+
+@media (forced-colors: active) {
+	.dashboard-bitrixgpt-panel__resize-handle:focus-visible,
+	.dashboard-bitrixgpt-panel__stub-close:focus-visible {
+		outline-color: Highlight;
+	}
 }

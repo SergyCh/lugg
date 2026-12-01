@@ -5,6 +5,7 @@ import { FileSection } from '../sections/file-section';
 import { ConnectionSection } from '../sections/connection-section';
 import { PreviewSection } from '../sections/preview-section';
 import { UploadController } from '../app/upload-controller';
+import { focusAfterSliderLoad, takeCreateMoreByKeyboard } from '../lib/create-more-focus';
 
 const LOAD_EVENT = 'biconnector:dataset-import-v2:connection-load';
 
@@ -19,7 +20,7 @@ export const DataPanel = {
 	},
 	computed:
 	{
-		...mapGetters(['hasFile', 'isSystem', 'connectionEditing']),
+		...mapGetters(['hasFile', 'isSystem', 'isEditingForbidden', 'connectionEditing']),
 		isCsv()
 		{
 			return this.sourceId === 'csv';
@@ -51,6 +52,10 @@ export const DataPanel = {
 			previewRows: this.$store.state.previewData.rows.map((row) => [...row]),
 		};
 		this.uploadController = new UploadController(this.$store, { sourceCode: this.sourceId });
+		if (this.isCsv && takeCreateMoreByKeyboard())
+		{
+			focusAfterSliderLoad(() => this.$refs.fileSection?.focusBrowse());
+		}
 	},
 	beforeUnmount()
 	{
@@ -74,7 +79,7 @@ export const DataPanel = {
 		},
 		onPickFile(file)
 		{
-			if (!this.uploadController)
+			if (!this.uploadController || this.isEditingForbidden)
 			{
 				return;
 			}
@@ -108,6 +113,7 @@ export const DataPanel = {
 		<section class="biconnector-dataset-import-v2__data-panel">
 			<FileSection
 				v-if="isCsv"
+				ref="fileSection"
 				@pick-file="onPickFile"
 				@remove-file="onRemoveFile"
 			/>

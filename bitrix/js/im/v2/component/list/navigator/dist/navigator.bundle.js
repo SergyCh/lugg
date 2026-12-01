@@ -3,11 +3,11 @@ this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
-(function (exports, main_core_events, im_v2_const, im_v2_lib_layout, im_v2_component_animation, im_v2_lib_escManager, im_v2_lib_utils, im_v2_lib_a11y, im_v2_component_list_container_collab, im_v2_lib_feature, im_v2_application_core, im_v2_provider_service_chat) {
+(function (exports, main_core_events, im_v2_const, im_v2_lib_folder, im_v2_lib_layout, im_v2_component_animation, im_v2_lib_escManager, im_v2_lib_utils, im_v2_lib_a11y, im_v2_component_list_container_collab, im_v2_component_search, im_v2_lib_feature, im_v2_application_core, im_v2_provider_service_chat, im_v2_lib_collab) {
 	'use strict';
 
 	const SUPPORTED_CHAT_TYPES = new Set([im_v2_const.ChatType.collab]);
-	const EXCLUDED_LAYOUTS = new Set([im_v2_const.Layout.taskComments]);
+	const EXCLUDED_LAYOUTS = new Set([im_v2_const.Layout.taskComments, im_v2_const.Layout.meeting]);
 	class NestedListManager {
 		#initedChat;
 		constructor(payload) {
@@ -65,6 +65,14 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		}
 	}
 
+	const findCollabTransitionTarget = parentDialogId => {
+		if (!im_v2_lib_utils.Utils.dialog.isChatDialogId(parentDialogId)) {
+			return null;
+		}
+		const parentChatId = im_v2_lib_utils.Utils.dialog.getChatIdFromDialogId(parentDialogId);
+		return im_v2_lib_collab.selectCollabTransitionTarget(im_v2_lib_collab.collectCollabTransitionCandidates(parentChatId));
+	};
+
 	const chatMatchesChatId = (chat, targetChatId) => {
 		const matchesChat = chat.chatId === targetChatId;
 		const matchesParentChat = chat.parentChatId === targetChatId;
@@ -96,6 +104,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		computed: {
 			SlideEntrySide: () => im_v2_component_animation.SlideEntrySide,
+			SEARCH_COLUMN_PART_CLASS: () => im_v2_component_search.SEARCH_COLUMN_PART_CLASS,
 			layout() {
 				return this.$store.getters['application/getLayout'];
 			},
@@ -106,10 +115,15 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				// The nested list drawer overlays the root list (loading state included).
 				return this.isLoading || this.isNestedListActive;
 			},
-			isRootListAvatarsOnly() {
-				// Compact peek: only the 68px avatar strip of the root list stays visible beside the
-				// drawer, so it must remain mouse-clickable (switch collab without closing the drawer).
+			isNestedListPeek() {
+				// Compact peek: only the avatar strip of the root list stays visible beside the drawer,
+				// so it must remain mouse-clickable (switch collab without closing the drawer).
 				return this.isNestedListActive && this.nestedListCompactMode;
+			},
+			isRootListAvatarsOnly() {
+				// The drawer beside the list is the only reason for the compact view: nothing else asks
+				// the list to give its width away.
+				return this.isNestedListPeek;
 			},
 			isRootListInert() {
 				// `inert` pulls the root list out of the tab order while the drawer is shown (Tab enters
@@ -117,7 +131,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				// the whole list, wrong for the compact peek. There the strip stays clickable, so `inert`
 				// is dropped and keyboard access is removed inside the list instead (header `inert` + row
 				// focus zone off). Cleared on close before P3 restores focus to the parent row.
-				return this.isNestedListShown && !this.isRootListAvatarsOnly;
+				return this.isNestedListShown && !this.isNestedListPeek;
 			},
 			nestedListClasses() {
 				return {
@@ -160,8 +174,13 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				this.isLoading = false;
 			},
 			closeNestedList() {
-				if (im_v2_lib_layout.LayoutManager.getInstance().isChatFormLayout(this.layout.name)) {
-					this.openLayout(im_v2_const.Layout.chat);
+				const layoutManager = im_v2_lib_layout.LayoutManager.getInstance();
+				if (layoutManager.isChatFormLayout(this.layout.name)) {
+					// The layout is set whole and not sent through the selectChat event: the event carries a
+					// name alone, and a personal folder is told apart by the folderId of its params.
+					void layoutManager.setLayout(im_v2_lib_folder.FolderManager.getDefaultLayout() ?? {
+						name: im_v2_const.Layout.chat
+					});
 				}
 				this.nestedListParentChatId = 0;
 				this.isLoading = false;
@@ -175,10 +194,25 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			openChat(payload) {
 				this.$emit('selectChat', payload);
 			},
+			async openCollab({
+				layoutName,
+				dialogId
+			}) {
+				const target = findCollabTransitionTarget(dialogId);
+				if (target) {
+					this.openChat({
+						layoutName,
+						dialogId: target.dialogId
+					});
+				} else {
+					this.openLayout(layoutName);
+				}
+				await this.$nextTick();
+				void this.openNestedList(dialogId);
+			},
 			async onSelectChat(initialEvent) {
 				const {
-					dialogId,
-					layoutName
+					dialogId
 				} = initialEvent;
 				const {
 					type
@@ -195,14 +229,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					im_v2_lib_feature.TariffManager.collabV2.openFeatureSlider();
 					return;
 				}
-				this.openLayout(layoutName);
-				await this.$nextTick();
-				void this.openNestedList(dialogId);
+				await this.openCollab(initialEvent);
 			},
 			onNestedListSelectChat(dialogId) {
 				let layoutName = this.layout.name;
 				if (im_v2_lib_layout.LayoutManager.getInstance().isChatFormLayout(this.layout.name)) {
-					layoutName = im_v2_const.Layout.chat;
+					layoutName = im_v2_lib_folder.FolderManager.getRegularChatsLayout().name;
 				}
 				this.openChat({
 					layoutName,
@@ -216,7 +248,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				if (!NestedListManager.isFeatureAvailable() || !im_v2_lib_feature.TariffManager.collabV2.isAvailable()) {
 					return;
 				}
-				if (this.isNestedListOpenedForChat(chat)) {
+				if (this.isLoading || this.isNestedListOpenedForChat(chat)) {
 					return;
 				}
 				const manager = new NestedListManager({
@@ -273,11 +305,25 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					return;
 				}
 				const dialogId = im_v2_lib_utils.Utils.dialog.buildChatDialogId(parentChatId);
+
+				// The collab was entered from a search with the keyboard, and this list was the last surface that
+				// walk opened: the collapsed search it started from outranks the row and takes the focus itself.
+				if (im_v2_lib_a11y.isKeyboardFocusHandoffHeldByNestedList({
+					layoutName: this.layout.name,
+					dialogId
+				})) {
+					return;
+				}
+
 				// Root list re-expands from avatars-only on close; wait a tick so the row is laid out.
 				void this.$nextTick(() => {
 					const row = this.$refs.rootList?.$el?.querySelector?.(`[data-id="${dialogId}"]`);
 					if (row?.isConnected) {
-						row.focus();
+						// While the list is still the compact strip, the row is wider than what is visible,
+						// and scrolling it into view would slide the strip away.
+						row.focus({
+							preventScroll: this.isRootListAvatarsOnly
+						});
 					}
 				});
 			},
@@ -314,7 +360,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			<component :is="listComponent" ref="rootList" :inert="isRootListInert || null" :avatarsOnly="isRootListAvatarsOnly" @selectChat="onSelectChat" />
 		</KeepAlive>
 		<SlideAnimation :entrySide="SlideEntrySide.right">
-			<div v-if="isLoading || isNestedListActive" :class="nestedListClasses" class="bx-im-list-navigator-nested-list__container" data-testid="im-nested-list-drawer">
+			<div v-if="isLoading || isNestedListActive" :class="[nestedListClasses, SEARCH_COLUMN_PART_CLASS]" class="bx-im-list-navigator-nested-list__container" data-testid="im-nested-list-drawer">
 				<NestedListLoadingState v-if="isLoading" :compactMode="nestedListCompactMode" @close="onCloseNestedListClick" />
 				<CollabNestedListContainer
 					v-else-if="isNestedListActive"
@@ -331,5 +377,5 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 
 	exports.ListNavigator = ListNavigator;
 
-})(this.BX.Messenger.v2.Component.List = this.BX.Messenger.v2.Component.List || {}, BX.Event, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Animation, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.List, BX.Messenger.v2.Lib, BX.Messenger.v2.Application, BX.Messenger.v2.Service);
+})(this.BX.Messenger.v2.Component.List = this.BX.Messenger.v2.Component.List || {}, BX.Event, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Animation, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component, BX.Messenger.v2.Lib, BX.Messenger.v2.Application, BX.Messenger.v2.Service, BX.Messenger.v2.Lib);
 //# sourceMappingURL=navigator.bundle.js.map

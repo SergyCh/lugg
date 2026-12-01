@@ -6,6 +6,7 @@ this.BX = this.BX || {};
 	// eslint-disable-next-line max-classes-per-file
 	let instance = null;
 	const CALL_ASSESSMENT_SLIDER_WIDTH = 1045;
+	const LEGACY_CALL_ASSESSMENT_SLIDER_WIDTH = 700;
 	class ListViewTypes {
 		static KANBAN = 'KANBAN';
 		static LIST = 'LIST';
@@ -233,7 +234,7 @@ this.BX = this.BX || {};
 			} = main_core.Type.isPlainObject(options) ? options : {};
 			const route = main_core.Type.isInteger(assessmentSettingId) ? `/crm/copilot-call-assessment/details/${assessmentSettingId}/` : '/crm/copilot-call-assessment/';
 			const isV2Enabled = main_core.Extension.getSettings('crm.router').get('isCallScoringV2Enabled') === true;
-			const width = isV2Enabled ? CALL_ASSESSMENT_SLIDER_WIDTH : main_core.Type.isNumber(legacyWidth) ? legacyWidth : CALL_ASSESSMENT_SLIDER_WIDTH;
+			const width = isV2Enabled ? CALL_ASSESSMENT_SLIDER_WIDTH : main_core.Type.isNumber(legacyWidth) ? legacyWidth : LEGACY_CALL_ASSESSMENT_SLIDER_WIDTH;
 			return Router.openSlider(route, {
 				width,
 				cacheable: false,
@@ -277,7 +278,7 @@ this.BX = this.BX || {};
 			}
 		}
 		getAiReportDrawerUrl(scenario, drawerRequest = {}) {
-			const isAvailableScenario = main_core.Type.isStringFilled(scenario) && ['call-assessment', 'summary-history'].includes(scenario);
+			const isAvailableScenario = main_core.Type.isStringFilled(scenario) && ['call-assessment', 'summary-history', 'transcript'].includes(scenario);
 			if (!isAvailableScenario) {
 				return null;
 			}
@@ -285,12 +286,35 @@ this.BX = this.BX || {};
 			if (queryParams === null) {
 				return null;
 			}
+			if (scenario === 'call-assessment' && ['summary', 'transcription'].includes(drawerRequest.targetBlock)) {
+				queryParams.targetBlock = drawerRequest.targetBlock;
+			}
 			return new main_core.Uri(`/crm/ai-report-drawer/${scenario}/`).setQueryParams(queryParams);
 		}
 		openAiReportDrawer(scenario, drawerRequest = {}, options = {}) {
 			const uri = this.getAiReportDrawerUrl(scenario, drawerRequest);
 			if (uri) {
 				return this.#openAiReportDrawerSlider(uri, options);
+			}
+			return null;
+		}
+		openAiReportDrawerOrLegacy(scenario, drawerRequest, openLegacy, options = {}) {
+			try {
+				if (this.#prepareAiReportDrawerQueryParams(drawerRequest) === null) {
+					return null;
+				}
+				const isEnabled = main_core.Extension.getSettings('crm.router').get('isCallScoringV2Enabled') === true;
+				if (isEnabled) {
+					const uri = this.getAiReportDrawerUrl(scenario, drawerRequest);
+					if (uri) {
+						return this.#openAiReportDrawerSlider(uri, options);
+					}
+				}
+			} catch {
+				// Fall back only while the common drawer is being prepared.
+			}
+			if (main_core.Type.isFunction(openLegacy)) {
+				openLegacy();
 			}
 			return null;
 		}

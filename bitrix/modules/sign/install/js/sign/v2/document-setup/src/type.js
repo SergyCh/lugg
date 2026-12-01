@@ -44,6 +44,7 @@ export type DocumentDetails = {
 	groupId: number | null;
 	providerCode: string | null,
 	dateSignUntil: Date,
+	inviteMessage: string | null,
 	externalDateCreateSourceType: string | null,
 	externalDateCreate: string | null,
 	hcmLinkDateSettingId: number | null,
@@ -51,6 +52,7 @@ export type DocumentDetails = {
 	hcmLinkExternalIdSettingId: number | null,
 	hcmLinkDocumentTypeSettingId: number | null,
 	regionDocumentType: string | null,
+	hasPlaceholders: boolean,
 };
 
 export type ActionMode = 'create' | 'edit';

@@ -1,0 +1,3 @@
+<?php
+$MESS['BIZPROCDESIGNER_REST_EXCEPTION_BLOCK_PRESET_NOT_FOUND'] = '`#PRESET_ID#` нұсқасы `#TYPE#` блок түрінде табылмады';
+$MESS['BIZPROCDESIGNER_REST_EXCEPTION_BLOCK_TYPE_NOT_FOUND'] = '`#TYPE#` блок түрі табылмады';

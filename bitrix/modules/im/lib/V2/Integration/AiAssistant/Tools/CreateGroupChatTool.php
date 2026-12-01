@@ -32,7 +32,8 @@ class CreateGroupChatTool extends BaseImTool
 
 	public function getDescription(): string
 	{
-		return "Creates a new private group chat with the given title and members; the current user becomes its owner.
+		return "Creates a new closed (invite-only) group chat with the given title and members; the current user becomes its owner.
+			Do not use this tool to start a one-to-one private chat with a single person: for that, use send_message with the user's ID as the dialogId.
 			Titles are not unique: calling this tool again with the same title creates another separate chat, so do not use it to look up or reuse an existing chat.
 			IMPORTANT: This action creates a new chat and requires user confirmation.";
 	}

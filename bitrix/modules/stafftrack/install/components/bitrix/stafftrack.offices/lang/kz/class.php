@@ -1,0 +1,3 @@
+<?php
+$MESS['STAFFTRACK_OFFICES_CREATE_BUTTON'] = 'Кеңсе құру';
+$MESS['STAFFTRACK_OFFICES_PAGE_TITLE'] = 'Кеңселер';

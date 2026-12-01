@@ -3,14 +3,17 @@
  */
 jn.define('im/in-app-url/routes', (require, exports, module) => {
 	const { Type } = require('type');
+	const { requireLazy } = require('require-lazy');
 	const { NotifyManager } = require('notify-manager');
 	const { Haptics } = require('haptics');
+	const { openPortalPage } = require('in-app-url/portal-page');
 	const { Loc } = require('im/messenger/loc');
 	const { joinBySharingLink } = require('im/in-app-url/routes/src/sharing-link-handler');
 
 	const {
 		EventType,
 		ComponentCode,
+		DialogActionType,
 		FileType,
 		OpenDialogContextType,
 	} = require('im/messenger/const');
@@ -21,6 +24,25 @@ jn.define('im/in-app-url/routes', (require, exports, module) => {
 
 	const checkIsMessengerComponent = () => {
 		return BX.componentParameters.get('COMPONENT_CODE', '') === ComponentCode.imMessenger;
+	};
+
+	/**
+	 * VoteResult resolves its data only inside the messenger component, so a link from elsewhere
+	 * goes to the portal page instead of hanging on a spinner.
+	 *
+	 * @param {?string} signedAttachId
+	 * @param {?Object} context
+	 * @param {?string} url
+	 */
+	const openVoteResult = (signedAttachId, context, url) => {
+		if (!Type.isStringFilled(signedAttachId) || !checkIsMessengerComponent())
+		{
+			return openPortalPage(url, context);
+		}
+
+		MessengerEmitter.emit(EventType.messenger.openVoteResult, { signedAttachId });
+
+		return null;
 	};
 
 	/**
@@ -40,6 +62,64 @@ jn.define('im/in-app-url/routes', (require, exports, module) => {
 		}
 
 		MessengerEmitter.emit(EventType.messenger.openDialog, openDialogEvent);
+	};
+
+	/**
+	 * LINK-01: the address names the parent chat that carries the thread and, in IM_MESSAGE, the root
+	 * message the thread hangs on; the flag asks for the thread of that message to be opened over it.
+	 *
+	 * The screen of a thread is opened by the plate of its root message, and the plate belongs to the
+	 * dialog of the parent chat - so the gesture is handed to that dialog. An open parent takes it
+	 * straight away, a closed one right after it opens: reopening the chat the user is already in does
+	 * nothing, and the action after opening would never run.
+	 *
+	 * @param {string} parentDialogId
+	 * @param {string} messageId
+	 */
+	const openThread = async (parentDialogId, messageId) => {
+		const rootMessageId = parseInt(messageId, 10);
+		if (!Type.isNumber(rootMessageId) || rootMessageId <= 0)
+		{
+			return;
+		}
+
+		const openParentDialog = await getOpenDialog(parentDialogId);
+		if (openParentDialog)
+		{
+			await openParentDialog.goToMessage({ messageId: rootMessageId });
+			await openParentDialog.openDiscussionByPostId(rootMessageId);
+
+			return;
+		}
+
+		MessengerEmitter.emit(EventType.messenger.openDialog, {
+			dialogId: parentDialogId,
+			context: OpenDialogContextType.link,
+			messageId: rootMessageId,
+			withMessageHighlight: true,
+			actionsAfterOpen: [
+				{
+					type: DialogActionType.openComments,
+					messageId: rootMessageId,
+				},
+			],
+		});
+	};
+
+	/**
+	 * @param {string} dialogId
+	 * @return {Promise<?Dialog>} the dialog of the chat while it is the open one, null otherwise
+	 */
+	const getOpenDialog = async (dialogId) => {
+		if (!checkIsMessengerComponent())
+		{
+			return null;
+		}
+
+		const { serviceLocator } = await requireLazy('im:messenger/lib/di/service-locator');
+		const lastOpenDialog = serviceLocator.get('dialog-manager')?.getLastOpenDialog();
+
+		return String(lastOpenDialog?.getDialogId()) === String(dialogId) ? lastOpenDialog : null;
 	};
 
 	/**
@@ -143,7 +223,6 @@ jn.define('im/in-app-url/routes', (require, exports, module) => {
 
 		openLinePromise
 			.catch((error) => {
-				// eslint-disable-next-line no-console
 				console.error(error);
 
 				Haptics.notifyFailure();
@@ -311,6 +390,17 @@ jn.define('im/in-app-url/routes', (require, exports, module) => {
 			({ dialogId, messageId }) => openDialog(dialogId, messageId),
 		).name('im:copilot:goToMessageContext');
 
+		// thread (LINK-01)
+		// Stands above the openlines route for IM_DIALOG: a route is picked by the first match, and the
+		// message routes above end at IM_MESSAGE, so this very address would otherwise be read as an
+		// openlines one and open nothing at all. The order of the parameters is part of the form - the
+		// web writes the parent, the message and the flag exactly so - and the flag is only ever Y.
+		inAppUrl
+			.addRoute('/online/\\?IM_DIALOG=:dialogId&IM_MESSAGE=:messageId&IM_THREAD=Y$')
+			.addRoute('/online/\\?IM_TASK=:dialogId&IM_MESSAGE=:messageId&IM_THREAD=Y$')
+			.handler(({ dialogId, messageId }) => openThread(dialogId, messageId))
+			.name('im:thread:openByLink');
+
 		inAppUrl.register(
 			'/online/\\?AI_UX_TRIGGER=box_agreement$',
 			() => openCopilotAgreement(),
@@ -394,21 +484,12 @@ jn.define('im/in-app-url/routes', (require, exports, module) => {
 			({ articleCode }) => helpdesk.openHelpArticle(articleCode, 'helpdesk'),
 		).name('im:helpdesk');
 
-		inAppUrl.register(
-			'/bitrix/components/bitrix/voting.attached.result/slider.php\\?signedAttachId=',
-			(_, { queryParams = {} }) => {
-				MessengerEmitter.emit(
-					EventType.messenger.openVoteResult,
-					{ signedAttachId: queryParams.signedAttachId },
-				);
-			},
-		).name('im:vote:result:open');
-
-		inAppUrl.register('/vote-result/:signedAttachId', (params) => {
-			MessengerEmitter.emit(
-				EventType.messenger.openVoteResult,
-				params,
-			);
-		}).name('im:vote:result:open');
+		inAppUrl
+			.addRoute('/bitrix/components/bitrix/voting.attached.result/slider.php\\?signedAttachId=')
+			.addRoute('/vote-result/:signedAttachId')
+			.handler(({ signedAttachId }, { queryParams = {}, context, url }) => (
+				openVoteResult(signedAttachId ?? queryParams.signedAttachId, context, url)
+			))
+			.name('im:vote:result:open');
 	};
 });

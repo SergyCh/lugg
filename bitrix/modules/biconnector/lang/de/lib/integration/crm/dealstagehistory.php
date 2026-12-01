@@ -21,4 +21,4 @@ $MESS["CRM_BIC_DSH_FIELD_STAGE_SEMANTIC_ID"] = "ID des Phasentyps";
 $MESS["CRM_BIC_DSH_FIELD_START_DATE"] = "Startdatum";
 $MESS["CRM_BIC_DSH_FIELD_TYPE_ID"] = "Eintragstyp";
 $MESS["CRM_BIC_DSH_TABLE"] = "Auftrag: Phasen-History";
-$MESS["CRM_BIC_DSH_TABLE_DESCRIPTION_FULL"] = "Beinhaltet Daten über den Auftragsfortschritt aus den Standardfeldern: Datum, Auftragsstatus, Name der verantwortlichen Person usw.";
+$MESS["CRM_BIC_DSH_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Daten zum Stufenverlauf von CRM-Deals: Ereignisse zu Stufenänderungen, Datum, Verantwortliche, Stufen und Pipelines.";

@@ -1,4 +1,5 @@
 <?php
+
 $MESS["TASKS_LIST_CHOOSE_ACTION"] = "Әрекетті таңдаңыз";
 $MESS["TASKS_LIST_GROUP_ACTION_ADD_ACCOMPLICE"] = "Бірлесіп орындаушыны қосу";
 $MESS["TASKS_LIST_GROUP_ACTION_ADD_AUDITOR"] = "Бақылаушыны қосу";

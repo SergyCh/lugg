@@ -1,0 +1,22 @@
+<?php
+$MESS['NOTE_SHARE_POPUP_COPIED'] = 'Link wurde kopiert';
+$MESS['NOTE_SHARE_POPUP_COPY'] = 'Link kopieren';
+$MESS['NOTE_SHARE_POPUP_COPY_FAILED'] = 'Der Link konnte nicht kopiert werden. Bitte versuchen Sie es erneut.';
+$MESS['NOTE_SHARE_POPUP_DISABLED'] = 'Externer Zugriff ist deaktiviert, der Link funktioniert nicht mehr';
+$MESS['NOTE_SHARE_POPUP_ENABLED'] = 'Externer Zugriff ist aktiviert, der Link kann kopiert werden';
+$MESS['NOTE_SHARE_POPUP_ERROR_FORBIDDEN'] = 'Der externe Zugriff kann nicht mehr verwaltet werden: Sie haben nicht genügend Rechte oder die Wissensbasis ist nicht verfügbar.';
+$MESS['NOTE_SHARE_POPUP_ERROR_GENERAL'] = 'Die Einstellungen konnten nicht gespeichert werden. Bitte versuchen Sie es erneut.';
+$MESS['NOTE_SHARE_POPUP_EXPIRES_CLEAR'] = 'Gültigkeitsdatum entfernen';
+$MESS['NOTE_SHARE_POPUP_EXPIRES_EXPIRED'] = 'Das Gültigkeitsdatum ist abgelaufen, der Link funktioniert nicht mehr.';
+$MESS['NOTE_SHARE_POPUP_EXPIRES_LABEL'] = 'Gültig bis';
+$MESS['NOTE_SHARE_POPUP_EXPIRES_OPEN'] = 'Gültigkeitsdatum auswählen';
+$MESS['NOTE_SHARE_POPUP_EXPIRES_PAST'] = 'Das Datum "Gültig bis" darf nicht in der Vergangenheit liegen. Wählen Sie heute oder ein späteres Datum aus.';
+$MESS['NOTE_SHARE_POPUP_EXPIRES_PLACEHOLDER'] = 'Unbegrenzt';
+$MESS['NOTE_SHARE_POPUP_LOADED'] = 'Einstellungen für den externen Zugriff geladen';
+$MESS['NOTE_SHARE_POPUP_PASSWORD_CLEAR'] = 'Passwort entfernen';
+$MESS['NOTE_SHARE_POPUP_PASSWORD_GENERATE_HINT'] = 'Neues Passwort generieren';
+$MESS['NOTE_SHARE_POPUP_PASSWORD_LABEL'] = 'Passwort';
+$MESS['NOTE_SHARE_POPUP_PASSWORD_PLACEHOLDER'] = 'Ohne Passwort';
+$MESS['NOTE_SHARE_POPUP_TOGGLE_HINT_OFF'] = 'Der externe Zugriff ist deaktiviert. Die Wissensbasis ist nur für Bitrix24-Mitarbeiter verfügbar.';
+$MESS['NOTE_SHARE_POPUP_TOGGLE_HINT_ON'] = 'Der externe Zugriff ist aktiviert. Jeder, der den Link hat, kann die Wissensbasis sehen.';
+$MESS['NOTE_SHARE_POPUP_TOGGLE_LABEL'] = 'Externer Zugriff';

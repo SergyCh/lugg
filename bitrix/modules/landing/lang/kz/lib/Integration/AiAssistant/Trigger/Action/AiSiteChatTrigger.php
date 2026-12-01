@@ -1,0 +1,8 @@
+<?php
+$MESS['LANDING_AI_SITE_CHAT_NOTICE_BUTTON_OPEN_EDITOR'] = 'Редакторды ашу';
+$MESS['LANDING_AI_SITE_CHAT_NOTICE_BUTTON_RETRY'] = 'Қайталап көру';
+$MESS['LANDING_AI_SITE_CHAT_NOTICE_BUTTON_SITES'] = 'Сайттар тізімін ашу';
+$MESS['LANDING_AI_SITE_CHAT_NOTICE_CREATED'] = '«#TITLE#» сайты жасалды';
+$MESS['LANDING_AI_SITE_CHAT_NOTICE_DELETED'] = '«#TITLE#» сайты жойылды';
+$MESS['LANDING_AI_SITE_CHAT_NOTICE_FAILED'] = 'Сайтты жасау мүмкін болмады';
+$MESS['LANDING_AI_SITE_CHAT_TITLE'] = '«#TITLE#» сайты';

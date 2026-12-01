@@ -3,10 +3,6 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 {
 	die();
 }
-
-$settings = \Bitrix\Landing\Hook\Page\Settings::getDataForSite(
-	isset($landing) ? $landing->getSiteId() : null
-);
 ?>
 
 <header class="landing-block g-bg-white g-pt-20 g-pb-20 g-brd-bottom g-brd-gray-light-v4">
@@ -18,7 +14,7 @@ $settings = \Bitrix\Landing\Hook\Page\Settings::getDataForSite(
 					<div class="landing-block-node-card col-sm g-brd-right--sm g-brd-gray-light-v4 g-mb-15 g-mb-0--sm" data-card-preset="link">
 						<div class="g-pa-10--lg">
 							<div class="landing-block-node-card-icon-container d-lg-inline-block g-valign-top g-color-primary g-mr-5 g-font-size-18 g-line-height-1">
-								<i class="landing-block-node-card-icon icon icon-screen-smartphone"></i>
+								<i class="landing-block-node-card-icon icon icon-screen-smartphone" aria-hidden="true"></i>
 							</div>
 							<div class="landing-block-node-card-text-container d-inline-block">
 								<div class="landing-block-node-card-title text-uppercase g-font-size-13">
@@ -36,7 +32,7 @@ $settings = \Bitrix\Landing\Hook\Page\Settings::getDataForSite(
 					<div class="landing-block-node-card col-sm g-brd-right--sm g-brd-gray-light-v4 g-mb-15 g-mb-0--sm" data-card-preset="text">
 						<div class="g-pa-10--lg">
 							<div class="landing-block-node-card-icon-container d-lg-inline-block g-valign-top g-color-primary g-mr-5 g-font-size-18 g-line-height-1">
-								<i class="landing-block-node-card-icon icon icon-clock"></i>
+								<i class="landing-block-node-card-icon icon icon-clock" aria-hidden="true"></i>
 							</div>
 							<div class="landing-block-node-card-text-container d-inline-block">
 								<div class="landing-block-node-card-title text-uppercase g-font-size-13">
@@ -52,7 +48,7 @@ $settings = \Bitrix\Landing\Hook\Page\Settings::getDataForSite(
 					<div class="landing-block-node-card col-sm g-brd-right--sm g-brd-gray-light-v4 g-mb-15 g-mb-0--sm" data-card-preset="link">
 						<div class="g-pa-10--lg">
 							<div class="landing-block-node-card-icon-container d-lg-inline-block g-valign-top g-color-primary g-mr-5 g-font-size-18 g-line-height-1">
-								<i class="landing-block-node-card-icon icon icon-envelope"></i>
+								<i class="landing-block-node-card-icon icon icon-envelope" aria-hidden="true"></i>
 							</div>
 							<div class="landing-block-node-card-text-container d-inline-block">
 								<div class="landing-block-node-card-title text-uppercase g-font-size-13">
@@ -72,13 +68,6 @@ $settings = \Bitrix\Landing\Hook\Page\Settings::getDataForSite(
 
 			<div class="col-sm-3">
 				<?php
-					$canUseSearch =
-						\Bitrix\Main\Loader::includeModule('search')
-						|| \Bitrix\Landing\Block::checkComponentExists('bitrix:search.title')
-					;
-				?>
-				<?php if ($canUseSearch) : ?>
-				<?php
 					$APPLICATION->IncludeComponent(
 						"bitrix:search.title",
 						"bootstrap_v4",
@@ -92,7 +81,7 @@ $settings = \Bitrix\Landing\Hook\Page\Settings::getDataForSite(
 								0 => "iblock_CRM_PRODUCT_CATALOG",
 							],
 							"CATEGORY_0_iblock_CRM_PRODUCT_CATALOG" => [
-								0 => $settings['IBLOCK_ID'],
+								0 => '={$classBlock->get("IBLOCK_ID")}',
 							],
 							"SHOW_INPUT" => "Y",
 							"INPUT_ID" => "title-search-input",
@@ -108,7 +97,6 @@ $settings = \Bitrix\Landing\Hook\Page\Settings::getDataForSite(
 						false
 					);
 				?>
-				<?php endif; ?>
 			</div>
 		</div>
 	</div>

@@ -1,0 +1,22 @@
+<?php
+$MESS['BI_DIGEST_REASON_BI_DELETED'] = 'BI-Builder wurde gelöscht oder wird gelöscht.';
+$MESS['BI_DIGEST_REASON_BI_DISABLED'] = 'BI-Builder ist durch den Tarif oder in den Einstellungen deaktiviert.';
+$MESS['BI_DIGEST_REASON_BI_LIMIT_EXCEEDED'] = 'Für den Lizenzschlüssel wurde das BI-Builder-Limit erreicht.';
+$MESS['BI_DIGEST_REASON_BI_PREPARING'] = 'BI-Builder wird vorbereitet.';
+$MESS['BI_DIGEST_REASON_DASHBOARD_NOT_FOUND'] = 'Das Dashboard wurde nicht gefunden oder gelöscht.';
+$MESS['BI_DIGEST_REASON_DASHBOARD_NOT_SYNCED'] = 'Das Dashboard ist nicht mit BI-Builder synchronisiert.';
+$MESS['BI_DIGEST_REASON_DASHBOARD_PREPARING'] = 'Das Dashboard wird installiert oder neu installiert.';
+$MESS['BI_DIGEST_REASON_DASHBOARD_TIMEOUT'] = 'Das Dashboard hat zu lange zum Laden gebraucht.';
+$MESS['BI_DIGEST_REASON_DOMAIN_NOT_LINKED'] = 'Die Adresse ist nicht mit BI-Builder verknüpft.';
+$MESS['BI_DIGEST_REASON_NO_ACCESSIBLE_SCOPE_VALUE'] = 'Für den Empfänger sind keine Werte des erforderlichen Dashboard-Parameters verfügbar.';
+$MESS['BI_DIGEST_REASON_NO_DASHBOARD_RIGHT'] = 'Der Empfänger hat keine Rechte, um das Dashboard anzuzeigen.';
+$MESS['BI_DIGEST_REASON_SCOPE_PARAMETERS_MISMATCH'] = 'Die Dashboard-Parameter stimmen nicht mit den Versandeinstellungen überein.';
+$MESS['BI_DIGEST_REASON_SCOPE_VALUE_FOREIGN'] = 'Der Parameter aus den Versandeinstellungen gehört nicht zum ausgewählten Dashboard.';
+$MESS['BI_DIGEST_REASON_SCOPE_VALUE_NOT_ACCESSIBLE'] = 'Der Wert des Dashboard-Parameters ist für den Empfänger nicht verfügbar.';
+$MESS['BI_DIGEST_REASON_WARMUP_FAILED'] = 'Es konnte keine Antwort von BI-Builder abgerufen werden.';
+$MESS['BI_DIGEST_SETUP_REASON_DASHBOARD_NOT_FOUND'] = 'Dashboard nicht gefunden';
+$MESS['BI_DIGEST_SETUP_REASON_NO_ACCESSIBLE_SCOPE_VALUE'] = 'kein Zugriff auf die Werte des Dashboard-Parameters';
+$MESS['BI_DIGEST_SETUP_REASON_NO_DASHBOARD_RIGHT'] = 'kein Zugriff auf das Dashboard';
+$MESS['BI_DIGEST_SETUP_REASON_SCOPE_PARAMETERS_MISMATCH'] = 'Die Agentenparameter stimmen mit denen aus dem Dashboard nicht überein. Niemand erhält die Zusammenfassung.';
+$MESS['BI_DIGEST_SETUP_REASON_SCOPE_VALUE_FOREIGN'] = 'Einer der Agentenparameter kann auf das Dashboard nicht angewendet werden. Niemand erhält die Zusammenfassung.';
+$MESS['BI_DIGEST_SETUP_REASON_SCOPE_VALUE_NOT_ACCESSIBLE'] = 'kein Zugriff auf den ausgewählten Wert des Dashboard-Parameters';

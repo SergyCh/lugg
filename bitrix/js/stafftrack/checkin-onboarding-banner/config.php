@@ -1,6 +1,6 @@
 <?php
 
-use Bitrix\StaffTrack\Internal\Integration\Bizproc\PlanningService;
+use Bitrix\Ui\Public\Services\Copilot\CopilotNameService;
 
 if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 {
@@ -17,10 +17,15 @@ if (
 	return [];
 }
 
-$showAiReportsFeature = class_exists(PlanningService::class)
-	&& PlanningService::existsSystemDayAgent();
+$showAiReportsFeature = false;
 
 $isGeoFeaturesAvailable = \Bitrix\StaffTrack\Feature::isGeoFeaturesAvailableByRegion();
+
+$copilotName = 'BitrixGPT';
+if (\Bitrix\Main\Loader::includeModule('ui'))
+{
+	$copilotName = (new CopilotNameService())->getCopilotName();
+}
 
 return [
 	'js' => 'dist/checkin-onboarding-banner.bundle.js',
@@ -36,5 +41,6 @@ return [
 	'settings' => [
 		'showAiReportsFeature' => $showAiReportsFeature,
 		'isGeoFeaturesAvailable' => $isGeoFeaturesAvailable,
+		'copilotName' => $copilotName,
 	],
 ];

@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["CRM_DEAL_CONV_ACCESS_DENIED"] = "Permissions insuffisantes pour créer des factures et des devis.";
 $MESS["CRM_DEAL_CONV_DIALOG_CANCEL_BTN"] = "Annuler";
 $MESS["CRM_DEAL_CONV_DIALOG_CONTINUE_BTN"] = "Continuer";
@@ -12,8 +12,7 @@ $MESS["CRM_DEAL_EDIT_TITLE"] = "Marché ##ID# &mdash; #TITLE#";
 $MESS["CRM_DEAL_RECUR_SHOW_TITLE"] = "Modèle de transaction ##ID# &mdash; #TITLE#";
 $MESS["CRM_TAB_1"] = "Transaction";
 $MESS["CRM_TAB_1_TITLE"] = "Propriétés de la transaction";
-$MESS["CRM_TAB_2"] = "evènements";
-$MESS["CRM_TAB_2_TITLE"] = "evènements";
+$MESS["CRM_TAB_2"] = "évènements";
+$MESS["CRM_TAB_2_TITLE"] = "évènements";
 $MESS["CRM_TAB_3"] = "De processus d'entreprise";
 $MESS["CRM_TAB_3_TITLE"] = "Processus d'entreprise de la transaction";
-?>

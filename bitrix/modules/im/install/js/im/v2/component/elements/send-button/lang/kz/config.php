@@ -1,0 +1,5 @@
+<?php
+$MESS['IM_ELEMENTS_SEND_BUTTON_SAVE_EDIT'] = 'Өзгерістерді сақтау (#SEND_MESSAGE_COMBINATION#)';
+$MESS['IM_ELEMENTS_SEND_BUTTON_SAVING_EDIT'] = 'Өзгерістер сақталуда';
+$MESS["IM_ELEMENTS_SEND_BUTTON_STOP_GENERATION"] = "Генерацияны тоқтату";
+$MESS["IM_ELEMENTS_SEND_BUTTON_SAVE_EDIT_ARIA"] = "Өзгерістерді сақтау";

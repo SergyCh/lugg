@@ -4,7 +4,6 @@ namespace Bitrix\Crm\Copilot\CallAssessment;
 
 use Bitrix\Crm\Copilot\CallAssessment\Entity\CopilotCallAssessment;
 use Bitrix\Crm\Copilot\CallAssessment\Enum\AutoCheckType;
-use Bitrix\Crm\Copilot\CallAssessment\Enum\AvailabilityType;
 use Bitrix\Crm\Copilot\CallAssessment\Enum\CallType;
 use Bitrix\Crm\Integration\AI\Model\QueueTable;
 
@@ -18,13 +17,15 @@ final class CallAssessmentItem
 	private string $title;
 	private string $description;
 	private string $prompt;
+	private ?bool $isHintEnabled = null;
+	private bool $areHintFieldsProvided = false;
+	private bool $areHintFieldsValid = true;
 	private ?string $gist = null;
 	private array $clientTypeIds;
 	private ?CallType $callType = null;
 	private ?AutoCheckType $autoCheckType = null;
-	private AvailabilityType $availabilityType = AvailabilityType::ALWAYS_ACTIVE;
-	private array $availabilityData = [];
 	private bool $isEnabled;
+	private bool $isEnabledValid = true;
 	private bool $isDefault = false;
 	private bool $isAiImprovementEnabled = true;
 	private int $jobId = 0;
@@ -43,6 +44,7 @@ final class CallAssessmentItem
 		$instance->title = $callAssessmentItem->getTitle();
 		$instance->description = $callAssessmentItem->getDescription();
 		$instance->prompt = $callAssessmentItem->getPrompt();
+		$instance->isHintEnabled = $callAssessmentItem->getIsHintEnabled();
 		$instance->gist = $callAssessmentItem->getGist();
 
 		$instance->clientTypeIds = [];
@@ -53,21 +55,9 @@ final class CallAssessmentItem
 			$instance->clientTypeIds[] = $clientType->getClientTypeId();
 		}
 
-		$instance->callType = CallType::from($callAssessmentItem->getCallType());
+		// a stored script may have no call direction yet, it must not break every list it is shown in
+		$instance->callType = CallType::tryFrom((int)$callAssessmentItem->getCallType());
 		$instance->autoCheckType = AutoCheckType::from($callAssessmentItem->getAutoCheckType());
-		$instance->availabilityType = AvailabilityType::from($callAssessmentItem->getAvailabilityType());
-		$instance->availabilityData = [];
-		$availabilityData = $callAssessmentItem->getAvailabilityData() ?? [];
-		/** @var EO_CopilotCallAssessmentAvailability $availabilityDataItem */
-		foreach ($availabilityData as $availabilityDataItem)
-		{
-			$instance->availabilityData[] = [
-				'startPoint' => $availabilityDataItem->getStartPoint(),
-				'endPoint' => $availabilityDataItem->getEndPoint(),
-				'weekdayType' => $availabilityDataItem->getWeekdayType(),
-			];
-		}
-
 		$instance->isEnabled = $callAssessmentItem->getIsEnabled();
 		$instance->isDefault = true; // not used in Crm.Copilot.CallAssessment
 		$instance->isAiImprovementEnabled = $callAssessmentItem->getIsAiImprovementEnabled() ?? true;
@@ -84,11 +74,21 @@ final class CallAssessmentItem
 	public static function createFromArray(array $data): self
 	{
 		$instance = new self();
+		$hasPrompt = array_key_exists('prompt', $data);
+		$hasHintState = array_key_exists('isHintEnabled', $data);
+		$instance->areHintFieldsProvided = $hasPrompt && $hasHintState;
+		$instance->areHintFieldsValid = $hasPrompt === $hasHintState
+			&& (!$hasPrompt || (is_string($data['prompt']) && is_bool($data['isHintEnabled'])))
+		;
 
 		$instance->id = $data['id'] ?? null;
 		$instance->title = $data['title'] ?? '';
 		$instance->description = $data['description'] ?? '';
-		$instance->prompt = $data['prompt'] ?? '';
+		$instance->prompt = $hasPrompt && is_string($data['prompt']) ? $data['prompt'] : '';
+		$instance->isHintEnabled = $hasHintState && is_bool($data['isHintEnabled'])
+			? $data['isHintEnabled']
+			: null
+		;
 		$instance->gist = $data['gist'] ?? null;
 		$instance->clientTypeIds = $data['clientTypeIds'] ?? [];
 
@@ -102,14 +102,8 @@ final class CallAssessmentItem
 			$instance->autoCheckType = AutoCheckType::from($data['autoCheckTypeId']);
 		}
 
-		$instance->availabilityType = isset($data['availabilityType'])
-			? AvailabilityType::from($data['availabilityType'])
-			: AvailabilityType::ALWAYS_ACTIVE
-		;
-
-		$instance->availabilityData = $data['availabilityData'] ?? [];
-
-		$instance->isEnabled = $instance->availabilityType !== AvailabilityType::INACTIVE;
+		$instance->isEnabledValid = !array_key_exists('isEnabled', $data) || is_bool($data['isEnabled']);
+		$instance->isEnabled = array_key_exists('isEnabled', $data) ? $data['isEnabled'] === true : true;
 		$instance->isDefault = true; // not used in Crm.Copilot.CallAssessment
 		$instance->isAiImprovementEnabled = $data['isAiImprovementEnabled'] ?? true;
 		$instance->jobId = $data['jobId'] ?? 0;
@@ -128,18 +122,23 @@ final class CallAssessmentItem
 
 	public function toArray(): array
 	{
+		$isHintEnabled = (new HintStateResolver())->resolve(
+			$this->isHintEnabled,
+			$this->prompt,
+			$this->code,
+		);
 		$data = [
 			'id' => $this->id,
 			'title' => $this->title,
 			'description' => $this->description,
 			'prompt' => $this->prompt,
+			'isHintEnabled' => $isHintEnabled,
+			'hasHint' => $isHintEnabled && trim($this->prompt) !== '',
 			'gist' => $this->gist,
 			'clientTypeIds' => $this->clientTypeIds,
 			'callTypeId' => $this->callType?->value,
 			'autoCheckTypeId' => $this->autoCheckType?->value,
-			'availabilityType' => $this->availabilityType->value,
-			'availabilityData' => $this->availabilityData,
-			'isEnabled' => $this->availabilityType !== AvailabilityType::INACTIVE,
+			'isEnabled' => $this->isEnabled,
 			'isAiImprovementEnabled' => $this->isAiImprovementEnabled,
 			'jobId' => $this->jobId,
 			'status' => $this->status,
@@ -191,6 +190,28 @@ final class CallAssessmentItem
 		return $this->prompt;
 	}
 
+	public function isHintEnabled(): ?bool
+	{
+		return $this->isHintEnabled;
+	}
+
+	public function setHintEnabled(?bool $isHintEnabled): self
+	{
+		$this->isHintEnabled = $isHintEnabled;
+
+		return $this;
+	}
+
+	public function areHintFieldsProvided(): bool
+	{
+		return $this->areHintFieldsProvided;
+	}
+
+	public function areHintFieldsValid(): bool
+	{
+		return $this->areHintFieldsValid;
+	}
+
 	public function getGist(): ?string
 	{
 		return $this->gist;
@@ -218,26 +239,14 @@ final class CallAssessmentItem
 		return $this->autoCheckType?->value;
 	}
 
-	public function getAvailabilityType(): string
-	{
-		return $this->availabilityType->value;
-	}
-
-	public function setAvailabilityType(AvailabilityType $availabilityType): self
-	{
-		$this->availabilityType = $availabilityType;
-
-		return $this;
-	}
-
-	public function getAvailabilityData(): array
-	{
-		return $this->availabilityData;
-	}
-
 	public function isEnabled(): bool
 	{
-		return $this->getAvailabilityType() !== AvailabilityType::INACTIVE->value;
+		return $this->isEnabled;
+	}
+
+	public function isEnabledValid(): bool
+	{
+		return $this->isEnabledValid;
 	}
 
 	public function isDefault(): bool

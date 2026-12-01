@@ -3,7 +3,7 @@
  */
 jn.define('stafftrack/check-in-v3/onboarding/api', (require, exports, module) => {
 	const { RunActionExecutor } = require('rest/run-action-executor');
-	const { ONBOARDING_TYPE } = require('stafftrack/check-in-v3/onboarding/const');
+	const { GeoAhaState, ONBOARDING_TYPE } = require('stafftrack/check-in-v3/onboarding/const');
 
 	const SHOULD_SHOW_CACHE_TTL = 7 * 24 * 60 * 60;
 
@@ -63,6 +63,15 @@ jn.define('stafftrack/check-in-v3/onboarding/api', (require, exports, module) =>
 	}
 
 	/**
+	 * @param {*} value
+	 * @returns {'shown' | 'pending' | null}
+	 */
+	function readGeoAhaState(value)
+	{
+		return value === GeoAhaState.SHOWN || value === GeoAhaState.PENDING ? value : null;
+	}
+
+	/**
 	 * @returns {Promise<{
 	 * type: OnboardingType,
 	 * isPlanningServiceEnabled: boolean,
@@ -70,6 +79,8 @@ jn.define('stafftrack/check-in-v3/onboarding/api', (require, exports, module) =>
 	 * canEnableFeatures: boolean,
 	 * employeeAhaResumeIndex: number,
 	 * isGeoFeaturesAvailableByRegion: boolean,
+	 * employeeGeoAhaState: 'shown' | 'pending' | null,
+	 * shouldShowPresenceAha: boolean,
 	 * }>}
 	 */
 	function loadOnboardingConfig()
@@ -87,6 +98,11 @@ jn.define('stafftrack/check-in-v3/onboarding/api', (require, exports, module) =>
 							canEnableFeatures: data.canEnableFeatures === true,
 							employeeAhaResumeIndex: Number(data.employeeAhaResumeIndex) || 0,
 							isGeoFeaturesAvailableByRegion: data.isGeoFeaturesAvailableByRegion === true,
+							employeeGeoAhaState: readGeoAhaState(data.employeeGeoAhaState),
+							// A field of its own and not a part of the tour: it belongs to the popup about the
+							// presence list, whose audience is narrower than the `type` beside it - a head of a
+							// department with nobody in it is a manager here and gets no list to be told about.
+							shouldShowPresenceAha: data.shouldShowPresenceAha === true,
 						});
 
 						return;
@@ -100,7 +116,7 @@ jn.define('stafftrack/check-in-v3/onboarding/api', (require, exports, module) =>
 	}
 
 	/**
-	 * @param {'onboarding'|'aha'} stage
+	 * @param {'onboarding'|'aha'|'geo_aha'} stage
 	 * @param {number} [step]
 	 * @returns {Promise<boolean>}
 	 */

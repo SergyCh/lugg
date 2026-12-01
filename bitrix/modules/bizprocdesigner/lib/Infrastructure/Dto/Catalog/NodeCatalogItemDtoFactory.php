@@ -9,6 +9,7 @@ use Bitrix\Bizproc\Activity\ContentBlockResolver;
 use Bitrix\Bizproc\Activity\Dto\NodeSettings;
 use Bitrix\Bizproc\Activity\Enum\ActivityNodeType;
 use Bitrix\Bizproc\Activity\Enum\ActivityType;
+use Bitrix\Bizproc\Activity\ReturnPropertiesResolver;
 use Bitrix\Bizproc\Internal\Service\Container;
 use Bitrix\BizprocDesigner\Internal\Config\Feature;
 
@@ -32,6 +33,9 @@ class NodeCatalogItemDtoFactory
 		return new NodeCatalogItemDto(
 			id: $description->getClass(),
 			type: $description->getNodeType() ?? 'simple',
+			// Same gated source as TemplateToNodes reads for a saved block, so a node dropped from the palette
+			// opens the very panel it will open again after the template is reloaded.
+			servedByUnifiedPanel: self::resolveServedByUnifiedPanel($description),
 			presetId: $description->getPresetId(),
 			title: $description->getName(),
 			subtitle: $description->getDescription(),
@@ -40,7 +44,10 @@ class NodeCatalogItemDtoFactory
 			colorIndex: $description->getColorIndex(),
 			contentBlockColor: $description->getContentBlockColor(),
 			properties: $description->get('PROPERTIES'),
-			returnProperties: self::makeReturnProperties($description->getClass()),
+			returnProperties: ReturnPropertiesResolver::resolve([
+				'Type' => $description->getClass(),
+				'Properties' => $description->get('PROPERTIES') ?? [],
+			]),
 			defaultSettings: $defaultSettings->toArray(),
 			hasAuxPorts: $description->getNodeSettings()?->ports?->aux !== null,
 			relationsAvailable: self::resolveRelationsAvailable($description),
@@ -51,13 +58,28 @@ class NodeCatalogItemDtoFactory
 	}
 
 	/**
+	 * The panel the node is served by: the descriptor of the activity intersected with the rollout gate of the
+	 * complexNodeConnections feature - the same verdict the settings endpoints answer by and TemplateToNodes
+	 * publishes with a saved block, so a rolled-back feature returns a translated node to its legacy form
+	 * wherever the editor asks about it.
+	 */
+	private static function resolveServedByUnifiedPanel(ActivityDescription $description): bool
+	{
+		return Container::instance()->getUnifiedPanelDescriptorProvider()->isSurfaceAvailableForNode(
+			(string)$description->getClass(),
+			$description,
+			Feature::instance()->areComplexNodeConnectionsAvailable(),
+		);
+	}
+
+	/**
 	 * Relations-block availability for a node: its explicit availableBlocks descriptor intersected
 	 * with the complexNodeConnections runtime gate — the same gated source TemplateToNodes and
 	 * loadSettings use, so the canvas gate is consistent for a node created from the catalog
-	 * (drag & drop), not only for one loaded from a saved template. Returns null for legacy nodes
-	 * without an explicit descriptor so the frontend keeps its feature-flag fallback.
+	 * (drag & drop), not only for one loaded from a saved template. A node without such a
+	 * descriptor has no relations, and the resolver answers so itself.
 	 */
-	private static function resolveRelationsAvailable(ActivityDescription $description): ?bool
+	private static function resolveRelationsAvailable(ActivityDescription $description): bool
 	{
 		return Container::instance()->getCapabilityCatalogService()->getRelationsAvailabilityForNode(
 			$description,
@@ -80,17 +102,6 @@ class NodeCatalogItemDtoFactory
 		}
 
 		return self::DEFAULT_ICON_PATH;
-	}
-
-	private static function makeReturnProperties(array|string $activityOrCode): array
-	{
-		$props = \CBPRuntime::getRuntime()->getActivityReturnProperties($activityOrCode);
-		foreach ($props as $id => &$prop)
-		{
-			$prop['Id'] = $id;
-		}
-
-		return array_values($props);
 	}
 
 	/**

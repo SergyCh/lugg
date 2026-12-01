@@ -10,4 +10,9 @@ export const Option = Object.freeze({
 	AhaTaskChatPopup: 'aha_task_chat',
 	AhaTaskImportantMessagesPopup: 'aha_task_important_messages',
 	AhaTasksAiPromo: 'aha_tasks_ai_promo',
+	AhaRegularTaskTypes: 'aha_regular_task_types',
+	AhaFilesView: 'aha_files_view',
+
+	// UserOptions
+	FilesViewMode: 'files_view_mode',
 });

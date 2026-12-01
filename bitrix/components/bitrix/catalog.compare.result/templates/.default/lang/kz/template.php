@@ -1,12 +1,19 @@
 <?php
 $MESS["CATALOG_ADD_TO_COMPARE_LIST"] = "Салыстыру тізіміне қосу";
 $MESS["CATALOG_ALL_CHARACTERISTICS"] = "Барлық сипаттары";
+$MESS['CATALOG_COMPARE_ANNOUNCE_PARAMS'] = 'Сипаттамалар жинағы өзгертілді, кестедегі жолдар саны: #COUNT#';
+$MESS['CATALOG_COMPARE_ANNOUNCE_REMOVED'] = 'Тауар салыстырудан жойылды, қалған тауарлар саны: #COUNT#';
 $MESS["CATALOG_COMPARE_BUY"] = "Сатып алу";
+$MESS['CATALOG_COMPARE_BUY_FOR'] = '#NAME# сатып алу';
+$MESS['CATALOG_COMPARE_NO_VALUE'] = 'Мәні жоқ';
 $MESS["CATALOG_COMPARE_PARAMS"] = "Салыстыру параметрлері";
 $MESS["CATALOG_COMPARE_PRICE"] = "Бағасы";
+$MESS['CATALOG_COMPARE_SCROLL_REGION'] = 'Көлденең айналдыруы бар салыстыру кестесі';
+$MESS['CATALOG_COMPARE_TABLE_CAPTION'] = 'Тауарларды сипаттамалары бойынша салыстыру';
 $MESS["CATALOG_NOT_AVAILABLE"] = "(қоймада жоқ)";
 $MESS["CATALOG_ONLY_DIFFERENT"] = "Тек ерекшеленетіндер";
 $MESS["CATALOG_REMOVE_PRODUCT"] = "Жою";
+$MESS['CATALOG_REMOVE_PRODUCT_FOR'] = '#NAME# салыстырудан жою';
 $MESS["CATALOG_SHOWN_CHARACTERISTICS"] = "Көрсетілді";
 $MESS["CP_TPL_CCR_RANGE_FROM"] = "#FROM# бастап";
 $MESS["CP_TPL_CCR_RANGE_FULL"] = "#FROM# бастап #TO# дейін";

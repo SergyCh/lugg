@@ -1,0 +1,21 @@
+<?php
+$MESS["BIZPROC_SRA_DISK_BLOCKED_WARNING"] = "Kończy się miejsce na Dysku. Dane magazynu zostały odczytane, ale dodawanie i edycja rekordów są już niedostępne. Zwolnij miejsce, aby kontynuować.";
+$MESS["BIZPROC_SRA_DISK_LOW_WARNING"] = "Kończy się miejsce na Dysku. Dane magazynu można przeglądać, ale wkrótce dodawanie i edycja rekordów będą niemożliwe. Zwolnij miejsce, aby kontynuować.";
+$MESS["BIZPROC_SRA_EMPTY_FILTER_FIELDS"] = "„Filtr pól” nie może być pusty.";
+$MESS["BIZPROC_SRA_EMPTY_RETURN_FIELDS"] = "Wymagane jest co najmniej jedno zwracane pole.";
+$MESS["BIZPROC_SRA_EMPTY_STORAGE_ID_OR_CODE"] = "Magazyn nie został wybrany lub kod symboliczny magazynu nie został określony.";
+$MESS["BIZPROC_SRA_EMPTY_STORAGE_ID_OR_CODE_MSGVER_1"] = "Wymagane pole „Magazyn”.";
+$MESS["BIZPROC_SRA_FIELD_RECORD_CODE"] = "Kod symboliczny";
+$MESS["BIZPROC_SRA_FIELD_RECORD_CODE_DESCRIPTION"] = "Kod symboliczny magazynu";
+$MESS["BIZPROC_SRA_FIELD_RECORD_NAME"] = "Nazwa";
+$MESS["BIZPROC_SRA_FILTER_FIELDS_COLLAPSED_TEXT"] = "Filtr został zastosowany. Aby wyświetlić wyniki, kliknij pozycję Rozwiń.";
+$MESS["BIZPROC_SRA_FILTER_FIELDS_PROPERTY"] = "Filtr pól";
+$MESS["BIZPROC_SRA_ITEM_NOT_FOUND"] = "Wybrane filtry nie pasują do żadnych elementów magazynu.";
+$MESS["BIZPROC_SRA_QUOTA_EXCEEDED"] = "Nie można odczytać danych magazynu, ponieważ Bitrix24 nie ma wolnej przestrzeni na dysku. Zwolnij trochę przestrzeni na dysku i spróbuj ponownie.";
+$MESS["BIZPROC_SRA_RETURN_FIELDS_SELECTION"] = "Zwracane pola";
+$MESS["BIZPROC_SRA_RETURN_JSON_COLLECTION"] = "Kolekcja JSON";
+$MESS["BIZPROC_SRA_RETURN_MODE_COLLECTION_PROPERTY"] = "Kolekcja (JSON)";
+$MESS["BIZPROC_SRA_RETURN_MODE_PROPERTY"] = "Zwróć dane jako";
+$MESS["BIZPROC_SRA_RETURN_MODE_SINGLE_PROPERTY"] = "Pojedynczy rekord";
+$MESS["BIZPROC_SRA_RETURN_MODE_WRONG"] = "Nieprawidłowa wartość \"Zwróć dane jako\".";
+$MESS["BIZPROC_SRA_STORAGE_ID_PROPERTY"] = "Wybierz magazyn";

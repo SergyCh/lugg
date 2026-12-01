@@ -20,5 +20,6 @@ return [
 		'main.polyfill.core',
 		'main.lazyload',
 		'main.parambag',
+		'main.fixfontsize',
 	],
 ];

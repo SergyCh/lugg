@@ -1,5 +1,6 @@
 <?php
 $MESS["DASHBOARD_CREATE_FORM_DEFAULT_TITLE"] = "Nowy pulpit nawigacyjny";
+$MESS["DASHBOARD_CREATE_FORM_DEFAULT_TITLE_NUMBER"] = "Nowy pulpit nawigacyjny (#NUMBER#)";
 $MESS["DASHBOARD_CREATE_FORM_EMPTY_TITLE_ERROR"] = "Nazwa pulpitu nawigacyjnego jest wymagana.";
 $MESS["DASHBOARD_CREATE_FORM_ERROR"] = "Nie można utworzyć pulpitu nawigacyjnego. Spróbuj ponownie.";
 $MESS["DASHBOARD_CREATE_FORM_OPEN_ACCESS_ERROR"] = "Niewystarczające uprawnienia do utworzenia pulpitu nawigacyjnego.";

@@ -39,6 +39,10 @@ $MESS['M_TIMEMAN_WORK_REPORTS_USER_SELECTOR_TITLE'] = 'Выберите сотр
 
 // Approve
 $MESS['M_TIMEMAN_WORK_REPORTS_APPROVE_SELF_TOAST'] = 'Оценить отчёт может только руководитель';
+$MESS['M_TIMEMAN_WORK_REPORTS_APPROVE_MENU_TITLE'] = 'Оценка отчёта';
+$MESS['M_TIMEMAN_WORK_REPORTS_APPROVE_MENU_APPROVED'] = 'Принят';
+$MESS['M_TIMEMAN_WORK_REPORTS_APPROVE_MENU_DISAPPROVED'] = 'Есть замечания';
+$MESS['M_TIMEMAN_WORK_REPORTS_APPROVE_MENU_NONE'] = 'Без оценки';
 
 // GPT report card
 $MESS['M_TIMEMAN_GPT_REPORT_CARD_TITLE_DAY'] = 'Отчёт за день от #COPILOT_NAME#';
@@ -59,3 +63,4 @@ $MESS["M_TIMEMAN_GPT_REPORT_CARD_IN_PROGRESS_TEXT_WEEK_ROBOT"] = "Собирае
 $MESS["M_TIMEMAN_GPT_REPORT_CARD_IN_PROGRESS_TEXT_MONTH_ROBOT"] = "Собираем события за месяц, это займёт некоторое время.\nГотовый отчёт появится в чате автоматически";
 $MESS['M_TIMEMAN_GPT_REPORT_CARD_IN_PROGRESS_TEXT_DAILY_ROBOT'] = 'Итоги дня за #DATE# — уже в чате';
 
+$MESS['M_TIMEMAN_WORK_REPORTS_OPEN_REPORT_ERROR'] = 'Не удалось открыть отчёт';

@@ -1,3 +1,3 @@
 <?php
-$MESS["MAIN_MENU_EDIT"] = "Мәзір тармақтарын редакциялау.";
-$MESS["MAIN_MENU_TEMPLATE_EDIT"] = "Мәзірдің үлгісін редакциялау.";
+$MESS["MAIN_MENU_EDIT"] = "Мәзір тармақтарын өңдеу.";
+$MESS["MAIN_MENU_TEMPLATE_EDIT"] = "Мәзірдің үлгісін өңдеу.";

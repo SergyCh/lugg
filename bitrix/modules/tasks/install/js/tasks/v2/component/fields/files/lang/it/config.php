@@ -1,11 +1,19 @@
 <?php
 $MESS["TASKS_V2_FILES_ADD"] = "Aggiungi";
 $MESS["TASKS_V2_FILES_CLEAR"] = "Elimina tutto";
+$MESS["TASKS_V2_FILES_CLOSE"] = "Chiudi";
+$MESS["TASKS_V2_FILES_COLLAPSE"] = "Mostra di meno";
 $MESS["TASKS_V2_FILES_COUNT"] = "File: #COUNT#";
 $MESS["TASKS_V2_FILES_DOWNLOAD_ARCHIVE"] = "Scarica tutto (#FILES_SIZE#)";
+$MESS["TASKS_V2_FILES_EXPAND"] = "Mostra altro";
 $MESS["TASKS_V2_FILES_LOADING"] = "Caricamento file";
 $MESS["TASKS_V2_FILES_MORE"] = "altro";
 $MESS["TASKS_V2_FILES_MY_DRIVE"] = "Mio drive";
 $MESS["TASKS_V2_FILES_TITLE"] = "File";
 $MESS["TASKS_V2_FILES_UPLOAD"] = "Carica file";
 $MESS["TASKS_V2_FILES_UPLOAD_BUTTON"] = "Carica";
+$MESS["TASKS_V2_FILES_VIEW_LIST"] = "Elenco";
+$MESS["TASKS_V2_FILES_VIEW_ONBOARDING_TEXT"] = "Seleziona la modalità di visualizzazione dei file preferita: elenco o caselle.";
+$MESS["TASKS_V2_FILES_VIEW_ONBOARDING_TITLE"] = "Imposta la modalità di visualizzazione dei file";
+$MESS["TASKS_V2_FILES_VIEW_SWITCHER_TITLE"] = "Modalità di visualizzazione";
+$MESS["TASKS_V2_FILES_VIEW_TILE"] = "Caselle";

@@ -1,10 +1,10 @@
 import { ajax, Type } from 'main.core';
-import { EventEmitter } from 'main.core.events';
 import { mapState } from 'ui.vue3.pinia';
 
 import { diagramStore } from '../../../../entities/blocks';
 import { useNodeSettingsStore } from '../../../../entities/node-settings';
-import { BxControl } from '../../directives/bx-control';
+import { useFieldControl } from '../../../../shared/composables';
+import { BxControl } from '../../../../shared/directives';
 import { FormInputTracker } from '../../directives/form-input-tracker';
 import { handleBpSelectorButtonClick } from '../../utils/bp-selector-button';
 import { closeExpressionBuilder, mountExpressionBuilders } from '../../utils/expression-builder-mount';
@@ -29,19 +29,38 @@ export const ConditionValueControl = {
 			type: String,
 			required: true,
 		},
+		/**
+		 * @type Port | PortlessRule
+		 * Rule of the row this control belongs to. Without it the control works on the single rule the
+		 * panel shows: only the all-rules mode has no single one, and there every row names its own.
+		 */
+		rulePort: {
+			type: [Object, null],
+			default: null,
+		},
 	},
 	emits: ['update:modelValue'],
 	computed: {
 		...mapState(useNodeSettingsStore, ['block', 'currentRule']),
+		/** Rule this control works on: the one of its own row, or the single rule the panel shows. */
+		targetRulePort(): Object | null
+		{
+			return this.rulePort ?? this.currentRule;
+		},
+		/** Id of that rule, as the expression builder and the value selector take it. */
+		targetRulePortId(): string | null
+		{
+			return this.targetRulePort?.id ?? null;
+		},
 	},
 	data(): {
 		renderedNode: HTMLElement | null,
-		renderFinishedHandler: (() => void) | null,
+		unsubscribeRenderFinished: (() => void) | null,
 		}
 	{
 		return {
 			renderedNode: null,
-			renderFinishedHandler: null,
+			unsubscribeRenderFinished: null,
 		};
 	},
 	mounted(): void
@@ -50,37 +69,31 @@ export const ConditionValueControl = {
 			? (this.modelValue[this.fieldName] ?? this.modelValue[`${this.fieldName}_text`] ?? '')
 			: this.modelValue;
 
-		this.renderedNode = BX.Bizproc.FieldType.renderControl(
-			this.documentType,
-			this.property,
-			this.fieldName,
-			initialValue,
-			'designer',
-		);
+		const { renderFieldControl, initFieldSelectors, subscribeRenderFinished } = useFieldControl();
 
-		this.renderFinishedHandler = () => {
-			if (typeof BX.Bizproc.Selector !== 'undefined' && this.renderedNode)
-			{
-				BX.Bizproc.Selector.initSelectors(this.renderedNode);
-			}
-			mountExpressionBuilders(this.$refs.form, { block: this.block, portId: this.currentRule?.id });
-		};
-		EventEmitter.subscribe('BX.Bizproc.FieldType.onDesignerRenderControlFinished', this.renderFinishedHandler);
+		this.renderedNode = renderFieldControl({
+			documentType: this.documentType,
+			property: this.property,
+			fieldName: this.fieldName,
+			value: initialValue,
+		});
+
+		this.unsubscribeRenderFinished = subscribeRenderFinished(() => {
+			initFieldSelectors(this.renderedNode);
+			mountExpressionBuilders(this.$refs.form, { block: this.block, portId: this.targetRulePortId });
+		});
 
 		void this.$nextTick(() => {
-			mountExpressionBuilders(this.$refs.form, { block: this.block, portId: this.currentRule?.id });
+			mountExpressionBuilders(this.$refs.form, { block: this.block, portId: this.targetRulePortId });
 		});
 	},
 	unmounted(): void
 	{
 		closeExpressionBuilder();
 
-		if (this.renderFinishedHandler)
-		{
-			EventEmitter.unsubscribe('BX.Bizproc.FieldType.onDesignerRenderControlFinished', this.renderFinishedHandler);
-		}
+		this.unsubscribeRenderFinished?.();
 		this.renderedNode = null;
-		this.renderFinishedHandler = null;
+		this.unsubscribeRenderFinished = null;
 	},
 	methods: {
 		onChange(): void
@@ -103,7 +116,7 @@ export const ConditionValueControl = {
 				form: this.$refs.form,
 				store: diagramStore(),
 				block: this.block,
-				portId: this.currentRule.id,
+				portId: this.targetRulePortId,
 				onChange: () => this.onChange(),
 			});
 		},

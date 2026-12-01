@@ -1,2 +1,2 @@
 <?php
-$MESS["DISK_CONTROLLER_UNIFIED_LINK_ACTIONS_ERROR_MESSAGE_DENIED"] = "Әрекетті орындау үшін құқықтар жеткіліксіз";
+$MESS["DISK_CONTROLLER_UNIFIED_LINK_ACTIONS_ERROR_MESSAGE_DENIED"] = "Әрекетті орындауға құқықтар жеткіліксіз";

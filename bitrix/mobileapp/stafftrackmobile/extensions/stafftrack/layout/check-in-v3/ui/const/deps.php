@@ -1,5 +1,7 @@
 <?php
 
 return [
-	'extensions' => [],
+	'extensions' => [
+		'tokens',
+	],
 ];

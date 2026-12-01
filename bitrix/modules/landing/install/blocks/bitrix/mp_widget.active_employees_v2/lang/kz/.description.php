@@ -1,3 +1,3 @@
 <?php
 $MESS["LANDING_BLOCK_WIDGET_ACTIVE_EMPLOYEES_V2_NAME"] = "Белсенді қызметкерлер: корпоративтік вайб";
-$MESS["LANDING_BLOCK_WIDGET_ACTIVE_EMPLOYEES_V2_NAME_NEW"] = "Белсенді қызметкерлер: корпоративтік қалып";
+$MESS["LANDING_BLOCK_WIDGET_ACTIVE_EMPLOYEES_V2_NAME_NEW"] = "Белсенді қызметкерлер: корпоративтік үлгі";

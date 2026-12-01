@@ -13,6 +13,6 @@ $MESS["M_CRM_DEAL_MENU_DELETE"] = "Usuń";
 $MESS["M_CRM_DEAL_MENU_EDIT"] = "Edycja";
 $MESS["M_CRM_DEAL_MENU_HISTORY"] = "Historia";
 $MESS["M_DETAIL_DOWN_TEXT"] = "Zwolnij, aby odświeżyć";
-$MESS["M_DETAIL_LOAD_TEXT"] = "Aktualizowanie…";
+$MESS["M_DETAIL_LOAD_TEXT"] = "Aktualizowanie...";
 $MESS["M_DETAIL_PULL_TEXT"] = "Przeciągnij, aby odświeżyć";
 ?>

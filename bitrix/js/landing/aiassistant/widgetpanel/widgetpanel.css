@@ -1,0 +1,227 @@
+.landing-ai-assistant-panel {
+	display: flex;
+	width: 100%;
+	height: 100vh;
+	min-height: 100vh;
+	background: #f7f9fb;
+	overflow: hidden;
+}
+
+.landing-ai-assistant-panel__main {
+	flex: 1 1 auto;
+	height: 100vh;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	border-right: 1px solid #e5e8ee;
+	background: #fff;
+	overflow: hidden;
+	transition: border-right-color 0.3s ease-in-out;
+}
+
+.landing-ai-assistant-panel__main > :first-child {
+	flex-shrink: 0;
+}
+
+.landing-ui-panel-top.landing-ai-assistant-panel-top--compact .landing-ui-panel-top-logo-link {
+	font-size: 18px;
+}
+
+.landing-ui-panel-top.landing-ai-assistant-panel-top--compact .landing-ui-panel-top-selector {
+	width: auto;
+}
+
+.landing-ui-panel-top.landing-ai-assistant-panel-top--compact:not(.landing-ui-panel-top-ai) #landing-popup-preview-btn,
+.landing-ui-panel-top.landing-ai-assistant-panel-top--compact:not(.landing-ui-panel-top-ai) .landing-ui-panel-top-menu-link-features {
+	font-size: var(--ui-font-size-4xs);
+}
+
+.landing-ui-panel-top.landing-ai-assistant-panel-top--compact:not(.landing-ui-panel-top-ai) .landing-ui-panel-top-devices {
+	display: none;
+}
+
+.landing-ai-assistant-panel--chat-minimized .landing-ai-assistant-panel__main {
+	border-right-color: transparent;
+}
+
+.landing-ai-assistant-panel__main .landing-ui-view-container {
+	position: relative;
+	flex: 1 1 auto;
+	width: 100%;
+	min-height: 0;
+	min-width: 0;
+	overflow: hidden;
+}
+
+.landing-ai-assistant-panel__main .landing-ui-view-wrapper {
+	position: relative;
+	inset: auto;
+	flex: 1 1 auto;
+	width: 100%;
+	min-width: 0;
+	height: 100%;
+	min-height: 0;
+	overflow: hidden;
+}
+
+.landing-ai-assistant-panel__main .landing-editor-loader-container {
+	position: absolute;
+	inset: 0;
+	width: auto;
+	height: auto;
+	max-width: 100%;
+	overflow: hidden;
+}
+
+/* the top panel here is not the 66px one the base editor styles subtract from the viewport */
+.landing-ai-assistant-panel__main .landing-ui-view-iframe-wrapper {
+	flex: 0 1 auto;
+	width: 100%;
+	min-width: 0;
+	height: 100%;
+}
+
+.landing-ai-assistant-panel__main .landing-ui-view {
+	height: 100%;
+}
+
+.landing-ai-assistant-panel__toggle-container {
+	flex-shrink: 0;
+	margin-left: 16px;
+}
+
+.landing-ui-panel-top-chat-toggle {
+	width: 34px;
+	height: 28px;
+	background: url(./images/btn-bitrix-gpt.svg) center no-repeat;
+	border: none;
+	font-size: 0;
+	outline: none;
+}
+
+.landing-ui-panel-top-chat-toggle:hover,
+.landing-ui-panel-top-chat-toggle:focus,
+.landing-ui-panel-top-chat-toggle:active {
+	border: none;
+	box-shadow: none;
+	outline: none;
+}
+
+.landing-ai-assistant-panel__chat {
+	position: relative;
+	flex: 0 0 420px;
+	width: 420px;
+	min-width: 0;
+	height: 100vh;
+	display: flex;
+	align-items: stretch;
+	flex-direction: column;
+	background: #f7f9fb;
+	overflow: hidden;
+	transition:
+		flex-basis 0.3s ease-in-out,
+		width 0.3s ease-in-out,
+		min-width 0.3s ease-in-out;
+	will-change: width, flex-basis;
+}
+
+.landing-ai-assistant-panel__chat--loading {
+	background: #fff;
+}
+
+.landing-ai-assistant-panel--chat-minimized .landing-ai-assistant-panel__chat {
+	flex-basis: 0;
+	width: 0;
+	min-width: 0;
+	pointer-events: none;
+}
+
+.landing-ai-assistant-panel__widget {
+	flex: 1 1 auto;
+	width: 100%;
+	height: 100%;
+	min-height: 0;
+	position: relative;
+	z-index: 1;
+}
+
+.landing-ai-assistant-panel__bar {
+	position: relative;
+	z-index: 2;
+	flex: 0 0 auto;
+	display: flex;
+	align-items: stretch;
+	background: var(--ui-color-background-primary);
+	border-bottom: 1px solid var(--ui-color-base-10);
+	font-size: var(--ui-font-size-sm);
+	line-height: 1.4;
+}
+
+.landing-ai-assistant-panel__site-status {
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--ui-space-stack-2xs) var(--ui-space-inline-sm);
+	padding: var(--ui-space-inset-sm) var(--ui-space-inset-md);
+	background: var(--ui-color-background-warning);
+	color: var(--ui-color-text-primary);
+}
+
+/* The status is a live region: an empty one stays in the accessibility tree and is hidden visually only. */
+.landing-ai-assistant-panel__bar--hidden,
+.landing-ai-assistant-panel__site-status--hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	clip-path: inset(50%);
+	border: 0;
+	white-space: nowrap;
+}
+
+.landing-ai-assistant-panel__site-status-return {
+	padding: 0;
+	border: none;
+	background: none;
+	color: var(--ui-color-link-primary-base);
+	font: inherit;
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+.landing-ai-assistant-panel__site-status-return[hidden] {
+	display: none;
+}
+
+.landing-ai-assistant-panel__site-status-return:hover {
+	text-decoration: none;
+}
+
+.landing-ai-assistant-panel__site-status-return:focus-visible {
+	outline: 2px solid var(--ui-color-link-primary-base);
+	outline-offset: 2px;
+}
+
+.landing-ai-assistant-panel__loader {
+	position: absolute;
+	inset: 0;
+	z-index: 3;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: #fff;
+}
+
+.landing-ai-assistant-panel__chat--loading .landing-ai-assistant-panel__widget {
+	visibility: hidden;
+}
+
+.landing-ai-assistant-panel__widget .bx-im-messenger__scope,
+.landing-ai-assistant-panel__widget .bx-im-content-chat__container {
+	height: 100%;
+}

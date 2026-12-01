@@ -11,6 +11,8 @@ jn.define('timeman/work-days/ui/calendar', (require, exports, module) => {
 
 	const isAndroid = Application.getPlatform() === 'android';
 
+	const getMonthTimestamp = (timestamp) => new Moment(timestamp).startOfMonth.date.getTime();
+
 	class WorkDayCalendar extends PureComponent
 	{
 		/**
@@ -23,6 +25,11 @@ jn.define('timeman/work-days/ui/calendar', (require, exports, module) => {
 			this.calendarRef = null;
 			this.timezoneOffset = isAndroid ? 0 : new Date().getTimezoneOffset() * 60 * 1000;
 			this.isMonthSwitching = false;
+			// The month left behind by a tap on a day of the neighbouring one: the native calendar finishes
+			// the scroll itself and reports that month as the current one. Set on ios only - the android
+			// view gives no such report. Cleared by the very first month report - that one is already
+			// either the confirmation of a new month or a real swipe.
+			this.staleMonthTimestamp = null;
 		}
 
 		componentDidMount()
@@ -32,11 +39,22 @@ jn.define('timeman/work-days/ui/calendar', (require, exports, module) => {
 
 		componentWillReceiveProps(nextProps)
 		{
-			if (this.calendarRef && nextProps.timestamp !== this.props.timestamp)
+			const nextSelectedTimestamp = nextProps.selectedTimestamp || nextProps.timestamp;
+			const currentSelectedTimestamp = this.props.selectedTimestamp || this.props.timestamp;
+			const selectedMonthChanged = new Moment(nextSelectedTimestamp).startOfMonth.date.getTime()
+				!== new Moment(currentSelectedTimestamp).startOfMonth.date.getTime();
+
+			if (
+				this.calendarRef
+				&& (
+					nextProps.timestamp !== this.props.timestamp
+					|| selectedMonthChanged
+				)
+			)
 			{
 				this.#suppressDateSelection();
 
-				const date = Math.round((nextProps.timestamp - this.timezoneOffset) / 1000);
+				const date = Math.round((nextSelectedTimestamp - this.timezoneOffset) / 1000);
 				this.calendarRef.setDate(date, true);
 			}
 
@@ -45,14 +63,16 @@ jn.define('timeman/work-days/ui/calendar', (require, exports, module) => {
 
 		render()
 		{
-			const { timestamp } = this.props;
+			const { timestamp, selectedTimestamp } = this.props;
 			const { todaySlotColor, todaySlotTextColor } = this.state;
+			const initialTimestamp = selectedTimestamp || timestamp;
 
 			return CalendarView({
+				testId: this.props.testId,
 				style: {
 					backgroundColor: Color.bgNavigation.toHex(),
 				},
-				initialDate: Math.round((timestamp - this.timezoneOffset) / 1000),
+				initialDate: Math.round((initialTimestamp - this.timezoneOffset) / 1000),
 				firstWeekday: 2,
 				onDateSelected: this.#onDateSelected,
 				onMonthSwitched: this.#onMonthSwitched,
@@ -89,11 +109,19 @@ jn.define('timeman/work-days/ui/calendar', (require, exports, module) => {
 				return;
 			}
 
+			const selectedTimestamp = timestamp * 1000;
+			const monthTimestamp = getMonthTimestamp(this.props.timestamp);
+
+			if (!isAndroid && getMonthTimestamp(selectedTimestamp) !== monthTimestamp)
+			{
+				this.staleMonthTimestamp = monthTimestamp;
+			}
+
 			const { onDateSelected } = this.props;
 
 			if (onDateSelected)
 			{
-				onDateSelected(timestamp * 1000);
+				onDateSelected(selectedTimestamp);
 			}
 		};
 
@@ -106,13 +134,22 @@ jn.define('timeman/work-days/ui/calendar', (require, exports, module) => {
 		}
 
 		#onMonthSwitched = (timestamp) => {
-			this.#suppressDateSelection();
+			const monthTimestamp = timestamp * 1000;
+			const isStaleMonth = this.staleMonthTimestamp !== null
+				&& getMonthTimestamp(monthTimestamp) === this.staleMonthTimestamp;
+
+			this.staleMonthTimestamp = null;
+
+			if (isStaleMonth)
+			{
+				return;
+			}
 
 			const { onMonthSwitched } = this.props;
 
 			if (onMonthSwitched)
 			{
-				onMonthSwitched(timestamp * 1000);
+				onMonthSwitched(monthTimestamp);
 			}
 		};
 

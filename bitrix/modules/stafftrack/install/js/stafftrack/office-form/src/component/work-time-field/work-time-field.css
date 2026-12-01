@@ -1,0 +1,39 @@
+.stafftrack-office-form-work-time-field
+{
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	align-items: start;
+	gap: var(--ui-space-inline-md);
+}
+
+.stafftrack-office-form-work-time-field__end
+{
+	position: relative;
+	display: flex;
+	flex-direction: column;
+}
+
+.stafftrack-office-form-work-time-field__clear
+{
+	position: absolute;
+	right: var(--ui-space-inline-xs);
+	bottom: 0;
+	display: flex;
+	align-items: center;
+	/* The height of the large input control: the button sits centered on it */
+	height: 38px;
+	padding: 0 var(--ui-space-inline-2xs);
+	border: none;
+	background: none;
+	cursor: pointer;
+}
+
+.stafftrack-office-form-work-time-field__clear-icon
+{
+	opacity: var(--ui-opacity-50);
+}
+
+.stafftrack-office-form-work-time-field__clear:hover .stafftrack-office-form-work-time-field__clear-icon
+{
+	opacity: var(--ui-opacity-70);
+}

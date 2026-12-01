@@ -4,19 +4,22 @@ declare(strict_types=1);
 
 namespace Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Service;
 
+use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Install\LegacyAgentTokenMigratorAgent;
 use Bitrix\Rest\Internal\Entity\IncomingWebhook\IncomingWebhook;
 use Bitrix\Rest\Internal\Entity\IncomingWebhook\WebhookType;
 use Bitrix\Rest\Internal\Repository\IncomingWebhookRepository;
 
 /**
- * Fresh, non-cacheable status check of the authorizing agent webhook token on every REST call.
+ * Judges the authorizing agent webhook token anew on every REST call, past the day-long auth cache of rest.
  *
- * The rest auth chain caches token validity for up to a day, so a revoked or expired token can
- * still reach the controller. This guard re-reads the token directly from the rest Internal
- * repository (the only source that carries external attributes) and re-validates it against the
- * (owner, template) binding on each invocation, bypassing that cache.
+ * That cache holds token validity for up to a day, so a revoked or expired token can still reach the
+ * controller. This guard reads the token straight from the rest Internal repository - the only source
+ * carrying external attributes - and re-validates the (owner, template) binding on each invocation. It is
+ * the single place in bizprocdesigner that reads that slice.
  *
- * This is the single place in bizprocdesigner that reads the rest Internal webhook slice.
+ * Kept between judgments is the row, not the verdicts: one call judges the same token more than once while
+ * a read of it costs three queries {@see IncomingWebhookRepository::getById()}. Status, binding, expiration
+ * and scope are computed from the row every time, so the read lives one request and the verdicts none.
  */
 final class AgentTokenGuard
 {
@@ -24,11 +27,40 @@ final class AgentTokenGuard
 	private const ATTR_TEMPLATE_ID = 'template_id';
 	private const ATTR_EXPIRE_AT = 'expire_at';
 
+	private static ?self $currentRequestGuard = null;
+
 	private readonly IncomingWebhookRepository $repository;
+
+	/**
+	 * Tokens read within this request, by password id. A null is a token that was read and found to be
+	 * none of ours, which array_key_exists() tells apart from one that has not been read at all.
+	 *
+	 * @var array<string, ?IncomingWebhook>
+	 */
+	private array $readTokens = [];
 
 	public function __construct(?IncomingWebhookRepository $repository = null)
 	{
 		$this->repository = $repository ?? new IncomingWebhookRepository();
+	}
+
+	/**
+	 * The guard of the current request, shared by everything that judges the same token within it. A guard
+	 * built directly keeps its own reads instead, which is what a caller acting on tokens it changes itself
+	 * - a test - needs.
+	 */
+	public static function forCurrentRequest(): self
+	{
+		return self::$currentRequestGuard ??= new self();
+	}
+
+	/**
+	 * Drops the shared guard and everything it has read. The product needs no such call - the request ends
+	 * and the process forgets it - but a test outliving a request does.
+	 */
+	public static function resetCurrentRequest(): void
+	{
+		self::$currentRequestGuard = null;
 	}
 
 	/**
@@ -79,6 +111,63 @@ final class AgentTokenGuard
 	}
 
 	/**
+	 * Whether the credential is one of the contour at all - a System webhook carrying our owner marker -
+	 * regardless of whether it is still active and still within its expiry.
+	 *
+	 * Blind to both on purpose. The entry refuses such a credential BECAUSE it is one: a token issued for
+	 * template A must not reach the action that issues tokens, or it walks out with one for template B and
+	 * the binding is undone. Judging it by validity would reopen that door the hour a token goes stale,
+	 * and a stale token is exactly what a caller retries with.
+	 */
+	public function isContourCredential(?string $passwordId): bool
+	{
+		if ($passwordId === null || $passwordId === '')
+		{
+			return false;
+		}
+
+		$webhook = $this->readToken($passwordId);
+
+		return $webhook !== null
+			&& $webhook->getType() === WebhookType::System
+			&& $webhook->getExternalAttribute(self::ATTR_OWNER)?->getValue() === 'Y'
+		;
+	}
+
+	/**
+	 * Whether the webhook has a row at all. rest has just authorized the call by it, so a missing row is a
+	 * webhook deleted mid-request - and reading that as "no owner marker, so an application key" would strip
+	 * a token of the contour of its binding in that window.
+	 */
+	public function isKnownCredential(?string $passwordId): bool
+	{
+		if ($passwordId === null || $passwordId === '')
+		{
+			return false;
+		}
+
+		return $this->readToken($passwordId) !== null;
+	}
+
+	/**
+	 * Whether the webhook is a legacy token of the external agent
+	 * {@see LegacyAgentTokenMigratorAgent::isLegacyToken()}: issued for one template, it carries no binding,
+	 * and as an application key it would reach every template of its owner. Judged off the same row: the
+	 * repository reads the scope together with it.
+	 */
+	public function isLegacyAgentToken(?string $passwordId): bool
+	{
+		if ($passwordId === null || $passwordId === '')
+		{
+			return false;
+		}
+
+		$webhook = $this->readToken($passwordId);
+
+		return $webhook !== null && LegacyAgentTokenMigratorAgent::isLegacyToken($webhook);
+	}
+
+	/**
 	 * Re-reads the token and confirms it is an active System webhook carrying our owner marker.
 	 * Returns null when the token cannot be trusted as ours.
 	 */
@@ -89,7 +178,7 @@ final class AgentTokenGuard
 			return null;
 		}
 
-		$webhook = $this->repository->getById((int)$passwordId);
+		$webhook = $this->readToken($passwordId);
 		if (
 			$webhook === null
 			|| !$webhook->isActive()
@@ -101,6 +190,16 @@ final class AgentTokenGuard
 		}
 
 		return $webhook;
+	}
+
+	private function readToken(string $passwordId): ?IncomingWebhook
+	{
+		if (!array_key_exists($passwordId, $this->readTokens))
+		{
+			$this->readTokens[$passwordId] = $this->repository->getById((int)$passwordId);
+		}
+
+		return $this->readTokens[$passwordId];
 	}
 
 	private function isNotExpired(IncomingWebhook $webhook): bool

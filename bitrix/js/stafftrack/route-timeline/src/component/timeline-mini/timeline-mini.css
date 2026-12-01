@@ -1,0 +1,40 @@
+.stafftrack-route-timeline-mini {
+	display: flex;
+	align-items: center;
+	gap: var(--ui-space-inline-sm);
+	width: 100%;
+	margin: 0;
+	padding: var(--ui-space-inset-sm) var(--ui-space-inset-md);
+	box-sizing: border-box;
+	border: none;
+	background: var(--ui-color-bg-content-primary);
+	text-align: start;
+	cursor: pointer;
+	--ui-icon-set__icon-color: var(--ui-color-base-3);
+}
+
+.stafftrack-route-timeline-mini:hover {
+	background: var(--ui-color-bg-state-hover-default);
+}
+
+.stafftrack-route-timeline-mini:focus-visible {
+	outline: 1px solid var(--ui-color-accent-main-link);
+	outline-offset: -2px;
+}
+
+.stafftrack-route-timeline-mini__avatar,
+.stafftrack-route-timeline-mini__icon {
+	flex: none;
+}
+
+.stafftrack-route-timeline-mini__text {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	gap: var(--ui-space-stack-3xs);
+	min-width: 0;
+}
+
+.stafftrack-route-timeline-mini__summary {
+	color: var(--ui-color-base-3);
+}

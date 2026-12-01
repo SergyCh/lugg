@@ -21,7 +21,8 @@ declare namespace BX.Landing.UI.Panel {
 	 * back `focusin`/`focusout`, so the panel is fully reachable by keyboard:
 	 * focusing the node (made focusable on attach) shows it and, when the focus
 	 * came from the keyboard, moves focus onto the panel button.
-	 * A shown panel is also dismissable with the Escape key (WCAG 1.4.13).
+	 * A shown panel is also dismissable with the Escape key (WCAG 1.4.13): it is
+	 * a layer of EscapeCoordinator, so one Escape hides it and nothing below.
 	 *
 	 * The panel knows nothing about node types: buttons (icon + click handler)
 	 * are fully provided by the caller.

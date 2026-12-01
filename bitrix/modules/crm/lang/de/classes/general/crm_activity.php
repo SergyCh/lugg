@@ -74,6 +74,7 @@ $MESS["CRM_ACTIVITY_FIELD_DEADLINE"] = "Frist";
 $MESS["CRM_ACTIVITY_FIELD_END_TIME"] = "Datum und Uhrzeit des Endes";
 $MESS["CRM_ACTIVITY_FIELD_LAST_UPDATED"] = "Geändert am";
 $MESS["CRM_ACTIVITY_FIELD_START_DATE"] = "Datum und Uhrzeit des Beginns";
+$MESS["CRM_ACTIVITY_FIELD_START_TIME"] = "Datum und Uhrzeit des Beginns";
 $MESS["CRM_ACTIVITY_FILE_ADD_CALL"] = "Zum Anruf \"#NAME#\" wurde eine Datei angehängt";
 $MESS["CRM_ACTIVITY_FILE_ADD_EMAIL"] = "Zur E-Mail \"#NAME#\" wurde eine Datei angehängt";
 $MESS["CRM_ACTIVITY_FILE_ADD_MEETING"] = "Zum Termin \"#NAME#\" wurde eine Datei angehängt";

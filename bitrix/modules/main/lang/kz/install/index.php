@@ -25,7 +25,7 @@ $MESS["MAIN_DEFAULT_SITE_FORMAT_DATE"] = "DD.MM.YYYY";
 $MESS["MAIN_DEFAULT_SITE_FORMAT_DATETIME"] = "DD.MM.YYYY HH:MI:SS";
 $MESS["MAIN_DEFAULT_SITE_FORMAT_NAME"] = "#NAME# #LAST_NAME#";
 $MESS["MAIN_DEFAULT_SITE_NAME"] = "Әдепкі бойынша сайт";
-$MESS["MAIN_DESKTOP_CREATEDBY_KEY"] = "Сайтты құрушы";
+$MESS["MAIN_DESKTOP_CREATEDBY_KEY"] = "Сайтты жасаушы";
 $MESS["MAIN_DESKTOP_CREATEDBY_VALUE"] = "&laquo;1С-Битрикс&raquo; компаниялар тобы.";
 $MESS["MAIN_DESKTOP_EMAIL_KEY"] = "E-mail";
 $MESS["MAIN_DESKTOP_EMAIL_VALUE"] = "<a href=\"mailto:info@1c-bitrix.ru\">info@1c-bitrix.ru</a>";
@@ -73,7 +73,7 @@ $MESS["MAIN_INSTALL_EVENT_MESS_USER_CODE_REQUEST_MESS"] = "Авторлану ү
 
 #CHECKWORD#
 
-Авторланудан кейін сіз профильді редакциялауда құпиясөзді өзгерте аласыз.
+Авторланудан кейін сіз профильді өңдеуде құпиясөзді өзгерте аласыз.
 
 Сіздің тіркеу ақпаратыңыз:
 
@@ -223,7 +223,7 @@ $MESS["MAIN_USER_INFO_EVENT_DESC"] = "#SITE_NAME# сайтының ақпара�
 Login: #LOGIN#
 
 Құпиясөзді келесі сілтемеге өту арқылы өзгертуге болады:
-http://#SERVER_NAME#/auth/index.php?change_password=yes&lang=ru&USER_CHECKWORD=#CHECKWORD#&USER_LOGIN=#URL_LOGIN#
+http://#SERVER_NAME#/auth/index.php?change_password=yes&lang=kz&USER_CHECKWORD=#CHECKWORD#&USER_LOGIN=#URL_LOGIN#
 
 Хабарлама автоматты түрде жазылды.";
 $MESS["MAIN_USER_INFO_EVENT_NAME"] = "#SITE_NAME#: Тіркеу ақпараты";
@@ -292,7 +292,7 @@ $MESS["MAIN_USER_PASS_REQUEST_EVENT_DESC"] = "#SITE_NAME# сайтының ақ�
 #MESSAGE#
 
 Құпиясөзді өзгерту үшін келесі сілтемеге өтіңіз:
-http://#SERVER_NAME#/auth/index.php?change_password=yes&lang=ru&USER_CHECKWORD=#CHECKWORD#&USER_LOGIN=#URL_LOGIN#
+http://#SERVER_NAME#/auth/index.php?change_password=yes&lang=kz&USER_CHECKWORD=#CHECKWORD#&USER_LOGIN=#URL_LOGIN#
 
 Сіздің тіркеу ақпаратыңыз:
 

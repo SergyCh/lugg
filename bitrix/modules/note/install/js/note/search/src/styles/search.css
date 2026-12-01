@@ -1,7 +1,14 @@
+/* Full-width content column with shrinking gutters — one formula for the whole section,
+   see workspace.css. */
 .note-search-page {
-	width: min(100%, 1000px);
-	margin: 1.5rem auto;
-	padding: 0 1rem 2rem;
+	margin: 1.5rem 0;
+	padding: 0 clamp(16px, 6.25vw, 80px) 2rem;
+}
+
+/* Mobile keeps the gutter it had: the new formula is a desktop-layout change only. */
+html.note-mobile .note-search-page {
+	padding-left: 1rem;
+	padding-right: 1rem;
 }
 
 .note-search-page-input-wrap {

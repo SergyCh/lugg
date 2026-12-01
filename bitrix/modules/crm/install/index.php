@@ -343,6 +343,11 @@ class crm extends CModule
 
 		if ($isFreshInstall)
 		{
+			if (\Bitrix\Main\Application::getConnection()->isTableExists('b_crm_copilot_call_assessment'))
+			{
+				(new \Bitrix\Crm\Update\CallScoringV2AssessmentDefault())->execute();
+			}
+
 			COption::SetOptionString('crm', '~crm_install_time', time());
 
 			CCrmStatus::InstallDefault('STATUS');
@@ -537,6 +542,8 @@ class crm extends CModule
 
 		$this->InstallUserFields();
 
+		\Bitrix\Crm\Preview\Route::setCrmRoutes();
+
 		//region BUSINESS TYPES
 		$arResult = $DB->Query("SELECT COUNT(*) AS QTY FROM b_crm_biz_type")->Fetch();
 		$qty = (is_array($arResult) && isset($arResult["QTY"])) ? intval($arResult["QTY"]) : 0;
@@ -604,6 +611,7 @@ class crm extends CModule
 		);
 
 		\Bitrix\Main\Config\Option::set('crm', 'repeat_sale_segment_initialization', 'Y');
+
 		(new \Bitrix\Crm\Copilot\CallAssessment\FillPreliminaryCallAssessments())->execute();
 
 		\Bitrix\Crm\EntityRequisite::installDefaultPresets();
@@ -899,8 +907,6 @@ class crm extends CModule
 		$APPLICATION->SetFileAccessPermission('/bitrix/admin/crm_bizproc_activity_settings.php', ['2' => 'R']);
 		$APPLICATION->SetFileAccessPermission('/bitrix/admin/crm_bizproc_selector.php', ['2' => 'R']);
 		$APPLICATION->SetFileAccessPermission('/bitrix/admin/crm_bizproc_wf_settings.php', ['2' => 'R']);
-
-		\Bitrix\Crm\Preview\Route::setCrmRoutes();
 
 		return true;
 	}

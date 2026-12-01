@@ -1,6 +1,6 @@
 <?php
 $MESS["CRMBPGQR_DESCR_DESCR"] = "Crea un codice QR per la pagina del tracker visitatori";
-$MESS["CRMBPGQR_DESCR_DESCR_1_MSGVER_1"] = "Crea dei codici QR personalizzati per qualsiasi finalità di marketing (helper).";
+$MESS["CRMBPGQR_DESCR_DESCR_1_MSGVER_1"] = "Crea dei codici QR personalizzati per qualsiasi finalità di marketing.";
 $MESS["CRMBPGQR_DESCR_NAME"] = "Crea codice QR";
 $MESS["CRMBPGQR_RETURN_PAGE_LINK"] = "Link pagina breve";
 $MESS["CRMBPGQR_RETURN_PAGE_LINK_BB"] = "Link pagina (BBcode)";

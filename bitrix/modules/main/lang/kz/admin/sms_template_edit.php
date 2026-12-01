@@ -20,4 +20,4 @@ $MESS["sms_template_edit_not_set"] = "(орнатылмаған)";
 $MESS["sms_template_edit_sites"] = "Сайттар:";
 $MESS["sms_template_edit_tab"] = "Параметрлер";
 $MESS["sms_template_edit_tab_title"] = "SMS үлгісінің параметрлері";
-$MESS["sms_template_edit_title"] = "SMS үлгісін редакциялау";
+$MESS["sms_template_edit_title"] = "SMS үлгісін өңдеу";

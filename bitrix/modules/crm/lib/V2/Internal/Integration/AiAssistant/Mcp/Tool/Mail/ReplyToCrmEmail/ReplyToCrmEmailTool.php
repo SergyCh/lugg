@@ -6,6 +6,7 @@ namespace Bitrix\Crm\V2\Internal\Integration\AiAssistant\Mcp\Tool\Mail\ReplyToCr
 
 use Bitrix\Crm\Activity\Email\Send\ReplyRequest;
 use Bitrix\Crm\Activity\Email\Send\ReplyService;
+use Bitrix\Crm\Integration\Mail\RecipientLimitProvider;
 use Bitrix\Crm\V2\Internal\Integration\AiAssistant\Mcp\InputScheme\Properties\ArrayProperty;
 use Bitrix\Crm\V2\Internal\Integration\AiAssistant\Mcp\InputScheme\Properties\IntegerProperty;
 use Bitrix\Crm\V2\Internal\Integration\AiAssistant\Mcp\InputScheme\Properties\StringProperty;
@@ -18,6 +19,8 @@ final class ReplyToCrmEmailTool extends AbstractCrmEmailSenderTool
 {
 	protected function getDefinition(): ToolDefinition
 	{
+		$recipientsLimit = RecipientLimitProvider::getTotal();
+
 		return (new ToolDefinition(
 			name: 'reply_to_crm_email',
 			description:
@@ -26,7 +29,7 @@ final class ReplyToCrmEmailTool extends AbstractCrmEmailSenderTool
 				. 'for incoming, recipients for outgoing) and dispatches the email synchronously '
 				. 'through Bitrix Mail with proper Cc/Bcc headers, Reply-To and a tracking URN. '
 				. 'Optional cc/bcc from the agent are appended to inherited recipients. '
-				. 'The total number of unique recipients across inherited to plus cc/bcc is limited to 10. '
+				. "The total number of unique recipients across inherited to plus cc/bcc is limited to {$recipientsLimit}. "
 				. 'Use this when the user asks to reply to a specific CRM email already on the timeline.',
 		))
 			->setProperties([
@@ -48,7 +51,7 @@ final class ReplyToCrmEmailTool extends AbstractCrmEmailSenderTool
 					id: 'cc',
 					description:
 						'Optional additional Cc recipients on top of the inherited "to". '
-						. 'The total number of unique recipients across inherited to plus cc/bcc is limited to 10.',
+						. "The total number of unique recipients across inherited to plus cc/bcc is limited to {$recipientsLimit}.",
 				))
 					->setArrayItemProperty(new StringProperty(id: 'email', description: 'Email address.'))
 				,
@@ -56,7 +59,7 @@ final class ReplyToCrmEmailTool extends AbstractCrmEmailSenderTool
 					id: 'bcc',
 					description:
 						'Optional additional Bcc recipients. The total number of unique recipients '
-						. 'across inherited to plus cc/bcc is limited to 10.',
+						. "across inherited to plus cc/bcc is limited to {$recipientsLimit}.",
 				))
 					->setArrayItemProperty(new StringProperty(id: 'email', description: 'Email address.'))
 				,

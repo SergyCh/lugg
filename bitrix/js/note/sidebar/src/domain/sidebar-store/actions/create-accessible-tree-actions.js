@@ -553,7 +553,7 @@ export class SidebarAccessibleTreeActions
 		void this.#refetchExpandedBranches(expandedCandidates);
 	}
 
-	// [P2.T3 / EVENT-01] Pull cascade of a document-level ACL change. Arrives on the personal
+	// Pull cascade of a document-level ACL change. Arrives on the personal
 	// channel (the receiver has no collection VIEW, so no NOTE_COLLECTION_* watch). A collapsed
 	// section only marks itself stale — the refetch is deferred to the next expand (lazy). Both
 	// the documentIds and requestRefetch shapes reload just the section, never the whole sidebar:
@@ -749,6 +749,62 @@ export class SidebarAccessibleTreeActions
 		return removed;
 	}
 
+	// A base came back out of the bin, bringing documents back into the accessible tree. Which ones
+	// is not something a local patch can decide - a document thrown away before the base stayed in
+	// the bin - so the section is re-read, nested branches included.
+	applySharedCollectionRestore(params: Object): boolean
+	{
+		const collectionId = Number(params?.collectionId);
+		if (!Number.isFinite(collectionId) || collectionId <= 0)
+		{
+			return false;
+		}
+
+		this.#invalidateSection(true);
+
+		return true;
+	}
+
+	// The base was removed for good. No ids travel with that push - the base is the whole address -
+	// so its container and every branch hydrated under it go at once.
+	applySharedCollectionDropped(params: Object): boolean
+	{
+		const collectionId = Number(params?.collectionId);
+		if (!Number.isFinite(collectionId) || collectionId <= 0)
+		{
+			return false;
+		}
+
+		let dropped = false;
+		for (const key of Object.keys(this.#state.sharedDocsByParent))
+		{
+			const coordinates = parseSharedKey(key);
+			if (coordinates === null || coordinates.collectionId !== collectionId)
+			{
+				continue;
+			}
+
+			for (const doc of this.#state.sharedDocsByParent[key])
+			{
+				delete this.#state.expandedDocs[Number(doc.id)];
+			}
+
+			delete this.#state.sharedDocsByParent[key];
+			delete this.#state.sharedDocsHydratedByParent[key];
+			dropped = true;
+		}
+
+		const containers = this.#state.sharedContainers.value;
+		const nextContainers = containers.filter((container) => Number(container.collectionId) !== collectionId);
+		if (nextContainers.length !== containers.length)
+		{
+			this.#state.sharedContainers.value = nextContainers;
+			dropped = true;
+		}
+
+		return dropped;
+	}
+
 	#patchSharedDocument(documentId: number, patch: Object): void
 	{
 		for (const docs of Object.values(this.#state.sharedDocsByParent))
@@ -791,7 +847,7 @@ export class SidebarAccessibleTreeActions
 		void this.loadSharedTree(false);
 	}
 
-	// [EVENT-01] An access change lands on a subtree, not on a page: a descendant can lose the grant
+	// An access change lands on a subtree, not on a page: a descendant can lose the grant
 	// it was held by while its parent keeps one of its own. The page re-reads branch ROOTS and drops
 	// only the branches it re-reads, so every nested branch stayed hydrated and kept showing a child
 	// whose access had just been taken away - here, and in the favorites block, which draws its

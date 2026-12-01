@@ -73,7 +73,38 @@ class FileCollection extends EntityCollection implements DateFilterable
 			]);
 		}
 
-		return new static(array_merge($diskFiles, $preloadDiskFiles), $chatId);
+		$orderedDiskFiles = static::sortDiskFilesByIds(array_merge($diskFiles, $preloadDiskFiles), $diskFilesIds);
+
+		return new static($orderedDiskFiles, $chatId);
+	}
+
+	/**
+	 * The collection is walked as a sequence, so its models must follow the ids they were asked by: the select and
+	 * the preloaded models come in an order of their own.
+	 *
+	 * @param File[] $diskFiles
+	 * @param int[] $diskFilesIds
+	 * @return File[]
+	 */
+	protected static function sortDiskFilesByIds(array $diskFiles, array $diskFilesIds): array
+	{
+		$diskFilesById = [];
+		foreach ($diskFiles as $diskFile)
+		{
+			$diskFilesById[$diskFile->getId()] = $diskFile;
+		}
+
+		$sortedDiskFiles = [];
+		foreach ($diskFilesIds as $diskFileId)
+		{
+			if (isset($diskFilesById[$diskFileId]))
+			{
+				$sortedDiskFiles[] = $diskFilesById[$diskFileId];
+				unset($diskFilesById[$diskFileId]);
+			}
+		}
+
+		return $sortedDiskFiles;
 	}
 
 	public function getDiskFiles(): array
@@ -279,7 +310,30 @@ class FileCollection extends EntityCollection implements DateFilterable
 
 	public function loadParams(): void
 	{
-		ParamCollection::loadByFileIds($this->getIds());
+		ParamCollection::loadByFileIds($this->getParamFileIds());
+	}
+
+	/**
+	 * A symlink carries the params of its real object, so a batch warmed by the ids of the elements alone
+	 * would leave every link out of it and cost a query per link.
+	 *
+	 * @return int[]
+	 */
+	private function getParamFileIds(): array
+	{
+		$fileIds = $this->getIds();
+
+		foreach ($this as $file)
+		{
+			$realFileId = (int)$file->getDiskFile()?->getRealObjectId();
+
+			if ($realFileId > 0)
+			{
+				$fileIds[$realFileId] = $realFileId;
+			}
+		}
+
+		return $fileIds;
 	}
 
 	public function fillTranscriptions(): self

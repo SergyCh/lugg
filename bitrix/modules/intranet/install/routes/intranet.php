@@ -1,5 +1,6 @@
 <?php
 
+use Bitrix\Disk\Controller\ShortLink;
 use Bitrix\Disk\Controller\UnifiedLinkController;
 use Bitrix\Main\Application;
 use Bitrix\Main\Config\Option;
@@ -47,7 +48,8 @@ return static function (RoutingConfigurator $routes) {
 		$site = SiteTable::getByDomain($request->getHttpHost(), $request->getRequestedPageDirectory());
 		$wizardId = Option::get('main', '~wizard_id', false, $site['LID'] ?? null);
 
-		if ($wizardId === 'portal')
+		// wizard_id set by box install wizards: install/wizards/bitrix/{portal,bitrix24}; sync when a new one appears
+		if (in_array($wizardId, ['portal', 'bitrix24'], true))
 		{
 			$siteDir = $site['DIR'] ?? '/';
 		}
@@ -112,6 +114,16 @@ return static function (RoutingConfigurator $routes) {
 			$routes->any('bi/dashboard/{hash}/{any}', new PublicPageController($siteDir . 'pub/bi/dashboard.php'))
 				->where('hash', '[0-9a-zA-Z]+')
 			;
+			// A knowledge base opened by an external-access link. The address lives under /pub/
+			// because everything else there is already outside the portal authorization, and the
+			// routes below must stay above the catch-all of this group - it sends anything
+			// unclaimed to the payment page.
+			$routes->any('note/{token}', new PublicPageController($siteDir . 'pub/note.php'))
+				->where('token', '[0-9a-zA-Z]+')
+			;
+			$routes->any('note/{token}/{any}', new PublicPageController($siteDir . 'pub/note.php'))
+				->where('token', '[0-9a-zA-Z]+')
+			;
 			$routes->any('site/{any}', new PublicPageController($siteDir . 'pub/site/index.php'));
 			$routes->any('{any}', new PublicPageController($siteDir . 'pub/payment.php'));
 		})
@@ -121,10 +133,17 @@ return static function (RoutingConfigurator $routes) {
 	$routes->prefix($sitePrefix . 'docs')
 		->where('any', '.*')
 		->group(function (RoutingConfigurator $routes) use ($siteDir) {
+			$routes->any('pub/{hash}/{action}/', new PublicPageController($siteDir . 'docs/pub/index.php'))
+				->where('hash', '[0-9a-f]{32}')
+				->where('action', '[^/]+')
+			;
 			$routes->any('pub/{hash}/{action}', new PublicPageController($siteDir . 'docs/pub/index.php'))
 				->where('hash', '[0-9a-f]{32}')
-				->where('action', '.*')
+				->where('action', '[^/]+')
 			;
+			// The short public address of a link of Disk; a malformed or unknown code is refused by Disk itself
+			// and never falls through to the HASH lookup of extlinks.php below.
+			$routes->any('pub/s/{any}', [ShortLink::class, 'open'])->name('DiskShortPublicLink');
 			$routes->any('pub/{any}', new PublicPageController($siteDir . 'docs/pub/extlinks.php'));
 			$routes->any('sale/{any}', new PublicPageController($siteDir . 'docs/sale/index.php'));
 			$routes->any('shared/{any}', new PublicPageController($siteDir . 'docs/shared/index.php'));
@@ -141,6 +160,10 @@ return static function (RoutingConfigurator $routes) {
 	;
 
 	// disk
+	$routes->any(
+		'/' . $sitePrefix . 'disk/audit/',
+		new PublicPageController('/bitrix/modules/disk/admin/audit_log.php'),
+	);
 	$routes->prefix($sitePrefix . 'disk/boards')
 		->where('fileId', '[0-9]+')
 		->where('attachedObjectId', '[0-9]+')
@@ -397,7 +420,7 @@ return static function (RoutingConfigurator $routes) {
 	$routes->any($siteDir . 'conference/{any}', new PublicPageController($siteDir . 'conference/index.php'))
 		->where('any', '.*')
 	;
-	$routes->any('/sync/{any}', new PublicPageController('/sync/index.php'))
+	$routes->any($siteDir . 'sync/{any}', new PublicPageController($siteDir . 'sync/index.php'))
 		->where('any', '.*')
 	;
 
@@ -565,6 +588,7 @@ return static function (RoutingConfigurator $routes) {
 			$routes->any('source/{any}', new PublicPageController($siteDir . 'bi/source/index.php'));
 			$routes->any('statistics/{any}', new PublicPageController($siteDir . 'bi/statistics/index.php'));
 			$routes->any('unused_elements/{any}', new PublicPageController($siteDir . 'bi/unused_elements/index.php'));
+			$routes->any('rls/{any}', new PublicPageController($siteDir . 'bi/rls/index.php'));
 			$routes->any('settings/permissions/{any}', new PublicPageController($siteDir . 'bi/settings/permissions/index.php'));
 		})
 	;
@@ -656,6 +680,13 @@ return static function (RoutingConfigurator $routes) {
 		->where('id', '[0-9]+')
 	;
 	$routes->any($siteDir . 'booking/{any}', new PublicPageController($siteDir . 'booking/index.php'))
+		->where('any', '.*')
+	;
+
+	$routes->any(
+		$siteDir . 'stafftrack/check-in/{any}',
+		new PublicPageController($siteDir . 'stafftrack/check-in/index.php'),
+	)
 		->where('any', '.*')
 	;
 

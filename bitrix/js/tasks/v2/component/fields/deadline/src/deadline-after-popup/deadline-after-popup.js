@@ -17,7 +17,15 @@ export const DeadlineAfterPopup = {
 		},
 		deadlineAfter: {
 			type: [Number, null],
-			required: true,
+			default: null,
+		},
+		initialDuration: {
+			type: [Number, null],
+			default: undefined,
+		},
+		hasRepeatRule: {
+			type: Boolean,
+			default: false,
 		},
 		presetId: {
 			type: [String, null],
@@ -39,6 +47,9 @@ export const DeadlineAfterPopup = {
 				padding: 24,
 				offsetTop: 5,
 				targetContainer: document.body,
+				focusTrap: true,
+				closeByEsc: true,
+				ariaLabel: this.loc('TASKS_V2_DEADLINE_ARIA_LABEL'),
 			};
 		},
 	},
@@ -55,7 +66,15 @@ export const DeadlineAfterPopup = {
 			:options
 			@close="$emit('close')"
 		>
-			<DeadlineAfterPopupContent :taskId :freeze :unfreeze @update="handleUpdate" @close="$emit('close')"/>
+			<DeadlineAfterPopupContent
+				:taskId
+				:initialDuration
+				:hasRepeatRule
+				:freeze
+				:unfreeze
+				@update="handleUpdate"
+				@close="$emit('close')"
+			/>
 		</Popup>
 	`,
 };

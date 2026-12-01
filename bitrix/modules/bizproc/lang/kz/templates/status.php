@@ -25,9 +25,9 @@ $MESS["BPT_ST_PUBDC_MSGVER_1"] = "Құжатты жариялау";
 $MESS["BPT_ST_SAVEH"] = "Тарихты сақтау";
 $MESS["BPT_ST_SEQ"] = "Әрекеттер реттілігі";
 $MESS["BPT_ST_SETSTATE_1"] = "Мәртебені орнату";
-$MESS["BPT_ST_SET_DRAFT"] = "Бастапқы үлгі мәртебесін орнату ";
+$MESS["BPT_ST_SET_DRAFT"] = "«Шимай» мәртебесін орнату";
 $MESS["BPT_ST_SET_PUB"] = "Жарияланым мәртебесін орнату ";
-$MESS["BPT_ST_ST_DRAFT"] = "Бастапқы үлгі";
+$MESS["BPT_ST_ST_DRAFT"] = "Шимай";
 $MESS["BPT_ST_SUBJECT_MSGVER_1"] = "\"{=Document:NAME}\" құжатты бекіту керек ";
 $MESS["BPT_ST_TEXT_MSGVER_1"] = "Сізге \"{=Document:NAME}\" құжатты бекітуіңіз немесе қабылдамауыңыз керек .
  

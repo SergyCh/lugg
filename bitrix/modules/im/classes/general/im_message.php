@@ -410,6 +410,9 @@ class CIMMessage
 				$lastId = (int)$arRes['LAST_ID'];
 				//$count = $readService->getCounterService()->getByChat($chatId);
 				$chatObject = Chat::getInstance($chatId);
+				// A cleanup for everyone leaves its border on the chat; a companion the walk of the
+				// cleanup has not reached yet still carries the old relation.
+				$startId = max($startId, $chatObject->getHistoryStartId());
 				$lastIdInChat = $chatObject->getLastMessageId();
 
 				$messageCountFilter = \Bitrix\Main\ORM\Query\Query::filter()
@@ -1298,6 +1301,9 @@ class CIMMessage
 		$additionalEntitiesRest = $additionalEntitiesAdapter->toRestFormat([
 			'WITHOUT_OWN_REACTIONS' => true,
 			'MESSAGE_ONLY_COMMON_FIELDS' => true,
+			// the event payload is common to every recipient of the chat, while the title of the forward
+			// source is personal to the reader
+			'POPUP_DATA_EXCLUDE' => [\Bitrix\Im\V2\Message\Forward\ForwardSourcePopupItem::class],
 		]);
 
 		$multidialog = null;

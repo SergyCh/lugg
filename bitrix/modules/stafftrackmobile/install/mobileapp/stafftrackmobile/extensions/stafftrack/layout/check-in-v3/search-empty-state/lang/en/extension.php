@@ -1,0 +1,3 @@
+<?php
+$MESS['M_STAFFTRACK_CHECK_IN_SEARCH_EMPTY_STATE_DESCRIPTION'] = 'Try different search parameters.';
+$MESS['M_STAFFTRACK_CHECK_IN_SEARCH_EMPTY_STATE_TITLE'] = 'No check-ins';

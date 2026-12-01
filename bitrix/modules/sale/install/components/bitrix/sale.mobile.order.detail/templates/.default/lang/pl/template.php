@@ -1,6 +1,6 @@
 <?
 $MESS["DOWN_TEXT"] = "Zwolnij, aby odświeżyć";
-$MESS["LOAD_TEXT"] = "Aktualizowanie …";
+$MESS["LOAD_TEXT"] = "Aktualizowanie ...";
 $MESS["PULL_TEXT"] = "Opuść, aby odświeżyć...";
 $MESS["SMOD_ACCOUNT"] = "Zapłać z wewnętrznego konta";
 $MESS["SMOD_ALLOW"] = "Dozwolone";

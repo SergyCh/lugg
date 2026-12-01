@@ -1,7 +1,7 @@
 <?php
 $MESS["M_CRM_DOCUMENT_DETAILS_DOCUMENT_TITLE_DATE_CREATE"] = "#DATE# күнінен";
-$MESS["M_CRM_DOCUMENT_DETAILS_DOWNLOAD_DOCX"] = "Құжатты DOCX пішімінде жүктеу";
-$MESS["M_CRM_DOCUMENT_DETAILS_DOWNLOAD_FILE"] = "Файлды жүктеу";
+$MESS["M_CRM_DOCUMENT_DETAILS_DOWNLOAD_DOCX"] = "Құжатты DOCX пішімінде жүктеп алу";
+$MESS["M_CRM_DOCUMENT_DETAILS_DOWNLOAD_FILE"] = "Файлды жүктеп алу";
 $MESS["M_CRM_DOCUMENT_DETAILS_DOWNLOAD_IN_PROGRESS"] = "Құжатты жүктеу...";
 $MESS["M_CRM_DOCUMENT_DETAILS_PDF_ERROR_BODY"] = "Өтінеміз, құжатты қайта қалыптастырып көріңіз";
 $MESS["M_CRM_DOCUMENT_DETAILS_PDF_ERROR_TITLE"] = "PDF файлының мазмұнын көрсету мүмкін болмады";

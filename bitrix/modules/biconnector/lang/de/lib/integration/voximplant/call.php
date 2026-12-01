@@ -38,4 +38,4 @@ $MESS["VI_BIC_CALL_FIELD_TRANSCRIPT_ID"] = "ID der Anruftranskription";
 $MESS["VI_BIC_CALL_FIELD_TRANSCRIPT_PENDING"] = "Fortschritt der Transkription";
 $MESS["VI_BIC_CALL_FIELD_TRANSCRIPT_PENDING_FULL"] = "Y - Anruftranskription ist in Arbeit; N - Anruftranskription ist fertig";
 $MESS["VI_BIC_CALL_TABLE"] = "Anruf";
-$MESS["VI_BIC_CALL_TABLE_DESCRIPTION_FULL"] = "Beinhaltet die Informationen über Anrufe, bspw. Mitarbeiter-ID, Telefonnummer des Kunden sowie Anruftyp.";
+$MESS["VI_BIC_CALL_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Daten zu Anrufen: Mitarbeiter und Anrufer, Anruftypen und -status, Dauer, Kosten, Aufzeichnungen und Transkripte, verknüpfte CRM-Elemente.";

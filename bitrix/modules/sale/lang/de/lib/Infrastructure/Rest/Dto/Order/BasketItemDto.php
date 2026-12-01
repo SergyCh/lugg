@@ -1,0 +1,37 @@
+<?php
+
+$MESS['SALE_REST_V3_BASKET_ITEM_BARCODE_MULTI'] = 'Eindeutiger Barcode pro Einheit';
+$MESS['SALE_REST_V3_BASKET_ITEM_BASE_PRICE'] = 'Preis ohne Rabatt';
+$MESS['SALE_REST_V3_BASKET_ITEM_BASE_PRICE_WITH_VAT'] = 'Preis ohne Rabatt inkl. MwSt.';
+$MESS['SALE_REST_V3_BASKET_ITEM_CAN_BUY'] = 'Produkt kann gekauft werden';
+$MESS['SALE_REST_V3_BASKET_ITEM_CATALOG_XML_ID'] = 'Externer Code des Katalogs';
+$MESS['SALE_REST_V3_BASKET_ITEM_CURRENCY'] = 'Währung der Position';
+$MESS['SALE_REST_V3_BASKET_ITEM_CUSTOM_PRICE'] = 'Preis manuell festgelegt';
+$MESS['SALE_REST_V3_BASKET_ITEM_DATE_INSERT'] = 'Position hinzugefügt am';
+$MESS['SALE_REST_V3_BASKET_ITEM_DATE_UPDATE'] = 'Position geändert am';
+$MESS['SALE_REST_V3_BASKET_ITEM_DELAY'] = 'Position zurückgestellt';
+$MESS['SALE_REST_V3_BASKET_ITEM_DIMENSIONS'] = 'Abmessungen des Produktes';
+$MESS['SALE_REST_V3_BASKET_ITEM_DISCOUNT_PRICE'] = 'Rabatt auf die Position';
+$MESS['SALE_REST_V3_BASKET_ITEM_FINAL_PRICE'] = 'Summe der Position inkl. MwSt.';
+$MESS['SALE_REST_V3_BASKET_ITEM_ID'] = 'ID der Warenkorbposition';
+$MESS['SALE_REST_V3_BASKET_ITEM_INITIAL_PRICE'] = 'Summe der Position ohne MwSt.';
+$MESS['SALE_REST_V3_BASKET_ITEM_MEASURE_CODE'] = 'Code der Maßeinheit';
+$MESS['SALE_REST_V3_BASKET_ITEM_MEASURE_NAME'] = 'Name der Maßeinheit';
+$MESS['SALE_REST_V3_BASKET_ITEM_NAME'] = 'Produktname';
+$MESS['SALE_REST_V3_BASKET_ITEM_ORDER_ID'] = 'Bestellung';
+$MESS['SALE_REST_V3_BASKET_ITEM_PRICE'] = 'Preis pro Einheit';
+$MESS['SALE_REST_V3_BASKET_ITEM_PRICE_WITH_VAT'] = 'Preis pro Einheit inkl. MwSt.';
+$MESS['SALE_REST_V3_BASKET_ITEM_PRODUCT_ID'] = 'Produkt';
+$MESS['SALE_REST_V3_BASKET_ITEM_PRODUCT_XML_ID'] = 'Externer Code des Produktes';
+$MESS['SALE_REST_V3_BASKET_ITEM_PROPERTIES'] = 'Eigenschaften der Warenkorbposition';
+$MESS['SALE_REST_V3_BASKET_ITEM_QUANTITY'] = 'Menge';
+$MESS['SALE_REST_V3_BASKET_ITEM_RESERVATIONS'] = 'Reservierungen der Warenkorbposition';
+$MESS['SALE_REST_V3_BASKET_ITEM_RESERVED_QUANTITY'] = 'Reservierte Menge';
+$MESS['SALE_REST_V3_BASKET_ITEM_SORT'] = 'Sortierung der Position';
+$MESS['SALE_REST_V3_BASKET_ITEM_TYPE'] = 'Typ der Warenkorbposition';
+$MESS['SALE_REST_V3_BASKET_ITEM_VAT_AMOUNT'] = 'MwSt.-Betrag der Position';
+$MESS['SALE_REST_V3_BASKET_ITEM_VAT_INCLUDED'] = 'MwSt. im Preis enthalten';
+$MESS['SALE_REST_V3_BASKET_ITEM_VAT_RATE'] = 'MwSt.-Satz';
+$MESS['SALE_REST_V3_BASKET_ITEM_WEIGHT'] = 'Gewicht der Produkteinheit';
+$MESS['SALE_REST_V3_BASKET_ITEM_WITHOUT_PRODUCT_PROVIDER'] = 'Position manuell hinzugefügt';
+$MESS['SALE_REST_V3_BASKET_ITEM_XML_ID'] = 'Externer Code der Warenkorbposition';

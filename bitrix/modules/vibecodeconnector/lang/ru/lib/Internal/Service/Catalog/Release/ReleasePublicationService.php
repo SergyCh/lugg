@@ -1,0 +1,3 @@
+<?php
+
+$MESS['VIBECODECONNECTOR_RELEASE_DEFAULT_CHANGELOG'] = 'Обновление до версии #VERSION#';

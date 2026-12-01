@@ -1,3 +1,2 @@
-<?
-$MESS["BPIEBA_CONDITION"] = "Typ Warunku";
-?>
+<?php
+$MESS["BPIEBA_CONDITION"] = "Typ warunku";

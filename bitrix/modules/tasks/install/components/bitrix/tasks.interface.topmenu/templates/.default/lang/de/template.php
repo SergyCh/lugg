@@ -1,4 +1,5 @@
 <?php
+$MESS["TASKS_PANEL_NAV_ARIA_LABEL"] = "Aufgabenseiten";
 $MESS["TASKS_PANEL_TAB_ALL"] = "Alle";
 $MESS["TASKS_PANEL_TAB_APPLICATIONS_MSGVER_1"] = "Market";
 $MESS["TASKS_PANEL_TAB_CONFIG_PERMISSIONS"] = "Zugriffsrechte";
@@ -9,6 +10,7 @@ $MESS["TASKS_PANEL_TAB_KANBAN"] = "Kanban";
 $MESS["TASKS_PANEL_TAB_MANAGE"] = "Beaufsichtige";
 $MESS["TASKS_PANEL_TAB_PROJECTS"] = "Projekte";
 $MESS["TASKS_PANEL_TAB_RECYCLEBIN"] = "Papierkorb";
+$MESS["TASKS_PANEL_TAB_REGULAR_TASKS"] = 'Aufgaben mit Wiederholung';
 $MESS["TASKS_PANEL_TAB_REPORTBOARD"] = "Berichtstafel";
 $MESS["TASKS_PANEL_TAB_REPORTS"] = "Berichte";
 $MESS["TASKS_PANEL_TAB_SCRUM"] = "Scrum";

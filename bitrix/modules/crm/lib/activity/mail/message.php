@@ -9,8 +9,6 @@ use Bitrix\Crm\Item;
 use Bitrix\Crm\Security\PermissionToken;
 use Bitrix\Crm\Service\Container;
 use Bitrix\Main\ArgumentException;
-use Bitrix\Mail\Internals\UserSignatureTable;
-use Bitrix\Main\Engine\CurrentUser;
 use Bitrix\Main\Error;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
@@ -53,7 +51,7 @@ class Message
 		$uriView->addParams([
 			'site_id' => SITE_ID,
 			'sessid' => bitrix_sessid_get(),
-			'ajax_action' => 'ACTIVITY_VIEW',
+			'action' => 'view',
 			'activity_id' => $id
 		]);
 
@@ -151,7 +149,8 @@ class Message
 		int $permission = self::PERMISSION_READ,
 		array $activities = [],
 		?string $permissionToken = null,
-		bool $useActivityProviderPermissions = false
+		bool $useActivityProviderPermissions = false,
+		?int $userId = null,
 	): Main\Result
 	{
 		$result = new Main\Result();
@@ -173,8 +172,13 @@ class Message
 		{
 			$ownerTypeId = $activity['OWNER_TYPE_ID'];
 			$ownerId = $activity['OWNER_ID'];
+			$userPermissions = $userId === null
+				? null
+				: Container::getInstance()->getUserPermissions($userId)->getCrmPermissions()
+			;
+			$permissionUserId = $userId ?? \CCrmSecurityHelper::getCurrentUserId();
 
-			if (\CCrmActivity::CheckReadPermission($ownerTypeId, $ownerId))
+			if (\CCrmActivity::CheckReadPermission($ownerTypeId, $ownerId, $userPermissions))
 			{
 				return $result;
 			}
@@ -183,7 +187,7 @@ class Message
 			if (
 				$useActivityProviderPermissions
 				&& $provider
-				&& $provider::checkReadPermission($activity, \CCrmSecurityHelper::getCurrentUserId())
+				&& $provider::checkReadPermission($activity, $permissionUserId)
 			)
 			{
 				return $result;
@@ -195,7 +199,7 @@ class Message
 				&& PermissionToken::canViewActivity(
 					$permissionToken,
 					(int)($activity['ID'] ?? 0),
-					\CCrmSecurityHelper::getCurrentUserId(),
+					$permissionUserId,
 				)
 			)
 			{
@@ -241,72 +245,45 @@ class Message
 		return $contact;
 	}
 
-	protected static function getGeneralSignature()
-	{
-		static $generalSignature;
-
-		if (is_null($generalSignature))
-		{
-			global $USER;
-			$userId = $USER->getId();
-
-			$signatureList = UserSignatureTable::getList([
-				'select' => ["SIGNATURE"],
-				'order' => ['ID' => 'desc'],
-				'filter' => [
-					'=SENDER' => '',
-					'USER_ID' => $userId,
-				],
-				'limit' => 1,
-			])->fetchAll();
-
-			$generalSignature = $signatureList[0]['SIGNATURE'] ?? '';
-		}
-
-		return $generalSignature;
-	}
-
+	/**
+	 * @deprecated Signatures no longer belong to CRM: the mail module answers the core event
+	 *             OnMailSenderListBuild and hands the signature over already picked for the sender.
+	 *             This method stays only for callers outside the monorepo and works through that
+	 *             path, so for a sender of the current user it returns the same signature as every
+	 *             other consumer.
+	 *
+	 *             Behaviour differs in one case. An address that is not among the senders available
+	 *             to the current user now yields an empty string; it used to yield the general
+	 *             signature of the user - the one bound to no sender at all. A signature is resolved
+	 *             for a specific sender now, and an address nobody can send from is not one, so
+	 *             there is nothing to resolve it against.
+	 *
+	 *             To get the same data the new way, read the sender list with its signatures
+	 *             (@see below): every sender carries the signature picked for it. An address missing
+	 *             from that list has no signature by design.
+	 * @see \Bitrix\Main\Mail\Sender::prepareUserMailboxesWithSignatures() for the whole sender
+	 *      list with signatures, or self::getSenderList() for the CRM plain text shape.
+	 */
 	public static function getSignature($email, $name)
 	{
-		$userId = CurrentUser::get()->getId();
+		$context = self::getSenderContext();
+		$senderKey = self::findSenderKey(
+			(array)($context['senders'] ?? []),
+			trim((string)$email),
+			trim((string)$name),
+		);
 
-		$signatureList = UserSignatureTable::getList([
-			'select' => ["SIGNATURE"],
-			'order' => ['ID' => 'desc'],
-			'filter' => [
-				'=SENDER' => (trim($name).' <'.trim($email).'>'),
-				'=USER_ID' => $userId,
-			],
-			'limit' => 1,
-		])->fetchAll();
-
-		if (isset($signatureList[0]['SIGNATURE']))
-		{
-			return $signatureList[0]['SIGNATURE'];
-		}
-		else
-		{
-			// Old signature format
-			$signatureList = UserSignatureTable::getList([
-				'select' => ["SIGNATURE"],
-				'order' => ['ID' => 'desc'],
-				'filter' => [
-					'=SENDER' => trim($email),
-					'=USER_ID' => $userId,
-				],
-				'limit' => 1,
-			])->fetchAll();
-		}
-
-		return $signatureList[0]['SIGNATURE'] ?? self::getGeneralSignature();
+		return self::resolveSenderSignature($context, $senderKey);
 	}
 
 	public static function getSenderList(): array
 	{
-		$mailboxes = Sender::prepareUserMailboxes();
+		$context = self::getSenderContext();
+		$signaturesById = self::indexSignaturesById($context);
+		$signaturesBySender = (array)($context['signaturesBySender'] ?? []);
 		$senders = [];
 
-		foreach ($mailboxes as $sender)
+		foreach ((array)($context['senders'] ?? []) as $sender)
 		{
 			$builtContact = self::buildContact([
 				'email' => $sender['email'] ?? '',
@@ -314,7 +291,12 @@ class Message
 				'id' => $sender['userId'] ?? 0,
 				'isUser' => true,
 			]);
-			$builtContact['signature'] = Converter::htmlToText(self::getSignature($sender['email'], $sender['name']));
+			$signature = self::resolveSelectedSignatureText(
+				(string)($sender['formated'] ?? ''),
+				$signaturesById,
+				$signaturesBySender,
+			);
+			$builtContact['signature'] = $signature === '' ? '' : Converter::htmlToText($signature);
 
 			$senders[] = $builtContact;
 		}
@@ -323,6 +305,138 @@ class Message
 			todo: Choosing a preferred email based on the history of correspondence
 		*/
 		return $senders;
+	}
+
+	/**
+	 * Modules are updated independently, so crm can reach a portal before the main version
+	 * that publishes the signature API. Without the core method the sender list is still built,
+	 * just without signatures.
+	 *
+	 * Drop this fallback together with hasCoreSignatureContext() and getPlainSenderList()
+	 * once the main version carrying prepareUserMailboxesWithSignatures() is delivered to clients.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function getSenderContext(): array
+	{
+		if (!static::hasCoreSignatureContext())
+		{
+			return ['senders' => static::getPlainSenderList()];
+		}
+
+		return Sender::prepareUserMailboxesWithSignatures();
+	}
+
+	protected static function hasCoreSignatureContext(): bool
+	{
+		return method_exists(Sender::class, 'prepareUserMailboxesWithSignatures');
+	}
+
+	/**
+	 * @return array<int, mixed>
+	 */
+	protected static function getPlainSenderList(): array
+	{
+		return Sender::prepareUserMailboxes();
+	}
+
+	/**
+	 * @param array<string, mixed> $context sender list enriched with signatures
+	 */
+	private static function resolveSenderSignature(array $context, string $senderKey): string
+	{
+		return self::resolveSelectedSignatureText(
+			$senderKey,
+			self::indexSignaturesById($context),
+			(array)($context['signaturesBySender'] ?? []),
+		);
+	}
+
+	/**
+	 * @param array<string, mixed> $context
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function indexSignaturesById(array $context): array
+	{
+		$signaturesById = [];
+		foreach ((array)($context['signatures'] ?? []) as $signature)
+		{
+			$id = is_array($signature) ? (int)($signature['id'] ?? 0) : 0;
+			if ($id > 0)
+			{
+				$signaturesById[$id] = $signature;
+			}
+		}
+
+		return $signaturesById;
+	}
+
+	/**
+	 * Signature text the core preselected for the sender, with macros already resolved.
+	 *
+	 * @param array<int, array<string, mixed>> $signaturesById
+	 * @param array<string, mixed> $signaturesBySender
+	 */
+	private static function resolveSelectedSignatureText(
+		string $senderKey,
+		array $signaturesById,
+		array $signaturesBySender,
+	): string
+	{
+		if ($senderKey === '')
+		{
+			return '';
+		}
+
+		$selectedId = (int)($signaturesBySender[$senderKey]['selectedSignatureId'] ?? 0);
+		$signature = $signaturesById[$selectedId] ?? null;
+		if (!is_array($signature))
+		{
+			return '';
+		}
+
+		$senderTexts = (array)($signature['senderTexts'] ?? []);
+
+		return (string)($senderTexts[$senderKey] ?? $signature['signature'] ?? '');
+	}
+
+	/**
+	 * @param array<int, mixed> $senders
+	 */
+	private static function findSenderKey(array $senders, string $email, string $name): string
+	{
+		if ($email === '')
+		{
+			return '';
+		}
+
+		$fallbackKey = '';
+		foreach ($senders as $sender)
+		{
+			if (!is_array($sender))
+			{
+				continue;
+			}
+
+			$senderEmail = trim((string)($sender['email'] ?? ''));
+			$key = (string)($sender['formated'] ?? '');
+			if ($key === '' || mb_strtolower($senderEmail) !== mb_strtolower($email))
+			{
+				continue;
+			}
+
+			if (trim((string)($sender['name'] ?? '')) === $name)
+			{
+				return $key;
+			}
+
+			if ($fallbackKey === '')
+			{
+				$fallbackKey = $key;
+			}
+		}
+
+		return $fallbackKey;
 	}
 
 	/**
@@ -1018,7 +1132,8 @@ class Message
 		array $activity,
 		$showPortalContactNames = true,
 		?string $permissionToken = null,
-		bool $useActivityProviderPermissions = false
+		bool $useActivityProviderPermissions = false,
+		?int $userId = null,
 	): Main\Result
 	{
 		$header = [];
@@ -1037,7 +1152,8 @@ class Message
 			self::PERMISSION_READ,
 			[$activity],
 			$permissionToken,
-			$useActivityProviderPermissions
+			$useActivityProviderPermissions,
+			$userId,
 		);
 		$headerResult->addErrors($checkActivityPermissionResult->getErrors());
 
@@ -1196,7 +1312,7 @@ class Message
 		return $headerResult;
 	}
 
-	public static function getMessageBody($id): Main\Result
+	public static function getMessageBody($id, ?int $userId = null): Main\Result
 	{
 		$checkModules = self::checkModules();
 		if (!$checkModules->isSuccess())
@@ -1220,7 +1336,11 @@ class Message
 			],
 		);
 
-		$checkActivities = self::checkActivityPermission(self::PERMISSION_READ, $activities);
+		$checkActivities = self::checkActivityPermission(
+			self::PERMISSION_READ,
+			$activities,
+			userId: $userId,
+		);
 		if (!$checkActivities->isSuccess())
 		{
 			return (new Main\Result())->addErrors($checkActivities->getErrors());

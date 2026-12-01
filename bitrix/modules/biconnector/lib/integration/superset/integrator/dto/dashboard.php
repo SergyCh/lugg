@@ -15,6 +15,9 @@ final class Dashboard
 		public bool $published,
 		public array $nativeFilterConfig,
 		public ?DateTime $dateModify,
+		public array $jsonMetadata = [],
+		public ?string $positionJson = null,
+		public ?string $jsonMetadataSource = null,
 	)
 	{}
 }

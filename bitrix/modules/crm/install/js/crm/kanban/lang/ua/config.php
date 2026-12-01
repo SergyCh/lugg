@@ -14,3 +14,4 @@ $MESS["CRM_GRID_HINT_FOR_NOT_VISIBLE_SMART_INVOICE_TITLE"] = "Рахунки з�
 $MESS["CRM_KANBAN_ACTION_ERROR"] = "Не вдалося виконати дію. Оновіть сторінку й спробуйте ще раз.";
 $MESS["CRM_KANBAN_COLUMN_HIDDEN_SUM"] = "Сума прихована адміністратором";
 $MESS["CRM_KANBAN_ITEM_COUNTER_LIMIT_IS_EXCEEDED"] = "Лічильник не працює, коли багато незакритих справ. Закрити їх можна в розділі «Мої справи».";
+$MESS["CRM_KANBAN_MODE_ACTIVITIES_DISABLED"] = "Режим «Справи» було вимкнено адміністратором.";

@@ -8,6 +8,8 @@ $MESS["SALE_DELETE"] = "Löschen";
 $MESS["SALE_DELETE_DESCR"] = "Profil löschen";
 $MESS["SALE_DETAIL"] = "Ändern";
 $MESS["SALE_DETAIL_DESCR"] = "Profil bearbeiten";
+$MESS['STPPL_DELETE_ARIA'] = 'Profil #NAME# löschen';
 $MESS["STPPL_DELETE_CONFIRM"] = "Sind Sie sicher, dass  Sie dieses Profil  löschen wollen?";
+$MESS['STPPL_DETAIL_ARIA'] = 'Profil #NAME# bearbeiten';
 $MESS["STPPL_EMPTY_PROFILE_LIST"] = "Es gibt keine Profile";
 ?>

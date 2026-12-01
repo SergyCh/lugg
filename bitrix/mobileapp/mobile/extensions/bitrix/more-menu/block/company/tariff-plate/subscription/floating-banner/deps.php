@@ -6,6 +6,7 @@ return [
 		'layout/pure-component',
 		'layout/ui/floating-promo',
 		'loc/ai',
+		'more-menu/block/company/app-font-scale',
 		'require-lazy',
 		'toast',
 		'tokens',

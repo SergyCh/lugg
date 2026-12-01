@@ -1,3 +1,5 @@
 <?php
+$MESS["TASKS_V2_NOTIFY_REPLICATE_TEMPLATE_CREATED"] = "Plantilla de tarea recurrente creada.";
+$MESS["TASKS_V2_NOTIFY_REPLICATE_TEMPLATE_OPEN"] = "Abrir";
 $MESS["TASKS_V2_NOTIFY_TASK_CREATED"] = "La tarea se creó.";
 $MESS["TASKS_V2_NOTIFY_TASK_DO_VIEW"] = "Ver";

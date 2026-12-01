@@ -7,7 +7,7 @@ $MESS["ID_TIP"] = "Өрісте блог хабарламасының идент
 $MESS["PAGE_VAR_TIP"] = "Блогтың парақшасы берілетін айнымалының аты көрсетіледі.";
 $MESS["PATH_TO_BLOG_CATEGORY_TIP"] = "Санат бойынша сүзгімен блог парақшасына жол көрсетіледі. Мысалы: blog_filter.php?page=blog&blog=#blog#&category=#category#.";
 $MESS["PATH_TO_BLOG_TIP"] = "Блогтың басты парақшасына жол көрсетіледі. Мысалы: blog_blog.php?page=blog&blog=#blog#.";
-$MESS["PATH_TO_POST_EDIT_TIP"] = "Блог хабарламасын редакциялау парақшасына жол көрсетіледі. Мысалы: blog_p_edit.php?page=post_edit&blog=#blog#&post_id=#post_id#.";
+$MESS["PATH_TO_POST_EDIT_TIP"] = "Блог хабарламасын өңдеу парақшасына жол көрсетіледі. Мысалы: blog_p_edit.php?page=post_edit&blog=#blog#&post_id=#post_id#.";
 $MESS["PATH_TO_SMILE_TIP"] = "Смайлдары бар бумаға апаратын жол көрсетіледі.";
 $MESS["PATH_TO_USER_TIP"] = "Пайдаланушы профилінің парақшасына жол көрсетіледі. Мысалы: blog_user.php?page=user&user_id=#user_id#.";
 $MESS["POST_PROPERTY_TIP"] = "Хабарламаны егжей-тегжейлі қарау кезінде қосымша көрсетілуі тиіс пайдаланушы хабарламасының қасиеттерін белгілеңіз.";

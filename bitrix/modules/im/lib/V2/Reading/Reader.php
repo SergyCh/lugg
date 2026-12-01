@@ -3,10 +3,17 @@ declare(strict_types=1);
 
 namespace Bitrix\Im\V2\Reading;
 
+use Bitrix\Im\Model\AnchorTable;
 use Bitrix\Im\Model\ChatTable;
+use Bitrix\Im\Model\MessageTable;
+use Bitrix\Im\Model\MessageUnreadTable;
+use Bitrix\Im\Model\RecentTable;
+use Bitrix\Im\Model\RelationTable;
 use Bitrix\Im\V2\Anchor;
 use Bitrix\Im\V2\Async\Promise\BackgroundJobPromise;
 use Bitrix\Im\V2\Chat;
+use Bitrix\Im\V2\Chat\Tree\ChatTreeFilterFactory;
+use Bitrix\Im\V2\Chat\Tree\ChatTreeScope;
 use Bitrix\Im\V2\Chat\Tree\ChatTreeScopeFactory;
 use Bitrix\Im\V2\Chat\Type\ChatsByType;
 use Bitrix\Im\V2\Chat\Type\TypeRegistry;
@@ -17,10 +24,15 @@ use Bitrix\Im\V2\MessageCollection;
 use Bitrix\Im\V2\Entity\User\User;
 use Bitrix\Im\V2\Relation\LastIdUpdater;
 use Bitrix\Main\Loader;
+use Bitrix\Main\ORM\Query\Query;
 use Bitrix\Im\V2\Sync;
 
 class Reader
 {
+	// stays below the MySQL eq_range_index_dive_limit default of 200: past that bound the optimizer
+	// estimates IN() by table statistics instead of index dives and drops the range plan
+	private const NOTIFICATION_FETCH_CHUNK_SIZE = 199;
+
 	public function __construct(
 		protected readonly View\ViewUpdater $viewUpdater,
 		protected readonly View\ViewProvider $viewProvider,
@@ -30,6 +42,7 @@ class Reader
 		protected readonly RecentReader $recentReader,
 		protected readonly LastIdUpdater $lastIdUpdater,
 		protected readonly ChatTreeScopeFactory $chatTreeScopeFactory,
+		protected readonly ChatTreeFilterFactory $chatTreeFilterFactory,
 		protected readonly TypeRegistry $typeRegistry,
 	) {}
 
@@ -165,7 +178,7 @@ class Reader
 		$endMessage = $messages[$maxId];
 		$previousLastId = $chat->getRelationByUserId($userId)?->getLastId() ?? 0;
 
-		$this->counterUpdater->delete()->toMessage($endMessage, $userId)->execute();
+		$counterDeleteResult = $this->counterUpdater->delete()->toMessage($endMessage, $userId)->execute();
 		$counter = $this->counterProvider->getForUser($chat->getChatId(), $userId);
 
 		$viewedMessages = $this->viewUpdater->add($messages->withContextUser($userId)->fillViewed(), $userId);
@@ -175,8 +188,26 @@ class Reader
 
 		$this->recentReader->updateDateUpdate($userId, $chat->getChatId());
 
-		// Must run after the counter delete / LAST_ID update above so the resolver sees the post-read unread state.
-		$this->recentReader->recomputeCollabPreviewSourceOnRead($chat, $userId);
+		// Must run after the counter delete / LAST_ID update above so the resolver sees the post-read unread
+		// state. An idle repeated hit moves nothing the resolver reads, so it would return what the previous
+		// recompute already stored - and that resolver pass is the part of the hit that grows with the number
+		// of the collab's children.
+		// The guard is therefore the convergence rule of the uniform send-time pointer as well
+		// (\Bitrix\Im\V2\Recent\PreviewSource\CollabPreviewSourcePiggyback): a recipient the shared pointer
+		// does not fit keeps it until the first hit that changes their read state, not until any read.
+		// The cleared counter is a term of its own, not a consequence of the other two: the cursor and the
+		// view records describe what the hit was asked to read, while the counter rows are what the resolver
+		// reads. A hit carrying only an own message views nothing (own messages never become view records)
+		// and moves no cursor, yet its delete clears every counter row up to that message.
+		$isReadStateChanged =
+			$maxId > $previousLastId
+			|| !empty($viewedMessages->getIds())
+			|| $counterDeleteResult->hasDeleted()
+		;
+		if ($isReadStateChanged)
+		{
+			$this->recentReader->recomputeCollabPreviewSourceOnRead($chat, $userId);
+		}
 
 		\CIMNotify::DeleteBySubTag("IM_MESS_{$chat->getChatId()}_{$userId}", false, false);
 
@@ -241,20 +272,37 @@ class Reader
 		(new Message\Event\AfterReadAllChatsEvent($userId))->send();
 	}
 
-	public function readAllByRecentSection(string $recentSection, int $userId, ?int $parentId): void
+	/**
+	 * @param UnreadSources|null $sources what {@see self::findUnreadSources()} found for the user: a caller
+	 *        reading several sections probes once and passes it to each of them; null looks up every store
+	 */
+	public function readAllByRecentSection(
+		string $recentSection,
+		int $userId,
+		?int $parentId,
+		?UnreadSources $sources = null,
+	): void
 	{
+		$sources ??= UnreadSources::all();
 		$scope = $this->chatTreeScopeFactory->forRecentSection($recentSection, $parentId);
-		if (!$scope->isPossible())
+		if ($sources->isEmpty() || !$scope->isPossible())
 		{
 			return;
 		}
 
-		$counterResult = $this->counterUpdater->delete()->byTreeScope($scope)->forUser($userId)->execute();
-		$counterChatIds = Normalize::uniquePositiveIntegers($counterResult->getChatIds() ?? []);
-		$this->lastIdUpdater->updateByChatIds($counterChatIds, $userId);
+		$counterChatIds = [];
+		if ($sources->counters)
+		{
+			$counterResult = $this->counterUpdater->delete()->byTreeScope($scope)->forUser($userId)->execute();
+			$counterChatIds = Normalize::uniquePositiveIntegers($counterResult->getChatIds() ?? []);
+			$this->lastIdUpdater->updateByChatIds($counterChatIds, $userId);
+		}
 
-		$recentChatIds = $this->recentReader->readByTreeScope($userId, $scope);
-		$anchorChatIds = $this->anchorReadService->readByTreeScope($scope, $userId)->getResult() ?? [];
+		$recentChatIds = $sources->recent ? $this->recentReader->readByTreeScope($userId, $scope) : [];
+		$anchorChatIds = $sources->anchors
+			? ($this->anchorReadService->readByTreeScope($scope, $userId)->getResult() ?? [])
+			: []
+		;
 
 		$affectedChatIds = $this->collectAffectedChatIds($counterChatIds, $recentChatIds, $anchorChatIds);
 		if (empty($affectedChatIds))
@@ -266,10 +314,48 @@ class Reader
 		$this->sendAfterReadChatsByTypeBatchEvents($userId, $affectedChatIds);
 	}
 
+	/**
+	 * One indexed lookup per store by the user, each stopping at the first row.
+	 */
+	public function findUnreadSources(int $userId): UnreadSources
+	{
+		if ($userId <= 0)
+		{
+			return new UnreadSources(false, false, false);
+		}
+
+		return new UnreadSources(
+			counters: $this->hasAnyRow(MessageUnreadTable::query()->setSelect(['CHAT_ID'])->where('USER_ID', $userId)),
+			recent: $this->hasAnyRow(
+				RecentTable::query()->setSelect(['ITEM_CID'])->where('USER_ID', $userId)->where('UNREAD', 'Y')
+			),
+			anchors: $this->hasAnyRow(AnchorTable::query()->setSelect(['CHAT_ID'])->where('USER_ID', $userId)),
+		);
+	}
+
 	public function readChildren(Chat $chat, int $userId): void
 	{
-		$scope = $this->chatTreeScopeFactory->forParent($chat->getId());
+		// most chats have no children: skip the subtree queries below
+		if (!$this->hasChildren($chat->getId()))
+		{
+			return;
+		}
 
+		$this->readChildrenInScope($chat, $userId, $this->chatTreeScopeFactory->forParent($chat->getId()));
+	}
+
+	/**
+	 * Reads the threads of a chat and only them, unlike {@see Reader::readChildren} which takes the whole
+	 * subtree: "read all" of the thread list must not clear the unread of nested chats living their own life
+	 * under the same parent: the channels and task chats of a project keep their counters.
+	 */
+	public function readCommentChildren(Chat $chat, int $userId): void
+	{
+		$this->readChildrenInScope($chat, $userId, $this->chatTreeScopeFactory->forCommentChildren($chat->getId()));
+	}
+
+	private function readChildrenInScope(Chat $chat, int $userId, ChatTreeScope $scope): void
+	{
 		$counterResult = $this->counterUpdater->delete()->byTreeScope($scope)->forUser($userId)->execute();
 		$counterChatIds = Normalize::uniquePositiveIntegers($counterResult->getChatIds() ?? []);
 
@@ -281,14 +367,92 @@ class Reader
 			$this->lastIdUpdater->updateByChatIds($counterChatIds, $userId);
 		}
 
+		// runs before the early return below: chat notifications may outlive already cleared counters
+		$this->deleteChildrenNotifications($scope, $userId);
+
 		$affectedChatIds = $this->collectAffectedChatIds($counterChatIds, $recentChatIds, $anchorChatIds);
 		if (empty($affectedChatIds))
 		{
 			return;
 		}
 
-		(new Pull\ReadChildren($chat, $userId))->send();
+		(new Pull\ReadChildren($chat, $userId, $scope))->send();
 		$this->sendAfterReadChatsByTypeBatchEvents($userId, $affectedChatIds);
+	}
+
+	private function hasAnyRow(Query $query): bool
+	{
+		return is_array($query->setLimit(1)->fetch());
+	}
+
+	private function hasChildren(int $chatId): bool
+	{
+		return ChatTable::query()
+			->setSelect(['ID'])
+			->where('PARENT_ID', $chatId)
+			->setLimit(1)
+			->fetch() !== false
+		;
+	}
+
+	private function deleteChildrenNotifications(ChatTreeScope $scope, int $userId): void
+	{
+		$childChatIds = $this->getChildChatIdsWithRelation($scope, $userId);
+		if (empty($childChatIds))
+		{
+			return;
+		}
+
+		$subTags = [];
+		foreach ($childChatIds as $childChatId)
+		{
+			$subTags[] = "IM_MESS_{$childChatId}_{$userId}";
+		}
+
+		$notificationIds = $this->getNotificationIdsBySubTags($subTags);
+		if (empty($notificationIds))
+		{
+			return;
+		}
+
+		// null sub tag mirrors CIMNotify::DeleteBySubTag($subTag, false, false): with pullActive = false
+		// it nulls the sub tag before deleteList(), so the push queue cleanup by sub tag is skipped there too
+		\CIMNotify::deleteList($notificationIds, ['NOTIFY_SUB_TAG' => null]);
+	}
+
+	/**
+	 * @param string[] $subTags
+	 * @return int[]
+	 */
+	private function getNotificationIdsBySubTags(array $subTags): array
+	{
+		$notificationIds = [];
+		foreach (array_chunk($subTags, self::NOTIFICATION_FETCH_CHUNK_SIZE) as $chunk)
+		{
+			$rows = MessageTable::query()
+				->setSelect(['ID'])
+				->whereIn('NOTIFY_SUB_TAG', $chunk)
+				->fetchAll()
+			;
+
+			array_push($notificationIds, ...array_column($rows, 'ID'));
+		}
+
+		return Normalize::uniquePositiveIntegers($notificationIds);
+	}
+
+	/**
+	 * @return int[]
+	 */
+	private function getChildChatIdsWithRelation(ChatTreeScope $scope, int $userId): array
+	{
+		return $this->chatTreeFilterFactory->forTreeScope($scope)->fetchChatIds(
+			static fn () => RelationTable::query()
+				->setSelect(['CHAT_ID'])
+				->setDistinct()
+				->where('USER_ID', $userId),
+			'CHAT_ID',
+		);
 	}
 
 	/**

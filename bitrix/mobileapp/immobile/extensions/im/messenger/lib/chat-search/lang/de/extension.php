@@ -1,6 +1,23 @@
 <?php
+$MESS['IMMOBILE_SEARCH_CHATS_SECTION'] = 'Chats';
+$MESS['IMMOBILE_SEARCH_CHATS_SHOW_MORE'] = 'Mehr anzeigen';
 $MESS["IMMOBILE_SEARCH_EXPERIMENTAL_EMPTY_ITEM"] = "Keine Einträge gefunden.";
 $MESS["IMMOBILE_SEARCH_EXPERIMENTAL_LOADING_ITEM"] = "Wird geladen...";
 $MESS["IMMOBILE_SEARCH_EXPERIMENTAL_RECENT_SECTION"] = "Zuletzt gesucht";
 $MESS["IMMOBILE_SEARCH_EXPERIMENTAL_RECENT_USERS_SECTION"] = "Zuletzt verwendete Chats";
 $MESS["IMMOBILE_SEARCH_EXPERIMENTAL_SEARCHING_ITEM"] = "Suchen";
+$MESS['IMMOBILE_SEARCH_MESSAGES_EMPTY_DESCRIPTION'] = 'Für die Suchanfrage "#QUERY#" wurden weder Chats noch Nachrichten gefunden. Überprüfen Sie die Schreibweise oder ändern Sie die Suchanfrage.';
+$MESS['IMMOBILE_SEARCH_MESSAGES_EMPTY_TITLE'] = 'Es wurden keine Einträge gefunden.';
+$MESS['IMMOBILE_SEARCH_MESSAGES_ERROR_DESCRIPTION'] = 'Die Anfrage wurde gespeichert. Versuchen Sie es erneut.';
+$MESS['IMMOBILE_SEARCH_MESSAGES_ERROR_RETRY'] = 'Wiederholen';
+$MESS['IMMOBILE_SEARCH_MESSAGES_ERROR_TITLE'] = 'Suche: Keine Antwort';
+$MESS['IMMOBILE_SEARCH_MESSAGES_LOADING'] = 'Wird geladen';
+$MESS['IMMOBILE_SEARCH_MESSAGES_LOAD_MORE'] = 'Mehr laden...';
+$MESS['IMMOBILE_SEARCH_MESSAGES_OPENLINE_WEB_BUTTON'] = 'Im Browser öffnen';
+$MESS['IMMOBILE_SEARCH_MESSAGES_OPENLINE_WEB_DESCRIPTION'] = 'Dieser Chat aus dem Kommunikationskanal lässt sich in der App noch nicht öffnen. Die Suche und die Ergebnisse bleiben erhalten.';
+$MESS['IMMOBILE_SEARCH_MESSAGES_OPENLINE_WEB_TITLE'] = 'Chat wird im Browser geöffnet';
+$MESS['IMMOBILE_SEARCH_MESSAGES_RESULT_UNAVAILABLE'] = 'Dieses Ergebnis ist nicht mehr verfügbar.';
+$MESS['IMMOBILE_SEARCH_MESSAGES_SECTION'] = 'Nachrichten';
+$MESS['IMMOBILE_SEARCH_MESSAGES_SORT_DATE'] = 'Nach Datum';
+$MESS['IMMOBILE_SEARCH_MESSAGES_SORT_RELEVANCE'] = 'Nach Relevanz';
+$MESS['IMMOBILE_SEARCH_MESSAGES_SORT_TITLE'] = 'Sortierung';

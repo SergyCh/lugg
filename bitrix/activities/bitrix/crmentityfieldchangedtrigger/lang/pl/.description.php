@@ -1,0 +1,27 @@
+<?php
+$MESS["BP_CRM_AUTOMATED_SOLUTION_FCT_DESCR_DESCR"] = "Wyzwalane po zmianie pola zautomatyzowanego rozwiązania.";
+$MESS["BP_CRM_AUTOMATED_SOLUTION_FCT_DESCR_NAME"] = "Zaktualizowano pole rozwiązania zautomatyzowanego";
+$MESS["BP_CRM_AUTOMATED_SOLUTION_FCT_DESCR_NAME_MSGVER_1"] = "Zaktualizowano rozwiązanie zautomatyzowane";
+$MESS["BP_CRM_COMPANY_FCT_DESCR_DESCR"] = "Wyzwalane po zmianie pola firmy.";
+$MESS["BP_CRM_COMPANY_FCT_DESCR_NAME"] = "Zaktualizowano pole firmy";
+$MESS["BP_CRM_COMPANY_FCT_DESCR_NAME_MSGVER_1"] = "Zaktualizowano firmę";
+$MESS["BP_CRM_CONTACT_FCT_DESCR_DESCR"] = "Wyzwalane po zmianie pola kontaktu.";
+$MESS["BP_CRM_CONTACT_FCT_DESCR_NAME"] = "Zaktualizowano pole kontaktu";
+$MESS["BP_CRM_CONTACT_FCT_DESCR_NAME_MSGVER_1"] = "Zaktualizowano kontakt";
+$MESS["BP_CRM_DEAL_FCT_DESCR_DESCR"] = "Wyzwalane po zmianie pola deala.";
+$MESS["BP_CRM_DEAL_FCT_DESCR_NAME"] = "Zaktualizowano pole deala";
+$MESS["BP_CRM_DEAL_FCT_DESCR_NAME_MSGVER_1"] = "Zaktualizowano deal";
+$MESS["BP_CRM_DYNAMIC_FCT_DESCR_DESCR"] = "Wyzwalane po zmianie pola SPA.";
+$MESS["BP_CRM_DYNAMIC_FCT_DESCR_NAME"] = "Zaktualizowano pole Inteligentnej automatyzacji procesów";
+$MESS["BP_CRM_DYNAMIC_FCT_DESCR_NAME_MSGVER_1"] = "Zaktualizowano Inteligentną automatyzację procesów";
+$MESS["BP_CRM_LEAD_FCT_DESCR_DESCR"] = "Wyzwalane po zmianie pola leada.";
+$MESS["BP_CRM_LEAD_FCT_DESCR_NAME"] = "Zaktualizowano pole leada";
+$MESS["BP_CRM_LEAD_FCT_DESCR_NAME_MSGVER_1"] = "Zaktualizowano lead";
+$MESS["BP_CRM_ORDER_FCT_DESCR_NAME"] = "Zaktualizowano pole zamówienia";
+$MESS["BP_CRM_ORDER_FCT_DESCR_NAME_MSGVER_1"] = "Zaktualizowano zamówienie";
+$MESS["BP_CRM_QUOTE_FCT_DESCR_DESCR"] = "Wyzwalane po zmianie pola oferty.";
+$MESS["BP_CRM_QUOTE_FCT_DESCR_NAME"] = "Zaktualizowano pole oferty";
+$MESS["BP_CRM_QUOTE_FCT_DESCR_NAME_MSGVER_1"] = "Zaktualizowano ofertę";
+$MESS["BP_CRM_SMART_INVOICE_FCT_DESCR_DESCR"] = "Wyzwalane po zmianie pola faktury.";
+$MESS["BP_CRM_SMART_INVOICE_FCT_DESCR_NAME"] = "Zaktualizowano pole faktury";
+$MESS["BP_CRM_SMART_INVOICE_FCT_DESCR_NAME_MSGVER_1"] = "Zaktualizowano fakturę";

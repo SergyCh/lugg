@@ -1,3 +1,4 @@
+import { Type } from 'main.core';
 import { defineComponent, PropType } from 'ui.vue3';
 
 import { Header } from './header';
@@ -6,7 +7,7 @@ import { Assessment } from './blocks/assessment';
 import { TextBlock } from './blocks/text-block';
 import { TrailingSpacerBlock } from './blocks/trailing-spacer-block';
 
-import { type AssessmentSettingData, type ViewData } from '../types';
+import { type AssessmentSettingData, type DrawerRequest, type ViewData } from '../types';
 
 import '../css/index';
 
@@ -32,8 +33,16 @@ export const App = defineComponent({
 			type: Object as PropType<ViewData>,
 			required: true,
 		},
+		ownerTypeId: {
+			type: Number,
+			required: true,
+		},
 		shareLink: {
 			type: String,
+			default: null,
+		},
+		targetBlock: {
+			type: String as PropType<DrawerRequest['targetBlock']>,
 			default: null,
 		},
 	},
@@ -53,16 +62,56 @@ export const App = defineComponent({
 		};
 	},
 
-	setup(): { anchoredBlockElements: Record<string, AnchoredBlockElement> }
+	setup(): { anchoredBlockElements: Record<string, AnchoredBlockElement>; isUnmounted: boolean }
 	{
 		return {
 			anchoredBlockElements: {},
+			isUnmounted: false,
 		};
 	},
 
 	emits: ['showReassessmentPopup', 'chooseNewScript'],
 
+	async mounted(): Promise<void>
+	{
+		await this.$nextTick();
+		if (!this.isUnmounted)
+		{
+			this.scrollToInitialBlock();
+		}
+	},
+
+	beforeUnmount(): void
+	{
+		this.isUnmounted = true;
+	},
+
 	methods: {
+		scrollToInitialBlock(): void
+		{
+			if (this.targetBlock !== 'summary' && this.targetBlock !== 'transcription')
+			{
+				return;
+			}
+
+			const target = this.viewData.blocks.find((block) => block.blockType === this.targetBlock);
+			const content = this.$refs.content as HTMLElement;
+			const block = target ? this.getAnchoredBlockElement(target.blockId) : null;
+			if (!Type.isDomNode(content) || !Type.isDomNode(block))
+			{
+				return;
+			}
+
+			const contentTop = content.getBoundingClientRect().top + content.clientTop;
+			const blockTop = block.getBoundingClientRect().top;
+			const maxScrollTop = Math.max(content.scrollHeight - content.clientHeight, 0);
+			content.scrollTo({
+				top: Math.min(Math.max(content.scrollTop + blockTop - contentTop, 0), maxScrollTop),
+				behavior: 'auto',
+			});
+
+			this.finishProgrammaticScroll();
+		},
 		handleShowReassessmentPopup(assessmentSetting: AssessmentSettingData): void
 		{
 			this.$emit('showReassessmentPopup', assessmentSetting);
@@ -246,6 +295,7 @@ export const App = defineComponent({
 					:ref="(element) => setAnchoredBlockElement(assessmentBlock.blockId, element)"
 					:assessmentBlockData="assessmentBlock"
 					:assessmentSetting="viewData.assessmentSetting"
+					:ownerTypeId="ownerTypeId"
 					@showReassessmentPopup="handleShowReassessmentPopup"
 				/>
 				<TextBlock v-for="block in viewData.blocks"
@@ -253,10 +303,11 @@ export const App = defineComponent({
 					:id="block.blockId"
 					:ref="(element) => setAnchoredBlockElement(block.blockId, element)"
 					:blockData="block"
+					:ownerTypeId="ownerTypeId"
 				/>
 				<TrailingSpacerBlock />
 			</div>
-			<div class="crm-ai-report-drawer__ai-alert ui-typography-text-xs" v-html="viewData.aiDisclaimer" />
+			<div class="crm-ai-report-drawer__ai-alert ui-typography-text-xs" data-testid="crm-ai-report-drawer-disclaimer" v-html="viewData.aiDisclaimer" />
 		</div>
 	`,
 });

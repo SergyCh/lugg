@@ -2,7 +2,7 @@
 this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
-(function (exports, main_core, main_core_events, im_v2_const, im_v2_lib_call, im_v2_lib_createChat, im_v2_lib_desktopApi, im_v2_lib_feature, im_v2_lib_layout, im_v2_lib_logger, im_v2_lib_navigation, im_v2_lib_phone, im_v2_lib_slider, im_v2_lib_utils, im_v2_provider_service_bot, im_v2_provider_service_chat, im_v2_application_core, main_sidepanel, im_v2_lib_recent) {
+(function (exports, main_core, main_core_events, ui_vue3, im_v2_const, im_v2_lib_access, im_v2_lib_call, im_v2_lib_createChat, im_v2_lib_desktopApi, im_v2_lib_feature, im_v2_lib_folder, im_v2_lib_layout, im_v2_lib_logger, im_v2_lib_navigation, im_v2_lib_phone, im_v2_lib_slider, im_v2_lib_utils, im_v2_provider_service_bot, im_v2_provider_service_chat, im_v2_application_core, main_sidepanel, im_v2_lib_recent) {
 	'use strict';
 
 	class LinesService {
@@ -77,6 +77,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		const sidePanelManager = main_sidepanel.SidePanel.Instance;
 		return im_v2_lib_layout.LayoutManager.getInstance().isEmbeddedMode() && sidePanelManager.getOpenSlidersCount() > 0;
 	};
+
+	// layoutParams are deliberately not passed on: the link of a new tab has no parameter for them.
 	const openChatInNewTab = ({
 		navigationItem,
 		dialogId,
@@ -95,18 +97,25 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	const openChatInSlider = async ({
 		navigationItem,
 		dialogId,
-		messageId
+		messageId,
+		layoutParams
 	}) => {
 		await im_v2_lib_slider.MessengerSlider.getInstance().openSlider();
-		const layoutParams = {
+		const layoutConfig = {
 			name: navigationItem,
 			entityId: dialogId
 		};
 		if (messageId > 0) {
-			layoutParams.contextId = messageId;
+			layoutConfig.contextId = messageId;
 		}
-		await im_v2_lib_layout.LayoutManager.getInstance().setLayout(layoutParams);
+		if (layoutParams) {
+			layoutConfig.params = layoutParams;
+		}
+		await im_v2_lib_layout.LayoutManager.getInstance().setLayout(layoutConfig);
 	};
+
+	// A layout name outside the map falls back to the chat parameter: the new tab opens `/online/` with
+	// the dialog and picks the section on its own, the way the start of a session does.
 	const getUrlParameterForNavigation = navigationItem => {
 		const navigationToGetParameterMap = {
 			[im_v2_const.NavigationMenuItem.chat]: im_v2_const.GetParameter.openChat,
@@ -120,6 +129,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		return navigationToGetParameterMap[navigationItem] ?? im_v2_const.GetParameter.openChat;
 	};
 
+	// One source of the layout for every regular chat opened by this module: the epic of folders replaces
+	// it with the layout of the folder the user came from, and a second hardcoded constant would take them
+	// out of that folder.
 	const Opener = {
 		async openChat(dialogId = '', messageId = 0) {
 			const preparedDialogId = dialogId.toString();
@@ -127,7 +139,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return this.openLines(preparedDialogId);
 			}
 			const config = {
-				navigationItem: im_v2_const.NavigationMenuItem.chat,
+				navigationItem: im_v2_lib_folder.FolderManager.getRegularChatsLayout().name,
 				dialogId: preparedDialogId,
 				messageId
 			};
@@ -140,7 +152,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			botContextService.scheduleContextRequest(preparedDialogId, context);
 			return this.openChat(preparedDialogId);
 		},
-		async openLines(dialogId = '') {
+		async openLines(dialogId = '', messageId = 0) {
 			let preparedDialogId = dialogId.toString();
 			if (im_v2_lib_utils.Utils.dialog.isLinesExternalId(preparedDialogId)) {
 				const linesService = new LinesService();
@@ -150,7 +162,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			const navigationItem = optionOpenLinesV2Activated ? im_v2_const.NavigationMenuItem.openlinesV2 : im_v2_const.NavigationMenuItem.openlines;
 			const config = {
 				navigationItem,
-				dialogId: preparedDialogId
+				dialogId: preparedDialogId,
+				messageId
 			};
 			await handleOpenTarget(config);
 			return Promise.resolve();
@@ -210,6 +223,36 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			await handleOpenTarget(config);
 			return Promise.resolve();
 		},
+		// Opens a reply of a channel post: the parent channel goes on the screen the usual way, and the panel
+		// of comments gets the post to load and the reply to scroll to. Called from the message search of an
+		// already open messenger only, so neither the desktop redirect nor the new-tab address of `openChat`
+		// belongs here. A caller that has a section of its own - the message search of a section keeping the
+		// user where they are - names the layout of the channel; the rest land where regular chats live.
+		async openChannelComments(channelDialogId = '', postId = 0, commentMessageId = 0, layout = null) {
+			// The channel is opened without a message context, so the tariff check built into the opening of a
+			// chat never fires on this path: without this one a reply outside the history window would reach
+			// the panel past the upsell.
+			const {
+				hasAccess,
+				errorCode
+			} = await im_v2_lib_access.MessageAccessManager.checkMessageAccess(commentMessageId);
+			if (!hasAccess && errorCode === im_v2_const.ErrorCode.message.accessDeniedByTariff) {
+				im_v2_lib_feature.TariffManager.chatHistory.openFeatureSlider();
+				return Promise.resolve();
+			}
+			const channelLayout = layout ?? im_v2_lib_folder.FolderManager.getRegularChatsLayout();
+			await handleOpenTarget({
+				navigationItem: channelLayout.name,
+				dialogId: channelDialogId.toString(),
+				layoutParams: channelLayout.params
+			});
+
+			// The panel is closed by every change of the layout, and `ChatContent` does it by a watcher, that
+			// is on the next tick of the render -- the context goes out after it.
+			await ui_vue3.nextTick();
+			im_v2_lib_layout.LayoutManager.getInstance().openChannelComments(postId, commentMessageId);
+			return Promise.resolve();
+		},
 		async openTaskComments(dialogId = '', messageId = 0) {
 			const config = {
 				navigationItem: im_v2_const.NavigationMenuItem.tasksTask,
@@ -255,9 +298,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		},
 		async openRecentSearch() {
 			await im_v2_lib_slider.MessengerSlider.getInstance().openSlider();
-			await im_v2_lib_layout.LayoutManager.getInstance().setLayout({
-				name: im_v2_const.Layout.chat
-			});
+			// Search goes where plain chats live and not where the user is sent back: the default folder is
+			// whichever one the user put first, and the search event is heard by the chat lists alone.
+			await im_v2_lib_layout.LayoutManager.getInstance().setLayout(im_v2_lib_folder.FolderManager.getRegularChatsLayout());
 			main_core_events.EventEmitter.emit(im_v2_const.EventType.recent.openSearch);
 			return Promise.resolve();
 		},
@@ -293,13 +336,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				entityId: dialogId
 			});
 		},
-		startVideoCall(dialogId = '', withVideo = true) {
+		startVideoCall(dialogId = '', withVideo = true, callOptions = null) {
 			im_v2_lib_logger.Logger.warn('Slider: onStartVideoCall', dialogId, withVideo);
 			if (!im_v2_lib_utils.Utils.dialog.isDialogId(dialogId)) {
 				im_v2_lib_logger.Logger.error('Slider: onStartVideoCall - dialogId is not correct', dialogId);
 				return false;
 			}
-			im_v2_lib_call.CallManager.getInstance().startCall(dialogId, withVideo);
+			im_v2_lib_call.CallManager.getInstance().startCall(dialogId, withVideo, callOptions);
 			return Promise.resolve();
 		},
 		startPhoneCall(number, params) {
@@ -348,5 +391,5 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 
 	exports.Opener = Opener;
 
-})(this.BX.Messenger.v2.Lib = this.BX.Messenger.v2.Lib || {}, BX, BX.Event, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Service, BX.Messenger.v2.Application, BX.SidePanel, BX.Messenger.v2.Lib);
+})(this.BX.Messenger.v2.Lib = this.BX.Messenger.v2.Lib || {}, BX, BX.Event, BX.Vue3, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Service, BX.Messenger.v2.Application, BX.SidePanel, BX.Messenger.v2.Lib);
 //# sourceMappingURL=opener.bundle.js.map

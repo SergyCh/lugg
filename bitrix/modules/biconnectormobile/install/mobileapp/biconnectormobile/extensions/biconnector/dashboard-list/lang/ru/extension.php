@@ -50,3 +50,11 @@ $MESS['M_BIC_DASHBOARD_STATUS_NOT_AVAILABLE'] = 'Отчёт недоступен
 $MESS['M_BIC_DASHBOARD_STATUS_LIMIT_EXCEEDED'] = 'Отчёт недоступен';
 $MESS['M_BIC_DASHBOARD_STATUS_NOT_FOUND'] = 'Отчёт не найден';
 $MESS['M_BIC_DASHBOARD_STATUS_PROHIBITED'] = 'Нет доступа';
+
+$MESS['M_BIC_DASHBOARD_LIST_ACTION_PIN'] = 'Закрепить';
+$MESS['M_BIC_DASHBOARD_LIST_ACTION_UNPIN'] = 'Открепить';
+$MESS['M_BIC_DASHBOARD_LIST_PIN_LIMIT_ERROR'] = 'Можно закрепить до пяти отчётов. Сначала открепите один из них';
+$MESS['M_BIC_DASHBOARD_LIST_PIN_COMMON_ERROR'] = 'Не удалось изменить закрепление отчёта';
+
+$MESS['M_BIC_DASHBOARD_LIST_STALE_CONDITIONS_TOAST'] = 'Часть условий набора больше не действует: #FIELDS#';
+$MESS['M_BIC_DASHBOARD_LIST_STALE_CONDITIONS_TOAST_SHORT'] = 'Часть условий набора больше не действует';

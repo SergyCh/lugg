@@ -3,7 +3,7 @@ this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
-(function (exports, ui_vue3_components_button, ui_designTokens_air, im_v2_lib_feature, im_v2_component_elements_button, main_core, im_v2_component_elements_avatar, im_v2_provider_service_chat, ui_entitySelector, im_v2_application_core, im_v2_const, ui_system_typography_vue, im_v2_component_elements_hint, ui_system_radiobutton, ui_system_input_vue, ui_vue3_components_switcher, ui_switcher, ui_iconSet_api_vue, ui_system_menu_vue, ui_iconSet_outline, im_v2_lib_autoDelete, im_v2_component_elements_toggle, im_v2_component_elements_autoDelete, im_v2_component_animation, ui_forms, im_v2_component_elements_dropdown, im_v2_lib_access, im_v2_lib_utils) {
+(function (exports, ui_vue3_components_button, ui_designTokens_air, im_v2_lib_feature, im_v2_component_elements_button, main_core, im_v2_component_elements_avatar, im_v2_provider_service_chat, ui_entitySelector, im_v2_application_core, im_v2_lib_entitySelectorConfig, im_v2_const, ui_system_typography_vue, im_v2_component_elements_hint, ui_system_radiobutton, ui_system_input_vue, ui_vue3_components_switcher, ui_switcher, ui_iconSet_api_vue, ui_system_menu_vue, ui_iconSet_outline, im_v2_lib_autoDelete, im_v2_component_elements_toggle, im_v2_component_elements_autoDelete, im_v2_component_animation, ui_forms, im_v2_component_elements_dropdown, im_v2_lib_access, im_v2_lib_utils) {
 	'use strict';
 
 	const PANEL_TEST_ID = 'im-chat-form-button-panel';
@@ -34,6 +34,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				type: [Object, null],
 				required: false,
 				default: null
+			},
+			// A screen drawn after the switch to the current design system has no legacy look to fall back
+			// to: it asks for the buttons of the design system whatever the portal option says.
+			forceAirDesign: {
+				type: Boolean,
+				default: false
 			}
 		},
 		emits: ['create', 'cancel'],
@@ -50,7 +56,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			UiButtonSize: () => ui_vue3_components_button.ButtonSize,
 			AirButtonStyle: () => ui_vue3_components_button.AirButtonStyle,
 			isAirDesignEnabled() {
-				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAirDesignEnabled);
+				return this.forceAirDesign || im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAirDesignEnabled);
 			},
 			cancelButtonTitle() {
 				return this.loc('IM_CREATE_CHAT_CANCEL');
@@ -67,7 +73,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		// Both buttons keep the default size of the design system, the one the footer of the project
 		// wizard stands on: it is the 38px of the layout, while the size above it draws 46px.
 		template: `
-		<div class="bx-im-chat-forms-button-panel__container" :data-testid="PANEL_TEST_ID">
+		<div
+			class="bx-im-chat-forms-button-panel__container"
+			:class="{ '--air-design': isAirDesignEnabled }"
+			:data-testid="PANEL_TEST_ID"
+		>
 			<template v-if="isAirDesignEnabled">
 				<UiButton
 					:size="UiButtonSize.LARGE"
@@ -245,6 +255,15 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			allowTeamsSelect: {
 				type: Boolean,
 				default: false
+			},
+			chatType: {
+				type: String,
+				default: undefined
+			},
+			// An update form knows the chat and its role in it; a creation form has neither yet.
+			dialogId: {
+				type: String,
+				default: undefined
 			}
 		},
 		emits: ['membersChange'],
@@ -261,7 +280,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					enableSearch: true,
 					alwaysShowLabels: true,
 					context: 'IM_CHAT_CREATE',
-					entities: this.getEntitiesConfig(),
+					entities: this.entitiesConfig(),
 					preselectedItems: this.chatMembers,
 					undeselectedItems: this.undeselectedItems,
 					events: {
@@ -274,52 +293,16 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		mounted() {
 			this.membersSelector.renderTo(this.$refs.members);
 		},
+		beforeUnmount() {
+			this.membersSelector.getDialog()?.destroy();
+		},
 		methods: {
-			getEntitiesConfig() {
-				const entitiesConfig = [{
-					id: im_v2_const.SelectorEntity.user
-				}];
-				const allowDepartments = im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.chatDepartments);
-				entitiesConfig.push(this.getDepartmentEntityConfig(allowDepartments));
-				if (this.allowTeamsSelect && im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.teamsInStructureAvailable)) {
-					entitiesConfig.push(this.getEntityTeamsConfig(allowDepartments));
-				}
-				return entitiesConfig;
-			},
-			getDepartmentEntityConfig(allowDepartments) {
-				if (allowDepartments) {
-					return {
-						id: im_v2_const.SelectorEntity.department,
-						options: {
-							selectMode: 'usersAndDepartments',
-							allowFlatDepartments: true,
-							allowSelectRootDepartment: true
-						}
-					};
-				}
-				return {
-					id: im_v2_const.SelectorEntity.department
-				};
-			},
-			getEntityTeamsConfig(allowDepartments) {
-				const baseOptionsConfig = {
-					includedNodeEntityTypes: ['team'],
-					useMultipleTabs: true,
-					visual: {
-						avatarMode: 'node',
-						tagStyle: 'none'
-					}
-				};
-				const departmentOptionsConfig = {
-					...baseOptionsConfig,
-					selectMode: 'usersAndDepartments',
-					allowFlatDepartments: true,
-					allowSelectRootDepartment: true
-				};
-				return {
-					id: 'structure-node',
-					options: allowDepartments ? departmentOptionsConfig : baseOptionsConfig
-				};
+			entitiesConfig() {
+				return im_v2_lib_entitySelectorConfig.getEntitiesConfig({
+					dialogId: this.dialogId,
+					chatType: this.chatType,
+					withTeams: this.allowTeamsSelect
+				});
 			},
 			onItemsChange(event) {
 				const dialog = event.getTarget();
@@ -1033,11 +1016,13 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 
 	// Glyph of every section the forms use, so the sections themselves pass nothing but their name.
 	// The settings glyph comes from the project wizard, the rights one keeps the lock of the legacy
-	// section, and conference keeps the camera of its menu item.
+	// section, conference keeps the camera of its menu item and threads keep the glyph the sidebar
+	// block of threads already uses.
 	const IconBySectionName = {
 		settings: ui_iconSet_api_vue.Outline.FILTER_2_LINES,
 		rights: ui_iconSet_api_vue.Outline.LOCK_L,
-		conference: ui_iconSet_api_vue.Outline.RECORD_VIDEO
+		conference: ui_iconSet_api_vue.Outline.RECORD_VIDEO,
+		threads: ui_iconSet_api_vue.Outline.THREADS
 	};
 
 	// @vue/component
@@ -1429,6 +1414,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			selectedValue() {
 				const currentItem = this.dropdownItems.find(item => item.default === true);
 				return currentItem ? String(currentItem.value) : '';
+			},
+			// The legacy heading is plain text, so the field is pointed at it by id the way FieldRow does
+			// it for the air branch. The name of the row is unique within a form.
+			headingId() {
+				return `im-chat-form-role-${this.name}-heading`;
 			}
 		},
 		methods: {
@@ -1449,7 +1439,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		</FieldRow>
 		<div v-else class="bx-im-content-create-chat__section_block" :data-testid="'field-' + name">
 			<div class="bx-im-content-create-chat__section-header">
-				<div class="bx-im-content-create-chat__section-heading">
+				<div :id="headingId" class="bx-im-content-create-chat__section-heading">
 					{{ title }}
 				</div>
 				<ChatHint v-if="hintText" :text="hintText" />
@@ -1458,6 +1448,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				<Dropdown
 					:items="dropdownItems"
 					:id="dropdownId"
+					:labelId="headingId"
 					@itemChange="$emit('itemChange', $event)"
 				/>
 			</div>
@@ -1513,6 +1504,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		mounted() {
 			this.membersSelector.renderTo(this.$refs.managers);
+		},
+		beforeUnmount() {
+			this.membersSelector.getDialog()?.destroy();
 		},
 		methods: {
 			loc(phraseCode) {
@@ -1570,6 +1564,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		mounted() {
 			this.membersSelector.renderTo(this.$refs.owner);
+		},
+		beforeUnmount() {
+			this.membersSelector.getDialog()?.destroy();
 		},
 		methods: {
 			loc(phraseCode) {
@@ -1902,6 +1899,164 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	};
 
 	// @vue/component
+	const ThreadsSection = {
+		name: 'ThreadsSection',
+		components: {
+			CreateChatSection,
+			FieldRow,
+			RoleSelector,
+			Switcher: ui_vue3_components_switcher.Switcher,
+			TextMd: ui_system_typography_vue.TextMd,
+			Toggle: im_v2_component_elements_toggle.Toggle
+		},
+		props: {
+			threadsEnabled: {
+				type: Boolean,
+				required: true
+			},
+			manageThreadCreate: {
+				type: String,
+				required: true
+			},
+			manageThreadPost: {
+				type: String,
+				required: true
+			}
+		},
+		emits: ['threadsEnabledChange', 'ruleChange'],
+		setup() {
+			return {
+				PopupType: im_v2_const.PopupType,
+				ToggleSize: im_v2_component_elements_toggle.ToggleSize
+			};
+		},
+		data() {
+			return {
+				captionId: `bx-im-chat-forms-threads-enabled-${main_core.Text.getRandom()}`
+			};
+		},
+		computed: {
+			isAirDesignEnabled() {
+				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAirDesignEnabled);
+			},
+			switcherOptions() {
+				return {
+					size: ui_switcher.SwitcherSize.medium,
+					style: ui_switcher.AirSwitcherStyle.SOLID,
+					showStateTitle: false,
+					useAirDesign: true
+				};
+			},
+			enableLabel() {
+				return this.loc('IM_CREATE_CHAT_THREADS_SECTION_ENABLE');
+			},
+			createRuleLabel() {
+				return this.loc('IM_CREATE_CHAT_THREADS_SECTION_MANAGE_CREATE');
+			},
+			postRuleLabel() {
+				return this.loc('IM_CREATE_CHAT_THREADS_SECTION_MANAGE_POST');
+			},
+			manageThreadCreateItems() {
+				return getDropdownItemsWithDefault(this.manageThreadCreate);
+			},
+			manageThreadPostItems() {
+				return getDropdownItemsWithDefault(this.manageThreadPost);
+			}
+		},
+		methods: {
+			onThreadsEnabledToggle() {
+				this.$emit('threadsEnabledChange', !this.threadsEnabled);
+			},
+			emitRule(name, value) {
+				this.$emit('ruleChange', {
+					name,
+					value
+				});
+			},
+			loc(phraseCode, replacements = {}) {
+				return this.$Bitrix.Loc.getMessage(phraseCode, replacements);
+			}
+		},
+		// Both switcher events lead to the same handler because ui.switcher reports the state it left,
+		// not the one it entered; role, state and keyboard toggling live on the wrapper around it, the
+		// way the password toggle of the conference section does it. Neither switch of the design system
+		// is focusable on its own, so the legacy Toggle carries the same wrapper.
+		// The rules follow the switch: while threads are off both thresholds change nothing, and the
+		// dependent controls of this package are hidden rather than left inert.
+		template: `
+		<CreateChatSection name="threads" :title="loc('IM_CREATE_CHAT_THREADS_SECTION')">
+			<FieldRow v-if="isAirDesignEnabled" name="threads-enabled" v-slot="{ controlId }">
+				<div class="bx-im-chat-forms-threads__toggle">
+					<div
+						:id="controlId"
+						class="bx-im-chat-forms-threads__switcher"
+						role="switch"
+						tabindex="0"
+						data-testid="im-chat-form-threads-switcher"
+						:aria-checked="threadsEnabled ? 'true' : 'false'"
+						:aria-labelledby="captionId"
+						@keydown.space.prevent="onThreadsEnabledToggle"
+						@keydown.enter.prevent="onThreadsEnabledToggle"
+					>
+						<Switcher
+							:isChecked="threadsEnabled"
+							:options="switcherOptions"
+							@check="onThreadsEnabledToggle"
+							@uncheck="onThreadsEnabledToggle"
+						/>
+					</div>
+					<TextMd
+						tag="span"
+						:id="captionId"
+						className="bx-im-chat-forms-threads__caption"
+						@click="onThreadsEnabledToggle"
+					>{{ enableLabel }}</TextMd>
+				</div>
+			</FieldRow>
+			<div v-else class="bx-im-content-create-chat__section_block" data-testid="field-threads-enabled">
+				<div
+					class="bx-im-chat-forms-threads__legacy-toggle"
+					role="switch"
+					tabindex="0"
+					:aria-checked="threadsEnabled ? 'true' : 'false'"
+					:aria-labelledby="captionId"
+					@click="onThreadsEnabledToggle"
+					@keydown.space.prevent="onThreadsEnabledToggle"
+					@keydown.enter.prevent="onThreadsEnabledToggle"
+				>
+					<Toggle
+						:size="ToggleSize.M"
+						:isEnabled="threadsEnabled"
+						data-testid="im-chat-form-threads-switcher"
+					/>
+					<div :id="captionId" class="bx-im-chat-forms-threads__legacy-caption">
+						{{ enableLabel }}
+					</div>
+				</div>
+			</div>
+			<template v-if="threadsEnabled">
+				<RoleSelector
+					name="manage-thread-create"
+					:title="createRuleLabel"
+					:hintText="loc('IM_CREATE_CHAT_MANAGE_THREAD_CREATE_HINT')"
+					:dropdownId="PopupType.createChatManageThreadCreateMenu"
+					:dropdownItems="manageThreadCreateItems"
+					@itemChange="emitRule('manageThreadCreate', $event)"
+				/>
+				<RoleSelector
+					name="manage-thread-post"
+					:title="postRuleLabel"
+					:hintText="loc('IM_CREATE_CHAT_MANAGE_THREAD_POST_HINT')"
+					:dropdownId="PopupType.createChatManageThreadPostMenu"
+					:dropdownItems="manageThreadPostItems"
+					@itemChange="emitRule('manageThreadPost', $event)"
+				/>
+			</template>
+		</CreateChatSection>
+	`
+	};
+
+	// @vue/component
 	const PrivacySection = {
 		components: {
 			CreateChatSection,
@@ -2214,8 +2369,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	exports.SelectInput = SelectInput;
 	exports.SettingsSection = SettingsSection;
 	exports.TextareaInput = TextareaInput;
+	exports.ThreadsSection = ThreadsSection;
 	exports.TitleInput = TitleInput;
 	exports.checkParentAccess = checkParentAccess;
 
-})(this.BX.Messenger.v2.Component.Content = this.BX.Messenger.v2.Component.Content || {}, BX.Vue3.Components, window, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Service, BX.UI.EntitySelector, BX.Messenger.v2.Application, BX.Messenger.v2.Const, BX.UI.System.Typography.Vue, BX.Messenger.v2.Component.Elements, BX.UI.System.RadioButton, BX.UI.System.Input.Vue, BX.UI.Vue3.Components, BX.UI, BX.UI.IconSet, BX.UI.System.Menu, window, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Animation, BX, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib);
+})(this.BX.Messenger.v2.Component.Content = this.BX.Messenger.v2.Component.Content || {}, BX.Vue3.Components, window, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Service, BX.UI.EntitySelector, BX.Messenger.v2.Application, BX.Messenger.v2.Lib, BX.Messenger.v2.Const, BX.UI.System.Typography.Vue, BX.Messenger.v2.Component.Elements, BX.UI.System.RadioButton, BX.UI.System.Input.Vue, BX.UI.Vue3.Components, BX.UI, BX.UI.IconSet, BX.UI.System.Menu, window, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Animation, BX, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib);
 //# sourceMappingURL=registry.bundle.js.map

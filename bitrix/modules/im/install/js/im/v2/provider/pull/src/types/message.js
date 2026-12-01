@@ -16,11 +16,14 @@ export type MessageAddParams = {
 	chat?: {[chatId: string]: RawChat} | [],
 	chatId: number,
 	counter: number,
+	dateLastActivity: string,
 	dialogId: string | number,
 	files: {[fileId: string]: RawFile} | [],
+	isNonAnswered?: boolean,
 	lines: RawLines | null,
 	message: RawMessage,
 	notify: boolean,
+	skipRecentUpdate?: true,
 	userBlockChat: {[chatId: string]: {[userId: string]: boolean}} | [],
 	userInChat: {[chatId: string]: number[]} | [],
 	users: {[userId: string]: RawUser} | null,
@@ -36,8 +39,12 @@ export type MessageUpdateParams = {
 	chatId: number,
 	dialogId: string,
 	id: number,
+	// Comes only while editing files is available on the server; the composition itself always
+	// arrives as ids in params.FILE_ID, an empty array included.
+	files?: {[fileId: string]: RawFile},
 	params: {
-		IS_EDITED: 'Y' | 'N'
+		IS_EDITED: 'Y' | 'N',
+		FILE_ID?: number[],
 	},
 	senderId: number,
 	text: string,
@@ -72,6 +79,8 @@ export type MultipleMessageDeleteParams = {
 	newLastMessage?: RawMessage,
 	type: string,
 	parentChatId: number,
+	// present only when the deletion happened inside a discussion chat (EVENT-01)
+	replyCount?: number,
 	recentConfig: {
 		chatId: number,
 		sections: RecentTypeItem[],
@@ -154,6 +163,7 @@ export type MessageParams = {
 	message: RawMessage,
 	multidialog: RawMultidialog,
 	notify: boolean,
+	skipRecentUpdate?: true,
 	userBlockChat: {[chatId: string]: {[userId: string]: boolean}} | [],
 	userInChat: {[chatId: string]: number[]} | [],
 	users: {[userId: string]: RawUser} | null,
@@ -170,6 +180,7 @@ export type MessageChatParams = {
 	message: RawMessage,
 	multidialog: RawMultidialog,
 	notify: boolean,
+	skipRecentUpdate?: true,
 	userBlockChat: {[chatId: string]: {[userId: string]: boolean}} | [],
 	userInChat: {[chatId: string]: number[]} | [],
 	users: {[userId: string]: RawUser} | null,
@@ -223,6 +234,26 @@ export type PinAddParams = {
 export type PinDeleteParams = {
 	chatId: number,
 	linkId: number,
+	messageId: number
+};
+
+// Both personal pin events are addressed and reach the owner of the mark alone.
+export type PersonalPinAddParams = {
+	files: {[fileId: string]: RawFile} | [],
+	personalPin: {
+		authorId: number,
+		chatId: number,
+		dateCreate: string,
+		id: number,
+		messageId: number
+	},
+	additionalMessages: RawMessage[],
+	users: RawUser[]
+};
+
+export type PersonalPinDeleteParams = {
+	id: number,
+	chatId: number,
 	messageId: number
 };
 

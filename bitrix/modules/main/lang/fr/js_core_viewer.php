@@ -47,6 +47,7 @@ $MESS["JS_CORE_VIEWER_IFRAME_UPLOAD_NEW_VERSION_IN_COMMENT_M"] = "a télécharg�
 $MESS["JS_CORE_VIEWER_NOW_CREATING_IN_SERVICE"] = "Création du document dans #SERVICE#";
 $MESS["JS_CORE_VIEWER_NOW_DOWNLOAD_FROM_SERVICE"] = "Télécharger le document à partir de #SERVICE#";
 $MESS["JS_CORE_VIEWER_NOW_EDITING_IN_SERVICE"] = "Edition en #SERVICE#";
+$MESS["JS_CORE_VIEWER_OPEN"] = "Ouvrir";
 $MESS["JS_CORE_VIEWER_OPEN_PDF_PREVIEW"] = "Voir le fichier PDF";
 $MESS["JS_CORE_VIEWER_OPEN_WITH_GVIEWER"] = "Ouvrir le fichier dans Google Viewer";
 $MESS["JS_CORE_VIEWER_SAVE"] = "Enregistrer";

@@ -9,5 +9,5 @@ $MESS["BC_POPULAR_BLOGS"] = "Танымал блогтар";
 $MESS["BC_POPULAR_POSTS"] = "Танымал";
 $MESS["BC_SEARCH_TAG"] = "Тегтер бұлты";
 $MESS["BLOG_BLOG_FAVORITE"] = "Үздік хабарламалар";
-$MESS["BLOG_CREATE_BLOG"] = "Өз блогыңызды құру";
+$MESS["BLOG_CREATE_BLOG"] = "Өз блогыңызды жасау";
 $MESS["BLOG_TITLE"] = "Блогтар";

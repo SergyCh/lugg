@@ -1,5 +1,8 @@
 <?php
 $MESS["MESSAGE_SEND_TITLE"] = "Neue E-Mail";
+$MESS['MESSAGE_VIEW_BODY_LOAD_ERROR_DESCRIPTION'] = 'Bitte überprüfen Sie Ihre Internetverbindung.';
+$MESS['MESSAGE_VIEW_BODY_LOAD_ERROR_RETRY'] = 'Erneut versuchen';
+$MESS['MESSAGE_VIEW_BODY_LOAD_ERROR_TITLE'] = 'E-Mail konnte nicht geladen werden';
 $MESS["MESSAGE_VIEW_CONTEXT_MENU_DELETE"] = "Löschen";
 $MESS["MESSAGE_VIEW_CONTEXT_MENU_EXCLUDE_FROM_CRM"] = "Nicht ins CRM hinzufügen";
 $MESS["MESSAGE_VIEW_CONTEXT_MENU_FORWARD"] = "Weiterleiten";
@@ -12,3 +15,5 @@ $MESS["MESSAGE_VIEW_HEADER_BCC"] = "BCC:";
 $MESS["MESSAGE_VIEW_HEADER_CC"] = "Cc:";
 $MESS["MESSAGE_VIEW_HEADER_TO"] = "An:";
 $MESS["MESSAGE_VIEW_TITLE"] = "E-Mails";
+$MESS["MAILMOBILE_CHAIN_ADD_TO_FAVORITES"] = "Zu Favoriten hinzufügen";
+$MESS["MAILMOBILE_CHAIN_REMOVE_FROM_FAVORITES"] = "Aus Favoriten entfernen";

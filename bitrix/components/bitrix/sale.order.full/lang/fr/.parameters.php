@@ -1,9 +1,9 @@
-<?
+<?php
 $MESS["SALE_SOF_PARAM_CITY_OUT_LOCATION"] = "Le choix de la ville d'emplacement n'est pas obligatoire";
 $MESS["SOA_DELIVERY_NO_SESSION"] = "Vérifier la session au cours de préparation de la commande";
 $MESS["SOA_SEND_NEW_USER_NOTIFY"] = "Envoyer à l'utilisateur un message de confirmation d'enregistrement sur le site";
 $MESS["SOF_ALLOW_PAY_FROM_ACCOUNT"] = "Permettre de payer avec un compte interne";
-$MESS["SOF_COUNT_DELIVERY_TAX"] = "Calculer l'impôt pour la livraison";
+$MESS["SOF_COUNT_DELIVERY_TAX"] = "Calculer la taxe pour la livraison";
 $MESS["SOF_COUNT_DISCOUNT_4_ALL_QUANTITY"] = "Calculer escompte pour chaque article de la commande (quantité entière)";
 $MESS["SOF_DESC_NO"] = "Non";
 $MESS["SOF_DESC_YES"] = "Oui";
@@ -22,4 +22,3 @@ $MESS["SOF_SHOW_MENU"] = "Afficher le menu de navigation pour la procédure de l
 $MESS["SOF_USE_AJAX_LOCATIONS"] = "Utilisez le formulaire de localisation prolongée";
 $MESS["SOF_VAT_INCLUDE"] = "Inclure la TVA au prix";
 $MESS["SOF_VAT_SHOW_VALUE"] = "Afficher la valeur de TVA";
-?>

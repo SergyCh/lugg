@@ -1,0 +1,25 @@
+<?php
+$MESS['IM_PLAYER_BAR_ACTION_CLOSE'] = 'Ойнатқышты жабу';
+$MESS['IM_PLAYER_BAR_ACTION_DOWNLOAD'] = 'Жүктеп алу';
+$MESS['IM_PLAYER_BAR_ACTION_GO_TO_MESSAGE'] = 'Хабарламаға өту';
+$MESS['IM_PLAYER_BAR_ACTION_PAUSE'] = 'Кідірту';
+$MESS['IM_PLAYER_BAR_ACTION_PLAY'] = 'Ойнату';
+$MESS['IM_PLAYER_BAR_ACTION_RATE'] = 'Ойнату жылдамдығы #RATE#';
+$MESS['IM_PLAYER_BAR_ACTION_RETRY'] = 'Қайталап көру';
+$MESS['IM_PLAYER_BAR_PROGRESS'] = 'Ойнату барысы';
+$MESS['IM_PLAYER_BAR_PROGRESS_VALUE'] = '#TOTAL# ішінен #CURRENT#';
+$MESS['IM_PLAYER_BAR_REGION'] = 'Шағын ойнатқыш';
+$MESS['IM_PLAYER_BAR_SOURCE_IN_CHAT'] = 'чатта';
+$MESS['IM_PLAYER_BAR_SOURCE_NAME'] = '#TYPE#, #AUTHOR# чатта #CHAT#';
+$MESS['IM_PLAYER_BAR_SOURCE_NAME_WITHOUT_CHAT'] = '#TYPE#, #AUTHOR#';
+$MESS['IM_PLAYER_BAR_STATE_ACCESS_DENIED'] = 'Осы жазбасы бар чатқа қолжетімділік жоқ';
+$MESS['IM_PLAYER_BAR_STATE_FILE_DELETED'] = 'Жазба жойылды';
+$MESS['IM_PLAYER_BAR_STATE_FILE_PROCESSING'] = 'Жазба әлі өңделуде';
+$MESS['IM_PLAYER_BAR_STATE_LOADING'] = 'Жүктелуде';
+$MESS['IM_PLAYER_BAR_STATE_LOADING_ERROR'] = 'Жазбаны жүктеу мүмкін болмады';
+$MESS['IM_PLAYER_BAR_STATE_MESSAGE_DELETED'] = 'Жазбасы бар хабарлама жойылды';
+$MESS['IM_PLAYER_BAR_STATE_QUEUE_ENDED'] = 'Чаттағы жазбалар таусылды';
+$MESS['IM_PLAYER_BAR_STATE_UNSUPPORTED_FORMAT'] = 'Жазба пішіміне қолдау көрсетілмейді';
+$MESS['IM_PLAYER_BAR_TRACK_TYPE_AUDIO_FILE'] = 'Аудиофайл';
+$MESS['IM_PLAYER_BAR_TRACK_TYPE_VIDEO_NOTE'] = 'Бейне хабарлама';
+$MESS['IM_PLAYER_BAR_TRACK_TYPE_VOICE_NOTE'] = 'Дауыстық хабарлама';

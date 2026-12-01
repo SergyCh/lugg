@@ -1,0 +1,22 @@
+<?php
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_AUTOMATION_MARK"] = "Gesendet von Automation Engine";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_AUTHOR_NOT_ALLOWED"] = "Die Nachricht kann nur unter einem aktiven Nutzer gesendet werden.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_AUTHOR_NOT_FOUND"] = "Nutzer, unter welchem die Nachricht gesendet werden soll, wurde nicht gefunden.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_CHANNEL_NOT_FOUND"] = "Kanal wurde nicht gefunden, oder der ausgewählte Chat ist kein Kanal.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_EMPTY_CONTENT"] = "Nachrichtentext oder Bildanhänge sind erforderlich.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_EMPTY_PROPERTY"] = "Feld \"#PROPERTY#\" ist erforderlich.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_FILES_PARTIALLY_ATTACHED"] = "Nicht alle Dateien konnten angehängt werden.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_FILE_UPLOAD_FAILED"] = "Dateien konnten nicht in den Kanal hochgeladen werden.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_HR_UNAVAILABLE"] = "Der ausgewählte Nutzer, unter dem die Nachricht gesendet werden soll, konnte nicht verifiziert werden, weil das Modul \"Unternehmensstruktur\" nicht installiert ist.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_NO_SEND_RIGHT"] = "Die Nachricht kann unter diesem Nutzer nicht gesendet werden.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_RESULT_ENCODE_FAILED"] = "Nachricht wurde veröffentlicht, aber das Ergebnis konnte nicht in den nächsten Knoten übermittelt werden.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_SEND_FAILED"] = "Nachricht konnte nicht veröffentlicht werden.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_TEXT_TOO_LONG"] = "Nachrichtentext darf #LIMIT# Zeichen nicht überschreiten.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_TOO_MANY_FILES"] = "Bis zu #LIMIT# Dateianhänge werden unterstützt.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_TOO_MANY_PARTS"] = "Nachrichtentext kann nicht in mehr als #LIMIT# Teile aufgeteilt werden.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_FIELD_AUTHOR"] = "Senden unter Nutzer";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_FIELD_CHANNEL"] = "Kanal";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_FIELD_FILES"] = "Dateien";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_FIELD_TEXT"] = "Nachrichtentext";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_STATUS_PARTIAL"] = "Nachricht wurde nur teilweise veröffentlicht. Veröffentlichte Teile: #COUNT#.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_STATUS_SUCCESS"] = "Nachricht wurde erfolgreich veröffentlicht. Anzahl der Teile: #COUNT#.";

@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["M_CRM_PRODUCT_ROW_DELIVERY"] = "Coût de la livraison";
 $MESS["M_CRM_PRODUCT_ROW_DISCOUNT"] = "Montant de la remise";
 $MESS["M_CRM_PRODUCT_ROW_LIST_DOWN_TEXT"] = "Relâcher pour mettre à jour...";
@@ -13,5 +13,4 @@ $MESS["M_CRM_PRODUCT_ROW_LIST_SUM_TOTAL_2"] = "Total";
 $MESS["M_CRM_PRODUCT_ROW_LIST_VAT"] = "(Taux d'imposition : #VAT_RATE#%)";
 $MESS["M_CRM_PRODUCT_ROW_LIST_VAT_INCLUDED"] = "y compris #TAX_NAME#";
 $MESS["M_CRM_PRODUCT_ROW_LIST_VAT_INCLUDED_PERCENTS"] = "incluant #TAX_NAME# (#TAX_RATE#%)";
-$MESS["M_CRM_PRODUCT_ROW_LIST_VAT_INCLUDED_SUM"] = "Impôt";
-?>
+$MESS["M_CRM_PRODUCT_ROW_LIST_VAT_INCLUDED_SUM"] = "Taxe";

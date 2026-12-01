@@ -9,6 +9,7 @@ import './reaction.css';
 export type EmojiOptions = {
 	name: ReactionName;
 	size: number;
+	useAlternativeImage?: boolean;
 	animation?: EmojiAnimateOptions;
 };
 
@@ -27,6 +28,7 @@ export class Reaction extends EventEmitter
 
 	#name: string;
 	#size: ?number;
+	#useAlternativeImage: boolean;
 	#animate: boolean;
 	#infiniteAnimate: boolean;
 
@@ -44,6 +46,7 @@ export class Reaction extends EventEmitter
 
 		this.#name = options.name;
 		this.#size = Type.isNumber(options.size) ? options.size : null;
+		this.#useAlternativeImage = options.useAlternativeImage === true;
 		this.#animate = options.animation?.animate === true;
 		this.#infiniteAnimate = options.animation?.infinite === true;
 
@@ -107,6 +110,11 @@ export class Reaction extends EventEmitter
 		if (!this.#staticReaction)
 		{
 			const reaction = Tag.render`<span class="ui-reaction__inner --${this.#name}"></span>`;
+
+			if (this.#useAlternativeImage)
+			{
+				Dom.addClass(reaction, '--alternative');
+			}
 
 			Dom.style(reaction, 'color-scheme', 'only light');
 			this.#staticReaction = reaction;

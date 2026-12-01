@@ -1,11 +1,12 @@
 <?php
-$MESS["INTRANET_INVITATION_COLLAB_FOOTER_TITLE"] = "Bitrix24. Votre espace de travail en ligne.";
+$MESS["INTRANET_INVITATION_COLLAB_FOOTER_TITLE"] = "Bitrix24. Votre espace de travail idéal.";
 $MESS["INTRANET_INVITATION_COLLAB_INVITE_YOU"] = "vous invite à rejoindre une collab";
 $MESS["INTRANET_INVITATION_COLLAB_JOIN_BTN"] = "Rejoindre";
 $MESS["INTRANET_INVITATION_COLLAB_JOIN_US"] = "Rejoignez la collab « #COLLAB_NAME# » dans l'espace de travail en ligne de Bitrix24 pour communiquer et collaborer sur diverses tâches.";
 $MESS["INTRANET_INVITATION_COLLAB_JOIN_US_WITHOUT_NAME"] = "Rejoignez la collab sur notre compte Bitrix24. Nous communiquons dans la messagerie instantanée, effectuons des appels et assignons des tâches.";
 $MESS["INTRANET_INVITATION_COLLAB_LINK_COLLAB_NAME"] = "Collaboration";
 $MESS["INTRANET_INVITATION_COLLAB_LINK_COPILOT_NAME"] = "CoPilot";
+$MESS["INTRANET_INVITATION_COLLAB_LINK_COPILOT_NAME_MSGVER_1"] = "#COPILOT_NAME#";
 $MESS["INTRANET_INVITATION_COLLAB_LINK_CRM_NAME"] = "CRM";
 $MESS["INTRANET_INVITATION_COLLAB_LINK_IM_NAME"] = "Messenger";
 $MESS["INTRANET_INVITATION_COLLAB_LINK_TASKS_NAME"] = "Tâches et projets";

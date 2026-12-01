@@ -1,10 +1,10 @@
 <?
 $MESS["inerface_grid_days"] = "dni";
-$MESS["inerface_grid_earlier"] = "Przed…";
+$MESS["inerface_grid_earlier"] = "Przed...";
 $MESS["inerface_grid_exact"] = "dokładnie";
 $MESS["inerface_grid_interval"] = "Zakres dat";
-$MESS["inerface_grid_last"] = "Ostatnie…";
-$MESS["inerface_grid_later"] = "Po…";
+$MESS["inerface_grid_last"] = "Ostatnie...";
+$MESS["inerface_grid_later"] = "Po...";
 $MESS["inerface_grid_month"] = "Bieżący miesiąc";
 $MESS["inerface_grid_month_ago"] = "Poprzedni miesiąc";
 $MESS["inerface_grid_today"] = "dzisiaj";
@@ -64,7 +64,7 @@ $MESS["interface_grid_for_all"] = "Stosuje działanie do wszystkich rekordów na
 $MESS["interface_grid_for_all_box"] = "Dla wszystkich";
 $MESS["interface_grid_from_head_1"] = "Rozwinięcie";
 $MESS["interface_grid_hide_col"] = "Ukryj kolumnę";
-$MESS["interface_grid_loading"] = "Ładowanie…";
+$MESS["interface_grid_loading"] = "Ładowanie...";
 $MESS["interface_grid_no"] = "Nie";
 $MESS["interface_grid_no_data"] = "- Brak danych -";
 $MESS["interface_grid_no_data_2"] = "Brak danych.";

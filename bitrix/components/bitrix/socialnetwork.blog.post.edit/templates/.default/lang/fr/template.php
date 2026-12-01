@@ -38,6 +38,6 @@ $MESS["IMPORTANT_FOR_WEEK"] = "une semaine";
 $MESS["IMPORTANT_TILL_TITLE"] = "afficher l'annonce : ";
 $MESS["LISTS_CATALOG_PROCESSES_ACCESS_DENIED"] = "Pas d'accès";
 $MESS["MPF_DRAG_ATTACHMENTS2"] = "Télécharger les fichiers ?";
-$MESS["SBPE_CALENDAR_EVENT"] = "Évènement";
+$MESS["SBPE_CALENDAR_EVENT"] = "Événement";
 $MESS["SBPE_IMPORTANT_MESSAGE"] = "Annonce";
 $MESS["SBPE_MORE"] = "Plus";

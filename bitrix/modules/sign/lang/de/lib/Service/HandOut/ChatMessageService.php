@@ -1,0 +1,26 @@
+<?php
+$MESS['SIGN_HAND_OUT_CHAT_DOCUMENT_COUNT_PLURAL_0'] = '#COUNT# Dokument';
+$MESS['SIGN_HAND_OUT_CHAT_DOCUMENT_COUNT_PLURAL_1'] = '#COUNT# Dokumente';
+$MESS['SIGN_HAND_OUT_CHAT_DOCUMENT_COUNT_PLURAL_2'] = '#COUNT# Dokumente';
+$MESS['SIGN_HAND_OUT_CHAT_INITIATOR_BODY'] = 'Das Paket „[B]#KIT_NAME#[/B]“ wurde an #RECIPIENT_COUNT# ausgegeben';
+$MESS['SIGN_HAND_OUT_CHAT_INITIATOR_DOWNLOAD'] = 'Herunterladen';
+$MESS['SIGN_HAND_OUT_CHAT_INITIATOR_FAILED'] = 'Ausgabe an #FAILED_COUNT# fehlgeschlagen';
+$MESS['SIGN_HAND_OUT_CHAT_INITIATOR_LINK'] = 'Mitarbeitergruppe';
+$MESS['SIGN_HAND_OUT_CHAT_INITIATOR_RECIPIENT_COUNT_PLURAL_0'] = '#COUNT# Mitarbeiter';
+$MESS['SIGN_HAND_OUT_CHAT_INITIATOR_RECIPIENT_COUNT_PLURAL_1'] = '#COUNT# Mitarbeiter';
+$MESS['SIGN_HAND_OUT_CHAT_INITIATOR_RECIPIENT_COUNT_PLURAL_2'] = '#COUNT# Mitarbeiter';
+$MESS['SIGN_HAND_OUT_CHAT_INITIATOR_SINGLE_BODY'] = 'Das Paket „[B]#KIT_NAME#[/B]“ wurde an #EMPLOYEE_NAME# ausgegeben';
+$MESS['SIGN_HAND_OUT_CHAT_INITIATOR_TITLE'] = 'Dokumente ausgegeben';
+$MESS['SIGN_HAND_OUT_CHAT_INITIATOR_UNDELIVERED'] = 'Zustellung an #UNDELIVERED_COUNT# fehlgeschlagen';
+$MESS['SIGN_HAND_OUT_CHAT_RECIPIENT_BODY'] = '#INITIATOR_NAME# hat das Paket „[B]#KIT_NAME#[/B]“ ausgegeben — #DOCUMENT_COUNT#. Das Paket enthält keine elektronische Signatur';
+$MESS['SIGN_HAND_OUT_CHAT_RECIPIENT_BODYF'] = '#INITIATOR_NAME# hat das Paket „[B]#KIT_NAME#[/B]“ ausgegeben — #DOCUMENT_COUNT#. Das Paket enthält keine elektronische Signatur';
+$MESS['SIGN_HAND_OUT_CHAT_RECIPIENT_BODYM'] = '#INITIATOR_NAME# hat das Paket „[B]#KIT_NAME#[/B]“ ausgegeben — #DOCUMENT_COUNT#. Das Paket enthält keine elektronische Signatur';
+$MESS['SIGN_HAND_OUT_CHAT_RECIPIENT_LINK'] = 'Dokumente herunterladen';
+$MESS['SIGN_HAND_OUT_CHAT_RECIPIENT_PARTIAL'] = 'Einige Dokumente konnten nicht vorbereitet werden';
+$MESS['SIGN_HAND_OUT_CHAT_RECIPIENT_PARTIAL_PLURAL_0'] = '#FAILED_COUNT# Dokument konnte nicht vorbereitet werden';
+$MESS['SIGN_HAND_OUT_CHAT_RECIPIENT_PARTIAL_PLURAL_1'] = '#FAILED_COUNT# Dokumente konnten nicht vorbereitet werden';
+$MESS['SIGN_HAND_OUT_CHAT_RECIPIENT_PARTIAL_PLURAL_2'] = '#FAILED_COUNT# Dokumente konnten nicht vorbereitet werden';
+$MESS['SIGN_HAND_OUT_CHAT_RECIPIENT_REST_PLURAL_0'] = 'und #COUNT# weiteres Dokument im Archiv';
+$MESS['SIGN_HAND_OUT_CHAT_RECIPIENT_REST_PLURAL_1'] = 'und #COUNT# weitere Dokumente im Archiv';
+$MESS['SIGN_HAND_OUT_CHAT_RECIPIENT_REST_PLURAL_2'] = 'und #COUNT# weitere Dokumente im Archiv';
+$MESS['SIGN_HAND_OUT_CHAT_RECIPIENT_TITLE'] = 'Drucken, unterschreiben und an die Personalabteilung übergeben';

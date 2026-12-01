@@ -31,4 +31,7 @@ $MESS["CPSL_SUBSCRIBE_PAGE_TITLE_AUTHORIZE"] = "Um Abonnements anzuzeigen, sollt
 <a href=\"javascript:void(0);\" class=\"alert-link\" id=\"cpsl-identification\">einen Zugriffscode anfordern</a>
 ";
 $MESS["CPSL_TPL_MESS_BTN_UNSUBSCRIBE"] = "Abbestellen";
+$MESS['CPSL_TPL_SCU_GROUP_ARIA'] = '#PROPERTY#';
+$MESS['CPSL_TPL_SCU_NEXT_ARIA'] = 'Nächste Optionen für „#PROPERTY#“ anzeigen';
+$MESS['CPSL_TPL_SCU_PREV_ARIA'] = 'Vorherige Optionen für „#PROPERTY#“ anzeigen';
 ?>

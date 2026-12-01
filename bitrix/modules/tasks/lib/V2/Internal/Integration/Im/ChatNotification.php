@@ -227,7 +227,6 @@ class ChatNotification implements ChatNotificationInterface, MessageSenderInterf
 				resultId: $args['resultId'] ?? 0,
 				type: $args['type'] ?? null,
 				resultText: $args['resultText'] ?? '',
-				fileIds: $args['fileIds'] ?? [],
 			),
 			NotificationType::TaskPriorityChanged => new Action\NotifyPriorityChanged(
 				task: $task,

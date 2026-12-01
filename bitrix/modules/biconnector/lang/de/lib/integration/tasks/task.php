@@ -80,4 +80,4 @@ $MESS["TASK_FIELD_TIME_SPENT_IN_LOGS"] = "Aufgabenzeit gemäß Protokoll";
 $MESS["TASK_FIELD_TIME_SPENT_IN_LOGS_FULL"] = "Der Zeitaufwand zur Erledigung der Aufgabe. Der Wert wird aus dem Ereignisprotokoll übernommen, Sekunden";
 $MESS["TASK_FIELD_TITLE"] = "Name";
 $MESS["TASK_TABLE"] = "Aufgaben";
-$MESS["TASK_TABLE_DESCRIPTION_FULL"] = "Beinhaltet grundlegende Aufgabeninformationen und -parameter, bspw. Namen, Status, Frist, verantwortliche Person, Mitwirkende und Beobachter.";
+$MESS["TASK_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Daten zu Aufgaben: Namen, Status, Fristen, Ersteller, Verantwortliche, Mitverantwortliche, Beobachter, Stufen und verknüpfte Elemente.";

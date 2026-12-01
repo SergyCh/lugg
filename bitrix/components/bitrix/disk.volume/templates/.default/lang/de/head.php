@@ -53,4 +53,6 @@ $MESS["DISK_VOLUME_MEASURE_ACCEPT"] = "Ja, erneut scannen";
 $MESS["DISK_VOLUME_EMPTY_ROOT_CONFIRM"] = "Möchten Sie die Inhalte im Root-Verzeichnis des Drives wirklich löschen?";
 $MESS["DISK_VOLUME_DELETE_ROOT_UNNECESSARY_VERSION_CONFIRM"] = "Möchten Sie die ungenutzten Dateiversionen im Root-Verzeichnis des Drives wirklich löschen?";
 $MESS["DISK_VOLUME_CLOSE_WARNING"] = "Die Portalseite muss offen sein, damit die Drive-Bereinigung abgeschlossen wird.";
+$MESS['DISK_VOLUME_SETTINGS_ARIA_LABEL'] = 'Bereinigungseinstellungen anzeigen';
+$MESS['DISK_VOLUME_STORAGE_MENU_ARIA_LABEL'] = 'Drive-Aktionen anzeigen';
 ?>

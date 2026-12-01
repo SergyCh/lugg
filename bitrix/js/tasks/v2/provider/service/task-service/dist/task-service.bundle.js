@@ -3,7 +3,7 @@ this.BX = this.BX || {};
 this.BX.Tasks = this.BX.Tasks || {};
 this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
-(function (exports, main_core, tasks_v2_core, tasks_v2_const, tasks_v2_lib_idUtils, tasks_v2_provider_service_checkListService, tasks_v2_provider_service_remindersService, tasks_v2_provider_service_templateService, tasks_v2_component_fields_replication, main_core_events, tasks_v2_lib_analytics, tasks_v2_lib_calendar, tasks_v2_lib_apiClient, tasks_v2_provider_service_replicationService, tasks_v2_provider_service_fileService, tasks_v2_provider_service_relationService, tasks_v2_provider_service_resultService, tasks_v2_component_fields_userFields, tasks_taskModel, tasks_v2_provider_service_groupService, tasks_v2_provider_service_flowService, tasks_v2_provider_service_userService) {
+(function (exports, main_core, tasks_v2_core, tasks_v2_const, tasks_v2_lib_idUtils, tasks_v2_provider_service_checkListService, tasks_v2_provider_service_remindersService, tasks_v2_provider_service_templateService, tasks_v2_lib_calendar, main_core_events, tasks_v2_lib_analytics, tasks_v2_lib_apiClient, tasks_v2_provider_service_replicationService, tasks_v2_provider_service_fileService, tasks_v2_provider_service_relationService, tasks_v2_provider_service_resultService, tasks_v2_component_fields_userFields, tasks_taskModel, tasks_v2_provider_service_groupService, tasks_v2_provider_service_flowService, tasks_v2_provider_service_userService) {
 	'use strict';
 
 	function mapModelToDto(task) {
@@ -68,7 +68,7 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 			}))),
 			chatId: task.chatId,
 			crmItemIds: task.crmItemIds,
-			email: task.email,
+			email: mapEmailModelToDto(task.email),
 			allowsChangeDeadline: task.allowsChangeDeadline,
 			allowsChangeDatePlan: task.allowsChangeDatePlan,
 			allowsTimeTracking: task.allowsTimeTracking,
@@ -90,6 +90,7 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 			permissions: mapValue(task.permissions, task.permissions?.map(it => tasks_v2_provider_service_templateService.TemplateMappers.mapPermissionModelToDto(it))),
 			mark: task.mark,
 			replicate: task.replicate && main_core.Type.isObject(task.replicateParams),
+			regularityType: task.regularityType,
 			replicateParams: mapReplicateParamsToDto(task)
 		};
 	}
@@ -101,7 +102,7 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 			isImportant: mapValue(taskDto.priority, taskDto.priority === 'high'),
 			description: mapValue(taskDto.description, main_core.Text.decode(taskDto.description)),
 			descriptionChecksum: taskDto.descriptionChecksum,
-			creatorId: taskDto.creator?.id,
+			creatorId: taskDto.creatorId ?? taskDto.creator?.id,
 			createdTs: mapValue(taskDto.createdTs, taskDto.createdTs * 1000),
 			changedTs: mapValue(taskDto.changedTs, taskDto.changedTs * 1000),
 			activityTs: mapValue(taskDto.activityTs, taskDto.activityTs * 1000),
@@ -170,8 +171,10 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 			isForNewUser: mapValue(taskDto.type, taskDto.type === tasks_v2_const.TemplateType.NewUsers),
 			permissions: mapValue(taskDto.permissions, taskDto.permissions?.map(it => tasks_v2_provider_service_templateService.TemplateMappers.mapPermissionDtoToModel(it))),
 			replicate: taskDto.replicate,
+			regularityType: taskDto.regularityType,
 			mark: taskDto.mark,
 			replicateParams: mapReplicateParamsToModel(taskDto),
+			replicateTemplateDeleted: taskDto.replicateTemplateDeleted,
 			replicateTemplate: taskDto.replicateTemplate,
 			forkedByTemplate: taskDto.forkedByTemplate
 		};
@@ -207,17 +210,13 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 			fileIds: data.UF_TASK_WEBDAV_FILES,
 			parentId: Number(data.PARENT_ID) || mapValue(data.BASE_TEMPLATE, tasks_v2_lib_idUtils.idUtils.boxTemplate(data.BASE_TEMPLATE)),
 			crmItemIds: data.UF_CRM_TASK ? data.UF_CRM_TASK.split(';').filter(id => id.trim()) : undefined,
-			email: data.UF_MAIL_MESSAGE ? mapEmail(data, decodeUriParams) : undefined,
+			email: data.UF_MAIL_MESSAGE || data.MAIL_SOURCE_TYPE ? mapEmail(data, decodeUriParams) : undefined,
 			tags: data.TAGS ? data.TAGS.split(',').map(tag => tag.trim()) : undefined,
 			groupId: Number(data.GROUP_ID) || undefined,
 			flowId: Number(data.FLOW_ID) || undefined,
 			templateId: Number(data.TEMPLATE) || undefined,
 			copiedFromId: Number(data.COPY) || undefined,
-			source: mapValue(data.IM_MESSAGE_ID, {
-				type: 'chat',
-				entityId: Number(data.IM_CHAT_ID),
-				subEntityId: Number(data.IM_MESSAGE_ID)
-			}),
+			source: mapSource(data),
 			context: data.context || undefined
 		};
 		return Object.fromEntries(Object.entries(task).filter(([, value]) => !main_core.Type.isNil(value)));
@@ -253,17 +252,38 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 		}).type]));
 	}
 	function mapEmail(data, decodeUriParams) {
-		const id = Number(data.UF_MAIL_MESSAGE);
-		const title = mapSliderParam(data.MAIL_SUBJECT, decodeUriParams);
-		const from = mapSliderParam(data.MAIL_FROM, decodeUriParams);
+		// A CRM activity source carries no mail message id and may carry no subject or sender at all,
+		// hence the null id and the guards: decodeSliderParam would turn an absent value into 'undefined'.
+		const id = Number(data.UF_MAIL_MESSAGE) || null;
+		const title = data.MAIL_SUBJECT ? mapSliderParam(data.MAIL_SUBJECT, decodeUriParams) : '';
+		const from = data.MAIL_FROM ? mapSliderParam(data.MAIL_FROM, decodeUriParams) : '';
 		const dateTs = data.MAIL_DATE ? parseInt(data.MAIL_DATE, 10) * 1000 : null;
 		return {
 			id,
 			title,
 			from,
 			dateTs,
-			link: `/mail/message/${id}`
+			link: id ? `/mail/message/${id}` : null
 		};
+	}
+	function mapEmailModelToDto(email) {
+		if (email?.mailboxId === null) {
+			return undefined;
+		}
+		return email;
+	}
+	function mapSource(data) {
+		if (data.MAIL_SOURCE_TYPE && Number(data.MAIL_SOURCE_ID) > 0) {
+			return {
+				type: data.MAIL_SOURCE_TYPE,
+				entityId: Number(data.MAIL_SOURCE_ID)
+			};
+		}
+		return mapValue(data.IM_MESSAGE_ID, {
+			type: 'chat',
+			entityId: Number(data.IM_CHAT_ID),
+			subEntityId: Number(data.IM_MESSAGE_ID)
+		});
 	}
 	function mapUserFields(taskId, userFields) {
 		if (main_core.Type.isArrayFilled(userFields)) {
@@ -274,20 +294,24 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 	}
 	function mapTaskDtoToResponsibleIds(taskDto) {
 		const responsibleIds = new Set();
+		let hasResponsibleData = false;
 		if (main_core.Type.isArray(taskDto.responsibleCollection)) {
+			hasResponsibleData = true;
 			taskDto.responsibleCollection.forEach(({
 				id
 			}) => responsibleIds.add(id));
 		}
 		if (main_core.Type.isArray(taskDto.multiResponsibles)) {
+			hasResponsibleData = true;
 			taskDto.multiResponsibles.forEach(({
 				id
 			}) => responsibleIds.add(id));
 		}
 		if (main_core.Type.isNumber(taskDto.responsible?.id)) {
+			hasResponsibleData = true;
 			responsibleIds.add(taskDto.responsible.id);
 		}
-		if (responsibleIds.size > 0) {
+		if (hasResponsibleData) {
 			return [...responsibleIds];
 		}
 		return undefined;
@@ -298,13 +322,13 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 		if (!main_core.Type.isObject(replicateParams)) {
 			return null;
 		}
-		const startDate = tasks_v2_component_fields_replication.DateStringConverter.parseServerDate(replicateParams.startDate);
-		const startTime = tasks_v2_component_fields_replication.TimeStringConverter.parseServerTime(replicateParams.time);
-		const startTs = tasks_v2_component_fields_replication.DateStringConverter.convertServerDateToTs(startDate, startTime);
+		const startDate = tasks_v2_lib_calendar.DateStringConverter.parseServerDate(replicateParams.startDate);
+		const startTime = tasks_v2_lib_calendar.TimeStringConverter.parseServerTime(replicateParams.time);
+		const startTs = tasks_v2_lib_calendar.DateStringConverter.convertServerDateToTs(startDate, startTime);
 		let endTs = null;
 		if (!main_core.Type.isNil(replicateParams.endDate)) {
-			const endDate = tasks_v2_component_fields_replication.DateStringConverter.parseServerDate(replicateParams.endDate);
-			endTs = tasks_v2_component_fields_replication.DateStringConverter.convertServerDateToTs(endDate);
+			const endDate = tasks_v2_lib_calendar.DateStringConverter.parseServerDate(replicateParams.endDate);
+			endTs = tasks_v2_lib_calendar.DateStringConverter.convertServerDateToTs(endDate);
 		}
 		return {
 			...replicateParams,
@@ -321,9 +345,9 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 		if (!main_core.Type.isObject(replicateParams)) {
 			return undefined;
 		}
-		const startDate = tasks_v2_component_fields_replication.DateStringConverter.convertTsToServerDateString(replicateParams.startTs);
-		const time = tasks_v2_component_fields_replication.TimeStringConverter.convertTsToServerTimeString(replicateParams.startTs);
-		const endDate = main_core.Type.isNil(replicateParams.endTs) ? null : tasks_v2_component_fields_replication.DateStringConverter.convertTsToServerDateString(replicateParams.endTs);
+		const startDate = tasks_v2_lib_calendar.DateStringConverter.convertTsToServerDateString(replicateParams.startTs);
+		const time = tasks_v2_lib_calendar.TimeStringConverter.convertTsToServerTimeString(replicateParams.startTs);
+		const endDate = main_core.Type.isNil(replicateParams.endTs) ? null : tasks_v2_lib_calendar.DateStringConverter.convertTsToServerDateString(replicateParams.endTs);
 		return {
 			...replicateParams,
 			startDate,
@@ -438,7 +462,9 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 			return this.#data.stage ? [tasks_v2_provider_service_groupService.GroupMappers.mapStageDtoToModel(this.#data.stage)] : [];
 		}
 		getUsers() {
-			return [this.#data.creator ?? [], this.#data.responsible ?? [], ...(this.#data?.responsibleCollection ?? []), ...(this.#data.multiResponsibles ?? []), ...(this.#data?.accomplices ?? []), ...(this.#data?.auditors ?? [])].map(userDto => tasks_v2_provider_service_userService.UserMappers.mapDtoToModel(userDto));
+			const creator = this.#data.creator;
+			const hasCreatorName = main_core.Type.isString(creator?.name) && creator.name.trim().length > 0;
+			return [...(hasCreatorName ? [creator] : []), this.#data.responsible, ...(this.#data?.responsibleCollection ?? []), ...(this.#data.multiResponsibles ?? []), ...(this.#data?.accomplices ?? []), ...(this.#data?.auditors ?? [])].filter(userDto => Boolean(userDto)).map(userDto => tasks_v2_provider_service_userService.UserMappers.mapDtoToModel(userDto));
 		}
 	}
 
@@ -484,13 +510,30 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 		}
 		async get(id, taskSelect, ignoreContains = false) {
 			if (tasks_v2_lib_idUtils.idUtils.isTemplate(id)) {
-				await tasks_v2_provider_service_templateService.templateService.get(id);
-				await this.$store.dispatch(`${tasks_v2_const.Model.Tasks}/removePartiallyLoaded`, id);
-				return {
-					task: this.getStoreTask(id),
-					error: null
-				};
+				try {
+					const task = await tasks_v2_provider_service_templateService.templateService.get(id);
+					await this.$store.dispatch(`${tasks_v2_const.Model.Tasks}/removePartiallyLoaded`, id);
+					return {
+						task,
+						error: null
+					};
+				} catch (error) {
+					if (!this.#silentErrorMode) {
+						console.error(tasks_v2_const.Endpoint.TemplateGet, error);
+					}
+					return {
+						task: null,
+						error: new Error(error.errors?.[0]?.code)
+					};
+				}
 			}
+			const reads = this.#taskReads.get(id) ?? new Set();
+			const read = {
+				invalidated: false,
+				stageChanged: this.#stageMoves.has(id)
+			};
+			reads.add(read);
+			this.#taskReads.set(id, reads);
 			try {
 				const data = await tasks_v2_lib_apiClient.apiClient.post(tasks_v2_const.Endpoint.TaskGet, {
 					task: {
@@ -498,8 +541,27 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 					},
 					taskSelect
 				});
-				this.extractTask(data, ignoreContains);
-				await this.$store.dispatch(`${tasks_v2_const.Model.Tasks}/removePartiallyLoaded`, id);
+				if (read.invalidated) {
+					return {
+						task: null,
+						error: null
+					};
+				}
+				const taskData = data && read.stageChanged ? {
+					...data,
+					stage: undefined
+				} : data;
+				if (!main_core.Type.isNil(taskData?.stage?.id)) {
+					this.extractTask(taskData, ignoreContains, read);
+				} else {
+					this.extractTask(taskData, ignoreContains);
+				}
+				if (!read.invalidated && !main_core.Type.isNil(taskData?.stage?.id)) {
+					this.noteStagePulled(id);
+				}
+				if (!read.invalidated) {
+					await this.$store.dispatch(`${tasks_v2_const.Model.Tasks}/removePartiallyLoaded`, id);
+				}
 			} catch (error) {
 				if (!this.#silentErrorMode) {
 					console.error(tasks_v2_const.Endpoint.TaskGet, error);
@@ -508,9 +570,14 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 					task: null,
 					error: new Error(error.errors?.[0]?.code)
 				};
+			} finally {
+				reads.delete(read);
+				if (reads.size === 0) {
+					this.#taskReads.delete(id);
+				}
 			}
 			return {
-				task: this.getStoreTask(id),
+				task: read.invalidated ? null : this.getStoreTask(id),
 				error: null
 			};
 		}
@@ -589,7 +656,8 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 		async add(props) {
 			const {
 				task,
-				view
+				view,
+				deadlineManuallySet
 			} = props;
 			if (tasks_v2_lib_idUtils.idUtils.isTemplate(task.id)) {
 				return tasks_v2_provider_service_templateService.templateService.add(task);
@@ -597,7 +665,12 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 			try {
 				const data = await tasks_v2_lib_apiClient.apiClient.post(tasks_v2_const.Endpoint.TaskAdd, {
 					task: mapModelToDto(task),
-					view: Boolean(view)
+					view: Boolean(view),
+					// SC-003 (AC-013): explicit client marker that the user set the deadline
+					// themselves in the create form. The controller prefers it over the
+					// server-side !empty(DEADLINE) heuristic, which cannot tell an accepted
+					// default auto deadline from a manual one.
+					deadlineManuallySet: Boolean(deadlineManuallySet)
 				});
 				await this.onAfterTaskAdded(task, data);
 				return [data.id, null];
@@ -673,11 +746,12 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 			}
 			try {
 				const checkLists = this.$store.getters[`${tasks_v2_const.Model.CheckList}/getByIds`](task.checklist);
+				const checkListSnapshot = tasks_v2_provider_service_checkListService.checkListService.getCopySnapshot(task.id, checkLists);
 				const data = await tasks_v2_lib_apiClient.apiClient.post(tasks_v2_const.Endpoint.TaskCopy, {
 					task: mapModelToDto({
 						...task,
 						id: task.copiedFromId,
-						checklist: checkLists
+						checklist: checkListSnapshot
 					}),
 					withSubTasks,
 					view: Boolean(view)
@@ -759,19 +833,62 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 				return false;
 			}
 		}
-		async setStage(taskId, stageId) {
-			this.updateStoreTask(taskId, {
-				stageId
+		#stageMoves = new Map();
+		noteStagePulled(taskId) {
+			const stageMove = this.#stageMoves.get(taskId);
+			if (stageMove) {
+				stageMove.pullRevision += 1;
+			}
+		}
+		async setStage(taskId, stageId, options = {}) {
+			const queued = this.#stageMoves.has(taskId);
+			const stageMove = this.#stageMoves.get(taskId) ?? {
+				tail: Promise.resolve(),
+				pullRevision: 0
+			};
+			const previousMove = stageMove.tail;
+			let releaseMove;
+			const currentMove = new Promise(resolve => {
+				releaseMove = resolve;
 			});
+			stageMove.tail = currentMove;
+			this.#stageMoves.set(taskId, stageMove);
+			let previousStageId;
+			let pullRevision;
+			let optimisticUpdateApplied = false;
 			try {
-				await tasks_v2_lib_apiClient.apiClient.postComponent('bitrix:tasks.task', 'moveStage', {
-					taskId,
+				if (queued) {
+					await previousMove;
+				}
+				previousStageId = this.getStoreTask(taskId)?.stageId;
+				pullRevision = stageMove.pullRevision;
+				this.updateStoreTask(taskId, {
 					stageId
 				});
-				return true;
+				optimisticUpdateApplied = true;
+				const response = await tasks_v2_lib_apiClient.apiClient.postComponent('bitrix:tasks.task', 'moveStage', {
+					taskId,
+					stageId,
+					...options
+				});
+				if (response === false) {
+					throw new Error('The task stage was not moved');
+				}
+				return null;
 			} catch (error) {
+				const currentStageId = this.getStoreTask(taskId)?.stageId;
+				if (optimisticUpdateApplied && previousStageId !== undefined && currentStageId !== undefined && stageMove.pullRevision === pullRevision && (currentStageId === stageId || currentStageId === previousStageId)) {
+					this.updateStoreTask(taskId, {
+						stageId: previousStageId
+					});
+				}
 				console.error('bitrix:tasks.task.moveStage', error);
-				return false;
+				return new Error(error.errors?.[0]?.message ?? error.message);
+			} finally {
+				releaseMove();
+				if (stageMove.tail === currentMove) {
+					this.#stageMoves.delete(taskId);
+				}
 			}
 		}
 		async setMark(taskId, mark) {
@@ -822,7 +939,9 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 					}
 				});
 				tasks_v2_lib_analytics.analytics.sendDeleteTask(analyticsParams, {
-					taskId: id
+					taskId: id,
+					// The store entry is already gone by now, so the snapshot can only come from this copy.
+					task: taskBeforeDelete
 				});
 				main_core_events.EventEmitter.emit(tasks_v2_const.EventName.TaskDeleted, {
 					id
@@ -879,7 +998,7 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 				return false;
 			}
 		}
-		extractTask(data, ignoreContains = true) {
+		extractTask(data, ignoreContains = true, sourceRead = null) {
 			if (!data) {
 				return;
 			}
@@ -893,6 +1012,9 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 			task = this.#mergeExtractedTaskWithStoreTask(task, currentTask);
 			if (ignoreContains) {
 				['containsSubTasks', 'containsRelatedTasks', 'containsGanttLinks', 'containsPlacements'].forEach(prop => delete task[prop]);
+			}
+			if (!main_core.Type.isUndefined(task.stageId)) {
+				this.#markTaskReadStagesChanged(task.id, sourceRead);
 			}
 			void Promise.all([this.$store.dispatch(`${tasks_v2_const.Model.Tasks}/upsert`, task), this.$store.dispatch(`${tasks_v2_const.Model.Flows}/upsert`, extractor.getFlow()), this.$store.dispatch(`${tasks_v2_const.Model.Groups}/insert`, extractor.getGroup()), this.$store.dispatch(`${tasks_v2_const.Model.Stages}/upsertMany`, extractor.getStages()), this.$store.dispatch(`${tasks_v2_const.Model.Users}/upsertMany`, extractor.getUsers())]);
 			if (task.numberOfReminders === 0 && (currentTask?.numberOfReminders ?? 0) > 0) {
@@ -940,7 +1062,20 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 				deadlineOffset: Math.round(recalculatedOffsetMs / 1000)
 			};
 		}
+		#taskReads = new Map();
+		#markTaskReadStagesChanged(id, sourceRead = null) {
+			// A GET supersedes only earlier reads; other stage writes supersede every pending read.
+			for (const read of this.#taskReads.get(id) ?? []) {
+				if (read === sourceRead) {
+					break;
+				}
+				read.stageChanged = true;
+			}
+		}
 		deleteStore(id) {
+			this.#taskReads.get(id)?.forEach(read => {
+				read.invalidated = true;
+			});
 			tasks_v2_provider_service_relationService.subTasksService.unlinkStore(id);
 			tasks_v2_provider_service_relationService.relatedTasksService.unlinkStore(id);
 			tasks_v2_provider_service_relationService.ganttService.unlinkStore(id);
@@ -963,12 +1098,15 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 			return this.#updatePromises[id];
 		}
 		async #updateTask(id) {
+			const promise = this.#updatePromises[id];
+			if (!promise) {
+				return;
+			}
+			delete this.#updatePromises[id];
 			const fields = this.#updateFields[id];
 			delete this.#updateFields[id];
 			const taskBefore = this.#updateTaskBefore[id];
 			delete this.#updateTaskBefore[id];
-			const promise = this.#updatePromises[id];
-			delete this.#updatePromises[id];
 			const task = {
 				id,
 				...fields
@@ -1049,6 +1187,9 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 		}
 		updateStoreTask(id, fields) {
 			if (this.hasStoreTask(id)) {
+				if (!main_core.Type.isUndefined(fields.stageId)) {
+					this.#markTaskReadStagesChanged(id);
+				}
 				void this.$store.dispatch(`${tasks_v2_const.Model.Tasks}/update`, {
 					id,
 					fields
@@ -1081,6 +1222,9 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 	}
 
 	class ReplicateCreator {
+		static createDefaultRegularityType() {
+			return tasks_v2_const.RegularityType.Schedule;
+		}
 		static createEmptyReplicateParams() {
 			return {
 				period: tasks_v2_const.ReplicationPeriod.Daily,
@@ -1091,11 +1235,35 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 				times: null,
 				nextExecutionTime: null,
 				deadlineOffset: null,
+				createOffset: null,
+				completionDelay: null,
 				...ReplicateCreator.createReplicateParamsDaily(),
 				...ReplicateCreator.createReplicateParamsWeekly(),
 				...ReplicateCreator.createReplicateParamsMonthly(),
 				...ReplicateCreator.createReplicateParamsYearly()
 			};
+		}
+		static createReplicateParamsDeadline(data = {}) {
+			return {
+				createOffset: null,
+				...data
+			};
+		}
+		static createDefaultReplicationParamsDeadline() {
+			return ReplicateCreator.createReplicateParamsDeadline({
+				createOffset: 0
+			});
+		}
+		static createReplicateParamsAfterCompletion(data = {}) {
+			return {
+				completionDelay: null,
+				...data
+			};
+		}
+		static createDefaultReplicationParamsAfterCompletion() {
+			return ReplicateCreator.createReplicateParamsAfterCompletion({
+				completionDelay: 0
+			});
 		}
 		static createReplicateParamsDaily(data = {}) {
 			return {
@@ -1164,5 +1332,5 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 	exports.TaskMappers = TaskMappers;
 	exports.taskService = taskService;
 
-})(this.BX.Tasks.V2.Provider.Service = this.BX.Tasks.V2.Provider.Service || {}, BX, BX.Tasks.V2, BX.Tasks.V2.Const, BX.Tasks.V2.Lib, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Component.Fields, BX.Event, BX.Tasks.V2.Lib, BX.Tasks.V2.Lib, BX.Tasks.V2.Lib, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Component.Fields, BX.Tasks.TaskModel, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service);
+})(this.BX.Tasks.V2.Provider.Service = this.BX.Tasks.V2.Provider.Service || {}, BX, BX.Tasks.V2, BX.Tasks.V2.Const, BX.Tasks.V2.Lib, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Lib, BX.Event, BX.Tasks.V2.Lib, BX.Tasks.V2.Lib, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Component.Fields, BX.Tasks.TaskModel, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service);
 //# sourceMappingURL=task-service.bundle.js.map

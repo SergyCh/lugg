@@ -1,5 +1,5 @@
 import { Loc } from 'main.core';
-import { mapActions } from 'ui.vue3.pinia';
+import { mapActions, mapState } from 'ui.vue3.pinia';
 import { useHistory } from 'ui.block-diagram';
 import {
 	NodeTitle,
@@ -19,6 +19,14 @@ type EditNodeTitleSetup = {
 	nodeTitleEditService: NodeTitleEditService,
 };
 
+const FRAME_TITLE_ARIA_LABEL_MESSAGE_ID = 'BIZPROCDESIGNER_EDITOR_FRAME_BLOCK_TITLE_ARIA_LABEL';
+
+// a phrase that failed to load comes back as null, and NodeTitle reads an empty name as "none"
+function getFrameTitleAriaLabel(): string
+{
+	return Loc.getMessage(FRAME_TITLE_ARIA_LABEL_MESSAGE_ID) ?? '';
+}
+
 // @vue/component
 export const EditNodeTitle = {
 	name: 'EditNodeTitle',
@@ -31,6 +39,11 @@ export const EditNodeTitle = {
 			type: Object,
 			required: true,
 		},
+		// only the consumer knows what kind of node it names; a frame keeps the phrase it always had
+		ariaLabel: {
+			type: String,
+			default: getFrameTitleAriaLabel,
+		},
 	},
 	setup(props: EditNodeTitleProps): EditNodeTitleSetup
 	{
@@ -42,6 +55,7 @@ export const EditNodeTitle = {
 		};
 	},
 	computed: {
+		...mapState(useDiagramStore, ['isWriteLocked']),
 		// not getBlockUserTitle: a frame title stays visible even when it equals the node type name
 		title(): string
 		{
@@ -59,9 +73,11 @@ export const EditNodeTitle = {
 		{
 			return this.block.node?.title ?? '';
 		},
+		// the own phrase of the node may be missing too: then the title names itself, the way
+		// NodeTitle does it for an empty name, and never borrows the phrase of a frame
 		titleAriaLabel(): string
 		{
-			return Loc.getMessage('BIZPROCDESIGNER_EDITOR_FRAME_BLOCK_TITLE_ARIA_LABEL');
+			return this.ariaLabel ?? '';
 		},
 	},
 	beforeUnmount(): void
@@ -75,6 +91,17 @@ export const EditNodeTitle = {
 			'publicDraft',
 			'updateStatus',
 		]),
+		// The title of a frame is edited by a double click on it, so the ban cannot be left to the
+		// context menu the lock already trims.
+		onEditRequest(): void
+		{
+			if (this.isWriteLocked)
+			{
+				return;
+			}
+
+			this.nodeTitleEditService.startEdit();
+		},
 		async onConfirm(title: string): Promise<void>
 		{
 			// a node cannot stay unnamed: an empty title falls back to the node type name
@@ -118,7 +145,7 @@ export const EditNodeTitle = {
 			:description="description"
 			:editing="isEditing"
 			:ariaLabel="titleAriaLabel"
-			@editRequest="nodeTitleEditService.startEdit()"
+			@editRequest="onEditRequest"
 			@confirm="onConfirm"
 			@cancel="nodeTitleEditService.cancel()"
 		/>

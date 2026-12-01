@@ -1,0 +1,164 @@
+/*
+ * Gestures fall through to the pool underneath: it is the block that moves and resizes. A lane draws
+ * no frame of its own - neighbours are told apart by the divider below, which belongs to the area.
+ */
+.editor-chart-pool-lane {
+	display: flex;
+	width: 100%;
+	min-height: 0;
+	box-sizing: border-box;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+/*
+ * The plus on top, the caption under it, and the two read as one group: the column centres them
+ * together, so the spare height of a lane falls above and below the pair instead of pushing the
+ * text away from the button. The only part of a lane the pointer reaches, so the free area stays
+ * transparent and leaves the right click to the pool. Only the hit test is taken back - neither the
+ * press nor the right click is stopped, so the pool still drags and opens its own menu.
+ */
+.editor-chart-pool-lane__column {
+	display: flex;
+	flex: 0 0 auto;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: var(--ui-space-stack-2xs);
+	min-width: var(--ui-size-2xl);
+	min-height: 0;
+	padding: var(--ui-space-inset-2xs) 0;
+	border-right: 1px solid var(--ui-color-divider-accent);
+	box-sizing: border-box;
+	overflow: hidden;
+	pointer-events: auto;
+}
+
+/* The caption gives way first: the button keeps its size in a pool squeezed down to its floor. */
+.editor-chart-pool-lane__add {
+	flex: 0 0 auto;
+}
+
+/*
+ * The shared icon button clears its outline and puts nothing in its place, so the plus of a lane
+ * draws its own ring. Outwards, unlike the one of the caption: nothing here cuts what leaves the box,
+ * and around an icon of 16px an outer ring sits evenly.
+ */
+.editor-chart-pool-lane__add:focus-visible {
+	outline: 1px solid var(--ui-color-accent-main-link);
+	outline-offset: 1px;
+	border-radius: var(--ui-border-radius-2xs);
+}
+
+/*
+ * Read bottom-up; min-width of the column is a floor, so enlarged text widens the strip. The box is
+ * as tall as its own text and no taller - it takes what it needs out of the group and leaves the
+ * rest of the height to the column, which shares it around the pair.
+ */
+.editor-chart-pool-lane__title {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: center;
+	justify-content: center;
+	min-height: 0;
+	writing-mode: vertical-rl;
+	transform: rotate(180deg);
+	font-size: var(--ui-font-size-xs);
+	font-weight: var(--ui-font-weight-medium);
+	line-height: var(--ui-font-line-height-md);
+	color: var(--ui-color-base-3);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	transition: color 200ms ease;
+}
+
+/*
+ * The ring is drawn inwards: the caption cuts anything outside its box with overflow: hidden, and
+ * the accent of the text marks a caption the pointer or the keyboard has reached.
+ */
+.editor-chart-pool-lane__title:focus-visible {
+	outline: 1px solid var(--ui-color-accent-main-link);
+	outline-offset: -1px;
+	border-radius: var(--ui-border-radius-2xs);
+}
+
+/*
+ * Leaving the edit mode moves the focus from the closing window back to the caption. The browser
+ * keeps calling that focus keyboard one, so :focus-visible would draw the ring around a caption
+ * nobody navigated to.
+ */
+.editor-chart-pool-lane__title.--focus-restored:focus-visible {
+	outline: none;
+}
+
+.editor-chart-pool-lane__title:not(.--editing):hover,
+.editor-chart-pool-lane__title:not(.--editing):focus-visible {
+	color: var(--ui-color-accent-main-primary);
+}
+
+/*
+ * The window of the name is a block of its own: it lives in `document.body`, outside the column, so
+ * the writing it inherits is the plain one of the page. That is the whole point of it - the caption
+ * is set bottom-up, and a field set the same way is typed sideways.
+ */
+.editor-chart-pool-lane-title-popup__content {
+	display: flex;
+	padding: var(--ui-space-inset-xs);
+}
+
+.editor-chart-pool-lane-title-popup__input {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+/* The right margin is what keeps the divider short of the right edge of the pool. */
+.editor-chart-pool-lane__area {
+	flex: 1 1 auto;
+	min-width: 0;
+	margin-right: var(--ui-space-inline-sm);
+}
+
+/*
+ * The divider between two lanes is the top edge of the lower area: it starts exactly where the
+ * caption column ends, so no number repeats the layout, and the first lane has nothing above it.
+ */
+.editor-chart-pool-lane + .editor-chart-pool-lane .editor-chart-pool-lane__area {
+	border-top: 1px solid var(--ui-color-divider-accent);
+}
+
+/*
+ * The duration comes from the feature that sets and drops the mark (block-pool writes it into the
+ * property below), so the timer and the animation are the same number. The fallback keeps the
+ * declaration valid for a lane drawn by anything else: without a value it would be dropped whole.
+ */
+.editor-chart-pool-lane.--highlighted {
+	animation: editor-chart-pool-lane-highlight var(--editor-chart-pool-lane-highlight-duration, 1200ms) ease-out;
+}
+
+@keyframes editor-chart-pool-lane-highlight {
+	from {
+		background: var(--ui-color-accent-soft-blue-3);
+	}
+
+	to {
+		background: transparent;
+	}
+}
+
+/* The mark is still set and still dropped: only the motion goes, the lane stays tinted meanwhile. */
+@media (prefers-reduced-motion: reduce) {
+	.editor-chart-pool-lane.--highlighted {
+		animation: none;
+		background: var(--ui-color-accent-soft-blue-3);
+	}
+}
+
+/*
+ * The lane a drag aims at keeps an even tint for as long as the drag does. Animated values outrank
+ * plain declarations in the cascade, so a fading mark of an insert would wash the tint out.
+ */
+.editor-chart-pool-lane.--drop-target {
+	animation: none;
+	background: var(--ui-color-accent-soft-blue-3);
+}

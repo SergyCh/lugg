@@ -1,2 +1,2 @@
 <?php
-$MESS["SONET_V2_PROJECT_DEPARTMENT_MEMBERS_REMOVED"] = "Жобадан «#DEPARTMENT_NAME#» бөлімінің қызметкерлері жойылды";
+$MESS['SONET_V2_PROJECT_MEMBERS_REMOVED'] = 'Жобадан #MEMBERS# жойылды';

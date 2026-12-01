@@ -1,0 +1,21 @@
+<?php
+$MESS['BI_TABLE_GROUP_ADD_TABLE'] = 'Tabellen hinzufügen';
+$MESS['BI_TABLE_GROUP_CLOSE_ARIA'] = 'Schließen';
+$MESS['BI_TABLE_GROUP_EMPTY_SUBTITLE'] = 'Tabellen erscheinen hier, sobald sie der Gruppe hinzugefügt werden.';
+$MESS['BI_TABLE_GROUP_EMPTY_TITLE'] = 'In dieser Gruppe gibt es noch keine Tabellen';
+$MESS['BI_TABLE_GROUP_LAST_GROUP_BLOCKS_SAVE'] = 'Die Tabelle "#TABLE#" gehört zu keiner Gruppe mehr. Änderungen können erst gespeichert werden, wenn die Tabelle mindestens einer Gruppe angehört.';
+$MESS['BI_TABLE_GROUP_LAST_GROUP_WARNING'] = 'Die Tabelle "#TABLE#" gehört zu keiner Gruppe mehr. Zugriffsrechte können erst gespeichert werden, wenn die Tabelle mindestens einer Gruppe angehört.';
+$MESS['BI_TABLE_GROUP_NAME_EDIT_ARIA'] = 'Gruppe umbenennen';
+$MESS['BI_TABLE_GROUP_NAME_INPUT_ARIA'] = 'Name';
+$MESS['BI_TABLE_GROUP_NAME_NEW'] = 'Neue Gruppe';
+$MESS['BI_TABLE_GROUP_POPUP_ARIA'] = 'Tabellengruppe';
+$MESS['BI_TABLE_GROUP_SAVE'] = 'Speichern';
+$MESS['BI_TABLE_GROUP_SAVED_ARIA'] = 'Gruppe gespeichert';
+$MESS['BI_TABLE_GROUP_SAVE_BLOCKED_ARIA'] = 'Fügen Sie Tabellen, die keiner anderen Gruppe angehören, wieder zur Gruppe hinzu';
+$MESS['BI_TABLE_GROUP_SAVE_CANCEL'] = 'Abbrechen';
+$MESS['BI_TABLE_GROUP_SAVE_ERROR'] = 'Die Gruppe konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.';
+$MESS['BI_TABLE_GROUP_SUBTITLE_PLURAL_0'] = '#COUNT# Tabelle';
+$MESS['BI_TABLE_GROUP_SUBTITLE_PLURAL_1'] = '#COUNT# Tabellen';
+$MESS['BI_TABLE_GROUP_SUBTITLE_PLURAL_2'] = '#COUNT# Tabellen';
+$MESS['BI_TABLE_GROUP_SYSTEM_NAME_HINT'] = 'Eine Systemgruppe kann nicht umbenannt werden.';
+$MESS['BI_TABLE_GROUP_TABLE_REMOVE_ARIA'] = 'Tabelle "#NAME#" aus der Gruppe entfernen';

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bitrix\Rest\Public\Command\IncomingWebhook;
 
 use Bitrix\Main\Application;
-use Bitrix\Main\ArgumentException;
 use Bitrix\Main\ObjectNotFoundException;
 use Bitrix\Main\Repository\Exception\PersistenceException;
 use Bitrix\Main\SystemException;
@@ -18,6 +17,7 @@ use Bitrix\Rest\Internal\Contract\Repository\IncomingWebhookRepositoryInterface;
 use Bitrix\Rest\Internal\Entity\IncomingWebhook\IncomingWebhook;
 use Bitrix\Rest\Internal\Entity\IncomingWebhook\IncomingWebhookAttributeCollection;
 use Bitrix\Rest\Internal\Entity\IncomingWebhook\IncomingWebhookExternalAttribute;
+use Bitrix\Rest\Internal\Exception\ArgumentException;
 use Bitrix\Rest\Internal\Integration\Bitrix24\LicenseScannerStateInvalidator;
 use Bitrix\Rest\Internal\Repository\IncomingWebhookRepository;
 use Bitrix\Rest\Internal\Repository\IntegrationRepository;
@@ -84,7 +84,6 @@ abstract class AbstractCreateIncomingWebhookCommandHandler
 		array $scopes,
 		array $attributes,
 		?string $comment = null,
-		bool $skipTariffCheck = false,
 		?Date $dateExpire = null,
 	): IncomingWebhook {
 		$connection = Application::getConnection();
@@ -100,7 +99,6 @@ abstract class AbstractCreateIncomingWebhookCommandHandler
 				ElementCodeType::IN_WEBHOOK->value,
 				null,
 				$initiatorUserId,
-				$skipTariffCheck,
 			);
 
 			if (($integrationResult['status'] ?? false) !== true || empty($integrationResult['ID']))

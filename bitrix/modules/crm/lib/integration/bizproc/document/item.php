@@ -65,9 +65,14 @@ class Item extends \CCrmDocument implements \IBPWorkflowDocument
 
 		$factory = Container::getInstance()->getFactory($entityTypeId);
 		if (
-			isset($factory)
+			$operation != \CBPCanUserOperateOperation::CreateWorkflow
+			&& isset($factory)
 			&& $factory->isCategoriesSupported()
 			&& !isset($arParameters['DocumentCategoryId'])
+			&& (
+				$operation != \CBPCanUserOperateOperation::CreateAutomation
+				|| !array_key_exists('DocumentStatus', $arParameters)
+			)
 		)
 		{
 			$arParameters['DocumentCategoryId'] = $factory->createDefaultCategoryIfNotExist()->getId();;
@@ -172,6 +177,14 @@ class Item extends \CCrmDocument implements \IBPWorkflowDocument
 
 	public static function CreateDocument($parentDocumentId, $fields)
 	{
+		return self::addItem($parentDocumentId, $fields, false);
+	}
+
+	/**
+	 * @return int|string|false the id of the added item or the message of the refusal
+	 */
+	private static function addItem($parentDocumentId, $fields, bool $checkAccess)
+	{
 		$entityTypeId = static::GetDocumentInfo($parentDocumentId)['TYPE_ID'];
 
 		$factory = Container::getInstance()->getFactory($entityTypeId);
@@ -180,14 +193,41 @@ class Item extends \CCrmDocument implements \IBPWorkflowDocument
 		$fieldsCaster = new Crm\Automation\Fields\ItemFieldsCaster($newItem, static::getEntityFields($entityTypeId));
 		$compatibleFields = $fieldsCaster->externalize($fields);
 
-		$userId = $compatibleFields[Crm\Item::FIELD_NAME_CREATED_BY] ?? 0;
+		$userId = $compatibleFields[$factory->getEntityFieldNameByMap(Crm\Item::FIELD_NAME_CREATED_BY)] ?? 0;
 		$newItem->setFromCompatibleData($compatibleFields);
 		$addOperation = $factory->getAddOperation($newItem, static::getContext($userId));
 
-		$result = static::launchOperation($addOperation);
+		$result = $checkAccess ? $addOperation->checkAccess() : new Result();
+		if ($checkAccess && $result->isSuccess())
+		{
+			$result = $addOperation->processFieldsWithPermissions();
+		}
+		if ($result->isSuccess())
+		{
+			$result = static::launchOperation($addOperation);
+		}
 		$errorMessages = $result->getErrorMessages();
 
 		return $result->isSuccess() ? $result->getId() : end($errorMessages);
+	}
+
+	/**
+	 * @throws \Exception the item was not added
+	 */
+	public static function createTestDocument(string $documentType, array $fields, int $createdById): string
+	{
+		$entityTypeId = static::GetDocumentInfo($documentType)['TYPE_ID'];
+		$createdByFieldId = Container::getInstance()->getFactory($entityTypeId)
+			?->getEntityFieldNameByMap(Crm\Item::FIELD_NAME_CREATED_BY)
+		;
+
+		$id = self::addItem($documentType, [...$fields, $createdByFieldId => 'user_' . $createdById], true);
+		if (!is_int($id))
+		{
+			throw new \Exception((string)$id);
+		}
+
+		return \CCrmOwnerType::ResolveName($entityTypeId) . '_' . $id;
 	}
 
 	public static function UpdateDocument($documentId, $fields, $modifiedBy = null)
@@ -458,6 +498,37 @@ class Item extends \CCrmDocument implements \IBPWorkflowDocument
 		);
 
 		return $entityFields;
+	}
+
+	/**
+	 * Descriptions of the parent entity fields of $entityTypeId in the format of
+	 * {@see \CBPDocumentService::getDocumentFields()}. They are not editable: classic entity documents
+	 * pass fields to \CCrm{Entity}::Update(), which ignores PARENT_ID_*.
+	 */
+	public static function getParentFields(int $entityTypeId): array
+	{
+		$container = Container::getInstance();
+		$factory = $container->getFactory($entityTypeId);
+		if (is_null($factory))
+		{
+			return [];
+		}
+
+		$parentFields = [];
+		foreach ($container->getParentFieldManager()->getParentFieldsInfo($entityTypeId) as $fieldId => $field)
+		{
+			$parentFields[$fieldId] = [
+				'Name' => $field['TITLE'],
+				'Type' => static::resolveBPType($field['TYPE']),
+				'Options' => static::getFieldOptions($field, $factory),
+				'Settings' => static::getFieldSettings($field, $factory),
+				'Editable' => false,
+				'Required' => false,
+				'Multiple' => false,
+			];
+		}
+
+		return $parentFields;
 	}
 
 	private static function getUserFieldsMap(Crm\Service\Factory $factory): array

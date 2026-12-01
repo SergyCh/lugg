@@ -6,6 +6,7 @@ define('DisableEventsCheck', true);
 
 use Bitrix\Crm\Integration\BizProc\Starter\CrmStarter;
 use Bitrix\Crm\Integration\BizProc\Starter\Dto\DocumentDto;
+use Bitrix\Crm\Integration\Mail\LargeAttachment\SendPreparation;
 use Bitrix\Crm\Integration\StorageManager;
 use Bitrix\Crm\Integration\StorageType;
 use Bitrix\Crm\Service\Container;
@@ -1106,9 +1107,28 @@ elseif($action == 'COMPLETE')
 	}
 
 	$userPermissions = CCrmPerms::GetCurrentUserPermissions();
-	if($provider::checkOwner() && !CCrmActivity::CheckCompletePermission($ownerTypeID, $ownerID, $userPermissions, array('FIELDS' => $arActivity)))
+	if($provider::checkOwner() && !CCrmActivity::CheckItemCompletePermission($arActivity, $userPermissions))
 	{
 		__CrmActivityEditorEndResponse(array('ERROR' => GetMessage('CRM_PERMISSION_DENIED')));
+	}
+
+	// Ownerless providers are not covered by the owner gated check above, so the provider's own rule decides.
+	// The responsible and the administrator are let through before it: CallList::checkUpdatePermission()
+	// drops the RESPONSIBLE_ID clause of its parent and denies a list whose entities are already deleted.
+	if(
+		!$provider::checkOwner()
+		&& (int)($arActivity['RESPONSIBLE_ID'] ?? 0) !== CCrmSecurityHelper::GetCurrentUserID()
+		&& !Container::getInstance()->getUserPermissions()->isAdmin()
+	)
+	{
+		// The rule takes a typed identifier, while the stored value is a nullable raw string.
+		$arActivityToCheck = $arActivity;
+		$arActivityToCheck['ASSOCIATED_ENTITY_ID'] = isset($arActivity['ASSOCIATED_ENTITY_ID']) ? intval($arActivity['ASSOCIATED_ENTITY_ID']) : 0;
+
+		if(!$provider::checkUpdatePermission($arActivityToCheck))
+		{
+			__CrmActivityEditorEndResponse(array('ERROR' => GetMessage('CRM_PERMISSION_DENIED')));
+		}
 	}
 
 	$completed = (isset($_POST['COMPLETED']) ? intval($_POST['COMPLETED']) : 0) > 0;
@@ -1807,10 +1827,18 @@ elseif($action == 'SAVE_EMAIL')
 		]);
 	}
 
-	if (count($commData) > 10)
+	$totalRecipientsLimit = \Bitrix\Crm\Integration\Mail\RecipientLimitProvider::getTotal();
+
+	if (count($commData) > $totalRecipientsLimit)
 	{
 		__CrmActivityEditorEndResponse([
-			'ERROR' => \Bitrix\Main\Localization\Loc::getMessage('CRM_ACTIVITY_EMAIL_MESSAGE_TO_MANY_RECIPIENTS')
+			'ERROR' => \Bitrix\Main\Localization\Loc::getMessage(
+				'CRM_ACTIVITY_EMAIL_MESSAGE_TO_MANY_RECIPIENTS',
+				[
+					'#COUNT#' => $totalRecipientsLimit,
+					'10' => $totalRecipientsLimit,
+				],
+			),
 		]);
 	}
 
@@ -2059,6 +2087,12 @@ elseif($action == 'SAVE_EMAIL')
 	$ownerTypeID = !empty($ownerTypeName) ? CCrmOwnerType::resolveId($ownerTypeName) : 0;
 	$ownerID = isset($data['ownerID']) ? intval($data['ownerID']) : 0;
 
+	// The draft is stored on the entity the form posted, so the pair is snapshotted before the owner
+	// below is recalculated from the bindings and possibly moved to another entity. Completing by the
+	// draft id alone would close a draft of another CRM entity, or a mail one, of the same user.
+	$draftEntityTypeID = $ownerTypeID;
+	$draftEntityID = $ownerID;
+
 	$bindData = isset($data['bindings']) ? $data['bindings'] : [];
 	if (!empty($rawData['docs']) && is_array($rawData['docs']))
 	{
@@ -2231,6 +2265,8 @@ elseif($action == 'SAVE_EMAIL')
 	$from  = '';
 	$reply = '';
 	$rawCc = $cc;
+	$senderId = array_key_exists('senderId', $decodedData) ? (int)$decodedData['senderId'] : null;
+	$mailboxId = array_key_exists('mailboxId', $decodedData) ? (int)$decodedData['mailboxId'] : null;
 
 	if (isset($decodedData['from']))
 	{
@@ -2270,10 +2306,42 @@ elseif($action == 'SAVE_EMAIL')
 			__CrmActivityEditorEndResponse(array('ERROR' => getMessage('CRM_ACTIVITY_INVALID_EMAIL', array('#VALUE#' => $from))));
 		}
 
-		/**
-		 * @todo Explicitly enter the ID. This will increase the productivity of selection.
-		 */
-		$mailboxHelper = \Bitrix\Mail\Helper\Mailbox::findBy(null, $fromEmail);
+		$mailboxHelper = null;
+		if ($mailboxId !== null)
+		{
+			$selectedSender = \Bitrix\Crm\Integration\Mail\MessageSender::findAvailableMailbox(
+				$mailboxId,
+				$fromEmail,
+				(int)$userID,
+			);
+			if ($selectedSender !== null)
+			{
+				$mailboxHelper = \Bitrix\Mail\Helper\Mailbox::createInstance($mailboxId, false);
+			}
+			else
+			{
+				__CrmActivityEditorEndResponse(array('ERROR' => getMessage('CRM_ACTIVITY_EMAIL_EMPTY_FROM_FIELD')));
+			}
+		}
+		elseif ($senderId !== null)
+		{
+			$selectedSender = \Bitrix\Crm\Integration\Mail\MessageSender::findAvailableSender(
+				$senderId,
+				$fromEmail,
+				(int)$userID,
+			);
+			if (!empty($selectedSender['mailboxId']))
+			{
+				$mailboxHelper = \Bitrix\Mail\Helper\Mailbox::createInstance(
+					(int)$selectedSender['mailboxId'],
+					false,
+				);
+			}
+		}
+		else
+		{
+			$mailboxHelper = \Bitrix\Mail\Helper\Mailbox::findBy(null, $fromEmail);
+		}
 
 		if ($mailboxHelper !== null)
 		{
@@ -2595,8 +2663,6 @@ elseif($action == 'SAVE_EMAIL')
 		}
 	}
 
-	$totalSize = 0;
-
 	$arRawFiles = [];
 	if (
 		isset($arFields['STORAGE_ELEMENT_IDS'])
@@ -2607,7 +2673,57 @@ elseif($action == 'SAVE_EMAIL')
 		foreach ($arFields['STORAGE_ELEMENT_IDS'] as $item)
 		{
 			$arRawFiles[$item] = StorageManager::makeFileArray($item, $storageTypeID);
-			$totalSize += $arRawFiles[$item]['size'];
+		}
+	}
+
+	$largeAttachmentContracts = isset($data['__largeAttachments']) && is_array($data['__largeAttachments'])
+		? $data['__largeAttachments']
+		: []
+	;
+	$allowedLargeAttachmentFileIds = $storageTypeID === StorageType::Disk
+		? (array)($arFields['STORAGE_ELEMENT_IDS'] ?? [])
+		: []
+	;
+	$largeAttachmentResult = (new SendPreparation())->prepare(
+		$userID,
+		$largeAttachmentContracts,
+		$allowedLargeAttachmentFileIds,
+		$messageHtml,
+		[
+			SendPreparation::STORAGE_ELEMENT_IDS => (array)($arFields['STORAGE_ELEMENT_IDS'] ?? []),
+			SendPreparation::RAW_FILES => $arRawFiles,
+			SendPreparation::ATTACH_TO_FILE_IDS => $attachToFileIds,
+			SendPreparation::TEMPLATE_STORAGE_ELEMENT_IDS => $templateArFileIDs,
+			SendPreparation::TEMPLATE_ATTACH_TO_FILE_IDS => $templateAttachToFileIds,
+		],
+	);
+	if (!$largeAttachmentResult->isSuccess())
+	{
+		$error = $largeAttachmentResult->getErrors()[0];
+		__CrmActivityEditorEndResponse([
+			'ERROR' => getMessage('CRM_ACTIVITY_EMAIL_LARGE_ATTACHMENT_SEND_ERROR'),
+			'ERROR_CODE' => $error->getCode(),
+		]);
+	}
+
+	$arFields['STORAGE_ELEMENT_IDS'] =
+		$largeAttachmentResult->getData()[SendPreparation::STORAGE_ELEMENT_IDS]
+	;
+	$arRawFiles = $largeAttachmentResult->getData()[SendPreparation::RAW_FILES];
+	$attachToFileIds = $largeAttachmentResult->getData()[SendPreparation::ATTACH_TO_FILE_IDS];
+	$templateArFileIDs =
+		$largeAttachmentResult->getData()[SendPreparation::TEMPLATE_STORAGE_ELEMENT_IDS]
+	;
+	$templateAttachToFileIds =
+		$largeAttachmentResult->getData()[SendPreparation::TEMPLATE_ATTACH_TO_FILE_IDS]
+	;
+
+	$totalSize = 0;
+	if ($arRawFiles)
+	{
+		foreach ($arRawFiles as $arRawFile)
+		{
+			$totalSize += $arRawFile['size'];
 		}
 
 		$maxSize = Helper\Message::getMaxAttachedFilesSize();
@@ -2620,8 +2736,20 @@ elseif($action == 'SAVE_EMAIL')
 		}
 	}
 
+	$emailMeta = [
+		'__email' => $fromEmail,
+		'from'    => $from,
+		'replyTo' => $reply,
+		'to'      => join(', ', $to),
+		'cc'      => join(', ', $rawCc),
+		'bcc'     => join(', ', $bcc),
+	];
+
 	if ($isNew)
 	{
+		// the EmailSent trigger fires inside the add, so the addresses must already be in these fields
+		$arFields['SETTINGS'] = ['EMAIL_META' => $emailMeta];
+
 		if(!($ID = CCrmActivity::Add($arFields, false, false, ['REGISTER_SONET_EVENT' => true])))
 		{
 			__CrmActivityEditorEndResponse(['ERROR' => CCrmActivity::GetLastErrorMessage()]);
@@ -2692,14 +2820,7 @@ elseif($action == 'SAVE_EMAIL')
 				'Message-Id' => $messageId,
 				'Reply-To'   => $reply ?: $fromEmail,
 			],
-			'EMAIL_META' => [
-				'__email' => $fromEmail,
-				'from'    => $from,
-				'replyTo' => $reply,
-				'to'      => join(', ', $to),
-				'cc'      => join(', ', $rawCc),
-				'bcc'     => join(', ', $bcc),
-			],
+			'EMAIL_META' => $emailMeta,
 			'SANITIZE_ON_VIEW' => 1,
 		],
 	], false, false, array('REGISTER_SONET_EVENT' => true));
@@ -2766,6 +2887,7 @@ elseif($action == 'SAVE_EMAIL')
 		__CrmActivityEditorEndResponse(['ERROR' => $arErrors]);
 	}
 
+	$transportResult = null;
 	$sendResult = \Bitrix\Crm\Integration\Mail\MessageSender::send(
 		[
 			'subject'         => $subject,
@@ -2786,10 +2908,28 @@ elseif($action == 'SAVE_EMAIL')
 		],
 		(string)GetMessage('CRM_EMAIL_ACTION_DEFAULT_SUBJECT', ['#DATE#'=> $now]),
 		$mailboxHelper,
+		$transportResult,
+		$senderId,
+		(int)$userID,
 	);
 
 	if (!$sendResult)
 	{
+		$controlledTransportError = \Bitrix\Crm\Integration\Mail\MessageSender::getControlledTransportError(
+			$transportResult,
+		);
+		if ($controlledTransportError !== null)
+		{
+			if ($isNew)
+			{
+				CCrmActivity::delete($ID);
+			}
+
+			__CrmActivityEditorEndResponse([
+				'ERROR' => [$controlledTransportError->getMessage()],
+			]);
+		}
+
 		if ($isNew)
 		{
 			if (Loader::includeModule('bitrix24'))
@@ -2826,6 +2966,14 @@ elseif($action == 'SAVE_EMAIL')
 		CCrmActivity::delete($ID);
 		__CrmActivityEditorEndResponse(['ERROR' => $arErrors]);
 	}
+
+	\Bitrix\Crm\Integration\Mail\Draft::completeAfterSuccessfulSend(
+		userId: (int)$userID,
+		draftId: $data['draftId'] ?? null,
+		crmEntityTypeId: $draftEntityTypeID,
+		crmEntityId: $draftEntityID,
+		expectedRevision: $data['draftRevision'] ?? null,
+	);
 
 	addEventToStatFile('crm', 'send_email_message', $_REQUEST['context'], trim(trim($messageId), '<>'));
 

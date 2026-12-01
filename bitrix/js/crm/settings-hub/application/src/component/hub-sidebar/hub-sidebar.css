@@ -30,6 +30,11 @@
 	line-height: 20px;
 }
 
+.crm-settings-hub-application__search input[type='search']::-webkit-search-cancel-button {
+	-webkit-appearance: none;
+	appearance: none;
+}
+
 .crm-settings-hub-application__search .ui-system-input-container.--active {
 	box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-color-accent-main-primary) 16%, transparent);
 }

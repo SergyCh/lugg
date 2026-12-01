@@ -32,6 +32,7 @@ return [
 		'stafftrack:layout/check-in-v2/form',
 		'timeman:layout/status-box',
 		'timeman:workday-intent/workday-intent-id',
+		'timeman:workday-intent/analytics',
 	],
 	'bundle' => [
 		'./src/api',

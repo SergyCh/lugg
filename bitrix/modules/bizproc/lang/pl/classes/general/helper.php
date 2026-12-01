@@ -25,6 +25,7 @@ $MESS["BPCGHLP_PROP_INTERNALSELECT_1"] = "Powiąż z listami dokumentów";
 $MESS["BPCGHLP_PROP_SELECT"] = "Lista";
 $MESS["BPCGHLP_PROP_STRING"] = "String";
 $MESS["BPCGHLP_PROP_TEXT"] = "Tekst Wielowierszowy";
+$MESS["BPCGHLP_PROP_TIME"] = "Czas";
 $MESS["BPCGHLP_PROP_USER"] = "Użytkownik";
 $MESS["BPCGHLP_SEC1"] = "sekunda";
 $MESS["BPCGHLP_SEC2"] = "sekundy";

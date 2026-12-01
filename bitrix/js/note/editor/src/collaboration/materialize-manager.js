@@ -1,6 +1,6 @@
 import { EventEmitter, BaseEvent } from 'main.core.events';
 import { NoteEvent } from 'note.sidebar';
-import { DocumentService } from '../application/document-service';
+import { getDocumentService } from '../application/document-service';
 
 // Non-destructive sibling of CompactManager: it ships the current markdown + uptoId so the server
 // can refresh CONTENT_UPDATED_AT, but never touches the patch journal or the yjsState snapshot.
@@ -78,13 +78,13 @@ export class MaterializeManager
 	{
 		try
 		{
-			const response = await DocumentService.materialize({
+			const response = await getDocumentService().materialize({
 				documentId: this.#documentId,
 				markdown,
 				uptoId,
 			});
 
-			const data = response?.data;
+			const data = response;
 			if (data?.locked)
 			{
 				return; // someone else holds the compact lock — skip this tick, retry on the next trigger

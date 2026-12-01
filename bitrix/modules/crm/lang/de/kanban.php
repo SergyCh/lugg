@@ -1,4 +1,9 @@
 <?php
+
+$MESS['CRM_KANBAN_STAGE_DEFAULT_NAME'] = 'Neue Phase';
+$MESS['CRM_KANBAN_STAGE_DELETE_HAS_ITEMS'] = 'Nur Phasen ohne Elemente können gelöscht werden';
+$MESS['CRM_KANBAN_STAGE_DELETE_BLOCKED'] = 'Phase kann nicht gelöscht werden.';
+$MESS['CRM_KANBAN_STAGE_EDITOR_EXTERNAL_UPDATE'] = 'Ein anderer Mitarbeiter hat die Phase geändert. Aktualisieren Sie die Daten.';
 $MESS["CRM_EDITOR_FIELD_ALL_SECTIONS_DISABLED"] = "Wählen Sie Element(e) aus, um Felder anzuzeigen.";
 $MESS["CRM_EDITOR_FIELD_CLIENT"] = "Kunde";
 $MESS["CRM_EDITOR_FIELD_COMPANY"] = "Unternehmen";

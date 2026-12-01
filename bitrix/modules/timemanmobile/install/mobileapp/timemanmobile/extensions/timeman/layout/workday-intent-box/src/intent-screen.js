@@ -8,9 +8,18 @@ jn.define('timeman/layout/workday-intent-box/src/intent-screen', (require, expor
 	const { Type } = require('type');
 	const { showToast } = require('toast');
 	const { WorkdayIntentId } = require('timeman/workday-intent/workday-intent-id');
+	const { StartDayPopupAnalytics, StartDayTypeEnum } = require('timeman/workday-intent/analytics');
 	const { IntentSelectionSlide } = require('timeman/layout/workday-intent-box/src/intent-selection-slide');
 	const { ShiftSelectionSlide } = require('timeman/layout/workday-intent-box/src/shift-selection-slide');
 	const { startWorkday, addAbsence } = require('timeman/layout/workday-intent-box/src/api');
+
+	const INTENT_TO_START_DAY_TYPE = {
+		[WorkdayIntentId.WORKDAY]: StartDayTypeEnum.WORK_DAY,
+		[WorkdayIntentId.WEEKEND]: StartDayTypeEnum.WEEKEND,
+		[WorkdayIntentId.LEAVEUNPAYED]: StartDayTypeEnum.DAY_OFF,
+		[WorkdayIntentId.VACATION]: StartDayTypeEnum.VACATION_DAY,
+		[WorkdayIntentId.LEAVESICK]: StartDayTypeEnum.SICK_DAY,
+	};
 
 	class IntentScreen extends PureComponent
 	{
@@ -71,6 +80,13 @@ jn.define('timeman/layout/workday-intent-box/src/intent-screen', (require, expor
 
 		async #onIntentSent(intentId)
 		{
+			// guard against server/client version mismatch: an unknown intent skips analytics, not the action
+			const startDayType = INTENT_TO_START_DAY_TYPE[intentId];
+			if (startDayType)
+			{
+				StartDayPopupAnalytics.sendStartDay(startDayType);
+			}
+
 			const { shifts } = this.props;
 
 			if (intentId === WorkdayIntentId.WORKDAY)

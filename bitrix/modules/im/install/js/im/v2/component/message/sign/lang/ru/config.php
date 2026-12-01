@@ -55,7 +55,7 @@ $MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_RECEIVED_BY_COMPANY_DESCRIPTION"] = "#USER_LI
 $MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_RECEIVED_BY_COMPANY_BUTTON_TEXT"] = "Открыть документ";
 
 $MESS["IM_MESSAGE_SIGN_DONE_EMPLOYEE_RECEIVED_BY_COMPANY_TITLE"] = "Документ подписан";
-$MESS["IM_MESSAGE_SIGN_DONE_EMPLOYEE_RECEIVED_BY_COMPANY_DESCRIPTION"] = "Документ #DOCUMENT_NAME# подписан и доступен в вашем профиле в разделе Мои документы. #USER_LINK# получил(а) подписанный документ.";
+$MESS["IM_MESSAGE_SIGN_DONE_EMPLOYEE_RECEIVED_BY_COMPANY_DESCRIPTION"] = "Документ #DOCUMENT_NAME# подписан и доступен в вашем профиле в разделе Мои документы. #USER_LINK# получил(а) подписанный документ";
 $MESS["IM_MESSAGE_SIGN_DONE_EMPLOYEE_RECEIVED_BY_COMPANY_BUTTON_TEXT"] = "Открыть документ";
 
 $MESS["IM_MESSAGE_SIGN_INVITE_B2B_DOCUMENT_SIGNING_TITLE"] = "Документ отправлен на подпись";
@@ -93,6 +93,8 @@ $MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_DONE_EMPLOYEE_BUTTON_TEXT"] = "Открыть
 
 $MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_DONE_COMPANY_TITLE"] = "Документ утверждён";
 $MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_DONE_COMPANY_DESCRIPTION"] = "Документ #DOCUMENT_NAME# от сотрудника #INITIATOR_LINK# утверждён и находится в Сейфе компании";
+
+$MESS["IM_MESSAGE_SIGN_USER_MESSAGE_HEADER"] = "Сообщение по документу";
 
 $MESS["IM_MESSAGE_SIGN_REFUSED_COMPANY_TITLE"] = "Отказ от подписания";
 $MESS["IM_MESSAGE_SIGN_REFUSED_COMPANY_DESCRIPTION"] = "Документ #DOCUMENT_NAME# не подписан";
@@ -139,25 +141,23 @@ $MESS["IM_MESSAGE_SIGN_DOCUMENT_CANCELLED_DESCRIPTION"] = "Документ #DOC
 $MESS["IM_MESSAGE_SIGN_DOCUMENT_CANCELLED_BUTTON_TEXT"] = "К процессу подписания";
 
 $MESS["IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_EMPLOYEE_TITLE"] = "Документ аннулирован";
-$MESS["IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_EMPLOYEE_DESCRIPTION"] = "Ваше подписание документа #DOCUMENT_NAME# аннулировано пользователем #INITIATOR_LINK#.";
-$MESS["IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_EMPLOYEE_BUTTON_TEXT"] = "К процессу подписания";
+$MESS["IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_EMPLOYEE_DESCRIPTION"] = "#INITIATOR_LINK# аннулировал ваше подписание документа #DOCUMENT_NAME#";
 
 $MESS["IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_TITLE_PLURAL_0"] = "Подписание аннулировано";
 $MESS["IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_TITLE_PLURAL_1"] = "Подписания аннулированы";
 $MESS["IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_TITLE_PLURAL_2"] = "Подписания аннулированы";
-$MESS["IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_DESCRIPTION_PLURAL_0"] = "Пользователь #INITIATOR_LINK# аннулировал подписание сотрудника по документу #DOCUMENT_NAME#.";
-$MESS["IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_DESCRIPTION_PLURAL_1"] = "Пользователь #INITIATOR_LINK# аннулировал #COUNT# подписания сотрудников по документу #DOCUMENT_NAME#.";
-$MESS["IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_DESCRIPTION_PLURAL_2"] = "Пользователь #INITIATOR_LINK# аннулировал #COUNT# подписаний сотрудников по документу #DOCUMENT_NAME#.";
+$MESS["IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_DESCRIPTION_PLURAL_0"] = "#INITIATOR_LINK# аннулировал подписание документа #DOCUMENT_NAME#";
+$MESS["IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_DESCRIPTION_PLURAL_1"] = "#INITIATOR_LINK# аннулировал #COUNT# подписания документа #DOCUMENT_NAME#";
+$MESS["IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_DESCRIPTION_PLURAL_2"] = "#INITIATOR_LINK# аннулировал #COUNT# подписаний документа #DOCUMENT_NAME#";
 $MESS["IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_INITIATOR_BUTTON_TEXT"] = "К процессу подписания";
 
 $MESS["IM_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_EMPLOYEE_TITLE"] = "Аннулирование документа отменено";
-$MESS["IM_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_EMPLOYEE_DESCRIPTION"] = "Аннулирование вашего подписания документа #DOCUMENT_NAME# отменено пользователем #INITIATOR_LINK#. Отметка «Аннулировано» снята, статус документа снова «Подписано».";
-$MESS["IM_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_EMPLOYEE_BUTTON_TEXT"] = "К процессу подписания";
+$MESS["IM_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_EMPLOYEE_DESCRIPTION"] = "#INITIATOR_LINK# отменил аннулирование вашего подписания для документа #DOCUMENT_NAME#. Отметка «Аннулировано» снята, статус документа снова «Подписано»";
 
 $MESS["IM_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_INITIATOR_TITLE"] = "Аннулирование отменено";
-$MESS["IM_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_INITIATOR_DESCRIPTION_PLURAL_0"] = "Пользователь #INITIATOR_LINK# снял отметку «Аннулировано» с подписания сотрудника по документу #DOCUMENT_NAME#. Статус подписания снова «Подписано».";
-$MESS["IM_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_INITIATOR_DESCRIPTION_PLURAL_1"] = "Пользователь #INITIATOR_LINK# снял #COUNT# отметки «Аннулировано» по документу #DOCUMENT_NAME#. Статус подписаний снова «Подписано».";
-$MESS["IM_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_INITIATOR_DESCRIPTION_PLURAL_2"] = "Пользователь #INITIATOR_LINK# снял #COUNT# отметок «Аннулировано» по документу #DOCUMENT_NAME#. Статус подписаний снова «Подписано».";
+$MESS["IM_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_INITIATOR_DESCRIPTION_PLURAL_0"] = "#INITIATOR_LINK# снял отметку «Аннулировано» с подписания для документа #DOCUMENT_NAME#. Статус подписания снова «Подписано»";
+$MESS["IM_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_INITIATOR_DESCRIPTION_PLURAL_1"] = "#INITIATOR_LINK# снял #COUNT# отметки «Аннулировано» для документа #DOCUMENT_NAME#. Статус подписаний снова «Подписано»";
+$MESS["IM_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_INITIATOR_DESCRIPTION_PLURAL_2"] = "#INITIATOR_LINK# снял #COUNT# отметок «Аннулировано» для документа #DOCUMENT_NAME#. Статус подписаний снова «Подписано»";
 $MESS["IM_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_INITIATOR_BUTTON_TEXT"] = "К процессу подписания";
 
 $MESS["IM_MESSAGE_SIGN_DOCUMENT_STOPPED_TO_ASSIGNEE_TITLE"] = "Подписание документа отменено";
@@ -182,5 +182,30 @@ $MESS["IM_MESSAGE_SIGN_DOCUMENT_SIGNING_ERROR_BUTTON_TEXT"] = "К процесс
 $MESS["IM_MESSAGE_SIGN_DOCUMENT_REPEAT_TITLE"] = "Подпишите документ повторно";
 $MESS["IM_MESSAGE_SIGN_DOCUMENT_REPEAT_DESCRIPTION"] = "Некоторые сотрудники не смогли подписать документ #DOCUMENT_NAME#. Подпишите документ ещё раз, после этого он снова будет отправлен сотрудникам";
 $MESS["IM_MESSAGE_SIGN_DOCUMENT_REPEAT_BUTTON_TEXT"] = "Подписать повторно";
+
+$MESS["IM_MESSAGE_SIGN_DOCUMENT_PREPARATION_FAILED_TITLE"] = "Не удалось подготовить документ к подписанию";
+$MESS["IM_MESSAGE_SIGN_DOCUMENT_PREPARATION_FAILED_DESCRIPTION"] = "Документ #DOCUMENT_NAME# больше недоступен для подписания";
+$MESS["IM_MESSAGE_SIGN_DOCUMENT_PREPARATION_FAILED_BUTTON_TEXT"] = "К процессу подписания";
+
+$MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_ACCEPTED_EMPLOYEE_TITLE"] = "Документ принят";
+$MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_ACCEPTED_EMPLOYEE_DESCRIPTION"] = "Документ #DOCUMENT_NAME# подписан и доступен в вашем профиле в разделе Мои документы#BR##USER_LINK# получил(а) подписанный документ";
+$MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_ACCEPTED_EMPLOYEE_DESCRIPTION_WITHOUT_RESPONSIBLE"] = "Документ #DOCUMENT_NAME# подписан и доступен в вашем профиле в разделе Мои документы";
+$MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_ACCEPTED_EMPLOYEE_BUTTON_TEXT"] = "Открыть документ";
+
+$MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_APPROVED_EMPLOYEE_TITLE"] = "Документ одобрен";
+$MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_APPROVED_EMPLOYEE_DESCRIPTION"] = "Документ #DOCUMENT_NAME# одобрен компанией и доступен в вашем профиле в разделе Мои документы";
+$MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_APPROVED_EMPLOYEE_BUTTON_TEXT"] = "Открыть документ";
+
+$MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_CANCELLED_EMPLOYEE_TITLE"] = "Документ отменён";
+$MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_CANCELLED_EMPLOYEE_DESCRIPTION"] = "Документ #DOCUMENT_NAME# отменён компанией#BR#Причина: #REASON##BR#Документ остался в вашем профиле в разделе Мои документы";
+$MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_CANCELLED_EMPLOYEE_BUTTON_TEXT"] = "Открыть документ";
+
+$MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_INVITE_REVIEW_TITLE"] = "Рассмотрите документ";
+$MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_INVITE_REVIEW_DESCRIPTION"] = "Одобрите или отмените документ #DOCUMENT_NAME#. После вашего решения работа с документом будет завершена";
+$MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_INVITE_REVIEW_BUTTON_TEXT"] = "Перейти к рассмотрению";
+
+$MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_PROCESSING_TASK_FAILED_TITLE"] = "Обработайте документ";
+$MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_PROCESSING_TASK_FAILED_DESCRIPTION"] = "Обработайте документ #DOCUMENT_NAME#. Не удалось создать задачу на обработку, напоминаний не будет";
+$MESS["IM_MESSAGE_SIGN_BY_EMPLOYEE_PROCESSING_TASK_FAILED_BUTTON_TEXT"] = "Открыть документ";
 
 $MESS["IM_MESSAGE_SIGN_SIDEPANEL_BTN_SIGN"] = "Подпись";

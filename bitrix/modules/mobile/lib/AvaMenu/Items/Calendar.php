@@ -6,9 +6,19 @@ use Bitrix\Intranet\Settings\Tools\ToolsManager;
 use Bitrix\Main\Engine\CurrentUser;
 use Bitrix\Main\Loader;
 use Bitrix\Mobile\AvaMenu\AbstractMenuItem;
+use Bitrix\Mobile\Context;
+use Bitrix\Mobile\Tab\Preset\Service\ActiveTabProvider;
 
 class Calendar extends AbstractMenuItem
 {
+	public function __construct(
+		Context $context,
+		private readonly ActiveTabProvider $activeTabProvider,
+	)
+	{
+		parent::__construct($context);
+	}
+
 	/**
 	 * @return bool
 	 * @throws \Bitrix\Main\ArgumentNullException
@@ -19,8 +29,7 @@ class Calendar extends AbstractMenuItem
 	 */
 	public function isAvailable(): bool
 	{
-		$manager = new \Bitrix\Mobile\Tab\Manager($this->context);
-		$activeTabs = $manager->getActiveTabs();
+		$activeTabs = $this->activeTabProvider->getActiveTabs();
 
 		if (isset($activeTabs['calendar']))
 		{

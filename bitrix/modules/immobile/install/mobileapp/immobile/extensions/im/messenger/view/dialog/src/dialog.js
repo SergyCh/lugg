@@ -32,7 +32,6 @@ jn.define('im/messenger/view/dialog/dialog', (require, exports, module) => {
 	const { DialogJoinButton } = require('im/messenger/view/dialog/join-button');
 	const { DialogSelector } = require('im/messenger/view/dialog/selector');
 	const { DialogRestrictions } = require('im/messenger/view/dialog/restrictions');
-	const { DialogAiTaskPanel } = require('im/messenger/view/dialog/ai-task-panel');
 	const { DialogNotifyPanel } = require('im/messenger/view/dialog/notify-panel');
 	const { DialogSuggests } = require('im/messenger/view/dialog/suggests');
 
@@ -291,16 +290,6 @@ jn.define('im/messenger/view/dialog/dialog', (require, exports, module) => {
 		}
 
 		/**
-		 * @return {DialogAiTaskPanel}
-		 */
-		get aiTaskPanel()
-		{
-			this.aiTaskPanelView ??= new DialogAiTaskPanel(this.ui.aiTaskPanel, this.eventFilter);
-
-			return this.aiTaskPanelView;
-		}
-
-		/**
 		 * @return {DialogNotifyPanel}
 		 */
 		get notifyPanel()
@@ -355,13 +344,13 @@ jn.define('im/messenger/view/dialog/dialog', (require, exports, module) => {
 		{
 			if (this.scrollToFirstUnreadCompleted)
 			{
-				if (indexList.includes(0))
+				if (indexList.length > 0 && !indexList.includes(0))
 				{
-					this.hideScrollToNewMessagesButton();
+					this.showScrollToNewMessagesButton();
 				}
 				else
 				{
-					this.showScrollToNewMessagesButton();
+					this.hideScrollToNewMessagesButton();
 				}
 			}
 
@@ -405,6 +394,7 @@ jn.define('im/messenger/view/dialog/dialog', (require, exports, module) => {
 		 */
 		readVisibleUnreadMessages(messageList)
 		{
+			const isThread = Boolean(DialogHelper.createByDialogId(this.dialogId)?.threadSettingsOwner);
 			const unreadMessages = messageList.filter((message) => {
 				const messageId = Number(message.id);
 				const isRealMessage = Type.isNumber(messageId);
@@ -425,7 +415,7 @@ jn.define('im/messenger/view/dialog/dialog', (require, exports, module) => {
 					return false;
 				}
 
-				return modelMessage.viewed === false;
+				return modelMessage.viewed === false || (isThread && modelMessage.unread);
 			});
 
 			if (unreadMessages.length === 0)
@@ -817,6 +807,16 @@ jn.define('im/messenger/view/dialog/dialog', (require, exports, module) => {
 			this.ui.showMenuForMessage(message, menu);
 		}
 
+		hideMenuForMessage()
+		{
+			if (!Type.isFunction(this.ui.hideMenuForMessage))
+			{
+				return;
+			}
+
+			this.ui.hideMenuForMessage();
+		}
+
 		/**
 		 * @param {DialogWidgetItem} message
 		 * @param {DialogWidgetMessageMultiLevelMenu} menu
@@ -827,6 +827,59 @@ jn.define('im/messenger/view/dialog/dialog', (require, exports, module) => {
 		)
 		{
 			this.ui.showMultiLevelMenuForMessage(message, menu);
+		}
+
+		isUpdateMenuItemsForMessageSupported()
+		{
+			return Type.isFunction(this.ui.updateMenuItemsForMessage);
+		}
+
+		isUpdateNextMenuForMessageSupported()
+		{
+			return Type.isFunction(this.ui.updateNextMenuForMessage);
+		}
+
+		isHideMenuForMessageSupported()
+		{
+			return Type.isFunction(this.ui.hideMenuForMessage);
+		}
+
+		/**
+		 * @desc Closes the shown message menu. The native answers with the menuHide event, so the
+		 * menu lifecycle stays the same as for a menu closed by the user.
+		 */
+		hideMenuForMessage()
+		{
+			this.ui.hideMenuForMessage();
+		}
+
+		/**
+		 * @param {number|string} messageId
+		 * @param {DialogWidgetMessageMenuItem[]} items
+		 * @return {Promise<void>}
+		 */
+		updateMenuItemsForMessage(messageId, items)
+		{
+			return this.ui.updateMenuItemsForMessage(messageId, items);
+		}
+
+		/**
+		 * @param {number|string} messageId
+		 * @param {string} parentItemId
+		 * @param {MessageContextMultiLevelNextMenuActionItem} nextMenu
+		 * @param {'append'|'replace'} mode
+		 * @param {?string} parentItemSectionCode
+		 * @return {Promise<void>}
+		 */
+		updateNextMenuForMessage(messageId, parentItemId, nextMenu, mode, parentItemSectionCode = null)
+		{
+			return this.ui.updateNextMenuForMessage(
+				messageId,
+				parentItemId,
+				nextMenu,
+				mode,
+				parentItemSectionCode,
+			);
 		}
 
 		/* endregion Message */
@@ -1529,6 +1582,23 @@ jn.define('im/messenger/view/dialog/dialog', (require, exports, module) => {
 			}
 		}
 
+		/**
+		 * @param {string} itemId
+		 * @param {boolean} isVisible
+		 */
+		setAttachItemVisible(itemId, isVisible)
+		{
+			if (this.visibleAttachItems.includes(itemId) === isVisible)
+			{
+				return;
+			}
+
+			this.visibleAttachItems = isVisible
+				? [...this.visibleAttachItems, itemId]
+				: this.visibleAttachItems.filter((id) => id !== itemId)
+			;
+		}
+
 		showAttachPicker(
 			selectedFilesHandler = () => {},
 			closeCallback = () => {},
@@ -1627,6 +1697,15 @@ jn.define('im/messenger/view/dialog/dialog', (require, exports, module) => {
 				});
 			}
 
+			if (this.visibleAttachItems.includes(AttachPickerId.checkIn))
+			{
+				imagePickerParams.settings.attachButton.items.push({
+					id: AttachPickerId.checkIn,
+					name: Loc.getMessage('IMMOBILE_MESSENGER_DIALOG_VIEW_INPUT_ATTACH_CHECK_IN'),
+					iconName: Icon.LOCATION.getIconName(),
+				});
+			}
+
 			const isShowVote = Feature.isVoteMessageAvailable
 				&& this.visibleAttachItems.includes(AttachPickerId.task)
 				&& !DialogHelper.createByDialogId(this.dialogId).isDirect
@@ -1638,6 +1717,16 @@ jn.define('im/messenger/view/dialog/dialog', (require, exports, module) => {
 					id: AttachPickerId.vote,
 					name: Loc.getMessage('IMMOBILE_MESSENGER_DIALOG_VIEW_INPUT_ATTACH_VOTE'),
 					iconName: Icon.POLL.getIconName(),
+				});
+			}
+
+			if (this.visibleAttachItems.includes(AttachPickerId.contact))
+			{
+				imagePickerParams.settings.attachButton.items.push({
+					id: AttachPickerId.contact,
+					name: Loc.getMessage('IMMOBILE_MESSENGER_DIALOG_VIEW_INPUT_ATTACH_CONTACT'),
+					iconName: Icon.CONTACT_SEND.getIconName(),
+					testId: 'dialog-attach-contact',
 				});
 			}
 
@@ -1772,6 +1861,29 @@ jn.define('im/messenger/view/dialog/dialog', (require, exports, module) => {
 		}
 
 		/**
+		 * @param {UpdateLoadTextParams} data
+		 * @return {boolean}
+		 */
+		updateLoadTextByMessageId(data)
+		{
+			if (Type.isUndefined(data.messageId))
+			{
+				return false;
+			}
+
+			if (Type.isUndefined(data.mediaId))
+			{
+				this.ui.updateLoadTextByMessageId(data.messageId, data.text);
+			}
+			else
+			{
+				this.ui.updateLoadTextByMessageId(data.messageId, data.text, data.mediaId);
+			}
+
+			return true;
+		}
+
+		/**
 		 * @desc Call native method for set status field
 		 *
 		 * @param {StatusFieldIconType} iconType
@@ -1894,6 +2006,11 @@ jn.define('im/messenger/view/dialog/dialog', (require, exports, module) => {
 		async actionPanelHide(animated = false)
 		{
 			return this.actionPanel.hide(animated);
+		}
+
+		async actionPanelHideMoreButton()
+		{
+			return this.actionPanel.hideMoreButton();
 		}
 
 		/**

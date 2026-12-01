@@ -34,8 +34,19 @@ final class CollabFolder extends SystemFolder
 		return 'IM_FOLDER_SYSTEM_COLLABS';
 	}
 
-	public function isAvailable(int $userId): bool
+	/** Derived from the title key so that the "projects / collabs" branch cannot drift apart. */
+	public function getDescriptionLangKey(): ?string
+	{
+		return $this->getTitleLangKey() . '_DESCRIPTION';
+	}
+
+	public function isAvailableOnPortal(): bool
 	{
 		return Collab::isAvailable();
+	}
+
+	public function canReadAll(): bool
+	{
+		return true;
 	}
 }

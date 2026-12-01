@@ -2,6 +2,7 @@
 $MESS["ERROR_AUTHORIZE_ERROR"] = "Beitritt zum Chat war nicht möglich. Bitte versuchen Sie dem Link erneut zu folgen.";
 $MESS["ERROR_CHAT_TYPE_NOT_ALLOWED"] = "Der Link kann nicht genutzt werden, um diesem Chat beizutreten.";
 $MESS["ERROR_DIFFERENT_GUEST"] = "Dieser Link wurde für eine andere Person erstellt. Bitten Sie die Chat-Teilnehmer, Ihnen Ihren persönlichen Link zu schicken.";
+$MESS['ERROR_FOREIGN_CONTOUR'] = 'Der Link kann in der aktuellen Sitzung nicht geöffnet werden. Beenden Sie die Sitzung oder öffnen Sie den Link in einem anderen Browser.';
 $MESS["ERROR_GUEST_FEATURE_DISABLED"] = "Zugriff auf Chats für Gäste ist in diesem Bitrx24 deaktiviert.";
 $MESS["ERROR_GUEST_INVALID_NAME"] = "Der Name ist nicht angegeben. Geben Sie Ihren Namen ein und versuchen Sie es erneut.";
 $MESS["ERROR_GUEST_METHOD_NOT_ALLOWED"] = "Diese Aktion ist im Gästemodus nicht verfügbar.";

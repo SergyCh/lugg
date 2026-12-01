@@ -35,6 +35,14 @@ export type CopilotMcpAuth = {
 export type CopilotGenerationState = {
 	status: 'generating' | 'stopped' | 'completed' | 'error',
 	initiatorId: number,
+	messageId?: number,
+};
+
+export type CopilotGreeting = {
+	id: number,
+	text: string,
+	timeRange: ?string,
+	days: string[],
 };
 
 export type CopilotRoleCode = string;

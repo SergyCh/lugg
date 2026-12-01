@@ -5944,32 +5944,95 @@
 			}]);
 		}(Controller$d);
 
+		const BUTTON_CAPTION_PLACEHOLDER = '%buttonCaption%';
+		const DOCUMENT_TITLE_PLACEHOLDER = '%documentTitle%';
 		const FieldAgreement = {
 			mixins: [MixinField],
 			template: `
-		<div class="b24-form-control-container">
-			<label>
+		<div class="b24-form-control-container" :data-testid="'crm-agreement-field-' + field.id">
+			<div
+				v-if="field.isAcceptedBySubmit()"
+				:data-testid="'crm-agreement-submit-text-' + field.id"
+				class="b24-form-field-agreement-submit-text"
+			>{{ linkParts.before }}<a
+				v-if="field.isLink()"
+				:data-testid="'crm-agreement-submit-link-' + field.id"
+				:href="linkUrl"
+				target="_blank"
+				rel="noopener noreferrer"
+				class="b24-form-field-agreement-submit-link"
+			>{{ linkParts.text }}</a><button
+				v-else
+				type="button"
+				:data-testid="'crm-agreement-read-btn-' + field.id"
+				class="b24-form-field-agreement-submit-link"
+				aria-haspopup="dialog"
+				@click="requestConsent"
+			>{{ linkParts.text }}</button>{{ linkParts.after }}</div>
+			<label v-else
+				:data-testid="field.isLegalDocument() ? 'crm-legal-form-document-' + field.options.documentId : null">
 				<input type="checkbox" 
 					:id="fieldId"
+					:data-testid="'crm-agreement-checkbox-' + field.id"
+					:aria-label="legalAriaLabel"
 					:aria-required="ariaRequired"
 					:aria-invalid="ariaInvalid"
-					:aria-describedby="ariaDescribedby"
+					:aria-describedby="legalAriaDescribedby"
 					v-model="field.item().selected"
 					@blur="$emit('input-blur', this)"
 					@focus="$emit('input-focus', this)"
-					@click.capture="requestConsent"
-					onclick="this.blur()"
+					@change="field.resetAgreementNotice()"
+					@click.capture="handleCheckboxClick"
 				>
-				<span v-if="field.isLink()" class="b24-form-control-desc">{{ linkParts.before }}<a :href="linkUrl" target="_blank" rel="noopener noreferrer" class="b24-form-field-agreement-link">{{ linkParts.text }}</a>{{ linkParts.after }}</span>
+				<button v-if="field.isLegalDocument()"
+					type="button"
+					data-testid="crm-legal-form-open-text"
+					class="b24-form-field-agreement-submit-link"
+					aria-haspopup="dialog"
+					@click.stop.prevent="requestConsent"
+				>{{ String(field.label).replace(/%/g, '') }}</button>
+				<span v-else-if="field.isLink()" class="b24-form-control-desc">{{ linkParts.before }}<a :data-testid="'crm-agreement-link-' + field.id" :href="linkUrl" target="_blank" rel="noopener noreferrer" class="b24-form-field-agreement-link">{{ linkParts.text }}</a>{{ linkParts.after }}</span>
 				<span v-else class="b24-form-control-desc">
-					<span class="b24-form-field-agreement-link">{{ field.label }}</span>
+					<span class="b24-form-field-agreement-link" :data-testid="'crm-agreement-label-' + field.id">{{ field.label }}</span>
 				</span>
 				<span v-show="field.required" class="b24-form-control-required" aria-hidden="true">*</span>
 			</label>
-			<field-item-alert v-bind:field="field"></field-item-alert>
+			<span
+				v-if="field.agreementNoticeVisible"
+				:data-testid="'crm-agreement-notice-' + field.id"
+				class="b24-form-field-agreement-notice"
+				role="status"
+				aria-live="polite"
+			>{{ field.getAgreementNoticeText() }}</span>
+			<span v-if="field.isLegalDocument() && hasErrors" :id="legalContextId" class="b24-form-sr-only"
+			>{{ legalErrorContext }}</span>
+			<field-item-alert v-if="!field.isAcceptedBySubmit()" v-bind:field="field"></field-item-alert>
 		</div>
 	`,
 			computed: {
+				legalAriaLabel() {
+					if (!this.field.isLegalDocument()) {
+						return null;
+					}
+					const template = this.field.messages.get('legalDocumentAria');
+					const label = String(this.field.label).replace(/%/g, '');
+					return template ? template.replace('#LABEL#', () => label) : null;
+				},
+				legalContextId() {
+					return `${this.errorId}-legal-context`;
+				},
+				legalAriaDescribedby() {
+					if (!this.field.isLegalDocument() || !this.hasErrors) {
+						return this.ariaDescribedby;
+					}
+					return `${this.legalContextId} ${this.ariaDescribedby || ''}`.trim();
+				},
+				legalErrorContext() {
+					return this.field.messages.get('legalErrorAria').replace('#DOCUMENT#', () => this.field.options.content.title);
+				},
+				agreementNoticePolicy() {
+					return this.field.getAgreementNoticePolicy();
+				},
 				linkUrl() {
 					let url = this.field.options.content.url.trim();
 					if (!/^http:|^https:/.test(url)) {
@@ -5978,17 +6041,57 @@
 					return url;
 				},
 				linkParts() {
+					if (this.field.isAcceptedBySubmit()) {
+						return this.submitConsentParts;
+					}
 					const parts = String(this.field.label).split('%');
 					return {
 						before: parts[0] || '',
 						text: parts.length > 1 ? parts[1] : '',
 						after: parts.length > 2 ? parts.slice(2).join('%') : ''
 					};
+				},
+				submitConsentParts() {
+					const form = this.$root.form;
+					const caption = form.buttonCaption || form.messages.get('defButton');
+					const personal = this.field.options.isPersonalDataAgreement === true;
+					const message = personal ? 'consentAcceptBySubmit' : 'consentAcceptBySubmitDocument';
+					const parts = String(this.field.messages.get(message)).split(DOCUMENT_TITLE_PLACEHOLDER);
+
+					// caption comes from form settings: substitute it after the split and via a function,
+					// so it can inject neither the marker nor a `$&` replacement pattern
+					const withCaption = part => (part || '').replace(BUTTON_CAPTION_PLACEHOLDER, () => caption);
+					if (!personal && parts.length === 1) {
+						return {
+							before: '',
+							text: withCaption(parts[0]),
+							after: ''
+						};
+					}
+					return {
+						before: withCaption(parts[0]),
+						text: personal ? this.field.messages.get('consentAcceptBySubmitLink') || this.field.options.content.title : this.field.options.content.title,
+						after: withCaption(parts.length > 1 ? parts.slice(1).join(DOCUMENT_TITLE_PLACEHOLDER) : '')
+					};
 				}
 			},
+			watch: {
+				agreementNoticePolicy() {
+					this.field.refreshAgreementNoticePolicy();
+				}
+			},
+			beforeDestroy() {
+				this.field.resetAgreementNotice();
+			},
 			methods: {
+				handleCheckboxClick(event) {
+					if (!this.field.isLegalDocument()) {
+						this.requestConsent(event);
+						event.target.blur();
+					}
+				},
 				requestConsent(e) {
-					this.field.consentRequested = true;
+					this.field.consentRequested = !this.field.isLegalDocument();
 					if (this.field.isLink()) {
 						this.field.applyConsent();
 						return true;
@@ -6007,6 +6110,19 @@
 			function Controller(options) {
 				var _this;
 				babelHelpers.classCallCheck(this, Controller);
+				if (options.kind === 'legalDocument') {
+					if (!Number.isSafeInteger(options.documentId) || options.documentId <= 0 || !Number.isSafeInteger(options.versionId) || options.versionId <= 0 || !Number.isSafeInteger(options.bindingRevision) || options.bindingRevision < 0 || typeof options.effectiveText !== 'string' || typeof options.notice !== 'string') {
+						throw new TypeError('Invalid legal document agreement');
+					}
+					options.acceptBySubmit = false;
+					options.isPersonalDataAgreement = false;
+					options.agreementNoticeAllowed = options.notice.trim().length > 0;
+					options.agreementNoticeEnabled = options.agreementNoticeAllowed;
+					options.agreementNoticeText = options.notice;
+				} else if (options.acceptBySubmit === true) {
+					options.checked = true;
+					options.required = true;
+				}
 				options.type = 'agreement';
 				options.visible = true;
 				options.multiple = false;
@@ -6014,29 +6130,91 @@
 				options.values = null;
 				_this = _callSuper$d(this, Controller, [options]);
 				babelHelpers.defineProperty(_this, "consentRequested", false);
+				babelHelpers.defineProperty(_this, "agreementNoticeVisible", false);
+				babelHelpers.defineProperty(_this, "agreementNoticeAcknowledged", false);
+				babelHelpers.defineProperty(_this, "agreementNoticeTimer", null);
+				babelHelpers.defineProperty(_this, "agreementNoticePolicy", '');
 				return _this;
 			}
 			babelHelpers.inherits(Controller, _BaseField$Controller);
 			return babelHelpers.createClass(Controller, [{
 				key: "isLink",
 				value: function isLink() {
-					return !!this.options.content.url;
+					return !this.isLegalDocument() && !!this.options.content.url;
+				}
+			}, {
+				key: "isLegalDocument",
+				value: function isLegalDocument() {
+					return this.options.kind === 'legalDocument';
 				}
 			}, {
 				key: "applyConsent",
 				value: function applyConsent() {
 					this.consentRequested = false;
 					this.item().selected = true;
+					this.resetAgreementNotice();
 				}
 			}, {
 				key: "rejectConsent",
 				value: function rejectConsent() {
 					this.consentRequested = false;
 					this.item().selected = false;
+					this.resetAgreementNotice();
+				}
+			}, {
+				key: "isAcceptedBySubmit",
+				value: function isAcceptedBySubmit() {
+					return this.options.acceptBySubmit === true;
+				}
+			}, {
+				key: "resetAgreementNotice",
+				value: function resetAgreementNotice() {
+					clearTimeout(this.agreementNoticeTimer);
+					this.agreementNoticeTimer = null;
+					this.agreementNoticeVisible = false;
+					this.agreementNoticeAcknowledged = false;
+				}
+			}, {
+				key: "getAgreementNoticeText",
+				value: function getAgreementNoticeText() {
+					return String(this.options.agreementNoticeText || '').trim() || this.messages.get('agreementNoticeDefault');
+				}
+			}, {
+				key: "getAgreementNoticePolicy",
+				value: function getAgreementNoticePolicy() {
+					const options = this.options;
+					return JSON.stringify([options.id, options.revision, options.content, options.agreementNoticeAllowed, options.agreementNoticeEnabled, options.agreementNoticeText, options.isPersonalDataAgreement, options.acceptBySubmit, this.required, options.kind, options.versionId, options.bindingRevision, options.notice]);
+				}
+			}, {
+				key: "refreshAgreementNoticePolicy",
+				value: function refreshAgreementNoticePolicy() {
+					const policy = this.getAgreementNoticePolicy();
+					if (policy !== this.agreementNoticePolicy) {
+						this.resetAgreementNotice();
+						this.agreementNoticePolicy = policy;
+					}
+				}
+			}, {
+				key: "requestAgreementNotice",
+				value: function requestAgreementNotice() {
+					this.refreshAgreementNoticePolicy();
+					if (this.options.agreementNoticeAllowed !== true || this.options.agreementNoticeEnabled !== true || this.options.isPersonalDataAgreement === true || this.required || this.isAcceptedBySubmit() || this.item().selected || this.agreementNoticeAcknowledged) {
+						return false;
+					}
+					this.agreementNoticeAcknowledged = true;
+					this.agreementNoticeVisible = true;
+					this.agreementNoticeTimer = setTimeout(() => {
+						this.agreementNoticeVisible = false;
+						this.agreementNoticeTimer = null;
+					}, 3000);
+					return true;
 				}
 			}, {
 				key: "requestConsent",
 				value: function requestConsent() {
+					if (this.isAcceptedBySubmit()) {
+						return true;
+					}
 					this.consentRequested = false;
 					if (!this.required || this.valid()) {
 						return true;
@@ -6234,6 +6412,11 @@
 						this.liveFieldController = BX.Calendar.Resourcebooking.getLiveField({
 							wrap: this.$el,
 							field: this.field.booking,
+							sourceType: 'crm-webform',
+							formId: this.$root.form.identification.id,
+							sec: this.$root.form.identification.sec,
+							fieldCode: this.field.name,
+							editorPreview: this.$root.form.editMode === true,
 							actionAgent: (action, options) => {
 								let formData = new FormData();
 								const data = options.data || {};
@@ -7109,6 +7292,18 @@
 							break;
 						case EventTypes.sendSuccess:
 							this.send('end');
+							if (data?.refill?.active) {
+								_classPrivateFieldSet$8(_isStartSent, this, false);
+								_classPrivateFieldSet$8(_filledFields, this, []);
+							}
+							break;
+						case EventTypes.sendError:
+							try {
+								const request = _classPrivateFieldGet$8(_form$1, this).analyticsHandler('error', _classPrivateFieldGet$8(_form$1, this).identification.id, {
+									errorType: 'other'
+								});
+								request?.catch?.(() => null);
+							} catch {}
 							break;
 					}
 				}
@@ -8382,11 +8577,12 @@
 					visible: false,
 					title: '',
 					html: '',
+					focusAfterLegalDocumentsReplace: false,
 					maxWidth: 600
 				};
 			},
 			template: `
-		<div>
+		<div data-testid="crm-agreements-root">
 			<component v-bind:is="'field'"
 				v-for="field in fields"
 				v-bind:key="field.id"
@@ -8395,6 +8591,7 @@
 
 			<b24-popup
 				:mountId="formId"
+				:messages="messages"
 				:show="visible" 
 				:title="title" 
 				:maxWidth="maxWidth" 
@@ -8402,23 +8599,29 @@
 				:isOnTop="true"
 				:scrollDown="true"
 				:scrollDownText="messages.get('consentReadAll')"
-				@hide="reject"
+				@hide="onHide"
 			>
-				<div style="padding: 0 12px 12px;">
-					<div v-html="html"></div>
+				<div data-testid="crm-agreement-popup" style="padding: 0 12px 12px;">
+					<div data-testid="crm-agreement-popup-text">
+						<div v-if="field && field.isLegalDocument()"
+							data-testid="crm-legal-form-document-text"
+							style="white-space: pre-line;"
+						>{{ field.options.effectiveText }}</div>
+						<div v-else v-html="html"></div>
+					</div>
 					
-					<div class="b24-form-btn-container" style="padding: 12px 0 0;">
+					<div v-if="!isReadOnly()" class="b24-form-btn-container" style="padding: 12px 0 0;">
 						<div class="b24-form-btn-block"
 							@click.prevent="apply"						
 						>
-							<button type="button" class="b24-form-btn">
+							<button data-testid="crm-agreement-popup-accept-btn" type="button" class="b24-form-btn">
 								{{ messages.get('consentAccept') }}
 							</button>
 						</div>
 						<div class="b24-form-btn-block"
 							@click.prevent="reject"						
 						>
-							<button type="button" class="b24-form-btn b24-form-btn-white b24-form-btn-border">
+							<button data-testid="crm-agreement-popup-reject-btn" type="button" class="b24-form-btn b24-form-btn-white b24-form-btn-border">
 								{{ messages.get('consentReject') }}
 							</button>
 						</div>
@@ -8429,6 +8632,13 @@
 	`,
 			mounted() {
 				this.$root.$on('consent:request', this.showPopup);
+				this.$root.$on('legalDocuments:replace', this.onLegalDocumentsReplace);
+				this.$root.$on('legalDocuments:replaced', this.onLegalDocumentsReplaced);
+			},
+			beforeDestroy() {
+				this.$root.$off('consent:request', this.showPopup);
+				this.$root.$off('legalDocuments:replace', this.onLegalDocumentsReplace);
+				this.$root.$off('legalDocuments:replaced', this.onLegalDocumentsReplaced);
 			},
 			computed: {
 				position() {
@@ -8436,6 +8646,21 @@
 				}
 			},
 			methods: {
+				isReadOnly() {
+					return this.field && (this.field.isLegalDocument() || this.field.isAcceptedBySubmit());
+				},
+				onHide() {
+					if (!this.field) {
+						this.hidePopup();
+						return;
+					}
+					if (this.isReadOnly()) {
+						this.field = null;
+						this.hidePopup();
+						return;
+					}
+					this.reject();
+				},
 				apply() {
 					this.field.applyConsent();
 					this.field = null;
@@ -8449,14 +8674,34 @@
 				hidePopup() {
 					this.visible = false;
 				},
+				onLegalDocumentsReplace() {
+					if (!this.field?.isLegalDocument()) {
+						return;
+					}
+					this.field = null;
+					this.hidePopup();
+					this.focusAfterLegalDocumentsReplace = true;
+				},
+				onLegalDocumentsReplaced() {
+					if (!this.focusAfterLegalDocumentsReplace) {
+						return;
+					}
+					this.focusAfterLegalDocumentsReplace = false;
+					this.$nextTick(() => {
+						const root = document.getElementById(`b24-${this.formId}`);
+						const focusable = root?.querySelector('[data-testid^="crm-agreement-checkbox-legal-"]') || root?.querySelector('button[type="submit"]');
+						focusable?.focus();
+					});
+				},
 				showPopup(field) {
-					let text = field.options.content.text || '';
+					const isLegalDocument = field.isLegalDocument();
+					let text = isLegalDocument ? field.options.effectiveText : field.options.content.text || '';
 					let div = document.createElement('div');
 					div.textContent = text;
 					text = div.innerHTML.replace(/[\n]/g, '<br>');
 					this.field = field;
 					this.title = field.options.content.title;
-					this.html = text || field.options.content.html;
+					this.html = isLegalDocument ? text : text || field.options.content.html;
 					this.visible = true;
 					setTimeout(() => {
 						this.$root.$emit('resize');
@@ -8555,7 +8800,9 @@
 					</div>
 				</transition>
 				
-				<div v-show="form.sent" class="b24-form-state b24-form-success" role="status">
+				<div v-show="form.sent" class="b24-form-state b24-form-success" role="status"
+					:class="{'b24-form-state-success': form.sent}"
+					:data-testid="form.legalDocumentsService ? 'crm-legal-form-submit-success' : null">
 					<div class="b24-form-state-inner">
 						<div class="b24-form-state-icon b24-form-success-icon"></div>
 						<div class="b24-form-state-text">
@@ -8573,7 +8820,8 @@
 					<div class="b24-form-inner-box"></div>
 				</div>
 			
-				<div v-show="form.error" class="b24-form-state b24-form-error" role="alert">
+				<div v-show="form.error" class="b24-form-state b24-form-error" role="alert"
+					:data-testid="form.legalDocumentsService ? 'crm-legal-form-submit-error' : null">
 					<div class="b24-form-state-inner">
 						<div class="b24-form-state-icon b24-form-error-icon" aria-hidden="true"></div>
 						<div class="b24-form-state-text">
@@ -9681,8 +9929,12 @@
 		const DefaultOptions = {
 			view: 'inline'
 		};
+		let legalDocumentInstanceCounter = 0;
 		var _id = /*#__PURE__*/new WeakMap();
+		var _legalDocumentInstanceId = /*#__PURE__*/new WeakMap();
 		var _fields = /*#__PURE__*/new WeakMap();
+		var _legalFieldLabels = /*#__PURE__*/new WeakMap();
+		var _legalConfigSignature = /*#__PURE__*/new WeakMap();
 		var _dependence = /*#__PURE__*/new WeakMap();
 		var _properties = /*#__PURE__*/new WeakMap();
 		var _personalisation = /*#__PURE__*/new WeakMap();
@@ -9695,6 +9947,7 @@
 				_this = _callSuper(this, Controller, [options]);
 				_classPrivateMethodInitSpec(_this, _Controller_brand);
 				_classPrivateFieldInitSpec$1(_this, _id, void 0);
+				_classPrivateFieldInitSpec$1(_this, _legalDocumentInstanceId, ++legalDocumentInstanceCounter);
 				babelHelpers.defineProperty(_this, "identification", {});
 				babelHelpers.defineProperty(_this, "view", {
 					type: 'inline'
@@ -9704,9 +9957,12 @@
 				babelHelpers.defineProperty(_this, "languages", []);
 				babelHelpers.defineProperty(_this, "language", 'en');
 				_classPrivateFieldInitSpec$1(_this, _fields, []);
+				_classPrivateFieldInitSpec$1(_this, _legalFieldLabels, null);
+				_classPrivateFieldInitSpec$1(_this, _legalConfigSignature, null);
 				_classPrivateFieldInitSpec$1(_this, _dependence, void 0);
 				_classPrivateFieldInitSpec$1(_this, _properties, {});
 				babelHelpers.defineProperty(_this, "agreements", []);
+				babelHelpers.defineProperty(_this, "legalDocumentsService", null);
 				babelHelpers.defineProperty(_this, "useSign", false);
 				babelHelpers.defineProperty(_this, "date", {
 					dateFormat: 'DD.MM.YYYY',
@@ -9802,6 +10058,7 @@
 			}, {
 				key: "reset",
 				value: function reset() {
+					this.agreements.forEach(field => field.resetAgreementNotice());
 					_classPrivateFieldGet$1(_fields, this).forEach(field => {
 						field.reset();
 						if (_classPrivateFieldGet$1(_dependence, this)) {
@@ -9826,9 +10083,34 @@
 			}, {
 				key: "submit",
 				value: function submit() {
+					const legalErrorMessages = {
+						STALE_PRESENTATION: 'legalPresentationStale',
+						POLICY_UNAVAILABLE: 'legalPolicyUnavailable',
+						FEATURE_UNAVAILABLE: 'legalFeatureUnavailable'
+					};
+					if (this.loading && this.legalDocumentsService) {
+						return false;
+					}
 					this.error = false;
 					this.sent = false;
+					if (this.legalDocumentsService && !this.legalDocumentsService.canSubmit()) {
+						this.error = true;
+						const errorCode = this.legalDocumentsService.getLoadErrorCode?.();
+						const messageKey = legalErrorMessages[errorCode] || 'legalFeatureUnavailable';
+						this.stateText = this.messages.get(messageKey) || this.messages.get('stateError');
+						return false;
+					}
+					const legalDocumentsService = this.legalDocumentsService;
+					const presentationGeneration = legalDocumentsService?.getPresentationGeneration();
+					const requireCurrentPresentation = () => {
+						if (this.legalDocumentsService !== legalDocumentsService || legalDocumentsService && !legalDocumentsService.isPresentationCurrent(presentationGeneration)) {
+							const error = new Error('Legal presentation changed');
+							error.code = 'STALE_PRESENTATION';
+							throw error;
+						}
+					};
 					if (!this.valid()) {
+						_assertClassBrand$1(_Controller_brand, this, _sendValidationError).call(this);
 						const firstInvalidField = _classPrivateFieldGet$1(_fields, this).find(field => !field.valid());
 						if (firstInvalidField) {
 							_assertClassBrand$1(_Controller_brand, this, _focusFirstInvalidField).call(this, firstInvalidField);
@@ -9844,6 +10126,10 @@
 						this.yandexCaptcha.verify(() => this.submit());
 						return false;
 					}
+					const notices = this.agreements.map(field => field.requestAgreementNotice());
+					if (notices.some(shown => shown)) {
+						return false;
+					}
 					this.loading = true;
 					let promise = Promise.resolve();
 					const eventData = {
@@ -9857,10 +10143,11 @@
 					}
 					if (this.uploader.hasFilesToSend()) {
 						promise = promise.then(() => {
+							requireCurrentPresentation();
 							return this.uploader.upload();
 						});
 					}
-					const consents = this.agreements.reduce((acc, field) => {
+					const consents = this.agreements.filter(field => !field.isLegalDocument()).reduce((acc, field) => {
 						acc[field.name] = field.value();
 						return acc;
 					}, {});
@@ -9870,28 +10157,37 @@
 					formData.set('recaptcha', this.recaptcha.getResponse());
 					formData.set('yandexSmartCaptcha', this.yandexCaptcha.getResponse());
 					formData.set('timeZoneOffset', new Date().getTimezoneOffset());
-
-					// eslint-disable-next-line promise/catch-or-return
-					promise.then(() => {
+					promise = promise.then(() => {
 						formData.set('values', JSON.stringify(this.values()));
 					});
 					if (typeof this.provider.submit === 'string') {
-						promise = promise.then(() => window.fetch(this.provider.submit, {
-							method: 'POST',
-							mode: 'cors',
-							cache: 'no-cache',
-							headers: {
-								'Origin': window.location.origin
-							},
-							body: formData
-						}));
+						promise = promise.then(() => {
+							requireCurrentPresentation();
+							return window.fetch(this.provider.submit, {
+								method: 'POST',
+								mode: 'cors',
+								cache: 'no-cache',
+								headers: {
+									'Origin': window.location.origin
+								},
+								body: formData
+							});
+						});
 					} else if (typeof this.provider.submit === 'function') {
 						promise = promise.then(() => {
+							requireCurrentPresentation();
 							formData.set('properties', JSON.stringify(_classPrivateFieldGet$1(_properties, this)));
 							return this.provider.submit(this, formData);
 						});
 					}
 					promise.then(data => {
+						if (legalDocumentsService) {
+							requireCurrentPresentation();
+							if (!data?.resultId) {
+								throw new Error('Invalid legal submission response');
+							}
+							legalDocumentsService.beginNewAttempt();
+						}
 						this.sent = true;
 						this.loading = false;
 						this.stateText = data.message || this.messages.get('stateSuccess');
@@ -9913,7 +10209,7 @@
 								this.stateButton.handler = handler;
 							}
 							setTimeout(handler, (redirect.delay || 0) * 1000);
-						} else if (data.refill.active) {
+						} else if (data.refill?.active) {
 							this.stateButton.text = data.refill.caption;
 							this.stateButton.handler = () => {
 								this.sent = false;
@@ -9921,9 +10217,12 @@
 							};
 						}
 					}).catch(e => {
+						if (e?.code === 'STALE_PRESENTATION') {
+							legalDocumentsService?.invalidate();
+						}
 						this.error = true;
 						this.loading = false;
-						this.stateText = this.messages.get('stateError');
+						this.stateText = this.messages.get(legalErrorMessages[e?.code]) || this.messages.get('stateError');
 						this.emit(EventTypes.sendError, e);
 					});
 					return false;
@@ -9952,8 +10251,47 @@
 				key: "adjust",
 				value: function adjust(options = DefaultOptions) {
 					options = Object.assign({}, DefaultOptions, options);
+					const nextIdentification = options.identification ? {
+						...this.identification,
+						...options.identification
+					} : this.identification;
+					const identificationChanged = ['id', 'sec', 'address'].some(key => nextIdentification[key] !== this.identification[key]);
+					const fieldLabels = Array.isArray(options.fields) ? JSON.stringify(options.fields.map(field => field.label ?? '')) : null;
+					const fieldsChanged = fieldLabels !== null && fieldLabels !== _classPrivateFieldGet$1(_legalFieldLabels, this);
+					if (fieldLabels !== null) {
+						_classPrivateFieldSet$1(_legalFieldLabels, this, fieldLabels);
+					}
+					const legalConfig = Object.prototype.hasOwnProperty.call(options, 'legalDocuments') ? JSON.stringify(options.legalDocuments) : null;
+					const legalConfigChanged = legalConfig !== null && legalConfig !== _classPrivateFieldGet$1(_legalConfigSignature, this);
+					if (legalConfig !== null) {
+						_classPrivateFieldSet$1(_legalConfigSignature, this, legalConfig);
+					}
+					if (this.legalDocumentsService && (identificationChanged || fieldsChanged || legalConfigChanged)) {
+						const legalDocumentsService = this.legalDocumentsService;
+						this.replaceLegalDocuments(null);
+						if (identificationChanged) {
+							legalDocumentsService.changeForm(Number(nextIdentification.id), {
+								sec: nextIdentification.sec,
+								address: nextIdentification.address
+							});
+						} else {
+							legalDocumentsService.invalidate();
+						}
+						const loadingPresentation = legalDocumentsService.load();
+						const presentationGeneration = legalDocumentsService.getGeneration();
+						void loadingPresentation.then(presentation => {
+							if (presentation && this.legalDocumentsService === legalDocumentsService && legalDocumentsService.isPresentationCurrent(presentationGeneration)) {
+								this.replaceLegalDocuments(presentation);
+							}
+						}).catch(() => {});
+					}
 					if (typeof options.identification === 'object') {
 						this.identification = options.identification;
+					}
+
+					// must be applied before setFields(): field components read it while building their own preview
+					if (typeof options.editMode === 'boolean') {
+						this.editMode = options.editMode;
 					}
 					if (options.messages) {
 						this.messages.setMessages(options.messages || {});
@@ -9994,12 +10332,18 @@
 						this.setFields(options.fields);
 					}
 					if (Array.isArray(options.agreements)) {
+						const legalDocuments = this.agreements.filter(field => field.isLegalDocument());
+						this.agreements.filter(field => !field.isLegalDocument()).forEach(field => field.resetAgreementNotice());
 						this.agreements = [];
 						options.agreements.forEach(fieldOptions => {
+							if (this.legalDocumentsService && fieldOptions.kind === 'legalDocument') {
+								return;
+							}
 							fieldOptions.messages = this.messages;
 							fieldOptions.design = this.design;
 							this.agreements.push(new Controller$b(fieldOptions));
 						});
+						this.agreements.push(...legalDocuments);
 					}
 					this.setView(options.view);
 					if (typeof options.buttonCaption !== 'undefined') {
@@ -10137,6 +10481,45 @@
 					return _classPrivateFieldGet$1(_id, this);
 				}
 			}, {
+				key: "setLegalDocumentsService",
+				value: function setLegalDocumentsService(service) {
+					this.legalDocumentsService?.destroy();
+					this.replaceLegalDocuments(null);
+					this.legalDocumentsService = service;
+				}
+			}, {
+				key: "replaceLegalDocuments",
+				value: function replaceLegalDocuments(presentation) {
+					_classPrivateFieldGet$1(_vue, this)?.$emit('legalDocuments:replace');
+					this.agreements.filter(field => field.isLegalDocument()).forEach(field => field.resetAgreementNotice());
+					const legacy = this.agreements.filter(field => !field.isLegalDocument());
+					const documents = presentation?.items.map(item => new Controller$b({
+						id: `legal-${_classPrivateFieldGet$1(_legalDocumentInstanceId, this)}-${item.documentId}-${item.versionId}`,
+						name: `LEGAL_DOCUMENT_${item.documentId}_${item.versionId}`,
+						kind: 'legalDocument',
+						documentId: item.documentId,
+						versionId: item.versionId,
+						bindingRevision: item.bindingRevision,
+						label: item.label,
+						value: 'Y',
+						checked: item.checked,
+						required: item.required,
+						acceptBySubmit: false,
+						effectiveText: item.text,
+						notice: item.notice,
+						content: {
+							title: item.label,
+							text: '',
+							html: '',
+							url: ''
+						},
+						messages: this.messages,
+						design: this.design
+					})) || [];
+					this.agreements = [...legacy, ...documents];
+					_classPrivateFieldGet$1(_vue, this)?.$emit('legalDocuments:replaced');
+				}
+			}, {
 				key: "valid",
 				value: function valid() {
 					this.validated = true;
@@ -10213,6 +10596,8 @@
 			}, {
 				key: "destroy",
 				value: function destroy() {
+					this.agreements.forEach(field => field.resetAgreementNotice());
+					this.legalDocumentsService?.destroy();
 					this.emit(EventTypes.destroy);
 					this.unsubscribeAll();
 					_classPrivateFieldGet$1(_vue, this).$destroy();
@@ -10221,6 +10606,16 @@
 				}
 			}]);
 		}(Event);
+		function _sendValidationError() {
+			try {
+				const request = this.analyticsHandler('error', this.identification.id, {
+					errorType: 'validation'
+				});
+				request?.catch?.(() => null);
+			} catch {
+				// Telemetry must not block submission.
+			}
+		}
 		function _focusFirstInvalidField(field) {
 			setTimeout(() => {
 				const fieldId = Aria.getFieldId(field);
@@ -10319,18 +10714,396 @@
 				performEventOfWidgetFormInit: performEventOfWidgetFormInit
 		});
 
+		function createAttemptKey()
+		{
+			const bytes = new Uint8Array(16);
+			if (globalThis.crypto?.getRandomValues)
+			{
+				globalThis.crypto.getRandomValues(bytes);
+			}
+			else
+			{
+				for (let index = 0; index < bytes.length; index++)
+				{
+					bytes[index] = Math.floor(Math.random() * 256);
+				}
+			}
+
+			bytes[6] = (bytes[6] & 0x0F) | 0x40;
+			bytes[8] = (bytes[8] & 0x3F) | 0x80;
+			const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+
+			return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}`
+				+ `-${hex.slice(16, 20)}-${hex.slice(20)}`;
+		}
+
+		function copyPresentation(presentation)
+		{
+			return presentation && {
+				...presentation,
+				items: presentation.items.map((item) => ({ ...item })),
+			};
+		}
+
+		function isCaptchaEntry(name)
+		{
+			return name === 'recaptcha' || name === 'yandexSmartCaptcha';
+		}
+
+		function sameEntries(first, second)
+		{
+			// Guest tracking consumes the previous trace, while retries must reuse the first request.
+			return first.length === second.length
+				&& first.every(([name, value], index) => (
+					name === second[index][0]
+					&& (name === 'trace' || isCaptchaEntry(name) || value === second[index][1])
+				));
+		}
+
+		function sameAnswers(first, second)
+		{
+			return first.length === second.length
+				&& first.every((answer, index) => (
+					answer.documentId === second[index].documentId
+					&& answer.versionId === second[index].versionId
+					&& answer.accepted === second[index].accepted
+				));
+		}
+
+		function isPositiveId(value)
+		{
+			return Number.isSafeInteger(value) && value > 0;
+		}
+
+		function requirePresentation(presentation)
+		{
+			if (
+				!presentation
+				|| typeof presentation.presentationToken !== 'string'
+				|| presentation.presentationToken.length === 0
+				|| !Number.isSafeInteger(presentation.sourceRevision)
+				|| presentation.sourceRevision < 0
+				|| typeof presentation.presentedAt !== 'string'
+				|| presentation.presentedAt.length === 0
+				|| !Array.isArray(presentation.items)
+				|| presentation.items.some((item) => (
+					!item
+					|| !isPositiveId(item.documentId)
+					|| !isPositiveId(item.versionId)
+					|| !Number.isSafeInteger(item.bindingRevision)
+					|| item.bindingRevision < 0
+					|| typeof item.label !== 'string'
+					|| typeof item.text !== 'string'
+					|| typeof item.textHash !== 'string'
+					|| item.textHash.length === 0
+					|| typeof item.checked !== 'boolean'
+					|| typeof item.required !== 'boolean'
+					|| (item.notice !== undefined && typeof item.notice !== 'string')
+				))
+			)
+			{
+				throw new Error('Invalid legal presentation');
+			}
+
+			return {
+				presentationToken: presentation.presentationToken,
+				sourceRevision: presentation.sourceRevision,
+				presentedAt: presentation.presentedAt,
+				items: presentation.items.map((item) => ({
+					documentId: item.documentId,
+					versionId: item.versionId,
+					bindingRevision: item.bindingRevision,
+					label: item.label,
+					text: item.text,
+					textHash: item.textHash,
+					checked: item.checked,
+					required: item.required,
+					notice: item.notice ?? '',
+				})),
+			};
+		}
+
+		class LegalDocumentsService
+		{
+			constructor(options)
+			{
+				this._presentation = null;
+				this._attemptKey = null;
+				this._attemptSnapshot = null;
+				this._loadErrorCode = null;
+				this._generation = 0;
+				this._destroyed = false;
+				this._formId = options.formId;
+				this._context = options.context || {};
+				this._enabled = options.enabled === true;
+				this._request = options.request;
+			}
+
+			async load()
+			{
+				if (this._destroyed || !this._enabled)
+				{
+					return null;
+				}
+
+				const generation = ++this._generation;
+				this._presentation = null;
+				this._loadErrorCode = null;
+				this.beginNewAttempt();
+				if (typeof this._request !== 'function')
+				{
+					throw new Error('Legal presentation transport unavailable');
+				}
+
+				try
+				{
+					const result = await this._request({ ...this._context, formId: this._formId });
+					if (this._destroyed || generation !== this._generation)
+					{
+						return null;
+					}
+
+					this._presentation = requirePresentation(result);
+
+					return this.getPresentation();
+				}
+				catch (error)
+				{
+					if (!this._destroyed && generation === this._generation)
+					{
+						this._presentation = null;
+						this._loadErrorCode = error?.code || 'FEATURE_UNAVAILABLE';
+					}
+
+					throw error;
+				}
+			}
+
+			getPresentation()
+			{
+				return copyPresentation(this._presentation);
+			}
+
+			getLoadErrorCode()
+			{
+				return this._loadErrorCode;
+			}
+
+			canSubmit()
+			{
+				return !this._enabled || this._presentation !== null;
+			}
+
+			getPresentationGeneration()
+			{
+				return this.canSubmit() ? this._generation : null;
+			}
+
+			getGeneration()
+			{
+				return this._generation;
+			}
+
+			isPresentationCurrent(generation)
+			{
+				return !this._destroyed && this.canSubmit() && generation === this._generation;
+			}
+
+			getAttemptKey()
+			{
+				if (!this.canSubmit() || this._destroyed)
+				{
+					throw new Error('Legal presentation unavailable');
+				}
+
+				if (this._attemptKey === null)
+				{
+					this._attemptKey = createAttemptKey();
+				}
+
+				return this._attemptKey;
+			}
+
+			prepareSubmission(answers, formData)
+			{
+				if (
+					!this._enabled
+					|| this._destroyed
+					|| !this._presentation
+					|| !Array.isArray(answers)
+					|| !formData
+					|| typeof formData.entries !== 'function'
+					|| typeof formData.has !== 'function'
+					|| formData.has('legalDocuments')
+				)
+				{
+					throw new Error('Invalid legal submission');
+				}
+
+				const expected = new Set(this._presentation.items.map(
+					(item) => `${item.documentId}:${item.versionId}`,
+				));
+				const received = new Set();
+				if (answers.length !== expected.size || answers.some((answer) => {
+					const key = `${answer?.documentId}:${answer?.versionId}`;
+					if (!expected.has(key) || received.has(key) || typeof answer.accepted !== 'boolean')
+					{
+						return true;
+					}
+					received.add(key);
+
+					return false;
+				}))
+				{
+					throw new Error('Invalid legal submission answers');
+				}
+
+				const nextAnswers = answers.map((answer) => ({
+					documentId: answer.documentId,
+					versionId: answer.versionId,
+					accepted: answer.accepted,
+				}));
+				const entries = [...formData.entries()];
+				const token = this._presentation.presentationToken;
+				if (
+					!this._attemptSnapshot
+					|| this._attemptSnapshot.token !== token
+					|| !sameAnswers(this._attemptSnapshot.answers, nextAnswers)
+					|| !sameEntries(this._attemptSnapshot.entries, entries)
+				)
+				{
+					this._attemptKey = createAttemptKey();
+					this._attemptSnapshot = {
+						token,
+						answers: nextAnswers,
+						entries,
+						formDataConstructor: formData.constructor,
+					};
+				}
+				else
+				{
+					this._attemptSnapshot.entries = this._attemptSnapshot.entries.map(([name, value], index) => (
+						[name, isCaptchaEntry(name) ? entries[index][1] : value]
+					));
+				}
+
+				return {
+					presentationToken: this._attemptSnapshot.token,
+					attemptKey: this._attemptKey,
+					answers: this._attemptSnapshot.answers.map((answer) => ({ ...answer })),
+				};
+			}
+
+			getPreparedFormData()
+			{
+				if (!this._attemptSnapshot || !this.canSubmit() || this._destroyed)
+				{
+					throw new Error('Legal submission unavailable');
+				}
+
+				const formData = new this._attemptSnapshot.formDataConstructor();
+				this._attemptSnapshot.entries.forEach(([name, value]) => formData.append(name, value));
+				formData.set('legalDocuments', JSON.stringify({
+					presentationToken: this._attemptSnapshot.token,
+					attemptKey: this._attemptKey,
+					answers: this._attemptSnapshot.answers,
+				}));
+
+				return formData;
+			}
+
+			beginNewAttempt()
+			{
+				this._attemptKey = null;
+				this._attemptSnapshot = null;
+			}
+
+			changeForm(formId, context = {})
+			{
+				this.invalidate();
+				this._formId = formId;
+				this._context = context;
+			}
+
+			invalidate()
+			{
+				this._generation++;
+				this._presentation = null;
+				this._loadErrorCode = null;
+				this.beginNewAttempt();
+			}
+
+			destroy()
+			{
+				this._destroyed = true;
+				this.invalidate();
+			}
+		}
+
 		function _classPrivateFieldInitSpec(e, t, a) { _checkPrivateRedeclaration(e, t), t.set(e, a); }
 		function _checkPrivateRedeclaration(e, t) { if (t.has(e)) throw new TypeError("Cannot initialize the same private elements twice on an object"); }
 		function _classPrivateFieldSet(s, a, r) { return s.set(_assertClassBrand(s, a), r), r; }
 		function _classPrivateFieldGet(s, a) { return s.get(_assertClassBrand(s, a)); }
 		function _assertClassBrand(e, t, n) { if ("function" == typeof e ? e === t : e.has(t)) return arguments.length < 3 ? t : n; throw new TypeError("Private element is not present on this object"); }
+		function unwrapActionResponse(response) {
+			const data = response?.result ?? response?.data ?? response;
+			const outerErrors = Array.isArray(response?.errors) ? response.errors : [];
+			const innerErrors = Array.isArray(data?.errors) ? data.errors : [];
+			const error = outerErrors.find(item => Type.string(item?.code)) ?? innerErrors.find(item => Type.string(item?.code));
+			const errorCode = error?.code || response?.error || data?.error;
+			if (errorCode) {
+				const failure = new Error(error?.message || response?.error_description || String(errorCode));
+				failure.code = errorCode;
+				throw failure;
+			}
+			return data;
+		}
+		function createTelemetryAttempt() {
+			let attemptId = createUuidV4();
+			let startRequest = null;
+			return {
+				appendTo: formData => {
+					formData.set('attemptId', attemptId);
+				},
+				// the server ignores events of an attempt it has not started yet
+				ensureStarted: sendStart => {
+					startRequest = startRequest || Promise.resolve(sendStart());
+					return startRequest;
+				},
+				rotate: () => {
+					attemptId = createUuidV4();
+					startRequest = null;
+				}
+			};
+		}
+		function createUuidV4() {
+			const bytes = new Uint8Array(16);
+			if (window.crypto?.getRandomValues) {
+				window.crypto.getRandomValues(bytes);
+			} else {
+				for (let index = 0; index < bytes.length; index += 1) {
+					bytes[index] = Math.floor(Math.random() * 256);
+				}
+			}
+			bytes[6] = bytes[6] & 0x0F | 0x40;
+			bytes[8] = bytes[8] & 0x3F | 0x80;
+			return [...bytes].map((byte, index) => {
+				const separator = [4, 6, 8, 10].includes(index) ? '-' : '';
+				const hex = byte.toString(16);
+				return separator + (hex.length === 1 ? `0${hex}` : hex);
+			}).join('');
+		}
 		var _forms = /*#__PURE__*/new WeakMap();
 		var _userProviderPromise = /*#__PURE__*/new WeakMap();
+		var _agreementRefreshRequests = /*#__PURE__*/new WeakMap();
+		var _pendingSiteButtonForms = /*#__PURE__*/new WeakMap();
 		let Application = /*#__PURE__*/function () {
 			function Application() {
 				babelHelpers.classCallCheck(this, Application);
 				_classPrivateFieldInitSpec(this, _forms, []);
 				_classPrivateFieldInitSpec(this, _userProviderPromise, void 0);
+				_classPrivateFieldInitSpec(this, _agreementRefreshRequests, {});
+				_classPrivateFieldInitSpec(this, _pendingSiteButtonForms, {});
 			}
 			return babelHelpers.createClass(Application, [{
 				key: "list",
@@ -10340,9 +11113,10 @@
 			}, {
 				key: "get",
 				value: function get(id) {
-					return _classPrivateFieldGet(_forms, this).filter(form => {
+					const form = _classPrivateFieldGet(_forms, this).filter(form => {
 						return form.getId() === id;
 					})[0];
+					return form || _classPrivateFieldGet(_pendingSiteButtonForms, this)[id] || null;
 				}
 			}, {
 				key: "create",
@@ -10372,6 +11146,7 @@
 			}, {
 				key: "createForm24",
 				value: function createForm24(b24options, options) {
+					const telemetry = createTelemetryAttempt();
 					options.provider = options.provider || {};
 					if (!options.provider.user) {
 						options.provider.user = this.getUserProvider24(b24options, options);
@@ -10385,8 +11160,12 @@
 							}
 						}
 					}
-					options.provider.submit = this.getSubmitProvider24(b24options);
-					options.analyticsHandler = this.getAnalyticsSender(b24options);
+					Object.assign(options.provider, {
+						submit: this.getSubmitProvider24(b24options, telemetry)
+					});
+					Object.assign(options, {
+						analyticsHandler: this.getAnalyticsSender(b24options, telemetry)
+					});
 					if (b24options.lang) {
 						options.language = b24options.lang;
 					}
@@ -10402,8 +11181,47 @@
 						address: b24options.address
 					};
 					const instance = this.create(options);
+					const legalConfig = b24options.data?.legalDocuments;
+					if (legalConfig?.enabled === true) {
+						const transportAvailable = legalConfig.presentationAction === 'crm.site.form.get' && legalConfig.presentationParameter === 'legalDocumentsOnly' && legalConfig.submissionSupported === true;
+						if (transportAvailable) {
+							instance.provider.legalSubmissionAvailable = true;
+						}
+						const legalDocuments = new LegalDocumentsService({
+							formId: Number(b24options.id),
+							enabled: true,
+							context: {
+								sec: b24options.sec,
+								address: b24options.address
+							},
+							request: options.provider.legalPresentation || (transportAvailable ? this.getLegalPresentationProvider24() : null)
+						});
+						instance.setLegalDocumentsService(legalDocuments);
+						const loadingPresentation = legalDocuments.load();
+						const presentationGeneration = legalDocuments.getGeneration();
+						void loadingPresentation.then(presentation => {
+							if (presentation && instance.legalDocumentsService === legalDocuments && legalDocuments.isPresentationCurrent(presentationGeneration)) {
+								instance.replaceLegalDocuments(presentation);
+							}
+						}).catch(() => {});
+					}
 					instance.subscribe(EventTypes.destroy, () => this.remove(instance.getId()));
 					return instance;
+				}
+			}, {
+				key: "getLegalPresentationProvider24",
+				value: function getLegalPresentationProvider24() {
+					return ({
+						formId,
+						sec,
+						address
+					}) => {
+						const formData = new FormData();
+						formData.set('id', String(formId));
+						formData.set('sec', String(sec));
+						formData.set('legalDocumentsOnly', 'Y');
+						return this.post(`${address}/bitrix/services/main/ajax.php?action=crm.site.form.get`, formData).then(response => response.json()).then(unwrapActionResponse);
+					};
 				}
 			}, {
 				key: "createWidgetForm24",
@@ -10503,7 +11321,7 @@
 				}
 			}, {
 				key: "getSubmitProvider24",
-				value: function getSubmitProvider24(b24options) {
+				value: function getSubmitProvider24(b24options, telemetry) {
 					return (form, formData) => {
 						let trace = b24options.usedBySiteButton && BX.SiteButton ? BX.SiteButton.getTrace() : window.b24Tracker && b24Tracker.guest ? b24Tracker.guest.getTrace() : null;
 						const eventData = {
@@ -10518,19 +11336,50 @@
 						formData.set('lang', form.language);
 						formData.set('trace', trace);
 						formData.set('entities', JSON.stringify(b24options.entities || []));
-						formData.set('security_sign', eventData.sign || b24options.sign);
-						return this.post(b24options.address + '/bitrix/services/main/ajax.php?action=crm.site.form.fill', formData).then(response => {
+						formData.set('security_sign', eventData.sign || b24options.sign || '');
+						const explicitConsents = (form.agreements || []).filter(agreement => agreement.isLegalDocument?.() !== true).reduce((selected, agreement) => {
+							if (!agreement.isAcceptedBySubmit() && agreement.value() === 'Y') {
+								selected[agreement.name] = 'Y';
+							}
+							return selected;
+						}, {});
+						formData.set('explicitConsents', JSON.stringify(explicitConsents));
+						const displayedSubmitAgreements = (form.agreements || []).filter(agreement => agreement.isLegalDocument?.() !== true).reduce((displayed, agreement) => {
+							if (agreement.isAcceptedBySubmit()) {
+								displayed[agreement.name] = agreement.options.revision;
+							}
+							return displayed;
+						}, {});
+						formData.set('displayedSubmitAgreements', JSON.stringify(displayedSubmitAgreements));
+						formData.set('telemetry_sign', b24options.telemetrySign || '');
+						telemetry.appendTo(formData);
+						let submissionData = formData;
+						if (form.legalDocumentsService) {
+							if (form.provider.legalSubmissionAvailable !== true) {
+								const error = new Error('Legal submission transport unavailable');
+								error.code = 'FEATURE_UNAVAILABLE';
+								throw error;
+							}
+							const answers = (form.agreements || []).filter(agreement => agreement.isLegalDocument?.() === true).map(agreement => ({
+								documentId: agreement.options.documentId,
+								versionId: agreement.options.versionId,
+								accepted: agreement.value() === 'Y'
+							}));
+							form.legalDocumentsService.prepareSubmission(answers, formData);
+							submissionData = form.legalDocumentsService.getPreparedFormData();
+						}
+						return this.post(b24options.address + '/bitrix/services/main/ajax.php?action=crm.site.form.fill', submissionData).then(response => {
 							return response.json();
 						}).then(data => {
-							if (data.error) {
-								throw new Error(data.error_description || data.error);
+							const result = unwrapActionResponse(data);
+							if (result?.gid && window.b24Tracker?.guest?.setGid) {
+								window.b24Tracker.guest.setGid(result.gid);
 							}
-							data = data.result;
-							if (data && data.gid && window.b24Tracker && b24Tracker.guest && b24Tracker.guest.setGid) {
-								b24Tracker.guest.setGid(data.gid);
+							if (result?.resultId && result?.refill?.active) {
+								telemetry.rotate();
 							}
 							return new Promise(resolve => {
-								resolve(data);
+								resolve(result);
 							});
 						});
 					};
@@ -10538,8 +11387,82 @@
 			}, {
 				key: "initFormScript24",
 				value: function initFormScript24(b24options) {
+					return this.mountFormScript24(b24options);
+				}
+			}, {
+				key: "refreshSubmitAgreements24",
+				value: function refreshSubmitAgreements24(b24options) {
+					if (b24options.data?.acceptBySubmitEnabled !== true) {
+						return Promise.resolve();
+					}
+					const key = JSON.stringify([b24options.address, b24options.id, b24options.sec]);
+					let request = _classPrivateFieldGet(_agreementRefreshRequests, this)[key];
+					if (!request) {
+						const formData = new FormData();
+						formData.set('id', b24options.id);
+						formData.set('sec', b24options.sec);
+						formData.set('agreementsOnly', 'Y');
+						request = this.post(b24options.address + '/bitrix/services/main/ajax.php?action=crm.site.form.get', formData).then(response => response.json()).then(response => {
+							const agreements = response?.result?.agreements ?? response?.result?.config?.data?.agreements;
+							if (!Array.isArray(agreements)) {
+								throw new Error('Could not refresh form agreements');
+							}
+							return agreements;
+						}).then(agreements => {
+							setTimeout(() => {
+								if (_classPrivateFieldGet(_agreementRefreshRequests, this)[key] === request) {
+									delete _classPrivateFieldGet(_agreementRefreshRequests, this)[key];
+								}
+							}, 15000);
+							return agreements;
+						}).catch(error => {
+							delete _classPrivateFieldGet(_agreementRefreshRequests, this)[key];
+							throw error;
+						});
+						_classPrivateFieldGet(_agreementRefreshRequests, this)[key] = request;
+					}
+					return request.then(agreements => {
+						b24options.data.agreements = Conv.cloneDeep(agreements);
+					}).catch(() => {
+						b24options.data.agreements = (b24options.data.agreements || []).map(agreement => ({
+							...agreement,
+							agreementNoticeAllowed: false,
+							...(agreement.acceptBySubmit === true ? {
+								acceptBySubmit: false,
+								checked: false,
+								required: true
+							} : {})
+						}));
+					});
+				}
+			}, {
+				key: "mountFormScript24",
+				value: function mountFormScript24(b24options) {
+					const mountWithCurrentAgreements = mount => {
+						if (b24options.data?.acceptBySubmitEnabled !== true) {
+							mount();
+							return;
+						}
+						this.refreshSubmitAgreements24(b24options).then(mount);
+					};
 					if (b24options.usedBySiteButton) {
-						this.createWidgetForm24(b24options, Conv.cloneDeep(b24options.data));
+						const id = b24options.data.id;
+						let shouldShow = false;
+						_classPrivateFieldGet(_pendingSiteButtonForms, this)[id] = {
+							show: () => {
+								shouldShow = true;
+							},
+							hide: () => {
+								shouldShow = false;
+							}
+						};
+						mountWithCurrentAgreements(() => {
+							const form = this.createWidgetForm24(b24options, Conv.cloneDeep(b24options.data));
+							delete _classPrivateFieldGet(_pendingSiteButtonForms, this)[id];
+							if (shouldShow) {
+								form.show();
+							}
+						});
 						return;
 					}
 					let nodes = document.querySelectorAll('script[data-b24-form]');
@@ -10552,18 +11475,27 @@
 						if (attributes[1] !== b24options.id || attributes[2] !== b24options.sec) {
 							return;
 						}
+						const form24Options = {
+							...b24options,
+							telemetrySign: node.getAttribute('data-b24-form-telemetry-sign') || b24options.telemetrySign || new URLSearchParams(window.location.search).get('telemetry_sign')
+						};
 						node.setAttribute('data-b24-loaded', true);
-						const options = Conv.cloneDeep(b24options.data);
 						const id = node.getAttribute('data-b24-id');
-						if (id) {
-							options.id = id;
-						}
+						const formOptions = () => {
+							const options = Conv.cloneDeep(b24options.data);
+							if (id) {
+								options.id = id;
+							}
+							return options;
+						};
 						switch (attributes[0]) {
 							case 'auto':
 								setTimeout(() => {
-									this.createForm24(b24options, Object.assign(options, {
-										view: b24options.views.auto
-									})).show();
+									mountWithCurrentAgreements(() => {
+										this.createForm24(form24Options, Object.assign(formOptions(), {
+											view: b24options.views.auto
+										})).show();
+									});
 								}, (b24options.views.auto.delay || 1) * 1000);
 								break;
 							case 'click':
@@ -10576,40 +11508,71 @@
 								}
 								if (clickElement) {
 									let form;
+									let pending = false;
 									clickElement.addEventListener('click', () => {
-										if (!form) {
-											form = this.createForm24(b24options, Object.assign(options, {
-												view: b24options.views.click
-											}));
+										if (form) {
+											form.show();
+											return;
 										}
-										form.show();
+										if (!pending) {
+											pending = true;
+											mountWithCurrentAgreements(() => {
+												pending = false;
+												form = this.createForm24(form24Options, Object.assign(formOptions(), {
+													view: b24options.views.click
+												}));
+												form.show();
+											});
+										}
 									});
 								}
 								break;
 							default:
-								let target = document.createElement('div');
-								node.parentElement.insertBefore(target, node);
-								this.createForm24(b24options, Object.assign(options, {
-									node: target
-								}));
+								mountWithCurrentAgreements(() => {
+									if (!node.parentElement) {
+										return;
+									}
+									const target = document.createElement('div');
+									node.parentElement.insertBefore(target, node);
+									this.createForm24(form24Options, Object.assign(formOptions(), {
+										node: target
+									}));
+								});
 								break;
 						}
 					});
 				}
 			}, {
 				key: "getAnalyticsSender",
-				value: function getAnalyticsSender(b24options) {
-					return (counter, formId) => {
-						if (window.sessionStorage) {
+				value: function getAnalyticsSender(b24options, telemetry) {
+					const send = (counter, formId, analyticsData) => {
+						const formData = new FormData();
+						let telemetryCounter = counter;
+						const legacyStartKey = `b24-analytics-counter-${formId}-start`;
+						if (counter === 'start' && window.sessionStorage) {
+							if (sessionStorage.getItem(legacyStartKey) === 'y') {
+								telemetryCounter = 'telemetry_start';
+							} else {
+								sessionStorage.setItem(legacyStartKey, 'y');
+							}
+						}
+						formData.append('counter', telemetryCounter);
+						formData.append('formId', formId);
+						if (counter === 'start' || counter === 'error') {
+							formData.append('sec', b24options.sec);
+							telemetry.appendTo(formData);
+							formData.append('telemetry_sign', b24options.telemetrySign || '');
+						}
+						if (counter !== 'error' && counter !== 'start' && window.sessionStorage) {
 							const key = `b24-analytics-counter-${formId}-${counter}`;
 							if (sessionStorage.getItem(key) === 'y') {
 								return Promise.resolve([]);
 							}
 							sessionStorage.setItem(key, 'y');
 						}
-						const formData = new FormData();
-						formData.append('counter', counter);
-						formData.append('formId', formId);
+						if (counter === 'error' && ['validation', 'other'].includes(analyticsData.errorType)) {
+							formData.append('errorType', analyticsData.errorType);
+						}
 						return this.post(b24options.address + '/bitrix/services/main/ajax.php?action=crm.site.form.handleAnalytics', formData).then(response => {
 							return response.json();
 						}).then(data => {
@@ -10619,7 +11582,16 @@
 							return new Promise(resolve => {
 								resolve(data);
 							});
-						});
+						}).catch(() => []);
+					};
+					return (counter, formId, analyticsData = {}) => {
+						if (counter === 'start') {
+							return telemetry.ensureStarted(() => send(counter, formId, analyticsData));
+						}
+						if (counter === 'error') {
+							return telemetry.ensureStarted(() => send('start', formId, {})).then(() => send(counter, formId, analyticsData));
+						}
+						return send(counter, formId, analyticsData);
 					};
 				}
 			}]);

@@ -206,6 +206,7 @@ jn.define('stafftrack/check-in-v2/onboarding', (require, exports, module) => {
 		{
 			const slides = getSlidesConfig({
 				isPlanningServiceEnabled: this.props.isPlanningServiceEnabled !== false,
+				isGeoFeaturesAvailableByRegion: this.props.isGeoFeaturesAvailableByRegion !== false,
 			});
 
 			const buttonText = this.props.canEnableFeatures

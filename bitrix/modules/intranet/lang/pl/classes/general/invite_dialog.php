@@ -22,4 +22,4 @@ $MESS["BX24_INVITE_DIALOG_USER_PHONE_EXIST_ERROR1"] = "Użytkownik o numerze tel
 $MESS["BX24_INVITE_DIALOG_USER_PHONE_EXIST_ERROR2"] = "Użytkownik o numerach telefonu #PHONE_LIST# już istnieje.";
 $MESS["BX24_INVITE_TITLE_ADD"] = "Dodaj pracownika";
 $MESS["BX24_INVITE_TITLE_INVITE"] = "Zaproś pracowników";
-$MESS["BX24_LOADING"] = "Ładowanie…";
+$MESS["BX24_LOADING"] = "Ładowanie...";

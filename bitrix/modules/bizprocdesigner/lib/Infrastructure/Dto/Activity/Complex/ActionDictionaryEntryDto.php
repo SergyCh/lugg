@@ -14,6 +14,7 @@ class ActionDictionaryEntryDto implements JsonSerializable
 		public bool $handlesDocument,
 		public ?string $group = null,
 		public ?array $properties = null,
+		public bool $isRelationCreate = false,
 	) {}
 
 	public function jsonSerialize(): array
@@ -24,6 +25,7 @@ class ActionDictionaryEntryDto implements JsonSerializable
 			'handlesDocument' => $this->handlesDocument,
 			'group' => $this->group,
 			'properties' => $this->properties,
+			'isRelationCreate' => $this->isRelationCreate,
 		];
 	}
 }

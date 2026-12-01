@@ -2,9 +2,18 @@ import { Dom, Loc, Text, Type } from 'main.core';
 // registers the <visually-hidden> custom element used by the counter description
 import 'ui.a11y';
 
+import { AriaHasPopup } from './helpers/aria';
 import { createCssTooltip } from './helpers/create-css-tooltip';
 import { guardedClick } from './helpers/guarded-click';
+import { releasePointerFocus } from './helpers/release-pointer-focus';
 import { panelTestId } from './helpers/test-id';
+
+// Popup kind of the view contract mapped onto the ARIA token: the two vocabularies coincide today
+// but are not the same thing. An unknown kind maps to nothing and announces no layer at all.
+const ariaHasPopupOfKind = new Map([
+	['menu', AriaHasPopup.Menu],
+	['dialog', AriaHasPopup.Dialog],
+]);
 
 export class SimpleButton
 {
@@ -39,12 +48,27 @@ export class SimpleButton
 		// opt-in toggle semantics: only buttons with a persistent on/off state expose aria-pressed
 		this.isToggle = config.isToggle === true;
 		// opt-in disclosure semantics: buttons that open a popup/menu expose aria-haspopup + aria-expanded
+		// setPopupKind() wins on a rendered button: this value is applied once, by the first render()
 		this.ariaHasPopup = config.ariaHasPopup ?? '';
+		// a kind written while the layer of this button is open is kept aside and applied on close
+		this.isPopupOpen = false;
+		this.deferredPopupKind = null;
+		this.hasDeferredPopupKind = false;
+		// opt-in: a button that switches a state of the call gives the focus back to a press of a
+		// pointer, so that `Space` of the window is not spent on switching it a second time
+		this.releasesPointerFocus = config.releasesPointerFocus === true;
+		// opt-in state description: the button carries the state of its feature as a description,
+		// which keeps the state readable under Tab without touching the name of the button
+		this.stateDescriptionId = config.hasStateDescription === true
+			? `bx-messenger-videocall-panel-item-state-description-${Text.getRandom()}`
+			: '';
+		this.stateDescriptionText = '';
 
 		this.elements = {
 			root: null,
 			counter: null,
 			counterDescription: null,
+			stateDescription: null,
 			comingSoon: null,
 		};
 
@@ -62,7 +86,7 @@ export class SimpleButton
 
 		const textNode = this.text === '' ? null : Dom.create('div', {
 			props: { className: 'bx-messenger-videocall-panel-text' },
-			text: this.text,
+			attrs: { 'data-testid': `${this.testId}-text` },
 			children: [
 				Dom.create('div', {
 					props: { className: 'bx-messenger-videocall-panel-text-content' },
@@ -71,17 +95,15 @@ export class SimpleButton
 			],
 		});
 
-		// the node exists only for a button that describes its counter: for the rest it would
-		// stay empty forever, and an empty custom element still costs an upgrade
-		this.elements.counterDescription = this.counterDescriptionId === '' ? null : Dom.create('visually-hidden', {
-			attrs: {
-				id: this.counterDescriptionId,
-				// the description lives inside the button, so aria-hidden keeps its text
-				// out of the accessible name; aria-describedby still resolves it
-				'aria-hidden': 'true',
-				'data-testid': `${this.testId}-counter-description`,
-			},
-		});
+		this.elements.counterDescription = this.#createDescriptionNode(
+			this.counterDescriptionId,
+			'counter-description',
+		);
+		this.elements.stateDescription = this.#createDescriptionNode(
+			this.stateDescriptionId,
+			'state-description',
+			this.stateDescriptionText,
+		);
 
 		const {
 			tooltipClass, tooltipStyle,
@@ -116,6 +138,7 @@ export class SimpleButton
 							},
 						}),
 						this.elements.counterDescription,
+						this.elements.stateDescription,
 						this.elements.comingSoon = Dom.create('span', {
 							props: { className: 'bx-messenger-videocall-panel-item-coming-soon' },
 							attrs: {
@@ -133,10 +156,31 @@ export class SimpleButton
 				textNode,
 			],
 			events: {
-				click: this.callbacks.onClick,
+				click: (event) => this.#handleClick(event),
 			},
 		});
 
+		this.#applyInitialState();
+		this.syncDescribedBy();
+
+		return this.elements.root;
+	}
+
+	// the focus goes back before the button acts: a layer opening from here must not remember a
+	// trigger that `Space` would activate again. A blocked button releases it as well — the click it
+	// swallows is still a press of a pointer.
+	#handleClick(event)
+	{
+		if (this.releasesPointerFocus)
+		{
+			releasePointerFocus(event, this.elements.root);
+		}
+
+		this.callbacks.onClick(event);
+	}
+
+	#applyInitialState()
+	{
 		if (this.isActive)
 		{
 			Dom.addClass(this.elements.root, 'active');
@@ -162,10 +206,27 @@ export class SimpleButton
 			this.elements.root.setAttribute('aria-haspopup', this.ariaHasPopup);
 			this.elements.root.setAttribute('aria-expanded', 'false');
 		}
+	}
 
-		this.syncDescribedBy();
+	// A description node exists only for a button whose owner opted into that description: for the
+	// rest it would stay empty forever, and an empty custom element still costs an upgrade.
+	#createDescriptionNode(id, testIdSuffix, text = '')
+	{
+		if (id === '')
+		{
+			return null;
+		}
 
-		return this.elements.root;
+		return Dom.create('visually-hidden', {
+			attrs: {
+				id,
+				// the description lives inside the button, so aria-hidden keeps its text
+				// out of the accessible name; aria-describedby still resolves it
+				'aria-hidden': 'true',
+				'data-testid': `${this.testId}-${testIdSuffix}`,
+			},
+			text,
+		});
 	}
 
 	// single point that assembles aria-describedby out of the currently active description sources
@@ -179,6 +240,7 @@ export class SimpleButton
 		const describedBy = [
 			this.isComingSoon ? this.comingSoonId : '',
 			this.hasCounterDescription() ? this.counterDescriptionId : '',
+			this.stateDescriptionText === '' ? '' : this.stateDescriptionId,
 		].filter(Boolean);
 
 		if (describedBy.length === 0)
@@ -221,6 +283,29 @@ export class SimpleButton
 		this.syncDescribedBy();
 	}
 
+	// Spoken after the name of the button and never as part of it: the name of the element the user
+	// is focused on must not change under them (WCAG 2.5.3). Empty text takes the description away.
+	setStateDescription(text)
+	{
+		const stateText = Type.isString(text) ? text : '';
+
+		if (this.stateDescriptionText === stateText)
+		{
+			return;
+		}
+
+		this.stateDescriptionText = stateText;
+
+		if (!this.elements.stateDescription)
+		{
+			return;
+		}
+
+		this.elements.stateDescription.textContent = stateText;
+
+		this.syncDescribedBy();
+	}
+
 	setActive(isActive)
 	{
 		if (this.isActive === isActive)
@@ -255,6 +340,74 @@ export class SimpleButton
 		{
 			Dom.style(this.elements.root, tooltipTextVarName, `'${getTooltipText()}'`);
 		}
+	}
+
+	// Safe on a button that has not been rendered yet: the caller synchronises again after render.
+	setPopupKind(kind)
+	{
+		if (this.isPopupOpen)
+		{
+			this.deferredPopupKind = kind;
+			this.hasDeferredPopupKind = true;
+
+			return;
+		}
+
+		this.#applyPopupKind(kind);
+	}
+
+	// Told by the owner of the layer, not guessed from the DOM: while it lives the layer owns
+	// aria-expanded of the trigger and puts its own snapshot back on destroy.
+	setPopupOpen(isOpen)
+	{
+		if (this.isPopupOpen === isOpen)
+		{
+			return;
+		}
+
+		this.isPopupOpen = isOpen;
+
+		if (this.isPopupOpen || !this.hasDeferredPopupKind)
+		{
+			return;
+		}
+
+		const kind = this.deferredPopupKind;
+		this.deferredPopupKind = null;
+		this.hasDeferredPopupKind = false;
+
+		this.#applyPopupKind(kind);
+	}
+
+	#applyPopupKind(kind)
+	{
+		if (!this.elements.root)
+		{
+			return;
+		}
+
+		const ariaHasPopup = ariaHasPopupOfKind.get(kind) ?? '';
+
+		if (ariaHasPopup === '')
+		{
+			this.elements.root.removeAttribute('aria-haspopup');
+			this.elements.root.removeAttribute('aria-expanded');
+
+			return;
+		}
+
+		this.elements.root.setAttribute('aria-haspopup', ariaHasPopup);
+
+		// aria-expanded belongs to the menu pattern; a dialog is not an expanded state of its
+		// trigger, and a "false" left over from a previous kind would freeze into a lie
+		if (ariaHasPopup === AriaHasPopup.Menu)
+		{
+			this.elements.root.setAttribute('aria-expanded', 'false');
+
+			return;
+		}
+
+		this.elements.root.removeAttribute('aria-expanded');
 	}
 
 	setBlocked(isBlocked)

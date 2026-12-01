@@ -405,6 +405,7 @@ export const TasksPopupButtonQuote = {
 				>
 					<button
 						class="tasks-popup-button-quote__action"
+						:data-testid="action.testId"
 						@click="handleClickButton(action)"
 					>
 						<div class="tasks-popup-button-quote__action-bg"></div>

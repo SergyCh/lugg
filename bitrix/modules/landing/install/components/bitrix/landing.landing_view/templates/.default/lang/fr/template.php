@@ -92,5 +92,5 @@ $MESS["LANDING_TPL_START_PAGE_MAINPAGE"] = "Vibe";
 $MESS["LANDING_TPL_START_PAGE_PAGE"] = "Mes sites";
 $MESS["LANDING_TPL_START_PAGE_STORE"] = "Mes boutiques en ligne";
 $MESS["LANDING_TPL_VIEW_LOGO_WELCOME_PAGE"] = "Page d'accueil";
-$MESS["LANDING_WAIT_WHILE_CREATING"] = "Veuillez patienter, le site est en cours de publication…";
+$MESS["LANDING_WAIT_WHILE_CREATING"] = "Veuillez patienter, le site est en cours de publication...";
 $MESS["LANDING_WAIT_WHILE_CREATING_FORCE"] = "Ouvrir le site";

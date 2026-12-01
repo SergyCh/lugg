@@ -15,15 +15,15 @@ export const ChannelContent = {
 		},
 	},
 	template: `
-		<BaseChatContent :dialogId="dialogId" withOverlayBlockedPanel>
+		<BaseChatContent :dialogId="dialogId">
 			<template #dialog>
 				<ChannelDialog :dialogId="dialogId" :key="dialogId" />
 			</template>
 			<template #blocked-panel>
 				<ChannelSubscribeBar :dialogId="dialogId" :key="dialogId" />
 			</template>
-			<template #textarea="{ onTextareaMount }">
-				<ChannelTextarea :dialogId="dialogId" :key="dialogId" @mounted="onTextareaMount" />
+			<template #textarea>
+				<ChannelTextarea :dialogId="dialogId" :key="dialogId" />
 			</template>
 		</BaseChatContent>
 	`,

@@ -46,6 +46,13 @@ export const BulkActionsBar = {
 			type: Boolean,
 			default: false,
 		},
+		// Whole knowledge bases among the picked units. The counter names them, because one base
+		// stands for everything inside it and the number alone would argue with what the reader sees
+		// ticked in the list.
+		collectionCount: {
+			type: Number,
+			default: 0,
+		},
 	},
 	emits: ['action', 'select-all', 'clear'],
 	data(): Object
@@ -92,6 +99,20 @@ export const BulkActionsBar = {
 			}
 
 			const count = Number(this.selectedCount) || 0;
+			const bases = Number(this.collectionCount) || 0;
+
+			// A base is one unit of the operation however many cards lie under it, so the number
+			// stays the number of units and the phrase says what part of it is bases. Without that
+			// the reader counts the ticks in the list and the pill argues with them.
+			if (bases > 0)
+			{
+				return bases === count
+					? (Loc.getMessage('NOTE_DOCUMENT_LIST_BULK_SELECTED_BASES', { '#COUNT#': bases }) || '')
+					: (Loc.getMessage('NOTE_DOCUMENT_LIST_BULK_SELECTED_MIXED', {
+						'#COUNT#': count,
+						'#BASES#': bases,
+					}) || '');
+			}
 
 			// Single "Selected: N" phrasing on purpose — a fixed label sidesteps plural agreement as
 			// the count ticks up/down.
@@ -138,9 +159,9 @@ export const BulkActionsBar = {
 		},
 	},
 	methods: {
-		onAction(type: string): void
+		onAction(action: Object): void
 		{
-			this.$emit('action', { type });
+			this.$emit('action', { type: action.type });
 		},
 		onSelectAll(): void
 		{
@@ -190,7 +211,7 @@ export const BulkActionsBar = {
 				:aria-label="action.label"
 				:tabindex="isVisible ? null : -1"
 				:data-testid="'note-bulk-' + action.type"
-				@click="onAction(action.type)"
+				@click="onAction(action)"
 			>
 				<BIcon :name="action.icon" :size="iconSize" aria-hidden="true" />
 				<span class="note-bulk-actions-bar__btn-text">{{ action.label }}</span>

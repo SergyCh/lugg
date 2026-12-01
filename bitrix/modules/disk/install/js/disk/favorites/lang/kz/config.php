@@ -1,0 +1,26 @@
+<?php
+$MESS["DISK_FAVORITES_BULK_ADDED"] = 'Таңдалған файлдар мен бумалар таңдаулыға қосылды';
+$MESS["DISK_FAVORITES_BULK_FAILED"] = 'Таңдалған файлдар мен бумалар үшін таңдаулыны өзгерту мүмкін болмады';
+$MESS["DISK_FAVORITES_BULK_PARTIAL"] = 'Таңдаулылар файлдар мен бумалардың бір бөлігі үшін ғана өзгертілді. Дайын: #SUCCESS#, сәтсіз: #FAILED#';
+$MESS["DISK_FAVORITES_BULK_REMOVED"] = 'Таңдалған файлдар мен бумалар таңдаулыдан алынып тасталды';
+$MESS["DISK_FAVORITES_EMPTY_TEXT"] = 'Файлдар мен бумаларды таңдаулыға қосу үшін оларды жұлдызшамен белгілеңіз. Егер таңдаулы бар болса, сүзгі шарттарын өзгертіңіз';
+$MESS["DISK_FAVORITES_EMPTY_TITLE"] = 'Мұндай файлдар мен бумалар жоқ';
+$MESS["DISK_FAVORITES_ERROR_RETRY"] = 'Қайталап көру';
+$MESS["DISK_FAVORITES_ERROR_TEXT"] = 'Файлдар мен бумалар тізімін жүктеу мүмкін болмады';
+$MESS["DISK_FAVORITES_NOTIFY_ADDED_FILE"] = 'Файл таңдаулыға қосылды';
+$MESS["DISK_FAVORITES_NOTIFY_ADDED_FILE_NAME"] = '«#NAME#» файлы таңдаулыға қосылды';
+$MESS["DISK_FAVORITES_NOTIFY_ADDED_FOLDER"] = 'Бума таңдаулыға қосылды';
+$MESS["DISK_FAVORITES_NOTIFY_ADDED_FOLDER_NAME"] = '«#NAME#» бумасы таңдаулыға қосылды';
+$MESS["DISK_FAVORITES_NOTIFY_ERROR"] = 'Таңдаулыны өзгерту мүмкін болмады';
+$MESS["DISK_FAVORITES_NOTIFY_GONE"] = 'Файл немесе бума жойылған немесе енді қолжетімсіз';
+$MESS["DISK_FAVORITES_NOTIFY_REMOVED_FILE"] = 'Файл таңдаулыдан алынды';
+$MESS["DISK_FAVORITES_NOTIFY_REMOVED_FILE_NAME"] = '«#NAME#» файлы таңдаулыдан алынып тасталды';
+$MESS["DISK_FAVORITES_NOTIFY_REMOVED_FOLDER"] = 'Бума таңдаулыдан алынып тасталды';
+$MESS["DISK_FAVORITES_NOTIFY_REMOVED_FOLDER_NAME"] = '«#NAME#» бумасы таңдаулыдан алынып тасталды';
+$MESS["DISK_FAVORITES_NOTIFY_RETRY"] = 'Қайталау';
+$MESS["DISK_FAVORITES_ONBOARDING_ACTION"] = 'Түсінікті';
+$MESS["DISK_FAVORITES_ONBOARDING_CLOSE_ARIA"] = 'Кеңесті жабу';
+$MESS["DISK_FAVORITES_ONBOARDING_TEXT"] = 'Жиі қайта оралатын файлдар мен бумаларды жұлдызшамен белгілеңіз. Белгіленгендер «Таңдаулылар» сүзгісінде көрінеді, оларды бумалардан іздеудің қажеті болмайды';
+$MESS["DISK_FAVORITES_ONBOARDING_TITLE"] = 'Таңдаулы файлдар мен бумалар';
+$MESS["DISK_FAVORITES_STAR_ADD_ARIA"] = 'Таңдаулыға қосу';
+$MESS["DISK_FAVORITES_STAR_REMOVE_ARIA"] = 'Таңдаулыдан алып тастау';

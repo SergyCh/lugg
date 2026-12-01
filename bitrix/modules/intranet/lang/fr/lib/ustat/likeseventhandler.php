@@ -1,3 +1,2 @@
-<?
-$MESS["INTRANET_USTAT_SECTION_LIKES_NAME"] = "Limite bannière spectacles";
-?>
+<?php
+$MESS["INTRANET_USTAT_SECTION_LIKES_NAME"] = "J’aime";

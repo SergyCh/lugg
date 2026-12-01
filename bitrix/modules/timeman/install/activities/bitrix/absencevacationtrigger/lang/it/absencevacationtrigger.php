@@ -1,0 +1,5 @@
+<?php
+$MESS["TIMEMAN_ABSENCE_VACATION_TRIGGER"] = "Inserimento ferie";
+$MESS["TIMEMAN_ABSENCE_VACATION_TRIGGER_PROPERTY_USER_IDS"] = "Utenti";
+$MESS["TIMEMAN_ABSENCE_VACATION_TRIGGER_PROPERTY_USER_IDS_EMPTY"] = "Utenti non specificati.";
+$MESS["TIMEMAN_ABSENCE_VACATION_TRIGGER_PROPERTY_USER_IDS_INCORRECT"] = "Gli utenti non corrispondono a quelli specificati nei parametri.";

@@ -1,6 +1,13 @@
 <?php
 $MESS["BIZPROC_AI_AGENTS_BUTTON_LAUNCH"] = "Іске қосу";
 $MESS["BIZPROC_AI_AGENTS_BUTTON_LAUNCH_ERROR"] = "AI-агентін іске қосу мүмкін болмады. Кейінірек көріңіз";
+$MESS["BIZPROC_AI_AGENTS_GRID_CHANGE_OWNER_BUTTON_CANCEL"] = "Болдырмау";
+$MESS["BIZPROC_AI_AGENTS_GRID_CHANGE_OWNER_BUTTON_CONFIRM"] = "Иә, ауыстыру";
+$MESS["BIZPROC_AI_AGENTS_GRID_CHANGE_OWNER_NO_RECIPIENT_ERROR"] = "Жаңа иесін таңдаңыз";
+$MESS["BIZPROC_AI_AGENTS_GRID_CHANGE_OWNER_SELECTOR_ADD_BUTTON"] = "Таңдау";
+$MESS["BIZPROC_AI_AGENTS_GRID_CHANGE_OWNER_SELECTOR_PLACEHOLDER"] = "Жаңа иесі";
+$MESS["BIZPROC_AI_AGENTS_GRID_CHANGE_OWNER_TITLE"] = "Иесін ауыстыру керек пе?";
+$MESS["BIZPROC_AI_AGENTS_GRID_CHANGE_OWNER_WARNING"] = "Агентті басқару таңдалған қызметкерге өтеді. Беруді болдырмау мүмкін емес — иесін қайта тек жаңа иесі, Битрикс24 әкімшісі немесе осы агентті өзгерту құқығы бар қызметкер ауыстыра алады";
 $MESS["BIZPROC_AI_AGENTS_GRID_DEFAULT_ACTION_ERROR"] = "Әрекетті орындау мүмкін болмады";
 $MESS["BIZPROC_AI_AGENTS_GRID_DEFAULT_AJAX_ERROR"] = "Сұранысты орындау мүмкін болмады";
 $MESS["BIZPROC_AI_AGENTS_GRID_DELETE_ACTION_BUTTON_CANCEL"] = "Болдырмау";
@@ -32,4 +39,10 @@ $MESS["BIZPROC_AI_AGENTS_GRID_USED_BY_DEPARTMENT"] = "\"#NAME#\" бөлімі";
 $MESS["BIZPROC_AI_AGENTS_GRID_USED_BY_OPEN_CHAT"] = "\"#NAME#\" чатын ашу";
 $MESS["BIZPROC_AI_AGENTS_GRID_USED_BY_SHOW_ALL_CHATS"] = "Барлық чаттарды көрсету";
 $MESS["BIZPROC_AI_AGENTS_GRID_USED_BY_SHOW_MORE"] = "Толық тізімді көрсету";
+$MESS["BIZPROC_AI_AGENTS_GRID_VERSION_CUSTOMIZED"] = 'Логика өзгертілді';
+$MESS["BIZPROC_AI_AGENTS_GRID_VERSION_CUSTOMIZED_UPGRADE_AVAILABLE"] = 'Логика өзгертілді, жаңа нұсқа қолжетімді';
+$MESS["BIZPROC_AI_AGENTS_GRID_VERSION_MANUAL_BUILD"] = 'Қолмен жасалған';
+$MESS["BIZPROC_AI_AGENTS_GRID_VERSION_UNDETERMINED"] = 'Анықталмаған';
+$MESS["BIZPROC_AI_AGENTS_GRID_VERSION_UPGRADE_AVAILABLE"] = 'Жаңа нұсқа қолжетімді';
+$MESS["BIZPROC_AI_AGENTS_GRID_VERSION_UP_TO_DATE"] = 'Өзекті';
 $MESS["BIZPROC_AI_AGENTS_LAUNCHED_BY_PLACEHOLDER"] = "Қызметкер";

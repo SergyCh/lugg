@@ -1,4 +1,6 @@
-import { TEMPLATE_PUBLISH_STATUSES } from '../../entities/blocks/index.js';
+// The constants module, not the entities/blocks barrel: the barrel also re-exports UI that
+// imports back into shared, so going through it closes an import cycle.
+import { TEMPLATE_PUBLISH_STATUSES } from '../../entities/blocks/constants';
 
 import {
 	SHARED_TOAST_TYPES,
@@ -12,9 +14,12 @@ export type BlockPosition = {
 	y: number;
 };
 
+// A dimension an activity declares no value for stays empty all the way from the catalog: the widget
+// sizes such a node itself (block-complex falls back to its own width, block-simple is fixed), and only
+// a frame overlay is guaranteed both values. Consumers must not read an empty one as zero.
 export type BlockDimensions = {
-	width: number;
-	height: number;
+	width: ?number;
+	height: ?number;
 };
 
 export type PortId = string;
@@ -27,6 +32,7 @@ export type Port = {
 	type: PortTypes;
 	title?: string;
 	isActive?: boolean;
+	isDraft?: boolean;
 }
 
 export type BlockNode = {
@@ -36,10 +42,18 @@ export type BlockNode = {
 	colorIndex: number;
 	contentBlockColor?: ?number;
 	shouldShowAuxPorts?: boolean;
-	relationsAvailable?: ?boolean;
+	// Server verdict on the relations of the node - never undecided: the server states it for every
+	// node it describes. A block whose data carries no key at all is answered by the panel descriptor
+	// instead (BlockComplexContent.isRelationFeatureAvailable).
+	relationsAvailable?: boolean;
+	// server-owned marker of the settings panel serving the node; an absent value reads as false
+	servedByUnifiedPanel?: boolean;
+	// per-subaction (construction.id) list of auto-filled field codes. UI-only marker,
+	// no runtime semantics; an absent key means all values are manual.
+	autoFilledFields?: { [constructionId: string]: Array<string> };
 };
 
-export type BlockType = 'simple' | 'trigger' | 'complex' | 'frame' | 'tool' | 'services' | 'operators';
+export type BlockType = 'simple' | 'trigger' | 'complex' | 'frame' | 'tool' | 'services' | 'operators' | 'pool';
 
 export type ConnectionType = 'aux';
 
@@ -65,6 +79,25 @@ export type Connection = {
 	createdAt: number,
 };
 
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
+
+// Read-model of the pilot version of the template. It comes with the diagram data and never goes
+// back to the server.
+export type PilotState = {
+	hasPilot: boolean,
+	pilotId: ?number,
+	isCanvasPilot: boolean,
+	publishedBy: ?number,
+	publishedByName: ?string,
+	publishedAt: ?string,
+	audienceCount: ?number,
+	hasCommonVersion: boolean,
+	settingsFrozen: boolean,
+};
+
+// The scheme as it travels to the server - the draft save and both publications alike. It lists exactly
+// what the diagramData getter puts together, so the state of the editor has no way into a request: the
+// state of the pilot lives beside this type and not inside it.
 export type DiagramData = {
 	templateId: number,
 	draftId: number,
@@ -74,12 +107,34 @@ export type DiagramData = {
 	template: DiagramTemplate;
 	blocks: Array<Block>,
 	connections: Array<Connection>,
-	isOnline: boolean,
+	// getter derived from saveStatus: it is part of the draft payload, not of the store state
+	isOnline?: boolean,
 	blockCurrentTimestamps: TimestampMap,
 	blockSavedTimestamps: TimestampMap,
 	connectionCurrentTimestamps: TimestampMap,
 	connectionSavedTimestamps: TimestampMap,
+};
+
+// The state of the diagram store: the scheme plus what belongs to the editor alone - the save status,
+// the right to publish, the mode of the publication and the read-model of the pilot. None of it is part
+// of a request.
+export type DiagramState = DiagramData & {
+	canPublish?: boolean,
+	// CFG-01: settings of the AI assistant as the screen hands them over; the shape belongs
+	// to ai.copilot. null means the assistant is not offered.
+	copilotOptions?: { [string]: mixed } | null,
+	saveStatus: SaveStatus,
+	// last successful save in milliseconds, the same base as Date.now(); null when nothing is saved yet
+	lastSavedAt: ?number,
+	// last write the change journal records, in the same base; null while nothing is written yet
+	lastRecordedChangeAt: ?number,
+	// last publication for everyone, in the same base; null while nothing is published in this session
+	lastPublishedAt: ?number,
 	templatePublishStatus: TEMPLATE_PUBLISH_STATUSES,
+	pilot?: PilotState,
+	isPilotFeatureAvailable?: boolean,
+	// one warning per disappearance of the pilot, so a repeated refusal stays silent
+	isPilotGoneReported?: boolean,
 };
 
 export type DiagramTemplate = {
@@ -124,6 +179,13 @@ export type ActivityData = {
 
 export type ContentBlock = {
 	text: string;
+	// Absent when the activity has nothing labelled to show: the canvas keeps reading `text` alone.
+	items?: Array<ContentBlockItem>;
+}
+
+export type ContentBlockItem = {
+	label: string;
+	value: string;
 }
 
 export type BizprocExpression = string;
@@ -132,6 +194,8 @@ export type ActivityProperty = {
 	Id: string;
 	Name: string;
 	Type: string;
+	/** The bizproc base type behind `Type`; a property of a plain type declares none. */
+	BaseType?: string;
 	Multiple: boolean;
 	Default: any;
 }
@@ -140,6 +204,10 @@ export type GetNodeSettingsControlsData = {
 	activity: string;
 	template: Object;
 	activityName: string;
+	options?: {
+		templateId?: number;
+		draftId?: number;
+	};
 };
 
 export type ItemType = 'delimiter' | 'title' | 'description' | 'constant';
@@ -158,22 +226,23 @@ export type ConstantItem = {
 
 export type TimestampMap = Record<string, number>;
 
+export type DiagramGraphPublication = {
+	blocks: Array<Block>,
+	connections: Array<Connection>,
+	blockCurrentTimestamps: TimestampMap,
+	connectionCurrentTimestamps: TimestampMap,
+};
+
 export type ToastMessage = {
 	message: string,
 	type: ToastType;
 	colorScheme?: string;
+	tag?: string;
 };
 
 export type CustomToastType = string;
 
 export type ToastType = $Values<SHARED_TOAST_TYPES> | CustomToastType;
-
-export type BufferContentType = 'block' | 'selection';
-
-export type BufferContent = {
-	type: BufferContentType,
-	content: Block,
-};
 
 export type DocumentField = {
 	fieldKey: string,
@@ -207,7 +276,7 @@ export type SettingsControls = {
 
 export type BlockFrameTextAlign = 'none' | 'top' | 'bottom' | 'left' | 'right';
 
-export type DiagramStore = DiagramData & {
+export type DiagramStore = DiagramState & {
 	template: DiagramTemplate;
 	blocks: Array<Block>;
 	connections: Array<Connection>;
@@ -225,12 +294,24 @@ export type TemplateDataGeneralGroup = {
 	items: Array<TemplateDataItem>;
 }
 
+/** `name` is the node type title from the catalog, `userName` the title the user gave the node. */
 export type TemplateDataNodeGroup = TemplateDataGeneralGroup & {
 	nodeId: BlockId,
 	icon: ?string,
 	name: string,
+	userName: ?string,
+	/** Set on a group that names one output of a node: the node itself repeats `nodeId` next to it. */
+	outputPortId?: ?PortId,
+	/** Set on a group of one child activity of a complex node: several of them share `nodeId` and `name`. */
+	activityName?: ?string,
 };
 
 export type TemplateDataTemplateGroup = TemplateDataGeneralGroup & {
 	type: $Values<typeof TEMPLATE_DATA_TEMPLATE_SOURCE_TYPE>;
+};
+
+/** Which element of the process data a caller names — the key alone repeats between the sources. */
+export type ProcessDataSelector = {
+	sourceType: string;
+	key: string;
 };

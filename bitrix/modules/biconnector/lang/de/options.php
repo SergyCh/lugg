@@ -1,7 +1,10 @@
 <?php
+$MESS["BIC_OPTIONS_BI_BUILDER_CONCURRENCY_LIMIT"] = "Maximale Anzahl der gleichzeitigen BI-Anfragen (standardmäßig: 3, maximal: 10)";
 $MESS["BIC_OPTIONS_EXPORT_ROW_LIMIT"] = "Maximale Anzahl von Zeilen für Export (auf 0 setzen, um das Limit zu entfernen)";
 $MESS["BIC_OPTIONS_EXPORT_ROW_LIMIT_HINT"] = "Wird ein zu hoher Wert oder kein Wert überhaupt gesetzt, wird der Ressourcenaufwand durch den BI-Builder erhöht. Der Standardwert beträgt 1.000.000 Zeilen.";
 $MESS["BIC_OPTIONS_GDS_DEPLOYMENT_ID"] = "ID der Verteilung des Google Datastudio Connectors";
+$MESS['BIC_PORTAL_HEALTHCHECK_TAB'] = 'Verbindung prüfen';
+$MESS['BIC_PORTAL_HEALTHCHECK_TAB_TITLE'] = 'Verbindung zum BI-Builder prüfen';
 $MESS["BIC_SELFHOST_LICENSE_BANNER_ACTIVE"] = "Die Lizenzerweiterung für BI-Builder auf Ihrem eigenen Server ist bis zum #DATE# gültig.";
 $MESS["BIC_SELFHOST_LICENSE_BANNER_EXPIRED"] = "BI-Builder ist gesperrt: Die Lizenzerweiterung ist am #DATE# abgelaufen.";
 $MESS["BIC_SELFHOST_LICENSE_BANNER_EXPIRED_RENEWAL"] = "Um BI-Builder wieder auf Ihrem eigenen Server zu nutzen, <a href=\"#PURCHASE_URL#\" target=\"_blank\">senden Sie eine Anfrage</a> zur Verlängerung der Lizenzerweiterung.";
@@ -33,8 +36,20 @@ $MESS["BIC_SUPERSET_JWT_REGENERATE_SUCCESS"] = "Der Schlüssel wurde neu erstell
 $MESS["BIC_SUPERSET_MODE"] = "BI-Builder-Modus";
 $MESS["BIC_SUPERSET_MODE_CLOUD"] = "Cloud";
 $MESS["BIC_SUPERSET_MODE_SELFHOSTED"] = "On-Premise";
-$MESS["BIC_SUPERSET_MODE_SWITCH_CONFIRM_MSGVER_1"] = "BI-Builder in den Cloud-Modus umschalten? Dashboards und Daten auf dem eigenen Server werden gelöscht und können nicht in den Cloud-BI-Builder übertragen werden.";
-$MESS["BIC_SUPERSET_MODE_SWITCH_CONFIRM_SELFHOSTED"] = "BI-Builder auf einen eigenen Server umschalten? Dashboards und Daten des Cloud-BI-Builders werden gelöscht und können nicht auf den eigenen Server übertragen werden.";
+$MESS['BIC_SUPERSET_MODE_SWITCH_DIALOG_CANCEL'] = 'Abbrechen';
+$MESS['BIC_SUPERSET_MODE_SWITCH_DIALOG_INTRO_CLOUD'] = 'Folgende Daten des BI-Builders auf dem eigenen Server werden gelöscht:';
+$MESS['BIC_SUPERSET_MODE_SWITCH_DIALOG_INTRO_SELFHOSTED'] = 'Folgende Daten des Cloud-BI-Builders werden gelöscht:';
+$MESS['BIC_SUPERSET_MODE_SWITCH_DIALOG_ITEM_ACCESS'] = 'Zugriffsrechte und Zugriffsgruppen für Dashboards';
+$MESS['BIC_SUPERSET_MODE_SWITCH_DIALOG_ITEM_DASHBOARDS'] = 'Dashboards und aus dem Market installierte Dashboard-Apps';
+$MESS['BIC_SUPERSET_MODE_SWITCH_DIALOG_ITEM_DATASET_APPS'] = 'Datensatz-Apps aus dem Market';
+$MESS['BIC_SUPERSET_MODE_SWITCH_DIALOG_ITEM_EXTERNAL_SOURCES'] = 'Externe Verbindungen und Datensätze samt hochgeladenen Tabellen';
+$MESS['BIC_SUPERSET_MODE_SWITCH_DIALOG_ITEM_TAGS'] = 'Dashboard-Tags';
+$MESS['BIC_SUPERSET_MODE_SWITCH_DIALOG_ITEM_USERS'] = 'BI-Builder-Nutzer, Filtereinstellungen und angeheftete Dashboards';
+$MESS['BIC_SUPERSET_MODE_SWITCH_DIALOG_OUTRO_CLOUD'] = 'Diese Daten können weder wiederhergestellt noch in den Cloud-BI-Builder übertragen werden.';
+$MESS['BIC_SUPERSET_MODE_SWITCH_DIALOG_OUTRO_SELFHOSTED'] = 'Diese Daten können weder wiederhergestellt noch auf den eigenen Server übertragen werden.';
+$MESS['BIC_SUPERSET_MODE_SWITCH_DIALOG_SWITCH'] = 'Umschalten';
+$MESS['BIC_SUPERSET_MODE_SWITCH_DIALOG_TITLE_CLOUD'] = 'BI-Builder in den Cloud-Modus umschalten?';
+$MESS['BIC_SUPERSET_MODE_SWITCH_DIALOG_TITLE_SELFHOSTED'] = 'BI-Builder auf einen eigenen Server umschalten?';
 $MESS["BIC_SUPERSET_MODE_SWITCH_ERROR"] = "Der Modus kann nicht geändert werden, weil der BI-Builder aktiv ist. Deaktivieren Sie ihn in den Bitrix24 Einstellungen.";
 $MESS["BIC_SUPERSET_MODULE_NOT_INSTALLED"] = "Sie müssen das Modul \"BI-Builder\" installieren, um den On-Premise Modus zu nutzen.";
 $MESS["BIC_SUPERSET_SAVE_ERROR"] = "Die BI-Builder-Einstellungen konnten nicht geändert werden.";

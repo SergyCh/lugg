@@ -12,4 +12,7 @@ $MESS["SPPD_SELECT"] = "Auswählen";
 $MESS["SPPD_FILE_NOT_SELECTED"] = "Es wurde keine Datei ausgewählt";
 $MESS["SPPD_FILE_COUNT"] = "Dateien ausgewählt: ";
 $MESS["SPPD_ADD"] = "Hinzufügen";
+$MESS['SPPD_ADD_ARIA'] = 'Wert hinzufügen: #PROPERTY#';
+$MESS['SPPD_CANCEL_FILE_ARIA'] = 'Dateiauswahl aufheben: #PROPERTY#';
+$MESS['SPPD_SELECT_FILE_ARIA'] = 'Datei auswählen: #PROPERTY#';
 ?>

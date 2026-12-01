@@ -8,3 +8,5 @@ $MESS["CRM_CLL2_EDIT_TITLE"] = "Осы орналасуды редакцияла
 $MESS["CRM_CLL2_NOT_SELECTED"] = "Таңдалмаған";
 $MESS["CRM_CLL2_VIEW_SUBTREE"] = "Еншілес орналасуға өту";
 $MESS["CRM_CLL2_VIEW_SUBTREE_TITLE"] = "Еншілес орналасу тізіміне өту";
+$MESS['CRM_CLL2_ADD'] = 'Қосу';
+$MESS['CRM_CLL2_IMPORT'] = 'Орналасуларды импорттау';

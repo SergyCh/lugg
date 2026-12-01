@@ -6,9 +6,11 @@ use Bitrix\AI\Agreement;
 use Bitrix\AI\Context;
 use Bitrix\AI\Context\Language;
 use Bitrix\AI\Engine;
+use Bitrix\AI\Enum\VibePlusLimitState;
 use Bitrix\AI\Services\CopilotNameService;
 use Bitrix\AI\Tuning\Manager;
 use Bitrix\Crm\Activity\Provider\OpenLine;
+use Bitrix\Crm\Copilot\CallScriptEditReview\EditReviewRepository;
 use Bitrix\Crm\Feature;
 use Bitrix\Crm\Feature\CallScoringV2;
 use Bitrix\Crm\Integration\AI\Enum\GlobalSetting;
@@ -17,7 +19,10 @@ use Bitrix\Crm\Integration\AI\Operation\ExtractScoringCriteria;
 use Bitrix\Crm\Integration\AI\Operation\FillItemFieldsFromCallTranscription;
 use Bitrix\Crm\Integration\AI\Operation\FillRepeatSaleTips;
 use Bitrix\Crm\Integration\AI\Operation\GenerateCallCriteria;
+use Bitrix\Crm\Integration\AI\Operation\GenerateCallScriptDescription;
 use Bitrix\Crm\Integration\AI\Operation\GenerateCallScriptFromDialog;
+use Bitrix\Crm\Integration\AI\Operation\GenerateClientSummary;
+use Bitrix\Crm\Integration\AI\Operation\GenerateManagerSummary;
 use Bitrix\Crm\Integration\AI\Operation\GroupSuspiciousCalls;
 use Bitrix\Crm\Integration\AI\Operation\Sandbox;
 use Bitrix\Crm\Integration\AI\Operation\Scenario;
@@ -31,6 +36,7 @@ use Bitrix\Crm\Integration\Bitrix24Manager;
 use Bitrix\Crm\Integration\Market\Router;
 use Bitrix\Crm\Integration\StorageType;
 use Bitrix\Crm\ItemIdentifier;
+use Bitrix\Crm\Settings\CopilotSettings;
 use Bitrix\Crm\Service\Container;
 use Bitrix\Main\Application;
 use Bitrix\Main\Config\Option;
@@ -38,6 +44,7 @@ use Bitrix\Main\Error;
 use Bitrix\Main\Event;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Security\Random;
+use Bitrix\Main\Type\DateTime;
 use CCrmActivity;
 use CCrmOwnerType;
 use Psr\Log\LoggerInterface;
@@ -45,6 +52,10 @@ use Psr\Log\LoggerInterface;
 class AIManager
 {
 	public const AI_COPILOT_FEATURE_NAME = 'crm_copilot';
+	/**
+	 * @deprecated Kept for BC. Use {@see AIManager::isEntityTypeSupported()} as the single source of truth
+	 *             for the fill-fields scenario entity-type gate.
+	 */
 	public const SUPPORTED_ENTITY_TYPE_IDS = FillItemFieldsFromCallTranscription::SUPPORTED_TARGET_ENTITY_TYPE_IDS;
 	public const AI_LICENCE_FEATURE_NAME = 'ai_available_by_version';
 	public const AI_COPILOT_FEATURE_RESTRICTED_SLIDER_CODE = 'limit_v2_crm_copilot_call_assessment';
@@ -85,6 +96,25 @@ class AIManager
 		return !in_array(mb_strtolower($region), $regionBlacklist, true);
 	}
 
+	/**
+	 * Single source of truth: whether the given CRM entity type is a valid target for the
+	 * "fill fields" scenario.
+	 *
+	 * Replaces the hardcoded Deal/Lead whitelist ({@see AIManager::SUPPORTED_ENTITY_TYPE_IDS}).
+	 * The scenario is allowed for any entity backed by the universal CRM model (Factory-based),
+	 * which also covers smart processes; those entities are exactly the ones that accept activity
+	 * bindings. The factory-presence check guards against dynamic type ids with no real type
+	 * created. `CCrmOwnerType::isPossibleActivityOwner()` does not exist in this codebase, so the
+	 * factual equivalent (Factory-based + existing factory) is used.
+	 */
+	public static function isEntityTypeSupported(int $entityTypeId): bool
+	{
+		return $entityTypeId > 0
+			&& CCrmOwnerType::isUseFactoryBasedApproach($entityTypeId)
+			&& Container::getInstance()->getFactory($entityTypeId) !== null
+		;
+	}
+
 	public static function isEnabledInGlobalSettings(string|GlobalSetting $code = GlobalSetting::FillItemFromCall): bool
 	{
 		if (!static::isAvailable())
@@ -116,13 +146,30 @@ class AIManager
 		return isset($item) && $item->getValue();
 	}
 
-	/**
-	 * @internal Resets the cached Tuning\Manager so that subsequent calls re-read the `ai.tuning` option.
-	 *           Intended for tests that mutate global AI settings between cases.
-	 */
-	public static function resetGlobalSettingsCache(): void
+	public static function isFillFieldsEnabledForEntityType(int $entityTypeId): bool
 	{
-		self::$globalSettingsTuningManager = null;
+		return self::isEnabledInGlobalSettings(GlobalSetting::FillItemFromCall)
+			&& CopilotSettings::getCurrent()->isFillFieldsEnabledFor($entityTypeId)
+		;
+	}
+
+	public static function isCallTranscriptionEngineConfigured(): bool
+	{
+		if (!static::isAvailable())
+		{
+			return false;
+		}
+
+		if (self::$globalSettingsTuningManager === null)
+		{
+			self::$globalSettingsTuningManager = new Manager();
+		}
+
+		$item = self::$globalSettingsTuningManager->getItem(
+			EventHandler::SETTINGS_FILL_ITEM_FROM_CALL_ENGINE_AUDIO_CODE,
+		);
+
+		return isset($item) && !empty($item->getValue());
 	}
 
 	public static function isEngineAvailable(string $type): bool
@@ -252,6 +299,8 @@ class AIManager
 		?int $storageTypeId = null,
 		?int $storageElementId = null,
 		bool $isManualLaunch = true,
+		?string $launchSource = null,
+		array $contextExtra = [],
 	): Result
 	{
 		$result = new Result(TranscribeCallRecording::TYPE_ID);
@@ -294,16 +343,22 @@ class AIManager
 			return $result->addError(ErrorCode::getFileNotFoundError());
 		}
 
-		return (new TranscribeCallRecording(
+		$operation = (new TranscribeCallRecording(
 			$itemIdentifier,
 			$storageTypeId,
 			$storageElementId,
 			$userId,
 		))
+			->setLaunchSource($launchSource)
 			->setIsManualLaunch($isManualLaunch)
 			->setScenario($scenario)
-			->launch()
 		;
+		foreach ($contextExtra as $key => $value)
+		{
+			$operation->setContextExtra($key, $value);
+		}
+
+		return $operation->launch();
 	}
 
 	public static function launchExtractScoringCriteria(int $entityId, string $prompt, ?int $userId = null, bool $isManualLaunch = true): Result
@@ -387,6 +442,7 @@ class AIManager
 		ItemIdentifier $targetItemIdentifier,
 		int $segmentId = 0,
 		array $clientIdentifiers = [],
+		bool $isManualLaunch = false,
 	): Result
 	{
 		$result = new Result(ScreeningRepeatSaleItem::TYPE_ID);
@@ -405,6 +461,7 @@ class AIManager
 		return (new ScreeningRepeatSaleItem($targetItemIdentifier))
 			->setSegmentId($segmentId)
 			->setClientIdentifiers($clientIdentifiers)
+			->setIsManualLaunch($isManualLaunch)
 			->setScenario(Scenario::REPEAT_SALE_SCREENING_SCENARIO)
 			->launch()
 		;
@@ -581,7 +638,7 @@ class AIManager
 		?int $userId = null,
 	): Result
 	{
-		$result = new Result(GenerateCallCriteria::TYPE_ID);
+		$result = new Result(GenerateCallScriptDescription::TYPE_ID);
 
 		if (!self::isCallScoringV2Enabled())
 		{
@@ -598,15 +655,17 @@ class AIManager
 			return $result->addError(ErrorCode::getNotFoundError());
 		}
 
-		$operation = (new GenerateCallCriteria(
-			new ItemIdentifier(CCrmOwnerType::CopilotCallAssessment, $assessmentSettingsId),
-			$userId,
-		))
-			->setInitiatedBy(GenerateCallCriteria::INITIATED_BY_SCRIPT_EDIT)
-			->setIsManualLaunch(false)
-		;
+		EditReviewRepository::getInstance()->clear($assessmentSettingsId);
 
-		return $operation->launch();
+		$operation = new GenerateCallScriptDescription($assessmentSettingsId, $userId);
+
+		$inputResult = $operation->checkRequiredInput();
+		if (!$inputResult->isSuccess())
+		{
+			return $result->addErrors($inputResult->getErrors());
+		}
+
+		return $operation->setIsManualLaunch(false)->launch();
 	}
 
 	/**
@@ -665,6 +724,38 @@ class AIManager
 			->launch()
 		;
 	}
+
+	public static function launchGenerateManagerSummary(
+		int $managerId,
+		?int $userId = null,
+		?DateTime $referenceDate = null,
+	): Result
+	{
+		$result = new Result(GenerateManagerSummary::TYPE_ID);
+
+		if (!static::isAvailable() || !static::isAiCallProcessingEnabled())
+		{
+			return $result->addError(ErrorCode::getAINotAvailableError());
+		}
+
+		if ($managerId <= 0)
+		{
+			return $result->addError(ErrorCode::getNotFoundError());
+		}
+
+		// Idempotency shortcut: if the manager's data has not changed since the last summary,
+		// re-deliver the cached result instead of spending a new AI request. The reference date
+		// keeps the dedup window aligned with the window the fresh generation would use.
+		if (GenerateManagerSummary::deliverCachedIfFresh($managerId, (int)$userId, $referenceDate))
+		{
+			return $result;
+		}
+
+		return (new GenerateManagerSummary($managerId, $userId, null, $referenceDate))
+			->setIsManualLaunch(false)
+			->launch()
+		;
+	}
 	// endregion
 
 	public static function getAllOperationTypes(): array
@@ -679,11 +770,14 @@ class AIManager
 			ExtractScoringCriteria::TYPE_ID,
 			GenerateCallCriteria::TYPE_ID,
 			GenerateCallScriptFromDialog::TYPE_ID,
+			GenerateCallScriptDescription::TYPE_ID,
 			GroupSuspiciousCalls::TYPE_ID,
+			GenerateManagerSummary::TYPE_ID,
 			FillRepeatSaleTips::TYPE_ID,
 			ScreeningRepeatSaleItem::TYPE_ID,
 			Sandbox\FillRepeatSaleTips::TYPE_ID,
 			AnalyzeCommunication::TYPE_ID,
+			GenerateClientSummary::TYPE_ID,
 		];
 	}
 
@@ -713,6 +807,49 @@ class AIManager
 			return null;
 		}
 
+		$vibePlusLimitState = $customData['vibePlusLimitState'] ?? null;
+		if (
+			!empty($vibePlusLimitState)
+			&& $vibePlusLimitState !== VibePlusLimitState::NotApplicable->name
+			&& !in_array(
+				$errorCode,
+				['LIMIT_IS_EXCEEDED_BAAS', 'LIMIT_IS_EXCEEDED_BAAS_RATE_LIMIT'],
+				true,
+			)
+		)
+		{
+			$vibePlusCustomData = [
+				'vibePlusLimitState' => $vibePlusLimitState,
+				'showSliderWithMsg' => $customData['showSliderWithMsg'] ?? null,
+				'msgForIm' => $customData['msgForIm'] ?? null,
+			];
+
+			$limitCode = match ($errorCode)
+			{
+				'LIMIT_IS_EXCEEDED_DAILY' => self::AI_LIMIT_CODE_DAILY,
+				'LIMIT_IS_EXCEEDED_MONTHLY' => self::AI_LIMIT_CODE_MONTHLY,
+				default => null,
+			};
+			if ($limitCode !== null)
+			{
+				$vibePlusCustomData['limitCode'] = $limitCode;
+			}
+
+			if (
+				in_array(
+					$vibePlusLimitState,
+					[VibePlusLimitState::BuyWithDemo->name, VibePlusLimitState::BuyWithoutDemo->name],
+					true,
+				)
+				&& !empty($customData['sliderCode'])
+			)
+			{
+				$vibePlusCustomData['sliderCode'] = $customData['sliderCode'];
+			}
+
+			return ErrorCode::getAILimitOfRequestsExceededError($vibePlusCustomData);
+		}
+
 		if (!empty($customData['sliderCode']))
 		{
 			$sliderCode = $customData['sliderCode'];
@@ -729,7 +866,7 @@ class AIManager
 		{
 			'LIMIT_IS_EXCEEDED_BAAS' => ErrorCode::getAILimitOfRequestsExceededError([
 				'sliderCode' => BaasManager::isAvailable()
-					? BaasManager::SLIDER_CODE_EMPTY_MARKET_PACKAGES
+					? BaasManager::getEmptyPackagesSliderCode()
 					: BaasManager::SLIDER_CODE_EMPTY_BAAS_PACKAGES,
 				'limitCode' => self::AI_LIMIT_BAAS,
 			]),
@@ -772,5 +909,14 @@ class AIManager
 		}
 
 		return '';
+	}
+
+	/**
+	 * @internal Resets the cached Tuning\Manager so that subsequent calls re-read the `ai.tuning` option.
+	 *           Call after changing global AI settings through another Tuning\Manager instance.
+	 */
+	public static function resetGlobalSettingsCache(): void
+	{
+		self::$globalSettingsTuningManager = null;
 	}
 }

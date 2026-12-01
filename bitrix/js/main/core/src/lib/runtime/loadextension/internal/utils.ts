@@ -1,58 +1,30 @@
+import { load, setJSList, setCSSList } from '../../../../legacy/assets';
 import Type from '../../../type';
 
-export function fetchInlineScripts(acc: Array<string>, item: { JS: string; isInternal: boolean }): Array<string>
-{
-	if (item.isInternal)
-	{
-		acc.push(item.JS);
-	}
-
-	return acc;
-}
-
-export function fetchExternalScripts(acc: Array<string>, item: { JS: string; isInternal: boolean }): Array<string>
-{
-	if (!item.isInternal)
-	{
-		acc.push(item.JS);
-	}
-
-	return acc;
-}
-
-export function fetchExternalStyles(acc: Array<string>, item: string | null | undefined): Array<string>
-{
-	if (Type.isString(item) && item !== '')
-	{
-		acc.push(item);
-	}
-
-	return acc;
-}
-
-// Registers already-present assets as loaded so a later BX.load skips them.
-// Legacy parity: CJSCore emitted BX.setJSList/BX.setCSSList for the files bundled
-// inside core.js right after core.js, keeping a direct BX.load from re-executing
-// the embedded core_ajax.js, polyfills, etc.
-// setJSList/setCSSList exist only in the full core.js: in a minimal-bundle
-// environment the pre-load registration is silently skipped, and the post-load
-// call registers the URLs against the API provided by the freshly loaded core.
+// Registers already-present assets as loaded so a later `load` skips them.
+// Legacy parity: CJSCore emitted setJSList/setCSSList for the files bundled inside core.js
+// right after core.js, keeping a direct `load` from fetching what core.js already holds: the
+// polyfills, and core_ajax.js, built from the same sources and a no-op once core.js has run.
+//
+// The registry used to be reached through `BX.*` and guarded by an isFunction check, because
+// it lives in the legacy layer and the layer was a separate bundle - absent from
+// main.core.minimal, where the guard made the call a silent no-op. The layer is part of the
+// module graph now, so the functions are imported and always present; the guard went with the
+// global.
 export function registerAssetsAsLoaded(js: Array<string>, css: Array<string>): void
 {
-	if (Type.isArrayFilled(js) && Type.isFunction((BX as any).setJSList))
+	if (Type.isArrayFilled(js))
 	{
-		// eslint-disable-next-line @bitrix24/bitrix24-rules/no-bx
-		BX.setJSList(js);
+		setJSList(js);
 	}
 
-	if (Type.isArrayFilled(css) && Type.isFunction((BX as any).setCSSList))
+	if (Type.isArrayFilled(css))
 	{
-		// eslint-disable-next-line @bitrix24/bitrix24-rules/no-bx
-		BX.setCSSList(css);
+		setCSSList(css);
 	}
 }
 
-export function loadAll(items: Array<string>): Promise<void>
+export function loadAll(items: Array<string | { url: string, ext?: string }>): Promise<void>
 {
 	const itemsList = Type.isArray(items) ? items : [items];
 
@@ -62,7 +34,6 @@ export function loadAll(items: Array<string>): Promise<void>
 	}
 
 	return new Promise((resolve, reject) => {
-		// eslint-disable-next-line @bitrix24/bitrix24-rules/no-bx
-		BX.load(itemsList, resolve, document, reject);
+		load(itemsList, resolve, document, reject);
 	});
 }

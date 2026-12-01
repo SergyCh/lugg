@@ -1,6 +1,6 @@
 <?php
 $MESS["USER_TYPE_ENUM_CAPTION_NO_VALUE"] = "Signature si la valeur manque";
-$MESS["USER_TYPE_ENUM_CHECKBOX"] = "Drapeaux";
+$MESS["USER_TYPE_ENUM_CHECKBOX"] = "Cases à cocher";
 $MESS["USER_TYPE_ENUM_DESCRIPTION"] = "Liste";
 $MESS["USER_TYPE_ENUM_DIALOG"] = "Dialogue de sélection des entités";
 $MESS["USER_TYPE_ENUM_DISPLAY"] = "Aspect extérieur";

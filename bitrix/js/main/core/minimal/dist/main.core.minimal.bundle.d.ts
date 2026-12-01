@@ -21,6 +21,8 @@ type RegistryEventListener = {
 	type: string;
 };
 
+type CompatibleListener = (...args: any[]) => void;
+
 type ListenerOptions = {
 	useGlobalNaming?: boolean;
 	compatMode?: boolean;
@@ -36,6 +38,73 @@ type CookieOptions = {
 	samesite?: string;
 	[attribute: string]: unknown;
 };
+
+interface ExtractAssetsOptions {
+	/**
+	 * Marks every script as early-run regardless of its attributes. The legacy parser spelled
+	 * this `scriptsRunFirst`.
+	 */
+	readonly runFirst?: boolean;
+	/**
+	 * Script types left in the markup instead of being collected. A `<script>` of one of these
+	 * types is a template or a settings block, not code to run.
+	 */
+	readonly templateTypes?: ReadonlyArray<string>;
+}
+
+interface ExtractedAssets {
+	/**
+	 * The markup with the collected scripts and stylesheet links taken out of it, and nothing
+	 * else changed: what is not removed is returned byte for byte, unlike a parser that rebuilds
+	 * the string from a tree. A `<script>` of a template type stays where it is, uncollected,
+	 * because its content is markup for the consumer to read rather than code to run. So does an
+	 * alternate stylesheet link: it is not applied until the user picks it, and only the browser
+	 * can keep it that way.
+	 */
+	readonly html: string;
+	readonly scripts: ReadonlyArray<AssetScript>;
+	readonly styles: ReadonlyArray<AssetStyle>;
+	/**
+	 * The extensions the markup marks as loaded, name to namespace, from its
+	 * `<script type="extension/registered">` blocks. The blocks are taken out of the markup: a consumer
+	 * registers the extensions (`Runtime.registerExtension`) only after the external scripts have loaded,
+	 * and not at all when they failed, or `loadExtension` would resolve before their code ran.
+	 */
+	readonly registrations: Readonly<Record<string, string>>;
+}
+
+type AssetScript = ExternalScript | InlineScript;
+
+/**
+ * An external script: the markup carried a non-empty `src`, and the address is all the parser
+ * keeps. A `<script>` whose `src` is empty counts as an inline script, not an external one.
+ */
+interface ExternalScript {
+	readonly isInternal: false;
+	readonly src: string;
+	readonly runFirst: boolean;
+	readonly type: string | null;
+}
+
+/**
+ * An inline script: the markup carried the code itself.
+ */
+interface InlineScript {
+	readonly isInternal: true;
+	readonly text: string;
+	readonly runFirst: boolean;
+	readonly type: string | null;
+}
+
+interface AssetStyle {
+	readonly href: string;
+	/**
+	 * The `media` attribute as written, `null` when there is none. `BX.load` and `BX.loadCSS` inject
+	 * the link without it, so a stylesheet whose media never matches the screen - `print`, for one -
+	 * must not be handed to them: it would be applied to the screen.
+	 */
+	readonly media: string | null;
+}
 
 type LoadExtensionResult = Promise<Array<ExtensionExports>>;
 
@@ -99,15 +168,6 @@ type PageRedirectOptions = {
 	newTab?: boolean;
 };
 
-type WindowSize = {
-	innerWidth: number;
-	innerHeight: number;
-	scrollLeft: number;
-	scrollTop: number;
-	scrollWidth: number;
-	scrollHeight: number;
-};
-
 interface MessageFunction {
 	(value: MessageParam): string | boolean | void;
 	[key: string]: any;
@@ -161,6 +221,15 @@ type BrowserCompat = {
 	DetectAndroidVersion: typeof BX.Browser.detectAndroidVersion;
 	isPropertySupported: typeof BX.Browser.isPropertySupported;
 	addGlobalFeatures: typeof BX.Browser.addGlobalFeatures;
+};
+
+type WindowSize = {
+	innerWidth: number;
+	innerHeight: number;
+	scrollLeft: number;
+	scrollTop: number;
+	scrollWidth: number;
+	scrollHeight: number;
 };
 
 declare namespace BX {
@@ -621,9 +690,15 @@ declare namespace BX {
 		 * Subscribes listener on specified global event
 		 * @param {object} target
 		 * @param {string} eventName
-		 * @param {Function<BaseEvent>} listener
+		 * @param {Function} listener
 		 * @param {object} options
 		 */
+		static subscribe(eventName: string, listener: CompatibleListener, options: ListenerOptions & {
+			compatMode: true;
+		}): void;
+		static subscribe(target: object, eventName: string, listener: CompatibleListener, options: ListenerOptions & {
+			compatMode: true;
+		}): void;
 		static subscribe<T = any>(eventName: string, listener: (event: BaseEvent<T>) => void, options?: ListenerOptions): void;
 		static subscribe<T = any>(target: object, eventName: string, listener: (event: BaseEvent<T>) => void, options?: ListenerOptions): void;
 		/**
@@ -669,9 +744,11 @@ declare namespace BX {
 		 * Unsubscribes an event listener
 		 * @param {object} target
 		 * @param {string} eventName
-		 * @param {Function<BaseEvent>} listener
+		 * @param {Function} listener
 		 * @param options
 		 */
+		static unsubscribe(eventName: string, listener: CompatibleListener, options?: ListenerOptions): void;
+		static unsubscribe(target: object, eventName: string, listener: CompatibleListener, options?: ListenerOptions): void;
 		static unsubscribe<T = any>(eventName: string, listener: (event: BaseEvent<T>) => void, options?: ListenerOptions): void;
 		static unsubscribe<T = any>(target: object, eventName: string, listener: (event: BaseEvent<T>) => void, options?: ListenerOptions): void;
 		/**
@@ -1106,6 +1183,7 @@ declare namespace BX {
 
 	class Runtime {
 		static debug: typeof debug;
+		static extractAssets: typeof extractAssets;
 		static loadExtension: typeof loadExtension;
 		static registerExtension: typeof registerExtension;
 		static clone: typeof clone;
@@ -1131,6 +1209,43 @@ declare namespace BX {
 	}
 
 	function debug(...args: any[]): void;
+
+	/**
+	 * Scans the markup for scripts and stylesheet links and takes them out of it.
+	 *
+	 * ## What this does not handle
+	 *
+	 * The scan is textual, so it cannot tell a `<script>` element from the same characters inside an
+	 * attribute value: `<div data-tpl="<script>x()</script>">` is read as a real script, the element
+	 * is cut apart, and `x()` is handed back to be run. HTML nests and attribute values may contain
+	 * anything, which a pattern over a flat string cannot express - no arrangement of the
+	 * expressions below fixes it. Feeding this function markup whose attribute values may carry
+	 * angle brackets is therefore unsafe, and the caller must know that before choosing it.
+	 *
+	 * A parser built on the browser's own tree - `<template>` or `DOMParser` - does not have this
+	 * hole, and an earlier version of this function was written that way. It cost 15-30x more per
+	 * call (measured: 0.060 ms against 0.004 ms on a typical 3 KB response, 2.3 ms against 0.2 ms at
+	 * 100 KB) because it builds every node of the document and serialises the tree back to a string,
+	 * whether or not anything is extracted. The speed is why this implementation replaced it; the
+	 * hole above is what that speed costs, and the trade belongs to the caller, not to this file.
+	 *
+	 * ## What it does handle
+	 *
+	 * The markup is only read, never executed: no element is created and nothing is fetched. Running
+	 * the collected scripts is left to the caller, exactly as it is with `BX.processHTML`. The
+	 * result is not sanitised either, and it is not meant to be.
+	 *
+	 * Two defects of `BX.processHTML` are not carried over. The expressions are built per call
+	 * rather than shared at module level, so the search position one call leaves behind cannot reach
+	 * the next. And the markup is assembled from slices in one pass instead of being rebuilt for
+	 * every link removed, which is what makes the legacy loop quadratic in the number of
+	 * stylesheets: at 500 of them it takes 18 ms where this takes 0.6 ms.
+	 *
+	 * @example
+	 * const { html, scripts, styles } = extractAssets('<p>text</p><script>run()</script>');
+	 * // html === '<p>text</p>', scripts === [{ isInternal: true, text: 'run()', ... }]
+	 */
+	function extractAssets(data: unknown, options?: ExtractAssetsOptions): ExtractedAssets;
 
 	function loadExtension(...name: Array<string | Array<string>>): LoadExtensionResult;
 
@@ -1187,7 +1302,7 @@ declare namespace BX {
 		/**
 		 * Encodes all substitutions
 		 */
-		static safe(sections: TemplateStringsArray, ...substitutions: string[]): string;
+		static safe(sections: TemplateStringsArray, ...substitutions: unknown[]): string;
 		/**
 		 * Decodes all substitutions
 		 * @param sections
@@ -1533,37 +1648,6 @@ declare namespace BX {
 		static reload(): void;
 	}
 
-	function GetWindowScrollSize(doc?: Document): {
-		scrollWidth: number;
-		scrollHeight: number;
-	};
-
-	function GetWindowScrollPos(doc?: Document): {
-		scrollLeft: number;
-		scrollTop: number;
-	};
-
-	function GetWindowInnerSize(doc?: Document): {
-		innerWidth: number;
-		innerHeight: number;
-	};
-
-	function GetWindowSize(doc?: Document): WindowSize;
-
-	function GetContext(node: Node | null): Window;
-
-	function pos(element: any, relative?: boolean): any;
-
-	function addCustomEvent(eventObject: any, eventName: any, eventHandler: any): void;
-
-	function onCustomEvent(eventObject: any, eventName: any, eventParams?: any, secureParams?: any): void;
-
-	function removeCustomEvent(eventObject: any, eventName: any, eventHandler: any): void;
-
-	function removeAllCustomEvents(eventObject: any, eventName: any): void;
-
-	function onGlobalCustomEvent(eventName: any, arEventParams: any, bSkipSelf: any): void;
-
 	const getClass: typeof Reflection.getClass;
 
 	const namespace: typeof Reflection.namespace;
@@ -1671,5 +1755,40 @@ declare namespace BX {
 
 	const browser: BrowserCompat;
 
+	function GetWindowScrollSize(doc?: Document): {
+		scrollWidth: number;
+		scrollHeight: number;
+	};
+
+	function GetWindowScrollPos(doc?: Document): {
+		scrollLeft: number;
+		scrollTop: number;
+	};
+
+	function GetWindowInnerSize(doc?: Document): {
+		innerWidth: number;
+		innerHeight: number;
+	};
+
+	function GetWindowSize(doc?: Document): WindowSize;
+
+	function GetContext(node: Node | null): Window;
+
+	function pos(element: any, relative?: boolean): any;
+
+	function addCustomEvent(eventObject: any, eventName: any, eventHandler: any): void;
+
+	function onCustomEvent(eventObject: any, eventName: any, eventParams?: any, secureParams?: any): void;
+
+	function removeCustomEvent(eventObject: any, eventName: any, eventHandler: any): void;
+
+	function removeAllCustomEvents(eventObject: any, eventName: any): void;
+
+	function onGlobalCustomEvent(eventName: any, arEventParams: any, bSkipSelf: any): void;
+
+	/**
+	 * `ajax` as this bundle has always published it: whatever `BX.ajax` was when the bundle ran. The
+	 * full kernel builds its own `BX.ajax` now, so the snapshot moved here from `core-compatibility`.
+	 */
 	const ajax: any;
 }

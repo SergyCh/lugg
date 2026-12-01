@@ -20,6 +20,11 @@ export class DocumentActionMenuService
 		this.#service?.destroy?.();
 	}
 
+	isOpen(): boolean
+	{
+		return this.#service.isOpen();
+	}
+
 	open(documentId: number, bindElement: HTMLElement, context: Object = {}): void
 	{
 		const docId = Number(documentId);
@@ -37,28 +42,66 @@ export class DocumentActionMenuService
 		this.#service.open(items, bindElement, {
 			key: `document-${docId}`,
 			popupClass: POPUP_CLASS,
+			onClose: Type.isFunction(context?.onClose) ? context.onClose : null,
 		});
 	}
 
+	// The settings section is appended in one place because #buildActionItems returns early
+	// for the main/trashed/archived documents and each of those branches needs it too.
 	#buildMenuItems(docId: number, context: Object): Array<Object>
+	{
+		const items = this.#buildActionItems(docId, context);
+		const settingsItems = this.#buildSettingsItems(context);
+
+		if (settingsItems.length === 0)
+		{
+			return items;
+		}
+
+		if (items.length > 0)
+		{
+			items.push({ separator: true });
+		}
+
+		return items.concat(settingsItems);
+	}
+
+	#buildSettingsItems(context: Object): Array<Object>
+	{
+		const onToggleFullWidth = typeof context?.onToggleFullWidth === 'function' ? context.onToggleFullWidth : null;
+		if (!onToggleFullWidth)
+		{
+			return [];
+		}
+
+		// A personal, portal-wide preference rather than a property of this document, so it stays
+		// available for the main document and in the trash/archive branches as well.
+		return [
+			{
+				text: this.#messages.fullWidth ?? '',
+				title: this.#messages.fullWidthHint ?? '',
+				isSelected: Boolean(context?.isFullWidth),
+				testId: 'note-doc-menu-full-width',
+				onClick: onToggleFullWidth,
+			},
+		];
+	}
+
+	#buildActionItems(docId: number, context: Object): Array<Object>
 	{
 		const isMain = Boolean(context?.isMain);
 		const isTrashed = Boolean(context?.isTrashed);
 		const isArchived = Boolean(context?.isArchived);
 		const canEditCollection = Boolean(context?.canEditCollection);
 		const canManagePermissions = Boolean(context?.canManagePermissions);
-		const canRestore = Boolean(context?.canRestore);
 		const canHardDelete = Boolean(context?.canHardDelete);
-		const documentTitle = Type.isString(context?.documentTitle) ? context.documentTitle : '';
 		const onCopyLink = typeof context?.onCopyLink === 'function' ? context.onCopyLink : null;
 		const canEdit = Boolean(context?.canEdit);
 		const onCopyMarkdown = typeof context?.onCopyMarkdown === 'function' ? context.onCopyMarkdown : null;
 		const onDownload = typeof context?.onDownload === 'function' ? context.onDownload : null;
 		const onImportMarkdown = typeof context?.onImportMarkdown === 'function' ? context.onImportMarkdown : null;
 		const onArchive = typeof context?.onArchive === 'function' ? context.onArchive : null;
-		const onRestore = typeof context?.onRestore === 'function' ? context.onRestore : null;
 		const onDelete = typeof context?.onDelete === 'function' ? context.onDelete : null;
-		const onRestoreFromTrash = typeof context?.onRestoreFromTrash === 'function' ? context.onRestoreFromTrash : null;
 		const onHardDelete = typeof context?.onHardDelete === 'function' ? context.onHardDelete : null;
 		const items = [];
 
@@ -102,18 +145,11 @@ export class DocumentActionMenuService
 			return items;
 		}
 
+		// The return is not in this menu: inside a deleted or archived document it stands in the
+		// header, where the edit button is on an ordinary one - under the same conditions, so nothing
+		// is lost by leaving it out here. Only what destroys the document stays behind the dots.
 		if (isTrashed)
 		{
-			if (canRestore && onRestoreFromTrash)
-			{
-				items.push({
-					text: this.#messages.restoreFromTrash ?? '',
-					iconModifier: 'o-undo',
-					testId: 'note-doc-menu-restore',
-					onClick: onRestoreFromTrash,
-				});
-			}
-
 			if (canHardDelete && onHardDelete)
 			{
 				items.push({
@@ -130,16 +166,6 @@ export class DocumentActionMenuService
 
 		if (isArchived && canEditCollection)
 		{
-			if (onRestore)
-			{
-				items.push({
-					text: this.#messages.restore ?? '',
-					iconModifier: 'o-undo',
-					testId: 'note-doc-menu-restore',
-					onClick: onRestore,
-				});
-			}
-
 			if (onDelete)
 			{
 				items.push({
@@ -181,7 +207,7 @@ export class DocumentActionMenuService
 				iconModifier: 'o-settings',
 				testId: 'note-doc-menu-permissions',
 				onClick: () => {
-					void PermissionsApp.openDocumentPopup(docId, { documentTitle });
+					void PermissionsApp.openDocumentPopup(docId);
 				},
 			});
 		}

@@ -27,6 +27,12 @@ export const PreviewButton = defineComponent({
 			type: Number,
 			default: -1,
 		},
+		// Set by a picked row: on the accent fill the no-accent glyph (white at seven tenths
+		// in the edge context) falls under 3:1, and the plain style paints it full white.
+		onAccent: {
+			type: Boolean,
+			default: false,
+		},
 	},
 	emits: ['open'],
 	setup(): Object
@@ -97,9 +103,9 @@ export const PreviewButton = defineComponent({
 		>
 			<UiButton
 				:text="label"
-				:size="ButtonSize.EXTRA_SMALL"
-				:style="AirButtonStyle.PLAIN_NO_ACCENT"
-				:left-icon="Outline.OBSERVER"
+				:size="ButtonSize.SMALL"
+				:style="onAccent ? AirButtonStyle.PLAIN : AirButtonStyle.PLAIN_NO_ACCENT"
+				:left-icon="Outline.ZOOM_IN"
 				collapsed
 				:dataset="{ testid: buttonTestId }"
 			/>

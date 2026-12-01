@@ -1,4 +1,8 @@
-<?if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) die();
+<?php
+
+if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) die();
+
+use Bitrix\Main\Web\Uri;
 
 if (!CModule::IncludeModule('crm'))
 {
@@ -34,6 +38,10 @@ $arResult['CAN_DELETE'] = $arResult['CAN_EDIT'] = \Bitrix\Crm\Service\Container:
 $arParams['PATH_TO_PRODUCTPROPS_LIST'] = CrmCheckPath('PATH_TO_PRODUCTPROPS_LIST', $arParams['PATH_TO_PRODUCTPROPS_LIST'], '');
 $arParams['PATH_TO_PRODUCTPROPS_ADD'] = CrmCheckPath('PATH_TO_PRODUCTPROPS_ADD', $arParams['PATH_TO_PRODUCTPROPS_ADD'], '?add');
 $arParams['PATH_TO_PRODUCTPROPS_EDIT'] = CrmCheckPath('PATH_TO_PRODUCTPROPS_EDIT', $arParams['PATH_TO_PRODUCTPROPS_EDIT'], '?prop_id=#prop_id#&edit');
+
+$listUrl = ($arParams['IS_SETTINGS_HUB'] ?? false) === true
+	? $arParams['PATH_TO_PRODUCTPROPS_LIST']
+	: $APPLICATION->GetCurPage();
 
 $arResult['GRID_ID'] = 'CRM_PRODUCTPROPS_LIST';
 $arResult['FORM_ID'] = isset($arParams['FORM_ID']) ? $arParams['FORM_ID'] : '';
@@ -145,7 +153,7 @@ if($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['error']))
 	if(preg_match('/^crm_err_/', $errorID) === 1)
 	{
 		if(!isset($_SESSION[$errorID]))
-			LocalRedirect($APPLICATION->GetCurPage());
+			LocalRedirect($listUrl);
 
 		$errorMsg = strval($_SESSION[$errorID]);
 		unset($_SESSION[$errorID]);
@@ -181,7 +189,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && check_bitrix_sessid() && isset($_PO
 			$arFields["USER_TYPE"] = "";
 			if(mb_strpos($arFields["PROPERTY_TYPE"], ":"))
 			{
-				list($arFields["PROPERTY_TYPE"], $arFields["USER_TYPE"]) = explode(':', $arFields["PROPERTY_TYPE"], 2);
+				[$arFields["PROPERTY_TYPE"], $arFields["USER_TYPE"]] = explode(':', $arFields["PROPERTY_TYPE"], 2);
 			}
 
 			$allowedFields = array(
@@ -264,13 +272,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && check_bitrix_sessid() && isset($_PO
 		$errorID = uniqid('crm_err_');
 		$_SESSION[$errorID] = $errorMsg;
 
-		LocalRedirect(CHTTP::urlAddParams($APPLICATION->GetCurPage(), array('error' => $errorID)));
+		LocalRedirect((string)(new Uri($listUrl))->addParams(['error' => $errorID]));
 	}
 	else
 	{
 		if(!isset($_POST['AJAX_CALL']))
 		{
-			LocalRedirect($APPLICATION->GetCurPage());
+			LocalRedirect($listUrl);
 		}
 	}
 
@@ -294,13 +302,13 @@ elseif ($_SERVER['REQUEST_METHOD'] == 'GET' && check_bitrix_sessid() && isset($_
 		$errorID = uniqid('crm_err_');
 		$_SESSION[$errorID] = $errorMsg;
 
-		LocalRedirect(CHTTP::urlAddParams($APPLICATION->GetCurPage(), array('error' => $errorID)));
+		LocalRedirect((string)(new Uri($listUrl))->addParams(['error' => $errorID]));
 	}
 	else
 	{
 		if(!isset($_POST['AJAX_CALL']))
 		{
-			LocalRedirect($APPLICATION->GetCurPage());
+			LocalRedirect($listUrl);
 		}
 	}
 
@@ -349,13 +357,10 @@ while($arRow = $dbRes->Fetch())
 			array('prop_id' => $arProp['ID'])
 		);
 	$arProp['PATH_TO_PRODUCTPROPS_DELETE'] =
-		CHTTP::urlAddParams(
-			CComponentEngine::MakePathFromTemplate(
+		(string)(new Uri(CComponentEngine::MakePathFromTemplate(
 				$arParams['PATH_TO_PRODUCTPROPS_LIST'],
 				array('loc_id' => $arProp['ID'])
-			),
-			array('action_'.$arResult['GRID_ID'] => 'delete', 'ID' => $arProp['ID'], 'sessid' => bitrix_sessid())
-		);
+			)))->addParams(array('action_'.$arResult['GRID_ID'] => 'delete', 'ID' => $arProp['ID'], 'sessid' => bitrix_sessid()));
 
 	$arResult['PROPS'][$arProp['ID']] = $arProp;
 }

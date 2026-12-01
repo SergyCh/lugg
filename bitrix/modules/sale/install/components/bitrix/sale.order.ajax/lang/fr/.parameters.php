@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["ACTION_VARIABLE_TIP"] = "Indique le nom d'une variable contenant l'identifiant de l'action : processOrder, showOrder etc. Valeur par défaut : <i>action</i>.";
 $MESS["ALLOW_APPEND_ORDER_TIP"] = "Si l'adresse e-mail spécifiée est utilisée par un utilisateur déjà existant, la nouvelle commande sera associée au compte existant. Si l'option n'est pas cochée, une erreur Utilisateur existant apparaîtra.";
 $MESS["COMPATIBLE_MODE_TIP"] = "Activez cette option si vous utilisez un modèle issu d'une version précédente du module";
@@ -24,7 +24,7 @@ $MESS["SOA_ANALYTICS_SETTINGS"] = "Paramètres des analyses";
 $MESS["SOA_BASKET_IMAGES_SCALING"] = "Mode d'afficher de l'image du produit";
 $MESS["SOA_COMPATIBLE_MODE"] = "Mode compatibilité (activer pour les modèles hérités)";
 $MESS["SOA_COMPATIBLE_MODE1"] = "Utiliser le mode compatibilité pour les modèles hérités";
-$MESS["SOA_COUNT_DELIVERY_TAX"] = "Calculer l'impôt pour la livraison";
+$MESS["SOA_COUNT_DELIVERY_TAX"] = "Calculer la taxe de livraison";
 $MESS["SOA_DEFAULT"] = "Par défaut";
 $MESS["SOA_DELIVERY_NO_AJAX1"] = "Calculer instantanément le coût de chaque livraison";
 $MESS["SOA_DELIVERY_NO_AJAX3"] = "Calculer la livraison si elle utilise un service de calcul externe";
@@ -64,4 +64,3 @@ $MESS["SOA_SHOW_VAT_PRICE"] = "Afficher la TVA";
 $MESS["SOA_STANDARD"] = "Standard";
 $MESS["SOA_USE_PRELOAD"] = "Remplir automatiquement les formulaires des détails de paiement et de livraison à partir des données des précédentes commandes";
 $MESS["SOA_WEIGHT"] = "Poids";
-?>

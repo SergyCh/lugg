@@ -153,6 +153,16 @@
 			{
 				this.actionPanel = new BX.Grid.ActionPanel(this, panelActions, panelTypes);
 				this.pinPanel = new BX.Grid.PinPanel(this);
+
+				// The panel is rendered disabled and wakes up only once a row is ticked, so its
+				// controls have to start out of reach as well — otherwise they are reachable by
+				// Tab from the moment the page loads.
+				const panel = this.getActionsPanel().getPanel();
+
+				if (BX.Type.isDomNode(panel) && BX.hasClass(panel, this.settings.get('classDisable')))
+				{
+					this.toggleActionsPanelControls(false);
+				}
 			}
 
 			this.isEditMode = false;
@@ -247,6 +257,30 @@
 			return `main-grid-tmp-frame-${this.getContainerId()}`;
 		},
 
+		/**
+		 * The phrases come from template.php through BX.message and are absent in an old cached page,
+		 * so an announcement without a text is silently dropped.
+		 * @private
+		 * @param {string} messageId
+		 * @param {object} [replacements]
+		 */
+		announce(messageId, replacements = {})
+		{
+			const announcer = BX.UI?.Accessibility?.LiveAnnouncer;
+			let message = BX.message(messageId);
+
+			if (!announcer || !BX.Type.isStringFilled(message))
+			{
+				return;
+			}
+
+			Object.keys(replacements).forEach((placeholder) => {
+				message = message.replace(placeholder, replacements[placeholder]);
+			});
+
+			announcer.announce(message);
+		},
+
 		enableActionsPanel()
 		{
 			if (this.getParam('SHOW_ACTION_PANEL'))
@@ -255,13 +289,41 @@
 
 				if (BX.type.isDomNode(panel))
 				{
+					const wasHidden = BX.hasClass(panel, this.settings.get('classDisable'));
+
 					BX.removeClass(panel, this.settings.get('classDisable'));
+
+					this.toggleActionsPanelControls(true);
+					this.toggleSkipToActions(true);
+
+					if (wasHidden)
+					{
+						this.announce('interface_grid_actions_panel_available');
+					}
 				}
+			}
+		},
+
+		/**
+		 * The link lives before the table and leads past it, to the actions. It only makes sense
+		 * while something is selected, so it shares the fate of the panel it points at: reaching
+		 * the actions otherwise means tabbing through every row that was just ticked.
+		 * @param {boolean} enabled
+		 */
+		toggleSkipToActions(enabled)
+		{
+			const link = BX.Grid.Utils.getBySelector(this.getContainer(), '.main-grid-skip-to-actions', true);
+
+			if (BX.Type.isDomNode(link))
+			{
+				link.hidden = !enabled;
 			}
 		},
 
 		disableActionsPanel()
 		{
+			this.toggleSkipToActions(false);
+
 			if (this.getParam('SHOW_ACTION_PANEL'))
 			{
 				const panel = this.getActionsPanel().getPanel();
@@ -269,8 +331,90 @@
 				if (BX.type.isDomNode(panel))
 				{
 					BX.addClass(panel, this.settings.get('classDisable'));
+					this.toggleActionsPanelControls(false);
 				}
 			}
+		},
+
+		/**
+		 * Takes the controls of a disabled panel out of reach, or gives them back. The class the
+		 * panel carries only dims them and sets `pointer-events: none`, which stops the pointer
+		 * and nothing else: with the keyboard the controls kept their tab stops and still fired
+		 * on Enter, so an action could be run that the mouse could not even click.
+		 *
+		 * The exception mirrors the stylesheet: the «for all rows» control stays operable while
+		 * the panel is off, because that is what it is for.
+		 *
+		 * @param {boolean} enabled
+		 */
+		toggleActionsPanelControls(enabled)
+		{
+			const panel = this.getActionsPanel().getPanel();
+
+			if (!BX.Type.isDomNode(panel))
+			{
+				return;
+			}
+
+			const containers = panel.querySelectorAll('.main-grid-panel-control-container');
+
+			containers.forEach((container) => {
+				if (container.id && container.id.includes('actallrows_'))
+				{
+					return;
+				}
+
+				container.querySelectorAll('button, input, select, textarea, a[href], [tabindex]').forEach((control) => {
+					if (enabled)
+					{
+						// The tab stop is restored to what the markup asked for, not simply
+						// dropped: the dropdowns of the panel carry `tabindex="0"` of their own
+						// (template.php), and removing the attribute would take them out of the
+						// Tab order for good — the control looks active and cannot be reached.
+						if (Object.hasOwn(control.dataset, 'gridPanelTabindex'))
+						{
+							const restored = control.dataset.gridPanelTabindex;
+
+							delete control.dataset.gridPanelTabindex;
+
+							if (restored === '')
+							{
+								control.removeAttribute('tabindex');
+							}
+							else
+							{
+								BX.Dom.attr(control, 'tabindex', restored);
+							}
+						}
+
+						control.removeAttribute('aria-disabled');
+
+						if (control.dataset.gridPanelDisabled === 'true')
+						{
+							delete control.dataset.gridPanelDisabled;
+							control.disabled = false;
+						}
+
+						return;
+					}
+
+					if (!Object.hasOwn(control.dataset, 'gridPanelTabindex'))
+					{
+						control.dataset.gridPanelTabindex = control.getAttribute('tabindex') ?? '';
+					}
+
+					BX.Dom.attr(control, 'tabindex', '-1');
+					BX.Dom.attr(control, 'aria-disabled', 'true');
+
+					// `disabled` is ours to drop only if it was ours to set: a control the panel
+					// itself disabled must stay disabled once the panel wakes up.
+					if (!control.disabled)
+					{
+						control.dataset.gridPanelDisabled = 'true';
+						control.disabled = true;
+					}
+				});
+			});
 		},
 
 		getSettingsWindow()
@@ -298,16 +442,12 @@
 		},
 
 		/**
+		 * @deprecated
 		 * @return {boolean}
 		 */
 		isIE()
 		{
-			if (!BX.type.isBoolean(this.ie))
-			{
-				this.ie = BX.hasClass(document.documentElement, 'bx-ie');
-			}
-
-			return this.ie;
+			return false;
 		},
 
 		/**
@@ -465,6 +605,8 @@
 		{
 			this.disableCheckAllCheckboxes();
 			this.getRows().editSelected();
+			this.announce('interface_grid_edit_mode_announce');
+			this.focusFirstEditor();
 
 			if (this.getParam('ALLOW_PIN_HEADER'))
 			{
@@ -472,6 +614,47 @@
 			}
 
 			BX.onCustomEvent(window, 'Grid::resize', [this]);
+		},
+
+		/**
+		 * Puts the caret into the first field of the edit mode. The button that switches the
+		 * mode on stands in the action panel, above the table, so without this the way to the
+		 * fields is a walk through every row that was put into edit — the further down the
+		 * first edited row sits, the longer it is.
+		 *
+		 * The first editable control is preferred; a cell whose editor carries none takes the
+		 * focus itself, the same way the inline editor returns it on Escape.
+		 */
+		focusFirstEditor()
+		{
+			const container = BX.Grid.Utils.getByClass(
+				this.getTable(),
+				this.settings.get('classEditorContainer'),
+				true,
+			);
+
+			if (!BX.Type.isDomNode(container))
+			{
+				return;
+			}
+
+			const control = container.querySelector('input, select, textarea, button, [tabindex]');
+
+			if (BX.Type.isDomNode(control))
+			{
+				control.focus();
+
+				return;
+			}
+
+			// The cell is focusable just long enough to take the focus: a tabindex left behind
+			// would turn the cell into a permanent stop for assistive tech.
+			BX.Dom.attr(container, 'tabindex', '-1');
+			container.focus();
+			BX.bind(container, 'blur', function onBlur() {
+				BX.unbind(container, 'blur', onBlur);
+				BX.Dom.attr(container, 'tabindex', null);
+			});
 		},
 
 		editSelectedSave()
@@ -550,6 +733,7 @@
 						const bodyRows = this.getBodyRows();
 
 						self.getUpdater().updateContainer(this.getContainer());
+						self.getUpdater().updateSettingsWindow(this.getContainer());
 						self.getUpdater().updateHeadRows(this.getHeadRows());
 						self.getUpdater().updateBodyRows(bodyRows);
 						self.getUpdater().updateFootRows(this.getFootRows());
@@ -743,9 +927,27 @@
 			return this.editor;
 		},
 
+		/**
+		 * Reloads the grid.
+		 * Navigation between pages goes by ajax and does not change the address bar,
+		 * so baseUrl always points to the first page. Without the page number a reload
+		 * throws the user back to the first page, therefore the number is taken
+		 * from the navigation and added to the url of the request.
+		 * @param {string} [url]
+		 */
 		reload(url)
 		{
-			this.reloadTable('GET', {}, null, url);
+			if (BX.type.isNotEmptyString(url))
+			{
+				this.reloadTable('GET', {}, null, url);
+
+				return;
+			}
+
+			// Handlers of Grid::beforeRequest put their own url only into an empty one (lazy grids
+			// of CRM send a reload to their loader this way), so the page goes after the event,
+			// and only to the base url.
+			this.reloadTable('GET', {}, null, '', this.getPagination().getCurrentPageParams());
 		},
 
 		getPanels()
@@ -774,15 +976,14 @@
 			});
 
 			if (
-				!BX.hasClass(document.documentElement, 'bx-ie')
-				&& filteredRows.length === 1
+				filteredRows.length === 1
 				&& BX.hasClass(filteredRows[0], this.settings.get('classEmptyRows'))
 			)
 			{
 				const gridRect = BX.pos(this.getContainer());
 				const scrollBottom = BX.scrollTop(window) + BX.height(window);
 				const diff = gridRect.bottom - scrollBottom;
-				const panelsHeight = BX.height(this.getPanels());
+				const panelsHeight = this.getPanelsHeight();
 				var emptyBlock = this.getEmptyBlock();
 				const containerWidth = BX.width(this.getContainer());
 
@@ -851,7 +1052,14 @@
 			}
 		},
 
-		reloadTable(method, data, callback, url)
+		/**
+		 * @param {string} [method]
+		 * @param {object} [data]
+		 * @param {function} [callback]
+		 * @param {string} [url]
+		 * @param {?object} [urlParams] added to the base url after Grid::beforeRequest
+		 */
+		reloadTable(method, data, callback, url, urlParams)
 		{
 			let bodyRows;
 
@@ -879,6 +1087,7 @@
 				bodyRows = this.getBodyRows();
 
 				self.getUpdater().updateContainer(this.getContainer());
+				self.getUpdater().updateSettingsWindow(this.getContainer());
 				self.getUpdater().updateHeadRows(this.getHeadRows());
 				self.getUpdater().updateBodyRows(bodyRows);
 				self.getUpdater().updateFootRows(this.getFootRows());
@@ -927,7 +1136,7 @@
 				{
 					self.getPinHeader()._onGridUpdate();
 				}
-			});
+			}, null, urlParams);
 		},
 
 		getGroupEditButton()
@@ -1086,6 +1295,39 @@
 			return Boolean(name) && name in columns ? columns[name] : null;
 		},
 
+		/**
+		 * Шапка перерисовывается из разметки каждого ответа, поэтому её ячейка знает
+		 * текущее направление сортировки даже тогда, когда DEFAULT_COLUMNS остался
+		 * от первой отрисовки страницы.
+		 * @param {?object} column
+		 * @param {?HTMLTableCellElement} headerCell
+		 * @return {?object}
+		 */
+		getSortStateByHeaderCell(column, headerCell)
+		{
+			if (!column || !BX.type.isDomNode(headerCell))
+			{
+				return column;
+			}
+
+			const { sortBy, sortOrder, sortUrl } = headerCell.dataset;
+
+			return {
+				...column,
+				sort_by: sortBy ?? column.sort_by,
+				sort_order: sortOrder ?? column.sort_order,
+				sort_url: sortUrl ?? column.sort_url,
+			};
+		},
+
+		/**
+		 * @deprecated Unused since the column is addressed by its head cell rather than
+		 * by a position corrected for the placeholders. Kept because the method is part
+		 * of the public `BX.Grid.Grid` prototype and outside code may still call it.
+		 *
+		 * @param {number} index
+		 * @returns {number}
+		 */
 		adjustIndex(index)
 		{
 			const fixedCells = this.getAllRows()[0]
@@ -1094,19 +1336,106 @@
 			return (index + fixedCells);
 		},
 
-		getColumnByIndex(index)
+		/**
+		 * The class a service cell is marked with in every row, or null for a cell that
+		 * carries a column of its own. A service cell is matched by this class rather
+		 * than by its position: a row carries its own set of them, and a row with
+		 * `draggable === false` has no drag cell while the head always does.
+		 *
+		 * @param {HTMLElement} cell
+		 * @returns {string|null}
+		 */
+		getServiceCellClass(cell)
 		{
-			index = this.adjustIndex(index);
+			return [
+				'main-grid-cell-drag',
+				'main-grid-cell-checkbox',
+				'main-grid-cell-action',
+			].find((className) => cell.classList.contains(className)) ?? null;
+		},
+
+		/**
+		 * Cells of a row that carry a column of their own: the service cells are left
+		 * out, and so are the placeholders standing in for the already pinned columns.
+		 *
+		 * @param {HTMLElement} row
+		 * @returns {Array<HTMLElement>}
+		 */
+		getRowColumnCells(row)
+		{
+			return [].slice.call(row.children)
+				.filter((cell) => {
+					return this.getServiceCellClass(cell) === null
+						&& !cell.classList.contains('main-grid-fixed-column-placeholder');
+				});
+		},
+
+		/**
+		 * The cell of `row` standing for the same column as `headCell`. A service head
+		 * cell is matched by its own class, a column head cell by its ordinal among the
+		 * cells that carry a column - both counted the same way in every row, whatever
+		 * service cells that row happens to carry.
+		 *
+		 * @param {HTMLElement} row
+		 * @param {HTMLElement} headCell
+		 * @returns {HTMLElement|undefined}
+		 */
+		getRowCellByHeadCell(row, headCell, columnIndex = null)
+		{
+			const serviceClass = this.getServiceCellClass(headCell);
+			if (serviceClass !== null)
+			{
+				return [].slice.call(row.children)
+					.find((cell) => {
+						return cell.classList.contains(serviceClass)
+							&& !cell.classList.contains('main-grid-fixed-column-placeholder');
+					});
+			}
+
+			const index = columnIndex === null
+				? this.getRowColumnCells(this.getAllRows()[0]).indexOf(headCell)
+				: columnIndex;
+
+			return index === -1 ? undefined : this.getRowColumnCells(row)[index];
+		},
+
+		/**
+		 * Cells of the column the given head cell heads, one per row. The ordinal of the
+		 * head cell is resolved once for the whole pass: `adjustFixedColumnsPosition()`
+		 * runs on every mousemove of a column resize, so re-deriving it per row would
+		 * put a full scan of the head row into the gesture.
+		 *
+		 * @param {HTMLElement} headCell
+		 * @returns {Array<HTMLElement>}
+		 */
+		getColumnByHeadCell(headCell)
+		{
+			// A service head cell is matched by its class, so its ordinal is never read.
+			const columnIndex = this.getServiceCellClass(headCell) === null
+				? this.getRowColumnCells(this.getAllRows()[0]).indexOf(headCell)
+				: -1;
 
 			return this.getAllRows()
 				.reduce((accumulator, row) => {
 					if (!row.classList.contains('main-grid-row-custom') && !row.classList.contains('main-grid-row-empty'))
 					{
-						accumulator.push(row.children[index]);
+						const cell = this.getRowCellByHeadCell(row, headCell, columnIndex);
+
+						if (cell)
+						{
+							accumulator.push(cell);
+						}
 					}
 
 					return accumulator;
 				}, []);
+		},
+
+		getColumnByIndex(index)
+		{
+			const headCell = this.getAllRows()[0].children[index];
+
+			return headCell ? this.getColumnByHeadCell(headCell) : [];
 		},
 
 		getAllRows()
@@ -1141,13 +1470,15 @@
 
 			this.resetStickedColumns();
 
-			[].slice.call(this.getAllRows()[0].children).forEach(function(cell, index) {
+			// Pin by the head cell itself: pinning inserts placeholders that shift the
+			// cells, so an index captured before the pass would drift.
+			[].slice.call(this.getAllRows()[0].children).forEach(function(cell) {
 				if (
 					cell.classList.contains('main-grid-sticked-column')
 					&& !cell.classList.contains('main-grid-sticked-column-right')
 				)
 				{
-					this.stickyColumnByIndex(index);
+					this.stickyColumnByHeadCell(cell);
 				}
 			}, this);
 
@@ -1293,14 +1624,14 @@
 			clone.classList.add('main-grid-fixed-column-placeholder');
 			clone.classList.remove('main-grid-sticked-column');
 			clone.classList.remove('main-grid-sticked-column-right');
-			clone.setAttribute('aria-hidden', 'true');
-			clone.inert = true;
+			BX.Grid.Utils.hideFromAssistiveTech(clone);
 
+			// The placeholder is a copy of a live cell down to its ids, and unlike the pinned
+			// head it is inert through and through: nothing inside it is reachable, so there is
+			// nothing left for an id to address. They are dropped rather than renamed, which
+			// would only litter the document with ids nothing points at.
 			[clone, ...clone.querySelectorAll('[id]')].forEach((element) => {
 				element.removeAttribute('id');
-			});
-			clone.querySelectorAll('button, input, select, textarea').forEach((element) => {
-				element.disabled = true;
 			});
 
 			// The placeholder has to reserve exactly the width of the cell it stands in
@@ -1325,14 +1656,56 @@
 			return parseInt(headCell.style.width, 10) || headCell.clientWidth;
 		},
 
+		/**
+		 * `left` offset the column is pinned at, measured in the head row: the cell
+		 * pinned before it in the head, plus that cell's width. Returns `null` when
+		 * nothing is pinned before it yet - the column then keeps its own position.
+		 *
+		 * @param {HTMLElement} headCell
+		 * @returns {?number}
+		 */
+		getStickedColumnLeft(headCell)
+		{
+			const lastStickyCell = this.getLastStickyCellFromRow(headCell.parentElement);
+
+			if (!lastStickyCell)
+			{
+				return null;
+			}
+
+			let left = parseInt(BX.style(lastStickyCell, 'left'));
+			let width = parseInt(BX.style(lastStickyCell, 'width'));
+
+			left = isNaN(left) ? 0 : left;
+			width = isNaN(width) ? 0 : width;
+
+			return left + width;
+		},
+
 		stickyColumnByIndex(index)
 		{
-			const column = this.getColumnByIndex(index);
+			this.stickyColumnByHeadCell(this.getAllRows()[0].children[index]);
+		},
+
+		stickyColumnByHeadCell(headCell)
+		{
+			const column = headCell ? this.getColumnByHeadCell(headCell) : [];
+			if (column.length === 0)
+			{
+				return;
+			}
+
 			const cellWidth = this.getStickedColumnWidth(column[0]);
 
 			const heights = column.map((cell) => {
 				return BX.height(cell);
 			});
+
+			// One offset for the whole column, measured in the head. Accumulating it
+			// per row would shift the column in every row whose leading service cells
+			// differ from the head - a row with `draggable === false` carries no drag
+			// cell, so its offset would come up short by that cell's width.
+			const columnLeft = this.getStickedColumnLeft(headCell);
 
 			column.forEach(function(cell, cellIndex) {
 				cell.style.minWidth = `${cellWidth}px`;
@@ -1341,17 +1714,9 @@
 
 				const clone = this.prepareFixedColumnPlaceholder(cell);
 
-				const lastStickyCell = this.getLastStickyCellFromRow(cell.parentElement);
-
-				if (lastStickyCell)
+				if (columnLeft !== null)
 				{
-					let lastStickyCellLeft = parseInt(BX.style(lastStickyCell, 'left'));
-					let lastStickyCellWidth = parseInt(BX.style(lastStickyCell, 'width'));
-
-					lastStickyCellLeft = isNaN(lastStickyCellLeft) ? 0 : lastStickyCellLeft;
-					lastStickyCellWidth = isNaN(lastStickyCellWidth) ? 0 : lastStickyCellWidth;
-
-					cell.style.left = `${lastStickyCellLeft + lastStickyCellWidth}px`;
+					cell.style.left = `${columnLeft}px`;
 				}
 
 				cell.classList.add('main-grid-fixed-column');
@@ -1372,9 +1737,6 @@
 
 		adjustFixedColumnsPosition()
 		{
-			const fixedCells = this.getAllRows()[0]
-				.querySelectorAll('.main-grid-fixed-column').length;
-
 			const columnsPosition = [].slice.call(this.getAllRows()[0].children)
 				.reduce((accumulator, cell, index, columns) => {
 					let cellLeft;
@@ -1396,7 +1758,7 @@
 
 			columnsPosition
 				.forEach(function(item) {
-					const column = this.getColumnByIndex(item.index - fixedCells);
+					const column = this.getColumnByIndex(item.index);
 
 					column.forEach((cell) => {
 						if (item.index !== columnsPosition[columnsPosition.length - 1].index)
@@ -1746,7 +2108,7 @@
 			else
 			{
 				headerCell = this.getColumnHeaderCellByName(column);
-				header = this.getColumnByName(column);
+				header = this.getSortStateByHeaderCell(this.getColumnByName(column), headerCell);
 			}
 
 			if (header && (Boolean(headerCell) && !BX.hasClass(headerCell, this.settings.get('classLoad')) || !headerCell))
@@ -1755,6 +2117,12 @@
 				this.tableFade();
 
 				const self = this;
+
+				// The head is replaced wholesale below, and with it the button the sort was
+				// started from: the focus would land on the body and the keyboard user would
+				// start the walk over. The column is remembered here and the focus put back on
+				// its new button once the head is rendered again.
+				const sortedColumn = BX.Type.isDomNode(headerCell) ? headerCell.dataset.name : null;
 
 				this.getUserOptions().setSort(header.sort_by, header.sort_order, () => {
 					self.getData().request(header.sort_url, null, null, 'sort', function() {
@@ -1792,6 +2160,7 @@
 						BX.onCustomEvent(window, 'BX.Main.grid:sort', [header, self]);
 						BX.onCustomEvent(window, 'Grid::updated', [self]);
 						self.tableUnfade();
+						self.restoreSortFocus(sortedColumn);
 					});
 				});
 			}
@@ -1942,7 +2311,7 @@
 		toggleSelectionAll()
 		{
 			if (!this.getRows().isAllSelected()
-				&& (this.lastRowAction === 'select' || !this.lastRowAction))
+				&& (this.lastRowAction === 'select' || !this.lastRowAction || !this.getRows().isSelected()))
 			{
 				this.getRows().selectAll();
 				this.selectAllCheckAllCheckboxes();
@@ -1996,10 +2365,143 @@
 
 			this.getRows().getBodyChild().forEach(function(current) {
 				showCheckboxes && observer.add(current.getNode(), 'click', this._onClickOnRow, this);
+				// Selection rides on a click on the row, and the checkbox itself is excluded from it
+				// by nodeName. The mouse never lands on the input — pointer-events: none sends the
+				// click to the cell — but Space does, and the row would stay unselected under a
+				// ticked box. change arrives from both, so the keyboard gets its own way in.
+				showCheckboxes && current.getCheckbox()
+					&& observer.add(current.getCheckbox(), 'change', this._onRowCheckboxChange, this);
+				showCheckboxes && current.getCheckbox()
+					&& observer.add(current.getCheckbox(), 'keydown', this._onRowCheckboxKeyDown, this);
 				current.getDefaultAction() && observer.add(current.getNode(), 'dblclick', this._onRowDblclick, this);
 				current.getActionsButton() && observer.add(current.getActionsButton(), 'click', this._clickOnRowActionsButton, this);
 				enableCollapsibleRows && current.getCollapseButton() && observer.add(current.getCollapseButton(), 'click', this._onCollapseButtonClick, this);
+				observer.add(current.getNode(), 'mouseover', this._onCellMouseOver, this);
 			}, this);
+		},
+
+		/**
+		 * Takes the keyboard from a row checkbox straight to the group actions. The panel sits
+		 * after the table, so a user who ticked a row in the middle of a long list had to walk
+		 * out through every row below it — the link before the table only helps while the focus
+		 * is still above them.
+		 *
+		 * Alt+ArrowDown reads as «down, to the panel» and is free here: Shift already carries the
+		 * range selection of rows. The combo is announced on the checkbox itself through
+		 * `aria-keyshortcuts`, so a screen reader names it when the control takes the focus.
+		 */
+		_onRowCheckboxKeyDown(event)
+		{
+			if (!event.altKey || event.key !== 'ArrowDown')
+			{
+				return;
+			}
+
+			if (!this.getParam('SHOW_ACTION_PANEL'))
+			{
+				return;
+			}
+
+			const panel = this.getActionsPanel()?.getPanel();
+
+			// Nothing to jump to while the panel sleeps: it wakes up with the first selected row.
+			if (!BX.Type.isDomNode(panel) || BX.hasClass(panel, this.settings.get('classDisable')))
+			{
+				return;
+			}
+
+			event.preventDefault();
+
+			const control = panel.querySelector('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])');
+
+			if (BX.Type.isDomNode(control))
+			{
+				control.focus();
+
+				return;
+			}
+
+			panel.focus();
+		},
+
+		/**
+		 * Brings the row model in line with the checkbox the browser has already toggled. Idempotent
+		 * on purpose: a mouse click selects the row through _onClickOnRow and change follows right
+		 * after, so the handler must recognise the state it already has and do nothing.
+		 *
+		 * The comparison runs against the class of the row, not against isSelected(): that one reads
+		 * the checkbox first, and by the time change arrives the browser has already ticked it —
+		 * every state would look like a match and the handler would never do anything at all.
+		 */
+		_onRowCheckboxChange(event)
+		{
+			const row = this.getRows().get(event.target);
+
+			if (!row || !row.getCheckbox())
+			{
+				return;
+			}
+
+			const checked = event.target.checked;
+			const selectedByRow = BX.hasClass(row.getNode(), this.settings.get('classCheckedRow'));
+
+			if (checked === selectedByRow)
+			{
+				return;
+			}
+
+			if (checked)
+			{
+				this.lastRowAction = 'select';
+				row.select();
+				BX.onCustomEvent(window, 'Grid::selectRow', [row, this]);
+			}
+			else
+			{
+				this.lastRowAction = 'unselect';
+				row.unselect();
+				BX.onCustomEvent(window, 'Grid::unselectRow', [row, this]);
+			}
+
+			this.updateCounterSelected();
+			this.adjustRows();
+			this.adjustCheckAllCheckboxes();
+		},
+
+		/**
+		 * A body cell clips its content at its own edge, and whether the text reaches past it
+		 * changes with every column resize, so the title is read off the layout under the
+		 * pointer. Decoration drawn in the container margins stays inside the cell and does
+		 * not call for a title. A ROW_LAYOUT cell has no inner wrapper and clips at the edge
+		 * of the content container itself.
+		 */
+		_onCellMouseOver(event)
+		{
+			const container = event.target?.closest?.(`.${this.settings.get('classCellContainer')}`);
+			if (!container || !this.getTable()?.contains(container))
+			{
+				return;
+			}
+
+			const clip = container.closest('.main-grid-cell-inner') ?? container;
+			const cell = clip.parentElement;
+			if (!cell || cell.tagName !== 'TD' || BX.Dom.hasClass(cell.parentElement, 'main-grid-row-custom'))
+			{
+				return;
+			}
+
+			if (clip.scrollWidth <= clip.clientWidth + 1)
+			{
+				cell.removeAttribute('title');
+
+				return;
+			}
+
+			const text = (container.innerText || '').trim();
+			if (text !== '' && cell.getAttribute('title') !== text)
+			{
+				cell.setAttribute('title', text);
+			}
 		},
 
 		_onCollapseButtonClick(event)
@@ -2009,6 +2511,7 @@
 
 			const row = this.getRows().get(event.currentTarget);
 			row.toggleChildRows();
+			event.currentTarget.setAttribute('aria-expanded', row.isExpand() ? 'true' : 'false');
 
 			if (row.isCustom())
 			{
@@ -2092,7 +2595,13 @@
 					contentContainer;
 				let isPrevent = true;
 
-				if (event.target.nodeName !== 'A' && event.target.nodeName !== 'INPUT')
+				// The row actions button used to be an <a>, excluded by the nodeName check below.
+				const isRowActionsButton = Boolean(
+					event.target.closest
+					&& event.target.closest(`.${this.settings.get('classRowActionButton')}`),
+				);
+
+				if (event.target.nodeName !== 'A' && event.target.nodeName !== 'INPUT' && !isRowActionsButton)
 				{
 					row = this.getRows().get(event.target);
 					if (row)
@@ -2270,12 +2779,48 @@
 			}
 		},
 
+		/**
+		 * Only the result of a load is announced: at the moment of the click the numbers are not
+		 * known yet, and a pair of "loading" and "loaded" sounds intrusive on a fast answer.
+		 * @param {number} countBefore
+		 */
+		announceLoadedRows(countBefore)
+		{
+			const countDisplayed = this.getRows().getCountDisplayed();
+			const loaded = countDisplayed - countBefore;
+
+			if (loaded <= 0)
+			{
+				return;
+			}
+
+			this.announce('interface_grid_rows_loaded_announce', {
+				'#COUNT#': loaded,
+				'#TOTAL#': countDisplayed,
+			});
+		},
+
+		/**
+		 * The refreshed list speaks once: a changed selection is the more specific fact and it has
+		 * already been announced by the counter, so the general phrase would only pad the queue.
+		 */
+		announceUpdated(isCountSelectedAnnounced = false)
+		{
+			if (isCountSelectedAnnounced)
+			{
+				return;
+			}
+
+			this.announce('interface_grid_updated_announce');
+		},
+
 		_clickOnMoreButton(event)
 		{
 			event.preventDefault();
 
 			const self = this;
 			const moreButton = this.getMoreButton();
+			const countBefore = this.getRows().getCountDisplayed();
 
 			moreButton.load();
 
@@ -2292,6 +2837,7 @@
 				self.bindOnCheckAll();
 				self.updateCounterDisplayed();
 				self.updateCounterSelected();
+				self.announceLoadedRows(countBefore);
 
 				if (self.getParam('ALLOW_PIN_HEADER'))
 				{
@@ -2417,6 +2963,40 @@
 					}
 				});
 			}
+
+			return this.announceCountSelected();
+		},
+
+		/**
+		 * The counter is rewritten on every redraw, so only a changed number is worth a word.
+		 * @private
+		 * @returns {boolean} whether the change was announced
+		 */
+		announceCountSelected()
+		{
+			const rows = this.getRows();
+			const selected = rows.getCountSelected();
+
+			if (selected === this.announcedCountSelected)
+			{
+				return false;
+			}
+
+			const isFirstRender = this.announcedCountSelected === undefined;
+
+			this.announcedCountSelected = selected;
+
+			if (isFirstRender && selected === 0)
+			{
+				return false;
+			}
+
+			this.announce('interface_grid_selected_announce', {
+				'#SELECTED#': selected,
+				'#TOTAL#': rows.getCountDisplayed(),
+			});
+
+			return true;
 		},
 
 		getContainerId()
@@ -2570,8 +3150,74 @@
 				{
 					BX.removeClass(header, this.settings.get('classHeaderSortable'));
 					BX.addClass(header, this.settings.get('classHeaderNoSortable'));
+					this.setSortButtonDisabled(header, true);
 				}
 			}, this);
+		},
+
+		/**
+		 * Puts the focus back on the sort button of a column whose head has just been re-rendered.
+		 * Sorting replaces the whole head, so the button the user pressed is gone by now and the
+		 * focus with it — without this the keyboard walk would start again from the top of the page
+		 * on every sort.
+		 *
+		 * Only a keyboard sort is restored. After a click the focus belongs wherever the pointer
+		 * left it, and pulling it into the table would move the page under the user's hand;
+		 * `ui.a11y` keeps the modality on the root element, the same one the focus ring reads.
+		 *
+		 * @param {string|null} columnName
+		 */
+		restoreSortFocus(columnName)
+		{
+			if (!BX.Type.isStringFilled(columnName))
+			{
+				return;
+			}
+
+			if (document.documentElement.dataset.inputModality === 'pointer')
+			{
+				return;
+			}
+
+			const active = document.activeElement;
+
+			// The old button is detached by now, so a focus that was on it leaves the body as the
+			// active element; anything still focused is a control the user moved to meanwhile.
+			if (active && active !== document.body && this.getContainer()?.contains(active))
+			{
+				return;
+			}
+
+			const header = BX.Grid.Utils.getBySelector(
+				this.getHead(),
+				`.main-grid-cell-head[data-name="${columnName}"]`,
+				true,
+			);
+
+			if (!BX.Type.isDomNode(header))
+			{
+				return;
+			}
+
+			const button = BX.Grid.Utils.getBySelector(header, '.main-grid-head-sort-button', true);
+
+			BX.Type.isDomNode(button) && button.focus();
+		},
+
+		/**
+		 * The classes only grey the header out; the button inside it stays focusable and clickable
+		 * unless it is disabled too, so the keyboard would still reach a sort the mouse cannot.
+		 * @param {Element} header
+		 * @param {boolean} disabled
+		 */
+		setSortButtonDisabled(header, disabled)
+		{
+			const button = BX.Grid.Utils.getBySelector(header, '.main-grid-head-sort-button', true);
+
+			if (BX.Type.isDomNode(button))
+			{
+				button.disabled = disabled;
+			}
 		},
 
 		unblockSorting()
@@ -2586,6 +3232,7 @@
 				{
 					BX.addClass(header, this.settings.get('classHeaderSortable'));
 					BX.removeClass(header, this.settings.get('classHeaderNoSortable'));
+					this.setSortButtonDisabled(header, false);
 				}
 			}, this);
 		},
@@ -2762,15 +3409,39 @@
 		},
 
 		/**
+		 * The height the panels take when they are shown, whether or not they are shown now:
+		 * an empty grid hides them but still has to keep their space out of its own stretch.
+		 * @private
+		 * @return {number}
+		 */
+		getPanelsHeight()
+		{
+			const panels = this.getPanels();
+			const hidden = BX.Type.isDomNode(panels) && panels.hidden;
+
+			if (hidden)
+			{
+				panels.hidden = false;
+			}
+
+			const height = BX.height(panels);
+
+			if (hidden)
+			{
+				panels.hidden = true;
+			}
+
+			return height;
+		},
+
+		/**
 		 * @return {BX.Grid.Row}
 		 */
 		getTemplateRow()
 		{
-			const templateRow = BX.Runtime.clone(
-				this.getRows().getBodyChild(true).find((row) => {
-					return row.getId() === 'template_0';
-				}),
-			);
+			const templateRow = this.getRows().getBodyChild(true).find((row) => {
+				return row.getId() === 'template_0';
+			});
 			const cloned = BX.Runtime.clone(templateRow.getNode());
 			BX.Dom.prepend(cloned, this.getBody());
 
@@ -2795,58 +3466,6 @@
 			return this.getRows().getSelected(withTemplate).map((row) => {
 				return row.getEditorValue();
 			});
-		},
-
-		/**
-		 * @private
-		 * @return {HTMLElement|HTMLBodyElement}
-		 */
-		getRowEditorActionPanel()
-		{
-			if (!this.rowEditorActionPanel)
-			{
-				this.rowEditorActionPanel = BX.Dom.create({
-					tag: 'div',
-					props: { className: 'main-ui-grid-row-editor-actions-panel' },
-					children: [
-						BX.Dom.create({
-							tag: 'span',
-							props: { className: 'ui-btn ui-btn-success' },
-							text: this.arParams.SAVE_BUTTON_LABEL,
-							events: {
-								click: this.saveRows.bind(this),
-							},
-						}),
-						BX.Dom.create({
-							tag: 'span',
-							props: { className: 'ui-btn ui-btn-link' },
-							text: this.arParams.CANCEL_BUTTON_LABEL,
-							events: {
-								click: this.hideRowsEditor.bind(this),
-							},
-						}),
-					],
-				});
-			}
-
-			return this.rowEditorActionPanel;
-		},
-
-		/**
-		 * @private
-		 */
-		showRowEditorActionsPanel()
-		{
-			const panel = this.getRowEditorActionPanel();
-			BX.Dom.append(panel, this.actionPanel.getPanel());
-		},
-
-		/**
-		 * @private
-		 */
-		hideRowEditorActionsPanel()
-		{
-			BX.Dom.remove(this.getRowEditorActionPanel());
 		},
 
 		/**

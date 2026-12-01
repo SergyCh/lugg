@@ -14,18 +14,17 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content/src/search', (requi
 
 	class Search
 	{
+		/** @type {CheckInV2SearchProps['onShow']|null} */
 		#onShow = null;
+		/** @type {CheckInV2SearchProps['onHide']|null} */
 		#onHide = null;
+		/** @type {CheckInV2SearchProps['onSearch']|null} */
 		#onSearch = null;
+		/** @type {CheckInV2SearchProps['onCancel']|null} */
 		#onCancel = null;
 
 		/**
-		 * @param {Object} props
-		 * @param {PageManager} props.layout
-		 * @param {function} props.onShow
-		 * @param {function} props.onHide
-		 * @param {function} props.onSearch
-		 * @param {function} props.onCancel
+		 * @param {CheckInV2SearchProps} props
 		 */
 		constructor(props)
 		{
@@ -61,25 +60,39 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content/src/search', (requi
 				onSearch: this.#handleSearch.bind(this),
 				onCancel: this.#handleCancel.bind(this),
 			});
+			// SearchLayout does not dispatch onSearch for one- or two-character queries.
+			this.searchLayout.nativeSearchField.on('textChanged', ({ text = '' }) => {
+				if (text.trim().length < MIN_SEARCH_LENGTH && this.isActive())
+				{
+					this.#handleSearch({ text });
+				}
+			});
 
 			this.wasActive = false;
 		}
 
+		/** @return {ReturnType<SearchLayout['getSearchButton']>|null} */
 		getSearchButton()
 		{
 			return this.searchLayout?.getSearchButton() ?? null;
 		}
 
+		/** @return {void} */
 		close()
 		{
 			this.searchLayout?.close();
 		}
 
+		/** @return {boolean} */
 		isActive()
 		{
 			return this.searchText.length >= MIN_SEARCH_LENGTH;
 		}
 
+		/**
+		 * @param {CheckInV2SearchEmployee} employee
+		 * @return {boolean}
+		 */
 		matchesEmployee(employee)
 		{
 			if (!this.isActive())
@@ -99,16 +112,22 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content/src/search', (requi
 			);
 		}
 
+		/** @return {void} */
 		#handleShow()
 		{
 			this.#onShow?.();
 		}
 
+		/** @return {void} */
 		#handleHide()
 		{
 			this.#onHide?.();
 		}
 
+		/**
+		 * @param {{ text?: string|null }} params
+		 * @return {void}
+		 */
 		#handleSearch({ text })
 		{
 			this.searchText = (text || '').trim();
@@ -125,6 +144,7 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content/src/search', (requi
 			}
 		}
 
+		/** @return {void} */
 		#handleCancel()
 		{
 			this.searchText = '';

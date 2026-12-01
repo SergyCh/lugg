@@ -18,7 +18,12 @@ use Bitrix\UI\EntitySelector\Item;
 use Bitrix\UI\EntitySelector\SearchQuery;
 use Bitrix\UI\EntitySelector\Tab;
 
-// Not final: unit tests subclass to override the LicenseService seam.
+/**
+ * A deleted base is out of the dialog for the same reason an archived one is: nothing new is written
+ * pointing at it.
+ *
+ * Not final: unit tests subclass to override the LicenseService seam.
+ */
 class CollectionProvider extends BaseProvider
 {
 	public const ENTITY_ID = 'note-collection';
@@ -73,13 +78,15 @@ class CollectionProvider extends BaseProvider
 			return [];
 		}
 
-		$rows = CollectionTable::query()
+		$query = CollectionTable::query()
 			->setSelect(['ID', 'NAME'])
 			->whereIn('ID', $allowedIds)
 			->where('IS_ARCHIVED', 'N')
+			->whereNull('TRASHED_AT')
 			->setOrder(['NAME' => 'ASC'])
-			->exec()
 		;
+
+		$rows = $query->exec();
 
 		$items = [];
 		while ($row = $rows->fetch())
@@ -105,6 +112,7 @@ class CollectionProvider extends BaseProvider
 		$query = CollectionTable::query()
 			->setSelect(['ID', 'NAME'])
 			->where('IS_ARCHIVED', 'N')
+			->whereNull('TRASHED_AT')
 			->setOrder(['UPDATED_AT' => 'DESC', 'ID' => 'DESC'])
 			->setLimit(self::RECENT_LIMIT)
 		;
@@ -140,6 +148,7 @@ class CollectionProvider extends BaseProvider
 		$query = CollectionTable::query()
 			->setSelect(['ID', 'NAME'])
 			->where('IS_ARCHIVED', 'N')
+			->whereNull('TRASHED_AT')
 			->whereLike('NAME', $queryText . '%')
 			->setOrder(['NAME' => 'ASC'])
 			->setLimit(self::SEARCH_LIMIT)
@@ -182,9 +191,19 @@ class CollectionProvider extends BaseProvider
 				// DS accent token; resolves against the popup design-system context (light/dark)
 				// since entity-selector writes bgColor as inline style on an element inside that scope.
 				'bgColor' => 'var(--ui-color-design-filled-bg)',
-				// Tuned for compactView (22px box): icon-set tokens render ~18px icon with ~14px visible glyph;
-				// match that visual size so the collection icon aligns with document/task glyphs.
-				'bgSize' => '14px',
+				// Share of the avatar box rather than a fixed size. Icon-set neighbours draw at 20/32 of the
+				// box with art covering about 2/3 of that, leaving ~12.5px visible; 44% puts this width-driven
+				// 16:15 asset at the same height.
+				'bgSize' => '44%',
+			],
+			// A TagSelector tag (note.ui.collection-picker) inherits item avatarOptions unless the tag
+			// carries its own, and its avatar box is 21px, 18px in --air, against the dialog's 32px —
+			// a box share resolves far too small there. Keep the tag at the size it had.
+			'tagOptions' => [
+				'avatarOptions' => [
+					'bgColor' => 'var(--ui-color-design-filled-bg)',
+					'bgSize' => '14px',
+				],
 			],
 		]);
 	}

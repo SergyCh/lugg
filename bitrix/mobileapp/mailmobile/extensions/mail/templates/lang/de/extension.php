@@ -1,0 +1,23 @@
+<?php
+$MESS['MAILMOBILE_MAIL_TEMPLATES_ALL_TITLE'] = 'Alle Vorlagen';
+$MESS['MAILMOBILE_MAIL_TEMPLATES_APPLY_DESCRIPTION'] = 'Die E-Mail enthält bereits Text.';
+$MESS['MAILMOBILE_MAIL_TEMPLATES_APPLY_TITLE'] = 'Wählen Sie aus, wie Sie die Vorlage anwenden möchten';
+$MESS['MAILMOBILE_MAIL_TEMPLATES_BODY'] = 'Vorlagentext';
+$MESS['MAILMOBILE_MAIL_TEMPLATES_CANCEL'] = 'Abbrechen';
+$MESS['MAILMOBILE_MAIL_TEMPLATES_CREATE'] = 'Vorlage erstellen';
+$MESS['MAILMOBILE_MAIL_TEMPLATES_CRM_UNAVAILABLE'] = 'Diese Vorlage ist nur in CRM verfügbar.';
+$MESS['MAILMOBILE_MAIL_TEMPLATES_EMPTY_DESCRIPTION'] = 'Verfügbare Vorlagen werden hier angezeigt.';
+$MESS['MAILMOBILE_MAIL_TEMPLATES_EMPTY_TITLE'] = 'Keine Vorlagen';
+$MESS['MAILMOBILE_MAIL_TEMPLATES_INSERT'] = 'Vorlage einfügen';
+$MESS['MAILMOBILE_MAIL_TEMPLATES_LOAD_ERROR_DESCRIPTION'] = 'Prüfen Sie Ihren Internetzugang und versuchen Sie es erneut.';
+$MESS['MAILMOBILE_MAIL_TEMPLATES_LOAD_ERROR_TITLE'] = 'Vorlagen konnten nicht geladen werden.';
+$MESS['MAILMOBILE_MAIL_TEMPLATES_LOAD_MORE'] = 'Mehr anzeigen';
+$MESS['MAILMOBILE_MAIL_TEMPLATES_PREVIEW'] = 'Vorschau';
+$MESS['MAILMOBILE_MAIL_TEMPLATES_REPLACE'] = 'Text ersetzen';
+$MESS['MAILMOBILE_MAIL_TEMPLATES_RETRY'] = 'Erneut versuchen';
+$MESS['MAILMOBILE_MAIL_TEMPLATES_SAVE'] = 'Speichern';
+$MESS['MAILMOBILE_MAIL_TEMPLATES_SAVE_ERROR'] = 'Vorlage konnte nicht gespeichert werden';
+$MESS['MAILMOBILE_MAIL_TEMPLATES_SEARCH'] = 'Filtern und suchen';
+$MESS['MAILMOBILE_MAIL_TEMPLATES_SUBJECT'] = 'Betreff der Vorlage';
+$MESS['MAILMOBILE_MAIL_TEMPLATES_TITLE'] = 'Vorlagen';
+$MESS['MAILMOBILE_MAIL_TEMPLATES_UNAVAILABLE'] = 'Diese Vorlage kann nicht angewendet werden.';

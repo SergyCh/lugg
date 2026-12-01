@@ -39,6 +39,12 @@ export const ActionMenuButton = {
 		},
 	},
 	emits: ['open', 'close'],
+	data()
+	{
+		return {
+			expanded: false,
+		};
+	},
 	computed: {
 		triggerIcon(): string
 		{
@@ -83,7 +89,14 @@ export const ActionMenuButton = {
 			this.service?.open(items, target, {
 				key: String(this.menuKey || ''),
 				popupClass: this.popupClass,
+				onClose: () => {
+					this.expanded = false;
+				},
 			});
+
+			// The same press can just as well have closed an open menu, so the flag is taken
+			// from the menu that is there now, not from the intent of the click.
+			this.expanded = this.service?.isOpen() === true;
 
 			this.$emit('open');
 		},
@@ -94,6 +107,8 @@ export const ActionMenuButton = {
 			type="button"
 			class="note-action-menu-trigger"
 			:aria-label="triggerLabel"
+			aria-haspopup="menu"
+			:aria-expanded="expanded ? 'true' : 'false'"
 			@click="onClick"
 		>
 			<BIcon :name="triggerIcon" :size="size" />

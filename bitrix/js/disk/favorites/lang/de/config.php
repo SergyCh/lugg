@@ -1,0 +1,26 @@
+<?php
+$MESS['DISK_FAVORITES_BULK_ADDED'] = 'Ausgewählte Dateien und Ordner wurden zu Lesezeichen hinzugefügt.';
+$MESS['DISK_FAVORITES_BULK_FAILED'] = 'Lesezeichen für die ausgewählten Dateien und Ordner konnten nicht aktualisiert werden.';
+$MESS['DISK_FAVORITES_BULK_PARTIAL'] = 'Lesezeichen konnten nicht für alle Dateien und Ordner geändert werden. Erfolgreich: #SUCCESS#, fehlgeschlagen: #FAILED#';
+$MESS['DISK_FAVORITES_BULK_REMOVED'] = 'Ausgewählte Dateien und Ordner wurden aus Lesezeichen entfernt.';
+$MESS['DISK_FAVORITES_EMPTY_TEXT'] = 'Keine passenden Dateien oder Ordner in Lesezeichen gefunden.';
+$MESS['DISK_FAVORITES_EMPTY_TITLE'] = 'Nichts gefunden';
+$MESS['DISK_FAVORITES_ERROR_RETRY'] = 'Erneut versuchen';
+$MESS['DISK_FAVORITES_ERROR_TEXT'] = 'Dateien und Ordner konnten nicht geladen werden.';
+$MESS['DISK_FAVORITES_NOTIFY_ADDED_FILE'] = 'Datei wurde zu Lesezeichen hinzugefügt.';
+$MESS['DISK_FAVORITES_NOTIFY_ADDED_FILE_NAME'] = 'Datei "#NAME#" zu Lesezeichen hinzugefügt';
+$MESS['DISK_FAVORITES_NOTIFY_ADDED_FOLDER'] = 'Ordner wurde zu Lesezeichen hinzugefügt.';
+$MESS['DISK_FAVORITES_NOTIFY_ADDED_FOLDER_NAME'] = 'Ordner "#NAME#" zu Lesezeichen hinzugefügt';
+$MESS['DISK_FAVORITES_NOTIFY_ERROR'] = 'Lesezeichen konnten nicht aktualisiert werden.';
+$MESS['DISK_FAVORITES_NOTIFY_GONE'] = 'Datei oder Ordner wurde gelöscht oder ist nicht mehr verfügbar.';
+$MESS['DISK_FAVORITES_NOTIFY_REMOVED_FILE'] = 'Datei wurde aus Lesezeichen entfernt.';
+$MESS['DISK_FAVORITES_NOTIFY_REMOVED_FILE_NAME'] = 'Datei "#NAME#" aus Lesezeichen entfernt';
+$MESS['DISK_FAVORITES_NOTIFY_REMOVED_FOLDER'] = 'Ordner wurde aus Lesezeichen entfernt.';
+$MESS['DISK_FAVORITES_NOTIFY_REMOVED_FOLDER_NAME'] = 'Ordner "#NAME#" aus Lesezeichen entfernt';
+$MESS['DISK_FAVORITES_NOTIFY_RETRY'] = 'Erneut versuchen';
+$MESS['DISK_FAVORITES_ONBOARDING_ACTION'] = 'OK';
+$MESS['DISK_FAVORITES_ONBOARDING_CLOSE_ARIA'] = 'Tipp schließen';
+$MESS['DISK_FAVORITES_ONBOARDING_TEXT'] = 'Markieren Sie Dateien und Ordner, die Sie häufig nutzen, mit einem Stern. Sie erscheinen dann im Filter "Lesezeichen".';
+$MESS['DISK_FAVORITES_ONBOARDING_TITLE'] = 'Lesezeichen für Dateien und Ordner';
+$MESS['DISK_FAVORITES_STAR_ADD_ARIA'] = 'Zu Lesezeichen hinzufügen';
+$MESS['DISK_FAVORITES_STAR_REMOVE_ARIA'] = 'Aus Lesezeichen entfernen';

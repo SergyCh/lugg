@@ -1,6 +1,10 @@
 <?php
 $MESS["BPCDA_FIELD_REQUIED"] = "Pole '#Field#' jest wymagane.";
 $MESS["BPSA_CHECK_LIST_ITEMS"] = "Lista kontrolna";
+$MESS["BPSA_CHECK_LIST_ITEMS_COUNT_ERROR"] = "Lista kontrolna nie może zawierać więcej niż #LIMIT# pozycji.";
+$MESS["BPSA_CHECK_LIST_ITEMS_COUNT_LIMITED"] = "Do listy kontrolnej dodano tylko pierwsze #LIMIT# pozycji. Nieutworzone pozycje: #COUNT#.";
+$MESS["BPSA_CHECK_LIST_ITEM_ADD_ERROR"] = "Nie można dodać pozycji nr #NUMBER# do listy kontrolnej.";
+$MESS["BPSA_CHECK_LIST_ITEM_LENGTH_ERROR"] = "Treść pozycji listy kontrolnej nie może przekraczać #LIMIT# znaków.";
 $MESS["BPSA_CREATED_BY_ERROR"] = "Twórca zadania nieokreślony.";
 $MESS["BPSA_CYCLING_ERROR_1"] = "Zadanie nie zostało utworzone, ponieważ co najmniej jedna lub więcej aktywności może spowodować nieskończoną pętlę.";
 $MESS["BPSA_TRACK_CLOSED"] = "Zadanie zamknięte #DATE#";

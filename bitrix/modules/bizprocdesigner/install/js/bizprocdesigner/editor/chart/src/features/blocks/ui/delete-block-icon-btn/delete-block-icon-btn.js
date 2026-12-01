@@ -7,7 +7,7 @@ import { type BlockId } from '../../../../shared/types';
 import { diagramStore as useDiagramStore } from '../../../../entities/blocks';
 
 type DeleteBlockIconBtnSetup = {
-	onDeleteBlock: () => void;
+	onDeleteBlock: () => Promise<void>;
 };
 
 // @vue/component
@@ -35,31 +35,22 @@ export const DeleteBlockIconBtn = {
 	setup(props, { emit }): DeleteBlockIconBtnSetup
 	{
 		const { deleteBlockById } = useBlockDiagram();
-		const { publicDraft, updateStatus } = useDiagramStore();
+		const diagramStore = useDiagramStore();
+		const { saveDraftWithStatus } = diagramStore;
 
-		function tryPublicDraft(): void
+		// The button reaches further than the top menu the lock hides: the header of the settings
+		// panel keeps it, and the panel opens over a version being viewed. Deletion is refused here,
+		// where every button of the kind goes through, rather than by each place that shows one.
+		async function onDeleteBlock(): Promise<void>
 		{
-			try
-			{
-				publicDraft();
-				updateStatus(true);
-			}
-			catch
-			{
-				updateStatus(false);
-			}
-		}
-
-		function onDeleteBlock(): Promise<void>
-		{
-			if (props.disabled)
+			if (props.disabled || diagramStore.isWriteLocked)
 			{
 				return;
 			}
 
 			deleteBlockById(props.blockId);
 			emit('deletedBlock', props.blockId);
-			tryPublicDraft();
+			await saveDraftWithStatus();
 		}
 
 		return {

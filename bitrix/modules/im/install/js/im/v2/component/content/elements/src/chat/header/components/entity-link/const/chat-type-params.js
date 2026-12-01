@@ -34,4 +34,7 @@ export const ParamsByLinkType: ChatTypeParams = {
 	[ChatEntityLinkType.dynamic]: {
 		loc: Loc.getMessage('IM_CONTENT_CHAT_HEADER_OPEN_DYNAMIC_ELEMENT'),
 	},
+	[ChatEntityLinkType.vibecodeApp]: {
+		loc: Loc.getMessage('IM_CONTENT_CHAT_HEADER_OPEN_VIBECODE_APP'),
+	},
 };

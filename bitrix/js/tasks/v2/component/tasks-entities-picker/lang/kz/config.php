@@ -1,0 +1,4 @@
+<?php
+$MESS['TASKS_V2_ENTITIES_PICKER_LOADED_MORE_PLURAL_0'] = 'Тағы #COUNT# элемент жүктелді';
+$MESS['TASKS_V2_ENTITIES_PICKER_LOADED_MORE_PLURAL_1'] = 'Тағы #COUNT# элемент жүктелді';
+$MESS['TASKS_V2_ENTITIES_PICKER_LOADED_MORE_PLURAL_2'] = 'Тағы #COUNT# элемент жүктелді';

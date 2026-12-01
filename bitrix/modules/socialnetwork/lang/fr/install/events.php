@@ -111,12 +111,12 @@ $MESS["SONET_LOG_NEW_ENTRY_DESC"] = "#EMAIL_TO# - e-mail du destinataire du mess
 #URL_ID# - URL d'affichage du message
 ";
 $MESS["SONET_LOG_NEW_ENTRY_NAME"] = "Nouveau message ajouté";
-$MESS["SONET_NEW_EVENT_DESC"] = "#ENTITY_ID# - ID source de l'évènement
+$MESS["SONET_NEW_EVENT_DESC"] = "#ENTITY_ID# - ID source de l'événement
 #LOG_DATE# - Date d'enregistrement
 #TITLE# - Intitulé
 #MESSAGE# - Message
 #URL# - Adresse
-#ENTITY# - Lieu d'enregistrement de l'évènement
+#ENTITY# - Lieu d'enregistrement de l'événement
 #SUBSCRIBER_NAME# - Prénom du destinataire
 #SUBSCRIBER_LAST_NAME# - Nom du destinataire
 #SUBSCRIBER_EMAIL# - Adresse emaildu destinataire
@@ -149,7 +149,7 @@ Vous pouvez ouvrir le site en cliquant sur le lien suivant :
 http://#SERVER_NAME##URL#
 
 Cette notification a été générée automatiquement.";
-$MESS["SONET_NEW_EVENT_GROUP_NAME"] = "Un nouvel Evénement du Groupe";
+$MESS["SONET_NEW_EVENT_GROUP_NAME"] = "Un nouvel Événement du Groupe";
 $MESS["SONET_NEW_EVENT_GROUP_SUBJECT"] = "#SITE_NAME# : Nouvel événement de groupe";
 $MESS["SONET_NEW_EVENT_MESSAGE"] = "Message venu du #SITE_NAME#
 ------------------------------------------
@@ -164,12 +164,12 @@ Le site a subi les modifications suivantes :
 #MESSAGE#
 ------------------------------------------
 
-Pour accéder à la page de l'évènement, veuillez cliquez sur le lien :
+Pour accéder à la page de l'événement, veuillez cliquez sur le lien :
 
 #URL#
 Ce message a été généré automatiquement.";
-$MESS["SONET_NEW_EVENT_NAME"] = "Ajouter un évènement";
-$MESS["SONET_NEW_EVENT_SUBJECT"] = "#SITE_NAME# : #ENTITY# - Nouvel évènement dans #ENTITY_TYPE#";
+$MESS["SONET_NEW_EVENT_NAME"] = "Ajouter un événement";
+$MESS["SONET_NEW_EVENT_SUBJECT"] = "#SITE_NAME# : #ENTITY# - Nouvel événement dans #ENTITY_TYPE#";
 $MESS["SONET_NEW_EVENT_USER_DESC"] = "#ENTITY_ID# - ID utilisateur
 #LOG_DATE# - Date de l'enregistrement
 #TITLE# - Intitulé
@@ -197,8 +197,8 @@ Pour visiter le site veuillez suivre le lien :
 http://#SERVER_NAME##URL#
 
 This is an automatically generated notification.";
-$MESS["SONET_NEW_EVENT_USER_NAME"] = "Nouvel évènement de l'utilisateur";
-$MESS["SONET_NEW_EVENT_USER_SUBJECT"] = "#SITE_NAME# : Nouvel évènement utilisateur";
+$MESS["SONET_NEW_EVENT_USER_NAME"] = "Nouvel événement de l'utilisateur";
+$MESS["SONET_NEW_EVENT_USER_SUBJECT"] = "#SITE_NAME# : Nouvel événement utilisateur";
 $MESS["SONET_NEW_MESSAGE_DESC"] = "#MESSAGE_ID# - ID message
 #USER_ID# - ID utilisateur
 #USER_NAME# - Prénom de l'utilisateur

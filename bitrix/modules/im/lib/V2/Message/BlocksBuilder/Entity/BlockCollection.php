@@ -19,7 +19,7 @@ class BlockCollection extends Registry implements \JsonSerializable
 
 		foreach ($this as $block)
 		{
-			$result[] = $block->jsonSerialize();
+			$result[] = self::addSharedFields($block, $block->jsonSerialize());
 		}
 
 		return $result;
@@ -31,10 +31,26 @@ class BlockCollection extends Registry implements \JsonSerializable
 
 		foreach ($this as $block)
 		{
-			$result[] = $block->toArray();
+			$result[] = self::addSharedFields($block, $block->toArray());
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Serialization of a block sent on its own, outside a collection - a pull event of a single element.
+	 * The flag has to reach the client through that channel too: an element returned back to
+	 * Element.update replaces the stored one, and the same element must not mean two different things
+	 * depending on the channel it came from.
+	 */
+	public static function serializeBlock(?AbstractBlock $block): ?array
+	{
+		if ($block === null)
+		{
+			return null;
+		}
+
+		return self::addSharedFields($block, $block->jsonSerialize());
 	}
 
 	public function getPayloadText(): string
@@ -42,6 +58,11 @@ class BlockCollection extends Registry implements \JsonSerializable
 		$result = '';
 		foreach ($this as $block)
 		{
+			if ($block->isService())
+			{
+				continue;
+			}
+
 			$text = $block->getPayloadText();
 			if (!empty($text))
 			{
@@ -50,6 +71,60 @@ class BlockCollection extends Registry implements \JsonSerializable
 		}
 
 		return $this->filterPayloadText(trim($result));
+	}
+
+	/**
+	 * @param array<int, string> $namesById
+	 */
+	public function fillFileNames(array $namesById): void
+	{
+		foreach ($this as $block)
+		{
+			$block->fillFileNames($namesById);
+		}
+	}
+
+	/**
+	 * Fields that belong to every block type are merged here instead of being repeated in each block
+	 * serialization. Blocks without them keep their payload untouched.
+	 */
+	protected static function addSharedFields(AbstractBlock $block, array $blockPayload): array
+	{
+		return self::addFooter($block, self::addServiceFlag($block, $blockPayload));
+	}
+
+	/**
+	 * The gap rides along with the footer and only with it: a step named on a block that draws no
+	 * footer has nothing to space apart, and keeping it in the payload would leave the clients
+	 * holding a value they can do nothing with.
+	 */
+	protected static function addFooter(AbstractBlock $block, array $blockPayload): array
+	{
+		$footer = $block->getFooter()->toArray();
+		if ($footer === null)
+		{
+			return $blockPayload;
+		}
+
+		$blockPayload[Field::Footer->value] = $footer;
+
+		$spacing = $block->getFooterSpacing();
+		if ($spacing !== null)
+		{
+			$blockPayload[Field::FooterSpacing->value] = $spacing;
+		}
+
+		return $blockPayload;
+	}
+
+	protected static function addServiceFlag(AbstractBlock $block, array $blockPayload): array
+	{
+		if ($block->isService())
+		{
+			$blockPayload[Field::IsService->value] = true;
+		}
+
+		return $blockPayload;
 	}
 
 	protected function filterPayloadText(string $text): string
@@ -88,6 +163,23 @@ class BlockCollection extends Registry implements \JsonSerializable
 		foreach ($this as $block)
 		{
 			$files[] = $block->getFiles();
+		}
+
+		return array_merge(...$files);
+	}
+
+	/**
+	 * @return int[]
+	 */
+	public function getFilesOfType(BlockType $type): array
+	{
+		$files = [];
+		foreach ($this as $block)
+		{
+			if ($block::getType() === $type)
+			{
+				$files[] = $block->getFiles();
+			}
 		}
 
 		return array_merge(...$files);

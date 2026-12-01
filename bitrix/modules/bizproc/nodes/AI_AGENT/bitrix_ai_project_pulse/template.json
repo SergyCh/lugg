@@ -11,7 +11,8 @@
             "Required": 1,
             "Multiple": 0,
             "Options": null,
-            "Default": ""
+            "Default": "",
+            "Source": "SetupTemplateActivity"
         },
         "BotName": {
             "Name": "###BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_NAME_5###",
@@ -29,7 +30,8 @@
             "Required": 1,
             "Multiple": 0,
             "Options": null,
-            "Default": "10:00 [0]"
+            "Default": "10:00 [0]",
+            "Source": "SetupTemplateActivity"
         },
         "Prompt": {
             "Name": "###BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_NAME_6###",
@@ -38,7 +40,8 @@
             "Required": 0,
             "Multiple": 0,
             "Options": null,
-            "Default": "###BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_DEFAULT_1###"
+            "Default": "###BIZPROC_NODES_BITRIX_AI_PROJECT_PULSE_DEFAULT_1###",
+            "Source": "SetupTemplateActivity"
         }
     },
     "TEMPLATE": [

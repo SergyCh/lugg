@@ -9,9 +9,11 @@ use Bitrix\Tasks\Flow\Integration\AI\Event\EfficiencyListener;
 use Bitrix\Tasks\Internals\Task\Event\View\OnTaskFirstViewEvent;
 use Bitrix\Tasks\Onboarding\Event\AddTaskEventListener;
 use Bitrix\Tasks\Onboarding\Event\DeleteTaskEventListener;
+use Bitrix\Tasks\Onboarding\Event\OnboardingCounterListener;
 use Bitrix\Tasks\Onboarding\Event\ExpiredSoonEventListener;
 use Bitrix\Tasks\Onboarding\Event\UpdateTaskEventListener;
 use Bitrix\Tasks\Onboarding\Event\ViewTaskEventListener;
+use Bitrix\Tasks\Replication\EventHandler\OnTaskCompleted\AfterCompletionReplicationHandler;
 use Bitrix\Tasks\V2\Internal\EventHandler\AccessRequest;
 use Bitrix\Tasks\V2\Internal\EventHandler\Reminder;
 
@@ -57,6 +59,13 @@ $eventManager->addEventHandler(
 
 $eventManager->addEventHandler(
 	'tasks',
+	'onTaskAdd',
+	static fn (int $taskId, array $fields, array $parameters = []): EventResult
+		=> OnboardingCounterListener::getInstance()->onTaskAdd($taskId, $fields, $parameters)
+);
+
+$eventManager->addEventHandler(
+	'tasks',
 	'onTaskFirstView',
 	static fn (OnTaskFirstViewEvent $event): EventResult
 		=> ViewTaskEventListener::getInstance()->onTaskView($event)
@@ -97,6 +106,20 @@ $eventManager->addEventHandler(
 		$after = $event->getParameter('after');
 
 		Reminder::onTaskUpdate($before, $after);
+	}
+);
+// endregion
+
+// region regular after_completion
+$eventManager->addEventHandler(
+	'tasks',
+	'onTaskUpdateInternal',
+	static function (Event $event): void
+	{
+		$before = $event->getParameter('before');
+		$after = $event->getParameter('after');
+
+		AfterCompletionReplicationHandler::onTaskUpdate($before, $after);
 	}
 );
 // endregion

@@ -12,4 +12,4 @@ $MESS["SALE_DOCUMENT_SALEORDER_ITEM_FIELD_PRICE_CURRENCY"] = "Verkaufspreiswähr
 $MESS["SALE_DOCUMENT_SALEORDER_ITEM_FIELD_PRODUCT_ID"] = "Produkt-ID";
 $MESS["SALE_DOCUMENT_SALEORDER_ITEM_FIELD_STORE_ID"] = "Lager-ID";
 $MESS["SALE_DOCUMENT_SALEORDER_ITEM_TABLE"] = "Elemente der Bestandsobjekte des Verkaufs";
-$MESS["SALE_DOCUMENT_SALEORDER_ITEM_TABLE_DESCRIPTION_FULL"] = "Beinhaltet die Informationen über Elemente der Bestandsobjekte des Vertriebs.";
+$MESS["SALE_DOCUMENT_SALEORDER_ITEM_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Daten zu Warenpositionen in Verkaufsdokumenten: Waren, Menge, Preise, Selbstkosten, Währungen und Versandlager.";

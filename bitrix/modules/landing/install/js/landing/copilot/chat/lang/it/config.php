@@ -1,0 +1,5 @@
+<?php
+$MESS["LANDING_COPILOT_CHAT_BOT_TITLE_MSGVER_2"] = "Web designer di #COPILOT_NAME#";
+$MESS["LANDING_COPILOT_CHAT_INPUT_PLACEHOLDER"] = "Inserisci un suggerimento";
+$MESS["LANDING_COPILOT_CHAT_SUBTITLE"] = "Crea il tuo sito in pochi minuti";
+$MESS["LANDING_COPILOT_CHAT_TITLE_MSGVER_2"] = "Web designer di #COPILOT_NAME#";

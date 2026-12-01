@@ -167,7 +167,7 @@ class LogoutService
 	private function setDeviceLostFlag(): void
 	{
 		$personalOtp = (new OtpSettings())->getPersonalSettingsByUserId((int)$this->user->getId());
-		if ($personalOtp?->isPushType())
+		if ($personalOtp?->hasConnectedPushDevice())
 		{
 			(new DeviceReconnect())->markLost();
 		}

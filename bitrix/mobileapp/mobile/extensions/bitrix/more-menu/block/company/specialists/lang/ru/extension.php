@@ -1,13 +1,13 @@
 <?php
 $MESS['MORE_MENU_COMPANY_SPECIALISTS_TITLE'] = 'Интеграторы';
 $MESS['MORE_MENU_COMPANY_SPECIALISTS_TITLE_RENAMED'] = 'Специалисты по внедрению';
-$MESS['MORE_MENU_COMPANY_SPECIALISTS_PROMO_TITLE'] = 'Пригласить интегратора';
-$MESS['MORE_MENU_COMPANY_SPECIALISTS_PROMO_TITLE_RENAMED'] = 'Пригласить специалиста по внедрению';
-$MESS['MORE_MENU_COMPANY_SPECIALISTS_PROMO_SUBTITLE'] = 'Эксперт настроит под ваши задачи';
+$MESS['MORE_MENU_COMPANY_SPECIALISTS_PROMO_TITLE'] = 'Интеграторы';
+$MESS['MORE_MENU_COMPANY_SPECIALISTS_PROMO_TITLE_RENAMED'] = 'Специалисты по внедрению';
+$MESS['MORE_MENU_COMPANY_SPECIALISTS_PROMO_SUBTITLE'] = 'Эксперты настроят Битрикс24 под процессы компании';
 $MESS['MORE_MENU_COMPANY_SPECIALISTS_INVITE'] = 'Пригласить';
 
 $MESS['MORE_MENU_COMPANY_SPECIALISTS_INVITE_TITLE'] = 'Пригласить интегратора';
-$MESS['MORE_MENU_COMPANY_SPECIALISTS_INVITE_TITLE_RENAMED'] = 'Пригласить специалиста по внедрению';
+$MESS['MORE_MENU_COMPANY_SPECIALISTS_INVITE_TITLE_RENAMED'] = 'Пригласить специалиста';
 $MESS['MORE_MENU_COMPANY_SPECIALISTS_INVITE_EMAIL_LABEL'] = 'Email интегратора';
 $MESS['MORE_MENU_COMPANY_SPECIALISTS_INVITE_EMAIL_LABEL_RENAMED'] = 'Email специалиста по внедрению';
 $MESS['MORE_MENU_COMPANY_SPECIALISTS_INVITE_HINT'] = 'В вашем Битрикс24 может храниться важная информация: персональные данные сотрудников и клиентов, финансовые и юридические документы. Обращайтесь только к официальным партнёрам Битрикс24';

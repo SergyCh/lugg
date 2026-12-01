@@ -70,6 +70,10 @@ jn.define('more-menu/utils', (require, exports, module) => {
 	 */
 	const getCounterValue = (counters, item) => {
 		const counterName = item?.params?.counter;
+		if (counterName === 'total_invitation')
+		{
+			return counters.wait_confirmation ?? 0;
+		}
 
 		if (counterName && counters[counterName] !== undefined)
 		{
@@ -85,7 +89,9 @@ jn.define('more-menu/utils', (require, exports, module) => {
 			return;
 		}
 
-		const { path, title, params = {} } = item;
+		const { path, title, params = {}, id } = item;
+
+		BX.postComponentEvent('onOpenMenuItem', [id]);
 
 		if (params?.analytics && MoreMenuAnalytics.isValidAnalyticsData(params.analytics))
 		{
@@ -148,16 +154,34 @@ jn.define('more-menu/utils', (require, exports, module) => {
 		}
 	};
 
-	const getMenuCounters = (canInvite, passedCounters = null) => {
+	const getMenuCounters = (canInvite, passedCounters = null, assignmentNotification = null) => {
 		const counters = isEmpty(passedCounters) ? getCountersFromStorage() : passedCounters;
 		const { total_invitation: totalInvitation } = counters;
 
 		return {
 			...counters,
 			menu_invite: totalInvitation === 0 && canInvite && Tourist.firstTime('visit_invitations') ? 1 : 0,
-			menu_tab_presets: Tourist.firstTime('visited_tab_presets') ? 1 : 0,
+			menu_tab_presets: (Tourist.firstTime('visited_tab_presets') || assignmentNotification?.token) ? 1 : 0,
 		};
 	};
+
+	const mergeMenuCounters = (counters, incoming, assignmentNotification) => {
+		const merged = { ...counters, ...incoming };
+		if (assignmentNotification?.token)
+		{
+			merged.menu_tab_presets = 1;
+		}
+
+		return merged;
+	};
+
+	const matchesAssignmentAcknowledgement = (notification, event, siteId) => (
+		Boolean(notification?.token)
+		&& event?.token === notification.token
+		&& event?.siteId === String(siteId)
+	);
+
+	const getWhatsNewCounter = () => selectNewCount(store.getState()) ?? 0;
 
 	const updateMenuBadgeCounter = (menuList, counters, whatsNewCounter = null) => {
 		if (!Array.isArray(menuList) || !counters)
@@ -168,28 +192,31 @@ jn.define('more-menu/utils', (require, exports, module) => {
 		try
 		{
 			const updatedSections = getUpdateSectionsWithCounters(menuList, counters);
-			let totalCounter = calculateTotalCounter(updatedSections, counters);
+			const countersWithoutInvitation = { ...counters, total_invitation: 0, wait_confirmation: 0 };
+			let totalCounter = calculateTotalCounter(updatedSections, countersWithoutInvitation);
 
-			const { total_invitation, menu_invite, menu_tab_presets } = counters;
+			const {
+				wait_confirmation: waitConfirmation,
+				menu_invite: menuInvite,
+				menu_tab_presets: menuTabPresets,
+			} = counters;
 
-			if (Type.isNumber(total_invitation))
+			if (Type.isNumber(waitConfirmation))
 			{
-				totalCounter += total_invitation;
+				totalCounter += waitConfirmation;
 			}
 
-			if (Type.isNumber(menu_invite))
+			if (Type.isNumber(menuInvite))
 			{
-				totalCounter += menu_invite;
+				totalCounter += menuInvite;
 			}
 
-			if (Type.isNumber(menu_tab_presets))
+			if (Type.isNumber(menuTabPresets))
 			{
-				totalCounter += menu_tab_presets;
+				totalCounter += menuTabPresets;
 			}
 
-			const whatsNewCount = Type.isNumber(whatsNewCounter)
-				? whatsNewCounter
-				: (selectNewCount(store.getState()) ?? 0);
+			const whatsNewCount = Type.isNumber(whatsNewCounter) ? whatsNewCounter : getWhatsNewCounter();
 
 			if (whatsNewCount > 0)
 			{
@@ -208,7 +235,11 @@ jn.define('more-menu/utils', (require, exports, module) => {
 		getUpdateSectionsWithCounters,
 		calculateTotalCounter,
 		handleItemClick,
+		getCountersFromStorage,
 		getMenuCounters,
+		mergeMenuCounters,
+		matchesAssignmentAcknowledgement,
+		getWhatsNewCounter,
 		updateMenuBadgeCounter,
 	};
 });

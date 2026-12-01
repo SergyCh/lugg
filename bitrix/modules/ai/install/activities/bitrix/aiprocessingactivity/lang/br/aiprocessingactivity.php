@@ -1,2 +1,24 @@
 <?php
+$MESS["AI_PROCESSING_ACTIVITY_CONTENT_BLOCK_EMPTY"] = "Provedor de IA não selecionado";
+$MESS["AI_PROCESSING_ACTIVITY_DISABLED"] = "Número máximo de consultas excedido. Tente novamente mais tarde.";
+$MESS["AI_PROCESSING_ACTIVITY_EMPTY_ENGINE"] = "Provedor de IA não selecionado.";
+$MESS["AI_PROCESSING_ACTIVITY_EMPTY_PROMPT"] = "O prompt de IA não está especificado.";
+$MESS["AI_PROCESSING_ACTIVITY_EMPTY_RETURN_TYPE"] = "Formato de resposta incorreto.";
+$MESS["AI_PROCESSING_ACTIVITY_ENGINE_NOT_FOUND"] = "O provedor de IA selecionado não está disponível.";
 $MESS["AI_PROCESSING_ACTIVITY_EXECUTION_TIMEOUT_ERROR"] = "A resposta do agente de IA expirou. Tente novamente mais tarde.";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_ENGINE_NAME"] = "Provedor de IA";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_JSON_SCHEMA_DESC"] = "Descreva a estrutura JSON esperada. Este campo é obrigatório se o formato de resposta \"Esquema JSON estrito\" for selecionado.";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_JSON_SCHEMA_NAME"] = "Resultado do esquema JSON";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_PROMPT_NAME"] = "Prompt";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_RETURN_TYPE"] = "Formato de resposta";
+$MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_INVALID"] = "Esquema JSON incorreto (erro de sintaxe ou formato não suportado).";
+$MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_REQUIRED"] = "Esquema JSON não especificado para o formato de resposta selecionado.";
+$MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_TEMPLATE_BTN"] = "Aplicar modelo";
+$MESS["AI_PROCESSING_ACTIVITY_MODULE_NOT_INSTALLED"] = "O módulo \"Integração de IA\" não está instalado.";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_ERROR"] = "Não foi possível enfileirar a tarefa. Erro: #ERROR#.";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_FAIL"] = "Não foi possível processar a tarefa enfileirada: #MESSAGE# (#CODE#).";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_RESULT"] = "O prompt de IA foi processado. Resultado: #RESULT#.";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_UNEXPECTED_FAIL"] = "Não foi possível processar a tarefa enfileirada. Desculpe, algo deu errado.";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_UNEXPECTED_RESULT"] = "Não é possível exibir o resultado do processamento do prompt de IA no formato necessário.";
+$MESS["AI_PROCESSING_ACTIVITY_RETURN_TYPE_JSON"] = "Esquema JSON estrito";
+$MESS["AI_PROCESSING_ACTIVITY_RETURN_TYPE_STRING"] = "Texto";

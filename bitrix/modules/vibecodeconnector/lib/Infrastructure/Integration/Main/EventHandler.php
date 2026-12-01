@@ -23,7 +23,7 @@ final class EventHandler
 		{
 			$currentUserId = (int)CurrentUser::get()->getId();
 			$availabilityService = new AvailabilityService();
-			if (!$availabilityService->isAvailableForUser($currentUserId))
+			if ($currentUserId <= 0 || !$availabilityService->isEnabled())
 			{
 				return;
 			}

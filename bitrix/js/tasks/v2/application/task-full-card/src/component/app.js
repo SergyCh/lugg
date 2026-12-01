@@ -1,4 +1,4 @@
-import { Reflection, Runtime, Loc, Event, Type } from 'main.core';
+import { Reflection, Runtime, Loc, Event } from 'main.core';
 import { EventEmitter, BaseEvent } from 'main.core.events';
 import { Notifier } from 'ui.notification-manager';
 import { renderSkeleton } from 'ui.system.skeleton';
@@ -10,6 +10,7 @@ import { analytics } from 'tasks.v2.lib.analytics';
 import { Core } from 'tasks.v2.core';
 import { idUtils } from 'tasks.v2.lib.id-utils';
 import { ahaMoments } from 'tasks.v2.lib.aha-moments';
+import { interactionSignal } from 'tasks.v2.lib.interaction-signal';
 import { CardType, ChatAction, EventName, Model, TaskField, Option, GroupType, Analytics } from 'tasks.v2.const';
 import { FieldList } from 'tasks.v2.component.elements.field-list';
 import { ContentResizer } from 'tasks.v2.component.elements.content-resizer';
@@ -63,9 +64,13 @@ import { Chat } from './chat/chat';
 import { Chips } from './chips/chips';
 import { FooterCreate } from './footer-create/footer-create';
 import { FooterEdit } from './footer-edit/footer-edit';
+import { getInitialRequireResult } from '../lib/initial-require-result';
+import { createSheetBindProps } from '../lib/sheet-bind-props';
+import { openedCards } from '../lib/opened-cards';
 import { Placeholder } from './placeholder/placeholder';
-import iconUrl from '../images/marshmallow_sad_pink_with_orange_lock.png';
-import notFoundUrl from '../images/marshmallow_confused_pink_with_blue_magnifier.png';
+import { MuteStoreMixin } from '../lib/mute-store-mixin';
+import iconUrl from '../images/marshmallow_sad_pink_with_orange_lock.webp';
+import notFoundUrl from '../images/marshmallow_confused_pink_with_blue_magnifier.webp';
 import './app.css';
 
 const UserOptions = Reflection.namespace('BX.userOptions');
@@ -104,6 +109,7 @@ export const App = {
 		UserFields,
 		CreatedDate,
 	},
+	mixins: [MuteStoreMixin],
 	provide(): Object
 	{
 		return {
@@ -111,6 +117,8 @@ export const App = {
 			analytics: this.analytics,
 			embedded: this.embedded,
 			onCloseEmbedded: this.onCloseEmbedded,
+			popupTeleportTarget: this.popupTeleportTarget,
+			focusVisible: this.focusVisible,
 			cardType: CardType.Full,
 			/** @type { TaskModel } */
 			task: computed((): TaskModel => taskService.getStoreTask(this.taskId)),
@@ -120,6 +128,8 @@ export const App = {
 			isEdit: computed((): boolean => idUtils.isReal(this.taskId)),
 			/** @type { boolean } */
 			isTemplate: computed((): boolean => idUtils.isTemplate(this.taskId)),
+			/** @type { boolean } */
+			isRegular: computed((): boolean => this.isRegular),
 		};
 	},
 	props: {
@@ -144,6 +154,36 @@ export const App = {
 			type: Function,
 			default: null,
 		},
+		openReplicationSheet: {
+			type: Boolean,
+			default: false,
+		},
+		replicationSheetSection: {
+			type: String,
+			default: '',
+		},
+		openReplicationAgenda: {
+			type: Boolean,
+			default: false,
+		},
+		replicationAgendaRange: {
+			/** @type {{ from: ?number, to: ?number }} */
+			type: Object,
+			default: null,
+		},
+		filledFields: {
+			/** @type string[] */
+			type: Array,
+			default: () => [],
+		},
+		popupTeleportTarget: {
+			type: [HTMLElement, String],
+			default: null,
+		},
+		focusVisible: {
+			type: Boolean,
+			default: true,
+		},
 	},
 	setup(): Object
 	{
@@ -157,6 +197,7 @@ export const App = {
 	{
 		return {
 			taskId: this.id,
+			isUnmounted: false,
 			isFilesSheetShown: false,
 			isDescriptionSheetShown: false,
 			isCheckListSheetShown: false,
@@ -170,6 +211,8 @@ export const App = {
 			isRemindersSheetShown: false,
 			isReplicationSheetShown: false,
 			isReplicationHistorySheetShown: false,
+			// one-shot copy of the replicationSheetSection deep link, consumed on the first open
+			requestedReplicationSection: this.replicationSheetSection,
 			isPrimaryFieldsHovered: false,
 			isSettingsPopupShown: false,
 			isTaskSettingsHintShown: false,
@@ -281,6 +324,14 @@ export const App = {
 			}
 
 			return this.stateFlags.defaultRequireResult ?? false;
+		},
+		initialRequireResult(): boolean
+		{
+			return getInitialRequireResult(
+				this.initialTask,
+				this.defaultRequireResult,
+				Core.getParams().restrictions.requiredResult.available,
+			);
 		},
 		// eslint-disable-next-line max-lines-per-function,sonarjs/cognitive-complexity
 		fields(): AppField[]
@@ -526,6 +577,7 @@ export const App = {
 						component: ReplicationChip,
 						props: {
 							isSheetShown: this.isReplicationSheetShown,
+							highlightSection: this.requestedReplicationSection,
 							sheetBindProps: this.sheetBindProps,
 						},
 						isEnabled: this.wasFilled(TaskField.Replication)
@@ -592,10 +644,7 @@ export const App = {
 		},
 		sheetBindProps(): SheetBindProps
 		{
-			return {
-				getBindElement: () => this.$refs.title,
-				getTargetContainer: () => this.$refs.main,
-			};
+			return createSheetBindProps(this.$refs);
 		},
 		primaryFields(): AppField[]
 		{
@@ -657,7 +706,6 @@ export const App = {
 		isBottomSheetShown(): boolean
 		{
 			return this.isDescriptionSheetShown
-				|| this.isFilesSheetShown
 				|| this.isCheckListSheetShown
 				|| this.isDatePlanSheetShown
 				|| this.isTimeTrackingSheetShown
@@ -712,6 +760,13 @@ export const App = {
 		isReplicateTemplate(): boolean
 		{
 			return this.isTemplate && (this.task?.replicate === true);
+		},
+		// A template with repeat on is a regular task. A draft has no repeat yet, so the regular
+		// tasks section marks its own create flow by asking for the replication field.
+		isRegular(): boolean
+		{
+			return this.isReplicateTemplate
+				|| (this.isTemplate && this.filledFields.includes(TaskField.Replication));
 		},
 		hasFilledUserFields(): boolean
 		{
@@ -789,6 +844,17 @@ export const App = {
 
 			this.renderSkeleton();
 		},
+		// The deep link names the setting the opener clicked, so the sheet points at it on that
+		// open only. Held past the first close, it re-scrolled and re-highlighted on every later
+		// open of the same card - and because the sheet lives in the card's scroll container, the
+		// card visibly jumped each time.
+		isReplicationSheetShown(isShown: boolean): void
+		{
+			if (!isShown)
+			{
+				this.requestedReplicationSection = '';
+			}
+		},
 		async isPrimaryFieldsHovered(isHovered: boolean): Promise<void>
 		{
 			if (isHovered && ahaMoments.shouldShow(Option.AhaTaskSettingsMessagePopup))
@@ -806,121 +872,19 @@ export const App = {
 	},
 	async created(): Promise<void>
 	{
-		if (!this.isEdit && !this.task)
+		this.isUnmounted = false;
+
+		try
 		{
-			const initialTemplate = {};
-			const flags = this.isTemplate ? this.templateStateFlags : this.stateFlags;
-			if (this.isTemplate)
-			{
-				initialTemplate.requireDeadlineChangeReason = false;
-				initialTemplate.allowsChangeDeadline = false;
-			}
-
-			const responsibleIds = this.initialTask.responsibleIds;
-
-			await taskService.insertStoreTask({
-				...this.initialTask,
-				id: this.taskId,
-				creatorId: Core.getParams().currentUser.id,
-				responsibleIds: responsibleIds?.length > 0 ? responsibleIds : [Core.getParams().currentUser.id],
-				deadlineTs: this.initialTask.deadlineTs ?? this.defaultDeadlineTs,
-				needsControl: flags.needsControl ?? null,
-				matchesWorkTime: flags.matchesWorkTime ?? null,
-				allowsTimeTracking: flags.allowsTimeTracking ?? null,
-				requireResult: Core.getParams().restrictions.requiredResult.available && this.defaultRequireResult,
-				allowsChangeDeadline: this.deadlineUserOption.canChangeDeadline,
-				requireDeadlineChangeReason: this.deadlineUserOption.requireDeadlineChangeReason,
-				maxDeadlineChangeDate: this.deadlineUserOption.maxDeadlineChangeDate,
-				maxDeadlineChanges: this.deadlineUserOption.maxDeadlineChanges,
-				...initialTemplate,
-			});
-
-			if (this.initialTask.copiedFromId)
-			{
-				await taskService.getCopy(this.initialTask.copiedFromId, this.taskId);
-			}
-
-			if (this.initialTask.templateId)
-			{
-				await templateService.getTask(this.initialTask.templateId, this.taskId);
-			}
-
-			analytics.sendClickCreate(this.analytics, {
-				collabId: this.group?.type === GroupType.Collab ? this.group.id : null,
-				cardType: CardType.Full,
-				viewersCount: this.initialTask?.auditorsIds?.length ?? 0,
-				coexecutorsCount: this.initialTask?.accomplicesIds?.length ?? 0,
-			});
+			await this.bootstrap();
 		}
-
-		await this.$store.dispatch(`${Model.Tasks}/clearFieldsFilled`, this.taskId);
-
-		if (this.isEdit && (!this.task || this.isPartiallyLoaded))
+		catch (error)
 		{
-			taskService.setSilentErrorMode(true);
+			// a pending chat action waits for a terminal event, so a broken bootstrap must still announce its end
+			console.error('TaskFullCard: failed to bootstrap the card', error);
 
-			const { error } = await taskService.get(this.taskId);
-
-			taskService.setSilentErrorMode(false);
-
-			this.taskGetError = error;
-
-			if (!this.isTemplate)
-			{
-				await viewersService.count(this.taskId);
-			}
+			this.announceBootstrapEnd(EventName.FullCardInitFailed, { taskId: this.taskId });
 		}
-
-		if (!this.task)
-		{
-			this.isLoading = false;
-
-			this.isAccessRequested = await taskService.isAccessRequested(this.taskId);
-
-			this.accessRequestError = this.isAccessRequested
-				? Loc.getMessage('TASKS_V2_TASK_FULL_CARD_PLACEHOLDER_ACCESS_ALREADY_REQUESTED')
-				: null
-			;
-
-			return;
-		}
-
-		this.isAccessRequested = false;
-
-		await fileService.get(this.taskId).list(this.task.fileIds);
-
-		this.isLoading = false;
-
-		if (!this.isTemplate && !this.canChangeDeadlineWithoutLimitation && this.task.maxDeadlineChanges)
-		{
-			void deadlineService.updateDeadlineChangeCount(this.task.id);
-		}
-
-		if (this.isEdit && this.task.rights.timeTracking && !this.timer)
-		{
-			void timeTrackingService.getTaskWithActiveTimer();
-		}
-
-		entityTextEditor.get(
-			this.taskId,
-			EntityTextTypes.Task,
-			{ content: this.task?.description },
-		);
-
-		this.taskInitial = this.task;
-
-		if (this.isEdit)
-		{
-			analytics.sendTaskView(this.analytics, {
-				taskId: this.task?.id,
-				viewersCount: this.task?.auditorsIds?.length ?? 0,
-				coexecutorsCount: this.task?.accomplicesIds?.length ?? 0,
-			});
-		}
-
-		await Runtime.loadExtension(Core.getParams().externalExtensions);
-
-		EventEmitter.emit(EventName.FullCardInit, { task: this.task });
 	},
 	async mounted(): void
 	{
@@ -932,6 +896,8 @@ export const App = {
 	},
 	unmounted(): void
 	{
+		this.isUnmounted = true;
+
 		this.unsubscribeEvents();
 
 		if (!this.isEdit)
@@ -945,6 +911,179 @@ export const App = {
 		...mapActions(Model.Interface, [
 			'updateFullCardWidth',
 		]),
+		// eslint-disable-next-line max-lines-per-function
+		async bootstrap(): Promise<void>
+		{
+			if (!this.isEdit && !this.task)
+			{
+				const initialTemplate = {};
+				const flags = this.isTemplate ? this.templateStateFlags : this.stateFlags;
+				if (this.isTemplate)
+				{
+					initialTemplate.requireDeadlineChangeReason = false;
+					initialTemplate.allowsChangeDeadline = false;
+				}
+
+				const responsibleIds = this.initialTask.responsibleIds;
+
+				await taskService.insertStoreTask({
+					...this.initialTask,
+					id: this.taskId,
+					creatorId: Core.getParams().currentUser.id,
+					responsibleIds: responsibleIds?.length > 0 ? responsibleIds : [Core.getParams().currentUser.id],
+					deadlineTs: this.initialTask.deadlineTs ?? this.defaultDeadlineTs,
+					needsControl: flags.needsControl ?? null,
+					matchesWorkTime: flags.matchesWorkTime ?? null,
+					allowsTimeTracking: flags.allowsTimeTracking ?? null,
+					requireResult: this.initialRequireResult,
+					allowsChangeDeadline: this.deadlineUserOption.canChangeDeadline,
+					requireDeadlineChangeReason: this.deadlineUserOption.requireDeadlineChangeReason,
+					maxDeadlineChangeDate: this.deadlineUserOption.maxDeadlineChangeDate,
+					maxDeadlineChanges: this.deadlineUserOption.maxDeadlineChanges,
+					...initialTemplate,
+				});
+
+				if (this.initialTask.copiedFromId)
+				{
+					await taskService.getCopy(this.initialTask.copiedFromId, this.taskId);
+				}
+
+				if (this.initialTask.templateId)
+				{
+					await templateService.getTask(this.initialTask.templateId, this.taskId);
+				}
+
+				if (!this.analytics.skipClickCreate)
+				{
+					analytics.sendClickCreate(this.analytics, {
+						collabId: this.group?.type === GroupType.Collab ? this.group.id : null,
+						cardType: CardType.Full,
+						viewersCount: this.initialTask?.auditorsIds?.length ?? 0,
+						coexecutorsCount: this.initialTask?.accomplicesIds?.length ?? 0,
+					});
+				}
+			}
+
+			await this.$store.dispatch(`${Model.Tasks}/clearFieldsFilled`, this.taskId);
+
+			if (openedCards.shouldLoadTaskFromServer(
+				this.taskId,
+				this.isEdit,
+				this.isTemplate,
+				Boolean(this.task),
+				this.isPartiallyLoaded,
+			))
+			{
+				taskService.setSilentErrorMode(true);
+
+				const { error } = await taskService.get(this.taskId);
+
+				taskService.setSilentErrorMode(false);
+
+				this.taskGetError = error;
+
+				if (!this.isTemplate)
+				{
+					await viewersService.count(this.taskId);
+				}
+			}
+
+			if (!this.task)
+			{
+				this.isLoading = false;
+
+				this.isAccessRequested = await taskService.isAccessRequested(this.taskId);
+
+				this.accessRequestError = this.isAccessRequested
+					? Loc.getMessage('TASKS_V2_TASK_FULL_CARD_PLACEHOLDER_ACCESS_ALREADY_REQUESTED')
+					: null
+				;
+
+				this.announceBootstrapEnd(EventName.FullCardInitFailed, { taskId: this.taskId });
+
+				return;
+			}
+
+			this.isAccessRequested = false;
+
+			await fileService.get(this.taskId).list(this.task.fileIds);
+
+			this.isLoading = false;
+
+			if (!this.isTemplate && !this.canChangeDeadlineWithoutLimitation && this.task.maxDeadlineChanges)
+			{
+				void deadlineService.updateDeadlineChangeCount(this.task.id);
+			}
+
+			if (this.isEdit && this.task.rights.timeTracking && !this.timer)
+			{
+				void timeTrackingService.getTaskWithActiveTimer();
+			}
+
+			entityTextEditor.get(
+				this.taskId,
+				EntityTextTypes.Task,
+				{ content: this.task?.description },
+			);
+
+			this.taskInitial = this.task;
+
+			this.applyRequestedFilledFields();
+
+			this.openInitialField();
+
+			if (this.openReplicationSheet && this.wasFilled(TaskField.Replication))
+			{
+				void this.$nextTick(() => {
+					this.isReplicationSheetShown = true;
+				});
+			}
+
+			if (this.openReplicationAgenda && this.wasFilled(TaskField.Replication))
+			{
+				void this.$nextTick(() => {
+					this.isReplicationHistorySheetShown = true;
+				});
+			}
+
+			if (this.isEdit)
+			{
+				analytics.sendTaskView(this.analytics, {
+					taskId: this.task?.id,
+					viewersCount: this.task?.auditorsIds?.length ?? 0,
+					coexecutorsCount: this.task?.accomplicesIds?.length ?? 0,
+				});
+			}
+
+			try
+			{
+				await Runtime.loadExtension(Core.getParams().externalExtensions);
+			}
+			catch (error)
+			{
+				// external extensions are not part of the card, so their failure must not hide a loaded task
+				console.error('TaskFullCard: failed to load external extensions', error);
+			}
+
+			this.announceBootstrapEnd(EventName.FullCardInit, { task: this.task });
+
+			if (this.isUnmounted)
+			{
+				return;
+			}
+
+			interactionSignal.start(this.task.id);
+		},
+		// a card unmounted mid bootstrap has no fields left to act on, so it must not announce an init
+		announceBootstrapEnd(eventName: string, data: Object): void
+		{
+			if (this.isUnmounted)
+			{
+				return;
+			}
+
+			EventEmitter.emit(eventName, data);
+		},
 		subscribeEvents(): void
 		{
 			EventEmitter.subscribe(EventName.FullCardHasChanges, this.handleHasChanges);
@@ -973,7 +1112,6 @@ export const App = {
 			const preserved = new Set(sheetsByAction[actionName] || []);
 
 			const allSheets = [
-				'isFilesSheetShown',
 				'isDescriptionSheetShown',
 				'isCheckListSheetShown',
 				'isDatePlanSheetShown',
@@ -1032,11 +1170,52 @@ export const App = {
 		{
 			return Boolean(this.task.filledFields[fieldId]);
 		},
+		// Fields the opener asked to show unfolded: `filledFields` is derived from the task values,
+		// so a field with no value yet would otherwise stay collapsed in the chips.
+		applyRequestedFilledFields(): void
+		{
+			this.filledFields.forEach((fieldName: string) => {
+				void this.$store.dispatch(`${Model.Tasks}/setFieldFilled`, {
+					id: this.taskId,
+					fieldName,
+				});
+			});
+		},
+		openInitialField(): void
+		{
+			// Q-1 (variant A): editRepeat from the row menu opens the template with the
+			// replication sheet already open. Force it only after rights hydration and with
+			// the same gate as the field itself — a read-only/stale deep-link won't open it.
+			if (this.initialTask?.openField === TaskField.Replication && this.canForceReplicationSheet())
+			{
+				this.isReplicationSheetShown = true;
+			}
+		},
+		canForceReplicationSheet(): boolean
+		{
+			if (!this.task || !this.wasFilled(TaskField.Replication))
+			{
+				return false;
+			}
+
+			const linkedTemplate = this.task.forkedByTemplate ?? this.task.replicateTemplate;
+			const readonly = !this.task.rights.edit;
+			const disabled = this.isTemplate && (this.task.isForNewUser || idUtils.isTemplate(this.task.parentId));
+			const canOpenSheet = !this.isEdit || this.isTemplate || Boolean(linkedTemplate?.rights?.edit);
+
+			return !readonly && !disabled && canOpenSheet;
+		},
 		async addTask(): Promise<void>
 		{
 			const checklists = this.checklist;
 
-			const [id, error] = await taskService.add({ task: this.task, view: true });
+			const [id, error] = await taskService.add({
+				task: this.task,
+				view: true,
+				// SC-003 (AC-013): report the marker set by the deadline field when
+				// the user set the deadline themselves during this create session.
+				deadlineManuallySet: this.task.deadlineManuallySet === true,
+			});
 
 			if (!id)
 			{
@@ -1248,7 +1427,7 @@ export const App = {
 		{
 			if (this.$refs.skeleton)
 			{
-				let path = '/bitrix/js/tasks/v2/application/task-card/src/skeleton-full.html?v=1';
+				let path = '/bitrix/js/tasks/v2/application/task-card/src/skeleton-full.html?v=2';
 
 				if (this.embedded)
 				{
@@ -1282,6 +1461,7 @@ export const App = {
 					event: Analytics.Event.SubTaskAdd,
 					cardType: CardType.Full,
 					taskId: this.taskId,
+					task: this.task,
 				});
 			}
 			else if (checklists.length > 0)
@@ -1297,6 +1477,7 @@ export const App = {
 					checklistItemsCount,
 					cardType: CardType.Full,
 					taskId: this.taskId,
+					task: this.task,
 				});
 			}
 			else
@@ -1309,6 +1490,7 @@ export const App = {
 					event: Analytics.Event.TaskCreate,
 					cardType: CardType.Full,
 					taskId: this.taskId,
+					task: this.task,
 				});
 			}
 		},
@@ -1326,6 +1508,7 @@ export const App = {
 				event: Analytics.Event.PatternTaskCreate,
 				cardType: CardType.Full,
 				taskId: this.taskId,
+				task: this.task,
 			});
 		},
 		async requestAccess(): Promise<void>
@@ -1350,6 +1533,7 @@ export const App = {
 			class="tasks-full-card print-fit-height"
 			:class="{ '--blur': isDescriptionSheetShown }"
 			:data-task-id="taskId"
+			:aria-busy="embedded && isLoading ? 'true' : null"
 			data-task-full
 		>
 			<template v-if="task && !isPartiallyLoaded && !isLoading">
@@ -1363,7 +1547,7 @@ export const App = {
 					:style="{ width: ((isTemplate || embedded) ? '100%' : fullCardWidth + 'px'),}"
 				>
 					<div class="tasks-full-card-content" :data-task-card-scroll="taskId" ref="scrollContent">
-						<div ref="title">
+						<div class="tasks-full-card-header-holder" ref="title" data-testid="task-full-card-header">
 							<TaskHeader />
 						</div>
 						<CheckList
@@ -1416,7 +1600,7 @@ export const App = {
 									class="tasks-full-card-field-container --small-vertical-padding print-ignore"
 									data-field-container
 								>
-									<Files v-model:isSheetShown="isFilesSheetShown" :taskId :sheetBindProps/>
+									<Files :taskId/>
 								</div>
 								<div
 									v-if="wasFilled(TaskField.CheckList)"
@@ -1506,6 +1690,8 @@ export const App = {
 									<Replication
 										v-model:isSheetShown="isReplicationSheetShown"
 										v-model:isHistorySheetShown="isReplicationHistorySheetShown"
+										:highlightSection="requestedReplicationSection"
+										:agendaRange="replicationAgendaRange"
 										:sheetBindProps
 									/>
 								</div>
@@ -1552,7 +1738,11 @@ export const App = {
 						@close="tryClose"
 						ref="footerCreate"
 					/>
-					<ContentResizer v-if="!isTemplate" @endResize="handleEndResize"/>
+					<ContentResizer
+						v-if="!isTemplate"
+						:testId="'tasks-full-card-content-resizer-' + taskId"
+						@endResize="handleEndResize"
+					/>
 					<DropZone
 						v-if="isDiskModuleInstalled && !isBottomSheetShown && task.rights.edit"
 						:container="$refs.main || {}"

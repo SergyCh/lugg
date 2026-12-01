@@ -1,0 +1,53 @@
+.stafftrack-route-timeline {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-height: 0;
+	background: var(--ui-color-bg-content-primary);
+}
+
+.stafftrack-route-timeline__list {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	padding: var(--ui-space-inset-md);
+}
+
+.stafftrack-route-timeline .stafftrack-route-timeline-header {
+	padding-inline-end: calc(var(--ui-space-inset-md) + var(--ui-size-3xl));
+}
+
+.stafftrack-route-timeline.--collapsed {
+	height: auto;
+}
+
+.stafftrack-route-timeline__collapse {
+	position: absolute;
+	top: var(--ui-space-inset-sm);
+	right: var(--ui-space-inset-sm);
+	z-index: 1;
+	display: flex;
+	width: var(--ui-size-3xl);
+	height: var(--ui-size-3xl);
+	margin: 0;
+	padding: 0;
+	border: none;
+	border-radius: var(--ui-border-radius-sm);
+	background: transparent;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	--ui-icon-set__icon-color: var(--ui-color-base-3);
+}
+
+.stafftrack-route-timeline__collapse:hover {
+	background: var(--ui-color-bg-state-hover-default);
+}
+
+.stafftrack-route-timeline__collapse:focus-visible {
+	outline: 1px solid var(--ui-color-accent-main-link);
+	outline-offset: 2px;
+}

@@ -19,5 +19,7 @@ $MESS['BP_CRM_AUTOMATED_SOLUTION_CREATE_FCT_DESCR_DESCR'] = 'Триггер ср
 $MESS['BP_CRM_SMART_INVOICE_CREATE_FCT_DESCR_NAME'] = 'Создан счёт';
 $MESS['BP_CRM_SMART_INVOICE_CREATE_FCT_DESCR_DESCR'] = 'Триггер срабатывает при создании счёта';
 $MESS['BP_CRM_ENTITY_CREATE_TRIGGER_CATEGORY_ID'] = 'Воронка продаж';
+$MESS['BP_CRM_ENTITY_CREATE_TRIGGER_ENTITY_TYPE_ID'] = 'Тип созданной сущности';
+$MESS['BP_CRM_ENTITY_CREATE_TRIGGER_ENTITY_ID'] = 'Идентификатор созданной сущности';
 $MESS['BP_CRM_FCT_DOCUMENT'] = 'Документ';
 $MESS['BPFCT_DOCUMENT_EMPTY'] = 'Не заполнено обязательное поле: Документ';

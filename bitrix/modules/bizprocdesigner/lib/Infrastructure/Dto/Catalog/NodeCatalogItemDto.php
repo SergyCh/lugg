@@ -35,7 +35,14 @@ class NodeCatalogItemDto implements JsonSerializable
 		public readonly array $returnProperties,
 		public readonly array $defaultSettings,
 		public readonly bool $hasAuxPorts,
-		public readonly ?bool $relationsAvailable = null,
+		/** Whether the node is served by the unified settings panel; absent reads as `false`. */
+		public readonly bool $servedByUnifiedPanel = false,
+		/**
+		 * Whether the node offers the relations block. The verdict is two-valued on purpose: the resolver
+		 * answers "no relations" for a node whose declaration says nothing about them, so the client is
+		 * never handed an undecided state to interpret on its own.
+		 */
+		public readonly bool $relationsAvailable = false,
 		public readonly ?array $contentBlock = null,
 		public readonly ?array $contentBlockProducer = null,
 		public readonly ?array $contentBlockConsumer = null,
@@ -46,6 +53,7 @@ class NodeCatalogItemDto implements JsonSerializable
 		return [
 			'id' => $this->id,
 			'type' => $this->type,
+			'servedByUnifiedPanel' => $this->servedByUnifiedPanel,
 			'presetId' => $this->presetId,
 			'title' => $this->title,
 			'subtitle' => $this->subtitle,

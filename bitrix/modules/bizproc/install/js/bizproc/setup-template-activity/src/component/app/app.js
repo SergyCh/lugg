@@ -17,7 +17,7 @@ import { EditConstantPopupForm } from '../edit-constant-popup-form/edit-constant
 
 import { PreviewApp } from '../preview-app/preview-app';
 import { makeEmptyBlock, convertConstants } from '../../utils';
-import { ITEM_TYPES, EDITING_MODES } from '../../constants';
+import { ITEM_TYPES, EDITING_MODES, PREVIEW_PANEL_EVENT, PREVIEW_PANEL_ID } from '../../constants';
 
 import './app.css';
 
@@ -73,7 +73,7 @@ export const BlocksAppComponent = {
 	data(): { blocks: Block[] }
 	{
 		return {
-			blocks: [],
+			blocks: JSON.parse(this.serializedBlocks) ?? [],
 			isShowPreview: false,
 			initialConstantIds: new Set(),
 			editingConstant: null,
@@ -136,10 +136,13 @@ export const BlocksAppComponent = {
 
 			return new Set([...globalIds, ...localIds]);
 		},
+		previewTarget(): string
+		{
+			return `#${PREVIEW_PANEL_ID}`;
+		},
 	},
 	mounted(): void
 	{
-		this.blocks = JSON.parse(this.serializedBlocks) ?? [];
 		this.initialConstantIds = new Set(this.localConstantIds);
 
 		EventEmitter.subscribe(
@@ -150,7 +153,13 @@ export const BlocksAppComponent = {
 	},
 	beforeUnmount(): void
 	{
-		this.isShowPreview = false;
+		if (this.isShowPreview)
+		{
+			this.isShowPreview = false;
+			// the panel belongs to the editor: a form that leaves gives it back closed
+			EventEmitter.emit(PREVIEW_PANEL_EVENT, false);
+		}
+
 		EventEmitter.unsubscribe('Bizproc.SetupTemplate:Draggable:drop', this.onItemDrop);
 	},
 	unmounted()
@@ -334,10 +343,31 @@ export const BlocksAppComponent = {
 		{
 			return ELEMENT_COMPONENTS[type];
 		},
-		onToggleShowPreview(): void
+		/**
+		 * The panel the preview lives in belongs to the editor and is drawn only while the preview is
+		 * asked for, while a Teleport resolves its target once, when it mounts. So the editor is asked
+		 * first and the preview is mounted a tick later, into a panel already in the DOM; a form opened
+		 * where there is no such panel leaves the preview closed instead of mounting it nowhere.
+		 */
+		async onToggleShowPreview(): Promise<void>
 		{
-			this.isShowPreview = !this.isShowPreview;
-			EventEmitter.emit('BX.Bizproc:setuptemplateactivity:preview', this.isShowPreview);
+			if (this.isShowPreview)
+			{
+				this.isShowPreview = false;
+				EventEmitter.emit(PREVIEW_PANEL_EVENT, false);
+
+				return;
+			}
+
+			EventEmitter.emit(PREVIEW_PANEL_EVENT, true);
+			await this.$nextTick();
+
+			this.isShowPreview = document.getElementById(PREVIEW_PANEL_ID) !== null;
+			if (!this.isShowPreview)
+			{
+				// nothing to mount into: the ask goes back, or the editor keeps an empty panel open
+				EventEmitter.emit(PREVIEW_PANEL_EVENT, false);
+			}
 		},
 		onNodeSettingsSave(event): void
 		{
@@ -485,13 +515,10 @@ export const BlocksAppComponent = {
 		</div>
 
 		<Teleport
-			to="#preview-panel"
-			:disabled="!isShowPreview"
+			v-if="isShowPreview"
+			:to="previewTarget"
 		>
-			<PreviewApp
-				v-if="isShowPreview"
-				:blocks="preparedBlocks"
-			/>
+			<PreviewApp :blocks="preparedBlocks"/>
 		</Teleport>
 	`,
 };

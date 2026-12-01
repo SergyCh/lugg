@@ -86,5 +86,5 @@ $MESS["SPS_ORDER_PRICE_DELIV"] = "Coût de la livraison";
 $MESS["SPS_ORDER_PS"] = "Code du système de paiement";
 $MESS["SPS_ORDER_SITE"] = "Site";
 $MESS["SPS_ORDER_SUM"] = "Coût de la facture";
-$MESS["SPS_ORDER_TAX"] = "Total des impôts";
+$MESS["SPS_ORDER_TAX"] = "Montant de la taxe";
 $MESS["SPS_ORDER_USER_ID"] = "Code de l'acheteur";

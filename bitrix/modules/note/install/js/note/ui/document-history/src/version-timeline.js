@@ -1,16 +1,23 @@
-import { Type } from 'main.core';
+import { Dom, Type } from 'main.core';
 import { DateTimeFormat } from 'main.date';
 import { BIcon, Outline } from 'ui.icon-set.api.vue';
+import { FocusNavigator } from 'ui.a11y';
 import { NoteAvatarStack } from 'note.ui.avatar-stack';
 import { Loader } from 'note.ui.loader';
 import { HistoryApi } from './history-api';
 import { subscribeDocumentHistory, extendDocumentHistoryWatch } from './history-pull';
-import { extractErrorMessage } from './error-message';
 import { showErrorToast } from './show-error-toast';
 import { formatTime } from './format-date';
 import { positionPopoverUnderTrigger } from 'note.ui.popover-position';
 
-// [P1.T5 / P2.T4] History sidebar — the right-hand 3rd column, pushes the document content
+// The application root sets note-mobile from the server flag or the window width (note-app.js);
+// it names the layout of the page, never the mobile application.
+function isMobileLayout(): boolean
+{
+	return Dom.hasClass(document.documentElement, 'note-mobile');
+}
+
+// History sidebar - the right-hand 3rd column, pushes the document content
 // (see note.editor's document-page.js `--note-history-width` custom property), never overlays it.
 //
 // [#11/#12 rework] This sidebar no longer renders a version preview itself — clicking a
@@ -20,7 +27,7 @@ import { positionPopoverUnderTrigger } from 'note.ui.popover-position';
 // restoring, compacting and the 409 retry (SDD P1.T2) now live with the caller too. `previewVersionId`
 // is handed back down only so the currently-previewed tile can be highlighted / toggled off.
 //
-// [P2.T4] The feed (Block 2, listFeed API-04) is fetched and paginated by this component
+// The feed (Block 2, listFeed API-04) is fetched and paginated by this component
 // itself — the parent (note.editor's document-page.js) only owns open/close state, it doesn't
 // pass data in. `groups` below is an internal computed, not a prop, grouped by calendar day from
 // the flat `feedEvents` list; the shape matches the P1.T5 placeholder exactly: { key, dateLabel,
@@ -39,7 +46,7 @@ const AUTOFILL_MAX_PAGES = 20;
 // Same slack as handleBodyScroll's bottom trigger — "not scrollable" means within this of fitting.
 const SCROLL_THRESHOLD_PX = 120;
 
-// [SDD API-04 / EventVisibilityPolicy] Canonical event types, gender-neutral noun labels per
+// Canonical event types, mirroring EventVisibilityPolicy on the server, gender-neutral noun labels per
 // UI-requirements — no "Version" noun anywhere, no gendered "changed" verb forms.
 const EVENT_LABEL_KEYS = {
 	created: 'historyEventCreated',
@@ -103,7 +110,7 @@ export const VersionTimelineComponent = {
 	data()
 	{
 		return {
-			// [P2.T4] Feed state — a flat, de-duplicated accumulation of keyset pages.
+			// Feed state - a flat, de-duplicated accumulation of keyset pages.
 			feedEvents: [],
 			feedInitialized: false,
 			feedLoading: false,
@@ -129,8 +136,11 @@ export const VersionTimelineComponent = {
 		// accumulated into the feed whether the sidebar is open or closed (see handleHistoryPushEvent),
 		// so a closed-then-reopened sidebar never misses events recorded while it was closed.
 		this.historyPullDispose = null;
+		// A11Y: the element that had focus when the sidebar opened — focus returns to it on close.
+		this.focusOpener = null;
 
 		instanceCounter += 1;
+		this.titleId = `note-version-timeline-title-${instanceCounter}`;
 		this.filterPopoverId = `note-version-timeline-filter-pop-${instanceCounter}`;
 		this.filterTitleId = `note-version-timeline-filter-title-${instanceCounter}`;
 	},
@@ -151,9 +161,13 @@ export const VersionTimelineComponent = {
 			if (!nextOpen)
 			{
 				this.closeFilterPopover();
+				this.restoreOpenerFocus();
 
 				return;
 			}
+
+			this.rememberOpener();
+			this.focusPanel();
 
 			if (!this.feedInitialized)
 			{
@@ -194,11 +208,11 @@ export const VersionTimelineComponent = {
 	},
 	computed: {
 		Outline: (): typeof Outline => Outline,
-		// Mirrors the `note-mobile` signal used elsewhere in note.editor (heading-block-node-view,
-		// attachments/node-view, mention-dialog) — no dedicated prop needed.
+		// Read from the layout class rather than a prop: the class is the one signal the whole
+		// module shares.
 		isMobile(): boolean
 		{
-			return typeof document !== 'undefined' && document.documentElement.classList.contains('note-mobile');
+			return isMobileLayout();
 		},
 		// One checkbox row per allowed event type, labelled from EVENT_LABEL_KEYS — built
 		// dynamically from the server-fed `allowedTypes` (role visibility), not a fixed list.
@@ -352,7 +366,7 @@ export const VersionTimelineComponent = {
 
 			try
 			{
-				const response = await HistoryApi.listFeed({
+				const feed = await HistoryApi.listFeed({
 					documentId: this.documentId,
 					// Always fetch the full role-allowed stream; the type filter is client-side.
 					types: [],
@@ -360,7 +374,7 @@ export const VersionTimelineComponent = {
 					afterCursor: cursor,
 				});
 
-				const allowed = Array.isArray(response?.data?.allowedTypes) ? response.data.allowedTypes : [];
+				const allowed = Array.isArray(feed?.allowedTypes) ? feed.allowedTypes : [];
 				if (allowed.length > 0 && this.allowedTypes.length === 0)
 				{
 					// First response only: seed the filter with every allowed type on.
@@ -370,7 +384,7 @@ export const VersionTimelineComponent = {
 					this.filterTypes = nextFilter;
 				}
 
-				const events = Array.isArray(response?.data?.events) ? response.data.events : [];
+				const events = Array.isArray(feed?.events) ? feed.events : [];
 				const freshEvents = events.filter((event) => {
 					const id = Number(event?.id);
 					if (!Number.isInteger(id) || this.loadedEventIds.has(id))
@@ -386,13 +400,13 @@ export const VersionTimelineComponent = {
 				this.feedEvents = [...this.feedEvents, ...freshEvents];
 
 				// nextCursor is an opaque { createdAt, id } — stored and echoed back verbatim.
-				const nextCursor = response?.data?.nextCursor;
+				const nextCursor = feed?.nextCursor;
 				this.feedNextCursor = Type.isPlainObject(nextCursor) ? nextCursor : null;
 				this.feedInitialized = true;
 			}
 			catch (error)
 			{
-				showErrorToast(extractErrorMessage(error, this.messages.historyLoadError));
+				showErrorToast(error?.message || this.messages.historyLoadError);
 			}
 			finally
 			{
@@ -462,7 +476,7 @@ export const VersionTimelineComponent = {
 
 			return el.scrollHeight <= el.clientHeight + SCROLL_THRESHOLD_PX;
 		},
-		// [SDD P2.T4] Seamless infinite scroll over the keyset cursor — no "show more" button.
+		// Seamless infinite scroll over the keyset cursor - no "show more" button.
 		handleBodyScroll(event: Event): void
 		{
 			const el = event.currentTarget;
@@ -727,6 +741,86 @@ export const VersionTimelineComponent = {
 		{
 			this.$emit('close');
 		},
+		// A11Y (WCAG 2.1.2): the panel the keyboard opened closes by Esc too. The filter popover
+		// answers its own Esc first and marks the event, so only an unanswered press gets here.
+		handlePanelEscape(event: KeyboardEvent): void
+		{
+			if (event.key !== 'Escape' || event.defaultPrevented || !this.open)
+			{
+				return;
+			}
+
+			// The press is answered here and goes no further: the slider around the page closes by
+			// any Escape that reaches the document, and one press should close one thing.
+			event.preventDefault();
+			event.stopPropagation();
+			this.handleClose();
+		},
+		rememberOpener(): void
+		{
+			this.focusOpener = FocusNavigator.isFocusLost(this.$el)
+				? null
+				: FocusNavigator.getActiveElement(this.$el);
+		},
+		// A11Y (WCAG 2.4.3 Focus Order): opening moves focus onto the panel container, so a screen
+		// reader reads the panel title and the next Tab walks the panel. No focus trap by design —
+		// the sidebar is not modal, the document under it stays operable.
+		focusPanel(): void
+		{
+			this.$nextTick(() => {
+				FocusNavigator.focusTarget(this.$refs.inner ?? null, { preventScroll: true });
+			});
+		},
+		// Only when focus still stands inside the closing panel: a close the user didn't ask for
+		// (the rail handed over to the chat, a document switch) must leave the caret where it is.
+		restoreOpenerFocus(): void
+		{
+			const opener = this.focusOpener;
+			this.focusOpener = null;
+
+			if (!this.hasFocusInside())
+			{
+				return;
+			}
+
+			this.$nextTick(() => {
+				// By now the focus either sits on <body>, dropped by the collapsing panel, or still
+				// waits inside it for the browser to drop it. A real element outside means another
+				// panel has claimed the focus in the meantime (the hotkeys panel opens by taking
+				// over this very rail), and the newer claim wins.
+				if (!FocusNavigator.isFocusLost(this.$el) && !this.hasFocusInside())
+				{
+					return;
+				}
+
+				if (opener?.isConnected === true && this.focusLandedOn(opener))
+				{
+					return;
+				}
+
+				// The opener left the DOM (the chip re-rendered, the document reloaded) or turned
+				// inert with a panel of its own — park focus on the page content instead of dropping
+				// it on <body> with the panel collapsed.
+				const content = this.$el?.ownerDocument?.querySelector('main.content');
+				if (content)
+				{
+					FocusNavigator.focusContainer(content, { preventScroll: true });
+				}
+			});
+		},
+		// focus() on an element inside an inert subtree is silently ignored, and restoreFocus()
+		// reports the target either way, so the only honest answer comes from the document itself.
+		focusLandedOn(target: HTMLElement): boolean
+		{
+			return FocusNavigator.restoreFocus(target, { preventScroll: true }) !== null
+				&& FocusNavigator.getActiveElement(this.$el) === target;
+		},
+		hasFocusInside(): boolean
+		{
+			const active = FocusNavigator.getActiveElement(this.$el);
+
+			return active !== null && this.$el?.contains(active) === true;
+		},
 		// [version-diff] Checkbox change — the caller owns the state, so just forward the intent.
 		handleToggleDiff(event: Event): void
 		{
@@ -764,24 +858,13 @@ export const VersionTimelineComponent = {
 
 			this.$emit('preview', { versionId: Number(item.versionId), item });
 		},
-		handleTileSpaceKey(event: KeyboardEvent, item: Object): void
-		{
-			// preventDefault (scroll) only for actionable tiles; static tiles must let Space scroll.
-			if (!item.restorable)
-			{
-				return;
-			}
-
-			event.preventDefault();
-			this.handleTileClick(item);
-		},
 	},
 	// language=Vue
 	template: `
-		<aside class="note-version-timeline" :class="{ '--open': open }">
-			<div class="note-version-timeline__inner">
+		<aside class="note-version-timeline" :class="{ '--open': open }" :aria-labelledby="titleId" :inert="!open" @keydown="handlePanelEscape">
+			<div ref="inner" class="note-version-timeline__inner" tabindex="-1">
 				<div class="note-version-timeline__head">
-					<h3 class="note-version-timeline__title">{{ messages.historyTitle }}</h3>
+					<h2 class="note-version-timeline__title" :id="titleId">{{ messages.historyTitle }}</h2>
 					<button
 						ref="filterButton"
 						type="button"
@@ -884,16 +967,24 @@ export const VersionTimelineComponent = {
 									<div
 										class="note-version-timeline__tile"
 										:class="{ '--active': isActiveTile(item) }"
-										:tabindex="item.restorable ? 0 : -1"
-										:role="item.restorable ? 'button' : null"
-										:aria-label="item.restorable ? tilePreviewAriaLabel(item) : null"
-										:aria-pressed="item.restorable ? (isActiveTile(item) ? 'true' : 'false') : null"
 										@click="handleTileClick(item)"
-										@keydown.enter="handleTileClick(item)"
-										@keydown.space="handleTileSpaceKey($event, item)"
 									>
 										<div class="note-version-timeline__tile-main">
-											<div class="note-version-timeline__tile-line1">
+											<!-- The action wraps line 1 only, so the clickable avatar stack stays outside it.
+											The tile keeps the mouse click: the button's activation bubbles up to it. -->
+											<button
+												v-if="item.restorable"
+												type="button"
+												class="note-version-timeline__tile-action"
+												:aria-label="tilePreviewAriaLabel(item)"
+												:aria-pressed="isActiveTile(item) ? 'true' : 'false'"
+											>
+												<span class="note-version-timeline__tile-line1">
+													<span class="note-version-timeline__tile-type">{{ item.title }}</span>
+													<span class="note-version-timeline__tile-date">{{ item.subtitle }}</span>
+												</span>
+											</button>
+											<div v-else class="note-version-timeline__tile-line1">
 												<span class="note-version-timeline__tile-type">{{ item.title }}</span>
 												<span class="note-version-timeline__tile-date">{{ item.subtitle }}</span>
 											</div>

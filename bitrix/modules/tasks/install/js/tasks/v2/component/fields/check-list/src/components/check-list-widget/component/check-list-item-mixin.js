@@ -2,13 +2,23 @@ import { Dom, Type } from 'main.core';
 import { mapActions, mapGetters } from 'ui.vue3.vuex';
 
 import { Model } from 'tasks.v2.const';
-import { checkListService } from 'tasks.v2.provider.service.check-list-service';
-import type { TaskModel } from 'tasks.v2.model.tasks';
-import type { CheckListModel } from 'tasks.v2.model.check-list';
-import type { UserModel } from 'tasks.v2.model.users';
+import { CheckListBbCode } from 'tasks.v2.lib.check-list-bb-code';
+import { checkListService, activeFieldRegistry } from 'tasks.v2.provider.service.check-list-service';
+import { type TaskModel } from 'tasks.v2.model.tasks';
+import { type CheckListModel } from 'tasks.v2.model.check-list';
+import { type UserModel } from 'tasks.v2.model.users';
 
 import { CheckListManager } from '../../../lib/check-list-manager';
 import { MentionManager } from '../../../lib/mention/mention-manager';
+
+type CheckListUpdateFields = {
+	isComplete?: boolean,
+	localCompleteState?: ?boolean,
+};
+
+type CheckListCompletionFields = {
+	isComplete: boolean,
+};
 
 // @vue/component
 export const CheckListItemMixin = {
@@ -16,6 +26,15 @@ export const CheckListItemMixin = {
 		task: {},
 		taskId: {},
 		isEdit: {},
+		checkListEditor: { default: null },
+	},
+	provide(): Object
+	{
+		return {
+			checkListEditorItem: {
+				getId: () => this.id,
+			},
+		};
 	},
 	props: {
 		id: {
@@ -37,6 +56,9 @@ export const CheckListItemMixin = {
 		'show',
 		'hide',
 		'formattingSelectionChange',
+		'itemPointerEnter',
+		'itemPointerLeave',
+		'panelTab',
 	],
 	setup(): { task: TaskModel } {},
 	data(): Object
@@ -59,6 +81,10 @@ export const CheckListItemMixin = {
 		item(): CheckListModel
 		{
 			return this.$store.getters[`${Model.CheckList}/getById`](this.id);
+		},
+		plainTitle(): string
+		{
+			return CheckListBbCode.toPlainText(this.item.title);
 		},
 		isItemEdit(): boolean
 		{
@@ -89,11 +115,11 @@ export const CheckListItemMixin = {
 		},
 		canModify(): boolean
 		{
-			return this.item?.actions.modify === true;
+			return this.item?.actions?.modify === true;
 		},
 		canRemove(): boolean
 		{
-			return this.item?.actions.remove === true;
+			return this.item?.actions?.remove === true;
 		},
 		canToggle(): boolean
 		{
@@ -102,7 +128,7 @@ export const CheckListItemMixin = {
 				return false;
 			}
 
-			return this.item?.actions.toggle === true;
+			return this.item?.actions?.toggle === true;
 		},
 		hasAttachments(): boolean
 		{
@@ -201,24 +227,61 @@ export const CheckListItemMixin = {
 		this.mentionManager = new MentionManager({
 			taskId: this.taskId,
 			itemId: this.item.id,
+			onDialogStateChange: (open) => this.checkListEditor?.setParticipantSelectorOpen(open),
 		});
+
+		this.registeredActiveFields = new Set();
 	},
 	mounted(): void
 	{
 		setTimeout(() => {
 			this.isDragEnabled = true;
 		}, 1000);
+
+		void this.$nextTick(() => {
+			this.mentionManager.attachHost(this.$refs.growingTextArea?.$el);
+		});
+	},
+	beforeUnmount(): void
+	{
+		this.mentionManager.destroy();
+		this.registeredActiveFields.forEach((field: string) => {
+			activeFieldRegistry.release(this.id, field);
+		});
+		this.registeredActiveFields.clear();
 	},
 	methods: {
 		...mapActions(Model.Interface, [
 			'addCheckListCompletionCallback',
 		]),
+		registerActiveField(field: string): void
+		{
+			if (this.registeredActiveFields.has(field))
+			{
+				return;
+			}
+
+			activeFieldRegistry.register(this.id, field);
+			this.registeredActiveFields.add(field);
+		},
+		releaseActiveField(field: string): void
+		{
+			if (!this.registeredActiveFields.has(field))
+			{
+				return;
+			}
+
+			activeFieldRegistry.release(this.id, field);
+			this.registeredActiveFields.delete(field);
+		},
 		handleFocus(): void
 		{
+			this.registerActiveField('title');
 			this.$emit('focus', this.id);
 		},
 		handleBlur(): void
 		{
+			this.releaseActiveField('title');
 			this.$emit('blur', this.id);
 		},
 		handleEmptyBlur(): void
@@ -237,7 +300,7 @@ export const CheckListItemMixin = {
 		{
 			return (users ?? []).map((user: UserModel) => user.name).join(', ');
 		},
-		updateCheckList(id: number | string, fields: Partial<CheckListModel>): Promise<void>
+		updateCheckList(id: number | string, fields: CheckListUpdateFields): Promise<void>
 		{
 			this.$emit('update', this.id);
 
@@ -293,28 +356,34 @@ export const CheckListItemMixin = {
 				return;
 			}
 
+			this.registerActiveField('isComplete');
+
 			await this.updateCheckList(this.id, { localCompleteState: isComplete });
 
 			const listParents = new Map();
+			const parentUpdates = [];
 			this.checkListManager.syncParentCompletionState(
 				this.id,
-				(id: string | number, fields: Partial<CheckListModel>) => {
+				(id: string | number, fields: CheckListCompletionFields) => {
 					listParents.set(id, fields);
-					this.updateCheckList(id, { localCompleteState: fields.isComplete });
+					parentUpdates.push(this.updateCheckList(id, { localCompleteState: fields.isComplete }));
 				},
 			);
+			await Promise.all(parentUpdates);
+			await checkListService.recomputeVisibility(this.taskId);
 
 			this.$emit('update', this.id);
 
 			const completionCallback = () => {
 				this.updateCheckList(this.id, { isComplete });
-				listParents.forEach((fields: Partial<CheckListModel>, id: string | number) => {
+				listParents.forEach((fields: CheckListCompletionFields, id: string | number) => {
 					this.updateCheckList(id, fields);
 					if (persist && this.isPreview && this.isEdit)
 					{
 						this.saveCompleteState(id, fields.isComplete);
 					}
 				});
+				this.releaseActiveField('isComplete');
 			};
 
 			this.addCheckListCompletionCallback({
@@ -361,17 +430,26 @@ export const CheckListItemMixin = {
 		{
 			const currentTitle = this.item.title;
 			this.updateTitle(value);
+			const currentPlainTitle = CheckListBbCode.toPlainText(currentTitle);
+			const nextPlainTitle = CheckListBbCode.toPlainText(value);
 
-			const textareaContainer = this.$refs.growingTextArea.$el;
-			const textarea = textareaContainer?.querySelector('textarea');
-			const cursorPosition = textarea?.selectionStart || 0;
+			const formattingLayer = this.$refs.growingTextArea;
+			const visibleState = formattingLayer.getVisibleState();
 
 			void this.mentionManager.handleInput({
-				item: this.item,
-				isEntered: currentTitle.length < value.length,
-				cursorPosition,
-				targetNode: textareaContainer,
+				item: { ...this.item, title: value },
+				isEntered: currentPlainTitle.length < nextPlainTitle.length,
+				visibleText: visibleState?.text ?? '',
+				cursorPosition: visibleState?.end ?? 0,
+				targetNode: formattingLayer.$el,
+				captureVisibleRange: (start, end) => formattingLayer.captureVisibleRange(start, end),
+				removeVisibleRange: (range) => formattingLayer.removeVisibleRange(range),
+				setAria: (aria) => formattingLayer.setEditorAria(aria),
 			});
+		},
+		handleEditorInput(value: string): void
+		{
+			this.handleInput(value);
 		},
 	},
 };

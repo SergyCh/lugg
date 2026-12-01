@@ -1,7 +1,9 @@
 import { Core } from 'tasks.v2.core';
+import { Model } from 'tasks.v2.const';
 import { Participants } from 'tasks.v2.component.elements.participants';
 import { taskService } from 'tasks.v2.provider.service.task-service';
 import type { TaskModel } from 'tasks.v2.model.tasks';
+import type { UserModel } from 'tasks.v2.model.users';
 
 import { creatorMeta } from './creator-meta';
 
@@ -23,6 +25,10 @@ export const Creator = {
 		};
 	},
 	computed: {
+		creator(): ?UserModel
+		{
+			return this.$store.getters[`${Model.Users}/getById`](this.task.creatorId);
+		},
 		currentUserId(): number
 		{
 			return Core.getParams().currentUser.id;
@@ -67,14 +73,18 @@ export const Creator = {
 		},
 	},
 	template: `
+		<span v-if="!creator">{{ loc('TASKS_V2_CREATOR_DELETED_USER') }}</span>
 		<Participants
+			v-if="creator || task.rights.edit"
 			:taskId
 			:context="creatorMeta.id"
-			:userIds="[task.creatorId || currentUserId]"
+			:userIds="creator ? [task.creatorId] : []"
 			:canAdd="task.rights.edit"
 			:canRemove="task.rights.edit"
 			:withHint="!isAdmin && !isEdit && (task.responsibleIds.length > 1 || task.responsibleIds[0] !== currentUserId)"
 			:hintText
+			:ariaLabel="loc('TASKS_V2_CREATOR_TITLE')"
+			:ariaHaspopup="task.rights.edit ? 'dialog' : ''"
 			single
 			inline
 			:dataset

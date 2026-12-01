@@ -1,4 +1,3 @@
-<?
-$MESS["BPCA1_DESCR_DESCR2"] = "Ajout d'un évènement au calendrier.";
-$MESS["BPCA1_DESCR_NAME2"] = "Événement de calendrier";
-?>
+<?php
+$MESS["BPCA1_DESCR_DESCR2"] = "Ajoute un événement au calendrier.";
+$MESS["BPCA1_DESCR_NAME2"] = "Ajouter un événement au calendrier";

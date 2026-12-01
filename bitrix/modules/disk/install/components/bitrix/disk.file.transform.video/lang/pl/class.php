@@ -1,4 +1,5 @@
-<?
+<?php
+$MESS["DISK_FILE_TRANSFORM_VIDEO_DOWNLOAD"] = "Pobierz plik źródłowy";
 $MESS["DISK_FILE_TRANSFORM_VIDEO_ERROR_DESC"] = "błąd konwersji";
 $MESS["DISK_FILE_TRANSFORM_VIDEO_ERROR_TITLE"] = "Coś poszło nie tak...";
 $MESS["DISK_FILE_TRANSFORM_VIDEO_ERROR_TRANSFORM"] = "Konwertuj ponownie";
@@ -10,4 +11,4 @@ $MESS["DISK_FILE_TRANSFORM_VIDEO_IN_PROCESS_TITLE"] = "Film będzie dostępny po
 $MESS["DISK_FILE_TRANSFORM_VIDEO_NOT_STARTED_DESC"] = "Konwersji możesz dokonać teraz";
 $MESS["DISK_FILE_TRANSFORM_VIDEO_NOT_STARTED_TITLE"] = "Ten film nie został jeszcze przekonwertowany";
 $MESS["DISK_FILE_TRANSFORM_VIDEO_NOT_STARTED_TRANSFORM"] = "Konwertuj film";
-?>
+$MESS["DISK_FILE_TRANSFORM_VIDEO_WAIT_TIMEOUT_DESC"] = "Przekroczono limit czasu konwersji. Może ona nadal trwać w tle.";

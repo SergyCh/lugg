@@ -1,12 +1,8 @@
 <?php
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_ADMIN_SECTION_TITLE"] = "Alle Nutzer";
-$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_DESCRIPTION"] = "Die Abteilungsleiter können die Routen ihrer Mitarbeiter verfolgen. Die Meldungen werden registriert, nur wenn die mobile App aktiviert ist.";
-$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_DISABLED"] = "Automatische Meldung deaktiviert.";
-$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_ENABLED"] = "Automatische Meldung aktiviert.";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_HEAD_ONLY"] = "Nur der Abteilungsleiter kann diese Option ändern";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_HELP_DESCRIPTION"] = "Diese Option wird auf alle Abteilungen angewendet, wo Sie Leiter der Abteilung selbst sowie deren Unterabteilungen sind.\nDie Abteilungsleiter können diese Option für ihre Mitarbeiter deaktivieren.";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_HELP_LINK"] = "Wie funktioniert das?";
-$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_TITLE"] = "Automatische Meldung";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_CHECK_IN_ADMIN_ONLY"] = "Nur Ihr Bitrix24 Administrator kann diese Einstellungen ändern";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_CHECK_IN_DISABLE"] = "Deaktivieren";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_CHECK_IN_DISABLED"] = "Sich melden für alle deaktiviert";
@@ -32,3 +28,7 @@ $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_TIMEMAN_SYNC_DISABLED"] = "Option Arbe
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_TIMEMAN_SYNC_ENABLED"] = "Option Arbeitstag automatisch starten aktiviert";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_TIMEMAN_SYNC_TITLE"] = "Arbeitstag automatisch starten";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_WIDGET_TITLE"] = "Einstellungen";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_TITLE"] = "Automatische Meldungen";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_DESCRIPTION"] = "Die Vorgesetzten können die Routen ihrer Mitarbeiter verfolgen. Automatische Meldungen werden nur dann registriert, wenn die mobile App aktiviert ist.";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_ENABLED"] = "Automatische Meldungen aktiviert.";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_SETTINGS_AUTO_CHECK_IN_DISABLED"] = "Automatische Meldungen deaktiviert.";

@@ -1,5 +1,5 @@
 <?php
-$MESS["CPAD_DP_TIME"] = "Tempo pausa";
+$MESS["CPAD_DP_TIME"] = "Durata pausa";
 $MESS["CPAD_DP_TIME1"] = "Data";
 $MESS["CPAD_DP_TIME_D"] = "giorni";
 $MESS["CPAD_DP_TIME_H"] = "ore";

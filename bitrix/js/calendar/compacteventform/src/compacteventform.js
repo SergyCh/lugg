@@ -1,11 +1,14 @@
 // @flow
-import { Type, Tag, Loc, Dom, Event, Runtime } from 'main.core';
+import 'ui.buttons';
+import './compacteventform.css';
+import { Type, Tag, Loc, Dom, Event, Runtime, Text } from 'main.core';
 import { BaseEvent, EventEmitter } from 'main.core.events';
 import { Util } from 'calendar.util';
 import { MenuManager, Popup, PopupManager } from 'main.popup';
 import {
 	DateTimeControl,
 	Location,
+	PlannerLimitHint,
 	Reminder,
 	SectionSelector,
 	UserPlannerSelector,
@@ -39,6 +42,9 @@ export class CompactEventForm extends EventEmitter
 	excludedUsers = [];
 	meetingStatusRequestInProgress = false;
 	meetingStatusRequestSeq = 0;
+	plannerLimitHint = null;
+	checkForChangesTimer = null;
+	openingGeneration = 0;
 
 	constructor(options = {})
 	{
@@ -53,17 +59,22 @@ export class CompactEventForm extends EventEmitter
 		this.ownerId = options.ownerId || this.userId;
 		this.isCollabUser = Util.getCalendarContext().isCollabUser || false;
 
-		this.checkForChangesDebounce = Runtime.debounce(this.checkForChanges, this.CHECK_CHANGES_DELAY, this);
+		this.checkForChangesDebounce = this.scheduleCheckForChanges.bind(this);
 		this.reloadEntryDataDebounce = Runtime.debounce(this.reloadEntryData, this.RELOAD_DATA_DELAY, this);
 		this.checkOutsideClickClose = this.checkOutsideClickClose.bind(this);
 		this.outsideMouseDownClose = this.outsideMouseDownClose.bind(this);
 		this.keyHandler = this.handleKeyPress.bind(this);
+		this.handlePlannerLimitStateChangeBind = this.handlePlannerLimitStateChange.bind(this);
 
 		this.lastUsedSaveOptions = {};
 	}
 
 	show(mode = CompactEventForm.EDIT_MODE, params = {})
 	{
+		this.openingGeneration++;
+		this.clearCheckForChangesTimer();
+
+		this.destroyPlannerLimitControls();
 		this.setParams(params);
 		this.setMode(mode);
 
@@ -234,16 +245,16 @@ export class CompactEventForm extends EventEmitter
 
 		const wasShown = this.isShown();
 
+		this.openingGeneration++;
+		this.clearCheckForChangesTimer();
+
 		this.displayed = false;
 		this.emit('onClose');
 		Event.unbind(document, 'mousedown', this.outsideMouseDownClose);
 		Event.unbind(document, 'mouseup', this.checkOutsideClickClose);
 		Event.unbind(document, 'keydown', this.keyHandler);
 
-		if (this.userPlannerSelector)
-		{
-			this.userPlannerSelector.destroy();
-		}
+		this.destroyPlannerLimitControls();
 
 		if (this.popup)
 		{
@@ -266,6 +277,22 @@ export class CompactEventForm extends EventEmitter
 	abortWithoutConfirm()
 	{
 		this.close(true, true);
+	}
+
+	destroyPlannerLimitControls(): void
+	{
+		if (this.userPlannerSelector)
+		{
+			this.userPlannerSelector.unsubscribe(
+				'onPlannerLimitStateChange',
+				this.handlePlannerLimitStateChangeBind,
+			);
+			this.userPlannerSelector.destroy();
+			this.userPlannerSelector = null;
+		}
+
+		this.plannerLimitHint?.destroy();
+		this.plannerLimitHint = null;
 	}
 
 	getPopupContentCalendar()
@@ -298,6 +325,7 @@ export class CompactEventForm extends EventEmitter
 				${this.getRRuleInfoControl()}
 			</div>
 
+			${this.getGuestLinkControl()}
 			${this.getRelationControl()}
 		</div>`;
 
@@ -542,30 +570,31 @@ export class CompactEventForm extends EventEmitter
 			dataset: { testid: 'calendar-compact-form-cancel-btn' },
 			className: 'ui-btn ui-btn-link',
 			events: {
-				click: () => {
-					if (this.isNewEntry())
-					{
-						this.checkDataBeforeCloseMode = false;
-						this.close();
-					}
-					else
-					{
-						this.setFormValues();
-
-						if (this.userPlannerSelector)
-						{
-							this.userPlannerSelector.destroy();
-						}
-
-						this.setMode(CompactEventForm.VIEW_MODE);
-						this.popup.setButtons(this.getButtons());
-					}
-				},
+				click: () => this.handleCloseButtonClick(),
 			},
 		});
 		closeButton.button.setAttribute('data-role', 'closeButton');
 
 		return closeButton;
+	}
+
+	handleCloseButtonClick(): void
+	{
+		if (this.isNewEntry())
+		{
+			this.checkDataBeforeCloseMode = false;
+			this.close();
+
+			return;
+		}
+
+		this.setFormValues();
+		this.userPlannerSelector?.reset();
+		this.plannerLimitHint?.close();
+		this.setMode(CompactEventForm.VIEW_MODE);
+		this.popup.setButtons(this.getButtons());
+		this.updateGuestLinkControl();
+		this.loadGuestLinkState();
 	}
 
 	getFullFormButton()
@@ -881,6 +910,19 @@ export class CompactEventForm extends EventEmitter
 		{
 			this.setMode(CompactEventForm.EDIT_MODE);
 			this.popup.setButtons(this.getButtons());
+			this.updateGuestLinkControl();
+			if (this.userPlannerSelector)
+			{
+				this.userPlannerSelector.resetPlannerLimitState();
+				if (this.userPlannerSelector.isPlannerDisplayed())
+				{
+					this.userPlannerSelector.refreshPlannerStateDebounce();
+				}
+				else
+				{
+					this.userPlannerSelector.checkBusyTime();
+				}
+			}
 		}
 		else if (
 			!this.isNewEntry()
@@ -890,8 +932,39 @@ export class CompactEventForm extends EventEmitter
 		{
 			this.setMode(CompactEventForm.VIEW_MODE);
 			this.popup.setButtons(this.getButtons());
+			this.updateGuestLinkControl();
+			this.loadGuestLinkState();
+			this.plannerLimitHint?.close();
+			this.userPlannerSelector?.resetPlannerLimitState();
 		}
 		this.emitOnChange();
+	}
+
+	scheduleCheckForChanges(): void
+	{
+		this.clearCheckForChangesTimer();
+
+		const generation = this.openingGeneration;
+		const timerId = setTimeout(() => {
+			if (this.openingGeneration !== generation || this.checkForChangesTimer !== timerId)
+			{
+				return;
+			}
+
+			this.checkForChangesTimer = null;
+			this.checkForChanges();
+		}, this.CHECK_CHANGES_DELAY);
+
+		this.checkForChangesTimer = timerId;
+	}
+
+	clearCheckForChangesTimer(): void
+	{
+		if (this.checkForChangesTimer !== null)
+		{
+			clearTimeout(this.checkForChangesTimer);
+			this.checkForChangesTimer = null;
+		}
 	}
 
 	updateEventNameInputTitle()
@@ -931,7 +1004,12 @@ export class CompactEventForm extends EventEmitter
 		if (!this.isCollabUser && event && event instanceof BaseEvent)
 		{
 			const data = event.getData();
-			const usersCount = data.usersCount;
+			// the truncated planner renders the organizer only, so capacity
+			// must be checked against the full people count from the response
+			const limitState = this.userPlannerSelector?.getPlannerLimitState();
+			const usersCount = limitState?.exceeded
+				? Math.max(data.usersCount, limitState.peopleCount)
+				: data.usersCount;
 
 			let locationCapacity = Location.getCurrentCapacity() || 0;
 
@@ -1068,6 +1146,28 @@ export class CompactEventForm extends EventEmitter
 		this.plannerFeatureEnabled = Boolean(params.plannerFeatureEnabled);
 
 		this.eventType = params.eventType || null;
+
+		// Global per-user pre-gate ("feature enabled for me"), not a per-event
+		// signal: it drives the create-form hint and prevents a needless state
+		// request in view mode. Per-event availability/url are resolved lazily
+		// against the saved event (see loadGuestLinkState).
+		this.guestLinkFeatureEnabled = Boolean(params.guestLinkAvailable);
+		this.guestLinkAvailable = false;
+		this.guestLinkUrl = null;
+		this.guestLinkStateLoading = false;
+		this.guestLinkStateResolved = false;
+		this.guestLinkLoading = false;
+		if (this.DOM?.guestLinkGetButton)
+		{
+			Dom.removeClass(this.DOM.guestLinkGetButton, 'ui-btn-wait');
+			this.DOM.guestLinkGetButton.disabled = false;
+			this.DOM.guestLinkGetButton.removeAttribute('aria-busy');
+		}
+		// The form instance is reused between entries, so a response of the previously opened
+		// entry may still arrive after this one is set up. Every request is stamped with the
+		// token of its opening, and only a response carrying the current token is allowed to
+		// touch the state and the DOM.
+		this.guestLinkRequestToken = (this.guestLinkRequestToken || 0) + 1;
 
 		this.setSections(params.sections, params.trackingUserList);
 	}
@@ -1404,6 +1504,7 @@ export class CompactEventForm extends EventEmitter
 			outerWrap: this.DOM.dateTimeWrap,
 			inlineEditMode: true,
 		});
+		Event.bind(this.DOM.dateTimeWrap, 'click', this.handleDateTimeControlClick.bind(this));
 
 		this.dateTimeControl.subscribe('onSetValue', () => {
 			this.excludedUsers = [];
@@ -1457,6 +1558,19 @@ export class CompactEventForm extends EventEmitter
 		return this.DOM.dateTimeWrap;
 	}
 
+	handleDateTimeControlClick(): void
+	{
+		if (
+			this.canDo('edit')
+			&& this.userPlannerSelector
+			&& !this.userPlannerSelector.isPlannerDisplayed()
+		)
+		{
+			this.userPlannerSelector.showPlanner();
+			this.userPlannerSelector.refreshPlannerStateDebounce();
+		}
+	}
+
 	getUserPlannerSelector()
 	{
 		this.DOM.userPlannerSelectorOuterWrap = Tag.render`<div>
@@ -1465,9 +1579,16 @@ export class CompactEventForm extends EventEmitter
 				<div class="calendar-field-block">
 					<div class="calendar-members-selected">
 						<span class="calendar-attendees-label"></span>
-						<span class="calendar-attendees-list" data-testid="calendar-compact-form-attendees"></span>
+						${this.DOM.attendeesList = Tag.render`
+							<span class="calendar-attendees-list" data-testid="calendar-compact-form-attendees"></span>
+						`}
 						<span class="calendar-members-more">${Loc.getMessage('EC_ATTENDEES_MORE')}</span>
-						<span class="calendar-members-change-link" data-testid="calendar-compact-form-attendees-change-link">${Loc.getMessage('EC_SEC_SLIDER_CHANGE')}</span>
+						${this.DOM.attendeesChangeLink = Tag.render`
+							<span
+								class="calendar-members-change-link"
+								data-testid="calendar-compact-form-attendees-change-link"
+							>${Loc.getMessage('EC_SEC_SLIDER_CHANGE')}</span>
+						`}
 					</div>
 				</div>`}
 				<span class="calendar-videocall-wrap calendar-videocall-hidden"></span>
@@ -1514,8 +1635,46 @@ export class CompactEventForm extends EventEmitter
 		this.userPlannerSelector.subscribe('onDateChange', this.handlePlannerSelectorChanges.bind(this));
 		this.userPlannerSelector.subscribe('onNotifyChange', this.checkForChangesDebounce);
 		this.userPlannerSelector.subscribe('onUserCodesChange', this.checkForChangesDebounce);
+		this.userPlannerSelector.subscribe(
+			'onPlannerLimitStateChange',
+			this.handlePlannerLimitStateChangeBind,
+		);
 
 		return this.DOM.userPlannerSelectorOuterWrap;
+	}
+
+	handlePlannerLimitStateChange(event: BaseEvent): void
+	{
+		if (!this.isEditMode() || !this.plannerFeatureEnabled)
+		{
+			return;
+		}
+
+		const { exceeded, maxPlannerUsers } = event.getData();
+		if (exceeded)
+		{
+			this.getPlannerLimitHint(maxPlannerUsers)?.show();
+		}
+		else
+		{
+			this.plannerLimitHint?.close();
+		}
+	}
+
+	getPlannerLimitHint(maxPlannerUsers: number): PlannerLimitHint | null
+	{
+		if (!this.plannerLimitHint && this.DOM.attendeesList)
+		{
+			this.plannerLimitHint = new PlannerLimitHint({
+				bindElement: this.DOM.attendeesList,
+				angleTarget: () => this.DOM.attendeesList.firstElementChild ?? this.DOM.attendeesChangeLink,
+				zIndex: this.zIndex + 20,
+				maxPlannerUsers,
+			});
+		}
+		this.plannerLimitHint?.setMaxPlannerUsers(maxPlannerUsers);
+
+		return this.plannerLimitHint;
 	}
 
 	getRelationControl(): HTMLElement
@@ -1910,6 +2069,9 @@ export class CompactEventForm extends EventEmitter
 		{
 			this.DOM.infoContainer.style.display = 'none';
 		}
+
+		this.updateGuestLinkControl();
+		this.loadGuestLinkState();
 	}
 
 	shouldShowFakeLocationControl()
@@ -2777,6 +2939,267 @@ export class CompactEventForm extends EventEmitter
 			c_section: 'card_compact',
 			p5: `eventId_${this.entry.data.PARENT_ID}`,
 		});
+	}
+
+	getGuestLinkControl()
+	{
+		this.guestLinkLoading = this.guestLinkLoading || false;
+
+		this.DOM.guestLinkUrl = Tag.render`<a class="calendar-compact-form-guest-link-url" target="_blank" rel="noopener" data-testid="calendar-event-guest-link-compact-url"></a>`;
+		this.DOM.guestLinkCopyButton = Tag.render`
+			<button
+				type="button"
+				class="ui-btn ui-btn-xs ui-btn-light-border calendar-compact-form-guest-link-btn"
+				data-testid="calendar-event-guest-link-compact-copy-btn"
+			>${Loc.getMessage('EC_GUEST_LINK_COPY')}</button>
+		`;
+		this.DOM.guestLinkGetButton = Tag.render`
+			<button
+				type="button"
+				class="ui-btn ui-btn-xs ui-btn-light-border calendar-compact-form-guest-link-btn"
+				data-testid="calendar-event-guest-link-compact-get-btn"
+			>${Loc.getMessage('EC_GUEST_LINK_GET')}</button>
+		`;
+		this.DOM.guestLinkHint = Tag.render`
+			<div class="calendar-compact-form-guest-link-hint" data-testid="calendar-event-guest-link-compact-hint">
+				${Loc.getMessage('EC_GUEST_LINK_HINT')}
+			</div>
+		`;
+		this.DOM.guestLinkLoader = Tag.render`
+			<div class="calendar-compact-form-guest-link-skeleton" data-testid="calendar-event-guest-link-compact-loader">
+				<span class="calendar-compact-form-guest-link-skeleton-line"></span>
+			</div>
+		`;
+
+		Event.bind(this.DOM.guestLinkCopyButton, 'click', this.handleCopyGuestLink.bind(this));
+		Event.bind(this.DOM.guestLinkGetButton, 'click', this.handleGetGuestLink.bind(this));
+
+		this.DOM.guestLinkValueWrap = Tag.render`<div class="calendar-field-value calendar-compact-form-guest-link-value"></div>`;
+		this.DOM.guestLinkOuterWrap = Tag.render`
+			<div class="calendar-field-container calendar-field-container-info" style="display: none;" data-testid="calendar-event-guest-link-compact-block">
+				<div class="calendar-field-block">
+					<div class="calendar-field-title">${Loc.getMessage('EC_GUEST_LINK_TITLE')}:</div>
+					${this.DOM.guestLinkValueWrap}
+				</div>
+			</div>
+		`;
+
+		return this.DOM.guestLinkOuterWrap;
+	}
+
+	updateGuestLinkControl()
+	{
+		if (!this.DOM?.guestLinkOuterWrap)
+		{
+			return;
+		}
+
+		// Creation form: show hint when the feature is enabled (event has no type yet)
+		if (this.isNewEntry())
+		{
+			if (this.guestLinkFeatureEnabled)
+			{
+				Dom.clean(this.DOM.guestLinkValueWrap);
+				Dom.append(this.DOM.guestLinkHint, this.DOM.guestLinkValueWrap);
+				Dom.style(this.DOM.guestLinkOuterWrap, 'display', '');
+			}
+			else
+			{
+				Dom.style(this.DOM.guestLinkOuterWrap, 'display', 'none');
+			}
+
+			return;
+		}
+
+		// Existing event: the link block lives in view mode only.
+		if (!this.isViewMode())
+		{
+			Dom.style(this.DOM.guestLinkOuterWrap, 'display', 'none');
+
+			return;
+		}
+
+		// While the per-event state is resolving, hold the block open with a skeleton so
+		// the control does not pop in once the response lands (see loadGuestLinkState).
+		if (this.guestLinkStateLoading)
+		{
+			Dom.clean(this.DOM.guestLinkValueWrap);
+			Dom.append(this.DOM.guestLinkLoader, this.DOM.guestLinkValueWrap);
+			Dom.style(this.DOM.guestLinkOuterWrap, 'display', '');
+
+			return;
+		}
+
+		if (!this.guestLinkAvailable)
+		{
+			Dom.style(this.DOM.guestLinkOuterWrap, 'display', 'none');
+
+			return;
+		}
+
+		Dom.clean(this.DOM.guestLinkValueWrap);
+		if (this.guestLinkUrl !== null)
+		{
+			this.DOM.guestLinkUrl.textContent = this.guestLinkUrl;
+			this.DOM.guestLinkUrl.href = this.guestLinkUrl;
+			this.DOM.guestLinkUrl.title = this.guestLinkUrl;
+			Dom.append(this.DOM.guestLinkUrl, this.DOM.guestLinkValueWrap);
+			Dom.append(this.DOM.guestLinkCopyButton, this.DOM.guestLinkValueWrap);
+		}
+		else
+		{
+			Dom.append(this.DOM.guestLinkGetButton, this.DOM.guestLinkValueWrap);
+		}
+
+		Dom.style(this.DOM.guestLinkOuterWrap, 'display', '');
+	}
+
+	loadGuestLinkState()
+	{
+		// The control is per-event: the feature being enabled for the user is only a
+		// pre-gate. Skip the request (and keep the block hidden) when the feature is off
+		// or on the creation form; otherwise resolve availability/url against the saved
+		// event so an event without access or eligibility no longer shows a button that
+		// fails on click. Any saved non-excluded event may qualify - not just meetings.
+		//
+		// Resolve at most once per opened entry. Getting the link creates the meeting
+		// chat, which a pull re-delivers as an entry change -> reloadEntryData ->
+		// setFormValues -> here again; re-resolving would blank the just-shown link back
+		// to the skeleton and read as flicker. setProps resets the flag for a new entry.
+		// The loading guard is part of the once-per-entry contract: setFormValues() may run
+		// again while the request is still in flight (a pull-driven reload), and without it
+		// the same request would be sent twice.
+		if (
+			!this.guestLinkFeatureEnabled
+			|| this.isNewEntry()
+			|| !this.isViewMode()
+			|| this.guestLinkStateResolved
+			|| this.guestLinkStateLoading
+		)
+		{
+			return;
+		}
+
+		this.guestLinkStateLoading = true;
+		this.updateGuestLinkControl();
+
+		const requestToken = this.guestLinkRequestToken;
+
+		this.BX.ajax.runAction('calendar.api.calendarajax.getEventGuestLinkState', {
+			data: {
+				entryId: this.entry.id,
+			},
+		}).then(
+			(response) => {
+				if (requestToken !== this.guestLinkRequestToken)
+				{
+					return;
+				}
+
+				this.guestLinkStateLoading = false;
+				this.guestLinkStateResolved = true;
+				this.guestLinkAvailable = Boolean(response.data.available);
+				this.guestLinkUrl = response.data.url ?? null;
+				this.updateGuestLinkControl();
+			},
+			() => {
+				if (requestToken !== this.guestLinkRequestToken)
+				{
+					return;
+				}
+
+				this.guestLinkStateLoading = false;
+				this.guestLinkStateResolved = true;
+				this.updateGuestLinkControl();
+			},
+		);
+	}
+
+	handleGetGuestLink()
+	{
+		if (this.guestLinkLoading)
+		{
+			return;
+		}
+
+		this.guestLinkLoading = true;
+		Dom.addClass(this.DOM.guestLinkGetButton, 'ui-btn-wait');
+		this.DOM.guestLinkGetButton.disabled = true;
+		this.DOM.guestLinkGetButton.setAttribute('aria-busy', 'true');
+
+		const requestToken = this.guestLinkRequestToken;
+
+		this.BX.ajax.runAction('calendar.api.calendarajax.getEventGuestLink', {
+			data: {
+				entryId: this.entry.id,
+			},
+		}).then(
+			(response) => {
+				if (requestToken !== this.guestLinkRequestToken)
+				{
+					return;
+				}
+
+				this.guestLinkLoading = false;
+				Dom.removeClass(this.DOM.guestLinkGetButton, 'ui-btn-wait');
+				this.DOM.guestLinkGetButton.disabled = false;
+				this.DOM.guestLinkGetButton.removeAttribute('aria-busy');
+				this.guestLinkUrl = response.data.url;
+				this.updateGuestLinkControl();
+				this.DOM.guestLinkCopyButton.focus();
+			},
+			(response) => {
+				if (requestToken !== this.guestLinkRequestToken)
+				{
+					return;
+				}
+
+				this.guestLinkLoading = false;
+				Dom.removeClass(this.DOM.guestLinkGetButton, 'ui-btn-wait');
+				this.DOM.guestLinkGetButton.disabled = false;
+				this.DOM.guestLinkGetButton.removeAttribute('aria-busy');
+				const errorMessage = response.errors && response.errors.length > 0
+					? response.errors[0].message
+					: Loc.getMessage('EC_GUEST_LINK_ERROR_UNKNOWN');
+				MessageBox.alert(errorMessage);
+			},
+		);
+	}
+
+	handleCopyGuestLink()
+	{
+		if (!this.guestLinkUrl || !this.BX.clipboard.copy(this.guestLinkUrl))
+		{
+			return;
+		}
+
+		this.showGuestLinkCopiedPopup();
+
+		// ui.a11y is intentionally not a hard dependency: the extension sits on
+		// the calendar hot path (via calendar.entry), so the announcer is loaded
+		// only when the link actually gets copied.
+		Runtime.loadExtension('ui.a11y')
+			.then(({ LiveAnnouncer }) => LiveAnnouncer.announce(Loc.getMessage('EC_GUEST_LINK_COPIED')))
+			.catch(() => {});
+	}
+
+	showGuestLinkCopiedPopup()
+	{
+		const popup = new this.BX.PopupWindow(
+			`calendar_guest_link_copy_${Text.getRandom().toLowerCase()}`,
+			this.DOM.guestLinkCopyButton,
+			{
+				content: Loc.getMessage('EC_GUEST_LINK_COPIED'),
+				darkMode: true,
+				autoHide: true,
+				zIndex: this.zIndex + 10,
+				angle: true,
+				offsetLeft: 20,
+				cachable: false,
+			},
+		);
+		popup.show();
+		setTimeout(() => popup.close(), 1500);
 	}
 
 	updateSectionIndex()

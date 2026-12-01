@@ -5,7 +5,13 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 	die();
 }
 
+if (!class_exists(\Bitrix\Bizproc\Activity\Dto\Complex\Settings::class))
+{
+	return;
+}
+
 use Bitrix\Bizproc\Activity\ActivityDescription;
+use Bitrix\Bizproc\Activity\Dto\Complex\BlockAvailability;
 use Bitrix\Bizproc\Activity\Enum\ActivityColorIndex;
 use Bitrix\Bizproc\Activity\Enum\ActivityGroup;
 use Bitrix\Bizproc\Activity\Enum\ActivityNodeType;
@@ -13,9 +19,28 @@ use Bitrix\Bizproc\Activity\Enum\ActivityType;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Ui\Public\Enum\IconSet\Outline;
 
+// older bizproc versions have no $relationAction in Settings constructor
+$relationActionArgs = [];
+if (property_exists(Bitrix\Bizproc\Activity\Dto\Complex\Settings::class, 'relationAction'))
+{
+	$relationActionArgs['relationAction'] = new Bitrix\Bizproc\Activity\Dto\Complex\NodeAction(
+		activityCode: 'crmgetconversiondataactivity',
+	);
+}
+
+// Filter is offered because the node publishes FilterReturnPropertiesMap; relations is declared
+// because the node has a relationAction and stays subject to the complexNodeConnections
+// runtime gate. Everything else stays on the default.
+// Older bizproc versions have no BlockAvailability::legacyDefault().
+$availableBlocksArgs = [];
+if (method_exists(BlockAvailability::class, 'legacyDefault'))
+{
+	$availableBlocksArgs['availableBlocks'] = BlockAvailability::legacyDefault(filter: true, relations: true);
+}
+
 $arActivityDescription = (new ActivityDescription(
 	name: Loc::GetMessage('CRM_COMPLEX_ACTIVITY_DEAL_NAME') ?? '',
-	description: Loc::GetMessage('CRM_COMPLEX_ACTIVITY_DEAL_DESCRIPTION') ?? '',
+	description: Loc::GetMessage('CRM_COMPLEX_ACTIVITY_DEAL_DESCRIPTION_1') ?? '',
 	type: [
 		ActivityType::NODE->value,
 	],
@@ -37,6 +62,8 @@ $arActivityDescription = (new ActivityDescription(
 	])
 	->setComplexActivitySettings(
 		new Bitrix\Bizproc\Activity\Dto\Complex\Settings(
+			...$relationActionArgs,
+			...$availableBlocksArgs,
 			actionDictionary: new Bitrix\Bizproc\Activity\Dto\Complex\NodeActionDictionary(
 				new Bitrix\Bizproc\Activity\Dto\Complex\NodeAction(
 					activityCode: 'createcrmdealdocumentactivity',
@@ -85,6 +112,10 @@ $arActivityDescription = (new ActivityDescription(
 					sort: 800,
 				),
 				new Bitrix\Bizproc\Activity\Dto\Complex\NodeAction(
+					activityCode: 'crmcreaterequisiteactivity',
+					sort: 850,
+				),
+				new Bitrix\Bizproc\Activity\Dto\Complex\NodeAction(
 					activityCode: 'crmcopydealactivity',
 					sort: 900,
 				),
@@ -106,6 +137,10 @@ $arActivityDescription = (new ActivityDescription(
 					sort: 1100,
 				),
 				new Bitrix\Bizproc\Activity\Dto\Complex\NodeAction(
+					activityCode: 'crmgetproductrowactivity',
+					sort: 1150,
+				),
+				new Bitrix\Bizproc\Activity\Dto\Complex\NodeAction(
 					activityCode: 'crmremoveproductrow',
 					sort: 1200,
 				),
@@ -117,6 +152,7 @@ $arActivityDescription = (new ActivityDescription(
 			),
 		),
 	)
-	->setAdditionalResult(['FilterReturnPropertiesMap'])
+	->setAdditionalResult(['FilterReturnPropertiesMap', 'RelationReturnPropertiesMap'])
+	->set('PROPERTIES', ['BaseSettingsAction' => 'setfieldactivity'])
 	->toArray()
 ;

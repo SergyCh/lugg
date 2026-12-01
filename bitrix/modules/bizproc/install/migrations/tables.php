@@ -32,6 +32,7 @@ $migration->table('b_bp_workflow_template')->create(function (\Bitrix\Main\Updat
 	$columns->int('ACTIVATED_BY');
 	$columns->datetime('ACTIVATED_AT');
 	$columns->varchar('CREATE_SOURCE', 32)->default('USER');
+	$columns->datetime('FIRST_PUBLISHED_AT');
 	$table->addIndex('ix_bp_wf_template_mo', ['MODULE_ID', 'ENTITY', 'DOCUMENT_TYPE']);
 });
 
@@ -497,8 +498,107 @@ $migration->table('b_bp_workflow_template_draft')->create(function (\Bitrix\Main
 	$columns->int('STATUS')->notNull()->default('0');
 	$columns->int('USER_ID')->notNull();
 	$columns->datetime('CREATED')->notNull();
+	$columns->int('REVISION')->notNull()->default(0);
 	$table->addIndex('ix_bp_wf_draft_template', ['TEMPLATE_ID']);
 	$table->addIndex('ix_bp_wf_draft_user', ['USER_ID']);
+});
+
+$migration->table('b_bp_workflow_template_lock')->create(function (\Bitrix\Main\UpdateSystem\Migration\CreateTableBuilder $table) {
+	$table->addId();
+	$columns = $table->addColumn();
+	$columns->int('TEMPLATE_ID')->notNull();
+	$columns->int('USER_ID')->notNull();
+	$columns->datetime('ACQUIRED_AT')->notNull();
+	$columns->datetime('EXPIRES_AT')->notNull();
+	$table->addUniqueIndex('ux_bp_workflow_template_lock_template', ['TEMPLATE_ID']);
+});
+
+$migration->table('b_bp_workflow_template_change')->create(function (\Bitrix\Main\UpdateSystem\Migration\CreateTableBuilder $table) {
+	$table->addId();
+	$columns = $table->addColumn();
+	$columns->int('TEMPLATE_ID')->notNull();
+	$columns->tinyInt('EVENT_TYPE')->notNull();
+	$columns->int('USER_ID');
+	$columns->datetime('CREATED')->notNull();
+	$columns->int('VERSION_NUMBER');
+	$columns->tinyInt('PUBLICATION_TYPE');
+	$columns->mediumBlob('SNAPSHOT');
+	$columns->datetime('TEMPLATE_MODIFIED');
+	$columns->tinyInt('AUTHOR_TYPE')->notNull()->default('1');
+	$columns->varchar('AI_TOOL', 50);
+	$columns->int('INITIATOR_USER_ID');
+	$columns->varchar('REQUEST_SOURCE', 20);
+	$columns->mediumBlob('CHANGES');
+	$columns->mediumBlob('CHANGES_SUMMARY');
+	// The cleanup passes by the events keeping a version body, and a blob tells nothing to an index:
+	// the scalar mirror of SNAPSHOT is what the pass of the cleanup is read through.
+	$columns->char('HAS_SNAPSHOT', 1)->notNull()->default('N');
+	$table->addUniqueIndex('ux_bp_wf_tpl_change_version', ['TEMPLATE_ID', 'VERSION_NUMBER']);
+	$table->addIndex('ix_bp_wf_tpl_change_event_pub', ['TEMPLATE_ID', 'EVENT_TYPE', 'PUBLICATION_TYPE']);
+	$table->addIndex('ix_bp_wf_tpl_change_created', ['TEMPLATE_ID', 'CREATED']);
+	$table->addIndex('ix_bp_wf_tpl_change_expired', ['HAS_SNAPSHOT', 'CREATED']);
+});
+
+$migration->table('b_bp_workflow_template_pilot')->create(function (\Bitrix\Main\UpdateSystem\Migration\CreateTableBuilder $table) {
+	$table->addId();
+	$columns = $table->addColumn();
+	$columns->int('TEMPLATE_ID')->notNull();
+	$columns->varchar('MODULE_ID', 32)->notNull();
+	$columns->varchar('ENTITY', 64)->notNull();
+	$columns->varchar('DOCUMENT_TYPE', 128)->notNull();
+	$columns->mediumBlob('TEMPLATE_DATA')->notNull();
+	$columns->varchar('REVISION', 64)->notNull();
+	$columns->int('CREATED_BY')->notNull();
+	$columns->datetime('CREATED')->notNull();
+	// The only mechanism of the "at most one pilot version per template" invariant
+	$table->addUniqueIndex('ux_bp_wf_template_pilot_template', ['TEMPLATE_ID']);
+});
+
+$migration->table('b_bp_workflow_template_pilot_access')->create(function (\Bitrix\Main\UpdateSystem\Migration\CreateTableBuilder $table) {
+	$table->addId();
+	$columns = $table->addColumn();
+	$columns->int('PILOT_ID')->notNull();
+	$columns->varchar('ACCESS_CODE', 100)->notNull();
+	// The mirrored pair: reading the audience of a version, and checking a member by their codes
+	$table->addUniqueIndex('ux_bp_wf_pilot_access_code', ['PILOT_ID', 'ACCESS_CODE']);
+	$table->addIndex('ix_bp_wf_pilot_access_code_pilot', ['ACCESS_CODE', 'PILOT_ID']);
+});
+
+$migration->table('b_bp_workflow_template_note')->create(function (\Bitrix\Main\UpdateSystem\Migration\CreateTableBuilder $table) {
+	$table->addId();
+	$columns = $table->addColumn();
+	$columns->int('TEMPLATE_ID')->notNull();
+	$columns->int('AUTHOR_ID')->notNull();
+	// N - a node, C - a link between nodes, F - a free point of the canvas
+	$columns->char('ANCHOR_TYPE', 1)->notNull();
+	$columns->varchar('ANCHOR_NODE_ID', 128);
+	$columns->varchar('ANCHOR_SOURCE_BLOCK_ID', 128);
+	$columns->varchar('ANCHOR_SOURCE_PORT_ID', 128);
+	$columns->varchar('ANCHOR_TARGET_BLOCK_ID', 128);
+	$columns->varchar('ANCHOR_TARGET_PORT_ID', 128);
+	// The offset carries the note along with a moved node, the absolute point leaves it where it was
+	// once the node is gone: neither of the two answers both.
+	$columns->int('OFFSET_X')->notNull()->default('0');
+	$columns->int('OFFSET_Y')->notNull()->default('0');
+	$columns->int('POSITION_X')->notNull();
+	$columns->int('POSITION_Y')->notNull();
+	$columns->datetime('CREATED')->notNull();
+	$table->addIndex('IX_BP_WORKFLOW_TEMPLATE_NOTE_TEMPLATE', ['TEMPLATE_ID']);
+});
+
+$migration->table('b_bp_workflow_template_note_message')->create(function (\Bitrix\Main\UpdateSystem\Migration\CreateTableBuilder $table) {
+	$table->addId();
+	$columns = $table->addColumn();
+	$columns->int('NOTE_ID')->notNull();
+	$columns->int('AUTHOR_ID')->notNull();
+	$columns->text('MESSAGE')->notNull();
+	// An edit is matched against the revision it was started from, so a message changed meanwhile is
+	// refused instead of being silently overwritten.
+	$columns->int('REVISION')->notNull()->default('1');
+	$columns->datetime('CREATED')->notNull();
+	$columns->datetime('MODIFIED');
+	// The discussion is read in the order it was written, hence ID beside the note
+	$table->addIndex('IX_BP_WORKFLOW_TEMPLATE_NOTE_MESSAGE_NOTE', ['NOTE_ID', 'ID']);
 });
 
 $migration->table('b_bp_task_archive')->create(function (\Bitrix\Main\UpdateSystem\Migration\CreateTableBuilder $table) {
@@ -615,6 +715,8 @@ $migration->table('b_bp_storage_record_data')->create(function (\Bitrix\Main\Upd
 	$table->addIndex('ix_storage_record_data_document_storage', ['DOCUMENT_ID', 'STORAGE_ID']);
 	$table->addIndex('ix_storage_record_data_storage', ['STORAGE_ID']);
 	$table->addIndex('ix_storage_record_data_storage_time', ['STORAGE_ID', 'CREATED_TIME']);
+	// Keyset batches of the rows owned by a template, used while removing a managed AI-agent copy.
+	$table->addIndex('ix_bp_storage_record_data_template', ['TEMPLATE_ID', 'ID']);
 });
 
 $migration->table('b_bp_workflow_template_file')->create(function (\Bitrix\Main\UpdateSystem\Migration\CreateTableBuilder $table) {
@@ -705,6 +807,7 @@ $migration->table('b_bp_debug_session')->create(function (\Bitrix\Main\UpdateSys
 	$columns->datetime('CREATED_AT')->notNull();
 	$columns->datetime('UPDATED_AT')->notNull();
 	$table->addPrimaryKey('ID');
+	$table->addIndex('IX_BP_DEBUG_SESSION_USER_TEMPLATE_END', ['USER_ID', 'TEMPLATE_ID', 'END_TIME', 'START_TIME']);
 });
 
 $migration->table('b_bp_debug_trace')->create(function (\Bitrix\Main\UpdateSystem\Migration\CreateTableBuilder $table) {
@@ -798,3 +901,87 @@ $migration->table('b_bp_access_permission')->create(function (\Bitrix\Main\Updat
 	$table->addIndex('ix_bp_access_perm_value_pid', ['VALUE', 'PERMISSION_ID']);
 	$table->addIndex('ix_bp_access_perm_role_pid_value', ['ROLE_ID', 'PERMISSION_ID', 'VALUE']);
 });
+
+// Managed copies of system AI agents: the instance row owns the launched copy, the resource rows own
+// everything created around it. No foreign keys: resource rows are deleted explicitly, the instance row last.
+$migration->table('b_bp_managed_agent_instance')->create(function (\Bitrix\Main\UpdateSystem\Migration\CreateTableBuilder $table) {
+	$columns = $table->addColumn();
+	$columns->bigInt('ID')->notNull()->autoincrement();
+	$columns->char('IDENTITY_HASH', 64)->notNull();
+	$columns->varchar('SYSTEM_CODE', 50)->notNull();
+	$columns->varchar('CONTEXT_NAMESPACE', 64)->notNull();
+	$columns->varchar('CONTEXT_TYPE', 64)->notNull();
+	$columns->varchar('CONTEXT_ID', 128)->notNull();
+	$columns->int('USER_ID')->notNull();
+	$columns->int('TEMPLATE_ID');
+	$columns->varchar('STATE', 24)->notNull();
+	$columns->char('CONFIG_FINGERPRINT', 64)->notNull();
+	$columns->int('RETRY_COUNT')->notNull()->default('0');
+	$columns->datetime('NEXT_RETRY_AT');
+	$columns->varchar('LAST_ERROR_CODE', 64);
+	$columns->datetime('CREATED_AT')->notNull()->defaultCurrentTimestamp();
+	$columns->datetime('UPDATED_AT')->notNull()->defaultCurrentTimestamp();
+	$table->addPrimaryKey('ID');
+	$table->addUniqueIndex('ux_bp_ma_instance_identity', ['IDENTITY_HASH']);
+	$table->addUniqueIndex('ux_bp_ma_instance_template', ['TEMPLATE_ID']);
+	$table->addIndex('ix_bp_ma_instance_cleanup', ['STATE', 'NEXT_RETRY_AT', 'ID']);
+});
+
+$migration->table('b_bp_managed_agent_resource')->create(function (\Bitrix\Main\UpdateSystem\Migration\CreateTableBuilder $table) {
+	$columns = $table->addColumn();
+	$columns->bigInt('ID')->notNull()->autoincrement();
+	$columns->bigInt('INSTANCE_ID')->notNull();
+	$columns->varchar('TYPE', 32)->notNull();
+	$columns->varchar('RESOURCE_ID', 128)->notNull();
+	$columns->mediumText('DATA');
+	$columns->datetime('CREATED_AT')->notNull()->defaultCurrentTimestamp();
+	$table->addPrimaryKey('ID');
+	$table->addUniqueIndex('ux_bp_ma_resource_identity', ['INSTANCE_ID', 'TYPE', 'RESOURCE_ID']);
+	$table->addIndex('ix_bp_ma_resource_cleanup', ['INSTANCE_ID', 'TYPE', 'ID']);
+	$table->addIndex('ix_bp_ma_resource_lookup', ['TYPE', 'RESOURCE_ID']);
+});
+
+$migration->table('b_bp_workflow_template_fragment')->create(function (\Bitrix\Main\UpdateSystem\Migration\CreateTableBuilder $table) {
+	$table->addId();
+	$columns = $table->addColumn();
+	$columns->varchar('NAME', 255)->notNull();
+	$columns->int('AUTHOR_ID')->notNull();
+	// Y - available to everyone, N - to the author only. Opening the personal fragment of an inactive
+	// author is decided on reading and never rewrites this column.
+	$columns->char('IS_SHARED', 1)->notNull()->default('Y');
+	// The number of nodes: the only thing the list tells about the content of a fragment, and the only
+	// reason not to unpack the envelope per row of the answer. The document type and the format number
+	// live inside the envelope.
+	$columns->int('NODE_COUNT')->notNull()->default('0');
+	$columns->mediumBlob('FRAGMENT')->notNull();
+	$columns->int('UPDATED_BY');
+	$columns->datetime('CREATED')->notNull();
+	$columns->datetime('MODIFIED');
+	// The two branches of the visibility predicate, each with its own ordering: shared fragments and own
+	// ones. The third branch (the author is inactive) is not served by an index - its condition stands on
+	// the joined b_user, and that is the price of the shape chosen to open the fragments of the dismissed.
+	$table->addIndex('IX_BP_WORKFLOW_TEMPLATE_FRAGMENT_SHARED_CREATED', ['IS_SHARED', 'CREATED']);
+	$table->addIndex('IX_BP_WORKFLOW_TEMPLATE_FRAGMENT_AUTHOR_CREATED', ['AUTHOR_ID', 'CREATED']);
+});
+
+// Daily buckets of successfully completed manual starts, one row per template and portal day. The cleanup
+// walks the buckets by date alone, hence the index on STAT_DATE beside the composite key.
+$migration->table('b_bp_workflow_start_stat')->create(function (\Bitrix\Main\UpdateSystem\Migration\CreateTableBuilder $table) {
+	$columns = $table->addColumn();
+	$columns->int('TEMPLATE_ID')->notNull();
+	$columns->date('STAT_DATE')->notNull();
+	$columns->int('CNT')->notNull()->default('0');
+	$table->addPrimaryKeys(['TEMPLATE_ID', 'STAT_DATE']);
+	$table->addIndex('IX_BP_WORKFLOW_START_STAT_DATE', ['STAT_DATE']);
+});
+
+// The registry is asked about on the creation and on the completion path of every workflow of the portal, so
+// the presence of its two tables is stated here instead of being probed by the first request that needs it.
+// Written only after both tables are really there: a create that failed must not be remembered as a schema.
+if (
+	$migration->context()->tableExists('b_bp_managed_agent_instance')
+	&& $migration->context()->tableExists('b_bp_managed_agent_resource')
+)
+{
+	$migration->option()->set('bizproc', 'ai_agent_registry_schema_ready', 'Y');
+}

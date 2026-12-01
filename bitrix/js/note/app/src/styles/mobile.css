@@ -12,7 +12,7 @@
  *   color-gap:           palette cell gap
  *   color-container-pad: margin around palette
  *
- *   mobile-header-h:     compact header height (P3)
+ *   mobile-header-h:     compact header height
  *   drawer-w:            sidebar drawer width
  *   drawer-z:            drawer z-index (< PopupWindow baseIndex 1000, see main.popup ZIndexStack)
  *   backdrop-z:          backdrop z-index (just below drawer)
@@ -42,6 +42,12 @@ html.note-mobile body {
 	height: auto;
 	min-height: 100%;
 	overflow-x: hidden;
+	/* The elastic scroll of iOS pulls the content away from the edge and shows what lies under it -
+	   the root of the document, which the app never paints. Left to itself it is white, and in a dark
+	   theme the reader gets a white strip at the end of every page. The context of the theme reaches
+	   the root inside the shell (note-app's applyThemeClass), so the token resolves to the colour of
+	   the theme rather than to the light one. */
+	background-color: var(--ui-color-bg-content-primary);
 }
 
 html.note-mobile .popup-window-overlay {
@@ -86,6 +92,12 @@ html.note-mobile .main-layout {
 	overflow: visible;
 }
 
+/* The whole page scrolls on the narrow layout, and `.content` stops being a scroller of its own.
+   Selector matched to `.note-page .main-layout > .content` of app.css on purpose: the shorter one
+   this rule used to carry weighed less than the desktop declaration and never applied, so the
+   content area stayed a scroll container that had nothing to scroll - and with
+   `overscroll-behavior: contain` on it the wheel died there instead of reaching the page. */
+html.note-mobile .note-page .main-layout > .content,
 html.note-mobile .content {
 	overflow: visible;
 	/* @chef-ignore */
@@ -117,21 +129,21 @@ html.note-mobile .note-page-header {
 	height: var(--note-mobile-header-h);
 	padding: 0;
 	gap: 0;
-	transition: height 200ms ease;
+	transition: transform 200ms ease;
 }
 
 html.note-mobile .main-layout {
 	padding-top: var(--note-mobile-header-h);
-	transition: padding-top 200ms ease;
 }
 
-/* @chef-ignore */
-html.note-mobile:has(.note-page-header.is-compact) {
-	--note-mobile-header-h: 0px;
-}
-
+/* The header leaves the screen without touching the layout of the page under it. Collapsing it by
+   height carried `.main-layout`'s padding along, so the article moved 48px up under the finger on
+   every flip - and that jump, being larger than the 24px of movement that triggered it, was enough
+   to trigger the next flip on its own. The height also lived in a custom property redefined on the
+   root element, which put a style recalculation of the whole document (~90ms on a page of a
+   thousand nodes) inside the same frame as the scroll. */
 html.note-mobile .note-page-header.is-compact {
-	overflow: hidden;
+	transform: translateY(-100%);
 }
 
 /* The header carries no left block on mobile: the burger stands where the brand does on a desktop, and
@@ -171,7 +183,6 @@ html.note-mobile .note-page-mobile-burger {
 	border: 0;
 	color: var(--ui-color-base-1);
 	cursor: pointer;
-	transition: width 200ms ease, height 200ms ease;
 }
 
 html.note-mobile .note-page-mobile-burger:focus-visible {
@@ -189,8 +200,14 @@ html.note-mobile .sidebar {
 	height: 100dvh;
 	z-index: var(--note-drawer-z);
 	transform: translateX(-100%);
-	transition: transform 220ms ease;
-	box-shadow: 0 0 24px rgba(0, 0, 0, 0.25);
+	/* The closed drawer stands off screen but stays in the document. `inert` takes it out of the tab
+	   order where it is supported, and `visibility` does the same everywhere else; the delay keeps the
+	   closing slide visible. */
+	visibility: hidden;
+	transition: transform 220ms ease, visibility 0s linear 220ms;
+	/* Both the drawer shadow below and the edge shadow the panel carries on the desktop: off-screen
+	   either one still paints past the left edge of the page. */
+	box-shadow: none;
 	flex: none;
 }
 
@@ -198,8 +215,13 @@ html.note-mobile .sidebar:not(.is-collapsed) {
 	min-width: 0;
 }
 
+/* The drop shadow belongs to the open drawer alone: a closed one sits off-screen, but its shadow
+   still spreads past the left edge and reads as a grey strip down the side of the page. */
 html.note-mobile .main-layout.is-mobile-sidebar-open .sidebar {
 	transform: translateX(0);
+	box-shadow: 0 0 24px rgba(0, 0, 0, 0.25);
+	visibility: visible;
+	transition: transform 220ms ease, visibility 0s;
 }
 
 html.note-mobile .note-page-mobile-backdrop {

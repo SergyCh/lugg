@@ -1,8 +1,11 @@
 import { Extension, Loc, Type } from 'main.core';
 
-import { CatalogPopup } from './popup';
+import { CatalogPopup, CatalogStateMode } from './popup';
 import { MY_TAB_ID } from './constants';
+import { openCatalogAppById } from './utils/links';
 import './style.css';
+
+export { openCatalogAppById };
 
 export type TabConfig = {
 	id: string,
@@ -97,23 +100,41 @@ export class Catalog
 		return popup;
 	}
 
-	show(bindNode: HTMLElement | null = null): void
+	show(bindNode: HTMLElement | null = null, loadingPopup: any = null): void
+	{
+		this.#openPopup(bindNode, () => new CatalogPopup({
+			tabs: this.#tabs,
+			pageSize: this.#pageSize,
+			forceEmpty: this.#isEmpty,
+			newAppsCount: this.#newAppsCount,
+			onNewAppsCount: (value: number) => {
+				this.#newAppsCount = this.#normalizeCount(value);
+			},
+		}), loadingPopup);
+	}
+
+	showNoAccess(bindNode: HTMLElement | null = null, loadingPopup: any = null): void
+	{
+		this.#openPopup(bindNode, () => new CatalogPopup({
+			tabs: [],
+			pageSize: 0,
+			stateMode: CatalogStateMode.NoAccess,
+		}), loadingPopup);
+	}
+
+	#openPopup(bindNode: HTMLElement | null, createPopup: () => CatalogPopup, loadingPopup: any): void
 	{
 		if (this.#popup === null)
 		{
-			this.#popup = new CatalogPopup({
-				tabs: this.#tabs,
-				pageSize: this.#pageSize,
-				forceEmpty: this.#isEmpty,
-				newAppsCount: this.#newAppsCount,
-				onNewAppsCount: (value: number) => {
-					this.#newAppsCount = this.#normalizeCount(value);
-				},
-			});
+			this.#popup = createPopup();
 			this.#popup.subscribeOnClose(() => {
 				this.#popup = null;
 				this.#onClose?.();
 			});
+			if (loadingPopup !== null && this.#popup.adoptLoadingPopup(loadingPopup))
+			{
+				return;
+			}
 		}
 		this.#popup.show(bindNode);
 	}

@@ -30,6 +30,7 @@ jn.define('bizproc/workflow/timeline', (require, exports, module) => {
 	const { inAppUrl } = require('in-app-url');
 	const { getMimeType, getNativeViewerMediaType, openNativeViewer } = require('utils/file');
 	const { NotifyManager } = require('notify-manager');
+	const { requireLazy } = require('require-lazy');
 	const { roundSeconds } = require('bizproc/helper/duration');
 	const { WorkflowResult } = require('bizproc/workflow/result');
 

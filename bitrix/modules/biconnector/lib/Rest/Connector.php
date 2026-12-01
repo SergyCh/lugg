@@ -2,9 +2,14 @@
 
 namespace Bitrix\BIConnector\Rest;
 
+use Bitrix\BIConnector\ExternalSource\Access\SourceAccessGuard;
 use Bitrix\BIConnector\ExternalSource\Internal\ExternalSourceRestConnectorTable;
 use Bitrix\BIConnector\ExternalSource\Internal\ExternalSourceRestTable;
 use Bitrix\BIConnector\ExternalSource\SourceSettingType;
+use Bitrix\BIConnector\Internal\Feature\FlagGate;
+use Bitrix\BIConnector\Public\Features\ConnectorAgentSkill;
+use Bitrix\BIConnector\Public\Provider\ConnectorSkillProvider;
+use Bitrix\Main\Engine\CurrentUser;
 use Bitrix\Main\Engine\Response\Converter;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Result;
@@ -19,12 +24,32 @@ if (!Loader::includeModule('rest'))
 class Connector extends Base
 {
 	public const SCOPE = 'biconnector';
-	private const ALLOWED_SELECT = ['ID', 'TITLE', 'DESCRIPTION', 'DATE_CREATE', 'LOGO', 'URL_CHECK', 'URL_TABLE_LIST', 'URL_TABLE_DESCRIPTION', 'URL_DATA', 'SETTINGS', 'SORT', 'SUPPORT_MAPPING', 'SOURCE_CODE'];
+	private const ALLOWED_SELECT = [
+		'ID',
+		'TITLE',
+		'DESCRIPTION',
+		'DATE_CREATE',
+		'LOGO',
+		'URL_CHECK',
+		'URL_TABLE_LIST',
+		'URL_TABLE_DESCRIPTION',
+		'URL_DATA',
+		'SETTINGS',
+		'SORT',
+		'SUPPORT_MAPPING',
+		'SOURCE_CODE',
+		'URL_CAPABILITIES',
+		'URL_AGGREGATED_DATA',
+	];
 
 	public static function OnRestServiceBuildDescription()
 	{
 		return [
 			self::SCOPE => [
+				'biconnector.connector.skill.get' => [
+					'callback' => [__CLASS__, 'skillGet'],
+					'options' => [],
+				],
 				'biconnector.connector.add' => [
 					'callback' => [__CLASS__, 'add'],
 					'options' => [],
@@ -49,8 +74,51 @@ class Connector extends Base
 					'callback' => [__CLASS__, 'list'],
 					'options' => [],
 				],
-			]
+			],
 		];
+	}
+
+	public static function skillGet(array $params, $n, \CRestServer $server): array
+	{
+		$userId = (int)CurrentUser::get()->getId();
+		if (
+			$userId <= 0
+			|| !in_array(self::SCOPE, $server->getAuthScope(), true)
+			|| !(new FlagGate())->isEnabled(ConnectorAgentSkill::class, $userId)
+		)
+		{
+			return ['error' => [
+				'error' => 'ACCESS_DENIED',
+				'error_description' => 'An authenticated user, BI scope and the connector skill feature are required.',
+			]];
+		}
+		if (
+			(array_key_exists('section', $params) && $params['section'] !== null && !is_string($params['section']))
+			|| (array_key_exists('language', $params) && !is_string($params['language']))
+		)
+		{
+			return ['error' => [
+				'error' => 'VALIDATION_INVALID_FIELD_TYPE',
+				'error_description' => 'Section must be a string or null; language must be a string.',
+			]];
+		}
+		$result = (new ConnectorSkillProvider())->get(
+			$params['section'] ?? null,
+			$params['language'] ?? 'en',
+			$userId,
+			!empty($server->getClientId()),
+		);
+		if (!$result->isSuccess())
+		{
+			$error = $result->getErrors()[0];
+
+			return ['error' => [
+				'error' => $error->getCode(),
+				'error_description' => $error->getMessage(),
+			]];
+		}
+
+		return ['item' => $result->getData()];
 	}
 
 	protected static function getFields(): array
@@ -160,11 +228,34 @@ class Connector extends Base
 				'isImmutable' => false,
 				'isMultiple' => false,
 			],
+			[
+				'title' => 'urlCapabilities',
+				'type' => 'string',
+				'isRequired' => false,
+				'isReadOnly' => false,
+				'isImmutable' => false,
+				'isMultiple' => false,
+			],
+			[
+				'title' => 'urlAggregatedData',
+				'type' => 'string',
+				'isRequired' => false,
+				'isReadOnly' => false,
+				'isImmutable' => false,
+				'isMultiple' => false,
+			],
 		];
 	}
 
 	protected static function addEntity(array $params): Result
 	{
+		// a connector tells where the settings of its connections are sent, so only a person who may add
+		// external data changes it
+		if (SourceAccessGuard::checkAdd())
+		{
+			return (new Result())->addError(self::createAddAccessError());
+		}
+
 		$result = new Result();
 		$converter = new Converter(
 			Converter::KEYS
@@ -200,6 +291,11 @@ class Connector extends Base
 
 	protected static function updateEntity(array $params): Result
 	{
+		if (SourceAccessGuard::checkAdd())
+		{
+			return (new Result())->addError(self::createAddAccessError());
+		}
+
 		$result = new Result();
 		$converter = new Converter(
 			Converter::KEYS
@@ -249,6 +345,11 @@ class Connector extends Base
 
 	protected static function deleteEntity(array $params): Result
 	{
+		if (SourceAccessGuard::checkAdd())
+		{
+			return (new Result())->addError(self::createAddAccessError());
+		}
+
 		$result = new Result();
 		$id = (int)$params['id'];
 
@@ -312,6 +413,11 @@ class Connector extends Base
 		$result->setData($connectorArray);
 
 		return $result;
+	}
+
+	private static function createAddAccessError(): Error
+	{
+		return new Error('Access to add external data is denied.', SourceAccessGuard::ERROR_EXTERNAL_DATA_ADD_DENIED);
 	}
 
 	private static function checkAndPrepareSettings(array $settings): Result

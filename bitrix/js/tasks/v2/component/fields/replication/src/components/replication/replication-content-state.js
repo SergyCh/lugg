@@ -10,7 +10,7 @@ import { FieldHoverButton } from 'tasks.v2.component.elements.field-hover-button
 import { replicationService } from 'tasks.v2.provider.service.replication-service';
 import { taskService } from 'tasks.v2.provider.service.task-service';
 import { TaskCard } from 'tasks.v2.application.task-card';
-import type { TaskModel } from 'tasks.v2.model.tasks';
+import { type TaskModel } from 'tasks.v2.model.tasks';
 
 import { ReplicateRuleGenerator } from '../../lib';
 
@@ -43,11 +43,15 @@ export const ReplicationContentState = {
 		},
 		ruleFormatted(): string
 		{
-			return new ReplicateRuleGenerator(this.task.replicateParams).generate();
+			return new ReplicateRuleGenerator(this.task.replicateParams, this.task.regularityType).generate();
 		},
 		isReplicate(): boolean
 		{
 			return this.task.replicate;
+		},
+		isTemplateDeleted(): boolean
+		{
+			return this.task.replicateTemplateDeleted === true;
 		},
 		isCreator(): boolean
 		{
@@ -59,19 +63,22 @@ export const ReplicationContentState = {
 		},
 		hasLinkedTemplate(): boolean
 		{
-			return !this.isTemplate && this.templateId;
+			return !this.isTemplateDeleted && !this.isTemplate && this.templateId;
 		},
 		linkedTemplate(): ?TaskModel
 		{
-			return this.task.forkedByTemplate ?? this.task.replicateTemplate
+			return this.task.forkedByTemplate ?? this.task.replicateTemplate;
 		},
 		canEditLinkedTemplate(): boolean
 		{
-			return this.linkedTemplate && this.linkedTemplate?.rights?.edit
+			return this.linkedTemplate && this.linkedTemplate?.rights?.edit;
 		},
 		canToggle(): boolean
 		{
-			return !this.readonly && ((this.templateId && this.canEditLinkedTemplate) || this.isTemplate);
+			return !this.isTemplateDeleted
+				&& !this.readonly
+				&& ((this.templateId && this.canEditLinkedTemplate) || this.isTemplate)
+			;
 		},
 		toggleText(): string
 		{
@@ -106,13 +113,16 @@ export const ReplicationContentState = {
 	template: `
 		<HoverPill
 			class="tasks-replication-content-text-wrapper"
-			:readonly="readonly || (isEdit && !canEditLinkedTemplate)"
+			:readonly="isTemplateDeleted || readonly || (isEdit && !canEditLinkedTemplate)"
 			:withClear="!isEdit"
+			:withTabStop="!isTemplateDeleted"
+			:clearAriaLabel="loc('TASKS_V2_REPLICATION_CLEAR_ARIA_LABEL')"
 			:style="{ background: isEdit ? 'none' : '' }"
 			noOffset
+			data-testid="tasks-replication-state"
 			@clear="clearReplication"
 		>
-			<TextMd 
+			<TextMd
 				className="tasks-replication-content-text"
 				:class="{'task-replication-content-text-pause': task.replicateParams && !isReplicate}"
 			>
@@ -121,8 +131,19 @@ export const ReplicationContentState = {
 		</HoverPill>
 		<div v-if="isEdit && task.replicateParams" class="task-replication-content-control">
 			<div
-				v-if="canToggle"
+				v-if="isTemplateDeleted"
+				class="tasks-replication-content-element --static"
+				data-testid="tasks-replication-template-deleted-hint"
+			>
+				<TextSm className="tasks-replication-content-element-text">
+					{{ loc('TASKS_V2_REPLICATION_TEMPLATE_DELETED_HINT') }}
+				</TextSm>
+			</div>
+			<button
+				v-else-if="canToggle"
+				type="button"
 				class="tasks-replication-content-element"
+				data-testid="tasks-replication-toggle-btn"
 				@click.stop="toggleReplication"
 			>
 				<BIcon
@@ -130,13 +151,14 @@ export const ReplicationContentState = {
 					:size="20"
 					color="var(--ui-color-base-4)"
 					hoverable
+					aria-hidden="true"
 				/>
 				<TextSm className="tasks-replication-content-element-text">
 					{{ toggleText }}
 				</TextSm>
-			</div>
+			</button>
 			<div
-				v-else-if="!isReplicate"
+				v-else-if="!isReplicate && !isTemplateDeleted"
 				class="tasks-replication-content-element"
 				style="pointer-events: none"
 			>
@@ -144,14 +166,17 @@ export const ReplicationContentState = {
 					:name="Outline.PAUSE_L"
 					:size="20"
 					color="var(--ui-color-base-4)"
+					aria-hidden="true"
 				/>
 				<TextSm className="tasks-replication-content-element-text">
 					{{ loc('TASKS_V2_REPLICATION_ON_PAUSE') }}
 				</TextSm>
 			</div>
-			<div
-				v-if="hasLinkedTemplate"
+			<button
+				v-if="!isTemplateDeleted && hasLinkedTemplate"
+				type="button"
 				class="tasks-replication-content-element"
+				data-testid="tasks-replication-open-template-btn"
 				@click.stop="openTemplate"
 			>
 				<BIcon
@@ -159,11 +184,12 @@ export const ReplicationContentState = {
 					:size="20"
 					color="var(--ui-color-base-4)"
 					hoverable
+					aria-hidden="true"
 				/>
 				<TextSm className="tasks-replication-content-element-text">
 					{{ loc('TASKS_V2_REPLICATION_OPEN_TEMPLATE') }}
 				</TextSm>
-			</div>
+			</button>
 		</div>
 	`,
 };

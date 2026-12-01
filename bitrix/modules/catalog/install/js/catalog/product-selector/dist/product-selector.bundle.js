@@ -59,9 +59,9 @@ this.BX = this.BX || {};
 				const className = 'ui-selector-footer-link';
 				const messageId = this.options.inputName === catalog_productSelector.ProductSelector.INPUT_FIELD_BARCODE ? 'CATALOG_SELECTOR_SEARCH_POPUP_FOOTER_BARCODE_CHANGE' : 'CATALOG_SELECTOR_SEARCH_POPUP_FOOTER_CHANGE';
 				return main_core.Tag.render`
-				<span class="${className}" onclick="${this.#onClickSaveChanges.bind(this)}">
+				<button type="button" class="catalog-footer-action ${className}" data-testid="catalog-selector-footer-save-btn" onclick="${this.#onClickSaveChanges.bind(this)}">
 					${main_core.Loc.getMessage(messageId)}
-				</span>
+				</button>
 			`;
 			});
 		}
@@ -85,12 +85,14 @@ this.BX = this.BX || {};
 			return this.cache.remember('label', () => {
 				return main_core.Tag.render`
 				<span class="catalog-footers-label-container">
-					<span
+					<button
+						type="button"
+						data-testid="catalog-selector-footer-create-btn"
 						onclick="${this.#handleClick.bind(this)}"
-						class="ui-selector-footer-link  ui-selector-footer-link-add"
+						class="catalog-footer-action ui-selector-footer-link ui-selector-footer-link-add"
 					>
 						${this.getOption('creationLabel', main_core.Loc.getMessage('CATALOG_SELECTOR_SEARCH_POPUP_FOOTER_CREATE'))}
-					</span>
+					</button>
 					${this.getQueryContainer()}
 				</span>
 			`;
@@ -245,6 +247,10 @@ this.BX = this.BX || {};
 		layout() {
 			this.#clearInputCache();
 			const block = main_core.Tag.render`<div class="ui-ctl ui-ctl-w100 ui-ctl-after-icon"></div>`;
+
+			// Icons are absolutely positioned to the right of the field, so they must follow it in the
+			// DOM as well: otherwise Tab reaches them before the input they belong to (2.4.3).
+			main_core.Dom.append(this.getNameBlock(), block);
 			this.toggleIcon(this.getClearIcon(), 'none');
 			main_core.Dom.append(this.getClearIcon(), block);
 			if (this.isSearchEnabled()) {
@@ -268,7 +274,6 @@ this.BX = this.BX || {};
 			main_core.Event.bind(this.getNameInput(), 'click', this.iconsSwitchingOnNameInputHandler);
 			main_core.Event.bind(this.getNameInput(), 'input', this.iconsSwitchingOnNameInputHandler);
 			main_core.Event.bind(this.getNameInput(), 'change', this.nameInputChangeHandler);
-			main_core.Dom.append(this.getNameBlock(), block);
 			return block;
 		}
 		getId() {
@@ -316,6 +321,7 @@ this.BX = this.BX || {};
 				const input = main_core.Tag.render`
 				<input type="text"
 					class="ui-ctl-element ui-ctl-textbox"
+					data-testid="catalog-product-selector-${main_core.Text.encode(this.inputName.toLowerCase())}-input"
 					autocomplete="off"
 					data-name="${main_core.Text.encode(this.inputName)}"
 					value="${main_core.Text.encode(this.getValue())}"
@@ -324,6 +330,10 @@ this.BX = this.BX || {};
 					onchange="${this.#handleNameInputHiddenChange.bind(this)}"
 				>
 			`;
+				const accessibleName = this.getPlaceholder();
+				if (main_core.Type.isStringFilled(accessibleName)) {
+					input.setAttribute('aria-label', accessibleName);
+				}
 				if (this.selector.getConfig('SELECTOR_INPUT_DISABLED', false)) {
 					main_core.Dom.addClass(input, 'ui-ctl-disabled');
 					input.setAttribute('disabled', true);
@@ -335,8 +345,11 @@ this.BX = this.BX || {};
 			return this.cache.remember('closeIcon', () => {
 				return main_core.Tag.render`
 				<button
+					type="button"
 					class="ui-ctl-after ui-ctl-icon-clear"
+					aria-label="${main_core.Loc.getMessage('CATALOG_SELECTOR_CLEAR_ICON_LABEL')}"
 					onclick="${this.handleClearIconClick.bind(this)}"
+					onkeydown="${this.handleIconKeyDown.bind(this)}"
 				></button>
 			`;
 			});
@@ -442,14 +455,16 @@ this.BX = this.BX || {};
 				enableSearch: false,
 				multiple: false,
 				dropdownMode: true,
+				// Keep DOM focus on the name input while the dropdown loads/updates.
+				// Explicit `false` is deterministic regardless of the `useFocusTrapInDialogs` flag.
+				popupOptions: {
+					focusTrap: false
+				},
 				recentTabOptions: {
 					stub: true,
 					stubOptions: {
 						title: main_core.Tag.message`${'CATALOG_SELECTOR_RECENT_TAB_STUB_TITLE'}`
 					}
-				},
-				popupOptions: {
-					focusTrap: false
 				},
 				entities: [entity],
 				events: {
@@ -475,6 +490,10 @@ this.BX = this.BX || {};
 				this.selector.onProductSelect(item.getId(), this.getOnProductSelectConfig(item));
 				this.selector.clearLayout();
 				this.selector.layout();
+
+				// Return focus to the name input of the freshly rendered row (Q-2):
+				// the catalog tears down the old row DOM and draws a new one on select.
+				this.selector.focusName();
 			}
 			this.dialogMode = DialogMode.SHOW_PRODUCT_ITEM;
 			this.loadedSelectedItem = item;
@@ -511,8 +530,14 @@ this.BX = this.BX || {};
 			});
 		}
 		#handleIconsSwitchingOnNameInput(event) {
+			this.#applyActiveFieldIcons();
+		}
+
+		// Icon set shown while the name input itself holds focus: clear for a filled field,
+		// search for an empty one, never the detail link.
+		#applyActiveFieldIcons() {
 			this.toggleIcon(this.#getArrowIcon(), 'none');
-			if (main_core.Type.isStringFilled(event.target.value)) {
+			if (main_core.Type.isStringFilled(this.getFilledValue())) {
 				this.toggleIcon(this.getClearIcon(), 'block');
 				this.toggleIcon(this.getSearchIcon(), 'none');
 			} else {
@@ -520,6 +545,15 @@ this.BX = this.BX || {};
 				if (this.isSearchEnabled()) {
 					this.toggleIcon(this.getSearchIcon(), 'block');
 				}
+			}
+		}
+
+		// main.ui.grid's inline editor listens for Enter on the custom cell and preventDefault()s it to
+		// trigger a grid save, which also kills native activation of the icons. Keep the key from
+		// reaching it; the browser then activates the button or link on its own.
+		handleIconKeyDown(event) {
+			if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
+				event.stopPropagation();
 			}
 		}
 		#initHasDialogItems() {
@@ -621,28 +655,47 @@ this.BX = this.BX || {};
 		}
 		#handleNameInputBlur(event) {
 			// timeout to toggle clear icon handler while cursor is inside of name input
-			setTimeout(() => {
-				this.toggleIcon(this.getClearIcon(), 'none');
-				if (this.showDetailLink() && main_core.Type.isStringFilled(this.getValue())) {
-					if (this.isSearchEnabled()) {
-						this.toggleIcon(this.getSearchIcon(), 'none');
-					}
-					this.toggleIcon(this.#getArrowIcon(), 'block');
-				} else {
-					this.toggleIcon(this.#getArrowIcon(), 'none');
-					if (this.isSearchEnabled()) {
-						this.toggleIcon(this.getSearchIcon(), main_core.Type.isStringFilled(this.getFilledValue()) ? 'none' : 'block');
-					}
-				}
-			}, 200);
+			setTimeout(() => this.#settleIcons(), 200);
 			if (this.isSearchEnabled() && this.selector.isEnabledEmptyProductError()) {
 				setTimeout(() => {
-					if (!this.selector.inProcess() && (this.model.isEmpty() || !main_core.Type.isStringFilled(this.getFilledValue()))) {
+					if (this.#isCurrentSearchInput() && !this.selector.inProcess() && (this.model.isEmpty() || !main_core.Type.isStringFilled(this.getFilledValue()))) {
 						this.model.getErrorCollection().setError(SelectorErrorCode.NOT_SELECTED_PRODUCT, this.selector.getEmptySelectErrorMessage());
 						this.selector.layoutErrors();
 					}
 				}, 200);
 			}
+		}
+
+		// The icons share one absolute slot, so exactly one of them may be visible. If the user tabbed
+		// onto an icon, keep it and settle the field only after it loses focus: display:none on a
+		// focused node would drop keyboard focus to <body>.
+		#settleIcons() {
+			const focusedIcon = [this.getClearIcon(), this.getSearchIcon(), this.#getArrowIcon()].find(icon => main_core.Type.isDomNode(icon) && icon.isConnected && icon === document.activeElement);
+			if (focusedIcon) {
+				main_core.Event.bindOnce(focusedIcon, 'blur', () => setTimeout(() => this.#settleIcons(), 0));
+				return;
+			}
+
+			// Focus came back into the field itself (Shift+Tab off an icon): keep the editing icons.
+			if (this.getNameInput() === document.activeElement) {
+				this.#applyActiveFieldIcons();
+				return;
+			}
+			this.toggleIcon(this.getClearIcon(), 'none');
+			if (this.showDetailLink() && main_core.Type.isStringFilled(this.getValue())) {
+				if (this.isSearchEnabled()) {
+					this.toggleIcon(this.getSearchIcon(), 'none');
+				}
+				this.toggleIcon(this.#getArrowIcon(), 'block');
+				return;
+			}
+			this.toggleIcon(this.#getArrowIcon(), 'none');
+			if (this.isSearchEnabled()) {
+				this.toggleIcon(this.getSearchIcon(), main_core.Type.isStringFilled(this.getFilledValue()) ? 'none' : 'block');
+			}
+		}
+		#isCurrentSearchInput() {
+			return this.selector.searchInput === this;
 		}
 		#getHiddenNameInput() {
 			return this.cache.remember('hiddenNameInput', () => {
@@ -662,6 +715,8 @@ this.BX = this.BX || {};
 					href="${main_core.Text.encode(this.model.getDetailPath())}"
 					target="_blank"
 					class="ui-ctl-after ui-ctl-icon-forward"
+					aria-label="${main_core.Loc.getMessage('CATALOG_SELECTOR_DETAIL_LINK_LABEL')}"
+					onkeydown="${this.handleIconKeyDown.bind(this)}"
 				>
 			`;
 			});
@@ -670,8 +725,11 @@ this.BX = this.BX || {};
 			return this.cache.remember('searchIcon', () => {
 				return main_core.Tag.render`
 				<button
+					type="button"
 					class="ui-ctl-after ui-ctl-icon-search"
+					aria-label="${main_core.Loc.getMessage('CATALOG_SELECTOR_SEARCH_ICON_LABEL')}"
 					onclick="${this.#handleSearchIconClick.bind(this)}"
+					onkeydown="${this.handleIconKeyDown.bind(this)}"
 				></button>
 			`;
 			});
@@ -738,12 +796,17 @@ this.BX = this.BX || {};
 		handleNameInputKeyDown(event) {
 			const dialog = this.getDialog();
 			if (event.key === 'Enter' && dialog.getActiveTab() === dialog.getSearchTab()) {
-				// prevent a form submit
-				event.stopPropagation();
-				event.preventDefault();
 				if (main_core.Browser.isMac() && event.metaKey || event.ctrlKey) {
+					// create a new product - keep the previous behavior
+					event.preventDefault();
+					event.stopPropagation();
 					dialog.getSearchTab().getFooter().createItem();
+					return;
 				}
+
+				// only suppress the form submit; do NOT stopPropagation so the
+				// entity-selector Navigation document listener selects the active item
+				event.preventDefault();
 			}
 		}
 		onChangeValue(value) {
@@ -965,12 +1028,12 @@ this.BX = this.BX || {};
 		#getScannerLabelContainer() {
 			return this.cache.remember('scannerLabel', () => {
 				return main_core.Tag.render`
-				<span onclick="${this.options.onScannerClick}">
+				<button type="button" class="catalog-footer-action" data-testid="catalog-selector-footer-scanner-btn" onclick="${this.options.onScannerClick}">
 					<span class="ui-selector-footer-link ui-selector-footer-link-add footer-link--warehouse-barcode-icon">
 						${main_core.Loc.getMessage('CATALOG_SELECTOR_SEARCH_POPUP_FOOTER_BARCODE_START_SCAN_LABEL')}
 					</span>
 					${this.#getScannerQueryContainer()}
-				</span>
+				</button>
 			`;
 			});
 		}
@@ -1860,11 +1923,16 @@ this.BX = this.BX || {};
 		static INPUT_FIELD_BARCODE = 'BARCODE';
 		static ErrorCodes = SelectorErrorCode;
 		static UIInputRequest = null;
+		static RESTORE_FOCUS_FALLBACK_TIMEOUT = 1000;
 		#inAjaxProcess = false;
 		mode = ProductSelector.MODE_EDIT;
 		cache = new main_core.Cache.MemoryCache();
 		type = ProductSelector.INPUT_FIELD_NAME;
 		mobileScannerToken = null;
+
+		// Keyboard-origin variation change restores focus into the recreated radiogroup (B1).
+		variationChangeFromKeyboard = false;
+		variationChangePropertyId = null;
 		variationChangeHandler = this.handleVariationChange.bind(this);
 		onSaveImageHandler = this.onSaveImage.bind(this);
 		onChangeFieldsHandler = main_core.Runtime.debounce(this.onChangeFields, 500, this);
@@ -2100,7 +2168,12 @@ this.BX = this.BX || {};
 			return this.cache.remember('imageContainer', () => main_core.Tag.render`<div class="catalog-product-img"></div>`);
 		}
 		getErrorContainer() {
-			return this.cache.remember('errorContainer', () => main_core.Tag.render`<div class="catalog-product-error"></div>`);
+			return this.cache.remember('errorContainer', () => main_core.Tag.render`
+				<div
+					class="catalog-product-error"
+					data-testid="catalog-product-selector-${main_core.Text.encode(this.options.inputFieldName.toLowerCase())}-error-container"
+				></div>
+			`);
 		}
 		layoutErrors() {
 			this.getErrorContainer().innerHTML = '';
@@ -2308,12 +2381,14 @@ this.BX = this.BX || {};
 			}
 		}
 		handleVariationChange(event) {
-			const [skuFields] = event.getData();
+			const [skuFields,, meta] = event.getData();
 			const productId = main_core.Text.toNumber(skuFields.PARENT_PRODUCT_ID);
 			const variationId = main_core.Text.toNumber(skuFields.ID);
 			if (productId <= 0 || variationId <= 0) {
 				return;
 			}
+			this.variationChangeFromKeyboard = Boolean(meta?.fromKeyboard);
+			this.variationChangePropertyId = meta?.propertyId ?? null;
 			this.emit('onBeforeChange', {
 				selectorId: this.getId(),
 				rowId: this.getRowId()
@@ -2526,6 +2601,9 @@ this.BX = this.BX || {};
 			}
 			if (isProductAction) {
 				this.clearState();
+				if (!data && this.isEnabledEmptyProductError()) {
+					this.model.getErrorCollection().setError(SelectorErrorCode.NOT_SELECTED_PRODUCT, this.getEmptySelectErrorMessage());
+				}
 			}
 			if (data) {
 				this.changeSelectedElement(data, config);
@@ -2536,7 +2614,20 @@ this.BX = this.BX || {};
 			if (this.isEnabledChangesRendering()) {
 				this.clearLayout();
 				this.layout();
+
+				// Return focus to the name input of the freshly rendered row after this second,
+				// asynchronous re-layout - but only for a product select (B7). Variation change
+				// re-layouts here too (isProductAction=false) and must not steal focus, unless it
+				// was triggered from the keyboard: then focus returns into the recreated
+				// radiogroup so arrow-key navigation can continue (B1).
+				if (isProductAction) {
+					this.focusName();
+				} else if (this.variationChangeFromKeyboard) {
+					this.restoreVariationFocus(this.variationChangePropertyId);
+				}
 			}
+			this.variationChangeFromKeyboard = false;
+			this.variationChangePropertyId = null;
 			this.emit('onChange', {
 				selectorId: this.id,
 				rowId: this.getRowId(),
@@ -2544,6 +2635,60 @@ this.BX = this.BX || {};
 				fields,
 				morePhoto: this.getModel().getImageCollection().getMorePhotoValues()
 			});
+		}
+		restoreVariationFocus(propertyId) {
+			const skuTree = this.getSkuTreeInstance();
+			if (!skuTree) {
+				return;
+			}
+
+			// layout() recreated the sku-tree; its properties render asynchronously, so wait for
+			// onSkuLoaded of THIS instance and let the sku-tree focus the changed group's tab-stop.
+			// A tree without sku properties never emits onSkuLoaded (sku-tree layout is gated by
+			// hasSku() && hasSkuProps()), so a timeout falls back to the name input and always drops
+			// the subscription to avoid a leak. The one-shot guard keeps the two paths exclusive.
+			const skuTreeId = skuTree.id;
+			let settled = false;
+			let fallbackTimer = null;
+			const finish = focusAction => {
+				if (settled) {
+					return;
+				}
+				settled = true;
+				clearTimeout(fallbackTimer);
+				main_core_events.EventEmitter.unsubscribe('BX.Catalog.SkuTree::onSkuLoaded', handler);
+				focusAction();
+			};
+			const handler = loadEvent => {
+				const data = loadEvent.getData();
+				if (!data || data.id !== skuTreeId) {
+					return;
+				}
+				finish(() => {
+					// focusPropertyTabStop() silently no-ops when the changed property group is no
+					// longer rendered after the variation change (its tab-stop is gone). Detect the
+					// missing tab-stop and fall back to the name input - symmetric with the timeout
+					// branch - so a keyboard variation change never drops focus.
+					if (this.hasRenderedTabStop(skuTreeId, propertyId)) {
+						skuTree.focusPropertyTabStop(propertyId);
+					} else {
+						this.focusName();
+					}
+				});
+			};
+			main_core_events.EventEmitter.subscribe('BX.Catalog.SkuTree::onSkuLoaded', handler);
+			fallbackTimer = setTimeout(() => finish(() => this.focusName()), ProductSelector.RESTORE_FOCUS_FALLBACK_TIMEOUT);
+		}
+
+		// True only when the changed variation property still has a radio (roving tab-stop) in
+		// the rebuilt sku-tree, i.e. focusPropertyTabStop() would actually move focus. Mirrors
+		// SkuTree.focusPropertyTabStop()'s numeric property match against the rendered radios.
+		hasRenderedTabStop(skuTreeId, propertyId) {
+			const container = document.getElementById(skuTreeId);
+			if (!container) {
+				return false;
+			}
+			return [...container.querySelectorAll('[role="radio"][data-property-id]')].some(radio => main_core.Text.toNumber(radio.dataset.propertyId) === main_core.Text.toNumber(propertyId));
 		}
 		changeSelectedElement(data, config) {
 			const productId = main_core.Text.toInteger(data.productId);
@@ -2598,5 +2743,5 @@ this.BX = this.BX || {};
 
 	exports.ProductSelector = ProductSelector;
 
-})(this.BX.Catalog = this.BX.Catalog || {}, BX, BX, BX, BX, BX.UI.Notification, BX.Event, BX.Catalog.SkuTree, BX.UI.EntitySelector, BX.Catalog, BX.Catalog, BX, BX.UI, BX.Catalog, BX.UI, BX.UI.Tour, BX, BX.Catalog, window, BX.Catalog);
+})(this.BX.Catalog = this.BX.Catalog || {}, BX, window, BX, BX, BX.UI.Notification, BX.Event, BX.Catalog.SkuTree, BX.UI.EntitySelector, BX.Catalog, BX.Catalog, BX, BX.UI, BX.Catalog, BX.UI, BX.UI.Tour, BX, BX.Catalog, window, BX.Catalog);
 //# sourceMappingURL=product-selector.bundle.js.map

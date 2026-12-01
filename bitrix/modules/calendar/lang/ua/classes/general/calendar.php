@@ -117,6 +117,7 @@ $MESS["EC_CALENDAR_DEL_ERROR"] = "Помилка видалення календ
 $MESS["EC_CALENDAR_ERROR_CHAT_USER_NOT_FOUND"] = "Помилка! Тільки учасник події може створити чат";
 $MESS["EC_CALENDAR_IM_NOT_FOUND"] = "Модуль Веб-месенджер (im) не встановлено";
 $MESS["EC_CALENDAR_SAVE_ERROR"] = "Помилка при збереженні календаря!";
+$MESS["EC_CALENDAR_TIMEZONE_SETTINGS_HINT"] = "Змінити часовий пояс можна в профілі.";
 $MESS["EC_CALENDAR_TO_EXCH"] = "Синхронізувати календар з Microsoft Exchange";
 $MESS["EC_CALS_ARE_ABSENT"] = "Немає доступних календарів";
 $MESS["EC_CAL_ACCESS_SETTINGS"] = "Налаштувати права доступу";

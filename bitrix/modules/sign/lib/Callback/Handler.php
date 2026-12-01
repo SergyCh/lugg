@@ -9,6 +9,7 @@ use Bitrix\Sign\Agent\Member\DownloadResultFileAgent;
 use Bitrix\Sign\Callback\Messages\Member\InviteToSign;
 use Bitrix\Sign\Callback\Messages\Member\MemberStatusChanged;
 use Bitrix\Sign\Controllers;
+use Bitrix\Sign\Debug;
 use Bitrix\Sign\Document as DocumentCore;
 use Bitrix\Sign\File;
 use Bitrix\Sign\Integration\CRM\Model\EventData;
@@ -21,6 +22,8 @@ use Bitrix\Sign\Repository\DocumentRepository;
 use Bitrix\Sign\Repository\EntityFileRepository;
 use Bitrix\Sign\Repository\MemberRepository;
 use Bitrix\Sign\Service\Container;
+use Bitrix\Sign\Service\HandOut\QueueWakeupService;
+use Bitrix\Sign\Service\Integration\Im\InviteCardService;
 use Bitrix\Sign\Service\Integration\Imbot\HrBot;
 use Bitrix\Sign\Service\B2e\MyDocumentsGrid;
 use Bitrix\Sign\Service\Sign\LegalLogService;
@@ -38,10 +41,15 @@ class Handler
 	private LegalLogService $legalLogService;
 	private EntityFileRepository $entityFileRepository;
 	private readonly MyDocumentsGrid\EventService $myDocumentGridService;
+	private readonly InviteCardService $inviteCardService;
+	private readonly QueueWakeupService $handOutQueueWakeupService;
+	private readonly Debug\Logger $logger;
 
 	public function __construct(
 		private readonly DocumentRepository $documentRepository,
 		private readonly MemberRepository $memberRepository,
+		?QueueWakeupService $handOutQueueWakeupService = null,
+		?Debug\Logger $logger = null,
 	)
 	{
 		$this->pullService = Container::instance()->getPullService();
@@ -49,13 +57,33 @@ class Handler
 		$this->legalLogService = Container::instance()->getLegalLogService();
 		$this->entityFileRepository = Container::instance()->getEntityFileRepository();
 		$this->myDocumentGridService = Container::instance()->getMyDocumentGridEventService();
+		$this->inviteCardService = Container::instance()->getInviteCardService();
+		$this->handOutQueueWakeupService = $handOutQueueWakeupService ?? new QueueWakeupService();
+		$this->logger = $logger ?? Container::instance()->getLogger('Callback');
 	}
 
+	/**
+	 * Every handled callback leaves one info record with its outcome and the UIDs it is about. An exception out
+	 * of the handling leaves none.
+	 */
 	public function execute(array $payload): Main\Result
+	{
+		$message = Messages\Factory::createMessage($payload['type'] ?? '', $payload['data'] ?? []);
+
+		$result = $this->handle($message);
+
+		$this->logger->info(
+			'Callback handled: outcome=' . ($result->isSuccess() ? 'success' : 'error')
+			. ' ' . MessageLogTokens::fromMessage($message),
+		);
+
+		return $result;
+	}
+
+	private function handle(Message $message): Main\Result
 	{
 		$result = new Main\Result();
 
-		$message = Messages\Factory::createMessage($payload['type'] ?? '', $payload['data'] ?? []);
 		switch ($message::Type)
 		{
 			case Messages\DocumentStatus::Type: {
@@ -473,8 +501,20 @@ class Handler
 
 		if ($message->getOperationCode() === 'DOCUMENT_SET_USER_DATA')
 		{
+			// This is the one path that writes a finished status past the domain operation, so it
+			// repeats the rule that operation follows rather than adding a marking place of its own:
+			// where this very write ends the action, the cards of the participant go quiet. The queue
+			// of the signing service does not promise the status callback arrives before this one, and
+			// once the participant counts as finished the operation marks nothing any more. In the
+			// usual order the status is already there, the flag below is true, and this costs nothing.
+			$wasFinished = Type\MemberStatus::isFinishForSigning($member->status);
 			$member->status = Type\MemberStatus::DONE;
 			$updateResult = $this->memberRepository->update($member);
+
+			if ($updateResult->isSuccess() && !$wasFinished)
+			{
+				$this->inviteCardService->markCompletedForMember($member);
+			}
 		}
 		else
 		{
@@ -516,13 +556,14 @@ class Handler
 		}
 		else
 		{
-			$documentItem = Container::instance()->getDocumentRepository()->getByHash($message->getDocumentCode());
+			$documentItem = $this->documentRepository->getByHash($message->getDocumentCode());
 			if (!$documentItem)
 			{
 				$result->addError(new Main\Error('Invalid callback token.'));
 
 				return;
 			}
+			$this->handOutQueueWakeupService->scheduleAfterReadyLayout($documentItem);
 
 			$command = 'blankIsReady';
 			$params = (new Controllers\V1\Document\Pages())->listAction($message->getDocumentCode());
@@ -561,6 +602,8 @@ class Handler
 			if ($message->isSecondarySigning() && $member->role === Type\Member\Role::ASSIGNEE)
 			{
 				$resultSendToChat = $hrBotMessageService->repeatSigningOnErrors($document, $member);
+				// The repeat card may have reached IM even if the separate initiator notice failed.
+				$this->muteInvitationCardOfEndedDocument($document, $member);
 			}
 			else
 			{
@@ -586,6 +629,11 @@ class Handler
 							$hrBotMessageService->handleCompanyReceivedByEmployeeDocument($document, $member)->getErrors(),
 						);
 					}
+
+					if ($resultSendToChat->isSuccess())
+					{
+						$this->muteInvitationCardOfEndedDocument($document, $member);
+					}
 				}
 			}
 
@@ -603,6 +651,32 @@ class Handler
 			$result->addError(new Main\Error('Can\'t add message to chat'));
 			$this->sendChatMessageDeliveredTimelineEvent(false, $document, $member, $message);
 			$this->legalLogService->registerChatInviteNotDelivered($document, $member);
+		}
+	}
+
+	/**
+	 * The card carries the state of the document read at the start of this handler, and the sweep of a
+	 * document that ends runs once, over the cards already in the chat. A document that ends while the
+	 * invitation is on its way is therefore seen by neither: the card arrives calling for an action
+	 * nobody expects any more, and past a finished document nothing mutes it - a participant's own
+	 * status change marks nothing there. Hence the re-read, and deliberately after the message is in:
+	 * that covers the whole window instead of narrowing it. B2E only, and only for a card born active:
+	 * the cards exist nowhere else, and one already quiet has nothing to be done to it.
+	 */
+	private function muteInvitationCardOfEndedDocument(Item\Document $document, Item\Member $member): void
+	{
+		if (
+			!Type\DocumentScenario::isB2EScenario($document->scenario ?? '')
+			|| InviteCardService::isActionOver($member, $document)
+		)
+		{
+			return;
+		}
+
+		$freshDocument = $this->documentRepository->getById($document->id);
+		if ($freshDocument !== null && InviteCardService::isActionOver($member, $freshDocument))
+		{
+			$this->inviteCardService->markCompletedForMember($member);
 		}
 	}
 

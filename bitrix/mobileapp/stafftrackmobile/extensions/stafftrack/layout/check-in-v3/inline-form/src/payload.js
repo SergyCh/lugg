@@ -3,6 +3,7 @@
  */
 jn.define('stafftrack/layout/check-in-v3/inline-form/src/payload', (require, exports, module) => {
 	const { CheckInTypeEnum } = require('stafftrack/check-in-v3/enums');
+	const { buildUploadedFiles } = require('stafftrack/layout/check-in-v3/uploaded-files');
 	const { withCurrentDomain } = require('utils/url');
 
 	/**
@@ -28,7 +29,7 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/payload', (require, exp
 			address: formData.address?.address,
 			description: draft.description?.trim() ?? '',
 			files,
-			uploadedFiles: files.filter((file) => file.token).map((file) => file.token),
+			uploadedFiles: buildUploadedFiles(files),
 			fileIds: files.filter((file) => file.isDiskFile && file.id).map((file) => file.id),
 			dialogIds: [draft.dialogId],
 			snapshotUrl: withCurrentDomain(formData.snapshot?.imageUrl),

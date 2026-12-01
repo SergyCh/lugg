@@ -82,7 +82,7 @@ class UserFieldsManager
 		{
 			const field = userFields.find((item) => item.key === scheme.fieldName);
 
-			if (!field || field.value === null)
+			if (!field || !this.validateField(field.value, scheme.userTypeId))
 			{
 				return true;
 			}
@@ -102,7 +102,7 @@ class UserFieldsManager
 
 			const field = userFields.find((item) => item.key === scheme.fieldName);
 
-			if (!field || field.value === null)
+			if (!field || !this.validateField(field.value, scheme.userTypeId))
 			{
 				return true;
 			}

@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["Address"] = "Adresse";
 $MESS["Amount"] = "Dans le montant de";
 $MESS["Article"] = "Article";
@@ -26,10 +26,9 @@ $MESS["Price"] = "Prix";
 $MESS["Product"] = "Article";
 $MESS["Role"] = "Rôle";
 $MESS["Sum"] = "Somme";
-$MESS["Tax"] = "Impôt";
+$MESS["Tax"] = "Taxe";
 $MESS["TaxRate"] = "Taux";
 $MESS["TaxSum"] = "SommeTaux";
 $MESS["TimeDoc"] = "TempsDoc";
 $MESS["Unit"] = "Unité";
 $MESS["WWW"] = "Site";
-?>

@@ -7,4 +7,5 @@ $MESS["BPDD_DESCR_NAME"] = "Атауы";
 $MESS["BPDD_DESCR_NAME2"] = "Дискі объектісі туралы толығырақ";
 $MESS["BPDD_DESCR_SIZE_BYTES"] = "Байттағы өлшем";
 $MESS["BPDD_DESCR_SIZE_FORMATTED"] = "Өлшемі (пішімделген)";
-$MESS["BPDD_DESCR_TYPE"] = "Нысан түрі";
+$MESS["BPDD_DESCR_TYPE"] = "Объект түрі";
+$MESS["BPDD_NODE_DESCRIPTION"] = 'Дискідегі файл немесе қалта туралы мәліметтерді алады';

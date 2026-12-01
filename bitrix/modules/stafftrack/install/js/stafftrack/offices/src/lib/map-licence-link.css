@@ -1,0 +1,8 @@
+.stafftrack-offices-map-licence {
+	cursor: pointer;
+}
+
+.stafftrack-offices-map-licence:hover,
+.stafftrack-offices-map-licence:focus-visible {
+	text-decoration: underline;
+}

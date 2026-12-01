@@ -1,0 +1,19 @@
+<?php
+$MESS["NOTE_ACCESS_DENIED"] = "Accesso negato. Contatta l'amministratore di Bitrix24.";
+$MESS["NOTE_BULK_EMPTY_SELECTION"] = "Nessun articolo selezionato.";
+$MESS["NOTE_BULK_ERROR"] = "Impossibile completare l'azione di gruppo. Riprova più tardi.";
+$MESS["NOTE_BULK_INVALID_SECTION"] = "Sezione non valida per l'azione di gruppo.";
+$MESS["NOTE_BULK_LIMIT_EXCEEDED"] = "Seleziona meno articoli e riprova.";
+$MESS["NOTE_COLLECTION_NOT_FOUND"] = "Lo spazio non è stato trovato.";
+$MESS["NOTE_DOCUMENT_ARCHIVED"] = "Questo articolo è archiviato. Ripristinalo per continuare a modificarlo.";
+$MESS["NOTE_DOCUMENT_ARCHIVE_ERROR"] = "Impossibile archiviare l'articolo.";
+$MESS["NOTE_DOCUMENT_CREATE_ERROR"] = "Impossibile creare l'articolo.";
+$MESS["NOTE_DOCUMENT_DELETE_ALL_ARCHIVED_ERROR"] = "Impossibile eliminare gli articoli archiviati.";
+$MESS["NOTE_DOCUMENT_MARKDOWN_TOO_LARGE"] = "Dimensione massima dell'articolo superata.";
+$MESS["NOTE_DOCUMENT_MOVE_ACCESS_ESCALATION"] = "Impossibile spostare elementi qui perché il ramo otterrà l'accesso agli articoli secondari. È richiesta l'autorizzazione da moderatore per la knowledge base.";
+$MESS["NOTE_DOCUMENT_MOVE_ERROR"] = "Impossibile spostare l'articolo.";
+$MESS["NOTE_DOCUMENT_RESTORE_ALL_ERROR"] = "Impossibile ripristinare gli articoli.";
+$MESS["NOTE_DOCUMENT_RESTORE_ERROR"] = "Impossibile ripristinare l'articolo.";
+$MESS["NOTE_DOCUMENT_TRASHED"] = "L'articolo è nel Cestino. Ripristinalo prima di modificarlo.";
+$MESS["NOTE_DOCUMENT_UPDATE_ERROR"] = "Impossibile salvare l'articolo.";
+$MESS["NOTE_INVALID_TARGET"] = "Impossibile spostare gli articoli nella sezione selezionata.";

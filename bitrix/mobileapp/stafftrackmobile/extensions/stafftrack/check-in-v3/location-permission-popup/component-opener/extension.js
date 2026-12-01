@@ -28,6 +28,8 @@ jn.define('stafftrack/check-in-v3/location-permission-popup/component-opener', (
 						},
 						backdrop: {
 							showOnTop: true,
+							mediumPositionHeight: 10,
+							forceDismissOnSwipeDown: true,
 						},
 					},
 				},

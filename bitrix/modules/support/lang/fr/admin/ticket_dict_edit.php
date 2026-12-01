@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["MAIN_ADMIN_MENU_EDIT"] = "Éditer";
 $MESS["SUP_BY_DEFAULT"] = "Définir par défaut dans la liste déroulante lors de la création d'un nouveau ticket d'incident sur le site : ";
 $MESS["SUP_CREATE_NEW_RECORD"] = "Créer un nouveau record";
@@ -7,8 +7,8 @@ $MESS["SUP_DELETE_RECORD_CONFIRM"] = "tes-vous sûr de vouloir supprimer ce dict
 $MESS["SUP_DESCRIPTION"] = "Description";
 $MESS["SUP_EDIT_RECORD"] = "Modifier notice # #ID#";
 $MESS["SUP_ERROR"] = "Erreur d'ajout de note";
-$MESS["SUP_EVENT12"] = "event1, event2 : identificateurs de type d'évènement";
 $MESS["SUP_EVENT3"] = "event3 : paramètre auxiliaire";
+$MESS["SUP_EVENT12"] = "event1, event2 : identificateurs de type d'événement";
 $MESS["SUP_EVENT_PARAMS"] = "Méthode d'enregistrement des nouvelles demandes dans le module de statistiques";
 $MESS["SUP_FORGOT_NAME"] = "Vous avez oublié de saisir le champ 'Nom'";
 $MESS["SUP_INCORRECT_SID"] = "Code symbole est incorrect (seulement des lettres latines / chiffres ou un symbole '_' peuvent être utilisés)";
@@ -26,4 +26,3 @@ $MESS["SUP_SORT"] = "Classification";
 $MESS["SUP_STAT"] = "Statistique";
 $MESS["SUP_STAT_TITLE"] = "Enregistrement de la statistique";
 $MESS["SUP_TYPE"] = "Entité";
-?>

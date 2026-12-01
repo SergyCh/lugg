@@ -1,5 +1,5 @@
 <?
-$MESS["FORUM_MAIN_WAIT"] = "Proszę czekać…";
+$MESS["FORUM_MAIN_WAIT"] = "Proszę czekać...";
 $MESS["F_ANCHOR"] = "Odnośnik do tego postu";
 $MESS["F_ATTACH_FILES"] = "Załączone Pliki";
 $MESS["F_AUTHOR_PROFILE"] = "Profil Autora Wiadomości";

@@ -6,10 +6,21 @@
 jn.define('im/messenger/model/application/model', (require, exports, module) => {
 	const { Type } = require('type');
 
-	const { AppStatus, RecordMediaType } = require('im/messenger/const');
+	const { AppStatus, AvailableAudioRates, RecordMediaType, ReactionType } = require('im/messenger/const');
+	const { normalizeAudioRate } = require('im/messenger/model/application/normalizer');
 	const { DialogHelper } = require('im/messenger/lib/helper');
 	const { getLogger } = require('im/messenger/lib/logger');
 	const logger = getLogger('model--application');
+
+	/**
+	 * @return {ApplicationWatchRenewal}
+	 */
+	const createWatchRenewal = () => ({
+		lastWatchRenewedAt: 0,
+		lastWatchRenewalFailed: false,
+	});
+
+	const isValidChatId = (chatId) => Type.isNumber(chatId) && chatId > 0;
 
 	/**
 	 * @type {ApplicationModel}
@@ -30,10 +41,13 @@ jn.define('im/messenger/model/application/model', (require, exports, module) => 
 					backgroundSync: false,
 					running: false,
 				},
+				connectionGeneration: 0,
+				watchRenewal: {},
 			},
 			settings: {
-				audioRate: 1,
+				audioRate: AvailableAudioRates[0],
 				recordMediaType: RecordMediaType.audio,
+				defaultReaction: ReactionType.like,
 			},
 		}),
 		getters: {
@@ -72,6 +86,24 @@ jn.define('im/messenger/model/application/model', (require, exports, module) => 
 			},
 
 			/**
+			 * @function applicationModel/getConnectionGeneration
+			 * @return {number}
+			 */
+			getConnectionGeneration: (state) => () => {
+				return state.common.connectionGeneration;
+			},
+
+			/**
+			 * @function applicationModel/getWatchRenewal
+			 * @return {ApplicationWatchRenewal}
+			 */
+			getWatchRenewal: (state) => (chatId) => {
+				const renewal = state.common.watchRenewal[chatId];
+
+				return renewal ? { ...renewal } : createWatchRenewal();
+			},
+
+			/**
 			 * @function applicationModel/getCurrentOpenedDialogId
 			 * @return {DialogId | 0}
 			 */
@@ -101,6 +133,14 @@ jn.define('im/messenger/model/application/model', (require, exports, module) => 
 			getSettings: (state) => () => {
 				return state.settings;
 			},
+
+			/**
+			 * @function applicationModel/getDefaultReaction
+			 * @return {string}
+			 */
+			getDefaultReaction: (state) => () => {
+				return state.settings.defaultReaction;
+			},
 		},
 		actions: {
 			/** @function applicationModel/setStatus */
@@ -109,6 +149,73 @@ jn.define('im/messenger/model/application/model', (require, exports, module) => 
 					actionName: 'setStatus',
 					data: {
 						status,
+					},
+				});
+			},
+
+			/**
+			 * Synchronous on purpose: a request deferred by whenOnline must already see the new generation.
+			 *
+			 * @function applicationModel/bumpConnectionGeneration
+			 */
+			bumpConnectionGeneration: (store) => {
+				store.commit('bumpConnectionGeneration', {
+					actionName: 'bumpConnectionGeneration',
+					data: {},
+				});
+			},
+
+			/**
+			 * The moment of sending of a successful renewal of the threads watch.
+			 *
+			 * @function applicationModel/setWatchRenewed
+			 * @param store
+			 * @param {{chatId: number, at: number}} payload
+			 */
+			setWatchRenewed: (store, payload) => {
+				const { chatId, at } = payload ?? {};
+				if (!isValidChatId(chatId) || !Type.isNumber(at))
+				{
+					logger.error('applicationModel: setWatchRenewed invalid payload', payload);
+
+					return;
+				}
+
+				store.commit('setWatchRenewal', {
+					actionName: 'setWatchRenewed',
+					data: {
+						chatId,
+						fields: {
+							lastWatchRenewedAt: at,
+							lastWatchRenewalFailed: false,
+						},
+					},
+				});
+			},
+
+			/**
+			 * A failed renewal keeps the moment of the last successful one.
+			 *
+			 * @function applicationModel/setWatchRenewalFailed
+			 * @param store
+			 * @param {{chatId: number}} payload
+			 */
+			setWatchRenewalFailed: (store, payload) => {
+				const { chatId } = payload ?? {};
+				if (!isValidChatId(chatId))
+				{
+					logger.error('applicationModel: setWatchRenewalFailed invalid payload', payload);
+
+					return;
+				}
+
+				store.commit('setWatchRenewal', {
+					actionName: 'setWatchRenewalFailed',
+					data: {
+						chatId,
+						fields: {
+							lastWatchRenewalFailed: true,
+						},
 					},
 				});
 			},
@@ -155,15 +262,10 @@ jn.define('im/messenger/model/application/model', (require, exports, module) => 
 
 			/** @function applicationModel/setAudioRateSetting */
 			setAudioRateSetting: (store, payload) => {
-				if (!Type.isNumber(payload))
-				{
-					return;
-				}
-
 				store.commit('setSettings', {
 					actionName: 'setAudioRateSetting',
 					data: {
-						audioRate: payload,
+						audioRate: normalizeAudioRate(payload),
 					},
 				});
 			},
@@ -182,6 +284,18 @@ jn.define('im/messenger/model/application/model', (require, exports, module) => 
 					},
 				});
 			},
+
+			/** @function applicationModel/setDefaultReaction */
+			setDefaultReaction: (store, payload) => {
+				const reaction = Type.isStringFilled(payload) ? payload : ReactionType.like;
+
+				store.commit('setSettings', {
+					actionName: 'setDefaultReaction',
+					data: {
+						defaultReaction: reaction,
+					},
+				});
+			},
 		},
 		mutations: {
 			/**
@@ -196,6 +310,31 @@ jn.define('im/messenger/model/application/model', (require, exports, module) => 
 				} = payload.data.status;
 
 				state.common.status[name] = value;
+			},
+
+			/**
+			 * @param state
+			 * @param {MutationPayload<ApplicationBumpGenerationData, ApplicationBumpGenerationActions>} payload
+			 */
+			bumpConnectionGeneration: (state, payload) => {
+				logger.log('applicationModel: bumpConnectionGeneration mutation', payload);
+
+				state.common.connectionGeneration += 1;
+			},
+
+			/**
+			 * @param state
+			 * @param {MutationPayload<ApplicationSetWatchRenewalData, ApplicationSetWatchRenewalActions>} payload
+			 */
+			setWatchRenewal: (state, payload) => {
+				logger.log('applicationModel: setWatchRenewal mutation', payload);
+
+				const { chatId, fields } = payload.data;
+				state.common.watchRenewal[chatId] = {
+					...createWatchRenewal(),
+					...state.common.watchRenewal[chatId],
+					...fields,
+				};
 			},
 
 			/**

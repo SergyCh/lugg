@@ -248,18 +248,54 @@
 		if (Boolean(GroupActions) && BX.type.isDomNode(panel))
 		{
 			const panelNode = GroupActions.getPanel();
+			const panelChild = BX.firstChild(panel);
 
-			if (BX.type.isDomNode(panelNode))
+			// An outdated response carries an already emptied panel: keeping the live one
+			// is better than leaving the grid without group actions until a page reload.
+			if (BX.type.isDomNode(panelNode) && BX.type.isDomNode(panelChild))
 			{
 				panelNode.innerHTML = '';
-
-				const panelChild = BX.firstChild(panel);
-
-				if (BX.type.isDomNode(panelChild))
-				{
-					panelNode.appendChild(panelChild);
-				}
+				panelNode.appendChild(panelChild);
 			}
+		}
+	};
+
+	/**
+	 * Updates the markup of the column settings window.
+	 * @param {?HTMLElement} responseContainer container of the grid taken from the response
+	 */
+	BX.Grid.Updater.prototype.updateSettingsWindow = function(responseContainer)
+	{
+		if (!BX.type.isDomNode(responseContainer))
+		{
+			return;
+		}
+
+		const parent = this.getParent();
+		const className = parent.settings.get('classSettingsWindow');
+		const responseWindow = BX.Grid.Utils.getByClass(responseContainer, className, true);
+
+		if (BX.type.isDomNode(responseWindow))
+		{
+			const currentWindow = BX.Grid.Utils.getByClass(parent.getContainer(), className, true);
+
+			// Once the window has been opened, the popup owns the markup: it is moved out of
+			// the grid into the popup container, so there is nothing left to replace inside
+			// the grid. The fresh markup then goes to the window itself, which picks it up
+			// when it is released.
+			if (BX.type.isDomNode(currentWindow))
+			{
+				currentWindow.replaceWith(responseWindow);
+			}
+		}
+
+		// A window drawn by ui.dialogs.checkbox-list has no markup of its own in the response:
+		// it is built from the grid params, which a script of the same response refreshes.
+		const settingsWindow = parent.getSettingsWindow();
+
+		if (settingsWindow)
+		{
+			settingsWindow.refresh(responseWindow);
 		}
 	};
 

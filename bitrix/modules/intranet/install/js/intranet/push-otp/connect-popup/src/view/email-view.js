@@ -5,10 +5,12 @@ import { AirButtonStyle, Button } from 'ui.buttons';
 import { Analytics } from '../analytics';
 import { BaseView, MOBILE_POPUP_WIDTH } from './base-view';
 import './css/email-view.css';
+import { createFinishButton, createSwitchChannelButton } from './switch-channel-button';
 
 export class EmailView extends BaseView
 {
 	#signedUserId: ?string;
+	#flowIdProvider: () => ?string;
 	#timeLeft: number = 0;
 	#email: string;
 	#signedData: string;
@@ -21,16 +23,33 @@ export class EmailView extends BaseView
 	#errorContainer: HTMLElement;
 	#titleContainer: HTMLElement;
 	#isMobile: boolean;
+	#isSkippingDeviceConnectProvider: () => boolean;
+	#canSwitchChannelProvider: () => boolean;
+	#switchChannelButton: Button;
+	#canFinishProvider: () => boolean;
+	#finishButton: Button;
 
 	constructor(options)
 	{
 		super(options);
 		this.#signedUserId = options.signedUserId || null;
+		this.#flowIdProvider = Type.isFunction(options.flowIdProvider) ? options.flowIdProvider : () => null;
 		this.#email = Type.isStringFilled(options.email) ? options.email : '';
 		this.#signedData = '';
 		this.#changeClicked = false;
 		this.#showInput = !Type.isStringFilled(this.#email);
 		this.#isMobile = Browser.isMobile();
+		this.#isSkippingDeviceConnectProvider = Type.isFunction(options.isSkippingDeviceConnectProvider)
+			? options.isSkippingDeviceConnectProvider
+			: () => options.hideSkipButton === true;
+		this.#canSwitchChannelProvider = Type.isFunction(options.canSwitchChannelProvider)
+			? options.canSwitchChannelProvider
+			: () => false;
+		this.#switchChannelButton = createSwitchChannelButton(this, 'phone');
+		this.#canFinishProvider = Type.isFunction(options.canFinishProvider)
+			? options.canFinishProvider
+			: () => false;
+		this.#finishButton = createFinishButton(this);
 		this.#skipButton = this.#createSkipButton();
 		this.#confirmButton = this.#createConfirmButton();
 		this.#titleContainer = Tag.render`
@@ -53,7 +72,7 @@ export class EmailView extends BaseView
 
 			const shouldShowInput = this.#forceChangeMode || this.#showInput;
 
-			const skipButton = this.isForceChangeMode() ? '' : this.#skipButton.render();
+			const skipButton = this.#renderSecondaryButton();
 
 			return Tag.render`
 				<div class="intranet-push-otp-connect-popup__view-container">
@@ -106,7 +125,7 @@ export class EmailView extends BaseView
 	#renderMobileView(): HTMLElement
 	{
 		const shouldShowInput = this.#forceChangeMode || this.#showInput;
-		const skipButton = this.isForceChangeMode() ? '' : this.#skipButton.render();
+		const skipButton = this.#renderSecondaryButton();
 
 		return Tag.render`
 			<div class="intranet-push-otp-connect-popup__view-container --mobile">
@@ -129,6 +148,24 @@ export class EmailView extends BaseView
 				</div>
 			</div>
 		`;
+	}
+
+	#renderSecondaryButton(): string | HTMLElement
+	{
+		if (this.isForceChangeMode())
+		{
+			return '';
+		}
+		if (this.#isSkippingDeviceConnectProvider())
+		{
+			return this.#canSwitchChannelProvider() ? this.#switchChannelButton.render() : '';
+		}
+		if (this.#canFinishProvider())
+		{
+			return this.#finishButton.render();
+		}
+
+		return this.#skipButton.render();
 	}
 
 	beforeShow(option: Object): void
@@ -302,6 +339,8 @@ export class EmailView extends BaseView
 			method: 'POST',
 			data: {
 				email: this.#email,
+				flowId: this.#flowIdProvider(),
+				signedUserId: this.#signedUserId,
 			},
 		}).then((response) => {
 			this.#confirmButton.setWaiting(false);

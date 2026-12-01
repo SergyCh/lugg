@@ -7,14 +7,19 @@ use Bitrix\Im\V2\Anchor\DI\AnchorContainer;
 use Bitrix\Im\V2\Application\Config\PreloadedEntities;
 use Bitrix\Im\V2\Chat\CopilotChat;
 use Bitrix\Im\V2\Common\ContextCustomer;
+use Bitrix\Im\V2\Entity\File\Param\Duration;
 use Bitrix\Im\V2\Entity\User\User;
+use Bitrix\Im\V2\Folder\Eligibility\EligibleChatTypeDictionary;
 use Bitrix\Im\V2\Folder\FolderLimits;
 use Bitrix\Im\V2\Folder\FolderProvider;
 use Bitrix\Im\V2\Integration\AI\CopilotNameResolver;
 use Bitrix\Im\V2\Integration\AI\EngineManager;
+use Bitrix\Im\V2\Integration\AI\GreetingProvider;
 use Bitrix\Im\V2\Integration\AI\SuggestProvider;
 use Bitrix\Im\V2\Integration\AI\Transcription\TranscribeManager;
+use Bitrix\Im\V2\Link\Pin\PinLimits;
 use Bitrix\Im\V2\Promotion\Internals\DeviceType;
+use Bitrix\Im\V2\Promotion\Service\UIPromotionService;
 use Bitrix\Im\V2\Reading\Counter\Entity\UserCounters;
 use Bitrix\Im\V2\Reading\Counter\UserCountersCollector;
 use Bitrix\ImOpenLines\V2\Status\Status;
@@ -23,6 +28,7 @@ use Bitrix\Intranet\Portal;
 use Bitrix\Main\Application;
 use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Loader;
+use Bitrix\StaffTrack\Public\Provider\CheckInProvider;
 
 class Config implements \JsonSerializable
 {
@@ -43,6 +49,7 @@ class Config implements \JsonSerializable
 		$countersCollection = $this->getCounters();
 		$counters = $countersCollection->toRestFormat();
 		$notificationCounter = $countersCollection->getNotificationCounter();
+		$promoList = $this->getPromoList();
 
 		return [
 			'node' => self::NODE,
@@ -55,7 +62,7 @@ class Config implements \JsonSerializable
 			'counters' => $counters,
 			'notificationCounter' => $notificationCounter,
 			'settings' => $this->getSettings(),
-			'promoList' => $this->getPromoList(),
+			'promoList' => $promoList,
 			'phoneSettings' => $this->getPhoneSettings(),
 			'sessionTime' => $this->getSessionTime(),
 			'featureOptions' => $this->getFeatureOptions(),
@@ -68,7 +75,9 @@ class Config implements \JsonSerializable
 			'videoCallsTermsUrl' => $this->getVideoCallsTermsUrl(),
 			'aiSettings' => $this->getAiSettings(),
 			'folders' => $this->getFolders(),
-			'folderLimits' => $this->getFolderLimits(),
+			'voiceMessage' => $this->getVoiceMessageConfig(),
+			'shouldShowCheckInPromo' => $this->shouldShowCheckInPromo($promoList),
+			'pinLimits' => $this->getPinLimits(),
 		];
 	}
 
@@ -249,6 +258,8 @@ class Config implements \JsonSerializable
 			'availableEngines' => (new EngineManager())->getAvailableEnginesForRest(),
 			'botName' => CopilotNameResolver::getInstance()->getName(),
 			'suggests' => SuggestProvider::getList(),
+			'greetings' => GreetingProvider::getList(),
+			'greetingWeekHolidays' => GreetingProvider::getWeekHolidays(),
 			'agentName' => CopilotNameResolver::getInstance()->getAgentName(),
 			'fileUploadPolicy' => CopilotChat::getFileUploadPolicyPublicData(),
 		];
@@ -267,11 +278,27 @@ class Config implements \JsonSerializable
 	}
 
 	/**
+	 * Folder namespace of the web startup data. The limits are constants, while the allowed types
+	 * are computed by {@see EligibleChatTypeDictionary} and differ from portal to portal; both are served
+	 * regardless of the web folders flag, only the list hangs on it.
+	 *
+	 * @return array{list: array<int, array>, limits: array<string, int>, allowedTypes: string[]}
+	 */
+	protected function getFolders(): array
+	{
+		return [
+			'list' => $this->getFolderList(),
+			'limits' => $this->getFolderLimits(),
+			'allowedTypes' => EligibleChatTypeDictionary::forWeb(),
+		];
+	}
+
+	/**
 	 * Preloaded folder list for web startup — same provider/order as im.v2.Folder.list (via FolderCache, no extra SQL).
 	 *
 	 * @return array<int, array>
 	 */
-	protected function getFolders(): array
+	protected function getFolderList(): array
 	{
 		if (!Features::get()->isChatFoldersWebAvailable)
 		{
@@ -290,7 +317,7 @@ class Config implements \JsonSerializable
 	}
 
 	/**
-	 * @return array{maxFolders: int, maxChatsPerFolder: int, maxTitleLength: int}
+	 * @return array{maxFolders: int, maxChatsPerFolder: int, maxTitleLength: int, maxPinnedChats: int}
 	 */
 	protected function getFolderLimits(): array
 	{
@@ -298,7 +325,74 @@ class Config implements \JsonSerializable
 			'maxFolders' => FolderLimits::MAX_FOLDERS_PER_USER,
 			'maxChatsPerFolder' => FolderLimits::MAX_CHATS_PER_FOLDER,
 			'maxTitleLength' => FolderLimits::MAX_TITLE_LENGTH,
+			'maxPinnedChats' => FolderLimits::MAX_PINNED_CHATS,
 		];
+	}
+
+	/**
+	 * @return array{maxDurationSeconds: int, isServerConversionAvailable: bool}
+	 */
+	protected function getVoiceMessageConfig(): array
+	{
+		return [
+			'maxDurationSeconds' => Duration::getMaxSeconds(),
+			'isServerConversionAvailable' => Features::isVoiceMessageServerConversionAvailable(),
+		];
+	}
+
+	/**
+	 * Whether the one-time hint at the paperclip is still worth showing: the check-in is available, the
+	 * hint has not been watched yet and the person has checked in before (BRIEF, R-11). This is not the
+	 * history of check-ins on its own - the mobile HAS_CHECK_IN_HISTORY keeps that meaning (HISTORY-01).
+	 *
+	 * Asked once at startup instead of on every opened chat, and this runs on every page of the portal,
+	 * so the gates stand in order of price: the promo list is the one already assembled above, and the
+	 * history is read only while the answer can still change what the reader sees.
+	 *
+	 * @param array $promoList Result of getPromoList().
+	 */
+	protected function shouldShowCheckInPromo(array $promoList): bool
+	{
+		if (!$this->isCheckInAvailable())
+		{
+			return false;
+		}
+
+		if (!in_array(UIPromotionService::CHECK_IN_PROMO_ID, array_column($promoList, 'id'), true))
+		{
+			return false;
+		}
+
+		return $this->hasCheckInHistory();
+	}
+
+	protected function isCheckInAvailable(): bool
+	{
+		return Features::get()->isCheckInAvailable;
+	}
+
+	/**
+	 * The check-in module stays optional: a portal without it - or with a version of it that predates
+	 * the question - gets false.
+	 */
+	protected function hasCheckInHistory(): bool
+	{
+		if (!Loader::includeModule('stafftrack'))
+		{
+			return false;
+		}
+
+		return method_exists(CheckInProvider::class, 'hasCheckIns')
+			&& (new CheckInProvider())->hasCheckIns($this->getContext()->getUserId())
+		;
+	}
+
+	/**
+	 * @return array{maxPinsPerChat: int, maxPersonalPinsPerChat: int}
+	 */
+	protected function getPinLimits(): array
+	{
+		return PinLimits::getClientLimits();
 	}
 
 	public function getPortalSettingsUrl(): string

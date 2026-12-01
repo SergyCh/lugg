@@ -3,6 +3,7 @@
 namespace Bitrix\Market\Application;
 
 use Bitrix\Main\Loader;
+use Bitrix\Market\Internal\Integration\Rest\SystemUserCreationProvider;
 use Bitrix\Rest\AppTable;
 use Bitrix\Rest\Engine\Access;
 use Bitrix\Rest\Marketplace\Client;
@@ -107,11 +108,50 @@ class Action
 			'INSTALLED_MESSAGE_CODE' => $installedMessageCode,
 			'INSTALLED_IMAGE_SHOW' => 'Y',
 			'PLACEMENT_OPTIONS' => [],
+			...self::getSystemUserToggleInfo($appData),
+		];
+	}
+
+	public static function getSystemUserToggleInfo(array $appData): array
+	{
+		$isCreationEnabled = (new SystemUserCreationProvider())->isCreationEnabled();
+
+		return [
+			'SYSTEM_USER_TOGGLE_AVAILABLE' => $isCreationEnabled && ($appData['ACTIVE'] ?? null) !== 'Y',
+			'SYSTEM_USER_TOGGLE_DEFAULT' => ($appData['CREATE_SYSTEM_USER'] ?? null) === 'Y',
 		];
 	}
 
 	private static function isRestOnlyApp($appData): bool
 	{
-		return $appData['OPEN_API'] == 'Y';
+		return !self::hasApplicationPage($appData);
+	}
+
+	private static function hasApplicationPage($appData): bool
+	{
+		if (empty($appData['URL']))
+		{
+			return false;
+		}
+
+		if (($appData['OPEN_API'] ?? null) !== 'Y')
+		{
+			return true;
+		}
+
+		if (!isset($appData['MENU_TITLE']) || !is_array($appData['MENU_TITLE']))
+		{
+			return false;
+		}
+
+		foreach ($appData['MENU_TITLE'] as $title)
+		{
+			if (trim((string)$title) !== '')
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 }

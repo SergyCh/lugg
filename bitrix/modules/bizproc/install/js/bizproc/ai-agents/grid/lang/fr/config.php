@@ -7,6 +7,7 @@ $MESS["BIZPROC_AI_AGENTS_GRID_DELETE_ACTION_BUTTON_CANCEL"] = "Annuler";
 $MESS["BIZPROC_AI_AGENTS_GRID_DELETE_ACTION_BUTTON_OK"] = "Oui";
 $MESS["BIZPROC_AI_AGENTS_GRID_DELETE_ACTION_CONFIRM_MESSAGE"] = "Voulez-vous vraiment supprimer cet agent ? Il sera supprimé définitivement avec ses paramètres.";
 $MESS["BIZPROC_AI_AGENTS_GRID_DELETE_ACTION_CONFIRM_TITLE"] = "Supprimer l'agent IA";
+$MESS["BIZPROC_AI_AGENTS_GRID_DELETE_ACTION_DELETE_CHATBOTS_LABEL"] = "Supprimer également les chatbots créés par cet agent";
 $MESS["BIZPROC_AI_AGENTS_GRID_GROUP_DELETE_ACTION_CONFIRM_MESSAGE"] = "Voulez-vous vraiment supprimer ces agents ? Ils seront supprimés définitivement avec leurs paramètres.";
 $MESS["BIZPROC_AI_AGENTS_GRID_GROUP_DELETE_ACTION_CONFIRM_TITLE"] = "Supprimer les agents IA";
 $MESS["BIZPROC_AI_AGENTS_GRID_RESTART_ACTION_NOTIFICATION_TITLE"] = "L'agent a été redémarré.";

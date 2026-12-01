@@ -211,6 +211,7 @@ jn.define('im/messenger/controller/navigation/manager', (require, exports, modul
 				context.widget,
 				context.chatId,
 				context.sessionId,
+				context.widgetCode,
 			);
 
 			const dialogId = `chat${context.chatId}`;
@@ -298,7 +299,13 @@ jn.define('im/messenger/controller/navigation/manager', (require, exports, modul
 			const recentManager = serviceLocator.get('recent-manager');
 			if (isFirstInit)
 			{
-				recentManager.initControllerForWidget(tabId, context.widget, context.chatId, context.sessionId);
+				recentManager.initControllerForWidget(
+					tabId,
+					context.widget,
+					context.chatId,
+					context.sessionId,
+					context.widgetCode,
+				);
 			}
 			else
 			{
@@ -306,6 +313,11 @@ jn.define('im/messenger/controller/navigation/manager', (require, exports, modul
 			}
 
 			context.headerController?.redrawRightButtonsIfNeeded(tabId);
+
+			// Every invocation is a real nested-tab switch (the initial default tab is
+			// pre-seeded in the switcher and never reaches this handler), so this mirrors
+			// web onSelectSection regardless of isFirstInit (first visit vs revisit).
+			AnalyticsService.getInstance().sendUseChatFilter({ tabId });
 		}
 
 		/**

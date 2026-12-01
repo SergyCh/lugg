@@ -4,8 +4,7 @@
 jn.define('im/messenger/provider/services/analytics/download-file', (require, exports, module) => {
 	const { AnalyticsEvent } = require('analytics');
 
-	const { Analytics, DialogType } = require('im/messenger/const');
-	const { DialogHelper } = require('im/messenger/lib/helper');
+	const { Analytics } = require('im/messenger/const');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { AnalyticsHelper } = require('im/messenger/provider/services/analytics/helper');
 
@@ -64,22 +63,24 @@ jn.define('im/messenger/provider/services/analytics/download-file', (require, ex
 		#sendDownload({ fileType, dialogId, status, isNestedSection })
 		{
 			const dialogModel = this.store.getters['dialoguesModel/getById'](dialogId);
-			const collabInfo = this.store.getters['dialoguesModel/collabModel/getByDialogId'](dialogId);
 			const userModel = this.store.getters['usersModel/getById'](this.userId);
+
+			const category = AnalyticsHelper.getCategoryByChat(dialogModel);
 
 			const analytics = new AnalyticsEvent()
 				.setTool(Analytics.Tool.im)
-				.setCategory(this.#getChatCategory(dialogId))
+				.setCategory(category)
 				.setType(Analytics.Type[fileType])
 				.setSection(Analytics.Section.chatWindow)
 				.setSubSection(Analytics.SubSection.contextMenu)
 				.setP1(AnalyticsHelper.getP1ByDialog(dialogModel))
 				.setP2(Analytics.P2[userModel.type])
-				.setP5(this.#getChatP5(dialogModel));
+				.setP5(AnalyticsHelper.getP5ByDialog(dialogModel));
 
-			if (collabInfo?.collabId > 0)
+			const projectId = AnalyticsHelper.getProjectP4ByDialog(dialogModel);
+			if (projectId)
 			{
-				analytics.setP4(this.#getChatP4(collabInfo?.collabId));
+				analytics.setP4(projectId);
 			}
 
 			if (isNestedSection)
@@ -93,39 +94,6 @@ jn.define('im/messenger/provider/services/analytics/download-file', (require, ex
 			}
 
 			return analytics;
-		}
-
-		/**
-		 * @param {DialogId} dialogId
-		 */
-		#getChatCategory(dialogId)
-		{
-			const dialogHelper = DialogHelper.createByDialogId(dialogId);
-
-			if (dialogHelper?.isChannel)
-			{
-				return DialogType.channel;
-			}
-
-			if (dialogHelper?.isCollab)
-			{
-				return DialogType.collab;
-			}
-
-			return DialogType.chat;
-		}
-
-		/**
-		 * @param {number} collabId
-		 */
-		#getChatP4(collabId)
-		{
-			return `collabId_${collabId}`;
-		}
-
-		#getChatP5(chatData)
-		{
-			return `chatId_${chatData.chatId}`;
 		}
 	}
 

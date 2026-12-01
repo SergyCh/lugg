@@ -23,6 +23,17 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/draft', (require, expor
 	};
 
 	/**
+	 * @param {InlineCheckInFile} file
+	 * @param {InlineCheckInFile} knownFile
+	 * @return {InlineCheckInFile}
+	 */
+	const takePosterTokenFrom = (file, knownFile) => (
+		!file.posterToken && knownFile.posterToken
+			? { ...file, posterToken: knownFile.posterToken }
+			: file
+	);
+
+	/**
 	 * The composition of the attachments comes from `files`, the state of every one of them - from
 	 * whichever of the two versions is further along. An upload of an attachment runs in the
 	 * background context and reports back after the editor that started it is closed, so any
@@ -32,9 +43,19 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/draft', (require, expor
 	 * @return {InlineCheckInFile[]}
 	 */
 	const mergeFiles = (files, knownFiles) => files.map((file) => {
-		const knownFile = isUploading(file) ? findSameFile(knownFiles, file) : null;
+		const knownFile = findSameFile(knownFiles, file);
 
-		return knownFile && !isUploading(knownFile) ? knownFile : file;
+		if (!knownFile)
+		{
+			return file;
+		}
+
+		if (isUploading(file))
+		{
+			return isUploading(knownFile) ? file : takePosterTokenFrom(knownFile, file);
+		}
+
+		return takePosterTokenFrom(file, knownFile);
 	});
 
 	/**
@@ -83,5 +104,28 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/draft', (require, expor
 		};
 	};
 
-	module.exports = { applyReturnedDraft, applyFilesUpdate };
+	/**
+	 * @param {InlineCheckInDraft} draft
+	 * @param {InlineCheckInFile[]} files
+	 * @param {Set<string>} knownFileIds
+	 * @return {InlineCheckInDraft}
+	 */
+	const applyAddedFiles = (draft, files, knownFileIds) => {
+		const updatedDraft = applyFilesUpdate(draft, files);
+		const addedFiles = files.filter((file) => (
+			!Type.isNil(file.id)
+			&& !knownFileIds.has(file.id)
+			&& file.hasError !== true
+			&& !findSameFile(updatedDraft.files, file)
+		));
+		const mergedFiles = [...updatedDraft.files, ...addedFiles];
+
+		return {
+			...updatedDraft,
+			files: mergedFiles,
+			hasUploadingFiles: hasUploadingFiles(mergedFiles),
+		};
+	};
+
+	module.exports = { applyReturnedDraft, applyFilesUpdate, applyAddedFiles };
 });

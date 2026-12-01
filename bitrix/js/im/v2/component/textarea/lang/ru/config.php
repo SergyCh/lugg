@@ -2,14 +2,19 @@
 
 $MESS["IM_TEXTAREA_PLACEHOLDER_MSGVER_1"] = "Нажмите @ или +, чтобы упомянуть человека, чат или AI";
 $MESS["IM_TEXTAREA_PLACEHOLDER_WITHOUT_AI"] = "Нажмите @ или +, чтобы упомянуть человека или чат";
+$MESS["IM_TEXTAREA_PLACEHOLDER_EDITING_ATTACHMENTS"] = "Идёт редактирование сообщения";
+$MESS["IM_TEXTAREA_AREA_ARIA"] = "Ввод сообщения";
+$MESS["IM_TEXTAREA_INPUT_ARIA"] = "Сообщение";
+$MESS["IM_TEXTAREA_KEYBOARD_NAV_ARIA"] = "Нажмите Esc, чтобы перестать печатать";
 $MESS["IM_TEXTAREA_ICON_SEND_VOICE"] = "Отправить голосовое сообщение";
+$MESS["IM_TEXTAREA_ICON_SEND_VOICE_STOP_ARIA"] = "Остановить запись";
 $MESS["IM_TEXTAREA_ICON_SEND_TEXT"] = "Отправить сообщение (#SEND_MESSAGE_COMBINATION#)";
 $MESS["IM_TEXTAREA_ICON_UPLOAD_TITLE"] = "Прикрепить";
 $MESS["IM_TEXTAREA_UPLOAD_POLICY_HINT_LIMITS_PLURAL_0"] = "До #COUNT# файла, до #SIZE# каждый";
 $MESS["IM_TEXTAREA_UPLOAD_POLICY_HINT_LIMITS_PLURAL_1"] = "До #COUNT# файлов, до #SIZE# каждый";
 $MESS["IM_TEXTAREA_UPLOAD_POLICY_HINT_LIMITS_PLURAL_2"] = "До #COUNT# файлов, до #SIZE# каждый";
-$MESS["IM_TEXTAREA_UPLOAD_POLICY_HINT_FORMATS"] = "Форматы: #FORMATS#";
 $MESS["IM_TEXTAREA_ICON_APPLICATION"] = "Панель приложений";
+$MESS["IM_TEXTAREA_ICON_SLASH_COMMAND"] = "Команды бота";
 $MESS["IM_TEXTAREA_ICON_SMILE"] = "Смайлы и GIF-картинки";
 $MESS["IM_TEXTAREA_ICON_EMOTE"] = "Эмодзи и стикеры";
 $MESS["IM_TEXTAREA_EMOJI_CATEGORY_PEOPLE"] = "Смайлы и люди";
@@ -21,9 +26,15 @@ $MESS["IM_TEXTAREA_EMOJI_CATEGORY_OBJECTS"] = "Объекты";
 $MESS["IM_TEXTAREA_EMOJI_CATEGORY_SYMBOLS"] = "Символы";
 $MESS["IM_TEXTAREA_EMOJI_CATEGORY_FLAGS"] = "Флаги";
 $MESS["IM_TEXTAREA_EMOJI_CATEGORY_FREQUENTLY"] = "Часто используемые";
+$MESS["IM_TEXTAREA_EMOJI_SEARCH_CLEAR"] = "Очистить поиск";
+$MESS["IM_TEXTAREA_EMOJI_SEARCH_EMPTY"] = "Ничего не найдено";
+$MESS["IM_TEXTAREA_EMOJI_SEARCH_PLACEHOLDER"] = "Поиск эмодзи";
+$MESS["IM_TEXTAREA_EMOJI_SEARCH_RESULT_COUNT"] = "Найдено: #COUNT#";
+$MESS["IM_TEXTAREA_EMOJI_LIST_ARIA"] = "Эмодзи";
 $MESS["IM_TEXTAREA_EDIT_MESSAGE_TITLE"] = "Редактировать сообщение";
-
-$MESS["IM_TEXTAREA_CREATE_AND_SEND_FILE"] = "Создать и отправить файл";
+$MESS["IM_TEXTAREA_EDIT_PANEL_CLOSE_ARIA"] = "Закрыть панель редактирования";
+$MESS["IM_TEXTAREA_REPLY_PANEL_CLOSE_ARIA"] = "Закрыть панель ответа";
+$MESS["IM_TEXTAREA_FORWARD_PANEL_CLOSE_ARIA"] = "Закрыть панель пересылки";
 
 $MESS["IM_TEXTAREA_SELECT_LOCAL_FILE"] = "Файл с компьютера";
 $MESS["IM_TEXTAREA_SELECT_FILE_FROM_B24"] = "Файл в Битрикс24";
@@ -32,10 +43,6 @@ $MESS["IM_TEXTAREA_SELECT_MEETING"] = "Встреча";
 $MESS["IM_TEXTAREA_SELECT_CALENDAR_SLOT"] = "Слоты";
 $MESS["IM_TEXTAREA_SELECT_DOCUMENT_SIGN"] = "Документ на подпись";
 $MESS["IM_TEXTAREA_SELECT_VOTE"] = "Опрос";
-
-$MESS["IM_TEXTAREA_CREATE_DOCUMENT"] = "Документ";
-$MESS["IM_TEXTAREA_CREATE_PRESENTATION"] = "Презентация";
-$MESS["IM_TEXTAREA_CREATE_SPREADSHEET"] = "Таблица";
 
 $MESS["IM_TEXTAREA_CREATE_AI_TEXT_TITLE"] = "Создать текст";
 $MESS["IM_TEXTAREA_CREATE_AI_TEXT_SUBTITLE"] = "AI придумает за вас или улучшит текст в нужном стиле";
@@ -48,14 +55,37 @@ $MESS["IM_TEXTAREA_SMILE_SELECTOR_SMILES_TAB"] = "Смайлы";
 $MESS["IM_TEXTAREA_STICKER_SELECTOR_EMOJI_TAB"] = "Эмодзи";
 $MESS["IM_TEXTAREA_STICKER_SELECTOR_STICKER_TAB"] = "Стикеры";
 $MESS["IM_TEXTAREA_STICKER_SELECTOR_STICKERS_RECENT"] = "Недавние";
+$MESS["IM_TEXTAREA_STICKER_SELECTOR_CREATE_PACK_ARIA"] = "Создать набор стикеров";
+$MESS["IM_TEXTAREA_EMOTE_POPUP_ARIA"] = "Выбор эмодзи и стикеров";
+$MESS["IM_TEXTAREA_EMOTE_TABS_ARIA"] = "Эмодзи и стикеры";
+$MESS["IM_TEXTAREA_STICKER_PACKS_TABS_ARIA"] = "Наборы стикеров";
+$MESS["IM_TEXTAREA_STICKER_LIST_ARIA"] = "Стикеры";
+$MESS["IM_TEXTAREA_STICKER_ITEM_ARIA"] = "Набор #PACK_NAME#, стикер #NUMBER#";
+$MESS["IM_TEXTAREA_STICKER_PACK_ACTIONS_ARIA"] = "Действия с набором «#NAME#»";
 
 $MESS["IM_TEXTAREA_UPLOAD_PREVIEW_POPUP_COMPUTED_TITLE"] = "Выбрано: #COUNT#";
+$MESS["IM_TEXTAREA_UPLOAD_PREVIEW_POPUP_EDIT_TITLE"] = "Редактирование сообщения";
 $MESS["IM_TEXTAREA_UPLOAD_PREVIEW_POPUP_BUTTON_SEND"] = "Отправить";
 $MESS["IM_TEXTAREA_UPLOAD_PREVIEW_POPUP_BUTTON_CANCEL"] = "Отменить";
 $MESS["IM_TEXTAREA_UPLOAD_PREVIEW_POPUP_INPUT_PLACEHOLDER_2"] = "Добавить подпись";
-$MESS["IM_TEXTAREA_UPLOAD_PREVIEW_POPUP_FILE_UPLOAD_ERROR"] = "Не удалось загрузить файл";
+$MESS["IM_TEXTAREA_UPLOAD_PREVIEW_POPUP_EDIT_INPUT_PLACEHOLDER"] = "Текст сообщения";
+$MESS["IM_TEXTAREA_UPLOAD_PREVIEW_POPUP_FILE_NOT_UPLOADED"] = "Не загружено";
+$MESS["IM_TEXTAREA_UPLOAD_PREVIEW_POPUP_FILE_UPLOAD_HINT"] = "Повторите загрузку или удалите этот файл, чтобы сохранить изменения";
+$MESS["IM_TEXTAREA_UPLOAD_PREVIEW_POPUP_FILE_UPLOAD_RETRY_ARIA"] = "Повторить загрузку вложения #FILE_NAME#";
+$MESS["IM_TEXTAREA_UPLOAD_PREVIEW_POPUP_FILE_REMOVE_ARIA"] = "Убрать вложение #FILE_NAME#";
 $MESS["IM_TEXTAREA_UPLOAD_PREVIEW_POPUP_SEND_WITHOUT_COMPRESSION"] = "Отправить без сжатия";
 $MESS["IM_TEXTAREA_UPLOAD_PREVIEW_POPUP_FILES_LIMIT_MESSAGE_100"] = "Можно отправить не больше 100 файлов за раз";
+$MESS["IM_TEXTAREA_UPLOAD_PREVIEW_POPUP_EDIT_FILES_LIMIT_MESSAGE_10"] = "В сообщении может быть до 10 файлов";
+$MESS["IM_TEXTAREA_UPLOAD_PREVIEW_POPUP_SAVING"] = "Сохраняем изменения";
+$MESS["IM_TEXTAREA_UPLOAD_PREVIEW_POPUP_ADD_MORE"] = "Добавить ещё";
+$MESS["IM_TEXTAREA_UPLOAD_PREVIEW_POPUP_DROP_ZONE"] = "Перетащите файл сюда";
+$MESS["IM_TEXTAREA_UPLOAD_PREVIEW_POPUP_EMPTY_TITLE"] = "Все вложения удалены";
+$MESS["IM_TEXTAREA_UPLOAD_PREVIEW_POPUP_EMPTY_HINT"] = "Добавьте файлы или закройте окно, текст сообщения останется прежним";
+$MESS["IM_TEXTAREA_UPLOAD_PREVIEW_POPUP_ITEMS_ARIA"] = "Выбранные файлы";
+$MESS["IM_TEXTAREA_UPLOAD_PREVIEW_DELETE_ARIA"] = "Нажмите Delete, чтобы удалить файл";
+$MESS["IM_TEXTAREA_UPLOAD_PREVIEW_REMOVE_FILE_ARIA"] = "Удалить файл #FILE_NAME#";
+$MESS["IM_TEXTAREA_UPLOAD_PREVIEW_POPUP_CHARS_LEFT"] = "Осталось символов: #COUNT#";
+$MESS["IM_TEXTAREA_UPLOAD_PREVIEW_POPUP_INPUT_ARIA"] = "Подпись к файлам";
 
 $MESS["IM_TEXTAREA_GIPHY_EMPTY_STATE"] = "По вашему запросу ничего не найдено";
 $MESS["IM_TEXTAREA_GIPHY_UNAVAILABLE_STATE"] = "Интеграция с Giphy недоступна";
@@ -76,7 +106,19 @@ $MESS['IM_TEXTAREA_FORWARD_TITLE_MULTIPLE_COUNT_PLURAL_1'] = "#COUNT_MESSAGES# �
 $MESS['IM_TEXTAREA_FORWARD_TITLE_MULTIPLE_COUNT_PLURAL_2'] = "#COUNT_MESSAGES# сообщений";
 
 $MESS["IM_TEXTAREA_MENTION_EMPTY_STATE"] = "Ничего не нашлось";
-$MESS["IM_TEXTAREA_MENTION_LOADING_STATE"] = "Идёт поиск";
+$MESS["IM_TEXTAREA_MENTION_GRID_ARIA"] = "Кого упомянуть";
+$MESS["IM_TEXTAREA_MENTION_SEARCH_ERROR"] = "Не удалось выполнить поиск";
+$MESS["IM_TEXTAREA_MENTION_SEARCH_ERROR_RETRY"] = "Повторить";
+$MESS["IM_TEXTAREA_MENTION_PARTICIPANTS_ERROR"] = "Не удалось загрузить участников чата";
+$MESS["IM_TEXTAREA_MENTION_SEARCH_IN_PROGRESS"] = "Идёт поиск";
+$MESS["IM_TEXTAREA_MENTION_SEARCH_RESULTS_COUNT_PLURAL_0"] = "Найдено #COUNT# совпадение";
+$MESS["IM_TEXTAREA_MENTION_SEARCH_RESULTS_COUNT_PLURAL_1"] = "Найдено #COUNT# совпадения";
+$MESS["IM_TEXTAREA_MENTION_SEARCH_RESULTS_COUNT_PLURAL_2"] = "Найдено #COUNT# совпадений";
+$MESS["IM_TEXTAREA_SLASH_COMMAND_EMPTY_STATE_TITLE"] = "Такой команды нет";
+$MESS["IM_TEXTAREA_SLASH_COMMAND_EMPTY_STATE_TEXT"] = "Сотрите текст после / — появится список доступных команд";
+$MESS["IM_TEXTAREA_SLASH_COMMAND_LOADING_STATE"] = "Загрузка команд";
+$MESS["IM_TEXTAREA_SLASH_COMMAND_ERROR_STATE"] = "Не удалось загрузить команды";
+$MESS["IM_TEXTAREA_SLASH_COMMAND_ERROR_RETRY"] = "Повторить";
 $MESS["IM_TEXTAREA_MENTION_ARROWS_CONTROL"] = "для переключения";
 $MESS["IM_TEXTAREA_MENTION_ENTER_CONTROL"] = "для выбора";
 $MESS["IM_TEXTAREA_MENTION_ESC_CONTROL"] = "для отмены";
@@ -96,6 +138,7 @@ $MESS["IM_TEXTAREA_MENTION_ADD_TO_CHAT_DROPDOWN_TITLE"] = "Нет в чате";
 $MESS["IM_TEXTAREA_MENTION_ADD_TO_TASK_COMMENTS_DROPDOWN_TITLE"] = "Нет в задаче";
 $MESS["IM_TEXTAREA_MENTION_ADD_TO_CHAT_DROPDOWN_MENU"] = "Добавить в чат";
 $MESS["IM_TEXTAREA_MENTION_ADD_TO_TASK_COMMENTS_DROPDOWN_MENU"] = "Добавить в задачу";
+$MESS["IM_TEXTAREA_MENTION_ADD_TO_TASK_POPUP_DESCRIPTION"] = "#NAME_START##NAME##NAME_END# не участвует в этой задаче и не увидит сообщение";
 
 
 $MESS["IM_TEXTAREA_FORMAT_TOOLBAR_LINK_LABEL"] = "адрес ссылки";
@@ -107,3 +150,19 @@ $MESS["IM_TEXTAREA_FORMAT_TOOLBAR_ITEM_STRIKETHROUGH"] = "Зачёркнутый
 $MESS["IM_TEXTAREA_FORMAT_TOOLBAR_ITEM_CODE"] = "Код";
 $MESS["IM_TEXTAREA_FORMAT_TOOLBAR_ITEM_QUOTE"] = "Цитата";
 $MESS["IM_TEXTAREA_FORMAT_TOOLBAR_ITEM_LINK"] = "Вставить ссылку";
+$MESS['IM_TEXTAREA_ICON_SCHEDULED_MESSAGES'] = 'Отложенные сообщения';
+$MESS['IM_TEXTAREA_SCHEDULED_PROMO_ACCEPT'] = 'Понятно';
+$MESS['IM_TEXTAREA_SCHEDULED_PROMO_TEXT'] = 'Если написали сообщение не вовремя, нажмите на три точки над кнопкой отправки и выберите время, когда сообщение уйдёт';
+$MESS['IM_TEXTAREA_SCHEDULED_PROMO_TITLE'] = 'Отложенные сообщения';
+$MESS['IM_TEXTAREA_SCHEDULED_SEND_MORE_ARIA'] = 'Способы отправки';
+$MESS['IM_TEXTAREA_SEND_LATER'] = 'Отправить позже';
+
+$MESS["IM_TEXTAREA_VOICE_RECORDER_DISABLED_CALL"] = "Микрофон занят звонком";
+$MESS["IM_TEXTAREA_VOICE_RECORDER_DISABLED_DICTATION"] = "Микрофон занят диктовкой";
+$MESS["IM_TEXTAREA_VOICE_RECORDER_PROMO_TITLE"] = "Голосовые сообщения теперь с компьютера";
+$MESS['IM_TEXTAREA_EMOJI_SEARCH_RESULT_COUNT_LIMITED'] = 'Найдено: #TOTAL#, показаны первые #COUNT#';
+$MESS["IM_TEXTAREA_VOICE_RECORDER_PROMO_ANNOUNCE"] = 'Подсказка: теперь можно записывать голосовые сообщения. Нажмите кнопку микрофона — запись пойдёт без удержания';
+$MESS["IM_TEXTAREA_VOICE_RECORDER_PROMO_TEXT"] = 'Нажмите микрофон — запись пойдёт без удержания. Если удерживать, голосовое сообщение отправится, как только отпустите кнопку';
+$MESS['IM_TEXTAREA_VOICE_RECORDER_START'] = 'Записать голосовое сообщение';
+
+$MESS['IM_TEXTAREA_SELECT_CHECK_IN'] = 'Чекин';

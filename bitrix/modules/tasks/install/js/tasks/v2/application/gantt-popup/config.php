@@ -8,10 +8,11 @@ return [
 	'css' => 'dist/gantt-popup.bundle.css',
 	'js' => 'dist/gantt-popup.bundle.js',
 	'rel' => [
-		'main.polyfill.core',
+		'main.core',
 		'main.popup',
 		'tasks.v2.const',
 		'tasks.v2.core',
+		'tasks.v2.lib.entity-selector-dialog',
 		'tasks.v2.lib.relation-error',
 		'tasks.v2.lib.relation-tasks-dialog',
 		'tasks.v2.provider.service.relation-service',
@@ -26,5 +27,5 @@ return [
 		'ui.vue3.components.rich-loc',
 		'ui.vue3.mixins.loc-mixin',
 	],
-	'skip_core' => true,
+	'skip_core' => false,
 ];

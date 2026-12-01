@@ -25,9 +25,12 @@
 }
 
 .dashboard-header-logo {
-	width: 283px;
+	box-sizing: border-box;
+	width: 284px;
+	flex-shrink: 0;
+	padding-right: 16px;
 	margin-right: 20px;
-	border-right: 1px solid #F0F0F0;
+	border-right: 1px solid var(--ui-color-divider-default, #E2E2E2);
 	display: flex;
 	align-items: flex-end;
 	gap: 6px;
@@ -40,6 +43,36 @@
 	flex-grow: 1;
 	min-width: 0;
 	margin-right: 20px;
+}
+
+.dashboard-header-selector-container {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	cursor: pointer;
+	min-width: 0;
+}
+
+.dashboard-header-selector-icon {
+	width: 18px;
+	height: 18px;
+	color: var(--ui-color-link-primary-base, #2066B0);
+	margin-left: 8px;
+	margin-top: 2px;
+}
+
+.dashboard-header-selector-text {
+	font-weight: var(--ui-font-weight-medium, 500);
+	font-size: 19px;
+	line-height: 26px;
+	text-align: center;
+	color: var(--ui-color-bg-content-inapp, #085DC1);
+	font-style: normal;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	flex-shrink: 1;
+	min-width: 0;
 }
 
 .biconnector-dashboard__animation {
@@ -70,11 +103,21 @@
 
 .biconnector-dashboard__hint_title {
 	display: block;
-	margin-bottom: 16px;
+	margin: 0 0 16px;
+	line-height: normal;
 	font-size: var(--ui-font-size-4xl);
 	font-weight: var(--ui-font-weight-semi-bold);
 	color: var(--ui-color-text-primary);
 	max-width: 450px;
+}
+
+.biconnector-dashboard__hint_title:focus {
+	outline: none;
+}
+
+.biconnector-dashboard__hint_title:focus-visible {
+	outline: var(--ui-focus-outline-width) solid var(--ui-color-accent-main-link);
+	outline-offset: var(--ui-focus-outline-offset);
 }
 
 .biconnector-dashboard__hint_desc {
@@ -82,7 +125,7 @@
 	margin-bottom: 16px;
 	font-size: var(--ui-font-size-xl);
 	line-height: var(--ui-font-line-height-lg);
-	color: var(--ui-color-base-70);
+	color: var(--ui-color-gray-80);
 }
 
 .biconnector-dashboard__hint_link {
@@ -134,7 +177,7 @@
 }
 
 .biconnector-dashboard__limit__exceeded__warning__logo {
-	background: url("../../images/warning.png") center/contain no-repeat;
+	background: url("../../images/warning.webp") center/contain no-repeat;
 	width: 260px;
 	height: 128px;
 }
@@ -172,3 +215,8 @@
 	margin-bottom: 24px;
 }
 
+@media (forced-colors: active) {
+	.biconnector-dashboard__hint_title:focus-visible {
+		outline-color: Highlight;
+	}
+}

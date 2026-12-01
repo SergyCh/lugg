@@ -21,6 +21,7 @@ $MESS["DISK_UF_CONTROLLER_SELECT_ONE_DOCUMENT_TITLE"] = "Wählen Sie ein Dokumen
 $MESS["DISK_UF_CONTROLLER_ERROR_COULD_NOT_WORK_WITH_TOKEN_SERVICE_B24"] = "Der Service der Sozialen Netzwerke #NAME# ist nicht konfiguriert. Wenden Sie sich bitte an Ihren Bitrix24-Administrator.";
 $MESS["DISK_UF_CONTROLLER_FILE_IS_TOO_BIG_FOR_TRANSFORMATION"] = "Die Videodatei ist zu groß, um in Bitrix24 angesehen zu werden. <a class=\"transformer-upgrade-popup\" href=\"javascript:void(0);\">Details</a>";
 $MESS["DISK_UF_CONTROLLER_TRANSFORMATION_UPGRADE_POPUP_TITLE"] = "Verfügbar nur im erweiterten Bitrix24.Drive";
+$MESS['DISK_UF_CONTROLLER_ERROR_GOOGLE_EXPORT_UNAVAILABLE'] = 'Das Dokument konnte nicht von Google Drive heruntergeladen werden. Versuchen Sie es erneut.';
 $MESS["DISK_UF_CONTROLLER_TRANSFORMATION_UPGRADE_POPUP_CONTENT"] = "<b>Ihre Videodatei ist leider zu groß, um die in Bitrix24 anzusehen.</b><br />
 Die Datei bleibt hier gespeichert, aber die Nutzer werden die Datei erste herunterladen müssen, bevor sie sich diese anschauen können.<br /><br />
 Dateien bis zu 300 MB können im Tarif Free wiedergegeben werden.<br />

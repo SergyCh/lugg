@@ -1,0 +1,5 @@
+<?php
+$MESS["LANDING_AI_IMAGE_PROVIDER_REFUSAL_RETRY_TEXT"] = "Bilder konnten nicht generiert werden: Der Bildanbieter \"#PROVIDER#\" hat die Anfrage abgelehnt. Bitte versuchen Sie es später erneut oder wenden Sie sich an Ihren Administrator.";
+$MESS["LANDING_AI_IMAGE_PROVIDER_REFUSAL_RETRY_TEXT_NO_NAME"] = "Bilder konnten nicht generiert werden: Der Bildanbieter hat die Anfrage abgelehnt. Bitte versuchen Sie es später erneut oder wenden Sie sich an Ihren Administrator.";
+$MESS["LANDING_AI_IMAGE_PROVIDER_REFUSAL_TEXT"] = "Bilder konnten nicht generiert werden: Der Bildanbieter \"#PROVIDER#\" hat die Anfrage abgelehnt. Bitte wählen Sie in den Einstellungen Ihres Bitrix24 einen anderen Bildanbieter aus oder wenden Sie sich an Ihren Administrator.";
+$MESS["LANDING_AI_IMAGE_PROVIDER_REFUSAL_TEXT_NO_NAME"] = "Bilder konnten nicht generiert werden: Der Bildanbieter hat die Anfrage abgelehnt. Bitte wählen Sie in den Einstellungen Ihres Bitrix24 einen anderen Bildanbieter aus oder wenden Sie sich an Ihren Administrator.";

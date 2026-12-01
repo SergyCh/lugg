@@ -16,6 +16,7 @@ if (
 use Bitrix\Bizproc\Activity\Enum\ActivityColorIndex;
 use Bitrix\Bizproc\Activity\Enum\ActivityGroup;
 use Bitrix\Bizproc\FieldType;
+use Bitrix\Crm\Integration\BizProc\Trigger\TestRunDocument;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Ui\Public\Enum\IconSet\Outline;
 
@@ -29,7 +30,7 @@ $document = [
 $arActivityDescription =
 	(new \Bitrix\Bizproc\Activity\ActivityDescription(
 		Loc::getMessage('BP_CRM_CRM_LEAD_START_TRIGGER_NAME_MSG_V1') ?? '',
-		Loc::getMessage('BP_CRM_CRM_LEAD_START_TRIGGER_DESCR') ?? '',
+		Loc::getMessage('BP_CRM_CRM_LEAD_START_TRIGGER_DESCR_1') ?? '',
 		[\Bitrix\Bizproc\Activity\Enum\ActivityType::TRIGGER->value],
 	))
 		->setClass('CrmLeadManualStartTrigger')
@@ -42,7 +43,18 @@ $arActivityDescription =
 		->setIcon(Outline::LEAD->name)
 		->setReturn([
 			'ReturnDocument' => $document,
+			'Initiator' => [
+				'Name' => Loc::getMessage('BP_CRM_CRM_LEAD_START_TRIGGER_RETURN_INITIATOR') ?? '',
+				'Type' => FieldType::USER,
+				'Default' => null,
+			],
+			'EventDateTime' => [
+				'Name' => Loc::getMessage('BP_CRM_CRM_LEAD_START_TRIGGER_RETURN_EVENT_DATE_TIME') ?? '',
+				'Type' => FieldType::DATETIME,
+				'Default' => null,
+			],
 		])
 		->setAdditionalResult(['Return'])
+		->set('TEST_RUN_DOCUMENT', TestRunDocument::getDeclaration(\CCrmOwnerType::Lead))
 		->toArray()
 ;

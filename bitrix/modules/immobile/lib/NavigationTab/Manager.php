@@ -3,6 +3,8 @@
 namespace Bitrix\ImMobile\NavigationTab;
 
 use Bitrix\Im\V2\Folder\FolderCollection;
+use Bitrix\Im\V2\Folder\Eligibility\EligibleChatTypeDictionary;
+use Bitrix\Im\V2\Folder\FolderLimits;
 use Bitrix\Im\V2\Folder\FolderProvider;
 use Bitrix\Im\V2\Folder\System\SystemFolder;
 use Bitrix\Im\V2\Integration\AI\CopilotNameResolver;
@@ -19,6 +21,7 @@ use Bitrix\MobileApp;
 use Bitrix\Im\V2\Chat\GeneralChat;
 use Bitrix\Im\V2\Chat\InputAction\StatusMessageProvider;
 use Bitrix\Im\V2\Chat\InputAction\Platform;
+use Bitrix\ImMobile\Public\Feature\AudioPlayerV2Flag;
 use Bitrix\ImMobile\Settings;
 use Bitrix\ImMobile\User;
 use Bitrix\Im\Integration\Imopenlines\Localize;
@@ -27,11 +30,13 @@ use Bitrix\Intranet\Invitation;
 use Bitrix\Main\Application;
 use Bitrix\Main\Loader;
 use Bitrix\Main\ModuleManager;
+use Bitrix\Main\Config\Feature;
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\ORM\Query\Filter\Helper;
 use Bitrix\Im\V2\Chat\CopilotChat;
 use Bitrix\Im\V2\Integration\AI\EngineManager;
+use Bitrix\Im\V2\Integration\AI\GreetingProvider;
 use Bitrix\Im\V2\Integration\AI\SuggestProvider;
 
 class Manager
@@ -61,9 +66,7 @@ class Manager
 		 * @type Tab\BaseRecent[] $items
 		 */
 		$items = array_values(
-			array_filter($sortedTabs, static fn ($item) => $item->isWidgetAvailable()
-				|| ($item->getId() === 'openlines' && $item->isAvailable())
-			)
+			array_filter($sortedTabs, fn ($item) => $this->isRenderableTab($item))
 		);
 
 		$params = $this->getMessengerV2Params($sortedTabs);
@@ -85,7 +88,8 @@ class Manager
 
 
 		$encodedParams = '';
-		try {
+		try
+		{
 			$encodedParams = json_encode($params);
 		}
 		catch (\Throwable $error)
@@ -123,6 +127,33 @@ class Manager
 				],
 			],
 		];
+	}
+
+	/**
+	 * Whether the tab really gets into the tabs widget. The only source of this rule:
+	 * both the widget items and FIRST_TAB_ID are built with it.
+	 */
+	private function isRenderableTab(Tab\BaseRecent $tab): bool
+	{
+		return $tab->isWidgetAvailable()
+			|| ($tab->getId() === 'openlines' && $tab->isAvailable())
+		;
+	}
+
+	/**
+	 * @param Tab\BaseRecent[] $tabs tabs in server order (SORT ASC, ID ASC)
+	 */
+	private function resolveFirstTabId(array $tabs): string
+	{
+		foreach ($tabs as $tab)
+		{
+			if ($this->isRenderableTab($tab))
+			{
+				return $tab->getId();
+			}
+		}
+
+		return '';
 	}
 
 	private function getCacheId($additionalString = ''): string
@@ -190,16 +221,26 @@ class Manager
 		foreach ($folders as $folder)
 		{
 			$folderId = $folder->getId();
-			if ($folderId === null)
+			if ($folderId === null || $folder->isHiddenBySystem())
 			{
 				continue;
 			}
 
-			$tab = $folder instanceof SystemFolder
-				? $this->createSystemTab($folder->getCode(), $folder)
-				: null;
+			if (!($folder instanceof SystemFolder))
+			{
+				$tabs[] = new Tab\Folder($folder);
 
-			$tabs[] = $tab ?? new Tab\Folder($folder);
+				continue;
+			}
+
+			$tab = $this->createSystemTab($folder->getCode(), $folder);
+			// a system folder whose code the app does not know must not become a personal folder tab
+			if ($tab === null)
+			{
+				continue;
+			}
+
+			$tabs[] = $tab;
 		}
 
 		return $tabs;
@@ -230,12 +271,15 @@ class Manager
 	private function createSystemTab(string $code, ?\Bitrix\Im\V2\Folder\Folder $folder = null): ?Tab\BaseRecent
 	{
 		return match ($code) {
+			'all'         => new Tab\All($folder),
 			'default'     => new Tab\Messenger($folder),
 			'tasksTask'   => new Tab\Task($folder),
 			'copilot'     => new Tab\Copilot($folder),
 			'openChannel' => new Tab\Channel($folder),
 			'collab'      => new Tab\Collab($folder),
 			'openlines'   => new Tab\OpenLines($this->context, $folder),
+			'vibecodeApp' => new Tab\VibecodeApp($folder),
+			'meeting'     => new Tab\Meeting($folder),
 			default       => null,
 		};
 	}
@@ -249,6 +293,7 @@ class Manager
 			$this->createSystemTab('copilot'),
 			$this->createSystemTab('openChannel'),
 			$this->createSystemTab('collab'),
+			$this->createSystemTab('all'),
 		];
 	}
 
@@ -261,6 +306,7 @@ class Manager
 			$this->createSystemTab('copilot'),
 			$this->createSystemTab('openChannel'),
 			$this->createSystemTab('collab'),
+			$this->createSystemTab('all'),
 		];
 	}
 
@@ -273,6 +319,7 @@ class Manager
 			$this->createSystemTab('openChannel'),
 			$this->createSystemTab('collab'),
 			$this->createSystemTab('openlines'),
+			$this->createSystemTab('all'),
 		];
 	}
 
@@ -297,7 +344,7 @@ class Manager
 	}
 
 	/**
-	 * @param Tab\TabInterface[] $tabs
+	 * @param Tab\BaseRecent[] $tabs
 	 * @return array
 	 * @throws \Bitrix\Main\LoaderException
 	 */
@@ -317,13 +364,14 @@ class Manager
 	}
 
 	/**
-	 * @param Tab\TabInterface[] $tabs
+	 * @param Tab\BaseRecent[] $tabs
 	 * @return array
 	 * @throws \Bitrix\Main\LoaderException
 	 */
 	private function getSharedParams(array $tabs): array
 	{
 		$permissions = [];
+		$folders = (object)[];
 		if (Loader::includeModule('im'))
 		{
 			$permissionManager = new \Bitrix\Im\V2\Permission(true);
@@ -332,6 +380,15 @@ class Manager
 				'byUserType' => $permissionManager->getByUserTypes(),
 				'actionGroups' => $permissionManager->getActionGroupDefinitions(),
 				'actionGroupsDefaults' => $permissionManager->getDefaultPermissionForGroupActions(),
+			];
+			$folders = [
+				'allowedTypes' => EligibleChatTypeDictionary::forMobile(),
+				'limits' => [
+					'maxFolders' => FolderLimits::MAX_FOLDERS_PER_USER,
+					'maxChatsPerFolder' => FolderLimits::MAX_CHATS_PER_FOLDER,
+					'maxTitleLength' => FolderLimits::MAX_TITLE_LENGTH,
+					'maxPinnedChats' => FolderLimits::MAX_PINNED_CHATS,
+				],
 			];
 		}
 
@@ -351,11 +408,8 @@ class Manager
 			}
 		}
 
-		$firstTabId = '';
-		if (count($tabs) > 0)
-		{
-			$firstTabId = $tabs[0]->getId();
-		}
+		$firstTabId = $this->resolveFirstTabId($tabs);
+
 		$enableDevWorkspace = false;
 		if (Option::get('mobile', 'developers_menu_section', 'N') === 'Y')
 		{
@@ -395,19 +449,28 @@ class Manager
 				'AI_ASSISTANT' => $this->getAiAssistantStatusMessages(),
 				'NAVIGATION_TAB_TITLES' => $this->getNavigationTabTitles(),
 				'COPILOT_SUGGESTS' => $this->getCopilotSuggests(),
+				'COPILOT_GREETINGS' => $this->getCopilotGreetings(),
+				'COPILOT_GREETING_WEEK_HOLIDAYS' => $this->getCopilotGreetingWeekHolidays(),
 			],
 			'IS_CLOUD' => $isCloud,
 			'HAS_ACTIVE_CLOUD_STORAGE_BUCKET' => $hasActiveBucket,
 			'IS_BETA_AVAILABLE' => Settings::isBetaAvailable(),
 			'IS_COPILOT_SELECT_MODEL_ENABLED' => Settings::isCopilotSelectModelEnabled(),
 			'IS_CHAT_LOCAL_STORAGE_AVAILABLE' => Settings::isChatLocalStorageAvailable(),
+			'IS_RECENT_LIGHT_REFRESH_AVAILABLE' => Settings::isRecentLightRefreshAvailable(),
 			'IS_MARKDOWN_PARSER_ENABLED' => Settings::isMarkdownParserEnabled(),
+			'IS_MARKDOWN_NATIVE_RENDERER_AVAILABLE' => Settings::isMarkdownNativeRendererAvailable(),
 			'IS_OPENLINES_IN_MESSENGER_V2_AVAILABLE' => Settings::isOpenlinesInMessengerV2Available(),
 			'IS_TASKS_RECENT_LIST_AVAILABLE' => Settings::isTasksRecentListAvailable(),
 			'IS_MARKET_AVAILABLE' => Settings::isMarketAvailable(),
 			'IS_VIBECODE_BUTTON_AVAILABLE' => Settings::isVibecodeButtonAvailable(),
+			'IS_VIBECODE_RECENT_ACTION_AVAILABLE' => Settings::isVibecodeRecentActionAvailable(),
+			'IS_VIBECODE_NEW_APPS_BADGE_AVAILABLE' => Settings::isVibecodeNewAppsBadgeAvailable(),
+			'IS_VIBECODE_APP_CHAT_SEND_PERMISSION_AVAILABLE' => Settings::isVibecodeAppChatSendPermissionAvailable(),
 			'IS_AUTO_TASKS_ENABLED' => Settings::isAutoTaskEnabled(),
 			'IS_AUTO_TASKS_UI_AVAILABLE' => Settings::isAutoTaskUIAvailable(),
+			'IS_VIDEO_NOTE_PLAYBACK_RATE_AVAILABLE' => Settings::isVideoNotePlaybackRateAvailable(),
+			'HAS_CHECK_IN_HISTORY' => Settings::hasCheckInHistory(),
 			'SMILE_LAST_UPDATE_DATE' => CSmile::getLastUpdate()->format(DateTimeInterface::ATOM),
 			'CAN_USE_TELEPHONY' => Loader::includeModule('voximplant') && \Bitrix\Voximplant\Security\Helper::canCurrentUserPerformCalls(),
 			'FIRST_TAB_ID' => $firstTabId,
@@ -422,7 +485,9 @@ class Manager
 			'REQUEST_GUEST_NAME' => $this->context->requestGuestName,
 			'GUEST_CODE' => $this->context->guestCode,
 			'PERMISSIONS' => $permissions,
+			'FOLDERS' => $folders,
 			'MULTIPLE_ACTION_MESSAGE_LIMIT' => Settings::getMultipleActionMessageLimit(),
+			'AI_REQUEST_TEMPLATE_LIMITS' => Settings::aiRequestTemplateLimits(),
 			'CALL_SERVER_MAX_USERS' => $this->getCallServerMaxUsers(),
 			'SERVICE_HEALTH_URL' => $this->getServiceHealthUrl(),
 			'VIDEO_CALLS_TERMS_URL' => $this->getVideoCallsTermsUrl(),
@@ -593,7 +658,7 @@ class Manager
 
 	private function canUseAudioPanel(): bool
 	{
-		return Option::get('im', 'can_use_audio_panel', 'N') !== 'N';
+		return Feature::isEnabled(AudioPlayerV2Flag::class);
 	}
 
 	private function getNavigationTabTitles(): array
@@ -628,6 +693,26 @@ class Manager
 		}
 
 		return SuggestProvider::getList();
+	}
+
+	private function getCopilotGreetings(): array
+	{
+		if (!Loader::includeModule('im'))
+		{
+			return [];
+		}
+
+		return GreetingProvider::getList();
+	}
+
+	private function getCopilotGreetingWeekHolidays(): array
+	{
+		if (!Loader::includeModule('im'))
+		{
+			return [];
+		}
+
+		return GreetingProvider::getWeekHolidays();
 	}
 
 	private function getCopilotData(): ?array

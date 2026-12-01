@@ -94,6 +94,8 @@
 	color: var(--ui-color-accent-main-alert, #ff5752);
 }
 
+/* An action this selection may not take. It stays in its place and keeps saying what it is, dimmed
+   and unreactive: the reason is in its title, and a press does nothing. */
 .note-bulk-actions-bar__btn-text {
 	pointer-events: none;
 }

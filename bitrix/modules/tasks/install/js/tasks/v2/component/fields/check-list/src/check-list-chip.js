@@ -52,6 +52,7 @@ export const CheckListChip = {
 	data(): Object
 	{
 		return {
+			isOpen: false,
 			isPickerMenuShown: false,
 			pickerAnchor: null,
 			pickerText: '',
@@ -93,6 +94,10 @@ export const CheckListChip = {
 		wasFilled(): boolean
 		{
 			return this.task.filledFields[checkListMeta.id];
+		},
+		opensDialog(): boolean
+		{
+			return this.isAutonomous || !this.isSelected;
 		},
 		checkListItemCount(): number
 		{
@@ -186,6 +191,16 @@ export const CheckListChip = {
 			};
 		},
 	},
+	watch: {
+		isOpen(): void
+		{
+			this.syncChipAria();
+		},
+		opensDialog(): void
+		{
+			this.syncChipAria();
+		},
+	},
 	created(): void
 	{
 		this.checkListManager = new CheckListManager({
@@ -200,6 +215,8 @@ export const CheckListChip = {
 	{
 		this.$bitrix.eventEmitter.subscribe(EventName.AddCheckListFromText, this.handleAddFromText);
 		this.$bitrix.eventEmitter.subscribe(EventName.CloseCheckList, this.handleFieldClose);
+
+		this.syncChipAria();
 	},
 	beforeUnmount(): void
 	{
@@ -209,21 +226,13 @@ export const CheckListChip = {
 	methods: {
 		handleClick(): void
 		{
-			if (this.isAutonomous)
+			if (this.opensDialog)
 			{
 				void this.showCheckList();
 			}
 			else
 			{
-				// eslint-disable-next-line no-lonely-if
-				if (this.isSelected)
-				{
-					void this.highlightField();
-				}
-				else
-				{
-					void this.showCheckList();
-				}
+				void this.highlightField();
 			}
 		},
 		async handleAddFromText(baseEvent: BaseEvent): Promise<void>
@@ -278,8 +287,9 @@ export const CheckListChip = {
 
 			if (this.isEdit)
 			{
-				void checkListService.save(this.taskId, this.checkLists)
-					.then(() => this.persistExpandedStateByNodeId(checkListId));
+				checkListService.save(this.taskId, this.checkLists)
+					.then(() => this.persistExpandedStateByNodeId(checkListId))
+					.catch(() => {});
 			}
 
 			this.emitCheckListAddResolved();
@@ -377,10 +387,36 @@ export const CheckListChip = {
 		},
 		handleFieldClose(): void
 		{
+			this.isOpen = false;
+
 			if (this.isAutonomous)
 			{
 				this.getChipElement()?.focus();
 			}
+		},
+		syncChipAria(): void
+		{
+			const el = this.getChipElement();
+			if (!el)
+			{
+				return;
+			}
+
+			el.setAttribute('role', 'button');
+
+			// The first built item already turns the next click into a highlight, while the sheet
+			// this chip opened stays on screen: it has to remain announced until it reports its close.
+			const controlsDialog = this.opensDialog || this.isOpen;
+			if (!controlsDialog)
+			{
+				el.removeAttribute('aria-haspopup');
+				el.removeAttribute('aria-expanded');
+
+				return;
+			}
+
+			el.setAttribute('aria-haspopup', 'dialog');
+			el.setAttribute('aria-expanded', String(this.isOpen));
 		},
 		getChipElement(): ?HTMLElement
 		{
@@ -399,14 +435,24 @@ export const CheckListChip = {
 		},
 		async showCheckList(): Promise<void>
 		{
+			let focusItemId: ?string = null;
 			if (!this.isSelected)
 			{
-				await this.buildEmptyCheckList();
+				focusItemId = await this.buildEmptyCheckList();
 			}
 
-			this.$emit('showCheckList');
+			this.isOpen = true;
+
+			if (focusItemId === null)
+			{
+				this.$emit('showCheckList');
+
+				return;
+			}
+
+			this.$emit('showCheckList', focusItemId);
 		},
-		async buildEmptyCheckList(): Promise<void>
+		async buildEmptyCheckList(): Promise<string>
 		{
 			const parentId = Text.getRandom();
 			const childId = Text.getRandom();
@@ -427,6 +473,8 @@ export const CheckListChip = {
 			await taskService.updateStoreTask(this.taskId, {
 				checklist: [parentId, childId],
 			});
+
+			return childId;
 		},
 		async buildCheckList(baseText: string): Promise<string>
 		{
@@ -496,6 +544,7 @@ export const CheckListChip = {
 			:text
 			:data-task-id="taskId"
 			:data-task-chip-id="checkListMeta.id"
+			data-testid="task-check-list-chip"
 			@click="handleClick"
 		/>
 		<BMenu

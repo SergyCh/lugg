@@ -1,0 +1,19 @@
+.stafftrack-office-form-mover-row
+{
+	display: flex;
+	align-items: flex-start;
+	gap: var(--ui-space-inline-sm);
+}
+
+.stafftrack-office-form-mover-row__person
+{
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.stafftrack-office-form-mover-row__office
+{
+	color: var(--ui-color-base-3);
+}

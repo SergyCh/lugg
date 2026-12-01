@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["STATM_ACTIVITY"] = "Actif(ve)";
 $MESS["STATM_ADV"] = "Campagnes de publicité";
 $MESS["STATM_ADVLIST"] = "Campagnes de publicité";
@@ -23,17 +23,17 @@ $MESS["STATM_DYN_EX"] = "Points de sortie";
 $MESS["STATM_DYN_H"] = "Horaire";
 $MESS["STATM_DYN_M"] = "A terme mensuel";
 $MESS["STATM_DYN_W"] = "Par jours de la semaine";
-$MESS["STATM_EVENTS"] = "Evénements";
-$MESS["STATM_EVENTS_ALT"] = "Liste des évènements";
-$MESS["STATM_EVENTS_LOADING"] = "Chargement des évènements";
-$MESS["STATM_EVENTS_LOADING_ALT"] = "Chargement des évènements externes (par exemple le paiement de la commande sur le site tiers)";
-$MESS["STATM_EVENT_TYPE"] = "Les types d'évènements";
-$MESS["STATM_EVENT_TYPE_ALT"] = "Les types d'évènements définis par des variables event1, event2";
+$MESS["STATM_EVENTS"] = "Événements";
+$MESS["STATM_EVENTS_ALT"] = "Liste des événements";
+$MESS["STATM_EVENTS_LOADING"] = "Chargement des événements";
+$MESS["STATM_EVENTS_LOADING_ALT"] = "Chargement des événements externes (par exemple le paiement de la commande sur le site tiers)";
+$MESS["STATM_EVENT_TYPE"] = "Les types d'événements";
+$MESS["STATM_EVENT_TYPE_ALT"] = "Les types d'événements définis par des variables event1, event2";
 $MESS["STATM_FULL"] = "Adresse complète (Adresse réelle)";
 $MESS["STATM_GRAPH"] = "Abaques";
 $MESS["STATM_GRAPH_ALT"] = "Graphiques d'indexation du site";
 $MESS["STATM_GRAPH_FULL"] = "Abaques";
-$MESS["STATM_GRAPH_FULL_ALT"] = "Type de l'évènement graphique";
+$MESS["STATM_GRAPH_FULL_ALT"] = "Type de l'événement graphique";
 $MESS["STATM_GUESTS"] = "Visiteurs";
 $MESS["STATM_GUESTS_ALT"] = "Site liste de visiteur";
 $MESS["STATM_GUEST_LIST"] = "Liste des visiteurs";
@@ -76,4 +76,3 @@ $MESS["STATM_TRAFFIC_ALT"] = "Graphique de trafic par jour, semaine, heures, moi
 $MESS["STATM_TRAF_TITLE"] = "Statistiques de trafic";
 $MESS["STATM_VISITS_SECTION"] = "La popularité des pages";
 $MESS["STATM_VISITS_SECTION_ALT"] = "Section du site et la page graphique de popularité";
-?>

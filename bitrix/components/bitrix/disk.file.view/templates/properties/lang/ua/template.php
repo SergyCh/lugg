@@ -1,8 +1,9 @@
-<?
+<?php
 $MESS["DISK_FILE_ADD_SHARING"] = "додати";
 $MESS["DISK_FILE_MORE_SHARING_IN_LIST"] = "ще";
 $MESS["DISK_FILE_TRASHCAN_TRASH_RESTORE_TITLE"] = "Підтвердження відновлення";
 $MESS["DISK_FILE_TRASH_RESTORE_FILE_CONFIRM"] = "Ви хочете відновити документ \"#NAME#\"?";
+$MESS["DISK_FILE_VIEW_ACCESS_BY_LINK"] = "Доступ за посиланням";
 $MESS["DISK_FILE_VIEW_BIZPROC"] = "Бізнес-процеси";
 $MESS["DISK_FILE_VIEW_BIZPROC_APPLY"] = "Застосувати";
 $MESS["DISK_FILE_VIEW_BIZPROC_DELETE_BUTTON"] = "Видалити";
@@ -28,6 +29,9 @@ $MESS["DISK_FILE_VIEW_BTN_INSTALL_CANCEL"] = "Закрити";
 $MESS["DISK_FILE_VIEW_BTN_OPEN"] = "Не встановлювати";
 $MESS["DISK_FILE_VIEW_BTN_UPDATE"] = "Оновити розширення";
 $MESS["DISK_FILE_VIEW_COPY_INTERNAL_LINK"] = "Скопіювати внутрішню посилання";
+$MESS["DISK_FILE_VIEW_COPY_LINK"] = "Скопіювати посилання";
+$MESS["DISK_FILE_VIEW_COPY_LINK_COPIED"] = "Посилання скопійовано в буфер обміну.";
+$MESS["DISK_FILE_VIEW_COPY_LINK_COPY_HINT"] = "Скопіювати посилання";
 $MESS["DISK_FILE_VIEW_DELETE"] = "Видалити";
 $MESS["DISK_FILE_VIEW_ENTITY_MEMBERS"] = "Учасники";
 $MESS["DISK_FILE_VIEW_ENTITY_MEMBERS_NEXT_PAGE"] = "Ще";
@@ -93,4 +97,3 @@ $MESS["DISK_FILE_VIEW_VERSION_LABEL_GRID_TOTAL"] = "Всього";
 $MESS["DISK_FILE_VIEW_VERSION_RESTORE_BUTTON"] = "Відновити";
 $MESS["DISK_FILE_VIEW_VERSION_RESTORE_CONFIRM"] = "Ви хочете відновити дану версію документа?";
 $MESS["DISK_FILE_VIEW_VERSION_RESTORE_TITLE"] = "відновлення версії";
-?>

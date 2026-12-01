@@ -47,19 +47,26 @@ class Mail extends AbstractEmail
 
 	public function replyAction(ReplyRequest $request, CurrentUser $currentUser): ArrayResponse
 	{
-		$result = (new Send\ReplyService())->reply(new Send\ReplyRequest(
+		$result = (new Send\ReplyService())->reply($this->createReplyRequest($request, $currentUser));
+
+		(new CrmActivityMailErrorMapper())->throwOnFailure($result);
+
+		return new ArrayResponse(
+			(new CrmActivityMailResponseMapper())->mapSendResult($result->getData()),
+		);
+	}
+
+	protected function createReplyRequest(ReplyRequest $request, CurrentUser $currentUser): Send\ReplyRequest
+	{
+		return new Send\ReplyRequest(
 			userId: (int)$currentUser->getId(),
 			parentActivityId: $this->validatePositiveId($request->activityId, 'activityId'),
 			body: $this->validateBody($request->body),
 			cc: $this->normalizeRecipientList($request->cc),
 			bcc: $this->normalizeRecipientList($request->bcc),
 			rawFrom: $this->normalizeOptionalString($request->from),
-		));
-
-		(new CrmActivityMailErrorMapper())->throwOnFailure($result);
-
-		return new ArrayResponse(
-			(new CrmActivityMailResponseMapper())->mapSendResult($result->getData()),
+			senderId: $this->validateOptionalPositiveId($request->senderId, 'senderId'),
+			mailboxId: $this->validateOptionalPositiveId($request->mailboxId, 'mailboxId'),
 		);
 	}
 }

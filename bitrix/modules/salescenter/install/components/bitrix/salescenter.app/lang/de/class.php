@@ -20,6 +20,7 @@ $MESS["SALESCENTER_APP_PAYSYSTEM_INFO"] = "Über das Zahlungssystem \"#PAYSYSTEM
 $MESS["SALESCENTER_APP_PAYSYSTEM_ITEM_EXTRA"] = "Weitere Systeme";
 $MESS["SALESCENTER_APP_PAYSYSTEM_MODE_INFO"] = "Über das Zahlungssystem \"#PAYSYSTEM_NAME#\" (#MODE_NAME#)";
 $MESS["SALESCENTER_APP_RECOMMENDATION_TITLE"] = "Empfehlen";
+$MESS['SALESCENTER_APP_SALE_ACCESS_DENIED'] = 'Sie haben keinen Zugriff auf die Vertriebsstelle.';
 $MESS["SALESCENTER_APP_TERMINAL_PAYMENT_TITLE"] = "Zahlung über Terminal";
 $MESS["SALESCENTER_APP_TITLE"] = "Vertrieb in Chats";
 $MESS["SALESCENTER_AUTOMATION_STEPS_LAST"] = "Zur finalen Pahse verschieben";

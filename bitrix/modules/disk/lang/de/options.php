@@ -36,6 +36,7 @@ $MESS["DISK_SETTINGS_ONLYOFFICE_SECRET_KEY"] = "Geheimschlüssel";
 $MESS["DISK_SETTINGS_ONLYOFFICE_SERVER"] = "Serveradresse (inkl. http:// oder https://)";
 $MESS["DISK_SETTINGS_SECTION_HEAD_FILE_LOCK"] = "Dokument sperren";
 $MESS["DISK_SETTINGS_TIME_AUTO_RELEASE_OBJECT_LOCK"] = "Datei automatisch entsperren nach (Minuten)";
+$MESS['DISK_SETTINGS_VIBEOFFICE_BOX_TITLE'] = 'VibeOffice-Verbindung';
 $MESS["DISK_TRANSFORM_FILES_EXTERNAL_SERVICES_NOTICE"] = "Bei einigen Dokumenttypen kann der Viewer die Dokumentdaten an externe Services senden. <a href=\"#\" onclick='top.BX.Helper.show(\"redirect=detail&code=8775923\");event.preventDefault();'>Details</a>.";
 $MESS["DISK_TRANSFORM_FILES_ON_OPEN"] = "Datei konvertieren, wenn sie geöffnet wird";
 $MESS["DISK_VERSION_LIMIT_PER_FILE"] = "Max. Anzahl der Einträge in der Dokument-History";

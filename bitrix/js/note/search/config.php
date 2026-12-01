@@ -11,6 +11,7 @@ return [
 		'main.core',
 		'note.analytics',
 		'note.ui.document-list',
+		'note.ui.notify',
 		'ui.notification',
 	],
     'skip_core' => false,

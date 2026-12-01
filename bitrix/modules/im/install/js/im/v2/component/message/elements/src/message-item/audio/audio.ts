@@ -19,6 +19,10 @@ export const AudioItem = defineComponent({
 			type: [String, Number],
 			required: true,
 		},
+		withTranscription: {
+			type: Boolean,
+			default: true,
+		},
 	},
 	emits: ['cancelClick'],
 	computed: {
@@ -35,7 +39,7 @@ export const AudioItem = defineComponent({
 		},
 	},
 	template: `
-		<div class="bx-im-media-audio__container">
+		<div class="bx-im-media-audio__container" data-testid="im-message-audio">
 			<ProgressBar 
 				:item="file"
 				:size="ProgressBarSize.S"
@@ -48,6 +52,8 @@ export const AudioItem = defineComponent({
 				:authorId="file.authorId"
 				:withContextMenu="false"
 				:withAvatar="false"
+				:withTranscription="withTranscription"
+				withPlaybackRateControl
 			/>
 		</div>
 	`,

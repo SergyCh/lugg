@@ -279,15 +279,6 @@ jn.define('im/messenger/lib/element/dialog/message/banner/banners/sign/configura
 				title: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_EMPLOYEE_TITLE'),
 				imageName: ImageName.docAwaitSign,
 				description: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_EMPLOYEE_DESCRIPTION'),
-				buttons: [
-					{
-						id: Await.annulmentCanceledToEmployee,
-						text: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_EMPLOYEE_BUTTON_TEXT'),
-						height: ButtonSize.S.getName(),
-						callback,
-						design: ButtonDesignType.outlineAccent2,
-					},
-				],
 			},
 		},
 		[Await.annulmentCanceledToInitiator]: {
@@ -811,15 +802,6 @@ jn.define('im/messenger/lib/element/dialog/message/banner/banners/sign/configura
 				title: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_EMPLOYEE_TITLE'),
 				imageName: ImageName.docFailureSign,
 				description: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_EMPLOYEE_DESCRIPTION'),
-				buttons: [
-					{
-						id: Failure.documentAnnulledToEmployee,
-						text: Loc.getMessage('IMMOBILE_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_EMPLOYEE_BUTTON_TEXT'),
-						height: ButtonSize.S.getName(),
-						callback,
-						design: ButtonDesignType.outlineAccent2,
-					},
-				],
 			},
 		},
 		[Failure.documentAnnulledToInitiator]: {

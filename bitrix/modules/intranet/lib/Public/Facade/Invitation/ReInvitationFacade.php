@@ -21,6 +21,7 @@ use Bitrix\Intranet\Public\Service\RegistrationService;
 use Bitrix\Intranet\Internal\Factory\Message\CollabInvitationMessageFactory;
 use Bitrix\Intranet\Internal\Factory\Message\ExtranetInvitationMessageFactory;
 use Bitrix\Intranet\Internal\Factory\Message\IntranetInvitationMessageFactory;
+use Bitrix\Intranet\Internal\Error\SmsReInvitationTimeoutError;
 use Bitrix\Intranet\Internal\Strategy\Registration\ReInviteRegistrationStrategy;
 use Bitrix\Main\ArgumentException;
 use Bitrix\Main\Error;
@@ -63,7 +64,7 @@ class ReInvitationFacade extends InvitationFacade
 
 		if ($invitationType === InvitationType::EMAIL)
 		{
-			$this->sendInviteMessage($messageFactory->createEmailEvent());
+			$this->sendInviteMessage($messageFactory->createEmailEvent(), checkDelivery: true);
 		}
 		elseif ($invitationType === InvitationType::PHONE)
 		{
@@ -71,14 +72,38 @@ class ReInvitationFacade extends InvitationFacade
 		}
 	}
 
-	private function sendInviteMessage(\Bitrix\Intranet\Contract\SendableContract $message): void
+	private function sendInviteMessage(
+		\Bitrix\Intranet\Contract\SendableContract $message,
+		bool $checkDelivery = false,
+	): void
 	{
 		try
 		{
-			$message->sendImmediately();
+			if ($checkDelivery)
+			{
+				if (!$message->sendImmediatelyWithResult())
+				{
+					throw new InvitationFailedException(
+						new ErrorCollection([new Error('Invitation email delivery failed.', 'delivery_unavailable')]),
+					);
+				}
+			}
+			else
+			{
+				$message->sendImmediately();
+			}
 		}
 		catch (ErrorCollectionException $exception)
 		{
+			$timeoutError = $exception->getErrors()->getErrorByCode(SmsReInvitationTimeoutError::CODE);
+			if ($timeoutError !== null)
+			{
+				$errors = new ErrorCollection();
+				$errors->setError(new SmsReInvitationTimeoutError($timeoutError->getCustomData()));
+
+				throw new InvitationFailedException($errors);
+			}
+
 			$inviteLimitError = $exception->getErrors()->getErrorByCode(InviteLimitError::CODE);
 			if ($inviteLimitError === null)
 			{

@@ -1,0 +1,37 @@
+<?php
+
+$MESS['SALE_REST_V3_BASKET_ITEM_BARCODE_MULTI'] = 'Әр бірліктің бірегей штрихкоды';
+$MESS['SALE_REST_V3_BASKET_ITEM_BASE_PRICE'] = 'Жеңілдіксіз баға';
+$MESS['SALE_REST_V3_BASKET_ITEM_BASE_PRICE_WITH_VAT'] = 'ҚҚС-пен жеңілдіксіз баға';
+$MESS['SALE_REST_V3_BASKET_ITEM_CAN_BUY'] = 'Тауар сатып алуға қолжетімді';
+$MESS['SALE_REST_V3_BASKET_ITEM_CATALOG_XML_ID'] = 'Каталогтың сыртқы коды';
+$MESS['SALE_REST_V3_BASKET_ITEM_CURRENCY'] = 'Позиция валютасы';
+$MESS['SALE_REST_V3_BASKET_ITEM_CUSTOM_PRICE'] = 'Баға қолдан берілді';
+$MESS['SALE_REST_V3_BASKET_ITEM_DATE_INSERT'] = 'Позицияны қосу күні';
+$MESS['SALE_REST_V3_BASKET_ITEM_DATE_UPDATE'] = 'Позицияны өзгерту күні';
+$MESS['SALE_REST_V3_BASKET_ITEM_DELAY'] = 'Позиция кейінге қалдырылды';
+$MESS['SALE_REST_V3_BASKET_ITEM_DIMENSIONS'] = 'Тауардың өлшемдері';
+$MESS['SALE_REST_V3_BASKET_ITEM_DISCOUNT_PRICE'] = 'Позицияға жеңілдік';
+$MESS['SALE_REST_V3_BASKET_ITEM_FINAL_PRICE'] = 'ҚҚС-пен позиция бойынша жиыны';
+$MESS['SALE_REST_V3_BASKET_ITEM_ID'] = 'Себет позициясының идентификаторы';
+$MESS['SALE_REST_V3_BASKET_ITEM_INITIAL_PRICE'] = 'ҚҚС-сыз позиция бойынша жиыны';
+$MESS['SALE_REST_V3_BASKET_ITEM_MEASURE_CODE'] = 'Өлшем бірлігінің коды';
+$MESS['SALE_REST_V3_BASKET_ITEM_MEASURE_NAME'] = 'Өлшем бірлігінің атауы';
+$MESS['SALE_REST_V3_BASKET_ITEM_NAME'] = 'Тауардың атауы';
+$MESS['SALE_REST_V3_BASKET_ITEM_ORDER_ID'] = 'Тапсырыс';
+$MESS['SALE_REST_V3_BASKET_ITEM_PRICE'] = 'Бірлік бағасы';
+$MESS['SALE_REST_V3_BASKET_ITEM_PRICE_WITH_VAT'] = 'ҚҚС-пен бірлік бағасы';
+$MESS['SALE_REST_V3_BASKET_ITEM_PRODUCT_ID'] = 'Тауар';
+$MESS['SALE_REST_V3_BASKET_ITEM_PRODUCT_XML_ID'] = 'Тауардың сыртқы коды';
+$MESS['SALE_REST_V3_BASKET_ITEM_PROPERTIES'] = 'Себет позициясының қасиеттері';
+$MESS['SALE_REST_V3_BASKET_ITEM_QUANTITY'] = 'Саны';
+$MESS['SALE_REST_V3_BASKET_ITEM_RESERVATIONS'] = 'Себет позициясының резервтері';
+$MESS['SALE_REST_V3_BASKET_ITEM_RESERVED_QUANTITY'] = 'Резервтегі саны';
+$MESS['SALE_REST_V3_BASKET_ITEM_SORT'] = 'Позицияны сұрыптау';
+$MESS['SALE_REST_V3_BASKET_ITEM_TYPE'] = 'Себет позициясының түрі';
+$MESS['SALE_REST_V3_BASKET_ITEM_VAT_AMOUNT'] = 'Позиция бойынша ҚҚС сомасы';
+$MESS['SALE_REST_V3_BASKET_ITEM_VAT_INCLUDED'] = 'ҚҚС бағаға енгізілген';
+$MESS['SALE_REST_V3_BASKET_ITEM_VAT_RATE'] = 'ҚҚС мөлшерлемесі';
+$MESS['SALE_REST_V3_BASKET_ITEM_WEIGHT'] = 'Тауар бірлігінің салмағы';
+$MESS['SALE_REST_V3_BASKET_ITEM_WITHOUT_PRODUCT_PROVIDER'] = 'Позиция қолмен қосылды';
+$MESS['SALE_REST_V3_BASKET_ITEM_XML_ID'] = 'Себет позициясының сыртқы коды';

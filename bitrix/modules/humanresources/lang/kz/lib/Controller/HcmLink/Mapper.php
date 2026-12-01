@@ -3,3 +3,4 @@ $MESS["HUMANRESOURCES_COMPANY_DATA_IS_INCORRECT"] = "Деректер жарам
 $MESS["HUMANRESOURCES_COMPANY_LINK_NOT_FOUND"] = "Бұл компания үшін ЖКБ байланысы жоқ";
 $MESS["HUMANRESOURCES_HCMLINK_FAILED_DELETE"] = "Пайдаланушының барлық сәйкестіктерін жою мүмкін болмады";
 $MESS["HUMANRESOURCES_HCMLINK_FAILED_SAVED"] = "#FAILED_PERSONS_LIST# қызметкерлерін салыстыру мүмкін болмады. Қайталап көріңіз";
+$MESS['HUMANRESOURCES_HCMLINK_MAPPER_COMPANY_REQUIRED'] = 'Компанияны анықтау мүмкін болмады, бетті жаңартып көріңіз';

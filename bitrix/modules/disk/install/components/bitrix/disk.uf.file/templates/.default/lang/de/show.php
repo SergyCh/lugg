@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["DISK_UF_FILE_DISABLE_AUTO_COMMENT"] = "Automatische Kommentare deaktivieren";
 $MESS["DISK_UF_FILE_ENABLE_AUTO_COMMENT"] = "Automatische Kommentare aktivieren";
 $MESS["DISK_UF_FILE_IS_DELETED"] = "(Gelöscht)";
@@ -15,4 +15,6 @@ $MESS["WDUF_FILES"] = "Dateien:";
 $MESS["WDUF_FILE_EDIT"] = "Bearbeiten";
 $MESS["WDUF_MORE_ACTIONS"] = "Mehr...";
 $MESS["WDUF_PHOTO"] = "Foto:";
-?>
+$MESS["DISK_UF_FILE_IS_UNAVAILABLE"] = "Datei ist nicht verfügbar";
+$MESS['DISK_UF_FILE_LOCKED_TEXT'] = 'Gesperrt';
+$MESS['DISK_UF_FILE_MORE_ACTIONS_LABEL'] = 'Mehr Aktionen für Datei "#FILE_NAME#"';

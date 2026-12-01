@@ -4,6 +4,7 @@ $MESS["DISK_FILE_MORE_SHARING_IN_LIST"] = "mehr";
 $MESS["DISK_FILE_TRASHCAN_TRASH_RESTORE_TITLE"] = "Wiederherstellen bestätigen";
 $MESS["DISK_FILE_TRASH_RESTORE_FILE_CONFIRM"] = "Möchten Sie das Dokument \"#NAME#\" wiederherstellen?";
 $MESS["DISK_FILE_VIEW_ACCESS_BY_LINK"] = "Weitere Freigabeoptionen";
+$MESS['DISK_FILE_VIEW_ACTION_DENIED'] = 'Die Aktion für die Datei konnte nicht ausgeführt werden. Prüfen Sie Ihre Zugriffsrechte und versuchen Sie es erneut.';
 $MESS["DISK_FILE_VIEW_BIZPROC"] = "Workflows";
 $MESS["DISK_FILE_VIEW_BIZPROC_APPLY"] = "Anwenden";
 $MESS["DISK_FILE_VIEW_BIZPROC_DELETE_BUTTON"] = "Löschen";

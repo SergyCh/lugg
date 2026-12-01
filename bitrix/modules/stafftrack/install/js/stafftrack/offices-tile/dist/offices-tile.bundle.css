@@ -1,0 +1,36 @@
+.stafftrack-offices-tile {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 100%;
+	height: 66px;
+	overflow: hidden;
+	border: var(--ui-border-width-thin) solid var(--ui-color-divider-default);
+	border-radius: var(--ui-border-radius-lg);
+	background: var(--ui-color-bg-content-secondary);
+	cursor: pointer;
+	transition: border-color 200ms ease;
+}
+
+.stafftrack-offices-tile:hover {
+	border-color: var(--ui-color-divider-accent);
+}
+
+.stafftrack-offices-tile:focus-visible {
+	outline: var(--ui-focus-outline-width) solid var(--ui-color-focus-outline);
+	outline-offset: var(--ui-focus-outline-offset);
+}
+
+.stafftrack-offices-tile__illustration {
+	position: absolute;
+	inset: 0;
+	background: url("images/map.png") no-repeat center / cover;
+	pointer-events: none;
+}
+
+.stafftrack-offices-tile__chip {
+	position: relative;
+	cursor: pointer;
+}

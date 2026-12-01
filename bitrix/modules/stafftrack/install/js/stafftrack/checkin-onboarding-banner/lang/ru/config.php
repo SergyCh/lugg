@@ -12,7 +12,7 @@ $MESS["STAFFTRACK_CHECKIN_BANNER_BUTTON_ENABLE"] = 'Включить сотру�
 $MESS["STAFFTRACK_CHECKIN_BANNER_BUTTON_ACTIVATED"] = 'Включено';
 
 $MESS["STAFFTRACK_CHECKIN_BANNER_DESCRIPTION_1_MSGVER_1"] = 'Отмечайте, где и во сколько вы начинаете работу, добавляйте фото и файлы';
-$MESS["STAFFTRACK_CHECKIN_BANNER_DESCRIPTION_2_MSGVER_1"] = 'BitrixGPT соберёт активности за день в отчёт — не нужно тратить время на ручную подготовку';
+$MESS["STAFFTRACK_CHECKIN_BANNER_DESCRIPTION_2_MSGVER_1"] = '#COPILOT_NAME# соберёт активности за день в отчёт — не нужно тратить время на ручную подготовку';
 
 $MESS["STAFFTRACK_CHECKIN_BANNER_DESCRIPTION_1_ALT"] = 'Рабочие часы, смены и отсутствия учитываются автоматически — это помогает лучше планировать загрузку';
 $MESS["STAFFTRACK_CHECKIN_BANNER_SUBTITLE_2_ALT"] = 'Карта чекинов';

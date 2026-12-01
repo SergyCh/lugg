@@ -1,7 +1,22 @@
 {
   "source": "ds:platform/helper/dist/helper.umd.cjs",
-  "commit": "c3fa59de9f0c3185036982380fd7c2dd7bf93696",
-  "builtAt": "2026-09-24T13:24:21Z",
-  "syncedAt": "2026-09-24T13:33:03Z",
-  "sha256": "3f9f1b202939e63e0676588462c85fa28fa36e69dbea84e94f2aab6fccdc4d3b"
+  "commit": "8d0cb79ebe5aec72bc112bf306f7d3b6ad04f936",
+  "builtAt": "2026-11-22T09:50:27.369324+00:00",
+  "syncedAt": "2026-11-22T09:50:48.710637+00:00",
+  "sha256": "f938a2441791baf6e326c2a23aef8b8cfc8477e8282e291b1c9b767d37c6a4dd",
+  "nodeVersion": "v24.0.2",
+  "npmVersion": "11.17.0",
+  "packageLockSha256": "401ba01845970a3aa4f0a1146e79ca86670b32fbb22917ae976232dd81a56db6",
+  "bytes": 127285,
+  "kind": "main",
+  "branch": "main",
+  "helperVersion": "0.1.0+024e4a5d6b717a2f8344b77300a3ca7c4565cb7d26b1188ac30b3864e682d006",
+  "mergedMain": "8d0cb79ebe5aec72bc112bf306f7d3b6ad04f936",
+  "consumerBuild": {
+    "tool": "chef",
+    "chefVersion": "1.23.1",
+    "at": "2026-11-22T09:51:43.098439+00:00",
+    "bundleSha256": "484fd32a721b6ae9c2f05a055d27ab87b4e26cba32a4cdf2d7b7edd65e48a2c5",
+    "sourceMapVendorMatches": true
+  }
 }

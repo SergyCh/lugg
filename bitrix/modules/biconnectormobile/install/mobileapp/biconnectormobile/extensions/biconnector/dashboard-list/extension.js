@@ -3,7 +3,7 @@
  */
 jn.define('biconnector/dashboard-list', (require, exports, module) => {
 	const { Loc } = require('loc');
-	const { Color, Corner, Indent } = require('tokens');
+	const { Color, Component, Corner, Indent } = require('tokens');
 	const { PureComponent } = require('layout/pure-component');
 	const { StatefulList } = require('layout/ui/stateful-list');
 	const { StatusBlock } = require('ui-system/blocks/status-block');
@@ -17,7 +17,6 @@ jn.define('biconnector/dashboard-list', (require, exports, module) => {
 	const { InfoScreen } = require('layout/ui/info-screen');
 	const { AnalyticsEvent } = require('analytics');
 	const { SpinnerLoader } = require('layout/ui/loaders/spinner');
-	const { showToast } = require('toast');
 	const { withCurrentDomain } = require('utils/url');
 	const { debounce } = require('utils/function');
 	const { makeLibraryImagePath } = require('asset-manager');
@@ -25,6 +24,12 @@ jn.define('biconnector/dashboard-list', (require, exports, module) => {
 	const { ComponentHelper } = require('helpers/component');
 	const { RunActionExecutor } = require('rest/run-action-executor');
 	const { PerfPoint } = require('debug/prism');
+	const { PopupMenu } = require('ui-system/popups/popup-menu');
+	const { Haptics } = require('haptics');
+	const { showToast, showErrorToast, showOfflineToast } = require('toast');
+	const { ListFilterEntry } = require('layout/ui/field-filter/entry');
+	const { getUnifiedFilterConfig } = require('biconnector/dashboard-list/src/unified-filter');
+	const { UnifiedFiltersFeature } = require('biconnector/dashboard-list/src/unified-filters-feature');
 
 	const LIST_ACTION = 'biconnectormobile.Dashboard.getList';
 	const STATUS_ACTION = 'biconnectormobile.Instance.getStatus';
@@ -35,6 +40,24 @@ jn.define('biconnector/dashboard-list', (require, exports, module) => {
 	const GROUP_ICON_BOX_SIZE = 36;
 	const LOADING_INDICATOR_SIZE = 64;
 	const CONNECTION_STATUS_EVENT = 'connectionStatusChanged';
+
+	const PIN_ACTION = 'biconnectormobile.Dashboard.pin';
+	const UNPIN_ACTION = 'biconnectormobile.Dashboard.unpin';
+	const SUBSCRIBE_ACTION = 'biconnectormobile.Dashboard.subscribeToUpdates';
+
+	const PULL_MODULE_ID = 'biconnector';
+	const PULL_WATCH_TAG = 'superset_dashboard';
+	const PULL_LIST_CHANGED_COMMAND = 'onDashboardListChanged';
+	const PULL_RELOAD_DEBOUNCE_MS = 300;
+
+	// What the previous entry left applied, kept per user: the cache of the list is drawn long before
+	// the filter can say what the server holds, so that answer is the only one available in time.
+	const FILTER_MARK_STORAGE = 'biconnector.dashboard.list.filter';
+	const FILTER_MARK_KEY = 'applied';
+
+	const PIN_LIMIT_ERROR = 'MOBILE_DASHBOARD_PIN_LIMIT_EXCEEDED';
+	const DASHBOARD_ACTION_SIZE = 44;
+	const PIN_MARKER_SIZE = 20;
 
 	// Same feature id the web grid passes to BX.UI.InfoHelper for the BI tariff limit.
 	const TARIFF_FEATURE_ID = 'limit_crm_BI_constructor';
@@ -151,7 +174,7 @@ jn.define('biconnector/dashboard-list', (require, exports, module) => {
 	};
 
 	// Codes come from biconnector BIConstructorAccess, plus our own FEATURE_DISABLED (MobileBIFeatureAccess
-	// prefilter) - a zone tab left in the client cache still reaches the list after the flag goes off. Of the
+	// prefilter) - a zone tab left in the client cache still reaches the list after biconnector is removed. Of the
 	// biconnector codes only TARIFF is reachable in the normal flow (the menu item is hidden on missing rights /
 	// disabled tool); the rest are a defensive fallback for deeplinks / state races.
 	const NoAccessCode = {
@@ -162,7 +185,7 @@ jn.define('biconnector/dashboard-list', (require, exports, module) => {
 	};
 
 	// A known code without an entry here falls back to DEFAULT_NO_ACCESS_VIEW: FEATURE_DISABLED deliberately has
-	// none, because a switched-off feature is nothing the user can be told to act on.
+	// none, because a removed BI Builder is nothing the user can be told to act on.
 	const NO_ACCESS_VIEW = {
 		[NoAccessCode.TARIFF]: {
 			titleId: 'M_BIC_DASHBOARD_LIST_NO_ACCESS_TARIFF_TITLE',
@@ -338,24 +361,16 @@ jn.define('biconnector/dashboard-list', (require, exports, module) => {
 			justifyContent: 'center',
 			marginRight: Indent.XL.toNumber(),
 		},
-		// The divider starts at the text, not under the icon, so the border lives on the content block.
 		groupContent: {
 			flexGrow: 1,
 			flexShrink: 2,
 			paddingVertical: Indent.XL2.toNumber(),
-			borderBottomWidth: 1,
-			borderBottomColor: Color.bgSeparatorSecondary.toHex(),
 		},
 		groupTitle: {
 			flexShrink: 2,
 		},
 		groupCount: {
 			marginTop: Indent.XS2.toNumber(),
-		},
-		// Horizontal padding matches the group row so both kinds of row share one text baseline.
-		dashboardRow: {
-			paddingHorizontal: Indent.XL.toNumber(),
-			paddingVertical: Indent.XL2.toNumber(),
 		},
 		metaRow: {
 			flexDirection: 'row',
@@ -397,6 +412,45 @@ jn.define('biconnector/dashboard-list', (require, exports, module) => {
 		// ChipStatus is shrinkable by default, and a shrinking chip would clip its own text.
 		statusChip: {
 			flexShrink: 0,
+		},
+		dashboardRow: {
+			flexDirection: 'row',
+			alignItems: 'stretch',
+			paddingLeft: Indent.XL.toNumber(),
+		},
+		dashboardContent: {
+			flexGrow: 1,
+			flexShrink: 1,
+			paddingVertical: Indent.XL2.toNumber(),
+		},
+		// Not a border: a report row with pinning has no right padding, and the inset would differ.
+		rowDivider: {
+			position: 'absolute',
+			left: Indent.XL.toNumber(),
+			right: Indent.XL.toNumber(),
+			bottom: 0,
+			height: Component.separatorStroke.toNumber(),
+			backgroundColor: Color.bgSeparatorSecondary.toHex(),
+		},
+		dashboardTitleRow: {
+			flexDirection: 'row',
+			alignItems: 'center',
+		},
+		dashboardTitle: {
+			flexGrow: 1,
+			flexShrink: 1,
+		},
+		pinMarker: {
+			flexShrink: 0,
+			marginLeft: Indent.S.toNumber(),
+		},
+		dashboardAction: {
+			width: DASHBOARD_ACTION_SIZE,
+			height: DASHBOARD_ACTION_SIZE,
+			alignSelf: 'center',
+			marginHorizontal: Indent.S.toNumber(),
+			alignItems: 'center',
+			justifyContent: 'center',
 		},
 	};
 
@@ -453,6 +507,7 @@ jn.define('biconnector/dashboard-list', (require, exports, module) => {
 						style: rowStyles.groupCount,
 					}),
 				),
+				item.showBorder === true && View({ style: rowStyles.rowDivider }),
 			);
 		}
 
@@ -478,20 +533,74 @@ jn.define('biconnector/dashboard-list', (require, exports, module) => {
 				{
 					testId: `${this.props.testId}-dashboard-${item.id}`,
 					ref: this.props.forwardRef,
-					style: rowStyles.dashboardRow,
-					onClick: () => this.handleClick(),
+					style: {
+						...rowStyles.dashboardRow,
+						paddingRight: item.isPinningEnabled === true
+							? 0
+							: Indent.XL.toNumber(),
+					},
 				},
-				Text2({
-					testId: `${this.props.testId}-dashboard-title-${item.id}`,
-					text: item.title,
-					color: Color.base1,
-					// A long title reads better wrapped than cut, and two lines are where it stops: a row of
-					// the list has to stay a row.
-					numberOfLines: TITLE_LINES,
-					ellipsize: 'end',
-				}),
-				this.renderMetaRow(),
+				View(
+					{
+						style: rowStyles.dashboardContent,
+						onClick: () => this.handleClick(),
+						onLongClick: item.isPinningEnabled === true
+							? () => this.handleLongClick()
+							: undefined,
+					},
+					View(
+						{ style: rowStyles.dashboardTitleRow },
+						Text2({
+							testId: `${this.props.testId}-dashboard-title-${item.id}`,
+							text: item.title,
+							color: Color.base1,
+							numberOfLines: TITLE_LINES,
+							ellipsize: 'end',
+							style: rowStyles.dashboardTitle,
+						}),
+						item.isPinned === true && IconView({
+							testId: `${this.props.testId}-dashboard-pin-marker-${item.id}`,
+							icon: Icon.SOLID_PIN,
+							color: Color.accentMainPrimary,
+							size: PIN_MARKER_SIZE,
+							style: rowStyles.pinMarker,
+						}),
+					),
+					this.renderMetaRow(),
+				),
+				item.isPinningEnabled === true && View(
+					{
+						testId: `${this.props.testId}-dashboard-more-${item.id}`,
+						style: rowStyles.dashboardAction,
+						ref: (ref) => {
+							this.dashboardActionRef = ref;
+						},
+						onClick: () => this.handleActionClick(),
+					},
+					IconView({
+						testId: `${this.props.testId}-dashboard-more-icon-${item.id}`,
+						icon: Icon.MORE,
+						color: Color.base4,
+						size: 24,
+					}),
+				),
+				item.showBorder === true && View({ style: rowStyles.rowDivider }),
 			);
+		}
+
+		handleActionClick()
+		{
+			this.props.params?.dashboardActionHandler?.(
+				this.props.item.id,
+				this.props.item,
+				this.dashboardActionRef,
+			);
+		}
+
+		handleLongClick()
+		{
+			Haptics.impactLight();
+			this.handleActionClick();
 		}
 
 		renderMetaRow()
@@ -591,6 +700,14 @@ jn.define('biconnector/dashboard-list', (require, exports, module) => {
 		{
 			const { item } = this.props;
 
+			if (
+				item.isPinned === true
+				&& ['prohibited', 'not_found', 'not_available', 'limit_exceeded', 'failed'].includes(item.displayStatus)
+			)
+			{
+				return null;
+			}
+
 			// A ready dashboard carries no chip: the row shows a status only when something is wrong with it.
 			if (!item.displayStatus || item.displayStatus === READY_DASHBOARD_STATUS)
 			{
@@ -664,6 +781,9 @@ jn.define('biconnector/dashboard-list', (require, exports, module) => {
 			this.isAhaMomentRequested = false;
 			this.ahaMomentTimeoutId = null;
 			this.lastItemsCount = 0;
+			this.isPinningEnabled = false;
+			this.shownStaleSignature = '';
+			this.isFilterStateRequested = false;
 
 			this.state = {
 				groupId: props.groupId || null,
@@ -673,18 +793,228 @@ jn.define('biconnector/dashboard-list', (require, exports, module) => {
 				instanceChecked: false,
 				listLoaded: false,
 				noAccessCode: null,
+				isFilterPresetsEnabled: false,
 				isOffline: isOffline(),
 			};
+
+			this.filter = this.createFilter();
+			// Decided once for the whole life of the screen: the name of the cache travels with the
+			// first request, and a list already drawn out of it cannot be undrawn.
+			this.isListCacheUsable = this.resolveListCacheUsability();
 
 			this.renderEmptyState = this.renderEmptyState.bind(this);
 			this.onListResponse = this.onListResponse.bind(this);
 			this.onListItemsLoaded = this.onListItemsLoaded.bind(this);
+			this.onBeforeItemsRender = this.onBeforeItemsRender.bind(this);
 			this.onItemClick = this.onItemClick.bind(this);
 			this.onSearchCancel = this.onSearchCancel.bind(this);
 			this.onConnectionStatusChanged = this.onConnectionStatusChanged.bind(this);
 			this.onRetry = this.onRetry.bind(this);
 			this.onUpgradeTariff = this.onUpgradeTariff.bind(this);
 			this.onSearchTextChanged = debounce((params) => this.handleSearchText(params), SEARCH_DEBOUNCE_MS, this);
+
+			this.dashboardContextMenu = null;
+			this.busyDashboardIds = new Set();
+			this.pinnedDashboardIds = new Set();
+			this.unsubscribePull = null;
+
+			this.onDashboardAction = this.onDashboardAction.bind(this);
+			this.onPullEvent = this.onPullEvent.bind(this);
+
+			this.reloadAfterDashboardChange = debounce(
+				() => this.reloadQuietly(),
+				PULL_RELOAD_DEBOUNCE_MS,
+				this,
+			);
+		}
+
+		onDashboardAction(dashboardId, item, target)
+		{
+			if (!this.isPinningEnabled)
+			{
+				return;
+			}
+
+			if (!item || !target || this.busyDashboardIds.has(Number(dashboardId)))
+			{
+				return;
+			}
+
+			const shouldPin = item.isPinned !== true;
+			const actionCode = shouldPin ? 'pin' : 'unpin';
+
+			this.dashboardContextMenu?.hide();
+			this.dashboardContextMenu = new PopupMenu([
+				{
+					id: `dashboard-${actionCode}`,
+					testId: `bic-dashboard-${actionCode}-action-${dashboardId}`,
+					title: Loc.getMessage(
+						shouldPin
+							? 'M_BIC_DASHBOARD_LIST_ACTION_PIN'
+							: 'M_BIC_DASHBOARD_LIST_ACTION_UNPIN',
+					),
+					icon: shouldPin ? Icon.PIN : Icon.UNPIN,
+					onItemSelected: () => {
+						void this.changePinState(item, shouldPin);
+					},
+				},
+			]);
+
+			this.dashboardContextMenu.show({ target });
+		}
+
+		async changePinState(item, shouldPin)
+		{
+			if (!this.isPinningEnabled)
+			{
+				return;
+			}
+
+			const dashboardId = Number(item.id);
+
+			if (this.busyDashboardIds.has(dashboardId))
+			{
+				return;
+			}
+
+			if (isOffline())
+			{
+				showOfflineToast({}, this.layout);
+
+				return;
+			}
+
+			this.busyDashboardIds.add(dashboardId);
+			this.statefulList?.setLoadingOfItem(dashboardId);
+
+			try
+			{
+				const response = await new RunActionExecutor(
+					shouldPin ? PIN_ACTION : UNPIN_ACTION,
+					{
+						dashboardId,
+						filter: this.buildActionParams().loadItems.filter,
+					},
+				).call(false);
+
+				if (isFailedResponse(response))
+				{
+					this.showPinError(response);
+
+					return;
+				}
+
+				this.applyPinnedDashboardIds(response?.data?.pinnedDashboardIds);
+
+				this.statefulList?.unsetLoadingOfItem(dashboardId, false);
+
+				await this.applyCanonicalDashboardItem(
+					dashboardId,
+					response?.data?.item ?? null,
+				);
+
+				this.reloadAfterDashboardChange();
+			}
+			catch (error)
+			{
+				if (isOffline())
+				{
+					showOfflineToast({}, this.layout);
+				}
+				else
+				{
+					showErrorToast({}, this.layout);
+				}
+			}
+			finally
+			{
+				this.busyDashboardIds.delete(dashboardId);
+
+				this.statefulList?.unsetLoadingOfItem(dashboardId, false);
+			}
+		}
+
+		applyPinnedDashboardIds(ids)
+		{
+			this.pinnedDashboardIds = new Set(
+				(Array.isArray(ids) ? ids : []).map(Number).filter((id) => id > 0),
+			);
+		}
+
+		async applyCanonicalDashboardItem(dashboardId, item)
+		{
+			if (!item)
+			{
+				await this.statefulList?.deleteItem(dashboardId);
+
+				return;
+			}
+
+			item.dashboardType = item.type;
+			item.isPinningEnabled = this.isPinningEnabled;
+			item.isPinned = this.isPinningEnabled && this.pinnedDashboardIds.has(Number(item.id));
+
+			await this.statefulList?.updateItemsData([item]);
+		}
+
+		showPinError(response)
+		{
+			const error = Array.isArray(response?.errors)
+				? response.errors[0]
+				: null;
+
+			const message = error?.code === PIN_LIMIT_ERROR
+				? Loc.getMessage('M_BIC_DASHBOARD_LIST_PIN_LIMIT_ERROR')
+				: (error?.message || Loc.getMessage('M_BIC_DASHBOARD_LIST_PIN_COMMON_ERROR'));
+
+			showErrorToast({ message }, this.layout);
+		}
+
+		reloadQuietly()
+		{
+			if (this.isUnmounted || this.state.isOffline || !this.statefulList)
+			{
+				return;
+			}
+
+			this.statefulList.reload(
+				{
+					skipItems: true,
+					forcedShowSkeleton: false,
+					actionParams: this.buildActionParams(),
+				},
+				{ useCache: false },
+			);
+		}
+
+		subscribeToDashboardListChanges()
+		{
+			new RunActionExecutor(SUBSCRIBE_ACTION, {}).call(false).catch(() => {});
+
+			if (!BX.PULL)
+			{
+				return;
+			}
+
+			BX.PULL.extendWatch(PULL_WATCH_TAG, true);
+			this.unsubscribePull = BX.PULL.subscribe({
+				moduleId: PULL_MODULE_ID,
+				callback: this.onPullEvent,
+			});
+		}
+
+		unsubscribeFromDashboardListChanges()
+		{
+			this.unsubscribePull?.();
+			this.unsubscribePull = null;
+		}
+
+		onPullEvent(event)
+		{
+			if (event?.command === PULL_LIST_CHANGED_COMMAND)
+			{
+				this.reloadAfterDashboardChange();
+			}
 		}
 
 		componentDidMount()
@@ -701,6 +1031,9 @@ jn.define('biconnector/dashboard-list', (require, exports, module) => {
 			// device/connection exposes the status only, so the change event is taken from the native object,
 			// the same way the core list does it.
 			device?.on?.(CONNECTION_STATUS_EVENT, this.onConnectionStatusChanged);
+
+			this.subscribeToDashboardListChanges();
+			this.syncFilterMode();
 
 			// Scope mode has no search: the short zone list needs none, and the grid's search chrome
 			// (indicator / clear / reset) is not wired here, so a search entry point would half-render.
@@ -734,6 +1067,10 @@ jn.define('biconnector/dashboard-list', (require, exports, module) => {
 				search.off('textChanged', this.onSearchTextChanged);
 				search.off('cancel', this.onSearchCancel);
 			}
+
+			this.dashboardContextMenu?.hide();
+			this.dashboardContextMenu = null;
+			this.unsubscribeFromDashboardListChanges();
 		}
 
 		getNativeSearch()
@@ -775,17 +1112,26 @@ jn.define('biconnector/dashboard-list', (require, exports, module) => {
 				itemType: ITEM_TYPE,
 				itemFactory: DashboardItemsFactory,
 				itemDetailOpenHandler: this.onItemClick,
+				onBeforeItemsRender: this.onBeforeItemsRender,
 				getEmptyListComponent: this.renderEmptyState,
 				// getEmptyListComponent is a stable reference and its own props otherwise stay deep-equal, so
 				// SimpleList (a PureComponent) would never repaint the slot on a later answer. This value is the
 				// only thing that has to change for that: StatefulList spreads its props onto SimpleList as-is.
 				emptyStateSignature: this.buildEmptyStateSignature(),
 				isShowFloatingButton: false,
-				cacheName: `biconnector.dashboard.list.${env.userId}.${this.getCacheScope()}`,
+				cacheName: this.isListCacheUsable
+					? `biconnector.dashboard.list.${env.userId}.${this.getCacheScope()}`
+					: null,
+				// StatefulList draws the cache wherever it has a name for it, so the name is taken away
+				// and the flag with it (`Boolean(cacheId) || isCacheEnabled` of loadItems)
+				useCache: this.isListCacheUsable,
 				menuButtons: this.getMenuButtons(),
 				layoutOptions: {
 					useSearch: false,
 					useOnViewLoaded: true,
+				},
+				itemParams: {
+					dashboardActionHandler: this.onDashboardAction,
 				},
 				ref: (ref) => {
 					if (ref)
@@ -794,6 +1140,17 @@ jn.define('biconnector/dashboard-list', (require, exports, module) => {
 					}
 				},
 			});
+		}
+
+		// The last row keeps its divider while the list still pages: the next page goes on right under it.
+		onBeforeItemsRender(items, { allItemsLoaded })
+		{
+			const lastIndex = items.length - 1;
+
+			return items.map((item, index) => ({
+				...item,
+				showBorder: !allItemsLoaded || index !== lastIndex,
+			}));
 		}
 
 		buildActionParams()
@@ -813,6 +1170,20 @@ jn.define('biconnector/dashboard-list', (require, exports, module) => {
 			if (this.state.searchText)
 			{
 				filter.searchString = this.state.searchText;
+			}
+
+			// Preset keys are added only when there is something to send: the zone, group and
+			// root modes keep the exact request shape they had before the unified filter.
+			const requestFields = this.filter ? this.filter.getRequestFields() : {};
+
+			if (requestFields.presetId)
+			{
+				filter.presetId = requestFields.presetId;
+			}
+
+			if (requestFields.tmpFields && Object.keys(requestFields.tmpFields).length > 0)
+			{
+				filter.tmpFields = requestFields.tmpFields;
 			}
 
 			return {
@@ -935,6 +1306,135 @@ jn.define('biconnector/dashboard-list', (require, exports, module) => {
 			this.statefulList.reload({ actionParams: this.buildActionParams() }, { useCache: false });
 		}
 
+		createFilter()
+		{
+			// The filter belongs to the root list. A zone host shows the list of its own section, and a
+			// folder shows what it holds: the applied preset is shared with the root list, so a folder
+			// would open under conditions the user never applied in it. The server leaves the preset
+			// out of both requests as well.
+			if (this.state.scopeCode || this.state.groupId !== null || !UnifiedFiltersFeature.isEnabled())
+			{
+				return null;
+			}
+
+			return new ListFilterEntry(getUnifiedFilterConfig({
+				onApply: () => {
+					this.rememberAppliedFilter();
+					this.refreshMenuButtons();
+					this.reloadWithFilter();
+				},
+				// the drawer replaces the stand-in with the filter itself
+				onResolve: (filter) => {
+					this.filter = filter;
+				},
+			}));
+		}
+
+		syncFilterMode()
+		{
+			// A start with nothing mirrored yet reads the flag as off, and the list is already drawn when
+			// the answer arrives. The screen picks the filter up then, instead of waiting for the next
+			// start of the application.
+			UnifiedFiltersFeature.resolve()
+				.then((enabled) => {
+					if (!enabled || this.isUnmounted || this.filter)
+					{
+						return;
+					}
+
+					this.filter = this.createFilter();
+					this.refreshMenuButtons();
+					this.readFilterState(this.state.isFilterPresetsEnabled);
+				})
+				.catch(console.error)
+			;
+		}
+
+		refreshMenuButtons()
+		{
+			// The badge of the filter button counts the applied conditions, so the navigation bar is
+			// rebuilt where they change: the list reloads without redrawing the screen around it.
+			this.statefulList?.setMenuButtons(this.getMenuButtons());
+			this.statefulList?.initMenu();
+		}
+
+		/**
+		 * The badge of the funnel counts what the filter holds, and the stand-in holds nothing: a list
+		 * the server opened under the conditions it keeps (Dashboard::getListAction) would stand
+		 * narrowed under an empty funnel, with nothing on the screen to say why. Reading the state
+		 * answers the button, and leaves the answer for the cache of the next entry
+		 * (rememberAppliedFilter).
+		 *
+		 * Once per screen, and only where the funnel is drawn at all: both switches have to agree, and
+		 * the portal one arrives with the list. Asked after the first answer rather than at mount - the
+		 * read loads the graph of the drawer, which the bundle of the list leaves out on purpose, so it
+		 * is paid for behind a list that is already on screen.
+		 *
+		 * @param {boolean} presetsEnabled as the answer of the list names it
+		 */
+		readFilterState(presetsEnabled)
+		{
+			if (this.isFilterStateRequested || !presetsEnabled || !this.filter)
+			{
+				return;
+			}
+
+			this.isFilterStateRequested = true;
+
+			this.filter.readState()
+				.then((isStateRead) => {
+					if (!isStateRead || this.isUnmounted)
+					{
+						return;
+					}
+
+					this.rememberAppliedFilter();
+					this.refreshMenuButtons();
+				})
+				.catch(console.error)
+			;
+		}
+
+		/**
+		 * Whether the cache of the list may be drawn on this entry. A zone tab and a folder are
+		 * answered by the server without the filter at all, so their cache is never in question.
+		 *
+		 * @return {boolean}
+		 */
+		resolveListCacheUsability()
+		{
+			return !(this.filter && this.isFilterMarkedApplied());
+		}
+
+		/**
+		 * Whether the list is about to open under conditions the server already holds.
+		 *
+		 * The conditions stand on the server behind the pointer of the list, so two sets of them ask
+		 * with one and the same payload and the cache cannot tell their answers apart: the rows of the
+		 * previous conditions are drawn first and replaced by the answer of these - the list appears
+		 * whole and narrows a moment later. A list that opens under no conditions has nothing to
+		 * disagree with and keeps its cache, which is how most of them open.
+		 *
+		 * The mark is of the previous entry: conditions changed in the web are not known here, and
+		 * that entry pays one redraw for them.
+		 *
+		 * @return {boolean}
+		 */
+		isFilterMarkedApplied()
+		{
+			return this.getFilterMarkStorage().getObject(FILTER_MARK_KEY, { applied: false }).applied === true;
+		}
+
+		rememberAppliedFilter()
+		{
+			this.getFilterMarkStorage().setObject(FILTER_MARK_KEY, { applied: this.filter?.isActive() === true });
+		}
+
+		getFilterMarkStorage()
+		{
+			return Application.storageById(`${FILTER_MARK_STORAGE}.${env.userId}`);
+		}
+
 		getMenuButtons()
 		{
 			// No search entry point in scope mode (see componentDidMount), and none on a state screen:
@@ -944,13 +1444,25 @@ jn.define('biconnector/dashboard-list', (require, exports, module) => {
 				return [];
 			}
 
-			return [
+			const buttons = [
 				{
 					type: 'search',
 					badgeCode: 'search',
 					callback: () => this.showSearch(),
 				},
 			];
+
+			// Two switches have to agree: the portal option of the module, which arrives with the list,
+			// and the flag of the unified filter, whose value is mirrored on the device.
+			if (this.filter && this.state.isFilterPresetsEnabled)
+			{
+				// the drawer opens over the layout of this screen, so it is opened from here
+				buttons.push(this.filter.getMenuButton(() => {
+					void this.filter.open(this.layout);
+				}));
+			}
+
+			return buttons;
 		}
 
 		showSearch()
@@ -1120,7 +1632,7 @@ jn.define('biconnector/dashboard-list', (require, exports, module) => {
 				return;
 			}
 
-			if (item.displayStatus === PROHIBITED_DASHBOARD_STATUS)
+			if (item.displayStatus === PROHIBITED_DASHBOARD_STATUS && item.isPinned !== true)
 			{
 				this.showProhibitedToast();
 
@@ -1145,6 +1657,7 @@ jn.define('biconnector/dashboard-list', (require, exports, module) => {
 					componentParams: {
 						DASHBOARD_ID: item.id,
 						DASHBOARD_TITLE: item.title,
+						DASHBOARD_IS_PINNED: item.isPinned === true,
 					},
 					// The title alone: the author and the date of the report are shown by the report itself,
 					// and a second line here would repeat them right above their own place.
@@ -1234,14 +1747,21 @@ jn.define('biconnector/dashboard-list', (require, exports, module) => {
 
 			try
 			{
+				this.applyPinningAvailability(response);
 				this.keepDashboardTypes(response);
 				this.keepDetailComponentVersion(response);
+				this.keepStaleConditions(response);
 
 				const noAccessCode = this.detectNoAccessCode(response);
 				const patch = {};
 				if (noAccessCode !== this.state.noAccessCode)
 				{
 					patch.noAccessCode = noAccessCode;
+				}
+				const filterPresetsEnabled = response?.data?.isFilterPresetsEnabled === true;
+				if (filterPresetsEnabled !== this.state.isFilterPresetsEnabled)
+				{
+					patch.isFilterPresetsEnabled = filterPresetsEnabled;
 				}
 				if (!this.state.listLoaded)
 				{
@@ -1252,6 +1772,8 @@ jn.define('biconnector/dashboard-list', (require, exports, module) => {
 					this.setState(patch);
 				}
 
+				this.readFilterState(filterPresetsEnabled);
+
 				return response;
 			}
 			catch (error)
@@ -1260,6 +1782,28 @@ jn.define('biconnector/dashboard-list', (require, exports, module) => {
 
 				throw error;
 			}
+		}
+
+		applyPinningAvailability(response)
+		{
+			this.isPinningEnabled = response?.data?.isPinningEnabled === true;
+
+			if (!this.isPinningEnabled)
+			{
+				this.dashboardContextMenu?.hide();
+				this.pinnedDashboardIds.clear();
+			}
+
+			const items = response?.data?.items;
+			if (!Array.isArray(items))
+			{
+				return;
+			}
+
+			items.forEach((item) => {
+				item.isPinningEnabled = this.isPinningEnabled;
+				item.isPinned = this.isPinningEnabled && item.isPinned === true;
+			});
 		}
 
 		/**
@@ -1301,6 +1845,30 @@ jn.define('biconnector/dashboard-list', (require, exports, module) => {
 			{
 				this.detailComponentVersion = version;
 			}
+		}
+
+		keepStaleConditions(response)
+		{
+			const stale = Array.isArray(response?.data?.staleConditions) ? response.data.staleConditions : [];
+
+			// One toast per set of dropped conditions: the list reloads on every page and every filter
+			// change, and the same preset must not toast again on each of them.
+			const signature = stale.map(({ fieldId, reason }) => `${fieldId}:${reason}`).join('|');
+			if (signature === '' || signature === this.shownStaleSignature)
+			{
+				return;
+			}
+
+			this.shownStaleSignature = signature;
+
+			const names = stale.map(({ fieldName }) => fieldName).filter(Boolean);
+
+			showToast({
+				message: names.length > 0
+					? Loc.getMessage('M_BIC_DASHBOARD_LIST_STALE_CONDITIONS_TOAST', { '#FIELDS#': names.join(', ') })
+					: Loc.getMessage('M_BIC_DASHBOARD_LIST_STALE_CONDITIONS_TOAST_SHORT'),
+				icon: Icon.ALERT,
+			}, this.layout);
 		}
 
 		onListItemsLoaded(data, source)

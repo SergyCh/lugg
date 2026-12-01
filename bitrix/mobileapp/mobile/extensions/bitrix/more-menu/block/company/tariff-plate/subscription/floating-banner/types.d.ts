@@ -1,10 +1,8 @@
-import { SubscriptionData, TariffPlateProps } from '../../types';
-
-type PageManager = TariffPlateProps['layout'];
+import { SubscriptionData } from '../../types';
 
 export type SubscriptionFloatingBannerProps = {
 	testId: string,
-	layout: PageManager,
+	layout: LayoutWidget,
 	subscription: SubscriptionData,
-	onLayout?: (params: { height: number }) => void,
+	onCollapseStarted?: (params: { duration: number }) => void,
 };

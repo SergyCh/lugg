@@ -3,6 +3,8 @@ import { EventEmitter, type BaseEvent } from 'main.core.events';
 import { UI } from 'ui.notification';
 import { LiveAnnouncer } from 'ui.a11y';
 
+import { formatPluralPhrase } from 'tasks.v2.lib.plural-phrase';
+
 type Params = {
 	content: string,
 	timerValue?: number,
@@ -11,23 +13,43 @@ type Params = {
 export class CheckListNotifier extends EventEmitter
 {
 	/**
-	 * Toast: "N added" or "N added, M skipped"; also announced politely to screen readers.
-	 * Both counts are plural-aware, so each one agrees with its noun.
+	 * Toast for a finished add: one whole phrase per outcome, also announced politely to screen
+	 * readers. Zero never reaches the plural forms: each zero boundary picks a different sentence
+	 * instead of leaving a part of one out.
 	 */
 	static notifyItemsAdded(added: number, skipped: number): void
 	{
-		const parts = [
-			Loc.getMessagePlural('TASKS_V2_CHECK_LIST_ADD_RESULT_ADDED', added, { '#added#': added }),
-		];
-
-		if (skipped > 0)
+		// Contract guard: the only caller today returns earlier, showing the all-duplicates toast itself.
+		if (added === 0)
 		{
-			parts.push(
-				Loc.getMessagePlural('TASKS_V2_CHECK_LIST_ADD_RESULT_SKIPPED', skipped, { '#skipped#': skipped }),
-			);
+			CheckListNotifier.notifyAllDuplicates();
+
+			return;
 		}
 
-		CheckListNotifier.#notifyResult(parts.join('. '), 'polite');
+		if (skipped === 0)
+		{
+			CheckListNotifier.#notifyAddedOnly(added);
+
+			return;
+		}
+
+		const content = formatPluralPhrase(
+			'TASKS_V2_CHECK_LIST_ADD_RESULT_ADDED_SKIPPED',
+			[added, skipped],
+			{ '#added#': added, '#skipped#': skipped },
+		);
+
+		if (content !== null)
+		{
+			CheckListNotifier.#notifyResult(content, 'polite');
+
+			return;
+		}
+
+		// Last resort: every shipped locale carries the key, so this only keeps the toast
+		// non-empty if one of them ever loses it.
+		CheckListNotifier.#notifyAddedOnly(added);
 	}
 
 	static notifyAllDuplicates(): void
@@ -62,6 +84,32 @@ export class CheckListNotifier extends EventEmitter
 		LiveAnnouncer.announce(
 			Loc.getMessage('TASKS_V2_CHECK_LIST_ADD_RESULT_ERROR_ANNOUNCE'),
 			'assertive',
+		);
+	}
+
+	/**
+	 * Panel actions in the task card body save on their own, with no closing save behind them, so
+	 * a save that did not go through is announced assertively: the row keeps showing the change
+	 * the server never took, and only a reload would reveal the loss.
+	 */
+	static notifySaveFailed(): void
+	{
+		CheckListNotifier.#notifyResult(Loc.getMessage('TASKS_V2_CHECK_LIST_SAVE_FAILED'), 'assertive');
+	}
+
+	static notifySaveBlockedByEmptyItem(): void
+	{
+		CheckListNotifier.#notifyResult(
+			Loc.getMessage('TASKS_V2_CHECK_LIST_SAVE_BLOCKED_EMPTY_ITEM'),
+			'assertive',
+		);
+	}
+
+	static #notifyAddedOnly(added: number): void
+	{
+		CheckListNotifier.#notifyResult(
+			Loc.getMessagePlural('TASKS_V2_CHECK_LIST_ADD_RESULT_ADDED', added, { '#added#': added }),
+			'polite',
 		);
 	}
 

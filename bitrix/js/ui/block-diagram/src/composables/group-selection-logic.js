@@ -1,9 +1,9 @@
-import { Type } from 'main.core';
 import { computed, toValue } from 'ui.vue3';
 
 import { useBlockDiagram } from './block-diagram';
 import { getUsablePosition, isRectOverBlock, useGroupSelectionBounds } from './group-selection-bounds';
 import { replaceSelection, clearSelection } from './highlighted-blocks';
+import { normalizeSelectionPadding, type PaddingConfig } from '../utils/selection-container-rect';
 import { useSelectionModifierPress } from './selection-modifier';
 import { type DiagramBlock, type DiagramBlockId, type Rect } from '../types';
 
@@ -18,13 +18,6 @@ type UseGroupSelectionLogic = {
 	onCanvasSelect: (worldRect: Rect | null) => void,
 	onSelectionStart: () => void,
 	groupSelectionStyle: GroupSelectionStyle | null,
-};
-
-type PaddingConfig = {
-	top: number,
-	right: number,
-	bottom: number,
-	left: number,
 };
 
 type DefaultBlockSize = {
@@ -68,22 +61,6 @@ export function useGroupSelectionLogic(closeContextMenu, options: UseGroupSelect
 	// or not the frame still stands over them. A drag without the modifier collects from scratch and
 	// leaves this empty. Filled once per gesture - every frame of the drag only reads it.
 	const selectionBaseIds: Set<DiagramBlockId> = new Set();
-
-	const getSelectionBoxPadding = (): PaddingConfig => {
-		const pad = toValue(options.padding);
-
-		if (Type.isNumber(pad))
-		{
-			return { top: pad, right: pad, bottom: pad, left: pad };
-		}
-
-		return {
-			top: pad.top,
-			right: pad.right,
-			bottom: pad.bottom,
-			left: pad.left,
-		};
-	};
 
 	// Nodes the rectangle stands over, in the order they have in the model. The spatial index only
 	// narrows the candidates down - the strict rule below decides, and it measures a node by its
@@ -184,7 +161,7 @@ export function useGroupSelectionLogic(closeContextMenu, options: UseGroupSelect
 			return null;
 		}
 
-		const padding = getSelectionBoxPadding();
+		const padding = normalizeSelectionPadding(toValue(options.padding));
 		// The model keeps the pre-gesture positions until mouseup, so the box stands on the bounds
 		// above and follows the drag by the shift it has drawn.
 		const { x: dragOffsetX, y: dragOffsetY } = toValue(groupDragOffset);

@@ -1,3 +1,3 @@
 <?php
-$MESS["INTRANET_USER_PROFILE_SYSTEM_USER_BANNER_MORE"] = "Mehr erfahren";
-$MESS["INTRANET_USER_PROFILE_SYSTEM_USER_BANNER_TEXT"] = "Systemnutzer werden automatisch erstellt, wenn Apps in Ihrem Bitrix24 installiert werden. Sie stellen sicher, dass Apps und die damit verbundenen Integrationen bei Personaländerungen oder nach Beendigung der Zusammenarbeit mit Bitrix24 Partnern weiterhin funktionieren. Eine Anmeldung als Systemnutzer ist nicht möglich, da dieser weder Login noch Passwort hat.";
+$MESS["INTRANET_USER_PROFILE_SYSTEM_USER_BANNER_MORE"] = "Mehr";
+$MESS["INTRANET_USER_PROFILE_SYSTEM_USER_BANNER_TEXT"] = "Systemnutzer können bei Bedarf vom System hinzugefügt werden, wenn Sie Apps auf Ihrem Bitrix24 installieren. Diese Nutzer sind erforderlich, wenn sich Änderungen in Ihrem Team ergeben oder wenn ein Vertrag mit dem Partner gekündigt wird. Niemand kann sich als Systemnutzer einloggen, weil diese Nutzer keine Anmeldedaten haben.";

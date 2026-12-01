@@ -29,6 +29,7 @@ return [
 		'tasks.v2.lib.analytics',
 		'tasks.v2.lib.field-highlighter',
 		'tasks.v2.lib.id-utils',
+		'tasks.v2.lib.interaction-signal',
 		'tasks.v2.model.users',
 		'tasks.v2.provider.service.file-service',
 		'tasks.v2.provider.service.task-service',

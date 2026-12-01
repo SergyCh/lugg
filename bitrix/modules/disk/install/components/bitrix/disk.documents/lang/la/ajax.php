@@ -1,6 +1,8 @@
 <?php
+$MESS["DISK_DOCUMENTS_ACT_ACCESS_BY_LINK"] = "Más opciones de uso compartido";
 $MESS["DISK_DOCUMENTS_ACT_COPIED_INTERNAL_LINK"] = "Enlace copiado al Portapapeles";
 $MESS["DISK_DOCUMENTS_ACT_COPY_INTERNAL_LINK"] = "Copiar enlace interno";
+$MESS["DISK_DOCUMENTS_ACT_COPY_LINK"] = "Copiar enlace";
 $MESS["DISK_DOCUMENTS_ACT_DELETE"] = "Eliminar";
 $MESS["DISK_DOCUMENTS_ACT_DETAILS"] = "Detalles";
 $MESS["DISK_DOCUMENTS_ACT_DOWNLOAD"] = "Descargar";

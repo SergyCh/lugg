@@ -10,9 +10,11 @@ import {
 	CreateChatHeading,
 	SettingsSection,
 	RightsSection,
+	ThreadsSection,
 } from 'im.v2.component.content.chat-forms.elements';
-import { PopupType, EventType, Layout, type UserRole, type OnLayoutChangeEvent, type SelectorEntityItem } from 'im.v2.const';
+import { PopupType, ChatType, EventType, Layout, type UserRole, type OnLayoutChangeEvent, type SelectorEntityItem } from 'im.v2.const';
 import { CreateChatManager, CreatableChatType } from 'im.v2.lib.create-chat';
+import { Feature, FeatureManager } from 'im.v2.lib.feature';
 import { PermissionManager } from 'im.v2.lib.permission';
 import { ChatService } from 'im.v2.provider.service.chat';
 
@@ -27,6 +29,7 @@ export const GroupChatCreation = {
 		ChatMembersSelector,
 		SettingsSection,
 		RightsSection,
+		ThreadsSection,
 		ButtonPanel,
 		CreateChatHeading,
 	},
@@ -52,7 +55,30 @@ export const GroupChatCreation = {
 				manageMessages: '',
 				manageGuestInvites: '',
 			},
+			// the keys repeat the keys of the transport, so the block travels to it as it is
+			threadSettings: {
+				threadsEnabled: true,
+				manageThreadCreate: '',
+				manageThreadPost: '',
+			},
 		};
+	},
+	computed:
+	{
+		ChatType: () => ChatType,
+		// There is no chat to ask yet, so the thread capability of its payload is unavailable here and
+		// only the feature flag is left: this form creates a plain group chat, and the relation
+		// registry of the tree admits threads under it. A videoconference has a creation form of its
+		// own and never reaches this one.
+		hasThreadSettings(): boolean
+		{
+			return FeatureManager.isFeatureAvailable(Feature.isChatThreadsAvailable);
+		},
+		// A chat that shows no section sends none of its fields, so the server keeps its own defaults.
+		threadFieldsToSend(): JsonObject
+		{
+			return this.hasThreadSettings ? { ...this.threadSettings } : {};
+		},
 	},
 	watch:
 	{
@@ -66,6 +92,7 @@ export const GroupChatCreation = {
 		EventEmitter.subscribe(EventType.layout.onLayoutChange, this.onLayoutChange);
 
 		this.initDefaultRolesForRights();
+		this.initDefaultThreadRules();
 
 		this.undeselectedItems = CreateChatManager.getInstance().getUndeselectedItems();
 		this.rights.ownerId = CreateChatManager.getInstance().getOwnerId();
@@ -79,6 +106,8 @@ export const GroupChatCreation = {
 	beforeUnmount()
 	{
 		CreateChatManager.getInstance().clearPresetFields();
+		EventEmitter.unsubscribe(EventType.layout.onLayoutChange, this.onLayoutChange);
+
 		if (this.exitByCancel || this.exitByChatTypeSwitch || this.exitByCreation)
 		{
 			return;
@@ -115,6 +144,14 @@ export const GroupChatCreation = {
 		{
 			this.rights[name] = value;
 		},
+		onThreadsEnabledChange(threadsEnabled: boolean)
+		{
+			this.threadSettings.threadsEnabled = threadsEnabled;
+		},
+		onThreadRuleChange({ name, value }: { name: string, value: UserRoleItem })
+		{
+			this.threadSettings[name] = value;
+		},
 		async onCreateClick()
 		{
 			this.isCreating = true;
@@ -133,6 +170,7 @@ export const GroupChatCreation = {
 				manageMessages: this.rights.manageMessages,
 				messagesAutoDeleteDelay: this.settings.autoDeleteDelay,
 				manageGuestInvites: this.rights.manageGuestInvites,
+				...this.threadFieldsToSend,
 			}).catch(() => {
 				this.isCreating = false;
 			});
@@ -158,6 +196,8 @@ export const GroupChatCreation = {
 			MenuManager.getMenuById(PopupType.createChatManageUiMenu)?.close();
 			MenuManager.getMenuById(PopupType.createChatManageMessagesMenu)?.close();
 			MenuManager.getMenuById(PopupType.createChatManageGuestInvitesMenu)?.close();
+			MenuManager.getMenuById(PopupType.createChatManageThreadCreateMenu)?.close();
+			MenuManager.getMenuById(PopupType.createChatManageThreadPostMenu)?.close();
 		},
 		onLayoutChange(event: BaseEvent<OnLayoutChangeEvent>)
 		{
@@ -175,6 +215,7 @@ export const GroupChatCreation = {
 				chatMembers: this.chatMembers,
 				settings: this.settings,
 				rights: this.rights,
+				threadSettings: this.threadSettings,
 			});
 		},
 		restoreFields()
@@ -185,12 +226,24 @@ export const GroupChatCreation = {
 				return;
 			}
 
-			const { chatTitle, avatarFile, chatMembers, settings, rights } = savedFields;
+			const { chatTitle, avatarFile, chatMembers, settings, rights, threadSettings } = savedFields;
 			this.chatTitle = chatTitle;
 			this.avatarFile = avatarFile;
 			this.chatMembers = chatMembers;
 			this.settings = settings;
 			this.rights = rights;
+			// every creation form shares one draft slot, and only some of them save thread settings
+			this.threadSettings = { ...this.threadSettings, ...threadSettings };
+		},
+		initDefaultThreadRules()
+		{
+			const {
+				manageThreadCreate,
+				manageThreadPost,
+			} = PermissionManager.getInstance().getDefaultRolesForActionGroups();
+
+			this.threadSettings.manageThreadCreate = manageThreadCreate;
+			this.threadSettings.manageThreadPost = manageThreadPost;
 		},
 		initDefaultRolesForRights()
 		{
@@ -237,6 +290,7 @@ export const GroupChatCreation = {
 				<ChatMembersSelector 
 					:undeselectedItems="undeselectedItems" 
 					:chatMembers="chatMembers"
+					:chatType="ChatType.chat"
 					:allowTeamsSelect="true"
 					@membersChange="onMembersChange"
 				/>
@@ -260,6 +314,14 @@ export const GroupChatCreation = {
 				@ownerChange="onOwnerChange"
 				@managersChange="onManagersChange"
 				@rightChange="onRightChange"
+			/>
+			<ThreadsSection
+				v-if="hasThreadSettings"
+				:threadsEnabled="threadSettings.threadsEnabled"
+				:manageThreadCreate="threadSettings.manageThreadCreate"
+				:manageThreadPost="threadSettings.manageThreadPost"
+				@threadsEnabledChange="onThreadsEnabledChange"
+				@ruleChange="onThreadRuleChange"
 			/>
 		</div>
 		<ButtonPanel

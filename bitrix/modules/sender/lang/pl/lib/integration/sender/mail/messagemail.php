@@ -14,10 +14,10 @@ $MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_PRIORITY_HINT"] = "E-maile o wysok
 Zaleca zaznaczać jako priorytetowe tylko bardzo ważne wiadomości. Nie należy nadużywać tego statusu, ponieważ nie może być zbyt wielu wiadomości o dużym znaczeniu.";
 $MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_PRIORITY_LOWEST"] = "Niska";
 $MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_PRIORITY_NORMAL"] = "Normalny";
-$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_SENDING_START"] = "Jeśli używasz tej opcji z pustym szablonem, pamiętaj, aby dodać do treści wiadomości tekst, który widzisz w poniższym bloku. Dodaj blok \"Stopka\" do istniejących szablonów — zawiera on wszystkie wymagane parametry.";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_SENDING_START"] = "Jeśli używasz tej opcji z pustym szablonem, pamiętaj, aby dodać do treści wiadomości tekst, który widzisz w poniższym bloku. Dodaj blok \"Stopka\" do istniejących szablonów - zawiera on wszystkie wymagane parametry.";
 $MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_SUBJECT"] = "Temat";
 $MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONFIG_TRACK_MAIL"] = "Śledź odczyty wiadomości e-mail";
-$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONSENT_WARNING"] = "Jeśli używasz tej opcji z pustym szablonem, pamiętaj, aby dodać do treści wiadomości tekst, który widzisz w poniższym bloku. Dodaj blok \"Stopka\" do istniejących szablonów — zawiera on wszystkie wymagane parametry.";
+$MESS["SENDER_INTEGRATION_MAIL_MESSAGE_CONSENT_WARNING"] = "Jeśli używasz tej opcji z pustym szablonem, pamiętaj, aby dodać do treści wiadomości tekst, który widzisz w poniższym bloku. Dodaj blok \"Stopka\" do istniejących szablonów - zawiera on wszystkie wymagane parametry.";
 $MESS["SENDER_INTEGRATION_MAIL_MESSAGE_COPY"] = "Kopiuj";
 $MESS["SENDER_INTEGRATION_MAIL_MESSAGE_ERR_NO_APPROVE_CONFIRMATION_CONSENT"] = "Nie wybrano zgody do użytku z opcją \"Wymagaj zgody na newsletter\"";
 $MESS["SENDER_INTEGRATION_MAIL_MESSAGE_ERR_NO_UNSUB_LINK"] = "Nie możesz utworzyć biuletynu, który nie zawiera odnośnika do rezygnacji z subskrypcji. Dodaj do treści wiadomości blok stopki - zawiera wymagane elementy.";

@@ -34,10 +34,16 @@ export const useAppStore = defineStore('bizprocdesigner-app-store', {
 		setShowPreviewPanel(isShow: boolean): void
 		{
 			this.isShownPreviewPanel = isShow;
+			if (isShow)
+			{
+				// Both panels live in the same slot left of the settings, and the data one is above:
+				// an opened preview would stay covered by it.
+				this.isDataInspectorPanelShown = false;
+			}
 		},
 		showPreviewPanel(): void
 		{
-			this.isShownPreviewPanel = true;
+			this.setShowPreviewPanel(true);
 		},
 		showDebugBar(): void
 		{

@@ -33,7 +33,7 @@ $MESS["INTRANET_USER_PROFILE_FIELD_NAME"] = "Аты";
 $MESS["INTRANET_USER_PROFILE_FIELD_SECOND_NAME"] = "Әкесінің аты";
 $MESS["INTRANET_USER_PROFILE_FIELD_SUBORDINATE"] = "Бағыныштылар";
 $MESS["INTRANET_USER_PROFILE_FIRE"] = "Жұмыстан шығару";
-$MESS["INTRANET_USER_PROFILE_FIRE_CONFIRM"] = "Қызметкер енді порталға кіре алмайды, Компания құрылымында пайда болмайды, бірақ оның барлық деректері (файлдар, хабарламалар, міндеттер және т. б.) сақталады.
+$MESS["INTRANET_USER_PROFILE_FIRE_CONFIRM"] = "Қызметкер енді порталға кіре алмайды, Компания құрылымында пайда болмайды, бірақ оның барлық деректері (файлдар, хабарламалар, тапсырмалар және т. б.) сақталады.
 <br/><br/>
 Сіз қызметкерге рұқсатты жапқыңыз келетініне сенімдісіз бе?";
 $MESS["INTRANET_USER_PROFILE_FIRE_CONFIRM_EXTRANET"] = "Битрикс24-ке сыртқы пайдаланушыдан қонақ ретінде кіруді алу керек пе? Пайдаланушы сіздің Битрикс24-ке кіре алмайды, бірақ оның деректері сақталады.";
@@ -52,7 +52,7 @@ $MESS["INTRANET_USER_PROFILE_INTEGRATOR_ERROR_NOT_PARTNER"] = "Қызметке�
 <br/><br/>
 Баптау үшін интегратор құқықтары жеткілікті екенін еске саламыз. Біз үшінші тарап әзірлеушілеріне әкімші құқықтарын беруді ұсынбаймыз, өйткені олар басқа қызметкерлерді жұмыстан шығарып, Битрикс24 жүйесін толық бақылауға алуы мүмкін.
 <br/><br/>
-Сіз сенімді серіктесті <a target=\"_blank\" href=\"https://www.bitrix24.ru/partners/\" >біздің сайттан</a> таңдай аласыз.";
+Сіз сенімді серіктесті <a target=\"_blank\" href=\"https://www.bitrix24.kz/partners/\" >біздің сайттан</a> таңдай аласыз.";
 $MESS["INTRANET_USER_PROFILE_INTEGRATOR_ERROR_NOT_PARTNER_CLOSE"] = "Түсінікті";
 $MESS["INTRANET_USER_PROFILE_INTEGRATOR_ERROR_NOT_PARTNER_RENAMED"] = "Көрсетілген email Битрикс24 интеграторының қызметкеріне тиесілі емес. Біз тек тексеруден өткен интеграторлардың қызметкерлеріне енгізу бойынша маман құқығын береміз. Бұл маңызды қауіпсіздік шарасы, өйткені бұл маман сіздің Битрикс24 баптауларына қол жеткізе алады. Шақыру үшін email-ді дұрыс көрсеткеніңізді тексеріңіз?
 <br/><br/>
@@ -91,6 +91,10 @@ $MESS["INTRANET_USER_PROFILE_PASSWORDS"] = "Құпиясөздер";
 $MESS["INTRANET_USER_PROFILE_PHOTO_DELETE_CONFIRM"] = "Фотосуретті жойғыңыз келетініне сенімдісіз бе?";
 $MESS["INTRANET_USER_PROFILE_PORTAL_CREATOR_POPUP"] = "Сіздің Битрикс24-тің бас әкімшісі. Бас әкімшінің құқықтарын растағаннан кейін ғана жұмыстан шығаруға немесе алуға болады. [span]Толығырақ[/span]";
 $MESS["INTRANET_USER_PROFILE_QUIT_ADMIN_MODE"] = "Әкімші режимінен шығу";
+$MESS['INTRANET_USER_PROFILE_REGISTRATION_DATA_EMAIL'] = 'E-mail арқылы кіру';
+$MESS['INTRANET_USER_PROFILE_REGISTRATION_DATA_NOT_SET'] = 'Көрсетілмеген';
+$MESS['INTRANET_USER_PROFILE_REGISTRATION_DATA_PHONE'] = 'Телефон';
+$MESS['INTRANET_USER_PROFILE_REGISTRATION_DATA_TITLE'] = 'Тіркеу деректері';
 $MESS["INTRANET_USER_PROFILE_REINVITE"] = "Тағы бір рет шақыру";
 $MESS["INTRANET_USER_PROFILE_REINVITE_SUCCESS"] = "Шақыру жіберілді";
 $MESS["INTRANET_USER_PROFILE_REMOVE_ADMIN_RIGHTS"] = "Әкімші құқықтарын алу";
@@ -129,7 +133,7 @@ $MESS["INTRANET_USER_PROFILE_TARIFF_TF"] = "Проект+";
 $MESS["INTRANET_USER_PROFILE_THEME"] = "Фонды өзгерту";
 $MESS["INTRANET_USER_PROFILE_UNLIM"] = "шексіз";
 $MESS["INTRANET_USER_PROFILE_VIDEOCALL"] = "Бейне қоңырау";
-$MESS["INTRANET_USER_PROFILE_VIEW_ACCESS_DENIED"] = "Пайдаланушы профилін көруге қолжетімділік шектеулі.";
+$MESS["INTRANET_USER_PROFILE_VIEW_ACCESS_DENIED"] = "Пайдаланушы профилін қарауға қолжетімділік шектеулі.";
 $MESS["INTRANET_USER_PROFILE_YES"] = "Иә";
 $MESS["INTRANET_USER_PROFILE_YES_FIRE"] = "Иә, жұмыстан шығарыңыз";
 $MESS["INTRANET_USER_PROFILE_admin"] = "Әкімші";

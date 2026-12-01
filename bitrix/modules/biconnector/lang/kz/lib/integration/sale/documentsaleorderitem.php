@@ -12,4 +12,4 @@ $MESS["SALE_DOCUMENT_SALEORDER_ITEM_FIELD_PRICE_CURRENCY"] = "Сату баға�
 $MESS["SALE_DOCUMENT_SALEORDER_ITEM_FIELD_PRODUCT_ID"] = "Тауар ID-і";
 $MESS["SALE_DOCUMENT_SALEORDER_ITEM_FIELD_STORE_ID"] = "Қойма идентификаторы";
 $MESS["SALE_DOCUMENT_SALEORDER_ITEM_TABLE"] = "Іске асыру құжатының құрамы";
-$MESS["SALE_DOCUMENT_SALEORDER_ITEM_TABLE_DESCRIPTION_FULL"] = "Жинақта сату құжаттарындағы тауарлар туралы мәліметтер бар.";
+$MESS["SALE_DOCUMENT_SALEORDER_ITEM_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Іске асыру құжаттарының тауар позициялары туралы деректер: тауарлар, саны, бағалары, өзіндік құны, валюталары және тиеп-жөнелту қоймалары.";

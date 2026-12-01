@@ -1,6 +1,8 @@
 <?php
+$MESS["DISK_DOCUMENTS_ACT_ACCESS_BY_LINK"] = "Więcej opcji udostępniania";
 $MESS["DISK_DOCUMENTS_ACT_COPIED_INTERNAL_LINK"] = "Link skopiowano do schowka";
 $MESS["DISK_DOCUMENTS_ACT_COPY_INTERNAL_LINK"] = "Kopiuj wewnętrzny link";
+$MESS["DISK_DOCUMENTS_ACT_COPY_LINK"] = "Kopiuj link";
 $MESS["DISK_DOCUMENTS_ACT_DELETE"] = "Usuń";
 $MESS["DISK_DOCUMENTS_ACT_DETAILS"] = "Szczegóły";
 $MESS["DISK_DOCUMENTS_ACT_DOWNLOAD"] = "Pobierz";

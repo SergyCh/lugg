@@ -1,0 +1,31 @@
+<?php
+
+$MESS['INTRANET_AS_ADMIN_FILTER_FIND'] = 'Nutzer-ID oder Name';
+$MESS['INTRANET_AS_ADMIN_FILTER_LESS_THAN_FIVE'] = 'Weniger als 5 Metriken berechnet';
+$MESS['INTRANET_AS_ADMIN_GRID_ELIGIBILITY'] = 'Die Liste enthält nur reale, aktive Nutzer, die sich vor dem 1. Oktober 2026 registriert haben.';
+$MESS['INTRANET_AS_ADMIN_GRID_ID'] = 'ID';
+$MESS['INTRANET_AS_ADMIN_GRID_METRIC_CODES'] = 'Metrikcodes';
+$MESS['INTRANET_AS_ADMIN_GRID_METRIC_COUNT'] = 'Anzahl der Metriken';
+$MESS['INTRANET_AS_ADMIN_GRID_NAME'] = 'Nutzer';
+$MESS['INTRANET_AS_ADMIN_INTRO'] = 'Verwaltung des Jahresrückblicks.';
+$MESS['INTRANET_AS_ADMIN_NEXT_EXEC'] = 'Nächste Berechnung: #DATE#';
+$MESS['INTRANET_AS_ADMIN_PROVIDERS_CLEAR_ALL'] = 'Alles abwählen';
+$MESS['INTRANET_AS_ADMIN_PROVIDERS_INVALID'] = 'Die Anbietereinstellungen konnten nicht gespeichert werden. Laden Sie die Seite neu und versuchen Sie es erneut.';
+$MESS['INTRANET_AS_ADMIN_PROVIDERS_SAVE'] = 'Einstellungen speichern';
+$MESS['INTRANET_AS_ADMIN_PROVIDERS_SELECT_ALL'] = 'Alle auswählen';
+$MESS['INTRANET_AS_ADMIN_PROVIDERS_TITLE'] = 'Datenanbieter';
+$MESS['INTRANET_AS_ADMIN_PROVIDER_ENABLED'] = 'Aktiviert';
+$MESS['INTRANET_AS_ADMIN_PROVIDER_ID'] = 'Anbieter-ID';
+$MESS['INTRANET_AS_ADMIN_PROVIDER_NO'] = 'Nein';
+$MESS['INTRANET_AS_ADMIN_PROVIDER_YES'] = 'Ja';
+$MESS['INTRANET_AS_ADMIN_SCHEDULE'] = 'Berechnung planen';
+$MESS['INTRANET_AS_ADMIN_SHOW_USER_SUMMARY'] = 'Jahresrückblick anzeigen';
+$MESS['INTRANET_AS_ADMIN_START'] = 'Berechnung starten';
+$MESS['INTRANET_AS_ADMIN_START_AT'] = 'Startdatum und Uhrzeit';
+$MESS['INTRANET_AS_ADMIN_START_AT_INVALID'] = 'Wählen Sie ein Datum und eine Uhrzeit in der Zukunft.';
+$MESS['INTRANET_AS_ADMIN_START_FAILED'] = 'Die Berechnung konnte nicht gestartet werden.';
+$MESS['INTRANET_AS_ADMIN_STOP'] = 'Berechnung stoppen';
+$MESS['INTRANET_AS_ADMIN_STOP_FAILED'] = 'Die Berechnung konnte nicht gestoppt werden.';
+$MESS['INTRANET_AS_ADMIN_TAB_PROVIDERS'] = 'Anbieter';
+$MESS['INTRANET_AS_ADMIN_TAB_USERS'] = 'Nutzer';
+$MESS['INTRANET_AS_ADMIN_TITLE'] = 'Jahresrückblick';

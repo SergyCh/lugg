@@ -16,6 +16,11 @@ import { type TaskModel } from 'tasks.v2.model.tasks';
 import { mapRights } from './mappers';
 import { permissionBuilder } from './mappers/permission-builder';
 
+// An empty member list in the request means "remove every member of this role" on the server, so a member
+// field that repeats the state before the edit must not travel: it carries no change, and if the model
+// holds an empty list for a role the person never touched, sending it would wipe that role.
+const MEMBER_FIELDS = ['responsibleIds', 'accomplicesIds', 'auditorsIds'];
+
 export const templateService = new class
 {
 	constructor()
@@ -36,19 +41,23 @@ export const templateService = new class
 
 			if (!data)
 			{
+				taskService.deleteStore(id);
+
 				return null;
 			}
 
 			data.id = id;
 
 			taskService.extractTask({ ...data, rights: mapRights(data.rights) }, false);
+
+			return taskService.getStoreTask(id);
 		}
 		catch (error)
 		{
-			console.error(Endpoint.TemplateGet, error);
-		}
+			taskService.deleteStore(id);
 
-		return taskService.getStoreTask(id);
+			throw error;
+		}
 	}
 
 	async getCopy(id: number, tmpId: string): Promise<void>
@@ -130,10 +139,10 @@ export const templateService = new class
 
 			if (template.checklist?.length > 0)
 			{
-				void checkListService.save(
+				checkListService.save(
 					data.id,
 					this.$store.getters[`${Model.CheckList}/getByIds`](template.checklist),
-				);
+				).catch(() => {});
 			}
 
 			return [data.id, null];
@@ -167,10 +176,10 @@ export const templateService = new class
 
 			if (template.checklist?.length > 0)
 			{
-				void checkListService.save(
+				checkListService.save(
 					data.id,
 					this.$store.getters[`${Model.CheckList}/getByIds`](template.checklist),
-				);
+				).catch(() => {});
 			}
 
 			return [data.id, null];
@@ -188,6 +197,12 @@ export const templateService = new class
 		try
 		{
 			const data: TaskDto = await apiClient.post(Endpoint.TaskFromTemplateGet, { templateId });
+			if (!data)
+			{
+				this.#resetDraftTemplate(taskId);
+
+				return;
+			}
 
 			data.id = taskId;
 			data.templateId = templateId;
@@ -203,6 +218,7 @@ export const templateService = new class
 			)
 			{
 				data.creator = Core.getParams().currentUser;
+				data.creatorId = data.creator.id;
 			}
 
 			data.group ??= { id: 0 };
@@ -212,6 +228,7 @@ export const templateService = new class
 			if (tmpTask.flowId)
 			{
 				data.creator = Core.getParams().currentUser;
+				data.creatorId = data.creator.id;
 				data.responsible = Core.getParams().currentUser;
 				data.description = tmpTask.description + data.description;
 				delete data.multiResponsibles;
@@ -262,7 +279,17 @@ export const templateService = new class
 		catch (error)
 		{
 			console.error(Endpoint.TaskFromTemplateGet, error);
+
+			if (error?.errors?.[0]?.code === 'access_denied')
+			{
+				this.#resetDraftTemplate(taskId);
+			}
 		}
+	}
+
+	#resetDraftTemplate(taskId: TaskId): void
+	{
+		taskService.updateStoreTask(taskId, { templateId: 0 });
 	}
 
 	async addTask(templateId: number, task: TaskModel, withSubTasks: boolean, view: boolean): Promise<[number, ?Error]>
@@ -437,12 +464,17 @@ export const templateService = new class
 		delete this.#updatePromises[id];
 
 		const templateId = idUtils.unbox(id);
+		const fieldsToSend = { ...this.#dropUnchangedMemberFields(fields, templateBefore) };
+		if (Type.isNull(fieldsToSend.deadlineAfter))
+		{
+			fieldsToSend.deadlineAfter = 0;
+		}
 
 		try
 		{
 			await apiClient.post(
 				Endpoint.TemplateUpdate,
-				{ template: TaskMappers.mapModelToDto({ id: templateId, ...fields }) },
+				{ template: TaskMappers.mapModelToDto({ id: templateId, ...fieldsToSend }) },
 			);
 
 			promise.resolve({});
@@ -457,6 +489,39 @@ export const templateService = new class
 				[Endpoint.TemplateUpdate]: error.errors,
 			});
 		}
+	}
+
+	#dropUnchangedMemberFields(fields: TaskModel, templateBefore: ?TaskModel): TaskModel
+	{
+		if (!Type.isPlainObject(templateBefore))
+		{
+			return fields;
+		}
+
+		const fieldsToSend = { ...fields };
+
+		MEMBER_FIELDS.forEach((field: string) => {
+			if (Type.isArray(fieldsToSend[field]) && this.#isSameMemberList(fieldsToSend[field], templateBefore[field]))
+			{
+				delete fieldsToSend[field];
+			}
+		});
+
+		return fieldsToSend;
+	}
+
+	#isSameMemberList(left: number[], right: ?number[]): boolean
+	{
+		if (!Type.isArray(right) || left.length !== right.length)
+		{
+			return false;
+		}
+
+		const sortById = (a: number, b: number): number => a - b;
+		const sortedLeft = left.map(Number).sort(sortById);
+		const sortedRight = right.map(Number).sort(sortById);
+
+		return sortedLeft.every((id: number, index: number) => id === sortedRight[index]);
 	}
 
 	get $store(): Store

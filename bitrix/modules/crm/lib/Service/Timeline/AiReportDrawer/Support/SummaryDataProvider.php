@@ -39,6 +39,7 @@ final class SummaryDataProvider
 
 		return $result->setData([
 			'payload' => $payload->toArray(),
+			'jobId' => JobIdNormalizer::normalize($transcriptResult->getJobId()),
 			'createdAt' => $this->getJobFinishedTimestamp(
 				$activityId,
 				TranscribeCallRecording::TYPE_ID,
@@ -47,10 +48,20 @@ final class SummaryDataProvider
 		]);
 	}
 
-	public function loadSummary(int $activityId, ?int $jobId = null): Result
+	public function loadSummary(
+		int $activityId,
+		?int $jobId = null,
+		?int $ownerTypeId = null,
+		?int $ownerId = null,
+	): Result
 	{
 		$result = new Result();
-		$summaryResult = $this->jobRepository->getSummarizeCallTranscriptionResultByActivity($activityId, $jobId);
+		$summaryResult = $this->jobRepository->getSummarizeCallTranscriptionResultByActivity(
+			$activityId,
+			$jobId,
+			$ownerTypeId,
+			$ownerId,
+		);
 		if ($summaryResult === null)
 		{
 			return $result->addError(new Error('Summary result is not found'));
@@ -69,6 +80,7 @@ final class SummaryDataProvider
 
 		return $result->setData([
 			'payload' => $payload->toArray(),
+			'jobId' => JobIdNormalizer::normalize($summaryResult->getJobId()),
 			'createdAt' => $this->getJobFinishedTimestamp(
 				$activityId,
 				SummarizeCallTranscription::TYPE_ID,
@@ -77,9 +89,19 @@ final class SummaryDataProvider
 		]);
 	}
 
-	public function getSummaryAiLanguage(int $activityId, ?int $jobId = null): ?string
+	public function getSummaryAiLanguage(
+		int $activityId,
+		?int $jobId = null,
+		?int $ownerTypeId = null,
+		?int $ownerId = null,
+	): ?string
 	{
-		$summarizeResult = $this->jobRepository->getSummarizeCallTranscriptionResultByActivity($activityId, $jobId);
+		$summarizeResult = $this->jobRepository->getSummarizeCallTranscriptionResultByActivity(
+			$activityId,
+			$jobId,
+			$ownerTypeId,
+			$ownerId,
+		);
 		if ($summarizeResult === null)
 		{
 			return null;
@@ -105,16 +127,27 @@ final class SummaryDataProvider
 		return AiMessageProvider::getJobLanguageMessageData($language)['html'] ?? null;
 	}
 
-	public function loadSummaryHistory(int $activityId): array
+	public function loadSummaryHistory(
+		int $activityId,
+		?int $ownerTypeId = null,
+		?int $ownerId = null,
+	): array
 	{
-		$result = $this->jobRepository->getSummarizeCallTranscriptionHistoryByActivity($activityId);
+		$result = $this->jobRepository->getSummarizeCallTranscriptionHistoryByActivity(
+			$activityId,
+			ownerTypeId: $ownerTypeId,
+			ownerId: $ownerId,
+		);
 		foreach ($result as $index => $summary)
 		{
+			$result[$index]['originalJobId'] = $summary['jobId'] ?? null;
+			$result[$index]['jobId'] = JobIdNormalizer::normalize($summary['jobId'] ?? null);
 			$languageId = $summary['languageId'] ?? null;
 			if (!is_string($languageId) || $languageId === '')
 			{
 				$result[$index]['aiLanguage'] = null;
 				unset($result[$index]['languageId']);
+
 				continue;
 			}
 

@@ -492,6 +492,8 @@ if (isset($arParams['TYPE']) && $arParams['TYPE'] === 'list')
 			'TEXT' => GetMessage('LEAD_MIGRATION'),
 			'TITLE' => GetMessage('LEAD_MIGRATION_TITLE'),
 			'LINK' => $migrationUrl,
+			'HANDLER' => 'BX.Crm.Router.Instance.closeSettingsMenu',
+			'IS_SETTINGS_BUTTON' => true,
 			'ICON' => 'btn-migration'
 		);
 
@@ -542,10 +544,9 @@ if (isset($arParams['TYPE']) && $arParams['TYPE'] === 'list')
 				'ENTITY_TYPE' => $entityType,
 				'EXPORT_TYPE' => 'csv',
 				'COMPONENT_NAME' => $componentName,
-				'signedParameters' => \Bitrix\Main\Component\ParameterSigner::signParameters(
-					$componentName,
-					$componentParams
-				),
+				'signedParameters' => method_exists(\Bitrix\Crm\Controller\Export::class, 'signExportParameters')
+					? \Bitrix\Crm\Controller\Export::signExportParameters($componentName, $componentParams)
+					: \Bitrix\Main\Component\ParameterSigner::signParameters($componentName, $componentParams),
 			],
 			'optionsFields' => array(
 				'EXPORT_ALL_FIELDS' => array(
@@ -609,7 +610,8 @@ if (isset($arParams['TYPE']) && $arParams['TYPE'] === 'list')
 			$arResult['BUTTONS'][] = array(
 				'TEXT' => GetMessage('LEAD_DEDUPE'),
 				'TITLE' => GetMessage('LEAD_DEDUPE_TITLE'),
-				'ONCLICK' => 'BX.Crm.Page.openSlider("'.$dedupePath.'", {cacheable: false})'
+				'ONCLICK' => 'BX.Crm.Router.Instance.closeToolbarSettingsMenuRecursively(...arguments);'
+					. 'BX.Crm.Page.openSlider("'.$dedupePath.'", {cacheable: false})'
 			);
 			$arResult['BUTTONS'][] = array(
 				'TEXT' => GetMessage('LEAD_DEDUPE_AUTOSEARCH'),
@@ -657,7 +659,8 @@ if (isset($arParams['TYPE']) && $arParams['TYPE'] === 'list')
 			$arResult['BUTTONS'][] = [
 				'TEXT' => GetMessage("CONFIG_CHECKER"),
 				'TITLE' => GetMessage("CONFIG_CHECKER_TITLE"),
-				'ONCLICK' => 'BX.SidePanel.Instance.open(\''.$arResult["PATH_TO_CONFIG_CHECKER"].'\', {cacheable: false});'
+				'ONCLICK' => 'BX.Crm.Router.Instance.closeToolbarSettingsMenuRecursively(...arguments);'
+					. 'BX.SidePanel.Instance.open(\''.$arResult["PATH_TO_CONFIG_CHECKER"].'\', {cacheable: false});'
 			];
 			$arResult["IS_NEED_TO_CHECK"] = true;
 		}
@@ -665,7 +668,8 @@ if (isset($arParams['TYPE']) && $arParams['TYPE'] === 'list')
 		$arResult['BUTTONS'][] = [
 			'TEXT' => GetMessage('LEAD_VERTICAL_CRM'),
 			'TITLE' => GetMessage('LEAD_VERTICAL_CRM_TITLE'),
-			'ONCLICK' => 'BX.SidePanel.Instance.open(\''.$url.'\');'
+			'ONCLICK' => 'BX.Crm.Router.Instance.closeToolbarSettingsMenuRecursively(...arguments);'
+				. 'BX.SidePanel.Instance.open(\''.$url.'\');'
 		];
 		$arResult['BUTTONS'][] = array('SEPARATOR' => true);
 	}
@@ -837,12 +841,10 @@ if ($bAdd && ($arParams['TYPE'] == 'edit' || $arParams['TYPE'] == 'show' || $arP
 	$arResult['BUTTONS'][] = array(
 		'TEXT' => GetMessage('LEAD_COPY'),
 		'TITLE' => GetMessage('LEAD_COPY_TITLE'),
-		'LINK' => CHTTP::urlAddParams(CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_LEAD_EDIT'],
+		'LINK' => (string)(new Uri(CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_LEAD_EDIT'],
 			array(
 				'lead_id' => $arParams['ELEMENT_ID']
-			)),
-			array('copy' => 1)
-		),
+			))))->addParams(array('copy' => 1)),
 		'ICON' => 'btn-copy'
 	);
 }
@@ -854,12 +856,10 @@ if ($bAdd && ($arParams['TYPE'] == 'edit' || $arParams['TYPE'] == 'show' || $arP
 		GetMessage('LEAD_DELETE_DLG_TITLE'),
 		GetMessage('LEAD_DELETE_DLG_MESSAGE'),
 		GetMessage('LEAD_DELETE_DLG_BTNTITLE'),
-		CHTTP::urlAddParams(CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_LEAD_EDIT'],
+		(string)(new Uri(CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_LEAD_EDIT'],
 			array(
 				'lead_id' => $arParams['ELEMENT_ID']
-			)),
-			array('delete' => '', 'sessid' => bitrix_sessid())
-		),
+			))))->addParams(array('delete' => '', 'sessid' => bitrix_sessid())),
 		[
 			'type' => $arParams['TYPE'],
 		],

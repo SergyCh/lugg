@@ -21,4 +21,32 @@ export default class TileWidget extends VueUploaderWidget
 	{
 		return TileWidgetComponent;
 	}
+
+	/**
+	 * Runs a consumer action with files without announcing it to screen readers.
+	 *
+	 * The action runs synchronously once; its result is returned and its exception is rethrown.
+	 * Only files added or removed before the action returns are kept quiet: anything that happens
+	 * later (after a promise the action returned, for example) is announced as usual.
+	 * File and uploader errors are announced inside the action too.
+	 */
+	runQuietly(action: () => any): any
+	{
+		const root = this.getRootComponent();
+		if (root === null)
+		{
+			return action();
+		}
+
+		root.enterQuietScope();
+
+		try
+		{
+			return action();
+		}
+		finally
+		{
+			root.leaveQuietScope();
+		}
+	}
 }

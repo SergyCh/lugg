@@ -7,5 +7,5 @@ $MESS["LANDING_LIMIT_SITES_ACCESS_PERMISSIONS"] = "Zugriffsrechte sind in Ihrem 
 $MESS["LANDING_LIMIT_SITES_DYNAMIC_BLOCKS"] = "Sie können bis zu zwei dynamische Blöcke in Ihrem aktuellen Tarif veröffentlichen. Sie sollten die vorher erstellten Blöcke löschen oder auf einen höheren Tarif upgraden.";
 $MESS["LANDING_LIMIT_SITES_HTML_JS"] = "Sie können keinen benutzerdefinierten HTML in Ihrem aktuellen Tarif nutzen. Sie sollten auf einen höheren Tarif upgraden, um Ihren eigenen HTML zu Ihrer Website hinzufügen zu können.";
 $MESS["LANDING_LIMIT_SITES_NUMBER"] = "Sie können bis zu zwei Websites in Ihrem aktuellen Tarif erstellen oder veröffentlichen. Sie sollten auf einen höheren Tarif upgraden, um mehr Websites verwalten zu können.";
-$MESS["LANDING_LIMIT_SITES_NUMBER_FREE"] = 'Die Veröffentlichung von Websites ist vorübergehend nur in den kostenpflichtigen Tarifen verfügbar.';
+$MESS["LANDING_LIMIT_SITES_NUMBER_FREE"] = "Die Veröffentlichung von Websites ist vorübergehend nur in den kostenpflichtigen Tarifen verfügbar.";
 $MESS["LANDING_LIMIT_SITES_NUMBER_PAGE"] = "Sie können keine weiteren Seiten in ihrem aktuellen Tarif veröffentlichen. Sie sollten auf einen höheren Tarif upgraden, um weitere Seiten veröffentlichen zu können.";

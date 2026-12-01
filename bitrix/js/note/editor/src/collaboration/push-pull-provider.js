@@ -1,7 +1,7 @@
 import { Type, Event } from 'main.core';
 import * as Y from 'yjs';
 import { Awareness } from 'y-protocols/awareness';
-import { DocumentService } from '../application/document-service';
+import { getDocumentService } from '../application/document-service';
 import { AwarenessManager } from './awareness-manager';
 import { createYDoc } from './ydoc-factory';
 import { FlushManager, PersistedQueueOutcome } from './flush-manager';
@@ -82,6 +82,7 @@ export class PushPullYjsProvider
 	#compactSuggestTimer: number | null;
 	#awarenessManager: Object | null;
 	#isDestroyed: boolean;
+	#isPublicMode: boolean;
 
 	constructor({
 		documentId,
@@ -92,6 +93,7 @@ export class PushPullYjsProvider
 		mode = 'view',
 		schema,
 		getEditorMarkdown = null,
+		publicMode = false,
 	}: {
 		documentId: number,
 		userId: number,
@@ -101,6 +103,7 @@ export class PushPullYjsProvider
 		mode?: string,
 		schema: Object,
 		getEditorMarkdown?: (() => string | null) | null,
+		publicMode?: boolean,
 	})
 	{
 		this.documentId = documentId;
@@ -144,8 +147,9 @@ export class PushPullYjsProvider
 		this.onRemoteCapabilities = null;
 		this.onParticipants = null;
 
-		this.#flushManager = new FlushManager({ documentId });
-		this.#pullTransport = new PullTransport({ documentId });
+		this.#flushManager = new FlushManager({ documentId, publicMode });
+		// Handed straight to the transport: the channel rules of the public circuit live there.
+		this.#pullTransport = new PullTransport({ documentId, publicMode });
 		this.#compactManager = new CompactManager({ documentId });
 		// Read through a getter: collectionId is still zero here and only arrives with the loaded document.
 		this.#materializeManager = new MaterializeManager({
@@ -160,6 +164,12 @@ export class PushPullYjsProvider
 		this.#compactSuggestTimer = null;
 		this.#awarenessManager = null;
 		this.#isDestroyed = false;
+		this.#isPublicMode = publicMode === true;
+	}
+
+	hasPendingUpdates(): boolean
+	{
+		return this.#flushManager.hasPendingUpdates();
 	}
 
 	async connect(collaborationData: Object | null = null): Promise<void>
@@ -184,12 +194,23 @@ export class PushPullYjsProvider
 		let data = collaborationData;
 		if (data === null || data === undefined)
 		{
+			// A visitor gets the state from the response that mounted the document and from nowhere else:
+			// there is no public collaboration read to fall back on. Nothing to connect to, so the
+			// provider says so quietly - no request, and no error for a reader who did nothing wrong.
+			if (this.#isPublicMode)
+			{
+				this.#pendingPullPatches = null;
+				this.#emitStatus('disconnected');
+
+				return;
+			}
+
 			try
 			{
-				const response = await DocumentService.loadForCollaboration({
+				const response = await getDocumentService().loadForCollaboration({
 					documentId: this.documentId,
 				});
-				data = response?.data ?? {};
+				data = response ?? {};
 			}
 			catch (error)
 			{
@@ -237,7 +258,7 @@ export class PushPullYjsProvider
 
 		// Skip genesis save when server holds raw markdown — ydoc-factory has no MD parser,
 		// so the Y.Doc would be empty and would clobber the real content in DB.
-		if (yjsState === null && this.document && !Type.isString(markdown))
+		if (yjsState === null && this.document && !Type.isString(markdown) && !this.#isPublicMode)
 		{
 			// Anything but an accepted genesis ends the connection here, before awareness, flushing and
 			// the materialize triggers are wired to a Y.Doc the server will not accept anything for.
@@ -316,6 +337,13 @@ export class PushPullYjsProvider
 			return;
 		}
 
+		// A resync reads the server state and then sends what waited. A visitor has neither: no public
+		// collaboration read and no right to send at all.
+		if (this.#isPublicMode)
+		{
+			return;
+		}
+
 		// Subscribed before the read for the same reason as in connect(): the server registers this tab in
 		// the channel while answering, so subscribing afterwards leaves a window in which a patch reaches
 		// the browser with no handler to take it. Buffering rather than applying straight away keeps the
@@ -330,11 +358,11 @@ export class PushPullYjsProvider
 		let data = null;
 		try
 		{
-			const response = await DocumentService.loadForCollaboration({
+			const response = await getDocumentService().loadForCollaboration({
 				documentId: this.documentId,
 			});
 
-			data = response?.data ?? {};
+			data = response ?? {};
 		}
 		catch (error)
 		{
@@ -507,11 +535,12 @@ export class PushPullYjsProvider
 			this.#awarenessManager = null;
 		}
 
-		if (this.awareness)
-		{
-			this.awareness.destroy();
-			this.awareness = null;
-		}
+		// Destroyed but still reachable, unlike the Y.Doc below. The editor outlives the provider on
+		// this path - the final markdown above is captured from a live one - and the plugin views torn
+		// down after us read `provider.awareness` to unhook their own listeners. CollaborationCaret has
+		// done exactly that since 3.30.5; nulling the field made that read throw, ProseMirror stopped
+		// walking the plugin views, and every view after the caret kept its listeners for good.
+		this.awareness?.destroy();
 
 		if (this.document)
 		{
@@ -887,7 +916,7 @@ export class PushPullYjsProvider
 		}
 	}
 
-	// Journal backstop (P4): the server raised compactSuggested in a savePatch response, so the
+	// Journal backstop: the server raised compactSuggested in a savePatch response, so the
 	// journal is piling up. Debounce so a burst of flagged flushes collapses into one compaction; the
 	// server 'compact' lock resolves any race between editors.
 	#handleCompactSuggested(): void
@@ -943,11 +972,11 @@ export class PushPullYjsProvider
 			this.#awarenessManager = null;
 		}
 
-		if (this.awareness)
-		{
-			this.awareness.destroy();
-			this.awareness = null;
-		}
+		// Destroyed but still reachable, for the same reason as in destroy(): a plugin view torn down
+		// while this runs reads `provider.awareness` to unhook its own listeners. Here the field would
+		// stay null for a whole round trip to the server - connect() awaits loadForCollaboration right
+		// after this call.
+		this.awareness?.destroy();
 
 		if (this.document)
 		{
@@ -1009,7 +1038,7 @@ export class PushPullYjsProvider
 			const fullState = Y.encodeStateAsUpdate(this.document);
 			const yjsState = uint8ArrayToBase64(fullState);
 
-			const response = await DocumentService.saveYjsState({
+			const response = await getDocumentService().saveYjsState({
 				documentId: this.documentId,
 				yjsState,
 				rebuiltFromMarkdown,
@@ -1023,8 +1052,8 @@ export class PushPullYjsProvider
 				return GenesisOutcome.FAILED;
 			}
 
-			const applied = response?.data?.applied;
-			const serverState = response?.data?.yjsState ?? null;
+			const applied = response?.applied;
+			const serverState = response?.yjsState ?? null;
 			if (applied === false && Type.isStringFilled(serverState))
 			{
 				// Lost the genesis race: discard our orphan baseline and rebuild from the
@@ -1132,6 +1161,14 @@ export class PushPullYjsProvider
 			avatar: this.#userAvatar,
 			mode: this.#mode,
 		});
+
+		// A visitor is not a participant: presence is neither shown to anybody nor sent anywhere, so the
+		// manager with its heartbeat and cursor timers is not built at all. The local Awareness above
+		// stays - the editor binds its cursor extension to it.
+		if (this.#isPublicMode)
+		{
+			return;
+		}
 
 		this.#awarenessManager = new AwarenessManager({
 			awareness: this.awareness,
@@ -1452,15 +1489,22 @@ export class PushPullYjsProvider
 			return false;
 		}
 
+		// No public collaboration read: for a visitor there is no authoritative state to be had, and the
+		// callers treat a false the way they treat a read that did not go through.
+		if (this.#isPublicMode)
+		{
+			return false;
+		}
+
 		try
 		{
-			const response = await DocumentService.loadForCollaboration({ documentId: this.documentId });
+			const response = await getDocumentService().loadForCollaboration({ documentId: this.documentId });
 			if (!this.document || this.#isDestroyed)
 			{
 				return false;
 			}
 
-			this.#applyServerState(response?.data ?? {});
+			this.#applyServerState(response ?? {});
 
 			return true;
 		}

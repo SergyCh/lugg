@@ -21,6 +21,8 @@ type RegistryEventListener = {
 	type: string;
 };
 
+type CompatibleListener = (...args: any[]) => void;
+
 type ListenerOptions = {
 	useGlobalNaming?: boolean;
 	compatMode?: boolean;
@@ -36,6 +38,73 @@ type CookieOptions = {
 	samesite?: string;
 	[attribute: string]: unknown;
 };
+
+interface ExtractAssetsOptions {
+	/**
+	 * Marks every script as early-run regardless of its attributes. The legacy parser spelled
+	 * this `scriptsRunFirst`.
+	 */
+	readonly runFirst?: boolean;
+	/**
+	 * Script types left in the markup instead of being collected. A `<script>` of one of these
+	 * types is a template or a settings block, not code to run.
+	 */
+	readonly templateTypes?: ReadonlyArray<string>;
+}
+
+interface ExtractedAssets {
+	/**
+	 * The markup with the collected scripts and stylesheet links taken out of it, and nothing
+	 * else changed: what is not removed is returned byte for byte, unlike a parser that rebuilds
+	 * the string from a tree. A `<script>` of a template type stays where it is, uncollected,
+	 * because its content is markup for the consumer to read rather than code to run. So does an
+	 * alternate stylesheet link: it is not applied until the user picks it, and only the browser
+	 * can keep it that way.
+	 */
+	readonly html: string;
+	readonly scripts: ReadonlyArray<AssetScript>;
+	readonly styles: ReadonlyArray<AssetStyle>;
+	/**
+	 * The extensions the markup marks as loaded, name to namespace, from its
+	 * `<script type="extension/registered">` blocks. The blocks are taken out of the markup: a consumer
+	 * registers the extensions (`Runtime.registerExtension`) only after the external scripts have loaded,
+	 * and not at all when they failed, or `loadExtension` would resolve before their code ran.
+	 */
+	readonly registrations: Readonly<Record<string, string>>;
+}
+
+type AssetScript = ExternalScript | InlineScript;
+
+/**
+ * An external script: the markup carried a non-empty `src`, and the address is all the parser
+ * keeps. A `<script>` whose `src` is empty counts as an inline script, not an external one.
+ */
+interface ExternalScript {
+	readonly isInternal: false;
+	readonly src: string;
+	readonly runFirst: boolean;
+	readonly type: string | null;
+}
+
+/**
+ * An inline script: the markup carried the code itself.
+ */
+interface InlineScript {
+	readonly isInternal: true;
+	readonly text: string;
+	readonly runFirst: boolean;
+	readonly type: string | null;
+}
+
+interface AssetStyle {
+	readonly href: string;
+	/**
+	 * The `media` attribute as written, `null` when there is none. `BX.load` and `BX.loadCSS` inject
+	 * the link without it, so a stylesheet whose media never matches the screen - `print`, for one -
+	 * must not be handed to them: it would be applied to the screen.
+	 */
+	readonly media: string | null;
+}
 
 type LoadExtensionResult = Promise<Array<ExtensionExports>>;
 
@@ -188,6 +257,13 @@ type EffectiveRequestConfig = Omit<RequestConfig, 'headers'> & {
 	 * start of the operation instead of granting it a second full budget.
 	 */
 	startedAt?: number;
+	/**
+	 * Internal: the request is sent past the cross-tab lock whatever key the
+	 * request interceptors leave on it. Only the action path sets it — for the own
+	 * request of a waiting tab, which has to be answered by the server and never
+	 * by a message of another tab.
+	 */
+	skipCrossTabLock?: boolean;
 };
 
 type RequestConfig = {
@@ -221,6 +297,10 @@ type RequestConfig = {
 	 * before its call is rejected with a `TimeoutError`. `0` disables the guard.
 	 * Applies together with `crossTabLockKey` only; defaults to `timeout` when
 	 * that one is set, so the mechanism adds no limit the caller did not ask for.
+	 * A request that can be retried waits out the whole series of the leader
+	 * instead: `(retries + 1) * timeout + retries * maxDelay`, capped by
+	 * `totalTimeout + timeout` when the series has a budget. An own
+	 * `calculateDelay` is not bounded by `maxDelay` — set this bound explicitly then.
 	 *
 	 * The two budgets are consecutive, not shared: the request timeout is armed
 	 * after the lock is acquired, so waiting out this bound and then leading the
@@ -420,15 +500,6 @@ type AjaxAssets = {
 	string?: string[];
 };
 
-type WindowSize = {
-	innerWidth: number;
-	innerHeight: number;
-	scrollLeft: number;
-	scrollTop: number;
-	scrollWidth: number;
-	scrollHeight: number;
-};
-
 interface MessageFunction {
 	(value: MessageParam): string | boolean | void;
 	[key: string]: any;
@@ -484,7 +555,14 @@ type BrowserCompat = {
 	addGlobalFeatures: typeof BX.Browser.addGlobalFeatures;
 };
 
-type JsonObject = Record<string, JsonValue>;
+type WindowSize = {
+	innerWidth: number;
+	innerHeight: number;
+	scrollLeft: number;
+	scrollTop: number;
+	scrollWidth: number;
+	scrollHeight: number;
+};
 
 type AjaxResponse<DataType> = {
 	status: 'success' | 'error' | 'denied';
@@ -497,6 +575,8 @@ type AjaxError = {
 	code: string | number;
 	customData: JsonObject | null;
 };
+
+type JsonObject = Record<string, JsonValue>;
 
 declare namespace BX {
 	/**
@@ -956,9 +1036,15 @@ declare namespace BX {
 		 * Subscribes listener on specified global event
 		 * @param {object} target
 		 * @param {string} eventName
-		 * @param {Function<BaseEvent>} listener
+		 * @param {Function} listener
 		 * @param {object} options
 		 */
+		static subscribe(eventName: string, listener: CompatibleListener, options: ListenerOptions & {
+			compatMode: true;
+		}): void;
+		static subscribe(target: object, eventName: string, listener: CompatibleListener, options: ListenerOptions & {
+			compatMode: true;
+		}): void;
 		static subscribe<T = any>(eventName: string, listener: (event: BaseEvent<T>) => void, options?: ListenerOptions): void;
 		static subscribe<T = any>(target: object, eventName: string, listener: (event: BaseEvent<T>) => void, options?: ListenerOptions): void;
 		/**
@@ -1004,9 +1090,11 @@ declare namespace BX {
 		 * Unsubscribes an event listener
 		 * @param {object} target
 		 * @param {string} eventName
-		 * @param {Function<BaseEvent>} listener
+		 * @param {Function} listener
 		 * @param options
 		 */
+		static unsubscribe(eventName: string, listener: CompatibleListener, options?: ListenerOptions): void;
+		static unsubscribe(target: object, eventName: string, listener: CompatibleListener, options?: ListenerOptions): void;
 		static unsubscribe<T = any>(eventName: string, listener: (event: BaseEvent<T>) => void, options?: ListenerOptions): void;
 		static unsubscribe<T = any>(target: object, eventName: string, listener: (event: BaseEvent<T>) => void, options?: ListenerOptions): void;
 		/**
@@ -1441,6 +1529,7 @@ declare namespace BX {
 
 	class Runtime {
 		static debug: typeof debug;
+		static extractAssets: typeof extractAssets;
 		static loadExtension: typeof loadExtension;
 		static registerExtension: typeof registerExtension;
 		static clone: typeof clone;
@@ -1466,6 +1555,43 @@ declare namespace BX {
 	}
 
 	function debug(...args: any[]): void;
+
+	/**
+	 * Scans the markup for scripts and stylesheet links and takes them out of it.
+	 *
+	 * ## What this does not handle
+	 *
+	 * The scan is textual, so it cannot tell a `<script>` element from the same characters inside an
+	 * attribute value: `<div data-tpl="<script>x()</script>">` is read as a real script, the element
+	 * is cut apart, and `x()` is handed back to be run. HTML nests and attribute values may contain
+	 * anything, which a pattern over a flat string cannot express - no arrangement of the
+	 * expressions below fixes it. Feeding this function markup whose attribute values may carry
+	 * angle brackets is therefore unsafe, and the caller must know that before choosing it.
+	 *
+	 * A parser built on the browser's own tree - `<template>` or `DOMParser` - does not have this
+	 * hole, and an earlier version of this function was written that way. It cost 15-30x more per
+	 * call (measured: 0.060 ms against 0.004 ms on a typical 3 KB response, 2.3 ms against 0.2 ms at
+	 * 100 KB) because it builds every node of the document and serialises the tree back to a string,
+	 * whether or not anything is extracted. The speed is why this implementation replaced it; the
+	 * hole above is what that speed costs, and the trade belongs to the caller, not to this file.
+	 *
+	 * ## What it does handle
+	 *
+	 * The markup is only read, never executed: no element is created and nothing is fetched. Running
+	 * the collected scripts is left to the caller, exactly as it is with `BX.processHTML`. The
+	 * result is not sanitised either, and it is not meant to be.
+	 *
+	 * Two defects of `BX.processHTML` are not carried over. The expressions are built per call
+	 * rather than shared at module level, so the search position one call leaves behind cannot reach
+	 * the next. And the markup is assembled from slices in one pass instead of being rebuilt for
+	 * every link removed, which is what makes the legacy loop quadratic in the number of
+	 * stylesheets: at 500 of them it takes 18 ms where this takes 0.6 ms.
+	 *
+	 * @example
+	 * const { html, scripts, styles } = extractAssets('<p>text</p><script>run()</script>');
+	 * // html === '<p>text</p>', scripts === [{ isInternal: true, text: 'run()', ... }]
+	 */
+	function extractAssets(data: unknown, options?: ExtractAssetsOptions): ExtractedAssets;
 
 	function loadExtension(...name: Array<string | Array<string>>): LoadExtensionResult;
 
@@ -1522,7 +1648,7 @@ declare namespace BX {
 		/**
 		 * Encodes all substitutions
 		 */
-		static safe(sections: TemplateStringsArray, ...substitutions: string[]): string;
+		static safe(sections: TemplateStringsArray, ...substitutions: unknown[]): string;
 		/**
 		 * Decodes all substitutions
 		 * @param sections
@@ -2071,37 +2197,6 @@ declare namespace BX {
 	 */
 	function parseEnvelope<T = unknown>(response: HttpResponse): AjaxEnvelope<T> | null;
 
-	function GetWindowScrollSize(doc?: Document): {
-		scrollWidth: number;
-		scrollHeight: number;
-	};
-
-	function GetWindowScrollPos(doc?: Document): {
-		scrollLeft: number;
-		scrollTop: number;
-	};
-
-	function GetWindowInnerSize(doc?: Document): {
-		innerWidth: number;
-		innerHeight: number;
-	};
-
-	function GetWindowSize(doc?: Document): WindowSize;
-
-	function GetContext(node: Node | null): Window;
-
-	function pos(element: any, relative?: boolean): any;
-
-	function addCustomEvent(eventObject: any, eventName: any, eventHandler: any): void;
-
-	function onCustomEvent(eventObject: any, eventName: any, eventParams?: any, secureParams?: any): void;
-
-	function removeCustomEvent(eventObject: any, eventName: any, eventHandler: any): void;
-
-	function removeAllCustomEvents(eventObject: any, eventName: any): void;
-
-	function onGlobalCustomEvent(eventName: any, arEventParams: any, bSkipSelf: any): void;
-
 	const getClass: typeof Reflection.getClass;
 
 	const namespace: typeof Reflection.namespace;
@@ -2209,5 +2304,763 @@ declare namespace BX {
 
 	const browser: BrowserCompat;
 
+	function GetWindowScrollSize(doc?: Document): {
+		scrollWidth: number;
+		scrollHeight: number;
+	};
+
+	function GetWindowScrollPos(doc?: Document): {
+		scrollLeft: number;
+		scrollTop: number;
+	};
+
+	function GetWindowInnerSize(doc?: Document): {
+		innerWidth: number;
+		innerHeight: number;
+	};
+
+	function GetWindowSize(doc?: Document): WindowSize;
+
+	function GetContext(node: Node | null): Window;
+
+	function pos(element: any, relative?: boolean): any;
+
+	function addCustomEvent(eventObject: any, eventName: any, eventHandler: any): void;
+
+	function onCustomEvent(eventObject: any, eventName: any, eventParams?: any, secureParams?: any): void;
+
+	function removeCustomEvent(eventObject: any, eventName: any, eventHandler: any): void;
+
+	function removeAllCustomEvents(eventObject: any, eventName: any): void;
+
+	function onGlobalCustomEvent(eventName: any, arEventParams: any, bSkipSelf: any): void;
+
+	/**
+	 * Constants and lookup tables of the legacy layer (MOD-01).
+	 *
+	 * The six public constants go into the global namespace; the two tables are internal to the
+	 * subtree and are imported directly by the modules that read them - no ring passes through them,
+	 * so late binding buys nothing here.
+	 */
+	/**
+	 * Mouse buttons as a bit mask: `getEventButton` combines them with a bitwise or.
+	 */
+	const MSLEFT = 1;
+
+	const MSMIDDLE = 2;
+
+	const MSRIGHT = 4;
+
+	/**
+	 * Am/pm mode. The types are deliberately uneven - `AM_PM_NONE` is `false`, not `0`, and callers
+	 * compare `BX.isAmPmMode()` against it strictly.
+	 */
+	const AM_PM_UPPER = 1;
+
+	const AM_PM_LOWER = 2;
+
+	const AM_PM_NONE = false;
+
+	/**
+	 * Inheritance and merging - `ext`, `extend`, `is_subclass_of`, `merge`, `mergeEx` (MOD-01).
+	 *
+	 * `merge` calls `BX.util.array_merge` and `BX.util.objectMerge` calls `BX.mergeEx`: the two
+	 * modules form a ring, so both directions go through the global rather than through an import
+	 * (ADR 3.4). The differences between `merge` and `mergeEx` - array handling, the `isUIWidget`
+	 * escape hatch, cloning - are not interchangeable and are pinned by
+	 * `test/old/core/inherit.test.ts`.
+	 */
+	function ext(this: any, ob: any): void;
+
+	function extend(child: any, parent: any): void;
+
+	function is_subclass_of(ob: any, parent_class: any): boolean;
+
+	function merge(...arg: any[]): any;
+
+	function mergeEx(...arg: any[]): any;
+
+	/**
+	 * `BX.util` — 45 subfunctions used by 720 files (MOD-01).
+	 *
+	 * Transcribed from `src/old/core.js` without behaviour changes: loose comparisons, mutations of
+	 * the arguments, the default values and the answers on a nil or wrongly typed argument are all
+	 * part of the contract at this consumer count, and `test/old/core/util.test.ts` pins them.
+	 * Neighbouring groups (`BX.mergeEx`, `BX.clone`, `BX.type`, `BX.Text`, `BX.Uri`, `BX.browser`,
+	 * `BX.create`) are reached through the global on purpose — see `internal/global.ts`.
+	 *
+	 * The heading the source file carries over this block: some useful util functions.
+	 */
+	const util: {
+		/**
+		 * @deprecated
+		 * @use [].filter(value => !BX.Type.isNil(value))
+		 * @param ar
+		 * @return {*}
+		 */
+		array_values(ar: any): any;
+		/**
+		 * @deprecated
+		 * @use Object.values([]).filter(value => !BX.Type.isNil(value))
+		 * @param ar
+		 * @return {Array}
+		 * @private
+		 */
+		_array_values_ob(ar: any): any[];
+		/**
+		 * @deprecated
+		 * @use
+		 * @param ar
+		 * @return {*}
+		 */
+		array_keys(ar: any): any;
+		_array_keys_ob(ar: any): string[];
+		object_keys(obj: any): string[];
+		/**
+		 * @deprecated
+		 * @use firstArr.concat(secondArr);
+		 * @param first
+		 * @param second
+		 * @return {*[]}
+		 */
+		array_merge(first: any, second: any): any[];
+		array_flip(object: any): Record<string, string>;
+		array_diff(ar1: any, ar2: any, hash?: any): any[];
+		/**
+		 * @deprecated
+		 * @use Set
+		 */
+		array_unique(ar: any): any;
+		/**
+		 * @deprecated
+		 * @use myArr.includes(needle)
+		 */
+		in_array(needle: any, haystack: any): boolean;
+		/**
+		 * @deprecated
+		 * @use myArr.findIndex(item => item === needle);
+		 */
+		array_search(needle: any, haystack: any): number;
+		object_search_key(needle: any, haystack: any): any;
+		trim(s: any): any;
+		urlencode(s: any): string;
+		deleteFromArray(ar: any, ind: any): any[];
+		insertIntoArray(ar: any, ind: any, el: any): any[];
+		htmlspecialchars(str: any): string;
+		htmlspecialcharsback(str: any): string;
+		preg_quote(str: any, delimiter?: any): any;
+		jsencode(str: any): any;
+		getCssName(jsName: any): string;
+		getJsName(cssName: any): any;
+		nl2br(str: any): any;
+		/**
+		 * @deprecated
+		 * @use .padStart() / .padEnd()
+		 * @param input
+		 * @param pad_length
+		 * @param pad_string
+		 * @param pad_type
+		 * @return {*}
+		 */
+		str_pad(input: any, pad_length: any, pad_string?: any, pad_type?: any): string;
+		str_pad_left(input: any, pad_length: any, pad_string?: any): string;
+		str_pad_right(input: any, pad_length: any, pad_string?: any): string;
+		strip_tags(str: any): string;
+		strip_php_tags(str: any): string;
+		popup(url: any, width: any, height: any): Window | null;
+		shuffle(array: any): any;
+		objectSort(object: any, sortBy: any, sortDir?: any): any[];
+		objectMerge(): any;
+		objectClone(object: any): any;
+		hex2rgb(color: any): {
+			r: number;
+			g: number;
+			b: number;
+		};
+		/**
+		 * @deprecated
+		 * @use BX.Uri
+		 * @param url
+		 * @param param
+		 * @return {string}
+		 */
+		remove_url_param(url: any, param: any): string;
+		/**
+		 * @deprecated
+		 * @use BX.Uri
+		 * @param url
+		 * @param params
+		 * @return {string}
+		 */
+		add_url_param(url: any, params: any): string;
+		buildQueryString(params: any): string;
+		even(digit: any): boolean;
+		hashCode(str: any): number;
+		getRandomString(length?: any): string;
+		number_format(number: any, decimals?: any, dec_point?: any, thousands_sep?: any): string;
+		getExtension(url: any): string;
+		addObjectToForm(object: any, form: any, prefix?: any): void;
+		observe(object: any, enable: any): boolean;
+		escapeRegExp(str: any): string;
+	};
+
+	/**
+	 * `BX.prop` - ten accessors used by 454 files (MOD-01).
+	 *
+	 * The family looks uniform and is not: only half of the methods consult `hasOwnProperty`,
+	 * `getInteger` does not truncate a value that is already a number, `getBoolean` accepts only the
+	 * string "true", `getString` drops the default value once the property exists, and `extractDate`
+	 * works in place. Every one of these is transcribed as it stands and pinned by
+	 * `test/old/core/prop.test.ts` - see FIX-01, "transcribed verbatim".
+	 */
+	const prop: {
+		get(object: any, key: any, defaultValue?: any): any;
+		getObject(object: any, key: any, defaultValue?: any): any;
+		getElementNode(object: any, key: any, defaultValue?: any): any;
+		getArray(object: any, key: any, defaultValue?: any): any;
+		getFunction(object: any, key: any, defaultValue?: any): any;
+		getNumber(object: any, key: any, defaultValue?: any): any;
+		getInteger(object: any, key: any, defaultValue?: any): any;
+		getBoolean(object: any, key: any, defaultValue?: any): any;
+		getString(object: any, key: any, defaultValue?: any): any;
+		extractDate(datetime?: any): Date;
+	};
+
+	/**
+	 * Tree walking and node matching (MOD-01).
+	 *
+	 * `checkNode` is the core of every `findChild*`, `findParent`, `findNextSibling`,
+	 * `findPreviousSibling` and - from the neighbouring module - `delegateEvent`. It is also the
+	 * published `BX.checkNode` itself: the layer used to wrap it in a one-line forwarder, and the
+	 * export publishes the same function the neighbours already import by name. Inside the subtree it
+	 * is reached by a plain import - nothing calls back the other way, so there is no ring and late
+	 * binding would buy nothing (ADR 3.4).
+	 *
+	 * Three defects and one short-circuit inside it are carried over verbatim (FIX-01): the
+	 * `attribute` and `property` array branches test the whole array instead of its element, the
+	 * `property` object branch ignores anything that is neither a string nor a RegExp, and a
+	 * `callback` key returns out of the loop so the key order of `params` decides the answer. All
+	 * four are pinned by `test/old/core/dom-traverse.test.ts` as the behaviour consumers have today.
+	 */
+	function firstChild(el: any): any;
+
+	function lastChild(el: any): any;
+
+	function previousSibling(el: any): any;
+
+	function nextSibling(el: any): any;
+
+	/**
+	 * @deprecated
+	 * @use .querySelectorAll
+	 * @param obj
+	 * @param className
+	 * @param recursive
+	 * @return {*}
+	 */
+	function findChildrenByClassName(obj: any, className: any, recursive?: any): any;
+
+	/**
+	 * @deprecated
+	 * @use .querySelector
+	 * @param obj
+	 * @param className
+	 * @param recursive
+	 * @return {*}
+	 */
+	function findChildByClassName(obj: any, className: any, recursive?: any): any;
+
+	/**
+	 * @deprecated
+	 * @use .querySelectorAll
+	 * @param obj
+	 * @param params
+	 * @param recursive
+	 * @return {*|Node}
+	 */
+	function findChildren(obj: any, params: any, recursive?: any): any;
+
+	/**
+	 * @deprecated
+	 * @use .querySelectorAll
+	 * @param obj
+	 * @param params
+	 * @param recursive
+	 * @param get_all
+	 * @return {*}
+	 */
+	function findChild(obj: any, params: any, recursive?: any, get_all?: any): any;
+
+	/**
+	 * @deprecated
+	 * @use .closest()
+	 * @param obj
+	 * @param params
+	 * @param maxParent
+	 * @return {*}
+	 */
+	function findParent(obj: any, params: any, maxParent?: any): any;
+
+	/**
+	 * @deprecated
+	 * @use .querySelector
+	 * @param obj
+	 * @param params
+	 * @return {*}
+	 */
+	function findNextSibling(obj: any, params: any): any;
+
+	/**
+	 * @deprecated
+	 * @use .querySelector
+	 * @param obj
+	 * @param params
+	 * @return {*}
+	 */
+	function findPreviousSibling(obj: any, params: any): any;
+
+	function checkNode(obj: any, params: any): any;
+
+	/**
+	 * @deprecated
+	 * @use .querySelectorAll
+	 * @param form
+	 * @return {Array}
+	 */
+	function findFormElements(form: any): any;
+
+	/**
+	 * @deprecated
+	 * @use .contains()
+	 * @param whichNode
+	 * @param forNode
+	 * @return {boolean}
+	 */
+	function isParentForNode(whichNode: any, forNode: any): boolean;
+
+	function clearNodeCache(): boolean;
+
+	/**
+	 * Creates document fragment with child nodes.
+	 *
+	 * @param {Node[]} nodes
+	 * @return {DocumentFragment}
+	 */
+	function createFragment(nodes?: any): DocumentFragment;
+
+	function isNodeInDom(node: any, doc?: any): boolean;
+
+	function isNodeHidden(node: any): boolean;
+
+	function delegate(func: any, thisObject: any): any;
+
+	function delegateLater(func_name: any, thisObject: any, contextObject?: any): any;
+
+	function proxy(func: any, thisObject: any): any;
+
+	function defer(func: any, thisObject?: any): any;
+
+	function defer_proxy(func: any, thisObject: any): any;
+
+	function once(el: any, evname: any, func: any): any;
+
+	function bindDelegate(elem: any, eventName: any, isTarget: any, handler: any): any;
+
+	function delegateEvent(isTarget: any, handler: any): any;
+
+	function garbage(call: any, thisObject?: any): void;
+
+	function getEventButton(e: any): number;
+
+	function CaptureEvents(el_c: any, evname_c: any): void;
+
+	function CaptureEventsGet(): any[] | null;
+
+	function fireEvent(ob: any, ev: any): any;
+
+	function getWheelData(e: any): any;
+
+	function False(): boolean;
+
+	function DoNothing(): void;
+
+	function denyEvent(el: any, ev: any): void;
+
+	function allowEvent(el: any, ev: any): void;
+
+	function fixEventPageXY(event: any): any;
+
+	function fixEventPageX(event: any): any;
+
+	function fixEventPageY(event: any): any;
+
+	/**
+	 * @deprecated
+	 * @see e.preventDefault()
+	 */
+	function PreventDefault(e: any): boolean;
+
+	/**
+	 * @deprecated
+	 * @see e.preventDefault();
+	 *
+	 * @param e
+	 * @return {boolean}
+	 */
+	function eventReturnFalse(e: any): boolean;
+
+	/**
+	 * @deprecated
+	 * @see e.stopPropagation()
+	 * @param e
+	 */
+	function eventCancelBubble(e: any): void;
+
+	function bindDebouncedChange(node: any, fn: any, fnInstant?: any, timeout?: any, ctx?: any): void;
+
+	function getEventTarget(e: any): any;
+
+	/**
+	 * Display, geometry and scrolling (MOD-01).
+	 *
+	 * The private `_checkDisplay` and the trio `show`/`hide`/`toggle` share one piece of state, and it
+	 * lives on the DOM node itself: the original `display` is parked in a `BXDISPLAY` property. That
+	 * is observable and consumers read it, so it stays a plain property rather than becoming a
+	 * WeakMap.
+	 *
+	 * `toggle` carries FIX-01 #4: its array branch reads the loop counter and the length *after* the
+	 * loop has finished, which only works while both live in the function scope. Declaring them with
+	 * `let` inside the `for` would move them into the block and silently delete the branch that
+	 * handles "the current value is not in the list" - so they are declared before the loop, on
+	 * purpose. `test/old/core/dom-style.test.ts` pins that branch.
+	 */
+	/**
+	 * @deprecated
+	 * @use BX.style
+	 * @param element
+	 * @param opacity
+	 */
+	function setOpacity(element: any, opacity: any): void;
+
+	function show(ob: any, displayType?: any): void;
+
+	function hide(ob: any, displayType?: any): void;
+
+	function toggle(ob: any, values?: any): any;
+
+	function GetDocElement(pDoc?: any): any;
+
+	function scrollTop(node: any, val?: any): any;
+
+	function scrollLeft(node: any, val?: any): any;
+
+	function hide_object(ob: any): void;
+
+	function is_relative(el: any): boolean;
+
+	function is_float(el: any): boolean;
+
+	function is_fixed(el: any): boolean;
+
+	function width(node: any, val?: any): any;
+
+	function height(node: any, val?: any): any;
+
+	function align(pos: any, w: any, h: any, type?: any): {
+		left: any;
+		top: any;
+	};
+
+	function scrollToNode(node: any): void;
+
+	function styleIEPropertyName(name: any): any;
+
+	/**
+	 * Focus, hover decoration, selectability and the caret (MOD-01).
+	 *
+	 * The group has no shared state; what holds it together is that every function writes a marker
+	 * onto the node it is given - a class plus a `BXHOVER`/`BXFOCUS` property - and that the whole
+	 * set is the deprecated half of the old focus API.
+	 *
+	 * Note that `focusEvents` binds to the pointer entering and leaving, not to focus and blur,
+	 * despite its name. That is carried over as it is: the map it returns is what consumers pass to
+	 * `BX.adjust`.
+	 */
+	function focus(el: any): boolean;
+
+	/**
+	 * @deprecated
+	 * @param el
+	 * @return {*}
+	 */
+	function hoverEvents(el?: any): any;
+
+	/**
+	 * @deprecated
+	 */
+	function hoverEventsHover(this: any): void;
+
+	/**
+	 * @deprecated
+	 */
+	function hoverEventsHout(this: any): void;
+
+	/**
+	 * @deprecated
+	 */
+	function focusEvents(el?: any): any;
+
+	/**
+	 * @deprecated
+	 */
+	function focusEventsFocus(this: any): void;
+
+	/**
+	 * @deprecated
+	 */
+	function focusEventsBlur(this: any): void;
+
+	function setUnselectable(node: any): void;
+
+	function setSelectable(node: any): void;
+
+	function getCaretPosition(node: any): number;
+
+	function setCaretPosition(node: any, pos: any): void;
+
+	function setJSList(scripts: any): void;
+
+	function getJSList(): any[];
+
+	function setCSSList(cssFiles: any): void;
+
+	function getCSSList(): any[];
+
+	function getJSPath(js: any): string;
+
+	function getCSSPath(css: any): string;
+
+	function getCDNPath(path: any): any;
+
+	function loadScript(script: any, callback?: any, doc?: any): any;
+
+	/**
+	 * The asymmetry with `loadScript` is carried over: no callback parameter, `null` passed down in
+	 * its place, a `win` parameter that is declared and never read, and no return value.
+	 */
+	function loadCSS(css: any, doc?: any, win?: any): void;
+
+	function load(items: any, callback?: any, doc?: any, reject?: any): any;
+
+	function reload(back_url?: any, bAddClearCache?: any): void;
+
+	function clearCache(): void;
+
+	function showWait(node?: any, msg?: any): any;
+
+	function closeWait(node?: any, obMsg?: any): void;
+
+	/**
+	 * Date parsing, formatting and the name template (MOD-01).
+	 *
+	 * No shared state; the group is held together by the formats it reads out of `BX.message` and by
+	 * `parseDate` calling `getNumMonth`.
+	 *
+	 * FIX-01 #2 is closed here: `getNumMonth` wrote its loop counter into an implicit global, and in
+	 * the strict mode a module runs under that is a ReferenceError rather than a leak - the function
+	 * did not work at all in the test bundle before this. FIX-01 #3 turned out not to apply:
+	 * `parseDate` declares its `i` in the `var` list further down, so the loop above it only depends
+	 * on hoisting, and nothing has to change. With that, AC-015 is closed.
+	 */
+	function isAmPmMode(returnConst?: any): any;
+
+	function formatDate(date?: any, format?: any): string;
+
+	function formatName(user?: any, template?: any, login?: any): string;
+
+	function getNumMonth(month: any): any;
+
+	function parseDate(str: any, bUTC?: any, dateFormat?: any, formatDatetime?: any): any;
+
+	/**
+	 * Markup splitting, global evaluation, the template helper and JSON parsing (MOD-01).
+	 *
+	 * `processHTML` no longer scans the markup itself: it delegates to `Runtime.extractAssets` and
+	 * reshapes the answer into the `{ HTML, SCRIPT, STYLE }` its consumers were given. The table of
+	 * regular expressions that used to live here is gone with it, and so are the defects it carried -
+	 * a search position shared between calls, a value read from whichever attribute matched first,
+	 * a closing tag recognised only in its plainest form. Consumers see those fixed; the shape of
+	 * the answer, and the throw on a null input, are unchanged, apart from the added `REGISTRATIONS`.
+	 */
+	/**
+	 * Takes the scripts and stylesheet links out of the markup.
+	 *
+	 * @deprecated
+	 * @use BX.Runtime.extractAssets
+	 *
+	 * A thin shape adapter over `extractAssets`: the work is done there, and this reshapes the
+	 * result into `{ HTML, SCRIPT, STYLE, REGISTRATIONS }` with `JS` carrying either the address or the body.
+	 * New code should call `extractAssets` and read named fields off a typed result instead.
+	 *
+	 * Nothing is scheduled for removal: the wrapper stays for the consumers that have not moved.
+	 */
+	function processHTML(data: any, scriptsRunFirst?: any): any;
+
+	function parseJSON(data: any, context?: any): any;
+
+	function evalPack(code: any): void;
+
+	function evalGlobal(data: any): void;
+
+	function template(tpl: any, callback: any, bKillTpl?: any): void;
+
+	/******* HINT ***************/
+	function hint(el: any, hint_title?: any, hint_html?: any, hint_id?: any): void;
+
+	function hint_replace(el: any, hint_title?: any, hint_html?: any): any;
+
+	/**
+	 * Node-attached data (MOD-01).
+	 *
+	 * `BX.data`, the storage constructor and the single instance between them are one group: the
+	 * accessor is nothing but a thin read/write front for that one instance, and a second instance
+	 * would mean data written through `BX.data` that `BX.data` cannot read back.
+	 *
+	 * FIX-01 #5 is closed here. In the source the instance is created on the very last line of the
+	 * file, after the function that uses it, and that works only because `var` is hoisted - the
+	 * accessor is never called during the load, so by the time anyone calls it the assignment has
+	 * happened. A module has no such hoisting, and the same order would leave the accessor closing
+	 * over a binding in its temporal dead zone. The order is therefore written out explicitly:
+	 * constructor, then instance, then accessor. Nothing observable changes; what changes is that the
+	 * dependency is now stated rather than implied.
+	 *
+	 * The leak is carried over as it is: the keys are numbers in a plain object, so a node that has
+	 * left the document is still held. A `WeakMap` would not hold it, and that is exactly why it is
+	 * not one - the change would be observable to anyone reading data off a detached node.
+	 */
+	function DataStorage(this: any): void;
+
+	function data(node: any, key?: any, value?: any): any;
+
+	/**
+	 * The two validators (MOD-01). No shared state; they are one namespace on the public surface and
+	 * `contract.test.ts` asserts both members of it.
+	 *
+	 * `checkIfPhone` carries three defects and all three are carried over verbatim (Q-2, FIX-01
+	 * "handled separately" #1). Fixing any of them changes the answer for a consumer, and the first
+	 * one changes it on every portal that has the telephony module:
+	 *
+	 * 1. the condition is inverted - the branch taken when `BX.PhoneNumber` is *absent* is the one
+	 *    that calls into it, so the function throws exactly where it meant to fall back, and the
+	 *    fallback pattern runs only where the module is present;
+	 * 2. the `\s` after the optional plus is written with a single backslash, so it reaches the
+	 *    constructor as a literal `s` rather than a whitespace class;
+	 * 3. inside `[0-9(-)\s]` the hyphen sits between two characters and is read as a range from `(`
+	 *    to `)`, so a number written with dashes is refused.
+	 *
+	 * `test/old/core/misc.test.ts` pins all three as facts.
+	 */
+	const validation: {
+		checkIfEmail(s: any): boolean;
+		checkIfPhone(s: any): boolean;
+	};
+
+	/**
+	 * The two converters (MOD-01). No shared state; one namespace on the public surface.
+	 */
+	const convert: {
+		toNumber(value: any): number;
+		nodeListToArray(nodes: any): any[];
+	};
+
+	/**
+	 * The eleven helpers for `<select>` elements (MOD-01).
+	 *
+	 * The group has no shared state, and what holds it together is a calling convention: the methods
+	 * reach their neighbours through `this` - `sortSelect` calls `this.optionCompare`,
+	 * `addNewOption` calls `this.sortSelect`, `addSelectedOptions` calls `this.addNewOption`. Turning
+	 * them into free functions of a module would pass every behavioural test and still break every
+	 * consumer who takes a method off the namespace, so the object stays an object with methods.
+	 * `test/old/core/select-utils.test.ts` detaches one on purpose and asserts it throws.
+	 *
+	 * Two things are carried over as they are. `addNewOption` returns early on a duplicate, *before*
+	 * the sorting, so a call that asked for both gets neither. And `addSelectedOptions` hands its two
+	 * flags to `addNewOption` in the opposite order to the one its own parameter names announce -
+	 * they land in the right slots, so the code works, but anyone re-deriving the call from the names
+	 * will get it backwards.
+	 *
+	 * `sortSelect`, `moveOptionsUp` and `moveOptionsDown` rebuild their options with `new Option`,
+	 * which knows nothing about attributes: everything but the text and the value is lost. That is
+	 * observable and stays.
+	 */
+	const selectUtils: {
+		addNewOption(this: any, oSelect: any, opt_value: any, opt_name: any, do_sort?: any, check_unique?: any): void;
+		deleteOption(oSelect: any, opt_value: any): void;
+		deleteSelectedOptions(oSelect: any): void;
+		deleteAllOptions(oSelect: any): void;
+		optionCompare(record1: any, record2: any): number;
+		sortSelect(this: any, oSelect: any): void;
+		selectAllOptions(oSelect: any): void;
+		selectOption(oSelect: any, opt_value: any): void;
+		addSelectedOptions(this: any, oSelect: any, to_select_id: any, check_unique?: any, do_sort?: any): void;
+		moveOptionsUp(oSelect: any): void;
+		moveOptionsDown(oSelect: any): void;
+	};
+
+	/**
+	 * The two symbols that found no smaller home (MOD-01).
+	 *
+	 * `misc.ts` is deliberately small. MOD-01 keeps a symbol with the module it belongs with rather
+	 * than in a catch-all: `False` and `DoNothing` live in `events.ts`, where their identity matters,
+	 * `parseJSON` in `html.ts`, `clearNodeCache` and `createFragment` in `dom-traverse.ts`. What is
+	 * left here is the session-id reader and the form submitter, and they share nothing but the fact
+	 * that the submitter calls the reader.
+	 */
+	function bitrix_sessid(): any;
+
+	function submit(obForm: any, action_name?: any, action_value?: any, onAfterSubmit?: any): void;
+
 	const ajax: any;
+
+	const LazyLoad: {
+		observer: null;
+		images: {};
+		imageStatus: {
+			hidden: number;
+			error: number;
+			undefined: number;
+			inited: number;
+			loaded: number;
+		};
+		imageTypes: {
+			image: number;
+			background: number;
+		};
+		initObserver: () => void;
+		onIntersection: (entries: any) => void;
+		registerImage: (id: any, isImageVisibleCallback: any, options: any) => void;
+		registerImages: (ids: any, isImageVisibleCallback: any, options: any) => void;
+		showImage: (imageNode: any) => void;
+		showImages: (checkOwnVisibility: any) => void;
+		initImage: (image: any) => void;
+		isElementVisibleOnScreen: (element: any) => boolean;
+		isElementVisibleOn2Screens: (element: any) => boolean;
+		getElementCoords: (element: any) => {
+			originTop: any;
+			originLeft: any;
+			top: any;
+			left: any;
+		};
+		onScroll: () => void;
+		clearImages: () => void;
+	};
+
+	class ParamBag {
+		params: Map<any, any>;
+		constructor(params?: {});
+		static create(params?: {}): ParamBag;
+		getParam(key: string, defaultValue?: null): any;
+		setParam(key: any, value: any): void;
+		clear(): void;
+	}
 }

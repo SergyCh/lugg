@@ -15,4 +15,4 @@ $MESS["HR_BIC_STRUCTURE_RELATION_FIELD_PARENT_NODE_FULL"] = "Die ID und der Name
 $MESS["HR_BIC_STRUCTURE_RELATION_FIELD_PARENT_NODE_NAME"] = "Name der übergeordneten Abteilung";
 $MESS["HR_BIC_STRUCTURE_RELATION_FIELD_PARENT_NODE_NAME_FULL"] = "Name der übergeordneten Abteilung.";
 $MESS["HR_BIC_STRUCTURE_RELATION_TABLE"] = "Abteilungsstruktur";
-$MESS["HR_BIC_STRUCTURE_RELATION_TABLE_DESCRIPTION_FULL"] = "Abteilungshierarchie in einem Unternehmen. Dieser Datensatz beinhaltet die Informationen über die Beziehungen zwischen den Unternehmensabteilungen: ob übergeordnete oder untergeordnete Abteilung, Name und Verschachtelungslevel.";
+$MESS["HR_BIC_STRUCTURE_RELATION_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Daten zur Abteilungshierarchie des Unternehmens: Verknüpfung übergeordneter und untergeordneter Abteilungen sowie deren Verschachtelungsebenen.";

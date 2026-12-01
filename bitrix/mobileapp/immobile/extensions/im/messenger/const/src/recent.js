@@ -17,11 +17,21 @@ jn.define('im/messenger/const/recent', (require, exports, module) => {
 		openChannel: 'openChannel',
 		collab: 'collab',
 		tasksTask: 'tasksTask',
+		vibecodeApp: 'vibecodeApp',
 		openlines: 'lines',
 		// nested navigation tabs — values match NavigationTabId strings sent by backend
 		collabDefault: 'collabDefault',
 		collabChat: 'collabChat',
 		calendar: 'calendar',
+	});
+
+	// Server-side recent section codes that have no navigation tab of their own.
+	// They are composition sections: a chat may belong to them in addition to its tab
+	// section. Values differ from RecentTab on purpose: RecentSectionCode.chat is 'chat',
+	// while RecentTab.chat is 'default'.
+	const RecentSectionCode = Object.freeze({
+		chat: 'chat',
+		channel: 'channel',
 	});
 
 	const RecentTabByNavigationTab = Object.freeze({
@@ -30,6 +40,7 @@ jn.define('im/messenger/const/recent', (require, exports, module) => {
 		[NavigationTabId.collab]: RecentTab.collab,
 		[NavigationTabId.channel]: RecentTab.openChannel,
 		[NavigationTabId.task]: RecentTab.tasksTask,
+		[NavigationTabId.vibecodeApp]: RecentTab.vibecodeApp,
 		[NavigationTabId.openlines]: RecentTab.openlines,
 		[NavigationTabId.collabDefault]: RecentTab.collabDefault,
 		[NavigationTabId.collabChat]: RecentTab.collabChat,
@@ -45,6 +56,7 @@ jn.define('im/messenger/const/recent', (require, exports, module) => {
 		[RecentTab.collab]: NavigationTabId.collab,
 		[RecentTab.openChannel]: NavigationTabId.channel,
 		[RecentTab.tasksTask]: NavigationTabId.task,
+		[RecentTab.vibecodeApp]: NavigationTabId.vibecodeApp,
 		[RecentTab.openlines]: NavigationTabId.openlines,
 		[RecentTab.collabDefault]: NavigationTabId.collabDefault,
 		[RecentTab.collabChat]: NavigationTabId.collabChat,
@@ -54,14 +66,28 @@ jn.define('im/messenger/const/recent', (require, exports, module) => {
 	// System folder.code → NavigationTabId. The Open Lines folder rest-code is
 	// 'lines' (backend FolderTable rest-code; domain code is unchanged), which
 	// matches RecentTab.openlines ('lines').
+	// The "All" folder has a tab of its own but no recent section: its content is
+	// resolved into a SET of member sections, so it is absent from RecentTab.
+	// The "Meetings" folder shares NavigationTabId.calendar with the nested meetings tab of a
+	// project: the id is the name of a list of meetings, and the scope is told apart by the
+	// nested navigation being open, not by the id. The hidden 'meetingRoot' source gets no tab.
 	const NavigationTabByFolderCode = Object.freeze({
+		all: NavigationTabId.all,
 		default: NavigationTabId.chats,
 		copilot: NavigationTabId.copilot,
 		collab: NavigationTabId.collab,
 		openChannel: NavigationTabId.channel,
 		tasksTask: NavigationTabId.task,
+		vibecodeApp: NavigationTabId.vibecodeApp,
 		lines: NavigationTabId.openlines,
+		meeting: NavigationTabId.calendar,
 	});
+
+	// Folders the server never lets take a notification rule (`MuteService::setMuted()`): 'all' owns
+	// no rule of its own, the open-channel showcase lists no section of the recent list for a rule
+	// to cover, and the list of open lines ('lines', the rest code of the folder) follows no rule of
+	// a folder. A rule such a folder still carries is ignored on the server and here as well.
+	const UnmutableFolderCodes = Object.freeze(['all', 'openChannel', 'lines']);
 
 	const MessageStatus = Object.freeze({
 		received: 'received',
@@ -78,9 +104,11 @@ jn.define('im/messenger/const/recent', (require, exports, module) => {
 	module.exports = {
 		ChatTypes,
 		RecentTab,
+		RecentSectionCode,
 		RecentTabByNavigationTab,
 		NavigationTabByRecentTab,
 		NavigationTabByFolderCode,
+		UnmutableFolderCodes,
 		MessageStatus,
 		SubTitleIconType,
 	};

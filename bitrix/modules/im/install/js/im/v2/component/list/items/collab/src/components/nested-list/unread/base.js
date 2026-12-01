@@ -1,14 +1,15 @@
 import { type JsonObject } from 'main.core';
-import { type BaseEvent, type EventEmitter } from 'main.core.events';
+import { type EventEmitter } from 'main.core.events';
+import { markRaw } from 'ui.vue3';
 
-import { BaseRecentList, ItemContextMenuMixin } from 'im.v2.component.list.items.base';
+import { BaseRecentList } from 'im.v2.component.list.items.base';
+import { ActiveCallList } from 'im.v2.component.list.items.elements.active-call-list';
 import { RecentEmptyState } from 'im.v2.component.list.items.elements.empty-state';
-import { type ImModelRecentItem } from 'im.v2.model';
+import { type ImModelCallItem, type ImModelRecentItem } from 'im.v2.model';
 import { DraftManager } from 'im.v2.lib.draft';
 import { Notifier } from 'im.v2.lib.notifier';
+import { RecentManager } from 'im.v2.lib.recent';
 import { type BaseRecentService } from 'im.v2.provider.service.recent';
-import { EventType } from 'im.v2.const';
-import { UnreadModeManager } from 'im.v2.lib.unread-mode';
 
 import { ServiceByRecentType } from '../base';
 import { CollabNestedRecentMenu } from '../classes/context-menu';
@@ -16,8 +17,7 @@ import { CollabNestedRecentMenu } from '../classes/context-menu';
 // @vue/component
 export const BaseCollabNestedUnreadList = {
 	name: 'BaseCollabNestedUnreadList',
-	components: { BaseRecentList, RecentEmptyState },
-	mixins: [ItemContextMenuMixin],
+	components: { ActiveCallList, BaseRecentList, RecentEmptyState },
 	props: {
 		parentChatId: {
 			type: Number,
@@ -39,41 +39,31 @@ export const BaseCollabNestedUnreadList = {
 			isLoading: false,
 			isLoadingNextPage: false,
 			firstPageLoaded: false,
+			listIsScrolled: false,
 		};
 	},
 	computed: {
 		collection(): ImModelRecentItem[]
 		{
-			return this.$store.getters['recent/getSortedUnreadCollection']({
-				parentChatId: this.parentChatId,
-				type: this.type,
-			});
+			return this.getUnreadRecentService().getCollection();
+		},
+		pinnedIds(): Set<string>
+		{
+			return RecentManager.getPinnedIds(this.collection);
 		},
 	},
 	async created()
 	{
-		this.contextMenuManager = new CollabNestedRecentMenu({ emitter: this.getEmitter() });
+		this.contextMenuManager = markRaw(new CollabNestedRecentMenu({ emitter: this.getEmitter() }));
 
-		this.clearCollection();
 		await this.loadInitialItems();
 		void DraftManager.getInstance().initDraftHistory();
-
-		this.getEmitter().subscribe(EventType.dialog.onCloseChat, this.onCloseChat);
 	},
 	beforeUnmount()
 	{
 		this.contextMenuManager.destroy();
-
-		this.getEmitter().unsubscribe(EventType.dialog.onCloseChat, this.onCloseChat);
 	},
 	methods: {
-		clearCollection()
-		{
-			this.$store.dispatch('recent/clearUnreadCollection', {
-				parentChatId: this.parentChatId,
-				type: this.type,
-			});
-		},
 		async loadInitialItems()
 		{
 			if (this.firstPageLoaded || this.isLoading)
@@ -90,6 +80,10 @@ export const BaseCollabNestedUnreadList = {
 			this.firstPageLoaded = true;
 			this.isLoading = false;
 		},
+		onListScroll(isScrolled: boolean)
+		{
+			this.listIsScrolled = isScrolled;
+		},
 		async onLoadNextPage()
 		{
 			if (this.isLoadingNextPage || !this.getUnreadRecentService().hasMoreItemsToLoad())
@@ -104,6 +98,10 @@ export const BaseCollabNestedUnreadList = {
 		onSelectChat(dialogId: string)
 		{
 			this.$emit('selectChat', dialogId);
+		},
+		onCallClick({ item }: { item: ImModelCallItem })
+		{
+			this.onSelectChat(item.dialogId);
 		},
 		onItemRightClick(payload: { item: ImModelRecentItem, event: PointerEvent })
 		{
@@ -123,16 +121,6 @@ export const BaseCollabNestedUnreadList = {
 		onCloseMenu()
 		{
 			this.contextMenuManager.close();
-		},
-		onCloseChat(event: BaseEvent<{ dialogId: string }>)
-		{
-			const { dialogId } = event.getData();
-
-			UnreadModeManager.removeItemFromList({
-				recentSections: [this.type],
-				dialogId,
-				parentChatId: this.parentChatId,
-			});
 		},
 		getUnreadRecentService(): BaseRecentService
 		{
@@ -156,15 +144,24 @@ export const BaseCollabNestedUnreadList = {
 	template: `
 		<BaseRecentList
 			:collection="collection"
+			:pinnedIds="pinnedIds"
 			:showMainLoader="isLoading && !firstPageLoaded"
 			:showBottomLoader="isLoadingNextPage"
+			:contextMenuManager="contextMenuManager"
+			@listScroll="onListScroll"
 			@selectChat="onSelectChat"
 			@itemRightClick="onItemRightClick"
-			@itemContextMenu="onItemContextMenu"
 			@closeMenu="onCloseMenu"
 			@loadNextPage="onLoadNextPage"
 			data-test-id="im_container-recent__unread-list"
 		>
+			<template #before-scroll>
+				<ActiveCallList
+					:listIsScrolled="listIsScrolled"
+					:parentChatId="parentChatId"
+					@onCallClick="onCallClick"
+				/>
+			</template>
 			<template #before-list>
 				<slot name="fixed-chats"></slot>
 			</template>

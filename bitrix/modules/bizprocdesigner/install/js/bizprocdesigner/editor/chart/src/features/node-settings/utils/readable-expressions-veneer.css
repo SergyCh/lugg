@@ -1,0 +1,94 @@
+/* The repeated class outweighs the later `!important` field styles of the settings panel. Excluding
+   color from the transition keeps the raw text and the veneer from being visible at the same time
+   and restores the raw text immediately on focus. */
+.bxr-veneer.bxr-veneer.bxr-veneer + input,
+.bxr-veneer.bxr-veneer.bxr-veneer + textarea {
+	transition-property: border, background-color, padding !important;
+}
+
+/* Spellcheck can paint the raw text with `color` even when its fill is transparent. */
+.bxr-veneer.bxr-veneer.bxr-veneer:not(.bxr-raw) + input,
+.bxr-veneer.bxr-veneer.bxr-veneer:not(.bxr-raw) + textarea {
+	color: transparent !important;
+	-webkit-text-fill-color: transparent;
+}
+
+/* The layer lies over the border box of the field, out of flow, in the parent of the field: an
+   element of its own around the field would break the design-system rules written for a control
+   that is a direct child. Its box is set from the field at mount time; its own borders are
+   transparent and its typography is carried over, so a token covers its own code. Clicks pass
+   through everywhere but the tokens — that is what keeps the field editable. */
+.bxr-veneer {
+	position: absolute;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	overflow: hidden;
+	box-sizing: border-box;
+	border-style: solid;
+	border-color: transparent;
+	white-space: pre;
+	pointer-events: none;
+	color: var(--ui-color-base-1);
+}
+
+.bxr-veneer.bxr-multiline {
+	display: block;
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+}
+
+/* Kept after the multiline rule: both selectors weigh the same, so the last one wins. */
+.bxr-veneer.bxr-raw {
+	display: none;
+}
+
+/* The token is filled with the colour of its group in the data inspector, taken from the variables of
+   `design-tokens.css`. Neutral grey is the outbound group: the own data of the node being edited, the
+   document, system variables and parameters. A token is never split by a line break: a half of a chip
+   reads as a chip of its own. */
+.bxr-tok {
+	padding: 0 10px;
+	border-radius: 6px;
+	background: var(--designer-bp-token-bg);
+	color: var(--designer-bp-token-text) !important;
+	white-space: nowrap;
+	cursor: pointer;
+	pointer-events: auto;
+}
+
+/* Inside a field a token never runs past the content box: its tail gives way to an ellipsis. The
+   tokens of the preview share the class and keep plain inline layout. */
+.bxr-veneer .bxr-tok {
+	display: inline-block;
+	flex-shrink: 0;
+	box-sizing: border-box;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	vertical-align: top;
+}
+
+/* The focus ring is drawn inside the token: the layer clips whatever goes past its own bounds, and
+   a ring drawn outside the token would be cut off at the edges of the field. */
+.bxr-tok:focus-visible {
+	outline: 2px solid var(--ui-color-primary);
+	outline-offset: -2px;
+}
+
+.bxr-tok.bxr-node {
+	background: var(--designer-bp-token-inbound-bg);
+}
+
+.bxr-tok.bxr-global {
+	background: var(--designer-bp-token-global-bg);
+}
+
+.bxr-tok.bxr-filter {
+	background: var(--designer-bp-token-filter-bg);
+}
+
+.bxr-tok.bxr-unknown {
+	background: var(--designer-bp-token-unknown-bg);
+	color: var(--designer-bp-token-unknown-text) !important;
+}

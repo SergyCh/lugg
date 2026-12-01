@@ -55,5 +55,5 @@ $MESS["SI_SUM"] = "Somme";
 $MESS["SI_SUM_ORD"] = "Somme de la commande";
 $MESS["SI_SUM_PAID"] = "La facture est réglée";
 $MESS["SI_SUM_PAID1"] = "Payé déjà";
-$MESS["SI_TAX"] = "Impôt";
-$MESS["SI_TAX_SUM"] = "Montant de l'impôt";
+$MESS["SI_TAX"] = "Taxe";
+$MESS["SI_TAX_SUM"] = "Montant de la taxe";

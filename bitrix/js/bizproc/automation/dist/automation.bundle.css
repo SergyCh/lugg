@@ -56,7 +56,8 @@
 .bizproc-automation-status {
 	clear: both;
 	display: block;
-	width: 100%;
+	width: max-content;
+	min-width: 100%;
 	margin: -25px 0 15px 0;
 }
 
@@ -79,6 +80,10 @@
 	position: relative;
 	padding: 0 0 23px 0;
 	box-sizing: border-box;
+}
+
+.bizproc-automation-status-list > .bizproc-automation-status-list-item {
+	width: 190px;
 }
 
 .bizproc-automation-status:last-child .bizproc-automation-status-list-item {
@@ -243,9 +248,12 @@
 	align-items: center;
 	justify-content: center;
 	height: 31px;
+	margin: 0;
 	line-height: 31px;
+	border: none;
 	background-color: rgba(255,255,255,.8);
 	font-size: 13px;
+	font-family: inherit;
 	border-radius: 3px;
 	padding: 0 5px 0 0;
 	position: relative;
@@ -254,6 +262,7 @@
 	text-align: center;
 	transition: .1s;
 	cursor: pointer;
+	appearance: none;
 }
 
 .bizproc-automation-robot-btn-prohibit {
@@ -324,6 +333,78 @@
 .bizproc-automation-btn-add:hover .bizproc-automation-btn-add-text,
 .bizproc-automation-robot-btn-add:hover .bizproc-automation-btn-add-text {
 	max-width: 120px;
+}
+
+.bizproc-automation-robot-btn-add:focus-visible {
+	outline-width: var(--ui-focus-outline-width, 2px);
+	outline-style: solid;
+	outline-color: var(--ui-color-focus-outline, var(--ui-color-link-primary-base, #2066b0));
+	outline-offset: var(--ui-focus-outline-offset, 2px);
+}
+
+.bizproc-automation-robot-add-insertion,
+.bizproc-automation-trigger-add-insertion {
+	position: relative;
+	z-index: 10;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 0;
+	margin: 0;
+	overflow: visible;
+	pointer-events: none;
+}
+
+.bizproc-automation-robot-add-insertion.--last,
+.bizproc-automation-trigger-add-insertion.--last {
+	height: 31px;
+	margin: 0 0 6px 0;
+}
+
+.bizproc-automation-robot-add-insertion.--last {
+	height: 0;
+	margin: 0;
+	transition: height .2s ease, margin .2s ease;
+}
+
+.bizproc-automation-robot-add-insertion.--active.--last,
+.bizproc-automation-robot-add-insertion.--last:focus-within,
+.bizproc-automation-robot-add-insertion.--active:not(.--last) ~ .bizproc-automation-robot-add-insertion.--last,
+.bizproc-automation-robot-add-insertion:focus-within:not(.--last) ~ .bizproc-automation-robot-add-insertion.--last {
+	height: 31px;
+	margin: 0 0 6px 0;
+}
+
+.bizproc-automation-robot-add-insertion ~ *,
+.bizproc-automation-trigger-add-insertion ~ * {
+	transition: translate .2s ease;
+}
+
+.bizproc-automation-robot-add-insertion.--active:not(.--last) ~ :not(.--last),
+.bizproc-automation-robot-add-insertion:focus-within:not(.--last) ~ :not(.--last),
+.bizproc-automation-trigger-add-insertion.--active:not(.--last) ~ :not(.--last),
+.bizproc-automation-trigger-add-insertion:focus-within:not(.--last) ~ :not(.--last) {
+	translate: 0 37px;
+}
+
+.bizproc-automation-robot-add-insertion .bizproc-automation-robot-btn-add,
+.bizproc-automation-trigger-add-insertion .bizproc-automation-robot-btn-add {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	padding: 0;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity .2s, background-color .1s, box-shadow .1s;
+}
+
+.bizproc-automation-robot-add-insertion.--active .bizproc-automation-robot-btn-add,
+.bizproc-automation-robot-add-insertion:focus-within .bizproc-automation-robot-btn-add,
+.bizproc-automation-trigger-add-insertion.--active .bizproc-automation-robot-btn-add,
+.bizproc-automation-trigger-add-insertion:focus-within .bizproc-automation-robot-btn-add {
+	opacity: 1;
+	pointer-events: auto;
 }
 
 .bizpoc-automation-body .ui-side-panel-wrap-title-item {
@@ -650,6 +731,7 @@
 	z-index: 9;
 	display: block;
 	margin: 0 4px 0 0;
+	overflow-anchor: none;
 }
 
 
@@ -1286,6 +1368,10 @@
 
 .bizproc-automation-robot-information.--complete {
 	background-image: url("data:image/svg+xml,%3Csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M9.60186 19.0176C9.48536 19.1312 9.2996 19.1312 9.1831 19.0176L3.33187 13.3151C3.17077 13.1581 3.17077 12.8992 3.33186 12.7422L4.98285 11.1332C5.13818 10.9818 5.38587 10.9818 5.5412 11.1332L9.39248 14.8866L18.459 6.05052C18.6143 5.89914 18.862 5.89914 19.0174 6.05052L20.6683 7.65954C20.8294 7.81654 20.8294 8.07546 20.6683 8.23246L9.60186 19.0176Z' fill='%2394C400'/%3E%3C/svg%3E%0A");
+}
+
+.bizproc-automation-robot-information.--skipped {
+	background-image: url("data:image/svg+xml,%3Csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M5 6.5L11.5 12L5 17.5V6.5ZM12.5 6.5L19 12L12.5 17.5V6.5Z' fill='%23A8ADB4'/%3E%3C/svg%3E%0A");
 }
 
 .bizproc-automation-robot-information.--errors {

@@ -1,0 +1,18 @@
+<?php
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SECTION_EMPTY_DESCRIPTION'] = "Hier ist es noch leer.\nFügen Sie eine Nachricht aus dem Chat hinzu oder nutzen Sie die Schaltfläche unten";
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SECTION_ERROR_ACCESS_DENIED'] = 'Sie haben nicht genügend Rechte, um Nachrichten in diesem Chat zu senden.';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SECTION_ERROR_BUTTON_RETRY'] = 'Erneut versuchen';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SECTION_ERROR_DESCRIPTION'] = 'Versuchen Sie es erneut oder prüfen Sie Ihre Internetverbindung';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SECTION_ERROR_NOT_FOUND'] = 'Diese geplante Nachricht wurde bereits gesendet oder gelöscht';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SECTION_ERROR_SENDING_FAILED'] = 'Die Nachricht wurde nicht gesendet. Bitte versuchen Sie es erneut';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SECTION_ERROR_TITLE'] = 'Nachrichten konnten nicht geladen werden';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SECTION_ITEM_FAILED'] = 'Nicht gesendet';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SECTION_ITEM_MENU_COPY'] = 'Kopieren';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SECTION_ITEM_MENU_DELETE'] = 'Löschen';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SECTION_ITEM_MENU_RESCHEDULE'] = 'Zeit ändern';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SECTION_ITEM_MENU_SEND_NOW'] = 'Jetzt senden';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SECTION_ITEM_SENDING'] = 'Wird gesendet';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SECTION_TITLE'] = 'Geplante Nachrichten';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SECTION_TOAST_COPIED'] = 'Text kopiert';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SECTION_TOAST_DELETED'] = 'Nachricht wurde gelöscht';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SECTION_TOAST_SENT'] = 'Nachricht gesendet';

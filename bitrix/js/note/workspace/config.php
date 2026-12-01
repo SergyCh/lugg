@@ -10,7 +10,9 @@ return [
 	'rel' => [
 		'main.core',
 		'main.core.events',
+		'main.date',
 		'note.analytics',
+		'note.client',
 		'note.editor',
 		'note.permissions',
 		'note.sidebar',
@@ -18,6 +20,7 @@ return [
 		'note.ui.collection-picker',
 		'note.ui.document-history',
 		'note.ui.document-list',
+		'note.ui.notify',
 		'note.ui.theme-context',
 		'ui.buttons',
 		'ui.design-tokens.air',

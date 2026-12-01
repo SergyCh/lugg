@@ -1,3 +1,2 @@
-<?
-$MESS["EVENT_CALENDAR"] = "Calendrier d'évènements";
-?>
+<?php
+$MESS["EVENT_CALENDAR"] = "Calendrier d'événements";

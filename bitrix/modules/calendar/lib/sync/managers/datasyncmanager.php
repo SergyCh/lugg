@@ -415,7 +415,10 @@ class DataSyncManager
 			{
 				$eventIdList = $this->getAllEventByParentId($child['EVENT_ID']);
 
-				EventTable::updateMulti($eventIdList, ['DELETED' => 'Y']);
+				EventTable::updateMulti($eventIdList, [
+					'DELETED' => 'Y',
+					'TIMESTAMP_X' => new DateTime(),
+				]);
 
 				EventConnectionTable::delete($child['EVENT_CONNECTION_ID']);
 			}

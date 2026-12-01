@@ -1,0 +1,25 @@
+<?php
+$MESS['IM_PLAYER_BAR_ACTION_CLOSE'] = 'Player schließen';
+$MESS['IM_PLAYER_BAR_ACTION_DOWNLOAD'] = 'Herunterladen';
+$MESS['IM_PLAYER_BAR_ACTION_GO_TO_MESSAGE'] = 'Zur Nachricht wechseln';
+$MESS['IM_PLAYER_BAR_ACTION_PAUSE'] = 'Pausieren';
+$MESS['IM_PLAYER_BAR_ACTION_PLAY'] = 'Abspielen';
+$MESS['IM_PLAYER_BAR_ACTION_RATE'] = 'Wiedergabegeschwindigkeit #RATE#';
+$MESS['IM_PLAYER_BAR_ACTION_RETRY'] = 'Erneut versuchen';
+$MESS['IM_PLAYER_BAR_PROGRESS'] = 'Wiedergabeposition';
+$MESS['IM_PLAYER_BAR_PROGRESS_VALUE'] = '#CURRENT# von #TOTAL#';
+$MESS['IM_PLAYER_BAR_REGION'] = 'Miniplayer';
+$MESS['IM_PLAYER_BAR_SOURCE_IN_CHAT'] = 'im Chat';
+$MESS['IM_PLAYER_BAR_SOURCE_NAME'] = '#TYPE#, #AUTHOR# im Chat #CHAT#';
+$MESS['IM_PLAYER_BAR_SOURCE_NAME_WITHOUT_CHAT'] = '#TYPE#, #AUTHOR#';
+$MESS['IM_PLAYER_BAR_STATE_ACCESS_DENIED'] = 'Kein Zugriff auf den Chat mit dieser Aufnahme';
+$MESS['IM_PLAYER_BAR_STATE_FILE_DELETED'] = 'Aufnahme gelöscht';
+$MESS['IM_PLAYER_BAR_STATE_FILE_PROCESSING'] = 'Aufnahme wird noch verarbeitet';
+$MESS['IM_PLAYER_BAR_STATE_LOADING'] = 'Wird geladen';
+$MESS['IM_PLAYER_BAR_STATE_LOADING_ERROR'] = 'Aufnahme konnte nicht geladen werden';
+$MESS['IM_PLAYER_BAR_STATE_MESSAGE_DELETED'] = 'Nachricht mit der Aufnahme gelöscht';
+$MESS['IM_PLAYER_BAR_STATE_QUEUE_ENDED'] = 'Keine weiteren Aufnahmen im Chat';
+$MESS['IM_PLAYER_BAR_STATE_UNSUPPORTED_FORMAT'] = 'Aufnahmeformat wird nicht unterstützt';
+$MESS['IM_PLAYER_BAR_TRACK_TYPE_AUDIO_FILE'] = 'Audiodatei';
+$MESS['IM_PLAYER_BAR_TRACK_TYPE_VIDEO_NOTE'] = 'Videonotiz';
+$MESS['IM_PLAYER_BAR_TRACK_TYPE_VOICE_NOTE'] = 'Sprachnachricht';

@@ -320,6 +320,7 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 				>
 					<button
 						class="tasks-popup-button-quote__action"
+						:data-testid="action.testId"
 						@click="handleClickButton(action)"
 					>
 						<div class="tasks-popup-button-quote__action-bg"></div>

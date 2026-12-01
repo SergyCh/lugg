@@ -1,2 +1,1233 @@
-this.BX=this.BX||{},function(e,t,r,n,i,o,s){"use strict";function a(e,t){var r="undefined"!=typeof Symbol&&e[Symbol.iterator]||e["@@iterator"];if(!r){if(Array.isArray(e)||(r=function(e,t){if(!e)return;if("string"==typeof e)return u(e,t);var r=Object.prototype.toString.call(e).slice(8,-1);"Object"===r&&e.constructor&&(r=e.constructor.name);if("Map"===r||"Set"===r)return Array.from(e);if("Arguments"===r||/^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(r))return u(e,t)}(e))||t&&e&&"number"==typeof e.length){r&&(e=r);var n=0,i=function(){};return{s:i,n:function(){return n>=e.length?{done:!0}:{done:!1,value:e[n++]}},e:function(e){throw e},f:i}}throw new TypeError("Invalid attempt to iterate non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.")}var o,s=!0,a=!1;return{s:function(){r=r.call(e)},n:function(){var e=r.next();return s=e.done,e},e:function(e){a=!0,o=e},f:function(){try{s||null==r.return||r.return()}finally{if(a)throw o}}}}function u(e,t){(null==t||t>e.length)&&(t=e.length);for(var r=0,n=new Array(t);r<t;r++)n[r]=e[r];return n}function c(e,t){var r=Object.keys(e);if(Object.getOwnPropertySymbols){var n=Object.getOwnPropertySymbols(e);t&&(n=n.filter((function(t){return Object.getOwnPropertyDescriptor(e,t).enumerable}))),r.push.apply(r,n)}return r}var d={props:{},mounted:function(){o.EventEmitter.subscribe("BX.UI.AccessRights.V2:onSectionHeaderClick",this.handleOnSectionHeaderClick),o.EventEmitter.subscribe("BX.UI.AccessRights.V2:onRightClick",this.handleOnRightClick),o.EventEmitter.subscribe("BX.UI.AccessRights.V2:onRightDelete",this.handleOnRightDelete),o.EventEmitter.subscribe("BX.UI.AccessRights.V2:additionalRightData",this.getRightDataForSave),o.EventEmitter.subscribe("BX.UI.AccessRights.V2:afterSave",this.afterSaveRights),o.EventEmitter.subscribe("BX.UI.AccessRights.V2:onResetState",this.handleResetState),o.EventEmitter.subscribe("BIConnector.GroupPopup:onGroupUpdated",this.handleGroupChange),o.EventEmitter.subscribe("BIConnector.GroupPopup:onPopupClose",this.handleGroupPopupClose),o.EventEmitter.subscribe("BIConnector.GroupPopup.DashboardScopeSelector:onDialogHide",this.handleDashboardScopeSelectorClose),o.EventEmitter.subscribe("BIConnector.GroupPopup.ScopeSelector:onDialogHide",this.handleScopeSelectorClose),o.EventEmitter.subscribe("BIConnector.GroupPopup.DashboardSelector:onDialogHide",this.handleDashboardListEdit),o.EventEmitter.subscribe("BIConnector.GroupPopup.DashboardList:onDashboardRemove",this.handleDashboardListEdit)},beforeUnmount:function(){o.EventEmitter.unsubscribe("BX.UI.AccessRights.V2:onSectionHeaderClick",this.handleOnSectionHeaderClick),o.EventEmitter.unsubscribe("BX.UI.AccessRights.V2:onRightClick",this.handleOnRightClick),o.EventEmitter.unsubscribe("BX.UI.AccessRights.V2:onRightDelete",this.handleOnRightDelete),o.EventEmitter.unsubscribe("BX.UI.AccessRights.V2:additionalRightData",this.getRightDataForSave),o.EventEmitter.unsubscribe("BX.UI.AccessRights.V2:afterSave",this.afterSaveRights),o.EventEmitter.unsubscribe("BX.UI.AccessRights.V2:onResetState",this.handleResetState),o.EventEmitter.unsubscribe("BIConnector.GroupPopup:onGroupUpdated",this.handleGroupChange),o.EventEmitter.unsubscribe("BIConnector.GroupPopup:onPopupClose",this.handleGroupPopupClose),o.EventEmitter.unsubscribe("BIConnector.GroupPopup.DashboardScopeSelector:onDialogHide",this.handleDashboardScopeSelectorClose),o.EventEmitter.unsubscribe("BIConnector.GroupPopup.ScopeSelector:onDialogHide",this.handleScopeSelectorClose),o.EventEmitter.unsubscribe("BIConnector.GroupPopup.DashboardSelector:onDialogHide",this.handleDashboardListEdit),o.EventEmitter.unsubscribe("BIConnector.GroupPopup.DashboardList:onDashboardRemove",this.handleDashboardListEdit)},computed:{},methods:{handleDashboardScopeSelectorClose:function(e){var t;null!==(t=e.getData())&&void 0!==t&&t.isScopeListEdited&&n.PermissionsAnalytics.sendGroupDashboardScopeEditAnalytics(n.PermissionsAnalyticsSource.permissionsSlider)},handleDashboardListEdit:function(e){var t;null!==(t=e.getData())&&void 0!==t&&t.isDashboardListEdited&&n.PermissionsAnalytics.sendGroupDashboardEditAnalytics(n.PermissionsAnalyticsSource.permissionsSlider)},handleScopeSelectorClose:function(e){var t;null!==(t=e.getData())&&void 0!==t&&t.isScopeListEdited&&n.PermissionsAnalytics.sendGroupScopeEditAnalytics(n.PermissionsAnalyticsSource.permissionsSlider)},handleGroupPopupClose:function(e){var t=e.getData(),r=null==t?void 0:t.group,i=null==t?void 0:t.isTitleEdited,o=null==t?void 0:t.isDashboardListEdited,s=null==t?void 0:t.isScopeListEdited;r&&(i||o||s)&&n.PermissionsAnalytics.sendGroupActionAnalytics(n.PermissionsAnalyticsSource.permissionsSlider,!1,o,s)},handleOnSectionHeaderClick:function(e){n.PermissionsAnalytics.sendClickGroupActionAnalytics(n.PermissionsAnalyticsSource.permissionsSlider,!0);var t=e.getData();if("SECTION_RIGHTS_GROUP"===t.section.sectionCode){for(var i=new Set(t.section.rights.keys()),a=0;i.has("new_G".concat(a));)a++;var u="new_G".concat(a),d=function(e){for(var t=1;t<arguments.length;t++){var r=null!=arguments[t]?arguments[t]:{};t%2?c(Object(r),!0).forEach((function(t){babelHelpers.defineProperty(e,t,r[t])})):Object.getOwnPropertyDescriptors?Object.defineProperties(e,Object.getOwnPropertyDescriptors(r)):c(Object(r)).forEach((function(t){Object.defineProperty(e,t,Object.getOwnPropertyDescriptor(r,t))}))}return e}({},this.$store.getters.newGroupPermissions);d.id=u;var l={id:d.id,name:this.$Bitrix.Loc.getMessage("BI_GROUP_NEW_TITLE"),type:r.GroupType.custom,dashboardIds:[],scopes:[]};this.$store.commit("addGroup",l),o.EventEmitter.emit("BX.UI.AccessRights.V2:addRight",{guid:this.$store.getters.appGuid,sectionCode:"SECTION_RIGHTS_GROUP",right:d}),this.right=d,r.DashboardGroup.open({groupId:s.Runtime.clone(d.id),groups:s.Runtime.clone(this.$store.getters.groups),dashboards:s.Runtime.clone(this.$store.getters.dashboards),saveEnabled:!1,user:this.$store.getters.user})}},handleOnRightClick:function(e){n.PermissionsAnalytics.sendClickGroupActionAnalytics(n.PermissionsAnalyticsSource.permissionsSlider,!1);var t=e.getData();if(t.right){this.right=t.right;var i=t.right.id;r.DashboardGroup.open({groupId:s.Runtime.clone(i),groups:s.Runtime.clone(this.$store.getters.groups),dashboards:s.Runtime.clone(this.$store.getters.dashboards),saveEnabled:!1,user:this.$store.getters.user})}},handleOnRightDelete:function(e){n.PermissionsAnalytics.sendGroupDeleteAnalytics(n.PermissionsAnalyticsSource.permissionsSlider);var t=e.getData();t.right&&this.$store.commit("deleteGroup",t.right.id)},handleGroupChange:function(e){var t,r,n=null===(t=e.getData())||void 0===t?void 0:t.group,i=null===(r=e.getData())||void 0===r?void 0:r.dashboards;if(n||i){var a=this.right;a&&(this.$store.commit("updateGroup",{group:n,dashboards:i}),o.EventEmitter.emit("BX.UI.AccessRights.V2:updateRightTitle",{guid:this.$store.getters.appGuid,sectionCode:"SECTION_RIGHTS_GROUP",rightId:a.id,rightTitle:n.name}),o.EventEmitter.emit("BX.UI.AccessRights.V2:updateRightSubtitle",{guid:this.$store.getters.appGuid,sectionCode:"SECTION_RIGHTS_GROUP",rightId:a.id,rightSubtitle:s.Loc.getMessagePlural("BI_GROUP_SUBTITLE",n.dashboardIds.length,{"#COUNT#":n.dashboardIds.length})}))}},getRightDataForSave:function(e){var t=e.getData();if(t.right){var r=t.right.id,n=this.$store.getters.groupForSave(r);n&&(t.additionalRightData={group:n},e.setCompatData(t))}return e},afterSaveRights:function(e){var t,r=this,n=e.getData();if(n.accessRights){var i,o,s,u,c,d=babelHelpers.toConsumableArray(null!==(i=null===(o=n.accessRights)||void 0===o||null===(s=o.get("SECTION_RIGHTS_GROUP"))||void 0===s||null===(u=s.rights)||void 0===u?void 0:u.values())&&void 0!==i?i:[]),l=new Set(d.map((function(e){return e.id}))),h=new Set,p=this.$store.getters.groups,f=a(this.$store.getters.groups);try{for(f.s();!(c=f.n()).done;){var g=c.value;h.add(g.id)}}catch(e){f.e(e)}finally{f.f()}var b=p.filter((function(e){return!l.has(e.id)})),v=d.filter((function(e){return!h.has(e.id)}));if(b.length>0&&v.length>0){var m,S=a(b);try{var E=function(){var e=m.value,t=v.filter((function(t){return t.title===e.name})).map((function(e){return e.id}));1===t.length?r.$store.commit("updateGroupId",{oldId:e.id,newId:t[0]}):window.location.reload()};for(S.s();!(m=S.n()).done;)E()}catch(e){S.e(e)}finally{S.f()}}this.$store.commit("setStateAsInitial")}null!==(t=parent)&&void 0!==t&&t.BX&&parent.BX.Event.EventEmitter.emit("BIConnector.AccessRights:onRightsSaved")},handleResetState:function(){this.$store.commit("resetState")}},template:"<template/>"};function l(e,t){var r="undefined"!=typeof Symbol&&e[Symbol.iterator]||e["@@iterator"];if(!r){if(Array.isArray(e)||(r=function(e,t){if(!e)return;if("string"==typeof e)return h(e,t);var r=Object.prototype.toString.call(e).slice(8,-1);"Object"===r&&e.constructor&&(r=e.constructor.name);if("Map"===r||"Set"===r)return Array.from(e);if("Arguments"===r||/^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(r))return h(e,t)}(e))||t&&e&&"number"==typeof e.length){r&&(e=r);var n=0,i=function(){};return{s:i,n:function(){return n>=e.length?{done:!0}:{done:!1,value:e[n++]}},e:function(e){throw e},f:i}}throw new TypeError("Invalid attempt to iterate non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.")}var o,s=!0,a=!1;return{s:function(){r=r.call(e)},n:function(){var e=r.next();return s=e.done,e},e:function(e){a=!0,o=e},f:function(){try{s||null==r.return||r.return()}finally{if(a)throw o}}}}function h(e,t){(null==t||t>e.length)&&(t=e.length);for(var r=0,n=new Array(t);r<t;r++)n[r]=e[r];return n}var p=function(){function e(){babelHelpers.classCallCheck(this,e)}return babelHelpers.createClass(e,null,[{key:"buildStore",value:function(t){return e.initialGroups=s.Runtime.clone(t.groups),e.initialDashboards=s.Runtime.clone(t.dashboards),i.createStore({state:function(){return t},mutations:{addGroup:function(e,t){e.groups.push(t)},updateGroup:function(t,r){var n=r.group,i=r.dashboards,o=t.groups.findIndex((function(e){return e.id===n.id}));if(!(o<0)){var s=t.groups[o];s.name=n.name,s.scopes=n.scopes,s.dashboardIds=n.dashboardIds,t.dashboards=i,e.checkModifiedGroups(t.groups,t.dashboards,t.appGuid)}},updateGroupId:function(e,t){var r=e.groups.find((function(e){return e.id===t.oldId}));r&&(r.id=t.newId)},deleteGroup:function(e,t){e.groups=e.groups.filter((function(e){return e.id!==t}))},resetState:function(t){t.groups=e.initialGroups,t.dashboards=e.initialDashboards},setStateAsInitial:function(t){e.initialGroups=t.groups,e.initialDashboards=t.dashboards}},getters:{user:function(e){return e.user},newGroupPermissions:function(e){return e.newGroupPermissions},groups:function(e){return e.groups},group:function(e){return function(t){var r=s.Runtime.clone(e.groups.find((function(e){return e.id===t})));return r||null}},groupForSave:function(e){return function(t){var r=s.Runtime.clone(e.groups.find((function(e){return e.id===t})));if(!r)return null;r.dashboards=[];var n,i=l(r.dashboardIds);try{for(i.s();!(n=i.n()).done;){var o=n.value;r.dashboards.push(e.dashboards.get(o))}}catch(e){i.e(e)}finally{i.f()}return delete r.dashboardIds,r}},dashboards:function(e){return e.dashboards},dashboardScopes:function(e){return function(t){var r,n;return null!==(r=null===(n=e.dashboards.get(t))||void 0===n?void 0:n.scopes)&&void 0!==r?r:null}},appGuid:function(e){return e.appGuid}}})}},{key:"checkModifiedGroups",value:function(t,r,n){var i,s=new Set,a=l(t);try{var u=function(){var t=i.value,r=e.initialGroups.find((function(e){return e.id===t.id}));return r?t.name!==r.name||r.dashboardIds.length!==t.dashboardIds.length?(s.add(t.id),"continue"):void(e.areSetsEqual(new Set(r.scopes.map((function(e){return e.code}))),new Set(t.scopes.map((function(e){return e.code}))))||s.add(t.id)):(s.add(t.id),"continue")};for(a.s();!(i=a.n()).done;)u()}catch(e){a.e(e)}finally{a.f()}var c,d=new Set,h=l(r.values());try{for(h.s();!(c=h.n()).done;){var p=c.value,f=e.initialDashboards.get(p.id);f?e.areSetsEqual(new Set(f.scopes.map((function(e){return e.code}))),new Set(p.scopes.map((function(e){return e.code}))))||d.add(p.id):d.add(p.id)}}catch(e){h.e(e)}finally{h.f()}var g,b=l(t);try{for(b.s();!(g=b.n()).done;){var v,m=g.value,S=!1,E=l(m.dashboardIds);try{for(E.s();!(v=E.n()).done;){var y=v.value;S=S||d.has(y)}}catch(e){E.e(e)}finally{E.f()}o.EventEmitter.emit("BX.UI.AccessRights.V2:markRightAsModified",{guid:n,sectionCode:"SECTION_RIGHTS_GROUP",rightId:m.id,isModified:s.has(m.id)||S})}}catch(e){b.e(e)}finally{b.f()}}},{key:"areSetsEqual",value:function(e,t){if(e.size!==t.size)return!1;var r,n=l(e);try{for(n.s();!(r=n.n()).done;){var i=r.value;if(!t.has(i))return!1}}catch(e){n.e(e)}finally{n.f()}return!0}}]),e}(),f=function(){function e(){babelHelpers.classCallCheck(this,e)}return babelHelpers.createClass(e,null,[{key:"init",value:function(e){var r=e.newGroupPermissions,n=e.dashboardGroups,i=e.dashboards,o=e.user,s=e.appGuid,a={groups:n,dashboards:new Map(Object.entries(i).map((function(e){var t=babelHelpers.slicedToArray(e,2),r=t[0],n=t[1];return[Number(r),n]}))),newGroupPermissions:r,appGuid:s,user:o},u=t.BitrixVue.createApp({name:"BIConnectorRights",data:function(){return{}},components:{PermissionsApp:d},computed:{componentName:function(){return d}},template:"\n\t\t\t\t<PermissionsApp/>\n\t\t\t"}),c=p.buildStore(a);u.use(c),u.mount("#bx-biconnector-role-main2")}}]),e}();e.Permissions=f}(this.BX.BIConnector=this.BX.BIConnector||{},BX.Vue3,BX.BIConnector,BX.BIConnector,BX.Vue3.Vuex,BX.Event,BX);
+/* eslint-disable */
+this.BX = this.BX || {};
+(function (exports, ui_vue3, biconnector_dashboardGroup, main_core, main_core_events, biconnector_tableGroup, biconnector_apacheSupersetAnalytics, biconnector_tableAccessPopup, ui_vue3_vuex) {
+	'use strict';
+
+	// The values repeat the constants PermissionConfig::SECTION_* of the server: a row of the matrix is
+	// told from a row of another section by them, and the table of contents scrolls the screen by them.
+	const SectionCode = Object.freeze({
+		mainRights: 'SECTION_RIGHTS_MAIN',
+		dashboardGroup: 'SECTION_RIGHTS_GROUP',
+		tableGroup: 'SECTION_RIGHTS_TABLE_GROUP'
+	});
+
+	/**
+	 * The walk over the roles and the values of their rows, shared by the mirrors of the screen and the collection of
+	 * the values of the tables, and the layers the mirrors keep by [role, row].
+	 */
+
+	/**
+	 * Takes the roles or the rows of a role as the template passes them (a list) or as the widget keeps them (a map).
+	 */
+	function toList(collection) {
+		if (collection instanceof Map) {
+			return [...collection.values()];
+		}
+		if (Array.isArray(collection)) {
+			return collection;
+		}
+		return collection ? Object.values(collection) : [];
+	}
+
+	/**
+	 * The values of a row: the template gives `value` (one or a list), the widget gives `values` (a list or a set).
+	 */
+	function getRowValues(accessRight) {
+		const raw = accessRight?.values ?? accessRight?.value;
+		const values = Array.isArray(raw) || raw instanceof Set ? [...raw] : [raw];
+		return values.filter(value => value !== null && value !== undefined).map(String);
+	}
+	function layerKey(userGroupId, rowKey) {
+		return JSON.stringify([String(userGroupId), String(rowKey)]);
+	}
+	function cloneLayer(layer) {
+		return new Map([...layer].map(([key, items]) => [key, [...items]]));
+	}
+
+	/**
+	 * Repeats the entries of one role for another in a layer keyed by [role, ...]: the entries the copy had are dropped.
+	 */
+	function copyCurrent(layer, sourceUserGroupId, userGroupId) {
+		const source = String(sourceUserGroupId);
+		const target = String(userGroupId);
+		const copied = new Map();
+		for (const [key, items] of layer) {
+			const [owner, ...rest] = JSON.parse(key);
+			if (owner !== target) {
+				copied.set(key, items);
+			}
+			if (owner === source) {
+				copied.set(JSON.stringify([target, ...rest]), [...items]);
+			}
+		}
+		return copied;
+	}
+
+	// Row of a stored group of tables: T<group id>, the recognizer repeats the server one.
+	const GROUP_ROW_ID_PATTERN = /^T(0|[1-9]\d*)$/;
+
+	// Row of a table under the row of its group: T<group id>:<table code>, the recognizer repeats the server one.
+	const TABLE_ROW_ID_PATTERN = /^T(0|[1-9]\d*):(.+)$/s;
+
+	// Value of a table row that follows the rights of its group.
+	const INHERIT_VALUE = '-1';
+	function parseTableRowId(rightId) {
+		const matches = String(rightId).match(TABLE_ROW_ID_PATTERN);
+		if (!matches) {
+			return null;
+		}
+		return {
+			groupRightId: `T${matches[1]}`,
+			tableCode: matches[2]
+		};
+	}
+	function isTableRowId(rightId) {
+		return parseTableRowId(rightId) !== null;
+	}
+	function isGroupRowId(rightId) {
+		return GROUP_ROW_ID_PATTERN.test(String(rightId));
+	}
+
+	/**
+	 * Groups the ids of the table rows by the table: a table in several groups has a row in each of them.
+	 */
+	function collectTableRowIds(rightIds) {
+		const result = {};
+		for (const rightId of rightIds) {
+			const parsed = parseTableRowId(rightId);
+			if (parsed) {
+				result[parsed.tableCode] ??= [];
+				result[parsed.tableCode].push(String(rightId));
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * Rows of the tables of a group, built from the row the server gives as a pattern: ordered by the title of the
+	 * table and then by its code, the way the server orders them.
+	 */
+	function buildTableRows(pattern, groupRightId, tableCodes, tableTitles) {
+		const titleOf = tableCode => String(tableTitles[tableCode] ?? tableCode);
+		const collator = new Intl.Collator(undefined, {
+			numeric: true,
+			sensitivity: 'base'
+		});
+		const codes = [...new Set(tableCodes.map(String))].sort((left, right) => collator.compare(titleOf(left), titleOf(right)) || (left < right ? -1 : Number(left > right)));
+		return codes.map(tableCode => ({
+			...main_core.Runtime.clone(pattern),
+			id: `${groupRightId}:${tableCode}`,
+			title: titleOf(tableCode),
+			subtitle: tableCode,
+			group: groupRightId
+		}));
+	}
+
+	/**
+	 * Values the roles have for the tables, taken from the rows of the tables. The roles come either the way the server
+	 * gives them (accessRights is a list of { id, value }) or the way the widget keeps them (accessRights is a map of
+	 * { values }, the server may give one row in several items). The rows of one table hold the same value, so the
+	 * first row is taken.
+	 */
+	function collectTableValues(userGroups) {
+		const result = {};
+		for (const userGroup of toList(userGroups)) {
+			const userGroupId = String(userGroup?.id);
+			const takenRowIds = {};
+			for (const right of toList(userGroup?.accessRights)) {
+				const tableCode = parseTableRowId(right?.id)?.tableCode;
+				if (!tableCode) {
+					continue;
+				}
+				takenRowIds[tableCode] ??= String(right.id);
+				if (takenRowIds[tableCode] !== String(right.id)) {
+					continue;
+				}
+				const values = getRowValues(right);
+				if (values.length > 0) {
+					result[tableCode] ??= {};
+					result[tableCode][userGroupId] = [...new Set([...(result[tableCode][userGroupId] ?? []), ...values])];
+				}
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * Rules of rows of the table cells of the roles, kept aside of the widget: a mass action of a column sets the rows
+	 * to values without rules, and the mirror gives them back. The saved layer comes from the server, the current one
+	 * follows the popup and the changes with rules; the reset of the screen copies the saved layer into the current one.
+	 */
+	class CellRulesMirror {
+		saved = new Map();
+		current = new Map();
+
+		/**
+		 * Takes the roles as the template passes them (a list with lists of values) or as the widget hands them back
+		 * after the save (a map of roles with maps of values).
+		 */
+		loadSaved(userGroups) {
+			const saved = new Map();
+			for (const userGroup of toList(userGroups)) {
+				for (const accessRight of toList(userGroup?.accessRights)) {
+					const tableRow = parseTableRowId(accessRight?.id);
+					if (!tableRow) {
+						continue;
+					}
+					const key = layerKey(userGroup.id, tableRow.tableCode);
+					const ruleIds = saved.get(key) ?? [];
+					// the rows of one table carry one set, a row repeated in the list adds its values to the previous one
+					for (const ruleId of CellRulesMirror.getRuleIds(getRowValues(accessRight))) {
+						if (!ruleIds.includes(ruleId)) {
+							ruleIds.push(ruleId);
+						}
+					}
+					saved.set(key, ruleIds);
+				}
+			}
+			this.saved = saved;
+		}
+		resetToSaved() {
+			this.current = cloneLayer(this.saved);
+		}
+		get(userGroupId, tableCode) {
+			return [...(this.current.get(layerKey(userGroupId, tableCode)) ?? [])];
+		}
+		set(userGroupId, tableCode, ruleIds) {
+			this.current.set(layerKey(userGroupId, tableCode), [...ruleIds]);
+		}
+
+		/**
+		 * A copy of a role gets the current rules of its source; it is not saved, so the saved layer knows nothing of it.
+		 */
+		copyUserGroup(sourceUserGroupId, userGroupId) {
+			this.current = copyCurrent(this.current, sourceUserGroupId, userGroupId);
+		}
+		static getRuleIds(values) {
+			const ruleIds = [];
+			for (const value of values) {
+				const ruleId = biconnector_tableAccessPopup.parseRuleValue(String(value));
+				if (ruleId !== null && !ruleIds.includes(ruleId)) {
+					ruleIds.push(ruleId);
+				}
+			}
+			return ruleIds;
+		}
+	}
+
+	// The recognizer repeats the server one (/^T(0|[1-9]\d*)$/D) and adds the new_T<N> placeholder of an unsaved row.
+	const TABLE_RIGHT_ID_PATTERN = /^(new_)?T(0|[1-9]\d*)$/;
+	const NEW_TABLE_RIGHT_ID_PREFIX = 'new_T';
+	const SET_GROUP_ROWS_EVENT = 'BX.UI.AccessRights.V2:setGroupRows';
+	// Tables of a role whose rows are being synchronized: the changes the copies report back are not repeated again.
+	const syncingTableCells = new Set();
+
+	// The widget copies a role without onValueChange: the copy of the role is told by this event alone.
+	const USER_GROUP_COPY_EVENT = 'BX.UI.AccessRights.V2:onUserGroupCopy';
+	const PermissionsApp = {
+		props: {},
+		mounted() {
+			main_core_events.EventEmitter.subscribe('BX.UI.AccessRights.V2:onSectionHeaderClick', this.handleOnSectionHeaderClick);
+			main_core_events.EventEmitter.subscribe('BX.UI.AccessRights.V2:onRightClick', this.handleOnRightClick);
+			main_core_events.EventEmitter.subscribe('BX.UI.AccessRights.V2:onRightDelete', this.handleOnRightDelete);
+			main_core_events.EventEmitter.subscribe('BX.UI.AccessRights.V2:additionalRightData', this.getRightDataForSave);
+			main_core_events.EventEmitter.subscribe('BX.UI.AccessRights.V2:afterSave', this.afterSaveRights);
+			main_core_events.EventEmitter.subscribe('BX.UI.AccessRights.V2:onResetState', this.handleResetState);
+			main_core_events.EventEmitter.subscribe('BX.UI.AccessRights.V2:onValueChange', this.handleValueChange);
+			main_core_events.EventEmitter.subscribe('BX.UI.AccessRights.V2:onValueClick', this.handleValueClick);
+			main_core_events.EventEmitter.subscribe(USER_GROUP_COPY_EVENT, this.handleUserGroupCopy);
+			main_core_events.EventEmitter.subscribe('BIConnector.GroupPopup:onGroupUpdated', this.handleGroupChange);
+			main_core_events.EventEmitter.subscribe('BIConnector.GroupPopup:onPopupClose', this.handleGroupPopupClose);
+			main_core_events.EventEmitter.subscribe('BIConnector.GroupPopup.DashboardScopeSelector:onDialogHide', this.handleDashboardScopeSelectorClose);
+			main_core_events.EventEmitter.subscribe('BIConnector.GroupPopup.ScopeSelector:onDialogHide', this.handleScopeSelectorClose);
+			main_core_events.EventEmitter.subscribe('BIConnector.GroupPopup.DashboardSelector:onDialogHide', this.handleDashboardListEdit);
+			main_core_events.EventEmitter.subscribe('BIConnector.GroupPopup.DashboardList:onDashboardRemove', this.handleDashboardListEdit);
+			main_core_events.EventEmitter.subscribe('BIConnector.TableGroupPopup:onGroupUpdated', this.handleTableGroupChange);
+			main_core_events.EventEmitter.subscribe('BIConnector.TableGroupPopup:onPopupClose', this.handleTableGroupChange);
+		},
+		beforeUnmount() {
+			main_core_events.EventEmitter.unsubscribe('BX.UI.AccessRights.V2:onSectionHeaderClick', this.handleOnSectionHeaderClick);
+			main_core_events.EventEmitter.unsubscribe('BX.UI.AccessRights.V2:onRightClick', this.handleOnRightClick);
+			main_core_events.EventEmitter.unsubscribe('BX.UI.AccessRights.V2:onRightDelete', this.handleOnRightDelete);
+			main_core_events.EventEmitter.unsubscribe('BX.UI.AccessRights.V2:additionalRightData', this.getRightDataForSave);
+			main_core_events.EventEmitter.unsubscribe('BX.UI.AccessRights.V2:afterSave', this.afterSaveRights);
+			main_core_events.EventEmitter.unsubscribe('BX.UI.AccessRights.V2:onResetState', this.handleResetState);
+			main_core_events.EventEmitter.unsubscribe('BX.UI.AccessRights.V2:onValueChange', this.handleValueChange);
+			main_core_events.EventEmitter.unsubscribe('BX.UI.AccessRights.V2:onValueClick', this.handleValueClick);
+			main_core_events.EventEmitter.unsubscribe(USER_GROUP_COPY_EVENT, this.handleUserGroupCopy);
+			main_core_events.EventEmitter.unsubscribe('BIConnector.GroupPopup:onGroupUpdated', this.handleGroupChange);
+			main_core_events.EventEmitter.unsubscribe('BIConnector.GroupPopup:onPopupClose', this.handleGroupPopupClose);
+			main_core_events.EventEmitter.unsubscribe('BIConnector.GroupPopup.DashboardScopeSelector:onDialogHide', this.handleDashboardScopeSelectorClose);
+			main_core_events.EventEmitter.unsubscribe('BIConnector.GroupPopup.ScopeSelector:onDialogHide', this.handleScopeSelectorClose);
+			main_core_events.EventEmitter.unsubscribe('BIConnector.GroupPopup.DashboardSelector:onDialogHide', this.handleDashboardListEdit);
+			main_core_events.EventEmitter.unsubscribe('BIConnector.GroupPopup.DashboardList:onDashboardRemove', this.handleDashboardListEdit);
+			main_core_events.EventEmitter.unsubscribe('BIConnector.TableGroupPopup:onGroupUpdated', this.handleTableGroupChange);
+			main_core_events.EventEmitter.unsubscribe('BIConnector.TableGroupPopup:onPopupClose', this.handleTableGroupChange);
+		},
+		computed: {},
+		methods: {
+			handleDashboardScopeSelectorClose(event) {
+				if (!event.getData()?.isScopeListEdited) {
+					return;
+				}
+				biconnector_apacheSupersetAnalytics.PermissionsAnalytics.sendGroupDashboardScopeEditAnalytics(biconnector_apacheSupersetAnalytics.PermissionsAnalyticsSource.permissionsSlider);
+			},
+			handleDashboardListEdit(event) {
+				if (!event.getData()?.isDashboardListEdited) {
+					return;
+				}
+				biconnector_apacheSupersetAnalytics.PermissionsAnalytics.sendGroupDashboardEditAnalytics(biconnector_apacheSupersetAnalytics.PermissionsAnalyticsSource.permissionsSlider);
+			},
+			handleScopeSelectorClose(event) {
+				if (!event.getData()?.isScopeListEdited) {
+					return;
+				}
+				biconnector_apacheSupersetAnalytics.PermissionsAnalytics.sendGroupScopeEditAnalytics(biconnector_apacheSupersetAnalytics.PermissionsAnalyticsSource.permissionsSlider);
+			},
+			handleGroupPopupClose(event) {
+				const eventData = event.getData();
+				const group = eventData?.group;
+				const isTitleEdited = eventData?.isTitleEdited;
+				const isDashboardListEdited = eventData?.isDashboardListEdited;
+				const isScopeListEdited = eventData?.isScopeListEdited;
+				if (!group || !isTitleEdited && !isDashboardListEdited && !isScopeListEdited) {
+					return;
+				}
+				biconnector_apacheSupersetAnalytics.PermissionsAnalytics.sendGroupActionAnalytics(biconnector_apacheSupersetAnalytics.PermissionsAnalyticsSource.permissionsSlider, false, isDashboardListEdited, isScopeListEdited);
+			},
+			isTableRightId(rightId) {
+				return TABLE_RIGHT_ID_PATTERN.test(String(rightId));
+			},
+			openTableGroupPopup(groupId) {
+				biconnector_tableGroup.TableGroupPopup.open({
+					groupId,
+					groups: main_core.Runtime.clone(this.$store.getters.tableGroups),
+					tables: main_core.Runtime.clone(this.$store.getters.tables)
+				});
+			},
+			addTableGroupRight(existingRightIds) {
+				let groupIndex = 0;
+				while (existingRightIds.has(`${NEW_TABLE_RIGHT_ID_PREFIX}${groupIndex}`)) {
+					groupIndex++;
+				}
+				const right = {
+					...this.$store.getters.newTableGroupPermissions
+				};
+				right.id = `${NEW_TABLE_RIGHT_ID_PREFIX}${groupIndex}`;
+				const group = {
+					id: right.id,
+					name: main_core.Loc.getMessage('BI_TABLE_GROUP_NAME_NEW'),
+					type: biconnector_tableGroup.TableGroupType.custom,
+					tableCodes: []
+				};
+				this.$store.commit('addTableGroup', group);
+				main_core_events.EventEmitter.emit('BX.UI.AccessRights.V2:addRight', {
+					guid: this.$store.getters.appGuid,
+					sectionCode: SectionCode.tableGroup,
+					right
+				});
+				this.openTableGroupPopup(group.id);
+			},
+			handleOnSectionHeaderClick(event) {
+				const eventData = event.getData();
+				if (eventData.section?.sectionCode === SectionCode.tableGroup) {
+					this.addTableGroupRight(new Set(eventData.section.rights.keys()));
+					return;
+				}
+				biconnector_apacheSupersetAnalytics.PermissionsAnalytics.sendClickGroupActionAnalytics(biconnector_apacheSupersetAnalytics.PermissionsAnalyticsSource.permissionsSlider, true);
+				if (eventData.section?.sectionCode === SectionCode.dashboardGroup) {
+					const rightCodes = new Set(eventData.section.rights.keys());
+					let groupIndex = 0;
+					while (rightCodes.has(`new_G${groupIndex}`)) {
+						groupIndex++;
+					}
+					const newGroupCode = `new_G${groupIndex}`;
+					const right = {
+						...this.$store.getters.newGroupPermissions
+					};
+					right.id = newGroupCode;
+					const group = {
+						id: right.id,
+						name: this.$Bitrix.Loc.getMessage('BI_GROUP_NEW_TITLE'),
+						type: biconnector_dashboardGroup.GroupType.custom,
+						dashboardIds: [],
+						scopes: []
+					};
+					this.$store.commit('addGroup', group);
+					main_core_events.EventEmitter.emit('BX.UI.AccessRights.V2:addRight', {
+						guid: this.$store.getters.appGuid,
+						sectionCode: SectionCode.dashboardGroup,
+						right
+					});
+					this.right = right;
+					biconnector_dashboardGroup.DashboardGroup.open({
+						groupId: main_core.Runtime.clone(right.id),
+						groups: main_core.Runtime.clone(this.$store.getters.groups),
+						dashboards: main_core.Runtime.clone(this.$store.getters.dashboards),
+						saveEnabled: false,
+						user: this.$store.getters.user
+					});
+				}
+			},
+			handleOnRightClick(event) {
+				const eventData = event.getData();
+				if (eventData.right && this.isTableRightId(eventData.right.id)) {
+					this.openTableGroupPopup(eventData.right.id);
+					return;
+				}
+				biconnector_apacheSupersetAnalytics.PermissionsAnalytics.sendClickGroupActionAnalytics(biconnector_apacheSupersetAnalytics.PermissionsAnalyticsSource.permissionsSlider, false);
+				if (eventData.right) {
+					/** @type AccessRightItem */
+					this.right = eventData.right;
+					const rightId = eventData.right.id;
+					biconnector_dashboardGroup.DashboardGroup.open({
+						groupId: main_core.Runtime.clone(rightId),
+						groups: main_core.Runtime.clone(this.$store.getters.groups),
+						dashboards: main_core.Runtime.clone(this.$store.getters.dashboards),
+						saveEnabled: false,
+						user: this.$store.getters.user
+					});
+				}
+			},
+			handleOnRightDelete(event) {
+				const eventData = event.getData();
+				if (eventData.right && this.isTableRightId(eventData.right.id)) {
+					this.$store.commit('deleteTableGroup', eventData.right.id);
+					return;
+				}
+				biconnector_apacheSupersetAnalytics.PermissionsAnalytics.sendGroupDeleteAnalytics(biconnector_apacheSupersetAnalytics.PermissionsAnalyticsSource.permissionsSlider);
+				if (eventData.right) {
+					this.$store.commit('deleteGroup', eventData.right.id);
+				}
+			},
+			handleGroupChange(event) {
+				const group = event.getData()?.group;
+				const dashboards = event.getData()?.dashboards;
+				if (!group && !dashboards) {
+					return;
+				}
+
+				/** @type AccessRightItem */
+				const right = this.right;
+				if (right) {
+					this.$store.commit('updateGroup', {
+						group,
+						dashboards
+					});
+					main_core_events.EventEmitter.emit('BX.UI.AccessRights.V2:updateRightTitle', {
+						guid: this.$store.getters.appGuid,
+						sectionCode: SectionCode.dashboardGroup,
+						rightId: right.id,
+						rightTitle: group.name
+					});
+					main_core_events.EventEmitter.emit('BX.UI.AccessRights.V2:updateRightSubtitle', {
+						guid: this.$store.getters.appGuid,
+						sectionCode: SectionCode.dashboardGroup,
+						rightId: right.id,
+						rightSubtitle: main_core.Loc.getMessagePlural('BI_GROUP_SUBTITLE', group.dashboardIds.length, {
+							'#COUNT#': group.dashboardIds.length
+						})
+					});
+				}
+			},
+			handleTableGroupChange(event) {
+				const group = event.getData()?.group;
+				if (!group) {
+					return;
+				}
+				this.$store.commit('updateTableGroup', group);
+				main_core_events.EventEmitter.emit('BX.UI.AccessRights.V2:updateRightTitle', {
+					guid: this.$store.getters.appGuid,
+					sectionCode: SectionCode.tableGroup,
+					rightId: group.id,
+					rightTitle: group.name
+				});
+				main_core_events.EventEmitter.emit('BX.UI.AccessRights.V2:updateRightSubtitle', {
+					guid: this.$store.getters.appGuid,
+					sectionCode: SectionCode.tableGroup,
+					rightId: group.id,
+					rightSubtitle: main_core.Loc.getMessagePlural('BI_TABLE_GROUP_SUBTITLE', group.tableCodes.length, {
+						'#COUNT#': group.tableCodes.length
+					})
+				});
+				this.replaceTableRows(group);
+			},
+			/**
+			 * Puts the rows of the tables of a group in line with its composition before the save. A row of a table
+			 * new to the group takes the value the table already has in the other groups, or follows the group.
+			 * Without the event of the widget the rows come only with the answer of the save.
+			 */
+			replaceTableRows(group) {
+				const pattern = this.$store.getters.newTableRowPermission;
+				if (!pattern || !isGroupRowId(group.id) || main_core_events.EventEmitter.getListeners(SET_GROUP_ROWS_EVENT).size === 0) {
+					return;
+				}
+				const tableTitles = {};
+				for (const table of this.$store.getters.tables) {
+					tableTitles[table.code] = table.name;
+				}
+				const rows = buildTableRows(pattern, group.id, group.tableCodes ?? [], tableTitles);
+				const rowIdsByCode = this.$store.getters.tableRowIdsByCode ?? {};
+				const prefix = `${group.id}:`;
+				const valuesFrom = {};
+				const rowsWithoutSource = [];
+				for (const row of rows) {
+					const otherRowIds = rowIdsByCode[row.subtitle] ?? [];
+					if (otherRowIds.includes(row.id)) {
+						continue;
+					}
+					const sourceRowId = otherRowIds.find(rowId => !rowId.startsWith(prefix));
+					if (sourceRowId) {
+						valuesFrom[row.id] = sourceRowId;
+					} else {
+						rowsWithoutSource.push(row.id);
+					}
+				}
+				main_core_events.EventEmitter.emit(SET_GROUP_ROWS_EVENT, {
+					guid: this.$store.getters.appGuid,
+					sectionCode: SectionCode.tableGroup,
+					groupId: group.id,
+					rows,
+					valuesFrom
+				});
+				this.$store.commit('setGroupTableRowIds', {
+					groupRightId: group.id,
+					rowIds: rows.map(row => row.id)
+				});
+				this.restoreChangedTableValues(rowsWithoutSource);
+			},
+			/**
+			 * A table that had no row left on the screen loses the values its row held: a change made before, or else
+			 * the value of the last load or save, is put back into the new row of the table, the way valuesFrom does it
+			 * for a table shown in another group.
+			 */
+			restoreChangedTableValues(rowIds) {
+				const changedValues = this.$store.getters.changedTableValues ?? {};
+				const initialValues = this.$store.getters.initialTableValues ?? {};
+				for (const rowId of rowIds) {
+					const tableCode = parseTableRowId(rowId)?.tableCode;
+					const tableValues = {
+						...initialValues[tableCode],
+						...changedValues[tableCode]
+					};
+					for (const [userGroupId, values] of Object.entries(tableValues)) {
+						main_core_events.EventEmitter.emit('BX.UI.AccessRights.V2:setAccessRightValues', {
+							guid: this.$store.getters.appGuid,
+							sectionCode: SectionCode.tableGroup,
+							userGroupId,
+							rightId: rowId,
+							values: new Set(values)
+						});
+					}
+				}
+			},
+			getRightDataForSave(event) {
+				const eventData = event.getData();
+				if (eventData.right) {
+					const rightId = eventData.right.id;
+					const group = this.isTableRightId(rightId) ? this.$store.getters.tableGroupForSave(rightId) : this.$store.getters.groupForSave(rightId);
+					if (group) {
+						eventData.additionalRightData = {
+							group
+						};
+						event.setCompatData(eventData);
+					}
+				}
+				return event;
+			},
+			remapSavedGroupIds(accessRights, sectionCode, groups, updateIdMutation) {
+				// rows of tables are not groups: a table titled as a new group must not be taken for it
+				const savedRights = [...(accessRights.get(sectionCode)?.rights?.values() ?? [])].filter(right => !isTableRowId(right.id));
+				const savedRightIds = new Set(savedRights.map(item => item.id));
+				const groupIds = new Set(groups.map(group => group.id));
+				const newGroupsBeforeSave = groups.filter(group => !savedRightIds.has(group.id));
+				const newGroupsAfterSave = savedRights.filter(right => !groupIds.has(right.id));
+				if (newGroupsBeforeSave.length === 0 || newGroupsAfterSave.length === 0) {
+					return;
+				}
+				for (const newGroupBeforeSave of newGroupsBeforeSave) {
+					const possibleNewIds = newGroupsAfterSave.filter(item => item.title === newGroupBeforeSave.name).map(item => item.id);
+					if (possibleNewIds.length === 1) {
+						this.$store.commit(updateIdMutation, {
+							oldId: newGroupBeforeSave.id,
+							newId: possibleNewIds[0]
+						});
+					} else {
+						window.location.reload();
+					}
+				}
+			},
+			afterSaveRights(event) {
+				const eventData = event.getData();
+				const accessRights = eventData.accessRights;
+				if (eventData.userGroups) {
+					// the roles of the answer are the stored values, a table moved before the next save starts from them
+					this.$store.commit('setInitialTableValues', collectTableValues(eventData.userGroups));
+				}
+				if (accessRights) {
+					this.remapSavedGroupIds(accessRights, SectionCode.dashboardGroup, this.$store.getters.groups, 'updateGroupId');
+					this.remapSavedGroupIds(accessRights, SectionCode.tableGroup, this.$store.getters.tableGroups, 'updateTableGroupId');
+					if (accessRights.has(SectionCode.tableGroup)) {
+						// the composition of the groups may have changed with the save, and with it the rows of tables
+						this.$store.commit('setTableRowIds', collectTableRowIds(accessRights.get(SectionCode.tableGroup).rights?.keys() ?? []));
+					}
+					this.$store.commit('setStateAsInitial');
+				}
+				if (eventData.userGroups) {
+					// the widget resets the screen right after, and the reset takes the current rules from these
+					this.$store.getters.cellRules?.loadSaved(eventData.userGroups);
+					this.$store.getters.groupValues?.loadSaved(eventData.userGroups);
+				}
+				if (parent?.BX) {
+					parent.BX.Event.EventEmitter.emit('BIConnector.AccessRights:onRightsSaved');
+				}
+			},
+			/**
+			 * A table has one value for a role whatever group it is shown in, so a change of one row of the table
+			 * is repeated in its rows under the other groups. The widget reports the change of every copy synchronously,
+			 * so the copies are skipped while the first change is being repeated.
+			 */
+			handleValueChange(event) {
+				const {
+					guid,
+					sectionCode,
+					userGroupId,
+					rightId,
+					values
+				} = event.getData() ?? {};
+				if (guid !== this.$store.getters.appGuid || sectionCode !== SectionCode.tableGroup) {
+					return;
+				}
+				if (isGroupRowId(rightId)) {
+					this.$store.getters.groupValues?.set(userGroupId, rightId, values ?? []);
+					return;
+				}
+				const tableRow = parseTableRowId(rightId);
+				if (!tableRow) {
+					return;
+				}
+				const cellKey = JSON.stringify([guid, String(userGroupId), tableRow.tableCode]);
+				if (syncingTableCells.has(cellKey)) {
+					return;
+				}
+				if (this.restoreCellRules(event.getData(), tableRow.tableCode)) {
+					// the restored value comes back by its own onValueChange and is repeated in the other rows then
+					return;
+				}
+				this.$store.commit('rememberTableValues', {
+					tableCode: tableRow.tableCode,
+					userGroupId,
+					values: [...values]
+				});
+				const rowIds = this.$store.getters.tableRowIdsByCode?.[tableRow.tableCode] ?? [];
+				syncingTableCells.add(cellKey);
+				try {
+					for (const rowId of rowIds) {
+						if (rowId === String(rightId)) {
+							continue;
+						}
+						main_core_events.EventEmitter.emit('BX.UI.AccessRights.V2:setAccessRightValues', {
+							guid,
+							sectionCode,
+							userGroupId,
+							rightId: rowId,
+							values: new Set(values)
+						});
+					}
+				} finally {
+					syncingTableCells.delete(cellKey);
+				}
+			},
+			/**
+			 * A copy of a role has the values of its source in the widget: the mirrors give it the rules of the cells and
+			 * the values of the rows of the groups of the source too.
+			 */
+			handleUserGroupCopy(event) {
+				const {
+					guid,
+					sourceUserGroupId,
+					userGroupId
+				} = event.getData() ?? {};
+				if (guid !== this.$store.getters.appGuid || !sourceUserGroupId || !userGroupId) {
+					return;
+				}
+				this.$store.getters.cellRules?.copyUserGroup(sourceUserGroupId, userGroupId);
+				this.$store.getters.groupValues?.copyUserGroup(sourceUserGroupId, userGroupId);
+				this.$store.commit('copyTableValues', {
+					sourceUserGroupId,
+					userGroupId
+				});
+			},
+			/**
+			 * The rules of a cell are set by the popup, the copy of a role and the save, all through the mirror. Any other
+			 * change keeps them: a mass action sets the rows to values without rules, the copy of a section to another
+			 * role brings the rules of the source, and the cell gets its own rules back from the mirror.
+			 */
+			restoreCellRules(changeData, tableCode) {
+				const mirror = this.$store.getters.cellRules;
+				if (!mirror) {
+					return false;
+				}
+				const {
+					guid,
+					sectionCode,
+					userGroupId,
+					rightId,
+					values
+				} = changeData;
+				const ruleIds = CellRulesMirror.getRuleIds(values);
+				const ownRuleIds = mirror.get(userGroupId, tableCode);
+				if (ruleIds.length === ownRuleIds.length && ruleIds.every(ruleId => ownRuleIds.includes(ruleId))) {
+					return false;
+				}
+				const rightValues = [...values].map(String).filter(value => biconnector_tableAccessPopup.parseRuleValue(value) === null);
+				main_core_events.EventEmitter.emit('BX.UI.AccessRights.V2:setAccessRightValues', {
+					guid,
+					sectionCode,
+					userGroupId,
+					rightId,
+					values: new Set([...(rightValues.length > 0 ? rightValues : [INHERIT_VALUE]), ...ownRuleIds.map(ruleId => biconnector_tableAccessPopup.toRuleValue(ruleId))])
+				});
+				return true;
+			},
+			/**
+			 * The cells of tables are clickable only under the flag of row rules: the popup of the module edits them
+			 * instead of the built-in one. The value goes back to the widget, the other rows follow by onValueChange.
+			 */
+			handleValueClick(event) {
+				const {
+					guid,
+					sectionCode,
+					right,
+					userGroup,
+					values,
+					bindElement
+				} = event.getData() ?? {};
+				if (guid !== this.$store.getters.appGuid || sectionCode !== SectionCode.tableGroup || !right) {
+					return;
+				}
+				const tableRow = parseTableRowId(right.id);
+				if (!tableRow) {
+					return;
+				}
+
+				// An inherited table follows the rights of every group it is in: the popup names its group and warns of
+				// the others.
+				const tableGroups = this.$store.getters.tableGroups ?? [];
+				const ownGroup = tableGroups.find(group => group.id === tableRow.groupRightId);
+				const otherGroupTitles = tableGroups.filter(group => {
+					return group.id !== tableRow.groupRightId && group.tableCodes.map(String).includes(tableRow.tableCode);
+				}).map(group => group.name);
+				const inheritedValues = this.getInheritedValues(userGroup?.id, tableRow, tableGroups);
+				this.openTableAccessPopup({
+					tableTitle: right.title,
+					tableCode: tableRow.tableCode,
+					groupTitle: ownGroup?.name ?? '',
+					otherGroupTitles,
+					inheritedValues: inheritedValues ? new Set(inheritedValues) : null,
+					canManageRules: this.$store.getters.canManageRules === true,
+					values: new Set(values),
+					isReadOnly: userGroup?.isReadOnly === true,
+					bindElement,
+					onApply: newValues => {
+						this.$store.getters.cellRules?.set(userGroup.id, tableRow.tableCode, CellRulesMirror.getRuleIds(newValues));
+						main_core_events.EventEmitter.emit('BX.UI.AccessRights.V2:setAccessRightValues', {
+							guid,
+							sectionCode,
+							userGroupId: userGroup.id,
+							rightId: right.id,
+							values: newValues
+						});
+					}
+				});
+			},
+			/**
+			 * A table inherits the rights of every group it is in, so its inherited value is their union; no access of
+			 * one group gives way to the rights of another. Unknown while the group of the row itself is unknown.
+			 */
+			getInheritedValues(userGroupId, tableRow, tableGroups) {
+				const groupValues = this.$store.getters.groupValues;
+				const ownValues = groupValues?.get(userGroupId, tableRow.groupRightId) ?? null;
+				if (ownValues === null) {
+					return null;
+				}
+				const values = new Set(ownValues);
+				for (const group of tableGroups) {
+					if (group.id !== tableRow.groupRightId && group.tableCodes.map(String).includes(tableRow.tableCode)) {
+						for (const value of groupValues.get(userGroupId, group.id) ?? []) {
+							values.add(value);
+						}
+					}
+				}
+				if (values.size > 1) {
+					values.delete(biconnector_tableAccessPopup.NO_ACCESS_VALUE);
+				}
+				return [...values];
+			},
+			openTableAccessPopup(params) {
+				biconnector_tableAccessPopup.TableAccessPopup.open(params);
+			},
+			handleResetState() {
+				this.$store.commit('resetState');
+				this.$store.getters.cellRules?.resetToSaved();
+				this.$store.getters.groupValues?.resetToSaved();
+			}
+		},
+		template: '<template/>'
+	};
+
+	/**
+	 * Values of the rows of the groups of tables of the roles, kept aside of the widget, which tells them to nobody:
+	 * a table row that inherits follows the row of its group. The saved layer comes from the server, the current one
+	 * follows the changes of the rows; the reset of the screen copies the saved layer into the current one.
+	 */
+	class GroupValuesMirror {
+		saved = new Map();
+		current = new Map();
+		// The roles the server told of: a row without a value has none of the rights for them.
+		userGroupIds = new Set();
+		// The same for the current screen: the roles of the server and the copies of them made since the reset.
+		currentUserGroupIds = new Set();
+
+		/**
+		 * Takes the roles as the template passes them (a list with lists of values) or as the widget hands them back
+		 * after the save (a map of roles with maps of values).
+		 */
+		loadSaved(userGroups) {
+			const saved = new Map();
+			const userGroupIds = new Set();
+			for (const userGroup of toList(userGroups)) {
+				if (!userGroup) {
+					continue;
+				}
+				userGroupIds.add(String(userGroup.id));
+				for (const accessRight of toList(userGroup.accessRights)) {
+					if (!isGroupRowId(accessRight?.id)) {
+						continue;
+					}
+					const key = layerKey(userGroup.id, accessRight.id);
+					const values = saved.get(key) ?? [];
+					// a row repeated in the list adds its values to the previous one
+					for (const value of getRowValues(accessRight)) {
+						if (!values.includes(value)) {
+							values.push(value);
+						}
+					}
+					saved.set(key, values);
+				}
+			}
+			this.saved = saved;
+			this.userGroupIds = userGroupIds;
+		}
+		resetToSaved() {
+			this.current = cloneLayer(this.saved);
+			this.currentUserGroupIds = new Set(this.userGroupIds);
+		}
+
+		/**
+		 * The values of the row of a group for a role; a role known to the screen without a value of the row has none
+		 * of the rights. The other rows of a role the screen made itself, a copy for one, are not known: null.
+		 */
+		get(userGroupId, groupRightId) {
+			const values = this.current.get(layerKey(userGroupId, groupRightId));
+			if (values) {
+				return [...values];
+			}
+			return this.currentUserGroupIds.has(String(userGroupId)) ? [] : null;
+		}
+		set(userGroupId, groupRightId, values) {
+			this.current.set(layerKey(userGroupId, groupRightId), [...values].map(String));
+		}
+
+		/**
+		 * A copy of a role gets the current values of the rows of its source; it is not saved, so the saved layer
+		 * knows nothing of it.
+		 */
+		copyUserGroup(sourceUserGroupId, userGroupId) {
+			this.current = copyCurrent(this.current, sourceUserGroupId, userGroupId);
+			if (this.currentUserGroupIds.has(String(sourceUserGroupId))) {
+				this.currentUserGroupIds.add(String(userGroupId));
+			} else {
+				this.currentUserGroupIds.delete(String(userGroupId));
+			}
+		}
+	}
+
+	/* eslint-disable no-param-reassign */
+	class Store {
+		// Kept out of the reactive state: the mirror is plain bookkeeping of the rules, nothing is rendered from it.
+
+		// Kept out of the reactive state for the same reason: the values of the rows of the groups for the popup.
+
+		// eslint-disable-next-line max-lines-per-function
+		/**
+		 * @param defaultValues
+		 * @param userGroups The roles as the template passes them: only the mirrors read them, so they stay out of the
+		 *     reactive state.
+		 */
+		static buildStore(defaultValues, userGroups = []) {
+			Store.initialGroups = main_core.Runtime.clone(defaultValues.groups);
+			Store.initialDashboards = main_core.Runtime.clone(defaultValues.dashboards);
+			Store.initialTableGroups = main_core.Runtime.clone(defaultValues.tableGroups);
+			Store.cellRules = new CellRulesMirror();
+			Store.cellRules.loadSaved(userGroups);
+			Store.cellRules.resetToSaved();
+			Store.groupValues = new GroupValuesMirror();
+			Store.groupValues.loadSaved(userGroups);
+			Store.groupValues.resetToSaved();
+			Store.initialTableRowIdsByCode = main_core.Runtime.clone(defaultValues.tableRowIdsByCode);
+			return ui_vue3_vuex.createStore({
+				state() {
+					return defaultValues;
+				},
+				mutations: {
+					addGroup(state, group) {
+						state.groups.push(group);
+					},
+					updateGroup(state, data) {
+						const updatedGroup = data.group;
+						const updatedDashboards = data.dashboards;
+						const groupIndex = state.groups.findIndex(item => item.id === updatedGroup.id);
+						if (groupIndex < 0) {
+							return;
+						}
+						const group = state.groups[groupIndex];
+						group.name = updatedGroup.name;
+						group.scopes = updatedGroup.scopes;
+						group.dashboardIds = updatedGroup.dashboardIds;
+						state.dashboards = updatedDashboards;
+						Store.checkModifiedGroups(state.groups, state.dashboards, state.appGuid);
+					},
+					updateGroupId(state, data) {
+						const group = state.groups.find(item => item.id === data.oldId);
+						if (group) {
+							group.id = data.newId;
+						}
+					},
+					deleteGroup(state, groupId) {
+						state.groups = state.groups.filter(group => group.id !== groupId);
+					},
+					addTableGroup(state, group) {
+						state.tableGroups.push(group);
+					},
+					updateTableGroup(state, updatedGroup) {
+						const group = state.tableGroups.find(item => item.id === updatedGroup.id);
+						if (!group) {
+							return;
+						}
+						group.name = updatedGroup.name;
+						group.tableCodes = [...updatedGroup.tableCodes];
+						Store.checkModifiedTableGroups(state.tableGroups, state.appGuid);
+					},
+					updateTableGroupId(state, data) {
+						const group = state.tableGroups.find(item => item.id === data.oldId);
+						if (group) {
+							group.id = data.newId;
+						}
+					},
+					deleteTableGroup(state, groupId) {
+						state.tableGroups = state.tableGroups.filter(group => group.id !== groupId);
+					},
+					resetState(state) {
+						state.groups = Store.initialGroups;
+						state.dashboards = Store.initialDashboards;
+						state.tableGroups = main_core.Runtime.clone(Store.initialTableGroups);
+						// the widget puts back the rows of the load on a reset, the rows built after it go away
+						state.tableRowIdsByCode = main_core.Runtime.clone(Store.initialTableRowIdsByCode);
+						state.changedTableValues = {};
+					},
+					setTableRowIds(state, tableRowIdsByCode) {
+						state.tableRowIdsByCode = tableRowIdsByCode;
+					},
+					setGroupTableRowIds(state, {
+						groupRightId,
+						rowIds
+					}) {
+						const prefix = `${groupRightId}:`;
+						const result = {};
+						for (const [tableCode, ids] of Object.entries(state.tableRowIdsByCode)) {
+							const kept = ids.filter(id => !id.startsWith(prefix));
+							if (kept.length > 0) {
+								result[tableCode] = kept;
+							}
+						}
+						for (const [tableCode, ids] of Object.entries(collectTableRowIds(rowIds))) {
+							result[tableCode] = [...(result[tableCode] ?? []), ...ids];
+						}
+						state.tableRowIdsByCode = result;
+					},
+					setStateAsInitial(state) {
+						Store.initialGroups = state.groups;
+						Store.initialDashboards = state.dashboards;
+						Store.initialTableGroups = main_core.Runtime.clone(state.tableGroups);
+						Store.initialTableRowIdsByCode = main_core.Runtime.clone(state.tableRowIdsByCode);
+						state.changedTableValues = {};
+					},
+					setInitialTableValues(state, initialTableValues) {
+						state.initialTableValues = initialTableValues;
+					},
+					rememberTableValues(state, {
+						tableCode,
+						userGroupId,
+						values
+					}) {
+						state.changedTableValues = {
+							...state.changedTableValues,
+							[tableCode]: {
+								...state.changedTableValues[tableCode],
+								[String(userGroupId)]: [...values]
+							}
+						};
+					},
+					/**
+					 * The widget copies the values of a role without onValueChange: the copy is given the values of the tables
+					 * of its source, changed or stored, as its own changes, so a row built later for a table brings them back.
+					 */
+					copyTableValues(state, {
+						sourceUserGroupId,
+						userGroupId
+					}) {
+						const sourceId = String(sourceUserGroupId);
+						const copyId = String(userGroupId);
+						const result = {
+							...state.changedTableValues
+						};
+						const tableCodes = new Set([...Object.keys(state.initialTableValues ?? {}), ...Object.keys(state.changedTableValues)]);
+						for (const tableCode of tableCodes) {
+							const values = state.changedTableValues[tableCode]?.[sourceId] ?? state.initialTableValues?.[tableCode]?.[sourceId];
+							if (values) {
+								result[tableCode] = {
+									...result[tableCode],
+									[copyId]: [...values]
+								};
+							}
+						}
+						state.changedTableValues = result;
+					}
+				},
+				getters: {
+					user(state) {
+						return state.user;
+					},
+					canManageRules(state) {
+						return state.canManageRules;
+					},
+					cellRules() {
+						return Store.cellRules;
+					},
+					groupValues() {
+						return Store.groupValues;
+					},
+					tableRowIdsByCode(state) {
+						return state.tableRowIdsByCode;
+					},
+					changedTableValues(state) {
+						return state.changedTableValues;
+					},
+					initialTableValues(state) {
+						return state.initialTableValues;
+					},
+					newGroupPermissions(state) {
+						return state.newGroupPermissions;
+					},
+					groups(state) {
+						return state.groups;
+					},
+					group(state) {
+						return groupId => {
+							const group = main_core.Runtime.clone(state.groups.find(item => item.id === groupId));
+							if (!group) {
+								return null;
+							}
+							return group;
+						};
+					},
+					groupForSave(state) {
+						return groupId => {
+							const group = main_core.Runtime.clone(state.groups.find(item => item.id === groupId));
+							if (!group) {
+								return null;
+							}
+							group.dashboards = [];
+							for (const dashboardId of group.dashboardIds) {
+								group.dashboards.push(state.dashboards.get(dashboardId));
+							}
+							delete group.dashboardIds;
+							return group;
+						};
+					},
+					dashboards(state) {
+						return state.dashboards;
+					},
+					dashboardScopes(state) {
+						return dashboardId => state.dashboards.get(dashboardId)?.scopes ?? null;
+					},
+					appGuid(state) {
+						return state.appGuid;
+					},
+					newTableGroupPermissions(state) {
+						return state.newTableGroupPermissions;
+					},
+					newTableRowPermission(state) {
+						return state.newTableRowPermission;
+					},
+					tableGroups(state) {
+						return state.tableGroups;
+					},
+					tables(state) {
+						return state.tables;
+					},
+					tableGroup(state) {
+						return groupId => {
+							const group = state.tableGroups.find(item => item.id === groupId);
+							return group ? main_core.Runtime.clone(group) : null;
+						};
+					},
+					tableGroupForSave(state) {
+						return groupId => {
+							const group = state.tableGroups.find(item => item.id === groupId);
+							if (!group) {
+								return null;
+							}
+							return {
+								id: group.id,
+								name: group.name,
+								type: group.type,
+								tableCodes: main_core.Runtime.clone(group.tableCodes)
+							};
+						};
+					}
+				}
+			});
+		}
+		static checkModifiedGroups(currentGroups, currentDashboards, appGuid) {
+			const modifiedGroupIds = new Set();
+			for (const currentGroup of currentGroups) {
+				const initialGroup = Store.initialGroups.find(item => item.id === currentGroup.id);
+				if (!initialGroup) {
+					modifiedGroupIds.add(currentGroup.id);
+					continue;
+				}
+				if (currentGroup.name !== initialGroup.name) {
+					modifiedGroupIds.add(currentGroup.id);
+					continue;
+				}
+				if (initialGroup.dashboardIds.length !== currentGroup.dashboardIds.length) {
+					modifiedGroupIds.add(currentGroup.id);
+					continue;
+				}
+				if (!Store.areSetsEqual(new Set(initialGroup.scopes.map(scope => scope.code)), new Set(currentGroup.scopes.map(scope => scope.code)))) {
+					modifiedGroupIds.add(currentGroup.id);
+				}
+			}
+			const modifiedDashboardIds = new Set();
+			for (const currentDashboard of currentDashboards.values()) {
+				const initialDashboard = Store.initialDashboards.get(currentDashboard.id);
+				if (!initialDashboard) {
+					modifiedDashboardIds.add(currentDashboard.id);
+					continue;
+				}
+				if (!Store.areSetsEqual(new Set(initialDashboard.scopes.map(scope => scope.code)), new Set(currentDashboard.scopes.map(scope => scope.code)))) {
+					modifiedDashboardIds.add(currentDashboard.id);
+				}
+			}
+			for (const group of currentGroups) {
+				let hasModifiedDashboards = false;
+				for (const dashboardId of group.dashboardIds) {
+					hasModifiedDashboards = hasModifiedDashboards || modifiedDashboardIds.has(dashboardId);
+				}
+				main_core_events.EventEmitter.emit('BX.UI.AccessRights.V2:markRightAsModified', {
+					guid: appGuid,
+					sectionCode: SectionCode.dashboardGroup,
+					rightId: group.id,
+					isModified: modifiedGroupIds.has(group.id) || hasModifiedDashboards
+				});
+			}
+		}
+		static checkModifiedTableGroups(currentGroups, appGuid) {
+			for (const currentGroup of currentGroups) {
+				const initialGroup = Store.initialTableGroups.find(item => item.id === currentGroup.id);
+				const isModified = !initialGroup || initialGroup.name !== currentGroup.name || !Store.areSetsEqual(new Set(initialGroup.tableCodes), new Set(currentGroup.tableCodes));
+				main_core_events.EventEmitter.emit('BX.UI.AccessRights.V2:markRightAsModified', {
+					guid: appGuid,
+					sectionCode: SectionCode.tableGroup,
+					rightId: currentGroup.id,
+					isModified
+				});
+			}
+		}
+		static areSetsEqual(setA, setB) {
+			if (setA.size !== setB.size) {
+				return false;
+			}
+			for (const item of setA) {
+				if (!setB.has(item)) {
+					return false;
+				}
+			}
+			return true;
+		}
+	}
+
+	class Permissions {
+		static init(params) {
+			const {
+				newGroupPermissions,
+				dashboardGroups,
+				dashboards,
+				newTableGroupPermissions,
+				newTableRowPermission,
+				tableGroups,
+				tables,
+				user,
+				accessRights,
+				userGroups,
+				canManageRowRules,
+				appGuid
+			} = params;
+			const state = {
+				groups: dashboardGroups,
+				dashboards: new Map(Object.entries(dashboards).map(([key, value]) => [Number(key), value])),
+				newGroupPermissions,
+				tableGroups: tableGroups ?? [],
+				tables: tables ?? [],
+				newTableGroupPermissions,
+				newTableRowPermission: newTableRowPermission ?? null,
+				tableRowIdsByCode: collectTableRowIds(Permissions.getTableSectionRightIds(accessRights)),
+				changedTableValues: {},
+				initialTableValues: collectTableValues(userGroups),
+				appGuid,
+				user,
+				canManageRules: canManageRowRules === true
+			};
+			const permissionsApp = ui_vue3.BitrixVue.createApp({
+				name: 'BIConnectorRights',
+				data() {
+					return {};
+				},
+				components: {
+					PermissionsApp
+				},
+				computed: {
+					componentName() {
+						return PermissionsApp;
+					}
+				},
+				template: `
+				<PermissionsApp/>
+			`
+			});
+			const store = Store.buildStore(state, userGroups ?? []);
+			permissionsApp.use(store);
+			permissionsApp.mount('#bx-biconnector-role-main2');
+		}
+		static getTableSectionRightIds(accessRights) {
+			const section = (accessRights ?? []).find(item => item.sectionCode === SectionCode.tableGroup);
+			return (section?.rights ?? []).map(right => String(right.id));
+		}
+	}
+
+	exports.Permissions = Permissions;
+
+})(this.BX.BIConnector = this.BX.BIConnector || {}, BX.Vue3, BX.BIConnector, BX, BX.Event, BX.BIConnector, BX.BIConnector, BX.BIConnector, BX.Vue3.Vuex);
 //# sourceMappingURL=script.js.map

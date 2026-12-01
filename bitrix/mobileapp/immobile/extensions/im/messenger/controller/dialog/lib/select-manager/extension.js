@@ -3,6 +3,7 @@
  */
 jn.define('im/messenger/controller/dialog/lib/select-manager', (require, exports, module) => {
 	const { Type } = require('type');
+	const { PerfPoint } = require('debug/prism');
 	const { Color } = require('tokens');
 	const { Loc } = require('im/messenger/loc');
 	const { Haptics } = require('haptics');
@@ -15,10 +16,12 @@ jn.define('im/messenger/controller/dialog/lib/select-manager', (require, exports
 	const { DialogHelper, MessageHelper } = require('im/messenger/lib/helper');
 	const { MessengerParams } = require('im/messenger/lib/params');
 	const { Notification, ToastType } = require('im/messenger/lib/ui/notification');
-	const { EventType, EventFilterType } = require('im/messenger/const');
+	const { EventType, EventFilterType, ErrorType } = require('im/messenger/const');
 	const { showDeleteChannelPostsAlert, showDeleteMessagesAlert } = require('im/messenger/lib/ui/alert');
 	const { ChatPermission } = require('im/messenger/lib/permission-manager');
 	const { AiTaskRest } = require('im/messenger/provider/rest');
+	const { AnalyticsService } = require('im/messenger/provider/services/analytics');
+	const { AiTaskIndicationManager } = require('im/messenger/controller/dialog/lib/ai-task-indication-manager');
 
 	const logger = LoggerManager.getInstance().getLogger('dialog--select-manager');
 
@@ -37,8 +40,6 @@ jn.define('im/messenger/controller/dialog/lib/select-manager', (require, exports
 	const ButtonHeight = Object.freeze({
 		L: 'L',
 	});
-
-	const AI_TASK_BUTTON_FULL_TEXT_MIN_SCREEN_WIDTH = 460;
 
 	const ButtonDesignType = Object.freeze({
 		outlineAccent1: 'outline-accent-1',
@@ -62,6 +63,15 @@ jn.define('im/messenger/controller/dialog/lib/select-manager', (require, exports
 		#selectLimit = MessengerParams.getMultipleActionMessageLimit();
 		/** @type {MessagesModelState} */
 		#savedQuoteMessage = null;
+
+		/**
+		 * @desc Whether a creation request of this selection is in flight. The selection mode stays open
+		 * until the request answers, so without the flag a second tap sends a second request - and the
+		 * second task gets no indication at all, because the manager drops a start while an operation of
+		 * the dialog is still running.
+		 * @type {boolean}
+		 */
+		#isAiTaskCreationInProgress = false;
 
 		/**
 		 * @constructor
@@ -88,14 +98,6 @@ jn.define('im/messenger/controller/dialog/lib/select-manager', (require, exports
 		get replyManager()
 		{
 			return this.locator.get('reply-manager');
-		}
-
-		/**
-		 * @return {AiTaskPanelManager}
-		 */
-		get aiTaskPanelManager()
-		{
-			return this.locator.get('ai-task-panel-manager');
 		}
 
 		/**
@@ -307,26 +309,128 @@ jn.define('im/messenger/controller/dialog/lib/select-manager', (require, exports
 			// anchor -- max message id of the request, single invariant with web to correlate the autoTaskStatus pull
 			const anchor = Math.max(...messageIds);
 
+			if (this.#isAiTaskCreationInProgress)
+			{
+				logger.log(`${this.constructor.name}.onCreateAiTask: creation in progress, skip`, anchor);
+
+				return;
+			}
+
+			if (AiTaskIndicationManager.isOperationRunning(this.locator, anchor))
+			{
+				logger.log(`${this.constructor.name}.onCreateAiTask: indication active for anchor, skip`, anchor);
+
+				return;
+			}
+
 			logger.log(`${this.constructor.name}.onCreateAiTask, messages:`, messageIds, 'anchor:', anchor);
+
+			// Started at the tap and closed on the frame: three waits stand between the two here, and
+			// leaving the selection mode is one of them - hence a sub-point of its own for each.
+			const point = new PerfPoint('IM AI Task Create', `selection ${messageIds.length}`).start();
+
+			AnalyticsService.getInstance().multiselectPanel.sendCreateAiTaskTap(this.dialogId);
+
+			this.#isAiTaskCreationInProgress = true;
 
 			try
 			{
+				point.startPoint('Server Create');
 				await AiTaskRest.createByMessageList({ messageIds });
+				point.endPoint('Server Create', { status: 'success', itemsCount: messageIds.length });
 
-				this.aiTaskPanelManager.show(
-					{
-						text: Loc.getMessage('IMMOBILE_MESSENGER_DIALOG_SELECT_MANAGER_AI_TASK_PANEL_PREPARING'),
-						anchor,
-					},
-					{ animated: true },
-				);
+				// The set of the operation is taken above, before the mode is left: leaving it drops the
+				// selection. The mode is left before the indication is raised, so that nothing on the way
+				// to the first frame can strand the dialog in the selection mode with the task created.
+				point.startPoint('Leave Select Mode');
+				try
+				{
+					await this.disableSelectMessagesMode(true);
+					point.endPoint('Leave Select Mode');
+				}
+				catch (error)
+				{
+					// The task is already on the server, so a native call that failed on the way out of the
+					// mode may neither be told as a refusal of the creation nor hold back the indication.
+					point.endPoint('Leave Select Mode', { status: 'error' });
+					logger.error(`${this.constructor.name}.onCreateAiTask: leaving the select mode:`, error);
+				}
 
-				await this.disableSelectMessagesMode(true);
+				point.startPoint('Indication Start');
+				this.#showAiTaskIndication(anchor, messageIds);
+				point.endPoint('Indication Start');
 			}
 			catch (errors)
 			{
+				// Whichever of the two was open is closed as failed; endPoint of a closed key is a no-op.
+				point.endPoint('Server Create', { status: 'error' });
+				point.endPoint('Indication Start', { status: 'error' });
+
 				logger.error(`${this.constructor.name}.onCreateAiTask.catch:`, errors);
-				Notification.showErrorToast();
+				this.#showAiTaskRefusal(errors);
+			}
+			finally
+			{
+				this.#isAiTaskCreationInProgress = false;
+				point.end();
+			}
+		}
+
+		/**
+		 * @desc Tells the refusals the user can act on apart from everything else. A slot already
+		 * taken by an operation over the same messages is a state of the chat rather than a failure of
+		 * the tap, so it gets a plain toast instead of the red one.
+		 * @param {Array<{code: string}>} errors
+		 */
+		#showAiTaskRefusal(errors)
+		{
+			const codes = Array.isArray(errors) ? errors.map((error) => error?.code) : [];
+
+			// The transport stamps NETWORK_ERROR for any rejection with no parsed body -- a lost
+			// network, a timeout, a gateway page, the 401 of a closed guest session. Only the
+			// connection status tells the offline case apart from those, so both are checked here.
+			if (codes.includes(ErrorType.networkError) && !isOnline())
+			{
+				Notification.showOfflineToast();
+
+				return;
+			}
+
+			if (codes.includes(ErrorType.aiTask.creationInProgress))
+			{
+				Notification.showToastWithParams({
+					message: Loc.getMessage('IMMOBILE_MESSENGER_DIALOG_SELECT_MANAGER_AI_TASK_ALREADY_CREATING'),
+				});
+
+				return;
+			}
+
+			if (codes.includes(ErrorType.aiTask.sourceNotSupported))
+			{
+				Notification.showErrorToast({
+					message: Loc.getMessage('IMMOBILE_MESSENGER_DIALOG_SELECT_MANAGER_AI_TASK_SOURCE_NOT_SUPPORTED'),
+				});
+
+				return;
+			}
+
+			Notification.showErrorToast();
+		}
+
+		/**
+		 * @param {number} anchor -- max message id of the request, correlates the operation with the pull
+		 * @param {Array<number>} messageIds -- every message the task is built from
+		 */
+		#showAiTaskIndication(anchor, messageIds)
+		{
+			const isRaised = AiTaskIndicationManager.startOnAvailableTrack(this.locator, {
+				anchor,
+				messageIds,
+			});
+
+			if (!isRaised)
+			{
+				logger.log(`${this.constructor.name}.showAiTaskIndication: the build has no track, skip`, anchor);
 			}
 		}
 
@@ -541,8 +645,12 @@ jn.define('im/messenger/controller/dialog/lib/select-manager', (require, exports
 		/**
 		 * @param {boolean} animated
 		 */
-		actionPanelHide(animated)
+		async actionPanelHide(animated)
 		{
+			// The "more" button has to go before the panel does: hiding the panel is what makes the
+			// native side lose the reference to that button while its view stays in the container.
+			await this.view.actionPanelHideMoreButton();
+
 			return this.view.actionPanelHide(animated);
 		}
 
@@ -665,10 +773,8 @@ jn.define('im/messenger/controller/dialog/lib/select-manager', (require, exports
 		#isAiTaskActionPanelAvailable()
 		{
 			return (
-				Feature.isAiTaskCreationFromMessagesAvailable
+				Feature.isAiTaskCreationFromMessagesEntryPointAvailable
 				&& Feature.isChatActionPanelMoreSupported
-				&& Feature.isAiTaskPanelSupported
-				&& Feature.isAiTaskCreationUIAvailable
 			);
 		}
 
@@ -714,14 +820,9 @@ jn.define('im/messenger/controller/dialog/lib/select-manager', (require, exports
 		 */
 		#buildCreateAiTaskButton()
 		{
-			// на узких экранах полный текст не помещается в ряд с «Переслать» и «...» (макет: 375 — короткий, 474+ — полный)
-			const textPhraseCode = device.screen.width < AI_TASK_BUTTON_FULL_TEXT_MIN_SCREEN_WIDTH
-				? 'IMMOBILE_MESSENGER_DIALOG_SELECT_MANAGER_CREATE_AI_TASK_BUTTON_SHORT'
-				: 'IMMOBILE_MESSENGER_DIALOG_SELECT_MANAGER_CREATE_AI_TASK_BUTTON';
-
 			return {
 				id: ButtonId.createAiTask,
-				text: Loc.getMessage(textPhraseCode),
+				text: Loc.getMessage('IMMOBILE_MESSENGER_DIALOG_SELECT_MANAGER_CREATE_AI_TASK_BUTTON_MSGVER_1'),
 				height: ButtonHeight.L,
 				design: ButtonDesignType.outlineBitrixGpt,
 				disabled: this.#selectedMessageIdList.length === 0,

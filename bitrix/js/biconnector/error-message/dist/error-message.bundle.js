@@ -13,6 +13,13 @@ this.BX = this.BX || {};
 		}
 		return errors.map(error => getUserFacingErrorHtml(error)).find(html => html !== null) ?? null;
 	}
+	function isNetworkError(response) {
+		const errors = response?.errors;
+		if (!main_core.Type.isArray(errors)) {
+			return false;
+		}
+		return errors.some(error => main_core.Type.isObjectLike(error) && error.code === 'NETWORK_ERROR');
+	}
 	function getUserFacingErrorHtml(error) {
 		if (!main_core.Type.isObjectLike(error)) {
 			return null;
@@ -27,6 +34,7 @@ this.BX = this.BX || {};
 
 	exports.getServerErrorHtml = getServerErrorHtml;
 	exports.getUserFacingErrorHtml = getUserFacingErrorHtml;
+	exports.isNetworkError = isNetworkError;
 	exports.resolveErrorHtml = resolveErrorHtml;
 
 })(this.BX.BIConnector = this.BX.BIConnector || {}, BX);

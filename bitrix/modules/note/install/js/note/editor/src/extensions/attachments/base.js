@@ -48,6 +48,12 @@ function buildBaseAttributes(config: NodeConfig): Object
 		fileId: {
 			default: null,
 		},
+		// Disk object behind the attachment, filled instead of fileId when the file was picked from
+		// Disk rather than uploaded here. Exactly one of the two is set; that choice decides both how
+		// the node resolves and which token it serializes into. A node with neither is invalid.
+		diskObjectId: {
+			default: null,
+		},
 		documentId: {
 			default: null,
 		},
@@ -57,14 +63,39 @@ function buildBaseAttributes(config: NodeConfig): Object
 		showUrl: {
 			default: null,
 		},
+		// What the viewer of the portal needs to open this file. It is per-reader data the server
+		// hands back on resolve, not content of the document: an object cannot be an HTML attribute -
+		// it serialises as "[object Object]" and parses back as that very string, which is what a copy
+		// used to carry between documents. Nothing is lost by leaving it out: a pasted node is resolved
+		// by its reader, and that is where this comes from in the first place.
 		viewerAttrs: {
 			default: null,
+			rendered: false,
+			parseHTML: () => null,
 		},
 		// Set when the backend reports the fileId as unresolvable (not linked / missing source).
 		// Session-transient: cleared on a successful re-resolve, so access granted later recovers.
 		unavailable: {
 			default: false,
 		},
+		uploadToken: {
+			default: null,
+			rendered: false,
+			parseHTML: () => null,
+		},
+		uploadStatus: {
+			default: null,
+			rendered: false,
+			parseHTML: () => null,
+		},
+		uploadError: {
+			default: '',
+			rendered: false,
+			parseHTML: () => null,
+		},
+		// NOTE: what the server says about a Disk file — name, size, links, trash state — is NOT a
+		// node attribute. It is per-reader data and lives in DiskAttachmentStore; the node view merges
+		// it in when it draws. Putting it here would share one reader's answer with every co-editor.
 		// Rendered width as a percentage of the container (image resize), >0..100, fractional
 		// allowed (0.01% steps). null = natural size. Persisted in markdown as `width=N` (bare
 		// number = percent).
@@ -183,6 +214,7 @@ export class FileAssetNodeFactory
 						class: config.className,
 						contenteditable: 'false',
 						'data-file-id': node.attrs.fileId || '',
+						'data-disk-object-id': node.attrs.diskObjectId || '',
 						'data-document-id': node.attrs.documentId || '',
 						'data-download-url': node.attrs.downloadUrl || '',
 						'data-show-url': node.attrs.showUrl || '',
@@ -195,9 +227,11 @@ export class FileAssetNodeFactory
 			{
 				return {
 					nodeViewComponent: config.nodeViewComponent || null,
-					defaultTypeMessage: config.defaultTypeMessage,
 					// Injected for image replace (see media-extensions/registry). null for file/video.
 					uploadService: null,
+					// Disk attachments resolve per reader, outside the shared model — the node view
+					// needs the document to look its data up (see DiskAttachmentStore).
+					getDocumentId: () => 0,
 					// Enables resize/align/float-stacking for this node type (image, video).
 					resizable: config.resizable === true,
 				};
@@ -213,6 +247,7 @@ export class FileAssetNodeFactory
 					className: config.className,
 					inline: isInline,
 					uploadService: this.options.uploadService,
+					getDocumentId: this.options.getDocumentId,
 				});
 			},
 			addProseMirrorPlugins()
@@ -258,18 +293,24 @@ export class FileAssetNodeFactory
 			addCommands: createCommandFactory(config),
 			renderMarkdown(node)
 			{
-				const fileId = Number(node?.attrs?.fileId);
-				if (!Number.isInteger(fileId) || fileId <= 0)
-				{
-					return '';
-				}
-
 				// width is a percentage (>0..100, fractional allowed); serialize as a bare number.
 				const width = Number(node?.attrs?.width);
 				const widthAttr = (Number.isFinite(width) && width > 0 && width <= 100) ? ` width=${width}` : '';
 
 				const align = node?.attrs?.align;
 				const alignAttr = (align === 'left' || align === 'right') ? ` align=${align}` : '';
+
+				const diskObjectId = Number(node?.attrs?.diskObjectId);
+				if (Number.isInteger(diskObjectId) && diskObjectId > 0)
+				{
+					return `[[disk ${config.assetType} objectId=${diskObjectId}${widthAttr}${alignAttr}]]`;
+				}
+
+				const fileId = Number(node?.attrs?.fileId);
+				if (!Number.isInteger(fileId) || fileId <= 0)
+				{
+					return '';
+				}
 
 				return `[[${config.assetType} fileId=${fileId}${widthAttr}${alignAttr}]]`;
 			},

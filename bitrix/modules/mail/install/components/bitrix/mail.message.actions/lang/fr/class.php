@@ -1,7 +1,7 @@
 <?php
 $MESS["MAIL_MESSAGE_ACTIONS_CRM_BTN"] = "Enregistrer dans le CRM";
 $MESS["MAIL_MESSAGE_ACTIONS_CRM_EXCLUDE_BTN"] = "Exclure du CRM";
-$MESS["MAIL_MESSAGE_ACTIONS_EVENT_BTN"] = "Créer un évènement";
+$MESS["MAIL_MESSAGE_ACTIONS_EVENT_BTN"] = "Créer un événement";
 $MESS["MAIL_MESSAGE_ACTIONS_FEED_POST_BTN"] = "Discuter dans les Actualités";
 $MESS["MAIL_MESSAGE_ACTIONS_IM_BTN"] = "Discuter dans le chat";
 $MESS["MAIL_MESSAGE_ACTIONS_MORE_MENU"] = "Plus d'actions";

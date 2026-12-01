@@ -1,7 +1,10 @@
-import { ajax, Loc } from 'main.core';
+import { Loc } from 'main.core';
+import { getNoteClient } from 'note.client';
 import 'ui.icon-set.outline';
 import { NoteAnalytics } from 'note.analytics';
 import { syncIMEModel } from '../utils/sync-ime-model';
+
+let instanceCounter = 0;
 
 const ACTION_QUICK_SEARCH = 'note.infrastructure.SearchController.quickSearch';
 const DEBOUNCE_MS = 300;
@@ -13,6 +16,7 @@ export const SidebarSearchInput = {
 	data()
 	{
 		return {
+			instanceId: ++instanceCounter,
 			query: '',
 			results: [],
 			status: 'idle', // idle | loading | results | empty | error
@@ -45,6 +49,33 @@ export const SidebarSearchInput = {
 		clearText(): string
 		{
 			return Loc.getMessage('NOTE_SIDEBAR_SEARCH_CLEAR') || '';
+		},
+		// The placeholder disappears the moment the first letter is typed, so it cannot be the only
+		// name the field has.
+		labelText(): string
+		{
+			return Loc.getMessage('NOTE_SIDEBAR_SEARCH_LABEL') || '';
+		},
+		popupId(): string
+		{
+			return `note-sidebar-search-popup-${this.instanceId}`;
+		},
+		listId(): string
+		{
+			return `note-sidebar-search-list-${this.instanceId}`;
+		},
+		// The arrows move a highlight while the focus stays in the field, so the row the reader is
+		// standing on is named by id instead of by focus.
+		activeOptionId(): string
+		{
+			if (!this.dropdownVisible || this.status !== 'results' || this.focusedIndex < 0)
+			{
+				return '';
+			}
+
+			return this.focusedIndex === this.results.length
+				? `${this.listId}-all`
+				: `${this.listId}-${this.focusedIndex}`;
 		},
 		hasQuery(): boolean
 		{
@@ -141,8 +172,16 @@ export const SidebarSearchInput = {
 
 			if (event.key === 'Escape')
 			{
+				// The mobile panel closes on an Escape nobody answered: mark the press as
+				// answered only when it actually collapses the dropdown.
+				const collapsedDropdown = this.dropdownVisible;
 				this.dropdownVisible = false;
 				this.focusedIndex = -1;
+
+				if (collapsedDropdown)
+				{
+					event.preventDefault();
+				}
 			}
 		},
 		// Called from the sidebar root when the collapsed rail's search entry expands the panel:
@@ -191,16 +230,14 @@ export const SidebarSearchInput = {
 
 			try
 			{
-				const response = await ajax.runAction(ACTION_QUICK_SEARCH, {
-					data: { query: currentQuery },
-				});
+				const response = await getNoteClient().run(ACTION_QUICK_SEARCH, { query: currentQuery });
 
 				if (currentRequestId !== this.requestId)
 				{
 					return;
 				}
 
-				const items = response?.data?.items;
+				const items = response?.items;
 				this.results = Array.isArray(items) ? items : [];
 				this.status = this.results.length > 0 ? 'results' : 'empty';
 				this.focusedIndex = -1;
@@ -264,6 +301,12 @@ export const SidebarSearchInput = {
 					ref="input"
 					type="text"
 					class="note-sidebar-search-input"
+					role="combobox"
+					aria-autocomplete="list"
+					:aria-controls="popupId"
+					:aria-expanded="dropdownVisible ? 'true' : 'false'"
+					:aria-activedescendant="activeOptionId || null"
+					:aria-label="labelText"
 					:placeholder="placeholderText"
 					:value="query"
 					@input="onInput"
@@ -273,43 +316,54 @@ export const SidebarSearchInput = {
 					@focus="onFocus"
 					@blur="onBlur"
 				/>
-				<span
+				<button
 					v-if="hasQuery"
+					type="button"
 					class="ui-icon-set --o-circle-cross note-sidebar-search-clear"
-					role="button"
 					:aria-label="clearText"
 					@mousedown.prevent
 					@click.stop="clearQuery"
-				></span>
+				></button>
 			</div>
-			<div v-if="dropdownVisible" class="note-kb-search-popup" @mouseleave="focusedIndex = -1">
+			<div v-if="dropdownVisible" :id="popupId" class="note-kb-search-popup" @mouseleave="focusedIndex = -1">
 				<div v-if="status === 'loading'" class="note-kb-search-status">
 					...
 				</div>
 				<div v-else-if="status === 'empty'" class="note-kb-search-empty">
 					<img class="note-kb-search-empty-mascot" src="/bitrix/js/note/sidebar/src/images/empty-search.webp" srcset="/bitrix/js/note/sidebar/src/images/empty-search.webp 1x, /bitrix/js/note/sidebar/src/images/empty-search@2x.webp 2x" alt="" />
-					<div class="note-kb-search-empty-caption">{{ emptyText }}</div>
+					<div class="note-kb-search-empty-caption" role="status">{{ emptyText }}</div>
 				</div>
-				<div v-else-if="status === 'error'" class="note-kb-search-status note-kb-search-status--error">
+				<div v-else-if="status === 'error'" class="note-kb-search-status note-kb-search-status--error" role="status">
 					{{ errorText }}
 				</div>
 				<div v-else-if="status === 'results'" class="note-kb-search-list">
 					<div
-						v-for="(item, index) in results"
-						:key="item.documentId"
-						class="note-kb-search-item"
-						:class="{ 'is-focused': focusedIndex === index }"
-						@mousedown.prevent="selectResult(item)"
-						@mouseenter="focusedIndex = index"
+						class="note-kb-search-options"
+						role="listbox"
+						:id="listId"
+						:aria-label="labelText"
 					>
-						<div class="note-kb-search-item-overlay"></div>
-						<div class="note-kb-search-item-label">
-							<span class="note-kb-search-item-name">{{ item.title }}</span>
+						<div
+							v-for="(item, index) in results"
+							:key="item.documentId"
+							class="note-kb-search-item"
+							role="option"
+							:id="listId + '-' + index"
+							:aria-selected="focusedIndex === index ? 'true' : 'false'"
+							:class="{ 'is-focused': focusedIndex === index }"
+							@mousedown.prevent="selectResult(item)"
+							@mouseenter="focusedIndex = index"
+						>
+							<div class="note-kb-search-item-overlay"></div>
+							<div class="note-kb-search-item-label">
+								<span class="note-kb-search-item-name">{{ item.title }}</span>
+							</div>
 						</div>
 					</div>
 					<button
 						type="button"
 						class="note-kb-search-cta"
+						:id="listId + '-all'"
 						:class="{ 'is-focused': focusedIndex === results.length }"
 						@mousedown.prevent="showAll"
 						@mouseenter="focusedIndex = results.length"

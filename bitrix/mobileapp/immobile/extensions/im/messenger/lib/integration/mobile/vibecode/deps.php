@@ -4,7 +4,8 @@ return [
 	'extensions' => [
 		'im:messenger/lib/di/service-locator',
 		'im:messenger/lib/feature',
-		'im:messenger/const/event-type',
+		'im:messenger/const',
+		'im:messenger/loc',
 		'im:messenger/lib/logger',
 		'require-lazy',
 		'toast/error',

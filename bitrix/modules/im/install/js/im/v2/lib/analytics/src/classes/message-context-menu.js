@@ -14,13 +14,20 @@ import {
 	AnalyticsSection,
 	AnalyticsSubSection,
 	AnalyticsTool,
+	MessagePinType,
+	type MessagePinTypeItem,
 } from '../const';
-import { getCategoryByChatType } from '../helpers/get-category-by-chat-type';
+import { getCategoryByChat, getCategoryByChatType } from '../helpers/get-category-by-chat-type';
+import { getChatIdParam } from '../helpers/get-chat-id-param';
 import { getChatType } from '../helpers/get-chat-type';
-import { getCollabId } from '../helpers/get-collab-id.js';
+import { getFolderSection } from '../helpers/get-folder-section';
+import { getLayoutName } from '../helpers/get-layout-name';
+import { getProjectP4 } from '../helpers/get-project-p4';
 import { getUserType } from '../helpers/get-user-type.js';
 import { MessageForward } from './message-forward';
 import { MessagePins } from './message-pins';
+
+type MenuPlacementOptions = { isInNestedMenu?: boolean };
 
 const AnalyticsAmountFilesType = {
 	single: 'files_single',
@@ -41,16 +48,17 @@ export class MessageContextMenu
 
 	onSendFeedback(dialogId: string): void
 	{
+		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId, true);
 		const role = Core.getStore().getters['copilot/chats/getRole'](dialogId);
 		const aiModel = Core.getStore().getters['copilot/chats/getAIModel'](dialogId);
 		const aiModelName = aiModel.name ?? aiModel;
 
-		const currentLayout = Core.getStore().getters['application/getLayout'].name;
+		const currentLayout = getLayoutName(Core.getStore().getters['application/getLayout'].name);
 		const isMiniChat = Core.getStore().getters['copilot/isChatOpenedInWidget'](dialogId);
-		const cSectionValue = isMiniChat ? AnalyticsSection.miniChat : `${currentLayout}_tab`;
+		const cSectionValue = isMiniChat ? AnalyticsSection.miniChat : getFolderSection(currentLayout);
 
 		const params = {
-			category: AnalyticsCategory.copilot,
+			category: getCategoryByChat(chat),
 			event: AnalyticsEvent.addFeedback,
 			c_section: cSectionValue,
 			...this.#getBaseParams(dialogId),
@@ -59,6 +67,10 @@ export class MessageContextMenu
 		if (!this.#isBitrixGptV2Available)
 		{
 			params.p2 = `provider_${aiModelName}`;
+		}
+
+		if (params.category !== AnalyticsCategory.collab && !this.#isBitrixGptV2Available)
+		{
 			params.p4 = `role_${Text.toCamelCase(role.code)}`;
 		}
 
@@ -98,19 +110,20 @@ export class MessageContextMenu
 		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId);
 
 		const params = {
-			category: getCategoryByChatType(chat.type),
+			category: getCategoryByChat(chat),
 			event: AnalyticsEvent.downloadFile,
 			type: this.#getAnalyticsFileType(messageId),
 			c_section: AnalyticsSection.chatWindow,
 			p2: getUserType(),
 			p3: this.#getFilesAmountParam(messageId),
-			p5: `chatId_${chat.chatId}`,
+			p5: getChatIdParam(chat),
 			...this.#getBaseParams(dialogId),
 		};
 
-		if (chat.type === ChatType.collab)
+		const projectId = getProjectP4(chat);
+		if (projectId)
 		{
-			params.p4 = getCollabId(chat.chatId);
+			params.p4 = projectId;
 		}
 
 		sendData(params);
@@ -121,20 +134,21 @@ export class MessageContextMenu
 		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId);
 
 		const params = {
-			category: getCategoryByChatType(chat.type),
+			category: getCategoryByChat(chat),
 			event: AnalyticsEvent.saveToDisk,
 			type: this.#getAnalyticsFileType(messageId),
 			c_section: AnalyticsSection.chatWindow,
 			c_element: AnalyticsElement.more,
 			p2: getUserType(),
 			p3: this.#getFilesAmountParam(messageId),
-			p5: `chatId_${chat.chatId}`,
+			p5: getChatIdParam(chat),
 			...this.#getBaseParams(dialogId),
 		};
 
-		if (chat.type === ChatType.collab)
+		const projectId = getProjectP4(chat);
+		if (projectId)
 		{
-			params.p4 = getCollabId(chat.chatId);
+			params.p4 = projectId;
 		}
 
 		sendData(params);
@@ -144,13 +158,15 @@ export class MessageContextMenu
 	{
 		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId, true);
 
-		sendData({
-			category: getCategoryByChatType(chat.type),
+		const params = {
+			category: getCategoryByChat(chat),
 			event: AnalyticsEvent.copyLink,
 			c_section: AnalyticsSection.chatWindow,
 			c_element: AnalyticsElement.more,
 			...this.#getBaseParams(dialogId),
-		});
+		};
+
+		sendData(params);
 	}
 
 	onCopyFile({ dialogId, fileId }: {dialogId: string, fileId: string | number}): void
@@ -158,49 +174,115 @@ export class MessageContextMenu
 		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId, true);
 		const file: ImModelFile = Core.getStore().getters['files/get'](fileId);
 
-		sendData({
-			category: getCategoryByChatType(chat.type),
+		const params = {
+			category: getCategoryByChat(chat),
 			event: AnalyticsEvent.copyFile,
 			type: file.type,
 			c_section: AnalyticsSection.chatWindow,
 			c_element: AnalyticsElement.more,
 			...this.#getBaseParams(dialogId),
-		});
+		};
+
+		sendData(params);
 	}
 
 	onEdit(dialogId: string): void
 	{
 		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId, true);
 
-		sendData({
-			category: getCategoryByChatType(chat.type),
+		const params = {
+			category: getCategoryByChat(chat),
 			event: AnalyticsEvent.clickEdit,
 			c_section: AnalyticsSection.chatWindow,
 			...this.#getBaseParams(dialogId),
-		});
+		};
+
+		sendData(params);
 	}
 
-	onCreateTask(dialogId: string): void
+	onCreateTask(dialogId: string, { isInNestedMenu = false }: MenuPlacementOptions = {}): void
+	{
+		this.#sendTaskCreationEvent(dialogId, AnalyticsEvent.clickCreateTask, isInNestedMenu);
+	}
+
+	onCreateAiTask(dialogId: string, { isInNestedMenu = false }: MenuPlacementOptions = {}): void
+	{
+		this.#sendTaskCreationEvent(dialogId, AnalyticsEvent.clickCreateAiTask, isInNestedMenu);
+	}
+
+	#sendTaskCreationEvent(dialogId: string, event: string, isInNestedMenu: boolean): void
 	{
 		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId, true);
 
-		sendData({
-			category: getCategoryByChatType(chat.type),
-			event: AnalyticsEvent.clickCreateTask,
+		const params = {
+			category: getCategoryByChat(chat),
+			event,
 			c_section: AnalyticsSection.chatWindow,
-			c_element: AnalyticsElement.more,
+			p2: getUserType(),
 			...this.#getBaseParams(dialogId),
-		});
+		};
+
+		if (isInNestedMenu)
+		{
+			params.c_element = AnalyticsElement.more;
+		}
+
+		sendData(params);
+	}
+
+	// AC-001: the item of the menu of a message, the only entry into a thread the client reports. The
+	// button of the feed creates one too and is deliberately left untracked.
+	onCreateThread(dialogId: string): void
+	{
+		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId, true);
+
+		const params = {
+			category: getCategoryByChat(chat),
+			event: AnalyticsEvent.clickCreateThread,
+			c_section: AnalyticsSection.chatWindow,
+			p2: getUserType(),
+			...this.#getBaseParams(dialogId),
+		};
+
+		sendData(params);
 	}
 
 	onSelect(dialogId: string): void
 	{
 		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId, true);
 
-		sendData({
-			category: getCategoryByChatType(chat.type),
+		const params = {
+			category: getCategoryByChat(chat),
 			event: AnalyticsEvent.select,
 			c_section: AnalyticsSection.chatWindow,
+			...this.#getBaseParams(dialogId),
+		};
+
+		sendData(params);
+	}
+
+	onReactionSelect(dialogId: string): void
+	{
+		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId, true);
+
+		sendData({
+			category: getCategoryByChatType(chat.type),
+			event: AnalyticsEvent.setReaction,
+			c_section: AnalyticsSection.chatWindow,
+			c_element: AnalyticsElement.reactionPanel,
+			...this.#getBaseParams(dialogId),
+		});
+	}
+
+	onMessageAudienceClick(dialogId: string): void
+	{
+		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId, true);
+
+		sendData({
+			category: getCategoryByChatType(chat.type),
+			event: AnalyticsEvent.clickMessageViews,
+			c_section: AnalyticsSection.chatWindow,
+			p2: getUserType(),
 			...this.#getBaseParams(dialogId),
 		});
 	}
@@ -209,25 +291,29 @@ export class MessageContextMenu
 	{
 		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId, true);
 
-		sendData({
-			category: getCategoryByChatType(chat.type),
+		const params = {
+			category: getCategoryByChat(chat),
 			event: AnalyticsEvent.seeLater,
 			c_section: AnalyticsSection.chatWindow,
 			c_element: AnalyticsElement.more,
 			...this.#getBaseParams(dialogId),
-		});
+		};
+
+		sendData(params);
 	}
 
 	onReply(dialogId: string): void
 	{
 		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId, true);
 
-		sendData({
-			category: getCategoryByChatType(chat.type),
+		const params = {
+			category: getCategoryByChat(chat),
 			event: AnalyticsEvent.clickReply,
 			c_section: AnalyticsSection.chatWindow,
 			...this.#getBaseParams(dialogId),
-		});
+		};
+
+		sendData(params);
 	}
 
 	onAddFavorite({ dialogId, messageId }: {dialogId: string, messageId: string | number}): void
@@ -236,27 +322,32 @@ export class MessageContextMenu
 		const message: ImModelMessage = Core.getStore().getters['messages/getById'](messageId);
 		const type = new MessageComponentManager(message).getName();
 
-		sendData({
-			category: getCategoryByChatType(chat.type),
+		const params = {
+			category: getCategoryByChat(chat),
 			event: AnalyticsEvent.addToFav,
 			type,
 			c_section: AnalyticsSection.chatWindow,
 			c_element: AnalyticsElement.more,
 			...this.#getBaseParams(dialogId),
-		});
+		};
+
+		sendData(params);
 	}
 
 	onCreateEvent(dialogId: string): void
 	{
 		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId, true);
 
-		sendData({
-			category: getCategoryByChatType(chat.type),
+		const params = {
+			category: getCategoryByChat(chat),
 			event: AnalyticsEvent.clickCreateEvent,
 			c_section: AnalyticsSection.chatWindow,
 			c_element: AnalyticsElement.more,
+			p2: getUserType(),
 			...this.#getBaseParams(dialogId),
-		});
+		};
+
+		sendData(params);
 	}
 
 	onCopyText({ dialogId, messageId }: {dialogId: string, messageId: string | number}): void
@@ -275,19 +366,22 @@ export class MessageContextMenu
 			return;
 		}
 
-		sendData({
-			category: getCategoryByChatType(chat.type),
+		const params = {
+			category: getCategoryByChat(chat),
 			event: AnalyticsEvent.copyMessage,
 			type,
 			c_section: AnalyticsSection.chatWindow,
 			...this.#getBaseParams(dialogId),
-		});
+		};
+
+		sendData(params);
 	}
 
-	onPin(dialogId: string): void
+	onPin(dialogId: string, pinType: MessagePinTypeItem = MessagePinType.common): void
 	{
 		this.messagePins.onSendData({
 			dialogId,
+			pinType,
 			eventParams: {
 				event: AnalyticsEvent.pinMessage,
 				c_section: AnalyticsSection.chatWindow,
@@ -295,10 +389,11 @@ export class MessageContextMenu
 		});
 	}
 
-	onReachingPinsLimit(dialogId: string): void
+	onReachingPinsLimit(dialogId: string, pinType: MessagePinTypeItem = MessagePinType.common): void
 	{
 		this.messagePins.onSendData({
 			dialogId,
+			pinType,
 			eventParams: {
 				event: AnalyticsEvent.pinnedMessageLimitException,
 				c_section: AnalyticsSection.chatWindow,
@@ -306,10 +401,11 @@ export class MessageContextMenu
 		});
 	}
 
-	onUnpin(dialogId: string): void
+	onUnpin(dialogId: string, pinType: MessagePinTypeItem = MessagePinType.common): void
 	{
 		this.messagePins.onUnpin({
 			dialogId,
+			pinType,
 			eventParams: {
 				c_section: AnalyticsSection.chatWindow,
 			},
@@ -325,12 +421,14 @@ export class MessageContextMenu
 	{
 		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId, true);
 
-		sendData({
-			category: getCategoryByChatType(chat.type),
+		const params = {
+			category: getCategoryByChat(chat),
 			event: AnalyticsEvent.askCopilot,
 			c_section: AnalyticsSection.chatWindow,
 			...this.#getBaseParams(dialogId),
-		});
+		};
+
+		sendData(params);
 	}
 
 	#onCopyTextCopilot({ dialogId, messageId }: {dialogId: string, messageId: string | number}): void
@@ -342,11 +440,11 @@ export class MessageContextMenu
 		const type = new MessageComponentManager(message).getName();
 		const aiModelName = aiModel.name ?? aiModel;
 		const isMiniChat = Core.getStore().getters['copilot/isChatOpenedInWidget'](dialogId);
-		const currentLayout = Core.getStore().getters['application/getLayout'].name;
-		const cSectionValue = isMiniChat ? AnalyticsSection.miniChat : `${currentLayout}_tab`;
+		const currentLayout = getLayoutName(Core.getStore().getters['application/getLayout'].name);
+		const cSectionValue = isMiniChat ? AnalyticsSection.miniChat : getFolderSection(currentLayout);
 
 		const params = {
-			category: AnalyticsCategory.copilot,
+			category: getCategoryByChat(chat),
 			event: AnalyticsEvent.copyMessage,
 			type,
 			c_section: cSectionValue,
@@ -357,6 +455,10 @@ export class MessageContextMenu
 		if (!this.#isBitrixGptV2Available)
 		{
 			params.p2 = `provider_${aiModelName}`;
+		}
+
+		if (params.category !== AnalyticsCategory.collab && !this.#isBitrixGptV2Available)
+		{
 			params.p4 = `role_${Text.toCamelCase(role.code)}`;
 		}
 

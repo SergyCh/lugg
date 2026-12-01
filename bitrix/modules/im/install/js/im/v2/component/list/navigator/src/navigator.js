@@ -2,16 +2,19 @@ import { EventEmitter, type BaseEvent } from 'main.core.events';
 import { type JsonObject } from 'main.core';
 
 import { EventType, Layout, type LayoutType, RecentType, type OpenCollabOptions } from 'im.v2.const';
+import { FolderManager } from 'im.v2.lib.folder';
 import { LayoutManager } from 'im.v2.lib.layout';
 import { type ImModelLayout, type ImModelChat } from 'im.v2.model';
 import { SlideAnimation, SlideEntrySide } from 'im.v2.component.animation';
 import { EscEventAction } from 'im.v2.lib.esc-manager';
 import { Utils } from 'im.v2.lib.utils';
-import { isFocusOwnedByPopup } from 'im.v2.lib.a11y';
+import { isFocusOwnedByPopup, isKeyboardFocusHandoffHeldByNestedList } from 'im.v2.lib.a11y';
 import { CollabNestedListContainer, NestedListLoadingState } from 'im.v2.component.list.container.collab';
+import { SEARCH_COLUMN_PART_CLASS } from 'im.v2.component.search';
 import { TariffManager } from 'im.v2.lib.feature';
 
 import { NestedListManager } from './classes/nested-list-manager';
+import { findCollabTransitionTarget } from './functions/find-transition-target';
 import { chatMatchesChatId } from './functions/matches-chat-id';
 
 import './css/navigator.css';
@@ -43,6 +46,7 @@ export const ListNavigator = {
 	},
 	computed: {
 		SlideEntrySide: () => SlideEntrySide,
+		SEARCH_COLUMN_PART_CLASS: () => SEARCH_COLUMN_PART_CLASS,
 		layout(): ImModelLayout
 		{
 			return this.$store.getters['application/getLayout'];
@@ -56,11 +60,17 @@ export const ListNavigator = {
 			// The nested list drawer overlays the root list (loading state included).
 			return this.isLoading || this.isNestedListActive;
 		},
+		isNestedListPeek(): boolean
+		{
+			// Compact peek: only the avatar strip of the root list stays visible beside the drawer,
+			// so it must remain mouse-clickable (switch collab without closing the drawer).
+			return this.isNestedListActive && this.nestedListCompactMode;
+		},
 		isRootListAvatarsOnly(): boolean
 		{
-			// Compact peek: only the 68px avatar strip of the root list stays visible beside the
-			// drawer, so it must remain mouse-clickable (switch collab without closing the drawer).
-			return this.isNestedListActive && this.nestedListCompactMode;
+			// The drawer beside the list is the only reason for the compact view: nothing else asks
+			// the list to give its width away.
+			return this.isNestedListPeek;
 		},
 		isRootListInert(): boolean
 		{
@@ -69,7 +79,7 @@ export const ListNavigator = {
 			// the whole list, wrong for the compact peek. There the strip stays clickable, so `inert`
 			// is dropped and keyboard access is removed inside the list instead (header `inert` + row
 			// focus zone off). Cleared on close before P3 restores focus to the parent row.
-			return this.isNestedListShown && !this.isRootListAvatarsOnly;
+			return this.isNestedListShown && !this.isNestedListPeek;
 		},
 		nestedListClasses(): Record<string, boolean>
 		{
@@ -118,9 +128,12 @@ export const ListNavigator = {
 		},
 		closeNestedList()
 		{
-			if (LayoutManager.getInstance().isChatFormLayout(this.layout.name))
+			const layoutManager = LayoutManager.getInstance();
+			if (layoutManager.isChatFormLayout(this.layout.name))
 			{
-				this.openLayout(Layout.chat);
+				// The layout is set whole and not sent through the selectChat event: the event carries a
+				// name alone, and a personal folder is told apart by the folderId of its params.
+				void layoutManager.setLayout(FolderManager.getDefaultLayout() ?? { name: Layout.chat });
 			}
 
 			this.nestedListParentChatId = 0;
@@ -134,9 +147,23 @@ export const ListNavigator = {
 		{
 			this.$emit('selectChat', payload);
 		},
+		async openCollab({ layoutName, dialogId }: SelectChatPayload)
+		{
+			const target = findCollabTransitionTarget(dialogId);
+			if (target)
+			{
+				this.openChat({ layoutName, dialogId: target.dialogId });
+			}
+			else
+			{
+				this.openLayout(layoutName);
+			}
+			await this.$nextTick();
+			void this.openNestedList(dialogId);
+		},
 		async onSelectChat(initialEvent: SelectChatPayload)
 		{
-			const { dialogId, layoutName } = initialEvent;
+			const { dialogId } = initialEvent;
 
 			const { type }: ImModelChat = this.$store.getters['chats/get'](dialogId, true);
 
@@ -160,16 +187,14 @@ export const ListNavigator = {
 				return;
 			}
 
-			this.openLayout(layoutName);
-			await this.$nextTick();
-			void this.openNestedList(dialogId);
+			await this.openCollab(initialEvent);
 		},
 		onNestedListSelectChat(dialogId: string)
 		{
 			let layoutName = this.layout.name;
 			if (LayoutManager.getInstance().isChatFormLayout(this.layout.name))
 			{
-				layoutName = Layout.chat;
+				layoutName = FolderManager.getRegularChatsLayout().name;
 			}
 
 			this.openChat({ layoutName, dialogId });
@@ -183,7 +208,7 @@ export const ListNavigator = {
 				return;
 			}
 
-			if (this.isNestedListOpenedForChat(chat))
+			if (this.isLoading || this.isNestedListOpenedForChat(chat))
 			{
 				return;
 			}
@@ -259,12 +284,22 @@ export const ListNavigator = {
 			}
 
 			const dialogId = Utils.dialog.buildChatDialogId(parentChatId);
+
+			// The collab was entered from a search with the keyboard, and this list was the last surface that
+			// walk opened: the collapsed search it started from outranks the row and takes the focus itself.
+			if (isKeyboardFocusHandoffHeldByNestedList({ layoutName: this.layout.name, dialogId }))
+			{
+				return;
+			}
+
 			// Root list re-expands from avatars-only on close; wait a tick so the row is laid out.
 			void this.$nextTick(() => {
 				const row = this.$refs.rootList?.$el?.querySelector?.(`[data-id="${dialogId}"]`);
 				if (row?.isConnected)
 				{
-					row.focus();
+					// While the list is still the compact strip, the row is wider than what is visible,
+					// and scrolling it into view would slide the strip away.
+					row.focus({ preventScroll: this.isRootListAvatarsOnly });
 				}
 			});
 		},
@@ -310,7 +345,7 @@ export const ListNavigator = {
 			<component :is="listComponent" ref="rootList" :inert="isRootListInert || null" :avatarsOnly="isRootListAvatarsOnly" @selectChat="onSelectChat" />
 		</KeepAlive>
 		<SlideAnimation :entrySide="SlideEntrySide.right">
-			<div v-if="isLoading || isNestedListActive" :class="nestedListClasses" class="bx-im-list-navigator-nested-list__container" data-testid="im-nested-list-drawer">
+			<div v-if="isLoading || isNestedListActive" :class="[nestedListClasses, SEARCH_COLUMN_PART_CLASS]" class="bx-im-list-navigator-nested-list__container" data-testid="im-nested-list-drawer">
 				<NestedListLoadingState v-if="isLoading" :compactMode="nestedListCompactMode" @close="onCloseNestedListClick" />
 				<CollabNestedListContainer
 					v-else-if="isNestedListActive"

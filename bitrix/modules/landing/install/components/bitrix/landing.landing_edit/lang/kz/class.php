@@ -1,2 +1,2 @@
 <?php
-$MESS["LANDING_CMP_AREA"] = "Облыс";
+$MESS["LANDING_CMP_AREA"] = "Аймақ";

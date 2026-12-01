@@ -1,0 +1,34 @@
+<?php
+
+$MESS['CRM_STAGE_EDITOR_TITLE'] = 'Phase';
+$MESS['CRM_STAGE_EDITOR_STYLE'] = 'Gestaltung';
+$MESS['CRM_STAGE_EDITOR_COLOR_PALETTE_LABEL'] = 'Phasenfarbe';
+$MESS['CRM_STAGE_EDITOR_NAME_LABEL'] = 'Phasenname';
+$MESS['CRM_STAGE_EDITOR_NEW_STAGE'] = 'Neue Phase';
+$MESS['CRM_STAGE_EDITOR_NAME_REQUIRED'] = 'Geben Sie einen Phasennamen ein.';
+$MESS['CRM_STAGE_EDITOR_DESCRIPTION_ADD'] = 'Beschreibung hinzufügen';
+$MESS['CRM_STAGE_EDITOR_DESCRIPTION_LABEL'] = 'Phasenbeschreibung';
+$MESS['CRM_STAGE_EDITOR_DESCRIPTION_PLACEHOLDER'] = 'Beschreiben Sie, was zu tun ist, wenn ein Element diese Phase erreicht';
+$MESS['CRM_STAGE_EDITOR_DESCRIPTION_PLACEHOLDER_DEAL'] = 'Beschreiben Sie, was zu tun ist, wenn ein Auftrag diese Phase erreicht';
+$MESS['CRM_STAGE_EDITOR_DESCRIPTION_PLACEHOLDER_LEAD'] = 'Beschreiben Sie, was zu tun ist, wenn ein Lead diese Phase erreicht';
+$MESS['CRM_STAGE_EDITOR_DESCRIPTION_PLACEHOLDER_QUOTE'] = 'Beschreiben Sie, was zu tun ist, wenn ein Angebot diese Phase erreicht';
+$MESS['CRM_STAGE_EDITOR_DESCRIPTION_PLACEHOLDER_SMART_INVOICE'] = 'Beschreiben Sie, was zu tun ist, wenn eine Rechnung diese Phase erreicht';
+$MESS['CRM_STAGE_EDITOR_DESCRIPTION_PLACEHOLDER_DYNAMIC'] = 'Beschreiben Sie, was zu tun ist, wenn ein Element diese Phase erreicht';
+$MESS['CRM_STAGE_EDITOR_FORMAT_BOLD'] = 'Fett';
+$MESS['CRM_STAGE_EDITOR_FORMAT_ITALIC'] = 'Kursiv';
+$MESS['CRM_STAGE_EDITOR_FORMAT_UNDERLINE'] = 'Unterstrichen';
+$MESS['CRM_STAGE_EDITOR_FORMAT_STRIKETHROUGH'] = 'Durchgestrichen';
+$MESS['CRM_STAGE_EDITOR_FORMAT_LINK'] = 'Link';
+$MESS['CRM_STAGE_EDITOR_FORMAT_LINK_PLACEHOLDER'] = 'https://example.com';
+$MESS['CRM_STAGE_EDITOR_FORMAT_LINK_APPLY'] = 'Link hinzufügen';
+$MESS['CRM_STAGE_EDITOR_FORMAT_LINK_CANCEL'] = 'Abbrechen';
+$MESS['CRM_STAGE_EDITOR_SAVE'] = 'Speichern';
+$MESS['CRM_STAGE_EDITOR_CANCEL'] = 'Abbrechen';
+$MESS['CRM_STAGE_EDITOR_DELETE'] = 'Phase löschen';
+$MESS['CRM_STAGE_EDITOR_DELETE_CONFIRM_TITLE'] = 'Phase löschen';
+$MESS['CRM_STAGE_EDITOR_DELETE_CONFIRM_TEXT'] = 'Nach dem Löschen kann die Phase nicht wiederhergestellt werden.';
+$MESS['CRM_STAGE_EDITOR_DELETE_CONFIRM_YES'] = 'Ja, löschen';
+$MESS['CRM_STAGE_EDITOR_DELETE_BLOCKED'] = 'Phase kann nicht gelöscht werden.';
+$MESS['CRM_STAGE_EDITOR_CUSTOM_COLOR_ADD'] = 'Farbcode hinzufügen';
+$MESS['CRM_STAGE_EDITOR_CUSTOM_COLOR_LABEL'] = 'HEX-Code der Phasenfarbe';
+$MESS['CRM_STAGE_EDITOR_ERROR'] = 'Änderungen konnten nicht gespeichert werden. Versuchen Sie es erneut.';

@@ -1,4 +1,3 @@
-<?
-$MESS["BPWA_DESCR_DESCR"] = "Esegue le sottoattività quando la condizione è vera";
-$MESS["BPWA_DESCR_NAME"] = "Durante loop";
-?>
+<?php
+$MESS["BPWA_DESCR_DESCR"] = "Esegue le attività secondarie quando la condizione si verifica.";
+$MESS["BPWA_DESCR_NAME"] = "Loop";

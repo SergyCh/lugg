@@ -53,8 +53,16 @@ final class ColumnResolver
 	 * Resolution answers what the columns are, not whose they are: the owner of a definition is not
 	 * part of the definition, so the ownership rule stays in {@see self::assertTemplateSourcesOwned()}
 	 * and is applied by the boundary that knows the owner.
+	 *
+	 * @param array|null $previousDefinition definition the result storage was built from, when the view
+	 *   is being updated; it tells a formula that has just appeared or gone from a column that never
+	 *   carried one ({@see self::assertColumnTypesUnchanged()}).
 	 */
-	public function resolve(array $definition, ?int $targetStorageTypeId = null): array
+	public function resolve(
+		array $definition,
+		?int $targetStorageTypeId = null,
+		?array $previousDefinition = null,
+	): array
 	{
 		$this->assertSupportedVersion($definition);
 		$operation = $this->parseOperation($definition);
@@ -64,32 +72,155 @@ final class ColumnResolver
 
 		$schemaByAlias = $this->resolveSchemas($sourcesByAlias);
 		$existingTypes = $this->getExistingFieldTypes($targetStorageTypeId);
+		$previousFormulas = ColumnFormula::mapByColumnCode((array)$previousDefinition);
 
 		if ($operation === self::OPERATION_AGGREGATE)
 		{
-			$columns = $this->buildAggregateColumns($definition, $sourcesByAlias, $schemaByAlias);
-			$this->assertColumnTypesUnchanged($columns, $existingTypes);
-			$this->assertWithinFieldLimit($columns, $existingTypes);
-
-			return $columns;
+			return $this->finalizeColumns(
+				$this->buildAggregateColumns($definition, $sourcesByAlias, $schemaByAlias),
+				$definition,
+				$existingTypes,
+				$previousFormulas,
+			);
 		}
 
 		if ($operation === self::OPERATION_PROJECT)
 		{
-			$columns = $this->buildProjectColumns($definition, $sourcesByAlias, $schemaByAlias);
-			$this->assertColumnTypesUnchanged($columns, $existingTypes);
-			$this->assertWithinFieldLimit($columns, $existingTypes);
-
-			return $columns;
+			return $this->finalizeColumns(
+				$this->buildProjectColumns($definition, $sourcesByAlias, $schemaByAlias),
+				$definition,
+				$existingTypes,
+				$previousFormulas,
+			);
 		}
 
 		$plan = $this->parseJoinKeys($definition, $sourcesByAlias);
 		$this->assertPeriodResolvable($definition, $plan);
 		$this->assertKeyTypesCompatible($plan, $schemaByAlias);
 
-		$columns = $this->buildColumns($definition, $sourcesByAlias, $plan, $schemaByAlias);
-		$this->assertColumnTypesUnchanged($columns, $existingTypes);
+		return $this->finalizeColumns(
+			$this->buildColumns($definition, $sourcesByAlias, $plan, $schemaByAlias),
+			$definition,
+			$existingTypes,
+			$previousFormulas,
+		);
+	}
+
+	/**
+	 * @param array<string, string> $existingTypes types of the result fields the storage already has
+	 * @param array<string, string> $previousFormulas formulas of the stored definition, keyed by column code
+	 * @throws InvalidDataViewDefinitionException
+	 */
+	private function finalizeColumns(
+		array $columns,
+		array $definition,
+		array $existingTypes,
+		array $previousFormulas,
+	): array
+	{
+		$columns = $this->applyFormulas($columns, $definition);
+		$this->assertColumnTypesUnchanged($columns, $existingTypes, $previousFormulas);
 		$this->assertWithinFieldLimit($columns, $existingTypes);
+
+		return $columns;
+	}
+
+	/**
+	 * A result field keeps the type it was created with, so a column that changes its type costs the
+	 * field its data: it is dropped and created anew ({@see \Bitrix\Bizproc\Public\Command\DataView\SaveDataViewCommandHandler}).
+	 * A formula is the one change worth that price and the author asks for it knowingly: it turns the
+	 * column into the string its result is, and removing it gives the source type back. Any other type
+	 * change — a column re-pointed at a field of another type — is rejected instead of silently emptying
+	 * the column for every consumer of the view.
+	 *
+	 * @param array<string, string> $existingTypes
+	 * @param array<string, string> $previousFormulas
+	 * @throws InvalidDataViewDefinitionException
+	 */
+	private function assertColumnTypesUnchanged(array $columns, array $existingTypes, array $previousFormulas): void
+	{
+		foreach ($columns as $column)
+		{
+			$code = (string)$column['code'];
+			$existingType = $existingTypes[$code] ?? null;
+			$newType = (string)$column['type'];
+
+			if (
+				$existingType === null
+				|| $existingType === $newType
+				|| $this->isTypeChangeExplainedByFormula($column, $previousFormulas)
+			)
+			{
+				continue;
+			}
+
+			throw InvalidDataViewDefinitionException::forField(
+				$code,
+				sprintf('DataView column type cannot be changed from "%s" to "%s".', $existingType, $newType),
+				InvalidDataViewDefinitionException::VIOLATION_COLUMN_TYPE_CHANGED,
+			);
+		}
+	}
+
+	/**
+	 * A column carrying a formula is a string one ({@see self::applyFormulas()}), so the type follows
+	 * the formula only where the formula itself has changed: appeared over a column that had none, or
+	 * gone from a column that had one. The stored definition is what tells the two apart — the string
+	 * type of the field alone does not, because a column of a string source field is string as well.
+	 *
+	 * @param array<string, mixed> $column
+	 * @param array<string, string> $previousFormulas
+	 */
+	private function isTypeChangeExplainedByFormula(array $column, array $previousFormulas): bool
+	{
+		return isset($column['formula']) !== isset($previousFormulas[(string)$column['code']]);
+	}
+
+	/**
+	 * A formula replaces the value the column took from its source, so whatever the source field was,
+	 * the column keeps the computed result and becomes a string one. The type the value came from stays
+	 * with the column: an output modifier is applied over it by {@see ValuePresenter}. Validation runs
+	 * over the resolved list: a reference is a column of the same table, and only its final composition
+	 * tells whether the referenced column is there at all and whether it is computed itself.
+	 *
+	 * The cardinality follows the value the column now holds, not the field it used to take it from: a
+	 * computed expression and a reference presented through an output modifier are both a single string
+	 * ({@see \CBPHelper::stringify()}, {@see \Bitrix\Bizproc\Internal\Service\DocumentField\FieldValueFormatter::format()}),
+	 * while a bare reference keeps the value of the referenced column as it is, multiple included.
+	 *
+	 * @throws InvalidDataViewDefinitionException
+	 */
+	private function applyFormulas(array $columns, array $definition): array
+	{
+		$formulas = ColumnFormula::mapByColumnCode($definition);
+		if ($formulas === [])
+		{
+			return $columns;
+		}
+
+		$knownCodes = array_fill_keys(array_column($columns, 'code'), true);
+		$multipleByCode = array_column($columns, 'multiple', 'code');
+		foreach ($columns as $index => $column)
+		{
+			$code = (string)$column['code'];
+			$formula = $formulas[$code] ?? null;
+			if ($formula === null || ($column['kind'] ?? null) === 'constant')
+			{
+				continue;
+			}
+
+			ColumnFormula::assertValid($formula, $code, $knownCodes, $formulas);
+
+			$reference = ColumnFormula::pureReference($formula);
+
+			$columns[$index]['formula'] = $formula;
+			$columns[$index]['sourceType'] = (string)$column['type'];
+			$columns[$index]['type'] = FieldType::STRING;
+			$columns[$index]['multiple'] = $reference !== null
+				&& $reference['format'] === ''
+				&& (bool)($multipleByCode[$reference['code']] ?? false)
+			;
+		}
 
 		return $columns;
 	}
@@ -159,23 +290,36 @@ final class ColumnResolver
 	}
 
 	/**
+	 * Sources the rows of the result are read from; stamp constants are not among them.
+	 *
+	 * @return SourceRef[]
+	 */
+	public static function collectRowSourceRefs(array $definition): array
+	{
+		return array_map(
+			static fn ($source): SourceRef => SourceRef::fromArray((array)$source),
+			(array)($definition['sources'] ?? []),
+		);
+	}
+
+	/**
 	 * Sources and stamp constants alike: a stamp reads a value just as a source does.
 	 *
 	 * @return SourceRef[]
 	 */
 	private static function collectSourceRefs(array $definition): array
 	{
-		$references = (array)($definition['sources'] ?? []);
+		$references = self::collectRowSourceRefs($definition);
 		foreach ((array)($definition['columns'] ?? []) as $column)
 		{
 			$column = (array)$column;
 			if (($column['kind'] ?? null) === 'constant')
 			{
-				$references[] = (array)($column['constant'] ?? []);
+				$references[] = SourceRef::fromArray((array)($column['constant'] ?? []));
 			}
 		}
 
-		return array_map(static fn ($source): SourceRef => SourceRef::fromArray((array)$source), $references);
+		return $references;
 	}
 
 	private static function isTemplateScopedRef(SourceRef $ref): bool
@@ -967,23 +1111,7 @@ final class ColumnResolver
 		return $baseCode . '_' . $index;
 	}
 
-	private function assertColumnTypesUnchanged(array $columns, array $existingTypes): void
-	{
-		foreach ($columns as $column)
-		{
-			$existingType = $existingTypes[$column['code']] ?? null;
-			if ($existingType !== null && $existingType !== $column['type'])
-			{
-				throw new InvalidDataViewDefinitionException(sprintf(
-					'DataView column "%s" type cannot be changed from "%s" to "%s".',
-					$column['code'],
-					$existingType,
-					$column['type'],
-				));
-			}
-		}
-	}
-
+	/** @param array<string, string> $existingTypes */
 	private function assertWithinFieldLimit(array $columns, array $existingTypes): void
 	{
 		$codes = [];
@@ -1007,6 +1135,7 @@ final class ColumnResolver
 		}
 	}
 
+	/** @return array<string, string> result field types of the storage, keyed by field code */
 	private function getExistingFieldTypes(?int $targetStorageTypeId): array
 	{
 		if ($targetStorageTypeId === null || $targetStorageTypeId <= 0)

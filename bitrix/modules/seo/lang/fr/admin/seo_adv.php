@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["SEO_AUTOLOG_ACTION_1"] = "Automatiquement activée parce que le produit est de nouveau en stock.";
 $MESS["SEO_AUTOLOG_ACTION_2"] = "Automatiquement désactivée parce que le produit est épuisé.";
 $MESS["SEO_AUTOLOG_BANNER"] = "Publicité";
@@ -79,7 +79,7 @@ $MESS["SEO_CAMPAIGN_EDIT_BTN"] = "Éditer une campagne";
 $MESS["SEO_CAMPAIGN_EDIT_EXTERNAL"] = "Éditer dans Yandex.Direct";
 $MESS["SEO_CAMPAIGN_EDIT_TITLE"] = "Éditer la campagne publicitaire Yandex.Direct : #ID# (##XML_ID#)";
 $MESS["SEO_CAMPAIGN_EMAIL"] = "E-mail de notification";
-$MESS["SEO_CAMPAIGN_EMAIL_HINT"] = "E-mail où envoyer les évènements liés à la campagne publicitaire";
+$MESS["SEO_CAMPAIGN_EMAIL_HINT"] = "E-mail où envoyer les événements liés à la campagne publicitaire";
 $MESS["SEO_CAMPAIGN_EMAIL_MONEY_WARNING_VALUE"] = "Notifier quand le solde de la campagne atteint";
 $MESS["SEO_CAMPAIGN_EMAIL_MONEY_WARNING_VALUE_HINT"] = "pour cent du dernier paiement";
 $MESS["SEO_CAMPAIGN_EMAIL_MONEY_WARN_PLACE_INTERVAL"] = "chaque";
@@ -280,4 +280,3 @@ $MESS["SEO_YANDEX_WORDSTAT"] = "Placement de mot";
 $MESS["SEO_YANDEX_WORDSTAT_STAT"] = "Statistiques des recherches";
 $MESS["SEO_YANDEX_WORDSTAT_WAIT"] = "Création d'un rapport de statistiques des recherches...";
 $MESS["SEO_YANDEX_WORDSTAT_WAIT_MORE"] = "Toujours aucune réponse de Yandex.Direct. Veuillez patienter ou réessayer plus tard.";
-?>

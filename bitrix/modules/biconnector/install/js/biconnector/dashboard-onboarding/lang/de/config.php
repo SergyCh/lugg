@@ -1,0 +1,27 @@
+<?php
+$MESS['BICONNECTOR_DASHBOARD_ONBOARDING_CLOSE_BUTTON'] = 'Schließen';
+$MESS['BICONNECTOR_DASHBOARD_ONBOARDING_CLOSE_HINT'] = 'Tipp schließen';
+$MESS['BICONNECTOR_DASHBOARD_ONBOARDING_COUNTER_ARIA'] = 'Schritt #CURRENT# von #TOTAL#';
+$MESS['BICONNECTOR_DASHBOARD_ONBOARDING_DONE_BUTTON'] = 'Fertig';
+$MESS['BICONNECTOR_DASHBOARD_ONBOARDING_EMPTY_DASHBOARD_CTA_EDIT_BUTTON'] = 'Diagramm hinzufügen';
+$MESS['BICONNECTOR_DASHBOARD_ONBOARDING_EMPTY_DASHBOARD_CTA_TEXT'] = 'Dieser Bericht ist noch leer. Klicken Sie auf diese Schaltfläche, um den Bearbeitungsmodus zu öffnen und Diagramme und Tabellen hinzuzufügen.';
+$MESS['BICONNECTOR_DASHBOARD_ONBOARDING_EMPTY_DASHBOARD_CTA_TITLE'] = 'Fügen Sie Ihr erstes Diagramm hinzu';
+$MESS['BICONNECTOR_DASHBOARD_ONBOARDING_GOT_IT_BUTTON'] = 'Verstanden';
+$MESS['BICONNECTOR_DASHBOARD_ONBOARDING_NEXT_BUTTON'] = 'Weiter';
+$MESS['BICONNECTOR_DASHBOARD_ONBOARDING_NEXT_STEP'] = 'Weiter';
+$MESS['BICONNECTOR_DASHBOARD_ONBOARDING_PREVIOUS_STEP'] = 'Zurück';
+$MESS['BICONNECTOR_DASHBOARD_ONBOARDING_RESTART_HINT_TEXT'] = 'Um die Hinweise erneut von Anfang an zu sehen, wählen Sie im Menü dieser Schaltfläche "Hinweise anzeigen".';
+$MESS['BICONNECTOR_DASHBOARD_ONBOARDING_RESTART_HINT_TITLE'] = 'Sie können die Hinweise wieder anzeigen';
+$MESS['BICONNECTOR_DASHBOARD_ONBOARDING_STEP_ANNOUNCEMENT'] = 'Schritt #CURRENT# von #TOTAL#. #TITLE#';
+$MESS['BICONNECTOR_DASHBOARD_ONBOARDING_STEP_BITRIXGPT_TEXT'] = 'Stellen Sie eine Frage in eigenen Worten, zum Beispiel, warum der Bruttoumsatz gesunken ist oder wo Aufträge stocken. Als Antwort erhalten Sie eine Analyse auf Basis der Berichtsdaten.';
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_STEP_BITRIXGPT_TITLE_MSGVER_1"] = "#AGENT_NAME#";
+$MESS['BICONNECTOR_DASHBOARD_ONBOARDING_STEP_EDIT_TEXT'] = 'Fügen Sie Diagramme und Tabellen hinzu, ordnen Sie sie neu an oder benennen Sie den Bericht um.';
+$MESS['BICONNECTOR_DASHBOARD_ONBOARDING_STEP_EDIT_TITLE'] = 'Dashboard bearbeiten';
+$MESS['BICONNECTOR_DASHBOARD_ONBOARDING_STEP_FILTERS_TEXT'] = 'Wählen Sie Filter aus und klicken Sie auf "Anwenden", damit im Bericht nur die benötigten Daten angezeigt werden.';
+$MESS['BICONNECTOR_DASHBOARD_ONBOARDING_STEP_FILTERS_TITLE'] = 'Filter';
+$MESS['BICONNECTOR_DASHBOARD_ONBOARDING_STEP_INFO_TEXT'] = 'Öffnen Sie die Berichtsbeschreibung, um zu erfahren, was der Bericht zeigt und bei welchen Entscheidungen er Ihnen hilft.';
+$MESS['BICONNECTOR_DASHBOARD_ONBOARDING_STEP_INFO_TITLE'] = 'Allgemein';
+$MESS['BICONNECTOR_DASHBOARD_ONBOARDING_STEP_PRESETS_TEXT'] = 'Speichern Sie die Filter, die Sie am häufigsten nutzen, als Voreinstellung. So müssen Sie sie beim nächsten Mal nicht erneut einrichten.';
+$MESS['BICONNECTOR_DASHBOARD_ONBOARDING_STEP_PRESETS_TITLE'] = 'Filtervorlagen';
+$MESS['BICONNECTOR_DASHBOARD_ONBOARDING_STEP_SHARE_TEXT'] = 'Senden Sie ein Dashboard-Bild an einen Arbeitschat oder teilen Sie einen Link mit Personen, die keinen Zugriff auf Bitrix24 haben.';
+$MESS['BICONNECTOR_DASHBOARD_ONBOARDING_STEP_SHARE_TITLE'] = 'Bericht senden';

@@ -2,7 +2,7 @@
 $MESS["UI_SELECTOR_CREATE_ITEM_LABEL"] = "Créer :";
 $MESS["UI_SELECTOR_ITEM_LINK_TITLE"] = "Détails";
 $MESS["UI_SELECTOR_RECENT_TAB_TITLE"] = "Éléments récents";
-$MESS["UI_SELECTOR_SEARCH_LOADER_TEXT"] = "Recherche d'autres résultats…";
+$MESS["UI_SELECTOR_SEARCH_LOADER_TEXT"] = "Recherche d'autres résultats...";
 $MESS["UI_SELECTOR_SEARCH_STUB_SUBTITLE_MSGVER_1"] = "Essayez différents mots-clés ou filtres";
 $MESS["UI_SELECTOR_SEARCH_STUB_TITLE"] = "Aucune correspondance";
 $MESS["UI_SELECTOR_SEARCH_TAB_TITLE"] = "Recherche";

@@ -178,7 +178,6 @@ class Manager
 			$payloadClass = $item['PAYLOAD_CLASS'];
 			$payload = $payloadClass::unpack($item['PAYLOAD']);
 
-			// todo: how add group item
 			$collection[$item['ID']] = new Item(
 				$item['ID'],
 				$item['DATE_CREATE'],
@@ -201,7 +200,7 @@ class Manager
 
 			while($groupItem = $groupRes->fetch())
 			{
-				if ($collection[$groupItem['GROUP_ID']])
+				if (isset($collection[$groupItem['GROUP_ID']]))
 				{
 					$collection[$groupItem['GROUP_ID']]->addGroupData($groupItem['RESULT_TEXT']);
 				}
@@ -376,13 +375,12 @@ class Manager
 	 */
 	public static function clearHistoryByContext(array|string $context): void
 	{
-		$res = HistoryTable::query()
-			->setSelect(['ID'])
-			->whereIn('CONTEXT_ID', (array)$context)
-		;
-		while ($row = $res->fetch())
+		$contextIds = (array)$context;
+		if ($contextIds === [])
 		{
-			HistoryTable::delete($row['ID'])->isSuccess();
+			return;
 		}
+
+		HistoryTable::deleteByFilter(['=CONTEXT_ID' => $contextIds]);
 	}
 }

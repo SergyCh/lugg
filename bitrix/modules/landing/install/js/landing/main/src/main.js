@@ -17,17 +17,33 @@ import isEmpty from './internal/is-empty';
 
 BX.Landing.getMode = () => 'edit';
 
-function getBlocksGridRows(grid: HTMLElement): Array<Array<HTMLElement>>
+// Semantics of the "Add block" panel: the cards container is a list of block
+// cards. The container role, the card role, the FocusZone filter and the focus
+// outline selector in landing.ui.card.basecard must all agree on these values.
+const BLOCKS_LIST_ROLE = 'list';
+const BLOCK_CARD_ROLE = 'listitem';
+
+const MARKUP_PAGE_LOCKED_ERROR = 'LANDING_MARKUP_PAGE_LOCKED';
+const MARKUP_PAGE_HINT_ROLE = 'markup-page-hint';
+// Not localized on purpose: AI sites and ordinary sites are kept apart, the hint is a fallback only.
+const MARKUP_PAGE_HINT_TEXT = 'Edit this page in chat.';
+// BX.Landing.ErrorManager collects errors for 100 ms before it shows its generic message,
+// the explanation of the server must replace that message, not be replaced by it.
+const ERROR_MANAGER_SHOW_DELAY = 150;
+
+// The list is laid out in several columns, and the rows it is cut into here are
+// the visual ones - the reading order of the list itself stays linear.
+function getBlocksListRows(list: HTMLElement): Array<Array<HTMLElement>>
 {
-	const cells = [...grid.querySelectorAll('[role="gridcell"]')]
-		.filter((cell) => cell.offsetParent !== null);
+	const cards = [...list.querySelectorAll(`[role="${BLOCK_CARD_ROLE}"]`)]
+		.filter((card) => card.offsetParent !== null);
 
 	const rows = [];
 	let currentTop = null;
 	let currentRow = null;
 
-	cells.forEach((cell) => {
-		const top = Math.round(cell.getBoundingClientRect().top);
+	cards.forEach((card) => {
+		const top = Math.round(card.getBoundingClientRect().top);
 		if (currentRow === null || Math.abs(top - currentTop) > 2)
 		{
 			currentRow = [];
@@ -35,25 +51,25 @@ function getBlocksGridRows(grid: HTMLElement): Array<Array<HTMLElement>>
 			currentTop = top;
 		}
 
-		currentRow.push(cell);
+		currentRow.push(card);
 	});
 
 	return rows;
 }
 
-// 2D roving for the blocks grid: ArrowUp/Down move by visual row keeping the
-// column; ArrowLeft/Right (and Home/End) fall back to FocusZone linear order.
-function createBlocksGridNavigator(grid: HTMLElement)
+// 2D roving over the multi-column layout: ArrowUp/Down move by visual row keeping
+// the column; ArrowLeft/Right (and Home/End) fall back to FocusZone linear order.
+function createBlocksListNavigator(list: HTMLElement)
 {
-	// Cache the computed row layout to avoid re-measuring every gridcell on each
-	// arrow step. The set/order of cells changes on category switch, add/remove,
+	// Cache the computed row layout to avoid re-measuring every card on each
+	// arrow step. The set/order of cards changes on category switch, add/remove,
 	// reorder and DnD (all childList mutations); a resize can reflow the column
 	// count. Both drop the cache so the next step recomputes from live geometry.
 	let rowsCache = null;
 	const invalidateRowsCache = () => {
 		rowsCache = null;
 	};
-	new MutationObserver(invalidateRowsCache).observe(grid, {
+	new MutationObserver(invalidateRowsCache).observe(list, {
 		childList: true,
 		subtree: true,
 	});
@@ -67,7 +83,7 @@ function createBlocksGridNavigator(grid: HTMLElement)
 
 		if (rowsCache === null)
 		{
-			rowsCache = getBlocksGridRows(grid);
+			rowsCache = getBlocksListRows(list);
 		}
 
 		const rows = rowsCache;
@@ -416,9 +432,83 @@ export class Main extends EventEmitter
 		if (area)
 		{
 			area.innerHTML = '';
-			Dom.append(this.createInsertBlockButton(area).layout, area);
+			const control = this.isBlockAddingAllowed()
+				? this.createInsertBlockButton(area).layout
+				: this.createMarkupPageHint()
+			;
+			Dom.append(control, area);
 			Dom.addClass(area, 'landing-empty');
 		}
+	}
+
+	isBlockAddingAllowed(): boolean
+	{
+		return Env.getInstance().isBlockAddingAllowed();
+	}
+
+	createMarkupPageHint(): HTMLElement
+	{
+		return Tag.render`
+			<div class="landing-markup-page-hint" data-role="${MARKUP_PAGE_HINT_ROLE}">
+				${MARKUP_PAGE_HINT_TEXT}
+			</div>
+		`;
+	}
+
+	hasEmptyAreaControl(area: HTMLElement): boolean
+	{
+		return (
+			hasCreateButton(area)
+			|| (Type.isDomNode(area) && area.querySelector(`[data-role="${MARKUP_PAGE_HINT_ROLE}"]`) !== null)
+		);
+	}
+
+	showMarkupPageHintMessage()
+	{
+		const alert = BX.Landing.UI.Panel.Alert?.getInstance();
+		if (alert)
+		{
+			void alert.show('alert', MARKUP_PAGE_HINT_TEXT, true);
+		}
+	}
+
+	getMarkupPageLockedErrorText(error): ?string
+	{
+		const errors = Type.isArray(error?.result) ? error.result : [];
+		const lockedError = errors.find((item) => item?.error === MARKUP_PAGE_LOCKED_ERROR);
+		if (!lockedError)
+		{
+			return null;
+		}
+
+		return Type.isStringFilled(lockedError.error_description)
+			? lockedError.error_description
+			: MARKUP_PAGE_HINT_TEXT
+		;
+	}
+
+	showMarkupPageLockedError(text: string)
+	{
+		setTimeout(() => {
+			const alert = BX.Landing.UI.Panel.Alert?.getInstance();
+			if (alert)
+			{
+				void alert.show('error', Text.encode(text), true);
+			}
+		}, ERROR_MANAGER_SHOW_DELAY);
+	}
+
+	/**
+	 * The page became custom after the editor was opened: the stale option is corrected
+	 * and the add block buttons of empty areas give way to the hint.
+	 */
+	lockBlockAdding()
+	{
+		Env.getInstance().setOptions({ markupPage: true });
+
+		this.getLayoutAreas()
+			.filter((area) => !hasBlock(area))
+			.forEach((area) => this.initEmptyArea(area));
 	}
 
 
@@ -434,6 +524,12 @@ export class Main extends EventEmitter
 				Dom.remove(button);
 			}
 
+			const hint = area.querySelector(`[data-role="${MARKUP_PAGE_HINT_ROLE}"]`);
+			if (hint)
+			{
+				Dom.remove(hint);
+			}
+
 			Dom.removeClass(area, 'landing-empty');
 		}
 	}
@@ -446,13 +542,13 @@ export class Main extends EventEmitter
 	{
 		this.getLayoutAreas()
 			.filter((area) => {
-				return hasBlock(area) && hasCreateButton(area);
+				return hasBlock(area) && this.hasEmptyAreaControl(area);
 			})
 			.forEach(this.destroyEmptyArea, this);
 
 		this.getLayoutAreas()
 			.filter((area) => {
-				return !hasBlock(area) && !hasCreateButton(area);
+				return !hasBlock(area) && !this.hasEmptyAreaControl(area);
 			})
 			.forEach(this.initEmptyArea, this);
 
@@ -636,6 +732,13 @@ export class Main extends EventEmitter
 	 */
 	showBlocksPanel(block, area, button, insertBefore)
 	{
+		if (!this.isBlockAddingAllowed())
+		{
+			this.showMarkupPageHintMessage();
+
+			return;
+		}
+
 		BX.UI.Analytics.sendData({
 			tool: BX.Landing.Main.getAnalyticsCategoryByType(),
 			category: 'widget_list',
@@ -714,12 +817,18 @@ export class Main extends EventEmitter
 			className: 'landing-ui-panel-block-list',
 			scrollAnimation: true,
 		});
-
-		Dom.attr(panel.content, {
-			'role': 'grid',
-			'aria-label': Loc.getMessage('LANDING_BLOCKS_LIST_GRID_LABEL'),
+		panel.getFocusTrapOptions = () => ({
+			...Content.prototype.getFocusTrapOptions.call(panel),
+			initialFocus: 'container',
 		});
-		this.setupBlocksGridFocusZone(panel.content);
+
+		// Stable hooks for e2e tests. The panel is built once per editor, so a single set of
+		// ids is enough: the layout is the panel itself, the content is the container of the
+		// cards - the one that carries the list role while it holds them.
+		Dom.attr(panel.layout, 'data-testid', 'landing-blocks-panel');
+		Dom.attr(panel.content, 'data-testid', 'landing-blocks-panel-list');
+
+		this.setupBlocksListFocusZone(panel.content);
 
 		panel.subscribe('onCancel', () => {
 			this.enableAddBlockButtons();
@@ -739,48 +848,48 @@ export class Main extends EventEmitter
 			}
 		});
 
-		panel.appendSidebarButton(
-			new BX.Landing.UI.Button.SidebarButton('feedback_button', {
-				className: 'landing-ui-button-sidebar-feedback',
-				text: Loc.getMessage('LANDING_BLOCKS_LIST_FEEDBACK_BUTTON'),
-				onClick: this.showFeedbackForm.bind(this),
-			}),
-		);
+		const feedbackButton = new BX.Landing.UI.Button.SidebarButton('feedback_button', {
+			className: 'landing-ui-button-sidebar-feedback',
+			text: Loc.getMessage('LANDING_BLOCKS_LIST_FEEDBACK_BUTTON'),
+			onClick: this.showFeedbackForm.bind(this),
+		});
+		Dom.attr(feedbackButton.layout, 'data-testid', 'landing-blocks-panel-feedback-btn');
+		panel.appendSidebarButton(feedbackButton);
 
 		return panel;
 	}
 
-	// Roving-tabindex composite over the block cards grid: a single Tab stop
-	// enters the grid, arrow keys move between gridcells. The FocusZone manages
-	// only the cards (role="gridcell"); nested badge/remove buttons stay outside
-	// the roving set and remain reachable within the focused cell. Card add/remove
-	// on category switch is tracked by the FocusZone MutationObserver.
-	setupBlocksGridFocusZone(grid: HTMLElement): Promise
+	// Roving-tabindex composite over the block cards: a single Tab stop enters the
+	// list, arrow keys move between cards. The FocusZone manages only the cards
+	// (role="listitem"); nested badge/remove buttons stay outside the roving set
+	// and remain reachable within the focused card. Card add/remove on category
+	// switch is tracked by the FocusZone MutationObserver.
+	setupBlocksListFocusZone(list: HTMLElement): Promise
 	{
-		if (this.blocksGridFocusZone)
+		if (this.blocksListFocusZone)
 		{
-			return this.blocksGridFocusZone;
+			return this.blocksListFocusZone;
 		}
 
-		this.blocksGridFocusZone = A11y.load()
+		this.blocksListFocusZone = A11y.load()
 			.then(({ FocusZone }) => {
-				const focusZone = new FocusZone(grid, {
+				const focusZone = new FocusZone(list, {
 					focusInStrategy: 'first',
-					focusableElementFilter: (element) => element.getAttribute('role') === 'gridcell',
-					getNextFocusable: createBlocksGridNavigator(grid),
+					focusableElementFilter: (element) => element.getAttribute('role') === BLOCK_CARD_ROLE,
+					getNextFocusable: createBlocksListNavigator(list),
 				});
 				focusZone.activate();
 
 				return focusZone;
 			})
 			.catch((error) => {
-				this.blocksGridFocusZone = null;
-				console.warn('Failed to init blocks grid focus zone', error);
+				this.blocksListFocusZone = null;
+				console.warn('Failed to init blocks list focus zone', error);
 
 				return null;
 			});
 
-		return this.blocksGridFocusZone;
+		return this.blocksListFocusZone;
 	}
 
 
@@ -863,12 +972,18 @@ export class Main extends EventEmitter
 	 */
 	createBlockPanelSidebarButton(category, options)
 	{
-		return new BX.Landing.UI.Button.SidebarButton(category, {
+		const button = new BX.Landing.UI.Button.SidebarButton(category, {
 			text: options.name,
 			child: !options.separator,
 			className: options.new ? 'landing-ui-new-section' : '',
 			onClick: this.onBlocksListCategoryChange.bind(this, category),
 		});
+
+		// The category a button stands for is already on it as `data-id`, so the hook is the
+		// same for all of them: a test picks the one it needs by that id.
+		Dom.attr(button.layout, 'data-testid', 'landing-blocks-panel-category-btn');
+
+		return button;
 	}
 
 	/**
@@ -951,6 +1066,30 @@ export class Main extends EventEmitter
 	 * @param {string} category - Category id
 	 */
 	async onBlocksListCategoryChange(category)
+	{
+		await this.renderBlocksListCategory(category);
+		this.updateBlocksListSemantics();
+	}
+
+	// The list role requires the container to own nothing but list items, so the
+	// role and its label live on the container only while it holds block cards:
+	// an empty category shows the empty state instead and stays role-less.
+	updateBlocksListSemantics()
+	{
+		const content = this.getBlocksPanelContent();
+		const hasCards = content.querySelector(`[role="${BLOCK_CARD_ROLE}"]`) !== null;
+
+		Dom.attr(content, {
+			'role': hasCards ? BLOCKS_LIST_ROLE : null,
+			'aria-label': hasCards ? Loc.getMessage('LANDING_BLOCKS_LIST_GRID_LABEL') : null,
+		});
+	}
+
+	/**
+	 * Renders cards of the blocks list category
+	 * @param {string} category - Category id
+	 */
+	async renderBlocksListCategory(category)
 	{
 		this.currentCategory = category;
 
@@ -1141,6 +1280,13 @@ export class Main extends EventEmitter
 	 */
 	onPasteBlock(block, callback)
 	{
+		if (!this.isBlockAddingAllowed())
+		{
+			this.showMarkupPageHintMessage();
+
+			return;
+		}
+
 		if (window.localStorage.landingBlockId)
 		{
 			let action = 'Landing::copyBlock';
@@ -1167,8 +1313,35 @@ export class Main extends EventEmitter
 			Backend.getInstance()
 				.batch(action, requestBody, {action})
 				.then((res) => {
+					const answer = res[action];
+					if (answer?.type === 'error')
+					{
+						return Promise.reject(answer);
+					}
+
 					this.currentBlock = block;
-					return this.addBlock(res[action].result.content, false, false, callback);
+					return this.addBlock(answer.result.content, false, false, callback);
+				})
+				.catch((error) => {
+					const response = error?.[action] ?? error;
+					if (
+						Type.isArray(response?.result)
+						&& response.result.length > 0
+						&& response.result.every((item) => item?.error === 'BLOCK_INCOMPATIBLE_SITE_TYPE')
+					)
+					{
+						return;
+					}
+
+					// a custom page as the source is refused too, so the current page stays unlocked;
+					// the refusal of a batch arrives keyed by the action
+					const lockedErrorText = this.getMarkupPageLockedErrorText(response);
+					if (lockedErrorText === null)
+					{
+						throw error;
+					}
+
+					this.showMarkupPageLockedError(lockedErrorText);
 				});
 		}
 	}
@@ -1252,6 +1425,15 @@ export class Main extends EventEmitter
 		const id = Text.toNumber(restoreId);
 		this.hideBlocksPanel();
 
+		// restoring a removed block is left to the server: a page without its carrier is not custom
+		if (!id && !this.isBlockAddingAllowed())
+		{
+			this.insertBefore = false;
+			this.showMarkupPageHintMessage();
+
+			return Promise.resolve(null);
+		}
+
 		return this.showBlockLoader()
 			.then(this.loadBlock(blockCode, id, preventHistory))
 			.then((res) => {
@@ -1271,6 +1453,21 @@ export class Main extends EventEmitter
 				BX.onCustomEvent('BX.Landing.Block:onAfterAdd', res);
 
 				return p;
+			})
+			.catch((error) => {
+				const lockedErrorText = this.getMarkupPageLockedErrorText(error);
+				if (lockedErrorText === null)
+				{
+					throw error;
+				}
+
+				this.insertBefore = false;
+				void this.hideBlockLoader();
+				this.enableAddBlockButtons();
+				this.lockBlockAdding();
+				this.showMarkupPageLockedError(lockedErrorText);
+
+				return null;
 			});
 	}
 
@@ -1565,7 +1762,7 @@ export class Main extends EventEmitter
 			isNew: block.new === true,
 			onClick: this.onAddBlock.bind(this, blockKey),
 			currentCategory: block.currentCategory,
-			role: 'gridcell',
+			role: BLOCK_CARD_ROLE,
 			useFavouriteBadge: true,
 			isFavorite: Array.isArray(this.favouriteBlocks) && this.favouriteBlocks.includes(blockKey),
 		});
@@ -1574,10 +1771,14 @@ export class Main extends EventEmitter
 	createFavouriteCategoryEmptyState()
 	{
 		return Tag.render`
-			<div class="landing-favourite-category-empty-state text-center">
+			<div
+				class="landing-favourite-category-empty-state text-center"
+				data-testid="landing-blocks-panel-empty-state"
+			>
 				<img 
 					class="landing-favourite-category-empty-state--image" 
 					src="/bitrix/images/landing/empty-favourite.webp"
+					alt=""
 					style="margin-bottom: 14px;"
 				/>
 				<p 

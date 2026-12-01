@@ -1,6 +1,6 @@
 import { Loc } from 'main.core';
 import { defineComponent } from 'ui.vue3';
-import { HeadlineMd, TextSm } from 'ui.system.typography.vue';
+import { HeadlineSm, TextSm } from 'ui.system.typography.vue';
 
 import { openBreadcrumb } from '../../feature/open-folder/open-folder';
 import { useSessionStore } from '../../model/session/session';
@@ -24,7 +24,7 @@ import './breadcrumbs.css';
 export const Breadcrumbs = defineComponent({
 	name: 'DiskPickerBreadcrumbs',
 	components: {
-		HeadlineMd,
+		HeadlineSm,
 		TextSm,
 	},
 	computed: {
@@ -72,7 +72,7 @@ export const Breadcrumbs = defineComponent({
 		},
 		currentTypography(): string
 		{
-			return this.hasPath ? 'TextSm' : 'HeadlineMd';
+			return this.hasPath ? 'TextSm' : 'HeadlineSm';
 		},
 	},
 	methods: {
@@ -84,16 +84,27 @@ export const Breadcrumbs = defineComponent({
 		{
 			return this.loc('DISK_PICKER_BREADCRUMB_NAVIGATE', { '#NAME#': crumb.name });
 		},
-		handleAncestor(crumb: DisplayBreadcrumb): void
+		// ALG-01: a mouse click also focuses the button, so only `detail === 0` (keyboard) arms it.
+		handleAncestor(crumb: DisplayBreadcrumb, event?: MouseEvent): void
 		{
+			const keyboardActivated = event === undefined || event.detail === 0;
+			if (
+				keyboardActivated
+				&& event?.currentTarget instanceof HTMLElement
+				&& event.currentTarget === document.activeElement
+			)
+			{
+				useSessionStore().requestFocusHandoffToFiles();
+			}
+
 			void openBreadcrumb(crumb, useSessionStore().callbacks);
 		},
-		handleOverflow(): void
+		handleOverflow(event?: MouseEvent): void
 		{
 			const closestHiddenCrumb = this.hiddenCrumbs[this.hiddenCrumbs.length - 1];
 			if (closestHiddenCrumb)
 			{
-				this.handleAncestor(closestHiddenCrumb);
+				this.handleAncestor(closestHiddenCrumb, event);
 			}
 		},
 	},
@@ -106,7 +117,7 @@ export const Breadcrumbs = defineComponent({
 					:title="rootCrumb.name"
 					:aria-label="navigateLabel(rootCrumb)"
 					data-testid="universal-disk-picker-breadcrumb-root"
-					@click="handleAncestor(rootCrumb)"
+					@click="handleAncestor(rootCrumb, $event)"
 				>
 					<TextSm class="disk-picker-breadcrumbs__label">{{ rootCrumb.name }}</TextSm>
 				</button>
@@ -119,7 +130,7 @@ export const Breadcrumbs = defineComponent({
 					:title="overflowCrumb.name"
 					:aria-label="navigateLabel(overflowCrumb)"
 					data-testid="universal-disk-picker-breadcrumb-overflow"
-					@click="handleOverflow"
+					@click="handleOverflow($event)"
 				>&hellip;</button>
 				<span class="disk-picker-breadcrumbs__separator" aria-hidden="true">&rsaquo;</span>
 			</template>
@@ -130,7 +141,7 @@ export const Breadcrumbs = defineComponent({
 					:title="crumb.name"
 					:aria-label="navigateLabel(crumb)"
 					data-testid="universal-disk-picker-breadcrumb-link"
-					@click="handleAncestor(crumb)"
+					@click="handleAncestor(crumb, $event)"
 				>
 					<TextSm class="disk-picker-breadcrumbs__label">{{ crumb.name }}</TextSm>
 				</button>

@@ -41,11 +41,18 @@ type AiFailure = {
 	cycleId?: string;
 };
 
+type AiHistoryStep = {
+	id: string;
+	expectedVersion: string;
+	label?: string;
+};
+
 type AiPrepared = {
 	ok: true;
 	cycleId: string;
 	document: AiDocument;
 	context: unknown | null;
+	meta?: unknown;
 };
 
 type AiResumed = {
@@ -61,7 +68,9 @@ type EditorAi = {
 	resume(options?: {
 		requestTimeoutMs?: number;
 	}): Promise<AiResumed | AiFailure>;
-	finish(cycleId: string): Promise<AiCompleted | AiFailure>;
+	finish(cycleId: string, options?: {
+		historyStep?: AiHistoryStep;
+	}): Promise<AiCompleted | AiFailure>;
 	cancel(cycleId: string, options?: {
 		finished?: true;
 	}): Promise<AiCompleted | AiFailure>;
@@ -96,6 +105,12 @@ type SdkEditor = {
 	syncEditingLock?: (lockId: string, options: {
 		operationId: string;
 		finished: true;
+		expectedVersion?: string;
+		history?: {
+			id: string;
+			beforeVersion: string;
+			label?: string;
+		};
 	}) => Promise<SdkReply>;
 	unlockEditing?: (lockId: string, options: {
 		syncId: string;

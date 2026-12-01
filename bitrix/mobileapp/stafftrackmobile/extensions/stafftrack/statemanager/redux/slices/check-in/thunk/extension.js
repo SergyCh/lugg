@@ -10,7 +10,7 @@ jn.define('stafftrack/statemanager/redux/slices/check-in/thunk', (require, expor
 
 	const callAddCheckIn = ({ uploadedFiles = [], ...checkInDto }) => new Promise((resolve) => {
 		void new RunActionExecutor('stafftrackmobile.v2.CheckIn.add', { checkInDto, uploadedFiles })
-			.setHandler((response) => resolve(response?.status === 'success' ? response.data : null))
+			.setHandler((response) => resolve(response))
 			.call()
 		;
 	});
@@ -19,13 +19,14 @@ jn.define('stafftrack/statemanager/redux/slices/check-in/thunk', (require, expor
 		`${sliceName}/create`,
 		async ({ files, uploadedFiles = [], ...checkInDto }, { rejectWithValue }) => {
 			const response = await callAddCheckIn({ uploadedFiles, ...checkInDto });
+			const addedCheckIn = response?.status === 'success' ? response.data : null;
 
-			if (!response)
+			if (!addedCheckIn)
 			{
-				return rejectWithValue('add-failed');
+				return rejectWithValue({ code: response?.errors?.[0]?.code ?? null });
 			}
 
-			return response;
+			return addedCheckIn;
 		},
 		{ idGenerator: () => generateTempId() },
 	);

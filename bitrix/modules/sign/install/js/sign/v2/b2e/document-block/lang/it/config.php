@@ -1,7 +1,9 @@
 <?php
 $MESS["SIGN_DOCUMENT_BLOCK_DELETE_BUTTON"] = "Elimina";
 $MESS["SIGN_DOCUMENT_BLOCK_DOWNLOAD_BUTTON"] = "Scarica";
+$MESS["SIGN_DOCUMENT_BLOCK_DOWNLOAD_ERROR"] = "Impossibile scaricare il file.";
 $MESS["SIGN_DOCUMENT_BLOCK_EDIT_BUTTON"] = "Modifica";
+$MESS["SIGN_DOCUMENT_BLOCK_LOADING_INFO"] = "Caricamento...";
 $MESS["SIGN_DOCUMENT_BLOCK_REPLACE_BUTTON"] = "Sostituisci";
 $MESS["SIGN_DOCUMENT_BLOCK_REPLACE_CONFIRM_OK"] = "Sì";
 $MESS["SIGN_DOCUMENT_BLOCK_REPLACE_CONFIRM_TEXT"] = "Il presente documento verrà sostituito con quello selezionato. Procedere?";

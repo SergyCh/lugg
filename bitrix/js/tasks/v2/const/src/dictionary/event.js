@@ -7,6 +7,8 @@ export const EventName = Object.freeze({
 	OpenCompactCard: 'tasks:card:openCompactCard',
 	CardClosed: 'tasks:card:closed',
 	FullCardInit: 'tasks:full-card:init',
+	// The card finished loading without task data: it is deleted or unreachable, and the card shows a placeholder.
+	FullCardInitFailed: 'tasks:full-card:initFailed',
 	FullCardClosed: 'tasks:full-card:closed',
 	TaskAdded: 'tasks:card:taskAdded',
 	TaskBeforeUpdate: 'tasks:card:taskBeforeUpdate',
@@ -17,6 +19,7 @@ export const EventName = Object.freeze({
 	TemplateBeforeUpdate: 'tasks:templateBeforeUpdate',
 	TemplateDeleted: 'tasks:templateDeleted',
 	ReplicateTemplateAdded: 'tasks:replicateTemplateAdded',
+	ReplicationTaskUpdated: 'tasks:replication:taskUpdated',
 	TagDeleted: 'tasks:card:tagDeleted',
 	UserMenuExternalItems: 'tasks:card:userMenuExternalItems',
 	OpenSliderCard: 'tasks:card:openSliderCard',

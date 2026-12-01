@@ -7295,13 +7295,16 @@ BX.JSTimeManReportFullForm.prototype.GetContent = function()
 	});
 
 	this.fileForm = false;
-	if(this.data.INFO.CAN_EDIT_TEXT == "Y" || (this.data.INFO.FILES && this.data.INFO.FILES.length>0))
+	if(
+		this.data.INFO.CAN_MANAGE_ATTACHMENTS == "Y"
+		|| (this.data.INFO.FILES && this.data.INFO.FILES.length>0)
+	)
 	{
 		this.fileForm = new BX.CTimeManUploadForm({
 			id:this.data.INFO.ID,
 			user_id: this.data.INFO.USER_ID,
 			files_list:this.data.INFO.FILES,
-			mode:(this.data.INFO.CAN_EDIT_TEXT == "Y"?"edit":"view")
+			mode:(this.data.INFO.CAN_MANAGE_ATTACHMENTS == "Y"?"edit":"view")
 		});
 			BX.addCustomEvent(this.fileForm, "OnUploadFormRefresh", BX.proxy(function(){
 				this.slider.FixOverlay();
@@ -7427,7 +7430,7 @@ BX.JSTimeManReportFullForm.prototype.GetContent = function()
 			});
 		}
 		this.enterHandler = function(e) {if(((e.keyCode == 0xA)||(e.keyCode == 0xD)) && e.ctrlKey == true) this.AddComment();}
-		this.comment_form = BX.create("DIV",{
+		this.comment_form = this.data.INFO.CAN_ADD_COMMENT === 'Y' ? BX.create("DIV",{
 			props:{className:"tm-comment-link-div"},
 			children:[
 				this.comment_link_span = BX.create("SPAN",{
@@ -7469,7 +7472,7 @@ BX.JSTimeManReportFullForm.prototype.GetContent = function()
 					]
 				}))
 			]
-		});
+		}) : null;
 		content.appendChild(
 				BX.create('DIV', {
 				children:[

@@ -4,40 +4,49 @@ declare(strict_types=1);
 
 namespace Bitrix\Vibecodeconnector\Infrastructure\Controller;
 
+use Bitrix\Main\Application;
 use Bitrix\Main\Command\Exception\CommandException;
+use Bitrix\Main\Context;
+use Bitrix\Main\Diag\ExceptionHandlerLog;
 use Bitrix\Main\DI\ServiceLocator;
-use Bitrix\Main\Engine\ActionFilter\Csrf;
-use Bitrix\Main\Engine\ActionFilter\HttpMethod;
-use Bitrix\Main\Engine\Controller;
 use Bitrix\Main\Engine\Response;
 use Bitrix\Main\Error;
-use Bitrix\Main\Loader;
 use Bitrix\Main;
 use Bitrix\Main\Request;
 use Bitrix\Vibecodeconnector\Infrastructure\Controller\ActionFilter\CheckIncomingJwt;
+use Bitrix\Vibecodeconnector\Infrastructure\Controller\VibecodePort\Base;
+use Bitrix\Vibecodeconnector\Infrastructure\Controller\VibecodePort\VibeDemo;
 use Bitrix\Vibecodeconnector\Internal\Exception\ProvisioningFailedException;
-use Bitrix\Vibecodeconnector\Internal\Integration\Rest\MarketSubscriptionGate;
+use Bitrix\Vibecodeconnector\Internal\Integration\Bitrix24\VibeDemoGateway;
 use Bitrix\Vibecodeconnector\Internal\Integration\Socialservices\NetworkService;
-use Bitrix\Vibecodeconnector\Internal\Repository\Pairing\PairingRepository;
+use Bitrix\Vibecodeconnector\Internal\Service\Catalog\Release\ReleaseService;
 use Bitrix\Vibecodeconnector\Internal\Service\Messenger\Message\UserListPullMessage;
 use Bitrix\Vibecodeconnector\Internal\Service\Messenger\UserListPullQueueGuard;
-use Bitrix\Vibecodeconnector\Internal\Service\DeveloperKeyService;
-use Bitrix\Vibecodeconnector\Internal\Service\Provisioning\ApiKey;
-use Bitrix\Vibecodeconnector\Internal\Service\Provisioning\ApplicationKey;
-use Bitrix\Vibecodeconnector\Internal\Service\Provisioning\EntryPoint;
-use Bitrix\Vibecodeconnector\Internal\Service\Provisioning\VibeCodeAccessGuard;
+use Bitrix\Vibecodeconnector\Internal\Service\Licensing\ProvisioningAccessGate;
+use Bitrix\Vibecodeconnector\Internal\Service\User\UserAttributesResolver;
+use Bitrix\Vibecodeconnector\Internal\Service\User\UserEventTargetProvider;
+use Bitrix\Vibecodeconnector\Public\Service\ProvisioningService;
 
-final class VibecodePort extends Controller implements IncomingServerAware
+class VibecodePort extends Base
 {
-	private NetworkService $networkService;
-	private ?string $incomingServerIss = null;
-	private readonly ?UserListPullQueueGuard $userListPullQueueGuard;
-	private MarketSubscriptionGate $subscriptionGate;
-	private VibeCodeAccessGuard $accessGuard;
+	private const CHANGELOG_MAX_LENGTH = 2000;
+	private const RELEASE_KEY_MAX_LENGTH = 255;
+	private const USER_ATTRIBUTES_LIMIT = 200;
 
-	public function __construct(?Request $request = null, ?UserListPullQueueGuard $userListPullQueueGuard = null)
+	private NetworkService $networkService;
+	private readonly ?UserListPullQueueGuard $userListPullQueueGuard;
+	private readonly ?VibeDemoGateway $vibeDemoGateway;
+	private ReleaseService $releaseService;
+	private ProvisioningAccessGate $accessGate;
+
+	public function __construct(
+		?Request $request = null,
+		?UserListPullQueueGuard $userListPullQueueGuard = null,
+		?VibeDemoGateway $vibeDemoGateway = null,
+	)
 	{
 		$this->userListPullQueueGuard = $userListPullQueueGuard;
+		$this->vibeDemoGateway = $vibeDemoGateway;
 		parent::__construct($request);
 	}
 
@@ -45,32 +54,18 @@ final class VibecodePort extends Controller implements IncomingServerAware
 	{
 		parent::init();
 		$this->networkService = new NetworkService();
-		$this->subscriptionGate = new MarketSubscriptionGate();
-		$this->accessGuard = new VibeCodeAccessGuard();
+		$this->releaseService = new ReleaseService();
+		$this->accessGate = new ProvisioningAccessGate();
 	}
 
-	public function setIncomingServerIss(?string $iss): void
+	public function setAccessGate(ProvisioningAccessGate $accessGate): void
 	{
-		$this->incomingServerIss = $iss;
+		$this->accessGate = $accessGate;
 	}
 
-	public function setSubscriptionGate(MarketSubscriptionGate $gate): void
+	public function setReleaseService(ReleaseService $releaseService): void
 	{
-		$this->subscriptionGate = $gate;
-	}
-
-	public function setAccessGuard(VibeCodeAccessGuard $accessGuard): void
-	{
-		$this->accessGuard = $accessGuard;
-	}
-
-	protected function getDefaultPreFilters()
-	{
-		return [
-			new HttpMethod([HttpMethod::METHOD_POST]),
-			new CheckIncomingJwt(),
-			new Csrf(false),
-		];
+		$this->releaseService = $releaseService;
 	}
 
 	public function configureActions(): array
@@ -93,15 +88,17 @@ final class VibecodePort extends Controller implements IncomingServerAware
 	{
 		try
 		{
-			$developerKey = (new DeveloperKeyService(EntryPoint::vibecode($this->incomingServerIss)))->issueFor($userId);
+			$webhookUrl = ProvisioningService::forVibecode($this->incomingServerIss, $this->incomingOrigin)
+				->issueDeveloperKey($userId)
+			;
 
 			return Response\AjaxJson::createSuccess(
-				['webhookUrl' => $developerKey->url],
+				['webhookUrl' => $webhookUrl],
 			);
 		}
 		catch (ProvisioningFailedException $exception)
 		{
-			$this->addProvisioningError($exception, 'WEBHOOK_ISSUE_FAILED', userId: $userId);
+			$this->addProvisioningError($exception, 'WEBHOOK_ISSUE_FAILED');
 
 			return Response\AjaxJson::createError($this->errorCollection);
 		}
@@ -115,7 +112,6 @@ final class VibecodePort extends Controller implements IncomingServerAware
 
 	public function getDeveloperKeyByNetworkUserIdAction(string $networkUserId): Response\AjaxJson
 	{
-		$userId = 0;
 		try
 		{
 			$userId = $this->networkService->getUserIdByNetworkId($networkUserId);
@@ -129,15 +125,17 @@ final class VibecodePort extends Controller implements IncomingServerAware
 				return Response\AjaxJson::createError($this->errorCollection);
 			}
 
-			$developerKey = (new DeveloperKeyService(EntryPoint::vibecode($this->incomingServerIss)))->issueFor($userId);
+			$webhookUrl = ProvisioningService::forVibecode($this->incomingServerIss, $this->incomingOrigin)
+				->issueDeveloperKey($userId)
+			;
 
 			return Response\AjaxJson::createSuccess(
-				['webhookUrl' => $developerKey->url],
+				['webhookUrl' => $webhookUrl],
 			);
 		}
 		catch (ProvisioningFailedException $exception)
 		{
-			$this->addProvisioningError($exception, 'WEBHOOK_ISSUE_FAILED', userId: $userId);
+			$this->addProvisioningError($exception, 'WEBHOOK_ISSUE_FAILED');
 
 			return Response\AjaxJson::createError($this->errorCollection);
 		}
@@ -186,17 +184,17 @@ final class VibecodePort extends Controller implements IncomingServerAware
 	{
 		try
 		{
-			$webhookUrl = (new ApiKey\Issuer(
-				EntryPoint::vibecode($this->incomingServerIss),
-				subscriptionGate: $this->subscriptionGate,
-				accessGuard: $this->accessGuard,
-			))->issue($userId, $scopes, $title);
+			$webhookUrl = ProvisioningService::forVibecode(
+				$this->incomingServerIss,
+				$this->incomingOrigin,
+				$this->accessGate,
+			)->issueApiKey($userId, $scopes, $title);
 
 			return Response\AjaxJson::createSuccess(['webhookUrl' => $webhookUrl]);
 		}
 		catch (ProvisioningFailedException $exception)
 		{
-			$this->addProvisioningError($exception, 'APIKEY_ISSUE_ACCESS_FAILED', userId: $userId);
+			$this->addProvisioningError($exception, 'APIKEY_ISSUE_ACCESS_FAILED');
 		}
 		catch (CommandException $exception)
 		{
@@ -237,11 +235,11 @@ final class VibecodePort extends Controller implements IncomingServerAware
 	{
 		try
 		{
-			$app = (new ApplicationKey\Issuer(
-				EntryPoint::vibecode($this->incomingServerIss),
-				subscriptionGate: $this->subscriptionGate,
-				accessGuard: $this->accessGuard,
-			))->issue(
+			$app = ProvisioningService::forVibecode(
+				$this->incomingServerIss,
+				$this->incomingOrigin,
+				$this->accessGate,
+			)->issueApplicationKey(
 				$userId,
 				$handlerUrl,
 				$scopes,
@@ -262,7 +260,7 @@ final class VibecodePort extends Controller implements IncomingServerAware
 		}
 		catch (ProvisioningFailedException $exception)
 		{
-			$this->addProvisioningError($exception, 'APPKEY_INSTALL_ACCESS_FAILED', userId: $userId);
+			$this->addProvisioningError($exception, 'APPKEY_INSTALL_ACCESS_FAILED');
 		}
 		catch (CommandException $exception)
 		{
@@ -274,7 +272,7 @@ final class VibecodePort extends Controller implements IncomingServerAware
 			}
 			else
 			{
-				throw new $previousException();
+				throw $previousException ?? $exception;
 			}
 		}
 		catch (\Throwable $e)
@@ -295,7 +293,6 @@ final class VibecodePort extends Controller implements IncomingServerAware
 	 */
 	public function createApiKeyByNetworkUserIdAction(string $networkUserId, array $scopes, string $title): Response\AjaxJson
 	{
-		$userId = 0;
 		try
 		{
 			$userId = $this->networkService->getUserIdByNetworkId($networkUserId);
@@ -309,17 +306,17 @@ final class VibecodePort extends Controller implements IncomingServerAware
 				return Response\AjaxJson::createError($this->errorCollection);
 			}
 
-			$webhookUrl = (new ApiKey\Issuer(
-				EntryPoint::vibecode($this->incomingServerIss),
-				subscriptionGate: $this->subscriptionGate,
-				accessGuard: $this->accessGuard,
-			))->issue($userId, $scopes, $title);
+			$webhookUrl = ProvisioningService::forVibecode(
+				$this->incomingServerIss,
+				$this->incomingOrigin,
+				$this->accessGate,
+			)->issueApiKey($userId, $scopes, $title);
 
 			return Response\AjaxJson::createSuccess(['webhookUrl' => $webhookUrl]);
 		}
 		catch (ProvisioningFailedException $exception)
 		{
-			$this->addProvisioningError($exception, 'APIKEY_ISSUE_ACCESS_FAILED', userId: $userId);
+			$this->addProvisioningError($exception, 'APIKEY_ISSUE_ACCESS_FAILED');
 		}
 		catch (CommandException $exception)
 		{
@@ -331,7 +328,7 @@ final class VibecodePort extends Controller implements IncomingServerAware
 			}
 			else
 			{
-				throw new $previousException();
+				throw $previousException ?? $exception;
 			}
 		}
 		catch (\Throwable $e)
@@ -360,7 +357,6 @@ final class VibecodePort extends Controller implements IncomingServerAware
 		?string $applicationToken = null,
 	): Response\AjaxJson
 	{
-		$userId = 0;
 		try
 		{
 			$userId = $this->networkService->getUserIdByNetworkId($networkUserId);
@@ -374,11 +370,11 @@ final class VibecodePort extends Controller implements IncomingServerAware
 				return Response\AjaxJson::createError($this->errorCollection);
 			}
 
-			$app = (new ApplicationKey\Issuer(
-				EntryPoint::vibecode($this->incomingServerIss),
-				subscriptionGate: $this->subscriptionGate,
-				accessGuard: $this->accessGuard,
-			))->issue(
+			$app = ProvisioningService::forVibecode(
+				$this->incomingServerIss,
+				$this->incomingOrigin,
+				$this->accessGate,
+			)->issueApplicationKey(
 				$userId,
 				$handlerUrl,
 				$scopes,
@@ -399,7 +395,7 @@ final class VibecodePort extends Controller implements IncomingServerAware
 		}
 		catch (ProvisioningFailedException $exception)
 		{
-			$this->addProvisioningError($exception, 'APPKEY_INSTALL_ACCESS_FAILED', userId: $userId);
+			$this->addProvisioningError($exception, 'APPKEY_INSTALL_ACCESS_FAILED');
 		}
 		catch (CommandException $exception)
 		{
@@ -422,6 +418,48 @@ final class VibecodePort extends Controller implements IncomingServerAware
 		return Response\AjaxJson::createError($this->errorCollection);
 	}
 
+	public function releaseAction(
+		string $externalId = '',
+		int $versionNumber = 0,
+		string $idempotencyKey = '',
+		?string $changelog = null,
+	): Response\AjaxJson
+	{
+		$serverIss = (string)($this->incomingServerIss ?? '');
+		if ($serverIss === '')
+		{
+			Context::getCurrent()->getResponse()->setStatus(403);
+			$this->addError(new Error('Unknown release server', 'RELEASE_UNKNOWN_SERVER'));
+
+			return Response\AjaxJson::createError($this->errorCollection);
+		}
+
+		$externalId = trim($externalId);
+		$idempotencyKey = trim($idempotencyKey);
+		if (
+			$externalId === ''
+			|| mb_strlen($externalId) > self::RELEASE_KEY_MAX_LENGTH
+			|| $versionNumber <= 0
+			|| $idempotencyKey === ''
+			|| mb_strlen($idempotencyKey) > self::RELEASE_KEY_MAX_LENGTH
+			|| ($changelog !== null && mb_strlen($changelog) > self::CHANGELOG_MAX_LENGTH)
+		)
+		{
+			Context::getCurrent()->getResponse()->setStatus(422);
+			$this->addError(new Error('Invalid release payload', 'RELEASE_INVALID_PAYLOAD'));
+
+			return Response\AjaxJson::createError($this->errorCollection);
+		}
+
+		$status = $this->releaseService->release(
+			$serverIss,
+			$externalId,
+			$versionNumber,
+		);
+
+		return Response\AjaxJson::createSuccess(['status' => $status]);
+	}
+
 	public function checkConnectionAction(): Response\AjaxJson
 	{
 		return Response\AjaxJson::createSuccess(
@@ -431,8 +469,8 @@ final class VibecodePort extends Controller implements IncomingServerAware
 
 	public function userListChangedAction(int $version): Response\AjaxJson
 	{
-		$pairing = (new PairingRepository())->findByIss((string)$this->incomingServerIss);
-		if ($pairing === null)
+		$target = $this->getUserEventTargetProvider()->resolve((string)$this->incomingServerIss);
+		if ($target === null)
 		{
 			$this->addError(new Error('Pairing not found', 'PAIRING_NOT_FOUND'));
 
@@ -442,8 +480,8 @@ final class VibecodePort extends Controller implements IncomingServerAware
 		try
 		{
 			$message = new UserListPullMessage(
-				pairingIss: $pairing->iss,
-				endpointUrl: $pairing->endpointUrl,
+				pairingIss: $target->iss,
+				endpointUrl: $target->endpointUrl,
 				version: $version,
 			);
 			$userListPullQueueGuard = $this->userListPullQueueGuard ?? new UserListPullQueueGuard();
@@ -460,6 +498,88 @@ final class VibecodePort extends Controller implements IncomingServerAware
 		}
 
 		return Response\AjaxJson::createSuccess();
+	}
+
+	/**
+	 * Read-only: no groupEventSequence increment, no event publication, no user registration.
+	 * Not gated by the UserEvents feature flag - it has no side effects, and a silent method
+	 * would break the vibecode-side registration flow on portals where the event channel is off.
+	 *
+	 * @param int[] $userIds
+	 */
+	public function getUserAttributesAction(array $userIds = []): Response\AjaxJson
+	{
+		try
+		{
+			if ($userIds === [])
+			{
+				$this->addError(new Error('User id list must not be empty', 'USER_ATTRIBUTES_INVALID_REQUEST'));
+
+				return Response\AjaxJson::createError($this->errorCollection);
+			}
+
+			if (count($userIds) > self::USER_ATTRIBUTES_LIMIT)
+			{
+				$this->addError(new Error('Too many user ids requested', 'USER_ATTRIBUTES_LIMIT_EXCEEDED'));
+
+				return Response\AjaxJson::createError($this->errorCollection);
+			}
+
+			foreach ($userIds as $userId)
+			{
+				if (!$this->isPositiveIntegerId($userId))
+				{
+					$this->addError(new Error('User ids must be positive integers', 'USER_ATTRIBUTES_INVALID_REQUEST'));
+
+					return Response\AjaxJson::createError($this->errorCollection);
+				}
+			}
+
+			$uniqueUserIds = array_values(array_unique(array_map('intval', $userIds)));
+			$attributes = $this->getUserAttributesResolver()->getAttributesForUsers($uniqueUserIds);
+
+			return Response\AjaxJson::createSuccess([
+				'users' => array_map(
+					static fn(array $item): array => [
+						'bitrixUserId' => $item['userId'],
+						'isAdmin' => $item['isAdmin'],
+						'isIntegrator' => $item['isIntegrator'],
+						'groupEventSequence' => $item['groupEventSequence'],
+					],
+					$attributes,
+				),
+			]);
+		}
+		catch (\Throwable $e)
+		{
+			Application::getInstance()->getExceptionHandler()->writeToLog(
+				$e,
+				ExceptionHandlerLog::CAUGHT_EXCEPTION,
+			);
+			$this->addError(new Error('Unable to resolve user attributes', 'USER_ATTRIBUTES_FAILED'));
+
+			return Response\AjaxJson::createError($this->errorCollection);
+		}
+	}
+
+	protected function getUserEventTargetProvider(): UserEventTargetProvider
+	{
+		return ServiceLocator::getInstance()->get(UserEventTargetProvider::class);
+	}
+
+	protected function getUserAttributesResolver(): UserAttributesResolver
+	{
+		return ServiceLocator::getInstance()->get(UserAttributesResolver::class);
+	}
+
+	private function isPositiveIntegerId(mixed $userId): bool
+	{
+		if (is_int($userId))
+		{
+			return $userId > 0;
+		}
+
+		return is_string($userId) && preg_match('/^[1-9][0-9]*$/', $userId) === 1;
 	}
 
 	public function pingAction(): Response\AjaxJson
@@ -495,57 +615,35 @@ final class VibecodePort extends Controller implements IncomingServerAware
 		return Response\AjaxJson::createSuccess(['networkId' => $networkId]);
 	}
 
-	private function addProvisioningError(
-		ProvisioningFailedException $exception,
-		string $fallbackCode,
-		?\Closure $projectionResolver = null,
-		int $userId = 0,
-	): void
+	public function getVibeDemoStateAction(): Response\AjaxJson
 	{
-		$errorCode = $exception->getErrorCode() ?? $fallbackCode;
-		$customData = $errorCode === VibeCodeAccessGuard::ERROR_CODE
-			? $this->getVibePlusUpsellPayload($projectionResolver, $userId)
-			: null;
-
-		$this->addError(new Error(
-			$exception->getMessage(),
-			$errorCode,
-			$customData,
-		));
+		return $this->vibeDemo()->getStateAction();
 	}
 
-	private function getVibePlusUpsellPayload(
-		?\Closure $projectionResolver = null,
-		int $userId = 0,
-	): ?array
+	public function activateVibeDemoAction(?int $days = null): Response\AjaxJson
 	{
-		try
-		{
-			if ($projectionResolver !== null)
-			{
-				return $projectionResolver($userId);
-			}
+		return $this->vibeDemo()->activateAction($days);
+	}
 
-			if (!Loader::includeModule('bitrix24'))
-			{
-				return null;
-			}
+	public function resetVibeDemoAction(): Response\AjaxJson
+	{
+		return $this->vibeDemo()->resetAction();
+	}
 
-			$serviceLocator = ServiceLocator::getInstance();
-			if (!$serviceLocator->has(\Bitrix\Bitrix24\Public\Service\VibePlus\UpsellProjectionProvider::class))
-			{
-				return null;
-			}
+	private function vibeDemo(): VibeDemo
+	{
+		$vibeDemo = new VibeDemo($this->getRequest(), $this->vibeDemoGateway);
+		$vibeDemo->setIncomingServerIss($this->incomingServerIss);
 
-			return $serviceLocator
-				->get(\Bitrix\Bitrix24\Public\Service\VibePlus\UpsellProjectionProvider::class)
-				->getProjectionForUser($userId)
-				?->toArray()
-			;
-		}
-		catch (\Throwable)
-		{
-			return null;
-		}
+		return $vibeDemo;
+	}
+
+	private function addProvisioningError(ProvisioningFailedException $exception, string $fallbackCode): void
+	{
+		$this->addError(new Error(
+			$exception->getMessage(),
+			$exception->getErrorCode() ?? $fallbackCode,
+			$exception->getCustomData(),
+		));
 	}
 }

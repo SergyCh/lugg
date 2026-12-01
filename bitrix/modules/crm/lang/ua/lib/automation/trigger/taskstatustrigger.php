@@ -4,4 +4,6 @@ $MESS["CRM_AUTOMATION_TRIGGER_TASK_STATUS_DEFAULT_STATUS"] = "[будь-яка]"
 $MESS["CRM_AUTOMATION_TRIGGER_TASK_STATUS_DESCRIPTION"] = "Змінює стадію, коли завдання набуває зазначеного статусу.";
 $MESS["CRM_AUTOMATION_TRIGGER_TASK_STATUS_NAME"] = "Змінено статус завдання";
 $MESS["CRM_AUTOMATION_TRIGGER_TASK_STATUS_NAME_1"] = "Відстежити потрібний статус завдання";
+$MESS["CRM_AUTOMATION_TRIGGER_TASK_STATUS_NODE_DESCRIPTION"] = "Запускає процес, коли статус завдання змінився на вказаний.";
+$MESS["CRM_AUTOMATION_TRIGGER_TASK_STATUS_NODE_NAME"] = "Відстежити потрібний статус завдання із CRM";
 $MESS["CRM_AUTOMATION_TRIGGER_TASK_STATUS_PROPERTY_STATUS"] = "Статус";

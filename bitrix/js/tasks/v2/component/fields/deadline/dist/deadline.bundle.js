@@ -3,8 +3,22 @@ this.BX = this.BX || {};
 this.BX.Tasks = this.BX.Tasks || {};
 this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
-(function (exports, main_core, main_date, main_core_events, ui_notificationManager, ui_vue3_directives_hint, ui_system_typography_vue, ui_iconSet_api_vue, ui_iconSet_outline, tasks_v2_core, tasks_v2_const, tasks_v2_component_taskSettingsPopup, tasks_v2_component_elements_settingsLabel, tasks_v2_component_elements_hint, tasks_v2_component_elements_hoverPill, tasks_v2_lib_idUtils, tasks_v2_lib_calendar, tasks_v2_lib_fieldHighlighter, tasks_v2_lib_heightTransition, tasks_v2_provider_service_deadlineService, tasks_v2_provider_service_taskService, ui_system_chip_vue, ui_vue3_components_popup, ui_vue3_vuex, ui_datePicker, tasks_v2_lib_timezone, tasks_v2_lib_analytics, ui_system_input_vue, ui_vue3_components_button, ui_forms, tasks_v2_component_elements_questionMark, tasks_v2_component_elements_duration) {
+(function (exports, main_core, main_date, main_core_events, ui_vue3, ui_notificationManager, ui_vue3_directives_hint, ui_system_typography_vue, ui_iconSet_api_vue, ui_iconSet_outline, tasks_v2_core, tasks_v2_const, tasks_v2_component_taskSettingsPopup, tasks_v2_component_elements_settingsLabel, tasks_v2_component_elements_hint, tasks_v2_component_elements_hoverPill, tasks_v2_lib_idUtils, tasks_v2_lib_calendar, tasks_v2_lib_deadlineRules, tasks_v2_lib_analytics, tasks_v2_lib_onboardingBanners, tasks_v2_lib_fieldHighlighter, tasks_v2_lib_heightTransition, tasks_v2_provider_service_taskService, ui_system_chip_vue, ui_vue3_components_popup, ui_datePicker, tasks_v2_lib_timezone, ui_system_input_vue, ui_vue3_components_button, ui_forms, tasks_v2_component_elements_questionMark, tasks_v2_component_elements_duration) {
 	'use strict';
+
+	const unitDurations$2 = main_date.DurationFormat.getUnitDurations();
+	const taskDeadlineMonthDuration = 30 * unitDurations$2.d;
+	function formatExpiredDuration(duration) {
+		const absoluteDuration = Math.abs(duration);
+		const durationFormat = new main_date.DurationFormat(absoluteDuration);
+		if (absoluteDuration < taskDeadlineMonthDuration || durationFormat.years > 0) {
+			return durationFormat.formatClosest();
+		}
+		const months = Math.floor(absoluteDuration / taskDeadlineMonthDuration);
+		return new main_date.DurationFormat(months * unitDurations$2.m).format({
+			format: 'm'
+		});
+	}
 
 	// @vue/component
 	const DeadlineDefaultView = {
@@ -69,7 +83,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				required: true
 			}
 		},
-		emits: ['click', 'clear', 'keydown', 'settingsClick', 'update:isExceededHintShown'],
+		emits: ['click', 'clear', 'settingsClick', 'update:isExceededHintShown'],
 		computed: {
 			task() {
 				return tasks_v2_provider_service_taskService.taskService.getStoreTask(this.taskId);
@@ -86,11 +100,23 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			},
 			expiredFormatted() {
 				return this.loc('TASKS_V2_DEADLINE_EXPIRED', {
-					'#EXPIRED_DURATION#': new main_date.DurationFormat(this.expiredDuration).formatClosest()
+					'#EXPIRED_DURATION#': formatExpiredDuration(this.expiredDuration)
 				});
 			},
 			hintBindElement() {
 				return this.$refs.deadlineIcon?.$el ?? this.$refs.deadline?.$el;
+			},
+			// Under a repeat rule 0 is the "on the creation day" offset, so it is clearable too.
+			withClear() {
+				return this.isTemplate && main_core.Type.isObject(this.task.replicateParams || null) ? main_core.Type.isNumber(this.deadlineTs) : Boolean(this.deadlineTs);
+			},
+			ariaLabel() {
+				if (this.readonly) {
+					return '';
+				}
+				return this.loc('TASKS_V2_DEADLINE_VALUE_ARIA_LABEL', {
+					'#VALUE#': this.deadlineFormatted
+				});
 			}
 		},
 		methods: {
@@ -98,27 +124,32 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				return this.hintBindElement;
 			},
 			focusDeadline() {
-				this.$refs.deadline?.$el?.focus();
+				this.$refs.deadline?.$el?.querySelector('.b24-hover-pill-content')?.focus();
 			}
 		},
 		template: `
 		<div
 			class="tasks-field-deadline"
 			:class="{ '--expired': isExpired }"
+			data-testid="tasks-deadline"
 		>
 			<div class="tasks-field-deadline-inner">
 				<HoverPill
-					:withClear="Boolean(deadlineTs)"
+					:withClear
 					:readonly="readonly"
 					:textOnly="false"
 					:noOffset="false"
 					:active="isPopupShown"
 					:alert="isExpired"
+					:ariaLabel
+					:ariaHaspopup="readonly ? '' : 'dialog'"
+					:ariaExpanded="readonly ? null : isPopupShown"
+					:clearAriaLabel="loc('TASKS_V2_DEADLINE_CLEAR_ARIA_LABEL')"
 					@click="$emit('click')"
 					@clear="$emit('clear')"
-					@keydown="$emit('keydown', $event)"
 					@mouseover="$emit('update:isExceededHintShown', true)"
 					@mouseleave="$emit('update:isExceededHintShown', false)"
+					data-testid="tasks-deadline-field-btn"
 					ref="deadline"
 				>
 					<BIcon
@@ -142,11 +173,14 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				<div
 					v-if="!isFlowFilledOnAdd"
 					class="tasks-field-deadline-settings-label"
+					:class="{ '--visible': isHovered || isFieldHovered || isSettingsPopupShown }"
 					ref="settings"
 				>
 					<SettingsLabel
-						v-if="canChangeSettings && (isHovered || isFieldHovered || isSettingsPopupShown)"
+						v-if="canChangeSettings"
 						data-settings-label
+						data-testid="tasks-deadline-settings-btn"
+						:ariaLabel="loc('TASKS_V2_DEADLINE_SETTINGS_ARIA_LABEL')"
 						@click="$emit('settingsClick')"
 					/>
 				</div>
@@ -189,9 +223,13 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			deadlineTs: {
 				type: Number,
 				default: null
+			},
+			isPopupShown: {
+				type: Boolean,
+				default: false
 			}
 		},
-		emits: ['keydown', 'update:isExceededHintShown'],
+		emits: ['click', 'update:isExceededHintShown'],
 		setup() {
 			return {
 				ChipSize: ui_system_chip_vue.ChipSize,
@@ -272,41 +310,87 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			},
 			hintBindElement() {
 				return this.$refs.deadline;
+			},
+			ariaLabel() {
+				return this.loc('TASKS_V2_DEADLINE_VALUE_ARIA_LABEL', {
+					'#VALUE#': this.text
+				});
 			}
+		},
+		watch: {
+			isPopupShown() {
+				this.syncAria();
+			},
+			readonly() {
+				this.syncAria();
+			},
+			text() {
+				this.syncAria();
+			}
+		},
+		mounted() {
+			this.syncAria();
 		},
 		methods: {
 			focusDeadline() {
-				this.$refs.deadline.focus();
+				this.$refs.chip?.$el?.focus();
 			},
 			getHintBindElement() {
 				return this.hintBindElement;
+			},
+			handleKeydown(event) {
+				if (this.readonly || event.key !== ' ') {
+					return;
+				}
+				event.preventDefault();
+				this.$emit('click');
+			},
+			syncAria() {
+				const el = this.$refs.chip?.$el;
+				if (!el) {
+					return;
+				}
+				const isTrigger = !this.readonly;
+				main_core.Dom.attr(el, 'role', isTrigger ? 'button' : null);
+				main_core.Dom.attr(el, 'aria-haspopup', isTrigger ? 'dialog' : null);
+				main_core.Dom.attr(el, 'aria-expanded', isTrigger ? String(this.isPopupShown) : null);
+				main_core.Dom.attr(el, 'aria-label', isTrigger ? this.ariaLabel : null);
 			}
 		},
 		template: `
 		<div
 			class="tasks-field-deadline-chip"
 			:class="{ '--read-only': readonly }"
-			@keydown="$emit('keydown', $event)"
 			ref="deadline"
+			@keydown="handleKeydown"
 		>
 			<Chip
 				:size="ChipSize.Sm"
 				:text
 				:design
 				rounded
+				ref="chip"
+				@click="$emit('click')"
 			/>
 		</div>
 	`
 	};
 
+	const DUPLICATE_PRESET_PRIORITY_STEP_MS = 1000;
+
+	// The picker's presets column has a hard min-width and does not wrap under the calendar, so below
+	// this width the popup would push the page into horizontal scrolling (WCAG 1.4.10) and gets the
+	// calendar alone. deadline-popup-content.css repeats the breakpoint to shrink --picker-width.
+	const NARROW_VIEWPORT_QUERY = '(max-width: 480px)';
+
 	// @vue/component
 	const DeadlinePopupContent = {
-		components: {
-			Hint: tasks_v2_component_elements_hint.Hint
-		},
 		inject: {
 			analytics: {},
-			cardType: {}
+			cardType: {},
+			analyticsSubSection: {
+				default: tasks_v2_const.Analytics.SubSection.TaskCard
+			}
 		},
 		props: {
 			taskId: {
@@ -316,83 +400,75 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		},
 		emits: ['update', 'close'],
 		setup() {
+			const viewportMediaQuery = window.matchMedia(NARROW_VIEWPORT_QUERY);
 			return {
 				today: new Date(),
+				viewportMediaQuery,
+				isNarrowViewport: ui_vue3.ref(viewportMediaQuery.matches),
 				/** @type DatePicker */
 				datePicker: null,
 				dateTs: null,
 				hour: null
 			};
 		},
-		data() {
-			return {
-				isLimitHintShown: false,
-				hintBindElement: null
-			};
-		},
 		computed: {
-			...ui_vue3_vuex.mapGetters({
-				currentUserId: `${tasks_v2_const.Model.Interface}/currentUserId`
-			}),
 			task() {
 				return tasks_v2_provider_service_taskService.taskService.getStoreTask(this.taskId);
 			},
-			isEdit() {
-				return tasks_v2_lib_idUtils.idUtils.isReal(this.taskId);
-			},
-			isCreator() {
-				return this.currentUserId === this.task.creatorId;
-			},
-			isAdmin() {
-				return tasks_v2_core.Core.getParams().rights.user.admin;
-			},
-			canChangeDeadlineWithoutLimitation() {
-				return !this.isEdit || this.isCreator || this.task.rights.edit || this.isAdmin;
-			},
 			maxDeadlineDate() {
-				if (this.canChangeDeadlineWithoutLimitation || !this.task.maxDeadlineChangeDate) {
+				if (tasks_v2_lib_deadlineRules.deadlineRules.canChangeWithoutLimitation(this.taskId) || !this.task.maxDeadlineChangeDate) {
 					return null;
 				}
 				const dateFormat = main_date.DateTimeFormat.getFormat('FORMAT_DATETIME');
-				return ui_datePicker.createDate(this.task.maxDeadlineChangeDate, dateFormat);
+				const maxDeadlineDate = ui_datePicker.createDate(this.task.maxDeadlineChangeDate, dateFormat);
+				if (maxDeadlineDate === null) {
+					return null;
+				}
+
+				// presets carry a time and are checked against the limit down to it, days are not:
+				// the end of the day keeps the whole limit day available to both
+				maxDeadlineDate.setUTCHours(23, 59, 59, 0);
+				return maxDeadlineDate;
 			},
 			presets() {
 				const [year, month, date] = [this.today.getFullYear(), this.today.getMonth(), this.today.getDate()];
+				const [endHour, endMinute] = tasks_v2_lib_calendar.calendar.dayEndTime.split(':').map(Number);
 				const format = main_date.DateTimeFormat.getFormat('DAY_OF_WEEK_MONTH_FORMAT');
 				const allPresets = [{
-					id: `today-${this.taskId}`,
-					title: this.loc('TASKS_V2_DEADLINE_TODAY'),
-					date: new Date(year, month, date)
+					label: this.loc('TASKS_V2_DEADLINE_TODAY'),
+					value: new Date(year, month, date, endHour, endMinute)
 				}, {
-					id: `tomorrow-${this.taskId}`,
-					title: this.loc('TASKS_V2_DEADLINE_TOMORROW'),
-					date: new Date(year, month, date + 1)
+					label: this.loc('TASKS_V2_DEADLINE_TOMORROW'),
+					value: new Date(year, month, date + 1, endHour, endMinute)
 				}, {
-					id: `end-week-${this.taskId}`,
-					title: this.loc('TASKS_V2_DEADLINE_IN_THE_END_OF_THE_WEEK'),
-					date: new Date(year, month, date - this.today.getDay() + 5)
+					label: this.loc('TASKS_V2_DEADLINE_IN_THE_END_OF_THE_WEEK'),
+					value: new Date(year, month, date - this.today.getDay() + 5, endHour, endMinute)
 				}, {
-					id: `in-week-${this.taskId}`,
-					title: this.loc('TASKS_V2_DEADLINE_IN_A_WEEK'),
-					date: new Date(year, month, date + 7)
+					label: this.loc('TASKS_V2_DEADLINE_IN_A_WEEK'),
+					value: new Date(year, month, date + 7, endHour, endMinute)
 				}, {
-					id: `month-${this.taskId}`,
-					title: this.loc('TASKS_V2_DEADLINE_IN_THE_END_OF_THE_MONTH'),
-					date: new Date(year, month + 1, 0)
+					label: this.loc('TASKS_V2_DEADLINE_IN_THE_END_OF_THE_MONTH'),
+					value: new Date(year, month + 1, 0, endHour, endMinute)
 				}];
-				return allPresets.map(preset => {
-					let disabled = false;
-					if (this.maxDeadlineDate) {
-						const presetUtcDate = ui_datePicker.createUtcDate(preset.date.getFullYear(), preset.date.getMonth(), preset.date.getDate());
-						const maxUtcDate = ui_datePicker.createUtcDate(this.maxDeadlineDate.getUTCFullYear(), this.maxDeadlineDate.getUTCMonth(), this.maxDeadlineDate.getUTCDate());
-						disabled = presetUtcDate > maxUtcDate;
+				return allPresets.map(preset => ({
+					...preset,
+					subtitle: main_date.DateTimeFormat.format(format, preset.value)
+				}));
+			},
+			pickerPresets() {
+				if (this.isNarrowViewport) {
+					return [];
+				}
+				const usedDateTimes = new Set();
+				return this.presets.map(preset => {
+					let value = new Date(preset.value);
+					while (usedDateTimes.has(value.getTime())) {
+						value = new Date(value.getTime() + DUPLICATE_PRESET_PRIORITY_STEP_MS);
 					}
+					usedDateTimes.add(value.getTime());
 					return {
-						id: preset.id,
-						title: preset.title,
-						timestamp: preset.date.getTime(),
-						formatted: main_date.DateTimeFormat.format(format, preset.date),
-						disabled
+						...preset,
+						value
 					};
 				});
 			},
@@ -401,14 +477,41 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 					return '';
 				}
 				const format = main_date.DateTimeFormat.getFormat('DAY_MONTH_FORMAT');
-				const date = main_date.DateTimeFormat.format(format, this.maxDeadlineDate.getTime() / 1000);
+				// the limit is a UTC wrapper pinned to the end of the day, so formatting it in the
+				// browser timezone would name the next day
+				const date = main_date.DateTimeFormat.format(format, this.maxDeadlineDate.getTime() / 1000, null, true);
 				return this.loc('TASKS_V2_DEADLINE_CAN_MAX_CHANGE_DATE_HINT', {
 					'#DATE#': date
 				});
+			},
+			limitReasonId() {
+				return `tasks-deadline-limit-reason-${this.taskId}`;
+			}
+		},
+		watch: {
+			maxDeadlineDate(maxDeadlineDate, previousDate) {
+				// the computed builds a new Date on every evaluation, so without this comparison any task
+				// update would re-render the calendar with the very same limit
+				if (maxDeadlineDate?.getTime() === previousDate?.getTime()) {
+					return;
+				}
+				const wasFocused = this.datePicker.isFocused();
+				this.datePicker.setMaxDate(maxDeadlineDate);
+				// setMaxDate re-renders the days only, while the disabled state of the presets is
+				// recalculated by setPresets alone
+				this.syncPickerPresets(wasFocused);
+			},
+			limitHintText: {
+				// post-flush: the dialog may only point at the reason once Vue has put it in the tree
+				flush: 'post',
+				handler() {
+					this.syncLimitDescription();
+				}
 			}
 		},
 		created() {
 			this.datePicker = this.createDatePicker();
+			this.viewportMediaQuery.addEventListener('change', this.handleViewportChange);
 			const date = new Date(this.task.deadlineTs + tasks_v2_lib_timezone.timezone.getOffset(this.task.deadlineTs));
 			this.dateTs = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 			this.hour = date.getHours();
@@ -416,51 +519,63 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		mounted() {
 			this.datePicker.setTargetNode(this.$refs.picker);
 			this.datePicker.show();
+			this.syncLimitDescription();
 		},
 		beforeUnmount() {
+			// the dialog can outlive this content: main.popup keeps its container, so the link has to be
+			// taken back while $el is still in the tree
+			this.syncLimitDescription(false);
+			this.viewportMediaQuery.removeEventListener('change', this.handleViewportChange);
 			this.datePicker.destroy();
 		},
 		methods: {
-			createDatePicker() {
-				const offset = tasks_v2_lib_timezone.timezone.getOffset(this.task.deadlineTs);
-				const dayColors = [];
-				if (this.maxDeadlineDate) {
-					dayColors.push({
-						matcher: date => {
-							const compareDate = ui_datePicker.createUtcDate(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
-							return compareDate > this.maxDeadlineDate;
-						},
-						textColor: '#DFE0E3'
-					});
+			resolveDeadlineDate(date) {
+				const presetIndex = this.pickerPresets.findIndex(preset => {
+					return preset.value.getTime() === date.getTime();
+				});
+				return presetIndex === -1 ? date : this.presets[presetIndex].value;
+			},
+			handleViewportChange(event) {
+				this.isNarrowViewport = event.matches;
+				this.syncPickerPresets();
+			},
+			syncPickerPresets(wasFocused = this.datePicker.isFocused()) {
+				this.datePicker.setPresets(this.pickerPresets);
+				if (wasFocused && !this.datePicker.isFocused()) {
+					this.datePicker.focus();
 				}
-				const picker = new ui_datePicker.DatePicker({
+			},
+			// not annotated DatePickerOptions: that type requires targetNode, which an inline picker only
+			// gets in mounted(), and selectionMode, which stays at the picker's own default
+			createDatePickerOptions() {
+				const offset = tasks_v2_lib_timezone.timezone.getOffset(this.task.deadlineTs);
+				return {
 					selectedDates: this.task.deadlineTs ? [this.task.deadlineTs + offset] : null,
 					defaultTime: tasks_v2_lib_calendar.calendar.dayEndTime,
 					inline: true,
 					enableTime: true,
-					dayColors,
+					maxDate: this.maxDeadlineDate,
+					// the limit forbids selection, not browsing: months past it stay reachable
+					restrictNavigation: false,
+					presets: this.pickerPresets,
 					events: {
 						[ui_datePicker.DatePickerEvent.SELECT]: event => {
 							const {
 								date
 							} = event.getData();
-							const dateTs = tasks_v2_lib_calendar.calendar.createDateFromUtc(date).getTime();
+							const deadlineDate = this.resolveDeadlineDate(date);
+							const dateTs = tasks_v2_lib_calendar.calendar.createDateFromUtc(deadlineDate).getTime();
 							this.$emit('update', dateTs - tasks_v2_lib_timezone.timezone.getOffset(dateTs));
 						},
-						[ui_datePicker.DatePickerEvent.BEFORE_SELECT]: event => {
-							if (!this.maxDeadlineDate) {
-								return;
-							}
-							const {
-								date
-							} = event.getData();
-							const selectedDate = ui_datePicker.createUtcDate(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
-							if (selectedDate > this.maxDeadlineDate) {
-								event.preventDefault();
-							}
+						[ui_datePicker.DatePickerEvent.PRESET_SELECT]: () => {
+							this.sendAnalytics(tasks_v2_const.Analytics.Element.DeadlinePreset);
+							this.close();
 						}
 					}
-				});
+				};
+			},
+			createDatePicker() {
+				const picker = new ui_datePicker.DatePicker(this.createDatePickerOptions());
 				picker.getPicker('day').subscribe('onSelect', event => {
 					const {
 						year,
@@ -472,7 +587,6 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 					this.sendAnalytics(tasks_v2_const.Analytics.Element.Calendar);
 					this.dateTs = dateTs;
 				});
-				picker.getPicker('day').subscribe('onFocus', this.handleDayFocus);
 				picker.getPicker('time').subscribe('onSelect', event => {
 					const {
 						hour,
@@ -485,31 +599,22 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				});
 				return picker;
 			},
-			async focusDate(timestamp, disabled = false, event = null) {
-				if (this.maxDeadlineDate) {
-					this.isLimitHintShown = false;
-					this.hintBindElement = null;
-					await this.$nextTick();
-					if (disabled && event) {
-						const presetElement = event.currentTarget;
-						if (presetElement && timestamp) {
-							this.hintBindElement = presetElement;
-							this.isLimitHintShown = true;
-						}
-						return;
-					}
-				}
-				this.datePicker.setFocusDate(timestamp);
-			},
-			selectPresetDate(timestamp, disabled = false) {
-				if (disabled) {
+			// main.popup reads ariaDescribedBy once, while building the dialog — that happens before this
+			// content mounts, so the link to the reason is written on the live dialog instead
+			syncLimitDescription(isDescribed = Boolean(this.limitHintText)) {
+				// no dialog means the content was mounted outside main.popup: the reason itself stays
+				// visible, only the programmatic link to it is lost
+				const dialog = this.$el?.closest('[role="dialog"]');
+				if (!dialog) {
 					return;
 				}
-				const date = new Date(timestamp);
-				const [year, mount, day] = [date.getFullYear(), date.getMonth(), date.getDate()];
-				this.datePicker.selectDate(new Date(`${mount + 1}/${day}/${year} ${tasks_v2_lib_calendar.calendar.dayEndTime}`));
-				this.sendAnalytics(tasks_v2_const.Analytics.Element.DeadlinePreset);
-				this.close();
+
+				// the dialog may be described by something else, so only our own id is added and removed
+				const describedBy = (dialog.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(id => id !== '' && id !== this.limitReasonId);
+				if (isDescribed) {
+					describedBy.push(this.limitReasonId);
+				}
+				main_core.Dom.attr(dialog, 'aria-describedby', describedBy.length > 0 ? describedBy.join(' ') : null);
 			},
 			close() {
 				this.$emit('close');
@@ -518,73 +623,33 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				tasks_v2_lib_analytics.analytics.sendDeadlineSet(this.analytics, {
 					element,
 					cardType: this.cardType,
+					subSection: this.analyticsSubSection,
 					taskId: main_core.Type.isNumber(this.taskId) ? this.taskId : 0,
 					viewersCount: this.task.auditorsIds?.length ?? 0,
 					coexecutorsCount: this.task.accomplicesIds?.length ?? 0
 				});
-			},
-			async handleDayFocus(event) {
-				const {
-					year,
-					month,
-					day
-				} = event.getData();
-				const dayPicker = event.getTarget();
-				if (!this.maxDeadlineDate) {
-					return;
-				}
-				const dayElement = dayPicker.getMonthContainer().querySelector(`.ui-day-picker-day[data-year="${year}"][data-month="${month}"][data-day="${day}"]`);
-				if (!dayElement) {
-					return;
-				}
-				main_core.Dom.style(dayElement, 'cursor', 'pointer');
-				this.isLimitHintShown = false;
-				this.hintBindElement = null;
-				await this.$nextTick();
-				const focusedDate = ui_datePicker.createUtcDate(year, month, day);
-				const maxUtcDate = ui_datePicker.createUtcDate(this.maxDeadlineDate.getUTCFullYear(), this.maxDeadlineDate.getUTCMonth(), this.maxDeadlineDate.getUTCDate());
-				if (focusedDate > maxUtcDate) {
-					this.datePicker.setFocusDate(null);
-					main_core.Dom.style(dayElement, 'cursor', 'default');
-					this.hintBindElement = dayElement;
-					this.isLimitHintShown = true;
-				}
 			}
 		},
 		template: `
-		<div class="tasks-field-deadline-popup">
+		<div class="tasks-field-deadline-popup" data-testid="tasks-deadline-popup">
 			<div class="tasks-field-deadline-picker-container">
-				<div class="tasks-field-deadline-picker" ref="picker"/>
+				<div
+					class="tasks-field-deadline-picker"
+					ref="picker"
+					data-testid="tasks-deadline-date-picker"
+				/>
 			</div>
-			<div class="tasks-field-deadline-presets">
-				<template v-for="(preset, key) of presets" :key>
-					<div
-						:data-task-preset-id="preset.id"
-						:class="['tasks-field-deadline-preset', { '--disabled': preset.disabled }]"
-						@click="selectPresetDate(preset.timestamp, preset.disabled)"
-						@mouseenter="focusDate(preset.timestamp, preset.disabled, $event)"
-						@mouseleave="focusDate(null, preset.disabled, $event)"
-					>
-						<div class="tasks-field-deadline-preset-title">{{ preset.title }}</div>
-						<div class="tasks-field-deadline-preset-date">{{ preset.formatted }}</div>
-					</div>
-				</template>
+			<div
+				v-if="limitHintText"
+				:id="limitReasonId"
+				class="tasks-field-deadline-limit-reason"
+				role="note"
+				data-testid="tasks-deadline-limit-reason"
+			>
+				{{ limitHintText }}
 			</div>
 			<div v-if="false" class="tasks-field-deadline-settings">
 			</div>
-			<Hint
-				v-if="isLimitHintShown"
-				:bindElement="hintBindElement"
-				:options="{
-					maxWidth: 300,
-					padding: 12,
-					closeIcon: false,
-					offsetLeft: hintBindElement.offsetWidth / 2,
-				}"
-				@close="isLimitHintShown = false"
-			>
-				<div class="tasks-field-deadline-date-picker-hint">{{ limitHintText }}</div>
-			</Hint>
 		</div>
 	`
 	};
@@ -622,7 +687,10 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 					padding: 24,
 					offsetTop: 5,
 					offsetLeft: -100,
-					targetContainer: document.body
+					targetContainer: document.body,
+					focusTrap: true,
+					closeByEsc: true,
+					ariaLabel: this.loc('TASKS_V2_DEADLINE_ARIA_LABEL')
 				};
 				if (this.coordinates?.x) {
 					const bindElementRect = this.bindElement.getBoundingClientRect();
@@ -690,8 +758,14 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 					width: 472,
 					height: 324,
 					offsetLeft: -24,
-					targetContainer: document.body
+					targetContainer: document.body,
+					focusTrap: true,
+					closeByEsc: true,
+					ariaLabelledBy: this.titleId
 				};
+			},
+			titleId() {
+				return `tasks-deadline-change-reason-title-${this.taskId}`;
 			},
 			reason: {
 				get() {
@@ -717,15 +791,22 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		template: `
 		<Popup :options @close="handleClose">
 			<div class="tasks-deadline-change-reason-popup-header">
-				<div class="tasks-deadline-change-reason-popup-title">
+				<div :id="titleId" class="tasks-deadline-change-reason-popup-title">
 					{{ loc('TASKS_V2_DEADLINE_CHANGE_REASON_POPUP_TITLE') }}
 				</div>
-				<BIcon
-					:name="Outline.CROSS_L"
-					hoverable
-					class="tasks-deadline-change-reason-popup-close-icon"
+				<button
+					type="button"
+					class="tasks-deadline-change-reason-popup-close"
+					:aria-label="loc('TASKS_V2_DEADLINE_CHANGE_REASON_CLOSE_ARIA_LABEL')"
 					@click="handleClose"
-				/>
+				>
+					<BIcon
+						:name="Outline.CROSS_L"
+						hoverable
+						class="tasks-deadline-change-reason-popup-close-icon"
+						aria-hidden="true"
+					/>
+				</button>
 			</div>
 			<div class="tasks-deadline-change-reason-popup-content">
 				<div class="tasks-deadline-change-reason-popup-message">
@@ -766,6 +847,16 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 
 	const unitDurations$1 = main_date.DurationFormat.getUnitDurations();
 	const Presets = Object.freeze({
+		NO_DEADLINE: {
+			id: 'none',
+			duration: null,
+			phrase: 'TASKS_V2_DEADLINE_AFTER_PRESET_NONE'
+		},
+		CREATION_DAY: {
+			id: '0',
+			duration: 0,
+			phrase: 'TASKS_V2_DEADLINE_AFTER_PRESET_CREATION_DAY'
+		},
 		DAY_1: {
 			id: '1d',
 			multiplier: 1
@@ -776,13 +867,29 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		},
 		WEEK: {
 			id: '7d',
-			multiplier: 7
+			multiplier: 7,
+			phrase: 'TASKS_V2_DEADLINE_A_WEEK'
 		},
 		WEEKS_2: {
 			id: '14d',
-			multiplier: 14
+			multiplier: 14,
+			phrase: 'TASKS_V2_DEADLINE_TWO_WEEKS'
 		}
 	});
+
+	/**
+	 * A repeat rule counts the deadline from the moment each task is created, so a regular
+	 * template chooses between "no deadline" and "on the creation day". A plain template has
+	 * no such moment and keeps the fixed durations.
+	 */
+	function getPresets(hasRepeatRule) {
+		return hasRepeatRule ? [Presets.NO_DEADLINE, Presets.CREATION_DAY] : [Presets.DAY_1, Presets.DAYS_3, Presets.WEEK, Presets.WEEKS_2];
+	}
+
+	/** Duration presets are counted in days of the template's own calendar, the rest are absolute. */
+	function getPresetDuration(preset, dayDuration) {
+		return main_core.Type.isNumber(preset.multiplier) ? dayDuration * preset.multiplier : preset.duration;
+	}
 
 	// @vue/component
 	const DeadlineAfterPopupContent = {
@@ -796,6 +903,19 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			taskId: {
 				type: [Number, String],
 				required: true
+			},
+			// Explicit seed for the custom duration. When undefined the value is read from the store task's
+			// deadlineAfter (deadline field usage); consumers that keep the value elsewhere (replication sheet)
+			// pass it directly so the popup shows the current value on reopen.
+			initialDuration: {
+				type: [Number, null],
+				default: undefined
+			},
+			// The repeat sheet edits a rule that is not saved yet, so the caller states the mode
+			// instead of letting it be guessed from the stored template.
+			hasRepeatRule: {
+				type: Boolean,
+				default: false
 			},
 			freeze: {
 				type: Function,
@@ -832,29 +952,19 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			task() {
 				return tasks_v2_provider_service_taskService.taskService.getStoreTask(this.taskId);
 			},
+			dayDuration() {
+				return this.task?.matchesWorkTime ? tasks_v2_lib_calendar.calendar.workdayDuration : unitDurations$1.d;
+			},
 			presets() {
-				const dayDuration = this.task?.matchesWorkTime ? tasks_v2_lib_calendar.calendar.workdayDuration : unitDurations$1.d;
-				return [{
-					...Presets.DAY_1,
-					duration: dayDuration * Presets.DAY_1.multiplier,
-					title: new main_date.DurationFormat(unitDurations$1.d).format()
-				}, {
-					...Presets.DAYS_3,
-					duration: dayDuration * Presets.DAYS_3.multiplier,
-					title: new main_date.DurationFormat(unitDurations$1.d * 3).format()
-				}, {
-					...Presets.WEEK,
-					duration: dayDuration * Presets.WEEK.multiplier,
-					title: this.loc('TASKS_V2_DEADLINE_A_WEEK')
-				}, {
-					...Presets.WEEKS_2,
-					duration: dayDuration * Presets.WEEKS_2.multiplier,
-					title: this.loc('TASKS_V2_DEADLINE_TWO_WEEKS')
-				}];
+				return getPresets(this.hasRepeatRule).map(preset => ({
+					...preset,
+					duration: getPresetDuration(preset, this.dayDuration),
+					title: preset.phrase ? this.loc(preset.phrase) : new main_date.DurationFormat(unitDurations$1.d * preset.multiplier).format()
+				}));
 			}
 		},
 		created() {
-			this.deadlineAfter = this.task?.deadlineAfter;
+			this.deadlineAfter = this.initialDuration === undefined ? this.task?.deadlineAfter : this.initialDuration;
 		},
 		methods: {
 			applyPreset(preset) {
@@ -880,6 +990,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		<Duration
 			v-model="duration"
 			:label="loc('TASKS_V2_DEADLINE_AFTER_CUSTOM')"
+			:unitAriaLabel="loc('TASKS_V2_DEADLINE_AFTER_DURATION_UNIT_ARIA_LABEL')"
 			:matchesWorkTime="task?.matchesWorkTime"
 			@menuShown="freeze"
 			@menuHidden="unfreeze"
@@ -900,7 +1011,15 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			},
 			deadlineAfter: {
 				type: [Number, null],
-				required: true
+				default: null
+			},
+			initialDuration: {
+				type: [Number, null],
+				default: undefined
+			},
+			hasRepeatRule: {
+				type: Boolean,
+				default: false
 			},
 			presetId: {
 				type: [String, null],
@@ -920,7 +1039,10 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 					width: 300,
 					padding: 24,
 					offsetTop: 5,
-					targetContainer: document.body
+					targetContainer: document.body,
+					focusTrap: true,
+					closeByEsc: true,
+					ariaLabel: this.loc('TASKS_V2_DEADLINE_ARIA_LABEL')
 				};
 			}
 		},
@@ -936,7 +1058,15 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			:options
 			@close="$emit('close')"
 		>
-			<DeadlineAfterPopupContent :taskId :freeze :unfreeze @update="handleUpdate" @close="$emit('close')"/>
+			<DeadlineAfterPopupContent
+				:taskId
+				:initialDuration
+				:hasRepeatRule
+				:freeze
+				:unfreeze
+				@update="handleUpdate"
+				@close="$emit('close')"
+			/>
 		</Popup>
 	`
 	};
@@ -947,6 +1077,28 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 	});
 
 	const unitDurations = main_date.DurationFormat.getUnitDurations();
+
+	// SC-003: the aha popup UI (popup + css + image asset) is loaded lazily — only a new
+	// user past the counter threshold ever sees it, so the heavy extension must not sit in
+	// the hot deadline field's rel. The promise is cached module-wide so many mounted
+	// deadline fields load the extension at most once. On failure the cached promise is
+	// dropped (and the error rethrown), so a rejected load is not memoized: a later trigger
+	// retries instead of re-awaiting a permanently rejected promise. Consumers swallow the
+	// rejection, so it never surfaces as an unhandled rejection.
+	let deadlineAhaExtensionPromise = null;
+	function loadDeadlineAha() {
+		deadlineAhaExtensionPromise ??= main_core.Runtime.loadExtension('tasks.v2.component.onboarding.deadline-aha').catch(error => {
+			deadlineAhaExtensionPromise = null;
+			throw error;
+		});
+		return deadlineAhaExtensionPromise;
+	}
+
+	// SC-001: carries the banner's async-load failure from DeadlineBanner.onError (which has
+	// no component instance in scope) to the Deadline field's errorCaptured() below. The
+	// acquireSlot() mutex guarantees at most one banner load is ever in flight, so a single
+	// module-scoped slot needs no per-instance keying.
+	let deadlineBannerLoadError = null;
 
 	// @vue/component
 	const Deadline = {
@@ -962,10 +1114,35 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			SettingsLabel: tasks_v2_component_elements_settingsLabel.SettingsLabel,
 			TaskSettingsPopup: tasks_v2_component_taskSettingsPopup.TaskSettingsPopup,
 			DeadlineDefaultView,
-			DeadlineChipView
+			DeadlineChipView,
+			// SC-001: inline onboarding banner loaded lazily so its extension (popup/css/
+			// asset) stays out of the hot deadline field's rel; it renders only once the
+			// v-if gate below arms it for a new user (a rare truthy -> falsy deadline change).
+			// Built with a raw async component (not BitrixVue.defineAsyncComponent, whose loader
+			// swallows load failures) so a failed chunk load reaches onError and frees the
+			// onboarding slot the watcher grabbed — otherwise the mutex would suppress
+			// SC-002/SC-003 for the whole card session.
+			DeadlineBanner: ui_vue3.defineAsyncComponent({
+				loader: () => main_core.Runtime.loadExtension('tasks.v2.component.onboarding.deadline-banner').then(exports => exports.DeadlineBanner),
+				onError(error, retry, fail) {
+					// The banner chunk failed to load: the async component will never mount and
+					// the user can never dismiss it. Release the shared onboarding slot so the
+					// mutex stops suppressing SC-002/SC-003 (best-effort, mirrors
+					// onboardingBanners.setViewed()). fail() settles the wrapper (nulls Vue's
+					// cached request so a later card retries) and routes the error to the
+					// Deadline field's errorCaptured(), which disarms this instance's banner.
+					tasks_v2_lib_onboardingBanners.onboardingBanners.releaseSlot('deadline');
+					deadlineBannerLoadError = error;
+					fail(error);
+				}
+			})
 		},
 		directives: {
 			hint: ui_vue3_directives_hint.hint
+		},
+		inject: {
+			analytics: {},
+			cardType: {}
 		},
 		props: {
 			taskId: {
@@ -993,7 +1170,8 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		setup() {
 			return {
 				deadlineMeta,
-				DeadlineState: tasks_v2_const.DeadlineState
+				DeadlineState: tasks_v2_const.DeadlineState,
+				deadlineAha: null
 			};
 		},
 		data() {
@@ -1005,6 +1183,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				isExceededHintShown: false,
 				isChangeReasonPopupShown: false,
 				isDeadlineDeniedHintShown: false,
+				isDeadlineOnboardingShown: false,
 				dateTs: null,
 				externalBindElement: null,
 				coordinates: null,
@@ -1023,11 +1202,22 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			isEdit() {
 				return tasks_v2_lib_idUtils.idUtils.isReal(this.taskId);
 			},
+			hasRepeatRule() {
+				return tasks_v2_lib_deadlineRules.deadlineRules.hasRepeatRule(this.taskId);
+			},
 			taskDeadline() {
-				return this.isTemplate ? this.task.deadlineAfter : this.task.deadlineTs;
+				return tasks_v2_lib_deadlineRules.deadlineRules.getCurrentDeadline(this.taskId);
 			},
 			deadlineTs() {
 				return this.dateTs ?? this.taskDeadline;
+			},
+			templateDeadlineFormatted() {
+				// deadlineRules returns 0 only for a repeat rule of the creation_day type: a legacy zero
+				// offset of a rule without the type, as well as a zero of a plain template, is no deadline.
+				if (this.hasRepeatRule && this.deadlineTs === 0) {
+					return this.loc('TASKS_V2_DEADLINE_AFTER_PRESET_CREATION_DAY');
+				}
+				return this.deadlineTs ? tasks_v2_lib_calendar.calendar.formatDuration(this.deadlineTs, this.task.matchesWorkTime) : this.loc('TASKS_V2_DEADLINE_EMPTY');
 			},
 			expiredDuration() {
 				const isCompleted = this.taskStatus === tasks_v2_const.TaskStatus.Completed || this.taskStatus === tasks_v2_const.TaskStatus.SupposedlyCompleted;
@@ -1041,15 +1231,15 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				if (this.isFlowFilledOnAdd) {
 					return this.loc('TASKS_V2_DEADLINE_AUTO');
 				}
+				if (this.isTemplate) {
+					return this.templateDeadlineFormatted;
+				}
 				if (!this.deadlineTs) {
 					return this.loc('TASKS_V2_DEADLINE_EMPTY');
 				}
-				if (this.isTemplate) {
-					return tasks_v2_lib_calendar.calendar.formatDuration(this.deadlineTs, this.task.matchesWorkTime);
-				}
 				if (this.isExpired && this.compact) {
 					return this.loc('TASKS_V2_TASK_LIST_DEADLINE_EXPIRED', {
-						'#DURATION#': new main_date.DurationFormat(this.expiredDuration).formatClosest()
+						'#DURATION#': formatExpiredDuration(this.expiredDuration)
 					});
 				}
 				return tasks_v2_lib_calendar.calendar.formatDateTime(this.deadlineTs);
@@ -1058,11 +1248,11 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				if (this.isFlowFilledOnAdd) {
 					return this.loc('TASKS_V2_DEADLINE_AUTO');
 				}
+				if (this.isTemplate) {
+					return this.templateDeadlineFormatted;
+				}
 				if (!this.deadlineTs) {
 					return this.loc('TASKS_V2_DEADLINE_EMPTY');
-				}
-				if (this.isTemplate) {
-					return tasks_v2_lib_calendar.calendar.formatDuration(this.deadlineTs, this.task.matchesWorkTime);
 				}
 				return tasks_v2_lib_calendar.calendar.formatDateTime(this.deadlineTs);
 			},
@@ -1076,23 +1266,13 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				if (this.isCompactReadonly) {
 					return true;
 				}
-				return !this.task.rights.deadline || this.exceededChangeCount || this.isFlowFilledOnAdd;
+				return !tasks_v2_lib_deadlineRules.deadlineRules.canChange(this.taskId) || this.isFlowFilledOnAdd;
 			},
 			isCompactReadonly() {
 				return this.compact && [tasks_v2_const.TaskStatus.Completed, tasks_v2_const.TaskStatus.SupposedlyCompleted, tasks_v2_const.TaskStatus.Deferred].includes(this.taskStatus);
 			},
-			canChangeDeadlineWithoutLimitation() {
-				const isCreator = tasks_v2_core.Core.getParams().currentUser.id === this.task.creatorId;
-				return !this.isEdit || isCreator || this.task.rights.edit || tasks_v2_core.Core.getParams().rights.user.admin;
-			},
-			requireChangeReason() {
-				return this.task.requireDeadlineChangeReason && !this.canChangeDeadlineWithoutLimitation;
-			},
 			exceededChangeCount() {
-				if (this.isTemplate || this.canChangeDeadlineWithoutLimitation || !this.task.maxDeadlineChanges) {
-					return false;
-				}
-				return this.task.deadlineChangeCount >= this.task.maxDeadlineChanges;
+				return tasks_v2_lib_deadlineRules.deadlineRules.isChangeCountExceeded(this.taskId);
 			},
 			canChangeTooltip() {
 				if (this.isCompactReadonly) {
@@ -1117,12 +1297,41 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			}
 		},
 		watch: {
+			// The deadline of a template also changes outside the picker — from the repeat sheet —
+			// and the preset remembered back then would be re-applied over it on the next settings
+			// popup close, so it is re-read from whatever is stored now.
+			taskDeadline() {
+				if (this.isTemplate) {
+					this.setCurrentPreset();
+				}
+			},
 			async isSettingsPopupShown(value) {
 				if (this.isTemplate && value === false) {
 					await this.$nextTick();
 					this.recalculateDeadlineAfterFromPresets();
 				}
 				this.$emit('isSettingsPopupShown', value);
+			},
+			// SC-001: react to deadline changes.
+			'task.deadlineTs': function watchTaskDeadlineTs(value, oldValue) {
+				// The same component is mounted in compact mode inside V2 list rows
+				// (task-line); the inline banner is designed for the card layout only.
+				// readonly is excluded too: the banner CTA runs handleClick() -> showPopup() only
+				// when !readonly, so arming it in a readonly field would be a no-op that still holds
+				// the shared onboarding slot.
+				if (this.isTemplate || this.compact || this.readonly) {
+					return;
+				}
+				if (!value && oldValue) {
+					// SC-001 / ALG-01: show inline banner when deadline becomes empty.
+					if (!this.isDeadlineOnboardingShown && tasks_v2_lib_onboardingBanners.onboardingBanners.shouldShow('deadline') && tasks_v2_lib_onboardingBanners.onboardingBanners.acquireSlot('deadline')) {
+						this.isDeadlineOnboardingShown = true;
+					}
+				} else if (value && this.isDeadlineOnboardingShown) {
+					// AC-004: hide banner when deadline is actually set.
+					this.isDeadlineOnboardingShown = false;
+					tasks_v2_lib_onboardingBanners.onboardingBanners.releaseSlot('deadline');
+				}
 			}
 		},
 		mounted() {
@@ -1131,6 +1340,15 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				this.nowTs = Date.now();
 			}, 1000);
 			main_core_events.EventEmitter.subscribe(tasks_v2_const.EventName.OpenDeadlinePicker, this.handleOpenDeadlinePickerEvent);
+
+			// SC-003 (AC-013): show aha popup on the new-task create form only. The
+			// !isTemplate && !isEdit && !readonly gate stays here — before any load/allocation —
+			// so edit rows, templates and readonly states (e.g. a flow with an auto deadline)
+			// never touch the aha extension (RF2-8). Readonly is excluded because the CTA runs
+			// handleClick() -> showPopup() only when !readonly, so the aha popup there would be a no-op.
+			if (!this.isTemplate && !this.isEdit && !this.readonly) {
+				void this.tryShowDeadlineAha();
+			}
 		},
 		created() {
 			this.showErrorDebounce = main_core.Runtime.debounce(this.showError, 300);
@@ -1142,15 +1360,120 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			tasks_v2_lib_heightTransition.heightTransition.animate(this.$refs.container);
 		},
 		beforeUnmount() {
+			// Guards the async tryShowDeadlineAha() continuation from creating a popup for a
+			// component that has already unmounted (create form closed while loading).
+			this.isUnmounted = true;
 			clearInterval(this.nowTsInterval);
 			main_core_events.EventEmitter.unsubscribe(tasks_v2_const.EventName.OpenDeadlinePicker, this.handleOpenDeadlinePickerEvent);
+
+			// SC-001: release slot if banner is still shown (e.g. component unmounted before user closed it).
+			if (this.isDeadlineOnboardingShown) {
+				tasks_v2_lib_onboardingBanners.onboardingBanners.releaseSlot('deadline');
+				this.isDeadlineOnboardingShown = false;
+			}
+
+			// SC-003: destroy aha popup (releases slot internally if still shown).
+			this.deadlineAha?.destroy();
+			this.deadlineAha = null;
+		},
+		// SC-001: the async banner failed to load (its slot was already freed in
+		// DeadlineBanner.onError). Disarm this instance's banner and stop the error here
+		// (return false) so it does not reach the global handler. Identity-matched against the
+		// banner load error so unrelated descendant errors keep propagating (return true).
+		errorCaptured(error) {
+			const isBannerLoadError = error === deadlineBannerLoadError;
+			if (isBannerLoadError) {
+				deadlineBannerLoadError = null;
+				this.isDeadlineOnboardingShown = false;
+			}
+			return !isBannerLoadError;
 		},
 		methods: {
+			// AC-003: user closed the SC-001 inline banner via × button.
+			onDeadlineOnboardingClose() {
+				tasks_v2_lib_analytics.analytics.sendBannerInteraction(this.analytics, {
+					event: tasks_v2_const.Analytics.Event.CloseSuggestBanner,
+					element: tasks_v2_const.Analytics.Element.Deadline,
+					cardType: this.cardType
+				});
+				tasks_v2_lib_onboardingBanners.onboardingBanners.setViewed('deadline');
+				this.isDeadlineOnboardingShown = false;
+				tasks_v2_lib_onboardingBanners.onboardingBanners.releaseSlot('deadline');
+			},
+			// SC-001 CTA: user clicked the title → open deadline picker only.
+			// Banner is hidden only after deadline is actually set (AC-004), not here.
+			onDeadlineOnboardingAction() {
+				tasks_v2_lib_analytics.analytics.sendBannerInteraction(this.analytics, {
+					event: tasks_v2_const.Analytics.Event.ClickSuggestBanner,
+					element: tasks_v2_const.Analytics.Element.Deadline,
+					cardType: this.cardType
+				});
+				this.handleClick();
+			},
+			// SC-003: lazy-load the aha popup extension, then show it. The lightweight
+			// shouldShow() gate runs BEFORE the load so the heavy extension is fetched only
+			// for the rare qualifying new user; the slot mutex and its re-check stay inside
+			// DeadlineAha.tryShow() so the show sequencing (AC-016) is unchanged.
+			async tryShowDeadlineAha() {
+				if (!tasks_v2_lib_onboardingBanners.onboardingBanners.shouldShow('deadlineAha')) {
+					return;
+				}
+
+				// SC-003: skip the aha when the auto deadline is off (defaultDeadlineInSeconds <= 0) —
+				// its text ("a deadline of #DAYS# days is set automatically") would read "0 days".
+				// Gate BEFORE loadDeadlineAha() so the heavy aha extension is never fetched in that
+				// case; the getter comes from the already-loaded core (Model.Interface), not the aha
+				// extension, so it is safe to read here. The slot mutex and setViewed live inside
+				// DeadlineAha.tryShow(), so returning here does not burn the one-shot viewed state:
+				// the popup can still show once the auto deadline is enabled.
+				const secondsInDay = 86400;
+				const deadlineUserOption = tasks_v2_core.Core.getStore().getters[`${tasks_v2_const.Model.Interface}/deadlineUserOption`];
+				if (!(Number(deadlineUserOption?.defaultDeadlineInSeconds) > 0)) {
+					return;
+				}
+
+				// Best-effort: if the aha popup extension fails to load, silently skip the show
+				// (mirrors onboardingBanners.setViewed()); loadDeadlineAha() dropped the cached
+				// rejection so a later trigger retries.
+				const ahaModule = await loadDeadlineAha().catch(() => null);
+				if (!ahaModule || this.isUnmounted) {
+					return;
+				}
+				const {
+					DeadlineAha
+				} = ahaModule;
+
+				// SC-003: feed the real default-deadline duration into the aha text
+				// (#DAYS# + plural) instead of a hardcoded number.
+				const defaultDeadlineDays = Math.round((Number(deadlineUserOption?.defaultDeadlineInSeconds) || 0) / secondsInDay);
+				this.deadlineAha = new DeadlineAha(this.taskId, () => this.hintBindElement,
+				// SC-003 CTA: open the default-deadline settings (not the one-off picker for this
+				// task) — the popup text promises the deadline is saved for new tasks, which is
+				// what TaskSettingsPopup + handleSave persist.
+				() => {
+					tasks_v2_lib_analytics.analytics.sendBannerInteraction(this.analytics, {
+						event: tasks_v2_const.Analytics.Event.ClickSuggestBanner,
+						element: tasks_v2_const.Analytics.Element.Refresh,
+						cardType: this.cardType
+					});
+					this.isSettingsPopupShown = true;
+				},
+				// SC-003: genuine close (× / outside click / drag / destroy). DeadlineAha routes
+				// the CTA path away from this callback, so one interaction sends exactly one event.
+				() => {
+					tasks_v2_lib_analytics.analytics.sendBannerInteraction(this.analytics, {
+						event: tasks_v2_const.Analytics.Event.CloseSuggestBanner,
+						element: tasks_v2_const.Analytics.Element.Refresh,
+						cardType: this.cardType
+					});
+				}, defaultDeadlineDays);
+				this.deadlineAha.tryShow();
+			},
 			handleOpenDeadlinePickerEvent(event) {
 				const {
 					taskId
 				} = event.getData();
-				if (Number(taskId) === Number(this.taskId)) {
+				if (String(taskId) === String(this.taskId)) {
 					setTimeout(() => {
 						tasks_v2_lib_fieldHighlighter.fieldHighlighter.scrollToField(deadlineMeta.id);
 						if (!this.readonly) {
@@ -1169,7 +1492,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				}
 			},
 			handleApplyPreset(presetId) {
-				this.selectedPreset = Object.values(Presets).find(preset => preset.id === presetId) ?? null;
+				this.selectedPreset = getPresets(this.hasRepeatRule).find(preset => preset.id === presetId) ?? null;
 			},
 			showPopup(bindElement, coordinates) {
 				this.dateTs = this.deadlineTs;
@@ -1178,7 +1501,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				this.isPopupShown = true;
 			},
 			handleCrossClick() {
-				if (this.requireChangeReason) {
+				if (tasks_v2_lib_deadlineRules.deadlineRules.requiresChangeReason(this.taskId)) {
 					this.isChangeReasonPopupShown = true;
 					this.saveCallback = this.clearDeadline;
 				} else {
@@ -1186,7 +1509,14 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				}
 			},
 			handleClose() {
-				if (this.requireChangeReason && this.dateTs && this.dateTs !== this.taskDeadline) {
+				// A single close is reported twice: once by the popup content and once by main.popup,
+				// which fires onPopupClose when the unmounted wrapper destroys the instance. By the
+				// second one the save may have already reset dateTs, and an empty dateTs reads as
+				// "no deadline" for a template — that is what used to clear a just picked deadline.
+				if (!this.isPopupShown) {
+					return;
+				}
+				if (tasks_v2_lib_deadlineRules.deadlineRules.requiresChangeReason(this.taskId) && this.dateTs && this.dateTs !== this.taskDeadline) {
 					this.isChangeReasonPopupShown = true;
 					this.saveCallback = this.saveDeadline;
 				} else {
@@ -1202,62 +1532,73 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				await this.saveCallback();
 				this.saveCallback = null;
 			},
-			handleKeydown(event) {
-				if (event.key === 'Enter' && !(event.ctrlKey || event.metaKey)) {
-					void this.handleClick();
-				}
-			},
 			async saveDeadline() {
-				if (this.requireChangeReason && this.changeReason.trim() === '') {
+				const result = await tasks_v2_lib_deadlineRules.deadlineRules.saveDeadline(this.taskId, {
+					deadlineTs: this.dateTs,
+					changeReason: this.changeReason,
+					deadlineManuallySet: this.resolveDeadlineManuallySet(this.dateTs)
+				});
+				if (result.status === tasks_v2_lib_deadlineRules.DeadlineSaveStatus.ReasonRequired) {
 					this.dateTs = this.taskDeadline;
 					return;
 				}
-				if (this.dateTs) {
-					await this.setDeadline(this.dateTs);
-				}
-				if (!this.isTemplate && !this.canChangeDeadlineWithoutLimitation && this.task.maxDeadlineChanges) {
-					void tasks_v2_provider_service_deadlineService.deadlineService.updateDeadlineChangeCount(this.task.id);
-				}
+				this.handleSaveResult(result);
 			},
 			async clearDeadline() {
-				if (this.requireChangeReason && this.changeReason.trim() === '') {
+				const result = await tasks_v2_lib_deadlineRules.deadlineRules.clearDeadline(this.taskId, {
+					changeReason: this.changeReason,
+					deadlineManuallySet: this.resolveDeadlineManuallySet(0)
+				});
+				if (result.status === tasks_v2_lib_deadlineRules.DeadlineSaveStatus.ReasonRequired) {
 					return;
 				}
-				await this.setDeadline(0);
+				this.handleSaveResult(result);
+				await this.$nextTick();
+				this.$refs.deadlineView?.focusDeadline();
 			},
-			async setDeadline(dateTs) {
-				if (this.isTemplate) {
-					await tasks_v2_provider_service_taskService.taskService.update(this.taskId, {
-						deadlineAfter: dateTs
-					});
-				} else {
-					tasks_v2_provider_service_taskService.taskService.setSilentErrorMode(true);
-					const result = await tasks_v2_provider_service_taskService.taskService.update(this.taskId, {
-						deadlineTs: dateTs,
-						deadlineChangeReason: this.changeReason
-					});
-					tasks_v2_provider_service_taskService.taskService.setSilentErrorMode(false);
-					if (result[tasks_v2_const.Endpoint.TaskDeadlineUpdate]?.length) {
-						const error = result[tasks_v2_const.Endpoint.TaskDeadlineUpdate][0];
-						this.showErrorDebounce(error);
-					}
+			handleSaveResult(result) {
+				if (result.status === tasks_v2_lib_deadlineRules.DeadlineSaveStatus.Failed) {
+					this.showErrorDebounce(result.errors?.[0]);
 				}
-				this.dateTs = null;
+				if (result.status !== tasks_v2_lib_deadlineRules.DeadlineSaveStatus.Skipped || this.dateTs === this.taskDeadline) {
+					this.dateTs = null;
+				}
 			},
+			// SC-003 (AC-013): record that the user set the deadline through the field while
+			// creating a task. Read by the create form's addTask() and forwarded to OnTaskAdd as
+			// the manual-deadline marker, so an accepted default auto deadline is not mistaken for
+			// a manual one. A cleared deadline (dateTs === 0) is not manual. Only relevant during
+			// creation; edit flows never read it, so the field is omitted (not just falsy) for them.
+			resolveDeadlineManuallySet(dateTs) {
+				if (this.isEdit) {
+					return undefined;
+				}
+
+				// Do not treat the calendar closing on the unchanged auto deadline as a manual set:
+				// the flag is true only for a real non-empty change — dateTs > 0 and it differs from
+				// the pre-update this.taskDeadline. Once manual it stays manual, so a later no-op
+				// close does not demote it back to auto.
+				return dateTs > 0 && (this.task.deadlineManuallySet === true || dateTs !== this.taskDeadline);
+			},
+			// Only a preset counted in days depends on the template calendar the settings popup
+			// changes. "No deadline" and "on the creation day" are absolute, so re-applying them
+			// would just overwrite the stored deadline — including one set in the repeat sheet.
 			recalculateDeadlineAfterFromPresets() {
-				if (!this.selectedPreset) {
+				if (!main_core.Type.isNumber(this.selectedPreset?.multiplier)) {
 					return;
 				}
-				this.dateTs = this.calculateDayDuration() * this.selectedPreset.multiplier;
+				this.dateTs = getPresetDuration(this.selectedPreset, this.calculateDayDuration());
 				void this.saveDeadline();
-				this.$refs.deadline?.$el?.focus();
+				this.$refs.deadlineView?.focusDeadline();
 			},
 			calculateDayDuration() {
 				return this.task?.matchesWorkTime ? tasks_v2_lib_calendar.calendar.workdayDuration : unitDurations.d;
 			},
+			// Reads the stored deadline, not the picker's pending value: the preset is remembered to
+			// be re-applied after the day length changes, so it has to describe what is saved.
 			setCurrentPreset() {
 				const dayDuration = this.calculateDayDuration();
-				this.selectedPreset = Object.values(Presets).find(preset => this.deadlineTs === dayDuration * preset.multiplier) ?? null;
+				this.selectedPreset = getPresets(this.hasRepeatRule).find(preset => this.taskDeadline === getPresetDuration(preset, dayDuration)) ?? null;
 			},
 			showError(error) {
 				ui_notificationManager.Notifier.notifyViaBrowserProvider({
@@ -1298,8 +1639,8 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				:deadlineTs
 				:isFlowFilledOnAdd
 				:isTemplate
+				:isPopupShown
 				@click="handleClick"
-				@keydown="handleKeydown"
 				ref="deadlineView"
 			/>
 			<DeadlineDefaultView
@@ -1320,12 +1661,16 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 				:isSettingsPopupShown
 				@click="handleClick"
 				@clear="handleCrossClick"
-				@keydown="handleKeydown"
 				@settingsClick="isSettingsPopupShown = true"
 				@update:isExceededHintShown="isExceededHintShown = $event"
 				ref="deadlineView"
 			/>
 		</div>
+		<DeadlineBanner
+			v-if="!compact && isDeadlineOnboardingShown"
+			@close="onDeadlineOnboardingClose"
+			@action="onDeadlineOnboardingAction"
+		/>
 		<DeadlinePopup
 			v-if="!isTemplate && isPopupShown"
 			v-model:deadlineTs="dateTs"
@@ -1337,6 +1682,7 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 		<DeadlineAfterPopup
 			v-if="isTemplate && isPopupShown"
 			v-model:deadlineAfter="dateTs"
+			:hasRepeatRule
 			:taskId
 			:bindElement
 			@update:presetId="handleApplyPreset"
@@ -1383,8 +1729,9 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 
 	exports.Deadline = Deadline;
 	exports.DeadlineAfterPopup = DeadlineAfterPopup;
+	exports.DeadlineChangeReasonPopup = DeadlineChangeReasonPopup;
 	exports.DeadlinePopup = DeadlinePopup;
 	exports.deadlineMeta = deadlineMeta;
 
-})(this.BX.Tasks.V2.Component.Fields = this.BX.Tasks.V2.Component.Fields || {}, BX, BX.Main, BX.Event, BX.UI.NotificationManager, BX.Vue3.Directives, BX.UI.System.Typography.Vue, BX.UI.IconSet, window, BX.Tasks.V2, BX.Tasks.V2.Const, BX.Tasks.V2.Component, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Lib, BX.Tasks.V2.Lib, BX.Tasks.V2.Lib, BX.Tasks.V2.Lib, BX.Tasks.V2.Provider.Service, BX.Tasks.V2.Provider.Service, BX.UI.System.Chip.Vue, BX.UI.Vue3.Components, BX.Vue3.Vuex, BX.UI.DatePicker, BX.Tasks.V2.Lib, BX.Tasks.V2.Lib, BX.UI.System.Input.Vue, BX.Vue3.Components, BX, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements);
+})(this.BX.Tasks.V2.Component.Fields = this.BX.Tasks.V2.Component.Fields || {}, BX, BX.Main, BX.Event, BX.Vue3, BX.UI.NotificationManager, BX.Vue3.Directives, BX.UI.System.Typography.Vue, BX.UI.IconSet, window, BX.Tasks.V2, BX.Tasks.V2.Const, BX.Tasks.V2.Component, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Lib, BX.Tasks.V2.Lib, BX.Tasks.V2.Lib, BX.Tasks.V2.Lib, BX.Tasks.V2.Lib, BX.Tasks.V2.Lib, BX.Tasks.V2.Lib, BX.Tasks.V2.Provider.Service, BX.UI.System.Chip.Vue, BX.UI.Vue3.Components, BX.UI.DatePicker, BX.Tasks.V2.Lib, BX.UI.System.Input.Vue, BX.Vue3.Components, BX, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Component.Elements);
 //# sourceMappingURL=deadline.bundle.js.map

@@ -1,0 +1,28 @@
+<?php
+$MESS["MOBILE_MARKET_INSTALL_ACCESS_ADD_EMPLOYEES"] = "Adicionar usuários";
+$MESS["MOBILE_MARKET_INSTALL_ACCESS_ALL"] = "Disponibilizar para todos os usuários";
+$MESS["MOBILE_MARKET_INSTALL_ACCESS_EMPLOYEES_TITLE"] = "Usuários";
+$MESS["MOBILE_MARKET_INSTALL_ACCESS_HEADER_TITLE"] = "Acesso e permissões do usuário";
+$MESS["MOBILE_MARKET_INSTALL_ACCESS_PROMO_TEXT"] = "Você pode alterar as permissões na página do aplicativo após a instalação.";
+$MESS["MOBILE_MARKET_INSTALL_ACTION_INSTALL"] = "Instalar";
+$MESS["MOBILE_MARKET_INSTALL_ACTION_NEXT_ACCESS"] = "Próximo";
+$MESS["MOBILE_MARKET_INSTALL_ACTION_NEXT_PERMISSIONS"] = "Concordar e continuar";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENTS_EMPTY"] = "Este app não exige que você concorde com termos adicionais.";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENTS_HEADER_TITLE"] = "Acordos";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENTS_PROMO_TEXT"] = "Você precisa concordar com os termos a seguir para prosseguir.";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENT_EULA"] = "Contrato de licença";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENT_PRIVACY"] = "Privacy Policy";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENT_TEMPLATE"] = "Li e concordo com [COLOR=#LINK_COLOR#]#LINK#[/COLOR]";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENT_TERMS_OF_SERVICE"] = "Termos e Condições do Market";
+$MESS["MOBILE_MARKET_INSTALL_APP_PERMISSIONS_EMPTY"] = "O app não requer permissões adicionais.";
+$MESS["MOBILE_MARKET_INSTALL_EMPLOYEE_SELECTOR_SEND_BUTTON"] = "Selecionar";
+$MESS["MOBILE_MARKET_INSTALL_EMPLOYEE_SELECTOR_TITLE"] = "Selecionar usuários";
+$MESS["MOBILE_MARKET_INSTALL_ERROR"] = "Não é possível instalar o app";
+$MESS["MOBILE_MARKET_INSTALL_PERMISSIONS_HEADER_TITLE"] = "Permissões necessárias";
+$MESS["MOBILE_MARKET_INSTALL_PERMISSIONS_PROMO_TEXT"] = "Você pode alterar as permissões na página do aplicativo após a instalação.";
+$MESS["MOBILE_MARKET_INSTALL_PERMISSIONS_SECTION_TITLE"] = "Permissões do app";
+$MESS["MOBILE_MARKET_INSTALL_RETRY"] = "Tentar novamente";
+$MESS["MOBILE_MARKET_INSTALL_RIGHTS_ERROR"] = "O app foi instalado, mas as preferências de acesso do usuário não puderam ser salvas";
+$MESS["MOBILE_MARKET_INSTALL_TITLE"] = "Instalar aplicativo";
+$MESS["MOBILE_MARKET_INSTALL_UNAVAILABLE_DESCRIPTION"] = "Não foi possível obter os dados de instalação do app.";
+$MESS["MOBILE_MARKET_INSTALL_UNAVAILABLE_TITLE"] = "O app não está disponível";

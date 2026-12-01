@@ -9,6 +9,7 @@ jn.define('timeman/work-reports/submit/daily/src/status-view', (require, exports
 	const { createTestIdGenerator } = require('utils/test');
 	const { StatusBox } = require('timeman/layout/status-box');
 	const { makeLibraryImagePath } = require('asset-manager');
+	const { WorkdayAnalytics } = require('timeman/analytics/workday-analytics');
 
 	class StatusView extends PureComponent
 	{
@@ -93,8 +94,20 @@ jn.define('timeman/work-reports/submit/daily/src/status-view', (require, exports
 		}
 
 		#onShowReportClick = () => {
+			this.#sendOpenAnalytics();
 			this.props.onContinue?.();
 		};
+
+		#sendOpenAnalytics()
+		{
+			const { section, element } = this.props.analytics ?? {};
+			if (!section)
+			{
+				return;
+			}
+
+			WorkdayAnalytics.sendDaySummaryOpen(section, element);
+		}
 	}
 
 	module.exports = {

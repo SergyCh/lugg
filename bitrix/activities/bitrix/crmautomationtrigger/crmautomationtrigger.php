@@ -52,13 +52,14 @@ class CBPCrmAutomationTrigger extends Bitrix\Bizproc\Activity\BaseTrigger
 		if (self::isCrmAutomationTrigger($triggerClass))
 		{
 			$trigger = new $triggerClass();
-			$properties =
-				$trigger
-					->setInputData($context['INPUT_DATA'])
-					->getReturnValues() ?? $properties
-			;
+			$trigger->setInputData($context['INPUT_DATA']);
+			if ($target)
+			{
+				$trigger->setTarget($target);
+			}
+			$properties = $trigger->getReturnValues() ?? $properties;
 
-			$returnProperties = self::transformProperties($trigger::toArray()['RETURN'] ?? []);
+			$returnProperties = self::transformProperties($trigger::getReturnProperties());
 		}
 
 		if ($document)
@@ -96,7 +97,7 @@ class CBPCrmAutomationTrigger extends Bitrix\Bizproc\Activity\BaseTrigger
 			$workflowParameters,
 			$workflowVariables,
 			$currentValues,
-			$errors
+			$errors,
 		);
 
 		if (!$result)
@@ -114,7 +115,7 @@ class CBPCrmAutomationTrigger extends Bitrix\Bizproc\Activity\BaseTrigger
 			$additionalProperties = array_intersect_key($properties, self::getAdditionalProperties($triggerClass));
 			$properties['AdditionalProperties'] = $additionalProperties;
 
-			$returnProperties = self::transformProperties($triggerClass::toArray()['RETURN'] ?? []);
+			$returnProperties = self::transformProperties($triggerClass::getReturnProperties());
 			$properties['Return'] = [...$returnProperties];
 		}
 
@@ -134,7 +135,9 @@ class CBPCrmAutomationTrigger extends Bitrix\Bizproc\Activity\BaseTrigger
 		/** @var class-string<BaseTrigger> $triggerClass */
 		$triggerClass = $context['Properties']['TriggerClass'] ?? $context['TriggerClass'] ?? '';
 		$document = $context['Properties']['Document'] ?? $context['Document'] ?? '';
+		$condition = $context['Properties']['condition'] ?? $context['condition'] ?? null;
 		$complexDocumentType = self::resolveDocumentTypeFromDocument($document);
+		$isConditionHidden = self::isConditionBlockAvailable($context) && !self::isConditionConfigured($condition);
 
 		$map = [
 			'TriggerClass' => [
@@ -166,13 +169,20 @@ class CBPCrmAutomationTrigger extends Bitrix\Bizproc\Activity\BaseTrigger
 			],
 			'condition' => [
 				'Name' => Loc::getMessage('BP_CRM_CRMAT_CONDITION'),
+				'ShowFieldLabel' => false,
 				'FieldName' => 'condition',
 				'Type' => FieldType::CUSTOM,
 				'CustomType'=> '@trigger-condition-settings',
+				'Hidden' => $isConditionHidden,
 			],
 		];
 
-		if (!empty($complexDocumentType))
+		if ($isConditionHidden)
+		{
+			// A hidden control comes as a bare input, and an input carries a group as "[object Object]".
+			$map['condition']['Getter'] = static fn(): string => '';
+		}
+		elseif (!empty($complexDocumentType))
 		{
 			$map['condition']['Settings'] = self::getConditionSettings($complexDocumentType);
 		}
@@ -191,6 +201,37 @@ class CBPCrmAutomationTrigger extends Bitrix\Bizproc\Activity\BaseTrigger
 	}
 
 	/**
+	 * Whether the external condition block is offered to this node - the answer of the owner of the panel,
+	 * put into the properties map context. Not protected from a forged verdict and needs none: the flat
+	 * paths ({@see \Bitrix\Bizproc\Activity\BaseTrigger::applyPropertiesDialogValues()}) hand the values
+	 * of the client in as that context, and forging it buys nothing - `Hidden` and `Getter` are read by the
+	 * rendering alone, while the extraction of the value ignores both.
+	 */
+	private static function isConditionBlockAvailable(array $context): bool
+	{
+		return is_array($context['Properties'] ?? null) && ($context['ConditionBlockAvailable'] ?? null) === true;
+	}
+
+	/** Configured means at least one item naming a field: both empty forms of the property answer false. */
+	private static function isConditionConfigured(mixed $value): bool
+	{
+		if (!is_array($value) || !is_array($value['items'] ?? null))
+		{
+			return false;
+		}
+
+		foreach ($value['items'] as $item)
+		{
+			if (!empty($item[0]['field']))
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * @param  class-string<BaseTrigger> $triggerClass
 	 */
 	private static function getAdditionalProperties(string $triggerClass): array
@@ -204,7 +245,7 @@ class CBPCrmAutomationTrigger extends Bitrix\Bizproc\Activity\BaseTrigger
 		return  self::transformProperties($trigger['SETTINGS']['Properties'] ?? []);
 	}
 
-	public static function validateProperties($arTestProperties = [], CBPWorkflowTemplateUser $user = null)
+	public static function validateProperties($arTestProperties = [], ?CBPWorkflowTemplateUser $user = null)
 	{
 		$fieldsMap = static::getPropertiesMap([], $arTestProperties);
 
@@ -241,7 +282,7 @@ class CBPCrmAutomationTrigger extends Bitrix\Bizproc\Activity\BaseTrigger
 
 	public function checkApplyRules(
 		array $rules,
-		TriggerParameters $parameters
+		TriggerParameters $parameters,
 	): Result
 	{
 		$properties = $this->getAllProperties();
@@ -263,8 +304,8 @@ class CBPCrmAutomationTrigger extends Bitrix\Bizproc\Activity\BaseTrigger
 		$triggerClass = $this->getAllProperties()['TriggerClass'];
 		if ($target && self::isCrmAutomationTrigger($triggerClass))
 		{
-			$trigger =
-				(new $triggerClass())
+			$trigger
+				= (new $triggerClass())
 					->setInputData($parameters->get('INPUT_DATA'))
 					->setTarget($target)
 			;
@@ -406,8 +447,7 @@ class CBPCrmAutomationTrigger extends Bitrix\Bizproc\Activity\BaseTrigger
 	private static function getReturnDocumentMapType(?array $document = null): array
 	{
 		return [
-			'Name' =>
-				$document
+			'Name' => $document
 					? static::getDocumentName($document)
 					: Loc::getMessage('BP_CRM_CRMAT_DOCUMENT')
 			,
@@ -427,5 +467,53 @@ class CBPCrmAutomationTrigger extends Bitrix\Bizproc\Activity\BaseTrigger
 		}
 
 		return is_subclass_of($triggerClass, BaseTrigger::class);
+	}
+
+	/**
+	 * `FieldName`s of the own properties whose values decide the document of the condition. These three
+	 * methods are the declaration of the channel itself: `bizproc` reads it off their names, so the node
+	 * needs no update dependency on it
+	 * ({@see \Bitrix\Bizproc\Internal\Service\Activity\ComplexActivityService::declaresConditionDocumentChannel()}).
+	 */
+	public static function getConditionDocumentSourceFieldNames(): array
+	{
+		return ['Document'];
+	}
+
+	/** Complex type of the document of the condition, null while it is decided on the document of the process. */
+	public function getConditionDocumentComplexType(): ?array
+	{
+		return self::resolveConditionDocumentType($this->getRawPropertyValue('Document'));
+	}
+
+	/** Complex identifier `[moduleId, entity, documentId]` of the record the condition is decided on. */
+	public function getConditionDocumentId(TriggerParameters $parameters): ?array
+	{
+		if (self::resolveConditionDocumentType($this->getRawPropertyValue('Document')) === null)
+		{
+			return null;
+		}
+
+		/** @var ?BaseTarget $target */
+		$target = $parameters->get('TARGET');
+
+		return $target?->getComplexDocumentId();
+	}
+
+	/**
+	 * The `Document` property as a complex document type, and only in its full `module@entity@type` form.
+	 * The length is checked here because the shared parser is a bare `explode()`, and its four other
+	 * consumers keep feeding it values of any shape.
+	 */
+	private static function resolveConditionDocumentType(mixed $document): ?array
+	{
+		if (!is_string($document))
+		{
+			return null;
+		}
+
+		$documentType = self::resolveDocumentTypeFromDocument($document);
+
+		return $documentType !== null && count($documentType) === 3 ? $documentType : null;
 	}
 }

@@ -32,6 +32,8 @@ $MESS["INTRANET_MAILDOMAIN_NOREG_MESSAGE"] = "<p>Wygląda na to, że próbowano 
 
 <p>Jeśli nadal masz pytania, skontaktuj się z naszym <a href=\"#SUPPORT_LINK#\">działem pomocy technicznej</a>.</p>";
 $MESS["INTRANET_MAILDOMAIN_NOREG_SUBJECT"] = "Nie ukończono dodawania domeny";
+$MESS["INTRANET_OTP_AUTH_SUBJECT"] = "#CODE# to twój kod potwierdzenia logowania.";
+$MESS["INTRANET_OTP_CONFIRM_SUBJECT"] = "#CODE# to twój kod weryfikacyjny.";
 $MESS["INTRANET_USER_ADD_NAME"] = "Dodaj pracowników";
 $MESS["INTRANET_USER_ADD_SUBJECT"] = "Zostałeś dodany do strony intranetowej";
 $MESS["INTRANET_USER_INVITATION_MESSAGE"] = "#USER_TEXT#

@@ -11,6 +11,7 @@ export type BlankSelectorConfig = {
 		maxFileCount: number,
 		imageMaxFileSize: number,
 		maxTotalFileSize: number,
+		maxBatchTotalFileSize?: number,
 	},
 	portalConfig: {
 		isUnsecuredScheme: boolean,
@@ -25,6 +26,23 @@ export type BlankSelectorConfig = {
 	isOpenedFromRobot?: boolean,
 	isOpenedFromTemplateFolder?: boolean,
 	initiatedByType?: DocumentInitiatedType,
+	batchUploadEnabled?: boolean,
+};
+
+/**
+ * The running batch as the selector sees it: it never learns how a batch is uploaded.
+ */
+export type BatchUploadState = {
+	isActive: boolean,
+	/** Bytes of the files already in the batch, the ones a new selection joins. */
+	totalSize: number,
+};
+
+export type BatchSelectionData = {
+	files: File[],
+	hasPlaceholders: boolean,
+	autoDetectType?: boolean,
+	selectionId?: string,
 };
 
 export type BlankData = {
@@ -37,10 +55,17 @@ export type BlankData = {
 	hasPlaceholders?: boolean,
 };
 
+export type ListItemSection = {
+	icon: string;
+	title: string;
+	description: string;
+};
+
 export type ListItemProps = {
 	title: string;
 	modifier: string;
 	description?: string;
+	sections?: ListItemSection[] | null;
 	link?: string | null;
 	onLinkClick?: (() => void) | null;
 	isNew?: boolean;
@@ -51,7 +76,8 @@ export type ListItemProps = {
 
 export type ButtonConfig = {
 	title: string;
-	description: string;
+	description?: string;
+	sections?: ListItemSection[];
 	link?: string;
 	onLinkClick?: () => void;
 	dragDescriptionTextHTML?: HTMLElement;

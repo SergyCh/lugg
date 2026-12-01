@@ -1,7 +1,6 @@
 import { defineComponent, onBeforeMount, type PropType } from 'ui.vue3';
 
 import { CrmSettingsHubSettingField } from '../setting-field/setting-field';
-import { CrmSettingsHubSettingMeta, type SettingBadge } from '../setting-meta/setting-meta';
 import { CrmSettingsHubSettingRow } from '../setting-row/setting-row';
 import { useSettingsStateContext } from '../../context/settings-state';
 import { type ConfigTarget } from '../../lib/config-target';
@@ -11,7 +10,6 @@ export const CrmSettingsHubConfigSettingView = defineComponent({
 	name: 'CrmSettingsHubConfigSettingView',
 	components: {
 		CrmSettingsHubSettingField,
-		CrmSettingsHubSettingMeta,
 		CrmSettingsHubSettingRow,
 	},
 	props: {
@@ -27,16 +25,16 @@ export const CrmSettingsHubConfigSettingView = defineComponent({
 			type: String,
 			default: '',
 		},
-		metaText: {
-			type: String,
-			default: '',
-		},
-		badge: {
-			type: Object as PropType<SettingBadge | null>,
-			default: null,
-		},
 		target: {
 			type: Object as PropType<ConfigTarget | null>,
+			default: null,
+		},
+		unavailable: {
+			type: Boolean,
+			default: false,
+		},
+		disabledReason: {
+			type: String as PropType<string | null>,
 			default: null,
 		},
 	},
@@ -50,16 +48,22 @@ export const CrmSettingsHubConfigSettingView = defineComponent({
 
 		return {};
 	},
+	computed: {
+		titleId(): string
+		{
+			return `crm-settings-hub-application-setting-${this.settingId}-title`;
+		},
+	},
 	template: `
 		<CrmSettingsHubSettingRow :action="target" @activate="$emit('activate', $event)">
 			<CrmSettingsHubSettingField
 				:title="title"
+				:title-id="titleId"
 				:description="description"
 				:show-chevron="target !== null"
+				:unavailable="unavailable || target?.type === 'unavailable'"
+				:disabled-reason="disabledReason"
 			>
-				<template #meta>
-					<CrmSettingsHubSettingMeta :text="metaText" :badge="badge"/>
-				</template>
 			</CrmSettingsHubSettingField>
 		</CrmSettingsHubSettingRow>
 	`,

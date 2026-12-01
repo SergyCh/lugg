@@ -6,5 +6,6 @@ $MESS["CRM_CDA_NAME"] = "Смарт-процесс элементін жасау
 $MESS["CRM_CDA_NAME_1"] = "CRM элементін жасау";
 $MESS["CRM_CDA_RETURN_ERROR_MESSAGE"] = "Жасау қатесінің мәтіні";
 $MESS["CRM_CDA_RETURN_ITEM_ID"] = "Смарт процесс жаңа элементінің ID-і";
+$MESS['CRM_CDA_RETURN_ITEM_IDENTIFIER'] = 'Жаңа CRM элементі';
 $MESS["CRM_CDA_RETURN_ITEM_ID_1"] = "CRM жаңа элементінің ID-і";
 $MESS["CRM_CDA_ROBOT_DESCRIPTION_DIGITAL_WORKPLACE"] = "Смарт процестің жаңа элементін жасайды және ондағы қажетті өрістерді толтырады";

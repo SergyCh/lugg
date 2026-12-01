@@ -12,6 +12,7 @@ use Bitrix\DocumentGenerator\DataProvider\ArrayDataProvider;
 use Bitrix\DocumentGenerator\DataProvider\User;
 use Bitrix\DocumentGenerator\DataProviderManager;
 use Bitrix\DocumentGenerator\Dictionary;
+use Bitrix\Main\IO\Path;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Sale\BasketItem;
@@ -73,6 +74,7 @@ class Order extends ProductsDataProvider
 			];
 			if (!$this->isLightMode())
 			{
+				Loc::loadMessages(Path::combine(__DIR__, 'deal.php'));
 				$this->fields['CONTACTS'] = [
 					'TITLE' => GetMessage('CRM_DOCGEN_DATAPROVIDER_DEAL_CONTACTS_TITLE'),
 					'PROVIDER' => ArrayDataProvider::class,
@@ -464,7 +466,7 @@ class Order extends ProductsDataProvider
 
 	public static function getProductProviderDataByBasketItem(array $basketItem, ItemIdentifier $owner, string $currencyId): array
 	{
-		return [
+		$result = [
 			'ID' => $basketItem['ID'],
 			'OWNER_ID' => $owner->getEntityId(),
 			'OWNER_TYPE' => $owner->getEntityTypeId(),
@@ -484,6 +486,13 @@ class Order extends ProductsDataProvider
 			'PRODUCT_VARIANT' => self::getProductVariantByBasketItem($basketItem),
 			'CURRENCY_ID' => $currencyId,
 		];
+
+		if (array_key_exists('WEIGHT', $basketItem) && $basketItem['WEIGHT'] !== null)
+		{
+			$result['WEIGHT'] = $basketItem['WEIGHT'];
+		}
+
+		return $result;
 	}
 
 	private static function getDiscountRateByBasketItem(array $basketItem) : float

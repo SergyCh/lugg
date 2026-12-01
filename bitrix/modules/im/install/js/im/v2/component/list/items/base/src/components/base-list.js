@@ -1,7 +1,5 @@
-import { markRaw } from 'ui.vue3';
-
 import { ListLoadingState as LoadingState } from 'im.v2.component.elements.list-loading-state';
-import { createListFocusZone } from 'im.v2.lib.a11y';
+import { HotkeyCombination } from 'im.v2.const';
 import { RecentManager } from 'im.v2.lib.recent';
 import { Utils } from 'im.v2.lib.utils';
 import { type ImModelRecentItem } from 'im.v2.model';
@@ -9,23 +7,25 @@ import { FadeAnimation } from 'im.v2.component.animation';
 
 import { BaseRecentItem } from './recent-item/recent-item';
 import { FixedItemContainer } from './fixed-item-container/fixed-item-container';
+import { KeyboardNavigation } from './keyboard-navigation/keyboard-navigation';
 
 import '../css/base-list.css';
 
 // @vue/component
 export const BaseRecentList = {
 	name: 'BaseRecentList',
-	components: { LoadingState, BaseRecentItem, FixedItemContainer, FadeAnimation },
-	inject: {
-		// Provided by the list container. True only in the compact collab peek, where this list is
-		// reduced to a mouse-only avatar strip beside the nested drawer (see avatarsOnly watcher).
-		avatarsOnly: {
-			default: false,
-		},
-	},
+	components: { LoadingState, BaseRecentItem, FixedItemContainer, KeyboardNavigation, FadeAnimation },
 	props: {
 		collection: {
 			type: Array,
+			required: true,
+		},
+		// Pins of the scope this list shows: a folder list passes the set of its folder, a list
+		// without a folder the set collected from its own items. Required on purpose - with an
+		// optional one a folder list that forgot it would show pins of another scope.
+		pinnedIds: {
+			/** @type Set<string> */
+			type: Set,
 			required: true,
 		},
 		withPinnedItems: {
@@ -40,8 +40,23 @@ export const BaseRecentList = {
 			type: Boolean,
 			default: false,
 		},
+		// Owner of the row context menu; Shift+F10 / ContextMenu open it right from here, anchored
+		// to the focused row with focus returned on close. Hosts pass a markRaw-ed instance
+		// (a class must not become reactive).
+		contextMenuManager: {
+			/** @type ?BaseMenu */
+			type: Object,
+			default: null,
+		},
+		// Folder of the host, relayed as is into the menu context of the keyboard path - the mouse
+		// path builds its own context in the host. Nothing here reads it: the component neither
+		// resolves the folder nor asks the store about it.
+		folderId: {
+			type: Number,
+			default: null,
+		},
 	},
-	emits: ['listScroll', 'loadNextPage', 'selectChat', 'itemRightClick', 'itemContextMenu', 'closeMenu'],
+	emits: ['listScroll', 'loadNextPage', 'selectChat', 'itemRightClick', 'closeMenu'],
 	computed: {
 		preparedItems(): ImModelRecentItem[]
 		{
@@ -49,7 +64,7 @@ export const BaseRecentList = {
 		},
 		pinnedItems(): ImModelRecentItem[]
 		{
-			return this.preparedItems.filter((item) => item.pinned === true);
+			return this.preparedItems.filter((item: ImModelRecentItem) => this.pinnedIds.has(item.dialogId));
 		},
 		generalItems(): ImModelRecentItem[]
 		{
@@ -58,7 +73,7 @@ export const BaseRecentList = {
 				return this.preparedItems;
 			}
 
-			return this.preparedItems.filter((item) => item.pinned === false);
+			return this.preparedItems.filter((item: ImModelRecentItem) => !this.pinnedIds.has(item.dialogId));
 		},
 		isEmptyCollection(): boolean
 		{
@@ -68,67 +83,6 @@ export const BaseRecentList = {
 		{
 			return this.withPinnedItems && this.pinnedItems.length > 0;
 		},
-	},
-	watch: {
-		// Rows live behind `v-if="!showMainLoader"` + FadeAnimation, so the scroll container
-		// is only in the DOM once the main loader is gone. The immediate handler also covers
-		// the already-loaded first render, including lists mounted outside <KeepAlive>.
-		showMainLoader: {
-			immediate: true,
-			handler(isLoading: boolean)
-			{
-				if (isLoading)
-				{
-					// The scroll container is `v-if="!showMainLoader"`, so it is being torn down now.
-					// A FocusZone binds to a single node for life (no rebind API), so drop it here: the
-					// next enable (once loading ends and Vue builds a *new* container) rebinds to the live
-					// node instead of syncing the detached original with an empty roving set. Lists that
-					// load in created() start with the loader on and never hit this with a live zone;
-					// channels load in activated(), so their container is rebuilt on open and every
-					// re-entry - without this the roving set stays empty and arrows/Home/End do nothing.
-					this.destroyFocusZone();
-
-					return;
-				}
-
-				void this.$nextTick(() => {
-					this.enableFocusZone();
-				});
-			},
-		},
-		avatarsOnly(isAvatarsOnly: boolean)
-		{
-			// Compact collab peek: the list is a mouse-only avatar strip beside the nested drawer.
-			// Drop the roving tab stop (deactivate -> rows fall back to their template tabindex="-1")
-			// so Tab enters the drawer, not this strip; clicks and programmatic focus still work.
-			// The scroll container itself leaves the tab order via :tabindex in the template (with no
-			// focusable rows left, Chromium would otherwise expose it as a focusable scroller).
-			// Re-arm the zone once the peek is gone - before P3 restores focus to the parent row.
-			if (isAvatarsOnly)
-			{
-				this.disableFocusZone();
-
-				return;
-			}
-
-			this.enableFocusZone();
-		},
-	},
-	created()
-	{
-		this.focusZone = null;
-	},
-	activated()
-	{
-		this.enableFocusZone();
-	},
-	deactivated()
-	{
-		this.disableFocusZone();
-	},
-	beforeUnmount()
-	{
-		this.destroyFocusZone();
 	},
 	methods: {
 		async onScroll(event: Event)
@@ -154,94 +108,41 @@ export const BaseRecentList = {
 		},
 		onRowKeydown(event: KeyboardEvent)
 		{
-			const isEnter = event.key === 'Enter';
-			const isSpace = event.key === ' ';
-			const isContextMenu = Utils.key.isCombination(event, ['Shift+F10', 'ContextMenu']);
-			if (!isEnter && !isSpace && !isContextMenu)
+			const isOpenKey = event.key === 'Enter' || event.key === ' ';
+			const isContextMenuKey = Utils.key.isCombination(event, HotkeyCombination.list.contextMenu);
+			if (!isOpenKey && !isContextMenuKey)
 			{
 				return;
 			}
 
 			const row = event.target?.closest?.('[data-id]');
-			if (!row)
-			{
-				return;
-			}
-
 			const item = this.preparedItems.find((current: ImModelRecentItem) => {
-				return String(current.dialogId) === row.dataset.id;
+				return String(current.dialogId) === row?.dataset.id;
 			});
 			if (!item)
 			{
 				return;
 			}
 
-			// Shift+F10 / ContextMenu open the same menu as a right click, anchored to the focused
-			// row element (not cursor coordinates); preventDefault stops the browser's native menu.
-			if (isContextMenu)
+			event.preventDefault();
+
+			if (isContextMenuKey)
 			{
-				event.preventDefault();
-				this.$emit('itemContextMenu', { item, anchor: row });
+				// Open the menu anchored to the focused row (keyboard path); the manager returns
+				// focus to the row on close.
+				this.contextMenuManager?.openMenuFromKeyboard(
+					{ dialogId: item.dialogId, recentItem: item, folderId: this.folderId },
+					row,
+				);
 
 				return;
-			}
-
-			// Space would otherwise scroll the page; Enter would otherwise leak a newline into the
-			// chat input that autofocuses on open (that stray newline also makes Escape clear the
-			// input instead of closing the chat). Both open the focused chat via selectChat.
-			if (isSpace || isEnter)
-			{
-				event.preventDefault();
 			}
 
 			this.onClick(item);
 		},
-		enableFocusZone()
+		onListShown()
 		{
-			if (this.avatarsOnly)
-			{
-				// Compact peek must not hold a tab stop; the avatarsOnly watcher keeps the zone off.
-				return;
-			}
-
-			const container = this.$refs.scrollContainer;
-			if (!container)
-			{
-				return;
-			}
-
-			if (!this.focusZone)
-			{
-				this.focusZone = markRaw(createListFocusZone(container, {
-					// Keep the create-chat draft (row plus cancel cross) out of the roving set so both
-					// stay natural tab stops via their own tabindex. No-op for lists without a draft.
-					focusableElementFilter: (element) => {
-						return !element.closest('.bx-im-list-recent-create-chat__container');
-					},
-				}));
-			}
-
-			// Idempotent: the fade-in enter transition holds the rows at opacity 0, so the
-			// first activate() (from the showMainLoader watcher) collects an empty set. Once
-			// the fade finishes (@afterEnter) the rows are visible - re-sync so the first row
-			// gets tabindex=0. MutationObserver ignores opacity, so this has to be explicit.
-			if (this.focusZone.isActive())
-			{
-				this.focusZone.refreshElements();
-			}
-			else
-			{
-				this.focusZone.activate();
-			}
-		},
-		disableFocusZone()
-		{
-			this.focusZone?.deactivate();
-		},
-		destroyFocusZone()
-		{
-			this.disableFocusZone();
-			this.focusZone = null;
+			this.$refs.keyboardNavigation?.refreshFocusZone();
 		},
 		loc(phraseCode: string): string
 		{
@@ -252,27 +153,44 @@ export const BaseRecentList = {
 		<div class="bx-im-list-base__container">
 			<slot name="before-scroll"></slot>
 			<LoadingState v-if="showMainLoader" />
-			<FadeAnimation :duration="200" @afterEnter="enableFocusZone">
-				<!-- Compact peek: aria-hidden drops the keyboard-inaccessible scroller from the AT tree (axe scrollable-region-focusable); the nested drawer is the SR-equivalent, mouse clicks still hit the strip. -->
-				<div v-if="!showMainLoader" ref="scrollContainer" @scroll="onScroll" @keydown="onRowKeydown" :tabindex="avatarsOnly ? -1 : null" :aria-hidden="avatarsOnly ? 'true' : null" class="bx-im-list-base__scroll-container">
+			<FadeAnimation :duration="200" @afterEnter="onListShown">
+				<KeyboardNavigation v-if="!showMainLoader" ref="keyboardNavigation" @scroll="onScroll" @keydown="onRowKeydown">
 					<slot name="before-list"></slot>
 					<slot v-if="isEmptyCollection" name="empty-state" />
-					<FixedItemContainer v-if="showPinnedItems" class="bx-im-list-base__pinned_container">
+					<FixedItemContainer
+						v-if="showPinnedItems"
+						class="bx-im-list-base__pinned_container"
+						data-testid="im-recent-pinned-items"
+					>
 						<template v-for="item in pinnedItems" :key="item.dialogId">
-							<slot name="item" :item="item" :onClick="onClick" :onRightClick="onRightClick">
+							<slot
+								name="item"
+								:item="item"
+								:isPinned="true"
+								:onClick="onClick"
+								:onRightClick="onRightClick"
+							>
 								<BaseRecentItem
 									:item="item"
+									isPinned
 									@click="onClick(item)"
 									@click.right="onRightClick(item, $event)"
 								/>
 							</slot>
 						</template>
 					</FixedItemContainer>
-					<div class="bx-im-list-base__general_container">
+					<div class="bx-im-list-base__general_container" data-testid="im-recent-general-items">
 						<template v-for="item in generalItems" :key="item.dialogId">
-							<slot name="item" :item="item" :onClick="onClick" :onRightClick="onRightClick">
+							<slot
+								name="item"
+								:item="item"
+								:isPinned="false"
+								:onClick="onClick"
+								:onRightClick="onRightClick"
+							>
 								<BaseRecentItem
 									:item="item"
+									:isPinned="false"
 									@click="onClick(item)"
 									@click.right="onRightClick(item, $event)"
 								/>
@@ -280,7 +198,7 @@ export const BaseRecentList = {
 						</template>
 					</div>
 					<LoadingState v-if="showBottomLoader" />
-				</div>
+				</KeyboardNavigation>
 			</FadeAnimation>
 		</div>
 	`,

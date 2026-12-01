@@ -20,4 +20,7 @@ return [
 		'timeman:work-reports/ui/gpt-report-card',
 		'timeman:work-reports/ui/map-card',
 	],
+	'bundle' => [
+		'./src/heights',
+	],
 ];

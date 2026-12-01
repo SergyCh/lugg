@@ -2,7 +2,7 @@ import { Reflection, Type, type AjaxResponse } from 'main.core';
 import { type Store } from 'ui.vue3.vuex';
 
 import { Core } from 'tasks.v2.core';
-import { Endpoint, Limit, Model, TaskStatus } from 'tasks.v2.const';
+import { Endpoint, Limit, Model, RelationKind, TaskStatus } from 'tasks.v2.const';
 import { idUtils, type TaskId } from 'tasks.v2.lib.id-utils';
 import { apiClient } from 'tasks.v2.lib.api-client';
 import { taskService, type TaskDto } from 'tasks.v2.provider.service.task-service';
@@ -89,10 +89,15 @@ export class RelationService
 
 	async setParent(taskId: number, parentId: number): Promise<?string>
 	{
-		return this.add(parentId, [taskId]);
+		return this.add(parentId, [taskId], false, RelationKind.Parent);
 	}
 
-	async add(taskId: number, taskIds: number[], noOverride: boolean = false): Promise<?string>
+	async add(
+		taskId: number,
+		taskIds: number[],
+		noOverride: boolean = false,
+		relationKind: string = RelationKind.Subtask,
+	): Promise<?string>
 	{
 		const parentIds = Object.fromEntries(taskIds.map((id: number) => {
 			return [id, taskService.getStoreTask(id)?.[this.#meta.relationToField] ?? 0];
@@ -105,11 +110,12 @@ export class RelationService
 			return null;
 		}
 
-		const error = await this.requestAdd(taskId, taskIds, noOverride);
+		const error = await this.requestAdd(taskId, taskIds, noOverride, relationKind);
 
 		if (error)
 		{
-			const failedIds = Object.entries(error.data)
+			const result = error.data ?? Object.fromEntries(taskIds.map((id: number) => [id, false]));
+			const failedIds = Object.entries(result)
 				.filter(([, success]) => !success)
 				.map(([id]) => Number(id))
 			;
@@ -119,7 +125,8 @@ export class RelationService
 
 			console.error(`${this.#meta.controller}.add error`, error);
 
-			const accessErrors = error.errors.filter(({ code }) => code === 'Access denied');
+			const errors = error.errors ?? [];
+			const accessErrors = errors.filter(({ code }) => code === 'Access denied');
 			if (accessErrors.length === 1)
 			{
 				return this.#meta.addError;
@@ -130,7 +137,7 @@ export class RelationService
 				return this.#meta.addErrorMany;
 			}
 
-			const overrideErrors = error.errors.filter(({ code }) => code === 'No override parentId');
+			const overrideErrors = errors.filter(({ code }) => code === 'No override parentId');
 			if (overrideErrors.length === 1)
 			{
 				return this.#meta.overrideError;
@@ -141,7 +148,7 @@ export class RelationService
 				return this.#meta.overrideErrorMany;
 			}
 
-			return error.errors?.[0]?.message;
+			return errors[0]?.message;
 		}
 
 		return null;
@@ -313,15 +320,29 @@ export class RelationService
 	}
 
 	/** @protected */
-	requestAdd(taskId: number, taskIds: number[], noOverride: boolean = false): Promise<?AjaxResponse>
+	requestAdd(
+		taskId: number,
+		taskIds: number[],
+		noOverride: boolean = false,
+		relationKind: string = RelationKind.Subtask,
+	): Promise<?AjaxResponse>
 	{
-		return this.requestUpdate(`${this.#meta.controller}.add`, { taskId, taskIds, noOverride });
+		const tasks = taskIds.map((id: number) => ({ id }));
+		const data = { taskId, tasks, noOverride };
+		if (relationKind !== RelationKind.Subtask)
+		{
+			data.relationKind = relationKind;
+		}
+
+		return this.requestUpdate(`${this.#meta.controller}.add`, data);
 	}
 
 	/** @protected */
 	requestDelete(taskId: number, taskIds: number[]): Promise<?AjaxResponse>
 	{
-		return this.requestUpdate(`${this.#meta.controller}.delete`, { taskId, taskIds });
+		const tasks = taskIds.map((id: number) => ({ id }));
+
+		return this.requestUpdate(`${this.#meta.controller}.delete`, { taskId, tasks });
 	}
 
 	/** @protected */

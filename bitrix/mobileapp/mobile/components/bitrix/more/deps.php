@@ -8,8 +8,8 @@ return [
 		'helpers/component',
 		'menu/spotlight',
 		'qrauth/utils',
-		'intent/handlers',
 		'utils/function',
+		'invitation-counter',
 
 		'navigator/more-tab',
 		'tokens',

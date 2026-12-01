@@ -1,4 +1,5 @@
 <?php
+$MESS["SIGN_HCM_LINK_MAPPING_REMOVE_FROM_SIGNING"] = 'Қол қоюдан жою';
 $MESS["SIGN_V2_B2E_HCM_LINK_MAPPING_SYNC_BUTTON"] = "Синхрондау";
 $MESS["SIGN_V2_B2E_HCM_LINK_MAPPING_TEXT"] = "Кейбір қызметкерлердің деректері 1С синхрондалмаған. Қол қою кезінде пайдалану үшін деректерді синхрондаңыз немесе деректерді қолмен толтырыңыз.";
 $MESS["SIGN_V2_B2E_HCM_LINK_MAPPING_TITLE"] = "Кейбір қызметкерлер синхрондалмаған";

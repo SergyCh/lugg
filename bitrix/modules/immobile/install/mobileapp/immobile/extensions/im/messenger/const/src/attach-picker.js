@@ -8,7 +8,9 @@ jn.define('im/messenger/const/attach-picker', (require, exports, module) => {
 		disk: 'disk',
 		task: 'task',
 		meeting: 'meeting',
+		checkIn: 'checkin',
 		vote: 'vote',
+		contact: 'contact',
 	});
 
 	module.exports = {

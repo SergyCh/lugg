@@ -19,4 +19,4 @@ $MESS["MENU_MARKETPLACE_ADD"] = "Ajouter une application";
 $MESS["MENU_MARKETPLACE_ADD_WIDGET"] = "Ajouter un widget";
 $MESS["MENU_MARKETPLACE_TITLE"] = "solutions prête à l'emploi pour votre entreprise";
 $MESS["REST_MARKETPLACE_ERROR_404_DESCRIPTION"] = "Erreur interne. Veuillez actualiser la page et réessayer. Si le problème persiste, veuillez contacter l'assistance.";
-$MESS["REST_MARKETPLACE_ERROR_404_TITLE"] = "Un problème est survenu…";
+$MESS["REST_MARKETPLACE_ERROR_404_TITLE"] = "Un problème est survenu...";

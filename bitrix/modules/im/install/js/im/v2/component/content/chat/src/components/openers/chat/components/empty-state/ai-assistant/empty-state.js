@@ -1,10 +1,11 @@
 import { type JsonObject } from 'main.core';
 
-import { Layout } from 'im.v2.const';
+import { Layout, LocalStorageKey } from 'im.v2.const';
 import { CopilotManager } from 'im.v2.lib.copilot';
 import { DraftManager } from 'im.v2.lib.draft';
 import { Feature, FeatureManager } from 'im.v2.lib.feature';
 import { LayoutManager } from 'im.v2.lib.layout';
+import { Notifier } from 'im.v2.lib.notifier';
 import { SpecialBackground, ThemeManager, type BackgroundStyle } from 'im.v2.lib.theme';
 import { SendingService } from 'im.v2.provider.service.sending';
 import { DropArea } from 'im.v2.component.content.elements';
@@ -12,6 +13,8 @@ import { DropArea } from 'im.v2.component.content.elements';
 import { AiAssistantEmptyStateView } from './empty-state-view';
 
 import './css/empty-state.css';
+
+const EMPTY_STATE_TEXTAREA_MIN_HEIGHT = 40;
 
 // @vue/component
 export const AiAssistantEmptyState = {
@@ -56,6 +59,13 @@ export const AiAssistantEmptyState = {
 		{
 			return { draftDialogId: this.draftDialogId };
 		},
+		textareaHeightConfig(): { storageKey: string, minHeight: number }
+		{
+			return {
+				storageKey: LocalStorageKey.textareaHeightAiAssistantEmptyState,
+				minHeight: EMPTY_STATE_TEXTAREA_MIN_HEIGHT,
+			};
+		},
 		isCurrentChatActivated(): boolean
 		{
 			if (!this.currentDialogId)
@@ -63,7 +73,18 @@ export const AiAssistantEmptyState = {
 				return false;
 			}
 
-			return Boolean(this.$store.getters['recent/get'](this.currentDialogId));
+			if (this.$store.getters['recent/get'](this.currentDialogId))
+			{
+				return true;
+			}
+
+			const chatId = this.$store.getters['chats/get'](this.currentDialogId)?.chatId ?? 0;
+			if (chatId <= 0)
+			{
+				return false;
+			}
+
+			return Boolean(this.$store.state.messages.chatCollection[chatId]?.size);
 		},
 	},
 	watch:
@@ -78,8 +99,10 @@ export const AiAssistantEmptyState = {
 	},
 	created()
 	{
+		this.isUnmounted = false;
 		this.copilotManager = new CopilotManager();
 		this.currentDialogId = this.copilotManager.draftChatCreate();
+		this.activeTempDialogId = this.currentDialogId;
 		this.draftDialogId = this.copilotManager.getEmptyStateDraftKey();
 		this.deferredDialogPromise = this.copilotManager.draftChatGetRealPromise();
 
@@ -91,20 +114,71 @@ export const AiAssistantEmptyState = {
 	},
 	beforeUnmount()
 	{
-		this.copilotManager.draftChatDispose();
+		this.isUnmounted = true;
+		this.invalidateDraftChat(this.activeTempDialogId);
 	},
 	methods:
 	{
 		async syncRealDialogId(): Promise<void>
 		{
-			const realDialogId = await this.copilotManager.draftChatGetRealPromise();
-			if (realDialogId)
+			const tempDialogId = this.activeTempDialogId;
+			let realDialogId: ?string = null;
+			try
 			{
-				this.currentDialogId = realDialogId;
+				realDialogId = await this.deferredDialogPromise;
 			}
+			catch
+			{
+				realDialogId = null;
+			}
+
+			if (this.isUnmounted || !tempDialogId || this.activeTempDialogId !== tempDialogId)
+			{
+				return;
+			}
+
+			if (this.currentDialogId !== tempDialogId)
+			{
+				this.invalidateDraftChat(tempDialogId);
+
+				return;
+			}
+
+			if (!realDialogId)
+			{
+				this.invalidateDraftChat(tempDialogId);
+				Notifier.onDefaultError();
+				void LayoutManager.getInstance().setLayout({ name: Layout.chat });
+
+				return;
+			}
+
+			this.activeTempDialogId = null;
+			this.currentDialogId = realDialogId;
+		},
+		invalidateDraftChat(tempDialogId: ?string): void
+		{
+			if (this.activeTempDialogId !== tempDialogId)
+			{
+				return;
+			}
+
+			this.activeTempDialogId = null;
+			if (this.currentDialogId === tempDialogId)
+			{
+				this.currentDialogId = '';
+			}
+			this.copilotManager.draftChatDispose();
 		},
 		openActivatedChat(): void
 		{
+			if (this.isUnmounted || !this.currentDialogId || this.isTempChat)
+			{
+				return;
+			}
+
+			// the send just activated the draft chat — let ChatOpener cross-fade this specific swap
+			void this.$store.dispatch('copilot/setActivatedChatDialogId', this.currentDialogId);
 			void LayoutManager.getInstance().setLayout({
 				name: Layout.copilot,
 				entityId: this.currentDialogId,
@@ -117,8 +191,8 @@ export const AiAssistantEmptyState = {
 			draftManager.clearDraft(this.draftDialogId);
 			draftManager.setDraftText(this.draftDialogId, '');
 
-			const realDialogId = await this.copilotManager.draftChatGetRealPromise();
-			if (!realDialogId)
+			const realDialogId = await this.deferredDialogPromise?.catch(() => null);
+			if (this.isUnmounted || !realDialogId || this.currentDialogId !== realDialogId)
 			{
 				return;
 			}
@@ -133,8 +207,10 @@ export const AiAssistantEmptyState = {
 				:dialogId="currentDialogId"
 				:withDraft="withDraft"
 				:withTextArea="true"
+				:withKeyboardNavigation="true"
 				:deferredDialogPromise="deferredDialogPromise"
 				:isFileUploadEnabled="isFileUploadEnabled"
+				:heightConfig="textareaHeightConfig"
 				@selectSuggestion="onSuggestionSelect"
 			/>
 			<DropArea v-if="withDropArea" :key="currentDialogId" :dialogId="currentDialogId" :container="dropAreaContainer" />

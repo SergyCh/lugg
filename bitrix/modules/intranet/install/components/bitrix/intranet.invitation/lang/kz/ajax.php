@@ -13,4 +13,5 @@ $MESS["BX24_INVITE_DIALOG_SELF"] = "<b>Құттықтаймыз!</b><br><br>Жы
 $MESS["BX24_INVITE_DIALOG_SELF_SUCCESS"] = "Жылдам тіркелу үшін баптаулар сәтті жаңартылды";
 $MESS["BX24_INVITE_DIALOG_WARNING_CREATE_MAILBOX_ERROR"] = "Пошта жәшігін жасау кезінде қате пайда болды:";
 $MESS["BX24_INVITE_DIALOG_WARNING_MAILBOX_PASSWORD_CONFIRM"] = "Құпиясөзді растау құпиясөзбен сәйкес келмейді";
+$MESS['INTRANET_INVITE_DIALOG_ERROR_CREATE_LINK'] = 'Қызметкерді шақыруға болатын қолжетімді бөлім жоқ';
 $MESS["INTRANET_INVITE_DIALOG_ERROR_LENGTH"] = "50 символ болатын максималды рұқсат етілген ұзындықтан асып кетті";

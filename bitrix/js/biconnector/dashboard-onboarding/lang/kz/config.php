@@ -1,0 +1,27 @@
+<?php
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_CLOSE_BUTTON"] = 'Жабу';
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_CLOSE_HINT"] = 'Ишараны жабу';
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_COUNTER_ARIA"] = '#TOTAL# ішінен #CURRENT#-қадам';
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_DONE_BUTTON"] = 'Дайын';
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_EMPTY_DASHBOARD_CTA_EDIT_BUTTON"] = 'График қосу';
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_EMPTY_DASHBOARD_CTA_TEXT"] = 'Есеп әзірге бос. Осы батырма арқылы өңдеуді ашыңыз — онда графиктер мен кестелер қосуға болады';
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_EMPTY_DASHBOARD_CTA_TITLE"] = 'Алғашқы графикті қосыңыз';
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_GOT_IT_BUTTON"] = 'Түсінікті';
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_NEXT_BUTTON"] = 'Жалғастыру';
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_NEXT_STEP"] = 'Келесі қадамға өту';
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_PREVIOUS_STEP"] = 'Артқа';
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_RESTART_HINT_TEXT"] = 'Осы түйме ашатын мәзірде «Ишараларды көрсету» тармағы бар — ол ишараларды басынан қайта көрсетеді';
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_RESTART_HINT_TITLE"] = 'Ишараларды қайта көрсетуге болады';
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_STEP_ANNOUNCEMENT"] = '#TOTAL# қадамның #CURRENT#-қадамы. #TITLE#';
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_STEP_BITRIXGPT_TEXT"] = 'Сұрақты өз сөзіңізбен қойыңыз — мысалы, түсім неге төмендегенін немесе мәмілелер қай жерде тоқтап қалғанын. Жауап ретінде есеп деректері бойынша талдау келеді';
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_STEP_BITRIXGPT_TITLE_MSGVER_1"] = "#AGENT_NAME#";
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_STEP_EDIT_TEXT"] = 'Графиктер мен кестелерді қосыңыз, олардың орнын ауыстырыңыз немесе есептің атауын өзгертіңіз';
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_STEP_EDIT_TITLE"] = 'Есепті өңдеу';
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_STEP_FILTERS_TEXT"] = 'Сүзгілерді таңдап, «Қолдану» батырмасын басыңыз — есепте тек қажетті деректер қалады';
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_STEP_FILTERS_TITLE"] = 'Сүзгілер';
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_STEP_INFO_TEXT"] = 'Есептің сипаттамасын ашыңыз — оның не көрсететінін және қандай шешімдер қабылдауға көмектесетінін білесіз';
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_STEP_INFO_TITLE"] = 'Есеп туралы';
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_STEP_PRESETS_TEXT"] = 'Жиі қолданатын сүзгілерді пресет ретінде сақтаңыз — келесі жолы оларды қайта баптаудың қажеті жоқ';
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_STEP_PRESETS_TITLE"] = 'Сүзгі пресеттері';
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_STEP_SHARE_TEXT"] = 'Есептің суретін жұмыс чатына жіберіңіз немесе Битрикс24-ке қолжетімділігі жоқ адамдармен сілтемені бөлісіңіз';
+$MESS["BICONNECTOR_DASHBOARD_ONBOARDING_STEP_SHARE_TITLE"] = 'Есепті жіберу';

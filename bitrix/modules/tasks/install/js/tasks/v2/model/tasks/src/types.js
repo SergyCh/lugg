@@ -67,6 +67,8 @@ export type TaskModel = {
 	stageId: number,
 	storyPoints: string,
 	epicId: number,
+	canCreateEpic: boolean,
+	canUpdateScrumFields: boolean,
 	flowId: number,
 	status: Status,
 	statusChangedTs: string,
@@ -103,8 +105,10 @@ export type TaskModel = {
 	userFields: Array<{ key: string, value: any }>,
 	permissions: TemplatePermission[] | null,
 	replicate: boolean,
+	regularityType: ?number,
 	mark: ?$Values<typeof Mark>,
 	replicateParams: TaskReplicateParams | null,
+	replicateTemplateDeleted: boolean,
 	viewers?: Viewers,
 	replicateTemplate: TaskModel | null,
 	forkedByTemplate: TaskModel | null,
@@ -175,12 +179,12 @@ export type FieldFilledPayload = {
 };
 
 export type EmailModel = {
-	id: number,
-	mailboxId: number,
+	id: ?number,
+	mailboxId: ?number,
 	taskId: number,
 	title: string,
 	body: string,
-	link: string,
+	link: ?string,
 	from: string,
 	dateTs: number,
 };
@@ -204,6 +208,10 @@ export type TaskReplicateParams = {
 	nextExecutionTime: string;
 	workdayOnly: 'Y' | 'N' | undefined;
 	deadlineOffset: ?number;
+	deadlineType: ?string;
+	createOffset: ?number;
+	completionDelay: ?number;
+	offsetDayType: ?string;
 } & TaskReplicationDaily & TaskReplicationWeekly & TaskReplicationMonthly & TaskReplicationYearly;
 
 export type TaskReplicationDaily = {

@@ -25,7 +25,7 @@ type FieldValueElementOptions = {
 	data: FieldValueState,
 };
 
-export default class FieldValueElement extends EventEmitter
+export class FieldValueElement extends EventEmitter
 {
 	options: FieldValueElementOptions;
 	cache = new Cache.MemoryCache();
@@ -74,6 +74,7 @@ export default class FieldValueElement extends EventEmitter
 				targetContainer: this.getTargetContainer(),
 				content: this.getOperatorField().getLayout(),
 				autoHide: true,
+				closeByEsc: true,
 				minWidth: 160,
 				offsetLeft: 20,
 				offsetTop: 3,
@@ -192,6 +193,7 @@ export default class FieldValueElement extends EventEmitter
 				content: popupContent,
 				width: 228,
 				autoHide: true,
+				closeByEsc: true,
 				maxHeight: 200,
 				offsetLeft: 20,
 				offsetTop: 3,

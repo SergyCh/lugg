@@ -1,4 +1,4 @@
-import type { FullReportToSend } from '../../api/types';
+import type { FullReportToSend, ReportSettings } from '../../api/types';
 import { LayoutWidget, PageManager } from '../../../../../../../../../mobile/dev/janative/api';
 
 type SheetHostWidget = PageManager | LayoutWidget;
@@ -16,6 +16,7 @@ type FullReportBoxOpenReportOptions = FullReportBoxOptions & {
 	reportToSend?: FullReportToSend;
 	onSent?: () => void;
 	dateReport?: Date;
+	settings?: ReportSettings | null;
 };
 
 type FullReportBoxFetchOptions = {
@@ -26,6 +27,7 @@ type SendReportParams = {
 	layoutWidget: LayoutWidget;
 	reportId: number;
 	onSent?: () => void;
+	settings?: ReportSettings | null;
 };
 
 type OpenSheetOptions = {

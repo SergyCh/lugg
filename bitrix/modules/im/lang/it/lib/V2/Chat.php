@@ -7,6 +7,7 @@ $MESS["IM_CHAT_AVATAR_CHANGE_F"] = "#USER_NAME# ha modificato l'icona della chat
 $MESS["IM_CHAT_AVATAR_CHANGE_M"] = "#USER_NAME# ha modificato l'icona della chat.";
 $MESS["IM_CHAT_CAN_POST_ALL_MSGVER_1"] = "Tutti i membri";
 $MESS["IM_CHAT_CAN_POST_MANAGERS_MSGVER_1"] = "Proprietario e amministratori";
+$MESS["IM_CHAT_CAN_POST_MANAGERS_MSGVER_2"] = "Proprietario e moderatori";
 $MESS["IM_CHAT_CAN_POST_NONE"] = "Nessuno";
 $MESS["IM_CHAT_CAN_POST_OWNER_MSGVER_1"] = "Proprietario";
 $MESS["IM_CHAT_JOIN_F"] = "#USER_1_NAME# ha invitato #USER_2_NAME# nella chat.";

@@ -30,6 +30,18 @@ return [
 		// The transport of the mobile app: there is no BX.ajax.runAction in a JN context.
 		'rest/run-action-executor',
 		'debug/prism',
+		'ui-system/popups/popup-menu',
+		'haptics',
+		'pull/client/events', // @keep
+		'require-lazy',
+		// The drawer graph is not named here on purpose: it arrives through requireLazy when the
+		// filter is first opened.
+		'layout/ui/field-filter/feature',
+		'layout/ui/field-filter/entry',
+	],
+	'bundle' => [
+		'./src/unified-filter',
+		'./src/unified-filters-feature',
 	],
 	// The screens this extension opens through ComponentHelper.openLayout. Their versions reach the app
 	// inside `availableComponents`, and openLayout falls back to the version '1.0' for a component missing

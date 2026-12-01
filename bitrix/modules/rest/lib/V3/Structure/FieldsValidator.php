@@ -8,10 +8,20 @@ use Bitrix\Rest\V3\Dto\DtoField;
 use Bitrix\Rest\V3\Dto\DynamicEnum\DynamicEnumDefinition;
 use Bitrix\Rest\V3\Dto\DynamicEnum\DynamicEnumRegistry;
 use Bitrix\Rest\V3\Dto\DynamicEnum\DynamicEnumType;
+use Bitrix\Rest\V3\Dto\Meta\FieldMetaInterface;
+use Bitrix\Rest\V3\Dto\TypeHelper;
 
 class FieldsValidator
 {
 	public static function validateDtoFieldValue(DtoField $field, mixed $value): bool
+	{
+		return self::validateFieldMetaValue($field, $value);
+	}
+
+	/**
+	 * @internal
+	 */
+	public static function validateFieldMetaValue(FieldMetaInterface $field, mixed $value): bool
 	{
 		if ($field->getDynamicEnumProvider() !== null)
 		{
@@ -36,7 +46,7 @@ class FieldsValidator
 
 	public static function validateTypeAndValue(?string $type, mixed $value): bool
 	{
-		if ($type !== null && is_subclass_of($type, \BackedEnum::class))
+		if (TypeHelper::isBackedEnum($type))
 		{
 			return $value instanceof $type;
 		}
@@ -44,7 +54,7 @@ class FieldsValidator
 		return match ($type)
 		{
 			'int' => is_int($value),
-			'float' => is_float($value),
+			'float' => is_float($value) || is_int($value),
 			'string' => is_string($value),
 			'bool' => is_bool($value),
 			'array' => is_array($value),

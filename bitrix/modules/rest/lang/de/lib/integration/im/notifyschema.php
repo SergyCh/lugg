@@ -2,4 +2,6 @@
 $MESS["REST_NOTIFY_SCHEMA_APP_INSTALL"] = "Neue App installiert";
 $MESS["REST_NOTIFY_SCHEMA_APP_INSTALL_REQUEST"] = "Anfrage wegen App-Installation";
 $MESS["REST_NOTIFY_SCHEMA_BLOCK_TITLE"] = "Market";
+$MESS['REST_NOTIFY_SCHEMA_PRODUCT_SOURCE_DESCRIPTION'] = 'Systemintegrationen und Automatisierungsregeln.';
+$MESS['REST_NOTIFY_SCHEMA_PRODUCT_SOURCE_NAME'] = 'REST API';
 $MESS["REST_NOTIFY_SCHEMA_VI_USER_DATA_REQUEST"] = "Die App fragt nach Datenzugriff";

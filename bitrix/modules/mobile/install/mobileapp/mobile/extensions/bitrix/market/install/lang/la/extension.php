@@ -1,0 +1,28 @@
+<?php
+$MESS["MOBILE_MARKET_INSTALL_ACCESS_ADD_EMPLOYEES"] = "Agregar usuarios";
+$MESS["MOBILE_MARKET_INSTALL_ACCESS_ALL"] = "Volver disponible para todos los usuarios";
+$MESS["MOBILE_MARKET_INSTALL_ACCESS_EMPLOYEES_TITLE"] = "Usuarios";
+$MESS["MOBILE_MARKET_INSTALL_ACCESS_HEADER_TITLE"] = "Acceso y permisos de usuario";
+$MESS["MOBILE_MARKET_INSTALL_ACCESS_PROMO_TEXT"] = "Puede cambiar los permisos en la página de la aplicación después de la instalación.";
+$MESS["MOBILE_MARKET_INSTALL_ACTION_INSTALL"] = "Instalar";
+$MESS["MOBILE_MARKET_INSTALL_ACTION_NEXT_ACCESS"] = "Siguiente";
+$MESS["MOBILE_MARKET_INSTALL_ACTION_NEXT_PERMISSIONS"] = "Aceptar y continuar";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENTS_EMPTY"] = "Esta aplicación no requiere que acepte términos adicionales.";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENTS_HEADER_TITLE"] = "Acuerdos";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENTS_PROMO_TEXT"] = "Debe aceptar los siguientes términos para continuar.";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENT_EULA"] = "Acuerdo de licencia";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENT_PRIVACY"] = "Privacy Policy";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENT_TEMPLATE"] = "He leído y acepto el [COLOR=#LINK_COLOR#]#LINK#[/COLOR]";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENT_TERMS_OF_SERVICE"] = "Términos y condiciones del Market";
+$MESS["MOBILE_MARKET_INSTALL_APP_PERMISSIONS_EMPTY"] = "La aplicación no requiere permisos adicionales.";
+$MESS["MOBILE_MARKET_INSTALL_EMPLOYEE_SELECTOR_SEND_BUTTON"] = "Seleccionar";
+$MESS["MOBILE_MARKET_INSTALL_EMPLOYEE_SELECTOR_TITLE"] = "Seleccionar usuarios";
+$MESS["MOBILE_MARKET_INSTALL_ERROR"] = "No se puede instalar la aplicación";
+$MESS["MOBILE_MARKET_INSTALL_PERMISSIONS_HEADER_TITLE"] = "Permisos requeridos";
+$MESS["MOBILE_MARKET_INSTALL_PERMISSIONS_PROMO_TEXT"] = "Puede cambiar los permisos en la página de la aplicación después de la instalación.";
+$MESS["MOBILE_MARKET_INSTALL_PERMISSIONS_SECTION_TITLE"] = "Permisos de la aplicación";
+$MESS["MOBILE_MARKET_INSTALL_RETRY"] = "Reintentar";
+$MESS["MOBILE_MARKET_INSTALL_RIGHTS_ERROR"] = "La aplicación se instaló, pero no se pudieron guardar las preferencias de acceso del usuario";
+$MESS["MOBILE_MARKET_INSTALL_TITLE"] = "Instalar aplicación";
+$MESS["MOBILE_MARKET_INSTALL_UNAVAILABLE_DESCRIPTION"] = "No se pudieron obtener los datos de instalación de la aplicación.";
+$MESS["MOBILE_MARKET_INSTALL_UNAVAILABLE_TITLE"] = "La aplicación no está disponible";

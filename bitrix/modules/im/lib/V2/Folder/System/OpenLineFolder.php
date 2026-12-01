@@ -40,13 +40,23 @@ final class OpenLineFolder extends SystemFolder
 		return 'IM_FOLDER_SYSTEM_OPENLINES';
 	}
 
-	public function isAvailable(int $userId): bool
+	public function getDescriptionLangKey(): ?string
 	{
-		if (!Loader::includeModule('imopenlines'))
-		{
-			return false;
-		}
+		return 'IM_FOLDER_SYSTEM_OPENLINES_DESCRIPTION';
+	}
 
+	public function canBeHiddenWithoutSource(): bool
+	{
+		return true;
+	}
+
+	public function isAvailableOnPortal(): bool
+	{
+		return Loader::includeModule('imopenlines');
+	}
+
+	protected function isAvailableForUser(int $userId): bool
+	{
 		try
 		{
 			$userType = User::getInstance($userId)->getType();

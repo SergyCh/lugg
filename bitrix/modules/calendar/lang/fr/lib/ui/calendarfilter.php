@@ -2,8 +2,8 @@
 $MESS["CALENDAR_FILTER_ATTENDEES"] = "Participants";
 $MESS["CALENDAR_FILTER_CREATED_BY"] = "Organisateur";
 $MESS["CALENDAR_FILTER_DATE"] = "Date";
-$MESS["CALENDAR_FILTER_IS_MEETING"] = "Évènement avec participants";
-$MESS["CALENDAR_FILTER_IS_RECURSIVE"] = "Evénement récurrent";
+$MESS["CALENDAR_FILTER_IS_MEETING"] = "Événement avec participants";
+$MESS["CALENDAR_FILTER_IS_RECURSIVE"] = "Événement récurrent";
 $MESS["CALENDAR_FILTER_LOCATION"] = "Lieu";
 $MESS["CALENDAR_FILTER_MEETING_STATUS"] = "État de la participation";
 $MESS["CALENDAR_FILTER_MEETING_STATUS_H"] = "Organisateur";

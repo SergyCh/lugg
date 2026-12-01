@@ -1,6 +1,12 @@
 <?php
 return [
-	'selector/providers/base',
-	'user/utils',
-	'utils',
+	'extensions' => [
+		'type',
+		'selector/providers/common',
+		'selector/utils/picker-cache',
+	],
+	'bundle' => [
+		'./src/constants',
+		'./src/merge',
+	],
 ];

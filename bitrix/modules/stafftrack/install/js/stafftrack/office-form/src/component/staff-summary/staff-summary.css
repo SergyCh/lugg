@@ -1,0 +1,14 @@
+.stafftrack-office-form-staff-summary
+{
+	display: flex;
+	flex-direction: column;
+	gap: var(--ui-space-stack-2xs);
+}
+
+.stafftrack-office-form-staff-summary__parts
+{
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--ui-space-stack-2xs) var(--ui-space-inline-sm);
+	color: var(--ui-color-base-3);
+}

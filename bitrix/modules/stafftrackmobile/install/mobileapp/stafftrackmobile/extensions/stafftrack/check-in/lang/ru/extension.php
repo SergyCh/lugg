@@ -18,6 +18,10 @@ $MESS['M_STAFFTRACK_CHECK_IN_CHOOSE_RECEIVER'] = 'Выберите получа�
 $MESS['M_STAFFTRACK_CHECK_IN_MESSAGE_PLACEHOLDER'] = 'Введите текст сообщения';
 $MESS['M_STAFFTRACK_CHECK_IN_CHOOSE_CHAT'] = 'Выберите чат';
 $MESS['M_STAFFTRACK_CHECK_IN_EMPTY_LOCATION_TOAST'] = 'Вы не указали, где находитесь';
+$MESS['M_STAFFTRACK_CHECK_IN_SEND_FAILED_TOAST'] = 'Не удалось отправить чекин, попробуйте ещё раз';
+$MESS['M_STAFFTRACK_CHECK_IN_CANCEL_FAILED_TOAST'] = 'Не удалось отменить чекин, попробуйте ещё раз';
+$MESS['M_STAFFTRACK_CHECK_IN_UNAVAILABLE_BY_REGION'] = 'Чекин недоступен';
+$MESS['M_STAFFTRACK_CHECK_IN_UNAVAILABLE_BY_REGION_DESCRIPTION'] = 'Отметка о начале рабочего дня пока недоступна в вашем регионе';
 
 $MESS['M_STAFFTRACK_CHECK_IN_MEDIATEKA'] = 'Выбрать фото';
 $MESS['M_STAFFTRACK_CHECK_IN_CAMERA'] = 'Сделать фото';

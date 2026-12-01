@@ -3,5 +3,5 @@ $MESS["DISK_ERROR_PAGE_BASE_DESCRIPTION"] = "Сіз сұраған ақпара�
 $MESS["DISK_ERROR_PAGE_BASE_DESCRIPTION_V2"] = "Сілтемені қайтадан тексеріңіз немесе оны жіберген адамнан кіруді сұраңыз";
 $MESS["DISK_ERROR_PAGE_BASE_SOLUTION_1"] = "Сілтемені тексеріп көріңіз немесе авторына хабарласыңыз";
 $MESS["DISK_ERROR_PAGE_BASE_SOLUTION_2"] = "- Кері оралу үшін браузердегі \"Артқа\" батырмасын басыңыз";
-$MESS["DISK_ERROR_PAGE_TITLE"] = "Ештеңе табылған жоқ";
+$MESS["DISK_ERROR_PAGE_TITLE"] = "Ештеңе табылмады";
 $MESS["DISK_ERROR_PAGE_TITLE_V2"] = "Сізде рұқсат жоқ немесе сілтемеде қате бар сияқты";

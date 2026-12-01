@@ -1,4 +1,5 @@
 <?php
+$MESS["UPLOADER_CLOUD_ERROR"] = "Erro ao carregar o arquivo para a nuvem (#CODE#).";
 $MESS["UPLOADER_FILE_LOAD_ABORTED"] = "Erro ao recuperar dados de arquivo remoto.";
 $MESS["UPLOADER_FILE_SIZE_POSTFIXES"] = " bytes| kB| MB| GB| TB";
 $MESS["UPLOADER_FILE_UPLOAD_ABORTED"] = "O carregamento do arquivo foi abortado.";

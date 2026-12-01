@@ -90,6 +90,26 @@ jn.define('im/messenger/view/dialog/action-panel', (require, exports, module) =>
 		}
 
 		/**
+		 * @desc Drops the "more" button while the native reference to it is still alive. Native hide()
+		 * clears that reference without removing the view from the long-lived container of the panel,
+		 * and the next show() strips the orphan of every constraint -- it then lands at the origin of
+		 * the button row, over the first button of the panel.
+		 */
+		async hideMoreButton()
+		{
+			const hasMoreButton = !Type.isNil(this.stateManager.state.moreButton);
+
+			if (this.isUiAvailable() && hasMoreButton && Type.isFunction(this.ui.hideMoreButton))
+			{
+				this.stateManager.updateState({ moreButton: null });
+
+				return this.ui.hideMoreButton();
+			}
+
+			return false;
+		}
+
+		/**
 		 * @param {object} title
 		 */
 		async setTitle(title)

@@ -37,8 +37,12 @@ export class TaskCompactCard
 
 	async mount(popup: Popup): Promise<void>
 	{
+		// Esc or the overlay can close the popup before this extension loads: onAfterClose had no card to
+		// unmount, so the lifecycle is finished here; consumers still wait for CardClosed.
 		if (popup.isDestroyed())
 		{
+			this.unmount();
+
 			return;
 		}
 
@@ -46,10 +50,26 @@ export class TaskCompactCard
 
 		await this.#mountApplication(popup.getContentContainer());
 
+		// Esc or the overlay on the skeleton closes and destroys the popup while the application is still loading:
+		// focus has already been restored to the trigger, so nothing below may touch it. onAfterClose ran before
+		// the application existed and already sent CardClosed, so only unmounting it is left over.
+		if (!popup.isShown())
+		{
+			this.#application?.unmount();
+			this.#application = null;
+
+			return;
+		}
+
+		// The trap activates on the skeleton before Vue mounts, so the default initialFocus
+		// cannot find the title yet; move focus to the first field (title) once mounted.
+		const focusOptions = this.#params.focusVisible === false ? { focusVisible: false } : undefined;
+		popup.getFocusTrap()?.focusFirst(focusOptions);
+
 		this.#adjustPosition();
 		this.#subscribe();
 
-		const dragHandle = Tag.render`<div class="tasks-compact-card-popup-drag-handle"/>`;
+		const dragHandle = Tag.render`<div class="tasks-compact-card-popup-drag-handle" aria-hidden="true"/>`;
 		Dom.append(dragHandle, popup.getContentContainer());
 		this.#popup.setDraggable({
 			element: dragHandle,
@@ -68,12 +88,13 @@ export class TaskCompactCard
 	{
 		await Core.init();
 
-		const { taskId, analytics, url, closeCompleteUrl, ...initialTask } = this.#params;
+		const { taskId, analytics, url, closeCompleteUrl, focusVisible, ...initialTask } = this.#params;
 
 		const application = BitrixVue.createApp(App, {
 			id: taskId,
 			initialTask: Object.fromEntries(Object.entries(initialTask).filter(([, value]) => !Type.isNil(value))),
 			analytics,
+			focusVisible,
 		});
 
 		application.mixin(locMixin);
@@ -85,7 +106,7 @@ export class TaskCompactCard
 
 	#unmountApplication(): void
 	{
-		this.#application.unmount();
+		this.#application?.unmount();
 
 		if (!this.#openingFullCard)
 		{
@@ -110,13 +131,16 @@ export class TaskCompactCard
 
 	#unsubscribe(): void
 	{
-		Object.entries(this.#handlers).forEach(([event, handler]) => EventEmitter.unsubscribe(event, handler));
+		Object.entries(this.#handlers ?? {}).forEach(([event, handler]) => EventEmitter.unsubscribe(event, handler));
 	}
 
 	#openFullCard = (): void => {
 		this.#openingFullCard = true;
 
 		this.#closeCard();
+
+		// The flag belongs to the gesture that opened this card: the full card must read the current modality.
+		delete this.#params.focusVisible;
 
 		TaskCard.showFullCard(this.#params);
 	};
@@ -194,9 +218,14 @@ export class TaskCompactCard
 	}
 
 	#handlePopupShow = (event): void => {
+		const popup: Popup = event.getCompatData()[0];
+		if (!this.#ownsPopup(popup))
+		{
+			return;
+		}
+
 		this.#handlePopupShow.openedPopupsCount ??= 0;
 
-		const popup: Popup = event.getCompatData()[0];
 		const popupContainer = this.#popup.getPopupContainer();
 
 		const onClose = (): void => {
@@ -207,6 +236,7 @@ export class TaskCompactCard
 			if (this.#handlePopupShow.openedPopupsCount === 0)
 			{
 				Dom.removeClass(popupContainer, '--disable-drag');
+				this.#popup.setAutoHide(true);
 			}
 		};
 
@@ -215,7 +245,28 @@ export class TaskCompactCard
 
 		this.#handlePopupShow.openedPopupsCount++;
 		Dom.addClass(popupContainer, '--disable-drag');
+		this.#popup.setAutoHide(false);
 	};
+
+	#ownsPopup(popup: Popup): boolean
+	{
+		if (!popup || popup === this.#popup)
+		{
+			return false;
+		}
+
+		const cardContainer = this.#popup.getPopupContainer();
+
+		const childContainer = popup.getPopupContainer?.();
+		if (childContainer && cardContainer.contains(childContainer))
+		{
+			return true;
+		}
+
+		// Nested field popups can render into document.body, so DOM ancestry misses them;
+		// identify card-owned popups by their bind element living inside the card.
+		return Type.isElementNode(popup.bindElement) && cardContainer.contains(popup.bindElement);
+	}
 
 	#getInitialGroupId(): number | null
 	{

@@ -1,12 +1,30 @@
 import { markRaw } from 'ui.vue3';
 import { RouterView } from 'ui.vue3.router';
-import { Dom, Loc, Runtime, Type } from 'main.core';
+import { Dom, Event, Loc, Runtime, Type } from 'main.core';
 import { BaseEvent, EventEmitter } from 'main.core.events';
 import { BIcon } from 'ui.icon-set.api.vue';
+import { FocusNavigator } from 'ui.a11y';
+
 import { NoteEvent, NoteRailOwner, SidebarRootComponent } from 'note.sidebar';
 import { AssetUrl } from 'note.ui.assets';
 import { Loader } from 'note.ui.loader';
+import { notifyError } from 'note.ui.notify';
 import { resolveRailGeometry } from 'note.ui.rail-geometry';
+
+import type { HeaderCollapseInput, HeaderCollapseState } from '../type';
+
+const SIDEBAR_DRAWER_LAYER = 'sidebar-drawer';
+
+// Movement that hides the header, and movement that brings it back. The two are deliberately
+// asymmetric: a flick on a touch screen ends in a momentum tail that reverses by a few dozen
+// pixels, and with an equal threshold in both directions every such tail flipped the header back.
+const HEADER_COLLAPSE_DELTA = 24;
+const HEADER_EXPAND_DELTA = 72;
+// Within this distance from the top the header always stands - the reader is at the head of the page.
+const HEADER_TOP_GUARD = 48;
+// Hiding the header buys screen space; on a page with almost nothing to scroll it buys nothing and
+// the whole travel fits inside a single rubber-band stretch.
+const HEADER_MIN_SCROLLABLE = 240;
 
 export const NoteLayout = {
 	name: 'NoteLayout',
@@ -24,11 +42,14 @@ export const NoteLayout = {
 		routeDocumentContext: { type: Object, required: true },
 		documentActions: { type: Object, required: true },
 		themeActions: { type: Object, default: null },
+		documentWidthActions: { type: Object, default: null },
 	},
 	inject: {
 		// DTO-01, provided by the app shell. Defaults keep the header renderable in isolation.
 		aiChatEnabled: { default: false },
 		aiChatName: { default: '' },
+		// ALG-02, provided by the app shell. Null outside it, and then the drawer reports to nobody.
+		navigationState: { from: 'noteNavigationState', default: null },
 	},
 	provide()
 	{
@@ -38,6 +59,9 @@ export const NoteLayout = {
 			noteSidebarActions: this.actions,
 			noteSidebarState: this.state,
 			noteSidebarStore: this.store,
+			// Personal "documents at full width" preference: state plus toggle, injected by whichever
+			// menu owns the switch instead of threaded as a prop through the levels in between.
+			noteDocumentWidthActions: this.documentWidthActions,
 		};
 	},
 	data()
@@ -48,12 +72,13 @@ export const NoteLayout = {
 			brandWidth: 0,
 			onWindowResize: null,
 			mobileSidebarOpen: false,
+			onMobileSidebarKeydown: null,
 			lockedScrollY: 0,
 			headerCompact: false,
 			scrollAnchorY: 0,
 			scrollRaf: 0,
 			onWindowScroll: null,
-			// [ALG-01] Panel component, resolved after the lazy load of note.ai-chat. Null until the
+			// Panel component, resolved after the lazy load of note.ai-chat. Null until the
 			// first intent to open, which is what keeps the extension (and the whole widget stack)
 			// off an untouched page.
 			aiChatPanelComponent: null,
@@ -61,11 +86,11 @@ export const NoteLayout = {
 			aiChatMounted: false,
 			// Last owner seen on EVENT-02, including our own emissions.
 			aiChatRailOwner: null,
-			// [ALG-02] Mode and applied width as reported by the panel. Until it exists the shell
+			// Mode and applied width as reported by the panel. Until it exists the shell
 			// answers the same question itself (`railGeometry`), because the rail has to be reserved in
 			// flow from the first frame of opening, long before the panel extension is loaded.
 			aiChatGeometry: null,
-			// [ALG-02] Live input of that own computation. clientWidth, not innerWidth: the latter
+			// Live input of that own computation. clientWidth, not innerWidth: the latter
 			// counts the scrollbar and would move the overlay threshold by its width.
 			viewportWidth: document.documentElement.clientWidth,
 			onAiChatToggleRequested: null,
@@ -82,6 +107,19 @@ export const NoteLayout = {
 		mobileSidebarOpen(isOpen)
 		{
 			this.applyScrollLock(isOpen && this.state.isMobile);
+			// The single path in and out of the registry: the drawer is also dropped by the `$route`
+			// watcher above, and reporting from the toggle instead would leave that way out unseen.
+			if (isOpen)
+			{
+				this.navigationState?.openLayer(SIDEBAR_DRAWER_LAYER, () => this.closeMobileSidebar());
+				this.attachMobileSidebarKeyTracker();
+
+				return;
+			}
+
+			this.navigationState?.closeLayer(SIDEBAR_DRAWER_LAYER);
+			this.detachMobileSidebarKeyTracker();
+			this.returnFocusFromMobileSidebar();
 		},
 		'state.isMobile': {
 			immediate: false,
@@ -137,6 +175,7 @@ export const NoteLayout = {
 			this.onWindowResize = null;
 		}
 		this.detachScrollTracker();
+		this.detachMobileSidebarKeyTracker();
 		this.applyScrollLock(false);
 		if (this.brandMeasureRaf !== 0)
 		{
@@ -160,6 +199,25 @@ export const NoteLayout = {
 		}
 	},
 	computed: {
+		// Closed, the mobile drawer only leaves the screen: it keeps its tab stops and its place in
+		// the accessibility tree unless it is told to step aside.
+		mobileSidebarHidden(): boolean
+		{
+			return this.state.isMobile && !this.mobileSidebarOpen;
+		},
+		// The open drawer lies over the working area, so what it covers cannot be reached by a finger
+		// - and must not be reachable by a key either, or the focus would stand on a control hidden
+		// behind the panel. The header stays out of this: it keeps its place above the drawer.
+		mobileSidebarCovers(): boolean
+		{
+			return this.state.isMobile && this.mobileSidebarOpen;
+		},
+		// WCAG 2.4.1. Every page of the module puts the knowledge base panel between the top of the
+		// document and the text, so the first stop of the walk is a way past it.
+		skipLinkLabel(): string
+		{
+			return String(Loc.getMessage('NOTE_APP_PUBLIC_SKIP_TO_CONTENT') ?? '');
+		},
 		// The short version of the logo is the first letter of the wordmark with the 24 and the clock -
 		// "Б24" here, "B24" wherever the wordmark is written in Latin. Taken from the wordmark itself, so
 		// the letter follows the language rather than being spelled out a second time.
@@ -175,7 +233,7 @@ export const NoteLayout = {
 		aiChatLabel()
 		{
 			return String(Loc.getMessage('NOTE_APP_AI_CHAT_OPEN') ?? '')
-				.replace('#NAME#', String(this.aiChatName ?? ''));
+				.replace('#COPILOT_NAME#', String(this.aiChatName ?? ''));
 		},
 		aiChatOpen()
 		{
@@ -188,7 +246,7 @@ export const NoteLayout = {
 			return this.aiChatOpen && !this.aiChatMounted;
 		},
 		/**
-		 * [EVENT-02] Width the current rail resident takes up **in flow** — what a neighbour has to
+		 * Width the current rail resident takes up **in flow** - what a neighbour has to
 		 * step around, not the panel's width as such.
 		 *
 		 * `null` on purpose when the rail belongs to someone else: consumers read the variable with a
@@ -206,7 +264,7 @@ export const NoteLayout = {
 			return this.railGeometry.mode === 'inline' ? `${this.railGeometry.width}px` : '0px';
 		},
 		/**
-		 * [EVENT-02] The rail width is being dragged right now. Published next to the width itself,
+		 * The rail width is being dragged right now. Published next to the width itself,
 		 * because a neighbour that animates towards `--note-rail-width` — the right thing while the
 		 * panel slides open — visibly lags behind the pointer during a gesture.
 		 */
@@ -215,7 +273,7 @@ export const NoteLayout = {
 			return this.aiChatRailOwner === NoteRailOwner.AI_CHAT && this.aiChatGeometry?.dragging === true;
 		},
 		/**
-		 * [ALG-02] Effective geometry of the rail: the panel's answer when there is one, the shell's
+		 * Effective geometry of the rail: the panel's answer when there is one, the shell's
 		 * own otherwise. Same function and same inputs on both sides, so the handover from the
 		 * placeholder to the panel does not change the width.
 		 */
@@ -238,7 +296,7 @@ export const NoteLayout = {
 		{
 			window.open('/', '_blank', 'noopener');
 		},
-		// EVENT-01. The button never touches the panel state itself: a single public entry point
+		// The button never touches the panel state itself: a single public entry point
 		// keeps every consumer (button, hotkey, rail neighbour) on the same path.
 		requestAiChatToggle()
 		{
@@ -267,7 +325,7 @@ export const NoteLayout = {
 			glow.addEventListener('animationend', () => Dom.remove(glow), { once: true });
 			Dom.prepend(glow, wrapper);
 		},
-		// [ALG-01] EVENT-01 listener. The shell owns isOpen, the indicator and the rail signal;
+		// EVENT-01 listener. The shell owns isOpen, the indicator and the rail signal;
 		// idempotent in both directions, because "close the closed" really does arrive — the panel
 		// itself asks to close through this same public entry point.
 		async handleAiChatToggleRequested(event)
@@ -349,22 +407,71 @@ export const NoteLayout = {
 		notifyAiChatFailure()
 		{
 			const content = String(Loc.getMessage('NOTE_APP_AI_CHAT_MOUNT_ERROR') ?? '')
-				.replace('#NAME#', String(this.aiChatName ?? ''))
+				.replace('#COPILOT_NAME#', String(this.aiChatName ?? ''))
 				.trim();
 			if (!content)
 			{
 				return;
 			}
 
-			BX.UI.Notification.Center.notify({ content, position: 'top-right', autoHideDelay: 4000 });
+			notifyError({ content, position: 'top-right', autoHideDelay: 4000 });
 		},
 		toggleMobileSidebar()
 		{
 			this.mobileSidebarOpen = !this.mobileSidebarOpen;
 		},
+		// A11Y (WCAG 2.4.3): the drawer slides off screen but stays in the DOM, so a focus left
+		// inside it would keep answering keys nobody can see. It goes back to the button that
+		// opened the drawer - and only from inside, a focus moved elsewhere stays where it is.
+		returnFocusFromMobileSidebar(): void
+		{
+			const burger = this.$refs.mobileBurger;
+			const sidebar = this.$el?.querySelector?.('.sidebar');
+			const active = FocusNavigator.getActiveElement(this.$el);
+			if (!burger || !sidebar || !active || !sidebar.contains(active))
+			{
+				return;
+			}
+
+			FocusNavigator.restoreFocus(burger, { preventScroll: true });
+		},
 		closeMobileSidebar()
 		{
 			this.mobileSidebarOpen = false;
+		},
+		attachMobileSidebarKeyTracker()
+		{
+			if (this.onMobileSidebarKeydown)
+			{
+				return;
+			}
+			this.onMobileSidebarKeydown = this.handleMobileSidebarKeydown.bind(this);
+			Event.bind(document, 'keydown', this.onMobileSidebarKeydown);
+		},
+		detachMobileSidebarKeyTracker()
+		{
+			if (this.onMobileSidebarKeydown)
+			{
+				Event.unbind(document, 'keydown', this.onMobileSidebarKeydown);
+				this.onMobileSidebarKeydown = null;
+			}
+		},
+		handleMobileSidebarKeydown(event: KeyboardEvent)
+		{
+			// A layer closer to the keystroke (an editor, a popup) that has already answered the
+			// Escape keeps it: the panel is the outermost layer and closes last.
+			if (event.key !== 'Escape' || event.defaultPrevented)
+			{
+				return;
+			}
+
+			event.preventDefault();
+			this.closeMobileSidebar();
+		},
+		// Moving the focus by hand keeps the router hash untouched: a href jump would be a navigation.
+		skipToContent()
+		{
+			document.getElementById('note-public-content')?.focus();
 		},
 		// The drawer is a layer over the page, and the page has to stand still under it. Nothing in the
 		// panel scrolls the document, but the window is what scrolls it here - so a drag anywhere the
@@ -449,43 +556,56 @@ export const NoteLayout = {
 			{
 				return;
 			}
+
 			this.scrollRaf = requestAnimationFrame(() => {
 				this.scrollRaf = 0;
 
-				const y = window.scrollY || document.documentElement.scrollTop || 0;
-				const flipThreshold = 24;
-				const topGuard = 48;
+				const next = this.resolveHeaderCompact({
+					scrollY: window.scrollY || document.documentElement.scrollTop || 0,
+					maxScroll: document.documentElement.scrollHeight - window.innerHeight,
+					anchorY: this.scrollAnchorY,
+					compact: this.headerCompact,
+				});
 
-				if (y <= topGuard)
+				this.scrollAnchorY = next.anchorY;
+				if (this.headerCompact !== next.compact)
 				{
-					if (this.headerCompact)
-					{
-						this.headerCompact = false;
-					}
-					this.scrollAnchorY = y;
-
-					return;
-				}
-
-				const delta = y - this.scrollAnchorY;
-				if (delta > flipThreshold && !this.headerCompact)
-				{
-					this.headerCompact = true;
-					this.scrollAnchorY = y;
-				}
-				else if (delta < -flipThreshold && this.headerCompact)
-				{
-					this.headerCompact = false;
-					this.scrollAnchorY = y;
-				}
-				else if (
-					(delta > 0 && this.headerCompact)
-					|| (delta < 0 && !this.headerCompact)
-				)
-				{
-					this.scrollAnchorY = y;
+					this.headerCompact = next.compact;
 				}
 			});
+		},
+		resolveHeaderCompact(input: HeaderCollapseInput): HeaderCollapseState
+		{
+			// A stretched rubber band reports a position outside the document, and the snap back from
+			// there reads as a scroll in the opposite direction - which is how merely reaching the end of
+			// the page used to bring the header back.
+			const maxScroll = Math.max(input.maxScroll, 0);
+			const y = Math.min(Math.max(input.scrollY, 0), maxScroll);
+
+			if (maxScroll < HEADER_MIN_SCROLLABLE || y <= HEADER_TOP_GUARD)
+			{
+				return { compact: false, anchorY: y };
+			}
+
+			const delta = y - input.anchorY;
+			if (!input.compact && delta >= HEADER_COLLAPSE_DELTA)
+			{
+				return { compact: true, anchorY: y };
+			}
+
+			if (input.compact && delta <= -HEADER_EXPAND_DELTA)
+			{
+				return { compact: false, anchorY: y };
+			}
+
+			// While the reader holds a direction the anchor travels with them, so the thresholds measure
+			// the last turn rather than the distance from wherever the last flip happened.
+			const holdsDirection = (delta > 0 && input.compact) || (delta < 0 && !input.compact);
+
+			return {
+				compact: input.compact,
+				anchorY: holdsDirection ? y : input.anchorY,
+			};
 		},
 		measureBrandMinWidth()
 		{
@@ -514,9 +634,16 @@ export const NoteLayout = {
 	template: `
 		<div
 				class="note-page"
+				data-testid="note-page-root"
 				:class="{ 'is-rail-resizing': railResizing }"
 				:style="{ '--note-sidebar-width': \`\${state.sidebarWidth}px\`, '--note-brand-width': brandWidth ? \`\${brandWidth}px\` : null, '--note-rail-width': railWidth }"
 			>
+			<a
+				class="note-page-skip-link"
+				href="#note-public-content"
+				data-testid="note-public-skip-link"
+				@click.prevent="skipToContent"
+			>{{ skipLinkLabel }}</a>
 			<!-- Everything the rail squeezes: the header shrinks with the working area rather than
 			     running above the panel, so the chat column reads as full window height. -->
 			<div class="note-page-main">
@@ -526,8 +653,13 @@ export const NoteLayout = {
 				>
 					<button
 						v-if="state.isMobile"
+						ref="mobileBurger"
 						type="button"
 						class="note-page-mobile-burger"
+						data-testid="note-page-mobile-burger"
+						:title="messages.mobileMenu"
+						:aria-label="messages.mobileMenu"
+						:aria-expanded="mobileSidebarOpen ? 'true' : 'false'"
 						@click="toggleMobileSidebar"
 					>
 						<BIcon name="menu" :size="22" />
@@ -536,6 +668,7 @@ export const NoteLayout = {
 						ref="brand"
 						type="button"
 						class="note-page-brand"
+						data-testid="note-page-brand"
 						:class="{ 'is-collapsed': state.sidebarCollapsed }"
 						:aria-label="\`\${messages.brandName}\${messages.brandSuffix} \${messages.knowledgeBase}\`"
 						@click="handleBrandClick"
@@ -551,7 +684,14 @@ export const NoteLayout = {
 						</span>
 						<span class="note-page-brand-subtitle">{{ messages.knowledgeBase }}</span>
 					</button>
-					<div id="note-page-header-slot" class="note-page-header-slot"></div>
+					<!-- The drawer stands over the header too (z-index 991 against 110), so the actions
+					     of the page cannot be pressed while it is open. The burger stays outside the
+					     slot: it is the way back out, and the focus is standing on it. -->
+					<div
+						id="note-page-header-slot"
+						class="note-page-header-slot"
+						:inert="mobileSidebarCovers"
+					></div>
 					<button
 						v-if="aiChatVisible"
 						type="button"
@@ -577,15 +717,26 @@ export const NoteLayout = {
 						:actions="actions"
 						:messages="messages"
 						:theme-actions="themeActions"
+						:inert="mobileSidebarHidden"
 					/>
-					<main class="content">
+					<main
+						class="content"
+						data-testid="note-page-content"
+						id="note-public-content"
+						tabindex="-1"
+						:inert="mobileSidebarCovers"
+					>
 						<RouterView />
 					</main>
 					<!-- Right rail slot: the document history timeline teleports here so it sits as a
 					     true sibling of \`.content\` (like \`.sidebar\` on the left), not inside the
 					     scrolling content. \`display: contents\` keeps the teleported panel itself the
 					     flex child. -->
-					<div id="note-page-history-slot" class="note-page-history-slot"></div>
+					<div
+						id="note-page-history-slot"
+						class="note-page-history-slot"
+						:inert="mobileSidebarCovers"
+					></div>
 				</div>
 			</div>
 			<!-- Rail placeholder: visible from the very first frame of opening, i.e. before the panel
@@ -611,12 +762,15 @@ export const NoteLayout = {
 				@mounted="aiChatMounted = true"
 				@geometry="aiChatGeometry = $event"
 			/>
-			<button
+			<!-- Decorative dimmer, not a control: as a button it was a nameless stop in the mobile
+			     keyboard walk. Closing from the keyboard is Escape on the open panel. -->
+			<div
 				v-if="state.isMobile && mobileSidebarOpen"
-				type="button"
 				class="note-page-mobile-backdrop"
+				data-testid="note-page-mobile-backdrop"
+				aria-hidden="true"
 				@click="closeMobileSidebar"
-			></button>
+			></div>
 		</div>
 	`,
 };

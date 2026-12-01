@@ -2,6 +2,11 @@
 
 use Bitrix\Landing\Manager;
 
+if (is_dir(__DIR__ . '/dev'))
+{
+	\Bitrix\Main\Loader::registerNamespace('Bitrix\\Landing\\Controller\\Dev', __DIR__ . '/dev');
+}
+
 $pathJS = '/bitrix/js/landing';
 $pathTemplate24 = 'templates/';
 $pathTemplate24 .= Manager::getTemplateId(
@@ -63,13 +68,11 @@ $jsConfig = [
 		'js' => [
 			$pathJS . '/ui/tool/action_dialog.js'
 		],
-		'css' => [
-			$pathCSS . '/ui/tool/action_dialog.css',
-		],
 		'rel' => [
 			'polyfill',
-			'popup',
 			'landing.loc',
+			'ui.dialogs.messagebox',
+			'ui.buttons'
 		],
 		'lang' => $pathLang . '/js/action_dialog.php'
 	],
@@ -94,6 +97,15 @@ $jsConfig = [
 	'landing_device_preview_responder' => [
 		'js' => [
 			$pathJS . '/device_preview/responder.js',
+		],
+	],
+
+	// Framework-independent responder for the sandboxed custom code frame (frame side of the bridge).
+	// No 'rel' on purpose: it must not pull main.core (runs in an opaque-origin srcdoc document).
+	// The frame gets it by direct URL, so the registration is what keeps the path a declared asset.
+	'landing_customcode_responder' => [
+		'js' => [
+			$pathJS . '/customcode/helper/responder.js',
 		],
 	],
 
@@ -272,6 +284,7 @@ $jsConfig = [
 		'js' => [
 			$pathTemplate24 . '/assets/js/helpers/gallery_cards_init.js',
 		],
+		'lang' => $pathLang . '/js/gallery.php',
 		'rel' => ['landing_core', 'landing_fancybox'],
 	],
 
@@ -286,6 +299,7 @@ $jsConfig = [
 			$pathTemplate24 . '/assets/vendor/slick-carousel/slick/slick_landing.js',
 			$pathTemplate24 . '/assets/js/components/hs.core_landing.js',
 			$pathTemplate24 . '/assets/js/components/hs.carousel.js',
+			$pathTemplate24 . '/assets/js/helpers/carousel/carousel_a11y.js',
 			$pathTemplate24 . '/assets/js/helpers/carousel/carousel_helper.js',
 			$pathTemplate24 . '/assets/js/helpers/carousel/base_carousel_init.js',
 		],
@@ -293,6 +307,7 @@ $jsConfig = [
 			$pathTemplate24 . '/assets/vendor/slick-carousel/slick/slick.css',
 			$pathTemplate24 . '/assets/vendor/slick-carousel/slick/landing-slick.css',
 		],
+		'lang' => $pathLang . '/js/carousel.php',
 		'rel' => ['landing_core','landing_jquery'],
 	],
 
@@ -351,4 +366,13 @@ $jsConfig = [
 foreach ($jsConfig as $code => $ext)
 {
 	\CJSCore::registerExt($code, $ext);
+}
+
+// E2e provisioning controllers live under dev/, which is not part of a shipped portal, so they exist only in
+// a developer checkout. Only dev/e2e is registered: the rest of dev/ holds scripts that run when included, and
+// the action resolver loads a class before any filter of a controller, so a registered script would be reachable
+// by anyone. A new controller goes to dev/e2e or to a directory of its own with its own registration.
+if (is_dir(__DIR__ . '/dev/e2e'))
+{
+	\Bitrix\Main\Loader::registerNamespace('Bitrix\\Landing\\Controller\\Dev\\E2e', __DIR__ . '/dev/e2e');
 }

@@ -1,6 +1,6 @@
-<?
+<?php
 $MESS["STAT_ACTIVITY"] = "Activité";
-$MESS["STAT_ACTIVITY_ALT"] = "nombre moyen de tous les évènements (entrée directe et retour) pour un visiteur";
+$MESS["STAT_ACTIVITY_ALT"] = "nombre moyen de tous les événements (entrée directe et retour) pour un visiteur";
 $MESS["STAT_ATTENTIVENESS"] = "Attention";
 $MESS["STAT_ATTENTIVENESS_ALT"] = "coups moyenne par session";
 $MESS["STAT_AUDIENCE"] = "Public";
@@ -10,7 +10,7 @@ $MESS["STAT_BENEFIT"] = "Bénéfice";
 $MESS["STAT_BENEFIT_ALT"] = "profit de la campagne de publicité (revenu moins les dépenses)";
 $MESS["STAT_CAMPAIGN"] = "Campagne";
 $MESS["STAT_DESCRIPTION"] = "Description";
-$MESS["STAT_EVENTS"] = "Evénements";
+$MESS["STAT_EVENTS"] = "Événements";
 $MESS["STAT_EVENTS_GROUP_BY"] = "groupe par";
 $MESS["STAT_FINANCES"] = "Finances";
 $MESS["STAT_FIND"] = "Rechercher";
@@ -26,7 +26,7 @@ $MESS["STAT_NEW_GUESTS"] = "Nouveaux visiteurs";
 $MESS["STAT_NEW_VISITORS"] = "Nouveaux visiteurs";
 $MESS["STAT_NEW_VISITORS_ALT"] = "pourcentage de visiteurs qui ont visité le site pour la première fois par rapport au nombre total de visiteurs de l'entreprise";
 $MESS["STAT_OUTPUTS"] = "Arrivée";
-$MESS["STAT_OUTPUTS_ALT"] = "montant des recettes obtenues dans le cadre de la campagne (on fait le total des montants d'argent par des évènements financiers)";
+$MESS["STAT_OUTPUTS_ALT"] = "montant des recettes obtenues dans le cadre de la campagne (on fait le total des montants d'argent par des événements financiers)";
 $MESS["STAT_PERIOD"] = "Délais";
 $MESS["STAT_PER_VISITORS"] = "de tous les visiteurs.";
 $MESS["STAT_RETURNED_VISITORS"] = "Retourné";
@@ -39,10 +39,9 @@ $MESS["STAT_SESSION_COST"] = "Coût par clic (CPC)";
 $MESS["STAT_SESSION_COST_ALT"] = "quantité moyenne de dépenses pour chaque session à l'entrée directe";
 $MESS["STAT_STRAIGHT"] = "Direct";
 $MESS["STAT_TODAY"] = "Aujourd'hui";
-$MESS["STAT_VIEW_EVENT_LIST"] = "Aller à la liste des évènements";
+$MESS["STAT_VIEW_EVENT_LIST"] = "Aller à la liste des événements";
 $MESS["STAT_VISITORS_PER_DAY"] = "Visiteurs par jour";
 $MESS["STAT_VISITORS_PER_DAY_ALT"] = "nombre moyen de visiteurs par jour";
 $MESS["STAT_VISITOR_COST"] = "Coût par visiteur";
 $MESS["STAT_VISITOR_COST_ALT"] = "les dépenses moyennes par visiteur directe succès";
 $MESS["STAT_YESTERDAY"] = "Hier";
-?>

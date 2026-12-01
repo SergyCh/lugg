@@ -68,8 +68,10 @@ class RoleManager
 	public function getRolesByCode(array $roleCodes): array
 	{
 		static $roleCache = [];
+		$languageCode = $this->languageCode;
+		$roleCache[$languageCode] ??= [];
 
-		$rolesToFetch = array_diff($roleCodes, array_keys($roleCache));
+		$rolesToFetch = array_diff($roleCodes, array_keys($roleCache[$languageCode]));
 
 		if (!empty($rolesToFetch))
 		{
@@ -100,16 +102,16 @@ class RoleManager
 
 			foreach ($fetchedRoles as $role)
 			{
-				$roleCache[$role['code']] = $role;
+				$roleCache[$languageCode][$role['code']] = $role;
 			}
 		}
 
 		$roles = [];
 		foreach ($roleCodes as $code)
 		{
-			if (isset($roleCache[$code]))
+			if (isset($roleCache[$languageCode][$code]))
 			{
-				$roles[] = $roleCache[$code];
+				$roles[] = $roleCache[$languageCode][$code];
 			}
 		}
 
@@ -139,6 +141,15 @@ class RoleManager
 		{
 			$roles = $this->getRoleRepository()->getRoleAvatars();
 			$cache->store($roles);
+		}
+
+		if (isset($roles[self::UNIVERSAL_ROLE_CODE]))
+		{
+			$universalRole = new Role([
+				'CODE' => self::UNIVERSAL_ROLE_CODE,
+				'AVATAR' => $roles[self::UNIVERSAL_ROLE_CODE],
+			]);
+			$roles[self::UNIVERSAL_ROLE_CODE] = $universalRole->getAvatar();
 		}
 
 		if (empty($roleCodes))
@@ -229,9 +240,10 @@ class RoleManager
 	}
 
 	/**
-	 * Get list of recommended roles
+	 * Get list of active recommended roles whose availability rules pass for the manager's language.
+	 * Up to $limit * 2 rows are fetched before filtering, so the result may contain more than $limit roles.
 	 *
-	 * @param int $limit
+	 * @param int $limit Negative values fall back to 10; 0 means no limit.
 	 *
 	 * @return array
 	 */
@@ -414,9 +426,9 @@ class RoleManager
 	}
 
 	/**
-	 * Save role code to recent role table.
+	 * Save role code to recent role table. The copilot_chat_mention role is not recorded.
 	 *
-	 * @param Prompt\Role $role role code.
+	 * @param Prompt\Role $role
 	 * @return void
 	 */
 	public function addRecentRole(Prompt\Role $role): void
@@ -449,7 +461,7 @@ class RoleManager
 	}
 
 	/**
-	 * Get list of recent used roles
+	 * Get list of recent used roles, newest first; the universal and copilot_assistant_chat roles are excluded.
 	 *
 	 * @return array
 	 */
@@ -493,7 +505,7 @@ class RoleManager
 	/**
 	 * Add role to favorite role table.
 	 *
-	 * @param Prompt\Role $role role code.
+	 * @param Prompt\Role $role
 	 *
 	 * @return void
 	 */
@@ -522,7 +534,7 @@ class RoleManager
 	/**
 	 * Remove role code from favorite role table.
 	 *
-	 * @param Prompt\Role $role role code.
+	 * @param Prompt\Role $role
 	 *
 	 * @return void
 	 */
@@ -618,6 +630,11 @@ class RoleManager
 	 */
 	public function getPromptsByCategoryAndRoleCodes(string $category, array $roleCodes): array
 	{
+		if (empty($roleCodes))
+		{
+			return [];
+		}
+
 		$prompts = [];
 		$roles = RoleTable::query()
 			->setSelect(['RULES', 'CODE'])

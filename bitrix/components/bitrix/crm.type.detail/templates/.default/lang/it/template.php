@@ -18,6 +18,7 @@ $MESS["CRM_TYPE_DETAIL_DELETE_CONFIRM"] = "Eliminare questa automazione Smart Pr
 $MESS["CRM_TYPE_DETAIL_FIELDS_SECTION_TITLE"] = "Campi SPA";
 $MESS["CRM_TYPE_DETAIL_FIELD_CLIENT"] = "\"Cliente\"";
 $MESS["CRM_TYPE_DETAIL_FIELD_DATES"] = "\"Data di inizio\" \"Data di fine\"";
+$MESS["CRM_TYPE_DETAIL_FIELD_DAYS_BEFORE_CLOSE"] = "Durata prevista del ciclo dell'elemento SPA, giorni";
 $MESS["CRM_TYPE_DETAIL_FIELD_MY_COMPANY"] = "\"Dettagli azienda\"";
 $MESS["CRM_TYPE_DETAIL_FIELD_OBSERVERS"] = "\"Osservatori\"";
 $MESS["CRM_TYPE_DETAIL_FIELD_RECURRING"] = "\"Elemento ricorrente\"";

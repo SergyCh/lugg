@@ -1,7 +1,9 @@
 import { Loc } from 'main.core';
+import { notify } from 'note.ui.notify';
 import { copyTextToClipboard } from '../utils/clipboard';
 import { animateCollapse, cancelCollapseAnimation } from '../utils/heading-collapse-animator';
 import { isPlainHeadingContext, resolveHeadingContainer } from '../utils/heading-slug';
+import { isMobileLayout } from '../utils/open-link';
 
 const HEADING_TAGS = { 1: 'h1', 2: 'h2', 3: 'h3', 4: 'h4' };
 const DEFAULT_LEVEL = 2;
@@ -11,12 +13,6 @@ function resolveLevel(node: Object): number
 	const level = Number(node?.attrs?.level);
 
 	return level >= 1 && level <= 4 ? level : DEFAULT_LEVEL;
-}
-
-function isMobileLayout(): boolean
-{
-	return typeof document !== 'undefined'
-		&& document.documentElement.classList.contains('note-mobile');
 }
 
 // Plain ProseMirror NodeView for headings: a wrapper around the editable heading
@@ -324,9 +320,9 @@ export class HeadingBlockNodeView
 
 		const url = `${window.location.origin}/note/document/${this.documentId}/#${slug}`;
 		void copyTextToClipboard(url).then((copied) => {
-			if (copied && window.BX?.UI?.Notification?.Center)
+			if (copied)
 			{
-				window.BX.UI.Notification.Center.notify({
+				notify({
 					content: Loc.getMessage('NOTE_EDITOR_HEADING_ANCHOR_COPIED'),
 					position: 'top-right',
 				});

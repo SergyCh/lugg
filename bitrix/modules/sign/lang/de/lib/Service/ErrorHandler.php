@@ -3,6 +3,7 @@ $MESS["SIGN_SERVICE_DEFAULT_ERROR"] = "Die Aktion kann nicht ausgeführt werden,
 $MESS["SIGN_SERVICE_DEFAULT_ERROR_WITH_CODE"] = "Aktion kann nicht ausgeführt werden. Bitte versuchen Sie es später erneut (Fehlercode: #CODE#).";
 $MESS["SIGN_SERVICE_ERROR_BLANK_DELETE_FAILED"] = "Vorlage kann nicht gelöscht werden.";
 $MESS["SIGN_SERVICE_ERROR_DELETE_DOCUMENTS_EXISTS"] = "Diese Vorlage kann nicht gelöscht werden, weil es darauf basierte Dokumente gibt.";
+$MESS["SIGN_SERVICE_ERROR_DOCUMENT_RESEND_WINDOW_EXPIRED"] = "Die Frist für den Versand einer Kopie des signierten Dokuments ist abgelaufen.";
 $MESS["SIGN_SERVICE_ERROR_DOCUMENT_SIGNING_EXPIRED"] = "Frist zum Unterschreiben des Dokuments ist abgelaufen.";
 $MESS["SIGN_SERVICE_ERROR_DOCUMENT_TO_MANY_MEMBERS"] = "Zwei unterzeichnende Parteien sind erforderlich.";
 $MESS["SIGN_SERVICE_ERROR_EMPTY_MEMBER_CHANNEL"] = "Geben Sie die Telefonnummer oder E-Mail der unterzeichnenden Partei.";
@@ -10,6 +11,7 @@ $MESS["SIGN_SERVICE_ERROR_FIELD_FILE_NOT_IMAGE"] = "Nur Bilddateien können zu d
 $MESS["SIGN_SERVICE_ERROR_FILE_TOO_BIG"] = "Maximale Dateigröße überschritten.";
 $MESS["SIGN_SERVICE_ERROR_FILE_TOO_BIG_SIZE_MSG_1"] = "Datei ist zu groß. Maximale Dateigröße kann #SIZE# MB nicht überschreiten.";
 $MESS["SIGN_SERVICE_ERROR_FILE_TO_MANY_PAGES_COUNT"] = "Maximale Anzahl an Dokumentseiten kann (#COUNT#) nicht überschreiten.";
+$MESS['SIGN_SERVICE_ERROR_FILLED_FILE_BUILD_FAILED'] = 'Die Kopie des Dokuments zur Aushändigung konnte nicht erstellt werden: Die Vorlagendatei liegt höchstwahrscheinlich nicht im DOCX-Format vor. Ein erneuter Versuch hilft nicht';
 $MESS["SIGN_SERVICE_ERROR_INCORRECT_TAX_ID"] = "Das Unternehmen mit dieser Steueridentifikationsnummer kann nicht gefunden werden. Stellen Sie sicher, dass die Steueridentifikationsnummer korrekt ist.
 ";
 $MESS["SIGN_SERVICE_ERROR_MEMBERS_NOT_READY_FOR_RESEND"] = "Dokument ist zum Senden nicht bereit.";

@@ -1,3 +1,4 @@
+import { Type } from 'main.core';
 import { PAGE_SIZE, REFRESH_DEBOUNCE_JITTER_MS, REFRESH_DEBOUNCE_MIN_MS } from '../shared/constants';
 import type { Collection, GlobalPermissions } from '../../../type';
 import type { SidebarApi } from '../../../services/sidebar-api';
@@ -197,6 +198,32 @@ export class SidebarCollectionActions
 		}
 
 		return inserted;
+	}
+
+	// The base came back out of the bin. The same command arrives twice: the global payload names the
+	// base, the collection one names the documents that came back with it. Only the first is this
+	// method's business, and it is the only one carrying a name.
+	applyCollectionRestoreFromBin(params: Object): Collection | null
+	{
+		if (!params || !Type.isString(params.name))
+		{
+			return null;
+		}
+
+		if (params.isArchived === true)
+		{
+			// An archived base comes back to /note/archive/, not to the list.
+			return null;
+		}
+
+		return this.applyCollectionRestore(params);
+	}
+
+	// The base is gone for good. It already left the list when it went to the bin, but a client that
+	// was not listening then still shows it, so the removal is repeated rather than assumed.
+	applyCollectionHardDelete(params: Object): boolean
+	{
+		return this.applyCollectionDelete(params);
 	}
 
 	applyCollectionCapabilities(params: Object): void
@@ -497,7 +524,7 @@ export class SidebarCollectionActions
 		}
 	}
 
-	async loadCollections(append: boolean = false): Promise<void>
+	async loadCollections(append: boolean = false): Promise<boolean>
 	{
 		this.#state.collectionsLoading.value = true;
 
@@ -516,10 +543,14 @@ export class SidebarCollectionActions
 			);
 			this.#state.collectionsCursor.value = response.nextCursor;
 			this.#state.collectionsHasNextPage.value = response.hasNextPage;
+
+			return true;
 		}
 		catch (error)
 		{
 			this.#setError(error?.message || 'Collections loading failed');
+
+			return false;
 		}
 		finally
 		{

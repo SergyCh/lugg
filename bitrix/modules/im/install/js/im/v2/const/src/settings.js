@@ -13,11 +13,20 @@ export const Settings = Object.freeze({
 		enableMail: 'notifySchemeSendEmail',
 		enablePush: 'notifySchemeSendPush',
 	},
+	sound: {
+		general: 'soundVolumeGeneral',
+		messages: 'soundVolumeMessages',
+		notifications: 'soundVolumeNotifications',
+		calls: 'soundVolumeCalls',
+		service: 'soundVolumeService',
+		muted: 'soundMuted',
+	},
 	hotkey: {
 		sendByEnter: 'sendByEnter',
 	},
 	message: {
 		bigSmiles: 'enableBigSmile',
+		defaultReaction: 'defaultReaction',
 	},
 	recent: {
 		showBirthday: 'viewBirthday',
@@ -35,6 +44,7 @@ export const Settings = Object.freeze({
 
 export const SettingsSection = Object.freeze({
 	appearance: 'appearance',
+	sound: 'sound',
 	notification: 'notification',
 	hotkey: 'hotkey',
 	message: 'message',
@@ -79,6 +89,12 @@ export type RawSettings = {
 	privacyProfile: string,
 	privacySearch: string,
 	sendByEnter: boolean,
+	soundMuted: boolean,
+	soundVolumeCalls: number | string,
+	soundVolumeGeneral: number | string,
+	soundVolumeMessages: number | string,
+	soundVolumeNotifications: number | string,
+	soundVolumeService: number | string,
 	sshNotify: boolean,
 	status: string,
 	trackStatus: string,
@@ -87,6 +103,7 @@ export type RawSettings = {
 	viewGroup: boolean,
 	viewLastMessage: boolean,
 	viewOffline: boolean,
+	defaultReaction: string,
 };
 
 export type RawNotificationSettingsBlock = {

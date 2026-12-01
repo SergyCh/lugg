@@ -25,6 +25,7 @@ $MESS["BPCGHLP_PROP_INTERNALSELECT_1"] = "Прив'язка до списків 
 $MESS["BPCGHLP_PROP_SELECT"] = "Список";
 $MESS["BPCGHLP_PROP_STRING"] = "Рядок";
 $MESS["BPCGHLP_PROP_TEXT"] = "Багаторядковий текст";
+$MESS["BPCGHLP_PROP_TIME"] = "Час";
 $MESS["BPCGHLP_PROP_USER"] = "Користувач";
 $MESS["BPCGHLP_SEC1"] = "секунду";
 $MESS["BPCGHLP_SEC2"] = "секунди";

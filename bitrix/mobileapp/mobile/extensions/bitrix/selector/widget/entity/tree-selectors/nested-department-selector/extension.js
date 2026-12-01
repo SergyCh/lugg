@@ -10,6 +10,7 @@ jn.define('selector/widget/entity/tree-selectors/nested-department-selector', (r
 	const { Navigator } = require('selector/widget/entity/tree-selectors/shared/navigator');
 	const { Color } = require('tokens');
 
+	/** @type {NestedDepartmentSelectorTabConfig} */
 	const SCOPES = {
 		[ScopesIds.RECENT]: {
 			id: ScopesIds.RECENT,
@@ -19,55 +20,28 @@ jn.define('selector/widget/entity/tree-selectors/nested-department-selector', (r
 			id: ScopesIds.DEPARTMENT,
 			title: Loc.getMessage('NESTED_DEPARTMENT_PROVIDER_DEPARTMENTS'),
 		},
+		[ScopesIds.TEAM]: {
+			id: ScopesIds.TEAM,
+			title: Loc.getMessage('NESTED_DEPARTMENT_SELECTOR_TEAMS'),
+		},
 		[ScopesIds.PROJECT]: {
 			id: ScopesIds.PROJECT,
 			title: Loc.getMessage('NESTED_DEPARTMENT_PROVIDER_GROUPS'),
 		},
 	};
+	const SUBORDINATE_DEPARTMENTS_ROOT = 'subordinate-departments-root';
+	const TEAMS_ROOT = 'teams-root';
 
-	/**
-	 * @class NestedDepartmentSelector
-	 */
 	class NestedDepartmentSelector extends BaseTreeSelector
 	{
 		/**
-		 * @typedef {Object} Events
-		 * @property {Function} onClose - Handler for the close event.
-		 *
-		 * @typedef {Object} CreateOptions
-		 * @property {boolean} enableCreation - Whether creation is enabled.
-		 *
-		 * @typedef {Object} SelectOptions
-		 * @property {boolean} canUnselectLast - Whether the last item can be unselected.
-		 * @property {boolean} singleEntityByType - Whether a single entity by type is allowed.
-		 *
-		 * @typedef {Object} ProviderOptions
-		 * @property {boolean} useLettersForEmptyAvatar - Whether to use letters for empty avatars.
-		 * @property {boolean} allowFlatDepartments - Whether flat departments are allowed.
-		 * @property {boolean} allowSelectRootDepartment - Whether selecting the root department is allowed.
-		 * @property {boolean} addMetaUser - Whether to add a meta user.
-		 *
-		 * @typedef {Object} Provider
-		 * @property {string} context - Context for the provider.
-		 * @property {ProviderOptions} options - Options for the provider.
-		 *
-		 * @typedef {Object} Options
-		 * @property {Array|null} initSelectedIds - Initial selected IDs.
-		 * @property {Array|null} undeselectableIds - IDs that can't be unselected.
-		 * @property {WidgetParams} widgetParams - Widget parameters.
-		 * @property {boolean} allowMultipleSelection - Whether multiple selection is allowed.
-		 * @property {boolean} closeOnSelect - Whether to close on select.
-		 * @property {Events} events - Event handlers.
-		 * @property {CreateOptions} createOptions - Options for creation.
-		 * @property {SelectOptions} selectOptions - Options for selection.
-		 * @property {boolean} canUseRecent - Whether recent items can be used.
-		 * @property {Provider} provider - Provider settings.
+		 * @param {NestedDepartmentSelectorOptions} options
 		 */
-		constructor(options = {})
+		constructor(options)
 		{
 			super(options);
 
-			this.createNavigator();
+			this.navigators = new Map([[ScopesIds.DEPARTMENT, this.navigator]]);
 
 			this.entity.addEvents({
 				onScopeChanged: this.#onScopeChanged,
@@ -78,21 +52,50 @@ jn.define('selector/widget/entity/tree-selectors/nested-department-selector', (r
 			this.tabConfig = this.createTabConfig(options.customTabsConfig);
 		}
 
+		/** @return {boolean} */
 		hasDepartmentScope()
 		{
 			return Object.prototype.hasOwnProperty.call(this.tabConfig, ScopesIds.DEPARTMENT);
 		}
 
+		hasTeamScope()
+		{
+			return Object.prototype.hasOwnProperty.call(this.tabConfig, ScopesIds.TEAM);
+		}
+
+		/** @return {typeof NestedDepartmentSelectorEntity} */
 		getEntity()
 		{
 			return NestedDepartmentSelectorEntity;
 		}
 
+		/** @return {string} */
 		getNodeEntityId()
 		{
-			return 'department';
+			return this.#getProvider().getNodeEntityId(this.#getStructuralScopeId());
 		}
 
+		getNavigator(scopeId = this.#getStructuralScopeId())
+		{
+			if (!this.navigators)
+			{
+				return this.navigator;
+			}
+
+			if (!this.navigators.has(scopeId))
+			{
+				this.navigators.set(scopeId, new Navigator({ onCurrentNodeChanged: this.onNodeChanged }));
+			}
+
+			this.navigator = this.navigators.get(scopeId);
+
+			return this.navigator;
+		}
+
+		/**
+		 * @param {NestedDepartmentSelectorOptions} options
+		 * @return {NestedDepartmentSelectorPreparedOptions}
+		 */
 		prepareOptions(options)
 		{
 			return {
@@ -101,6 +104,10 @@ jn.define('selector/widget/entity/tree-selectors/nested-department-selector', (r
 			};
 		}
 
+		/**
+		 * @param {NestedDepartmentSelectorOptions} options
+		 * @return {NestedDepartmentSelectorOptions['provider']}
+		 */
 		prepareProvider(options)
 		{
 			const provider = { ...options.provider };
@@ -120,6 +127,10 @@ jn.define('selector/widget/entity/tree-selectors/nested-department-selector', (r
 			};
 		}
 
+		/**
+		 * @param {NestedDepartmentSelectorOptions} options
+		 * @return {NestedDepartmentSelectorSearchOptions}
+		 */
 		prepareSearchOptions(options)
 		{
 			return {
@@ -129,15 +140,21 @@ jn.define('selector/widget/entity/tree-selectors/nested-department-selector', (r
 			};
 		}
 
+		/** @return {Array<Record<string, unknown>>} */
 		getExternalLeftButtons()
 		{
 			return Type.isArrayFilled(this.options?.leftButtons) ? this.options?.leftButtons : [];
 		}
 
+		/** @return {NestedDepartmentSelectorScopeId} */
 		getCurrentScopeId = () => {
 			return this.scopeId || {};
 		};
 
+		/**
+		 * @param {Array<string>|null} customTabsConfig
+		 * @return {NestedDepartmentSelectorTabConfig}
+		 */
 		createTabConfig(customTabsConfig = null)
 		{
 			const defaultTabs = {
@@ -161,6 +178,7 @@ jn.define('selector/widget/entity/tree-selectors/nested-department-selector', (r
 			return defaultTabs;
 		}
 
+		/** @return {Array<NestedDepartmentSelectorScope>} */
 		#getScopes()
 		{
 			return Object.entries(this.tabConfig)
@@ -168,24 +186,116 @@ jn.define('selector/widget/entity/tree-selectors/nested-department-selector', (r
 			;
 		}
 
+		/**
+		 * @param {Array<NestedDepartmentSelectorTreeItem>} items
+		 * @return {void}
+		 */
 		#onInitialItemsLoad = (items) => {
-			this.setTitle(
-				this.recentTitle,
-			);
+			this.setTitle(this.recentTitle);
 
-			if (this.hasDepartmentScope())
+			this.#initializeDepartmentNavigator(items);
+
+			if (this.hasTeamScope())
 			{
-				const rootDepartment = items.find(({ entityId }) => entityId === this.getNodeEntityId());
-
-				this.getNavigator().init(rootDepartment);
+				this.#initializeTeamNavigator(items);
 			}
 		};
 
+		#initializeDepartmentNavigator(items)
+		{
+			const nodeEntityId = this.#getProvider().getNodeEntityId(ScopesIds.DEPARTMENT);
+			const navigator = this.getNavigator(ScopesIds.DEPARTMENT);
+			if (this.hasDepartmentScope() && this.#getProvider().getOptions().onlyManagedHierarchy)
+			{
+				const rootDepartments = items.filter(({ entityId }) => entityId === nodeEntityId);
+
+				if (rootDepartments.length === 1)
+				{
+					navigator.init(rootDepartments[0]);
+				}
+				else if (rootDepartments.length > 1)
+				{
+					const rootDepartment = {
+						id: SUBORDINATE_DEPARTMENTS_ROOT,
+						entityId: nodeEntityId,
+						title: Loc.getMessage('NESTED_DEPARTMENT_SELECTOR_MY_DEPARTMENTS'),
+					};
+
+					navigator.init(rootDepartment);
+					navigator.setChildren({
+						id: rootDepartment.id,
+						entityId: rootDepartment.entityId,
+						children: rootDepartments.map((department) => ({ ...department, type: 'button' })),
+					});
+				}
+			}
+			else
+			{
+				const rootDepartment = this.#getProvider().getDepartmentRoot(items, nodeEntityId);
+				if (rootDepartment)
+				{
+					navigator.init(rootDepartment);
+					this.setInitialRootChildren(rootDepartment);
+				}
+			}
+		}
+
+		#initializeTeamNavigator(items)
+		{
+			const nodeEntityId = this.#getProvider().getNodeEntityId(ScopesIds.TEAM);
+			const rootTeams = items.filter(({ entityId }) => entityId === nodeEntityId);
+			if (rootTeams.length === 0)
+			{
+				return;
+			}
+
+			const navigator = this.getNavigator(ScopesIds.TEAM);
+			const root = {
+				id: TEAMS_ROOT,
+				entityId: nodeEntityId,
+				title: SCOPES[ScopesIds.TEAM].title,
+			};
+
+			navigator.init(root);
+			navigator.setChildren({
+				...root,
+				children: rootTeams.map((team) => ({ ...team, type: 'button' })),
+			});
+		}
+
+		/**
+		 * @param {NestedDepartmentSelectorTreeItem} rootDepartment
+		 * @return {void}
+		 */
+		setInitialRootChildren(rootDepartment)
+		{
+			const provider = this.getSelector().getProvider();
+			if (!provider.isRestrictedVirtualRoot?.(rootDepartment))
+			{
+				return;
+			}
+
+			this.getNavigator(ScopesIds.DEPARTMENT).setChildren({
+				id: rootDepartment.id,
+				entityId: rootDepartment.entityId,
+				children: provider.getRestrictedVirtualRootChildren?.() ?? [],
+			});
+		}
+
+		/**
+		 * @param {Array<NestedDepartmentSelectorTreeItem>} items
+		 * @return {void}
+		 */
 		#onItemsLoadedFromServer = (items) => {
 			let scopes = null;
 			if (items.some(({ entityId }) => entityId === this.getNodeEntityId() || this.options.customTabsConfig))
 			{
-				scopes = this.#getScopes();
+				scopes = this.#getScopes().filter(({ id }) => (
+					id !== ScopesIds.TEAM
+					|| items.some(({ entityId }) => (
+						entityId === this.#getProvider().getNodeEntityId(ScopesIds.TEAM)
+					))
+				));
 			}
 			else
 			{
@@ -197,10 +307,14 @@ jn.define('selector/widget/entity/tree-selectors/nested-department-selector', (r
 			this.getSelector().getWidget()?.setScopes(scopes);
 		};
 
+		/**
+		 * @param {NestedDepartmentSelectorScopeChangeParams} params
+		 * @return {void}
+		 */
 		#onScopeChanged = ({ text, scope, shouldResetSearch = true }) => {
 			this.scopeId = scope.id;
 
-			if (this.hasDepartmentScope())
+			if (scope.id === ScopesIds.DEPARTMENT || scope.id === ScopesIds.TEAM)
 			{
 				const navigator = this.getNavigator();
 
@@ -217,10 +331,15 @@ jn.define('selector/widget/entity/tree-selectors/nested-department-selector', (r
 			this.#setItemsByScope({ text, scope });
 		};
 
+		/**
+		 * @param {NestedDepartmentSelectorScopeChangeParams} params
+		 * @return {void}
+		 */
 		#setItemsByScope = ({ text, scope }) => {
 			const scopeHandlers = {
 				[ScopesIds.RECENT]: () => this.recentTitle,
-				[ScopesIds.DEPARTMENT]: () => this.getNavigator().getCurrentNode().title,
+				[ScopesIds.DEPARTMENT]: () => this.getNavigator().getCurrentNode()?.title ?? '',
+				[ScopesIds.TEAM]: () => this.getNavigator().getCurrentNode()?.title ?? '',
 				[ScopesIds.PROJECT]: () => '',
 			};
 
@@ -235,14 +354,22 @@ jn.define('selector/widget/entity/tree-selectors/nested-department-selector', (r
 				.catch(console.error);
 		};
 
+		/**
+		 * @param {NestedDepartmentSelectorSearchQueryData} data
+		 * @return {void}
+		 */
 		#onSearch = ({ text }) => {
 			this.setTitle(
 				Loc.getMessage('NESTED_DEPARTMENT_SELECTOR_SEARCH_TITLE'),
 			);
 
-			this.getSelector().getProvider().doSearch(text);
+			this.#getProvider().doSearch(text);
 		};
 
+		/**
+		 * @param {NestedDepartmentSelectorSearchCancelledData} data
+		 * @return {void}
+		 */
 		#onSearchCancelled = ({ scope }) => {
 			this.resetSearch();
 
@@ -260,16 +387,24 @@ jn.define('selector/widget/entity/tree-selectors/nested-department-selector', (r
 			this.#setItemsByScope({ scope });
 		};
 
+		/** @return {Array<NestedDepartmentSelectorTreeItem>} */
 		getServiceElements()
 		{
-			const {
-				allowFlatDepartments,
-				allowSelectRootDepartment,
-			} = this.getSelector().getProvider().getOptions();
-
+			const rootNode = this.getNavigator().getRootNode();
 			const currentNode = this.getNavigator().getCurrentNode();
-			const shouldRenderDepartmentItem = allowSelectRootDepartment
-				|| this.getNavigator().getRootNode() !== currentNode;
+			const provider = this.#getProvider();
+			if (
+				provider.isRestrictedVirtualRoot?.(currentNode)
+				|| currentNode?.id === SUBORDINATE_DEPARTMENTS_ROOT
+				|| currentNode?.id === TEAMS_ROOT
+			)
+			{
+				return [];
+			}
+
+			const { allowSelectRootDepartment, allowFlatDepartments } = provider.getOptions();
+			const shouldRenderDepartmentItem = allowSelectRootDepartment || rootNode !== currentNode;
+			const shouldRenderTeamItem = this.getCurrentScopeId() === ScopesIds.TEAM && rootNode !== currentNode;
 
 			const commonParams = {
 				type: 'selectable',
@@ -293,6 +428,11 @@ jn.define('selector/widget/entity/tree-selectors/nested-department-selector', (r
 			};
 
 			return [
+				shouldRenderTeamItem && {
+					...currentNode,
+					shortTitle: currentNode.title,
+					...commonParams,
+				},
 				this.getCurrentScopeId() === ScopesIds.DEPARTMENT && shouldRenderDepartmentItem && {
 					...currentNode,
 					title: Loc.getMessage('NESTED_DEPARTMENT_PROVIDER_ALL_USERS_AND_SUBDEPARTMENTS'),
@@ -311,12 +451,50 @@ jn.define('selector/widget/entity/tree-selectors/nested-department-selector', (r
 			].filter(Boolean);
 		}
 
+		async getOrLoadNodeChildren(node)
+		{
+			if (node.id !== SUBORDINATE_DEPARTMENTS_ROOT && node.id !== TEAMS_ROOT)
+			{
+				return super.getOrLoadNodeChildren(node);
+			}
+
+			const navigator = this.getNavigator();
+			const children = navigator.getChildren(node);
+			if (children)
+			{
+				return children;
+			}
+
+			this.getSelector().setItems([this.getLoadingItem()]);
+
+			const { data: { dialog } } = await this.#getProvider().fetchItemsFromServer();
+			const departments = dialog.items
+				.filter(({ entityId }) => entityId === this.getNodeEntityId())
+				.map((department) => ({ ...department, type: 'button' }))
+			;
+
+			navigator.setChildren({
+				id: node.id,
+				entityId: node.entityId,
+				children: departments,
+			});
+
+			return departments;
+		}
+
+		/** @return {Promise<Array<NestedDepartmentSelectorTreeItem>>} */
 		async #getItemsByScope()
 		{
-			const provider = this.getSelector().getProvider();
+			const provider = this.#getProvider();
 
 			const scopeHandlers = {
 				[ScopesIds.DEPARTMENT]: async () => {
+					const navigator = this.getNavigator();
+					const children = await this.getOrLoadNodeChildren(navigator.getCurrentNode());
+
+					return this.getPreparedItems(children);
+				},
+				[ScopesIds.TEAM]: async () => {
 					const navigator = this.getNavigator();
 					const children = await this.getOrLoadNodeChildren(navigator.getCurrentNode());
 
@@ -336,6 +514,16 @@ jn.define('selector/widget/entity/tree-selectors/nested-department-selector', (r
 			const handler = scopeHandlers[currentScopeId];
 
 			return handler ? handler() : [];
+		}
+
+		#getProvider()
+		{
+			return this.getSelector().getProvider();
+		}
+
+		#getStructuralScopeId()
+		{
+			return this.getCurrentScopeId() === ScopesIds.TEAM ? ScopesIds.TEAM : ScopesIds.DEPARTMENT;
 		}
 	}
 

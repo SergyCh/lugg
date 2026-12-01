@@ -30,4 +30,6 @@ $MESS["TASKS_LIST_GROUP_ACTION_ADD_AUDITOR"] = "Добавить наблюда�
 $MESS["TASKS_LIST_GROUP_ACTION_ADD_ACCOMPLICE"] = "Добавить соисполнителя";
 $MESS["TASKS_LIST_GROUP_ACTION_SET_GROUP"] = "Добавить в проект";
 $MESS["TASKS_LIST_GROUP_ACTION_SET_FLOW"] = "Добавить в поток";
+$MESS["TASKS_LIST_GROUP_ACTION_BIND_CRM"] = "Привязать к элементу CRM";
 $MESS["TASKS_LIST_GROUP_ACTION_SET_COLLAB"] = "Добавить в коллабу";
+

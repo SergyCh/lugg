@@ -1,10 +1,10 @@
-import { Type, Loc, Dom } from 'main.core';
+import { Type, Loc, Dom, Event } from 'main.core';
 import {BaseEvent} from 'main.core.events';
 import {Loader} from 'main.loader';
 import {Menu} from 'main.popup';
 import { sendData } from 'ui.analytics';
 
-import {MessageBox} from 'ui.dialogs.messagebox';
+import {MessageBox, MessageBoxButtons} from 'ui.dialogs.messagebox';
 
 import {ShortView} from 'ui.short-view';
 
@@ -43,14 +43,26 @@ import {EntityCounters} from '../../counters/entity.counters';
 import {FilterHandler} from '../../utility/filter.handler';
 import {Input} from '../../utility/input';
 import {TagSearcher} from '../../utility/tag.searcher';
+import {
+	getEpicClearedAnnouncement,
+	getEpicSetAnnouncement,
+	getTagAddedAnnouncement,
+	getTagRemovedAnnouncement,
+} from '../../utility/tag.searcher.messages';
 import {Decomposition} from '../../utility/decomposition';
 import {Tool} from '../../utility/tool';
+import {ActionPanelDialogStateEvent} from '../../utility/action.panel.dialog.state';
+import {ActionPanelDialogLifecycle, isSurfaceReleasedBy} from '../../utility/action.panel.dialog.lifecycle';
+import {ActionPanelGroupActionRegistry} from '../../utility/action.panel.group.action.registry';
+import {ActionPanelAnnouncementSession} from '../../utility/action.panel.announcement.session';
 
 import type {EpicType} from '../../item/task/epic';
 import type {ResponsibleType} from '../../item/task/responsible';
 
 import type {ShowLinkedTasksResponse} from '../../response';
 import { PullTag } from '../../pull/pull.tag';
+
+import '../../css/plan.a11y.css';
 
 type Params = {
 	pathToTask: string,
@@ -167,8 +179,11 @@ export class Plan extends View
 			requestSender: this.requestSender,
 			planBuilder: this.planBuilder,
 			entityStorage: this.entityStorage,
-			entityCounters: this.entityCounters
+			entityCounters: this.entityCounters,
+			groupId: this.groupId
 		});
+		this.isItemOrderSaving = false;
+		this.itemOrderSavePromise = null;
 
 		this.itemDesigner = new ItemDesigner({
 			requestSender: this.requestSender,
@@ -180,7 +195,8 @@ export class Plan extends View
 			requestSender: this.requestSender,
 			entityStorage: this.entityStorage,
 			planBuilder: this.planBuilder,
-			pageSize: this.pageSize
+			pageSize: this.pageSize,
+			cancelGroupActions: this.cancelGroupActions.bind(this)
 		});
 
 		this.epic = new Epic({
@@ -203,6 +219,7 @@ export class Plan extends View
 		});
 		this.pullItem = new PullItem({
 			requestSender: this.requestSender,
+			planBuilder: this.planBuilder,
 			entityStorage: this.entityStorage,
 			entityCounters: this.entityCounters,
 			tagSearcher: this.tagSearcher,
@@ -226,6 +243,17 @@ export class Plan extends View
 		this.input.subscribe('remove', this.onRemoveInput.bind(this));
 
 		this.actionPanel = null;
+		this.actionPanelDialogLifecycle = new ActionPanelDialogLifecycle();
+		this.tagGroupActions = new ActionPanelGroupActionRegistry();
+		this.epicGroupActions = new ActionPanelGroupActionRegistry();
+		this.actionPanelAnnouncements = new ActionPanelAnnouncementSession(
+			() => new BX.UI.Accessibility.LiveAnnouncer(),
+		);
+		this.tagSearcher.subscribe(
+			ActionPanelDialogStateEvent,
+			this.onActionPanelDialogStateChange.bind(this),
+		);
+
 		this.responsibleDialog = null;
 
 		this.bindHandlers();
@@ -349,6 +377,7 @@ export class Plan extends View
 		this.entityStorage.getBacklog().subscribe('itemsScroll', this.onActionPanelScroll.bind(this));
 		this.entityStorage.getBacklog().subscribe('showBlank', this.onShowBlank.bind(this));
 		this.entityStorage.getBacklog().subscribe('deactivateGroupMode', this.onDeactivateGroupMode.bind(this));
+		this.entityStorage.getBacklog().subscribe('a11yAnnounce', this.onA11yAnnounce.bind(this));
 
 		this.entityStorage.getSprints().forEach((sprint) => this.subscribeToSprint(sprint));
 
@@ -361,9 +390,20 @@ export class Plan extends View
 				this.searchItems.stop();
 			}
 		});
+		this.itemMover.subscribe('a11yAnnounce', this.onA11yAnnounce.bind(this));
+		this.itemMover.subscribe('itemPositionChanged', this.onItemPositionChanged.bind(this));
+		this.tagSearcher.subscribe('a11yAnnounce', this.onA11yAnnounce.bind(this));
 
-		document.onkeydown = this.onDocumentKeyDown.bind(this);
-		document.onclick = this.onDocumentClick.bind(this);
+		// the handlers outlive every dialog: an answer is routed to its own group action by the
+		// lifecycle id it carries, whichever dialog is open by the time it arrives
+		this.tagSearcher.subscribe('attachTagToTask', this.onAttachTagToTask.bind(this));
+		this.tagSearcher.subscribe('deAttachTagToTask', this.onDeAttachTagToTask.bind(this));
+		this.tagSearcher.subscribe('hideTagDialog', this.onHideTagDialog.bind(this));
+		this.tagSearcher.subscribe('updateItemEpic', this.onUpdateItemEpic.bind(this));
+		this.tagSearcher.subscribe('hideEpicDialog', this.onHideEpicDialog.bind(this));
+
+		Event.bind(document, 'keydown', this.onDocumentKeyDown.bind(this));
+		Event.bind(document, 'click', this.onDocumentClick.bind(this));
 	}
 
 	subscribeToSprint(sprint: Sprint)
@@ -399,18 +439,36 @@ export class Plan extends View
 		sprint.subscribe('showDropzone', this.onShowDropZone.bind(this));
 		sprint.subscribe('toggleVisibilityContent', this.onToggleVisibilityContent.bind(this));
 		sprint.subscribe('deactivateGroupMode', this.onDeactivateGroupMode.bind(this));
+		sprint.subscribe('a11yAnnounce', this.onA11yAnnounce.bind(this));
 	}
 
-	showErrorAlert(message: string)
+	onA11yAnnounce(baseEvent: BaseEvent)
 	{
-		MessageBox.alert(message, Loc.getMessage('TASKS_SCRUM_ERROR_TITLE_POPUP'));
+		const announcement = baseEvent.getData();
+
+		if (!Type.isPlainObject(announcement) || !Type.isStringFilled(announcement.message))
+		{
+			return;
+		}
+
+		BX.UI.Accessibility.LiveAnnouncer.announce(announcement.message, announcement.politeness);
+	}
+
+	showErrorAlert(message: string): MessageBox
+	{
+		return MessageBox.alert(message, Loc.getMessage('TASKS_SCRUM_ERROR_TITLE_POPUP'));
 	}
 
 	onDocumentKeyDown(event)
 	{
 		event = event || window.event;
 
-		if (this.searchItems.isActive())
+		if (this.moveItemByArrow(event))
+		{
+			return;
+		}
+
+		if (this.searchItems.isActive() && !event.defaultPrevented && !this.isCaretInTextField(event.target))
 		{
 			if (event.key === 'ArrowUp' || event.key === 'ArrowLeft')
 			{
@@ -429,36 +487,141 @@ export class Plan extends View
 
 		if (event.key === 'Escape')
 		{
-			let prevented = false;
-
-			if (this.searchItems.isActive())
-			{
-				prevented = true;
-
-				this.searchItems.stop();
-			}
-
-			if (this.actionPanel)
-			{
-				prevented = true;
-
-				this.destroyActionPanel();
-
-				this.entityStorage.getAllEntities()
-					.forEach((entity: Entity) => {
-						entity.deactivateGroupMode();
-					})
-				;
-			}
-
-			if (prevented)
-			{
-				event.stopImmediatePropagation();
-			}
+			this.onEscape(event);
 		}
 	}
 
-	onDocumentClick(event)
+	moveItemByArrow(event): boolean
+	{
+		if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')
+		{
+			return false;
+		}
+
+		if (event.defaultPrevented)
+		{
+			return false;
+		}
+
+		if (!this.actionPanel || !this.actionPanel.hasFocusInside())
+		{
+			return false;
+		}
+
+		const item = this.actionPanel.getItem();
+
+		event.preventDefault();
+		if (event.repeat || this.isItemOrderSaving)
+		{
+			return true;
+		}
+
+		if (!item.isMovable())
+		{
+			return true;
+		}
+
+		this.isItemOrderSaving = true;
+
+		let savePromise;
+
+		if (event.key === 'ArrowUp')
+		{
+			savePromise = this.itemMover.moveItemOnePositionUp(item);
+		}
+		else
+		{
+			savePromise = this.itemMover.moveItemOnePositionDown(item);
+		}
+
+		if (!savePromise)
+		{
+			this.isItemOrderSaving = false;
+
+			return true;
+		}
+
+		this.itemOrderSavePromise = savePromise;
+		savePromise
+			.finally(() => {
+				if (this.itemOrderSavePromise === savePromise)
+				{
+					this.itemOrderSavePromise = null;
+					this.isItemOrderSaving = false;
+				}
+			})
+			.catch(() => {})
+		;
+
+		return true;
+	}
+
+	onEscape(event)
+	{
+		// the tag and epic selectors are closed by main.popup itself, on keyup by closeByEsc,
+		// so this step of the ladder only keeps the key press away from the action panel
+		if (this.tagSearcher.hasActionPanelDialog())
+		{
+			event.stopImmediatePropagation();
+
+			return;
+		}
+
+		if (this.isFocusInsidePopup())
+		{
+			return;
+		}
+
+		if (this.itemMover.hasActionPanelDialog())
+		{
+			this.itemMover.closeActionPanelDialogs();
+
+			event.stopImmediatePropagation();
+
+			return;
+		}
+
+		if (this.actionPanel)
+		{
+			this.destroyActionPanel();
+
+			this.entityStorage.getAllEntities()
+				.forEach((entity: Entity) => {
+					entity.deactivateGroupMode();
+				})
+			;
+
+			event.stopImmediatePropagation();
+
+			return;
+		}
+
+		if (this.searchItems.isActive())
+		{
+			this.searchItems.stop();
+
+			event.stopImmediatePropagation();
+		}
+	}
+
+	isCaretInTextField(target: EventTarget): boolean
+	{
+		if (!Type.isElementNode(target))
+		{
+			return false;
+		}
+
+		return (target.matches('input, textarea') || target.isContentEditable);
+	}
+
+	isFocusInsidePopup(): boolean
+	{
+		const activeElement = document.activeElement;
+
+		return Boolean(Type.isElementNode(activeElement) && activeElement.closest('.popup-window'));
+	}
+
+	onDocumentClick(event: MouseEvent)
 	{
 		event = event || window.event;
 
@@ -467,7 +630,7 @@ export class Plan extends View
 			this.searchItems.stop();
 		}
 
-		if (this.diskManager && !this.diskManager.isClickInside(event.target))
+		if (this.diskManager && !this.diskManager.isClickInside(event))
 		{
 			this.diskManager.closeAttachmentMenu();
 			this.diskManager = null;
@@ -490,15 +653,16 @@ export class Plan extends View
 	onShowSprintInput(baseEvent: BaseEvent)
 	{
 		const sprint: Sprint = baseEvent.getTarget();
+		const focusOrigin = document.documentElement.dataset.inputModality;
 
 		if (sprint.isHideContent())
 		{
-			sprint.subscribeOnce('toggleVisibilityContent', this.showInput.bind(this, sprint));
+			sprint.subscribeOnce('toggleVisibilityContent', () => this.showInput(sprint, null, focusOrigin));
 			sprint.toggleVisibilityContent(sprint.getContentContainer());
 		}
 		else
 		{
-			this.showInput(sprint);
+			this.showInput(sprint, null, focusOrigin);
 		}
 	}
 
@@ -524,7 +688,7 @@ export class Plan extends View
 
 	onCreateSprint()
 	{
-		this.planBuilder.createSprint();
+		this.planBuilder.createSprint().catch(() => {});
 	}
 
 	onRenderInput(baseEvent: BaseEvent)
@@ -589,6 +753,35 @@ export class Plan extends View
 		}
 
 		entity.adjustListItemsWidth();
+
+		this.#restoreFocusLostWithInput(entity);
+	}
+
+	#restoreFocusLostWithInput(entity: Entity)
+	{
+		setTimeout(() => this.#restoreFocusIfLost(entity), 0);
+	}
+
+	#restoreFocusAfterDialog(entity: Entity, messageBox: MessageBox)
+	{
+		messageBox.getPopupWindow().subscribeOnce('onAfterClose', () => {
+			setTimeout(() => this.#restoreFocusIfLost(entity), 0);
+		});
+	}
+
+	#restoreFocusIfLost(entity: Entity)
+	{
+		if (document.activeElement !== document.body)
+		{
+			return;
+		}
+
+		const fallbackNode = entity.getFocusFallbackNode();
+
+		if (fallbackNode)
+		{
+			entity.focusProgrammatically(fallbackNode);
+		}
 	}
 
 	onCreateTaskItem(baseEvent: BaseEvent)
@@ -605,7 +798,9 @@ export class Plan extends View
 		}
 		catch (error)
 		{
-			this.showErrorAlert(error.message);
+			entity.moveFocusOutOf(input.getNode());
+
+			this.#restoreFocusAfterDialog(entity, this.showErrorAlert(error.message));
 
 			input.removeYourself();
 
@@ -680,6 +875,11 @@ export class Plan extends View
 		this.sendRequestToCreateTask(entity, newItem).then((response) => {
 
 			this.fillItemAfterCreation(newItem, response.data);
+
+			if (!newItem.isSubTask())
+			{
+				entity.adjustNumberTasks(1);
+			}
 
 			entity.setItem(newItem);
 
@@ -811,10 +1011,10 @@ export class Plan extends View
 			views: this.views
 		});
 
-		sprintSidePanel.showStartForm(sprint);
+		sprintSidePanel.showStartForm(sprint, baseEvent.getData());
 	}
 
-	onCompleteSprint()
+	onCompleteSprint(baseEvent: BaseEvent)
 	{
 		const sprintSidePanel = new SprintSidePanel({
 			sidePanel: this.sidePanel,
@@ -822,7 +1022,7 @@ export class Plan extends View
 			views: this.views,
 		});
 
-		sprintSidePanel.showCompletionForm();
+		sprintSidePanel.showCompletionForm(baseEvent.getData());
 
 		sprintSidePanel.subscribe('showTask', (innerBaseEvent: BaseEvent) => {
 			const path = BX.Uri.addParam(this.getPathToTask().replace('#task_id#', innerBaseEvent.getData()), {
@@ -984,7 +1184,9 @@ export class Plan extends View
 		this.sprintAddMenu = new Menu({
 			id: 'tasks-scrum-sprint-add-menu',
 			bindElement: button,
+			ariaLabel: Loc.getMessage('TASKS_SCRUM_SPRINT_HEADER_INFO_ADD_BUTTON'),
 			closeByEsc : true,
+			focusTrap: true,
 			angle: {
 				position: 'top',
 				offset: 78
@@ -995,14 +1197,14 @@ export class Plan extends View
 		this.sprintAddMenu.addMenuItem({
 			text: Loc.getMessage('TASKS_SCRUM_BACKLOG_SPRINT_FIRST_ADD'),
 			onclick: (event, menuItem) => {
-				this.onShowSprintInput((new BaseEvent()).setTarget(entity));
 				menuItem.getMenuWindow().close();
+				this.onShowSprintInput((new BaseEvent()).setTarget(entity));
 			}
 		});
 		this.sprintAddMenu.addMenuItem({
 			text: Loc.getMessage('TASKS_SCRUM_BACKLOG_SPRINT_SECOND_ADD'),
 			onclick: (event, menuItem) => {
-				this.planBuilder.createSprint();
+				this.planBuilder.createSprint().catch(() => {});
 				menuItem.getMenuWindow().close();
 			}
 		});
@@ -1192,6 +1394,10 @@ export class Plan extends View
 				if (items.size > 0)
 				{
 					this.searchItems.start(baseItem, itemIds);
+
+					this.searchItems.fadeOutAll();
+
+					this.#restoreFocusToBaseItem(baseItem);
 				}
 				else
 				{
@@ -1201,6 +1407,8 @@ export class Plan extends View
 				loader.hide();
 			})
 			.catch((response) => {
+				this.searchItems.fadeInAll();
+
 				this.requestSender.showErrorAlert(response);
 
 				loader.hide();
@@ -1208,12 +1416,22 @@ export class Plan extends View
 		;
 	}
 
+	#restoreFocusToBaseItem(baseItem: Item)
+	{
+		const entity = this.entityStorage.findEntityByEntityId(baseItem.getEntityId());
+		const itemNode = baseItem.getNode();
+
+		if (!entity || !itemNode || document.activeElement !== entity.getFocusFallbackNode())
+		{
+			return;
+		}
+
+		itemNode.focus();
+	}
+
 	onActionPanelScroll()
 	{
-		if (this.actionPanel)
-		{
-			this.actionPanel.calculatePanelTopPosition();
-		}
+		this.onItemPositionChanged();
 
 		if (this.diskManager)
 		{
@@ -1221,12 +1439,12 @@ export class Plan extends View
 			this.diskManager = null;
 		}
 
-		if (this.itemMover.hasActionPanelDialog())
+		if (this.itemMover.hasActionPanelDialog() && !this.isFocusInsidePopup())
 		{
 			this.itemMover.closeActionPanelDialogs();
 		}
 
-		if (this.tagSearcher.hasActionPanelDialog())
+		if (this.tagSearcher.hasActionPanelDialog() && !this.isFocusInsidePopup())
 		{
 			this.tagSearcher.closeActionPanelDialogs();
 		}
@@ -1234,6 +1452,14 @@ export class Plan extends View
 		if (this.responsibleDialog && this.responsibleDialog.isOpen())
 		{
 			this.responsibleDialog.hide();
+		}
+	}
+
+	onItemPositionChanged()
+	{
+		if (this.actionPanel)
+		{
+			this.actionPanel.calculatePanelTopPosition();
 		}
 	}
 
@@ -1304,7 +1530,11 @@ export class Plan extends View
 		}
 	}
 
-	showInput(entity: Entity, bindNode: ?HTMLElement): Promise
+	showInput(
+		entity: Entity,
+		bindNode: ?HTMLElement = null,
+		focusOrigin: ?string = document.documentElement.dataset.inputModality,
+	): Promise
 	{
 		return new Promise((resolve) => {
 			if (this.input.isExists())
@@ -1318,9 +1548,11 @@ export class Plan extends View
 				else
 				{
 					this.input.subscribeOnce('unDisable', () => {
+						this.input.getEntity()?.moveFocusOutOf(this.input.getNode());
+
 						this.input.removeYourself();
 
-						this.renderInput(entity, bindNode);
+						this.renderInput(entity, bindNode, focusOrigin);
 
 						resolve();
 					});
@@ -1328,16 +1560,17 @@ export class Plan extends View
 			}
 			else
 			{
-				this.renderInput(entity, bindNode);
+				this.renderInput(entity, bindNode, focusOrigin);
 
 				resolve();
 			}
 		});
 	}
 
-	renderInput(entity: Entity, bindNode: ?HTMLElement)
+	renderInput(entity: Entity, bindNode: ?HTMLElement, focusOrigin: ?string)
 	{
 		this.input.setEntity(entity);
+		this.input.setFocusOrigin(focusOrigin);
 
 		if (Type.isElementNode(bindNode))
 		{
@@ -1361,7 +1594,17 @@ export class Plan extends View
 
 		entity.adjustListItemsWidth();
 
-		this.input.focus();
+		const inputNode = this.input.getInputNode();
+		requestAnimationFrame(() => {
+			if (
+				this.input.isExists()
+				&& inputNode.isConnected
+				&& this.input.getInputNode() === inputNode
+			)
+			{
+				this.input.focus();
+			}
+		});
 
 		this.scrollToInput();
 
@@ -1451,7 +1694,18 @@ export class Plan extends View
 						this.diskManager.subscribe('onFinish', (baseEvent) => {
 							this.attachFilesToTask(entity, groupItems, baseEvent.getData());
 						});
-						this.diskManager.showAttachmentMenu(event.currentTarget);
+						this.diskManager.subscribe(
+							ActionPanelDialogStateEvent,
+							this.onActionPanelDialogStateChange.bind(this),
+						);
+						this.diskManager.showAttachmentMenu(
+							event.currentTarget,
+							this.actionPanelDialogLifecycle.beginLifecycle(
+								this.diskManager,
+								'attachment',
+								this.actionPanel,
+							),
+						);
 						this.actionPanel.subscribe('onDestroy', () => {
 							if (this.diskManager)
 							{
@@ -1483,16 +1737,21 @@ export class Plan extends View
 					disable : false,
 					multiple : (this.entityStorage.getSprintsAvailableForFilling(entity).size > 1),
 					callback: (event) => {
-						this.moveToSprint(entity, item, event.currentTarget);
+						this.moveToSprint(entity, item, event.currentTarget)
+							.then((moveStarted: boolean) => this.onMoveCommandFinished(moveStarted))
+							.catch(() => this.onMoveCommandFailed())
+						;
 						stopSearch();
 					},
 				},
 				backlog: {
 					activity: true,
 					disable : (item.getEntityType() !== 'sprint'),
-					callback: () => {
-						this.moveToBacklog(entity, item);
-						this.destroyActionPanel();
+					callback: (event) => {
+						this.moveToBacklog(entity, item, event.currentTarget)
+							.then((moveStarted: boolean) => this.onMoveCommandFinished(moveStarted))
+							.catch(() => this.onMoveCommandFailed())
+						;
 						stopSearch();
 					},
 				},
@@ -1543,12 +1802,35 @@ export class Plan extends View
 					activity: true,
 					disable : (!item.isRemoveAllowed()),
 					callback: () => {
-						MessageBox.confirm(
-							Loc.getMessage('TASKS_SCRUM_CONFIRM_TEXT_REMOVE_TASKS'),
-							(messageBox) => {
+						const confirmBox = MessageBox.create({
+							message: Loc.getMessage('TASKS_SCRUM_CONFIRM_TEXT_REMOVE_TASKS'),
+							okCaption: Loc.getMessage('TASKS_SCRUM_BUTTON_TEXT_REMOVE'),
+							buttons: MessageBoxButtons.OK_CANCEL,
+							popupOptions: {
+								closeByEsc: true,
+								// confirm() of ui.dialogs.messagebox leaves the window nameless and takes no popup
+								// options of its own, so the name of the window and its focus are set here: the
+								// question is what the window is about, and the cancel button is where a removal
+								// dialog is safe to open on
+								ariaLabel: Loc.getMessage('TASKS_SCRUM_CONFIRM_TEXT_REMOVE_TASKS'),
+								focusTrap: {
+									initialFocus: [
+										() => confirmBox?.getPopupWindow()
+											.getButton(MessageBoxButtons.CANCEL)
+											?.getContainer()
+										,
+										'container',
+									],
+								},
+							},
+							onOk: (messageBox) => {
 								messageBox.close();
 								this.removeGroupItems(entity).then(() => {
 									entity.getGroupModeItems().forEach((groupModeItem: Item) => {
+										if (!groupModeItem.isSubTask())
+										{
+											entity.adjustNumberTasks(-1);
+										}
 										entity.removeItem(groupModeItem);
 										this.deactivateGroupMode(entity, groupModeItem);
 										groupModeItem.removeYourself();
@@ -1566,8 +1848,12 @@ export class Plan extends View
 									this.updateEntityCounters(entity);
 								});
 							},
-							Loc.getMessage('TASKS_SCRUM_BUTTON_TEXT_REMOVE'),
-						);
+						});
+
+						confirmBox.show();
+
+						this.#restoreFocusAfterDialog(entity, confirmBox);
+
 						this.destroyActionPanel();
 						stopSearch();
 					},
@@ -1581,6 +1867,17 @@ export class Plan extends View
 		});
 
 		this.actionPanel.show();
+
+		this.actionPanelAnnouncements.show(
+			entity,
+			this.actionPanel,
+			entity.getGroupModeItems().size,
+		);
+
+		if (item.isActionPanelRequestedByKeyboard())
+		{
+			this.actionPanel.setInitialFocus();
+		}
 	}
 
 	activateDraggable()
@@ -1708,14 +2005,74 @@ export class Plan extends View
 		this.entityCounters.updateCounters(entities);
 	}
 
-	destroyActionPanel()
+	cancelGroupActions()
+	{
+		const focusInsideDialog = this.itemMover.hasFocusInsideActionPanelDialog();
+
+		this.itemMover.cancelPendingOperation();
+
+		this.destroyActionPanel(focusInsideDialog);
+
+		this.entityStorage.getAllEntities()
+			.forEach((entity: Entity) => {
+				entity.deactivateGroupMode();
+			})
+		;
+	}
+
+	destroyActionPanel(returnFocus: boolean = false)
 	{
 		if (this.actionPanel)
 		{
+			const focusTarget = (
+				returnFocus || this.actionPanel.hasFocusInside()
+					? this.getActionPanelFocusTarget(this.actionPanel.getItem())
+					: null
+			);
+
+			this.actionPanelDialogLifecycle.releasePanel(this.actionPanel);
+			this.actionPanelAnnouncements.panelDestroyed(this.actionPanel);
+
 			this.actionPanel.destroy();
+
+			if (focusTarget)
+			{
+				focusTarget.focus({ preventScroll: true });
+			}
 		}
 
 		this.actionPanel = null;
+	}
+
+	onActionPanelDialogStateChange(baseEvent: BaseEvent)
+	{
+		const transition = this.actionPanelDialogLifecycle.applyState(baseEvent);
+
+		if (isSurfaceReleasedBy(transition, 'attachment', this.diskManager))
+		{
+			this.diskManager = null;
+		}
+	}
+
+	getItemNode(item: Item): ?HTMLElement
+	{
+		const itemId = CSS.escape(String(item.getId()));
+
+		return this.planBuilder.getScrumContainer().querySelector(`.tasks-scrum__item[data-id="${itemId}"]`);
+	}
+
+	getActionPanelFocusTarget(item: Item): ?HTMLElement
+	{
+		const itemNode = this.getItemNode(item);
+
+		if (itemNode)
+		{
+			return itemNode;
+		}
+
+		const entity = this.entityStorage.findEntityByEntityId(item.getEntityId());
+
+		return (entity ? entity.getListItemsNode() : null);
 	}
 
 	getActionPanel(): ?ActionPanel
@@ -1770,118 +2127,215 @@ export class Plan extends View
 		this.itemMover.moveItem(item, bindButton);
 	}
 
-	moveToSprint(entityFrom: Entity, item: Item, bindButton: HTMLElement)
+	moveToSprint(entityFrom: Entity, item: Item, bindButton: HTMLElement): Promise
 	{
-		this.itemMover.moveToAnotherEntity(entityFrom, item, null, bindButton);
+		return this.itemMover.moveToAnotherEntity(entityFrom, item, null, bindButton);
+	}
 
-		if (this.entityStorage.getSprintsAvailableForFilling(entityFrom).size <= 1)
+	moveToBacklog(sprint: Sprint, item: Item, bindButton: HTMLElement): Promise
+	{
+		return this.itemMover.moveToAnotherEntity(sprint, item, this.entityStorage.getBacklog(), bindButton);
+	}
+
+	onMoveCommandFinished(moveStarted: boolean)
+	{
+		if (moveStarted)
 		{
 			this.destroyActionPanel();
 		}
 	}
 
-	moveToBacklog(sprint: Sprint, item: Item)
+	onMoveCommandFailed()
 	{
-		this.itemMover.moveToAnotherEntity(sprint, item, this.entityStorage.getBacklog());
+		this.destroyActionPanel();
+
+		this.itemMover.announce(Loc.getMessage('TASKS_SCRUM_A11Y_MOVE_FAILED'), 'assertive');
 	}
 
 	showTagSearcher(entity: Entity, item: Item, bindButton: HTMLElement)
 	{
-		this.tagSearcher.showTagsDialog(item, bindButton);
+		const lifecycleId = this.tagSearcher.canShowTagsDialog()
+			? this.actionPanelDialogLifecycle.beginLifecycle(this.tagSearcher, 'tags', this.actionPanel)
+			: null
+		;
 
-		this.tagSearcher.unsubscribeAll('attachTagToTask');
-		this.tagSearcher.subscribe('attachTagToTask', (innerBaseEvent) => {
-			const tag = innerBaseEvent.getData();
-
-			const itemIds = [];
-			entity.getGroupModeItems().forEach((groupModeItem: Item) => {
-				this.pullItem.addIdToSkipUpdating(groupModeItem.getId());
-				itemIds.push(groupModeItem.getId());
-			});
-			this.requestSender.updateTaskTags({
-				itemIds: itemIds,
-				tag: tag
-			}).then((response) => {
-				entity.getGroupModeItems().forEach((groupModeItem: Item) => {
-					const currentTags = groupModeItem.getTags().getValue();
-					if (!currentTags.includes(tag))
-					{
-						currentTags.push(tag);
-					}
-					groupModeItem.setTags(currentTags);
-				});
-			}).catch((response) => {
-				this.requestSender.showErrorAlert(response);
-			});
-
+		// the group action belongs to the selection its dialog was opened on: a response outliving that
+		// dialog still reaches those tasks, a response of an already replaced dialog reaches none
+		this.tagGroupActions.register(lifecycleId, {
+			entity,
+			items: Array.from(entity.getGroupModeItems().values()),
 		});
 
-		this.tagSearcher.unsubscribeAll('deAttachTagToTask');
-		this.tagSearcher.subscribe('deAttachTagToTask', (innerBaseEvent) => {
-			const tag = innerBaseEvent.getData();
+		this.tagSearcher.showTagsDialog(item, bindButton, lifecycleId);
+	}
 
-			const itemIds = [];
-			entity.getGroupModeItems().forEach((groupModeItem: Item) => {
-				this.pullItem.addIdToSkipUpdating(groupModeItem.getId());
-				itemIds.push(groupModeItem.getId());
-			});
-			this.requestSender.removeTaskTags({
-				itemIds: itemIds,
-				tag: tag
-			}).then((response) => {
-				entity.getGroupModeItems().forEach((groupModeItem: Item) => {
-					const currentTags = groupModeItem.getTags().getValue();
-					currentTags.splice(currentTags.indexOf(tag), 1);
-					groupModeItem.setTags(currentTags);
-				});
-			}).catch((response) => {
-				this.requestSender.showErrorAlert(response);
-			});
+	onAttachTagToTask(baseEvent: BaseEvent)
+	{
+		const {tag, lifecycleId} = baseEvent.getData();
+		const targetItems = this.tagGroupActions.getTargetItems(lifecycleId);
+
+		if (targetItems.length === 0)
+		{
+			return;
+		}
+
+		const itemIds = [];
+		targetItems.forEach((targetItem: Item) => {
+			this.pullItem.addIdToSkipUpdating(targetItem.getId());
+			itemIds.push(targetItem.getId());
 		});
 
-		this.tagSearcher.unsubscribeAll('hideTagDialog');
-		this.tagSearcher.subscribe('hideTagDialog', () => {
-			if (!this.tagSearcher.isEpicDialogShown())
-			{
-				this.destroyActionPanel();
-				entity.deactivateGroupMode();
-			}
+		this.requestSender.updateTaskTags({
+			itemIds: itemIds,
+			tag: tag
+		}).then(() => {
+			targetItems.forEach((targetItem: Item) => {
+				const currentTags = targetItem.getTags().getValue();
+				if (!currentTags.includes(tag))
+				{
+					currentTags.push(tag);
+				}
+				targetItem.setTags(currentTags);
+			});
+
+			this.tagSearcher.announce(getTagAddedAnnouncement(tag, itemIds.length));
+		}).catch((response) => {
+			this.requestSender.showErrorAlert(response);
+
+			this.tagSearcher.announce(
+				Loc.getMessage('TASKS_SCRUM_A11Y_TAG_UPDATE_FAILED'),
+				'assertive',
+			);
 		});
+	}
+
+	onDeAttachTagToTask(baseEvent: BaseEvent)
+	{
+		const {tag, lifecycleId} = baseEvent.getData();
+		const targetItems = this.tagGroupActions.getTargetItems(lifecycleId);
+
+		if (targetItems.length === 0)
+		{
+			return;
+		}
+
+		const itemIds = [];
+		targetItems.forEach((targetItem: Item) => {
+			this.pullItem.addIdToSkipUpdating(targetItem.getId());
+			itemIds.push(targetItem.getId());
+		});
+
+		this.requestSender.removeTaskTags({
+			itemIds: itemIds,
+			tag: tag
+		}).then(() => {
+			targetItems.forEach((targetItem: Item) => {
+				const currentTags = targetItem.getTags().getValue();
+				currentTags.splice(currentTags.indexOf(tag), 1);
+				targetItem.setTags(currentTags);
+			});
+
+			this.tagSearcher.announce(getTagRemovedAnnouncement(tag, itemIds.length));
+		}).catch((response) => {
+			this.requestSender.showErrorAlert(response);
+
+			this.tagSearcher.announce(
+				Loc.getMessage('TASKS_SCRUM_A11Y_TAG_UPDATE_FAILED'),
+				'assertive',
+			);
+		});
+	}
+
+	onHideTagDialog(baseEvent: BaseEvent)
+	{
+		const {focusWasInsideDialog, lifecycleId} = baseEvent.getData();
+
+		// only the operation the panel currently belongs to closes it: a late close of an already
+		// replaced dialog leaves the current one alone
+		const groupAction = this.tagGroupActions.findCurrent(lifecycleId);
+
+		if (!groupAction || this.tagSearcher.isEpicDialogShown())
+		{
+			return;
+		}
+
+		this.destroyActionPanel(focusWasInsideDialog);
+		groupAction.entity.deactivateGroupMode();
 	}
 
 	showEpicSearcher(entity: Entity, item: Item, bindButton: HTMLElement)
 	{
-		this.tagSearcher.showEpicDialog(item, bindButton);
+		const lifecycleId = this.actionPanelDialogLifecycle.beginLifecycle(
+			this.tagSearcher,
+			'epic',
+			this.actionPanel,
+		);
 
-		this.tagSearcher.unsubscribeAll('updateItemEpic');
-		this.tagSearcher.subscribe('updateItemEpic', (innerBaseEvent: BaseEvent) => {
-			const itemIds = [];
-			const epic: ?EpicType = innerBaseEvent.getData();
+		// the group action belongs to the selection its dialog was opened on: a response outliving that
+		// dialog still reaches those tasks, a response of an already replaced dialog reaches none
+		this.epicGroupActions.register(lifecycleId, {
+			entity,
+			items: Array.from(entity.getGroupModeItems().values()),
+		});
 
-			entity.getGroupModeItems()
-				.forEach((groupModeItem: Item) => {
-					groupModeItem.setEpic(epic);
-					itemIds.push(groupModeItem.getId());
-					this.pullItem.addIdToSkipUpdating(groupModeItem.getId());
-				})
-			;
+		this.tagSearcher.showEpicDialog(item, bindButton, lifecycleId);
+	}
 
-			this.requestSender.updateItemEpics({
-				itemIds: itemIds,
-				epicId: epic ? epic.id : 0,
+	onUpdateItemEpic(baseEvent: BaseEvent)
+	{
+		const eventData = baseEvent.getData();
+		const epic: ?EpicType = eventData.epic;
+		const targetItems = this.epicGroupActions.getTargetItems(eventData.lifecycleId);
+
+		if (targetItems.length === 0)
+		{
+			return;
+		}
+
+		const itemIds = [];
+		targetItems.forEach((targetItem: Item) => {
+			targetItem.setEpic(epic);
+			itemIds.push(targetItem.getId());
+			this.pullItem.addIdToSkipUpdating(targetItem.getId());
+		});
+
+		this.requestSender.updateItemEpics({
+			itemIds: itemIds,
+			epicId: epic ? epic.id : 0,
+		})
+			.then(() => {
+				this.tagSearcher.announce(
+					epic
+						? getEpicSetAnnouncement(epic.name, itemIds.length)
+						: getEpicClearedAnnouncement(itemIds.length)
+				);
 			})
-				.then((response) => {})
-				.catch((response) => {
-					this.requestSender.showErrorAlert(response);
-				})
-			;
-		});
+			.catch((response) => {
+				this.requestSender.showErrorAlert(response);
 
-		this.tagSearcher.unsubscribeAll('hideEpicDialog');
-		this.tagSearcher.subscribe('hideEpicDialog', () => {
-			this.destroyActionPanel();
-			entity.deactivateGroupMode();
-		});
+				this.tagSearcher.announce(
+					Loc.getMessage('TASKS_SCRUM_A11Y_EPIC_UPDATE_FAILED'),
+					'assertive',
+				);
+			})
+		;
+	}
+
+	onHideEpicDialog(baseEvent: BaseEvent)
+	{
+		const {focusWasInsideDialog, lifecycleId} = baseEvent.getData();
+
+		// only the operation the panel currently belongs to closes it: a late close of an already
+		// replaced dialog leaves the current one alone
+		const groupAction = this.epicGroupActions.findCurrent(lifecycleId);
+
+		if (!groupAction)
+		{
+			return;
+		}
+
+		this.destroyActionPanel(focusWasInsideDialog);
+		groupAction.entity.deactivateGroupMode();
 	}
 
 	removeGroupItems(entity: Entity): Promise

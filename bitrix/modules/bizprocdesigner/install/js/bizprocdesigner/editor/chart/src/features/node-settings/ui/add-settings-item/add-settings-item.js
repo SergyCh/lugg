@@ -3,6 +3,7 @@ import { BIcon } from 'ui.icon-set.api.vue';
 import { useNodeSettingsStore } from '../../../../entities/node-settings';
 import { useLoc } from '../../../../shared/composables';
 import { PORT_TYPES } from '../../../../shared/constants';
+import { createInputBaseSettings } from '../../lib/create-input-base-settings.ts';
 
 import './style.css';
 
@@ -39,10 +40,18 @@ export const AddSettingsItem = {
 			rule: () => {
 				const ruleId = store.addRule();
 				store.addRulePort(ruleId, PORT_TYPES.input);
+				// The button of the panel is a creation of an ordinary input as much as dropping a node or
+				// a connection is, so the block joins it in the same action (ALG-02) and through the same
+				// module the canvas paths use (BlockMediator.addComplexBlockPort).
+				createInputBaseSettings(store.nodeSettings?.rules ?? null, ruleId, store.block?.activity ?? null);
+				store.markPortAsDraft(ruleId);
+				store.syncPortsWithDiagram();
 			},
 			relation: () => {
 				const relationId = store.addRelation();
 				store.addRelationPort(relationId, PORT_TYPES.inputRelation);
+				store.markPortAsDraft(relationId);
+				store.syncPortsWithDiagram();
 			},
 		};
 
@@ -62,7 +71,7 @@ export const AddSettingsItem = {
 				class="editor-chart-node-settings-add-item-button__plus"
 				:name="iconName"
 				:size="18"
-				color="var(--ui-color-base-3)"
+				color="currentColor"
 				aria-hidden="true"
 			/>
 			<span>

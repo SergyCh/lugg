@@ -477,7 +477,6 @@ export class DocumentView
 		const previewOptions = {
 			...documentData,
 			previewNode: this.#nodes.preview,
-			imageContainer: this.#nodes.imageContainer,
 			transformationErrorNode: this.#nodes.transformError,
 			onReady: (snapshot) => this.applyPull(snapshot),
 		};
@@ -802,10 +801,6 @@ export class DocumentView
 		const preview = this.#preview;
 		if (preview?.destroy)
 		{
-			if (Type.isDomNode(preview.imageNode))
-			{
-				Dom.remove(preview.imageNode);
-			}
 			preview.destroy();
 		}
 		this.#preview = null;

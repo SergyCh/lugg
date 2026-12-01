@@ -2,7 +2,7 @@
 $MESS["STPSL_ACTIONS"] = "Әрекеттер";
 $MESS["STPSL_CANCEL"] = "Жазылымды болдырмау";
 $MESS["STPSL_CANCEL1"] = "Болдырмау";
-$MESS["STPSL_CANCELED"] = "Жойылды";
+$MESS["STPSL_CANCELED"] = "Болдырылмады";
 $MESS["STPSL_DATE_LAST"] = "<br />Соңғы <br /> төлем күні";
 $MESS["STPSL_DATE_NEXT"] = "<br />Кезекті <br />төлем күні";
 $MESS["STPSL_LAST_SUCCESS"] = "Соңғы <br />төлем <br /> сәтті";

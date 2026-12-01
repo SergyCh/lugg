@@ -1,6 +1,8 @@
 <?php
+$MESS["DISK_DOCUMENTS_ACT_ACCESS_BY_LINK"] = "Plus d'options de partage";
 $MESS["DISK_DOCUMENTS_ACT_COPIED_INTERNAL_LINK"] = "Lien copié dans le presse-papiers";
 $MESS["DISK_DOCUMENTS_ACT_COPY_INTERNAL_LINK"] = "Copier le lien interne";
+$MESS["DISK_DOCUMENTS_ACT_COPY_LINK"] = "Copier le lien";
 $MESS["DISK_DOCUMENTS_ACT_DELETE"] = "Supprimer";
 $MESS["DISK_DOCUMENTS_ACT_DETAILS"] = "Détails";
 $MESS["DISK_DOCUMENTS_ACT_DOWNLOAD"] = "Télécharger";

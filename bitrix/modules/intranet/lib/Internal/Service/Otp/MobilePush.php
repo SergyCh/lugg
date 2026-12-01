@@ -249,23 +249,24 @@ class MobilePush
 
 		$this->otpSettings->setDefaultType(OtpType::Push);
 
-		$highPromoteService = null;
+		$highPromoteService = $this->getPromoteMode() === PromoteMode::High
+			? new HighPromotePushOtp($this)
+			: null;
 
-		if ($this->getPromoteMode() === PromoteMode::High)
+		if ((new MandatoryOtpPolicy())->isTransitionPeriodOwnedByPortal())
 		{
-			$highPromoteService = new HighPromotePushOtp($this);
-			$days = $highPromoteService->getSkipDaysMandatory();
-			$this->otpSettings->setSkipMandatoryDays($days);
+			$days = (new MandatoryPeriodProvider($this->otpSettings))->getCurrentPeriod();
 		}
 		else
 		{
-			$days = $this->otpSettings->getSkipMandatoryDays();
+			$days = ($highPromoteService ?? new HighPromotePushOtp($this))->getSkipDaysMandatory();
+			$this->otpSettings->setSkipMandatoryDays($days);
 		}
 
 		$this->setMandatory($days);
 		$this->otpSettings->setMandatoryUsing(true);
 
-		$highPromoteService?->startStepper();
+		$highPromoteService?->startStepper($days);
 	}
 
 	public function getGracePeriodSchedule(): array

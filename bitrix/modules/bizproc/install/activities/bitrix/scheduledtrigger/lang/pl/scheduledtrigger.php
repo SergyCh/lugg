@@ -1,0 +1,20 @@
+<?php
+$MESS["BPSCT_INTERVAL"] = "Czekaj pomiędzy wystąpieniami (okresy ram czasowych)";
+$MESS["BPSCT_INTERVAL_INVALID"] = "Wartość „Czekaj pomiędzy wystąpieniami” musi wynosić od 1 do 12.";
+$MESS["BPSCT_MONTH_DAY"] = "Dzień miesiąca";
+$MESS["BPSCT_MONTH_DAY_INVALID"] = "Nieprawidłowy dzień miesiąca (możliwe wartości to od 1 do 31).";
+$MESS["BPSCT_RUN_AT"] = "Rozpocznij o";
+$MESS["BPSCT_RUN_AT_EMPTY"] = "Wymagane pole „Rozpocznij o”.";
+$MESS["BPSCT_SCHEDULE_TYPE"] = "Ramy czasowe harmonogramu";
+$MESS["BPSCT_SCHEDULE_TYPE_DAILY"] = "Dzień";
+$MESS["BPSCT_SCHEDULE_TYPE_EMPTY"] = "Nie określono ram czasowych harmonogramu.";
+$MESS["BPSCT_SCHEDULE_TYPE_HOURLY"] = "Godzina";
+$MESS["BPSCT_SCHEDULE_TYPE_MONTHLY"] = "Miesiąc";
+$MESS["BPSCT_SCHEDULE_TYPE_WEEKLY"] = "Tydzień";
+$MESS["BPSCT_SCHEDULE_TYPE_YEARLY"] = "Rok";
+$MESS["BPSCT_WEEK_DAYS"] = "Dni tygodnia";
+$MESS["BPSCT_WEEK_DAYS_EMPTY"] = "Wybierz przynajmniej jeden dzień tygodnia.";
+$MESS["BPSCT_YEAR_MONTH"] = "Miesiąc";
+$MESS["BPSCT_YEAR_MONTH_DAY"] = "Dzień miesiąca";
+$MESS["BPSCT_YEAR_MONTH_DAY_INVALID"] = "Nieprawidłowy dzień miesiąca (możliwe wartości to od 1 do 31).";
+$MESS["BPSCT_YEAR_MONTH_INVALID"] = "Nieprawidłowy miesiąc (możliwe wartości to od 1 do 12).";

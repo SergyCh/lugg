@@ -35,7 +35,7 @@ jn.define('timeman/work-reports/submit/daily/src/container', (require, exports, 
 
 		#renderStatus()
 		{
-			const { data, layoutWidget, parentWidget } = this.props;
+			const { data, layoutWidget, parentWidget, analytics } = this.props;
 
 			return new StatusView({
 				layoutWidget,
@@ -43,6 +43,7 @@ jn.define('timeman/work-reports/submit/daily/src/container', (require, exports, 
 				hasGpt: Boolean(data.hasGpt),
 				hasAutoReport: Boolean(data.hasAutoReport),
 				date: formatDate(data.dateReport),
+				analytics,
 				onContinue: this.#onShowReport,
 			});
 		}

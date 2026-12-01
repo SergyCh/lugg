@@ -1,9 +1,9 @@
 /* eslint-disable */
 this.BX = this.BX || {};
-(function (exports, main_core, main_core_events, note_sidebar, note_ui_themeContext, ui_notification, note_ui_railGeometry) {
+(function (exports, main_core, note_client, main_core_events, note_sidebar, note_ui_themeContext, ui_notification, note_ui_railGeometry, note_ui_notify) {
 	'use strict';
 
-	// [API-02] Copilot chat creation, pinned in one place so the parameter names are testable.
+	// Copilot chat creation, pinned in one place so the parameter names are testable.
 	//
 	// The type goes out as the upper-case string: im's client constant ChatType.copilot is 'copilot',
 	// but CreateService runs it through #prepareType() (camel→snake, upper-case) before the request.
@@ -16,15 +16,11 @@ this.BX = this.BX || {};
 
 	// No `title`: CopilotChat::generateTitle() fills in a numbered name from im's own phrases.
 	// No `parentChatId`: the knowledge-base panel is not tied to a project chat.
-	function buildCreateDialogConfig() {
+	function buildCreateDialogFields() {
 		return {
-			// The fields must sit inside `data`: BX.ajax.runAction sends exactly config.data, which is
-			// also why im.v2.lib.rest rebuilds the config as { ...config, data: prepare(config.data) }.
-			data: {
-				fields: {
-					type: COPILOT_CHAT_TYPE,
-					copilotMainRole: COPILOT_MAIN_ROLE
-				}
+			fields: {
+				type: COPILOT_CHAT_TYPE,
+				copilotMainRole: COPILOT_MAIN_ROLE
 			}
 		};
 	}
@@ -36,8 +32,9 @@ this.BX = this.BX || {};
 	 * Creates a fresh copilot dialog and returns its dialogId.
 	 */
 	async function createCopilotDialog() {
-		const response = await main_core.ajax.runAction('im.v2.Chat.add', buildCreateDialogConfig());
-		const chatId = Number(response?.data?.chatId ?? 0);
+		// A foreign action of another module: the client takes the name whole and glues no prefix.
+		const response = await note_client.getNoteClient().run('im.v2.Chat.add', buildCreateDialogFields());
+		const chatId = Number(response?.chatId ?? 0);
 		if (!Number.isInteger(chatId) || chatId <= 0) {
 			throw new Error('note.ai-chat: im.v2.Chat.add returned no chatId');
 		}
@@ -69,7 +66,7 @@ this.BX = this.BX || {};
 	/**
 	 * The rail column that hosts the BitrixGPT widget. Owns the intranet wrapper, the four failure
 	 * paths and nothing else: whether the panel is open is the shell's state, and the panel asks the
-	 * shell to close through the same public event everyone else uses (EVENT-01).
+	 * shell to close through the same public event everyone else uses.
 	 */
 	const NoteAiChatPanelComponent = {
 		name: 'NoteAiChatPanel',
@@ -93,7 +90,7 @@ this.BX = this.BX || {};
 		emits: ['mounted', 'geometry'],
 		data() {
 			return {
-				// [ALG-02] Live inputs of the geometry. clientWidth, not innerWidth: the latter counts the
+				// Live inputs of the geometry. clientWidth, not innerWidth: the latter counts the
 				// scrollbar, which would move the overlay threshold by its width.
 				viewportWidth: document.documentElement.clientWidth,
 				resizeRaf: 0,
@@ -173,7 +170,7 @@ this.BX = this.BX || {};
 			columnContextClass() {
 				return COLUMN_CONTEXT_CLASS[this.theme] ?? COLUMN_CONTEXT_CLASS[note_ui_themeContext.NoteTheme.LIGHT];
 			},
-			// [ALG-02] Single source of the applied width and of the placement mode. Recomputed on every
+			// Single source of the applied width and of the placement mode. Recomputed on every
 			// input change — window resize, navigation collapse, a drag frame — so the mode switches on
 			// the fly without ever closing the panel.
 			geometry() {
@@ -318,8 +315,8 @@ this.BX = this.BX || {};
 					// Every reversible step first — creating the dialog is the only irreversible one, so it
 					// goes last. Ordered the other way round, a wrapper that fails to load would leave an
 					// empty copilot chat in the user's history, and one more on every retry.
-					const [response, exports] = await Promise.all([main_core.ajax.runAction('note.infrastructure.AiChatController.getWidgetConfig'), main_core.Runtime.loadExtension(WRAPPER_EXTENSION)]);
-					const chatWidgetConfig = response?.data?.config ?? {};
+					const [response, exports] = await Promise.all([note_client.getNoteClient().run('note.infrastructure.AiChatController.getWidgetConfig'), main_core.Runtime.loadExtension(WRAPPER_EXTENSION)]);
+					const chatWidgetConfig = response?.config ?? {};
 					const AiChatPanel = exports?.AiChatPanel ?? BX.Intranet?.AiChatPanel;
 					if (!AiChatPanel) {
 						throw new Error(`note.ai-chat: ${WRAPPER_EXTENSION} is not available`);
@@ -403,11 +400,11 @@ this.BX = this.BX || {};
 				}));
 			},
 			notifyFailure() {
-				const content = String(main_core.Loc.getMessage('NOTE_APP_AI_CHAT_MOUNT_ERROR') ?? '').replace('#NAME#', String(this.productName ?? '')).trim();
+				const content = String(main_core.Loc.getMessage('NOTE_APP_AI_CHAT_MOUNT_ERROR') ?? '').replace('#COPILOT_NAME#', String(this.productName ?? '')).trim();
 				if (!content) {
 					return;
 				}
-				BX.UI.Notification.Center.notify({
+				note_ui_notify.notifyError({
 					content,
 					position: 'top-right',
 					autoHideDelay: 4000
@@ -445,9 +442,9 @@ this.BX = this.BX || {};
 	exports.COPILOT_CHAT_TYPE = COPILOT_CHAT_TYPE;
 	exports.COPILOT_MAIN_ROLE = COPILOT_MAIN_ROLE;
 	exports.NoteAiChatPanelComponent = NoteAiChatPanelComponent;
-	exports.buildCreateDialogConfig = buildCreateDialogConfig;
+	exports.buildCreateDialogFields = buildCreateDialogFields;
 	exports.buildDialogId = buildDialogId;
 	exports.createCopilotDialog = createCopilotDialog;
 
-})(this.BX.Note = this.BX.Note || {}, BX, BX.Event, BX.Note.Sidebar, BX.Note.Ui, BX.UI.Notification, BX.Note.Ui);
+})(this.BX.Note = this.BX.Note || {}, BX, BX.Note, BX.Event, BX.Note.Sidebar, BX.Note.Ui, BX.UI.Notification, BX.Note.Ui, BX.Note.Ui);
 //# sourceMappingURL=ai-chat.bundle.js.map

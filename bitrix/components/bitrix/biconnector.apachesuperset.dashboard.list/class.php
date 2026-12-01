@@ -15,8 +15,16 @@ use Bitrix\BIConnector\Integration\Superset\Model\SupersetDashboardTable;
 use Bitrix\BIConnector\Integration\Superset\Repository\DashboardGroupRepository;
 use Bitrix\BIConnector\Integration\Superset\SupersetController;
 use Bitrix\BIConnector\Integration\Superset\SupersetInitializer;
+use Bitrix\BIConnector\Internal\Digest\Onboarding\DigestSetupOnboarding;
+use Bitrix\BIConnector\Internal\Digest\Service\DigestSetupAvailability;
+use Bitrix\BIConnector\Internal\Digest\Service\DigestSetupAvailabilityService;
+use Bitrix\BIConnector\Internal\Grid\FilterPresetSynchronizer;
+use Bitrix\BIConnector\Internal\Integration\AiAssistant\AiAgentsEntrySource;
+use Bitrix\BIConnector\Internal\Integration\AiAssistant\AiAgentsSection;
+use Bitrix\BIConnector\Internal\Integration\AiAssistant\BitrixGptBiAnnouncement;
 use Bitrix\BIConnector\Manager;
-use Bitrix\BIConnector\Superset\Config\DatasetSettings;
+use Bitrix\BIConnector\Superset\Error\IntegrationErrorPresenter;
+use Bitrix\BIConnector\Superset\Filter\StaleConditionResolver;
 use Bitrix\BIConnector\Superset\Grid\DashboardGrid;
 use Bitrix\BIConnector\Superset\Grid\Settings\DashboardSettings;
 use Bitrix\BIConnector\Superset\Logger\MarketDashboardLogger;
@@ -27,6 +35,7 @@ use Bitrix\BIConnector\Superset\SystemDashboardManager;
 use Bitrix\BIConnector\Superset\UI\UIHelper;
 use Bitrix\Main\Application;
 use Bitrix\Main\DI\ServiceLocator;
+use Bitrix\Main\Engine\CurrentUser;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\ORM\Fields\ExpressionField;
@@ -38,17 +47,30 @@ use Bitrix\UI\Buttons\Color;
 use Bitrix\UI\Toolbar\ButtonLocation;
 use Bitrix\UI\Toolbar\Facade\Toolbar;
 use Bitrix\UI\Buttons\JsCode;
+use Bitrix\Intranet\Settings\Tools\ToolsManager;
 
 class ApacheSupersetDashboardListComponent extends CBitrixComponent
 {
+	private const AI_AGENTS_PROMO_OPTION = 'ai_agents_promo';
+	private const AI_AGENTS_PROMO_CLOSED_KEY = 'closed';
+
 	/**
 	 * Terms of the license whose warning popup this user has already closed. Kept per term and not as a single
 	 * flag: a renewed term is a new occasion to warn.
 	 */
 	private const SELFHOST_LICENSE_POPUP_OPTION = 'selfhost_license_expiry_popup';
 
+	private const CONSTRUCTOR_BUTTON_ID = 'biconnector-open-constructor-button';
+	private const CONSTRUCTOR_BUTTON_STATUSES = [
+		SupersetInitializer::SUPERSET_STATUS_READY,
+		SupersetInitializer::SUPERSET_STATUS_LOAD,
+		SupersetInitializer::SUPERSET_STATUS_ERROR,
+		SupersetInitializer::SUPERSET_STATUS_LIMIT_EXCEEDED,
+	];
+
 	private DashboardGrid $grid;
 	private SupersetController $supersetController;
+	private array $staleConditions = [];
 
 	public function onPrepareComponentParams($arParams)
 	{
@@ -91,12 +113,22 @@ class ApacheSupersetDashboardListComponent extends CBitrixComponent
 
 		$this->loadRows();
 
+		// Loading the rows may be the request that receives the update signal. The grid page is then reopened,
+		// and the section controller shows the update stub instead of the grid.
+		if (SupersetInitializer::isSupersetUpdating() && !$this->request->isAjaxRequest())
+		{
+			global $APPLICATION;
+			LocalRedirect($APPLICATION->GetCurPageParam());
+		}
+
 		if (SupersetInitializer::isSupersetExist())
 		{
 			$this->grid->setSupersetAvailability(!SupersetInitializer::isSupersetUnavailable());
 		}
 
 		$this->arResult['GRID'] = $this->grid;
+		$this->arResult['STALE_CONDITIONS'] = $this->staleConditions;
+		$this->arResult['STALE_CONDITION_NAMES'] = $this->getStaleConditionNames();
 
 		$this->includeComponentTemplate();
 
@@ -107,15 +139,20 @@ class ApacheSupersetDashboardListComponent extends CBitrixComponent
 
 	private function init(): void
 	{
+		FilterPresetSynchronizer::sync(DashboardGrid::SUPERSET_DASHBOARD_GRID_ID, DashboardGrid::getFilterPresets());
 		$this->initGrid();
 		$this->initGridFilter();
 		$this->initCreateButton();
+		$this->initConstructorButton();
 		$this->prepareSecondDbConnectWarning();
 		$this->prepareDeleteInstanceWarning();
-		$this->prepareDatasetTypingWarning();
 		$this->prepareSelfHostedLicenseNotice();
 		$this->arResult['NEED_SHOW_DRAFT_GUIDE'] = $this->isNeedShowGuide('draft_guide');
 		$this->preparePublishAhaMoment();
+		$this->prepareConstructorButtonHint();
+		$this->prepareBitrixGptAnnouncement();
+		$this->prepareDigestSetupOnboarding();
+		$this->prepareAiAgentsPromo();
 		$this->arResult['SUPERSET_STATUS'] = SupersetInitializer::getSupersetStatus();
 	}
 
@@ -141,6 +178,30 @@ class ApacheSupersetDashboardListComponent extends CBitrixComponent
 		$grid->initPagination($superset->getUnionDashboardGroupRepository()->getCount($this->getOrmParams()));
 	}
 
+	private function canShowConstructorButton(): bool
+	{
+		if (
+			!Feature::isBuilderEnabled()
+			|| !in_array(SupersetInitializer::getSupersetStatus(), self::CONSTRUCTOR_BUTTON_STATUSES, true)
+		)
+		{
+			return false;
+		}
+
+		if (
+			Loader::includeModule('intranet')
+			&& !ToolsManager::getInstance()->checkAvailabilityByToolId('crm_bi')
+		)
+		{
+			return false;
+		}
+
+		$accessController = AccessController::getCurrent();
+
+		return $accessController->check(ActionDictionary::ACTION_BIC_ACCESS)
+			&& $accessController->check(ActionDictionary::ACTION_BIC_DASHBOARD_EDIT);
+	}
+
 	private function initGridFilter(): void
 	{
 		$filter = $this->grid->getFilter();
@@ -150,6 +211,7 @@ class ApacheSupersetDashboardListComponent extends CBitrixComponent
 				$this->grid->getFilter(),
 				[
 					'GRID_ID' => $this->grid->getId(),
+					'FILTER_PRESETS' => DashboardGrid::getFilterPresets(),
 				],
 			);
 		}
@@ -163,10 +225,65 @@ class ApacheSupersetDashboardListComponent extends CBitrixComponent
 		Toolbar::addFilter($options);
 	}
 
+	private function initConstructorButton(): void
+	{
+		if (!$this->canShowConstructorButton())
+		{
+			return;
+		}
+
+		$button = new Button([
+			'id' => self::CONSTRUCTOR_BUTTON_ID,
+			'text' => Loc::getMessage('BICONNECTOR_APACHE_SUPERSET_DASHBOARD_LIST_OPEN_CONSTRUCTOR'),
+			'color' => Color::LIGHT_BORDER,
+			'click' => new JsCode('BX.BIConnector.SupersetDashboardGridManager.Instance.openConstructorWorkspace();'),
+		]);
+		$button->setUniqId(self::CONSTRUCTOR_BUTTON_ID);
+
+		$unavailableReasons = $this->getConstructorUnavailableReasons();
+		if (isset($unavailableReasons[SupersetInitializer::getSupersetStatus()]))
+		{
+			// Not setDisabled(): the native attribute swallows the click that explains the reason.
+			$button->addClass(Buttons\State::DISABLED);
+			$button->addAttribute('aria-disabled', 'true');
+		}
+
+		Toolbar::addButton($button);
+
+		$this->arResult['CONSTRUCTOR_BUTTON'] = [
+			'id' => self::CONSTRUCTOR_BUTTON_ID,
+			'unavailableReasons' => $unavailableReasons,
+		];
+	}
+
+	// Includes statuses the page can switch to by pull.
+	private function getConstructorUnavailableReasons(): array
+	{
+		$errorReason = Loc::getMessage('BICONNECTOR_APACHE_SUPERSET_DASHBOARD_LIST_CONSTRUCTOR_UNAVAILABLE_ERROR');
+
+		return [
+			SupersetInitializer::SUPERSET_STATUS_ERROR => $errorReason,
+			SupersetInitializer::SUPERSET_STATUS_DOESNT_EXISTS => $errorReason,
+			SupersetInitializer::SUPERSET_STATUS_LIMIT_EXCEEDED => IntegrationErrorPresenter::getLimitExceededMessage(),
+		];
+	}
+
 	private function getOrmParams(): array
 	{
 		$ormParams = $this->grid->getOrmParams();
 		$ormParams['runtime'] ??= [];
+
+		if (
+			Feature::isDashboardFilterPresetsEnabled()
+			&& !empty($ormParams['filter'])
+			&& is_array($ormParams['filter'])
+		)
+		{
+			// The same resolver runs on the mobile path, so one preset yields one result on both.
+			$resolved = (new StaleConditionResolver())->resolve($ormParams['filter']);
+			$ormParams['filter'] = $resolved->fields;
+			$this->staleConditions = $resolved->stale;
+		}
 
 		if (empty($ormParams['filter']) || !is_array($ormParams['filter']))
 		{
@@ -196,6 +313,35 @@ class ApacheSupersetDashboardListComponent extends CBitrixComponent
 		}
 
 		return $ormParams;
+	}
+
+	private function getStaleConditionNames(): array
+	{
+		$filter = $this->grid->getFilter();
+		if ($filter === null)
+		{
+			return [];
+		}
+
+		// Fields are keyed by a short name ('GROUPS'), while the preset addresses them
+		// by the field id ('GROUPS.ID'), so Filter::getField() misses four of the six.
+		$namesByFieldId = [];
+		foreach ($filter->getFields() as $field)
+		{
+			$namesByFieldId[$field->getId()] = $field->getName();
+		}
+
+		$names = [];
+		foreach ($this->staleConditions as $condition)
+		{
+			$name = $namesByFieldId[$condition['fieldId']] ?? null;
+			if ($name !== null)
+			{
+				$names[] = $name;
+			}
+		}
+
+		return array_values(array_unique($names));
 	}
 
 	private function loadRows(): void
@@ -243,7 +389,7 @@ class ApacheSupersetDashboardListComponent extends CBitrixComponent
 		}
 
 		$this->arResult['IS_AVAILABLE_DASHBOARD_CREATION'] = AccessController::getCurrent()->check(ActionDictionary::ACTION_BIC_DASHBOARD_EDIT);
-		$this->arResult['IS_AVAILABLE_GROUP_CREATION'] = AccessController::getCurrent()->check(ActionDictionary::ACTION_BIC_SETTINGS_EDIT_RIGHTS);
+		$this->arResult['IS_AVAILABLE_GROUP_CREATION'] = AccessController::getCurrent()->check(ActionDictionary::ACTION_BIC_SECTION_EDIT_DASHBOARD_RIGHTS);
 
 		$splitButton = new Buttons\Split\CreateButton([
 			'dataset' => [
@@ -267,6 +413,9 @@ class ApacheSupersetDashboardListComponent extends CBitrixComponent
 		$showMenuScript = "BX.BIConnector.SupersetDashboardGridManager.Instance.showCreationMenu(event)";
 		$menuButton->getAttributeCollection()['onclick'] = $showMenuScript;
 		$menuButton->setId('biconnector-creation-entity-button');
+		$menuButton->addAttribute('aria-label', Loc::getMessage('BICONNECTOR_SUPERSET_DASHBOARD_LIST_CREATE_MENU_ARIA'));
+		$menuButton->addAttribute('aria-haspopup', 'menu');
+		$menuButton->addAttribute('aria-expanded', 'false');
 
 		$splitButton->getAttributeCollection()->addJsonOption(
 			'menuTarget',
@@ -367,7 +516,6 @@ class ApacheSupersetDashboardListComponent extends CBitrixComponent
 	private function prepareSecondDbConnectWarning(): void
 	{
 		$this->arResult['SHOW_SECOND_DB_KEY_UPDATE'] = false;
-		$this->arResult['SHOW_SECOND_DB_CONNECTION'] = false;
 		$this->arResult['SECOND_DB_LINK_HELP'] = \Bitrix\Main\Application::getInstance()->getLicense()->isCis()
 			? "https://dev.1c-bitrix.ru/learning/course/index.php?COURSE_ID=48&LESSON_ID=2884#additional_connection"
 			: "https://training.bitrix24.com/support/training/course/index.php?COURSE_ID=178&LESSON_ID=25230#additional_connection"
@@ -379,25 +527,10 @@ class ApacheSupersetDashboardListComponent extends CBitrixComponent
 		}
 
 		$manager = Manager::getInstance();
-		$isExistBiConnection = $manager->isExistBiConnection();
-		$isSupersetKeyUseBiConnection = $manager->isSupersetKeyUseBiConnection();
-
-		if (!$isExistBiConnection)
-		{
-			$this->arResult['SHOW_SECOND_DB_CONNECTION'] = true;
-
-			return;
-		}
-
-		if (!$isSupersetKeyUseBiConnection)
+		if ($manager->isExistBiConnection() && !$manager->isSupersetKeyUseBiConnection())
 		{
 			$this->arResult['SHOW_SECOND_DB_KEY_UPDATE'] = true;
 		}
-	}
-
-	private function prepareDatasetTypingWarning(): void
-	{
-		$this->arResult['SHOW_DATASET_TYPING_WARNING'] = !DatasetSettings::isTypingEnabled();
 	}
 
 	private function prepareSelfHostedLicenseNotice(): void
@@ -451,6 +584,84 @@ class ApacheSupersetDashboardListComponent extends CBitrixComponent
 			'laterButtonText' => Loc::getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_PUBLISH_AHA_MOMENT_LATER_BUTTON'),
 			'addButtonText' => Loc::getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_PUBLISH_AHA_MOMENT_ADD_BUTTON'),
 		];
+	}
+
+	private function prepareConstructorButtonHint(): void
+	{
+		$spotlightConfig = $this->getAhaMomentSpotlightResolver()->resolve(
+			new AhaMomentSpotlightOptions(
+				baseId: 'biconnector-apachesuperset-dashboard-list-constructor-button',
+				maxShows: 1,
+			),
+		);
+
+		$this->arResult['CONSTRUCTOR_BUTTON_HINT'] = [
+			'canShow' => $spotlightConfig->canShow(),
+			'id' => $spotlightConfig->getSpotlightId(),
+			'showDelaySeconds' => 0,
+			'compact' => true,
+			'title' => Loc::getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_CONSTRUCTOR_HINT_TITLE'),
+			'description' => Loc::getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_CONSTRUCTOR_HINT_TEXT'),
+		];
+	}
+
+	/**
+	 * The list surface gets the informing variant only: there is no launcher to open here.
+	 */
+	private function prepareBitrixGptAnnouncement(): void
+	{
+		$this->arResult['BITRIXGPT_BI_ANNOUNCEMENT'] = [
+			'canShow' => BitrixGptBiAnnouncement::canShowForCurrentUser(),
+			'surface' => 'list',
+		];
+	}
+
+	private function prepareDigestSetupOnboarding(): void
+	{
+		$userId = (int)CurrentUser::get()->getId();
+		$locator = ServiceLocator::getInstance();
+		if ($locator->get(DigestSetupOnboarding::class)->isShown(DigestSetupOnboarding::CURRENT_VERSION, $userId))
+		{
+			$this->arResult['DIGEST_SETUP_ONBOARDING'] = ['canShow' => false];
+
+			return;
+		}
+
+		$availability = $locator->get(DigestSetupAvailabilityService::class)->check(null, $userId);
+
+		$this->arResult['DIGEST_SETUP_ONBOARDING'] = [
+			'canShow' => in_array(
+				$availability->state,
+				[DigestSetupAvailability::READY, DigestSetupAvailability::SUBSCRIPTION_REQUIRED],
+				true,
+			),
+			'availability' => $availability->toArray(),
+		];
+	}
+
+	private function prepareAiAgentsPromo(): void
+	{
+		if (!AiAgentsSection::isAvailable() || $this->isAiAgentsPromoClosed())
+		{
+			return;
+		}
+
+		$this->arResult['AI_AGENTS_PROMO'] = [
+			'url' => AiAgentsSection::getUrl(AiAgentsEntrySource::SOURCE_PROMO),
+			'closeOption' => [
+				'category' => 'biconnector',
+				'name' => self::AI_AGENTS_PROMO_OPTION,
+				'key' => self::AI_AGENTS_PROMO_CLOSED_KEY,
+			],
+		];
+	}
+
+	/** The user closed the plate with its cross; the section stays in the BI menu. */
+	private function isAiAgentsPromoClosed(): bool
+	{
+		$option = CUserOptions::GetOption('biconnector', self::AI_AGENTS_PROMO_OPTION, []);
+
+		return is_array($option) && ($option[self::AI_AGENTS_PROMO_CLOSED_KEY] ?? 'N') === 'Y';
 	}
 
 	private function getAhaMomentSpotlightResolver(): AhaMomentSpotlightResolver

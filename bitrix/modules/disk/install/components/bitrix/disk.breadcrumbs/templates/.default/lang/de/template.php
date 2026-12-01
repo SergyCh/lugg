@@ -1,0 +1,7 @@
+<?
+$MESS['DISK_BREADCRUMBS_FOLDER_OPENED'] = 'Ordner "#NAME#" geöffnet';
+$MESS['DISK_BREADCRUMBS_NAV_LABEL'] = 'Pfad zum Ordner';
+$MESS['DISK_BREADCRUMBS_SUBFOLDERS_LABEL'] = 'Unterordner von "#NAME#"';
+$MESS['DISK_BREADCRUMBS_TREE_BUTTON'] = 'Ordnerstruktur anzeigen';
+$MESS["DISK_FOLDER_LIST_LABEL_GRID_TOTAL"] = "Gesamt";
+?>

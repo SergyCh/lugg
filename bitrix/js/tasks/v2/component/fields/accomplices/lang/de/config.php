@@ -1,3 +1,4 @@
 <?php
 $MESS["TASKS_V2_ACCOMPLICES_TITLE"] = "Mitwirkende:";
 $MESS["TASKS_V2_ACCOMPLICES_TITLE_CHIP"] = "Teilnehmer";
+$MESS["TASKS_V2_ACCOMPLICES_REMOVE_ARIA_LABEL"] = "Teilnehmer entfernen";

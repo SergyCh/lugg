@@ -17,11 +17,29 @@ jn.define('stafftrack/check-in-v3/map-testing-tool/src/telemetry-view', (require
 		workday_state: 'Состояние рабочего дня',
 		state_load: 'Загрузка состояния',
 		position: 'Геопозиция',
+		fix_rejected: 'Отбраковка фикса',
+		buffer_overflow: 'Переполнение буфера трека',
+		// `count` is labelled by a fixed word of its own, so a bare "Бюджет" would read as a number of
+		// points spent. The label names the quantity the record actually carries.
+		budget: 'Бюджет: ступень загрубления',
 		queue: 'Очередь отправки',
 		send: 'Отправка',
+		rejected: 'Отказ сервера',
+		quota_exceeded: 'Отказ по дневной квоте',
+		// `count` carries the pause here, and a bare "Повтор отправки" would read as a number of
+		// attempts. The label names the quantity the record actually carries.
+		retry: 'Повтор отправки: пауза, мс',
+		// The valve of the queue, and the label says what a tester has to read off it: the batch left
+		// unsaved because the portal kept refusing it, so the record speaks of the portal and not of the
+		// points it carried.
+		batch_given_up: 'Пачка снята после серии отказов',
+		// The send itself succeeded, so the label has to say where it broke instead: the server saved the
+		// points and this build failed to take the answer apart.
+		answer_broken: 'Разбор ответа сорвался',
 		cycle: 'Цикл трекинга',
 		workday_stop: 'Остановка рабочего дня',
 		journal: 'Журнал',
+		presence_signal: 'Сигнал присутствия',
 	});
 
 	const OUTCOME_LABELS = Object.freeze({

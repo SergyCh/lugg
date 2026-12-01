@@ -24,6 +24,11 @@ export const CopilotContent = {
 			type: Object,
 			default: undefined,
 		},
+		// pass-through only: this content serves both the messenger copilot chat and the embeddable widget
+		withKeyboardNavigation: {
+			type: Boolean,
+			default: false,
+		},
 	},
 	computed: {
 		isFileUploadEnabled(): boolean
@@ -49,13 +54,13 @@ export const CopilotContent = {
 			<template v-if="$slots.dialog" #dialog>
 				<slot name="dialog"></slot>
 			</template>
-			<template #textarea="{ onTextareaMount }">
+			<template #textarea>
 				<CopilotTextarea
 					:dialogId="dialogId"
 					:isFileUploadEnabled="isFileUploadEnabled"
 					:heightConfig="heightConfig"
+					:withKeyboardNavigation="withKeyboardNavigation"
 					:key="dialogId"
-					@mounted="onTextareaMount"
 				/>
 			</template>
 		</BaseChatContent>

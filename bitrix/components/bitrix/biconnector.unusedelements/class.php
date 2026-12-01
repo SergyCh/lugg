@@ -11,6 +11,7 @@ use Bitrix\BIConnector\Integration\Superset\Integrator\IntegratorFactory;
 use Bitrix\BIConnector\Integration\Superset\SupersetController;
 use Bitrix\BIConnector\Superset\ActionFilter;
 use Bitrix\BIConnector\Superset\Grid\UnusedElementsGrid;
+use Bitrix\Biconnector\Internal\Grid\GridStubRenderer;
 use Bitrix\Intranet;
 use Bitrix\Main\Engine\Contract\Controllerable;
 use Bitrix\Main;
@@ -53,6 +54,12 @@ class UnusedElementsComponent extends CBitrixComponent implements Controllerable
 		return [
 			'delete' => [
 				'+prefilters' => $filters,
+			],
+			'getOpenUrl' => [
+				'+prefilters' => [
+					...$filters,
+					new ActionFilter\SupersetLoginAccess(),
+				],
 			],
 		];
 	}
@@ -169,10 +176,20 @@ class UnusedElementsComponent extends CBitrixComponent implements Controllerable
 		$rows = [];
 		foreach ($elements as $element)
 		{
+			$type = (string)($element['type'] ?? '');
+			$externalId = (int)($element['external_id'] ?? 0);
+			// The grid prints the ID of the row unescaped, and the row actions put the type into a script.
+			if (!in_array($type, [self::ELEMENT_TYPE_CHART, self::ELEMENT_TYPE_DATASET], true) || $externalId <= 0)
+			{
+				continue;
+			}
+
 			$rows[] = [
+				// Charts and datasets are numbered apart, so only the type with the ID tells the element.
+				'ID' => $type . '_' . $externalId,
 				'TITLE' => $element['name'],
-				'TYPE' => $element['type'],
-				'EXTERNAL_ID' => $element['external_id'],
+				'TYPE' => $type,
+				'EXTERNAL_ID' => $externalId,
 				'DESCRIPTION' => $element['description'],
 				'DATE_CREATE' => $element['created_on'] ? $this->parseDateFromIntegratorResponse($element['created_on']) : null,
 				'DATE_UPDATE' => $element['changed_on'] ? $this->parseDateFromIntegratorResponse($element['changed_on']) : null,
@@ -231,21 +248,11 @@ class UnusedElementsComponent extends CBitrixComponent implements Controllerable
 
 	private function getStub(): ?string
 	{
-		$iconPath = '/bitrix/images/biconnector/workspace-analytic-grid/empty-state-icon.svg';
-		$title = Loc::getMessage('BI_UNUSED_ELEMENTS_STUB_TITLE');
-
-		return <<<HTML
-			<div class="biconnector-dataset-grid-stub-container">
-				<div class="biconnector-dataset-grid-stub-logo">
-					<img src="{$iconPath}" alt="No unused elements">
-				</div>
-				<div class="main-grid-empty-block-title">
-					{$title}
-				</div>
-			</div>
-		HTML;
+		return GridStubRenderer::render(
+			'/bitrix/images/biconnector/workspace-analytic-grid/unused-elements-empty-state.webp',
+			Loc::getMessage('BI_UNUSED_ELEMENTS_STUB_TITLE_MSGVER_1') ?? '',
+		);
 	}
-
 	public function deleteAction(array $elements): ?bool
 	{
 		foreach ($elements as $element)

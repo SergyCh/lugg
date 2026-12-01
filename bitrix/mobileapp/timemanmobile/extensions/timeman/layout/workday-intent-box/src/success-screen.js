@@ -10,6 +10,7 @@ jn.define('timeman/layout/workday-intent-box/src/success-screen', (require, expo
 	const { createTestIdGenerator } = require('utils/test');
 	const { StatusBox } = require('timeman/layout/status-box');
 	const { WorkdayIntentId } = require('timeman/workday-intent/workday-intent-id');
+	const { StartDayPopupAnalytics } = require('timeman/workday-intent/analytics');
 
 	class SuccessScreen extends PureComponent
 	{
@@ -94,6 +95,8 @@ jn.define('timeman/layout/workday-intent-box/src/success-screen', (require, expo
 
 		#onShowAdviceButtonClick()
 		{
+			StartDayPopupAnalytics.sendAdviceClick();
+
 			const { parentWidget, chatIdWithAiAdvice } = this.props;
 
 			parentWidget.close(() => {

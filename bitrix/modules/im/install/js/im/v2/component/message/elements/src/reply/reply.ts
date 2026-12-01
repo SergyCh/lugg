@@ -1,20 +1,28 @@
-import { Type, Loc } from 'main.core';
+import { Dom, Type, Loc } from 'main.core';
 import { defineComponent } from 'ui.vue3';
 
+import { Feature, FeatureManager } from 'im.v2.lib.feature';
 import { Parser } from 'im.v2.lib.parser';
 import { Utils } from 'im.v2.lib.utils';
-import { FileType, EventType } from 'im.v2.const';
+import { FileType, EventType, MessageComponent } from 'im.v2.const';
+import { AvatarSize, BaseUiAvatar } from 'im.v2.component.elements.avatar';
 import { type ImModelChat, type ImModelMessage, type ImModelUser, type ImModelFile } from 'im.v2.model';
 
 import './css/reply-preview.css';
 
 const NO_CONTEXT_TAG = 'none';
-const NAME_MAX_LENGTH = 40;
 const GALLERY_STACK_MAX = 3;
+
+type ContactParams = {
+	firstName?: string,
+	lastName?: string,
+	phones?: string[],
+};
 
 // @vue/component
 export const Reply = defineComponent({
 	name: 'ReplyComponent',
+	components: { BaseUiAvatar },
 	props: {
 		dialogId: {
 			type: String,
@@ -29,6 +37,13 @@ export const Reply = defineComponent({
 			default: false,
 		},
 	},
+	setup(): { resizeObserver: ResizeObserver | null; containerWidth: number }
+	{
+		return {
+			resizeObserver: null,
+			containerWidth: 0,
+		};
+	},
 	data(): { isExpanded: boolean; isExpandable: boolean }
 	{
 		return {
@@ -37,6 +52,7 @@ export const Reply = defineComponent({
 		};
 	},
 	computed: {
+		AvatarSize: () => AvatarSize,
 		dialog(): ImModelChat
 		{
 			return this.$store.getters['chats/get'](this.dialogId, true);
@@ -71,7 +87,27 @@ export const Reply = defineComponent({
 		},
 		messageFile(): ImModelFile | null | undefined
 		{
+			if (this.isContactMessage)
+			{
+				return this.messageFiles.find((file) => file.type === FileType.image) ?? null;
+			}
+
 			return this.messageFiles[0] ?? null;
+		},
+		contactAvatarTitle(): string
+		{
+			const params = (this.replyMessage?.componentParams ?? {}) as ContactParams;
+			const name = [params.lastName, params.firstName].filter(Boolean).join(' ').trim();
+			const phone = params.phones?.[0] ?? '';
+
+			return name || phone;
+		},
+		contactAvatarUrl(): string
+		{
+			return this.messageFile?.mediaUrl?.preview?.[250]
+				|| this.messageFile?.urlPreview
+				|| this.messageFile?.urlShow
+				|| '';
 		},
 		isImage(): boolean
 		{
@@ -85,7 +121,8 @@ export const Reply = defineComponent({
 		 * Video note (round video message). Keeps FileType.video — there is no separate file type;
 		 * the round-message flag lives on the file. Rendered as a compact round thumbnail (its
 		 * urlPreview poster) instead of the rectangular video thumbnail — like a single media
-		 * thumbnail, with no textual type caption (the round shape conveys the type). The
+		 * thumbnail. The thumbnail itself carries no type caption: the type label belongs to the quote
+		 * text row and arrives with the general parse (see showVideoNoteTypeLabel). The
 		 * IM_PARSER_ICON_TYPE_VIDEO_NOTE phrase is still used as the image alt (a11y).
 		 */
 		isVideoNote(): boolean
@@ -151,7 +188,10 @@ export const Reply = defineComponent({
 		/** True when the original bundles several media (image/video) — show the stack instead of a single thumbnail */
 		isGallery(): boolean
 		{
-			return (this.isImage || this.isVideo) && this.galleryCount > 1 && !this.isDeleted;
+			return !this.isContactMessage
+				&& (this.isImage || this.isVideo)
+				&& this.galleryCount > 1
+				&& !this.isDeleted;
 		},
 		/**
 		 * The gallery stack is rendered only when there are several media AND the first file has a
@@ -171,6 +211,11 @@ export const Reply = defineComponent({
 		},
 		showIcon(): boolean
 		{
+			if (this.isContactMessage)
+			{
+				return false;
+			}
+
 			if (!this.messageFile)
 			{
 				return false;
@@ -178,14 +223,9 @@ export const Reply = defineComponent({
 
 			return !this.messageFile.urlPreview;
 		},
-		truncatedFileName(): string
+		fileNameParts(): { base: string, extension: string }
 		{
-			if (!this.messageFile?.name)
-			{
-				return '';
-			}
-
-			return Utils.file.getShortFileName(this.messageFile.name, NAME_MAX_LENGTH);
+			return Utils.file.getFileNameParts(this.messageFile?.name ?? '');
 		},
 		iconClass(): string
 		{
@@ -219,6 +259,15 @@ export const Reply = defineComponent({
 			if (!this.replyMessage)
 			{
 				return '';
+			}
+
+			if (this.isContactMessage)
+			{
+				const contactText = Parser.getContactPreviewText(this.replyMessage, true);
+				if (contactText !== null)
+				{
+					return Parser.decodeText(contactText);
+				}
 			}
 
 			let text = Parser.prepareQuote(this.replyMessage!);
@@ -258,6 +307,7 @@ export const Reply = defineComponent({
 				'--expanded': this.isExpanded,
 				'--collapsed': !this.isExpanded,
 				'--clickable': this.isActiveQuote || this.isExpandable,
+				'--contact-message': this.useCompactContactLayout,
 			};
 		},
 		toggleLabel(): string
@@ -285,7 +335,24 @@ export const Reply = defineComponent({
 		/** Show media preview only when the original is present and not deleted */
 		showMediaPreview(): boolean
 		{
-			return this.hasOriginal && Boolean(this.messageFile || this.isSticker);
+			return this.hasOriginal && Boolean(this.isContactMessage || this.messageFile || this.isSticker);
+		},
+		useCompactContactLayout(): boolean
+		{
+			return this.isContactMessage;
+		},
+		isContactMessage(): boolean
+		{
+			return this.replyMessage?.componentId === MessageComponent.contactMessage;
+		},
+		/**
+		 * With the caption feature on, a video note quote keeps the type label in both preview states,
+		 * so it goes through the general quote parse: that parse is the single source of the label and
+		 * of its wording, shared with the chat list preview.
+		 */
+		showVideoNoteTypeLabel(): boolean
+		{
+			return this.isVideoNote && FeatureManager.isFeatureAvailable(Feature.isVideoNoteCaptionAvailable);
 		},
 		/**
 		 * Caption shown next to the media preview. For image/video and stickers with a thumbnail the type
@@ -294,7 +361,12 @@ export const Reply = defineComponent({
 		 */
 		previewText(): string
 		{
-			if ((this.isImage || this.isVideo) && !this.showIcon)
+			if (this.isContactMessage)
+			{
+				return this.replyText;
+			}
+
+			if (!this.showVideoNoteTypeLabel && (this.isImage || this.isVideo) && !this.showIcon)
 			{
 				const caption = Parser.purify({ text: this.replyMessage?.text ?? '' });
 
@@ -320,14 +392,33 @@ export const Reply = defineComponent({
 	watch: {
 		replyText()
 		{
-			void this.updateToggleAvailability();
+			void this.updateToggleAvailability(true);
 		},
 	},
 	mounted()
 	{
+		this.initResizeObserver();
 		void this.updateToggleAvailability();
 	},
+	beforeUnmount()
+	{
+		this.resizeObserver?.disconnect();
+	},
 	methods: {
+		initResizeObserver(): void
+		{
+			this.containerWidth = (this.$el as HTMLElement).clientWidth;
+			this.resizeObserver = new ResizeObserver(([entry]) => {
+				if (!entry || entry.contentRect.width === this.containerWidth)
+				{
+					return;
+				}
+
+				this.containerWidth = entry.contentRect.width;
+				void this.updateToggleAvailability();
+			});
+			this.resizeObserver.observe(this.$el as HTMLElement);
+		},
 		toggleExpanded()
 		{
 			if (!this.isExpandable)
@@ -336,10 +427,18 @@ export const Reply = defineComponent({
 			}
 
 			this.isExpanded = !this.isExpanded;
+			if (!this.isExpanded)
+			{
+				void this.updateToggleAvailability();
+			}
 		},
-		async updateToggleAvailability()
+		async updateToggleAvailability(force = false)
 		{
 			await this.$nextTick();
+			if (this.isExpanded && !force)
+			{
+				return;
+			}
 
 			const textNode = this.$refs.text as HTMLElement;
 			if (!textNode)
@@ -347,13 +446,28 @@ export const Reply = defineComponent({
 				return;
 			}
 
+			const wasExpanded = this.isExpanded;
+			const quoteNode = this.$el as HTMLElement;
+			if (wasExpanded)
+			{
+				Dom.removeClass(quoteNode, '--expanded');
+				Dom.addClass(quoteNode, '--collapsed');
+			}
+
 			const isOverflowing = textNode.scrollHeight > textNode.clientHeight + 1;
-			this.isExpandable = isOverflowing;
+
+			if (wasExpanded && isOverflowing)
+			{
+				Dom.removeClass(quoteNode, '--collapsed');
+				Dom.addClass(quoteNode, '--expanded');
+			}
 
 			if (!isOverflowing)
 			{
 				this.isExpanded = false;
 			}
+
+			this.isExpandable = isOverflowing;
 		},
 		hasSelectedText(): boolean
 		{
@@ -452,12 +566,36 @@ export const Reply = defineComponent({
 							data-testid="im-message-reply-preview"
 						>
 						<!-- File: file-type icon + name + size chip -->
-						<template v-if="isFile">
+						<template v-if="isContactMessage">
+							<div class="bx-im-message-quote__contact-avatar" data-testid="im-message-reply-contact-avatar">
+								<BaseUiAvatar
+									type="default"
+									:size="AvatarSize.L"
+									:url="contactAvatarUrl"
+									:title="contactAvatarTitle"
+									:withDefaultUserpic="false"
+								/>
+							</div>
+						</template>
+
+						<!-- File: file-type icon + name + size chip -->
+						<template v-else-if="isFile">
 							<div class="bx-im-message-quote__file-icon" data-testid="im-message-reply-file-icon">
 								<div :class="iconClass" class="ui-icon" aria-hidden="true"><i></i></div>
 							</div>
 							<div class="bx-im-message-quote__file-caption">
-								<span class="bx-im-message-quote__file-name" data-testid="im-message-reply-file-name">{{ truncatedFileName }}</span>
+								<span
+									class="bx-im-message-quote__file-name"
+									:title="messageFile.name"
+									data-testid="im-message-reply-file-name"
+								>
+									<span class="bx-im-message-quote__file-name-base" data-testid="im-message-reply-file-name-base">{{ fileNameParts.base }}</span>
+									<span
+										v-if="fileNameParts.extension"
+										class="bx-im-message-quote__file-name-ext"
+										data-testid="im-message-reply-file-name-ext"
+									>{{ fileNameParts.extension }}</span>
+								</span>
 								<span
 									v-if="fileSize"
 									class="bx-im-message-quote__file-size"
@@ -494,7 +632,7 @@ export const Reply = defineComponent({
 							</div>
 						</template>
 
-						<!-- Video note (round video message): round thumbnail (poster) only, no type caption (round shape conveys the type; alt keeps the IM_PARSER_ICON_TYPE_VIDEO_NOTE a11y label) -->
+						<!-- Video note (round video message): round thumbnail (poster) only; the type label goes to the text row below (alt keeps the IM_PARSER_ICON_TYPE_VIDEO_NOTE a11y label) -->
 						<template v-else-if="isVideoNote && !showIcon">
 							<div class="bx-im-message-quote__preview-video-note" data-testid="im-message-reply-preview-video-note">
 								<img

@@ -4,15 +4,28 @@ namespace Bitrix\Intranet\AI;
 
 use Bitrix\Bitrix24\Feature;
 use Bitrix\Bitrix24\Integration\AssistantApp;
-use Bitrix\Faceid\AgreementTable;
-use Bitrix\FaceId\FaceId;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Rest\AppTable;
 
 class Center
 {
+	private static bool $isAssistantAppLoaded = false;
+
+	private static $assistantApp = null;
+
 	public static function getAssistantApp()
+	{
+		if (!self::$isAssistantAppLoaded)
+		{
+			self::$assistantApp = self::loadAssistantApp();
+			self::$isAssistantAppLoaded = true;
+		}
+
+		return self::$assistantApp;
+	}
+
+	private static function loadAssistantApp()
 	{
 		$app = null;
 		if (Loader::includeModule("bitrix24"))

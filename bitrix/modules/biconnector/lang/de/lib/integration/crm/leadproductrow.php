@@ -1,4 +1,6 @@
 <?php
+$MESS['CRM_BIC_LEAD_PRODUCT_ROW_FIELD_CURRENCY_ID'] = 'Währung';
+$MESS['CRM_BIC_LEAD_PRODUCT_ROW_FIELD_CURRENCY_ID_FULL'] = 'Währung des Leads, in der die Beträge der Produktposition berechnet werden.';
 $MESS["CRM_BIC_LEAD_PRODUCT_ROW_FIELD_CUSTOMIZED"] = "Geändert";
 $MESS["CRM_BIC_LEAD_PRODUCT_ROW_FIELD_CUSTOMIZED_FULL"] = "Element wurde manuell geändert, nachdem es zum CRM-Lead hinzugefügt wurde (Y - ja, N - nein)";
 $MESS["CRM_BIC_LEAD_PRODUCT_ROW_FIELD_DISCOUNT_RATE"] = "Rabattwert";
@@ -26,8 +28,14 @@ $MESS["CRM_BIC_LEAD_PRODUCT_ROW_FIELD_PRODUCT_ID"] = "ID des Produkts";
 $MESS["CRM_BIC_LEAD_PRODUCT_ROW_FIELD_PRODUCT_NAME"] = "Produktname";
 $MESS["CRM_BIC_LEAD_PRODUCT_ROW_FIELD_QUANTITY"] = "Menge";
 $MESS["CRM_BIC_LEAD_PRODUCT_ROW_FIELD_SORT"] = "Sortierordnung";
+$MESS['CRM_BIC_LEAD_PRODUCT_ROW_FIELD_SUM_EXCLUSIVE'] = 'Betrag mit Rabatt, ohne Steuer';
+$MESS['CRM_BIC_LEAD_PRODUCT_ROW_FIELD_SUM_EXCLUSIVE_FULL'] = 'Preis mit Rabatt, ohne Steuer, multipliziert mit der Menge. Wird auf die im Währungsformat des Leads angegebene Anzahl von Nachkommastellen gerundet.';
+$MESS['CRM_BIC_LEAD_PRODUCT_ROW_FIELD_SUM_NETTO'] = 'Betrag ohne Rabatt und ohne Steuer';
+$MESS['CRM_BIC_LEAD_PRODUCT_ROW_FIELD_SUM_NETTO_FULL'] = 'Preis ohne Rabatt und ohne Steuer, multipliziert mit der Menge. Wird auf die im Währungsformat des Leads angegebene Anzahl von Nachkommastellen gerundet.';
+$MESS['CRM_BIC_LEAD_PRODUCT_ROW_FIELD_SUM_TOTAL'] = 'Betrag mit Rabatt und Steuer';
+$MESS['CRM_BIC_LEAD_PRODUCT_ROW_FIELD_SUM_TOTAL_FULL'] = 'Gesamtbetrag der Position. Ist die Steuer im Preis enthalten, entspricht der Betrag dem Preis multipliziert mit der Menge. Andernfalls wird die Steuer zum Preis mit Rabatt, ohne Steuer, multipliziert mit der Menge addiert. Wird auf die im Währungsformat des Leads angegebene Anzahl von Nachkommastellen gerundet. Wenn in Bitrix24 standortabhängige Steuern aktiviert sind, enthält dieser Betrag die Steuer. Die Produkttabelle im Formular des Leads zeigt in diesem Modus den Betrag ohne Steuer.';
 $MESS["CRM_BIC_LEAD_PRODUCT_ROW_FIELD_TAX_INCLUDED"] = "Steuer in den Preis einschließen";
 $MESS["CRM_BIC_LEAD_PRODUCT_ROW_FIELD_TAX_INCLUDED_FULL"] = "Y - ja, N - nein";
 $MESS["CRM_BIC_LEAD_PRODUCT_ROW_FIELD_TAX_RATE"] = "Steuer";
 $MESS["CRM_BIC_LEAD_PRODUCT_ROW_TABLE"] = "Lead: Produkte";
-$MESS["CRM_BIC_LEAD_PRODUCT_ROW_TABLE_DESCRIPTION_FULL"] = "Beinhaltet die Informationen über Produkte in Leads aus den Standardfeldern.";
+$MESS["CRM_BIC_LEAD_PRODUCT_ROW_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Daten zu Waren und Dienstleistungen in CRM-Leads: Preise, Menge, Rabatte, Steuern und Maßeinheiten.";

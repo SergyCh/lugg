@@ -10,3 +10,20 @@
 	   on. The duration lives with them, the travel is the same everywhere. */
 	transition: opacity var(--disk-picker-duration-state) var(--disk-picker-ease);
 }
+
+/* A square, not a lozenge: a collapsed small button is wider than it is tall, and the film it
+   takes on hover showed that shape. The wrapper is the square — as tall as the button — and
+   clips the film to it; the glyph stays centred because the button overflows both sides alike.
+   The clip hides the button's own focus outline, so the wrapper draws the ring instead. */
+.disk-picker-preview-button {
+	justify-content: center;
+	width: var(--ui-size-2xl);
+	height: var(--ui-size-2xl);
+	border-radius: var(--ui-border-radius-sm);
+	overflow: hidden;
+}
+
+.disk-picker-preview-button:has(:focus-visible) {
+	outline: var(--ui-focus-outline-width) solid var(--ui-color-focus-outline);
+	outline-offset: var(--ui-focus-outline-offset);
+}

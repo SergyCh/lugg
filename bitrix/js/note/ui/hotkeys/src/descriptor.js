@@ -10,6 +10,10 @@ function entry(record)
 		aliases: [],
 		command: null,
 		editorScoped: true,
+		// Name of the feature the entry belongs to, NULL for one that is always there. A consumer that
+		// knows which features are on (the help panel) hides the rest: a shortcut listed for a feature
+		// the portal has switched off would be a promise nothing keeps.
+		feature: null,
 		...record,
 	});
 }
@@ -41,6 +45,9 @@ const HOTKEYS = Object.freeze([
 	entry({ id: 'blockquote', group: 'blocks', combo: 'Mod-Shift-b', binding: 'builtin', labelKey: 'NOTE_HOTKEYS_ACTION_BLOCKQUOTE' }),
 	entry({ id: 'codeBlock', group: 'blocks', combo: 'Mod-Alt-c', binding: 'builtin', labelKey: 'NOTE_HOTKEYS_ACTION_CODE_BLOCK' }),
 	entry({ id: 'callout', group: 'blocks', combo: 'Mod-Alt-b', binding: 'new', command: 'toggleCallout:info', labelKey: 'NOTE_HOTKEYS_ACTION_CALLOUT' }),
+	// The only keyboard way into the table menu: its right-click invocation is unreachable from the
+	// keyboard on macOS and in Safari everywhere.
+	entry({ id: 'tableMenu', group: 'blocks', combo: 'Mod-Alt-t', binding: 'new', command: 'openTableMenu', labelKey: 'NOTE_HOTKEYS_ACTION_TABLE_MENU' }),
 
 	// Group: align — all note-added.
 	entry({ id: 'alignLeft', group: 'align', combo: 'Mod-Shift-l', binding: 'new', command: 'setTextAlign:left', labelKey: 'NOTE_HOTKEYS_ACTION_ALIGN_LEFT' }),
@@ -51,10 +58,20 @@ const HOTKEYS = Object.freeze([
 	// Group: insert — named actions resolved by the keymap extension in phase 2.
 	entry({ id: 'link', group: 'insert', combo: 'Mod-k', binding: 'new', command: 'openLinkPopup', labelKey: 'NOTE_HOTKEYS_ACTION_LINK' }),
 	entry({ id: 'attachments', group: 'insert', combo: 'Mod-Shift-u', binding: 'new', command: 'insertFileNode', labelKey: 'NOTE_HOTKEYS_ACTION_ATTACHMENTS' }),
+	entry({ id: 'diskAttachment', group: 'insert', combo: 'Mod-Shift-d', binding: 'new', command: 'pickDiskFile', labelKey: 'NOTE_HOTKEYS_ACTION_DISK_ATTACHMENT', feature: 'diskAttachments' }),
+	entry({ id: 'date', group: 'insert', combo: 'Mod-;', binding: 'new', command: 'toggleDate', labelKey: 'NOTE_HOTKEYS_ACTION_DATE' }),
 
 	// Group: history — from the TipTap history package.
 	entry({ id: 'undo', group: 'history', combo: 'Mod-z', binding: 'builtin', labelKey: 'NOTE_HOTKEYS_ACTION_UNDO' }),
 	entry({ id: 'redo', group: 'history', combo: 'Mod-Shift-z', aliases: ['Ctrl-y'], binding: 'builtin', labelKey: 'NOTE_HOTKEYS_ACTION_REDO' }),
+
+	// Group: sidebar — bound by the rows of the panel themselves, not by the editor. Listed here
+	// because a shortcut only the row knows about is a shortcut only a screen reader finds: the row
+	// says it through aria-keyshortcuts, and this panel is the one place a sighted hand can read it.
+	entry({ id: 'sidebarMoveUp', group: 'sidebar', combo: 'Ctrl-Shift-ArrowUp', binding: 'app', editorScoped: false, labelKey: 'NOTE_HOTKEYS_ACTION_SIDEBAR_MOVE_UP' }),
+	entry({ id: 'sidebarMoveDown', group: 'sidebar', combo: 'Ctrl-Shift-ArrowDown', binding: 'app', editorScoped: false, labelKey: 'NOTE_HOTKEYS_ACTION_SIDEBAR_MOVE_DOWN' }),
+	entry({ id: 'sidebarMoveIn', group: 'sidebar', combo: 'Ctrl-Shift-ArrowRight', binding: 'app', editorScoped: false, labelKey: 'NOTE_HOTKEYS_ACTION_SIDEBAR_MOVE_IN' }),
+	entry({ id: 'sidebarMoveOut', group: 'sidebar', combo: 'Ctrl-Shift-ArrowLeft', binding: 'app', editorScoped: false, labelKey: 'NOTE_HOTKEYS_ACTION_SIDEBAR_MOVE_OUT' }),
 
 	// Group: global — the help popup itself; bound outside the editor by an app listener (phase 3).
 	entry({ id: 'helpOpen', group: 'global', combo: '?', aliases: ['Mod-/'], binding: 'app', command: 'helpOpen', labelKey: 'NOTE_HOTKEYS_ACTION_HELP_OPEN', editorScoped: false }),

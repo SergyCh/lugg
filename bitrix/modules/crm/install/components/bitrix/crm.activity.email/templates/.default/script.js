@@ -6,6 +6,8 @@
 	if (window.BXCrmActivityEmailController)
 		return;
 	var BXCrmActivityEmailController = {};
+	const SAVE_LAST_TEMPLATE_INACTIVE_CLASS = 'crm-activity-email-save-last-template-toggle--inactive';
+	const SAVE_LAST_TEMPLATE_MENU_ITEM_ID = 'crm-email-template-save-last-used-toggle';
 
 	BXCrmActivityEmailController.init = function (options)
 	{
@@ -15,6 +17,9 @@
 			return;
 
 		this.options = options;
+		this.isSaveLastTemplateToggleRequestRunning = false;
+		this.isSaveLastTemplateStateSynchronized = true;
+		this.saveLastTemplateMenuIds = new Set();
 
 		this.__dummyNode = document.createElement('DIV');
 
@@ -31,6 +36,7 @@
 				top: '-2%'
 			}
 		});
+		this.templateLoader.layout.dataset.testid = 'crm-email-template-loader';
 
 		if ('edit' != this.options.type)
 		{
@@ -72,6 +78,107 @@
 		}
 
 		this.__inited = true;
+	};
+
+	BXCrmActivityEmailController.applySaveLastTemplateState = function (isEnabled) {
+		this.options.saveLastUsedTemplate = isEnabled ? 'Y' : 'N';
+
+		this.saveLastTemplateMenuIds.forEach((menuId) => {
+			const menu = BX.PopupMenu.getMenuById(menuId);
+			if (!menu)
+			{
+				this.saveLastTemplateMenuIds.delete(menuId);
+
+				return;
+			}
+
+			const menuItem = menu.getMenuItem(SAVE_LAST_TEMPLATE_MENU_ITEM_ID);
+			const element = menuItem ? menuItem.getContainer() : null;
+			if (!element)
+			{
+				return;
+			}
+
+			if (isEnabled)
+			{
+				BX.removeClass(element, SAVE_LAST_TEMPLATE_INACTIVE_CLASS);
+			}
+			else
+			{
+				BX.addClass(element, SAVE_LAST_TEMPLATE_INACTIVE_CLASS);
+			}
+		});
+	};
+
+	BXCrmActivityEmailController.synchronizeSaveLastTemplateState = function (fallbackSaveLastUsedTemplate) {
+		const stateToRestore = fallbackSaveLastUsedTemplate ?? this.options.saveLastUsedTemplate;
+		this.isSaveLastTemplateStateSynchronized = false;
+		this.isSaveLastTemplateToggleRequestRunning = true;
+
+		return BX.ajax.runAction('crm.api.mail.MailTemplate.getSaveLastUsedTemplate').then(
+			(response) => {
+				this.applySaveLastTemplateState(response.data === true);
+				this.isSaveLastTemplateStateSynchronized = true;
+				this.isSaveLastTemplateToggleRequestRunning = false;
+			},
+			() => {
+				this.applySaveLastTemplateState(stateToRestore === 'Y');
+				this.isSaveLastTemplateToggleRequestRunning = false;
+			},
+		);
+	};
+
+	BXCrmActivityEmailController.setSaveLastTemplateState = function (isEnabled) {
+		if (this.isSaveLastTemplateToggleRequestRunning)
+		{
+			return;
+		}
+
+		const previousSaveLastUsedTemplate = this.options.saveLastUsedTemplate;
+		this.isSaveLastTemplateStateSynchronized = false;
+		this.isSaveLastTemplateToggleRequestRunning = true;
+		this.applySaveLastTemplateState(isEnabled);
+
+		const saveLastUsedTemplate = () => BX.ajax.runAction(
+			'crm.api.mail.MailTemplate.setSaveLastUsedTemplate',
+			{
+				data: {
+					enabled: isEnabled,
+				},
+			},
+		);
+		const completeSaveLastTemplateToggle = (isSuccess) => {
+			if (!isSuccess)
+			{
+				this.applySaveLastTemplateState(previousSaveLastUsedTemplate === 'Y');
+			}
+
+			this.isSaveLastTemplateStateSynchronized = true;
+			this.isSaveLastTemplateToggleRequestRunning = false;
+		};
+
+		saveLastUsedTemplate().then(
+			(response) => {
+				completeSaveLastTemplateToggle(response.data === true);
+			},
+			() => {
+				saveLastUsedTemplate().then(
+					(response) => {
+						if (response.data === true)
+						{
+							completeSaveLastTemplateToggle(true);
+						}
+						else
+						{
+							this.synchronizeSaveLastTemplateState(previousSaveLastUsedTemplate);
+						}
+					},
+					() => {
+						this.synchronizeSaveLastTemplateState(previousSaveLastUsedTemplate);
+					},
+				);
+			},
+		);
 	};
 
 	BXCrmActivityEmailController.initScrollable = function()
@@ -374,15 +481,16 @@
 		BX.addClass(details, 'crm-activity-email-close-animation');
 	};
 
-	BXCrmActivityEmailController.applyTemplate = function (id, ownerType, ownerId, callback)
+	BXCrmActivityEmailController.applyTemplate = function (id, ownerType, ownerId, onReady, onFailed)
 	{
 		var ctrl = this;
 
 		var key = id > 0 ? [id, ownerType, ownerId].join(':') : id;
+		var fail = BX.Type.isFunction(onFailed) ? onFailed : BX.DoNothing;
 
 		if (this.templates[key])
 		{
-			callback(this.templates[key]);
+			onReady(this.templates[key]);
 			return;
 		}
 
@@ -390,6 +498,7 @@
 			'url': '/bitrix/components/bitrix/crm.activity.editor/ajax.php?action=prepare_mail_template&templateid='+id,
 			'method': 'POST',
 			'dataType': 'json',
+			'timeout': 30,
 			'data': {
 				sessid: BX.bitrix_sessid(),
 				ACTION: 'PREPARE_MAIL_TEMPLATE',
@@ -400,11 +509,19 @@
 			},
 			onsuccess: function(data)
 			{
-				if (data.DATA)
+				if (!data.DATA)
 				{
-					ctrl.templates[key] = data.DATA;
-					callback(data.DATA);
+					fail('no-data', data);
+
+					return;
 				}
+
+				ctrl.templates[key] = data.DATA;
+				onReady(data.DATA);
+			},
+			onfailure: function(reason, detail)
+			{
+				fail(reason, detail);
 			}
 		});
 	}
@@ -438,10 +555,13 @@
 
 			BX.addCustomEvent(
 				'CrmActivityEmail:replyButtonClick',
-				function (source)
+				function (source, guard)
 				{
 					if (source !== self)
-						self.hideReplyForm();
+					{
+						const closePromise = self.hideReplyForm();
+						guard?.waitUntil(closePromise);
+					}
 				}
 			);
 
@@ -561,7 +681,103 @@
 			});
 		}
 
+		this.messageBodyContainer = container.closest('.crm-task-list-mail-border-bottom');
 		this.messageBody.renderTo(html);
+
+		if (typeof this.messageBody.bindPrintControl !== 'function')
+		{
+			return;
+		}
+
+		const slider = top.BX.SidePanel.Instance.getSliderByWindow(window);
+		if (!slider)
+		{
+			return;
+		}
+
+		slider.setPrintable(true);
+		this.messageBody.bindPrintControl({
+			slider,
+			getHeaderHtml: () => this.collectPrintHeaderHtml(),
+			getHeaderStyles: () => this.getPrintHeaderStyles(),
+		});
+	};
+
+	BXCrmActivityEmail.prototype.collectPrintHeaderHtml = function ()
+	{
+		const esc = BX.util.htmlspecialchars;
+		let html = '';
+
+		const subject = document.querySelector('.crm-activity-planner-slider-header-title');
+		if (subject)
+		{
+			html += '<div class="print-subject">' + esc(subject.textContent.trim()) + '</div>';
+		}
+
+		html += '<div class="print-meta">';
+
+		const senderName = this.messageBodyContainer?.querySelector('.crm-task-list-mail-item-inner-description-name-link, '
+			+ '.crm-task-list-mail-item-inner-description-name');
+		const senderEmail = this.messageBodyContainer?.querySelector('.crm-task-list-mail-item-inner-description-mail');
+		if (senderName || senderEmail)
+		{
+			html += '<div class="print-from">';
+			if (senderName)
+			{
+				html += '<span class="print-from-name">' + esc(senderName.textContent.trim()) + '</span>';
+			}
+			if (senderEmail)
+			{
+				html += (senderName ? ' &lt;' : '&lt;') + esc(senderEmail.textContent.trim()) + '&gt;';
+			}
+			html += '</div>';
+		}
+
+		const recipientLines = this.messageBodyContainer?.querySelectorAll(
+			'.crm-task-list-mail-item-inner-send > span',
+		) ?? [];
+		recipientLines.forEach(function (line) {
+			const label = line.querySelector('.crm-task-list-mail-item-inner-send-item');
+			const recipients = line.querySelectorAll(
+				'.crm-task-list-mail-item-inner-send-mail-link, .crm-task-list-mail-item-inner-send-mail',
+			);
+			if (!label || recipients.length === 0)
+			{
+				return;
+			}
+
+			const names = [];
+			recipients.forEach(function (recipient) {
+				names.push(esc(recipient.textContent.trim()));
+			});
+			html += '<div class="print-rcpt-line">';
+			html += '<span class="print-rcpt-label">' + esc(label.textContent.trim()) + '</span> ';
+			html += names.join(', ');
+			html += '</div>';
+		});
+
+		const date = this.messageBodyContainer?.querySelector('.crm-task-list-mail-item-inner-description-date');
+		if (date)
+		{
+			html += '<div class="print-date">' + esc(date.textContent.trim()) + '</div>';
+		}
+
+		html += '</div>';
+
+		return html;
+	};
+
+	BXCrmActivityEmail.prototype.getPrintHeaderStyles = function ()
+	{
+		return '.print-header { display: none; font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #333; padding: 10px 20px 0; }'
+			+ '.print-subject { font-size: 18px; font-weight: bold; color: #333; margin-bottom: 12px; }'
+			+ '.print-meta { margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid #e2e3e5; }'
+			+ '.print-from { margin-bottom: 4px; }'
+			+ '.print-from-name { font-size: 15px; font-weight: bold; color: #333; }'
+			+ '.print-rcpt-line { margin-bottom: 2px; color: #80868e; font-size: 13px; }'
+			+ '.print-rcpt-label { color: #80868e; }'
+			+ '.print-date { margin-top: 4px; color: #80868e; font-size: 13px; }'
+			+ '@media print { .print-header { display: block; padding: 0 20px; } }';
 	};
 
 	BXCrmActivityEmail.prototype.insertBodyText = function (html)
@@ -584,7 +800,7 @@
 			}
 			else
 			{
-				this.hideReplyForm();
+				this.hideReplyForm(true, 'cancel');
 			}
 		}
 	};
@@ -629,7 +845,10 @@
 				return BX.PreventDefault(event);
 			}
 
-			if (BX.message('CRM_ACT_EMAIL_MAX_SIZE') > 0)
+			if (
+				!BX.message('CRM_LARGE_ATTACHMENT_LOCAL_FEATURE_AVAILABLE')
+				&& BX.message('CRM_ACT_EMAIL_MAX_SIZE') > 0
+			)
 			{
 				try
 				{
@@ -646,7 +865,11 @@
 			}
 		}
 
-		if (BX.message('CRM_ACT_EMAIL_MAX_SIZE') > 0 && BX.message('CRM_ACT_EMAIL_MAX_SIZE') <= Math.ceil(totalSize / 3) * 4) // base64 coef.
+		if (
+			!BX.message('CRM_LARGE_ATTACHMENT_LOCAL_FEATURE_AVAILABLE')
+			&& BX.message('CRM_ACT_EMAIL_MAX_SIZE') > 0
+			&& BX.message('CRM_ACT_EMAIL_MAX_SIZE') <= Math.ceil(totalSize / 3) * 4
+		) // base64 coef.
 		{
 			form.showError(BX.message('CRM_ACT_EMAIL_MAX_SIZE_EXCEED'));
 			return BX.PreventDefault(event);
@@ -672,6 +895,114 @@
 		}
 	};
 
+	BXCrmActivityEmail.prototype.initDraft = function(mailForm)
+	{
+		if (mailForm.__draftCoordinator)
+		{
+			return Promise.resolve(mailForm.__draftCoordinator);
+		}
+		if (mailForm.__draftBootstrapPromise)
+		{
+			return mailForm.__draftBootstrapPromise;
+		}
+		if (!this.options.draft?.available || !BX.Mail?.Draft)
+		{
+			return Promise.resolve(null);
+		}
+
+		const closeCanceledAttempt = () => {
+			mailForm.__draftBootstrapCanceled = true;
+			if ('edit' === this.ctrl.options.type)
+			{
+				top.BX.SidePanel.Instance.getSliderByWindow(window)?.close();
+			}
+			else
+			{
+				this.hideReplyForm(true, 'cancel');
+			}
+		};
+
+		const draftIdNode = this.htmlForm.querySelector('[data-role="mail-draft-id"]');
+		const draftRevisionNode = this.htmlForm.querySelector('[data-role="mail-draft-revision"]');
+		const applyDraftState = (draftId, revision = '') => {
+			if (draftIdNode)
+			{
+				draftIdNode.value = draftId;
+			}
+			if (draftRevisionNode)
+			{
+				draftRevisionNode.value = revision;
+			}
+		};
+		// Only the bootstrap of this very open may fill the fields: until it reports a draft, the state
+		// of the previous open must not stay there for a send or for a failed bootstrap to pick up.
+		applyDraftState('');
+
+		// The inline reply form is reused between opens, so the error of a failed bootstrap has to be
+		// taken back as soon as autosave works again: otherwise the form keeps claiming that it does
+		// not save the message. The mark sits on the alert, not on the error node, because showError()
+		// replaces the content of the node and the mark leaves with the alert it belongs to.
+		const draftErrorMark = 'data-crm-draft-load-error';
+		const getFormErrorAlert = () => {
+			if (!mailForm.formWrapper)
+			{
+				return null;
+			}
+
+			return BX.findChildByClassName(mailForm.formWrapper, 'main-mail-form-error', true)?.firstElementChild;
+		};
+		const showDraftLoadError = () => {
+			mailForm.showError(BX.message('CRM_ACT_EMAIL_DRAFT_LOAD_ERROR'));
+			getFormErrorAlert()?.setAttribute(draftErrorMark, '');
+		};
+		const hideDraftLoadError = () => {
+			const alertNode = getFormErrorAlert();
+			if (alertNode?.hasAttribute(draftErrorMark))
+			{
+				alertNode.remove();
+			}
+		};
+
+		const draftContext = BX.Mail.Draft.resolveCrmDraftContext(this.options.draft);
+		mailForm.__draftBootstrapPromise = BX.Mail.Draft.bootstrapCrmDraft({
+			form: mailForm,
+			clientId: this.options.draft.clientId,
+			context: {
+				contextType: 'crm',
+				crmEntityTypeId: draftContext.entityTypeId,
+				crmEntityId: draftContext.entityId,
+			},
+			onDraftIdChange: applyDraftState,
+			onCancel: closeCanceledAttempt,
+		}).then((coordinator) => {
+			if (coordinator)
+			{
+				mailForm.__draftCoordinator = coordinator;
+				hideDraftLoadError();
+
+				// A restored draft reports no state change: applying its snapshot publishes no change
+				// event, so without this the fields stay empty until the first autosave and sending
+				// right after the restore would not complete the draft.
+				const { draftId, revision } = coordinator.getState();
+				applyDraftState(draftId ?? '', revision ?? '');
+			}
+
+			return coordinator;
+		}).catch((error) => {
+			// A failed bootstrap leaves the form open and usable, just without a coordinator and
+			// without autosave: setDraftLoading(false) is released by bootstrapCrmDraft itself.
+			// Only onCancel closes the form, so the error stays readable in the live region.
+			console.error('CRM mail draft bootstrap failed', error);
+			showDraftLoadError();
+
+			return null;
+		}).finally(() => {
+			mailForm.__draftBootstrapPromise = null;
+		});
+
+		return mailForm.__draftBootstrapPromise;
+	};
+
 	BXCrmActivityEmail.handleFormSubmitSuccess = function (form, data)
 	{
 		if (data.ERROR && data.ERROR.length > 0 || data.ERROR_HTML && data.ERROR_HTML.length > 0)
@@ -690,7 +1021,7 @@
 			data.ERROR_HTML = !BX.type.isArray(data.ERROR_HTML)? [data.ERROR_HTML]  : data.ERROR_HTML;
 			for (var j = 0; j < data.ERROR_HTML.length; ++j)
 			{
-				errorNode.innerHTML += data.ERROR_HTML[i] + "<br>";
+				errorNode.innerHTML += data.ERROR_HTML[j] + "<br>";
 			}
 
 			form.showError(errorNode.innerHTML);
@@ -709,7 +1040,7 @@
 
 			if ('edit' != this.ctrl.options.type)
 			{
-				this.hideReplyForm();
+				this.hideReplyForm(true);
 			}
 
 			var slider = top.BX.SidePanel.Instance.getSliderByWindow(window);
@@ -718,45 +1049,124 @@
 		}
 	};
 
-	BXCrmActivityEmail.prototype.showReplyForm = function(isReplyAll)
+	// aria-disabled, not the disabled attribute: the initiator holds the keyboard focus while the
+	// form is opening, and disabling it natively would drop that focus to <body>.
+	BXCrmActivityEmail.prototype.setReplyPending = function (pending)
 	{
-		var mailForm = BXMainMailForm.getForm(this.options.formId);
-		var replyButton = BX.findChildByClassName(this.__wrapper, 'crm-task-list-mail-message-panel', true);
+		this.__replyPending = pending;
 
-		if (this.htmlForm.parentNode === this.__dummyNode)
-			this.htmlForm.__wrapper.appendChild(this.htmlForm);
+		const initiators = [
+			BX.findChildByClassName(this.__wrapper, 'crm-task-list-mail-message-panel', true),
+			BX.findChildByClassName(this.__wrapper, 'crm-task-list-mail-item-control-reply', true),
+			BX.findChildByClassName(this.__wrapper, 'crm-task-list-mail-item-control-icon-answertoall', true),
+		];
 
-		var isInit = mailForm.init({
-			isReplyAll,
+		initiators.forEach((initiator) => {
+			if (!initiator)
+			{
+				return;
+			}
+
+			initiator.setAttribute('aria-busy', pending ? 'true' : 'false');
+			initiator.setAttribute('aria-disabled', pending ? 'true' : 'false');
 		});
-
-		if (isInit === false)
-		{
-			if (isReplyAll === true)
-			{
-				mailForm.fillFieldsForReplyAll();
-			}
-			else
-			{
-				mailForm.fillFieldsForReply();
-			}
-		}
-
-		BX.onCustomEvent('CrmActivityEmail:replyButtonClick', [this]);
-
-		BX.addClass(this.htmlForm, 'crm-activity-email-show-animation');
-		this.htmlForm.style.display = '';
-
-		replyButton.style.display = 'none';
-
-		BX.onCustomEvent(mailForm, 'MailForm:show', []);
-
-		this.ctrl.scrollTo(this.htmlForm);
 	};
 
-	BXCrmActivityEmail.prototype.hideReplyForm = function ()
+	BXCrmActivityEmail.prototype.showReplyForm = async function(isReplyAll)
+	{
+		if (this.__replyPending)
+		{
+			return;
+		}
+
+		var mailForm = BXMainMailForm.getForm(this.options.formId);
+		var replyButton = BX.findChildByClassName(this.__wrapper, 'crm-task-list-mail-message-panel', true);
+		this.setReplyPending(true);
+		try
+		{
+			const switchPromises = [];
+			BX.onCustomEvent('CrmActivityEmail:replyButtonClick', [this, {
+				waitUntil: (promise) => switchPromises.push(Promise.resolve(promise)),
+			}]);
+			const closeResults = await Promise.all(switchPromises);
+			if (closeResults.some((result) => result === false))
+			{
+				return;
+			}
+
+			if (this.htmlForm.parentNode === this.__dummyNode)
+				this.htmlForm.__wrapper.appendChild(this.htmlForm);
+
+			var isInit = mailForm.init({
+				isReplyAll,
+			});
+
+			// The form is shown and takes the focus BEFORE the draft round trip: the loading state
+			// of setDraftLoading has to land on a visible subtree, and the focus has to leave the
+			// initiator before it gets hidden. The focus target is the form element itself, which
+			// stays outside the inert wrapper for the whole waiting time.
+			BX.addClass(this.htmlForm, 'crm-activity-email-show-animation');
+			this.htmlForm.style.display = '';
+			BX.onCustomEvent(mailForm, 'MailForm:show', []);
+			this.ctrl.scrollTo(this.htmlForm);
+			this.htmlForm.tabIndex = -1;
+			this.htmlForm.focus({ preventScroll: true });
+
+			replyButton.style.display = 'none';
+
+			const coordinator = await this.initDraft(mailForm);
+			if (mailForm.__draftBootstrapCanceled)
+			{
+				// closeCanceledAttempt has already hidden the form and returned the focus.
+				mailForm.__draftBootstrapCanceled = false;
+
+				return;
+			}
+			if (this.htmlForm.parentNode === this.__dummyNode)
+			{
+				// Another message took the form over while the draft was loading.
+				return;
+			}
+
+			// Both prefills start with cleanFields(), so running one over an existing draft wipes its
+			// recipients and the next autosave stores the loss. The check is on the draft itself, not
+			// on the moment it appeared: a repeated click on the initiators of an already open form
+			// lands here as well, with the draft either restored on this open or created by autosave
+			// during it.
+			const fieldsBelongToDraft = coordinator?.getState().draftId > 0;
+
+			if (isInit === false && !fieldsBelongToDraft)
+			{
+				if (isReplyAll === true)
+				{
+					mailForm.fillFieldsForReplyAll();
+				}
+				else
+				{
+					mailForm.fillFieldsForReply();
+				}
+			}
+		}
+		finally
+		{
+			this.setReplyPending(false);
+		}
+	};
+
+	BXCrmActivityEmail.prototype.hideReplyForm = function (skipCloseGuard, closeReason)
 	{
 		var mailForm = BXMainMailForm.getForm(this.options.formId);
+		if (!skipCloseGuard)
+		{
+			return mailForm.requestClose('crm-inline-switch', () => this.hideReplyForm(true, closeReason));
+		}
+
+		// Every open has to bootstrap again. A coordinator kept alive across closes would autosave the
+		// field reset of fillFieldsForReply() into the stored draft, and while another message of the
+		// thread edits the same draft it would keep a stale revision, killing autosave on conflict.
+		mailForm.__draftCoordinator?.destroy();
+		mailForm.__draftCoordinator = null;
+
 		var replyButton = BX.findChildByClassName(this.__wrapper, 'crm-task-list-mail-message-panel', true);
 
 		BX.addClass(replyButton, 'crm-activity-email-show-animation-rev');
@@ -767,6 +1177,14 @@
 		BX.onCustomEvent(mailForm, 'MailForm:hide', []);
 
 		this.__dummyNode.appendChild(this.htmlForm);
+
+		this.setReplyPending(false);
+		if (closeReason === 'cancel')
+		{
+			// Only the user closing this very form gets the focus back; a switch to another message
+			// must not pull the focus to the button of the message being left.
+			replyButton.focus();
+		}
 	};
 
 	BXCrmActivityEmail.prototype.bindDiscussInChat = function ()
@@ -868,74 +1286,388 @@
 	{
 		var mailForm = BXMainMailForm.getForm(formId);
 		var self = this;
-		self.ctrl.templateLoader.show();
-		self.ctrl.applyTemplate(item.__id, ownerType, ownerId, function (data)
-		{
-			self.hasTemplateSignature = false;
-			if (data.FROM && data.FROM.length > 0)
+		const automatic = item.auto === true;
+		const lastUsedTemplateIdNode = BX('crm_act_email_create_last_used_template_id');
+		// The title and the remembered template follow the click, before the outcome is known,
+		// so a refusal has to put both back.
+		const titleBeforeSelection = BX.Type.isString(item.text) ? selector?.innerHTML : null;
+		const lastUsedTemplateIdBeforeSelection = lastUsedTemplateIdNode ? lastUsedTemplateIdNode.value : null;
+		let finished = false;
+		const finishApply = (outcome, reason) => {
+			if (finished)
 			{
-				var fromField = mailForm.getField('DATA[from]');
-
-				fromField.setValue(data.FROM);
-				if (fromField.params.folded)
-					fromField.unfold();
+				return;
 			}
 
-			const htmlFields = self.htmlForm.elements;
-			const forwardedId = htmlFields['DATA[FORWARDED_ID]'] ? htmlFields['DATA[FORWARDED_ID]'].value : 0;
-			const repliedId = htmlFields['DATA[REPLIED_ID]'] ? htmlFields['DATA[REPLIED_ID]'].value : 0;
+			finished = true;
 
-			if (!(forwardedId > 0 || repliedId > 0))
+			// A newer selection already owns the loader, so a cancelled chain only stops itself.
+			if (outcome === 'cancelled')
 			{
-				const subjectField = mailForm.getField('DATA[subject]');
+				return;
+			}
 
+			// The completion runs inside the dispatch of a form event, where a throw would tear down
+			// the initialization of the mail form and its editor.
+			try
+			{
+				self.ctrl.templateLoader.hide();
+
+				if (outcome === 'applied')
+				{
+					removeTemplateApplyNotice(mailForm);
+
+					return;
+				}
+
+				if (outcome === 'destroyed')
+				{
+					forgetTemplateApplyNotice(mailForm);
+
+					return;
+				}
+
+				console.error('CRM mail template apply failed', outcome, reason);
+
+				if (BX.Type.isString(titleBeforeSelection))
+				{
+					BX.adjust(selector, {html: titleBeforeSelection});
+				}
+
+				if (lastUsedTemplateIdNode)
+				{
+					// A remembered template the server has no data for greets every next opening
+					// of the letter with the same refusal.
+					const forgetTemplate = automatic && outcome === 'no-data';
+					const restoredTemplateId = forgetTemplate ? 0 : lastUsedTemplateIdBeforeSelection;
+					BX.adjust(lastUsedTemplateIdNode, {props: {value: restoredTemplateId}});
+				}
+
+				showTemplateApplyError(mailForm);
+			}
+			catch (error)
+			{
+				console.error('CRM mail template apply completion failed', error);
+			}
+		};
+
+		self.ctrl.templateLoader.show();
+		BX.adjust(selector, {html: item.text});
+		if (lastUsedTemplateIdNode)
+		{
+			BX.adjust(lastUsedTemplateIdNode, {props: {value: item.__id}});
+		}
+
+		self.ctrl.applyTemplate(
+			item.__id,
+			ownerType,
+			ownerId,
+			function(data)
+			{
+				applyWhenReady(self, mailForm, data, finishApply);
+			},
+			finishApply,
+		);
+
+		if (item.menuWindow)
+		{
+			item.menuWindow.close();
+		}
+	};
+
+	// The editor is raised asynchronously and may never come up, and a wait without an end keeps the
+	// loader on the screen forever - the very symptom this apply chain exists to close.
+	const FORM_READY_TIMEOUT = 30000;
+
+	const pendingApply = Object.create(null);
+	const pendingErrorNotice = Object.create(null);
+
+	// showError() returns nothing and keeps a single notice in a container shared with the rest of the
+	// form errors, so the node it has put there is remembered to be taken back and only it.
+	const templateApplyNotice = Object.create(null);
+
+	// One-shot wait on a form: the first of the two events wins and both subscriptions are dropped.
+	const subscribeFormOnce = function(form, readyTarget, readyEvent, onReady, onDestroy)
+	{
+		const cleanup = () => {
+			BX.removeCustomEvent(readyTarget, readyEvent, readyHandler);
+			BX.removeCustomEvent(form, 'MailForm:destroy', destroyHandler);
+		};
+
+		const readyHandler = () => {
+			cleanup();
+			onReady();
+		};
+
+		const destroyHandler = () => {
+			cleanup();
+			onDestroy();
+		};
+
+		BX.addCustomEvent(readyTarget, readyEvent, readyHandler);
+		BX.addCustomEvent(form, 'MailForm:destroy', destroyHandler);
+
+		return cleanup;
+	};
+
+	const cancelPendingApply = function(form)
+	{
+		const pending = pendingApply[form.id];
+		if (!pending)
+		{
+			return;
+		}
+
+		pendingApply[form.id] = null;
+		pending.cancel();
+		pending.done('cancelled');
+	};
+
+	const cancelPendingErrorNotice = function(form)
+	{
+		if (pendingErrorNotice[form.id])
+		{
+			pendingErrorNotice[form.id]();
+			pendingErrorNotice[form.id] = null;
+		}
+	};
+
+	const forgetTemplateApplyNotice = function(form)
+	{
+		if (form)
+		{
+			templateApplyNotice[form.id] = null;
+		}
+	};
+
+	// A newer error of the form, and a notice closed by the user, leave our node detached, and
+	// BX.remove() leaves such a node alone - the shared container is never cleaned here.
+	const removeTemplateApplyNotice = function(form)
+	{
+		if (!form)
+		{
+			return;
+		}
+
+		BX.remove(templateApplyNotice[form.id]);
+		forgetTemplateApplyNotice(form);
+	};
+
+	const applyWhenReady = function(self, form, data, done)
+	{
+		cancelPendingApply(form);
+		cancelPendingErrorNotice(form);
+
+		if (form.editorInited)
+		{
+			runApply(self, form, data, done);
+
+			return;
+		}
+
+		let readyTimer = null;
+		const unsubscribe = subscribeFormOnce(
+			form,
+			form,
+			'MailForm::editor::init',
+			() => {
+				clearTimeout(readyTimer);
+				pendingApply[form.id] = null;
+				runApply(self, form, data, done);
+			},
+			() => {
+				clearTimeout(readyTimer);
+				pendingApply[form.id] = null;
+				done('destroyed');
+			},
+		);
+
+		readyTimer = setTimeout(() => {
+			pendingApply[form.id] = null;
+			unsubscribe();
+			done('form-not-ready');
+		}, FORM_READY_TIMEOUT);
+
+		pendingApply[form.id] = {
+			cancel: () => {
+				clearTimeout(readyTimer);
+				unsubscribe();
+			},
+			done,
+		};
+	};
+
+	const runApply = function(self, form, data, done)
+	{
+		try
+		{
+			applyTemplateToForm(self, form, data);
+		}
+		catch (error)
+		{
+			done('failed', error);
+
+			return;
+		}
+
+		done('applied');
+
+		// Placing the caret is a finishing touch on an applied template, not a part of the apply:
+		// a caret left where it was must not turn a written letter into a refusal.
+		try
+		{
+			placeCaretAtMessageStart(form);
+		}
+		catch (error)
+		{
+			console.error('CRM mail template caret is not placed', error);
+		}
+	};
+
+	// showError() renders into the form wrapper, and the form creates it only in mailForm.init(),
+	// so a refusal that arrived earlier waits for the form instead of being lost.
+	const showTemplateApplyError = function(form)
+	{
+		if (!form)
+		{
+			return;
+		}
+
+		cancelPendingErrorNotice(form);
+
+		if (form.formWrapper)
+		{
+			showFormError(form);
+
+			return;
+		}
+
+		pendingErrorNotice[form.id] = subscribeFormOnce(
+			form,
+			BXMainMailForm,
+			`MailForm:init:${form.id}`,
+			() => {
+				pendingErrorNotice[form.id] = null;
+				showFormError(form);
+			},
+			() => {
+				pendingErrorNotice[form.id] = null;
+			},
+		);
+	};
+
+	const showFormError = function(form)
+	{
+		form.showError(BX.message('CRM_ACT_EMAIL_TEMPLATE_APPLY_ERROR'));
+
+		const errorContainer = BX.findChildByClassName(form.formWrapper, 'main-mail-form-error', true);
+		templateApplyNotice[form.id] = errorContainer ? errorContainer.lastElementChild : null;
+	};
+
+	const applyTemplateToForm = function(self, form, data)
+	{
+		self.hasTemplateSignature = false;
+
+		if (data.FROM && data.FROM.length > 0)
+		{
+			const fromField = form.getFieldByName(['data[from]', 'DATA[from]']);
+			if (fromField)
+			{
+				fromField.setValue(data.FROM);
+				if (fromField.params.folded)
+				{
+					fromField.unfold();
+				}
+			}
+		}
+
+		if (!keepsOwnSubject(self))
+		{
+			const subjectField = form.getFieldByName(['data[subject]', 'DATA[subject]']);
+			if (subjectField)
+			{
 				subjectField.setValue(data.SUBJECT ?? '');
 				if (subjectField.params.folded)
 				{
 					subjectField.unfold();
 				}
 			}
-
-			const filesInfo = data.FILES_INFO && data.FILES_INFO.length > 0 ? data.FILES_INFO : [];
-			mailForm.getField('DATA[__diskfiles]').setValue(filesInfo);
-			let message = data.BODY && data.BODY.length > 0 ? `<div>${data.BODY}</div>` : '<br>';
-			message = updateSignatureNodeId(self, message, mailForm.formId, mailForm.signatureNodeId);
-			if (mailForm.sharingLinkNodeClass)
-			{
-				message = mailForm.updateSharingLinkNode(message, self.options.calendarLink);
-			}
-			mailForm.getField('DATA[message]').setValue(message, {quote: true, signature: !self.hasTemplateSignature, filesInfo: filesInfo});
-			self.ctrl.templateLoader.hide();
-
-			const range = mailForm.editor.selection.GetRange();
-			const firstNode = mailForm.editor.GetIframeDoc().body.firstChild;
-			const firstNodeTagName = firstNode.tagName;
-
-			if (firstNodeTagName === 'BR')
-			{
-				return;
-			}
-
-			if (firstNodeTagName === 'DIV' && firstNode.firstChild)
-			{
-				range.setStartBefore(firstNode.firstChild);
-				range.setStartBefore(firstNode.firstChild);
-				mailForm.editor.selection.SetSelection(range);
-
-				return;
-			}
-
-			range.setStartBefore(firstNode);
-			range.setStartBefore(firstNode);
-			mailForm.editor.selection.SetSelection(range);
-		});
-
-		BX.adjust(selector, {html: item.text});
-		if (item.menuWindow)
-		{
-			item.menuWindow.close();
 		}
 
+		const filesInfo = data.FILES_INFO && data.FILES_INFO.length > 0 ? data.FILES_INFO : [];
+		const filesField = form.getFieldByType('files');
+		if (!filesField)
+		{
+			if (filesInfo.length > 0)
+			{
+				throw new Error('Mail form has no files field, template attachments are not applied');
+			}
+		}
+		else
+		{
+			filesField.setValue(filesInfo);
+		}
+
+		const hasBody = Boolean(data.BODY && data.BODY.length > 0);
+		const messageField = form.getFieldByType('editor');
+		if (!messageField)
+		{
+			if (hasBody)
+			{
+				throw new Error('Mail form has no editor field, template body is not applied');
+			}
+
+			return;
+		}
+
+		let message = hasBody ? `<div>${data.BODY}</div>` : '<br>';
+		message = updateSignatureNodeId(self, message, form.formId, form.signatureNodeId);
+		if (form.sharingLinkNodeClass)
+		{
+			message = form.updateSharingLinkNode(message, self.options.calendarLink);
+		}
+
+		messageField.setValue(message, {quote: true, signature: !self.hasTemplateSignature, filesInfo: filesInfo});
+	};
+
+	// A reply and a forward carry their own subject, which the template must not overwrite.
+	const keepsOwnSubject = function(self)
+	{
+		const htmlFields = self.htmlForm.elements;
+		const forwardedId = htmlFields['DATA[FORWARDED_ID]'] ? htmlFields['DATA[FORWARDED_ID]'].value : 0;
+		const repliedId = htmlFields['DATA[REPLIED_ID]'] ? htmlFields['DATA[REPLIED_ID]'].value : 0;
+
+		return forwardedId > 0 || repliedId > 0;
+	};
+
+	const placeCaretAtMessageStart = function(form)
+	{
+		const range = form.editor.selection.GetRange();
+		const firstNode = form.editor.GetIframeDoc().body.firstChild;
+		if (!firstNode)
+		{
+			return;
+		}
+
+		const firstNodeTagName = firstNode.tagName;
+
+		if (firstNodeTagName === 'BR')
+		{
+			return;
+		}
+
+		if (firstNodeTagName === 'DIV' && firstNode.firstChild)
+		{
+			range.setStartBefore(firstNode.firstChild);
+			range.setStartBefore(firstNode.firstChild);
+			form.editor.selection.SetSelection(range);
+
+			return;
+		}
+
+		range.setStartBefore(firstNode);
+		range.setStartBefore(firstNode);
+		form.editor.selection.SetSelection(range);
 	};
 
 	const updateSignatureNodeId = function(self, template, formId, newSignatureNodeId)
@@ -966,12 +1698,14 @@
 			});
 		}
 
-		const acceptClass = 'lenta-sort-item-selected';
-		let saveTemplateClassName = 'save-last-template-toggle lenta-sort-item';
+		const acceptClass = 'menu-popup-item-accept';
+		const menuId = 'crm-activity-email-' + this.options.activityId + '-template-menu';
+		this.ctrl.saveLastTemplateMenuIds.add(menuId);
+		let saveTemplateClassName = 'save-last-template-toggle ' + acceptClass;
 
-		if(this.ctrl.options.saveLastUsedTemplate === 'Y')
+		if(this.ctrl.options.saveLastUsedTemplate !== 'Y')
 		{
-			saveTemplateClassName += ' ' + acceptClass;
+			saveTemplateClassName += ' ' + SAVE_LAST_TEMPLATE_INACTIVE_CLASS;
 		}
 
 		this.classSeparator = 'main-buttons-submenu-delimiter';
@@ -979,8 +1713,6 @@
 		this.classSubmenuItem = 'main-buttons-submenu-item';
 
 		const items = [];
-
-		const lastUsedTemplateIdNode = BX('crm_act_email_create_last_used_template_id');
 
 		if (this.ctrl.options.isEnabledSavingLastUsedTemplate === 'Y')
 		{
@@ -995,24 +1727,24 @@
 					].join(' '),
 				},
 				{
+					id: SAVE_LAST_TEMPLATE_MENU_ITEM_ID,
 					text: BX.message('CRM_ACT_EMAIL_TEMPLATE_SAVE_LAST_TEMPLATE'),
 					className: saveTemplateClassName,
+					attrs: {
+						'data-testid': 'crm-email-template-save-last-used-toggle',
+					},
 					onclick: function (e, item){
-						const element = item.getContainer();
-						if(element.classList.contains(acceptClass))
-						{
-							BX.removeClass(element, acceptClass);
-						}
-						else
-						{
-							BX.addClass(element, acceptClass);
-						}
-						BX.ajax.runAction('crm.api.mail.MailTemplate.toggleSaveLastUsedTemplate');
+						self.ctrl.setSaveLastTemplateState(
+							item.getContainer().classList.contains(SAVE_LAST_TEMPLATE_INACTIVE_CLASS),
+						);
 					}
 				},
 				{
 					text: BX.message('CRM_ACT_EMAIL_TEMPLATE_SETTINGS'),
-					className: 'lenta-sort-item',
+					className: 'menu-popup-item-none',
+					attrs: {
+						'data-testid': 'crm-email-template-settings-action',
+					},
 					onclick: function (e){
 						BX.SidePanel.Instance.open("/crm/configs/mailtemplate/", {
 							cacheable: false,
@@ -1034,6 +1766,8 @@
 											'0': {'FROM': '', 'SUBJECT': '', 'BODY': ''}
 										};
 										self.ctrl.options.templates = templates;
+										self.ctrl.templateLoader.hide();
+									}).catch(() => {
 										self.ctrl.templateLoader.hide();
 									});
 								}
@@ -1057,12 +1791,11 @@
 			__id: 0,
 			text: BX.message('CRM_ACT_EMAIL_CREATE_NOTEMPLATE'),
 			className: 'menu-popup-no-icon',
+			attrs: {
+				'data-testid': 'crm-email-template-item-none',
+			},
 			onclick: function (e, item) {
 				this.activateTemplate(null, item, self.options.formId, ownerType, ownerId, selector);
-				if (lastUsedTemplateIdNode)
-				{
-					BX.adjust(lastUsedTemplateIdNode, {props: {value: 0}});
-				}
 			}.bind(this)
 		});
 
@@ -1073,19 +1806,17 @@
 				text: BX.util.htmlspecialchars(templates[i].title),
 				title: BX.util.htmlspecialchars(templates[i].title),
 				className: 'menu-popup-no-icon',
+				attrs: {
+					'data-testid': 'crm-email-template-item-' + templates[i].id,
+				},
 				onclick: function (e, item) {
-					if (lastUsedTemplateIdNode)
-					{
-						BX.adjust(lastUsedTemplateIdNode, {props: {value: item.__id}})
-					}
 					this.activateTemplate(null, item, self.options.formId, ownerType, ownerId, selector);
-
 				}.bind(this)
 			});
 		}
 
 		BX.PopupMenu.show(
-			'crm-activity-email-'+this.options.activityId+'-template-menu',
+			menuId,
 			selector, items,
 			{
 				maxWidth: 300,
@@ -1103,6 +1834,14 @@
 				}
 			}
 		);
+
+		if (
+			!this.ctrl.isSaveLastTemplateStateSynchronized
+			&& !this.ctrl.isSaveLastTemplateToggleRequestRunning
+		)
+		{
+			this.ctrl.synchronizeSaveLastTemplateState();
+		}
 	};
 
 	BXCrmActivityEmail.prototype.ajaxLoadMessageBody = function ()

@@ -19,6 +19,10 @@ use Bitrix\Tasks\Internals\Task\Status;
 use Bitrix\Main\Web\Json;
 use Bitrix\Bizproc\Activity\PropertiesDialog;
 use Bitrix\Bizproc\Automation\Engine\ConditionGroup;
+use Bitrix\Bizproc\Automation\Engine\Condition;
+use Bitrix\Bizproc\BaseType\Value;
+use Bitrix\Tasks\Internals\Counter\Role;
+use Bitrix\Tasks\Slider\Path\TaskPathMaker;
 use Bitrix\Tasks\V2\Internal\DI\Container;
 
 if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
@@ -36,6 +40,9 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 	private const TASKS_LIMIT_MAX = 500;
 	private const TASKS_LIMIT_DEFAULT = 50;
 	private const TASKS_LIMIT_MIN = 1;
+	private const TASKS_TOTAL_LIMIT_MAX = 500;
+	private const TASKS_TOTAL_LIMIT_DEFAULT = 0;
+	private const TASKS_TOTAL_LIMIT_MIN = 0;
 	private const USER_NAME_SYSTEM = 'System';
 	private const MESSAGES_DAYS_DEFAULT = 7;
 	private const MESSAGES_DAYS_MAX = 365;
@@ -43,6 +50,8 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 	private const PARAM_USER_ID = 'PARAM_USER_ID';
 	private const PARAM_MESSAGE_COUNT_LIMIT = 'MESSAGE_COUNT_LIMIT';
 	private const PARAM_TASK_LIMIT = 'TaskLimit';
+	private const PARAM_TASK_TOTAL_LIMIT = 'TaskTotalLimit';
+	private const PARAM_ITEM_COLOR = 'ItemColor';
 	private const PARAM_TASK_ACTIVITY_DAYS = 'TaskActivityDays';
 	private const PARAM_MESSAGES_DAYS = 'MessagesDays';
 	private const PARAM_PROJECT_ID = 'ProjectId';
@@ -51,6 +60,9 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 	private const PARAM_TASK_SELECT_FIELD = 'TaskSelectField';
 	private const PARAM_ONLY_OVERDUE = 'OnlyOverdue';
 	private const PARAM_EXCLUDE_RESPONSIBLE_ROLE = 'ExcludeIfAlsoResponsible';
+	private const PARAM_ORDER_FIELD = 'TaskOrderField';
+	private const PARAM_ORDER_DIRECTION = 'TaskOrderDirection';
+	private const PARAM_EXCLUDED_TASK_IDS = 'ExcludedTaskIds';
 	private const PARAM_CONDITION = 'DynamicFilterFields';
 	private const FILTER_CUSTOM_TYPE = 'filterFields';
 	private const FILTER_FIELD_NAME = 'filter_fields';
@@ -58,6 +70,15 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 	private const RETURN_PARAM_COUNTER_TASKS_INFO = 'COUNTER_TASKS_INFO';
 	private const RETURN_PARAM_TASKS_TITLES_LIST = 'TASKS_TITLES_LIST';
 	private const RETURN_PARAM_TASKS_TITLES_BB_LIST = 'TASKS_TITLES_BB_LIST';
+	private const RETURN_PARAM_TASKS_BLOCK_ITEMS_JSON = 'TASKS_BLOCK_ITEMS_JSON';
+	private const RETURN_PARAM_TASK_IDS = 'TASK_IDS';
+	private const RETURN_PARAM_ALL_IDS = 'TASKS_INFO_ALL_IDS';
+	private const RETURN_PARAM_TOTAL_COUNT = 'TASKS_INFO_TOTAL_COUNT';
+	private const RETURN_PARAM_TOTAL_EXCEEDED = 'TASKS_INFO_TOTAL_EXCEEDED';
+	private const RETURN_PARAM_LIST_URL = 'TASKS_INFO_LIST_URL';
+	private const RETURN_PARAM_HAS_MORE = 'TASKS_INFO_HAS_MORE';
+	private const RETURN_SUCCEEDED = 'Succeeded';
+	private const SELECT_FIELD_ID = 'id';
 	private const SELECT_FIELD_DESCRIPTION = 'description';
 	private const SELECT_FIELD_STATUS = 'status';
 	private const SELECT_FIELD_DEADLINE = 'deadline';
@@ -75,6 +96,9 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 	private const SELECT_FIELD_PROJECT = 'project';
 	private const SELECT_FIELD_DAYS_WITHOUT_UPDATES = 'daysWithoutUpdates';
 	private const SELECT_FIELD_DAYS_ON_CONTROL = 'daysOnControl';
+	private const SELECT_FIELD_CREATED_DATE = 'createdDate';
+	private const SELECT_FIELD_CLOSED_DATE = 'closedDate';
+	private const SELECT_FIELD_STATUS_CHANGED_DATE = 'statusChangedDate';
 	private const PROPERTY_MAP_FIELD_NAME_FOR_ERROR_MESSAGE = 'nameForErrorMessage';
 	private const PROPERTY_MAP_FIELD_NAME = 'Name';
 
@@ -94,19 +118,36 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 			self::PARAM_MESSAGES_DAYS => null,
 			self::PARAM_TASK_ACTIVITY_DAYS => null,
 			self::PARAM_TASK_LIMIT => null,
+			self::PARAM_TASK_TOTAL_LIMIT => null,
+			self::PARAM_ITEM_COLOR => null,
 			self::PARAM_USER_TASK_ROLE => null,
 			self::PARAM_TASK_STATUS_FILTER => null,
 			self::PARAM_TASK_SELECT_FIELD => null,
 			self::PARAM_ONLY_OVERDUE => null,
 			self::PARAM_EXCLUDE_RESPONSIBLE_ROLE => null,
+			self::PARAM_ORDER_FIELD => null,
+			self::PARAM_ORDER_DIRECTION => null,
+			self::PARAM_EXCLUDED_TASK_IDS => null,
 			self::PARAM_CONDITION => ['items' => []],
 			self::RETURN_PARAM_TASKS_INFO_JSON => null,
 			self::RETURN_PARAM_COUNTER_TASKS_INFO => null,
 			self::RETURN_PARAM_TASKS_TITLES_LIST => null,
 			self::RETURN_PARAM_TASKS_TITLES_BB_LIST => null,
+			self::RETURN_PARAM_TASKS_BLOCK_ITEMS_JSON => null,
+			self::RETURN_PARAM_TASK_IDS => null,
+			self::RETURN_PARAM_ALL_IDS => null,
+			self::RETURN_PARAM_TOTAL_COUNT => null,
+			self::RETURN_PARAM_TOTAL_EXCEEDED => false,
+			self::RETURN_PARAM_LIST_URL => null,
+			self::RETURN_PARAM_HAS_MORE => false,
+			self::RETURN_SUCCEEDED => false,
 		];
 
 		$this->setPropertiesTypes([
+			self::PARAM_EXCLUDED_TASK_IDS => [
+				'Type' => FieldType::INT,
+				'Multiple' => true,
+			],
 			self::RETURN_PARAM_TASKS_INFO_JSON => [
 				'Type' => FieldType::JSON,
 			],
@@ -119,6 +160,30 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 			self::RETURN_PARAM_TASKS_TITLES_BB_LIST => [
 				'Type' => FieldType::TEXT,
 			],
+			self::RETURN_PARAM_TASKS_BLOCK_ITEMS_JSON => [
+				'Type' => FieldType::TEXT,
+			],
+			self::RETURN_PARAM_TASK_IDS => [
+				'Type' => FieldType::INT,
+				'Multiple' => true,
+			],
+			self::RETURN_PARAM_ALL_IDS => [
+				'Type' => FieldType::INT,
+				'Multiple' => true,
+			],
+			self::RETURN_PARAM_TOTAL_COUNT => [
+				'Type' => FieldType::INT,
+			],
+			self::RETURN_PARAM_TOTAL_EXCEEDED => [
+				'Type' => FieldType::BOOL,
+			],
+			self::RETURN_PARAM_LIST_URL => [
+				'Type' => FieldType::STRING,
+			],
+			self::RETURN_PARAM_HAS_MORE => [
+				'Type' => FieldType::BOOL,
+			],
+			self::RETURN_SUCCEEDED => ['Type' => FieldType::BOOL],
 		]);
 	}
 
@@ -126,30 +191,59 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 	{
 		parent::reInitialize();
 
-		$this->{self::RETURN_PARAM_TASKS_INFO_JSON} = null;
-		$this->{self::RETURN_PARAM_COUNTER_TASKS_INFO} = null;
-		$this->{self::RETURN_PARAM_TASKS_TITLES_LIST} = null;
-		$this->{self::RETURN_PARAM_TASKS_TITLES_BB_LIST} = null;
+		$this->setProperty(self::RETURN_PARAM_TASKS_INFO_JSON);
+		$this->setProperty(self::RETURN_PARAM_COUNTER_TASKS_INFO);
+		$this->setProperty(self::RETURN_PARAM_TASKS_TITLES_LIST);
+		$this->setProperty(self::RETURN_PARAM_TASKS_TITLES_BB_LIST);
+		$this->setProperty(self::RETURN_PARAM_TASKS_BLOCK_ITEMS_JSON);
+		$this->setProperty(self::RETURN_PARAM_TASK_IDS);
+		$this->setProperty(self::RETURN_PARAM_ALL_IDS);
+		$this->setProperty(self::RETURN_PARAM_TOTAL_COUNT);
+		$this->setProperty(self::RETURN_PARAM_TOTAL_EXCEEDED, false);
+		$this->setProperty(self::RETURN_PARAM_LIST_URL);
+		$this->setProperty(self::RETURN_PARAM_HAS_MORE, false);
+		$this->setProperty(self::RETURN_SUCCEEDED, false);
 	}
 
 	protected function internalExecute(): ErrorCollection
 	{
 		$errors = new ErrorCollection();
-		$userId = $this->getTargetUserId();
-		$projectId = $this->getTargetProjectId();
-
 		try
 		{
-			[$tasks, $userIdList, $chatIdList] = $this->getTasks($userId, $projectId);
+			$userId = $this->getTargetUserId();
+			$projectId = $this->getTargetProjectId();
+			[$tasks, $userIdList, $chatIdList, $hasMore] = $this->getTasks($userId, $projectId);
 			$formattedTasks = $this->prepareTasks($tasks, $userIdList, $chatIdList);
 			[$titles, $bbTitles] = $this->buildTitleLists($tasks, $userId, $projectId);
-			$this->{self::RETURN_PARAM_TASKS_INFO_JSON} = Json::encode(
-				$formattedTasks,
-				JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+			[, $displayBbTitles] = $this->buildDisplayTitleLists($tasks, $userId, $projectId);
+			$this->setProperty(
+				self::RETURN_PARAM_TASKS_INFO_JSON,
+				Json::encode($formattedTasks, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
 			);
-			$this->{self::RETURN_PARAM_COUNTER_TASKS_INFO} = count($tasks);
-			$this->{self::RETURN_PARAM_TASKS_TITLES_LIST} = implode("\n", $titles);
-			$this->{self::RETURN_PARAM_TASKS_TITLES_BB_LIST} = implode("\n", $bbTitles);
+			$this->setProperty(self::RETURN_PARAM_COUNTER_TASKS_INFO, count($tasks));
+			$this->setProperty(self::RETURN_PARAM_TASKS_TITLES_LIST, implode("\n", $titles));
+			$this->setProperty(self::RETURN_PARAM_TASKS_TITLES_BB_LIST, implode("\n", $bbTitles));
+			$this->setProperty(
+				self::RETURN_PARAM_TASKS_BLOCK_ITEMS_JSON,
+				Json::encode(
+					$this->buildBlockItems($displayBbTitles),
+					JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+				),
+			);
+			$this->setProperty(self::RETURN_PARAM_TASK_IDS, array_map('intval', array_keys($tasks)));
+
+			[$allIds, $totalCount, $totalExceeded] = $this->resolveFullTaskIdSet(
+				$userId,
+				$projectId,
+				array_keys($tasks),
+				$hasMore,
+			);
+			$this->setProperty(self::RETURN_PARAM_ALL_IDS, $allIds);
+			$this->setProperty(self::RETURN_PARAM_TOTAL_COUNT, $totalCount);
+			$this->setProperty(self::RETURN_PARAM_TOTAL_EXCEEDED, $totalExceeded);
+			$this->setProperty(self::RETURN_PARAM_LIST_URL, $this->buildTasksListUrl($userId));
+			$this->setProperty(self::RETURN_PARAM_HAS_MORE, $hasMore);
+			$this->setProperty(self::RETURN_SUCCEEDED, true);
 		}
 		catch (\Throwable $exception)
 		{
@@ -195,6 +289,13 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 				'Default' => self::TASKS_LIMIT_DEFAULT,
 				self::PROPERTY_MAP_FIELD_NAME_FOR_ERROR_MESSAGE => Loc::getMessage('TASKS_GET_INFO_FIELD_TASK_LIMIT_NAME'),
 			],
+			self::PARAM_TASK_TOTAL_LIMIT => [
+				'Name' => Loc::getMessage('TASKS_GET_INFO_FIELD_TASK_TOTAL_LIMIT'),
+				'FieldName' => self::PARAM_TASK_TOTAL_LIMIT,
+				'Type' => FieldType::INT,
+				'Default' => self::TASKS_TOTAL_LIMIT_DEFAULT,
+				self::PROPERTY_MAP_FIELD_NAME_FOR_ERROR_MESSAGE => Loc::getMessage('TASKS_GET_INFO_FIELD_TASK_TOTAL_LIMIT_NAME'),
+			],
 			self::PARAM_MESSAGES_DAYS => [
 				'Name' => Loc::getMessage('TASKS_GET_INFO_FIELD_MESSAGE_DAYS'),
 				'FieldName' => self::PARAM_MESSAGES_DAYS,
@@ -224,7 +325,7 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 				'Name' => Loc::getMessage('TASKS_GET_INFO_FIELD_TASK_SELECT_FIELD'),
 				'FieldName' => self::PARAM_TASK_SELECT_FIELD,
 				'Type' => FieldType::SELECT,
-				'Default' => array_keys(self::getSelectedFieldsOptions()),
+				'Default' => self::getDefaultSelectedFields(),
 				'Options' => self::getSelectedFieldsOptions(),
 				'Multiple' => true,
 				self::PROPERTY_MAP_FIELD_NAME_FOR_ERROR_MESSAGE => Loc::getMessage('TASKS_GET_INFO_FIELD_TASK_SELECT_FIELD_NAME'),
@@ -236,8 +337,28 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 				'Default' => 'N',
 				self::PROPERTY_MAP_FIELD_NAME_FOR_ERROR_MESSAGE => Loc::getMessage('TASKS_GET_INFO_FIELD_EXCLUDE_RESPONSIBLE_ROLE_NAME'),
 			],
+			self::PARAM_ORDER_FIELD => [
+				'Name' => Loc::getMessage('TASKS_GET_INFO_FIELD_ORDER_FIELD'),
+				'FieldName' => self::PARAM_ORDER_FIELD,
+				'Type' => FieldType::SELECT,
+				'Options' => self::getOrderFieldOptions(),
+				'Required' => false,
+				self::PROPERTY_MAP_FIELD_NAME_FOR_ERROR_MESSAGE => Loc::getMessage('TASKS_GET_INFO_FIELD_ORDER_FIELD'),
+			],
+			self::PARAM_ORDER_DIRECTION => [
+				'Name' => Loc::getMessage('TASKS_GET_INFO_FIELD_ORDER_DIRECTION'),
+				'FieldName' => self::PARAM_ORDER_DIRECTION,
+				'Type' => FieldType::SELECT,
+				'Options' => [
+					'ASC' => Loc::getMessage('TASKS_GET_INFO_FIELD_ORDER_ASC'),
+					'DESC' => Loc::getMessage('TASKS_GET_INFO_FIELD_ORDER_DESC'),
+				],
+				'Required' => false,
+				self::PROPERTY_MAP_FIELD_NAME_FOR_ERROR_MESSAGE => Loc::getMessage('TASKS_GET_INFO_FIELD_ORDER_DIRECTION'),
+			],
 			self::PARAM_CONDITION => [
 				'Name' => Loc::getMessage('TASKS_GET_INFO_FIELD_CONDITION'),
+				'ShowFieldLabel' => false,
 				'FieldName' => self::FILTER_FIELD_NAME,
 				'Type' => FieldType::CUSTOM,
 				'CustomType' => self::FILTER_CUSTOM_TYPE,
@@ -255,9 +376,20 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 		];
 	}
 
+	public static function getAiPassthroughSettingNames(array $documentType): array
+	{
+		return [
+			self::PARAM_TASK_ACTIVITY_DAYS,
+			self::PARAM_EXCLUDED_TASK_IDS,
+		];
+	}
+
 	protected function prepareProperties(): void
 	{
 		parent::prepareProperties();
+		$this->preparedProperties[self::PARAM_EXCLUDED_TASK_IDS] = $this->parseValue(
+			$this->getRawPropertyValue(self::PARAM_EXCLUDED_TASK_IDS),
+		);
 
 		$this->setDefaultValuesToNullProperties();
 		$this->filterIncorrectSelectTypeProperties();
@@ -342,7 +474,7 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 		return array_merge($errors, parent::ValidateProperties($arTestProperties, $user));
 	}
 
-	private function getTasks(?int $userId, ?int $projectId): array
+	private function buildTaskFilter(?int $userId, ?int $projectId): array
 	{
 		$filter = [];
 
@@ -368,20 +500,34 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 			$filter = array_merge($filter, $this->getLegacyDateFilter());
 		}
 
+		return array_merge($filter, $this->getExcludedTaskFilter());
+	}
+
+	private function getTasks(?int $userId, ?int $projectId): array
+	{
+		$limit = (int)$this->{self::PARAM_TASK_LIMIT};
+
 		$tasksResult = TaskTable::query()
 			->setSelect($this->getTaskQuerySelectFields())
-			->setFilter($filter)
+			->setFilter($this->buildTaskFilter($userId, $projectId))
 			->setGroup(['ID'])
-			->setOrder(['ACTIVITY_DATE' => 'DESC'])
-			->setLimit((int)$this->{self::PARAM_TASK_LIMIT})
+			->setOrder($this->getTaskOrder())
+			->setLimit($limit + 1)
 			->exec()
 		;
 
 		$userIdList = [];
 		$tasks = [];
+		$hasMore = false;
 		$chatIdList = [];
 		while ($row = $tasksResult->fetch())
 		{
+			if (count($tasks) >= $limit)
+			{
+				$hasMore = true;
+				break;
+			}
+
 			$statusCode = $row['STATUS'] ?? null;
 			$status = Bitrix\Tasks\UI\Task\Status::getList()[$statusCode] ?? $statusCode;
 			$tasks[$row['ID']] = [
@@ -397,6 +543,8 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 				'CHAT_ID' => $row['CHAT_ID'] ?? null,
 				'PRIORITY' => $row['PRIORITY'] ?? null,
 				'PROJECT_NAME' => $row['PROJECT_NAME'] ?? null,
+				'CREATED_DATE' => $row['CREATED_DATE'] ?? null,
+				'CLOSED_DATE' => $row['CLOSED_DATE'] ?? null,
 			];
 
 			if (!empty($row['CHAT_ID']))
@@ -415,7 +563,79 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 			}
 		}
 
-		return [$tasks, $userIdList, $chatIdList];
+		return [$tasks, $userIdList, $chatIdList, $hasMore];
+	}
+
+	/**
+	 * A page that is not cut off already holds the whole basket in the same order, so it needs no second query.
+	 * @return array{0: int[], 1: int, 2: bool} identifiers, their count and the overflow flag.
+	 */
+	private function resolveFullTaskIdSet(?int $userId, ?int $projectId, array $pageTaskIds, bool $pageHasMore): array
+	{
+		$limit = $this->getTaskTotalLimit();
+		if ($limit <= 0)
+		{
+			return [[], 0, false];
+		}
+
+		if ($pageHasMore)
+		{
+			return $this->getFullTaskIdSet($userId, $projectId);
+		}
+
+		return $this->collectTaskIds(
+			array_map(static fn($id): array => ['ID' => $id], $pageTaskIds),
+			$limit,
+		);
+	}
+
+	/**
+	 * The whole basket by the same filter and order as the displayed page, capped by its own limit.
+	 * @return array{0: int[], 1: int, 2: bool} identifiers, their count and the overflow flag.
+	 */
+	private function getFullTaskIdSet(?int $userId, ?int $projectId): array
+	{
+		$limit = $this->getTaskTotalLimit();
+		if ($limit <= 0)
+		{
+			return [[], 0, false];
+		}
+
+		$idsResult = TaskTable::query()
+			->setSelect(['ID'])
+			->setFilter($this->buildTaskFilter($userId, $projectId))
+			->setGroup(['ID'])
+			->setOrder($this->getTaskOrder())
+			->setLimit($limit + 1)
+			->exec()
+		;
+
+		return $this->collectTaskIds($idsResult, $limit);
+	}
+
+	private function collectTaskIds(iterable $rows, int $limit): array
+	{
+		$ids = [];
+		$exceeded = false;
+		foreach ($rows as $row)
+		{
+			if (count($ids) >= $limit)
+			{
+				$exceeded = true;
+				break;
+			}
+
+			$ids[] = (int)$row['ID'];
+		}
+
+		return [$ids, count($ids), $exceeded];
+	}
+
+	private function getTaskTotalLimit(): int
+	{
+		$limit = (int)$this->{self::PARAM_TASK_TOTAL_LIMIT};
+
+		return max(self::TASKS_TOTAL_LIMIT_MIN, min($limit, self::TASKS_TOTAL_LIMIT_MAX));
 	}
 
 	private function fetchChecklists(array $taskIds, array &$userIdList): array
@@ -689,6 +909,10 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 		$showUrl = in_array(self::SELECT_FIELD_URL, $userSelectedFields, true);
 		$showDaysWithoutUpdates = in_array(self::SELECT_FIELD_DAYS_WITHOUT_UPDATES, $userSelectedFields, true);
 		$showDaysOnControl = in_array(self::SELECT_FIELD_DAYS_ON_CONTROL, $userSelectedFields, true);
+		$showId = in_array(self::SELECT_FIELD_ID, $userSelectedFields, true);
+		$showCreatedDate = in_array(self::SELECT_FIELD_CREATED_DATE, $userSelectedFields, true);
+		$showClosedDate = in_array(self::SELECT_FIELD_CLOSED_DATE, $userSelectedFields, true);
+		$showStatusChangedDate = in_array(self::SELECT_FIELD_STATUS_CHANGED_DATE, $userSelectedFields, true);
 		$linkService = Container::getInstance()->getLinkService();
 		$userId = (int)$this->getTargetUserId();
 		$projectId = $this->getTargetProjectId();
@@ -703,7 +927,10 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 			$formattedTask = [
 				'TITLE' => $task['TITLE'],
 			];
-
+			if ($showId)
+			{
+				$formattedTask['ID'] = (int)$taskId;
+			}
 			if (!empty($task['DESCRIPTION']))
 			{
 				$formattedTask['DESCRIPTION'] = $task['DESCRIPTION'];
@@ -722,6 +949,25 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 			if ($showDeadline && isset($task['DEADLINE']) && $task['DEADLINE'] instanceof DateTime)
 			{
 				$formattedTask['DEADLINE'] = $task['DEADLINE']->format('c');
+			}
+
+			if ($showCreatedDate && isset($task['CREATED_DATE']) && $task['CREATED_DATE'] instanceof DateTime)
+			{
+				$formattedTask['CREATED_DATE'] = $task['CREATED_DATE']->format('c');
+			}
+
+			if ($showClosedDate && isset($task['CLOSED_DATE']) && $task['CLOSED_DATE'] instanceof DateTime)
+			{
+				$formattedTask['CLOSED_DATE'] = $task['CLOSED_DATE']->format('c');
+			}
+
+			if (
+				$showStatusChangedDate
+				&& isset($task['STATUS_CHANGED_DATE'])
+				&& $task['STATUS_CHANGED_DATE'] instanceof DateTime
+			)
+			{
+				$formattedTask['STATUS_CHANGED_DATE'] = $task['STATUS_CHANGED_DATE']->format('c');
 			}
 
 			if (!empty($task['RESPONSIBLE']))
@@ -830,10 +1076,90 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 
 			$taskEntity = new Bitrix\Tasks\V2\Internal\Entity\Task(id: (int)$taskId, group: $group);
 			$url = '/' . ltrim($linkService->get($taskEntity, $linkUserId), '/');
+			$bbTitles[] = '- ' . $this->formatTextLink($url, $this->neutralizeMessageText($title));
+		}
+
+		return [$titles, $bbTitles];
+	}
+
+	private function buildDisplayTitleLists(array $tasks, ?int $userId, ?int $projectId): array
+	{
+		$titles = [];
+		$bbTitles = [];
+		$linkService = Container::getInstance()->getLinkService();
+		$group = $projectId !== null
+			? new Bitrix\Tasks\V2\Internal\Entity\Group(id: $projectId)
+			: null
+		;
+		$linkUserId = (int)$userId;
+
+		foreach ($tasks as $taskId => $task)
+		{
+			$title = $this->normalizeDisplayTitle((string)($task['TITLE'] ?? ''));
+			$titles[] = '- ' . $title;
+
+			$taskEntity = new Bitrix\Tasks\V2\Internal\Entity\Task(id: (int)$taskId, group: $group);
+			$url = '/' . ltrim($linkService->get($taskEntity, $linkUserId), '/');
 			$bbTitles[] = '- [url=' . $url . ']' . $title . '[/url]';
 		}
 
 		return [$titles, $bbTitles];
+	}
+
+	private function buildBlockItems(array $displayBbTitles): array
+	{
+		$colorValue = $this->{self::PARAM_ITEM_COLOR};
+		$color = trim((string)(is_array($colorValue) ? reset($colorValue) : $colorValue));
+
+		return array_map(
+			static function(string $title) use ($color): array
+			{
+				$item = ['text' => substr($title, 2)];
+				if ($color !== '')
+				{
+					$item['color'] = $color;
+				}
+
+				return $item;
+			},
+			$displayBbTitles,
+		);
+	}
+
+	private function replaceSquareBrackets(string $text): string
+	{
+		return str_replace(['[', ']'], ['(', ')'], $text);
+	}
+
+	/**
+	 * The message text is converted from Markdown: brackets would open a Markdown link or a BB tag,
+	 * angle brackets an autolink, even across lines, and invisible characters are dropped by the converter,
+	 * joining what they separate.
+	 */
+	private function neutralizeMessageText(string $text): string
+	{
+		$text = preg_replace('/\p{Cf}/u', '', $text) ?? '';
+		$text = $this->replaceSquareBrackets($text);
+
+		return str_replace(['<', '>'], ["\u{2039}", "\u{203A}"], $text);
+	}
+
+	/**
+	 * A title starting with "(" is kept apart from the tag by a plain space, so that "](" is not formed.
+	 */
+	private function formatTextLink(string $url, string $title): string
+	{
+		$guard = str_starts_with($title, '(') ? ' ' : '';
+
+		return '[url=' . $url . ']' . $guard . $title . '[/url]';
+	}
+
+	private function normalizeDisplayTitle(string $title): string
+	{
+		$title = preg_replace('/[\x00-\x1F\x7F]/u', ' ', $title) ?? '';
+		$title = $this->replaceSquareBrackets($title);
+
+		return mb_substr(trim(preg_replace('/\s+/u', ' ', $title) ?? ''), 0, 200);
 	}
 
 	private function replaceUserField(array &$list, string $field, array $users, bool $useUnsetEmptyId = false): void
@@ -901,10 +1227,40 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 		{
 			$currentValues = $result->getData();
 			$currentValues[self::PARAM_CONDITION] = static::extractFilterFromProperties($dialog, $fieldsMap)->getData();
-			$result->setData($currentValues);
+			$result->setData(array_merge(self::getNodeInputsOutsideTheDialog($dialog), $currentValues));
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Inputs the template sets and the dialog has no field for: the save replaces all the properties
+	 * of the node, so these are carried over from the node unless the form sent them itself.
+	 */
+	private static function getNodeInputsOutsideTheDialog(PropertiesDialog $dialog): array
+	{
+		$template = $dialog->getWorkflowTemplate();
+		$node = is_array($template)
+			? \CBPWorkflowTemplateLoader::FindActivityByName($template, $dialog->getActivityName())
+			: null
+		;
+		$nodeProperties = is_array($node['Properties'] ?? null) ? $node['Properties'] : [];
+		$formValues = (array)$dialog->getCurrentValues();
+
+		$inputs = [];
+		foreach ([self::PARAM_ITEM_COLOR, self::PARAM_EXCLUDED_TASK_IDS] as $propertyId)
+		{
+			if (array_key_exists($propertyId, $formValues))
+			{
+				$inputs[$propertyId] = $formValues[$propertyId];
+			}
+			elseif (array_key_exists($propertyId, $nodeProperties))
+			{
+				$inputs[$propertyId] = $nodeProperties[$propertyId];
+			}
+		}
+
+		return $inputs;
 	}
 
 	protected static function getFileName(): string
@@ -1088,6 +1444,7 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 	private static function getSelectedFieldsOptions(): array
 	{
 		return [
+			self::SELECT_FIELD_ID => Loc::getMessage('TASKS_GET_INFO_SELECT_FIELD_ID'),
 			self::SELECT_FIELD_DESCRIPTION => Loc::getMessage('TASKS_GET_INFO_SELECT_FIELD_DESCRIPTION'),
 			self::SELECT_FIELD_STATUS => Loc::getMessage('TASKS_GET_INFO_SELECT_FIELD_STATUS'),
 			self::SELECT_FIELD_DEADLINE => Loc::getMessage('TASKS_GET_INFO_SELECT_FIELD_DEADLINE'),
@@ -1105,6 +1462,34 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 			self::SELECT_FIELD_PROJECT => Loc::getMessage('TASKS_GET_INFO_SELECT_FIELD_PROJECT'),
 			self::SELECT_FIELD_DAYS_WITHOUT_UPDATES => Loc::getMessage('TASKS_GET_INFO_SELECT_FIELD_DAYS_WITHOUT_UPDATES'),
 			self::SELECT_FIELD_DAYS_ON_CONTROL => Loc::getMessage('TASKS_GET_INFO_SELECT_FIELD_DAYS_ON_CONTROL'),
+			self::SELECT_FIELD_CREATED_DATE => Loc::getMessage('TASKS_GET_INFO_SELECT_FIELD_CREATED_DATE'),
+			self::SELECT_FIELD_CLOSED_DATE => Loc::getMessage('TASKS_GET_INFO_SELECT_FIELD_CLOSED_DATE'),
+			self::SELECT_FIELD_STATUS_CHANGED_DATE => Loc::getMessage('TASKS_GET_INFO_SELECT_FIELD_STATUS_CHANGED_DATE'),
+		];
+	}
+
+	private static function getDefaultSelectedFields(): array
+	{
+		return array_values(array_diff(
+			array_keys(self::getSelectedFieldsOptions()),
+			[
+				self::SELECT_FIELD_ID,
+				self::SELECT_FIELD_CREATED_DATE,
+				self::SELECT_FIELD_CLOSED_DATE,
+				self::SELECT_FIELD_STATUS_CHANGED_DATE,
+			],
+		));
+	}
+
+	private static function getOrderFieldOptions(): array
+	{
+		return [
+			'ID' => Loc::getMessage('TASKS_GET_INFO_ORDER_FIELD_ID'),
+			'DEADLINE' => Loc::getMessage('TASKS_GET_INFO_ORDER_FIELD_DEADLINE'),
+			'STATUS_CHANGED_DATE' => Loc::getMessage('TASKS_GET_INFO_ORDER_FIELD_STATUS_CHANGED_DATE'),
+			'CREATED_DATE' => Loc::getMessage('TASKS_GET_INFO_ORDER_FIELD_CREATED_DATE'),
+			'CLOSED_DATE' => Loc::getMessage('TASKS_GET_INFO_ORDER_FIELD_CLOSED_DATE'),
+			'ACTIVITY_DATE' => Loc::getMessage('TASKS_GET_INFO_ORDER_FIELD_ACTIVITY_DATE'),
 		];
 	}
 
@@ -1116,6 +1501,266 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 	private function getTargetUserId(): ?int
 	{
 		return CBPHelper::extractFirstUser($this->{self::PARAM_USER_ID}, $this->getDocumentId());
+	}
+
+	/**
+	 * The task list opened with the very selection the node made: the excluded identifiers are left
+	 * out on purpose, so the list stays a superset of the basket.
+	 */
+	private function buildTasksListUrl(?int $userId): string
+	{
+		if (!$userId)
+		{
+			return '';
+		}
+
+		$pathMaker = (new TaskPathMaker(ownerId: $userId))->addQueryParam('apply_filter', 'Y');
+
+		$roleId = $this->getListUrlRoleId();
+		if ($roleId !== null)
+		{
+			$pathMaker->addQueryParam('ROLEID', $roleId);
+		}
+		elseif ($this->isOriginatorWithOwnTasks())
+		{
+			$pathMaker->addQueryParam('CREATED_BY[0]', (string)$userId);
+		}
+
+		foreach ($this->getListUrlStatuses() as $index => $status)
+		{
+			$pathMaker->addQueryParam('STATUS[' . $index . ']', (string)$status);
+		}
+
+		foreach ($this->getListUrlDateRanges($userId) as $fieldId => [$from, $to])
+		{
+			$pathMaker->addQueryParam($fieldId . '_datesel', 'RANGE');
+			$pathMaker->addQueryParam($fieldId . '_from', $from);
+			$pathMaker->addQueryParam($fieldId . '_to', $to);
+		}
+
+		return $pathMaker->makeEntitiesListPath();
+	}
+
+	private function getListUrlRoleId(): ?string
+	{
+		$role = $this->getSingleTaskRole();
+		if ($role === null || $this->isOriginatorWithOwnTasks())
+		{
+			return null;
+		}
+
+		return Role::ROLE_MAP_ID[$role] ?? null;
+	}
+
+	/**
+	 * The list reads the originator role without tasks set to oneself, while the node keeps them
+	 * unless told to exclude them; the creator field of the list keeps them too.
+	 */
+	private function isOriginatorWithOwnTasks(): bool
+	{
+		return
+			$this->getSingleTaskRole() === MemberTable::MEMBER_TYPE_ORIGINATOR
+			&& !\CBPHelper::getBool($this->{self::PARAM_EXCLUDE_RESPONSIBLE_ROLE})
+		;
+	}
+
+	private function getSingleTaskRole(): ?string
+	{
+		$roles = array_values(array_filter(
+			(array)$this->{self::PARAM_USER_TASK_ROLE},
+			static fn($role): bool => (string)$role !== '',
+		));
+
+		return count($roles) === 1 ? (string)$roles[0] : null;
+	}
+
+	/**
+	 * @return int[] Empty when the node takes every status: the list then needs no status at all.
+	 */
+	private function getListUrlStatuses(): array
+	{
+		$allStatuses = array_keys(self::getTaskStatuses());
+		$statusFilter = array_intersect((array)$this->{self::PARAM_TASK_STATUS_FILTER}, $allStatuses);
+		if (empty($statusFilter) || empty(array_diff($allStatuses, $statusFilter)))
+		{
+			return [];
+		}
+
+		return array_values(array_map('intval', $statusFilter));
+	}
+
+	/**
+	 * @return array<string, array{0: string, 1: string}> The narrowest bounds per date field,
+	 * as the wall time of the employee in the site format — the form the list filter reads.
+	 */
+	private function getListUrlDateRanges(int $userId): array
+	{
+		$conditionItems = (new ConditionGroup($this->{self::PARAM_CONDITION}))->getItems();
+		// Bounds of the list filter intersect, so they cannot express a union.
+		foreach ($conditionItems as [, $joiner])
+		{
+			if ($joiner === ConditionGroup::JOINER_OR)
+			{
+				return [];
+			}
+		}
+
+		$fieldsMap = self::getFilteringFieldsMap();
+		$bounds = [];
+
+		foreach ($conditionItems as [$condition])
+		{
+			$fieldId = $condition->getField();
+			if (!isset($fieldsMap[$fieldId]))
+			{
+				continue;
+			}
+
+			foreach ($this->extractConditionBounds($fieldsMap[$fieldId], $condition) as $side => $dateValue)
+			{
+				$known = $bounds[$fieldId][$side] ?? null;
+				if ($known === null || $this->isNarrowerBound($side, $dateValue, $known))
+				{
+					$bounds[$fieldId][$side] = $dateValue;
+				}
+			}
+		}
+
+		$employeeOffset = $this->getEmployeeTimeOffset($userId);
+		$ranges = [];
+		foreach ($bounds as $fieldId => $sides)
+		{
+			$ranges[$fieldId] = [
+				isset($sides['from']) ? $this->formatListUrlBound($sides['from'], $employeeOffset) : '',
+				isset($sides['to']) ? $this->formatListUrlBound($sides['to'], $employeeOffset) : '',
+			];
+		}
+
+		return $ranges;
+	}
+
+	/**
+	 * The offset of the value is not trusted: timeman serializes an absolute one, and the list reads
+	 * the bounds in the zone of the employee.
+	 */
+	private function formatListUrlBound(Value\Date $bound, int $employeeOffset): string
+	{
+		if (!$bound instanceof Value\DateTime)
+		{
+			return (string)$bound;
+		}
+
+		return date(DateTime::getFormat(), $bound->getTimestamp() + $employeeOffset);
+	}
+
+	protected function getEmployeeTimeOffset(int $userId): int
+	{
+		return (int)\CTimeZone::GetOffset($userId, true);
+	}
+
+	/**
+	 * @return array<string, Value\Date>
+	 */
+	private function extractConditionBounds(array $fieldProperties, Condition $condition): array
+	{
+		$value = $condition->getValue();
+		$bounds = match ($condition->getOperator())
+		{
+			\Bitrix\Bizproc\Activity\Operator\BetweenOperator::getCode() => [
+				'from' => is_array($value) ? ($value[0] ?? null) : $value,
+				'to' => is_array($value) ? ($value[1] ?? null) : null,
+			],
+			'>', '>=' => ['from' => $value],
+			'<', '<=' => ['to' => $value],
+			default => [],
+		};
+
+		$dateValues = [];
+		foreach ($bounds as $side => $bound)
+		{
+			$dateValue = $this->makeConditionDateValue($fieldProperties, $bound);
+			if ($dateValue !== null)
+			{
+				$dateValues[$side] = $dateValue;
+			}
+		}
+
+		return $dateValues;
+	}
+
+	private function makeConditionDateValue(array $fieldProperties, mixed $value): ?Value\Date
+	{
+		// As a string the value object keeps its wall time alone and loses the moment.
+		if ($value instanceof Value\Date)
+		{
+			return $value->getTimestamp() === null ? null : $value;
+		}
+
+		if ($value === null || is_array($value) || (string)$value === '')
+		{
+			return null;
+		}
+
+		$extractionResult = $this->extractValue($fieldProperties, (string)$value);
+		if (!$extractionResult->isSuccess())
+		{
+			return null;
+		}
+
+		$extractedValue = $extractionResult->getData()['extractedValue'];
+		if (!is_string($extractedValue) || $extractedValue === '')
+		{
+			return null;
+		}
+
+		$dateValue = ($fieldProperties['Type'] ?? '') === FieldType::DATE
+			? new Value\Date($extractedValue)
+			: new Value\DateTime($extractedValue)
+		;
+
+		return $dateValue->getTimestamp() === null ? null : $dateValue;
+	}
+
+	private function isNarrowerBound(string $side, Value\Date $candidate, Value\Date $known): bool
+	{
+		return $side === 'from'
+			? $candidate->getTimestamp() > $known->getTimestamp()
+			: $candidate->getTimestamp() < $known->getTimestamp()
+		;
+	}
+
+	private function getExcludedTaskFilter(): array
+	{
+		$excludedTaskIds = array_values(array_filter(
+			array_map('intval', (array)$this->{self::PARAM_EXCLUDED_TASK_IDS}),
+			static fn(int $taskId): bool => $taskId > 0,
+		));
+
+		return $excludedTaskIds === [] ? [] : ['!@ID' => $excludedTaskIds];
+	}
+
+	private function getTaskOrder(): array
+	{
+		$fieldValue = $this->{self::PARAM_ORDER_FIELD};
+		$directionValue = $this->{self::PARAM_ORDER_DIRECTION};
+		$field = strtoupper((string)(is_array($fieldValue) ? reset($fieldValue) : $fieldValue));
+		$direction = strtoupper((string)(is_array($directionValue) ? reset($directionValue) : $directionValue));
+		if ($field === '' && $direction === '')
+		{
+			return ['ACTIVITY_DATE' => 'DESC'];
+		}
+		if (!array_key_exists($field, self::getOrderFieldOptions()) || !in_array($direction, ['ASC', 'DESC'], true))
+		{
+			throw new \UnexpectedValueException('Unsupported task order.');
+		}
+
+		$order = [$field => $direction];
+		if ($field !== 'ID')
+		{
+			$order['ID'] = 'ASC';
+		}
+
+		return $order;
 	}
 
 	private function getTargetProjectId(): ?int
@@ -1173,6 +1818,7 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 		return match ($propertyId)
 		{
 			self::PARAM_TASK_LIMIT => self::TASKS_LIMIT_MIN,
+			self::PARAM_TASK_TOTAL_LIMIT => self::TASKS_TOTAL_LIMIT_MIN,
 			self::PARAM_MESSAGE_COUNT_LIMIT => self::MESSAGE_COUNT_MIN,
 			self::PARAM_MESSAGES_DAYS => self::MESSAGES_DAYS_MIN,
 			default => null,
@@ -1184,6 +1830,7 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 		return match ($propertyId)
 		{
 			self::PARAM_TASK_LIMIT => self::TASKS_LIMIT_MAX,
+			self::PARAM_TASK_TOTAL_LIMIT => self::TASKS_TOTAL_LIMIT_MAX,
 			self::PARAM_MESSAGE_COUNT_LIMIT => self::MAX_MESSAGE_COUNT_LIMIT_MAX,
 			self::PARAM_MESSAGES_DAYS => self::MESSAGES_DAYS_MAX,
 			default => null,
@@ -1241,7 +1888,13 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 	private function checkSelectRuntimePropertyValue(string $propertyId, bool $isRequired): ?Error
 	{
 		$value = $this->{$propertyId};
-		if (!is_array($value) || ($isRequired && empty($value)))
+		if (!$isRequired && ($value === null || $value === '' || $value === []))
+		{
+			return null;
+		}
+
+		$multiple = (bool)(self::getPropertiesDialogMap()[$propertyId]['Multiple'] ?? false);
+		if (($multiple && !is_array($value)) || (!$multiple && !is_string($value)) || empty($value))
 		{
 			return $this->getIncorrectPropertyError($propertyId);
 		}
@@ -1257,6 +1910,15 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 		];
 
 		$userSelectedFields = (array)$this->{self::PARAM_TASK_SELECT_FIELD};
+		if (in_array(self::SELECT_FIELD_CREATED_DATE, $userSelectedFields, true))
+		{
+			$select[] = 'CREATED_DATE';
+		}
+
+		if (in_array(self::SELECT_FIELD_CLOSED_DATE, $userSelectedFields, true))
+		{
+			$select[] = 'CLOSED_DATE';
+		}
 		if (in_array(self::SELECT_FIELD_DESCRIPTION, $userSelectedFields, true))
 		{
 			$select[] = 'DESCRIPTION';
@@ -1270,7 +1932,10 @@ class CBPTasksGetInfoActivity extends BaseActivity implements IBPConfigurableAct
 			$select[] = 'STATUS';
 		}
 
-		if (in_array(self::SELECT_FIELD_DAYS_ON_CONTROL, $userSelectedFields, true))
+		if (
+			in_array(self::SELECT_FIELD_DAYS_ON_CONTROL, $userSelectedFields, true)
+			|| in_array(self::SELECT_FIELD_STATUS_CHANGED_DATE, $userSelectedFields, true)
+		)
 		{
 			$select[] = 'STATUS_CHANGED_DATE';
 		}

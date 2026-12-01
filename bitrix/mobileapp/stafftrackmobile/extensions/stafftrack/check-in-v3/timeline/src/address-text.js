@@ -3,36 +3,47 @@
  */
 jn.define('stafftrack/check-in-v3/timeline/src/address-text', (require, exports, module) => {
 	const { Type } = require('type');
-	const { RoutePointKind } = require('stafftrack/check-in-v3/significant-events');
 
-	// Semantic outcomes of a timeline row's address line. The UI maps each to concrete content
-	// (real address, a static endpoint label or a loading skeleton); this stays pure so it is
-	// testable without Loc or the layout engine.
+	// Semantic outcomes of a timeline row's address line. The UI maps each to concrete content (a real
+	// address, one of the two readings of a row without one, or a loading skeleton); this stays pure so it
+	// is testable without Loc or the layout engine.
+	//
+	// The two readings of an empty line are not one state: a row whose address is late may still be named,
+	// and a row nothing is keyed by never will. Printed alike, they leave the user waiting for something
+	// that is not coming - or turning away from something that is.
 	const AddressTextKind = Object.freeze({
 		ADDRESS: 'address',
-		ENDPOINT: 'endpoint',
+		NOT_LOADED: 'notLoaded',
+		NO_ADDRESS: 'noAddress',
 		LOADING: 'loading',
 	});
 
-	const isEndpointKind = (kind) => kind === RoutePointKind.START || kind === RoutePointKind.END;
+	// Whether an address can still reach this row at all. Every address of the timeline is delivered by the
+	// pull, and that pull is keyed by the check-in a row stands on: a row standing on none - the live row,
+	// or an end built from a track point that carries no id - will never be named by it, however long it is
+	// left waiting.
+	const canStillBeNamed = (point) => Number.isFinite(point?.checkInId) && point.checkInId > 0;
 
 	/**
-	 * Resolves how a row's address line should read. The static endpoint label is the last resort: a
-	 * synthetic START / END gets it only when nothing is going to deliver an address for that row, so a
-	 * skeleton would spin forever. Everything else keeps the skeleton until the address arrives by pull -
-	 * a middle event, a real check-in merged into START / END (isSynthetic false) and a synthetic endpoint
-	 * whose own technical check-in is still being resolved (awaitingAddress). That wait is bounded
-	 * upstream: buildRoutePoints clears awaitingAddress once the caller stops waiting for the address, so
-	 * the endpoint lands back on the static label. An address is never borrowed from a neighbouring row -
-	 * every address a row shows is its own.
+	 * Resolves how a row's address line should read. The skeleton belongs to a row something is still on
+	 * its way to, and to no other: every row of the timeline is asked about once and answered for under a
+	 * bounded wait (buildTimelineRows - the address pull for the rows standing on a check-in, its own
+	 * resolver for the live one, which stands on none), so `awaitingAddress` is the whole question of
+	 * whether to hold it. Read off any narrower rule - only the ends of the route, only a synthetic one -
+	 * a row the geocoder could not name keeps a skeleton nothing is ever going to replace: an answer
+	 * naming no place sends no push at all, so nothing arrives to take it off. An address is never
+	 * borrowed from a neighbouring row - every address a row shows is its own.
+	 *
+	 * Once the wait is over the row still has two things it can be saying, and they are told apart by the
+	 * check-in the row stands on: with one, an address is late and may yet arrive; with none, there is
+	 * nothing that could ever deliver it.
 	 *
 	 * @param {{
-	 *   kind?: string,
 	 *   address?: string,
-	 *   isSynthetic?: boolean,
+	 *   checkInId?: ?number,
 	 *   awaitingAddress?: boolean,
 	 * }} point timeline row descriptor
-	 * @returns {{ type: string, text?: string, endpoint?: string }}
+	 * @returns {{ type: string, text?: string }}
 	 */
 	const resolveAddressText = (point) => {
 		const address = point?.address;
@@ -41,12 +52,12 @@ jn.define('stafftrack/check-in-v3/timeline/src/address-text', (require, exports,
 			return { type: AddressTextKind.ADDRESS, text: address };
 		}
 
-		if (isEndpointKind(point?.kind) && point?.isSynthetic === true && point?.awaitingAddress !== true)
+		if (point?.awaitingAddress === true)
 		{
-			return { type: AddressTextKind.ENDPOINT, endpoint: point.kind };
+			return { type: AddressTextKind.LOADING };
 		}
 
-		return { type: AddressTextKind.LOADING };
+		return { type: canStillBeNamed(point) ? AddressTextKind.NOT_LOADED : AddressTextKind.NO_ADDRESS };
 	};
 
 	module.exports = { resolveAddressText, AddressTextKind };

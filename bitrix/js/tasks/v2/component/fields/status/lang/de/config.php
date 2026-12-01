@@ -14,3 +14,4 @@ $MESS["TASKS_V2_STATUS_RESUME_ACTION"] = "Wiederaufnehmen";
 $MESS["TASKS_V2_STATUS_START_ACTION"] = "Ausführung beginnen";
 $MESS["TASKS_V2_STATUS_SUPPOSEDLY_COMPLETED_MSGVER_1"] = "Muss kontrolliert werden";
 $MESS["TASKS_V2_STATUS_TITLE"] = "Status:";
+$MESS["TASKS_V2_STATUS_VALUE_ARIA_LABEL"] = "Aufgabenstatus: #STATUS#";

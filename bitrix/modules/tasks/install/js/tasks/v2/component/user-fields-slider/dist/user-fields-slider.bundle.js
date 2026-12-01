@@ -263,7 +263,7 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 					scheme.push(this.#buildSchemeEntry(fieldContainer, fieldKey));
 				}
 				let value = null;
-				if (input.type === 'checkbox') {
+				if (input.type === 'checkbox' || input.type === 'radio') {
 					if (input.checked) {
 						value = input.value;
 					} else {

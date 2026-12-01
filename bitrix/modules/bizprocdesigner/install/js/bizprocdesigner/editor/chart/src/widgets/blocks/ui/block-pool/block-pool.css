@@ -1,0 +1,51 @@
+/*
+ * The container shadow reads as a card floating over the canvas; under every action the pool holds
+ * it would read as a second card. Both classes are written together so the rule wins whatever order
+ * the two stylesheets land in the bundle - same for the height override below.
+ */
+.editor-chart-block-container.editor-chart-block-pool {
+	box-shadow: none;
+}
+
+/*
+ * A pool keeps the height its resize gave it, while the shared rule for a block with a header
+ * (entities/blocks/ui/block-layout) lets the body grow with its content instead.
+ */
+.editor-chart-block-container.editor-chart-block-pool .editor-chart-block-layout {
+	display: flex;
+	flex-direction: column;
+}
+
+/*
+ * The body of the pool: the strip the lanes share, and the frame an overlay over them is placed
+ * against. Each lane is given its own height by the component; only the last one stretches, and the
+ * shrink it keeps is what a header taller than the constant is taken out of.
+ */
+.editor-chart-block-container.editor-chart-block-pool .editor-chart-block-layout__content.--has-header {
+	display: flex;
+	position: relative;
+	flex-direction: column;
+	flex: 1 1 auto;
+	height: auto;
+	min-height: 0;
+}
+
+/*
+ * The layer of the handles of the inner boundaries: it covers the body without taking the pointer
+ * away from the lanes under it, and gives it back on the strips of the handles alone.
+ */
+.editor-chart-block-pool__lane-handles {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+/*
+ * A floor under the title zone, so switching the 16px caption for the 28px Sm input of an edit does
+ * not take those 12px from the lane. The toolbar stands above the block, so the gap the title keeps
+ * for its buttons would only narrow the input.
+ */
+.editor-chart-block-pool .editor-chart-block-layout__header .editor-chart-node-title {
+	min-height: var(--ui-size-2xl);
+	margin-right: 0;
+}

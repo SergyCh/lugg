@@ -9,5 +9,5 @@ $MESS["IMMOBILE_RECENT_VIEW_EMPTY_EMPTY_BUTTON"] = "Commencez à communiquer";
 $MESS["IMMOBILE_RECENT_VIEW_EMPTY_TEXT_1"] = "Commencez maintenant à communiquer !";
 $MESS["IMMOBILE_RECENT_VIEW_EMPTY_TEXT_CREATE"] = "Cliquez sur le bouton ci-dessous pour créer un chat ou sélectionner un employé.";
 $MESS["IMMOBILE_RECENT_VIEW_EMPTY_TEXT_INVITE"] = "Cliquez sur le bouton ci-dessous pour inviter des collègues à rejoindre votre Bitrix24 !";
-$MESS["IMMOBILE_RECENT_VIEW_ITEMS_LOADING"] = "Chargement…";
+$MESS["IMMOBILE_RECENT_VIEW_ITEMS_LOADING"] = "Chargement...";
 $MESS["IMMOBILE_RECENT_VIEW_READ_ALL"] = "Tout marquer comme lu";

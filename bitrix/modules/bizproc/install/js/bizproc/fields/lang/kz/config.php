@@ -1,0 +1,12 @@
+<?php
+$MESS["BIZPROC_FIELDS_MULTIPLE_ADD"] = "Қосу";
+$MESS["BIZPROC_FIELDS_MULTIPLE_REMOVE"] = "Жою";
+$MESS["BIZPROC_FIELDS_BACKEND_RENDER_ERROR"] = "Басқару элементін жүктеу мүмкін болмады.";
+$MESS["BIZPROC_FIELDS_INSERT_VALUE"] = "Мәнді кірістіру";
+$MESS["BIZPROC_FIELDS_MULTIPLE_ROW_LABEL"] = "#NAME#, #NUMBER#-жол";
+$MESS["BIZPROC_FIELDS_EXPRESSION_PLACEHOLDER"] = "Мәнді енгізіңіз";
+$MESS["BIZPROC_FIELDS_EXPRESSION_LABEL"] = "#NAME#, мәні";
+$MESS["BIZPROC_FIELDS_VALUE_MODE_LABEL"] = "#NAME#, толтыру тәсілі";
+$MESS["BIZPROC_FIELDS_VALUE_MODE_SWITCH"] = "Тумблер";
+$MESS["BIZPROC_FIELDS_EXPRESSION_INVALID"] = "Бұл өрнек емес, мән енгізіңіз немесе бұйра жақшада өрнек жазыңыз";
+$MESS["BIZPROC_FIELDS_VALUE_MODE_EXPRESSION"] = "Мән";

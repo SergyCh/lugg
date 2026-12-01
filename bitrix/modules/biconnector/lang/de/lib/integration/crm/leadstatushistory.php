@@ -17,4 +17,4 @@ $MESS["CRM_BIC_LSH_FIELD_STATUS_SEMANTIC"] = "Statustyp";
 $MESS["CRM_BIC_LSH_FIELD_STATUS_SEMANTIC_ID"] = "ID des Statustyps";
 $MESS["CRM_BIC_LSH_FIELD_TYPE_ID"] = "Eintragstyp";
 $MESS["CRM_BIC_LSH_TABLE"] = "Lead: Statushistory";
-$MESS["CRM_BIC_LSH_TABLE_DESCRIPTION_FULL"] = "Beinhaltet Daten über Änderungen des Lead-Status aus den Standardfeldern.";
+$MESS["CRM_BIC_LSH_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Daten zum Statusverlauf von CRM-Leads: Datensätze zur Statuserstellung und -änderung, Datum, Verantwortliche und Lead-Status.";

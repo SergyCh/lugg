@@ -13,14 +13,13 @@ jn.define('timeman/work-reports/ui/form', (require, exports, module) => {
 	const { Indent, Color, Corner } = require('tokens');
 	const { H3 } = require('ui-system/typography/heading');
 	const { Loc } = require('timeman/work-reports/loc');
+	const { FORM_TITLE_HEIGHT, TEXT_AREA_HEIGHT } = require('timeman/work-reports/ui/form/src/heights');
 	const { GptReportCard, GPT_CARD_HEIGHT, ROBOT_CARD_HEIGHT } = require('timeman/work-reports/ui/gpt-report-card');
 	const { MapCard, MAP_HEIGHT } = require('timeman/work-reports/ui/map-card');
 	const { PureComponent } = require('layout/pure-component');
 	const { TextAreaInput, InputSize, InputDesign } = require('ui-system/form/inputs/textarea');
 	const { createTestIdGenerator } = require('utils/test');
 	const { debounce } = require('utils/function');
-
-	const TEXT_AREA_HEIGHT = 182;
 
 	class WorkReportForm extends PureComponent
 	{
@@ -31,7 +30,7 @@ jn.define('timeman/work-reports/ui/form', (require, exports, module) => {
 		static getContentHeight({ hasAutoReport = false, hasGpt = false, hasMap = false } = {})
 		{
 			const elementSpacing = Indent.XL3.toNumber();
-			const formTitle = 44 + elementSpacing;
+			const formTitle = FORM_TITLE_HEIGHT + elementSpacing;
 			const boxFooter = 66;
 
 			let height = TEXT_AREA_HEIGHT + elementSpacing + boxFooter + formTitle;
@@ -216,7 +215,7 @@ jn.define('timeman/work-reports/ui/form', (require, exports, module) => {
 				testId: this.getTestId('form-title'),
 				text: formTitle,
 				style: {
-					minHeight: 44,
+					minHeight: FORM_TITLE_HEIGHT,
 					textAlign: 'center',
 					marginBottom: Indent.XL3.toNumber(),
 				},
@@ -337,5 +336,5 @@ jn.define('timeman/work-reports/ui/form', (require, exports, module) => {
 		}
 	}
 
-	module.exports = { WorkReportForm };
+	module.exports = { WorkReportForm, FORM_TITLE_HEIGHT, TEXT_AREA_HEIGHT };
 });

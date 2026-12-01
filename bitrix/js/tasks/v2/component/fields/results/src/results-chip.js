@@ -17,7 +17,15 @@ import { type UserModel } from 'tasks.v2.model.users';
 import { type TaskModel } from 'tasks.v2.model.tasks';
 
 import { resultsMeta } from './results-meta';
+import { captureFocusTrigger, restoreFocusTrigger } from './lib/results-focus';
 import { ResultEditorSheet } from './components/result-editor-sheet/result-editor-sheet';
+
+const ChipAction = Object.freeze({
+	Highlight: 'highlight',
+	RequireResult: 'requireResult',
+	Menu: 'menu',
+	AddResult: 'addResult',
+});
 
 // @vue/component
 export const ResultsChip = {
@@ -56,6 +64,7 @@ export const ResultsChip = {
 		return {
 			isMenuShown: false,
 			sheetResultId: 0,
+			sheetFocusTrigger: null,
 		};
 	},
 	computed: {
@@ -86,7 +95,7 @@ export const ResultsChip = {
 				minWidth: 240,
 				items: this.menuItems,
 				autoHide: true,
-				closeByEsc: false,
+				closeByEsc: true,
 			};
 		},
 		menuItems(): MenuItemOptions[]
@@ -119,10 +128,58 @@ export const ResultsChip = {
 		{
 			return Core.getParams().restrictions.requiredResult.featureId;
 		},
+		clickAction(): string
+		{
+			if (this.isSelected)
+			{
+				return ChipAction.Highlight;
+			}
+
+			if (this.isTemplate || (!this.isEdit && !this.isLocked))
+			{
+				return ChipAction.RequireResult;
+			}
+
+			return this.task.rights.edit ? ChipAction.Menu : ChipAction.AddResult;
+		},
+		shownPopupType(): ?string
+		{
+			if (this.isMenuShown)
+			{
+				return 'menu';
+			}
+
+			return this.isSheetShown ? 'dialog' : null;
+		},
+		popupType(): ?string
+		{
+			// A popup this chip opened stays on screen even when the click branch moves on meanwhile
+			// (a result arrives, a result becomes required): keep announcing what is really open.
+			return this.shownPopupType ?? {
+				[ChipAction.Menu]: 'menu',
+				[ChipAction.AddResult]: 'dialog',
+			}[this.clickAction] ?? null;
+		},
+		isPopupShown(): boolean
+		{
+			return Boolean(this.shownPopupType);
+		},
+	},
+	watch: {
+		popupType(): void
+		{
+			this.syncChipAria();
+		},
+		isPopupShown(): void
+		{
+			this.syncChipAria();
+		},
 	},
 	mounted(): void
 	{
 		Event.EventEmitter.subscribe(EventName.OpenPrefilledResultForm, this.handleOpenPrefilledResultForm);
+
+		this.syncChipAria();
 	},
 	beforeUnmount(): void
 	{
@@ -131,31 +188,29 @@ export const ResultsChip = {
 	methods: {
 		handleClick(): void
 		{
-			if (this.isSelected)
+			switch (this.clickAction)
 			{
-				this.highlightField();
+				case ChipAction.Highlight:
+					this.highlightField();
+					break;
 
-				return;
-			}
+				case ChipAction.RequireResult:
+					this.requireResult();
+					break;
 
-			if (this.isTemplate || (!this.isEdit && !this.isLocked))
-			{
-				this.requireResult();
+				case ChipAction.Menu:
+					this.isMenuShown = true;
+					break;
 
-				return;
-			}
-
-			if (this.task.rights.edit)
-			{
-				this.isMenuShown = true;
-			}
-			else
-			{
-				this.openAddResultSheet();
+				default:
+					this.openAddResultSheet();
+					break;
 			}
 		},
 		openAddResultSheet(text = null): void
 		{
+			this.sheetFocusTrigger = captureFocusTrigger();
+
 			const id = Text.getRandom();
 
 			const payload = {
@@ -169,6 +224,38 @@ export const ResultsChip = {
 
 			this.sheetResultId = id;
 			this.setSheetShown(true);
+		},
+		syncChipAria(): void
+		{
+			const el = this.$refs.chip?.$el;
+			if (!el)
+			{
+				return;
+			}
+
+			el.setAttribute('role', 'button');
+
+			if (this.popupType === null)
+			{
+				el.removeAttribute('aria-haspopup');
+				el.removeAttribute('aria-expanded');
+
+				return;
+			}
+
+			el.setAttribute('aria-haspopup', this.popupType);
+			el.setAttribute('aria-expanded', String(this.isPopupShown));
+		},
+		handleMenuClose(): void
+		{
+			this.isMenuShown = false;
+			this.$refs.chip?.$el?.focus();
+		},
+		handleSheetClose(): void
+		{
+			this.setSheetShown(false);
+			restoreFocusTrigger(this.sheetFocusTrigger);
+			this.sheetFocusTrigger = null;
 		},
 		async requireResult(): void
 		{
@@ -251,15 +338,16 @@ export const ResultsChip = {
 			:icon="Outline.WINDOW_FLAG"
 			:data-task-id="taskId"
 			:data-task-chip-id="resultsMeta.id"
+			data-testid="tasks-results-chip"
 			ref="chip"
 			@click="handleClick"
 		/>
-		<BMenu v-if="isMenuShown" :options="menuOptions" @close="isMenuShown = false"/>
+		<BMenu v-if="isMenuShown" :options="menuOptions" @close="handleMenuClose"/>
 		<ResultEditorSheet
 			v-if="isSheetShown"
 			:resultId="sheetResultId"
 			:sheetBindProps
-			@close="setSheetShown(false)"
+			@close="handleSheetClose"
 		/>
 	`,
 };

@@ -11,7 +11,7 @@ use Bitrix\Bizproc\Internal\Service\DataView\DataViewValidator;
 use Bitrix\Bizproc\Internal\Service\DataView\ValuePresenter;
 use Bitrix\Bizproc\Public\DataView\Exception\KeyTypeMismatchException;
 use Bitrix\Bizproc\Public\DataView\Exception\RowLimitExceededException;
-use Bitrix\Bizproc\Public\DataView\Exception\SourceUnavailableException;
+use Bitrix\Bizproc\Public\Provider\SourceCatalogProvider;
 use Bitrix\Main\DI\ServiceLocator;
 
 final class PreviewService
@@ -23,6 +23,7 @@ final class PreviewService
 	private CombineEngine $combineEngine;
 	private DataViewValidator $validator;
 	private ValuePresenter $valuePresenter;
+	private SourceCatalogProvider $sourceCatalog;
 
 	public function __construct(
 		?CombineEngine $combineEngine = null,
@@ -34,15 +35,16 @@ final class PreviewService
 		$this->combineEngine = $combineEngine ?? $locator->get('bizproc.service.dataView.combineEngine');
 		$this->validator = $validator ?? $locator->get('bizproc.service.dataView.validator');
 		$this->valuePresenter = $valuePresenter ?? $locator->get('bizproc.service.dataView.valuePresenter');
+		$this->sourceCatalog = new SourceCatalogProvider();
 	}
 
 	public function preview(array $definition, int $limit, int $actorId, ?int $ownerTemplateId = null): array
 	{
-		$columns = $this->resolveColumns($definition, $ownerTemplateId);
+		$columns = $this->resolveColumns($definition, $actorId, $ownerTemplateId);
 		$definition['columns'] = $columns;
 
 		$view = new DataView(id: null, storageTypeId: 0, definition: $definition);
-		$result = $this->combineEngine->combine($view, $actorId);
+		$result = $this->combineEngine->combine($view, $actorId, withComputedColumns: false);
 
 		$cap = max(1, min($limit, self::MAX_PREVIEW_ROWS));
 
@@ -57,6 +59,7 @@ final class PreviewService
 			$rows[] = $row->values;
 		}
 
+		$rows = $this->combineEngine->computeFormulas($definition, $rows, $actorId);
 		$this->applyPresenterOverlay($definition, $rows);
 
 		return [
@@ -74,11 +77,11 @@ final class PreviewService
 		?int $ownerTemplateId = null,
 	): array
 	{
-		$columns = $this->resolveColumns($definition, $ownerTemplateId);
+		$columns = $this->resolveColumns($definition, $actorId, $ownerTemplateId);
 		$definition['columns'] = $columns;
 
 		$view = new DataView(id: null, storageTypeId: 0, definition: $definition);
-		$result = $this->combineEngine->combine($view, $actorId);
+		$result = $this->combineEngine->combine($view, $actorId, withComputedColumns: false);
 
 		$page = max(1, $page);
 		$pageSize = max(1, min($pageSize, self::MAX_PREVIEW_ROWS));
@@ -100,6 +103,7 @@ final class PreviewService
 			$rows[] = $row->values;
 		}
 
+		$rows = $this->combineEngine->computeFormulas($definition, $rows, $actorId);
 		$this->applyPresenterOverlay($definition, $rows);
 
 		return [
@@ -119,10 +123,11 @@ final class PreviewService
 	 *
 	 * @return array<int, array{code: string, source: string, title: string, type: string, multiple: bool}>
 	 */
-	private function resolveColumns(array $definition, ?int $ownerTemplateId): array
+	private function resolveColumns(array $definition, int $actorId, ?int $ownerTemplateId): array
 	{
 		ColumnResolver::assertTemplateSourcesOwned($definition, $ownerTemplateId);
 		$this->validator->assertReferencedViewsOwned($definition, $ownerTemplateId);
+		$this->sourceCatalog->assertDefinitionSourcesAvailable($definition, $actorId, $ownerTemplateId);
 
 		return $this->validator->assertValid($definition);
 	}
@@ -143,9 +148,21 @@ final class PreviewService
 		);
 	}
 
+	/**
+	 * Stamp cells in the shape they are shown in. Presentation may fail on a source that has meanwhile
+	 * become unavailable: the preview then keeps the raw values instead of failing as a whole.
+	 */
 	private function applyPresenterOverlay(array $definition, array &$rows): void
 	{
-		$overlay = $this->valuePresenter->present($definition, $rows);
+		try
+		{
+			$overlay = $this->valuePresenter->present($definition, $rows);
+		}
+		catch (\Throwable)
+		{
+			return;
+		}
+
 		foreach ($overlay as $rowKey => $cells)
 		{
 			if (!isset($rows[$rowKey]))

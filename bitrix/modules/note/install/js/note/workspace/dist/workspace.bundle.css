@@ -4,15 +4,23 @@
 	min-height: 100%;
 }
 
+/* The content column spans the whole area with shrinking gutters (mockup 2026-08-05): 6.25vw
+   hits the target 80px at 1280px and bottoms out at 16px on a narrow window (WCAG 1.4.10).
+   The same formula holds on every page of the section — the column must not change width when
+   you walk from the knowledge base to the recycle bin. */
 .note-workspace-page__body {
-	width: min(100%, 1000px);
-	margin: 0 auto;
-	padding: 24px 24px 48px;
+	padding: 24px clamp(16px, 6.25vw, 80px) 48px;
 	display: flex;
 	flex-direction: column;
 	gap: 24px;
 	flex: 1 1 auto;
 	min-width: 0;
+}
+
+/* Mobile keeps the gutter it had: the new formula is a desktop-layout change only. */
+html.note-mobile .note-workspace-page__body {
+	padding-left: 24px;
+	padding-right: 24px;
 }
 
 .note-workspace-page__title {
@@ -27,6 +35,34 @@
 }
 
 .note-workspace-page__title-row {
+	min-width: 0;
+}
+
+/* Warning of a base in the bin - above the name, the first thing on the page. Drawn exactly as the
+   warning above a document in the bin (note-editor-document-notice): one state, one look on both
+   surfaces. It only tells; what may be done about the base lives in the more menu. */
+.note-workspace-page__trash-notice {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 16px;
+	padding: 8px 12px;
+	border: 1px solid var(--ui-color-accent-soft-orange-1);
+	border-radius: var(--ui-border-radius-sm, 8px);
+	background: var(--ui-color-accent-soft-orange-3);
+	font-size: 14px;
+	line-height: 20px;
+	color: var(--ui-color-base-1);
+}
+
+.note-workspace-page__trash-notice-icon {
+	flex: 0 0 auto;
+	display: inline-flex;
+	--ui-icon-set__icon-color: var(--ui-color-accent-main-warning);
+}
+
+.note-workspace-page__trash-notice-text {
+	flex: 1 1 auto;
 	min-width: 0;
 }
 
@@ -145,6 +181,17 @@
 	font-weight: 500;
 }
 
+/* The panel of the tabs is a box only so that the tabs have something to point at: it repeats the
+   column of the body it stands in, so what grew under the tabs before keeps growing inside it. */
+.note-workspace-page__tabpanel {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+	flex: 1 1 auto;
+	min-width: 0;
+	min-height: 0;
+}
+
 .note-workspace-page__empty {
 	display: flex;
 	flex-direction: column;
@@ -171,6 +218,11 @@
 	line-height: 1.4;
 	margin: 0;
 	text-align: center;
+}
+
+/* base-3 stays under 4.5:1 on the page background, and an error has to be readable. */
+.note-workspace-page__empty-text--error {
+	color: var(--ui-color-base-2);
 }
 
 .note-workspace-about__empty .note-workspace-page__empty-text {
@@ -259,6 +311,11 @@
 	color: var(--ui-color-base-1);
 	font-size: 14px;
 	line-height: 1.5;
+}
+
+/* The explanation of a confirm lives under its volume, never instead of it. */
+.note-workspace-bulk-confirm-text.--body {
+	margin-top: var(--ui-space-stack-2xs2);
 }
 
 .note-workspace-bulk-confirm-toggle {

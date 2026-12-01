@@ -1,5 +1,5 @@
 <?php
-$MESS["INTR_ISP_EDIT_USER"] = "редакциялау";
+$MESS["INTR_ISP_EDIT_USER"] = "өңдеу";
 $MESS["INTR_ISP_GENDER_F"] = "Қ";
 $MESS["INTR_ISP_GENDER_M"] = "М";
 $MESS["INTR_ISP_IS_ABSENT"] = "кеңседен тыс";

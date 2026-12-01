@@ -38,4 +38,4 @@ $MESS["VI_BIC_CALL_FIELD_TRANSCRIPT_ID"] = "Қоңырауды түсіндір�
 $MESS["VI_BIC_CALL_FIELD_TRANSCRIPT_PENDING"] = "Түсіндіру дайындығы";
 $MESS["VI_BIC_CALL_FIELD_TRANSCRIPT_PENDING_FULL"] = "Y/N жолы, түсіндірменің кейінірек алынатындығының белгісі";
 $MESS["VI_BIC_CALL_TABLE"] = "Қоңырау ";
-$MESS["VI_BIC_CALL_TABLE_DESCRIPTION_FULL"] = "Жинақта қоңырау туралы ақпарат бар: оператор идентификаторлары, абонент нөмірлері және қоңырау түрлері.";
+$MESS["VI_BIC_CALL_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Қоңыраулар туралы деректер: операторлары мен абоненттері, қоңыраулардың түрлері мен мәртебелері, ұзақтығы, құны, жазбалары мен транскрипттері, байланысты CRM элементтері.";

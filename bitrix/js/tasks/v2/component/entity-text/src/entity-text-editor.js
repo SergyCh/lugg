@@ -12,7 +12,7 @@ import { Core } from 'tasks.v2.core';
 import { EntitySelectorEntity } from 'tasks.v2.const';
 import { fileService, type FileService } from 'tasks.v2.provider.service.file-service';
 
-import { ExtendedEditorOptions } from './default-editor-options';
+import { ExtendedEditorOptions, filterUnavailableToolbarItems } from './default-editor-options';
 import { CheckListPlugin, CHECK_LIST_BUTTON } from './editor-plugins/check-list-plugin';
 
 export const EntityTextTypes = Object.freeze({
@@ -142,7 +142,7 @@ export class EntityTextEditor extends EventEmitter
 			);
 		}
 
-		this.#editor = new TextEditor(editorOptions);
+		this.#editor = new TextEditor(filterUnavailableToolbarItems(editorOptions));
 	}
 
 	setEditorText(content): void
@@ -291,7 +291,7 @@ export class EntityTextEditor extends EventEmitter
 					return {
 						copilotOptions: {
 							moduleId: 'tasks',
-							category: 'system',
+							category: 'tasks_results',
 							contextId: `tasks_result_${this.#entityId}`,
 							menuForceTop: false,
 						},

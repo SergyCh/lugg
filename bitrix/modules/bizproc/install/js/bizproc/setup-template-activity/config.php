@@ -1,4 +1,7 @@
 <?php
+
+use Bitrix\Bizproc\BaseType\Date;
+
 if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 {
 	die();
@@ -21,4 +24,16 @@ return [
 		'ui.vue3.components.button',
 	],
 	'skip_core' => false,
+	'settings' => [
+		// The constant form offers only the server zone and the current user one, so the full
+		// module-wide list is not shipped here. The `time` field of bizproc.setup-template needs it, not this one.
+		'timezones' => \Bitrix\Main\Loader::includeModule('bizproc')
+			? array_values(
+				array_filter(
+					Date::getZones(),
+					static fn(array $zone): bool => in_array($zone['value'], ['', 'current'], true)
+				)
+			)
+			: [],
+	],
 ];

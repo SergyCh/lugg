@@ -8,6 +8,8 @@ use Bitrix\Crm\PhaseSemantics;
 use Bitrix\Crm\RepeatSale\Log\Entity\RepeatSaleLog;
 use Bitrix\Crm\RepeatSale\Log\Entity\RepeatSaleLogTable;
 use Bitrix\Crm\RepeatSale\Log\LogItem;
+use Bitrix\Crm\RepeatSale\Segment\Controller\RepeatSaleSegmentController;
+use Bitrix\Crm\RepeatSale\Segment\SegmentCode;
 use Bitrix\Crm\Traits\Singleton;
 use Bitrix\Main\Analytics\AnalyticsEvent;
 use Bitrix\Main\Application;
@@ -28,9 +30,13 @@ class RepeatSaleLogController
 		return RepeatSaleLogTable::add($this->getFields($logItem));
 	}
 
+	/**
+	 * Reassigns the row to another job or segment only. The row describes a single created entity,
+	 * and its stage semantic is kept in sync with that entity by updateStageSemanticId().
+	 */
 	final public function update(int $id, LogItem $logItem): UpdateResult
 	{
-		return RepeatSaleLogTable::update($id, $this->getFields($logItem));
+		return RepeatSaleLogTable::update($id, $this->getReassignableFields($logItem));
 	}
 
 	final public function updateStageSemanticId(
@@ -53,10 +59,10 @@ class RepeatSaleLogController
 		$repeatSaleLogItem->setUpdatedAt(new DateTime());
 		$repeatSaleLogItem->save();
 
-		$this->sendAnalytics($stageSemanticId);
+		$this->sendAnalytics($stageSemanticId, $repeatSaleLogItem->getSegmentId());
 	}
 
-	private function sendAnalytics(string $stageSemanticId): void
+	private function sendAnalytics(string $stageSemanticId, int $segmentId): void
 	{
 		$availableIds = [PhaseSemantics::SUCCESS, PhaseSemantics::FAILURE];
 		if (!in_array($stageSemanticId, $availableIds, true))
@@ -72,10 +78,15 @@ class RepeatSaleLogController
 
 		try
 		{
-			$event
-				->setElement($stageSemanticId === PhaseSemantics::SUCCESS ? 'won' : 'lose')
-				->send()
-			;
+			$event->setElement($stageSemanticId === PhaseSemantics::SUCCESS ? 'won' : 'lose');
+
+			$segmentAlias = $this->getSegmentAnalyticsAlias($segmentId);
+			if ($segmentAlias !== null)
+			{
+				$event->setP5('segment_' . $segmentAlias);
+			}
+
+			$event->send();
 		}
 		catch (\Exception $e)
 		{
@@ -83,14 +94,37 @@ class RepeatSaleLogController
 		}
 	}
 
+	private function getSegmentAnalyticsAlias(int $segmentId): ?string
+	{
+		if ($segmentId <= 0)
+		{
+			return null;
+		}
+
+		$code = RepeatSaleSegmentController::getInstance()->getById($segmentId)?->getCode();
+		if ($code === null || $code === '')
+		{
+			return null;
+		}
+
+		return SegmentCode::tryFrom($code)?->toAnalyticsAlias();
+	}
+
 	private function getFields(LogItem $logItem): array
+	{
+		return [
+			...$this->getReassignableFields($logItem),
+			'ENTITY_TYPE_ID' => $logItem->getEntityTypeId(),
+			'ENTITY_ID' => $logItem->getEntityId(),
+			'STAGE_SEMANTIC_ID' => $logItem->getStageSemanticId(),
+		];
+	}
+
+	private function getReassignableFields(LogItem $logItem): array
 	{
 		return [
 			'JOB_ID' => $logItem->getJobId(),
 			'SEGMENT_ID' => $logItem->getSegmentId(),
-			'ENTITY_TYPE_ID' => $logItem->getEntityTypeId(),
-			'ENTITY_ID' => $logItem->getEntityId(),
-			'PHASE_SEMANTIC_ID' => $logItem->getStageSemanticId(),
 			'UPDATED_AT' => new DateTime(),
 		];
 	}

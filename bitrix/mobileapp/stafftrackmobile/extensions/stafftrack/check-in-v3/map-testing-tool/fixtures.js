@@ -3,7 +3,7 @@
  */
 jn.define('stafftrack/check-in-v3/map-testing-tool/fixtures', (require, exports, module) => {
 	const { buildRouteAssets, POINT_STALE_THRESHOLD_SEC } = require('stafftrack/layout/check-in-v3/tabs/shifts/content/src/route-assets');
-	const { MarkerType } = require('stafftrack/layout/check-in-v3/tabs/shifts/content/src/marker-type');
+	const { MarkerType } = require('stafftrack/layout/check-in-v3/marker-type');
 	const { getEmployeeMarkerId } = require('stafftrack/layout/check-in-v3/tabs/shifts/content/src/marker-ids');
 	const { pickUnusedColor } = require('stafftrack/layout/check-in-v3/tabs/shifts/content/src/employee-palette');
 	const { computeFanout } = require('stafftrack/layout/check-in-v3/tabs/shifts/content/src/route-fanout');
@@ -28,7 +28,10 @@ jn.define('stafftrack/check-in-v3/map-testing-tool/fixtures', (require, exports,
 		{ id: 208, name: 'Ольга Волкова' },
 	];
 
-	// ~55 m north steps, 120 s apart -> one solid segment (below the 300 s gap threshold).
+	// ~55 m north steps, 120 s apart -> one solid segment. The points carry no gapBefore, so the segmenter
+	// falls back to its own heuristic, and that one cuts only where BOTH bounds are passed: over 120 s AND
+	// over 150 m between neighbours. Here neither is - the step sits exactly at the time bound and at a
+	// third of the distance one - so the route stays whole even if the time step grows.
 	const ROUTE_TRACK = [
 		{ lat: 55.7510, lon: 37.6184, time: 1000 },
 		{ lat: 55.7515, lon: 37.6184, time: 1120 },
@@ -502,6 +505,52 @@ jn.define('stafftrack/check-in-v3/map-testing-tool/fixtures', (require, exports,
 		},
 	];
 
+	// One day carrying everything the route drawing has to say, so the whole set can be judged in a
+	// single frame instead of a preset at a time: a start, single check-ins the employee made, automatic
+	// stops the app recorded by itself, three check-ins close enough together to collapse into one dot
+	// cluster, and a stretch in the middle where the signal was lost while moving.
+	//
+	// Written as [north, east, secondsBeforeNow] offsets in metres, because that is what the builders
+	// reason in: 80 m steps 120 s apart stay under both gap thresholds (150 m / 300 s) and draw solid,
+	// while the one 566 m jump over 900 s crosses both and draws as the dashed bridge. Every check-in is
+	// more than 60 m from either end of the track (COINCIDE_METERS), so nothing merges into the start or
+	// the finish, and the three clustered ones sit within ~11 m of each other, well inside the 30 m that
+	// collapses them.
+	const COMPLEX_TRACK = [
+		[0, 0, 2220],
+		[80, 0, 2100],
+		[160, 25, 1980],
+		[240, 50, 1860],
+		[320, 50, 1740],
+		[400, 70, 1620],
+		[480, 70, 1500],
+		[560, 90, 1380],
+		// Signal lost here and found again 566 m on, 15 minutes later.
+		[1100, 260, 480],
+		[1180, 280, 360],
+		[1260, 280, 240],
+		[1340, 300, 120],
+		[1420, 300, 0],
+	].map(([north, east, back]) => {
+		const [lat, lon] = offsetPoint(north, east);
+
+		return { lat, lon, time: TEAM_NOW - back };
+	});
+
+	const COMPLEX_MARKERS = [
+		// Made by the employee: a filled dot.
+		seedMarker(901, MarkerKind.MANUAL, 160, 25, 1980),
+		// Recorded by the app on a stop: the same dot with its middle punched out.
+		seedMarker(902, MarkerKind.STAY, 320, 50, 1740, 1800),
+		// Three within ~11 m -> one dot cluster carrying "3".
+		seedMarker(903, MarkerKind.MANUAL, 480, 70, 1500),
+		seedMarker(904, MarkerKind.MANUAL, 485, 74, 1480),
+		seedMarker(905, MarkerKind.MANUAL, 490, 66, 1460),
+		// Past the gap: one of each again, so both drawings can be compared at the other end of the day.
+		seedMarker(906, MarkerKind.MANUAL, 1180, 280, 360),
+		seedMarker(907, MarkerKind.STAY, 1260, 280, 240, 900),
+	];
+
 	/**
 	 * Deterministic map-state presets built entirely from the production route builders.
 	 * @param {object} routeConfig backgroundLayer / mainLayer / dashLayer style options (same shape
@@ -538,6 +587,8 @@ jn.define('stafftrack/check-in-v3/map-testing-tool/fixtures', (require, exports,
 			bounds: null,
 			seed: makeSeed('empty-today', 0),
 		},
+		routePreset('complex-route-open', 'Сложный маршрут (день идёт)', { markers: COMPLEX_MARKERS, track: COMPLEX_TRACK, help: 'Один день со всем сразу, чтобы посмотреть набор целиком. Снизу вверх: зелёный старт с треугольником, сплошная точка — чекин, который сотрудник отметил сам, точка с выбитой серединой — авто-чекин на остановке, кружок с числом — кластер точек (три чекина в 11 метрах друг от друга), пунктирный мостик — участок, где связь потерялась на ходу, за ним снова ручной и авто. День не закрыт, поэтому в конце стоит капля сотрудника, приподнятая над точкой последнего чекина: точка — это место, капля — кто там. У всех одна обводка 4 пикселя наружу, и она переворачивается по теме.', seed: null }, routeConfig),
+		routePreset('complex-route-closed', 'Сложный маршрут (день закрыт)', { markers: COMPLEX_MARKERS, track: COMPLEX_TRACK, opts: { isDayClosed: true }, help: 'Тот же день, но завершённый: вместо капли сотрудника в конце стоит финиш — тот же диск, что и старт, только с галочкой вместо треугольника. 24 пикселя заливки и обводка 4 наружу, как у кластера точек. Всё остальное — точки, авто-точки, кластер, разрыв — то же самое.', seed: null }, routeConfig),
 		{
 			id: 'single-employee',
 			title: 'Список: 1 сотрудник',

@@ -1,4 +1,5 @@
 <?php
+$MESS["AI_SERVICE_CATEGORY_BIZPROCDESIGNER"] = 'Бизнес-процестер';
 $MESS["AI_SERVICE_CATEGORY_CALENDAR"] = "Кездесулер";
 $MESS["AI_SERVICE_CATEGORY_CALENDAR_COMMENTS"] = "Кездесулердегі пікірлер";
 $MESS["AI_SERVICE_CATEGORY_CRM_ACTIVITY"] = "CRM-дегі істер мен пікірлер";
@@ -11,5 +12,5 @@ $MESS["AI_SERVICE_CATEGORY_LIVEFEED_COMMENTS"] = "Лентадағы пікір�
 $MESS["AI_SERVICE_CATEGORY_MAIL"] = "Пошта";
 $MESS["AI_SERVICE_CATEGORY_MAIL_CRM"] = "CRM клиенттеріне хаттар";
 $MESS["AI_SERVICE_CATEGORY_PRODUCT_DESCRIPTION"] = "Тауар карточкасы";
-$MESS["AI_SERVICE_CATEGORY_TASKS"] = "Міндеттер";
-$MESS["AI_SERVICE_CATEGORY_TASKS_COMMENTS"] = "Міндеттердегі пікірлер";
+$MESS["AI_SERVICE_CATEGORY_TASKS"] = "Тапсырмалар";
+$MESS["AI_SERVICE_CATEGORY_TASKS_COMMENTS"] = "Тапсырмалардағы пікірлер";

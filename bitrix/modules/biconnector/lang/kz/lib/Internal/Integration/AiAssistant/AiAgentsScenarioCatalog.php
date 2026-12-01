@@ -1,0 +1,25 @@
+<?php
+$MESS["BICONNECTOR_AI_AGENTS_CONFIGURE_DASHBOARD_DESCRIPTION"] = 'Көрсеткіштерді бақылау үшін қандай диаграммалар мен сүзгілер қажет екенін ұсынады';
+$MESS["BICONNECTOR_AI_AGENTS_CONFIGURE_DASHBOARD_PROMPT"] = 'BI-дашбордының құрылымын дайындауға көмектесіңіз. Қажет болса, дашбордтың мақсатын, аудиторияны, метрикаларды, сүзгілерді және деректер көздерін нақтылаңыз.';
+$MESS["BICONNECTOR_AI_AGENTS_CONFIGURE_DASHBOARD_TITLE"] = 'Дашбордты баптау';
+$MESS["BICONNECTOR_AI_AGENTS_DESCRIBE_METRICS_DESCRIPTION"] = 'Топ үшін метрикалардың түсінікті анықтамаларын жасауға көмектеседі';
+$MESS["BICONNECTOR_AI_AGENTS_DESCRIBE_METRICS_PROMPT"] = 'Топ үшін BI-метрикаларды түсінікті тілмен сипаттауға көмектесіңіз. Қажет болса, метрикалар тізімін, есептеу формулаларын, деректер көздерін және қолдану мысалдарын нақтылаңыз.';
+$MESS["BICONNECTOR_AI_AGENTS_DESCRIBE_METRICS_TITLE"] = 'Метрикаларды сипаттау';
+$MESS["BICONNECTOR_AI_AGENTS_EXPLAIN_TRENDS_DESCRIPTION"] = 'Метрикалардың өсу немесе төмендеу себептерін табуға көмектеседі';
+$MESS["BICONNECTOR_AI_AGENTS_EXPLAIN_TRENDS_PROMPT"] = 'BI-көрсеткіштерінің серпінін және олардың өсу немесе төмендеу себептерін түсінуге көмектесіңіз. Қажет болса, есепті, метриканы, кезеңді, сегментті және деректер көзін нақтылаңыз.';
+$MESS["BICONNECTOR_AI_AGENTS_EXPLAIN_TRENDS_TITLE"] = 'Трендтерді түсіндіру';
+$MESS["BICONNECTOR_AI_AGENTS_FIND_ANOMALIES_DESCRIPTION"] = 'Көрсеткіштердегі ауытқуларды, құлдырауларды және кенеттен өзгерістерді анықтауға көмектеседі';
+$MESS["BICONNECTOR_AI_AGENTS_FIND_ANOMALIES_PROMPT"] = 'BI-есептерін талдап, негізгі көрсеткіштердегі байқалатын ауытқуларды табуға көмектесіңіз. Талдау үшін нақты есепті, метриканы немесе кезеңді таңдау қажет болса, маған нақтылау сұрағын қойыңыз.';
+$MESS["BICONNECTOR_AI_AGENTS_FIND_ANOMALIES_TITLE"] = 'Ауытқуларды анықтау';
+$MESS["BICONNECTOR_AI_AGENTS_PREPARE_INSIGHTS_DESCRIPTION"] = 'Дашборд деректерін кездесу немесе есеп үшін қысқа тұжырымдарға айналдыруға көмектеседі';
+$MESS["BICONNECTOR_AI_AGENTS_PREPARE_INSIGHTS_PROMPT"] = 'Басшыға немесе кездесуге арналған BI-деректері бойынша қысқаша тұжырымдар дайындауға көмектесіңіз. Қажет болса, есепті, кезеңді, аудиторияны және негізгі көрсеткіштерді нақтылаңыз.';
+$MESS["BICONNECTOR_AI_AGENTS_PREPARE_INSIGHTS_TITLE"] = 'Тұжырымдарды дайындау';
+$MESS["BICONNECTOR_AI_AGENTS_PREPARE_REPORT_DESCRIPTION"] = 'Бизнес-тапсырмаға сай метрикаларды, өрістерді және есеп құрылымын таңдауға көмектеседі';
+$MESS["BICONNECTOR_AI_AGENTS_PREPARE_REPORT_PROMPT"] = 'Бизнес-тапсырмаға арналған BI-есебін дайындауға көмектесіңіз. Қажет болса, есептің мақсатын, аудиторияны, негізгі метрикаларды, кезеңді және деректер көздерін нақтылаңыз.';
+$MESS["BICONNECTOR_AI_AGENTS_PREPARE_REPORT_TITLE"] = 'Есепті дайындау';
+$MESS["BICONNECTOR_AI_AGENTS_TEST_HYPOTHESES_DESCRIPTION"] = 'Гипотезаны растау немесе теріске шығару үшін қандай деректерді қарау керектігін түсінуге көмектеседі';
+$MESS["BICONNECTOR_AI_AGENTS_TEST_HYPOTHESES_PROMPT"] = 'BI-деректері арқылы бизнес-гипотезаны тексеруге көмектесіңіз. Гипотеза, метрика, кезең немесе сегмент көрсетілмесе, талдау алдында нақтылау сұрақтарын қойыңыз.';
+$MESS["BICONNECTOR_AI_AGENTS_TEST_HYPOTHESES_TITLE"] = 'Гипотезаны тексеру';
+$MESS["BICONNECTOR_AI_AGENTS_WORK_WITH_DATASETS_DESCRIPTION"] = 'Қандай деректер қажет екенін және оларды бір-бірімен қалай байланыстыруды түсінуге көмектеседі';
+$MESS["BICONNECTOR_AI_AGENTS_WORK_WITH_DATASETS_PROMPT"] = 'BI-тапсырмасы үшін қандай деректер мен деректер жиынтықтары қажет екенін анықтауға көмектесіңіз. Контекст жеткіліксіз болса, бизнес-сұрақты, нысандарды, өрістерді және деректер арасындағы байланыстарды нақтылаңыз.';
+$MESS["BICONNECTOR_AI_AGENTS_WORK_WITH_DATASETS_TITLE"] = 'Деректер жиынтығымен жұмыс істеу';

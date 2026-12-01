@@ -11,6 +11,7 @@ $MESS["MAIL_MAILBOX_CONNECTOR_CLIENT_THERE_ARE_NO_MAIL_SERVICES"] = "Il provider
 $MESS["MAIL_MAILBOX_CONNECTOR_EMAIL_EXISTS_NEW_OWNER"] = "La casella di posta è già connessa per questo utente. Prova a selezionarne un altro o disconnetti la casella di posta.";
 $MESS["MAIL_MAILBOX_CONNECTOR_REMOVE_DELETE_ERROR_DENIED"] = "Autorizzazioni insufficienti per disconnettere questa casella di posta. Contatta l'amministratore del tuo Bitrix24.";
 $MESS["MAIL_MAILBOX_CONNECTOR_REMOVE_DELETE_ERROR_NO_MAILBOX"] = "Questa casella di posta è già disconnessa.";
+$MESS["MAIL_MAILBOX_CONNECTOR_SHARED_LIMIT_EXCEEDED"] = "Hai raggiunto il numero massimo di caselle di posta condivise consentito dal tuo piano. Prova a disabilitare l'accesso condiviso per una delle caselle di posta e riprova.";
 $MESS["MAIL_MAILBOX_CONNECTOR_SMTP_PASS_BAD_SYMBOLS"] = "La password SMTP comprende caratteri non validi. Contatta il tuo amministratore di Bitrix24.";
 $MESS["MAIL_MAILBOX_CONNECTOR_SMTP_PORT_BAD"] = "La porta del server SMTP non è valida.";
 $MESS["MAIL_MAILBOX_CONNECTOR_SMTP_SERVER_BAD"] = "L'indirizzo del server SMTP non è valido.";

@@ -6,15 +6,7 @@
 	width: 100%;
 	height: 100%;
 	padding: var(--ui-space-inset-lg) var(--ui-space-inset-md);
-	/* A wash of the accent rather than a step of the neutral scale: the panel is the quiet half
-	   of the plate, and the design tints it with the same blue the dialog is built on, held at a
-	   sixteenth of its strength. The share lives in the stops — a background layer has no
-	   opacity of its own. */
-	background: linear-gradient(
-		180deg,
-		color-mix(in srgb, var(--ui-color-accent-main-primary-alt-2) 6%, transparent) 0%,
-		color-mix(in srgb, var(--ui-color-accent-main-primary) 6%, transparent) 96%
-	);
+	/* No wash of its own: the preview is part of the plate and stands on its surface directly. */
 	overflow-y: auto;
 }
 
@@ -158,6 +150,19 @@
 
 /* The file name wraps onto a second line and is ellipsised only after it: a long name
    is worth two lines here, unlike the single-line rows of the list. */
+/* The name and the format are one block: the column between them would otherwise put the
+   panel's own stack between the two lines, and the format belongs to the name. */
+.disk-picker-preview-panel__title {
+	display: flex;
+	flex-direction: column;
+	gap: var(--ui-space-stack-3xs);
+	min-width: 0;
+}
+
+.disk-picker-preview-panel__format {
+	color: var(--ui-color-base-3);
+}
+
 .disk-picker-preview-panel__name {
 	display: -webkit-box;
 	-webkit-box-orient: vertical;
@@ -169,9 +174,8 @@
 }
 
 /* Every group of properties opens with the same rule the dialog uses for its header and
-   footer, so a group is always cut off from the title above it. The rule is that same
-   gradient — a trace of white at the ends, a step of the base scale in the middle — and a
-   `border` takes no gradient, hence the one-pixel line on a pseudo-element. */
+   footer, so a group is always cut off from the title above it: one flat grey divider, and a
+   one-pixel line on a pseudo-element because a `border` would sit inside the padding. */
 .disk-picker-preview-panel__props {
 	position: relative;
 	display: flex;
@@ -188,12 +192,7 @@
 	left: 0;
 	right: 0;
 	height: var(--ui-border-width-thin);
-	background: linear-gradient(
-		90deg,
-		color-mix(in srgb, var(--ui-color-base-white-fixed) 10%, transparent) 1%,
-		var(--ui-color-base-8) 52%,
-		color-mix(in srgb, var(--ui-color-base-white-fixed) 10%, transparent) 100%
-	);
+	background: var(--ui-color-divider-accent);
 	pointer-events: none;
 }
 

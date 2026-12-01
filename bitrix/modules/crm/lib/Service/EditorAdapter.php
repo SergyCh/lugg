@@ -33,12 +33,14 @@ use Bitrix\Crm\Service\EditorAdapter\Normalizer\FieldValueNormalizer;
 use Bitrix\Crm\Service\EditorAdapter\Normalizer\UserFieldValueNormalizer;
 use Bitrix\Crm\StatusTable;
 use Bitrix\Crm\UI\EntitySelector;
+use Bitrix\Crm\V2\Internal\Service\Ai\FieldFillPolicyService;
 use Bitrix\Currency\CurrencyTable;
 use Bitrix\Main\InvalidOperationException;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Request;
 use Bitrix\Main\Result;
+use Bitrix\Main\UserField\Types\DoubleType;
 use Bitrix\Main\Web\Json;
 use CComponentEngine;
 use CCrmComponentHelper;
@@ -213,7 +215,11 @@ class EditorAdapter
 
 			$itemOwnEditorEntityFields[] = $fieldData;
 
-			$fieldValueNormalized = $this->normalizeFieldValue($item->get($fieldName), $fieldData['type']);
+			$fieldValueNormalized = $this->normalizeFieldValue(
+				$item->get($fieldName),
+				$fieldData['type'],
+				$this->getUserFieldFloatPrecision($fieldData),
+			);
 
 			if ($fieldData['type'] === 'userField')
 			{
@@ -1305,6 +1311,7 @@ class EditorAdapter
 		$entityUserFields = [];
 		$enumerationFields = [];
 		$userFieldEntityID = CCrmOwnerType::ResolveUserFieldEntityID($entityTypeId);
+		$aiFillPolicyConfigs = static::prepareEntityFieldAiFillPolicyConfigs($entityTypeId, $userFields);
 		foreach($userFields as $userField)
 		{
 			$fieldName = $userField['FIELD_NAME'];
@@ -1372,6 +1379,11 @@ class EditorAdapter
 			{
 				$entityUserFields[$fieldName]['data']['visibilityConfigs'] = $visibilityConfig[$fieldName];
 			}
+
+			if (isset($aiFillPolicyConfigs[$fieldName]))
+			{
+				$entityUserFields[$fieldName]['data']['aiFillPolicy'] = $aiFillPolicyConfigs[$fieldName];
+			}
 		}
 
 		if(!empty($enumerationFields))
@@ -1390,9 +1402,63 @@ class EditorAdapter
 		return $entityUserFields;
 	}
 
-	protected function normalizeFieldValue($value, string $fieldType): mixed
+	/**
+	 * Generates the BitrixGPT fill policy of $userFields for the editor, keyed by field name.
+	 * A field gets an entry only while the setting exists for it - the supported types of an entity
+	 * type the policy covers; the editor shows no switch for the fields left out.
+	 *
+	 * @param int $entityTypeId
+	 * @param array $userFields
+	 * @return array<string, array{available: bool, enabled: bool}>
+	 */
+	public static function prepareEntityFieldAiFillPolicyConfigs(int $entityTypeId, array $userFields): array
 	{
-		return (new FieldValueNormalizer($fieldType))->normalize($value);
+		$policy = FieldFillPolicyService::getInstance();
+		if (!$policy->isEntityTypeAvailable($entityTypeId))
+		{
+			return [];
+		}
+
+		$supportedFieldTypeMap = array_flip($policy->getSupportedFieldTypes());
+		$disabledFieldNameMap = $policy->getDisabledFieldNameMap($entityTypeId);
+
+		$configs = [];
+		foreach ($userFields as $userField)
+		{
+			$fieldName = (string)($userField['FIELD_NAME'] ?? '');
+			if ($fieldName === '' || !isset($supportedFieldTypeMap[$userField['USER_TYPE_ID'] ?? '']))
+			{
+				continue;
+			}
+
+			$configs[$fieldName] = [
+				'available' => true,
+				'enabled' => !isset($disabledFieldNameMap[$fieldName]),
+			];
+		}
+
+		return $configs;
+	}
+
+	protected function normalizeFieldValue($value, string $fieldType, ?int $floatPrecision = null): mixed
+	{
+		return (new FieldValueNormalizer($fieldType, $floatPrecision))->normalize($value);
+	}
+
+	protected function getUserFieldFloatPrecision(array $fieldData): ?int
+	{
+		$fieldInfo = $fieldData['data']['fieldInfo'] ?? null;
+		if (
+			!is_array($fieldInfo)
+			|| ($fieldInfo['USER_TYPE_ID'] ?? null) !== DoubleType::USER_TYPE_ID
+		)
+		{
+			return null;
+		}
+
+		$precision = (int)($fieldInfo['SETTINGS']['PRECISION'] ?? 0);
+
+		return min(12, max(0, $precision));
 	}
 
 	protected function normalizeUserFieldValue($fieldValue, bool $isValueEmpty, array $fieldParams): array
@@ -2146,6 +2212,46 @@ class EditorAdapter
 	}
 
 	/**
+	 * Tells whether the client data from editor introduces a new (not yet created) client.
+	 * A new client is a company or contact without a positive id.
+	 *
+	 * @param string $clientJson - data from editor.
+	 * @return bool
+	 */
+	public function hasNewClientInData(string $clientJson): bool
+	{
+		try
+		{
+			$clientData = \Bitrix\Main\Web\Json::decode($clientJson);
+		}
+		catch (\Bitrix\Main\ArgumentException $e)
+		{
+			return false;
+		}
+		if (!is_array($clientData))
+		{
+			return false;
+		}
+
+		$companyData = $clientData['COMPANY_DATA'][0] ?? [];
+		if ($companyData && (int)($companyData['id'] ?? 0) <= 0)
+		{
+			return true;
+		}
+
+		$contactData = array_values((array)($clientData['CONTACT_DATA'] ?? []));
+		foreach ($contactData as $contact)
+		{
+			if (is_array($contact) && (int)($contact['id'] ?? 0) <= 0)
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Parses $json with data from Client field from editor, saves data about company and contacts from it.
 	 * Return information about new field values, processed entities and requisiteBindings.
 	 *
@@ -2155,6 +2261,7 @@ class EditorAdapter
 	public function getClientDataFromEmbeddedEditor(string $json): Result
 	{
 		$processedEntities = [];
+		$createdEntities = [];
 
 		$resultData = [];
 		/** @var array $clientData */
@@ -2176,6 +2283,7 @@ class EditorAdapter
 		$resultData[Item::FIELD_NAME_COMPANY_ID] = 0;
 		if ($companyData)
 		{
+			$isNewCompany = (int)($companyData['id'] ?? 0) <= 0;
 			$entityResult = $this->saveClientEntity(CCrmOwnerType::Company, $companyData);
 			$entityResultData = $entityResult->getData();
 			$companyId = (int)($entityResultData['id'] ?? 0);
@@ -2183,6 +2291,14 @@ class EditorAdapter
 			{
 				$resultData[Item::FIELD_NAME_COMPANY_ID] = $companyId;
 				$processedEntities[] = new ItemIdentifier(CCrmOwnerType::Company, $companyId);
+				if ($isNewCompany)
+				{
+					$createdEntities[] = $this->buildCreatedClientEntityRecord(
+						CCrmOwnerType::Company,
+						$companyId,
+						0,
+					);
+				}
 
 				$requisiteBinding = $this->extractRequisiteBinding(
 					$companyData,
@@ -2201,11 +2317,20 @@ class EditorAdapter
 		{
 			foreach ($contactData as $contactIndex => &$contact)
 			{
+				$isNewContact = (int)($contact['id'] ?? 0) <= 0;
 				$entityResult = $this->saveClientEntity(CCrmOwnerType::Contact, $contact);
 				$entityResultData = $entityResult->getData();
 				$contactId = (int)($entityResultData['id'] ?? 0);
 				if ($contactId > 0)
 				{
+					if ($isNewContact)
+					{
+						$createdEntities[] = $this->buildCreatedClientEntityRecord(
+							CCrmOwnerType::Contact,
+							$contactId,
+							$contactIndex,
+						);
+					}
 					if ($contactIndex === 0 && $requisiteBinding === null)
 					{
 						$requisiteBinding = $this->extractRequisiteBinding(
@@ -2228,9 +2353,31 @@ class EditorAdapter
 
 		$resultData[Item::FIELD_NAME_CONTACTS] = $contactIds;
 		$resultData['processedEntities'] = $processedEntities;
+		$resultData['createdEntities'] = $createdEntities;
 		$resultData['requisiteBinding'] = $requisiteBinding;
 
 		return (new Result())->setData($resultData);
+	}
+
+	/**
+	 * Builds a CREATED_CLIENT_ENTITIES record describing a client created during this submit. The
+	 * source field name and the original index (position within COMPANY_DATA / CONTACT_DATA) let the
+	 * front reuse the identity on the exact control and search box that produced it, avoiding both a
+	 * cross-control mix-up (client vs my company) and a wrong-box assignment on resubmit.
+	 *
+	 * @param int $entityTypeId
+	 * @param int $entityId
+	 * @param int $index - 0-based position within its entity type data in the client field payload.
+	 * @return array
+	 */
+	private function buildCreatedClientEntityRecord(int $entityTypeId, int $entityId, int $index): array
+	{
+		return [
+			'ENTITY_TYPE_ID' => $entityTypeId,
+			'ENTITY_ID' => $entityId,
+			'FIELD_NAME' => static::FIELD_CLIENT,
+			'INDEX' => $index,
+		];
 	}
 
 	protected function saveClientEntity(int $entityTypeId, array $data, bool $checkPermissions = true): Result

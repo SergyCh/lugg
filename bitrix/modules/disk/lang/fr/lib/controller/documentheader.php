@@ -1,0 +1,7 @@
+<?php
+$MESS["DISK_CONTROLLER_DOCUMENT_HEADER_ERROR_ACCESS_DENIED"] = "L'accès au document a été refusé.";
+$MESS["DISK_CONTROLLER_DOCUMENT_HEADER_ERROR_INVALID_NAME"] = "Nom de fichier non valide.";
+$MESS["DISK_CONTROLLER_DOCUMENT_HEADER_ERROR_OBJECT_NOT_FOUND"] = "Document introuvable.";
+$MESS["DISK_CONTROLLER_DOCUMENT_HEADER_ERROR_PRESENCE_NOT_AVAILABLE"] = "Impossible de voir les visionneurs actifs.";
+$MESS["DISK_CONTROLLER_DOCUMENT_HEADER_ERROR_RENAME_FAILED"] = "Impossible de renommer le document.";
+$MESS["DISK_CONTROLLER_DOCUMENT_HEADER_ERROR_SESSION_NOT_FOUND"] = "Session de document introuvable.";

@@ -59,6 +59,7 @@ $MESS["CATALOG_FORM_QUANTITY"] = "Menge";
 $MESS["CATALOG_FORM_RESULT"] = "Gesamt";
 $MESS["CATALOG_FORM_TAX_INCLUDED_LABEL"] = "Steuer im Preis eingeschlossen";
 $MESS["CATALOG_FORM_TAX_TITLE"] = "Steuer";
+$MESS['CATALOG_FORM_TAX_WITHOUT_VAT'] = 'Keine Steuer';
 $MESS["CATALOG_FORM_TOTAL_DISCOUNT"] = "Der Kunde sparte";
 $MESS["CATALOG_FORM_TOTAL_RESULT"] = "Zu bezahlen";
 $MESS["CATALOG_FORM_TOTAL_SUM"] = "Betrag";

@@ -13,4 +13,5 @@ $MESS["MENU_LIVE_FEED"] = "Aktualności";
 $MESS["MENU_LIVE_FEED2"] = "Aktualności";
 $MESS["MENU_LIVE_FEED3"] = "Aktualności";
 $MESS["MENU_PROJECTS"] = "Projekty";
+$MESS["MENU_SYNC"] = "Połączenia";
 $MESS["MENU_TASKS"] = "Zadania";

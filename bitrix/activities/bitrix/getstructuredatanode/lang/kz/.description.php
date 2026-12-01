@@ -1,0 +1,23 @@
+<?php
+$MESS['BPGSDN_DESCR_DESCR'] = 'Компанияның құрылымының бөлімдері мен командаларын, олардың басшыларын, орынбасарларын және қызметкерлерін әрқайсысының бөлімдегі немесе командадағы рөлімен бірге қайтарады';
+$MESS['BPGSDN_DESCR_NAME'] = 'Бөлімдер мен командалардың деректерін алу';
+$MESS['BPGSDN_DESCR_RESULT_DEPUTY_USERS'] = 'Басшылардың орынбасарлары';
+$MESS['BPGSDN_DESCR_RESULT_EMPLOYEE_USERS'] = 'Бөлім қызметкерлері және команда мүшелері';
+$MESS['BPGSDN_DESCR_RESULT_HEAD_USERS'] = 'Бөлімдер мен командалардың басшылары';
+$MESS['BPGSDN_DESCR_RESULT_MEMBERS_COUNT'] = 'Қызметкерлер туралы жазбалардың саны';
+$MESS['BPGSDN_DESCR_RESULT_MEMBERS_JSON'] = 'Қызметкерлер, бөлімдер, командалар және рөлдер JSON форматында';
+$MESS['BPGSDN_DESCR_RESULT_MEMBER_NODE_IDS'] = 'Қызметкерлердің бөлімдері мен командаларының ID';
+$MESS['BPGSDN_DESCR_RESULT_MEMBER_ROLE_CODES'] = 'Қызметкерлердің рөлдері';
+$MESS['BPGSDN_DESCR_RESULT_MEMBER_USERS'] = 'Бөлімдер мен командалардағы қызметкерлер';
+$MESS['BPGSDN_DESCR_RESULT_NODES_COUNT'] = 'Бөлімдер мен командалардың саны';
+$MESS['BPGSDN_DESCR_RESULT_NODES_JSON'] = 'Бөлімдер мен командалар JSON форматында';
+$MESS['BPGSDN_DESCR_RESULT_NODE_ACTIVE_FLAGS'] = 'Бөлімдер мен командалардың белсенділігі';
+$MESS['BPGSDN_DESCR_RESULT_NODE_IDS'] = 'Бөлімдер мен командалардың ID';
+$MESS['BPGSDN_DESCR_RESULT_NODE_LEVELS'] = 'Кірістіру деңгейлері';
+$MESS['BPGSDN_DESCR_RESULT_NODE_NAMES'] = 'Бөлімдер мен командалардың атаулары';
+$MESS['BPGSDN_DESCR_RESULT_NODE_PARENT_IDS'] = 'Жоғары тұрған бөлімдер мен командалардың ID';
+$MESS['BPGSDN_DESCR_RESULT_NODE_PATHS'] = 'Компанияның құрылымындағы жолдар';
+$MESS['BPGSDN_DESCR_RESULT_NODE_TYPES'] = 'Түрлері: бөлім немесе команда';
+$MESS['BPGSDN_DESCR_RESULT_SUCCEEDED'] = 'Бөлімдер мен командалар табылды';
+$MESS['BPGSDN_DESCR_RESULT_TRUNCATED'] = 'Нәтиже көлемі бойынша шектелген';
+$MESS['BPGSDN_DESCR_RESULT_USERS'] = 'Қайталанбайтын қызметкерлер';

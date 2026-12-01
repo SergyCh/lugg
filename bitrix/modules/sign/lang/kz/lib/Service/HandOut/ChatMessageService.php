@@ -1,0 +1,26 @@
+<?php
+$MESS['SIGN_HAND_OUT_CHAT_DOCUMENT_COUNT_PLURAL_0'] = '#COUNT# құжат';
+$MESS['SIGN_HAND_OUT_CHAT_DOCUMENT_COUNT_PLURAL_1'] = '#COUNT# құжат';
+$MESS['SIGN_HAND_OUT_CHAT_DOCUMENT_COUNT_PLURAL_2'] = '#COUNT# құжат';
+$MESS['SIGN_HAND_OUT_CHAT_INITIATOR_BODY'] = '«[B]#KIT_NAME#[/B]» жинағы #RECIPIENT_COUNT# берілді';
+$MESS['SIGN_HAND_OUT_CHAT_INITIATOR_DOWNLOAD'] = 'Жүктеп алу';
+$MESS['SIGN_HAND_OUT_CHAT_INITIATOR_FAILED'] = '#FAILED_COUNT# беру мүмкін болмады';
+$MESS['SIGN_HAND_OUT_CHAT_INITIATOR_LINK'] = 'Қызметкерлер тобына';
+$MESS['SIGN_HAND_OUT_CHAT_INITIATOR_RECIPIENT_COUNT_PLURAL_0'] = '#COUNT# қызметкерге';
+$MESS['SIGN_HAND_OUT_CHAT_INITIATOR_RECIPIENT_COUNT_PLURAL_1'] = '#COUNT# қызметкерге';
+$MESS['SIGN_HAND_OUT_CHAT_INITIATOR_RECIPIENT_COUNT_PLURAL_2'] = '#COUNT# қызметкерге';
+$MESS['SIGN_HAND_OUT_CHAT_INITIATOR_SINGLE_BODY'] = '«[B]#KIT_NAME#[/B]» жинағы #EMPLOYEE_NAME# қызметкеріне берілді';
+$MESS['SIGN_HAND_OUT_CHAT_INITIATOR_TITLE'] = 'Құжаттар қолға берілді';
+$MESS['SIGN_HAND_OUT_CHAT_INITIATOR_UNDELIVERED'] = '#UNDELIVERED_COUNT# жеткізу мүмкін болмады';
+$MESS['SIGN_HAND_OUT_CHAT_RECIPIENT_BODY'] = '#INITIATOR_NAME# «[B]#KIT_NAME#[/B]» жинағын берді — #DOCUMENT_COUNT#. Жинақта электрондық қолтаңба жоқ';
+$MESS['SIGN_HAND_OUT_CHAT_RECIPIENT_BODYF'] = '#INITIATOR_NAME# «[B]#KIT_NAME#[/B]» жинағын берді — #DOCUMENT_COUNT#. Жинақта электрондық қолтаңба жоқ';
+$MESS['SIGN_HAND_OUT_CHAT_RECIPIENT_BODYM'] = '#INITIATOR_NAME# «[B]#KIT_NAME#[/B]» жинағын берді — #DOCUMENT_COUNT#. Жинақта электрондық қолтаңба жоқ';
+$MESS['SIGN_HAND_OUT_CHAT_RECIPIENT_LINK'] = 'Құжаттарды жүктеп алу';
+$MESS['SIGN_HAND_OUT_CHAT_RECIPIENT_PARTIAL'] = 'Кейбір құжаттарды дайындау мүмкін болмады';
+$MESS['SIGN_HAND_OUT_CHAT_RECIPIENT_PARTIAL_PLURAL_0'] = '#FAILED_COUNT# құжатты дайындау мүмкін болмады';
+$MESS['SIGN_HAND_OUT_CHAT_RECIPIENT_PARTIAL_PLURAL_1'] = '#FAILED_COUNT# құжатты дайындау мүмкін болмады';
+$MESS['SIGN_HAND_OUT_CHAT_RECIPIENT_PARTIAL_PLURAL_2'] = '#FAILED_COUNT# құжатты дайындау мүмкін болмады';
+$MESS['SIGN_HAND_OUT_CHAT_RECIPIENT_REST_PLURAL_0'] = 'және мұрағатта тағы #COUNT# құжат';
+$MESS['SIGN_HAND_OUT_CHAT_RECIPIENT_REST_PLURAL_1'] = 'және мұрағатта тағы #COUNT# құжат';
+$MESS['SIGN_HAND_OUT_CHAT_RECIPIENT_REST_PLURAL_2'] = 'және мұрағатта тағы #COUNT# құжат';
+$MESS['SIGN_HAND_OUT_CHAT_RECIPIENT_TITLE'] = 'Басып шығарыңыз, қол қойыңыз және кадр бөліміне тапсырыңыз';

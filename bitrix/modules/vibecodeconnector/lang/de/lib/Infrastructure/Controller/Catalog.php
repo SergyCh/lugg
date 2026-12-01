@@ -1,0 +1,24 @@
+<?php
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_COMMON"] = "Die Änderungen konnten nicht gespeichert werden. Versuchen Sie es später erneut.";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_DESCRIPTION_CONTROL"] = "App-Beschreibung enthält ungültige Zeichen.";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_DESCRIPTION_ENCODING"] = "App-Beschreibung enthält ungültige Zeichen.";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_DESCRIPTION_LENGTH_PLURAL_0"] = "App-Beschreibung darf #MAX# Zeichen nicht überschreiten.";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_DESCRIPTION_LENGTH_PLURAL_1"] = "App-Beschreibung darf #MAX# Zeichen nicht überschreiten.";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_DESCRIPTION_LENGTH_PLURAL_2"] = "App-Beschreibung darf #MAX# Zeichen nicht überschreiten.";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_ICON_FORMAT"] = "Unterstützt werden die Formate PNG, JPEG, GIF, WEBP und BMP.";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_ICON_PIXELS"] = "Bildgröße darf 4 Megapixel nicht überschreiten.";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_ICON_REQUIRED"] = "Wählen Sie eine Icon-Datei aus";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_ICON_SAVE"] = "Das Icon konnte nicht gespeichert werden. Versuchen Sie es später erneut.";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_ICON_SIZE"] = "Icon-Datei darf 5 MB nicht überschreiten.";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_ICON_UPLOAD"] = "Datei-Upload fehlgeschlagen. Bitte versuchen Sie es erneut.";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_SYNC"] = "Die Änderungen konnten nicht gespeichert werden. Versuchen Sie es später erneut.";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_TITLE_CONTROL"] = "App-Name enthält ungültige Zeichen.";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_TITLE_ENCODING"] = "App-Name enthält ungültige Zeichen.";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_TITLE_MAX_PLURAL_0"] = "App-Name darf #MAX# Zeichen nicht überschreiten.";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_TITLE_MAX_PLURAL_1"] = "App-Name darf #MAX# Zeichen nicht überschreiten.";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_TITLE_MAX_PLURAL_2"] = "App-Name darf #MAX# Zeichen nicht überschreiten.";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_TITLE_MIN_PLURAL_0"] = "App-Name muss mindestens #MIN# Zeichen enthalten.";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_TITLE_MIN_PLURAL_1"] = "App-Name muss mindestens #MIN# Zeichen enthalten.";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_TITLE_MIN_PLURAL_2"] = "App-Name muss mindestens #MIN# Zeichen enthalten.";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_TOO_LARGE"] = "Icon-Datei darf 5 MB nicht überschreiten.";
+$MESS["VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_TYPE"] = "Nur Apps können umbenannt werden.";

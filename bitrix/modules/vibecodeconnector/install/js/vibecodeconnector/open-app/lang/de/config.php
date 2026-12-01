@@ -1,0 +1,8 @@
+<?php
+$MESS["VIBECODECONNECTOR_CATALOG_OPEN_APP_RESTART"] = "Neu starten";
+$MESS['VIBECODECONNECTOR_CATALOG_OPEN_APP_AUTHOR'] = '#NAME# — Autor der Anwendung';
+$MESS['VIBECODECONNECTOR_CATALOG_OPEN_APP_COLLAPSE'] = 'Normale Größe wiederherstellen';
+$MESS['VIBECODECONNECTOR_CATALOG_OPEN_APP_DEFAULT_TITLE'] = 'Anwendung';
+$MESS['VIBECODECONNECTOR_CATALOG_OPEN_APP_EXPAND'] = 'Auf Vollbild vergrößern';
+$MESS['VIBECODECONNECTOR_CATALOG_OPEN_APP_LOADER'] = 'Die Anwendung wird geladen';
+$MESS['VIBECODECONNECTOR_CATALOG_OPEN_APP_LOAD_ERROR'] = 'Die Anwendung konnte nicht geladen werden. Bitte versuchen Sie, sie erneut zu öffnen.';

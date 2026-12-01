@@ -1,0 +1,22 @@
+<?php
+$MESS["DISK_DESTINATION_ERROR_ACCESS_DENIED"] = 'Kein Zugriff auf die Datei oder den Ordner.';
+$MESS["DISK_DESTINATION_ERROR_ALREADY_HERE"] = 'Die Datei oder der Ordner befindet sich bereits im ausgewählten Ordner.';
+$MESS["DISK_DESTINATION_ERROR_FEATURE_DISABLED"] = 'Die Ordnerauswahl zum Verschieben und Kopieren ist in Bitrix24 deaktiviert.';
+$MESS["DISK_DESTINATION_ERROR_FOLDER_GONE"] = 'Ausgewählter Ordner wurde gelöscht oder ausgeblendet.';
+$MESS["DISK_DESTINATION_ERROR_INVALID_CONFLICT_POLICY"] = 'Unbekannte Aktion bei Namenskonflikt.';
+$MESS["DISK_DESTINATION_ERROR_INVALID_OPERATION"] = 'Unbekannte Aktion mit der Datei oder dem Ordner.';
+$MESS["DISK_DESTINATION_ERROR_INVALID_QUERY"] = 'Die Suchanfrage ist nicht korrekt.';
+$MESS["DISK_DESTINATION_ERROR_INVALID_SELECTION"] = 'Die ausgewählten Dateien und Ordner konnten nicht erkannt werden. Bitte versuchen Sie es erneut.';
+$MESS["DISK_DESTINATION_ERROR_LINK_UNSUPPORTED"] = 'Eine verbundene Datei oder ein verbundener Ordner kann nicht in den ausgewählten Ordner verschoben oder kopiert werden.';
+$MESS["DISK_DESTINATION_ERROR_NAME_CONFLICT"] = 'Im ausgewählten Ordner gibt es bereits eine Datei oder einen Ordner mit diesem Namen.';
+$MESS["DISK_DESTINATION_ERROR_NO_RIGHTS"] = 'Nicht genügend Rechte für diese Aktion.';
+$MESS["DISK_DESTINATION_ERROR_NO_SPACE"] = 'Auf Drive ist kein freier Speicherplatz mehr verfügbar.';
+$MESS["DISK_DESTINATION_ERROR_OBJECT_GONE"] = 'Die Quelldatei oder der Quellordner ist nicht mehr vorhanden.';
+$MESS["DISK_DESTINATION_ERROR_OPERATION_FAILED"] = 'Die Aktion mit der Datei oder dem Ordner konnte nicht ausgeführt werden.';
+$MESS["DISK_DESTINATION_ERROR_SOURCE_SUBTREE"] = 'Ein Ordner kann nicht in sich selbst verschoben oder kopiert werden.';
+$MESS["DISK_DESTINATION_ERROR_STORAGE_GONE"] = 'Drive ist nicht verfügbar.';
+$MESS["DISK_DESTINATION_ERROR_STORAGE_RESTRICTED"] = 'Drive ist in Ihrem Tarif nicht verfügbar.';
+$MESS["DISK_DESTINATION_GROUP_COLLAB"] = 'Projekt-Drives';
+$MESS["DISK_DESTINATION_GROUP_COMMON"] = 'Unternehmensdrives';
+$MESS["DISK_DESTINATION_GROUP_GROUP"] = 'Drives von Arbeitsgruppen und Projekten';
+$MESS["DISK_DESTINATION_GROUP_USER"] = 'Mein Drive';

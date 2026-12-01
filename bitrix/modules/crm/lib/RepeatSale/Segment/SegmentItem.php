@@ -14,6 +14,7 @@ final class SegmentItem
 	private string $title;
 	private string $prompt;
 	private bool $isEnabled = true;
+	private bool $isAutoDisabled = false;
 	private bool $isSystem = false;
 	private ?string $code = null;
 	private ?string $baseSegmentCode = null;
@@ -37,6 +38,7 @@ final class SegmentItem
 		$instance->title = $segmentItem->getTitle();
 		$instance->prompt = $segmentItem->getPrompt();
 		$instance->isEnabled = $segmentItem->getIsEnabled();
+		$instance->isAutoDisabled = $segmentItem->getIsAutoDisabled();
 		$instance->isSystem = $segmentItem->getIsSystem();
 		$instance->code = $segmentItem->getCode();
 		$instance->baseSegmentCode = $segmentItem->getBaseSegmentCode();
@@ -96,6 +98,7 @@ final class SegmentItem
 		$instance->title = $data['title'] ?? '';
 		$instance->prompt = $data['prompt'] ?? '';
 		$instance->isEnabled = $data['isEnabled'] ?? true;
+		$instance->isAutoDisabled = $data['isAutoDisabled'] ?? false;
 		$instance->isSystem = $data['isSystem'] ?? false;
 		$instance->code = $data['code'] ?? null;
 		$instance->baseSegmentCode = $data['baseSegmentCode'] ?? null;
@@ -122,6 +125,7 @@ final class SegmentItem
 			'prompt' => $this->prompt,
 			'description' => $this->getDescription(),
 			'isEnabled' => $this->isEnabled,
+			'isAutoDisabled' => $this->isAutoDisabled,
 			'code' => $this->code,
 			'entityTypeId' => $this->entityTypeId,
 			'entityCategoryId' => $this->entityCategoryId,
@@ -181,6 +185,18 @@ final class SegmentItem
 	public function setIsEnabled(bool $isEnabled): self
 	{
 		$this->isEnabled = $isEnabled;
+
+		return $this;
+	}
+
+	public function isAutoDisabled(): bool
+	{
+		return $this->isAutoDisabled;
+	}
+
+	public function setIsAutoDisabled(bool $isAutoDisabled): self
+	{
+		$this->isAutoDisabled = $isAutoDisabled;
 
 		return $this;
 	}

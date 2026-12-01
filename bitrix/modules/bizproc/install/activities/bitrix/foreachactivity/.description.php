@@ -8,6 +8,7 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 use Bitrix\Bizproc\Activity\ActivityDescription;
 use Bitrix\Bizproc\Activity\Enum\ActivityColorIndex;
 use Bitrix\Bizproc\Activity\Enum\ActivityGroup;
+use Bitrix\Bizproc\Activity\Enum\ActivityPortRole;
 use Bitrix\Bizproc\Activity\Enum\ActivityType;
 use Bitrix\Bizproc\Activity\Enum\ActivityNodeType;
 use Bitrix\Ui\Public\Enum\IconSet\Outline;
@@ -39,12 +40,12 @@ $arActivityDescription = (new ActivityDescription(
 		height: 46,
 		ports: new \Bitrix\Bizproc\Activity\Dto\NodePorts(
 			input: new \Bitrix\Bizproc\Activity\Dto\PortCollection(
-				new \Bitrix\Bizproc\Activity\Dto\Port('i0', 1, 'in'),
-				new \Bitrix\Bizproc\Activity\Dto\Port('i1', 2, '->>'),
+				new \Bitrix\Bizproc\Activity\Dto\Port('i0', 1, 'in', role: ActivityPortRole::Entry),
+				new \Bitrix\Bizproc\Activity\Dto\Port('i1', 2, '->>', role: ActivityPortRole::LoopBody),
 			),
 			output: new \Bitrix\Bizproc\Activity\Dto\PortCollection(
-				new \Bitrix\Bizproc\Activity\Dto\Port('o1', 1, 'out'),
-				new \Bitrix\Bizproc\Activity\Dto\Port('o0', 2, '->>'),
+				new \Bitrix\Bizproc\Activity\Dto\Port('o1', 1, 'out', role: ActivityPortRole::LoopExit),
+				new \Bitrix\Bizproc\Activity\Dto\Port('o0', 2, '->>', role: ActivityPortRole::LoopBody),
 			),
 		)
 	))

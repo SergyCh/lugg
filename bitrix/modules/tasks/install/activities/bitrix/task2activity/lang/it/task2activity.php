@@ -1,6 +1,10 @@
 <?php
 $MESS["BPCDA_FIELD_REQUIED"] = "Il campo '#FIELD#' è obbligatorio.";
 $MESS["BPSA_CHECK_LIST_ITEMS"] = "Elenco di controllo";
+$MESS["BPSA_CHECK_LIST_ITEMS_COUNT_ERROR"] = "Un elenco di controllo non può contenere più di #LIMIT# elementi.";
+$MESS["BPSA_CHECK_LIST_ITEMS_COUNT_LIMITED"] = "Solo i primi #LIMIT# elementi sono stati aggiunti all'elenco di controllo. Elementi non creati: #COUNT#.";
+$MESS["BPSA_CHECK_LIST_ITEM_ADD_ERROR"] = "Impossibile aggiungere l'elemento n. #NUMBER# all'elenco di controllo.";
+$MESS["BPSA_CHECK_LIST_ITEM_LENGTH_ERROR"] = "Il testo di un elemento dell'elenco di controllo non può superare #LIMIT# caratteri.";
 $MESS["BPSA_CREATED_BY_ERROR"] = "Creatore dell'incarico non specificato.";
 $MESS["BPSA_CYCLING_ERROR_1"] = "L'incarico non è stato creato poiché una o più attività potrebbero causare una ricorsione infinita.";
 $MESS["BPSA_TRACK_CLOSED"] = "Incarico chiuso il #DATE#";

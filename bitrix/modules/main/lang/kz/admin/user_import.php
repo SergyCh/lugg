@@ -3,7 +3,7 @@ $MESS["IMPORT_FROM_1C_REQ_NOTES"] = "орнатылған Корпоративт
 $MESS["LDAP_MODULE_NOT_INSTALLED"] = "орнатылған AD/LDAP модулі қажет";
 $MESS["USER_IMPORT_1C_HELP"] = "&quot;1С: Жалақы және персоналды басқару8.1&quot; бағдарламасынан пайдаланушыларды импорттау екі қадамда жүзеге асырылады. Бірінші қадам: &quot;1С-Битрикс: Корпоратік порталды&quot; баптау, екіншісі - &quot;1С: Жалақы және персоналды басқарудан 8.1&quot; импорттау.
 <br /><br />
-&quot;1С-Битрикс: Корпоративтік порталдан&quot; импорттауды баптау үшін <a target=\"_blank\" href=\"/bitrix/admin/settings.php?mid=intranet&lang=ru&back_url_settings=&tabControl_active_tab=edit2\">импортты басқару парақшасына</a> өтіңіз.
+&quot;1С-Битрикс: Корпоративтік порталдан&quot; импорттауды баптау үшін <a target=\"_blank\" href=\"/bitrix/admin/settings.php?mid=intranet&lang=kz&back_url_settings=&tabControl_active_tab=edit2\">импортты басқару парақшасына</a> өтіңіз.
 <br /><br />
 Осы парақшада импортты баптау кезінде &quot;1С: Жалақы және персоналды басқарудан 8.1&quot; жүктеуге рұқсат етілген пайдаланушылар топтарын дұрыс таңдауға назар аударыңыз. Сондай-ақ, пайдаланушылар байланыстырылатын сайтты таңдау керек.
 <br /><br />
@@ -47,7 +47,7 @@ $MESS["USER_IMPORT_LDAP_SERVER"] = "LDAP-сервер";
 $MESS["USER_IMPORT_LDAP_SERVER_AUTH_ERROR"] = "Серверге авторлану қатесі.";
 $MESS["USER_IMPORT_LDAP_SERVER_CONN_ERROR"] = "Серверге қосылу қатесі.";
 $MESS["USER_IMPORT_LDAP_SERVER_NOT_FOUND"] = "LDAP-сервер табылмады.";
-$MESS["USER_IMPORT_NEW_LDAP_SERVER"] = "Құру";
+$MESS["USER_IMPORT_NEW_LDAP_SERVER"] = "Жасау";
 $MESS["USER_IMPORT_NEXT_BUTTON"] = "Әрі қарай";
 $MESS["USER_IMPORT_NO"] = "(қолжетімді өрістер жоқ)";
 $MESS["USER_IMPORT_OPEN_DIALOG"] = "Ашу";

@@ -124,8 +124,16 @@ class SystemTemplateActivationService
 	 * @param bool $asRestart Restart entry point (the grid "Restart" action). Only then may the
 	 *   dedicated restart branch be selected — a first launch (copyAndStart) and the post-upgrade
 	 *   onboarding re-launch keep the start branch regardless of any registered restart trigger.
+	 * @param array $startParameters Start parameters of the template itself, unlike the trigger event
+	 *   payload: they reach the process as its own top level parameters. Left empty the launch is
+	 *   identical to one without them: a parameter the caller omits keeps its template default.
 	 */
-	public function startTemplate(int $templateId, ?int $userId = null, bool $asRestart = false): AiAgentStartResult
+	public function startTemplate(
+		int $templateId,
+		?int $userId = null,
+		bool $asRestart = false,
+		array $startParameters = [],
+	): AiAgentStartResult
 	{
 		$includeResult = $this->includeModuleAi();
 
@@ -159,7 +167,7 @@ class SystemTemplateActivationService
 		$isRestartRun = $this->isRestartRun($parameters);
 		$triggerCode = $isRestartRun ? self::AI_AGENT_RESTART_TRIGGER : self::AI_AGENT_START_TRIGGER;
 
-		$startResult = $this->handleOnAiAgentStart($parameters, $triggerCode);
+		$startResult = $this->handleOnAiAgentStart($parameters, $triggerCode, $startParameters);
 
 		EventManager::getInstance()
 			->removeEventHandler(
@@ -319,16 +327,21 @@ class SystemTemplateActivationService
 	/***
 	 * @param AiListenerParameters $parameters
 	 * @param string $triggerCode Trigger code to publish; branches runEvent() by TRIGGER_TYPE.
+	 * @param array $startParameters Start parameters of the template, see startTemplate().
 	 *
 	 * @return StartResult
 	 */
-	private function handleOnAiAgentStart(AiListenerParameters $parameters, string $triggerCode): StartResult
+	private function handleOnAiAgentStart(
+		AiListenerParameters $parameters,
+		string $triggerCode,
+		array $startParameters,
+	): StartResult
 	{
 		$document = \Bitrix\Bizproc\Public\Entity\Document\Workflow::getComplexId((string)$parameters->templateId);
 		$documentType = \Bitrix\Bizproc\Public\Entity\Document\Workflow::getComplexType();
 		$documentDto = new DocumentDto($document, $documentType);
 
-		return Starter::getByScenario(Scenario::onEvent)
+		$starter = Starter::getByScenario(Scenario::onEvent)
 			->addEvent(
 				code: $triggerCode,
 				documents: [$documentDto],
@@ -336,8 +349,14 @@ class SystemTemplateActivationService
 				userId: $parameters->startedBy,
 			)
 			->setTemplateIds([$parameters->templateId])
-			->start()
 		;
+
+		if ($startParameters !== [])
+		{
+			$starter->setParameters([$parameters->templateId => $startParameters]);
+		}
+
+		return $starter->start();
 	}
 
 

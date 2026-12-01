@@ -1,0 +1,21 @@
+<?php
+$MESS['SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_AUTHOR_NAME_MISSING'] = 'Tragen Sie Vor- und Nachnamen in Ihrem Profil ein — ohne sie lassen sich keine Dokumente ausgeben';
+$MESS['SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_CURSOR_INVALID'] = 'Der nächste Teil der Liste kann nicht angezeigt werden, aktualisieren Sie die Seite';
+$MESS['SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_PAGE_INVALID'] = 'Diese Seite der Liste kann nicht geladen werden. Aktualisieren Sie die Seite';
+$MESS['SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_DELIVERY_EMPTY'] = 'Wählen Sie eine Zustellungsart aus';
+$MESS['SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_DELIVERY_UNAVAILABLE'] = 'Die Ausgabe als Archiv ist noch nicht verfügbar. Wählen Sie den Versand in den Chat';
+$MESS['SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_NOT_FOUND'] = 'Ausgabe nicht gefunden';
+$MESS['SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_RECIPIENTS_EMPTY'] = 'Wählen Sie Empfänger aus';
+$MESS['SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_RECIPIENTS_INVALID'] = 'Die Empfängerliste konnte nicht gelesen werden, wählen Sie die Empfänger erneut aus';
+$MESS['SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_RECIPIENTS_LIMIT_EXCEEDED'] = 'Zu viele Empfänger für eine Ausgabe: #COUNT#. Teilen Sie die Ausgabe in mehrere Teile auf — höchstens #LIMIT# Empfänger je Teil';
+$MESS['SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_RECIPIENTS_NOT_FOUND'] = 'In den ausgewählten Gruppen gibt es keine Mitarbeiter';
+$MESS['SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_RECIPIENT_SOURCES_LIMIT_EXCEEDED'] = 'Für eine Ausgabe lassen sich höchstens #LIMIT# Gruppen und Mitarbeiter auswählen. Entfernen Sie die überzähligen';
+$MESS['SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_TEMPLATES_EMPTY'] = 'Wählen Sie Dokumente aus';
+$MESS['SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_TEMPLATES_LIMIT_EXCEEDED'] = 'Für eine Ausgabe lassen sich höchstens #LIMIT# Dokumente auswählen. Entfernen Sie die überzähligen';
+$MESS['SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_TEMPLATE_ACCESS_DENIED'] = 'Nicht genügend Berechtigungen für die ausgewählten Dokumente';
+$MESS['SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_TEMPLATE_INACTIVE'] = 'Eines der ausgewählten Dokumente ist nicht bereit zur Ausgabe. Entfernen Sie es aus der Liste';
+$MESS['SIGN_CONTROLLERS_V1_B2E_HAND_OUT_WARNING_AUTHOR_NAME_MISSING'] = 'Tragen Sie Vor- und Nachnamen in Ihrem Profil ein — ohne sie lassen sich keine Dokumente ausgeben';
+$MESS['SIGN_CONTROLLERS_V1_B2E_HAND_OUT_WARNING_LARGE_VOLUME'] = 'Dokumente in der Ausgabe: #COUNT#. Die Vorbereitung dauert eine Weile, Sie erhalten eine Benachrichtigung, sobald alles fertig ist';
+$MESS['SIGN_CONTROLLERS_V1_B2E_HAND_OUT_WARNING_RECIPIENTS_EMPTY'] = 'In den ausgewählten Gruppen gibt es keine Mitarbeiter';
+$MESS['SIGN_CONTROLLERS_V1_B2E_HAND_OUT_WARNING_TEMPLATES_EMPTY'] = 'Keine Dokumente ausgewählt';
+$MESS['SIGN_CONTROLLERS_V1_B2E_HAND_OUT_WARNING_TEMPLATE_INACTIVE'] = 'Ein Teil der ausgewählten Dokumente ist nicht bereit zur Ausgabe: #COUNT#';

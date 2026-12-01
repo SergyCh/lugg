@@ -38,6 +38,7 @@ jn.define('stafftrack/layout/check-in-v3/unsupported-map-view', (require, export
 						bottom: true,
 					},
 					resizableByKeyboard: false,
+					style: this.props.style,
 					testId: this.getTestId('box'),
 				},
 				this.#renderContent(),

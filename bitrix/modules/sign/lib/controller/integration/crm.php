@@ -2,9 +2,14 @@
 
 namespace Bitrix\Sign\Controller\Integration;
 
+use Bitrix\Main;
 use Bitrix\Main\Engine\ActionFilter;
+use Bitrix\Sign\Access\AccessController;
+use Bitrix\Sign\Access\ActionDictionary;
 use Bitrix\Sign\Controller\Controller;
 use Bitrix\Sign\File;
+use Bitrix\Sign\Service;
+use Bitrix\Sign\Type\DocumentScenario;
 
 class Crm extends Controller
 {
@@ -39,6 +44,14 @@ class Crm extends Controller
 	 */
 	public function saveCompanySignatureAction(int $companyId, array $signature, ?int $documentId = null): ?array
 	{
+		// Keep the check ahead of the file save and of the requisite write: a denial must leave nothing behind.
+		if ($documentId && !$this->canCurrentUserEditDocument($documentId))
+		{
+			$this->addAccessDeniedError();
+
+			return null;
+		}
+
 		$file = new File($signature);
 		if ($file->isExist())
 		{
@@ -82,6 +95,13 @@ class Crm extends Controller
 	 */
 	public function saveCompanyStampAction(int $companyId, string $fileId, ?int $documentId = null): ?array
 	{
+		if ($documentId && !$this->canCurrentUserEditDocument($documentId))
+		{
+			$this->addAccessDeniedError();
+
+			return null;
+		}
+
 		$fileController = new \Bitrix\Sign\Upload\StampUploadController();
 		$uploader = new \Bitrix\UI\FileUploader\Uploader($fileController);
 		$pendingFiles = $uploader->getPendingFiles([$fileId]);
@@ -99,8 +119,8 @@ class Crm extends Controller
 			$stamp->setModule('crm');
 			$stamp->save();
 
-			$result = \Bitrix\Sign\Integration\CRM::saveCompanyStamp($companyId, $stamp);
-			if ($result)
+			$saveResult = \Bitrix\Sign\Integration\CRM::saveCompanyStamp($companyId, $stamp);
+			if ($saveResult->isSuccess())
 			{
 				if ($documentId)
 				{
@@ -117,10 +137,11 @@ class Crm extends Controller
 					'src' => $stamp->getUriPath(),
 				];
 			}
-			else
-			{
-				$stamp->unlink();
-			}
+
+			// The upload is left where it is instead of being deleted: a caller who may not change the
+			// company in CRM is refused here as a matter of course, and the file they sent is still held
+			// by the uploader, which collects it on its own.
+			$this->addStampSaveError($saveResult);
 		}
 
 		return null;
@@ -143,6 +164,13 @@ class Crm extends Controller
 	 */
 	public function refreshNumberInDocumentAction(int $documentId)
 	{
+		if (!$this->canCurrentUserEditDocument($documentId))
+		{
+			$this->addAccessDeniedError();
+
+			return null;
+		}
+
 		$document = \Bitrix\Sign\Document::getById($documentId);
 		if ($document)
 		{
@@ -151,5 +179,67 @@ class Crm extends Controller
 		}
 
 		return null;
+	}
+
+	protected function getAccessController(): AccessController
+	{
+		return new AccessController((int)$this->getCurrentUser()?->getId());
+	}
+
+	/**
+	 * The edit grant is asked for the loaded document, not for the id taken from the request.
+	 */
+	private function canCurrentUserEditDocument(int $documentId): bool
+	{
+		$document = Service\Container::instance()->getDocumentRepository()->getById($documentId);
+		if ($document === null)
+		{
+			return false;
+		}
+
+		$accessAction = DocumentScenario::isB2EScenario($document->scenario)
+			? ActionDictionary::ACTION_B2E_DOCUMENT_EDIT
+			: ActionDictionary::ACTION_DOCUMENT_EDIT
+		;
+
+		return $this->getAccessController()->checkByItem($accessAction, $document);
+	}
+
+	/** A missing document answers exactly as a forbidden one: the response must not tell the two apart. */
+	private function addAccessDeniedError(): void
+	{
+		$this->addError(new Main\Error(
+			Main\Localization\Loc::getMessage('SIGN_CONTROLLER_INTEGRATION_CRM_ERROR_ACCESS_DENIED'),
+			'ACCESS_DENIED',
+		));
+	}
+
+	/**
+	 * Why the stamp did not reach the requisite of the company. The refusal of CRM is answered by its own
+	 * code and not by the one above: that one says the document may not be edited, this one says the
+	 * company may not be changed, and the old editor shows the phrase it is given.
+	 *
+	 * The code is compared as a literal - it is the value of \Bitrix\Crm\Controller\ErrorCode::ACCESS_DENIED,
+	 * and the module is not necessarily loaded on the way here.
+	 */
+	private function addStampSaveError(Main\Result $saveResult): void
+	{
+		foreach ($saveResult->getErrors() as $error)
+		{
+			if ($error->getCode() === 'ACCESS_DENIED')
+			{
+				$this->addError(new Main\Error(
+					Main\Localization\Loc::getMessage('SIGN_CONTROLLER_INTEGRATION_CRM_ERROR_STAMP_ACCESS_DENIED'),
+					'STAMP_ACCESS_DENIED',
+				));
+
+				return;
+			}
+		}
+
+		$this->addError(new Main\Error(
+			Main\Localization\Loc::getMessage('SIGN_CONTROLLER_INTEGRATION_CRM_ERROR_STAMP_NOT_SAVED'),
+			'STAMP_NOT_SAVED',
+		));
 	}
 }

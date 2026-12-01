@@ -5,16 +5,16 @@ jn.define('stafftrack/analytics', (require, exports, module) => {
 	const { AnalyticsEvent } = require('analytics');
 	const { BaseEnum } = require('utils/enums/base');
 
-	const { CheckinOpenEnum } = require('stafftrack/analytics/enum/checkin-open');
-	const { SetupGeoEnum } = require('stafftrack/analytics/enum/setup-geo');
-	const { SetupChatEnum } = require('stafftrack/analytics/enum/setup-chat');
-	const { SetupPhotoEnum } = require('stafftrack/analytics/enum/setup-photo');
-	const { CheckinSentEnum } = require('stafftrack/analytics/enum/checkin-sent');
-	const { GeoBoolEnum } = require('stafftrack/analytics/enum/geo-bool');
-	const { ChatBoolEnum } = require('stafftrack/analytics/enum/chat-bool');
-	const { ImageBoolEnum } = require('stafftrack/analytics/enum/image-bool');
-	const { StatsOpenEnum } = require('stafftrack/analytics/enum/stats-open');
-	const { HelpdeskEnum } = require('stafftrack/analytics/enum/helpdesk');
+	const { CheckinOpenEnum } = require('stafftrack/analytics/src/enum/checkin-open');
+	const { SetupGeoEnum } = require('stafftrack/analytics/src/enum/setup-geo');
+	const { SetupChatEnum } = require('stafftrack/analytics/src/enum/setup-chat');
+	const { SetupPhotoEnum } = require('stafftrack/analytics/src/enum/setup-photo');
+	const { CheckinSentEnum } = require('stafftrack/analytics/src/enum/checkin-sent');
+	const { GeoBoolEnum } = require('stafftrack/analytics/src/enum/geo-bool');
+	const { ChatBoolEnum } = require('stafftrack/analytics/src/enum/chat-bool');
+	const { ImageBoolEnum } = require('stafftrack/analytics/src/enum/image-bool');
+	const { StatsOpenEnum } = require('stafftrack/analytics/src/enum/stats-open');
+	const { HelpdeskEnum } = require('stafftrack/analytics/src/enum/helpdesk');
 
 	const TOOL = 'checkin';
 	const CATEGORY = 'shift';
@@ -24,7 +24,7 @@ jn.define('stafftrack/analytics', (require, exports, module) => {
 		/**
 		 * @param type {CheckinOpenEnum}
 		 */
-		static sendCheckinOpen(type)
+		static sendCheckInOpen(type)
 		{
 			this.sendAnalytics('drawer_open', { type });
 		}

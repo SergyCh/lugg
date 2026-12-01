@@ -11,6 +11,7 @@ use Bitrix\Crm\Copilot\CallAssessment\Controller\CopilotCallAssessmentController
 use Bitrix\Crm\Copilot\CallAssessment\V2ScriptDataLoader;
 use Bitrix\Crm\Integration\AI\AIManager;
 use Bitrix\Crm\Integration\AI\BaasManager;
+use Bitrix\Crm\Integration\AI\CopilotFeatureCode;
 use Bitrix\Crm\Integration\AI\Enum\GlobalSetting;
 use Bitrix\Crm\Integration\AI\EventHandler;
 use Bitrix\Crm\Service\Container;
@@ -74,15 +75,6 @@ class CCrmCopilotCallAssessmentDetailsComponent extends Base
 
 			$this->arResult['data']['users'] = Container::getInstance()->getUserBroker()->getBunchByIds($userIds);
 
-			$availabilityData = $this->arResult['data']['availabilityData'] ?? [];
-			array_walk($availabilityData,
-				static function (&$row) {
-					$row['startPoint'] = substr($row['startPoint']->toString(), 0, -3);
-					$row['endPoint'] = substr($row['endPoint']->toString(), 0, -3);
-				},
-			);
-			$this->arResult['data']['availabilityData'] = $availabilityData;
-
 			if ($this->isCallScoringV2Enabled())
 			{
 				$v2Data = (new V2ScriptDataLoader())->loadById($id);
@@ -112,6 +104,9 @@ class CCrmCopilotCallAssessmentDetailsComponent extends Base
 			$this->arResult['data']['criteria'] = $v2Data['criteria'];
 			$this->arResult['data']['filters'] = $v2Data['filters'];
 			$this->arResult['data']['isAiImprovementEnabled'] = $v2Data['isAiImprovementEnabled'];
+			$this->arResult['data']['prompt'] = $v2Data['prompt'];
+			$this->arResult['data']['isHintEnabled'] = $v2Data['isHintEnabled'];
+			$this->arResult['data']['hasHint'] = $v2Data['hasHint'];
 			$this->arResult['data']['updatedAt'] = $v2Data['updatedAt'] ?? null;
 			$this->arResult['data']['processedCallsCount'] = $v2Data['processedCallsCount'] ?? 0;
 			$this->arResult['data']['isGeneratedByCopilot'] = $v2Data['isGeneratedByCopilot'] ?? false;
@@ -157,6 +152,7 @@ class CCrmCopilotCallAssessmentDetailsComponent extends Base
 		return [
 			'moduleId' => 'crm',
 			'contextId' => 'crm_call_assessment_settings_prompt_' . CurrentUser::get()->getId(),
+			'feature' => CopilotFeatureCode::CALL_ASSESSMENT_SETTINGS_PROMPT,
 			'category' => Bitrix\AI\SharePrompt\Enums\Category::CRM_COMMENT_FIELD->value,
 			'autoHide' => true,
 		];

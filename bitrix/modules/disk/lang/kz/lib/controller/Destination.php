@@ -1,0 +1,22 @@
+<?php
+$MESS['DISK_DESTINATION_ERROR_ACCESS_DENIED'] = 'Файлға немесе бумаға қол жеткізу жоқ';
+$MESS['DISK_DESTINATION_ERROR_ALREADY_HERE'] = 'Файл немесе бума таңдалған бумада бұрыннан бар';
+$MESS['DISK_DESTINATION_ERROR_FEATURE_DISABLED'] = 'Жылжыту және көшіру үшін буманы таңдау Битрикс24-те өшірілген';
+$MESS['DISK_DESTINATION_ERROR_FOLDER_GONE'] = 'Таңдалған бума жойылды немесе жасырылды';
+$MESS['DISK_DESTINATION_ERROR_INVALID_CONFLICT_POLICY'] = 'Атаулар сәйкес келгендегі белгісіз әрекет';
+$MESS['DISK_DESTINATION_ERROR_INVALID_OPERATION'] = 'Файлмен немесе бумамен белгісіз әрекет';
+$MESS['DISK_DESTINATION_ERROR_INVALID_QUERY'] = 'Іздеу сұрауы дұрыс емес';
+$MESS['DISK_DESTINATION_ERROR_INVALID_SELECTION'] = 'Таңдалған файлдар мен бумаларды тану мүмкін болмады. Қайталап көріңіз';
+$MESS['DISK_DESTINATION_ERROR_LINK_UNSUPPORTED'] = 'Қосылған файлды немесе буманы таңдалған бумаға жылжыту не көшіру мүмкін емес';
+$MESS['DISK_DESTINATION_ERROR_NAME_CONFLICT'] = 'Таңдалған бумада осындай атауы бар файл немесе бума бұрыннан бар';
+$MESS['DISK_DESTINATION_ERROR_NO_RIGHTS'] = 'Бұл әрекет үшін құқықтар жеткіліксіз';
+$MESS['DISK_DESTINATION_ERROR_NO_SPACE'] = 'Дискіде бос орын жоқ';
+$MESS['DISK_DESTINATION_ERROR_OBJECT_GONE'] = 'Бастапқы файл немесе бума енді жоқ';
+$MESS['DISK_DESTINATION_ERROR_OPERATION_FAILED'] = 'Файлмен немесе бумамен әрекетті орындау мүмкін болмады';
+$MESS['DISK_DESTINATION_ERROR_SOURCE_SUBTREE'] = 'Буманы оның өз ішіне жылжыту немесе көшіру мүмкін емес';
+$MESS['DISK_DESTINATION_ERROR_STORAGE_GONE'] = 'Диск қолжетімсіз';
+$MESS['DISK_DESTINATION_ERROR_STORAGE_RESTRICTED'] = 'Диск қазіргі тарифте қолжетімсіз';
+$MESS['DISK_DESTINATION_GROUP_COLLAB'] = 'Коллаб дискілері';
+$MESS['DISK_DESTINATION_GROUP_COMMON'] = 'Компания дискілері';
+$MESS['DISK_DESTINATION_GROUP_GROUP'] = 'Топтар мен жобалар дискілері';
+$MESS['DISK_DESTINATION_GROUP_USER'] = 'Менің дискім';

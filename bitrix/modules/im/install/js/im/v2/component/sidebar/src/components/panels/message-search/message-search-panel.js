@@ -1,4 +1,5 @@
 import { Runtime } from 'main.core';
+import { EventEmitter } from 'main.core.events';
 
 import { Logger } from 'im.v2.lib.logger';
 import { EventType, SidebarDetailBlock } from 'im.v2.const';
@@ -17,13 +18,21 @@ import { SidebarCollectionFormatter } from '../../../classes/sidebar-collection-
 import './css/message-search-panel.css';
 
 import type { JsonObject } from 'main.core';
-import type { EventEmitter } from 'main.core.events';
+import type { BaseEvent } from 'main.core.events';
 import type { ImModelChat } from 'im.v2.model';
 
 // @vue/component
 export const MessageSearchPanel = {
 	name: 'MessageSearchPanel',
-	components: { DateGroup, SearchItem, Loader, StartState, SearchHeader, DetailEmptySearchState, TariffLimit },
+	components: {
+		DateGroup,
+		SearchItem,
+		Loader,
+		StartState,
+		SearchHeader,
+		DetailEmptySearchState,
+		TariffLimit,
+	},
 	props: {
 		dialogId: {
 			type: String,
@@ -85,6 +94,7 @@ export const MessageSearchPanel = {
 				return;
 			}
 
+			this.dropRequestsInFlight();
 			this.service.resetSearchState();
 			this.searchResult = [];
 			this.startSearch(newQuery);
@@ -93,11 +103,16 @@ export const MessageSearchPanel = {
 	created()
 	{
 		this.service = new MessageSearch({ dialogId: this.dialogId });
+		// The panel keeps its results outside the store, so a response that left before a cleanup or a
+		// query change has to be recognised on arrival: it belongs to the generation it was started in.
+		this.searchGeneration = 0;
 		this.collectionFormatter = new SidebarCollectionFormatter();
 		this.searchOnServerDelayed = Runtime.debounce(this.searchOnServer, 500, this);
+		EventEmitter.subscribe(EventType.dialog.onHistoryCleared, this.onHistoryCleared);
 	},
 	beforeUnmount()
 	{
+		EventEmitter.unsubscribe(EventType.dialog.onHistoryCleared, this.onHistoryCleared);
 		this.collectionFormatter.destroy();
 	},
 	methods:
@@ -105,12 +120,11 @@ export const MessageSearchPanel = {
 		searchOnServer(query: string)
 		{
 			this.currentServerQueries++;
+			const generation = this.searchGeneration;
 
 			this.service.searchOnServer(query).then((messageIds: string[]) => {
-				if (query !== this.preparedQuery)
+				if (generation !== this.searchGeneration || query !== this.preparedQuery)
 				{
-					this.isLoading = false;
-
 					return;
 				}
 
@@ -119,6 +133,11 @@ export const MessageSearchPanel = {
 			}).catch((error) => {
 				console.error(error);
 			}).finally(() => {
+				if (generation !== this.searchGeneration)
+				{
+					return;
+				}
+
 				this.currentServerQueries--;
 				this.stopLoader();
 			});
@@ -160,6 +179,32 @@ export const MessageSearchPanel = {
 		{
 			this.searchResult = [];
 		},
+		// the results found so far name messages the cleanup has deleted, and the panel keeps them in
+		// its own state, out of reach of the collections the cleanup emptied - so the query is asked
+		// again and the server answers with what is left of the chat. The requests already in flight
+		// answer with the deleted messages themselves and are dropped rather than merged in.
+		onHistoryCleared(event: BaseEvent<{ chatId: number, lastId?: number }>)
+		{
+			const { chatId } = event.getData();
+			if (this.chatId !== chatId || this.preparedQuery.length === 0)
+			{
+				return;
+			}
+
+			this.dropRequestsInFlight();
+			this.service.resetSearchState();
+			this.searchResult = [];
+			this.startSearch(this.preparedQuery);
+		},
+		// A response of an earlier generation answers with what the panel has already thrown away, so it
+		// is dropped on arrival instead of being merged in. The loader belongs to the caller from here
+		// on: the dropped responses no longer stop it, and startSearch turns it back on for its own.
+		dropRequestsInFlight()
+		{
+			this.searchGeneration++;
+			this.currentServerQueries = 0;
+			this.isLoading = false;
+		},
 		needToLoadNextPage(event: Event): boolean
 		{
 			const target = event.target;
@@ -179,7 +224,13 @@ export const MessageSearchPanel = {
 			}
 
 			this.isLoading = true;
+			const generation = this.searchGeneration;
 			this.service.loadNextPage().then((messageIds) => {
+				if (generation !== this.searchGeneration)
+				{
+					return;
+				}
+
 				this.searchResult = this.mergeResult(messageIds);
 				this.isLoading = false;
 			}).catch((error) => {
@@ -208,10 +259,15 @@ export const MessageSearchPanel = {
 		},
 	},
 	template: `
-		<div class="bx-im-message-search-detail__scope">
-			<SearchHeader :secondLevel="secondLevel" @changeQuery="onChangeQuery" @back="onClickBack" />
+		<div class="bx-im-message-search-detail__scope" data-testid="im-sidebar-search-panel">
+			<SearchHeader
+				:dialogId="dialogId"
+				:secondLevel="secondLevel"
+				@changeQuery="onChangeQuery"
+				@back="onClickBack"
+			/>
 			<div class="bx-im-message-search-detail__container bx-im-sidebar-detail__container" @scroll="onScroll">
-				<StartState 
+				<StartState
 					v-if="!isLoading && preparedQuery.length === 0"
 					:title="loc('IM_SIDEBAR_SEARCH_MESSAGE_START_TITLE')"
 					:iconType="SidebarDetailBlock.messageSearch"

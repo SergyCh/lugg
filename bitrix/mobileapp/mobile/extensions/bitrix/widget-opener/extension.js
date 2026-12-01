@@ -196,6 +196,29 @@ jn.define('widget-opener', (require, exports, module) => {
 		 */
 		#openWidget()
 		{
+			if (
+				this.widgetName === 'web'
+				&& this.canOpenInDefault
+				&& !this.component
+				&& !this.onReadyCallback
+				&& !this.widgetSettings.onReady
+				&& !this.widgetSettings.onError
+			)
+			{
+				PageManager.openComponent('JSStackComponent', {
+					canOpenInDefault: true,
+					rootWidget: {
+						name: this.widgetName,
+						settings: {
+							...this.widgetSettings,
+							objectName: this.widgetName,
+						},
+					},
+				}, this.parentWidget);
+
+				return Promise.resolve();
+			}
+
 			return this.parentWidget
 				.openWidget(this.widgetName, this.widgetSettings)
 				.then((widget) => {

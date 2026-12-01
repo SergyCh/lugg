@@ -12,9 +12,38 @@ use Bitrix\Main\UserField\Types\EnumType;
 
 final class ExtractFormFields extends AbstractPayload implements CalcMarkersInterface
 {
+	/**
+	 * NAME is the key of a field both in the request to AI and in its answer, so it is unique here:
+	 * a field whose caption was already met is told apart by its code, the first one keeps the caption.
+	 * Uniqueness is counted over all fields of the entity, not only the enabled ones: the fill policy of
+	 * a field may be switched between the request and the answer, and that must not change other keys.
+	 */
 	public static function getAllSuitableFields(int $entityTypeId, string $scope = Context::SCOPE_AI): array
 	{
-		return (new FieldDataProvider($entityTypeId, $scope))->getFieldData();
+		$provider = new FieldDataProvider($entityTypeId, $scope);
+
+		$uniqueNames = [];
+		$usedNames = [];
+		foreach ($provider->getFieldData() as $field)
+		{
+			$name = $field['NAME'];
+			// a suffixed name may itself be a caption of another field, so it is checked again
+			while (isset($usedNames[$name]))
+			{
+				$name .= ' (' . $field['ID'] . ')';
+			}
+			$usedNames[$name] = true;
+			$uniqueNames[$field['ID']] = $name;
+		}
+
+		$fields = $provider->getEnabledForAiFillFieldData();
+		foreach ($fields as &$field)
+		{
+			$field['NAME'] = $uniqueNames[$field['ID']] ?? $field['NAME'];
+		}
+		unset($field);
+
+		return $fields;
 	}
 
 	public static function prepareValue(array $data, mixed $value): mixed
@@ -60,24 +89,32 @@ final class ExtractFormFields extends AbstractPayload implements CalcMarkersInte
 			&& $data['TYPE'] === DateType::USER_TYPE_ID
 		)
 		{
-			$inputFormat = 'd.m.Y'; // AI return value format DD.MM.YYYY (see 'extract_form_fields' prompt)
 			if ($data['MULTIPLE'] && is_array($value))
 			{
 				return array_map(
-					static fn($item) =>is_string($item)
-						? DateTime::tryParse($item, $inputFormat)
+					static fn($item) => is_string($item)
+						? self::parseDate($item)
 						: null,
 					$value
 				);
 			}
 
 			return is_string($value)
-				? DateTime::tryParse($value, $inputFormat)
+				? self::parseDate($value)
 				: null
 			;
 		}
 
 		return $value;
+	}
+
+	private static function parseDate(string $value): ?DateTime
+	{
+		$inputFormat = 'd.m.Y'; // AI return value format DD.MM.YYYY (see 'extract_form_fields' prompt)
+		$date = DateTime::tryParse($value, $inputFormat);
+
+		// the payload keeps a calendar date, so its string form must not be shifted to the acting user's timezone
+		return $date?->disableUserTime();
 	}
 
 	public function getPayloadCode(): string

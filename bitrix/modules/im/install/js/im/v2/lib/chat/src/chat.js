@@ -5,6 +5,7 @@ import { type ImModelChat } from 'im.v2.model';
 const GetParameterByChatType = {
 	[ChatType.taskComments]: GetParameter.openTaskComments,
 	[ChatType.collab]: GetParameter.openCollab,
+	[ChatType.lines]: GetParameter.openLines,
 };
 
 const GetParameterByMessageChatType = {

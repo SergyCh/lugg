@@ -11,13 +11,13 @@ jn.define('im/messenger/provider/pull/dialog', (require, exports, module) => {
 		UserRole,
 		DialogType,
 		MessagesAutoDeleteDelay,
-		RecentTab,
 		CopilotGenerationStatus,
 	} = require('im/messenger/const');
 	const { DialogHelper } = require('im/messenger/lib/helper');
 	const { getLoggerWithContext } = require('im/messenger/lib/logger');
 	const { MessengerParams } = require('im/messenger/lib/params');
 	const { Feature } = require('im/messenger/lib/feature');
+	const { ClearChatHistory } = require('im/messenger/lib/clear-history');
 	const { BasePullHandler } = require('im/messenger/provider/pull/base');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { ChatDeletionOrigin, ChatDeletionReason } = require('im/messenger/application/lib/chat-deletion-manager');
@@ -59,7 +59,7 @@ jn.define('im/messenger/provider/pull/dialog', (require, exports, module) => {
 
 			if (previousParentChatId !== nextParentChatId)
 			{
-				await this.#migrateRecentConfigTabs(dialogId, previousParentChatId, nextParentChatId);
+				await this.#migrateRecentConfigTabs(dialogId, previousParentChatId);
 				await this.#reparentChatCounter(dialogId, nextParentChatId);
 			}
 		}
@@ -95,16 +95,14 @@ jn.define('im/messenger/provider/pull/dialog', (require, exports, module) => {
 		}
 
 		/**
-		 * Backend emits only `chatUpdate` (with new parent_chat_id) when the chat is
-		 * attached/detached from a project; no separate recentDelete/recentAdd event is sent.
-		 * The client is expected to migrate the recent item between scopes on its own.
+		 * The client removes the previous placement after a parent change. The following
+		 * system-message push restores the item with the complete server sections.
 		 *
 		 * @param {string} dialogId
 		 * @param {number} previousParentChatId
-		 * @param {number} nextParentChatId
 		 * @return {Promise<void>}
 		 */
-		async #migrateRecentConfigTabs(dialogId, previousParentChatId, nextParentChatId)
+		async #migrateRecentConfigTabs(dialogId, previousParentChatId)
 		{
 			const previousSections = this.store.getters['recentModel/getSectionsContainingItem'](
 				dialogId,
@@ -119,18 +117,6 @@ jn.define('im/messenger/provider/pull/dialog', (require, exports, module) => {
 					parentChatId: previousParentChatId,
 				});
 			}
-
-			const recentItem = this.store.getters['recentModel/getById'](dialogId);
-			if (!recentItem)
-			{
-				return;
-			}
-
-			await this.store.dispatch('recentModel/setByRecentConfigTabs', {
-				sections: [RecentTab.chat],
-				itemList: recentItem,
-				parentChatId: nextParentChatId,
-			});
 		}
 
 		/**
@@ -363,6 +349,8 @@ jn.define('im/messenger/provider/pull/dialog', (require, exports, module) => {
 				participants: newUsers,
 				userCounter: userCount,
 			});
+
+			await this.#invalidateChatCommands(dialogId);
 		}
 
 		/**
@@ -434,6 +422,8 @@ jn.define('im/messenger/provider/pull/dialog', (require, exports, module) => {
 					fields: dialogUpdatingFields,
 				});
 			}
+
+			await this.#invalidateChatCommands(dialogId);
 		}
 
 		/**
@@ -512,7 +502,7 @@ jn.define('im/messenger/provider/pull/dialog', (require, exports, module) => {
 			}
 			this.logger.info('handleChatDelete:', params, extra);
 
-			if ([DialogType.openChannel, DialogType.channel].includes(params.type))
+			if (this.#deletedChatHostsDiscussions(params))
 			{
 				void this.store.dispatch('commentModel/deleteChannelCounters', {
 					channelId: params.chatId,
@@ -645,12 +635,92 @@ jn.define('im/messenger/provider/pull/dialog', (require, exports, module) => {
 					dialogId,
 					status: params.status,
 					initiatorId: params.initiatorId,
+					messageId: params.messageId,
 				});
 
 				return;
 			}
 
+			const current = this.store.getters['dialoguesModel/getById'](dialogId)?.copilotGenerationState;
+			if (current?.messageId && params.messageId && current.messageId !== Number(params.messageId))
+			{
+				return;
+			}
+
 			void this.store.dispatch('dialoguesModel/clearCopilotGenerationState', { dialogId });
+		}
+
+		/**
+		 * @desc Any change of the chat composition invalidates the bot-command cache. The
+		 * open "/" panel (if any) is closed first - its list would show a stale composition -
+		 * then the whole per-chat cache row is dropped; the next "/" refetches.
+		 * @param {DialogId} dialogId
+		 * @return {Promise<void>}
+		 */
+		async #invalidateChatCommands(dialogId)
+		{
+			this.#closeSlashCommandPanel(dialogId);
+
+			await serviceLocator.get('core').getRepository().chatCommand.deleteByDialogId(dialogId);
+		}
+
+		/**
+		 * @param {DialogId} dialogId
+		 */
+		#closeSlashCommandPanel(dialogId)
+		{
+			const openDialog = serviceLocator.get('dialog-manager')?.getLastOpenDialog();
+			if (openDialog?.getDialogId() !== dialogId)
+			{
+				return;
+			}
+
+			const slashCommandManager = openDialog.slashCommandManager;
+			if (slashCommandManager?.hasActiveSession())
+			{
+				slashCommandManager.close();
+			}
+		}
+
+		/**
+		 * @param {ChatHistoryDeletedPullHandlerParams} params
+		 * @param {PullExtraParams} extra
+		 */
+		handleChatHistoryDeletedForSelf(params, extra)
+		{
+			this.#clearChatHistory(params, extra, 'handleChatHistoryDeletedForSelf')
+				.catch((error) => this.logger.error('handleChatHistoryDeletedForSelf.catch error:', error))
+			;
+		}
+
+		/**
+		 * @param {ChatHistoryDeletedPullHandlerParams} params
+		 * @param {PullExtraParams} extra
+		 */
+		handleChatHistoryDeletedForAll(params, extra)
+		{
+			this.#clearChatHistory(params, extra, 'handleChatHistoryDeletedForAll')
+				.catch((error) => this.logger.error('handleChatHistoryDeletedForAll.catch error:', error))
+			;
+		}
+
+		/**
+		 * @param {ChatHistoryDeletedPullHandlerParams} params
+		 * @param {PullExtraParams} extra
+		 * @param {string} handlerName
+		 */
+		async #clearChatHistory(params, extra, handlerName)
+		{
+			if (this.interceptEvent(extra))
+			{
+				return;
+			}
+
+			this.logger.info(`${handlerName}:`, params, extra);
+
+			const { dialogId, lastId, counter } = params;
+
+			await ClearChatHistory.clear(dialogId, lastId, counter);
 		}
 
 		/**
@@ -660,6 +730,31 @@ jn.define('im/messenger/provider/pull/dialog', (require, exports, module) => {
 		#getDialogModel(dialogId)
 		{
 			return this.store.getters['dialoguesModel/getById'](dialogId);
+		}
+
+		/**
+		 * @desc Whether the deleted chat kept discussions whose counters must be dropped.
+		 * The chatDelete payload names the type but carries no canHaveThreads, so thread capability
+		 * comes from the dialogues model (ALG-04); the deletion manager runs after this handler,
+		 * so the model still holds the chat.
+		 *
+		 * @param {ChatDeletePullHandlerParams} params
+		 * @return {boolean}
+		 */
+		#deletedChatHostsDiscussions(params)
+		{
+			if ([DialogType.openChannel, DialogType.channel].includes(params.type))
+			{
+				return true;
+			}
+
+			const dialogModel = this.#getDialogModel(params.dialogId);
+			if (!Type.isPlainObject(dialogModel))
+			{
+				return false;
+			}
+
+			return DialogHelper.createByModel(dialogModel).isThreadCapableParent;
 		}
 	}
 

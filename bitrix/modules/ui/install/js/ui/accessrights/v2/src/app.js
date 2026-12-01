@@ -28,6 +28,7 @@ import type { UserGroupsCollection, UserGroupsModel } from './store/model/user-g
 export type AppConstructOptions = Options & {
 	renderTo?: HTMLElement;
 	renderToContainerId?: string;
+	isSaveErrorHandled?: (response: SaveAjaxResponse) => boolean;
 	userGroups: ExternalUserGroup[];
 	accessRights: ExternalAccessRightSection[];
 	sortConfigForAllUserGroups: Object;
@@ -216,6 +217,12 @@ export class App
 					this.#analyticsManager.onSaveError(response);
 
 					console.warn('ui.accessrights.v2: error during save', response);
+					if (this.#options.isSaveErrorHandled?.(response))
+					{
+						reject(response);
+
+						return;
+					}
 
 					if (this.#tryShowFeaturePromoter(response))
 					{

@@ -1,0 +1,19 @@
+<?php
+$MESS["CRM_STAGE_FINAL_TRANSITION_BACK_BUTTON"] = 'Артқа';
+$MESS["CRM_STAGE_FINAL_TRANSITION_CLOSE_BUTTON"] = 'Жабу';
+$MESS["CRM_STAGE_FINAL_TRANSITION_ERROR"] = 'Элементті аяқтау мүмкін болмады. Қайталап көріңіз';
+$MESS["CRM_STAGE_FINAL_TRANSITION_FAILURE_BUTTON"] = 'Сәтсіз';
+$MESS["CRM_STAGE_FINAL_TRANSITION_FAILURE_STAGE_NOT_FOUND"] = 'Сәтсіз аяқтау сатысы табылмады';
+$MESS["CRM_STAGE_FINAL_TRANSITION_LOSS_SUBTITLE"] = 'Аяқтау себебін таңдаңыз.';
+$MESS["CRM_STAGE_FINAL_TRANSITION_SUBMITTING"] = 'Себеп сақталуда';
+$MESS["CRM_STAGE_FINAL_TRANSITION_SUBTITLE"] = 'Өңдеуді қандай нәтижемен аяқтау керегін таңдаңыз.';
+$MESS["CRM_STAGE_FINAL_TRANSITION_SUCCESS_BUTTON"] = 'Сәтті';
+$MESS["CRM_STAGE_FINAL_TRANSITION_SUCCESS_STAGE_NOT_FOUND"] = 'Сәтті аяқтау сатысы табылмады';
+$MESS["CRM_STAGE_FINAL_TRANSITION_TITLE"] = '«#ENTITY#» аяқталсын ба?';
+$MESS["CRM_STAGE_FINAL_TRANSITION_TITLE_DYNAMIC"] = '«#ENTITY#» аяқталсын ба?';
+$MESS["CRM_STAGE_FINAL_TRANSITION_TITLE_LEAD"] = '«#ENTITY#» лидін өңдеуді аяқтау керек пе?';
+$MESS["CRM_STAGE_FINAL_TRANSITION_TITLE_QUOTE"] = '«#ENTITY#» ұсынысын өңдеуді аяқтау керек пе?';
+$MESS["CRM_STAGE_FINAL_TRANSITION_TITLE_SMART_INVOICE"] = '«#ENTITY#» шотын өңдеуді аяқтау керек пе?';
+$MESS["CRM_STAGE_FINAL_TRANSITION_TOAST"] = '«#STAGE#» сатысына ауыстырылды';
+$MESS["CRM_STAGE_FINAL_TRANSITION_UNDO"] = 'Болдырмау';
+$MESS["CRM_STAGE_FINAL_TRANSITION_UNDO_ERROR"] = 'Әрекетті болдырмау мүмкін болмады. Қайталап көріңіз';

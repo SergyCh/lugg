@@ -53,6 +53,25 @@ export class BitrixGptIntegration
 			throw new TypeError('VisualEditor request text is unavailable');
 		}
 
+		const chatId = await this.openChat();
+		if (chatId !== null && !this.#destroyed)
+		{
+			this.#messenger.insertText(chatId, text);
+		}
+	};
+
+	async openChat(): Promise<number | null>
+	{
+		if (this.#destroyed)
+		{
+			return null;
+		}
+
+		if (!this.#editor)
+		{
+			throw new Error('Editor is not attached');
+		}
+
 		const getChatIdForOpen = this.#getChatIdForOpen;
 		if (!Type.isFunction(getChatIdForOpen))
 		{
@@ -61,15 +80,13 @@ export class BitrixGptIntegration
 		const chatId = await getChatIdForOpen();
 		if (this.#destroyed)
 		{
-			return;
+			return null;
 		}
 
 		await this.#messenger.openCopilot(chatId);
-		if (!this.#destroyed)
-		{
-			this.#messenger.insertText(chatId, text);
-		}
-	};
+
+		return chatId;
+	}
 
 	destroy = async (): Promise<void> => {
 		if (this.#destroyed)

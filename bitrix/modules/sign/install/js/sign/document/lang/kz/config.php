@@ -1,7 +1,7 @@
 <?php
 $MESS["SIGN_JS_DOCUMENT_DATE_ACTION_BUTTON"] = "Күні";
 $MESS["SIGN_JS_DOCUMENT_LOADING_DOCUMENT_PAGES"] = "Құжатты жүктеп жатырмыз";
-$MESS["SIGN_JS_DOCUMENT_LOAD_ERROR"] = "Құжатты жүктеу мүмкін болмады.<br><span>Бетті жаңартып</span>, қайталап көріңіз.";
+$MESS["SIGN_JS_DOCUMENT_LOAD_ERROR"] = "Құжатты жүктеу мүмкін болмады.<br><span>Парақшаны жаңартып</span>, қайталап көріңіз.";
 $MESS["SIGN_JS_DOCUMENT_MEMBER_NAME_NOT_SET"] = "Атаусыз";
 $MESS["SIGN_JS_DOCUMENT_MEMBER_NO_DATA"] = "Деректер клиенттен сұралады";
 $MESS["SIGN_JS_DOCUMENT_MEMBER_NO_DATA_MY_BLOCKS"] = "Деректер қол қою кезеңінде сұралады";
@@ -25,7 +25,7 @@ $MESS["SIGN_JS_DOCUMENT_TEXT_ACTION_EDIT"] = "Өзгерту";
 $MESS["SIGN_JS_DOCUMENT_TEXT_PLACEHOLDER"] = "Мәтін...";
 $MESS["SIGN_JS_DOCUMENT_TOUR_BTN_BLOCKS_TEXT"] = "Қол қою процесінде бұл өрістерді сіз және контрагент толтырады немесе деректер құжатқа CRM-нен автоматты түрде түседі.";
 $MESS["SIGN_JS_DOCUMENT_TOUR_BTN_BLOCKS_TITLE"] = "Құжатқа өрістер қосыңыз";
-$MESS["SIGN_JS_DOCUMENT_TOUR_BTN_EDIT_TEXT"] = "Құжат үлгі бойынша жасалған. Өрістерді қосу немесе мәтінді редакциялау қажет болса, \"Құжатты өзгерту\" батырмасын басыңыз";
+$MESS["SIGN_JS_DOCUMENT_TOUR_BTN_EDIT_TEXT"] = "Құжат үлгі бойынша жасалған. Өрістерді қосу немесе мәтінді өңдеу қажет болса, \"Құжатты өзгерту\" батырмасын басыңыз";
 $MESS["SIGN_JS_DOCUMENT_TOUR_BTN_EDIT_TITLE"] = "Құжатты өзгерту";
 $MESS["SIGN_JS_DOCUMENT_TOUR_BTN_HELP_TEXT"] = "Егер сізде сұрақтар туындаса, Қолдау қызметінде қолтаңбамен жұмыс істеудің қыр-сырын біле аласыз.";
 $MESS["SIGN_JS_DOCUMENT_TOUR_BTN_HELP_TITLE"] = "Сұрақтарыңыз бар ма?";

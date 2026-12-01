@@ -7,9 +7,9 @@ $MESS["MAIN_MAIL_CONFIRM_CODE_HINT"] = "Көрсетілген email-ге код
 $MESS["MAIN_MAIL_CONFIRM_CODE_PLACEHOLDER"] = "Растау кодын енгізіңіз";
 $MESS["MAIN_MAIL_CONFIRM_DELETE"] = "Жою";
 $MESS["MAIN_MAIL_CONFIRM_DELETE_SENDER_CONFIRM"] = "Сіз шынымен жіберушіні жойғыңыз келе ме?";
-$MESS["MAIN_MAIL_CONFIRM_EDIT"] = "Редакциялау";
-$MESS["MAIN_MAIL_CONFIRM_EDIT_TITLE"] = "Мекенжайды редакциялау";
-$MESS["MAIN_MAIL_CONFIRM_EDIT_TITLE_EMAIL"] = " #EMAIL# мекенжайын редакциялау";
+$MESS["MAIN_MAIL_CONFIRM_EDIT"] = "Өңдеу";
+$MESS["MAIN_MAIL_CONFIRM_EDIT_TITLE"] = "Мекенжайды өңдеу";
+$MESS["MAIN_MAIL_CONFIRM_EDIT_TITLE_EMAIL"] = " #EMAIL# мекенжайын өңдеу";
 $MESS["MAIN_MAIL_CONFIRM_EMAIL"] = "Email";
 $MESS["MAIN_MAIL_CONFIRM_EMAIL_HINT"] = "Төмендегі өрістерге есіміңіз бен email енгізіңіз. Сізге растау коды бар хат жіберіледі.";
 $MESS["MAIN_MAIL_CONFIRM_EMAIL_HINT_SMTP"] = "Төмендегі өрістерге есіміңіз бен email енгізіңіз. Осы мекенжайға жіберілген хаттың кодымен растаңыз, немесе <a href=\"#\" class=\"new-from-email-dialog-smtp-link\">SMTP-сервер</a> деректерін енгізіңіз.";

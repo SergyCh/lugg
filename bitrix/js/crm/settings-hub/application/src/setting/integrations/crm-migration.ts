@@ -1,10 +1,8 @@
 import { Loc } from 'main.core';
 import { defineComponent } from 'ui.vue3';
 
-import { CrmSettingsHubConfigSettingView } from '../../component/setting-view/config-setting-view';
-import { type SettingBadge } from '../../component/setting-meta/setting-meta';
-import { useSettingState } from '../../context/settings-state';
-import { type ConfigTarget } from '../../lib/config-target';
+import { CrmSettingsHubSidePanelLink } from '../../component/side-panel-link/side-panel-link';
+import { composeNavigationSearchText } from '../../model/hub-filter';
 import { type SettingRegistration } from '../../model/types';
 
 function getMessage(key: string): string
@@ -13,6 +11,7 @@ function getMessage(key: string): string
 }
 
 const settingId = 'crm_migration';
+const navigationId = 'crm-migration';
 const title = getMessage(
 	'CRM_SETTINGS_HUB_SETTING_CRM_MIGRATION_TITLE',
 );
@@ -24,49 +23,28 @@ const note = getMessage(
 );
 const optionKey = '';
 const description = why || note || optionKey;
-const metaText = [
-	why !== '' && note !== '' ? note : '',
-	optionKey === description ? '' : optionKey,
-].filter((text) => text !== '').join(' - ');
-const badge: SettingBadge = {
-	text: getMessage(
-		'CRM_SETTINGS_HUB_SETTING_CRM_MIGRATION_BADGE',
-	),
-	design: 'outline-na',
-};
-const target: ConfigTarget = { type: 'unavailable' };
-
 export const CrmSettingsHubCrmMigrationSetting = defineComponent({
 	name: 'CrmSettingsHubCrmMigrationSetting',
 	components: {
-		CrmSettingsHubConfigSettingView,
+		CrmSettingsHubSidePanelLink,
 	},
-	emits: ['activate'],
 	setup(): Object
 	{
-		useSettingState(settingId);
-
-		return { badge, description, metaText, target, title };
+		return { description, navigationId, settingId, title };
 	},
 	template: `
-		<CrmSettingsHubConfigSettingView
-			setting-id="crm_migration"
-			:badge="badge"
+		<CrmSettingsHubSidePanelLink
+			:setting-id="settingId"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:target="target"
 			:title="title"
-			@activate="$emit('activate', $event)"
 		/>
 	`,
 });
 
 export const registration: SettingRegistration = {
 	id: settingId,
+	navigationId,
 	component: CrmSettingsHubCrmMigrationSetting,
-	searchText: [
-		title,
-		why,
-		note,
-	],
+	searchText: composeNavigationSearchText(title, optionKey, note, why),
 };

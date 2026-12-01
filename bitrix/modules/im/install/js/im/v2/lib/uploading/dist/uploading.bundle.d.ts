@@ -5,23 +5,19 @@ type FileUploadPolicy = {
 	maxFilesPerMessage: number;
 };
 
-type AddLocalFilesParams = {
+type AddFilesToPreviewParams = {
 	files: File[];
 	dialogId: string;
-	autoUpload?: boolean;
+	messageId?: number | null;
 	sendAsFile?: boolean;
+	compositionCount?: number | null;
 };
 
-type AddLocalFilesResult = MultiUploadingResult & {
+type AddFilesToPreviewResult = {
+	sessionId: string;
+	addedCount: number;
+	overLimitCount: number;
 	errors: ResolvedValidationError[];
-};
-
-type MultiUploadingResult = {
-	uploadingId: string;
-	uploaderIds: Array<string>;
-	sourceFilesCount: number;
-	loadAllComplete: Promise<any>;
-	uploadAllComplete: Promise<any>;
 };
 
 type ResolvedValidationError = {
@@ -34,7 +30,7 @@ type ValueOf<T> = T[keyof T];
 type AddDiskFilesParams = {
 	files: DiskFileRaw[];
 	dialogId: string;
-	replyId?: number;
+	messageId?: number | null;
 };
 
 type DiskFileRaw = {
@@ -46,6 +42,15 @@ type DiskFileRaw = {
 
 type AddDiskFilesResult = MultiUploadingResult & {
 	errors: ResolvedValidationError[];
+	overLimitCount: number;
+};
+
+type MultiUploadingResult = {
+	uploadingId: string;
+	uploaderIds: Array<string>;
+	sourceFilesCount: number;
+	loadAllComplete: Promise<any>;
+	uploadAllComplete: Promise<any>;
 };
 
 type UploadParams = {
@@ -54,6 +59,7 @@ type UploadParams = {
 	autoUpload?: boolean;
 	sendAsFile?: boolean;
 	maxFilesCount?: number;
+	fileParams?: BX.Messenger.v2.Service.FileParams;
 };
 
 type MakeChunksOptions<T> = {
@@ -92,7 +98,15 @@ declare namespace BX.Messenger.v2.Lib {
 	class UploadManager {
 		getPolicy(dialogId: string): FileUploadPolicy | null;
 		getAcceptAttribute(dialogId: string): string | null;
-		addLocalFiles(params: AddLocalFilesParams): Promise<AddLocalFilesResult>;
+		/**
+		 * Adds files to the preview session of the scope, validating them against the batch already composed.
+		 * A messageId addresses the attachments of that message being edited, its absence - the draft.
+		 */
+		addFilesToPreview(params: AddFilesToPreviewParams): Promise<AddFilesToPreviewResult>;
+		/**
+		 * Adds files picked from disk to the batch of the scope, addressed the way addFilesToPreview is. The
+		 * batch of an edit holds both sources at once, so there the pick joins what was composed before.
+		 */
 		addDiskFiles(params: AddDiskFilesParams): Promise<AddDiskFilesResult>;
 		/**
 		 * Raw chunked upload without policy validation.

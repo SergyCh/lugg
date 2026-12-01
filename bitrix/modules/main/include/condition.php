@@ -3,9 +3,10 @@
 IncludeModuleLangFile(__FILE__);
 
 // Compose string in compliance with selected type of condition
-function ConditionCompose($arRequest, $i = 0)
+function ConditionCompose($arRequest, $type)
 {
-	$type = $_REQUEST['selected_type'][$i];
+	global $USER;
+
 	if ($type == 'folder' && $arRequest['CONDITION_folder'] <> '')
 	{
 		$cond = 'CSite::InDir(\'' . addslashes($arRequest['CONDITION_folder']) . '\')';
@@ -34,7 +35,7 @@ function ConditionCompose($arRequest, $i = 0)
 	{
 		$cond = 'false';
 	}
-	elseif ($type == 'php')
+	elseif ($type === 'php' && $USER->CanDoOperation('edit_php'))
 	{
 		$cond = $arRequest['CONDITION_php'];
 	}

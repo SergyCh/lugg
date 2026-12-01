@@ -19,7 +19,7 @@ $MESS["CRM_RESTR_MGR_DEAL_RECURRING_POPUP_CONTENT"] = "Битрикс24-те м�
 	<ul class=\"hide-features-list\">
 		<li class=\"hide-features-list-item\">Мәмілелерді автоматты түрде құру</li>
 		<li class=\"hide-features-list-item\">Менеджерлер жұмысының тиімділігін арттыру</li>
-		<li class=\"hide-features-list-item\">Тұрақты мәмілелер тізіміне жылдам қол жеткізу <a href=\"https://www.bitrix24.ru/pro/crm.php\" target=\"_blank\" class=\"hide-features-more\">Толығырақ білу</a></li>
+		<li class=\"hide-features-list-item\">Тұрақты мәмілелер тізіміне жылдам қол жеткізу <a href=\"https://www.bitrix24.kz/pro/crm.php\" target=\"_blank\" class=\"hide-features-more\">Толығырақ білу</a></li>
 	</ul>		
 	<strong>Тұрақты мәмілелер \"Команда\" және \"Компания\"</strong>тарифтерінде қолжетімді";
 $MESS["CRM_RESTR_MGR_DEAL_RECURRING_POPUP_TITLE"] = "Тұрақты мәмілелер \"Команда\" және \"Компания\" тарифтерінде қолжетімді";
@@ -33,7 +33,7 @@ $MESS["CRM_RESTR_MGR_DUP_CTRL_MSG_CONTENT_2"] = "<div class=\"crm-duplicate-tab-
 	</div>
 	<div class=\"crm-duplicate-tab-text\">
 		Осы және басқа да пайдалы мүмкіндіктерді өзіңіздің Битрикс24-ке қосыңыз! Кеңейтілген CRM + Кеңейтілген Телефония және #TF_PRICE#-қа \"Жоба+\" тарифынан бастап басқа да пайдалы мүмкіндіктер.
-		<a target=\"_blank\" href=\"https://www.bitrix24.ru/pro/crm.php\">Толығырақ білу</a>
+		<a target=\"_blank\" href=\"https://www.bitrix24.kz/pro/crm.php\">Толығырақ білу</a>
 	</div>
 	<div class=\"ui-btn-container ui-btn-container-center\">
 		<span class=\"ui-btn ui-btn-lg ui-btn-success\" onclick=\"#LICENSE_LIST_SCRIPT#\">Кеңейтілген тарифке өту</span>
@@ -46,23 +46,24 @@ $MESS["CRM_RESTR_MGR_HX_VIEW_MSG_CONTENT_2"] = "<div class=\"crm-history-tab-con
 		Битрикс24 CRM-дегі барлық көріністер мен өзгерістердің журналын жүргізеді. Жетілдірілген CRM-ді қосу арқылы, сіздің Битрикс24 құрылғаннан бастап сіз деректерді қарап, қалпына келтіре аласыз, қызметкерлердің қайсысы құжатты экспорттағанын, өзгерткенін немесе қарап шыққанын көре аласыз.
 	</div>
 	<div class=\"crm-history-tab-text\">Бұл келесідей болады:</div>
-	<img alt=\"Вкладка история\" class=\"crm-history-tab-img\" src=\"/bitrix/js/crm/images/history-ru.png?1\"/>
+	#HISTORY_IMAGE#
 	<div class=\"crm-history-tab-text\">
 		Өзіңіздің Битрикс24-ке тарихты және басқа да пайдалы мүмкіндіктерді қосыңыз! Кеңейтілген CRM + Кеңейтілген Телефония және #TF_PRICE#-қа \"Жоба+\" тарифынан бастап басқа да пайдалы мүмкіндіктер.
-		<a target=\"_blank\" href=\"https://www.bitrix24.ru/pro/crm.php\">Толығырақ білу</a>
+		<a target=\"_blank\" href=\"https://www.bitrix24.kz/pro/crm.php\">Толығырақ білу</a>
 	</div>
 	<div class=\"ui-btn-container ui-btn-container-center\">
 		<span class=\"ui-btn ui-btn-lg ui-btn-success\" onclick=\"#LICENSE_LIST_SCRIPT#\">Кеңейтілген тарифке өту</span>
 		<span class=\"ui-btn ui-btn-lg ui-btn-light-border\" onclick=\"#DEMO_LICENSE_SCRIPT#\">30 күнге тегін</span>
 	</div>
 </div>";
+$MESS["CRM_RESTR_MGR_HX_VIEW_MSG_IMAGE_ALT"] = "Вкладка история";
 $MESS["CRM_RESTR_MGR_INVOICE_RECURRING_POPUP_CONTENT"] = "Битрикс24-тегі әр шотты автоматты түрде қайталауға болады. 
 Егер сіз қызметтермен жұмыс жасасаңыз, клиенттеріңізге үнемі шоттар ұсынсаңыз, мысалы, айына бір рет, тұрақты шоттар сіздің уақытыңызды айтарлықтай үнемдейді. 
 Клиентке шот жасаңыз және оның қайталану жүйелілігін көрсетіңіз. Қажетті уақытта CRM автоматты түрде шот жасайды және оны клиенттің e-mail-не жібереді.
 	<ul class=\"hide-features-list\">
 		<li class=\"hide-features-list-item\">Шотты автоматты түрде құру</li>
 		<li class=\"hide-features-list-item\">Тұрақты шоттардың барлық үлгілеріне жылдам қол жеткізу</li>
-		<li class=\"hide-features-list-item\">Клиенттің e-mail-на төлем шотын жіберу <a href=\"https://www.bitrix24.ru/pro/crm.php\" target=\"_blank\" class=\"hide-features-more\">Толығырақ білу</a></li>
+		<li class=\"hide-features-list-item\">Клиенттің e-mail-на төлем шотын жіберу <a href=\"https://www.bitrix24.kz/pro/crm.php\" target=\"_blank\" class=\"hide-features-more\">Толығырақ білу</a></li>
 	</ul>		
 	<strong>Тұрақты шоттар \"Команда\" және \"Компания\"</strong>тарифтерінде қолжетімді";
 $MESS["CRM_RESTR_MGR_INVOICE_RECURRING_POPUP_TITLE"] = "Тұрақты шоттар \"Команда\" және \"Компания\" тарифтерінде қолжетімді";
@@ -90,7 +91,7 @@ $MESS["CRM_RESTR_MGR_POPUP_CONTENT_2"] = "Өзіңіздің CRM-ге қосың
 	<li class=\"hide-features-list-item\">Клиенттер базасы бойынша жіберілімдер <sup class=\"hide-features-soon\">жуырда</sup></li>
 	<li class=\"hide-features-list-item\">
 		Қызметтерді сату<sup class=\"hide-features-soon\">жуырда</sup>
-		<a target=\"_blank\" class=\"hide-features-more\" href=\"https://www.bitrix24.ru/pro/crm.php\">Толығырақ білу</a>
+		<a target=\"_blank\" class=\"hide-features-more\" href=\"https://www.bitrix24.kz/pro/crm.php\">Толығырақ білу</a>
 	</li>
 </ul>
 <strong>Кеңейтілген CRM + Кеңейтілген Телефония және #TF_PRICE#-қа \"Жоба+\" тарифынан бастап басқа да пайдалы мүмкіндіктер.</strong>";

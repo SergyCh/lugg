@@ -15,6 +15,13 @@ use Bitrix\Ui\Public\Services\Copilot\CopilotNameService;
  */
 final class BitrixGptChat
 {
+	private const DETAIL_PAGE_DIR = '/bi/dashboard/detail/';
+
+	public static function isAvailableOnCurrentPage(): bool
+	{
+		return \CSite::InDir(self::DETAIL_PAGE_DIR) && self::isAvailable();
+	}
+
 	public static function isAvailable(): bool
 	{
 		if (!Feature::isBitrixGptBiConstructorEnabled())
@@ -38,15 +45,21 @@ final class BitrixGptChat
 	}
 
 	/**
-	 * Region-aware product name: "BitrixGPT" in CIS zones, "CoPilot" in the west.
+	 * Display name of the personal agent, owned by the ui module (region-aware: "BitrixGPT Agent" in CIS
+	 * zones, "CoPilot Agent" in the west). Empty without ui: the module keeps no name of its own.
 	 */
 	public static function getName(): string
 	{
 		if (!Loader::includeModule('ui'))
 		{
-			return 'BitrixGPT';
+			return '';
 		}
 
-		return (new CopilotNameService())->getCopilotName();
+		$service = new CopilotNameService();
+
+		// ui before 26.900.0 has no getAgentName; getCopilotName exists in every ui version
+		return method_exists($service, 'getAgentName')
+			? $service->getAgentName()
+			: $service->getCopilotName();
 	}
 }

@@ -1,0 +1,19 @@
+<?php
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_BUTTON_SCHEDULE'] = 'Жоспарлау';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_CLOSING_ALERT_DESCRIPTION'] = 'Хабарлама жоспарланбайды, енгізілген мәтін сақталмайды';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_CLOSING_ALERT_TITLE'] = 'Сақтаусыз шығу керек пе?';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_ERROR_ACCESS_DENIED'] = 'Бұл чатқа хабарламалар жіберуге құқықтар жеткіліксіз';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_ERROR_CHAT_LIMIT'] = 'Чатта барлық қатысушылардың жоспарланған хабарламалары мыңға жетті, өз хабарламаларыңыздың біразын жіберіңіз немесе жойыңыз';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_ERROR_CHAT_NOT_FOUND'] = 'Чат табылмады';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_ERROR_MESSAGE_TOO_LONG'] = 'Хабарлама мәтіні 20 000 таңбадан асып кетті';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_ERROR_NOT_FOUND'] = 'Бұл жоспарланған хабарлама әлдеқашан жіберілген немесе жойылған';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_ERROR_SEND_AT_OUT_OF_RANGE'] = 'Қазірден бастап 1 минут пен бір жыл аралығындағы уақытты таңдаңыз';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_MESSAGE_PLACEHOLDER'] = 'Хабарлама жазыңыз';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_PICKER_CONFIRM'] = 'Жоспарлау';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_PICKER_ITEM_IN_HOUR'] = '1 сағаттан кейін';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_PICKER_ITEM_TOMORROW'] = 'Ертең, #TIME#';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_PICKER_TITLE'] = 'Жіберу уақыты';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_SEND_AT_LABEL'] = 'Жіберу уақыты';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_TITLE'] = 'Жоспарланған хабарлама';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_TOAST_RESCHEDULED'] = 'Жіберу уақыты өзгертілді: #DATE#';
+$MESS['IMMOBILE_SCHEDULED_MESSAGE_SHEET_TOAST_SCHEDULED'] = 'Хабарлама жоспарланды: #DATE#';

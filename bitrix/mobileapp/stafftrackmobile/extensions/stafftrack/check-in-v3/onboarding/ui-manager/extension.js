@@ -9,6 +9,7 @@ jn.define('stafftrack/check-in-v3/onboarding/ui-manager', (require, exports, mod
 		ONBOARDING_TOURIST_EVENT,
 		EMPLOYEE_ONBOARDING_TOURIST_EVENT,
 		ONBOARDING_TYPE,
+		OnboardingRunResult,
 	} = require('stafftrack/check-in-v3/onboarding/const');
 	const { shouldShowOnboarding, loadOnboardingConfig } = require('stafftrack/check-in-v3/onboarding/api');
 	const { preloadOnboardingAssets } = require('stafftrack/check-in-v3/onboarding/utils');
@@ -53,7 +54,7 @@ jn.define('stafftrack/check-in-v3/onboarding/ui-manager', (require, exports, mod
 
 		/**
 		 * @public
-		 * @return {Promise<void>}
+		 * @return {Promise<OnboardingRunResultValue>}
 		 */
 		static async openInBackgroundIfNeeded()
 		{
@@ -72,13 +73,13 @@ jn.define('stafftrack/check-in-v3/onboarding/ui-manager', (require, exports, mod
 			{
 				console.error('OnboardingUIManager.openIfNeeded:', error);
 
-				return;
+				return OnboardingRunResult.UNKNOWN;
 			}
 
 			// a server "no" is not remembered: the marker is written by the tour component on an actual show
 			if (!shouldShow)
 			{
-				return;
+				return OnboardingRunResult.NOT_NEEDED;
 			}
 
 			let config = null;
@@ -90,7 +91,7 @@ jn.define('stafftrack/check-in-v3/onboarding/ui-manager', (require, exports, mod
 			{
 				console.error('OnboardingUIManager.openIfNeeded: loadOnboardingConfig failed', error);
 
-				return;
+				return OnboardingRunResult.UNKNOWN;
 			}
 
 			const isEmployee = config.type === ONBOARDING_TYPE.EMPLOYEE;
@@ -102,7 +103,7 @@ jn.define('stafftrack/check-in-v3/onboarding/ui-manager', (require, exports, mod
 
 			if (!isEmployee && isOnboardingRemembered)
 			{
-				return;
+				return OnboardingRunResult.NOT_NEEDED;
 			}
 
 			void preloadOnboardingAssets();
@@ -112,6 +113,8 @@ jn.define('stafftrack/check-in-v3/onboarding/ui-manager', (require, exports, mod
 				isWorkReportsEnabled: config.isWorkReportsEnabled,
 				canEnableFeatures: config.canEnableFeatures,
 			});
+
+			return OnboardingRunResult.QUEUED;
 		}
 	}
 

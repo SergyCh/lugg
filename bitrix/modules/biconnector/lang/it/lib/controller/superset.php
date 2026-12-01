@@ -10,3 +10,6 @@ $MESS["BICONNECTOR_CONTROLLER_SUPERSET_DELETE_LOCAL_ERROR_ONLY_BOX"] = "Questa a
 $MESS["BICONNECTOR_CONTROLLER_SUPERSET_DELETE_LOCAL_ERROR_RIGHTS"] = "Autorizzazioni insufficienti per eliminare il Generatore BI locale.";
 $MESS["BICONNECTOR_CONTROLLER_SUPERSET_LINK_ADDRESS_ERROR_ONLY_BOX"] = "Questa azione è disponibile solo nella versione on-premise di Bitrix24.";
 $MESS["BICONNECTOR_CONTROLLER_SUPERSET_LINK_ADDRESS_ERROR_RIGHTS"] = "Autorizzazioni insufficienti per associare l'indirizzo a Generatore BI.";
+$MESS["BICONNECTOR_CONTROLLER_SUPERSET_REBIND_ERROR_RIGHTS"] = "Autorizzazioni insufficienti per registrare Generatore BI.";
+$MESS["BICONNECTOR_CONTROLLER_SUPERSET_REBIND_NOT_REQUIRED"] = "Generatore BI non ha bisogno di essere registrato di nuovo con questo Bitrix24.";
+$MESS["BICONNECTOR_CONTROLLER_SUPERSET_REBIND_NO_KEY"] = "La chiave di accesso di Generatore BI non è stata trovata.";

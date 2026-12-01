@@ -12,6 +12,7 @@ import {
 import {
 	CatalogShareStateMachine,
 	CatalogShareViewState,
+	type CatalogShareSnapshot,
 	type CatalogShareViewStateValue,
 } from './catalog-share-state';
 import {
@@ -29,14 +30,21 @@ export type CatalogShareDialogStateValue = CatalogShareViewStateValue;
 
 export const CATALOG_SHARE_DIALOG_WIDTH = 588;
 
+export type CatalogShareDialogScreenValue = 'access' | 'publicLink';
+
+export const CatalogShareDialogScreen = Object.freeze({
+	Access: 'access',
+	PublicLink: 'publicLink',
+});
+
 export const CatalogShareDialogState = Object.freeze({
 	Loading: CatalogShareViewState.Loading,
-	Error: CatalogShareViewState.LoadError,
 	Ready: CatalogShareViewState.Audience,
 	Audience: CatalogShareViewState.Audience,
 	MemberDraft: CatalogShareViewState.MemberDraft,
 	SavingShare: CatalogShareViewState.SavingShare,
 	RefreshingLink: CatalogShareViewState.RefreshingLink,
+	LinkMissing: CatalogShareViewState.LinkMissing,
 	GeneratingDefaultLink: CatalogShareViewState.GeneratingDefaultLink,
 	LinkSettings: CatalogShareViewState.LinkSettings,
 	ConfirmAnonymousLink: CatalogShareViewState.ConfirmAnonymousLink,
@@ -55,6 +63,7 @@ type CatalogShareApi = {
 type CatalogShareDialogOptions = {
 	application: CatalogShareApplication,
 	trigger: HTMLElement,
+	screen?: CatalogShareDialogScreenValue,
 	api?: CatalogShareApi,
 	selectorFactory?: EntitySelectorFactory,
 	copyText?: (text: string) => Promise<boolean>,
@@ -74,6 +83,7 @@ export class CatalogShareDialog
 {
 	#application: CatalogShareApplication;
 	#trigger: HTMLElement;
+	#screen: CatalogShareDialogScreenValue;
 	#api: CatalogShareApi;
 	#machine: CatalogShareStateMachine;
 	#view: CatalogShareDialogView;
@@ -84,6 +94,8 @@ export class CatalogShareDialog
 	#request: Promise<void> | null = null;
 	#saveRequest: Promise<void> | null = null;
 	#linkRequest: Promise<void> | null = null;
+	#shareReloadRequest: Promise<void> | null = null;
+	#linkReloadRequest: Promise<void> | null = null;
 	#applicationLinkCopyRequest: Promise<void> | null = null;
 	#copyText: (text: string) => Promise<boolean>;
 	#now: () => Date;
@@ -94,6 +106,9 @@ export class CatalogShareDialog
 	{
 		this.#application = options.application;
 		this.#trigger = options.trigger;
+		this.#screen = options.screen === CatalogShareDialogScreen.PublicLink
+			? CatalogShareDialogScreen.PublicLink
+			: CatalogShareDialogScreen.Access;
 		this.#api = options.api ?? catalogShareApi;
 		this.#copyText = options.copyText ?? this.#copyToClipboard;
 		this.#now = options.now ?? (() => new Date());
@@ -103,24 +118,24 @@ export class CatalogShareDialog
 			selectorFactory: options.selectorFactory,
 			now: this.#now,
 			callbacks: {
-				onRetry: this.#handleRetry,
+				onRetryShare: this.#handleRetryShare,
+				onRetryLink: this.#handleRetryLink,
 				onSelectAudience: this.#handleSelectAudience,
 				onSetMembers: this.#handleSetMembers,
 				onSaveShare: this.#handleSaveShare,
 				onCopyApplicationLink: this.#handleCopyApplicationLink,
-				onOpenLinkSettings: this.#handleOpenLinkSettings,
-				onCloseLinkSettings: this.#handleCloseLinkSettings,
 				onSetLinkExpiryEnabled: this.#handleSetLinkExpiryEnabled,
 				onSetLinkExpiry: this.#handleSetLinkExpiry,
 				onSetLinkRequireB24Auth: this.#handleSetLinkRequireB24Auth,
 				onSaveAndCopyLink: this.#handleSaveAndCopyLink,
 				onRequestPortalLinkRevoke: this.#handleRequestPortalLinkRevoke,
+				onCreateLink: this.#handleCreateLink,
 			},
 		});
 
 		const rendering = this.#view.render(this.#machine.getSnapshot());
 		this.#dialog = new Dialog({
-			title: Loc.getMessage('VIBECODECONNECTOR_CATALOG_SHARE_TITLE'),
+			title: this.#getTitle(),
 			width: CATALOG_SHARE_DIALOG_WIDTH,
 			content: rendering.content,
 			leftButtons: rendering.leftButtons,
@@ -169,12 +184,7 @@ export class CatalogShareDialog
 		}
 
 		const status = this.#machine.getSnapshot().status;
-		if (status === CatalogShareViewState.LoadError)
-		{
-			this.#machine.retryLoading();
-			this.#render();
-		}
-		else if (status !== CatalogShareViewState.Loading)
+		if (status !== CatalogShareViewState.Loading)
 		{
 			if (!this.#machine.beginLoading())
 			{
@@ -183,40 +193,78 @@ export class CatalogShareDialog
 			this.#render();
 		}
 
-		const request = Promise.all([
-			this.#api.getShare(this.#application.id),
-			this.#api.getLink(this.#application.id),
-		])
-			.then(([share, linkState]) => {
-				if (this.#destroyed)
-				{
-					return;
-				}
-
-				this.#machine.completeLoading(share, linkState);
-				this.#syncDraft();
-				this.#render();
-			})
-			.catch((error) => {
-				if (this.#destroyed)
-				{
-					return;
-				}
-
-				this.#machine.failLoading(this.#getErrorCode(error));
-				this.#render();
-			})
-			.finally(() => {
-				if (this.#request === request)
-				{
-					this.#request = null;
-				}
-			})
-		;
+		const load = this.#isPublicLinkScreen() ? this.#loadPublicLink() : this.#loadAccess();
+		const request = load.finally(() => {
+			if (this.#request === request)
+			{
+				this.#request = null;
+			}
+		});
 
 		this.#request = request;
 
 		return request;
+	}
+
+	#loadAccess(): Promise<void>
+	{
+		return Promise.all([
+			this.#api.getShare(this.#application.id).then(
+				(share) => ({ value: share, errorCode: null }),
+				(error) => ({ value: null, errorCode: this.#getErrorCode(error) }),
+			),
+			this.#api.getLink(this.#application.id).then(
+				(linkState) => ({ value: linkState, errorCode: null }),
+				(error) => ({ value: null, errorCode: this.#getErrorCode(error) }),
+			),
+		])
+			.then(([shareResult, linkResult]) => {
+				if (this.#destroyed)
+				{
+					return;
+				}
+
+				this.#machine.settleLoading({
+					share: shareResult.value,
+					shareErrorCode: shareResult.errorCode,
+					linkState: linkResult.value,
+					linkErrorCode: linkResult.errorCode,
+				});
+				this.#syncDraft();
+				this.#render();
+			})
+		;
+	}
+
+	#loadPublicLink(): Promise<void>
+	{
+		return Promise.resolve(this.#api.getLink(this.#application.id))
+			.then(
+				(linkState) => ({ value: linkState, errorCode: null }),
+				(error) => ({ value: null, errorCode: this.#getErrorCode(error) }),
+			)
+			.then((linkResult) => {
+				if (this.#destroyed)
+				{
+					return;
+				}
+
+				this.#machine.settlePublicLinkLoading(linkResult.value, linkResult.errorCode, this.#now());
+				this.#render();
+			})
+		;
+	}
+
+	#isPublicLinkScreen(): boolean
+	{
+		return this.#screen === CatalogShareDialogScreen.PublicLink;
+	}
+
+	#getTitle(): string
+	{
+		return Loc.getMessage(this.#isPublicLinkScreen()
+			? 'VIBECODECONNECTOR_CATALOG_SHARE_LINK_TITLE'
+			: 'VIBECODECONNECTOR_CATALOG_ACCESS_TITLE');
 	}
 
 	getState(): CatalogShareDialogStateValue
@@ -234,9 +282,104 @@ export class CatalogShareDialog
 		this.#release(true);
 	}
 
-	#handleRetry = (): void => {
-		void this.refresh();
+	#handleRetryShare = (): void => {
+		if (this.#shareReloadRequest !== null || this.#destroyed || !this.#machine.beginShareReload())
+		{
+			return;
+		}
+
+		this.#render();
+		const request = this.#reloadShare();
+		this.#shareReloadRequest = request;
+		void request.finally(() => {
+			if (this.#shareReloadRequest === request)
+			{
+				this.#shareReloadRequest = null;
+			}
+		});
+
+		if (this.#machine.getSnapshot().linkErrorCode !== null)
+		{
+			this.#handleRetryLink();
+		}
 	};
+
+	async #reloadShare(): Promise<void>
+	{
+		try
+		{
+			const share = await this.#api.getShare(this.#application.id);
+			if (this.#destroyed)
+			{
+				return;
+			}
+
+			this.#machine.completeShareReload(share);
+		}
+		catch (error)
+		{
+			if (this.#destroyed)
+			{
+				return;
+			}
+
+			this.#machine.failShareReload(this.#getErrorCode(error));
+		}
+
+		this.#syncDraft();
+		this.#render();
+	}
+
+	#handleRetryLink = (): void => {
+		if (this.#isPublicLinkScreen())
+		{
+			void this.refresh();
+
+			return;
+		}
+
+		if (this.#linkReloadRequest !== null || this.#destroyed || !this.#machine.beginLinkReload())
+		{
+			return;
+		}
+
+		this.#render();
+		const request = this.#reloadLink();
+		this.#linkReloadRequest = request;
+		void request.finally(() => {
+			if (this.#linkReloadRequest === request)
+			{
+				this.#linkReloadRequest = null;
+			}
+		});
+	};
+
+	async #reloadLink(): Promise<void>
+	{
+		try
+		{
+			const linkState = await this.#api.getLink(this.#application.id);
+			if (this.#destroyed)
+			{
+				return;
+			}
+
+			this.#machine.completeLinkReload(linkState);
+		}
+		catch (error)
+		{
+			if (this.#destroyed)
+			{
+				return;
+			}
+
+			this.#machine.failLinkReload(this.#getErrorCode(error));
+		}
+
+		this.#syncDraft();
+		this.#render();
+		this.#showLinkRevokeConfirmation();
+	}
 
 	#handleSelectAudience = (audience: AudienceValue): void => {
 		if (this.#machine.selectAudience(audience))
@@ -247,24 +390,71 @@ export class CatalogShareDialog
 			return;
 		}
 
-		const pendingAudience = this.#machine.getSnapshot().pendingAudience;
-		if (pendingAudience !== null)
+		this.#showLinkRevokeConfirmation();
+	};
+
+	#showLinkRevokeConfirmation(): void
+	{
+		const snapshot = this.#machine.getSnapshot();
+		if (snapshot.pendingAudience !== null)
 		{
-			const title = pendingAudience === Audience.Authenticated
-				? Loc.getMessage('VIBECODECONNECTOR_CATALOG_SHARE_CONFIRM_AUTHENTICATED_TITLE')
-				: Loc.getMessage('VIBECODECONNECTOR_CATALOG_SHARE_CONFIRM_PUBLIC_TITLE');
-			const description = pendingAudience === Audience.Authenticated
-				? Loc.getMessage('VIBECODECONNECTOR_CATALOG_SHARE_CONFIRM_AUTHENTICATED_DESCRIPTION')
-				: Loc.getMessage('VIBECODECONNECTOR_CATALOG_SHARE_CONFIRM_PUBLIC_DESCRIPTION');
+			const { title, description } = this.#getPendingAudienceConfirmationTexts(snapshot);
 			this.#showConfirmation({
 				title,
 				description,
-				confirmText: Loc.getMessage('VIBECODECONNECTOR_CATALOG_SHARE_CONFIRM_GLOBAL_BUTTON'),
+				confirmText: snapshot.pendingAudienceAddsCompanyToChat
+					? Loc.getMessage('VIBECODECONNECTOR_CATALOG_SHARE_CONFIRM_APP_CHAT_BUTTON')
+					: Loc.getMessage('VIBECODECONNECTOR_CATALOG_SHARE_CONFIRM_GLOBAL_BUTTON'),
 				onConfirm: this.#handleConfirmLinkRevoke,
 				onCancel: this.#handleCancelLinkRevoke,
 			});
 		}
-	};
+	}
+
+	#getPendingAudienceConfirmationTexts(
+		snapshot: CatalogShareSnapshot,
+	): { title: string, description: string }
+	{
+		const addsCompanyToChat = snapshot.pendingAudienceAddsCompanyToChat;
+		const revokesLink = snapshot.pendingAudienceRevokesLink;
+
+		if (snapshot.pendingAudience === Audience.Portal)
+		{
+			return {
+				title: Loc.getMessage('VIBECODECONNECTOR_CATALOG_SHARE_CONFIRM_PORTAL_TITLE'),
+				description: Loc.getMessage('VIBECODECONNECTOR_CATALOG_SHARE_CONFIRM_PORTAL_DESCRIPTION'),
+			};
+		}
+
+		if (snapshot.pendingAudience === Audience.Authenticated)
+		{
+			let description = Loc.getMessage('VIBECODECONNECTOR_CATALOG_SHARE_CONFIRM_AUTHENTICATED_DESCRIPTION');
+			if (addsCompanyToChat)
+			{
+				description = revokesLink
+					? Loc.getMessage('VIBECODECONNECTOR_CATALOG_SHARE_CONFIRM_AUTHENTICATED_APP_CHAT_LINK_DESCRIPTION')
+					: Loc.getMessage('VIBECODECONNECTOR_CATALOG_SHARE_CONFIRM_AUTHENTICATED_APP_CHAT_DESCRIPTION');
+			}
+
+			return {
+				title: Loc.getMessage('VIBECODECONNECTOR_CATALOG_SHARE_CONFIRM_AUTHENTICATED_TITLE'),
+				description,
+			};
+		}
+
+		let description = Loc.getMessage('VIBECODECONNECTOR_CATALOG_SHARE_CONFIRM_PUBLIC_DESCRIPTION');
+		if (addsCompanyToChat)
+		{
+			description = revokesLink
+				? Loc.getMessage('VIBECODECONNECTOR_CATALOG_SHARE_CONFIRM_PUBLIC_APP_CHAT_LINK_DESCRIPTION')
+				: Loc.getMessage('VIBECODECONNECTOR_CATALOG_SHARE_CONFIRM_PUBLIC_APP_CHAT_DESCRIPTION');
+		}
+
+		return {
+			title: Loc.getMessage('VIBECODECONNECTOR_CATALOG_SHARE_CONFIRM_PUBLIC_TITLE'),
+			description,
+		};
+	}
 
 	#handleConfirmLinkRevoke = (): void => {
 		if (this.#machine.confirmLinkRevoke())
@@ -394,24 +584,6 @@ export class CatalogShareDialog
 		});
 	}
 
-	#handleOpenLinkSettings = (): void => {
-		if (this.#machine.openLinkSettings(this.#now()))
-		{
-			this.#render();
-			if (this.#machine.getSnapshot().status === CatalogShareViewState.GeneratingDefaultLink)
-			{
-				this.#startDefaultLinkGeneration();
-			}
-		}
-	};
-
-	#handleCloseLinkSettings = (): void => {
-		if (this.#machine.closeLinkSettings())
-		{
-			this.#render();
-		}
-	};
-
 	#handleSetLinkExpiry = (expiresAt: Date): void => {
 		if (this.#machine.setLinkExpiry(expiresAt))
 		{
@@ -468,7 +640,7 @@ export class CatalogShareDialog
 			}
 
 			this.#render();
-			this.#startLinkRequest(payload, true, false);
+			this.#startLinkRequest(payload, true);
 		}
 		catch (error)
 		{
@@ -487,7 +659,7 @@ export class CatalogShareDialog
 		{
 			const payload = this.#machine.confirmAnonymousLinkSave(this.#now());
 			this.#render();
-			this.#startLinkRequest(payload, true, false);
+			this.#startLinkRequest(payload, true);
 		}
 		catch (error)
 		{
@@ -530,7 +702,7 @@ export class CatalogShareDialog
 		{
 			const payload = this.#machine.confirmPortalLinkRevoke();
 			this.#render();
-			this.#startLinkRequest(payload, false, true);
+			this.#startLinkRequest(payload, false);
 		}
 		catch (error)
 		{
@@ -628,13 +800,9 @@ export class CatalogShareDialog
 		return true;
 	}
 
-	#startLinkRequest(
-		payload: SetCatalogLinkPayload,
-		copyAfterSave: boolean,
-		returnToAudience: boolean,
-	): void
+	#startLinkRequest(payload: SetCatalogLinkPayload, copyAfterSave: boolean): void
 	{
-		const request = this.#saveLink(payload, copyAfterSave, returnToAudience);
+		const request = this.#saveLink(payload, copyAfterSave);
 		this.#linkRequest = request;
 		void request.finally(() => {
 			if (this.#linkRequest === request)
@@ -644,11 +812,7 @@ export class CatalogShareDialog
 		});
 	}
 
-	async #saveLink(
-		payload: SetCatalogLinkPayload,
-		copyAfterSave: boolean,
-		returnToAudience: boolean,
-	): Promise<void>
+	async #saveLink(payload: SetCatalogLinkPayload, copyAfterSave: boolean): Promise<void>
 	{
 		try
 		{
@@ -659,10 +823,6 @@ export class CatalogShareDialog
 			}
 
 			this.#machine.completeLinkSave(linkState);
-			if (returnToAudience)
-			{
-				this.#machine.closeLinkSettings();
-			}
 			this.#syncDraft();
 			if (copyAfterSave && linkState.link !== null)
 			{
@@ -708,31 +868,32 @@ export class CatalogShareDialog
 		}
 	}
 
-	#startDefaultLinkGeneration(): void
-	{
+	#handleCreateLink = (): void => {
 		if (this.#linkRequest !== null || this.#destroyed)
 		{
 			return;
 		}
 
+		let payload: SetCatalogLinkPayload | null = null;
 		try
 		{
-			const payload = this.#machine.prepareDefaultLinkGeneration(this.#now());
-			const request = this.#generateDefaultLink(payload);
-			this.#linkRequest = request;
-			void request.finally(() => {
-				if (this.#linkRequest === request)
-				{
-					this.#linkRequest = null;
-				}
-			});
+			payload = this.#machine.beginDefaultLinkGeneration(this.#now());
 		}
-		catch (error)
+		catch
 		{
-			this.#machine.failDefaultLinkGeneration(this.#getErrorCode(error));
-			this.#render();
+			return;
 		}
-	}
+
+		this.#render();
+		const request = this.#generateDefaultLink(payload);
+		this.#linkRequest = request;
+		void request.finally(() => {
+			if (this.#linkRequest === request)
+			{
+				this.#linkRequest = null;
+			}
+		});
+	};
 
 	async #generateDefaultLink(payload: SetCatalogLinkPayload): Promise<void>
 	{
@@ -885,16 +1046,7 @@ export class CatalogShareDialog
 
 		const snapshot = this.#machine.getSnapshot();
 		const rendering = this.#view.render(snapshot);
-		const linkStatuses = new Set([
-			CatalogShareViewState.GeneratingDefaultLink,
-			CatalogShareViewState.LinkSettings,
-			CatalogShareViewState.ConfirmAnonymousLink,
-			CatalogShareViewState.ConfirmPortalLinkRevoke,
-			CatalogShareViewState.SavingLink,
-		]);
-		this.#dialog.setTitle(Loc.getMessage(linkStatuses.has(snapshot.status)
-			? 'VIBECODECONNECTOR_CATALOG_SHARE_LINK_TITLE'
-			: 'VIBECODECONNECTOR_CATALOG_SHARE_TITLE'));
+		this.#dialog.setTitle(this.#getTitle());
 		this.#dialog.setContent(rendering.content);
 		this.#dialog.setLeftButtons(rendering.leftButtons);
 		this.#dialog.setRightButtons(rendering.rightButtons);
@@ -936,6 +1088,8 @@ export class CatalogShareDialog
 		this.#request = null;
 		this.#saveRequest = null;
 		this.#linkRequest = null;
+		this.#shareReloadRequest = null;
+		this.#linkReloadRequest = null;
 		this.#applicationLinkCopyRequest = null;
 		this.#view.destroy();
 

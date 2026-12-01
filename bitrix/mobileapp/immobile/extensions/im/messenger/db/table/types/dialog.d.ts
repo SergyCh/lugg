@@ -24,6 +24,7 @@ declare type DialogStoredData = {
 	entityId: string,
 	entityLink: {
 		type?: string,
+		id?: string,
 		url?: string,
 	},
 	dateCreate: Date | null,
@@ -37,6 +38,8 @@ declare type DialogStoredData = {
 	textFieldEnabled: boolean,
 	backgroundId: string,
 	containsCollaber: boolean,
+	canHaveThreads: boolean,
+	threadsEnabled: boolean,
 };
 
 declare type DialoguesFilter = {

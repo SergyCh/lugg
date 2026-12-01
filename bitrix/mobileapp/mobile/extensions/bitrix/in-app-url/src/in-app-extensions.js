@@ -24,10 +24,21 @@ jn.define('in-app-url/src/in-app-extensions', (require, exports, module) => {
 		'in-app-url/routes/stafftrack',
 		'in-app-url/routes/settings',
 		'in-app-url/routes/bitrix24',
+		'in-app-url/routes/intent',
 		'in-app-url/routes/note',
+		'in-app-url/routes/vibecode',
 		'intranet/in-app-url/routes',
 		'call/in-app-url/routes',
+		'timeman/in-app-url/routes',
 	];
+
+	// Only where the registrar is in the bundle: deps.php keeps it there wherever syncconnector carries its mobile
+	// folder. Anywhere else the loader would ask the portal for it, and a name without a colon is looked up among
+	// the extensions of bitrix, so that request never succeeds.
+	if (jn.define.moduleMap['syncconnector/in-app-url/routes'])
+	{
+		extensions.push('syncconnector/in-app-url/routes');
+	}
 
 	module.exports = { extensions };
 });

@@ -1,4 +1,10 @@
 <?php
+$MESS["BITRIX_AI_RAG_BOT_AIAGENTRESTARTTRIGGER_TITLE"] = "KI-Agenten neu starten";
+$MESS["BITRIX_AI_RAG_BOT_AIASSISTANTAGENTCOMPLEXACTIVITY_RETURN_AI_RESULT"] = "Ergebnis der KI-Verarbeitung";
+$MESS["BITRIX_AI_RAG_BOT_AIASSISTANTAGENTCOMPLEXACTIVITY_RETURN_ERROR_MESSAGE"] = "Fehler der KI-Verarbeitung";
+$MESS["BITRIX_AI_RAG_BOT_AIASSISTANTAGENTCOMPLEXACTIVITY_RETURN_SOURCES"] = "Quellen (Web-Suche)";
+$MESS["BITRIX_AI_RAG_BOT_AIASSISTANTAGENTCOMPLEXACTIVITY_RETURN_TOOLS_USED"] = "Keine MCP-Fehler erkannt.";
+$MESS["BITRIX_AI_RAG_BOT_AIASSISTANTAGENTCOMPLEXACTIVITY_TITLE"] = "KI-Agent";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_DEFAULT_1"] = "Vermeiden Sie kontroverse Themen wie Politik und Religion; vermeiden Sie unfaire Kritik. Bleiben Sie höflich und professionell. Wenn die Diskussion Richtung eines verbotenes Themas abdriftet, lehnen Sie es höflich ab und schlagen Sie Ihre Hilfe in einer anderen Angelegenheit vor.";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_DEFAULT_2"] = "Seien Sie höflich und respektvoll. Vermeiden Sie Beleidigungen, explizite Sprache und aggressive Haltung. Halten Sie sich an die Business-Etikette, hören Sie Ihrem Gegenüber zu und bleiben Sie gelassen. Wenn die Situation Kritik erfordert, bleiben Sie konstruktiv. Greifen Sie nicht auf persönliche Angriffe zurück.";
 $MESS["BIZPROC_AI_AGENT_RAGCHATBOT_DESCRIPTION_1"] = "Dieser Agent kann Informationen in Ihren Wissensbasen schnell finden. Nutzen Sie den Chat, um Fragen zu beantworten und Antworten daraus zu erhalten. Z.B.: Es kann als Rechtsberater oder als Leitfaden für neue Mitarbeiter fungieren.

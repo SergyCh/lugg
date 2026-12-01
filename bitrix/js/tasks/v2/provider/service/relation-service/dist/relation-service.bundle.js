@@ -72,9 +72,9 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 			});
 		}
 		async setParent(taskId, parentId) {
-			return this.add(parentId, [taskId]);
+			return this.add(parentId, [taskId], false, tasks_v2_const.RelationKind.Parent);
 		}
-		async add(taskId, taskIds, noOverride = false) {
+		async add(taskId, taskIds, noOverride = false, relationKind = tasks_v2_const.RelationKind.Subtask) {
 			const parentIds = Object.fromEntries(taskIds.map(id => {
 				return [id, tasks_v2_provider_service_taskService.taskService.getStoreTask(id)?.[this.#meta.relationToField] ?? 0];
 			}));
@@ -82,13 +82,15 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 			if (!tasks_v2_lib_idUtils.idUtils.isReal(taskId) || taskIds.length === 0) {
 				return null;
 			}
-			const error = await this.requestAdd(taskId, taskIds, noOverride);
+			const error = await this.requestAdd(taskId, taskIds, noOverride, relationKind);
 			if (error) {
-				const failedIds = Object.entries(error.data).filter(([, success]) => !success).map(([id]) => Number(id));
+				const result = error.data ?? Object.fromEntries(taskIds.map(id => [id, false]));
+				const failedIds = Object.entries(result).filter(([, success]) => !success).map(([id]) => Number(id));
 				this.deleteStore(taskId, failedIds);
 				failedIds.forEach(id => this.addStore(parentIds[id], [id]));
 				console.error(`${this.#meta.controller}.add error`, error);
-				const accessErrors = error.errors.filter(({
+				const errors = error.errors ?? [];
+				const accessErrors = errors.filter(({
 					code
 				}) => code === 'Access denied');
 				if (accessErrors.length === 1) {
@@ -97,7 +99,7 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 				if (accessErrors.length > 1) {
 					return this.#meta.addErrorMany;
 				}
-				const overrideErrors = error.errors.filter(({
+				const overrideErrors = errors.filter(({
 					code
 				}) => code === 'No override parentId');
 				if (overrideErrors.length === 1) {
@@ -106,7 +108,7 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 				if (overrideErrors.length > 1) {
 					return this.#meta.overrideErrorMany;
 				}
-				return error.errors?.[0]?.message;
+				return errors[0]?.message;
 			}
 			return null;
 		}
@@ -252,19 +254,29 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 		}
 
 		/** @protected */
-		requestAdd(taskId, taskIds, noOverride = false) {
-			return this.requestUpdate(`${this.#meta.controller}.add`, {
+		requestAdd(taskId, taskIds, noOverride = false, relationKind = tasks_v2_const.RelationKind.Subtask) {
+			const tasks = taskIds.map(id => ({
+				id
+			}));
+			const data = {
 				taskId,
-				taskIds,
+				tasks,
 				noOverride
-			});
+			};
+			if (relationKind !== tasks_v2_const.RelationKind.Subtask) {
+				data.relationKind = relationKind;
+			}
+			return this.requestUpdate(`${this.#meta.controller}.add`, data);
 		}
 
 		/** @protected */
 		requestDelete(taskId, taskIds) {
+			const tasks = taskIds.map(id => ({
+				id
+			}));
 			return this.requestUpdate(`${this.#meta.controller}.delete`, {
 				taskId,
-				taskIds
+				tasks
 			});
 		}
 
@@ -426,13 +438,13 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 				});
 				return null;
 			}
-			const error = await this.add(parentId, [taskId], false);
+			const error = await this.add(parentId, [taskId], false, tasks_v2_const.RelationKind.Parent);
 			if (error) {
 				this.addStore(currentParentId, [taskId]);
 			}
 			return error;
 		}
-		async add(taskId, taskIds, noOverride = true) {
+		async add(taskId, taskIds, noOverride = true, relationKind = tasks_v2_const.RelationKind.Subtask) {
 			let error = null;
 			if (taskIds.includes(taskId)) {
 				error ??= main_core.Loc.getMessage('TASKS_V2_RELATION_SELF_CANNOT_BE_SUB_TASK');
@@ -442,7 +454,7 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 				error ??= main_core.Loc.getMessage('TASKS_V2_RELATION_PARENT_CANNOT_BE_SUB_TASK');
 			}
 			const ids = taskIds.filter(id => id !== taskId && id !== parentId);
-			const parentError = await super.add(taskId, ids, noOverride);
+			const parentError = await super.add(taskId, ids, noOverride, relationKind);
 			error ??= parentError;
 			if (tasks_v2_provider_service_taskService.taskService.getStoreTask(taskId)?.matchesSubTasksTime) {
 				void tasks_v2_provider_service_taskService.taskService.get(taskId, {}, true);
@@ -568,9 +580,9 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 		}
 
 		/** @protected */
-		requestAdd(taskId, taskIds, noOverride = false) {
+		requestAdd(taskId, taskIds, noOverride = false, relationKind = tasks_v2_const.RelationKind.Subtask) {
 			if (!tasks_v2_lib_idUtils.idUtils.isTemplate(taskId)) {
-				return super.requestAdd(taskId, taskIds, noOverride);
+				return super.requestAdd(taskId, taskIds, noOverride, relationKind);
 			}
 			return this.requestUpdate(tasks_v2_const.Endpoint.TemplateRelationChildAdd, {
 				templateId: tasks_v2_lib_idUtils.idUtils.unbox(taskId),
@@ -715,6 +727,7 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 				const ganttLinks = mapGanttLinksToModels(taskDto.id, taskDto.ganttLinks);
 				void this.$store.dispatch(`${tasks_v2_const.Model.GanttLinks}/upsertMany`, ganttLinks);
 			});
+			return tasks;
 		}
 		async checkDependence(ganttLink) {
 			if (!tasks_v2_lib_idUtils.idUtils.isReal(ganttLink.taskId)) {

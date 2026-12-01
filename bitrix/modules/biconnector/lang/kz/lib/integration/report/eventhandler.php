@@ -1,5 +1,5 @@
 <?php
-$MESS["BIC_CRM_BUTTON_ORDER"] = "Ендіруге тапсырыс беру";
+$MESS["BIC_CRM_BUTTON_ORDER"] = "Енгізуге тапсырыс беру";
 $MESS["BIC_CRM_MENU_CONNECT"] = "Қосылу";
 $MESS["BIC_CRM_MENU_DASHBOARD_MANAGE"] = "Есептерді басқару";
 $MESS["BIC_CRM_MENU_GOOGLE"] = "Google Looker Studio";

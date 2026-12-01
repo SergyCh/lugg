@@ -1,0 +1,5 @@
+<?php
+$MESS["CRM_LOG_MESSAGE_BIZPROC_TASK_COMPLETED"] = "Бизнес-процестің тапсырмасы";
+$MESS["CRM_LOG_MESSAGE_BIZPROC_TASK_COMPLETED_STATUS"] = "Орындалды";
+$MESS['CRM_LOG_MESSAGE_BIZPROC_TASK_COMPLETED_STATUS_AUTO_NO'] = 'Автоматты түрде қабылданбады';
+$MESS['CRM_LOG_MESSAGE_BIZPROC_TASK_COMPLETED_STATUS_AUTO_YES'] = 'Автоматты түрде келісілді';

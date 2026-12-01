@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["STAT_404"] = "(erreur 404)";
 $MESS["STAT_ADD"] = "Ajouter";
 $MESS["STAT_BASE_CURRENCY"] = "Devise de référence : ";
@@ -37,12 +37,6 @@ $MESS["STAT_LIST_TITLE"] = "Liste des moteurs de recherche";
 $MESS["STAT_MIN"] = "min.";
 $MESS["STAT_MODULE_TITLE"] = "Statistique";
 $MESS["STAT_MONTH_1"] = "Janvier";
-$MESS["STAT_MONTH_10"] = "Octobre";
-$MESS["STAT_MONTH_10_S"] = "Octobre";
-$MESS["STAT_MONTH_11"] = "Novembre";
-$MESS["STAT_MONTH_11_S"] = "Novembre";
-$MESS["STAT_MONTH_12"] = "Décembre";
-$MESS["STAT_MONTH_12_S"] = "Décembre";
 $MESS["STAT_MONTH_1_S"] = "Japon";
 $MESS["STAT_MONTH_2"] = "Février";
 $MESS["STAT_MONTH_2_S"] = "Février";
@@ -60,6 +54,12 @@ $MESS["STAT_MONTH_8"] = "Août";
 $MESS["STAT_MONTH_8_S"] = "Août";
 $MESS["STAT_MONTH_9"] = "Septembre";
 $MESS["STAT_MONTH_9_S"] = "Septembre";
+$MESS["STAT_MONTH_10"] = "Octobre";
+$MESS["STAT_MONTH_10_S"] = "Octobre";
+$MESS["STAT_MONTH_11"] = "Novembre";
+$MESS["STAT_MONTH_11_S"] = "Novembre";
+$MESS["STAT_MONTH_12"] = "Décembre";
+$MESS["STAT_MONTH_12_S"] = "Décembre";
 $MESS["STAT_NEW_INDEXES_INSTALL"] = "Suivez ce lien et cliquez sur le bouton Exécuter.";
 $MESS["STAT_NEW_INDEXES_NOT_INSTALLED"] = "Attention ! La dernière mise à jour du module 'Statistiques' exige la création de nouveaux index.";
 $MESS["STAT_NO"] = "non";
@@ -71,8 +71,8 @@ $MESS["STAT_RESET"] = "Annuler";
 $MESS["STAT_SEARCHER_LIST_OPEN"] = "Voir les résultats des moteurs de recherche";
 $MESS["STAT_SEC"] = "(sec.)";
 $MESS["STAT_SEPARATED"] = "graphiques séparés";
-$MESS["STAT_SHOW_LINK"] = "sommes de données sur tous les évènements";
-$MESS["STAT_SHOW_LIST"] = "en détails pour chaque type d'évènement";
+$MESS["STAT_SHOW_LINK"] = "sommes de données sur tous les événements";
+$MESS["STAT_SHOW_LIST"] = "en détails pour chaque type d'événement";
 $MESS["STAT_SITE"] = "Site";
 $MESS["STAT_STOP"] = "stop-liste";
 $MESS["STAT_STOPED"] = "arrêter";
@@ -94,4 +94,3 @@ $MESS["STAT_WEEKDAY_5_S"] = "Ven";
 $MESS["STAT_WEEKDAY_6"] = "Samedi";
 $MESS["STAT_WEEKDAY_6_S"] = "Sam";
 $MESS["STAT_YES"] = "oui";
-?>

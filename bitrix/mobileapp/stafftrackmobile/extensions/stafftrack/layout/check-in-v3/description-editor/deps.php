@@ -21,9 +21,10 @@ return [
 		'ui-system/typography/text',
 		'utils/file',
 		'utils/function',
-		'utils/page-manager',
+		'utils/page-manager', // @keep
 		'utils/test',
 		'utils/validation',
+		'stafftrack:layout/check-in-v3/description-limit',
 	],
 	'bundle' => [
 		'./src/description-input',

@@ -76,6 +76,7 @@ export const RecoveryCodes = {
 		<form ref="authForm" name="form_auth" method="post" target="_top" :action="authUrl">
 			<input type="hidden" name="AUTH_FORM" value="Y" />
 			<input type="hidden" name="TYPE" value="OTP"/>
+			<input type="hidden" name="OTP_AUTHENTICATION_METHOD" value="recoveryCodes"/>
 			<input type="hidden" name="USER_OTP" :value="recoveryCode"/>
 			<input type="hidden" name="CURRENT_STEP" value="recoveryCodes"/>
 			<input type="hidden" name="sessid" :value="this.$Bitrix.Loc.getMessage('bitrix_sessid')"/>
@@ -101,7 +102,7 @@ export const RecoveryCodes = {
 						@code-complete="onRecoveryCodeComplete"
 					></RecoveryCodeInput>
 					<div class="intranet-otp-error-block" v-html="errorMessage"></div>
-	
+
 					<button
 						class="intranet-text-btn intranet-text-btn__reg ui-btn ui-btn-lg ui-btn-success --wide"
 						type="submit"
@@ -114,7 +115,7 @@ export const RecoveryCodes = {
 					</button>
 				</div>
 			</div>	
-			
+
 			<template v-if="captchaCode">
 				<captcha
 					v-show="isCaptchaBlockVisible"

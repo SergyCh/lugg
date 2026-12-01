@@ -57,6 +57,8 @@ final class CCrmEntityProductListComponent
 	private const PREFIX_MEASURE_INDEX = 'measure_';
 	private const NEW_ROW_ID_PREFIX = 'n';
 	private const PRODUCT_ICON_URL = '/bitrix/images/crm/grid_icons/product.svg';
+	private const ROW_STORE_STATE_MISSING = 'missing';
+	private const ROW_STORE_STATE_INACTIVE = 'inactive';
 
 	/** @var Main\Grid\Options $gridConfig */
 	protected $gridConfig;
@@ -89,6 +91,12 @@ final class CCrmEntityProductListComponent
 	protected array $measures = [];
 	protected array $stores = [];
 	protected array $allowedStores = [];
+	/** @var array<int, string> $rowStoreStates store id => state of a row store that is out of $stores */
+	protected array $rowStoreStates = [];
+	/** @var array<int, string> $inactiveRowStoreTitles */
+	private array $inactiveRowStoreTitles = [];
+	/** @var int $rowDefaultStoreId the store a row without a store stands on */
+	private int $rowDefaultStoreId = 0;
 	protected array $productVatList = [];
 	protected array $discountTypes = [];
 	protected int $newRowCounter = 0;
@@ -673,6 +681,7 @@ final class CCrmEntityProductListComponent
 		$this->defaultSettings['PAGE_SIZES'] = [5, 10, 20, 50, 100];
 		$this->defaultSettings['NEW_ROW_POSITION'] = CUserOptions::GetOption('crm.entity.product.list', 'new.row.position', 'top');
 		$this->defaultSettings['SHOW_PRODUCT_IMAGES'] = CUserOptions::GetOption('crm.entity.product.list', 'show.product.images', 'Y');
+		$this->defaultSettings['SHOW_TAX_NAME'] = CUserOptions::GetOption('crm.entity.product.list', 'show.tax.name', 'N');
 		$this->defaultSettings['ALLOW_CATALOG_PRICE_EDIT'] = true;
 		$this->defaultSettings['ALLOW_DISCOUNT_CHANGE'] = true;
 		$this->defaultSettings['ALLOW_RESERVATION'] = false;
@@ -729,6 +738,7 @@ final class CCrmEntityProductListComponent
 				'AJAX_ID',
 				'NEW_ROW_POSITION',
 				'SHOW_PRODUCT_IMAGES',
+				'SHOW_TAX_NAME',
 			],
 		];
 		foreach ($paramsList as $entity => $list)
@@ -850,6 +860,131 @@ final class CCrmEntityProductListComponent
 	}
 
 	/**
+	 * Classifies the stores of the rows that are not offered for selection.
+	 * A store without the view right gets no state: the row stays restricted.
+	 *
+	 * @return void
+	 */
+	protected function loadRowStoreStates(): void
+	{
+		$this->rowStoreStates = [];
+		$this->inactiveRowStoreTitles = [];
+		$this->rowDefaultStoreId = (int)$this->getDefaultStoreId();
+
+		// Not offered for selection, the default store of the catalog is classified like any row store.
+		$catalogDefaultStoreId = 0;
+		if ($this->rowDefaultStoreId <= 0)
+		{
+			$catalogDefaultStoreId = (int)StoreTable::getDefaultStoreId();
+		}
+
+		$storeIds = [];
+		foreach ($this->rows as $row)
+		{
+			$storeId = (int)($row['STORE_ID'] ?? 0);
+			if ($storeId <= 0)
+			{
+				$storeId = $catalogDefaultStoreId;
+			}
+			if ($storeId > 0 && !isset($this->stores[$storeId]))
+			{
+				$storeIds[$storeId] = $storeId;
+			}
+		}
+
+		if (empty($storeIds))
+		{
+			return;
+		}
+
+		$existingStoreIds = [];
+		$storeIterator = StoreTable::getList([
+			'select' => ['ID'],
+			'filter' => ['@ID' => array_values($storeIds)],
+		]);
+		while ($store = $storeIterator->fetch())
+		{
+			$existingStoreIds[(int)$store['ID']] = (int)$store['ID'];
+		}
+
+		foreach ($storeIds as $storeId)
+		{
+			if (!isset($existingStoreIds[$storeId]))
+			{
+				$this->rowStoreStates[$storeId] = self::ROW_STORE_STATE_MISSING;
+			}
+		}
+
+		if (!empty($existingStoreIds))
+		{
+			$this->loadInactiveRowStoreStates($existingStoreIds);
+		}
+
+		// A default store without the view right gets no state: such a row stays without a store, as before.
+		if ($catalogDefaultStoreId > 0 && isset($this->rowStoreStates[$catalogDefaultStoreId]))
+		{
+			$this->rowDefaultStoreId = $catalogDefaultStoreId;
+		}
+	}
+
+	/**
+	 * @param int[] $existingStoreIds
+	 * @return void
+	 */
+	private function loadInactiveRowStoreStates(array $existingStoreIds): void
+	{
+		$filter = [
+			'@ID' => array_values($existingStoreIds),
+			'=ACTIVE' => 'N',
+		];
+		$accessFilter = AccessController::getCurrent()->getEntityFilter(
+			ActionDictionary::ACTION_STORE_VIEW,
+			StoreTable::class
+		);
+		if ($accessFilter)
+		{
+			$filter = [
+				$accessFilter,
+				$filter,
+			];
+		}
+
+		$storeIterator = StoreTable::getList([
+			'select' => ['ID', 'TITLE'],
+			'filter' => $filter,
+		]);
+		while ($store = $storeIterator->fetch())
+		{
+			$storeId = (int)$store['ID'];
+			$title = (string)$store['TITLE'];
+			if ($title === '')
+			{
+				$title = (string)Loc::getMessage('CRM_ENTITY_PRODUCT_LIST_EMPTY_STORE_TITLE');
+			}
+
+			$this->rowStoreStates[$storeId] = self::ROW_STORE_STATE_INACTIVE;
+			$this->inactiveRowStoreTitles[$storeId] = (string)Loc::getMessage(
+				'CRM_ENTITY_PRODUCT_LIST_STORE_INACTIVE_TITLE',
+				['#STORE_TITLE#' => $title]
+			);
+		}
+	}
+
+	/**
+	 * @param int $storeId
+	 * @return string
+	 */
+	protected function getRowStoreTitle(int $storeId): string
+	{
+		if (isset($this->stores[$storeId]))
+		{
+			return $this->stores[$storeId]['TITLE'];
+		}
+
+		return $this->inactiveRowStoreTitles[$storeId] ?? '';
+	}
+
+	/**
 	 * @return array
 	 */
 	public function getAllowedStories(): array
@@ -939,10 +1074,43 @@ final class CCrmEntityProductListComponent
 	{
 		foreach (CCrmTax::GetVatRateInfos() as $vatRow)
 		{
-			$this->productVatList[$vatRow['ID']] = $vatRow['VALUE'];
+			$this->productVatList[$vatRow['ID']] = [
+				'ID' => $vatRow['ID'],
+				'NAME' => $vatRow['NAME'],
+				'VALUE' => $vatRow['VALUE'],
+			];
 		}
 
-		asort($this->productVatList, SORT_NUMERIC);
+		$this->productVatList = $this->sortProductVatList($this->productVatList);
+	}
+
+	/**
+	 * @param array $productVatList
+	 * @return array
+	 */
+	public function sortProductVatList(array $productVatList): array
+	{
+		uasort($productVatList, static function (array $a, array $b): int
+		{
+			if ($a['VALUE'] === $b['VALUE'])
+			{
+				return 0;
+			}
+
+			if ($a['VALUE'] === null)
+			{
+				return -1;
+			}
+
+			if ($b['VALUE'] === null)
+			{
+				return 1;
+			}
+
+			return $a['VALUE'] <=> $b['VALUE'];
+		});
+
+		return $productVatList;
 	}
 
 	/**
@@ -1109,7 +1277,10 @@ final class CCrmEntityProductListComponent
 				{
 					$row['TAX_RATE'] = ($row['TAX_RATE'] === '') ? null : (float)$row['TAX_RATE'];
 				}
+
+				$row = $this->setTaxIdTaxNameByRate($row);
 			}
+
 			unset($row);
 		}
 		elseif ($this->entity['ID'] > 0)
@@ -1120,32 +1291,31 @@ final class CCrmEntityProductListComponent
 				$this->arParams['IS_COPY_MODE'] && !$this->crmSettings['ALLOW_CATALOG_PRICE_EDIT']
 			;
 			$shouldResetReservationData = $this->arParams['IS_COPY_MODE'] && !$isReservationAllowed;
-			if ($isReservationAllowed || $shouldUpdateCatalogPrices || $shouldResetReservationData)
+			foreach ($this->rows as $rowIndex => $row)
 			{
-				foreach ($this->rows as $rowIndex => $row)
+				if ($isReservationAllowed)
 				{
-					if ($isReservationAllowed)
-					{
-						$this->rows[$rowIndex]['INPUT_RESERVE_QUANTITY'] = $row['RESERVE_QUANTITY'];
-					}
-
-					if ($shouldUpdateCatalogPrices)
-					{
-						$this->rows[$rowIndex] =
-							Container::getInstance()->getProductRowChecker()->updateCatalogPrice(
-								$this->rows[$rowIndex],
-								$this->currency['ID'],
-							);
-					}
-
-					if ($shouldResetReservationData)
-					{
-						$this->rows[$rowIndex]['RESERVE_QUANTITY'] = null;
-						$this->rows[$rowIndex]['RESERVE_ID'] = null;
-						$this->rows[$rowIndex]['STORE_ID'] = null;
-						$this->rows[$rowIndex]['DATE_RESERVE_END'] = null;
-					}
+					$this->rows[$rowIndex]['INPUT_RESERVE_QUANTITY'] = $row['RESERVE_QUANTITY'];
 				}
+
+				if ($shouldUpdateCatalogPrices)
+				{
+					$this->rows[$rowIndex] =
+						Container::getInstance()->getProductRowChecker()->updateCatalogPrice(
+							$this->rows[$rowIndex],
+							$this->currency['ID'],
+						);
+				}
+
+				if ($shouldResetReservationData)
+				{
+					$this->rows[$rowIndex]['RESERVE_QUANTITY'] = null;
+					$this->rows[$rowIndex]['RESERVE_ID'] = null;
+					$this->rows[$rowIndex]['STORE_ID'] = null;
+					$this->rows[$rowIndex]['DATE_RESERVE_END'] = null;
+				}
+
+				$this->rows[$rowIndex] = $this->setTaxIdTaxNameByRate($this->rows[$rowIndex]);
 			}
 		}
 
@@ -1172,6 +1342,35 @@ final class CCrmEntityProductListComponent
 
 			$this->rows = \Bitrix\Crm\Service\Sale\Reservation\ReservationService::getInstance()->fillBasketReserves($this->rows);
 		}
+	}
+
+	private function setTaxIdTaxNameByRate(array $row): array
+	{
+		foreach ($this->productVatList as $vat)
+		{
+			if ($vat['VALUE'] === $row['TAX_RATE'])
+			{
+				if (!$row['TAX_NAME'])
+				{
+					$row['TAX_NAME'] = $vat['NAME'];
+					$row['TAX_ID'] = $vat['ID'];
+
+					break;
+				}
+				elseif ($row['TAX_NAME'] === $vat['NAME'])
+				{
+					$row['TAX_ID'] = $vat['ID'];
+
+					break;
+				}
+			}
+		}
+		if (!isset($row['TAX_ID']))
+		{
+			$row['TAX_ID'] = 0;
+		}
+
+		return $row;
 	}
 
 	/**
@@ -1272,6 +1471,7 @@ final class CCrmEntityProductListComponent
 
 		$this->arResult['RESTRICTED_PRODUCT_TYPES'] = $this->getRestrictedProductTypes();
 		$this->arResult['IS_SHOW_PRODUCT_IMAGES'] = $this->isShowProductImages();
+		$this->arResult['SHOW_TAX_NAME'] = $this->isShowTaxName();
 	}
 
 	protected function getGridActionPanel(): array
@@ -2192,6 +2392,7 @@ final class CCrmEntityProductListComponent
 		$this->arResult['MEASURES'] = $this->measures;
 		$this->arResult['STORES'] = $this->stores;
 		$this->arResult['ALLOWED_STORES'] = $this->getAllowedStories();
+		$this->arResult['STORE_STATES'] = $this->rowStoreStates;
 		$this->arResult['MEASURES']['LIST'] = array_values(array_filter(
 			$this->arResult['MEASURES']['LIST']
 		));
@@ -2214,6 +2415,11 @@ final class CCrmEntityProductListComponent
 			$catalogItems = [];
 
 			$basketCode = 0;
+
+			if ($this->isAllowedReservation())
+			{
+				$this->loadRowStoreStates();
+			}
 
 			foreach ($this->rows as $index => $row)
 			{
@@ -2262,15 +2468,11 @@ final class CCrmEntityProductListComponent
 				{
 					$row['STORE_ID'] =
 						empty($row['STORE_ID'])
-							? $this->getDefaultStoreId()
+							? $this->rowDefaultStoreId
 							: (int)$row['STORE_ID']
 					;
 
-					$row['STORE_TITLE'] =
-						isset($this->stores[$row['STORE_ID']])
-							? $this->stores[$row['STORE_ID']]['TITLE']
-							: ''
-					;
+					$row['STORE_TITLE'] = $this->getRowStoreTitle($row['STORE_ID']);
 				}
 
 				$this->rows[$index] = $row;
@@ -3143,6 +3345,14 @@ final class CCrmEntityProductListComponent
 		}
 
 		$items[] = [
+			'id' => 'SHOW_TAX_NAME',
+			'checked' => $this->defaultSettings['SHOW_TAX_NAME'] === 'Y',
+			'title' => Loc::getMessage('CRM_ENTITY_PRODUCT_LIST_SETTING_SHOW_TAX_NAME_TITLE'),
+			'desc' => '',
+			'action' => 'grid',
+		];
+
+		$items[] = [
 			'id' => 'SHOW_PRODUCT_IMAGES',
 			'checked' =>
 				$this->defaultSettings['SHOW_PRODUCT_IMAGES'] === 'Y'
@@ -3198,6 +3408,10 @@ final class CCrmEntityProductListComponent
 			{
 				$headers = ['MAIN_INFO'];
 			}
+		}
+		elseif ($settingId === 'SHOW_TAX_NAME')
+		{
+			\CUserOptions::SetOption('crm.entity.product.list', 'show.tax.name', $isTrue ? 'Y' : 'N');
 		}
 		elseif ($settingId === 'WAREHOUSE')
 		{
@@ -3493,5 +3707,10 @@ final class CCrmEntityProductListComponent
 	protected function isShowProductImages(): bool
 	{
 		return $this->getStorageItem(self::STORAGE_GRID, 'SHOW_PRODUCT_IMAGES') === 'Y';
+	}
+
+	protected function isShowTaxName(): bool
+	{
+		return $this->getStorageItem(self::STORAGE_GRID, 'SHOW_TAX_NAME') === 'Y';
 	}
 }

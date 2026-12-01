@@ -24,13 +24,16 @@ use Bitrix\Crm\Agent\Duplicate\Background\LeadMerge;
 use Bitrix\Crm\Agent\Duplicate\Volatile\IndexRebuild;
 use Bitrix\Crm\Component\EntityList\FieldRestrictionManager;
 use Bitrix\Crm\Component\EntityList\FieldRestrictionManagerTypes;
+use Bitrix\Crm\Component\EntityList\RowActionPermissions;
 use Bitrix\Crm\Component\EntityList\UserField\GridHeaders;
 use Bitrix\Crm\Context\GridContext;
 use Bitrix\Crm\Conversion\LeadConversionDispatcher;
 use Bitrix\Crm\EntityAddress;
+use Bitrix\Crm\Filter\FieldsTransform\LeadClosedField;
 use Bitrix\Crm\Filter\RelatedEntity;
 use Bitrix\Crm\Filter\UiFilterOptions;
 use Bitrix\Crm\Format\AddressFormatter;
+use Bitrix\Crm\Integration\BizProc\ListDocumentStateReader;
 use Bitrix\Crm\Integrity\Volatile;
 use Bitrix\Crm\LeadAddress;
 use Bitrix\Crm\Service\Container;
@@ -289,6 +292,10 @@ $arResult['TAB_ID'] = $arParams['TAB_ID'] ?? '';
 if (!empty($arParams['INTERNAL_FILTER']) || $isInGadgetMode)
 	$bInternal = true;
 $arResult['INTERNAL'] = $bInternal;
+$isExtendedInternal = ($arParams['EXTENDED_INTERNAL_MODE'] ?? null) === true;
+
+$arResult['ENABLE_GROUP_ACTIONS'] = (($arParams['ENABLE_GROUP_ACTIONS'] ?? 'N') === 'Y');
+
 if (!empty($arParams['INTERNAL_FILTER']) && is_array($arParams['INTERNAL_FILTER']))
 {
 	if(empty($arParams['GRID_ID_SUFFIX']))
@@ -691,7 +698,7 @@ $arResult['HEADERS'] = array_merge(
 			'sort' => 'source_id',
 			'default' => false,
 			'editable' => [
-				'items' => CCrmStatus::GetStatusList('SOURCE')
+				'items' => Crm\Filter\SourceDataProvider::getListWithEmptyValue(),
 			],
 			'type' => 'list',
 		],
@@ -736,6 +743,12 @@ $arResult['HEADERS'] = array_merge($arResult['HEADERS'], array(
 	array('id' => 'PRODUCT_ID', 'name' => GetMessage('CRM_COLUMN_PRODUCT_ID'), 'sort' => false, 'default' => $isInExportMode, 'editable' => false, 'type' => 'list'),
 	array('id' => 'WEBFORM_ID', 'name' => GetMessage('CRM_COLUMN_WEBFORM'), 'sort' => 'webform_id', 'default' => false, 'type' => 'list'),
 	array('id' => 'IS_RETURN_CUSTOMER', 'name' => GetMessage('CRM_COLUMN_IS_RETURN_CUSTOMER1'), 'sort' => 'is_return_customer', 'default' => false, 'type' => 'list'),
+	[
+		'id' => 'OPENED',
+		'name' => \CCrmLead::GetFieldCaption('OPENED'),
+		'sort' => false,
+		'default' => false,
+	],
 	array('id' => 'LEAD_CLIENT', 'name' => GetMessage('CRM_COLUMN_CLIENT'), 'sort' => 'lead_client', 'default' => false, 'editable' => false),
 	array('id' => 'MOVED_BY', 'name' => Loc::getMessage('CRM_COLUMN_MOVED_BY'), 'sort' => 'moved_by', 'editable' => false, 'class' => 'username'),
 	// array('id' => 'MOVED_TIME', 'name' => Loc::getMessage('CRM_COLUMN_MOVED_TIME'), 'sort' => 'moved_time', 'editable' => false, 'class' => 'date'),
@@ -1013,10 +1026,7 @@ foreach ($arFilter as $k => $v)
 	}
 	elseif($k === 'STATUS_CONVERTED')
 	{
-		if($v !== '')
-		{
-			$arFilter[$v === 'N' ? 'STATUS_SEMANTIC_ID' : '!STATUS_SEMANTIC_ID'] = 'P';
-		}
+		$arFilter = array_merge($arFilter, LeadClosedField::transform($v));
 		unset($arFilter['STATUS_CONVERTED']);
 	}
 	elseif($k === 'COMMUNICATION_TYPE')
@@ -1129,7 +1139,7 @@ if($actionData['ACTIVE'])
 			{
 				$errorID = uniqid('crm_err_');
 				$_SESSION[$errorID] = $arErrors;
-				$redirectUrl = CHTTP::urlAddParams($redirectUrl, array('error' => $errorID));
+				$redirectUrl = (string)(new Uri($redirectUrl))->addParams(array('error' => $errorID));
 			}
 			LocalRedirect($redirectUrl);
 		}
@@ -1165,21 +1175,18 @@ $arResult['ENABLE_TASK'] = IsModuleInstalled('tasks');
 
 if($arResult['ENABLE_TASK'])
 {
-	$arResult['TASK_CREATE_URL'] = CHTTP::urlAddParams(
-		CComponentEngine::MakePathFromTemplate(
+	$arResult['TASK_CREATE_URL'] = str_replace('__ENTITY_KEYS__', '#ENTITY_KEYS#', (string)(new Uri(CComponentEngine::MakePathFromTemplate(
 			COption::GetOptionString('tasks', 'paths_task_user_edit', ''),
 			array(
 				'task_id' => 0,
 				'user_id' => $userID
 			)
-		),
-		array(
-			'UF_CRM_TASK' => '#ENTITY_KEYS#',
-			'TITLE' => urlencode(GetMessage('CRM_TASK_TITLE_PREFIX')),
-			'TAGS' => urlencode(GetMessage('CRM_TASK_TAG')),
-			'back_url' => urlencode($arParams['PATH_TO_LEAD_LIST'])
-		)
-	);
+		)))->addParams(array(
+			'UF_CRM_TASK' => '__ENTITY_KEYS__',
+			'TITLE' => GetMessage('CRM_TASK_TITLE_PREFIX'),
+			'TAGS' => GetMessage('CRM_TASK_TAG'),
+			'back_url' => $arParams['PATH_TO_LEAD_LIST'],
+		)));
 }
 
 // Export all fields
@@ -1872,17 +1879,10 @@ if ($arResult['ENABLE_BIZPROC'] && !empty($arResult['LEAD']))
 		},
 		$arResult['LEAD']);
 
-	$documentStates = CBPDocument::GetDocumentStates(
-		array('crm', 'CCrmDocumentLead', 'LEAD'),
-		array('crm', 'CCrmDocumentLead', $entityIds)
+	$allDocumentStates = (new ListDocumentStateReader())->read(
+		['crm', 'CCrmDocumentLead', 'LEAD'],
+		$entityIds,
 	);
-	foreach ($documentStates as $stateId => $documentState)
-	{
-		if (isset($documentState['DOCUMENT_ID']))
-		{
-			$allDocumentStates[$documentState['DOCUMENT_ID'][2]][$stateId] = $documentState;
-		}
-	}
 }
 
 $observersDataProvider->appendResult($arResult['LEAD']);
@@ -1915,16 +1915,14 @@ foreach($arResult['LEAD'] as &$arLead)
 	$statusID = $arLead['STATUS_ID'] ?? '';
 	$arLead['LEAD_STATUS_NAME'] = $arResult['STATUS_LIST'][$statusID] ?? htmlspecialcharsbx($statusID);
 
-	$arLead['DELETE'] = $arLead['EDIT'] = !$arResult['INTERNAL'];
-
-	if($arResult['INTERNAL'])
+	if (RowActionPermissions::shouldUseItemPermissions($arResult['INTERNAL'], $isExtendedInternal))
 	{
-		$arLead['DELETE'] = $arLead['EDIT'] = false;
+		$arLead['EDIT'] = $userPermissionsService->item()->canUpdate(CCrmOwnerType::Lead, $entityID);
+		$arLead['DELETE'] = $userPermissionsService->item()->canDelete(CCrmOwnerType::Lead, $entityID);
 	}
 	else
 	{
-		$arLead['EDIT'] = $userPermissionsService->item()->canUpdate(CCrmOwnerType::Lead, $entityID);
-		$arLead['DELETE'] = $userPermissionsService->item()->canDelete(CCrmOwnerType::Lead, $entityID);;
+		$arLead['DELETE'] = $arLead['EDIT'] = false;
 	}
 
 	$arLead['PATH_TO_LEAD_DETAILS'] = CComponentEngine::MakePathFromTemplate(
@@ -1980,26 +1978,20 @@ foreach($arResult['LEAD'] as &$arLead)
 
 	if($arLead['DELETE'])
 	{
-		$arLead['PATH_TO_LEAD_DELETE'] =  CHTTP::urlAddParams(
-			$bInternal ? $currentPage : $arParams['PATH_TO_LEAD_LIST'],
-			array(
+		$arLead['PATH_TO_LEAD_DELETE'] =  (string)(new Uri($bInternal ? $currentPage : $arParams['PATH_TO_LEAD_LIST']))->addParams(array(
 				'action_'.$arResult['GRID_ID'] => 'delete',
 				'ID' => $entityID,
 				'sessid' => $arResult['SESSION_ID']
-			)
-		);
+			));
 	}
 
 	if($arResult['CAN_EXCLUDE'])
 	{
-		$arLead['PATH_TO_LEAD_EXCLUDE'] =  CHTTP::urlAddParams(
-			$bInternal ? $currentPage : $arParams['PATH_TO_LEAD_LIST'],
-			array(
+		$arLead['PATH_TO_LEAD_EXCLUDE'] =  (string)(new Uri($bInternal ? $currentPage : $arParams['PATH_TO_LEAD_LIST']))->addParams(array(
 				'action_'.$arResult['GRID_ID'] => 'exclude',
 				'ID' => $entityID,
 				'sessid' => $arResult['SESSION_ID']
-			)
-		);
+			));
 	}
 
 	$arLead['PATH_TO_USER_PROFILE'] = CComponentEngine::MakePathFromTemplate(
@@ -2052,6 +2044,7 @@ foreach($arResult['LEAD'] as &$arLead)
 	$arLead['MODIFY_BY_FORMATTED_NAME'] = htmlspecialcharsbx($arLead['~MODIFY_BY_FORMATTED_NAME'] ?? '');
 
 	$sourceID = $arLead['~SOURCE_ID'] ?? '';
+	$arLead['~SOURCE_ID'] = $sourceID;
 	$arLead['LEAD_SOURCE_NAME'] = $sourceID !== ''
 		? ($arResult['SOURCE_LIST'][$sourceID] ?? htmlspecialcharsbx($sourceID))
 		: '';
@@ -2156,33 +2149,27 @@ foreach($arResult['LEAD'] as &$arLead)
 
 	if ($arResult['ENABLE_TASK'])
 	{
-		$arLead['PATH_TO_TASK_EDIT'] = CHTTP::urlAddParams(
-			CComponentEngine::MakePathFromTemplate(
+		$arLead['PATH_TO_TASK_EDIT'] = (string)(new Uri(CComponentEngine::MakePathFromTemplate(
 				COption::GetOptionString('tasks', 'paths_task_user_edit', ''),
 				array(
 					'task_id' => 0,
 					'user_id' => $userID
 				)
-			),
-			array(
+			)))->addParams(array(
 				'UF_CRM_TASK' => "L_{$entityID}",
-				'TITLE' => urlencode(GetMessage('CRM_TASK_TITLE_PREFIX').' '),
-				'TAGS' => urlencode(GetMessage('CRM_TASK_TAG')),
-				'back_url' => urlencode($arParams['PATH_TO_LEAD_LIST'])
-			)
-		);
+				'TITLE' => GetMessage('CRM_TASK_TITLE_PREFIX').' ',
+				'TAGS' => GetMessage('CRM_TASK_TAG'),
+				'back_url' => $arParams['PATH_TO_LEAD_LIST'],
+			));
 	}
 
 	if (IsModuleInstalled('sale'))
 	{
 		$arLead['PATH_TO_QUOTE_ADD'] =
-			CHTTP::urlAddParams(
-				CComponentEngine::makePathFromTemplate(
+			(string)(new Uri(CComponentEngine::makePathFromTemplate(
 					$arParams['PATH_TO_QUOTE_EDIT'],
 					array('quote_id' => 0)
-				),
-				array('lead_id' => $entityID)
-			);
+				)))->addParams(array('lead_id' => $entityID));
 	}
 
 	if ($arResult['ENABLE_BIZPROC'])
@@ -2190,16 +2177,13 @@ foreach($arResult['LEAD'] as &$arLead)
 		$arLead['BIZPROC_STATUS'] = '';
 		$arLead['BIZPROC_STATUS_HINT'] = '';
 
-		$arDocumentStates = is_array($allDocumentStates["LEAD_{$entityID}"]) ?
+		$arDocumentStates = is_array($allDocumentStates["LEAD_{$entityID}"] ?? null) ?
 			$allDocumentStates["LEAD_{$entityID}"] : [];
 
-		$arLead['PATH_TO_BIZPROC_LIST'] =  CHTTP::urlAddParams(
-			CComponentEngine::MakePathFromTemplate(
+		$arLead['PATH_TO_BIZPROC_LIST'] =  (string)(new Uri(CComponentEngine::MakePathFromTemplate(
 				$arParams['PATH_TO_LEAD_SHOW'],
 				array('lead_id' => $entityID)
-			),
-			array('CRM_LEAD_SHOW_V12_active_tab' => 'tab_bizproc')
-		);
+			)))->addParams(array('CRM_LEAD_SHOW_V12_active_tab' => 'tab_bizproc'));
 
 		$totalTaskQty = 0;
 		$docStatesQty = count($arDocumentStates);

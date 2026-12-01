@@ -1,9 +1,8 @@
 import { Loc } from 'main.core';
 import { defineComponent } from 'ui.vue3';
 
-import { CrmSettingsHubConfigSettingView } from '../../component/setting-view/config-setting-view';
-import { useSettingState } from '../../context/settings-state';
-import { type ConfigTarget } from '../../lib/config-target';
+import { CrmSettingsHubSidePanelLink } from '../../component/side-panel-link/side-panel-link';
+import { composeNavigationSearchText } from '../../model/hub-filter';
 import { type SettingRegistration } from '../../model/types';
 
 function getMessage(key: string): string
@@ -12,6 +11,7 @@ function getMessage(key: string): string
 }
 
 const settingId = 'payment_marketplace';
+const navigationId = 'payment-marketplace';
 const title = getMessage(
 	'CRM_SETTINGS_HUB_SETTING_PAYMENT_MARKETPLACE_TITLE',
 );
@@ -23,44 +23,29 @@ const note = getMessage(
 );
 const optionKey = '';
 const description = why || note || optionKey;
-const metaText = [
-	why !== '' && note !== '' ? note : '',
-	optionKey === description ? '' : optionKey,
-].filter((text) => text !== '').join(' - ');
-const badge = null;
-const target: ConfigTarget = { type: 'unavailable' };
 
 export const CrmSettingsHubPaymentMarketplaceSetting = defineComponent({
 	name: 'CrmSettingsHubPaymentMarketplaceSetting',
 	components: {
-		CrmSettingsHubConfigSettingView,
+		CrmSettingsHubSidePanelLink,
 	},
-	emits: ['activate'],
 	setup(): Object
 	{
-		useSettingState(settingId);
-
-		return { badge, description, metaText, target, title };
+		return { description, navigationId, settingId, title };
 	},
 	template: `
-		<CrmSettingsHubConfigSettingView
-			setting-id="payment_marketplace"
-			:badge="badge"
+		<CrmSettingsHubSidePanelLink
+			:setting-id="settingId"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:target="target"
 			:title="title"
-			@activate="$emit('activate', $event)"
 		/>
 	`,
 });
 
 export const registration: SettingRegistration = {
 	id: settingId,
+	navigationId,
 	component: CrmSettingsHubPaymentMarketplaceSetting,
-	searchText: [
-		title,
-		why,
-		note,
-	],
+	searchText: composeNavigationSearchText(title, optionKey, note, why),
 };

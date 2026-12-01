@@ -12,6 +12,7 @@ $MESS["TSB1_SUBSCRIBE"] = "Abonnierte Produkte";
 $MESS["TSB1_SUM"] = "Gesamtbetrag";
 $MESS["TSB1_DELETE"] = "Löschen";
 $MESS["TSB1_2ORDER"] = "Bestellen";
+$MESS['TSB1_CART_ARIA'] = '#COUNT# im Warenkorb';
 $MESS["TSB1_LOGIN"] = "Login";
 $MESS["TSB1_LOGOUT"] = "Logout";
 $MESS["TSB1_REGISTER"] = "Registrierung";

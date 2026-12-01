@@ -1,7 +1,6 @@
 <?php
 $MESS["IM_RECENT_CREATE_CHANNEL_SUBTITLE_MSGVER_1"] = "News, Ankündigungen, Kommentare";
 $MESS["IM_RECENT_CREATE_CHANNEL_TITLE_V2"] = "Kanal";
-$MESS["IM_RECENT_CREATE_CHAT_MENU_BUTTON_ARIA"] = "Einen Chat erstellen";
 $MESS["IM_RECENT_CREATE_CHAT_WHAT_TO_CHOOSE"] = "Was passt mir am Besten?";
 $MESS["IM_RECENT_CREATE_COLLAB_DESCRIPTION_BANNER"] = "[color_highlight]Aufgaben, Dateien, Kalender[/color_highlight] und andere Tools";
 $MESS["IM_RECENT_CREATE_COLLAB_DESCRIPTION_BANNER_CLOSE_ARIA"] = "Schließen";
@@ -22,5 +21,10 @@ $MESS["IM_RECENT_CREATE_GROUP_CHAT_TITLE_V2"] = "Gruppenchat";
 $MESS["IM_RECENT_CREATE_INVITE_CLOSE_ARIA"] = "Schließen";
 $MESS["IM_RECENT_CREATE_INVITE_SUBTITLE"] = "Mehrere Nutzer auf einmal einladen";
 $MESS["IM_RECENT_CREATE_INVITE_TITLE"] = "Laden Sie Nutzer ein";
+$MESS['IM_RECENT_CREATE_MEETING_SUBTITLE'] = 'Für die Planung Ihres Zeitplans und Ihrer Teambesprechungen';
+$MESS['IM_RECENT_CREATE_MEETING_TITLE'] = 'Termin';
+$MESS['IM_RECENT_CREATE_MENU_BUTTON_ARIA'] = 'Erstellen';
+$MESS['IM_RECENT_CREATE_TASK_SUBTITLE'] = 'Aufgaben für sich und Kollegen anlegen';
+$MESS['IM_RECENT_CREATE_TASK_TITLE'] = 'Aufgabe';
 $MESS["IM_RECENT_HEADER_MENU_CHAT_GROUPS_SUBTITLE"] = "Chats in Ordner für schnelleren Zugriff organisieren.";
 $MESS["IM_RECENT_HEADER_MENU_CHAT_GROUPS_TITLE"] = "Ordner erstellen";

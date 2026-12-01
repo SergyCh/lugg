@@ -6,7 +6,12 @@ use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Security;
 use Bitrix\Rest\Event\Sender;
 use Bitrix\Rest\EventTable;
+use Bitrix\Rest\Internal\Entity\Application\AppInstallCompletionMode;
+use Bitrix\Rest\Internal\Model\AppStatus;
 use Bitrix\Rest\Public;
+use Bitrix\Rest\Public\Provider\ApplicationProvider;
+use Bitrix\Rest\Public\Provider\Dto\ApplicationData;
+use Bitrix\Rest\Public\Service\AppSystemUserDecisionService;
 use Bitrix\Rest;
 use Bitrix\Main;
 use Bitrix\Main\Config\Option;
@@ -578,40 +583,33 @@ class CRestUtil
 
 	public static function checkAppAccess($appId, $appInfo = null)
 	{
+		static $cache = [];
 		global $USER;
 
-		static $cache = [];
-
-		$userId = (isset($USER) && ($USER instanceof CUser) && $USER->IsAuthorized() ? $USER->GetID() : 0);
+		$userId = isset($USER) && $USER instanceof CUser && $USER->IsAuthorized()
+			? (int)$USER->GetID()
+			: 0
+		;
 		$accessRights = $appInfo['ACCESS'] ?? null;
-		$cacheKey = $appId . '_' . $userId . '_' . md5(serialize($accessRights));
+		$cacheKey = (string)$appId . '_' . $userId . '_' . md5(serialize($accessRights));
 
 		if (isset($cache[$cacheKey]))
 		{
 			return $cache[$cacheKey];
 		}
 
-		$hasAccess = false;
-
-		if($appInfo === null)
+		if ($appInfo === null)
 		{
 			$appInfo = \Bitrix\Rest\AppTable::getByClientId($appId);
 		}
 
-		if($appInfo)
+		if ($appInfo)
 		{
-			if(!empty($appInfo["ACCESS"]))
-			{
-				$rights = explode(",", $appInfo["ACCESS"]);
-				$hasAccess = $USER->CanAccess($rights);
-			}
-			else
-			{
-				$hasAccess = true;
-			}
+			$accessCodes = array_values(array_filter(explode(',', (string)($appInfo['ACCESS'] ?? ''))));
+			$hasAccess = \Bitrix\Rest\Internal\Access\LegacyAppAccessChecker::canCurrentUserAccessCodes($accessCodes)
+			;
 		}
-
-		if(!$hasAccess)
+		else
 		{
 			$hasAccess = \CRestUtil::isAdmin();
 		}
@@ -621,35 +619,43 @@ class CRestUtil
 		return $hasAccess;
 	}
 
-	public static function updateAppStatus(array $tokenInfo): ?Main\Result
+	/**
+	 * @throws Main\ArgumentException
+	 */
+	public static function updateAppStatus(array $tokenInfo, ?ApplicationData $application = null): ?Main\Result
 	{
-		if (
-			array_key_exists('status', $tokenInfo)
-			&& array_key_exists('client_id', $tokenInfo)
-			&& ($appInfo = Rest\AppTable::getByClientId($tokenInfo['client_id']))
-		)
+		if (!array_key_exists('status', $tokenInfo) || !array_key_exists('client_id', $tokenInfo))
 		{
-			$updateFields = [];
-			if (!empty($tokenInfo['status']) && $tokenInfo['status'] !== $appInfo['STATUS'])
+			return null;
+		}
+
+		$application ??= (new ApplicationProvider())->findByClientId((string)$tokenInfo['client_id']);
+
+		if ($application === null)
+		{
+			return null;
+		}
+
+		$updateFields = [];
+		if (!empty($tokenInfo['status']) && AppStatus::toPublicStatus((string)$tokenInfo['status']) !== $application->getStatus())
+		{
+			$updateFields['STATUS'] = $tokenInfo['status'];
+		}
+		if (isset($tokenInfo['date_finish']))
+		{
+			$willingToUpdateDateFinish = (int)$tokenInfo['date_finish'];
+			$currentDateFinish = $application->getDateFinish()?->getTimestamp() ?? 0;
+			if ($willingToUpdateDateFinish !== $currentDateFinish)
 			{
-				$updateFields['STATUS'] = $tokenInfo['status'];
+				$updateFields['DATE_FINISH'] = $willingToUpdateDateFinish > 0 ?
+					\Bitrix\Main\Type\DateTime::createFromTimestamp($willingToUpdateDateFinish) :
+					''
+				;
 			}
-			if (isset($tokenInfo['date_finish']))
-			{
-				$willingToUpdateDateFinish = (int)$tokenInfo['date_finish'];
-				$currentDateFinish = $appInfo['DATE_FINISH'] ? $appInfo['DATE_FINISH']->getTimestamp() : 0;
-				if ($willingToUpdateDateFinish !== $currentDateFinish)
-				{
-					$updateFields['DATE_FINISH'] = $willingToUpdateDateFinish > 0 ?
-						\Bitrix\Main\Type\DateTime::createFromTimestamp($willingToUpdateDateFinish) :
-						''
-					;
-				}
-			}
-			if (!empty($updateFields))
-			{
-				return Rest\AppTable::update($appInfo['ID'], $updateFields);
-			}
+		}
+		if (!empty($updateFields))
+		{
+			return Rest\AppTable::update($application->getId(), $updateFields);
 		}
 
 		return null;
@@ -704,6 +710,7 @@ class CRestUtil
 		\Bitrix\Rest\EventTable::deleteByApp($appId);
 		\Bitrix\Rest\EventOfflineTable::deleteByApp($appId);
 		\Bitrix\Rest\PlacementTable::deleteByApp($appId);
+		\Bitrix\Rest\AppLangTable::deleteByApp($appId);
 
 		if($bClean)
 		{
@@ -770,13 +777,15 @@ class CRestUtil
 
 				if($installResult['result'])
 				{
+					$installCompletionMode = self::resolveInstallCompletionMode($appDetailInfo);
 					$appFields = array(
 						'CLIENT_ID' => $installResult['result']['client_id'],
 						'CODE' => $appDetailInfo['CODE'],
 						'ACTIVE' => \Bitrix\Rest\AppTable::ACTIVE,
-						'INSTALLED' => ($appDetailInfo['OPEN_API'] === 'Y' || empty($appDetailInfo['INSTALL_URL']))
+						'INSTALLED' => $installCompletionMode === AppInstallCompletionMode::Immediate
 							? \Bitrix\Rest\AppTable::INSTALLED
 							: \Bitrix\Rest\AppTable::NOT_INSTALLED,
+						'INSTALL_COMPLETION_MODE' => $installCompletionMode->value,
 						'URL' => $appDetailInfo['URL'],
 						'URL_DEMO' => $appDetailInfo['DEMO_URL'],
 						'URL_INSTALL' => $appDetailInfo['INSTALL_URL'],
@@ -802,20 +811,19 @@ class CRestUtil
 					}
 
 					$shouldFinalizeInstallation = $appFields['INSTALLED'] === \Bitrix\Rest\AppTable::INSTALLED;
-					$existingApp = \Bitrix\Rest\AppTable::getByClientId($appFields['CLIENT_ID']);
+					$existingApp = (new ApplicationProvider())->findByClientId((string)$appFields['CLIENT_ID']);
 					$appFieldsToSave = $appFields;
 					$requiresFinalization = $shouldFinalizeInstallation
-						&& (!$existingApp || $existingApp['INSTALLED'] !== \Bitrix\Rest\AppTable::INSTALLED);
+						&& ($existingApp === null || $existingApp->isInstalled() !== true);
 					if ($requiresFinalization)
 					{
 						$appFieldsToSave['ACTIVE'] = \Bitrix\Rest\AppTable::INACTIVE;
 						$appFieldsToSave['INSTALLED'] = \Bitrix\Rest\AppTable::NOT_INSTALLED;
 					}
 
-					if($existingApp)
+					if($existingApp !== null)
 					{
-						$addResult = \Bitrix\Rest\AppTable::update($existingApp['ID'], $appFieldsToSave);
-						\Bitrix\Rest\AppLangTable::deleteByApp($existingApp['ID']);
+						$addResult = \Bitrix\Rest\AppTable::update($existingApp->getId(), $appFieldsToSave);
 					}
 					else
 					{
@@ -823,7 +831,18 @@ class CRestUtil
 					}
 
 					$appId = $addResult->isSuccess() ? (int)$addResult->getId() : 0;
-					if ($appId > 0 && $requiresFinalization)
+					if ($appId > 0)
+					{
+						try
+						{
+							(new AppSystemUserDecisionService())->saveInstallDecision($appId, $existingApp, false);
+						}
+						catch (Main\Repository\Exception\PersistenceException $exception)
+						{
+							Main\Application::getInstance()->getExceptionHandler()->writeToLog($exception);
+						}
+					}
+					if ($appId > 0 && $addResult->isSuccess() && $requiresFinalization)
 					{
 						$addResult = (new \Bitrix\Rest\Internal\Service\Application\ApplicationInstallationFinalizer())
 							->finalize($appId, true)
@@ -836,7 +855,12 @@ class CRestUtil
 
 					if($addResult->isSuccess())
 					{
-						if(is_array($appDetailInfo['MENU_TITLE']))
+						if ($existingApp !== null)
+						{
+							\Bitrix\Rest\AppLangTable::deleteByApp($appId);
+						}
+
+						if (isset($appDetailInfo['MENU_TITLE']) && is_array($appDetailInfo['MENU_TITLE']))
 						{
 							foreach($appDetailInfo['MENU_TITLE'] as $lang => $langName)
 							{
@@ -848,37 +872,16 @@ class CRestUtil
 							}
 						}
 
-						if($appDetailInfo["OPEN_API"] === "Y" && !empty($appFields["URL_INSTALL"]))
-						{
-							// checkCallback is already called inside checkFields
-							$result = \Bitrix\Rest\EventTable::add(array(
-								"APP_ID" => $appId,
-								"EVENT_NAME" => "ONAPPINSTALL",
-								"EVENT_HANDLER" => $appFields["URL_INSTALL"],
-							));
-							if($result->isSuccess())
-							{
-								\Bitrix\Rest\Event\Sender::bind('rest', 'OnRestAppInstall');
-							}
-						}
+						\Bitrix\Rest\EventTable::syncInstallEventHandlers(
+							(int)$appId,
+							$installCompletionMode,
+							(string)($appFields['URL_INSTALL'] ?? '')
+						);
 
-						if (!empty($appFields['URL_INSTALL']))
+						if ($installCompletionMode === AppInstallCompletionMode::Immediate)
 						{
-							// checkCallback is already called inside checkFields
-							$result = EventTable::add(
-								[
-									'APP_ID' => $appId,
-									'EVENT_NAME' => 'ONAPPUSERREADY',
-									'EVENT_HANDLER' => $appFields['URL_INSTALL'],
-								]
-							);
-							if ($result->isSuccess())
-							{
-								Sender::bind('rest', 'OnRestAppUserReady');
-							}
+							\Bitrix\Rest\AppTable::install($appId);
 						}
-
-						\Bitrix\Rest\AppTable::install($appId);
 
 						$result = true;
 					}
@@ -1147,6 +1150,28 @@ class CRestUtil
 	public static function isSlider()
 	{
 		return (isset($_REQUEST['IFRAME']) && $_REQUEST['IFRAME'] === 'Y' && $_REQUEST['IFRAME_TYPE'] == 'SIDE_SLIDER');
+	}
+
+	private static function resolveInstallCompletionMode(array $appDetailInfo): AppInstallCompletionMode
+	{
+		// configurations and BIC dashboards are always completed by their own import flow
+		if (
+			(
+				($appDetailInfo['TYPE'] ?? null) === \Bitrix\Rest\AppTable::TYPE_CONFIGURATION
+				&& ($appDetailInfo['MODE'] ?? null) !== \Bitrix\Rest\AppTable::MODE_SITE
+			)
+			|| ($appDetailInfo['TYPE'] ?? null) === \Bitrix\Rest\AppTable::TYPE_BIC_DASHBOARD
+		)
+		{
+			return AppInstallCompletionMode::Deferred;
+		}
+
+		if ($appDetailInfo['OPEN_API'] === 'Y' || empty($appDetailInfo['INSTALL_URL']))
+		{
+			return AppInstallCompletionMode::Immediate;
+		}
+
+		return AppInstallCompletionMode::Deferred;
 	}
 
 }

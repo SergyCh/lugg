@@ -266,7 +266,7 @@ $MESS["IM_M_OPEN_CHAT_IN_DESKTOP"] = "Toujours ouvrir les chats dans l'applicati
 $MESS["IM_M_OPEN_CHAT_TAB"] = "Ouvrir dans un nouvel onglet";
 $MESS["IM_M_OPEN_HISTORY"] = "Historique des messages";
 $MESS["IM_M_OPEN_HISTORY_2"] = "Historique des messages";
-$MESS["IM_M_OPEN_PROFILE"] = "Evènements du profil utilisateur";
+$MESS["IM_M_OPEN_PROFILE"] = "Évènements du profil utilisateur";
 $MESS["IM_M_OPEN_SETTINGS"] = "Ouvrez la fenêtre de réglages";
 $MESS["IM_M_PP_SERVER_ERROR"] = "L'environnement doit être configuré pour que les chats fonctionnent correctement. Veuillez contacter votre administrateur Bitrix24.";
 $MESS["IM_M_PP_SERVER_ERROR_BUS"] = "L'environnement doit être configuré pour que les chats fonctionnent correctement. Veuillez contacter l'administrateur de votre site.";
@@ -373,7 +373,7 @@ $MESS["IM_PROMO_3DAVATAR_30112022_BUTTON"] = "Essayez !";
 $MESS["IM_PROMO_3DAVATAR_30112022_LEARNING_TEXT"] = "Ouvrez simplement les paramètres d'appel sur votre appareil et choisissez \"Avatar 3D et fond\"";
 $MESS["IM_PROMO_3DAVATAR_30112022_LEARNING_TITLE"] = "Les avatars 3D sont situés à côté du paramètre du fond";
 $MESS["IM_PROMO_3DAVATAR_30112022_TEXT"] = "<b>Avatar 3D</b> : une image virtuelle assistée par l'IA imitant les gestes de votre visage en temps réel.
-Il est parfait pour rendre vos évènements et réunions moins tendus.";
+Il est parfait pour rendre vos événements et réunions moins tendus.";
 $MESS["IM_PROMO_3DAVATAR_30112022_TITLE"] = "Avatars 3D pendant les appels vidéo";
 $MESS["IM_PROMO_CRMFORM_17092021_WEB"] = "Envoyez n'importe quel formulaire CRM directement au client dans le chat en direct. #BR# Toutes les données du formulaire seront enregistrées dans le CRM.";
 $MESS["IM_PROMO_SUPPORT24_QUESTIONS_25112021_WEB"] = "Vous pouvez poser autant de questions que vous le souhaitez. Elles seront toutes enregistrées dans des conversations individuelles.";

@@ -14,5 +14,5 @@ $MESS["BC_POPULAR_BLOGS_MES"] = "Танымал блогтар";
 $MESS["BC_POPULAR_POSTS"] = "Танымал";
 $MESS["BC_POPULAR_POSTS_MES"] = "Танымал хабарламалар";
 $MESS["BC_SEARCH_TAG"] = "Тегтер бұлты";
-$MESS["BLOG_CREATE_BLOG"] = "Өз блогыңызды құру";
+$MESS["BLOG_CREATE_BLOG"] = "Өз блогыңызды жасау";
 $MESS["BLOG_TITLE"] = "Блогтар";

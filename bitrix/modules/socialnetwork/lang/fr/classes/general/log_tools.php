@@ -1,11 +1,11 @@
-<?
+<?php
 $MESS["F_FORUM_MESSAGE_CNT"] = "Nombre des commentaires de l'élément";
 $MESS["F_FORUM_TOPIC_ID"] = "Sujet du forum pour les commentaires";
 $MESS["LOG_FILES"] = "Fichiers : ";
 $MESS["P_BLOG_COMMENTS_CNT"] = "Nombre de commentaires";
 $MESS["P_BLOG_POST_ID"] = "ID du poste du blog pour les commentaires";
 $MESS["P_ORIGINAL"] = "Original";
-$MESS["SONET_ADD_COMMENT_SOURCE_ERROR"] = "Échec d'ajout du commentaire à la source de l'évènement.";
+$MESS["SONET_ADD_COMMENT_SOURCE_ERROR"] = "Échec d'ajout du commentaire à la source de l'événement.";
 $MESS["SONET_DELETE_COMMENT_SOURCE_ERROR"] = "Le commentaire n'a pu être supprimé";
 $MESS["SONET_DELETE_COMMENT_SOURCE_SUCCESS"] = "Commentaire supprimé";
 $MESS["SONET_FORUM_IM_COMMENT"] = "a commenté votre sujet du forum '#title#'";
@@ -44,7 +44,7 @@ $MESS["SONET_GL_EVENT_TITLE_GROUP_FORUM_MESSAGE_MAIL"] = "Dans le groupe '#ENTIT
 $MESS["SONET_GL_EVENT_TITLE_GROUP_FORUM_TOPIC_MAIL"] = "Dans le groupe '#ENTITY#' #CREATED_BY# a créé le nouveau thème '#TITLE#'";
 $MESS["SONET_GL_EVENT_TITLE_GROUP_PHOTO_COMMENT_MAIL"] = "Dans le groupe '#ENTITY#' #CREATED_BY# a ajouté un nouveau commentaire sur la photo '#TITLE#' de l'album '#ALBUM#'";
 $MESS["SONET_GL_EVENT_TITLE_GROUP_PHOTO_MAIL"] = "Dans le groupe '#ENTITY#' #CREATED_BY# a ajouté de nouvelles photos dans '#ALBUM#'";
-$MESS["SONET_GL_EVENT_TITLE_GROUP_TASK_MAIL"] = "Le groupe '#ENTITY#' :#BR##TASK##BR#Auteur de l'évènement : #CREATED_BY#";
+$MESS["SONET_GL_EVENT_TITLE_GROUP_TASK_MAIL"] = "Le groupe '#ENTITY#' :#BR##TASK##BR#Auteur de l'événement : #CREATED_BY#";
 $MESS["SONET_GL_EVENT_TITLE_PHOTO"] = "La photo est chargée #COUNT# dans '#ALBUM#'";
 $MESS["SONET_GL_EVENT_TITLE_PHOTOPHOTO"] = "photographie dans #ALBUM#";
 $MESS["SONET_GL_EVENT_TITLE_PHOTOPHOTO_MOBILE"] = "Photo dans #ALBUM#";
@@ -174,7 +174,7 @@ $MESS["SONET_GL_EVENT_TITLE_USER_FORUM_MESSAGE_MAIL"] = "Dans le profil de l'uti
 $MESS["SONET_GL_EVENT_TITLE_USER_FORUM_TOPIC_MAIL"] = "#CREATED_BY# a créé un nouveau sujet '#TITLE#' sur le profil de l'utilisateur '#ENTITY#'";
 $MESS["SONET_GL_EVENT_TITLE_USER_PHOTO_COMMENT_MAIL"] = "#CREATED_BY# a ajouté un nouveau commentaire à la photographie '#TITLE#' de l'album '#ALBUM#' de l'utilisateur '#ENTITY#'.";
 $MESS["SONET_GL_EVENT_TITLE_USER_PHOTO_MAIL"] = "Dans le profil de l'utilisateur '#ENTITY#' #CREATED_BY# a ajouté de nouvelles photos dans '#ALBUM#'";
-$MESS["SONET_GL_EVENT_TITLE_USER_TASK_MAIL"] = "Profil d'utilisateur '#ENTITY#' : #BR##TASK##BR# Auteur d'évènement : #CREATED_BY#";
+$MESS["SONET_GL_EVENT_TITLE_USER_TASK_MAIL"] = "Profil d'utilisateur '#ENTITY#' : #BR##TASK##BR# Auteur d'événement : #CREATED_BY#";
 $MESS["SONET_GL_EVENT_USER"] = "utilisateur";
 $MESS["SONET_GL_EVENT_USER_CAPS"] = "Utilisateur";
 $MESS["SONET_GL_TASKS2_NEW_TASK_MESSAGE"] = "Tâche est créée";
@@ -201,8 +201,7 @@ $MESS["SONET_GL_TASKS2_TASK_STATUS_MESSAGE_7_24_2"] = "Cause";
 $MESS["SONET_LOG_EXTRANET_SUFFIX"] = "(extranet)";
 $MESS["SONET_LOG_GUEST"] = "invité";
 $MESS["SONET_PHOTO_LOG_TEXT"] = "Nouvelles photos : <div class='notificationlog'>#LINKS#</div> <a href='#HREF#'>Passer dans l'album</a>.";
-$MESS["SONET_UPDATE_COMMENT_SOURCE_ERROR"] = "Impossible de mettre à jour commentaire à la source de l'évènement";
+$MESS["SONET_UPDATE_COMMENT_SOURCE_ERROR"] = "Impossible de mettre à jour commentaire à la source de l'événement";
 $MESS["WD_TEMPLATE_MESSAGE"] = "Un nouveau fichier à la bibliothèque des documents : #TITLE#.
 
 #BODY#";
-?>

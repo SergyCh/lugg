@@ -32,6 +32,7 @@ export const Chat = {
 			messageMenuManager: null,
 			messageMenuRegistration: null,
 			messageMenuConnectionToken: 0,
+			chatConnectionToken: 0,
 		};
 	},
 	data(): Object
@@ -83,6 +84,7 @@ export const Chat = {
 	},
 	unmounted(): void
 	{
+		this.chatConnectionToken++;
 		this.unregisterMessageMenu();
 		this.app?.bitrixVue.unmount();
 	},
@@ -94,11 +96,16 @@ export const Chat = {
 				return;
 			}
 
+			const chatConnectionToken = this.chatConnectionToken;
 			this.app?.bitrixVue.unmount();
 
 			const { Messenger } = await Runtime.loadExtension('im.public');
 
 			this.app ??= await Messenger.initApplication('task'); // im.v2.application.integration.task
+			if (chatConnectionToken !== this.chatConnectionToken)
+			{
+				return;
+			}
 
 			if (this.isEdit)
 			{

@@ -8,11 +8,13 @@ use Bitrix\Disk\Internal\Service\UnifiedLink\Configuration;
 use Bitrix\Disk\Public\Command\ChangeDefaultViewerServiceCommand;
 use Bitrix\Im\V2\Chat;
 use Bitrix\Im\V2\Chat\ChatFactory;
+use Bitrix\Im\V2\Service\Locator;
 use Bitrix\Intranet\Service\ServiceContainer;
 use Bitrix\Intranet\Settings\Controls\Field;
 use Bitrix\Intranet\Settings\Controls\Section;
 use Bitrix\Intranet\Settings\Controls\Selector;
 use Bitrix\Intranet\Settings\Controls\Switcher;
+use Bitrix\Intranet\Settings\Controls\Text;
 use Bitrix\Main\Config\Option;
 use Bitrix\Intranet\Settings\Search\SearchEngine;
 use Bitrix\Main\Loader;
@@ -24,6 +26,8 @@ use Bitrix\Bitrix24\License\Order;
 class CommunicationSettings extends AbstractSettings
 {
 	public const TYPE = 'communication';
+	private const SECONDS_PER_MINUTE = 60;
+
 	private bool $isBitrix24;
 	private bool $isDiskConverted;
 	private array $diskLimitPerFile;
@@ -102,6 +106,15 @@ class CommunicationSettings extends AbstractSettings
 				'im',
 				'chat_with_guests_available',
 				$this->data['chat_with_guests_available'] !== 'N' ? 'Y' : 'N',
+			);
+		}
+
+		if (Loader::includeModule('im') && isset($this->data['video_note_download_available']))
+		{
+			\COption::SetOptionString(
+				'im',
+				'video_note_download_available',
+				$this->data['video_note_download_available'] !== 'N' ? 'Y' : 'N',
 			);
 		}
 
@@ -235,6 +248,20 @@ class CommunicationSettings extends AbstractSettings
 			{
 				\COption::SetOptionString("disk", "disk_version_limit_per_file", $this->data["disk_version_limit_per_file"]);
 			}
+		}
+
+		if (
+			Loader::includeModule('disk')
+			&& array_key_exists(\Bitrix\Disk\Configuration::OPTION_SECONDS_TO_JOIN_VERSION, $this->data)
+		)
+		{
+			Option::set(
+				'disk',
+				\Bitrix\Disk\Configuration::OPTION_SECONDS_TO_JOIN_VERSION,
+				(string)static::convertVersionJoinMinutesToSeconds(
+					$this->data[\Bitrix\Disk\Configuration::OPTION_SECONDS_TO_JOIN_VERSION],
+				),
+			);
 		}
 
 		$allowedCodes = [];
@@ -553,6 +580,19 @@ class CommunicationSettings extends AbstractSettings
 				],
 				helpDesk: 'redirect=detail&code=28188420',
 			);
+
+			if (method_exists(Locator::class, 'getVideoNoteDownloadPolicy'))
+			{
+				$data['video_note_download_available'] = new Switcher(
+					'settings-communication-field-video_note_download_available',
+					'video_note_download_available',
+					Loc::getMessage('INTRANET_SETTINGS_FIELD_LABEL_ALLOW_VIDEO_NOTE_DOWNLOAD') ?? '',
+					Locator::getVideoNoteDownloadPolicy()->isPortalEnabled() ? 'Y' : 'N',
+					[
+						'on' => Loc::getMessage('INTRANET_SETTINGS_FIELD_HINT_ALLOW_VIDEO_NOTE_DOWNLOAD_ON') ?? '',
+					],
+				);
+			}
 		}
 
 		$data['url_preview_enable'] = new Switcher(
@@ -687,6 +727,15 @@ class CommunicationSettings extends AbstractSettings
 					&& Feature::isFeatureEnabled("disk_version_limit_per_file"),
 			);
 
+			$data['DISK_SECONDS_TO_JOIN_VERSION'] = new Text(
+				'settings-communication-field-disk_seconds_to_join_version',
+				\Bitrix\Disk\Configuration::OPTION_SECONDS_TO_JOIN_VERSION,
+				Loc::getMessage('INTRANET_SETTINGS_FIELD_LABEL_SECONDS_TO_JOIN_VERSION'),
+				(string)static::getVersionJoinMinutes(),
+				[
+					'hintTitle' => Loc::getMessage('INTRANET_SETTINGS_FIELD_HINT_SECONDS_TO_JOIN_VERSION'),
+				],
+			);
 
 			$documentHandlersManager = Driver::getInstance()->getDocumentHandlersManager();
 			$optionList = [];
@@ -817,12 +866,41 @@ class CommunicationSettings extends AbstractSettings
 		return array_unique($rightsList);
 	}
 
+	private static function convertVersionJoinMinutesToSeconds(mixed $value): int
+	{
+		$minutes = trim((string)$value);
+
+		if ($minutes === '' || preg_match('/^\d+$/', $minutes) !== 1)
+		{
+			return \Bitrix\Disk\Configuration::DEFAULT_SECONDS_TO_JOIN_VERSION;
+		}
+
+		$minutes = (int)$minutes;
+		if ($minutes > intdiv(PHP_INT_MAX, self::SECONDS_PER_MINUTE))
+		{
+			return \Bitrix\Disk\Configuration::DEFAULT_SECONDS_TO_JOIN_VERSION;
+		}
+
+		return $minutes * self::SECONDS_PER_MINUTE;
+	}
+
+	private static function getVersionJoinMinutes(): int
+	{
+		return (int)ceil(\Bitrix\Disk\Configuration::getSecondsToJoinVersion() / self::SECONDS_PER_MINUTE);
+	}
+
 	public function find(string $query): array
 	{
 		$index = [];
 		if ($this->isBitrix24)
 		{
 			$index['general_chat_message_admin_rights'] = Loc::getMessage('INTRANET_SETTINGS_FIELD_LABEL_ALLOW_ADMIN_MESSAGE');
+		}
+		if (Loader::includeModule('disk'))
+		{
+			$index[\Bitrix\Disk\Configuration::OPTION_SECONDS_TO_JOIN_VERSION] =
+				Loc::getMessage('INTRANET_SETTINGS_FIELD_LABEL_SECONDS_TO_JOIN_VERSION')
+			;
 		}
 
 		$searchEngine = SearchEngine::initWithDefaultFormatter($index + [
@@ -839,6 +917,7 @@ class CommunicationSettings extends AbstractSettings
 			'allow_post_general_channel' => Loc::getMessage('INTRANET_SETTINGS_FIELD_LABEL_ALLOW_POST_GEN_CHANNEL') ?? '',
 			'general_chat_message_leave' => Loc::getMessage('INTRANET_SETTINGS_FIELD_LABEL_ALLOW_LEAVE_MESSAGE'),
 			'chat_with_guests_available' => Loc::getMessage('INTRANET_SETTINGS_FIELD_LABEL_ALLOW_CHAT_WITH_GUESTS'),
+			'video_note_download_available' => Loc::getMessage('INTRANET_SETTINGS_FIELD_LABEL_ALLOW_VIDEO_NOTE_DOWNLOAD') ?? '',
 			'url_preview_enable' => Loc::getMessage('INTRANET_SETTINGS_FIELD_LABEL_ALLOW_URL_PREVIEW'),
 			'default_viewer_service' => Loc::getMessage('INTRANET_SETTINGS_FIELD_LABEL_SELECT_FILE_VIEWER'),
 			'disk_version_limit_per_file' => Loc::getMessage('INTRANET_SETTINGS_FIELD_LABEL_MAX_FILE_LIMIT'),

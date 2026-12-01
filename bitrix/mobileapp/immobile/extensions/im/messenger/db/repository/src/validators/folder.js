@@ -17,7 +17,8 @@ jn.define('im/messenger/db/repository/validators/folder', (require, exports, mod
 			result.id = folder.id;
 		}
 
-		if (Type.isNumber(folder.parentChatId))
+		// null has to survive the whitelist: an omitted key falls back to the column default 0
+		if (Type.isNumber(folder.parentChatId) || Type.isNull(folder.parentChatId))
 		{
 			result.parentChatId = folder.parentChatId;
 		}
@@ -37,9 +38,34 @@ jn.define('im/messenger/db/repository/validators/folder', (require, exports, mod
 			result.title = folder.title;
 		}
 
+		if (Type.isString(folder.description) || Type.isNull(folder.description))
+		{
+			result.description = folder.description;
+		}
+
 		if (Type.isNumber(folder.sort))
 		{
 			result.sort = folder.sort;
+		}
+
+		// Only the two states are stored. canHide is deliberately absent: the permission is
+		// recomputed by the server with every snapshot, so it has neither a column nor a place
+		// in this whitelist.
+		if (Type.isBoolean(folder.hiddenBySystem))
+		{
+			result.hiddenBySystem = folder.hiddenBySystem;
+		}
+
+		if (Type.isBoolean(folder.hiddenByUser))
+		{
+			result.hiddenByUser = folder.hiddenByUser;
+		}
+
+		// The row is written with insertOrReplace, so a rule left out of this whitelist would come
+		// back from the column default and the folder would sound again after a restart.
+		if (Type.isBoolean(folder.isMuted))
+		{
+			result.isMuted = folder.isMuted;
 		}
 
 		// Invariant: validateFolder only ever receives already-normalized flat folders.
@@ -49,6 +75,11 @@ jn.define('im/messenger/db/repository/validators/folder', (require, exports, mod
 		if (Type.isArray(folder.chatIds))
 		{
 			result.chatIds = folder.chatIds;
+		}
+
+		if (Type.isArray(folder.sourceFolders))
+		{
+			result.sourceFolders = folder.sourceFolders;
 		}
 
 		if (Type.isStringFilled(folder.recentSection) || Type.isNull(folder.recentSection))

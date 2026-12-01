@@ -36,6 +36,17 @@ jn.define('stafftrack/check-in/pages/disabled-check-in', (require, exports, modu
 			return this.props.isAdmin;
 		}
 
+		/**
+		 * Check-in is off for the whole region, so there is nothing to turn on and nobody to ask:
+		 * the screen only explains why the section is empty.
+		 *
+		 * @return {boolean}
+		 */
+		get isUnavailableByRegion()
+		{
+			return this.props.unavailableByRegion === true;
+		}
+
 		render()
 		{
 			return Area(
@@ -73,6 +84,11 @@ jn.define('stafftrack/check-in/pages/disabled-check-in', (require, exports, modu
 
 		renderButtons()
 		{
+			if (this.isUnavailableByRegion)
+			{
+				return null;
+			}
+
 			return View(
 				{
 					style: {
@@ -117,11 +133,21 @@ jn.define('stafftrack/check-in/pages/disabled-check-in', (require, exports, modu
 
 		getTitle()
 		{
+			if (this.isUnavailableByRegion)
+			{
+				return Loc.getMessage('M_STAFFTRACK_CHECK_IN_UNAVAILABLE_BY_REGION');
+			}
+
 			return Loc.getMessage('M_STAFFTRACK_CHECK_IN_SETTINGS_DISABLED');
 		}
 
 		getDescription()
 		{
+			if (this.isUnavailableByRegion)
+			{
+				return Loc.getMessage('M_STAFFTRACK_CHECK_IN_UNAVAILABLE_BY_REGION_DESCRIPTION');
+			}
+
 			if (this.isAdmin)
 			{
 				return Loc.getMessage('M_STAFFTRACK_CHECK_IN_SETTINGS_TURNED_OFF_ADMIN');
@@ -134,7 +160,7 @@ jn.define('stafftrack/check-in/pages/disabled-check-in', (require, exports, modu
 		{
 			const result = [];
 
-			if (!this.isAdmin)
+			if (!this.isAdmin && !this.isUnavailableByRegion)
 			{
 				result.push(Link3({
 					testId: 'stafftrack-check-in-settings-help-link',

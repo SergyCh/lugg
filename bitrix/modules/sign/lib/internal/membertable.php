@@ -165,6 +165,11 @@ class MemberTable extends Entity\DataManager
 				->configureTitle('Role')
 				->configureNullable()
 			,
+			'SIGNING_METHOD' => (new StringField('SIGNING_METHOD'))
+				->configureTitle('Signing method')
+				->configureSize(20)
+				->configureNullable()
+			,
 			'REMINDER_TYPE' => (new IntegerField('REMINDER_TYPE'))
 				->configureTitle('Reminder type')
 				->configureNullable()
@@ -219,6 +224,10 @@ class MemberTable extends Entity\DataManager
 			,
 			'DATE_ANNULLED' => (new Entity\DatetimeField('DATE_ANNULLED'))
 				->configureTitle('Annulment last switch date')
+				->configureNullable()
+			,
+			'REMINDER_MANUAL_LAST_SEND_DATE' => (new Entity\DatetimeField('REMINDER_MANUAL_LAST_SEND_DATE'))
+				->configureTitle('Reminder manual last send date')
 				->configureNullable()
 			,
 		];

@@ -24,6 +24,7 @@ export enum DialogType {
 	generalChannel = 'generalChannel',
 	collab = 'collab',
 	tasksTask = 'tasksTask',
+	vibecodeApp = 'vibecodeApp',
 }
 
 export type DialoguesModelState = {
@@ -43,6 +44,11 @@ export type DialoguesModelState = {
 	participantsCursor: { role: string, relationId: number } | null,
 	lastReadId: number,
 	markedId: number,
+	/**
+	 * The read-later mark of a chat without a recent row: the server has nowhere to keep one, so for a
+	 * discussion this is the only mark there is (CONTRACT-UNREAD-01).
+	 */
+	localMarkedId: number,
 	lastMessageId: number,
 	lastMessageViews: LastMessageViews,
 	savedPositionMessageId: number,
@@ -60,6 +66,7 @@ export type DialoguesModelState = {
 	entityId: string,
 	entityLink: {
 		type?: string,
+		id?: string,
 		url?: string,
 	},
 	dateCreate: Date | null,
@@ -89,11 +96,20 @@ export type DialoguesModelState = {
 	containsCollaber: boolean,
 	guestCount: number,
 	copilotGenerationState: CopilotGenerationState | null,
+	copilotRegenerateLock: CopilotRegenerateLock | null,
+	canHaveThreads: boolean,
+	threadsEnabled: boolean,
 };
 
 export type CopilotGenerationState = {
 	status: string,
 	initiatorId: number,
+	messageId?: number | null,
+};
+
+export type CopilotRegenerateLock = {
+	messageId: number,
+	attemptId: number,
 };
 
 export type LastMessageViews = {
@@ -130,6 +146,8 @@ export type DialogPermissions = {
 	manageMessages: PermissionRoles,
 	manageGuestInvites: PermissionRoles,
 	manageDelete: PermissionRoles,
+	manageThreadCreate: PermissionRoles,
+	manageThreadPost: PermissionRoles,
 }
 
 export type TariffRestrictions = {
@@ -160,6 +178,8 @@ export type DialoguesModelActions =
 	| 'dialoguesModel/removeInputAction'
 	| 'dialoguesModel/setCopilotGenerationState'
 	| 'dialoguesModel/clearCopilotGenerationState'
+	| 'dialoguesModel/setCopilotRegenerateLock'
+	| 'dialoguesModel/clearCopilotRegenerateLock'
 	| 'dialoguesModel/decreaseCounter'
 	| 'dialoguesModel/updateUserCounter'
 	| 'dialoguesModel/updateManagerList'
@@ -207,7 +227,9 @@ export type DialoguesUpdateActions =
 	| 'updateType'
 	| 'updateTariffRestrictions'
 	| 'updateInputAction'
+	| 'updatePermissions'
 	| 'setCopilotGenerationState'
+	| 'setCopilotRegenerateLock'
 	| 'decreaseCounter'
 	| 'updateUserCounter'
 	| 'mute'
@@ -218,6 +240,7 @@ export type DialoguesUpdateActions =
 	| 'incrementLastMessageViews'
 	| 'setLastMessageViews'
 	| 'clearAllCounters'
+	| 'clearHistory'
 	;
 
 export interface DialoguesUpdateData extends PayloadData {
@@ -269,4 +292,3 @@ export interface DialoguesClearAllCountersData
 {
 	affectedDialogs: Array<DialogId>,
 }
-

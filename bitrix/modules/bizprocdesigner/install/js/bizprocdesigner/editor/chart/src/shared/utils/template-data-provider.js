@@ -1,7 +1,10 @@
+import { Type } from 'main.core';
 import { EventEmitter } from 'main.core.events';
+import { Feature, FeatureCode } from 'bizprocdesigner.feature';
 
 import { diagramStore } from '../../entities/blocks/stores/diagram.js';
 import { COMPUTE_VALUE_PREFIXES, PROPERTY_TYPES, TEMPLATE_DATA_TEMPLATE_SOURCE_TYPE, TEMPLATE_DEFAULT_DATA_TYPE, BLOCK_TYPES } from '../constants';
+import { getBlockUserTitle } from './block-title';
 import { documentFieldsCache, getDocumentTypeKey } from './document-fields-cache';
 
 import {
@@ -20,6 +23,10 @@ export type TemplateDataSnapshot = {
 	filterItems: Array<TemplateDataNodeGroup>,
 	outgoingItems: Array<TemplateDataNodeGroup> | null,
 };
+
+// The property a node saves its filter results under, mirroring
+// `\Bitrix\Bizproc\Public\Activity\Mixins\NodeFilterResultProperties::FILTER_RETURN_PROPERTIES_MAP`.
+export const FILTER_RETURN_PROPERTIES_MAP = 'FilterReturnPropertiesMap';
 
 type DocumentTypeItem = {
 	type: string,
@@ -105,13 +112,17 @@ export class TemplateDataProvider extends EventEmitter
 
 				const outgoingProperties = this.getOutgoingProperties(ancestor.block, { isAncestorBlock: true });
 				outgoingProperties?.forEach((outgoingProperty) => {
-					const { relatedPortsIds, ...rest } = outgoingProperty;
-					const [portId] = relatedPortsIds;
+					const { relatedPortsIds, outputPortId, activityName, ...rest } = outgoingProperty;
 					acc.push({
 						nodeId: ancestor.block.id,
 						name: ancestor.block.node.title,
+						userName: getBlockUserTitle(ancestor.block),
+						// the node lands in the list once as itself and once per output or child activity of its own:
+						// the output port or the activity name is what tells those groups apart, the node id repeats
+						outputPortId,
+						activityName,
 						icon: ancestor.block.node.icon,
-						relatedPortsIds: new Set(ancestor.connections[portId]),
+						relatedPortsIds: new Set(relatedPortsIds.flatMap((portId) => ancestor.connections[portId] ?? [])),
 						items: [rest],
 					});
 				});
@@ -131,7 +142,6 @@ export class TemplateDataProvider extends EventEmitter
 			{
 				return [{
 					...templateDataNodeGroup,
-					name: block.activity.Properties.Title ?? '',
 					icon: '',
 					relatedPortsIds: ['o1'],
 				}];
@@ -140,24 +150,41 @@ export class TemplateDataProvider extends EventEmitter
 			return null;
 		}
 
-		const outputNames = Object.keys(Properties.OutputNames ?? {});
-		if (outputNames.length === 0)
+		const outputNames = Properties.OutputNames ?? {};
+		const outputPortIds = [...new Set(Object.values(outputNames).map((portNumber) => `o${portNumber}`))];
+		if (outputPortIds.length === 0)
 		{
 			return null;
 		}
 
-		return outputNames.reduce((acc, outputName) => {
-			const outputPortId = `o${Properties.OutputNames[outputName]}`;
+		const outputActivities = Object.entries(outputNames).map(([outputName, portNumber]) => {
 			const [activityName] = outputName.split(':');
-			const activity = Children.find((child) => child.Name === activityName);
-			const templateDataNodeGroup = this.#createTemplateDataNodeGroup(block, activity);
+
+			return {
+				activity: Children.find((child) => child.Name === activityName),
+				outputPortId: `o${portNumber}`,
+			};
+		});
+		const outputChildren = new Set(outputActivities.map(({ activity }) => activity));
+		// a child ending no output still runs before any of them, so its results follow every output
+		const innerActivities = Children
+			.filter((child) => !outputChildren.has(child))
+			.map((activity) => ({ activity, outputPortId: null }))
+		;
+
+		return [...outputActivities, ...innerActivities].reduce((acc, { activity, outputPortId }) => {
+			const templateDataNodeGroup = this.#createTemplateDataNodeGroup(block, activity, activity?.Name ?? block.id);
 			if (templateDataNodeGroup)
 			{
 				acc.push({
 					...templateDataNodeGroup,
-					name: activity.Properties.Title ?? '',
+					// the subgroup names a child activity of the node, not the node itself, and has no user title
+					name: activity.Properties?.Title || block.node.title,
+					userName: null,
+					outputPortId,
+					activityName: activity.Name,
 					icon: '',
-					relatedPortsIds: [outputPortId],
+					relatedPortsIds: outputPortId ? [outputPortId] : outputPortIds,
 				});
 			}
 
@@ -165,14 +192,32 @@ export class TemplateDataProvider extends EventEmitter
 		}, []);
 	}
 
+	/**
+	 * Fields produced by the filter construction of the node. Keyed neither by the block type nor by the
+	 * panel marker, but by the filter results the node really carries: `FilterReturnPropertiesMap` is the
+	 * property the server expands into `ReturnProperties` ({@see \CBPRuntime::getActivityReturnProperties()}),
+	 * so its keys - `<filterId>` and `<filterId>_all` - name exactly the entries the filter block produced.
+	 * A node whose filter is not set up has no such property at all: the save removes it. Everything else in
+	 * the package is the own output of the node and belongs to the outgoing group, not here.
+	 */
 	getNodeFilterProperties(block: Block): Array<TemplateDataNodeGroup>
 	{
-		if (block.type !== BLOCK_TYPES.COMPLEX)
+		const filterPropertyIds = this.#getFilterResultPropertyIds(block.activity);
+		if (filterPropertyIds.size === 0)
 		{
 			return [];
 		}
 
-		const templateDataNodeGroup = this.#createTemplateDataNodeGroup(block, block.activity);
+		const returnProperties = block.activity?.ReturnProperties;
+		if (!Array.isArray(returnProperties))
+		{
+			return [];
+		}
+
+		const templateDataNodeGroup = this.#createTemplateDataNodeGroup(block, {
+			...block.activity,
+			ReturnProperties: returnProperties.filter((property) => filterPropertyIds.has(property?.Id)),
+		});
 		if (!templateDataNodeGroup)
 		{
 			return [];
@@ -181,7 +226,18 @@ export class TemplateDataProvider extends EventEmitter
 		return [templateDataNodeGroup];
 	}
 
-	#createTemplateDataNodeGroup(block: Block, activity): TemplateDataNodeGroup | null
+	#getFilterResultPropertyIds(activity: ?ActivityData): Set<string>
+	{
+		const propertiesMap = activity?.Properties?.[FILTER_RETURN_PROPERTIES_MAP];
+
+		return Type.isPlainObject(propertiesMap) ? new Set(Object.keys(propertiesMap)) : new Set();
+	}
+
+	#createTemplateDataNodeGroup(
+		block: Block,
+		activity,
+		expressionSourceId: string = block.id,
+	): TemplateDataNodeGroup | null
 	{
 		const properties = activity?.ReturnProperties ?? [];
 
@@ -190,7 +246,15 @@ export class TemplateDataProvider extends EventEmitter
 			return null;
 		}
 
-		const items = properties
+		const orderedProperties = [
+			...properties.filter((property) => property?.Type !== PROPERTY_TYPES.DOCUMENT),
+			...properties.filter((property) => property?.Type === PROPERTY_TYPES.DOCUMENT),
+		].filter((property) => {
+			return property?.Settings?.NODE_ERROR_RETURN !== true
+				|| Feature.instance().isAvailable(FeatureCode.nodeErrorHandling)
+			;
+		});
+		const items = orderedProperties
 			.map((property) => {
 				const propertyId = property?.Id ?? '';
 				const propertyName = property?.Name ?? propertyId;
@@ -204,13 +268,19 @@ export class TemplateDataProvider extends EventEmitter
 
 				if (property?.Type === PROPERTY_TYPES.DOCUMENT)
 				{
-					return this.#processDocumentProperty(block, property, resolvedPropertyId, propertyName);
+					return this.#processDocumentProperty(
+						block,
+						expressionSourceId,
+						property,
+						resolvedPropertyId,
+						propertyName,
+					);
 				}
 
 				return {
 					id: resolvedPropertyId,
 					name: propertyName,
-					computeValue: this.#makeComputeValue(block.id, resolvedPropertyId),
+					computeValue: this.#makeComputeValue(expressionSourceId, resolvedPropertyId),
 					type: property?.Type ?? TEMPLATE_DEFAULT_DATA_TYPE,
 				};
 			})
@@ -223,6 +293,7 @@ export class TemplateDataProvider extends EventEmitter
 		return {
 			nodeId: block.id,
 			name: block.node.title,
+			userName: getBlockUserTitle(block),
 			icon: block.node.icon,
 			items,
 		};
@@ -230,6 +301,7 @@ export class TemplateDataProvider extends EventEmitter
 
 	#processDocumentProperty(
 		block: Block,
+		expressionSourceId: string,
 		property: Object,
 		resolvedPropertyId: string,
 		propertyName: string,
@@ -238,16 +310,19 @@ export class TemplateDataProvider extends EventEmitter
 		const cachedFields = documentFieldsCache.get(property.Default);
 
 		return {
+			id: resolvedPropertyId,
 			name: propertyName,
 			type: PROPERTY_TYPES.DOCUMENT,
 			documentType: property.Default,
 			blockId: block.id,
-			resolvedPropertyId,
 			items: cachedFields
 				? cachedFields.map((field) => ({
 					id: field.fieldKey,
 					name: field.name,
-					computeValue: this.#makeComputeValue(block.id, `${resolvedPropertyId}.${field.fieldKey}`),
+					computeValue: this.#makeComputeValue(
+						expressionSourceId,
+						`${resolvedPropertyId}.${field.fieldKey}`,
+					),
 					type: field.type,
 				}))
 				: [],

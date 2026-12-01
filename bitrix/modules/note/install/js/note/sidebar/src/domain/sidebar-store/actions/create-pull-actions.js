@@ -11,20 +11,24 @@ const PullCommand = Object.freeze({
 	DOCUMENT_RESTORE: 'documentRestore',
 	DOCUMENT_DELETE: 'documentDelete',
 	DOCUMENT_HARD_DELETE: 'documentHardDelete',
+	DOCUMENT_MENTION_TARGET_CHANGED: 'documentMentionTargetChanged',
 	COLLECTION_CREATE: 'collectionCreate',
 	COLLECTION_UPDATE: 'collectionUpdate',
 	COLLECTION_MOVE: 'collectionMove',
 	COLLECTION_ARCHIVE: 'collectionArchive',
 	COLLECTION_RESTORE: 'collectionRestore',
 	COLLECTION_DELETE: 'collectionDelete',
+	// A base lying in the bin: brought back whole, or removed for good.
+	COLLECTION_RESTORE_FROM_BIN: 'collectionRestoreFromBin',
+	COLLECTION_HARD_DELETE: 'collectionHardDelete',
 	COLLECTION_CAPABILITIES: 'collectionCapabilities',
 	COLLECTION_LIST_INVALIDATED: 'collectionListInvalidated',
 	DOCUMENT_ACCESS_CASCADE: 'documentAccessCascade',
-	// [EVENT-01] Personal channel: the composition of the favorites block.
+	// Personal channel: the composition of the favorites block.
 	FAVORITE_ADD: 'favoriteAdd',
 	FAVORITE_REMOVE: 'favoriteRemove',
 	FAVORITE_MOVE: 'favoriteMove',
-	// [EVENT-02] Personal channel: the notification state of an object of the block.
+	// Personal channel: the notification state of an object of the block.
 	SUBSCRIPTION_SET: 'subscriptionSet',
 	SUBSCRIPTION_REMOVE: 'subscriptionRemove',
 });
@@ -37,11 +41,20 @@ export class SidebarPullActions
 	#handlers: { [string]: (params: Object) => void };
 	#subscriptions: Array<Function>;
 	#subscribed: boolean;
+	#isPublicMode: boolean;
 
-	constructor({ state, handlers }: { state: Object, handlers: { [string]: (params: Object) => void } })
+	constructor({ state, handlers, publicMode = false }: {
+		state: Object,
+		handlers: { [string]: (params: Object) => void },
+		publicMode?: boolean,
+	})
 	{
 		this.#state = state;
 		this.#handlers = handlers || {};
+		// pull.Config.extendWatch inherits the core auth filter and refuses an anonymous caller: in the
+		// public circuit the visitor gets the channels the server itself subscribed him to, and asks for
+		// nothing on top of them.
+		this.#isPublicMode = publicMode === true;
 		this.#subscriptions = [];
 		this.#subscribed = false;
 	}
@@ -96,8 +109,11 @@ export class SidebarPullActions
 			this.#subscriptions.push(unsubscribeServer);
 		}
 
-		BX.PULL.extendWatch('NOTE_GLOBAL');
-		this.#refreshCollectionWatches();
+		if (!this.#isPublicMode)
+		{
+			BX.PULL.extendWatch('NOTE_GLOBAL');
+			this.#refreshCollectionWatches();
+		}
 
 		this.#subscribed = true;
 	}
@@ -122,7 +138,7 @@ export class SidebarPullActions
 
 	#refreshCollectionWatches(): void
 	{
-		if (!Type.isFunction(BX?.PULL?.extendWatch))
+		if (this.#isPublicMode || !Type.isFunction(BX?.PULL?.extendWatch))
 		{
 			return;
 		}

@@ -15,5 +15,6 @@ $MESS["DISK_VOLUME_RUN_CLEANER"] = "Bereinigung starten";
 $MESS["DISK_VOLUME_AVAILABLE_SPACE"] = "Speicherplatz, der nach Bereinigung freigegen wird";
 $MESS["DISK_VOLUME_CANNT_DROP"] = "Es wurden keine Dateien gefunden, die zur gefahrlosen Bereinigung gelöscht werden können.";
 $MESS["DISK_VOLUME_CANCEL"] = "Abbrechen";
+$MESS['DISK_VOLUME_MEASURE_PROGRESS_ARIA_LABEL'] = 'Scanfortschritt';
 $MESS["DISK_VOLUME_START_FILES_NONE"] = "Momentan gibt es keine Dateien in Ihrem Drive. Sobald Sie anfangen Ihren Drive zu nutzen, wird Bitrix24 ihn regelmäßig scannen und Sie darüber benachrichtigen, ob es Dateien gibt, die gelöscht werden können, damit etwas mehr Speicherplatz freibekommen wird.";
 ?>

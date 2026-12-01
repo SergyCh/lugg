@@ -1,5 +1,5 @@
 <?php
-$MESS["LANDING_BLOCK_FORM_33.10"] = "Сол жақта мәтіні бар ашық фондағы нысан";
+$MESS["LANDING_BLOCK_FORM_33.10"] = "Сол жақта мәтіні бар ашық фондағы форма";
 $MESS["LANDING_BLOCK_FORM_33.10_NODE_CONTACT"] = "Байланыс";
 $MESS["LANDING_BLOCK_FORM_33.10_NODE_CONTACT_ICON"] = "Белгіше";
 $MESS["LANDING_BLOCK_FORM_33.10_NODE_CONTACT_LINK"] = "Сілтеме";

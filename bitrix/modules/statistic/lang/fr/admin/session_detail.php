@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["STAT_ADD_TO_STOPLIST_TITLE"] = "Ajouter IP à la liste d'exclusion ";
 $MESS["STAT_ADV"] = "Campagne de publicité:";
 $MESS["STAT_CITY"] = "Ville";
@@ -6,7 +6,7 @@ $MESS["STAT_CLOSE"] = "Fermer";
 $MESS["STAT_COUNTRY"] = "Pays";
 $MESS["STAT_DATE_FIRST"] = "Début : ";
 $MESS["STAT_DATE_LAST"] = "Achèvement : ";
-$MESS["STAT_EDIT_USER"] = "Evènements du profil utilisateur";
+$MESS["STAT_EDIT_USER"] = "Évènements du profil utilisateur";
 $MESS["STAT_HOUR"] = "h.";
 $MESS["STAT_ID"] = "ID : ";
 $MESS["STAT_IP_FIRST"] = "Première adresse IP : ";
@@ -32,4 +32,3 @@ $MESS["STAT_USER"] = "Visiteur : ";
 $MESS["STAT_USER_AGENT"] = "UserAgent : ";
 $MESS["STAT_VIEW_HITS_LIST_1"] = "Hit liste pour ce visiteur ID";
 $MESS["STAT_VIEW_HITS_LIST_2"] = "Hit liste pour cette session ID";
-?>

@@ -1,6 +1,16 @@
 <?php
 $MESS["BPCDA_FIELD_REQUIED"] = "#FIELD#' өрісі міндетті түрде толтырылу керек.";
+$MESS['BPSA_CHECK_LISTS_COUNT_ERROR'] = 'Әрекетте #LIMIT# чек-парағынан артық болмауы керек';
+$MESS['BPSA_CHECK_LISTS_COUNT_LIMITED'] = 'Міндетте тек алғашқы #LIMIT# чек-парағы жасалды. Жасалмаған чек-парақтарының саны: #COUNT#';
+$MESS['BPSA_CHECK_LIST_ADD_ERROR_MSGVER_1'] = '№#LIST_NUMBER# чек-парағын жасау мүмкін болмады';
+$MESS['BPSA_CHECK_LIST_FORM_ERROR'] = 'Чек-парақтарын сақтау мүмкін болмады. Бетті жаңартып, қайталап көріңіз';
 $MESS["BPSA_CHECK_LIST_ITEMS"] = "Чек парағы";
+$MESS["BPSA_CHECK_LIST_ITEMS_COUNT_ERROR"] = "Чек-парақта #LIMIT# тармақтан артық болмауы керек.";
+$MESS['BPSA_CHECK_LIST_ITEMS_COUNT_LIMITED_MSGVER_1'] = '№#LIST_NUMBER# чек-парағына тек алғашқы #LIMIT# тармақ қосылды. Қосылмаған тармақтар саны: #COUNT#';
+$MESS['BPSA_CHECK_LIST_ITEM_ADD_ERROR_MSGVER_1'] = '№#LIST_NUMBER# чек-парағына №#NUMBER# тармақты қосу мүмкін болмады';
+$MESS["BPSA_CHECK_LIST_ITEM_LENGTH_ERROR"] = "Чек-парақ тармағының ұзындығы #LIMIT# таңбадан аспауы керек.";
+$MESS['BPSA_CHECK_LIST_TITLE'] = '#NUMBER# чек-парағы';
+$MESS['BPSA_CHECK_LIST_TITLE_LENGTH_ERROR'] = 'Чек-парағының атауын #LIMIT# таңбаға дейін қысқартыңыз';
 $MESS["BPSA_CREATED_BY_ERROR"] = "Міндетті қоюшы көрсетілмеген.";
 $MESS["BPSA_CYCLING_ERROR_1"] = "Міндет құрылмады. Әрекеттің шырғалануына күдік туындады";
 $MESS["BPSA_TRACK_CLOSED"] = "Міндет #DATE# аяқталды ";

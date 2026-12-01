@@ -1,6 +1,6 @@
 /* eslint-disable */
 this.BX = this.BX || {};
-(function (exports, main_core, pull_client, ui_vue3, main_core_events, ui_a11y, ui_entitySelector, bizproc_ragSelector, ui_uploader_tileWidget, ui_uploader_core, ui_datePicker) {
+(function (exports, main_core, pull_client, ui_vue3, main_core_events, ui_a11y, ui_bbcode_formatter, ui_iconSet_api_vue, ui_system_typography_vue, ui_entitySelector, bizproc_ragSelector, ui_uploader_tileWidget, ui_uploader_core, ui_datePicker, main_date, ui_switcher, ui_vue3_components_switcher) {
 	'use strict';
 
 	const ITEM_TYPES = Object.freeze({
@@ -21,7 +21,18 @@ this.BX = this.BX || {};
 		PROJECT: 'project',
 		ENTITY_SELECTOR: 'entityselector',
 		TIME: 'time',
+		DATE: 'date',
+		DATETIME: 'datetime',
+		BOOL: 'bool',
 		BI_DASHBOARD: 'bi_dashboard'
+	});
+
+	// Keys of the value rule inside the settings of a constant: bounds of an integer, length limit of a string.
+	const VALUE_RULE_KEYS = Object.freeze({
+		ROOT: 'ValueRule',
+		MIN: 'Min',
+		MAX: 'Max',
+		MAX_LENGTH: 'MaxLength'
 	});
 	const TEMPLATE_SETUP_EVENT_NAME = {
 		SUCCESS: 'Bizproc.AiAgentsGrid.TemplateSetup:success'
@@ -32,6 +43,93 @@ this.BX = this.BX || {};
 		SETTINGS: 'o-settings',
 		STARS: 'o-ai-stars'
 	};
+
+	// Kinds of the value rule: an integer value is bounded by the value itself, a textual one by its length.
+	const VALUE_RULE_KINDS = Object.freeze({
+		BOUNDS: 'bounds',
+		LENGTH: 'length'
+	});
+	const VALUE_RULE_KIND_BY_CONSTANT_TYPE = new Map([[CONSTANT_TYPES.INT, VALUE_RULE_KINDS.BOUNDS], [CONSTANT_TYPES.STRING, VALUE_RULE_KINDS.LENGTH], [CONSTANT_TYPES.TEXT, VALUE_RULE_KINDS.LENGTH]]);
+
+	/**
+	 * The kind of value rule a constant type gets, or null for a type that gets no rule at all. The hint
+	 * under the field and the check of an entered value branch by this one answer, so a type that gains
+	 * or loses a rule is described here alone.
+	 */
+	function getValueRuleKind(constantType) {
+		return VALUE_RULE_KIND_BY_CONSTANT_TYPE.get(constantType) ?? null;
+	}
+
+	/**
+	 * A bound of the value rule (DTO-01). The template describes a bound as a number or as a decimal
+	 * string, and a missing bound is no bound at all: zero is a bound of its own. The hint under the
+	 * field and the check of an entered value read a bound the same way, so they read it here.
+	 */
+	function readRuleBound(rule, name) {
+		const bound = Number.parseInt(rule[name], 10);
+		return Number.isNaN(bound) ? null : bound;
+	}
+
+	/**
+	 * The nodes the html formatter of `ui` renders on its own, apart from the structural ones — `#root`,
+	 * `#text`, `#tab`, `#linebreak` — which carry the text itself rather than markup the author chose.
+	 * The set is written out because a formatter tells no one what it renders until it is built, while
+	 * the description needs that answer earlier: the formatters of a node are given to the constructor.
+	 */
+	const RENDERED_NODES = Object.freeze(['b', 'i', 'u', 's', 'p', 'list', '*', 'url', 'img', 'video', 'quote', 'code', 'spoiler', 'table', 'tr', 'td', 'th', 'user', 'department', 'project']);
+	const IMAGE_NODE = 'img';
+
+	/**
+	 * Renders a node as its own content: the children of a node are formatted and appended by the
+	 * formatter itself, so an empty fragment in place of the element leaves the text of the node where
+	 * it was written and builds nothing out of it.
+	 */
+	function createNodeAsItsContent(name) {
+		return new ui_bbcode_formatter.NodeFormatter({
+			name,
+			convert() {
+				return document.createDocumentFragment();
+			}
+		});
+	}
+
+	/**
+	 * A smiley is an image the formatter puts into the text on its own, so a surface that renders no
+	 * image node gets no smiley either: the reader sees the typing the author wrote, the way the editor
+	 * of the description shows it. Text inside a `code` node reaches the reader as it was written, which
+	 * is what the formatter of `ui` does with it in any case.
+	 */
+	function createTextWithoutSmileys() {
+		return new ui_bbcode_formatter.NodeFormatter({
+			name: '#text',
+			convert({
+				node
+			}) {
+				return document.createTextNode(node.toString({
+					encode: false
+				}));
+			}
+		});
+	}
+
+	/**
+	 * The editor of the description gives the author emphasis, lists and links, while the formatter of
+	 * the form renders everything BBCode can express: media makes the browser of every reader fetch a
+	 * url the author chose, a spoiler hides text behind a control nobody wrote, a mention builds a link
+	 * to a profile. Such markup reaches the column through import, the REST API and values stored before
+	 * the editor existed, so every node outside the set is given a formatter that renders it as its own
+	 * content — the reader sees the text and nothing is built out of it.
+	 *
+	 * These go to the html formatter of `ui` as its `formatters` option, which it reads after its own,
+	 * so for their nodes these are the formatters that answer.
+	 */
+	function createDescriptionNodeFormatters(allowedNodes) {
+		const formatters = RENDERED_NODES.filter(name => !allowedNodes.includes(name)).map(name => createNodeAsItsContent(name));
+		if (!allowedNodes.includes(IMAGE_NODE)) {
+			formatters.push(createTextWithoutSmileys());
+		}
+		return formatters;
+	}
 
 	// @vue/component
 	const ConstantTextual = {
@@ -644,6 +742,26 @@ this.BX = this.BX || {};
 	`
 	};
 
+	const PROJECT_FIELD_STATE_DELETED = 'deleted';
+	function normalizeProjectValues(value) {
+		const values = main_core.Type.isArray(value) ? value : [value];
+		return values.map(item => String(item ?? '')).filter(item => main_core.Type.isStringFilled(item));
+	}
+	function getDeletedProjectIds(projectState) {
+		const projectIds = main_core.Type.isArray(projectState?.deletedValues) ? projectState.deletedValues : [projectState?.resolvedValue];
+		return normalizeProjectValues(projectIds);
+	}
+	function isDeletedProjectState(projectState) {
+		return projectState?.type === CONSTANT_TYPES.PROJECT && projectState?.state === PROJECT_FIELD_STATE_DELETED;
+	}
+	function isDeletedProjectSelected(projectState, value) {
+		if (!isDeletedProjectState(projectState)) {
+			return false;
+		}
+		const deletedProjectIds = getDeletedProjectIds(projectState);
+		return deletedProjectIds.length > 0 && normalizeProjectValues(value).some(projectId => deletedProjectIds.includes(projectId));
+	}
+
 	const ENTITY_TYPES$1 = Object.freeze({
 		PROJECT: 'project'
 	});
@@ -666,10 +784,30 @@ this.BX = this.BX || {};
 			}
 		},
 		emits: ['update:modelValue'],
+		data() {
+			return {
+				tagObserver: null
+			};
+		},
+		computed: {
+			projectState() {
+				return this.item.meta?.projectState ?? null;
+			},
+			isProjectDeleted() {
+				return isDeletedProjectSelected(this.projectState, this.modelValue);
+			},
+			deletedProjectIds() {
+				return getDeletedProjectIds(this.projectState);
+			},
+			projectDeletedTitle() {
+				return main_core.Loc.getMessage('BIZPROC_JS_AI_AGENTS_ACTIVATOR_PROJECT_DELETED_VALUE') ?? '';
+			}
+		},
 		mounted() {
 			this.initializeSelector();
 		},
 		beforeUnmount() {
+			this.disconnectTagObserver();
 			if (this.tagSelector) {
 				this.tagSelector.getDialog().destroy();
 				this.tagSelector = null;
@@ -694,10 +832,8 @@ this.BX = this.BX || {};
 				return this.normalizeModelValues().map(value => [ENTITY_TYPES$1.PROJECT, value]);
 			},
 			normalizeModelValues() {
-				if (main_core.Type.isArray(this.modelValue)) {
-					return this.modelValue.map(v => Number(v)).filter(v => main_core.Type.isNumber(v));
-				}
-				return this.modelValue ? [Number(this.modelValue)].filter(v => main_core.Type.isNumber(v)) : [];
+				const values = main_core.Type.isArray(this.modelValue) ? this.modelValue : [this.modelValue];
+				return values.map(value => Number(value)).filter(value => Number.isFinite(value) && value > 0);
 			},
 			initializeSelector() {
 				this.tagSelector = new ui_entitySelector.TagSelector({
@@ -723,6 +859,45 @@ this.BX = this.BX || {};
 					}
 				});
 				this.tagSelector.renderTo(this.$refs.container);
+				this.syncDeletedProjectTag();
+				this.watchDeletedProjectTag();
+			},
+			syncDeletedProjectTag() {
+				if (!this.isProjectDeleted || !this.tagSelector) {
+					return;
+				}
+				const selectedProjectIds = new Set(this.normalizeModelValues().map(value => String(value)));
+				this.deletedProjectIds.filter(projectId => selectedProjectIds.has(projectId)).forEach(projectId => {
+					const tag = this.tagSelector.getTags().find(item => {
+						return item.getEntityId() === ENTITY_TYPES$1.PROJECT && String(item.getId()) === projectId;
+					}) ?? this.tagSelector.addTag({
+						id: Number(projectId),
+						entityId: ENTITY_TYPES$1.PROJECT,
+						title: this.projectDeletedTitle,
+						deselectable: false,
+						animate: false
+					});
+					if (tag && tag.getTitle() !== this.projectDeletedTitle) {
+						tag.setTitle(this.projectDeletedTitle);
+						tag.render();
+					}
+				});
+			},
+			watchDeletedProjectTag() {
+				if (!this.isProjectDeleted || !main_core.Type.isFunction(window.MutationObserver)) {
+					return;
+				}
+				this.tagObserver = new MutationObserver(this.syncDeletedProjectTag);
+				this.tagObserver.observe(this.$refs.container, {
+					childList: true,
+					subtree: true
+				});
+			},
+			disconnectTagObserver() {
+				if (this.tagObserver) {
+					this.tagObserver.disconnect();
+					this.tagObserver = null;
+				}
 			}
 		},
 		template: `
@@ -892,15 +1067,164 @@ this.BX = this.BX || {};
 	`
 	};
 
+	const EXTENSION_NAME = 'bizproc.setup-template';
+
+	// Culture format codes of main.date: the only allowed source of date formats.
+	const VALUE_FORMATS = Object.freeze({
+		DATE: 'FORMAT_DATE',
+		DATETIME: 'FORMAT_DATETIME',
+		TIME: 'SHORT_TIME_FORMAT'
+	});
+
+	// The value carries a numeric offset only: Bitrix\Bizproc\BaseType\Value\Date reads nothing else.
+	const TIMEZONE_OFFSET_REGEX = /\s\[[\d-]+]$/;
+	const OPEN_PICKER_KEYS = new Set(['Enter', ' ', 'Spacebar']);
+
+	// Rows of the form that carry a real picker. Declared next to the rows themselves, so a consumer
+	// outside the extension (the preview of the setup wizard) does not repeat the class names.
+	const PICKER_ROW_SELECTOR = '.bizproc-setup-template__date-row, .bizproc-setup-template__time-row';
+
+	// The zone of the current user: the only zone whose offset is not fixed in the list but read from
+	// the page, so the only one a stored offset may stop matching.
+	const USER_TIMEZONE_VALUE = 'current';
+
+	// A constant is filled in for the server or for the user, so the module-wide zone list is narrowed
+	// to these two and titled with the phrases of the form. The `time` field keeps the full list.
+	const TIMEZONE_TITLES = new Map([['', 'BIZPROC_JS_AI_AGENTS_ACTIVATOR_FORM_TIMEZONE_SERVER'], [USER_TIMEZONE_VALUE, 'BIZPROC_JS_AI_AGENTS_ACTIVATOR_FORM_TIMEZONE_USER']]);
+	let offeredTimezones = null;
+
+	/**
+	 * Narrowing the module-wide zone list gives the same two zones for the whole page, so it is done
+	 * once: a multiple constant renders a control per row.
+	 */
+	function getTimezones() {
+		offeredTimezones ??= Object.freeze(main_core.Extension.getSettings(EXTENSION_NAME).get('timezones', []).filter(zone => TIMEZONE_TITLES.has(zone.value)).map(zone => ({
+			...zone,
+			text: main_core.Loc.getMessage(TIMEZONE_TITLES.get(zone.value))
+		})));
+		return offeredTimezones;
+	}
+	function isPickerOpenKey(event) {
+		return OPEN_PICKER_KEYS.has(event.key);
+	}
+
+	/**
+	 * Picker attached to an input: its own events do not work inside the slider,
+	 * so the inner picker view is subscribed directly.
+	 */
+	function createBoundPicker(options) {
+		const {
+			input,
+			pickerId,
+			onSelect,
+			pickerOptions = {}
+		} = options;
+		const picker = new ui_datePicker.DatePicker({
+			...pickerOptions,
+			targetNode: input,
+			popupOptions: {
+				targetContainer: input.ownerDocument?.body || document.body
+			}
+		});
+		picker.getPicker(pickerId)?.subscribe('onSelect', () => {
+			setTimeout(onSelect, 0);
+		});
+		return picker;
+	}
+
+	/**
+	 * DatePicker keeps dates in UTC parts, so they have to be formatted as UTC as well,
+	 * otherwise the value is shifted by the browser offset.
+	 */
+	function formatDate(date, formatCode = VALUE_FORMATS.DATE) {
+		if (!main_core.Type.isDate(date)) {
+			return '';
+		}
+		return main_date.DateTimeFormat.format(main_date.DateTimeFormat.getFormat(formatCode), date, null, true);
+	}
+
+	/**
+	 * ALG-01: the offset of a zone in seconds, the only form the value may carry. The current user zone
+	 * comes with the `current` keyword instead of a number, so its offset is taken from the page — the
+	 * same CTimeZone offset the server puts into a value filled in for the current user.
+	 */
+	function resolveNumericOffset(timezone) {
+		const offset = Number.parseInt(timezone?.offset, 10);
+		return Number.isNaN(offset) ? main_date.Timezone.Offset.USER_TO_SERVER : offset;
+	}
+
+	/**
+	 * ALG-01: the only place where a picked date becomes a constant value.
+	 * The date itself is kept as entered, the timezone is encoded by the ` [offset]` suffix only.
+	 */
+	function serializeValue(pickedDate, options = {}) {
+		const {
+			timezone = null,
+			isDateTime = false
+		} = options;
+		const text = formatDate(pickedDate, isDateTime ? VALUE_FORMATS.DATETIME : VALUE_FORMATS.DATE);
+		if (text === '') {
+			return '';
+		}
+		return main_core.Type.isStringFilled(timezone?.value) ? `${text} [${resolveNumericOffset(timezone)}]` : text;
+	}
+
+	/**
+	 * ALG-01: the zone a stored offset was saved with.
+	 *
+	 * A zone with a value is the only one this front serializes a suffix for, so it owns a matching
+	 * offset: on a portal where the user offset equals the server one the server zone would otherwise
+	 * shadow the zone the value was actually filled in for. Zone offsets are not unique among the rest,
+	 * so the first zone with the same offset wins.
+	 *
+	 * The offset of the server zone stays with the server zone anyway, because the front is not the only
+	 * writer: a value saved through a form goes into the constant by way of Bitrix\Bizproc\BaseType\Date,
+	 * whose extractValue() serializes it with a suffix even when no zone was picked.
+	 *
+	 * Any other unknown offset belongs to the user: their zone changed after the value was saved (a
+	 * profile change, a seasonal switch). Reading it as the server zone would drop the suffix on the
+	 * next edit of the row.
+	 */
+	function findOffsetTimezone(offset, timezones) {
+		const zoneOfOffset = timezones.find(zone => main_core.Type.isStringFilled(zone.value) && resolveNumericOffset(zone) === offset);
+		if (zoneOfOffset) {
+			return zoneOfOffset;
+		}
+		const isServerOffset = timezones.some(zone => !main_core.Type.isStringFilled(zone.value) && resolveNumericOffset(zone) === offset);
+		return isServerOffset ? null : timezones.find(zone => zone.value === USER_TIMEZONE_VALUE) ?? null;
+	}
+
+	/**
+	 * ALG-01: splits a stored constant value into the site-formatted text and the timezone it was saved with.
+	 */
+	function parseValue(modelValue, timezones = []) {
+		const value = main_core.Type.isString(modelValue) ? modelValue : '';
+		const offsetText = value.match(TIMEZONE_OFFSET_REGEX)?.[0].replaceAll(/[\s[\]]/g, '') ?? null;
+		const offset = offsetText === null ? null : Number.parseInt(offsetText, 10);
+		return {
+			text: value.replace(TIMEZONE_OFFSET_REGEX, ''),
+			timezone: offset === null ? null : findOffsetTimezone(offset, timezones)
+		};
+	}
+
+	/**
+	 * Site-formatted text back into a picker-compatible date (UTC parts), null when it is not a date.
+	 */
+	function createDateFromText(text) {
+		const parsedDate = main_core.Type.isStringFilled(text) ? main_date.DateTimeFormat.parse(text) : null;
+		return parsedDate === null ? null : ui_datePicker.createDate(parsedDate);
+	}
+
 	const boundTimePickers = new WeakSet();
 	const REGEX_PATTERNS = {
 		TIME_FORMAT: /(\d{1,2}:\d{2})(?::\d{2})?/,
 		TIMEZONE_OFFSET: /\s\[[\d-]+]$/
 	};
 
+	// A single time row: one value of the constant, whether the constant is multiple or not.
 	// @vue/component
-	const ConstantTime = {
-		name: 'ConstantTime',
+	const ConstantTimeControl = {
+		name: 'ConstantTimeControl',
 		props: {
 			item: {
 				type: Object,
@@ -939,6 +1263,16 @@ this.BX = this.BX || {};
 				timezones: []
 			};
 		},
+		watch: {
+			modelValue() {
+				// The value may be replaced from outside: an edited default of the constant redraws the
+				// row. The echo of the value the row has just published is skipped, so the entered time
+				// is never rebuilt under the user.
+				if (this.modelValue !== this.currentValue()) {
+					this.syncFromModel();
+				}
+			}
+		},
 		mounted() {
 			this.timezones = main_core.Extension.getSettings('bizproc.setup-template')?.timezones;
 			this.syncFromModel();
@@ -957,6 +1291,8 @@ this.BX = this.BX || {};
 				this.applyValueFromModule();
 				this.applyTimezoneFromModel();
 			},
+			// The zone a row falls back to, as its select shows it: the keyword of the current user
+			// zone. The offset such a row serializes with is resolved by resolveTimezoneOffset().
 			getDefaultTimezone() {
 				return 'current';
 			},
@@ -980,6 +1316,9 @@ this.BX = this.BX || {};
 				const clean = value.replace(REGEX_PATTERNS.TIMEZONE_OFFSET, '');
 				const match = clean.match(REGEX_PATTERNS.TIME_FORMAT);
 				return match ? match[1] : '';
+			},
+			currentValue() {
+				return this.prepareEventData(this.timeValue, this.timezone);
 			},
 			emitUpdate(value) {
 				this.$emit('update:modelValue', value);
@@ -1051,16 +1390,23 @@ this.BX = this.BX || {};
 				}
 				this.timePicker.show();
 			},
+			/**
+			 * The offset a zone of the list serializes with. A value carries a numeric offset only:
+			 * Bitrix\Bizproc\BaseType\Value\Time reads nothing else, and the rule of reading it off a
+			 * zone belongs to resolveNumericOffset() — the `time` field only picks the zone by its value.
+			 */
+			resolveTimezoneOffset(timezone) {
+				return resolveNumericOffset(this.timezones?.find(zone => zone.value === timezone));
+			},
 			prepareEventData(time, timezone) {
-				let offset = timezone;
-				if (!main_core.Type.isNumber(timezone)) {
-					offset = this.timezones.find(zone => zone.value === timezone)?.offset ?? '0';
-				}
-				return `${time} [${offset}]`;
+				return `${time} [${this.resolveTimezoneOffset(timezone)}]`;
 			}
 		},
 		template: `
-		<div class="bizproc-setup-template__time-row">
+		<div
+				class="bizproc-setup-template__time-row"
+				data-test-id="bizproc-setup-template__form-time-control"
+		>
 			<div class="ui-ctl ui-ctl-textbox ui-ctl-w100">
 				<input
 						ref="timeInput"
@@ -1101,6 +1447,1009 @@ this.BX = this.BX || {};
 				</select>
 			</div>
 		</div>
+	`
+	};
+
+	// The first control of a row is the one that takes focus after a row is added or removed.
+	const FOCUSABLE_SELECTOR$1 = 'input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+	/**
+	 * Rows of a multiple constant: a list always has a row to fill in, and a single value stored
+	 * before the constant became multiple is its first row.
+	 */
+	function toMultipleValues(model) {
+		if (main_core.Type.isArray(model)) {
+			return model.length > 0 ? model : [''];
+		}
+		return [main_core.Type.isString(model) ? model : ''];
+	}
+
+	/**
+	 * List of values of a multiple constant: rows, the remove icon and the add button.
+	 * The row control itself comes from the `control` slot, so a field of any type
+	 * keeps its own markup and its own value format.
+	 */
+	// @vue/component
+	const MultipleConstantField = {
+		name: 'MultipleConstantField',
+		props: {
+			modelValue: {
+				type: [String, Array],
+				default: ''
+			},
+			testIdPrefix: {
+				type: String,
+				required: true
+			}
+		},
+		emits: ['update:modelValue'],
+		data() {
+			return {
+				fieldKeys: []
+			};
+		},
+		computed: {
+			values() {
+				return toMultipleValues(this.modelValue);
+			},
+			showRemoveIcon() {
+				return this.values.length > 1;
+			}
+		},
+		watch: {
+			values() {
+				this.syncFieldKeys();
+			}
+		},
+		created() {
+			this.lastFieldKey = 0;
+			this.syncFieldKeys();
+		},
+		methods: {
+			/**
+			 * Row controls keep their own state, so a row is identified by a key of its own:
+			 * with the index as a key the state of the removed row would stay on the next one.
+			 */
+			createFieldKey() {
+				this.lastFieldKey += 1;
+				return this.lastFieldKey;
+			},
+			syncFieldKeys() {
+				while (this.fieldKeys.length < this.values.length) {
+					this.fieldKeys.push(this.createFieldKey());
+				}
+				this.fieldKeys.splice(this.values.length);
+			},
+			updateValueAtIndex(index, newValue) {
+				const newValues = [...this.values];
+				newValues[index] = newValue;
+				this.$emit('update:modelValue', newValues);
+			},
+			async addField() {
+				const addedIndex = this.values.length;
+				this.fieldKeys.push(this.createFieldKey());
+				this.$emit('update:modelValue', [...this.values, '']);
+				await this.$nextTick();
+				this.focusFieldAt(addedIndex);
+			},
+			async removeField(index) {
+				if (!this.showRemoveIcon) {
+					return;
+				}
+				const newValues = [...this.values];
+				newValues.splice(index, 1);
+				this.fieldKeys.splice(index, 1);
+				this.$emit('update:modelValue', newValues);
+				await this.$nextTick();
+				this.focusFieldAt(Math.max(0, index - 1));
+			},
+			focusFieldAt(index) {
+				const rows = this.$refs.fieldRows ?? [];
+				rows[index]?.querySelector(FOCUSABLE_SELECTOR$1)?.focus();
+			}
+		},
+		template: `
+		<div
+			class="bizproc-setup-template__multiple-wrapper"
+			:data-test-id="testIdPrefix + '-list'"
+		>
+			<div
+				v-for="(value, index) in values"
+				:key="fieldKeys[index]"
+				ref="fieldRows"
+				class="bizproc-setup-template__field-item"
+				:data-test-id="testIdPrefix + '-item-' + index"
+			>
+				<slot
+					name="control"
+					:value="value"
+					:rowKey="fieldKeys[index]"
+					:update="(newValue) => updateValueAtIndex(index, newValue)"
+				/>
+				<span
+					v-if="showRemoveIcon"
+					role="button"
+					tabindex="0"
+					@click="removeField(index)"
+					@keydown.enter.prevent="!$event.repeat && removeField(index)"
+					@keydown.space.prevent="!$event.repeat && removeField(index)"
+					:aria-label="$Bitrix.Loc.getMessage('BIZPROC_JS_AI_AGENTS_ACTIVATOR_FORM_REMOVE_FIELD')"
+					:data-test-id="testIdPrefix + '-delete-btn'"
+					class="bizproc-setup-template__field-remove"
+				><i class="ui-icon-set --cross-m"></i></span>
+			</div>
+			<button
+				@click="addField"
+				class="bizproc-setup-template__add-btn"
+				type="button"
+				:data-test-id="testIdPrefix + '-add-btn'"
+			>
+				{{ $Bitrix.Loc.getMessage('BIZPROC_JS_AI_AGENTS_ACTIVATOR_FORM_ADD_FIELD') }}
+			</button>
+		</div>
+	`
+	};
+
+	// Time field of the form: a single time row, or the list of rows of a multiple constant.
+	// @vue/component
+	const ConstantTime = {
+		name: 'ConstantTime',
+		components: {
+			ConstantTimeControl,
+			MultipleConstantField
+		},
+		props: {
+			/** @type ConstantItem */
+			item: {
+				type: Object,
+				required: true
+			},
+			modelValue: {
+				type: [String, Array],
+				default: ''
+			},
+			disabled: {
+				type: Boolean,
+				default: false
+			},
+			labelledbyId: {
+				type: String,
+				default: ''
+			},
+			describedbyId: {
+				type: String,
+				default: ''
+			},
+			invalid: {
+				type: Boolean,
+				default: false
+			},
+			required: {
+				type: Boolean,
+				default: false
+			}
+		},
+		emits: ['update:modelValue'],
+		template: `
+		<MultipleConstantField
+			v-if="item.multiple"
+			:modelValue="modelValue"
+			testIdPrefix="bizproc-setup-template__form-time"
+			@update:modelValue="$emit('update:modelValue', $event)"
+		>
+			<template #control="{ value, update }">
+				<ConstantTimeControl v-bind="$props" :modelValue="value" @update:modelValue="update"/>
+			</template>
+		</MultipleConstantField>
+		<ConstantTimeControl
+			v-else
+			v-bind="$props"
+			@update:modelValue="$emit('update:modelValue', $event)"
+		/>
+	`
+	};
+
+	// A single date row: one value of the constant, whether the constant is multiple or not.
+	// @vue/component
+	const ConstantDateControl = {
+		name: 'ConstantDateControl',
+		props: {
+			/** @type ConstantItem */
+			item: {
+				type: Object,
+				required: true
+			},
+			modelValue: {
+				type: String,
+				default: ''
+			},
+			disabled: {
+				type: Boolean,
+				default: false
+			},
+			labelledbyId: {
+				type: String,
+				default: ''
+			},
+			describedbyId: {
+				type: String,
+				default: ''
+			},
+			invalid: {
+				type: Boolean,
+				default: false
+			},
+			required: {
+				type: Boolean,
+				default: false
+			}
+		},
+		emits: ['update:modelValue'],
+		data() {
+			return {
+				pickedDate: null
+			};
+		},
+		computed: {
+			dateText() {
+				return formatDate(this.pickedDate);
+			}
+		},
+		watch: {
+			modelValue() {
+				// The value may be replaced from outside: an edited default of the constant redraws the
+				// row. The echo of the value the row has just published is skipped, so the entered date
+				// is never rebuilt under the user.
+				if (this.modelValue !== this.currentValue()) {
+					this.applyModelValue();
+				}
+			}
+		},
+		created() {
+			this.datePicker = null;
+			this.applyModelValue();
+		},
+		beforeUnmount() {
+			this.datePicker?.destroy();
+			this.datePicker = null;
+		},
+		methods: {
+			applyModelValue() {
+				// A date has no timezone control, but a value saved with one still has to show its date.
+				this.pickedDate = createDateFromText(parseValue(this.modelValue).text);
+				// The picker holds the date it was created with, so it is rebuilt on the next opening.
+				this.datePicker?.destroy();
+				this.datePicker = null;
+			},
+			handleInputKeydown(event) {
+				if (isPickerOpenKey(event)) {
+					event.preventDefault();
+					this.openDatePicker();
+				}
+			},
+			openDatePicker() {
+				if (this.disabled || !this.$refs.dateInput) {
+					return;
+				}
+				if (this.datePicker === null) {
+					this.datePicker = createBoundPicker({
+						input: this.$refs.dateInput,
+						pickerId: 'day',
+						onSelect: this.handleDateSelect,
+						pickerOptions: {
+							type: 'date',
+							selectedDates: this.pickedDate === null ? [] : [this.pickedDate]
+						}
+					});
+				}
+				this.datePicker.show();
+			},
+			handleDateSelect() {
+				// The callback is deferred, so by the time it runs the picker may be gone: the row was
+				// unmounted or the value was replaced from outside.
+				if (!this.datePicker) {
+					return;
+				}
+				const selectedDate = this.datePicker.getSelectedDate();
+				if (!main_core.Type.isDate(selectedDate)) {
+					return;
+				}
+				this.pickedDate = selectedDate;
+				this.emitValue();
+			},
+			currentValue() {
+				return serializeValue(this.pickedDate);
+			},
+			emitValue() {
+				this.$emit('update:modelValue', this.currentValue());
+			}
+		},
+		template: `
+		<div
+			class="bizproc-setup-template__date-row"
+			data-test-id="bizproc-setup-template__form-date-control"
+		>
+			<div class="ui-ctl ui-ctl-textbox ui-ctl-after-icon ui-ctl-w100">
+				<div class="ui-ctl-after ui-ctl-icon-calendar"></div>
+				<input
+					ref="dateInput"
+					:value="dateText"
+					type="text"
+					class="ui-ctl-element"
+					:disabled="disabled"
+					:aria-labelledby="labelledbyId || null"
+					:aria-describedby="describedbyId || null"
+					:aria-invalid="invalid ? 'true' : null"
+					:aria-required="required ? 'true' : null"
+					:placeholder="$Bitrix.Loc.getMessage('BIZPROC_JS_AI_AGENTS_ACTIVATOR_FORM_DATE_PLACEHOLDER')"
+					readonly
+					data-test-id="bizproc-setup-template__form-date-value"
+					@click="openDatePicker"
+					@keydown="handleInputKeydown"
+				>
+			</div>
+		</div>
+	`
+	};
+
+	// Date field of the form: a single date row, or the list of rows of a multiple constant.
+	// @vue/component
+	const ConstantDate = {
+		name: 'ConstantDate',
+		components: {
+			ConstantDateControl,
+			MultipleConstantField
+		},
+		props: {
+			/** @type ConstantItem */
+			item: {
+				type: Object,
+				required: true
+			},
+			modelValue: {
+				type: [String, Array],
+				default: ''
+			},
+			disabled: {
+				type: Boolean,
+				default: false
+			},
+			labelledbyId: {
+				type: String,
+				default: ''
+			},
+			describedbyId: {
+				type: String,
+				default: ''
+			},
+			invalid: {
+				type: Boolean,
+				default: false
+			},
+			required: {
+				type: Boolean,
+				default: false
+			}
+		},
+		emits: ['update:modelValue'],
+		template: `
+		<MultipleConstantField
+			v-if="item.multiple"
+			:modelValue="modelValue"
+			testIdPrefix="bizproc-setup-template__form-date"
+			@update:modelValue="$emit('update:modelValue', $event)"
+		>
+			<template #control="{ value, update }">
+				<ConstantDateControl v-bind="$props" :modelValue="value" @update:modelValue="update"/>
+			</template>
+		</MultipleConstantField>
+		<ConstantDateControl
+			v-else
+			v-bind="$props"
+			@update:modelValue="$emit('update:modelValue', $event)"
+		/>
+	`
+	};
+
+	const TIME_PICKER_OPTIONS = Object.freeze({
+		type: 'time',
+		timePickerStyle: 'wheel',
+		amPmMode: false,
+		minuteStep: 5
+	});
+
+	// A single date and time row: one value of the constant, whether the constant is multiple or not.
+	// @vue/component
+	const ConstantDatetimeControl = {
+		name: 'ConstantDatetimeControl',
+		props: {
+			/** @type ConstantItem */
+			item: {
+				type: Object,
+				required: true
+			},
+			modelValue: {
+				type: String,
+				default: ''
+			},
+			disabled: {
+				type: Boolean,
+				default: false
+			},
+			labelledbyId: {
+				type: String,
+				default: ''
+			},
+			describedbyId: {
+				type: String,
+				default: ''
+			},
+			invalid: {
+				type: Boolean,
+				default: false
+			},
+			required: {
+				type: Boolean,
+				default: false
+			}
+		},
+		emits: ['update:modelValue', 'dateMissingChange'],
+		data() {
+			return {
+				pickedDate: null,
+				pickedTime: null,
+				timezoneValue: '',
+				timezones: []
+			};
+		},
+		computed: {
+			dateText() {
+				return formatDate(this.pickedDate);
+			},
+			timeText() {
+				return formatDate(this.pickedTime, VALUE_FORMATS.TIME);
+			},
+			timezone() {
+				return this.timezones.find(zone => zone.value === this.timezoneValue) ?? null;
+			},
+			/**
+			 * Date and time are picked separately, so they are merged here.
+			 * A date without a time means midnight; a time without a date is not a value yet.
+			 */
+			pickedDateTime() {
+				if (!main_core.Type.isDate(this.pickedDate)) {
+					return null;
+				}
+				const dateTime = new Date(this.pickedDate.getTime());
+				dateTime.setUTCHours(this.pickedTime?.getUTCHours() ?? 0, this.pickedTime?.getUTCMinutes() ?? 0, 0, 0);
+				return dateTime;
+			},
+			/**
+			 * A time picked with no date shows in the field but is not a value yet, so the row tells the
+			 * form about it: on submit the form asks for the date instead of reporting an empty field.
+			 */
+			isDateMissing() {
+				return !main_core.Type.isDate(this.pickedDate) && main_core.Type.isDate(this.pickedTime);
+			}
+		},
+		watch: {
+			isDateMissing: {
+				handler(isDateMissing) {
+					this.$emit('dateMissingChange', isDateMissing);
+				},
+				immediate: true
+			},
+			modelValue() {
+				// The value may be replaced from outside: an edited default of the constant redraws the
+				// row. The echo of the value the row has just published is skipped, so the entered date
+				// and time are never rebuilt under the user.
+				if (this.modelValue !== this.currentValue()) {
+					this.applyModelValue();
+				}
+			}
+		},
+		created() {
+			this.datePicker = null;
+			this.timePicker = null;
+			this.timezones = getTimezones();
+			this.applyModelValue();
+		},
+		beforeUnmount() {
+			// A removed row takes its report with it: the field aggregates the rows it still has.
+			this.$emit('dateMissingChange', false);
+			this.datePicker?.destroy();
+			this.timePicker?.destroy();
+			this.datePicker = null;
+			this.timePicker = null;
+		},
+		methods: {
+			applyModelValue() {
+				const {
+					text,
+					timezone
+				} = parseValue(this.modelValue, this.timezones);
+				const storedDateTime = createDateFromText(text);
+				this.pickedDate = storedDateTime;
+				this.pickedTime = storedDateTime;
+				this.timezoneValue = timezone?.value ?? '';
+				// The pickers hold the date they were created with, so they are rebuilt on the next opening.
+				this.datePicker?.destroy();
+				this.timePicker?.destroy();
+				this.datePicker = null;
+				this.timePicker = null;
+			},
+			handleDateInputKeydown(event) {
+				if (isPickerOpenKey(event)) {
+					event.preventDefault();
+					this.openDatePicker();
+				}
+			},
+			handleTimeInputKeydown(event) {
+				if (isPickerOpenKey(event)) {
+					event.preventDefault();
+					this.openTimePicker();
+				}
+			},
+			openDatePicker() {
+				if (this.disabled || !this.$refs.dateInput) {
+					return;
+				}
+				if (this.datePicker === null) {
+					this.datePicker = createBoundPicker({
+						input: this.$refs.dateInput,
+						pickerId: 'day',
+						onSelect: this.handleDateSelect,
+						pickerOptions: {
+							type: 'date',
+							selectedDates: this.pickedDate === null ? [] : [this.pickedDate]
+						}
+					});
+				}
+				this.datePicker.show();
+			},
+			openTimePicker() {
+				if (this.disabled || !this.$refs.timeInput) {
+					return;
+				}
+				if (this.timePicker === null) {
+					this.timePicker = createBoundPicker({
+						input: this.$refs.timeInput,
+						pickerId: 'time',
+						onSelect: this.handleTimeSelect,
+						pickerOptions: {
+							...TIME_PICKER_OPTIONS,
+							selectedDates: this.pickedTime === null ? [] : [this.pickedTime]
+						}
+					});
+				}
+				this.timePicker.show();
+			},
+			handleDateSelect() {
+				// The callback is deferred, so by the time it runs the picker may be gone: the row was
+				// unmounted or the value was replaced from outside.
+				if (!this.datePicker) {
+					return;
+				}
+				const selectedDate = this.datePicker.getSelectedDate();
+				if (!main_core.Type.isDate(selectedDate)) {
+					return;
+				}
+				this.pickedDate = selectedDate;
+				// A date picked with no time is midnight, and the time control shows it instead of staying empty.
+				this.pickedTime ??= this.pickedDateTime;
+				this.emitValue();
+			},
+			handleTimeSelect() {
+				if (!this.timePicker) {
+					return;
+				}
+				const selectedTime = this.timePicker.getSelectedDate() ?? this.timePicker.getFocusDate();
+				if (!main_core.Type.isDate(selectedTime)) {
+					return;
+				}
+				this.pickedTime = selectedTime;
+				this.emitValue();
+			},
+			handleTimezoneChange(event) {
+				this.timezoneValue = event.target.value;
+				this.emitValue();
+			},
+			currentValue() {
+				return serializeValue(this.pickedDateTime, {
+					timezone: this.timezone,
+					isDateTime: true
+				});
+			},
+			emitValue() {
+				this.$emit('update:modelValue', this.currentValue());
+			}
+		},
+		template: `
+		<div
+			class="bizproc-setup-template__date-row"
+			data-test-id="bizproc-setup-template__form-datetime-control"
+		>
+			<div class="ui-ctl ui-ctl-textbox ui-ctl-after-icon ui-ctl-w100">
+				<div class="ui-ctl-after ui-ctl-icon-calendar"></div>
+				<input
+					ref="dateInput"
+					:value="dateText"
+					type="text"
+					class="ui-ctl-element"
+					:disabled="disabled"
+					:aria-labelledby="labelledbyId || null"
+					:aria-describedby="describedbyId || null"
+					:aria-invalid="invalid ? 'true' : null"
+					:aria-required="required ? 'true' : null"
+					:placeholder="$Bitrix.Loc.getMessage('BIZPROC_JS_AI_AGENTS_ACTIVATOR_FORM_DATE_PLACEHOLDER')"
+					readonly
+					data-test-id="bizproc-setup-template__form-datetime-date"
+					@click="openDatePicker"
+					@keydown="handleDateInputKeydown"
+				>
+			</div>
+			<div class="ui-ctl ui-ctl-textbox ui-ctl-after-icon ui-ctl-w100">
+				<div class="ui-ctl-after ui-ctl-icon-clock"></div>
+				<input
+					ref="timeInput"
+					:value="timeText"
+					type="text"
+					class="ui-ctl-element"
+					:disabled="disabled"
+					:aria-label="$Bitrix.Loc.getMessage('BIZPROC_JS_AI_AGENTS_ACTIVATOR_FORM_TIME')"
+					:aria-describedby="describedbyId || null"
+					:aria-invalid="invalid ? 'true' : null"
+					:placeholder="$Bitrix.Loc.getMessage('BIZPROC_JS_AI_AGENTS_ACTIVATOR_FORM_TIME_PLACEHOLDER')"
+					readonly
+					data-test-id="bizproc-setup-template__form-datetime-time"
+					@click="openTimePicker"
+					@keydown="handleTimeInputKeydown"
+				>
+			</div>
+			<div
+				v-if="timezones.length > 0"
+				class="ui-ctl ui-ctl-after-icon ui-ctl-dropdown ui-ctl-w100 --timezone"
+			>
+				<div class="ui-ctl-after ui-ctl-icon-angle"></div>
+				<select
+					:value="timezoneValue"
+					class="ui-ctl-element"
+					:disabled="disabled"
+					:aria-label="$Bitrix.Loc.getMessage('BIZPROC_JS_AI_AGENTS_ACTIVATOR_FORM_TIMEZONE')"
+					data-test-id="bizproc-setup-template__form-datetime-timezone"
+					@change="handleTimezoneChange"
+				>
+					<option
+						v-for="zone in timezones"
+						:key="zone.value"
+						:value="zone.value"
+					>
+						{{ zone.text }}
+					</option>
+				</select>
+			</div>
+		</div>
+	`
+	};
+
+	// Date and time field of the form: a single row, or the list of rows of a multiple constant.
+	// @vue/component
+	const ConstantDatetime = {
+		name: 'ConstantDatetime',
+		components: {
+			ConstantDatetimeControl,
+			MultipleConstantField
+		},
+		props: {
+			/** @type ConstantItem */
+			item: {
+				type: Object,
+				required: true
+			},
+			modelValue: {
+				type: [String, Array],
+				default: ''
+			},
+			disabled: {
+				type: Boolean,
+				default: false
+			},
+			labelledbyId: {
+				type: String,
+				default: ''
+			},
+			describedbyId: {
+				type: String,
+				default: ''
+			},
+			invalid: {
+				type: Boolean,
+				default: false
+			},
+			required: {
+				type: Boolean,
+				default: false
+			}
+		},
+		emits: ['update:modelValue', 'dateMissingChange'],
+		data() {
+			return {
+				// Rows are addressed by their own key, the way the list itself addresses them: a removed row
+				// shifts the indexes of the rows that stay, and those rows keep their state and republish
+				// nothing. A row drops its key by reporting itself valid before it is unmounted.
+				dateMissingKeys: []
+			};
+		},
+		methods: {
+			setRowDateMissing(rowKey, isDateMissing) {
+				const keys = this.dateMissingKeys.filter(key => key !== rowKey);
+				if (isDateMissing) {
+					keys.push(rowKey);
+				}
+				this.dateMissingKeys = keys;
+				this.$emit('dateMissingChange', keys.length > 0);
+			}
+		},
+		template: `
+		<MultipleConstantField
+			v-if="item.multiple"
+			:modelValue="modelValue"
+			testIdPrefix="bizproc-setup-template__form-datetime"
+			@update:modelValue="$emit('update:modelValue', $event)"
+		>
+			<template #control="{ value, rowKey, update }">
+				<ConstantDatetimeControl
+					v-bind="$props"
+					:modelValue="value"
+					@update:modelValue="update"
+					@dateMissingChange="setRowDateMissing(rowKey, $event)"
+				/>
+			</template>
+		</MultipleConstantField>
+		<ConstantDatetimeControl
+			v-else
+			v-bind="$props"
+			@update:modelValue="$emit('update:modelValue', $event)"
+			@dateMissingChange="$emit('dateMissingChange', $event)"
+		/>
+	`
+	};
+
+	const BOOL_VALUES = Object.freeze({
+		YES: 'Y',
+		NO: 'N'
+	});
+
+	// Values a bool constant may already hold: the server normalizes these synonyms to Y/N, so every
+	// control that shows such a value has to recognize them. Kept in one place for the launch form and
+	// the setup wizard alike.
+	const TRUE_VALUES = new Set(['y', 'yes', 'true', '1']);
+
+	/**
+	 * A bool value in the wire format. An empty value belongs to a constant that was never filled in:
+	 * the controls have no third state, and both the form and the wizard show such a value as "no".
+	 */
+	function normalizeBoolValue(value) {
+		const normalized = main_core.Type.isString(value) ? value.trim().toLowerCase() : '';
+		return TRUE_VALUES.has(normalized) ? BOOL_VALUES.YES : BOOL_VALUES.NO;
+	}
+	function isBoolValueChecked(value) {
+		return normalizeBoolValue(value) === BOOL_VALUES.YES;
+	}
+
+	const SWITCHER_OPTIONS = Object.freeze({
+		size: ui_switcher.SwitcherSize.small,
+		showStateTitle: false
+	});
+
+	// A single row: the switcher of one value and the name of the constant next to it, whether
+	// the constant is multiple or not.
+	// @vue/component
+	const ConstantBoolControl = {
+		name: 'ConstantBoolControl',
+		components: {
+			Switcher: ui_vue3_components_switcher.Switcher
+		},
+		props: {
+			/** @type ConstantItem */
+			item: {
+				type: Object,
+				required: true
+			},
+			modelValue: {
+				type: String,
+				default: ''
+			},
+			disabled: {
+				type: Boolean,
+				default: false
+			},
+			labelledbyId: {
+				type: String,
+				default: ''
+			},
+			describedbyId: {
+				type: String,
+				default: ''
+			},
+			invalid: {
+				type: Boolean,
+				default: false
+			},
+			required: {
+				type: Boolean,
+				default: false
+			},
+			// Key of the row this control belongs to, given by MultipleConstantField.
+			rowKey: {
+				type: [String, Number],
+				default: null
+			}
+		},
+		emits: ['update:modelValue'],
+		setup() {
+			return {
+				SWITCHER_OPTIONS
+			};
+		},
+		computed: {
+			isChecked() {
+				return isBoolValueChecked(this.modelValue);
+			},
+			/**
+			 * The name of the constant is the label of the switcher itself, so the id the form names
+			 * the field by is assigned to the label rendered here. A multiple constant has a row per
+			 * value, and each of them needs an id of its own.
+			 */
+			labelId() {
+				const fieldLabelId = this.labelledbyId || `bizproc-setup-template-bool-${this.item.id}`;
+				return this.rowKey === null ? fieldLabelId : `${fieldLabelId}-${this.rowKey}`;
+			}
+		},
+		methods: {
+			emitValue(checked) {
+				this.$emit('update:modelValue', checked ? BOOL_VALUES.YES : BOOL_VALUES.NO);
+			},
+			handleToggle(checked) {
+				this.emitValue(checked);
+			},
+			handleKeyboardToggle() {
+				if (this.disabled) {
+					return;
+				}
+				this.emitValue(!this.isChecked);
+			}
+		},
+		template: `
+		<div
+			class="bizproc-setup-template__switcher-row"
+			data-test-id="bizproc-setup-template__form-bool-control"
+		>
+			<div
+				class="bizproc-setup-template__switcher"
+				role="switch"
+				:tabindex="disabled ? -1 : 0"
+				:aria-checked="isChecked ? 'true' : 'false'"
+				:aria-labelledby="labelId"
+				:aria-describedby="describedbyId || null"
+				:aria-invalid="invalid ? 'true' : null"
+				:aria-required="required ? 'true' : null"
+				:aria-disabled="disabled ? 'true' : null"
+				data-test-id="bizproc-setup-template__form-bool-value"
+				@keydown.enter.prevent="!$event.repeat && handleKeyboardToggle()"
+				@keydown.space.prevent="!$event.repeat && handleKeyboardToggle()"
+			>
+				<Switcher
+					:isChecked="isChecked"
+					:isDisabled="disabled"
+					:options="SWITCHER_OPTIONS"
+					@check="handleToggle(true)"
+					@uncheck="handleToggle(false)"
+				/>
+			</div>
+			<div class="bizproc-setup-template__switcher-label" :class="{ '--required': required }">
+				<span :id="labelId" class="bizproc-setup-template__label-text">{{ item.name }}</span>
+			</div>
+		</div>
+	`
+	};
+
+	// An empty value belongs to a constant that was never filled in: the switcher has no third state
+	// and shows such a value as "no", so N is what gets stored for it as well.
+	function toStoredBoolValue(value) {
+		return main_core.Type.isStringFilled(value) ? value : BOOL_VALUES.NO;
+	}
+	function isSameValue(left, right) {
+		if (main_core.Type.isArray(left) && main_core.Type.isArray(right)) {
+			return left.length === right.length && left.every((value, index) => value === right[index]);
+		}
+		return left === right;
+	}
+
+	// Bool field of the form: a single switcher, or the list of switchers of a multiple constant.
+	// @vue/component
+	const ConstantBool = {
+		name: 'ConstantBool',
+		components: {
+			ConstantBoolControl,
+			MultipleConstantField
+		},
+		props: {
+			/** @type ConstantItem */
+			item: {
+				type: Object,
+				required: true
+			},
+			modelValue: {
+				type: [String, Array],
+				default: ''
+			},
+			disabled: {
+				type: Boolean,
+				default: false
+			},
+			labelledbyId: {
+				type: String,
+				default: ''
+			},
+			describedbyId: {
+				type: String,
+				default: ''
+			},
+			invalid: {
+				type: Boolean,
+				default: false
+			},
+			required: {
+				type: Boolean,
+				default: false
+			}
+		},
+		emits: ['update:modelValue'],
+		computed: {
+			/**
+			 * A bool constant always has a value, so an empty one is stored as N. The whole value is
+			 * normalized here, in the single place that sees it: the rows of a multiple constant are
+			 * created within one render, so a row publishing its own N would build the new list from
+			 * a prop that does not hold the values of its siblings yet, and only the last row would
+			 * survive.
+			 */
+			normalizedValue() {
+				return this.item.multiple ? toMultipleValues(this.modelValue).map(value => toStoredBoolValue(value)) : toStoredBoolValue(this.modelValue);
+			}
+		},
+		watch: {
+			normalizedValue: {
+				immediate: true,
+				handler(value) {
+					if (!isSameValue(value, this.modelValue)) {
+						this.$emit('update:modelValue', value);
+					}
+				}
+			}
+		},
+		template: `
+		<MultipleConstantField
+			v-if="item.multiple"
+			:modelValue="normalizedValue"
+			testIdPrefix="bizproc-setup-template__form-bool"
+			@update:modelValue="$emit('update:modelValue', $event)"
+		>
+			<template #control="{ value, rowKey, update }">
+				<ConstantBoolControl
+					v-bind="$props"
+					:modelValue="value"
+					:rowKey="rowKey"
+					@update:modelValue="update"
+				/>
+			</template>
+		</MultipleConstantField>
+		<ConstantBoolControl
+			v-else
+			v-bind="$props"
+			:modelValue="normalizedValue"
+			@update:modelValue="$emit('update:modelValue', $event)"
+		/>
 	`
 	};
 
@@ -1197,6 +2546,9 @@ this.BX = this.BX || {};
 		[CONSTANT_TYPES.FILE]: 'ConstantFile',
 		[CONSTANT_TYPES.ENTITY_SELECTOR]: 'ConstantEntitySelector',
 		[CONSTANT_TYPES.TIME]: 'ConstantTime',
+		[CONSTANT_TYPES.DATE]: 'ConstantDate',
+		[CONSTANT_TYPES.DATETIME]: 'ConstantDatetime',
+		[CONSTANT_TYPES.BOOL]: 'ConstantBool',
 		[CONSTANT_TYPES.BI_DASHBOARD]: 'ConstantBIDashboard'
 	};
 
@@ -1204,6 +2556,7 @@ this.BX = this.BX || {};
 	const ConstantComponent = {
 		name: 'ConstantComponent',
 		components: {
+			BIcon: ui_iconSet_api_vue.BIcon,
 			ConstantTextual,
 			ConstantSelect,
 			ConstantUser,
@@ -1213,7 +2566,11 @@ this.BX = this.BX || {};
 			ConstantFile,
 			ConstantEntitySelector,
 			ConstantTime,
-			ConstantBIDashboard
+			ConstantDate,
+			ConstantDatetime,
+			ConstantBool,
+			ConstantBIDashboard,
+			TextXs: ui_system_typography_vue.TextXs
 		},
 		props: {
 			/** @type ConstantItem */
@@ -1230,7 +2587,7 @@ this.BX = this.BX || {};
 				default: ''
 			}
 		},
-		emits: ['constantUpdate'],
+		emits: ['constantUpdate', 'constantDateMissing'],
 		computed: {
 			constantValue: {
 				get() {
@@ -1255,17 +2612,84 @@ this.BX = this.BX || {};
 			errorId() {
 				return `bizproc-setup-template-error-${this.item.id}`;
 			},
+			hintId() {
+				return `bizproc-setup-template-hint-${this.item.id}`;
+			},
+			valueRule() {
+				const rule = this.item.settings?.[VALUE_RULE_KEYS.ROOT];
+				return main_core.Type.isPlainObject(rule) && Object.keys(rule).length > 0 ? rule : null;
+			},
+			valueRuleHint() {
+				const rule = this.valueRule;
+				if (!rule) {
+					return '';
+				}
+				const kind = getValueRuleKind(this.item.constantType);
+				if (kind === VALUE_RULE_KINDS.BOUNDS) {
+					return this.getBoundsHint(rule);
+				}
+				if (kind === VALUE_RULE_KINDS.LENGTH) {
+					return this.getLengthHint(rule);
+				}
+				return '';
+			},
+			// The field takes both accompanying texts as one list of ids, so the hint joins the error
+			// text instead of asking every field component for a second prop. An id enters the list
+			// only once its node is rendered.
+			describedbyIds() {
+				const ids = [];
+				if (this.valueRuleHint !== '') {
+					ids.push(this.hintId);
+				}
+				if (this.error) {
+					ids.push(this.errorId);
+				}
+				return ids.length > 0 ? ids.join(' ') : null;
+			},
 			hasNativeControl() {
-				return [CONSTANT_TYPES.STRING, CONSTANT_TYPES.INT, CONSTANT_TYPES.TEXT, CONSTANT_TYPES.TIME].includes(this.item.constantType);
+				return [CONSTANT_TYPES.STRING, CONSTANT_TYPES.INT, CONSTANT_TYPES.TEXT, CONSTANT_TYPES.TIME, CONSTANT_TYPES.DATE, CONSTANT_TYPES.DATETIME].includes(this.item.constantType);
 			},
 			hasGroupControl() {
 				return this.item.constantType === CONSTANT_TYPES.SELECT;
 			},
-			// Associate the visible label, required state and error text with the
-			// native controls (text/textarea/int/time) and with the select group
-			// container (role="group"). Library-backed fields keep their own markup.
+			// The bool field carries the name of the constant next to its switcher, and a multiple one
+			// next to every switcher of the list, so the row has no label above the control.
+			hasSwitchControl() {
+				return this.item.constantType === CONSTANT_TYPES.BOOL;
+			},
+			isDeletedProject() {
+				return this.item.constantType === CONSTANT_TYPES.PROJECT && isDeletedProjectSelected(this.item.meta?.projectState, this.formData[this.item.id]);
+			},
+			deletedProjectIds() {
+				return getDeletedProjectIds(this.item.meta?.projectState);
+			},
+			projectDeletedHint() {
+				return main_core.Loc.getMessage('BIZPROC_JS_AI_AGENTS_ACTIVATOR_PROJECT_DELETED_HINT') ?? '';
+			},
+			iconSet() {
+				return ui_iconSet_api_vue.Outline;
+			},
+			/**
+			 * Only a date and time field reports a time picked with no date, and a listener a field does
+			 * not declare would fall through to its markup, so it is bound to that type alone.
+			 */
+			fieldListeners() {
+				if (this.item.constantType !== CONSTANT_TYPES.DATETIME) {
+					return {};
+				}
+				return {
+					dateMissingChange: isDateMissing => {
+						this.$emit('constantDateMissing', this.item.id, isDateMissing);
+					}
+				};
+			},
+			// Associate the visible label, required state and accompanying texts
+			// (value rule hint, error) with the native controls
+			// (text/textarea/int/time/date/datetime), with the select group container
+			// (role="group") and with the bool switch (role="switch").
+			// Other library-backed fields keep their own markup.
 			fieldAccessibilityProps() {
-				if (!this.hasGroupControl && !this.hasNativeControl) {
+				if (!this.hasGroupControl && !this.hasNativeControl && !this.hasSwitchControl) {
 					return {};
 				}
 				const props = {
@@ -1274,14 +2698,46 @@ this.BX = this.BX || {};
 				if (this.isRequired) {
 					props.required = true;
 				}
+				if (this.describedbyIds) {
+					props.describedbyId = this.describedbyIds;
+				}
 				if (this.error) {
-					props.describedbyId = this.errorId;
 					props.invalid = true;
 				}
 				return props;
 			}
 		},
 		methods: {
+			getBoundsHint(rule) {
+				const min = readRuleBound(rule, VALUE_RULE_KEYS.MIN);
+				const max = readRuleBound(rule, VALUE_RULE_KEYS.MAX);
+				if (min !== null && max !== null) {
+					return this.$Bitrix.Loc.getMessage('BIZPROC_JS_AI_AGENTS_ACTIVATOR_FORM_VALUE_RULE_HINT_RANGE', {
+						'#MIN#': min,
+						'#MAX#': max
+					});
+				}
+				if (min !== null) {
+					return this.$Bitrix.Loc.getMessage('BIZPROC_JS_AI_AGENTS_ACTIVATOR_FORM_VALUE_RULE_HINT_MIN', {
+						'#MIN#': min
+					});
+				}
+				if (max !== null) {
+					return this.$Bitrix.Loc.getMessage('BIZPROC_JS_AI_AGENTS_ACTIVATOR_FORM_VALUE_RULE_HINT_MAX', {
+						'#MAX#': max
+					});
+				}
+				return '';
+			},
+			getLengthHint(rule) {
+				const maxLength = readRuleBound(rule, VALUE_RULE_KEYS.MAX_LENGTH);
+				if (maxLength === null) {
+					return '';
+				}
+				return this.$Bitrix.Loc.getMessage('BIZPROC_JS_AI_AGENTS_ACTIVATOR_FORM_VALUE_RULE_HINT_MAX_LENGTH', {
+					'#LENGTH#': maxLength
+				});
+			},
 			getCurrentConstantValue() {
 				const currentValue = this.formData[this.item.id];
 				if (this.item.multiple) {
@@ -1309,15 +2765,36 @@ this.BX = this.BX || {};
 			<div
 				class="ui-form-row"
 				:class="{ '--error': error }"
-				:aria-labelledby="labelId"
-				:aria-describedby="error ? errorId : null"
+				:aria-labelledby="hasSwitchControl ? null : labelId"
+				:aria-describedby="describedbyIds"
 				:data-test-id="'bizproc-setup-template__form-field-' + item.id"
 			>
 				<div
-					:class="{ '--required': isRequired }"
+					v-if="!hasSwitchControl"
+					:class="{ '--required': isRequired && !isDeletedProject }"
 					class="ui-form-label bizproc-setup-template__label"
 				>
-					<div :id="labelId" class="ui-ctl-label-text bizproc-setup-template__label-text">{{ item.name }}</div>
+					<div :id="labelId" class="ui-ctl-label-text bizproc-setup-template__label-text">
+						<span>{{ item.name }}</span>
+						<span
+							v-if="isDeletedProject && isRequired"
+							class="bizproc-setup-template__label-required-mark"
+						>*</span>
+						<span
+							v-if="isDeletedProject"
+							class="bizproc-setup-template__project-warning"
+							:title="projectDeletedHint"
+							:aria-label="projectDeletedHint"
+							role="img"
+							data-test-id="bizproc-setup-template__project-deleted-warning"
+						>
+							<BIcon
+								:name="iconSet.ALERT_ACCENT"
+								:size="16"
+								color="var(--ui-color-accent-main-warning)"
+							/>
+						</span>
+					</div>
 				</div>
 				<div class="ui-form-content">
 					<component
@@ -1326,8 +2803,21 @@ this.BX = this.BX || {};
 						:item="item"
 						v-model="constantValue"
 						v-bind="fieldAccessibilityProps"
+						v-on="fieldListeners"
 					/>
-					<div v-if="error" :id="errorId" class="bizproc-setup-template__error-text">
+					<TextXs
+						v-if="valueRuleHint"
+						:id="hintId"
+						tag="div"
+						className="bizproc-setup-template__hint-text"
+						data-testid="bizproc-setup-template-form-value-rule-hint"
+					>{{ valueRuleHint }}</TextXs>
+					<div
+						v-if="error"
+						:id="errorId"
+						class="bizproc-setup-template__error-text"
+						data-testid="bizproc-setup-template-form-error-text"
+					>
 						<div class="ui-icon-set --warning"></div>
 						{{ error }}
 					</div>
@@ -1453,7 +2943,7 @@ this.BX = this.BX || {};
 				required: true
 			}
 		},
-		emits: ['constantUpdate'],
+		emits: ['constantUpdate', 'constantDateMissing'],
 		computed: {
 			componentName() {
 				return componentMap[this.item.itemType] || null;
@@ -1468,6 +2958,9 @@ this.BX = this.BX || {};
 		methods: {
 			constantUpdate(constantId, value) {
 				this.$emit('constantUpdate', constantId, value);
+			},
+			constantDateMissing(constantId, isDateMissing) {
+				this.$emit('constantDateMissing', constantId, isDateMissing);
 			}
 		},
 		template: `
@@ -1478,19 +2971,35 @@ this.BX = this.BX || {};
 			:formData="constantFormData"
 			:error="errors[item.id]"
 			@constantUpdate="constantUpdate"
+			@constantDateMissing="constantDateMissing"
 		/>
 	`
 	};
 
 	const TOTAL_STEPS_COUNT = 2;
 	const BEFORE_SUBMIT_EVENT = 'Bizproc:SetupTemplate:beforeSubmit';
+
+	// The description editor gives the author emphasis, lists and links and nothing else (DTO-01), while
+	// the formatter renders everything BBCode can express. Naming the nodes of the editor keeps the two
+	// sides together: media, spoilers, code blocks and smileys reach the column through import, the REST
+	// API and values stored before the editor existed, and the form shows them as the text they are.
+	const DESCRIPTION_ALLOWED_NODES = Object.freeze(['b', 'i', 'u', 's', 'url', 'list', '*', 'p']);
+	const DESCRIPTION_FORMATTER_OPTIONS = Object.freeze({
+		formatters: createDescriptionNodeFormatters(DESCRIPTION_ALLOWED_NODES)
+	});
 	const FOCUSABLE_SELECTOR = 'input:not([type="hidden"]), textarea, select, button, [role="button"], [tabindex]:not([tabindex="-1"])';
 
 	// @vue/component
 	const ActivatorAppComponent = {
 		name: 'ActivatorAppComponent',
 		components: {
-			FormElement
+			FormElement,
+			// Loaded on demand: the html formatter drags code-parser, smiley, video-service and typography
+			// along, and this extension rides on the agents grid and the step editor, where the form is
+			// never mounted. The description block is the only user of it, and it is optional. The node
+			// formatters of the description are built here, so the formatter core it takes them from —
+			// with the model and the parser under it — is a dependency of this extension either way.
+			HtmlFormatterComponent: ui_vue3.BitrixVue.defineAsyncComponent('ui.bbcode.formatter.html-formatter', 'HtmlFormatterComponent')
 		},
 		provide() {
 			return {
@@ -1555,6 +3064,9 @@ this.BX = this.BX || {};
 				isLoading: false,
 				submitError: '',
 				validationErrors: {},
+				// A date and time field with a time but no date: the value is empty while the field looks
+				// filled in, so the check runs on submit and asks for the date by name.
+				dateMissingConstants: {},
 				// Local copy so the callback flow (Design A) can swap in the blocks
 				// still required on a repeated needs_review without a remount.
 				renderBlocks: this.blocks,
@@ -1562,6 +3074,9 @@ this.BX = this.BX || {};
 			};
 		},
 		computed: {
+			descriptionFormatterOptions() {
+				return DESCRIPTION_FORMATTER_OPTIONS;
+			},
 			allConstants() {
 				return this.renderBlocks.flatMap(block => block.items).filter(item => item.itemType === ITEM_TYPES.CONSTANT);
 			},
@@ -1751,9 +3266,18 @@ this.BX = this.BX || {};
 					void this.syncErrorAnchors();
 				}
 			},
+			/**
+			 * A date and time field reports a time picked with no date. The form keeps the flag and uses it
+			 * on submit only: the field is not highlighted while the user is still filling it in.
+			 */
+			onConstantDateMissing(constantId, isDateMissing) {
+				this.dateMissingConstants[constantId] = isDateMissing;
+			},
 			isValueEmpty(value) {
-				if (main_core.Type.isArray(value) && value.length === 0) {
-					return true;
+				// A list of values is empty when every row of it is: getPreparedDataForRequest drops empty
+				// rows, so a list of blank rows reaches the server as no value at all.
+				if (main_core.Type.isArray(value)) {
+					return value.every(item => this.isValueEmpty(item));
 				}
 				const stringValue = (value ?? '').toString();
 				return stringValue.trim().length === 0;
@@ -1763,12 +3287,23 @@ this.BX = this.BX || {};
 				const simpleConstants = this.allConstants.filter(item => item.constantType !== CONSTANT_TYPES.KNOWLEDGE);
 				simpleConstants.forEach(item => {
 					const value = this.formData[item.id];
-					if (item.required && this.isValueEmpty(value)) {
+					// A time picked with no date is not a value, so the process would start without the time
+					// the field still shows: the date is asked for whether or not the constant is required.
+					// This branch goes first, because "required field is empty" would read as wrong next to
+					// a field showing the picked time.
+					if (this.dateMissingConstants[item.id]) {
+						this.validationErrors[item.id] = this.$Bitrix.Loc.getMessage('BIZPROC_JS_AI_AGENTS_ACTIVATOR_FORM_VALIDATION_ERROR_DATE');
+					} else if (item.required && this.isValueEmpty(value)) {
 						this.validationErrors[item.id] = this.$Bitrix.Loc.getMessage('BIZPROC_JS_AI_AGENTS_ACTIVATOR_FORM_VALIDATION_ERROR');
 					} else if (item.constantType === CONSTANT_TYPES.INT && this.isNotNumber(value)) {
 						this.validationErrors[item.id] = this.$Bitrix.Loc.getMessage('BIZPROC_JS_AI_AGENTS_ACTIVATOR_FORM_VALIDATION_ERROR_INT', {
 							'#FIELD_NAME#': item.name
 						});
+					} else {
+						const valueRuleError = this.getValueRuleError(item, value);
+						if (valueRuleError !== '') {
+							this.validationErrors[item.id] = valueRuleError;
+						}
 					}
 				});
 				return Object.keys(this.validationErrors).length === 0;
@@ -1784,6 +3319,88 @@ this.BX = this.BX || {};
 					return value.some(item => check(item));
 				}
 				return check(value);
+			},
+			/**
+			 * The value rule of the constant settings (DTO-01). It warns earlier than the server and does
+			 * not replace it. A multiple constant carries one message for the whole set: the error
+			 * mechanism addresses a constant, not a row of it.
+			 */
+			getValueRuleError(item, value) {
+				const rule = item.settings?.[VALUE_RULE_KEYS.ROOT];
+				if (!main_core.Type.isPlainObject(rule)) {
+					return '';
+				}
+				const values = main_core.Type.isArray(value) ? value : [value];
+				for (const single of values) {
+					const error = this.getSingleValueRuleError(item, rule, single);
+					if (error !== '') {
+						return error;
+					}
+				}
+				return '';
+			},
+			getSingleValueRuleError(item, rule, value) {
+				// An empty value is not checked against the rule: a required field is reported by its own
+				// check, and an optional one stays valid while empty.
+				if (this.isValueEmpty(value)) {
+					return '';
+				}
+				const kind = getValueRuleKind(item.constantType);
+				if (kind === VALUE_RULE_KINDS.BOUNDS) {
+					return this.getValueBoundsError(item, rule, value);
+				}
+				if (kind === VALUE_RULE_KINDS.LENGTH) {
+					return this.getValueLengthError(item, rule, value);
+				}
+				return '';
+			},
+			getValueBoundsError(item, rule, value) {
+				const number = Number(value);
+				// A value that is not a number at all is reported by the check of its own.
+				if (Number.isNaN(number)) {
+					return '';
+				}
+				const min = readRuleBound(rule, VALUE_RULE_KEYS.MIN);
+				if (min !== null && number < min) {
+					return this.$Bitrix.Loc.getMessage('BIZPROC_JS_AI_AGENTS_ACTIVATOR_FORM_VALIDATION_ERROR_VALUE_RULE_MIN', {
+						'#FIELD_NAME#': item.name,
+						'#MIN#': min
+					});
+				}
+				const max = readRuleBound(rule, VALUE_RULE_KEYS.MAX);
+				if (max !== null && number > max) {
+					return this.$Bitrix.Loc.getMessage('BIZPROC_JS_AI_AGENTS_ACTIVATOR_FORM_VALIDATION_ERROR_VALUE_RULE_MAX', {
+						'#FIELD_NAME#': item.name,
+						'#MAX#': max
+					});
+				}
+				return '';
+			},
+			getValueLengthError(item, rule, value) {
+				const maxLength = readRuleBound(rule, VALUE_RULE_KEYS.MAX_LENGTH);
+				if (maxLength === null) {
+					return '';
+				}
+
+				// The length in code units is never below the number of code points, so a value short in
+				// units needs no counting at all.
+				const text = String(value);
+				if (text.length <= maxLength) {
+					return '';
+				}
+
+				// The length is counted in Unicode code points, the way the server counts it: UTF-16 code
+				// units would disagree on composed characters and let through a value the server rejects.
+				// A code point takes at most two units, so the leading units able to hold the limit already
+				// tell whether the value is over it - the rest of the value is left alone.
+				const measured = text.slice(0, 2 * (maxLength + 1));
+				if ([...measured].length <= maxLength) {
+					return '';
+				}
+				return this.$Bitrix.Loc.getMessage('BIZPROC_JS_AI_AGENTS_ACTIVATOR_FORM_VALIDATION_ERROR_VALUE_RULE_MAX_LENGTH', {
+					'#FIELD_NAME#': item.name,
+					'#LENGTH#': maxLength
+				});
 			},
 			proceedToNextStep() {
 				this.currentStep++;
@@ -1869,9 +3486,13 @@ this.BX = this.BX || {};
 							<div class="bizproc-setup-template__heading">
 								{{ templateName }}
 							</div>
-							<div class="bizproc-setup-template__subject">
-								{{ templateDescription }}
-							</div>
+							<HtmlFormatterComponent
+								v-if="templateDescription"
+								class="bizproc-setup-template__subject"
+								data-test-id="bizproc-setup-template__form-description"
+								:bbcode="templateDescription"
+								:options="descriptionFormatterOptions"
+							/>
 						</div>
 					</template>
 					<template v-else>
@@ -1888,6 +3509,7 @@ this.BX = this.BX || {};
 										:formData="formData"
 										:errors="validationErrors"
 										@constantUpdate="onConstantUpdate"
+										@constantDateMissing="onConstantDateMissing"
 									/>
 								</div>
 							</div>
@@ -2045,8 +3667,19 @@ this.BX = this.BX || {};
 	}
 
 	exports.ActivatorAppComponent = ActivatorAppComponent;
+	exports.BOOL_VALUES = BOOL_VALUES;
 	exports.FormElement = FormElement;
+	exports.PICKER_ROW_SELECTOR = PICKER_ROW_SELECTOR;
 	exports.SetupTemplate = SetupTemplate;
+	exports.VALUE_FORMATS = VALUE_FORMATS;
+	exports.createBoundPicker = createBoundPicker;
+	exports.createDateFromText = createDateFromText;
+	exports.formatDate = formatDate;
+	exports.isBoolValueChecked = isBoolValueChecked;
+	exports.isPickerOpenKey = isPickerOpenKey;
+	exports.normalizeBoolValue = normalizeBoolValue;
+	exports.parseValue = parseValue;
+	exports.serializeValue = serializeValue;
 
-})(this.BX.Bizproc = this.BX.Bizproc || {}, BX, BX, BX.Vue3, BX.Event, BX.UI.Accessibility, BX.UI.EntitySelector, BX.Bizproc.RagSelector, BX.UI.Uploader, BX.UI.Uploader, BX.UI.DatePicker);
+})(this.BX.Bizproc = this.BX.Bizproc || {}, BX, BX, BX.Vue3, BX.Event, BX.UI.Accessibility, BX.UI.BBCode, BX.UI.IconSet, BX.UI.System.Typography.Vue, BX.UI.EntitySelector, BX.Bizproc.RagSelector, BX.UI.Uploader, BX.UI.Uploader, BX.UI.DatePicker, BX.Main, BX.UI, BX.UI.Vue3.Components);
 //# sourceMappingURL=setup-template.bundle.js.map

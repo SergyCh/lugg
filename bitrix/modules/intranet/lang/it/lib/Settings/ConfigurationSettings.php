@@ -1,4 +1,6 @@
 <?php
+$MESS["INTRANET_SETTINGS_CLOSING_DOCUMENTS_DESCRIPTION_ALL"] = "La sezione è disponibile a tutti i dipendenti.";
+$MESS["INTRANET_SETTINGS_CLOSING_DOCUMENTS_DESCRIPTION_AUDIENCE"] = "Seleziona i dipendenti e i reparti che possono accedere alla sezione.";
 $MESS["INTRANET_SETTINGS_FIELD_HINT_ALLOW_ALL_USER_INSTALL_APPLICATION_CLICK_ON"] = "Ogni dipendente può installare applicazioni dal Market se lo sviluppatore dell'app lo consente. Se questa opzione è disattivata, solo l'amministratore può installare le applicazioni.";
 $MESS["INTRANET_SETTINGS_FIELD_HINT_ALLOW_ALL_USER_INSTALL_APPLICATION_CLICK_ON_MSGVER_1"] = "Ogni dipendente può installare applicazioni dal Market se lo sviluppatore dell'app lo consente. Se questa opzione è disattivata, solo l'amministratore può installare le applicazioni.";
 $MESS["INTRANET_SETTINGS_FIELD_HINT_ALLOW_MEASURE_STRESS_LEVEL_CLICK_ON_MSGVER_1"] = "L'indicatore del livello di stress è visibile nel profilo di ognuno. #MORE_DETAILS#";
@@ -17,6 +19,8 @@ $MESS["INTRANET_SETTINGS_FIELD_LABEL_ALL_CAN_BUY_TARIFF"] = "Tutti gli utenti po
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_BICONNECTOR_DASHBOARD_LANGUAGE"] = "Lingua dashboard:";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_BICONNECTOR_DASHBOARD_TIMEZONE"] = "Fuso orario:";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_CHOOSE_REGION_CRM_MAPS"] = "Provider di mappe:";
+$MESS["INTRANET_SETTINGS_FIELD_LABEL_CLOSING_DOCUMENTS_ALL_EMPLOYEES"] = "Accesso per tutti i dipendenti";
+$MESS["INTRANET_SETTINGS_FIELD_LABEL_CLOSING_DOCUMENTS_AUDIENCE"] = "Chi può accedere alla sezione";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_COLLECT_GEO_DATA"] = "Raccogli i dati di geolocalizzazione dai dispositivi mobili dei dipendenti";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_DATETIME_REGION_FORMAT"] = "Usa preferenze per:";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_DEFAULT_EMAIL"] = "Indirizzo email predefinito del mittente:";
@@ -26,6 +30,7 @@ $MESS["INTRANET_SETTINGS_FIELD_LABEL_TRACK_OUT_MAILS"] = "Traccia lo stato delle
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_TRACK_OUT_MAILS_CLICKS"] = "Monitora i clic sui link nelle email in uscita";
 $MESS["INTRANET_SETTINGS_FIELD_PLACEHOLDER_NOTIFICATION_EMAIL"] = "example@inbox.mail";
 $MESS["INTRANET_SETTINGS_SECTION_TITLE_ADDITIONAL_SETTINGS"] = "Varie";
+$MESS["INTRANET_SETTINGS_SECTION_TITLE_CLOSING_DOCUMENTS"] = "Documenti contabili";
 $MESS["INTRANET_SETTINGS_SECTION_TITLE_CONFIGURATION_BICONNECTOR"] = "Generatore BI e Analisi";
 $MESS["INTRANET_SETTINGS_SECTION_TITLE_CONFIGURATION_BICONNECTOR_DASHBOARD_LANGUAGE"] = "Generatore BI";
 $MESS["INTRANET_SETTINGS_SECTION_TITLE_CONFIGURATION_DATETIME"] = "Formato data e ora";

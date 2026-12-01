@@ -4,11 +4,12 @@ import { SidePanel } from 'main.sidepanel';
 import { AirButtonStyle, Button, ButtonIcon, ButtonSize } from 'ui.buttons';
 import { Icon, Outline } from 'ui.icon-set.api.core';
 import 'ui.icon-set.outline';
+import { FeaturePromotersRegistry } from 'ui.info-helper';
 import { Text as TypographyText } from 'ui.system.typography';
 
 import { MarketDemoOnboardingAnalytics } from './analytics';
 import {
-	AI_GUIDE_URL,
+	AI_GUIDE_SLIDER_CODE,
 	isMarketDemoOnboardingVariant,
 	MARKET_COLLECTION_URL,
 	VARIANT_A,
@@ -22,6 +23,7 @@ type Feature = {
 };
 
 const WHITE_ICON_COLOR = 'var(--ui-color-design-filled-content-icon)';
+const AI_GUIDE_SLIDER_WIDTH = 1300;
 
 export class MarketDemoOnboardingPopup
 {
@@ -75,7 +77,6 @@ export class MarketDemoOnboardingPopup
 				opacity: 40,
 				blur: '2px',
 			},
-			animation: 'fading',
 			autoHide: true,
 			cacheable: false,
 			closeByEsc: true,
@@ -141,15 +142,29 @@ export class MarketDemoOnboardingPopup
 
 		try
 		{
-			SidePanel.Instance.open(this.#getTargetUrl(), {
-				cacheable: false,
-			});
+			this.#openTarget();
 		}
 		finally
 		{
 			this.#popup?.close();
 		}
 	};
+
+	#openTarget(): void
+	{
+		if (this.#settings.variant === VARIANT_A)
+		{
+			SidePanel.Instance.open(MARKET_COLLECTION_URL, {
+				cacheable: false,
+			});
+
+			return;
+		}
+
+		FeaturePromotersRegistry.getPromoter({ code: AI_GUIDE_SLIDER_CODE }).show({
+			width: AI_GUIDE_SLIDER_WIDTH,
+		});
+	}
 
 	#sendAnalytics(method: 'sendShow' | 'sendClose' | 'sendDownload'): void
 	{
@@ -342,10 +357,5 @@ export class MarketDemoOnboardingPopup
 		return Loc.getMessage('REST_MARKET_DEMO_ONBOARDING_POPUP_SUBSCRIPTION_RENAMED', {
 			'#COPILOT_NAME#': this.#settings.copilotName,
 		}) ?? '';
-	}
-
-	#getTargetUrl(): string
-	{
-		return this.#settings.variant === VARIANT_A ? MARKET_COLLECTION_URL : AI_GUIDE_URL;
 	}
 }

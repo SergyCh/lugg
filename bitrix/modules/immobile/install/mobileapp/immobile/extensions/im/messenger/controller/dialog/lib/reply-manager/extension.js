@@ -21,6 +21,8 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 	} = require('im/messenger/view/dialog');
 	const { getFileTypeByExtension, getFileExtension } = require('im/messenger/lib/helper');
 	const { parser } = require('im/messenger/lib/parser');
+	const { parserQuote, buildQuotePreview } = require('im/messenger/lib/parser/functions/quote');
+	const { Feature } = require('im/messenger/lib/feature');
 	const { MessengerParams } = require('im/messenger/lib/params');
 	const { DateFormatter } = require('im/messenger/lib/date-formatter');
 	const { getLogger } = require('im/messenger/lib/logger');
@@ -28,6 +30,16 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 	const logger = getLogger('dialog--reply-manager');
 
 	const QUOTE_DELIMITER = '-'.repeat(54);
+
+	// A selected fragment arrives from the native side as the text the reader saw on screen, so a BB tag
+	// inside it stood there literally - in a code block or in a fenced Markdown block. The input field
+	// takes the fragment as source, where the same tag is live markup: [send], [url] and [USER] would
+	// work for the recipients on behalf of the one who quoted. The code tag is the exception, simplify
+	// below collapses its pair into the label the way a whole message does.
+	const FRAGMENT_BB_TAG = /\[\/?(?!code])[a-z][^\n\r[\]]*]/gi;
+	const FRAGMENT_BB_TAG_PROBE = new RegExp(FRAGMENT_BB_TAG.source, 'i');
+	const BB_TAG_BRACKET = /[[\]]/g;
+	const FRAGMENT_BB_TAG_CUT_LIMIT = 10;
 	const SHORT_NAME_SYMBOLS_LIMIT = 12;
 	const LONG_NAME_SYMBOLS_LIMIT = 8;
 	const TEXT_SYMBOLS_LIMIT = 35;
@@ -44,6 +56,8 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 		#isEditInProcess;
 		#isForwardInProcess;
 		#isAttachInProcess;
+		/** @type {?string} */
+		#inputTextBuffer;
 
 		constructor({ store, dialogView, dialogLocator })
 		{
@@ -55,7 +69,7 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 			this.dialogLocator = dialogLocator;
 
 			this.quoteMessage = null;
-			this.inputTextBuffer = null;
+			this.#inputTextBuffer = null;
 			this.#isQuoteInProcess = false;
 			this.#isQuoteInBackground = false;
 			this.#isForwardInBackground = false;
@@ -101,6 +115,18 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 		}
 
 		/**
+		 * @desc Text that was in the input field before the edit mode took the field over, or null when
+		 *   the user entered the edit mode from an empty field. Part of the interface on purpose: the send
+		 *   flow compares the field against this buffer to tell the text returned by finishEditingMessage()
+		 *   from text the user typed himself.
+		 * @return {?string}
+		 */
+		get inputTextBuffer()
+		{
+			return this.#inputTextBuffer;
+		}
+
+		/**
 		 * @param {DraftManager} draftManager
 		 */
 		setDraftManager(draftManager)
@@ -114,21 +140,11 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 
 			const quoteMessage = this.dialogLocator.get('message-ui-converter').createMessage(modelMessage);
 			const isSystemMessage = modelMessage.authorId === 0;
-			// const isAudioMessage = message.type === MessageType.audio;
-			// const isEmptyText = !modelMessage.text || modelMessage.text === '';
 
 			if (isSystemMessage)
 			{
 				quoteMessage.username = Loc.getMessage('IMMOBILE_MESSENGER_DIALOG_REPLY_MANAGER_QUOTE_DEFAULT_TITLE');
 			}
-
-			// if (isAudioMessage && isEmptyText)
-			// {
-			// 	quoteMessage.message = {
-			// 		type: 'text',
-			// 		text: Loc.getMessage('IMMOBILE_MESSENGER_DIALOG_REPLY_MANAGER_MESSAGE_FIELD_VOICE'),
-			// 	};
-			// }
 
 			quoteMessage.message = [
 				{
@@ -137,12 +153,62 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 				},
 			];
 
+			// Media preview for the reply plaque, consistent with the in-bubble quote (buildQuotePreview).
+			// Additive: native draws it only in reply-with-media builds; otherwise the text above stays as fallback.
+			this.#attachMediaPreview(quoteMessage, message.id);
+
 			this.quoteMessage = quoteMessage;
+		}
+
+		/**
+		 * @param {Object} quoteMessage
+		 * @param {number} messageId
+		 */
+		#attachMediaPreview(quoteMessage, messageId)
+		{
+			if (!Feature.isReplyWithMediaAvailable)
+			{
+				return;
+			}
+
+			const preview = buildQuotePreview(messageId);
+			// 'deleted_sticker' is an internal marker, not a contract type: don't attach it to the plaque.
+			// The text fallback set in setQuoteMessage stays (native would ignore the out-of-enum type anyway).
+			if (preview && preview.type !== 'deleted_sticker')
+			{
+				quoteMessage.preview = preview;
+			}
 		}
 
 		getQuoteMessage()
 		{
 			return this.quoteMessage;
+		}
+
+		/**
+		 * Rebuilds reply plaque media preview after chat history hydration.
+		 * Draft restore runs in initManagers before messages/files are in the store.
+		 */
+		refreshQuoteMediaPreviewIfNeeded()
+		{
+			if (!this.isQuoteInProcess || !this.quoteMessage?.id || this.quoteMessage.preview)
+			{
+				return Promise.resolve();
+			}
+
+			const quoteMessage = { ...this.quoteMessage };
+			this.#attachMediaPreview(quoteMessage, quoteMessage.id);
+			if (!quoteMessage.preview)
+			{
+				return Promise.resolve();
+			}
+
+			this.quoteMessage = quoteMessage;
+
+			return this.dialogView.setInputQuote(quoteMessage, {
+				type: InputQuoteType.reply,
+				openKeyboard: false,
+			});
 		}
 
 		/**
@@ -161,7 +227,13 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 			return this.forwardMessageIds;
 		}
 
-		getQuoteText(message = this.getQuoteMessage())
+		/**
+		 * @param {object} [message]
+		 * @param {?string} [quoteBody] — ready body of a selected fragment; without it the body comes from the model
+		 * @param {?string} [attributionNote] — note placed right after the author name, before the date brackets
+		 * @return {string}
+		 */
+		getQuoteText(message = this.getQuoteMessage(), quoteBody = null, attributionNote = null)
 		{
 			const modelMessage = this.store.getters['messagesModel/getById'](message.id);
 			if (
@@ -180,8 +252,18 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 				quoteTitle = user.name || user.firstName;
 			}
 
+			if (Type.isStringFilled(attributionNote))
+			{
+				// both parsers of the quote block read the author as everything up to the first square
+				// bracket of the line, so the note has to stand before the date and carry no brackets
+				quoteTitle += ` ${attributionNote}`;
+			}
+
 			const quoteDate = DateFormatter.getQuoteFormat(modelMessage.date);
-			const quoteText = parser.prepareQuote(modelMessage);
+			const quoteText = Type.isStringFilled(quoteBody)
+				? this.#prepareFragmentQuoteBody(quoteBody)
+				: parser.prepareQuote(modelMessage)
+			;
 
 			let quoteContext = '';
 			const dialog = this.store.getters['dialoguesModel/getByChatId'](modelMessage.chatId);
@@ -204,6 +286,50 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 				+ `${quoteText}\n`
 				+ `${QUOTE_DELIMITER}\n`
 			);
+		}
+
+		/**
+		 * @desc The body of a selected fragment goes through the same simplification steps as the body of
+		 * a whole message, and carries no markup of its own into the field: the fragment is displayed
+		 * text, so a tag inside it was read literally and must not become live for the recipients.
+		 * A pair of 54-dash delimiters left inside the fragment collapses into the quote label, the way
+		 * it does for a whole message; a single delimiter is left alone there and here alike.
+		 * @param {string} quoteBody
+		 * @return {string}
+		 */
+		#prepareFragmentQuoteBody(quoteBody)
+		{
+			let text = this.#cutFragmentBbTags(quoteBody);
+			text = parserQuote.simplifyCode(text, ' ');
+			text = parserQuote.simplifyQuote(text, ' ');
+			text = parserQuote.simplifyArrowQuote(text, ' ');
+
+			return text.trim();
+		}
+
+		/**
+		 * @desc Cutting a tag joins the symbols standing around it, so a doubled record folds back
+		 * into a live tag: the cut repeats while the text keeps changing, the way recursiveReplace
+		 * of the parser does it. The limit keeps a crafted fragment from holding the passes; what
+		 * outlives the limit gives up its brackets and reaches the field as letters.
+		 * @param {string} quoteBody
+		 * @return {string}
+		 */
+		#cutFragmentBbTags(quoteBody)
+		{
+			let text = quoteBody;
+			for (let pass = 0; pass < FRAGMENT_BB_TAG_CUT_LIMIT; pass++)
+			{
+				const cutText = text.replaceAll(FRAGMENT_BB_TAG, '');
+				if (cutText === text)
+				{
+					return text;
+				}
+
+				text = cutText;
+			}
+
+			return FRAGMENT_BB_TAG_PROBE.test(text) ? text.replaceAll(BB_TAG_BRACKET, '') : text;
 		}
 
 		setEditMessage(message)
@@ -442,16 +568,16 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 			if (this.isForwardInProcess)
 			{
 				this.#isForwardInProcess = false;
-				this.#isForwardInBackground = false; // explicit reset (LBS §7 п.28)
+				this.#isForwardInBackground = false;
 				this.dialogView.enableAlwaysSendButtonMode(false);
 			}
 
-			// this.inputTextBuffer will be filled if we replied to the message, but did not send it,
+			// the buffer will be filled if we replied to the message, but did not send it,
 			// but opened the message editing on top.
-			if (this.inputTextBuffer !== null)
+			if (this.#inputTextBuffer !== null)
 			{
-				this.dialogView.setInput(this.inputTextBuffer);
-				this.inputTextBuffer = null;
+				this.dialogView.setInput(this.#inputTextBuffer);
+				this.#inputTextBuffer = null;
 			}
 
 			if (this.isQuoteInProcess)
@@ -494,13 +620,13 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 			const inputText = this.dialogView.getInput();
 			if (!this.isEditInProcess && inputText !== '')
 			{
-				this.inputTextBuffer = inputText;
+				this.#inputTextBuffer = inputText;
 			}
 
 			if (this.isForwardInProcess)
 			{
 				this.#isForwardInProcess = false;
-				this.#isForwardInBackground = false; // explicit reset (LBS §7 п.28)
+				this.#isForwardInBackground = false;
 				this.dialogView.enableAlwaysSendButtonMode(false);
 			}
 
@@ -592,7 +718,7 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 			if (this.isForwardInProcess)
 			{
 				this.#isForwardInProcess = false;
-				this.#isForwardInBackground = false; // explicit reset (LBS §7 п.28)
+				this.#isForwardInBackground = false;
 			}
 
 			this.#isAttachInProcess = true;
@@ -712,7 +838,7 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 
 		#resetEditingMessageProcess()
 		{
-			this.inputTextBuffer = null;
+			this.#inputTextBuffer = null;
 			this.#isEditInProcess = false;
 		}
 
@@ -721,10 +847,15 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 			this.#isEditInProcess = false;
 			this.dialogView.clearInput();
 			this.draftManager.cancelEditingMessage();
-			if (this.inputTextBuffer !== null)
+			// the buffer is deliberately NOT reset here, unlike #resetEditingMessageProcess() and the quote
+			// path above: MessageSender#isInputFieldBusy() tells the text returned into the field from text
+			// the user typed by comparing the field against inputTextBuffer. Resetting it here requires a
+			// paired change of that check, otherwise a failed edit loses the caption silently — the test
+			// double repeats this behaviour, so the suite would stay green
+			if (this.#inputTextBuffer !== null)
 			{
-				this.dialogView.setInput(this.inputTextBuffer);
-				this.draftManager.saveDraft(this.inputTextBuffer);
+				this.dialogView.setInput(this.#inputTextBuffer);
+				this.draftManager.saveDraft(this.#inputTextBuffer);
 			}
 
 			this.dialogView.removeInputQuote().then(() => {
@@ -748,7 +879,7 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 		finishForwardingMessage(shouldClearInputActions = true)
 		{
 			this.#isForwardInProcess = false;
-			this.#isForwardInBackground = false; // explicit reset (LBS §7 п.28)
+			this.#isForwardInBackground = false;
 			if (this.isQuoteInBackground)
 			{
 				this.#isQuoteInBackground = false;
@@ -780,7 +911,9 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 
 		initializeQuotingMessage(message, initWithForward)
 		{
-			this.quoteMessage = message;
+			const quoteMessage = { ...message };
+			this.#attachMediaPreview(quoteMessage, quoteMessage.id);
+			this.quoteMessage = quoteMessage;
 			if (initWithForward)
 			{
 				this.#isQuoteInBackground = true;
@@ -792,7 +925,7 @@ jn.define('im/messenger/controller/dialog/lib/reply-manager', (require, exports,
 				type: InputQuoteType.reply,
 				openKeyboard: false,
 			};
-			this.dialogView.setInputQuote(message, params);
+			this.dialogView.setInputQuote(quoteMessage, params);
 		}
 
 		/**

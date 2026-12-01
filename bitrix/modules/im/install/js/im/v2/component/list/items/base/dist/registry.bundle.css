@@ -157,6 +157,25 @@
 }
 /* End active item */
 
+.bx-im-list-recent-item__counters_wrap .bx-im-entity-button {
+	--im-entity-button__badge-background-color: var(--im-list-recent-item__background-color_counter);
+	--im-entity-button__badge-background-color_muted: var(--im-list-recent-item__background-color_muted);
+	--im-entity-button__badge-border-color: var(--im-list-recent-item__border-color_unread);
+}
+
+.bx-im-list-recent-item__wrap:hover .bx-im-entity-button {
+	--im-entity-button__badge-border-color: var(--im-list-recent-item__border-color_unread-hover);
+}
+
+.bx-im-list-recent-item__wrap.--selected .bx-im-entity-button {
+	--im-entity-button__background-color: var(--im-color-palette-white-base);
+	--im-entity-button__background-color_hover: var(--im-color-palette-white-base);
+	--im-entity-button__color: var(--ui-color-accent-main-primary);
+	--im-entity-button__badge-background-color: var(--im-color-palette-white-base);
+	--im-entity-button__badge-background-color_muted: var(--im-color-palette-white-base);
+	--im-entity-button__badge-border-color: var(--im-list-recent-item__background-color_selected);
+}
+
 .bx-im-list-recent-item__avatar_counter {
 	position: absolute;
 	right: -1px;
@@ -259,8 +278,8 @@
 	--im-list-recent-item__background-color_muted: var(--im-color-palette-gray-40);
 	--im-list-recent-item__background-color_comments: var(--im-color-palette-green-55);
 	--im-list-recent-item__color_counter: var(--im-color-palette-white-base);
-	--im-list-recent-item__border-color_unread: var(--im-color-palette-white-base);
-	--im-list-recent-item__border-color_unread-hover: #f1f4f6;
+	--im-list-recent-item__border-color_unread: var(--im-list-recent-item__background-color);
+	--im-list-recent-item__border-color_unread-hover: var(--im-list-recent-item__background-color_hover);
 
 	align-self: center;
 	display: flex;
@@ -270,6 +289,12 @@
 	min-width: 27px;
 	height: 20px;
 	margin-left: 8px;
+}
+
+.bx-im-list-recent-item__counters_wrap.--compact {
+	min-width: 0;
+	height: 28px;
+	gap: 0 8px;
 }
 
 .bx-im-list-recent-item__counters_container {
@@ -452,6 +477,7 @@
 	padding: 0;
 	background-color: transparent;
 }
+
 .bx-im-list-recent-item__status-icon {
 	margin-right: 5px;
 	background-repeat: no-repeat;
@@ -648,13 +674,6 @@
 	flex-direction: column;
 }
 
-.bx-im-list-base__scroll-container {
-	flex-grow: 1;
-	overflow: hidden;
-	overflow-y: scroll;
-	background-color: var(--im-list-base__background-color)
-}
-
 .bx-im-list-base__general_container {
 	margin: 4px 4px 6px 4px;
 }
@@ -680,9 +699,19 @@
 }
 
 .bx-im-list-base__fixed_container .bx-im-list-recent-item__wrap:not(.--selected) {
+	--im-list-recent-item__background-color: var(--im-list-base-fixed__background-color_container);
+	--im-list-recent-item__background-color_hover: var(--im-list-base-fixed__background-color_container_hover);
+
 	background-color: var(--im-list-base-fixed__background-color_container);
 }
 
 .bx-im-list-base__fixed_container .bx-im-list-recent-item__wrap:not(.--selected):hover {
 	background-color: var(--im-list-base-fixed__background-color_container_hover);
+}
+
+.bx-im-list-base__scroll-container {
+	flex-grow: 1;
+	overflow: hidden;
+	overflow-y: scroll;
+	background-color: var(--im-list-base__background-color)
 }

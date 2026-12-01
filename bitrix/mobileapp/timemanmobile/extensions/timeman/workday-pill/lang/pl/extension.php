@@ -1,0 +1,6 @@
+<?php
+$MESS["M_TIMEMAN_WORK_DAY_ACTION_CONTINUE"] = "Kontynuuj dzień pracy";
+$MESS["M_TIMEMAN_WORK_DAY_ACTION_PAUSE"] = "Pauza";
+$MESS["M_TIMEMAN_WORK_DAY_ACTION_REOPEN"] = "Wznów pracę";
+$MESS["M_TIMEMAN_WORK_DAY_ACTION_START"] = "Rozpocznij pracę";
+$MESS["M_TIMEMAN_WORK_DAY_ACTION_STOP"] = "Zakończ pracę";

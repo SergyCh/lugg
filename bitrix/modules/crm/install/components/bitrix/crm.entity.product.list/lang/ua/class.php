@@ -55,6 +55,7 @@ $MESS["CRM_ENTITY_PRODUCT_LIST_SETTING_DISCOUNTS_DESC"] = "Опис для зн�
 $MESS["CRM_ENTITY_PRODUCT_LIST_SETTING_DISCOUNTS_TITLE"] = "Показати знижку";
 $MESS["CRM_ENTITY_PRODUCT_LIST_SETTING_NEW_ROW_POSITION_TITLE"] = "Додавати товар на початок списку";
 $MESS["CRM_ENTITY_PRODUCT_LIST_SETTING_SHOW_PRODUCT_IMAGES_TITLE"] = "Показати зображення товару";
+$MESS["CRM_ENTITY_PRODUCT_LIST_SETTING_SHOW_TAX_NAME_TITLE"] = "Показувати назву податку";
 $MESS["CRM_ENTITY_PRODUCT_LIST_SETTING_TAXES_DESC"] = "Опис для податків";
 $MESS["CRM_ENTITY_PRODUCT_LIST_SETTING_TAXES_TITLE"] = "Показати податок";
 $MESS["HINT_CRM_ENTITY_PRODUCT_LIST_HEADER_SECTION_PRODUCT"] = "Підтримувані типи користувацьких полів товару: Рядок, Список, Дата/Час, Так/Ні, Число, Довідник, HTML/Текст";

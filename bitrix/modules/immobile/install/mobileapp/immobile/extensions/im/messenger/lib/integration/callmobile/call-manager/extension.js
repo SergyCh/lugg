@@ -2,24 +2,63 @@
  * @module im/messenger/lib/integration/callmobile/call-manager
  */
 jn.define('im/messenger/lib/integration/callmobile/call-manager', (require, exports, module) => {
-	const { Type } = require('type');
 	const { AnalyticsEvent } = require('analytics');
 
 	const {
 		EventType,
 		Analytics,
 		DialogType,
+		CallJoinStatus,
 	} = require('im/messenger/const');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { Logger } = require('im/messenger/lib/logger');
 	const { DialogHelper } = require('im/messenger/lib/helper');
 	const { ChatDataProvider } = require('im/messenger/provider/data');
+	const { SoloCallStart } = require('im/messenger/lib/integration/callmobile/solo-call-start');
+
+	const CALL_LIST_CHANGE_EVENT = 'callListChange';
+
+	/**
+	 * A call answers to every identifier it has: an event about the same call may carry only the
+	 * id or only the uuid, whichever its producer had at hand.
+	 *
+	 * @param {RecentCallData} call
+	 * @return {Array<string>}
+	 */
+	const getCallKeys = (call) => [call.id, call.uuid].filter(Boolean).map(String);
+
+	/**
+	 * A dialog has a single call item, however many calls are in progress in it.
+	 *
+	 * @param {DialogId} dialogId
+	 * @return {string}
+	 */
+	const getCallItemId = (dialogId) => `call${dialogId}`;
+
+	/**
+	 * @param {RecentCallData} call
+	 * @param {RecentCallStatus} joinStatus
+	 * @return {RecentCallStatus}
+	 */
+	const getCallStatus = (call, joinStatus) => {
+		const { entityType, entityData1 } = call.associatedEntity.advanced ?? {};
+		const isBroadcast = entityType === 'VIDEOCONF' && entityData1 === 'BROADCAST';
+
+		return isBroadcast ? CallJoinStatus.remote : joinStatus;
+	};
 
 	/**
 	 * @class CallManager
 	 */
 	class CallManager
 	{
+		/** @type {Map<string, ActiveCall>} a call in progress, by the item id of its dialog */
+		#callsByItemId;
+		/** @type {JNEventEmitter} */
+		#eventEmitter;
+		/** @type {SoloCallStart|null} created with the first call, it is not needed before */
+		#soloCallStart = null;
+
 		/**
 		 * @return {CallManager}
 		 */
@@ -40,8 +79,10 @@ jn.define('im/messenger/lib/integration/callmobile/call-manager', (require, expo
 			this.messengerInitService = serviceLocator.get('messenger-init-service');
 			this.chatDataProvider = new ChatDataProvider();
 
-			/** @type {DialogId|null} */
-			this.activeCallDialogId = null;
+			/** @type {Map<string, ActiveCall>} a call in progress, by each key */
+			this.activeCalls = new Map();
+			this.#callsByItemId = new Map();
+			this.#eventEmitter = new JNEventEmitter();
 
 			this.bindMethods();
 		}
@@ -55,26 +96,124 @@ jn.define('im/messenger/lib/integration/callmobile/call-manager', (require, expo
 
 		subscribeMessengerInitEvent()
 		{
+			Logger.info('CallManager.subscribeMessengerInitEvent');
+
 			this.messengerInitService.onInit(this.messengerInitHandler);
 			BX.addCustomEvent(EventType.call.active, this.onCallActive);
 			BX.addCustomEvent(EventType.call.inactive, this.onCallInactive);
 		}
 
 		/**
-		 * @param {object} call
+		 * Every call in progress is tracked, not only the joined one: a tap on a call message
+		 * joins the call the dialog already has. The previous registration is dropped first, so
+		 * a key the call no longer answers to cannot outlive it. The item of the dialog is taken
+		 * over before that, so a repeated event keeps the item at its position in the call list.
+		 *
+		 * @param {RecentCallData} call
+		 * @param {RecentCallStatus} joinStatus
 		 * @return {void}
 		 */
-		onCallActive(call)
+		onCallActive(call, joinStatus)
 		{
-			this.activeCallDialogId = String(call.associatedEntity.id);
+			Logger.info('CallManager.onCallActive', call, joinStatus);
+
+			const keys = getCallKeys(call);
+			if (keys.length === 0)
+			{
+				return;
+			}
+
+			/** @type {ActiveCall} */
+			const activeCall = {
+				keys,
+				dialogId: String(call.associatedEntity.id),
+				call,
+				callStatus: getCallStatus(call, joinStatus),
+			};
+
+			this.#callsByItemId.set(getCallItemId(activeCall.dialogId), activeCall);
+			this.#forgetCall(keys);
+			for (const key of keys)
+			{
+				this.activeCalls.set(key, activeCall);
+			}
+
+			this.#emitCallListChange();
 		}
 
 		/**
+		 * Only the finished call is dropped, so a parallel call in the recent list cannot erase
+		 * the dialog of the call still in progress.
+		 *
+		 * @param {RecentCallData} call
 		 * @return {void}
 		 */
-		onCallInactive()
+		onCallInactive(call)
 		{
-			this.activeCallDialogId = null;
+			Logger.info('CallManager.onCallInactive', call);
+
+			const isCallForgotten = this.#forgetCall(getCallKeys(call));
+			if (isCallForgotten)
+			{
+				this.#emitCallListChange();
+			}
+		}
+
+		/**
+		 * An event may name the call by a single identifier, so the call is looked up by any of
+		 * the given keys and forgotten by all of its own.
+		 *
+		 * @param {Array<string>} keys
+		 * @return {boolean} whether any call was forgotten
+		 */
+		#forgetCall(keys)
+		{
+			let isCallForgotten = false;
+
+			for (const key of keys)
+			{
+				const activeCall = this.activeCalls.get(key);
+				if (!activeCall)
+				{
+					continue;
+				}
+
+				for (const activeCallKey of activeCall.keys)
+				{
+					this.activeCalls.delete(activeCallKey);
+				}
+
+				this.#releaseCallItem(activeCall);
+				isCallForgotten = true;
+			}
+
+			return isCallForgotten;
+		}
+
+		/**
+		 * The item passes to another call still in progress in the same dialog, so the dialog keeps
+		 * its item for as long as hasActiveCallInDialog() reports it.
+		 *
+		 * @param {ActiveCall} forgottenCall
+		 * @return {void}
+		 */
+		#releaseCallItem(forgottenCall)
+		{
+			const itemId = getCallItemId(forgottenCall.dialogId);
+			if (this.#callsByItemId.get(itemId) !== forgottenCall)
+			{
+				return;
+			}
+
+			const remainingCall = this.#findCallInDialog(forgottenCall.dialogId);
+			if (remainingCall)
+			{
+				this.#callsByItemId.set(itemId, remainingCall);
+			}
+			else
+			{
+				this.#callsByItemId.delete(itemId);
+			}
 		}
 
 		/**
@@ -83,12 +222,69 @@ jn.define('im/messenger/lib/integration/callmobile/call-manager', (require, expo
 		 */
 		hasActiveCallInDialog(dialogId)
 		{
-			if (Type.isNil(this.activeCallDialogId))
+			return this.#findCallInDialog(String(dialogId)) !== null;
+		}
+
+		/**
+		 * @param {string} dialogId
+		 * @return {ActiveCall|null}
+		 */
+		#findCallInDialog(dialogId)
+		{
+			for (const activeCall of this.activeCalls.values())
 			{
-				return false;
+				if (activeCall.dialogId === dialogId)
+				{
+					return activeCall;
+				}
 			}
 
-			return this.activeCallDialogId === String(dialogId);
+			return null;
+		}
+
+		/**
+		 * One item per dialog, in the order the items appeared. The items are built anew on every
+		 * read, so a consumer holding a list does not hold the state of the manager.
+		 *
+		 * @return {Array<CallItemData>}
+		 */
+		getActiveCallList()
+		{
+			return [...this.#callsByItemId].map(([id, activeCall]) => ({
+				type: 'call',
+				id,
+				call: activeCall.call,
+				callStatus: activeCall.callStatus,
+			}));
+		}
+
+		/**
+		 * A permanent subscription. The current list is not replayed to a new subscriber: it is
+		 * read with getActiveCallList() before subscribing.
+		 *
+		 * @param {(callList: Array<CallItemData>) => void} handler
+		 * @return {void}
+		 */
+		subscribeCallListChange(handler)
+		{
+			this.#eventEmitter.on(CALL_LIST_CHANGE_EVENT, handler);
+		}
+
+		/**
+		 * @param {(callList: Array<CallItemData>) => void} handler
+		 * @return {void}
+		 */
+		unsubscribeCallListChange(handler)
+		{
+			this.#eventEmitter.off(CALL_LIST_CHANGE_EVENT, handler);
+		}
+
+		/**
+		 * @return {void}
+		 */
+		#emitCallListChange()
+		{
+			this.#eventEmitter.emit(CALL_LIST_CHANGE_EVENT, [this.getActiveCallList()]);
 		}
 
 		/**
@@ -135,6 +331,7 @@ jn.define('im/messenger/lib/integration/callmobile/call-manager', (require, expo
 					userData: {
 						[currentUser]: this.store.getters['usersModel/getById'](currentUser),
 					},
+					...await this.#getSoloCallOptions(dialogId),
 				};
 
 				BX.postComponentEvent(EventType.callManager.createCall, [eventData], 'calls');
@@ -176,6 +373,7 @@ jn.define('im/messenger/lib/integration/callmobile/call-manager', (require, expo
 					userData: {
 						[currentUser]: this.store.getters['usersModel/getById'](currentUser),
 					},
+					...await this.#getSoloCallOptions(dialogId),
 				};
 
 				BX.postComponentEvent(EventType.callManager.createCall, [eventData], 'calls');
@@ -195,6 +393,38 @@ jn.define('im/messenger/lib/integration/callmobile/call-manager', (require, expo
 			};
 
 			BX.postComponentEvent(EventType.callManager.createCall, [eventData], 'calls');
+		}
+
+		/**
+		 * @param {SoloCallStart} soloCallStart
+		 * @return {void}
+		 */
+		setSoloCallStart(soloCallStart)
+		{
+			this.#soloCallStart = soloCallStart;
+		}
+
+		/**
+		 * A call started by the only chat member waits for the invited and carries the toast about
+		 * the copied guest link. A failure here does not stop the call: it starts as a usual one.
+		 *
+		 * @param {DialogId} dialogId
+		 * @return {Promise<{ invitePeriod?: number, pendingToast?: PendingToast, soloStart?: true }>}
+		 */
+		async #getSoloCallOptions(dialogId)
+		{
+			try
+			{
+				this.#soloCallStart ??= new SoloCallStart();
+
+				return await this.#soloCallStart.getCallOptions(dialogId) ?? {};
+			}
+			catch (error)
+			{
+				Logger.error('CallManager.#getSoloCallOptions: failed to prepare a solo call', dialogId, error);
+
+				return {};
+			}
 		}
 
 		joinCall(callId, callUuid, associatedEntity)
@@ -346,5 +576,6 @@ jn.define('im/messenger/lib/integration/callmobile/call-manager', (require, expo
 
 	module.exports = {
 		CallManager,
+		getCallKeys,
 	};
 });

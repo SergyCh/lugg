@@ -1,7 +1,7 @@
 /**
- * @module stafftrack/analytics/enum/image-bool
+ * @module stafftrack/analytics/src/enum/image-bool
  */
-jn.define('stafftrack/analytics/enum/image-bool', (require, exports, module) => {
+jn.define('stafftrack/analytics/src/enum/image-bool', (require, exports, module) => {
 	const { BaseEnum } = require('utils/enums/base');
 
 	/**
@@ -9,9 +9,7 @@ jn.define('stafftrack/analytics/enum/image-bool', (require, exports, module) => 
 	 */
 	class ImageBoolEnum extends BaseEnum
 	{
-		// eslint-disable-next-line @bitrix24/bitrix24-janative/no-static-variable-in-class
 		static IMAGE_Y = new ImageBoolEnum('IMAGE_Y', 'image_Y');
-		// eslint-disable-next-line @bitrix24/bitrix24-janative/no-static-variable-in-class
 		static IMAGE_N = new ImageBoolEnum('IMAGE_N', 'image_N');
 	}
 

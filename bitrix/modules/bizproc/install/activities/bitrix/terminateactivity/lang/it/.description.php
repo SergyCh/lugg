@@ -1,4 +1,3 @@
-<?
-$MESS["BPTA1_DESCR_DESCR"] = "Termina un processo aziendale";
-$MESS["BPTA1_DESCR_NAME"] = "Termina processo aziendale";
-?>
+<?php
+$MESS["BPTA1_DESCR_DESCR"] = "Termina un flusso di lavoro in corso.";
+$MESS["BPTA1_DESCR_NAME"] = "Termina";

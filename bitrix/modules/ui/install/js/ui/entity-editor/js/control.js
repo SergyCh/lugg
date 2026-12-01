@@ -74,6 +74,11 @@ if(typeof BX.UI.EntityEditorControl === "undefined")
 		},
 		unbindModel: function()
 		{
+			var children = this.getChildren();
+			for(var i = 0, length = children.length; i < length; i++)
+			{
+				children[i].unbindModel();
+			}
 		},
 		getMessage: function(name)
 		{
@@ -1214,6 +1219,9 @@ if(typeof BX.UI.EntityEditorField === "undefined")
 	BX.UI.EntityEditorField = function()
 	{
 		BX.UI.EntityEditorField.superclass.constructor.apply(this);
+		this._boundModel = null;
+		this._modelChangeHandler = BX.delegate(this.onModelChange, this);
+		this._modelLockHandler = BX.delegate(this.onModelLock, this);
 		this._titleWrapper = null;
 
 		this._singleEditButton = null;
@@ -1290,8 +1298,22 @@ if(typeof BX.UI.EntityEditorField === "undefined")
 	};
 	BX.UI.EntityEditorField.prototype.bindModel = function()
 	{
-		this._model.addChangeListener(BX.delegate(this.onModelChange, this));
-		this._model.addLockListener(BX.delegate(this.onModelLock, this));
+		this.unbindModel();
+		this._boundModel = this._model;
+		if(this._boundModel)
+		{
+			this._boundModel.addChangeListener(this._modelChangeHandler);
+			this._boundModel.addLockListener(this._modelLockHandler);
+		}
+	};
+	BX.UI.EntityEditorField.prototype.unbindModel = function()
+	{
+		if(this._boundModel)
+		{
+			this._boundModel.removeChangeListener(this._modelChangeHandler);
+			this._boundModel.removeLockListener(this._modelLockHandler);
+			this._boundModel = null;
+		}
 	};
 	BX.UI.EntityEditorField.prototype.onBeforeModeChange = function()
 	{

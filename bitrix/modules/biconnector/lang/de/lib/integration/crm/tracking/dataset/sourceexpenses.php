@@ -23,4 +23,4 @@ $MESS["TRACKING_SOURCE_EXPENSES_FIELD_UTM_MEDIUM_FULL"] = "Identifiziert die Mit
 $MESS["TRACKING_SOURCE_EXPENSES_FIELD_UTM_SOURCE"] = "Quellen-ID";
 $MESS["TRACKING_SOURCE_EXPENSES_FIELD_UTM_SOURCE_FULL"] = "Identifiziert die Quelle (Website, Kanal usw.), von der der Besucher stammt.";
 $MESS["TRACKING_SOURCE_EXPENSES_TABLE"] = "Werbekosten";
-$MESS["TRACKING_SOURCE_EXPENSES_TABLE_DESCRIPTION_FULL"] = "Beinhaltet die Informationen über tägliche Werbekosten, bspw. Währung, Klickanzahl, Aufrufe und Aktionen.";
+$MESS["TRACKING_SOURCE_EXPENSES_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Daten zu Werbeausgaben: Quellen, Kampagnen, Gruppen und Anzeigen, Ausgaben, Klicks, Impressionen, Aktionen und UTM-Tags.";

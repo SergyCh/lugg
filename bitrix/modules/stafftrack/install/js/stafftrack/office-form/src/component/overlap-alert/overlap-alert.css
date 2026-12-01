@@ -1,0 +1,7 @@
+.stafftrack-office-form-overlap-alert__content
+{
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--ui-space-stack-xs);
+}

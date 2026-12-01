@@ -47,6 +47,13 @@ $MESS["IBLOCK_OFFER_FIELD_BP_PUBLISHED"] = "Produktvariante veröffentlicht";
 $MESS["IBLOCK_OFFER_FIELD_ACTIVE_PERIOD_FROM"] = "Produktvariante aktiv von";
 $MESS["IBLOCK_OFFER_FIELD_ACTIVE_PERIOD_TO"] = "Produktvariante aktiv bis";
 $MESS["CP_TPL_CCR_RANGE_TO"] = "bis #TO#";
+$MESS['CATALOG_COMPARE_ANNOUNCE_PARAMS'] = 'Merkmale aktualisiert, Tabellenzeilen: #COUNT#';
+$MESS['CATALOG_COMPARE_ANNOUNCE_REMOVED'] = 'Produkt aus dem Vergleich entfernt, verbleibende Produkte: #COUNT#';
+$MESS['CATALOG_COMPARE_BUY_FOR'] = '#NAME# kaufen';
+$MESS['CATALOG_COMPARE_NO_VALUE'] = 'Kein Wert';
+$MESS['CATALOG_COMPARE_SCROLL_REGION'] = 'Vergleichstabelle mit horizontalem Scrollen';
+$MESS['CATALOG_COMPARE_TABLE_CAPTION'] = 'Produktvergleich nach Merkmalen';
+$MESS['CATALOG_REMOVE_PRODUCT_FOR'] = '#NAME# aus dem Vergleich löschen';
 $MESS["CP_TPL_CCR_RANGE_FROM"] = "von #FROM#";
 $MESS["CP_TPL_CCR_RANGE_FULL"] = "von #FROM# bis #TO#";
 ?>

@@ -15,9 +15,12 @@ jn.define('more-menu/block/company/tariff-plate/src/enum/tariff-plate-subtitle-e
 	 */
 	class TariffPlateSubtitleEnum extends BaseEnum
 	{
-		static FREE_TOOLS = new TariffPlateSubtitleEnum('freeTools', {
-			color: Color.base2,
-			format: () => Loc.getMessage('M_TARIFF_PLATE_FREE_TOOLS'),
+		// The name of the plan read as a subtitle: the free card leads with the word "tariff" and says
+		// which one underneath, the other states do it the other way round. It is the line that carries
+		// the card, so it keeps the primary color the headings of the other states have.
+		static TARIFF_NAME = new TariffPlateSubtitleEnum('tariffName', {
+			color: Color.base1,
+			format: ({ tariffName }) => tariffName || null,
 		});
 
 		static EXPIRE_DATE = new TariffPlateSubtitleEnum('expireDate', {
@@ -39,19 +42,19 @@ jn.define('more-menu/block/company/tariff-plate/src/enum/tariff-plate-subtitle-e
 		});
 
 		static DAYS_LEFT = new TariffPlateSubtitleEnum('daysLeft', {
-			color: Color.accentMainAlert,
+			color: Color.accentSoftElementRed1,
 			format: ({ daysLeft = 0 }) => (
 				Loc.getMessagePlural('M_TARIFF_PLATE_DAYS_LEFT', daysLeft, { '#VALUE#': daysLeft })
 			),
 		});
 
 		static EXPIRED = new TariffPlateSubtitleEnum('expired', {
-			color: Color.accentMainAlert,
+			color: Color.accentSoftElementRed1,
 			format: () => Loc.getMessage('M_TARIFF_PLATE_EXPIRED'),
 		});
 
 		/**
-		 * @param {{expireText: ?string, daysLeft: ?number}} data
+		 * @param {{expireText: ?string, daysLeft: ?number, tariffName: ?string}} data
 		 * @return {{text: string, color: object}|null}
 		 */
 		build(data)

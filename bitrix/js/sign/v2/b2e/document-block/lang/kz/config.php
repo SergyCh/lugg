@@ -1,13 +1,25 @@
 <?php
 $MESS["SIGN_DOCUMENT_BLOCK_DELETE_BUTTON"] = "Жою";
-$MESS["SIGN_DOCUMENT_BLOCK_DOWNLOAD_BUTTON"] = "Жүктеу";
-$MESS["SIGN_DOCUMENT_BLOCK_DOWNLOAD_ERROR"] = "Файлды жүктеу мүмкін болмады";
+$MESS["SIGN_DOCUMENT_BLOCK_DOWNLOAD_BUTTON"] = "Жүктеп алу";
+$MESS["SIGN_DOCUMENT_BLOCK_DOWNLOAD_ERROR"] = "Файлды жүктеп алу мүмкін болмады";
 $MESS["SIGN_DOCUMENT_BLOCK_EDIT_BUTTON"] = "Өзгерту";
+$MESS["SIGN_DOCUMENT_BLOCK_FILLING_MODE_BLOCKS"] = 'Өріс блоктарымен толтыру';
+$MESS["SIGN_DOCUMENT_BLOCK_FILLING_MODE_CODES"] = 'Символдық кодтармен толтыру';
 $MESS["SIGN_DOCUMENT_BLOCK_LOADING_INFO"] = "Жүктеліп жатыр...";
+$MESS["SIGN_DOCUMENT_BLOCK_MENU_BUTTON"] = 'Құжат әрекеттері';
+$MESS["SIGN_DOCUMENT_BLOCK_REPLACE_BLOCKS_WITH_CODES_CONFIRM_TEXT"] = 'Бұрынғы өріс блоктары көшірілмейді. Жаңа құжатты толтыруды символдық кодтармен баптау қажет болады. Атауы, компания, қол қою бағыты, алушылар және шебердің қосымша баптаулары сақталады';
 $MESS["SIGN_DOCUMENT_BLOCK_REPLACE_BUTTON"] = "Ауыстыру";
+$MESS["SIGN_DOCUMENT_BLOCK_REPLACE_CODES_WITH_BLOCKS_CONFIRM_TEXT"] = 'Бұрынғы символдық кодтармен толтыру баптаулары көшірілмейді. Жаңа құжатқа өріс блоктарын қосу қажет болады. Атауы, компания, қол қою бағыты, алушылар және шебердің қосымша баптаулары сақталады';
+$MESS["SIGN_DOCUMENT_BLOCK_REPLACE_CONFIRM_CANCEL"] = 'Болдырмау';
 $MESS["SIGN_DOCUMENT_BLOCK_REPLACE_CONFIRM_OK"] = "Ауыстыру";
 $MESS["SIGN_DOCUMENT_BLOCK_REPLACE_CONFIRM_TEXT"] = "Ағымдағы файл таңдалған файлмен ауыстырылады";
 $MESS["SIGN_DOCUMENT_BLOCK_REPLACE_CONFIRM_TITLE"] = "Құжатты ауыстыру керек пе?";
+$MESS["SIGN_DOCUMENT_BLOCK_REPLACE_INVALID_EXTENSION_AUTO_HINT"] = 'DOCX, PDF, DOC, RTF, ODT, JPG, JPEG немесе PNG форматындағы файлды жүктеңіз';
 $MESS["SIGN_DOCUMENT_BLOCK_REPLACE_INVALID_EXTENSION_HINT"] = "Симболдық коды бар құжатты тек docx форматында жүктеуге болады";
 $MESS["SIGN_DOCUMENT_BLOCK_REPLACE_INVALID_EXTENSION_MIXED_HINT"] = "Сіз құжатты тек pdf, png, jpeg, doc, docx форматтарында жүктей аласыз";
 $MESS["SIGN_DOCUMENT_BLOCK_REPLACE_MIXED_DOCUMENT_CONFIRM_TEXT"] = "Құжатты ауыстырғаннан кейін қажет болса редакторға қосылған өрістердің орнын түзеңіз";
+$MESS["SIGN_DOCUMENT_BLOCK_REPLACE_SOURCE_UNAVAILABLE"] = 'Құжаттың бастапқы файлын алу мүмкін болмады. Құжатты қайта ауыстырып көріңіз';
+$MESS["SIGN_DOCUMENT_BLOCK_TITLE_DISCARD_BUTTON"] = 'Атау өзгерісін болдырмау';
+$MESS["SIGN_DOCUMENT_BLOCK_TITLE_EDIT_BUTTON"] = 'Құжат атауын өзгерту';
+$MESS["SIGN_DOCUMENT_BLOCK_TITLE_INPUT_LABEL"] = 'Құжат атауы';
+$MESS["SIGN_DOCUMENT_BLOCK_TITLE_SAVE_BUTTON"] = 'Атауын сақтау';

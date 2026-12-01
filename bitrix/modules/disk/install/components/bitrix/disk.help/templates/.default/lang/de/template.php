@@ -19,4 +19,9 @@ $MESS["DISK_HELP_16"] = "Sind Sie nicht berechtigt, ein Dokument zu bearbeiten, 
 $MESS["DISK_HELP_17"] = "So stellen Sie fest, wo ein Dokument bereits veröffentlicht wurde";
 $MESS["DISK_HELP_18"] = "Informationen darüber, wo Ihr Dokument angehängt bzw. veröffentlicht wurde (ob im Activity Stream, in Aufgaben, im Kalender etc.) sowie darüber, welche Nutzer auf dieses Dokument zugreifen können, finden Sie unter Dateieigenschaften. Wenn Sie eine Datei in Ihrem Drive löschen, löschen Sie diese innerhalb des ganzen Systems: Die Datei verschwindet aus allen Ereignissen, wo sie früher angehängt war.";
 $MESS["DISK_HELP_19"] = "<strong>Drive</strong> ist ein Tool, mit dem Sie die Dokumentenverwaltung einfach, schnell und bequem gestalten können. Nähere Informationen über Drive finden Sie im Trainingskurs.";
+$MESS['DISK_HELP_IMG_ALT_1_ARIA'] = 'Seite "Mein Drive" mit Ordnern und Dateien';
+$MESS['DISK_HELP_IMG_ALT_2_ARIA'] = 'Fenster "Dokument erstellen" in Drive';
+$MESS['DISK_HELP_IMG_ALT_3_ARIA'] = 'Desktop-App von Bitrix24 Drive';
+$MESS['DISK_HELP_IMG_ALT_4_ARIA'] = 'Nachrichtenformular im Feed mit Dateianhang';
+$MESS['DISK_HELP_IMG_ALT_5_ARIA'] = 'Dokumentseite mit Eigenschaften und Ereignissen, an denen das Dokument beteiligt ist';
 ?>

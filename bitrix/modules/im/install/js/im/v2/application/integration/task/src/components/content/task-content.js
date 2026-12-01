@@ -91,13 +91,13 @@ export const TaskChatContent = {
 					:directForward="true"
 				/>
 			</template>
-			<template #textarea="{ onTextareaMount }">
+			<template #textarea>
 				<ChatTextarea
 					:dialogId="dialogId"
 					:key="dialogId"
 					:withMarket="true"
 					:withAutoFocus="false"
-					@mounted="onTextareaMount"
+					:withKeyboardNavigation="true"
 				>
 					<template #bottom-panel-buttons>
 						<div ref="result-button-container"></div>

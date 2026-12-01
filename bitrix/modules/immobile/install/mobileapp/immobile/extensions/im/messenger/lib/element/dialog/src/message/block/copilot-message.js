@@ -8,6 +8,8 @@ jn.define('im/messenger/lib/element/dialog/message/block/copilot-message', (requ
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { BlockMessage } = require('im/messenger/lib/element/dialog/message/block/message');
 	const { ActionButtons } = require('im/messenger/lib/element/dialog/message/element/actions/action-buttons');
+	const { MessageHelper } = require('im/messenger/lib/helper');
+	const { CopilotManager } = require('im/messenger/lib/copilot');
 
 	/**
 	 * @class CopilotBlockMessage
@@ -24,13 +26,22 @@ jn.define('im/messenger/lib/element/dialog/message/block/copilot-message', (requ
 
 			/** @type {CopilotMessageCopilotData|{}} */
 			this.copilot = {};
+			this.actions = [];
+
+			this.setFootNote();
+
+			// Transient "thinking" placeholder shows no footer buttons or like/dislike, only the footnote.
+			if (MessageHelper.createByModel(modelMessage)?.isCopilotProcess)
+			{
+				return;
+			}
+
 			const dialogId = options.dialogId;
 			const messageId = modelMessage.id;
 
 			this
-				.setFootNote()
 				.setButtons()
-				.setActions(dialogId, messageId)
+				.setActions(dialogId, messageId, options.isRegenerateAvailable)
 				.setAiAnimation(modelMessage)
 			;
 		}
@@ -44,7 +55,6 @@ jn.define('im/messenger/lib/element/dialog/message/block/copilot-message', (requ
 				...super.toDialogWidgetItem(),
 				actions: this.actions,
 				copilot: this.copilot,
-				aiAnimation: this.aiAnimation,
 			};
 		}
 
@@ -93,17 +103,28 @@ jn.define('im/messenger/lib/element/dialog/message/block/copilot-message', (requ
 		}
 
 		/**
+		 * The verdict of the display rule comes ready-made from the pass that builds the messages:
+		 * the rule is a check of the whole chat, and recomputing it per answer would walk the loaded
+		 * history again for every one of them. A single rebuild outside a pass has no predicate to
+		 * pass in and builds its own.
+		 *
 		 * @param {DialogId} dialogId
 		 * @param {number} messageId
+		 * @param {function(number|string): boolean} [isRegenerateAvailable]
 		 */
-		setActions(dialogId, messageId)
+		setActions(dialogId, messageId, isRegenerateAvailable)
 		{
 			const store = serviceLocator.get('core').getStore();
 			const vote = store.getters['dialoguesModel/copilotModel/getVoteByMessageId'](dialogId, Number(messageId));
+			const checkRegenerateAvailability = isRegenerateAvailable
+				?? CopilotManager.createRegenerateAvailabilityCheck(dialogId)
+			;
 
 			this.actions = ActionButtons.create({
 				isLiked: vote?.like,
 				isDisliked: vote?.dislike,
+				isRegenerateAvailable: checkRegenerateAvailability(messageId),
+				isRegenerateWaiting: CopilotManager.isRegenerateWaiting(dialogId, messageId),
 			}).toMessageFormat();
 
 			return this;

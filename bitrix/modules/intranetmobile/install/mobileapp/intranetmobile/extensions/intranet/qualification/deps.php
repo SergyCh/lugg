@@ -8,6 +8,7 @@ return [
 		'analytics',
 		'apptheme',
 		'background/ui-manager',
+		'in-app-url',
 		'layout/pure-component',
 		'layout/ui/menu',
 		'layout/ui/smartphone-contact-selector',

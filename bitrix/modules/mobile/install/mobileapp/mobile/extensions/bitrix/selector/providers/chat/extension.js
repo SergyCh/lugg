@@ -1,678 +1,361 @@
-(() =>
-{
-	const imagePath = '/bitrix/mobileapp/mobile/extensions/bitrix/selector/providers/chat/images/';
+/**
+ * @module selector/providers/chat
+ */
+jn.define('selector/providers/chat', (require, exports, module) => {
+	const { Type } = require('type');
+	const { BasePickerCache } = require('selector/utils/picker-cache');
+	const { CommonSelectorProvider } = require('selector/providers/common');
+	const {
+		CHAT_ENTITY_ID,
+		ChatTab,
+		TAB_SECTION,
+		IMPLEMENTED_TABS,
+		RECENT_LIMIT,
+	} = require('selector/providers/chat/src/constants');
+	const { mergeSectionResults } = require('selector/providers/chat/src/merge');
 
-	const defaultOptions = {
-		entities: {
-			'user': {
-				itemOptions: {
-					default: {
-						subtitle: BX.message('MOBILE_EXT_CHAT_SELECTOR_EMPLOYEE_SUBTITLE'),
-					},
-					extranet: {
-						subtitle: BX.message('MOBILE_EXT_CHAT_SELECTOR_USER_EXTRANET_SUBTITLE'),
-						textColor:'#ca8600',
-					}
-				}
-			},
-			'im-chat': {
-				itemOptions: {
-					CHANNEL: {
-						subtitle: BX.message('MOBILE_EXT_CHAT_SELECTOR_CHANNEL_SUBTITLE'),
-					},
-					ANNOUNCEMENT: {
-						subtitle: BX.message('MOBILE_EXT_CHAT_SELECTOR_ANNOUNCEMENT_SUBTITLE'),
-					},
-					GROUP: {
-						subtitle: BX.message('MOBILE_EXT_CHAT_SELECTOR_GROUP_SUBTITLE'),
-					},
-					VIDEOCONF: {
-						subtitle: BX.message('MOBILE_EXT_CHAT_SELECTOR_VIDEOCONF_SUBTITLE'),
-					},
-					CALL: {
-						subtitle: BX.message('MOBILE_EXT_CHAT_SELECTOR_CALL_SUBTITLE'),
-					},
-					CRM: {
-						subtitle: BX.message('MOBILE_EXT_CHAT_SELECTOR_CRM_SUBTITLE'),
-					},
-					SONET_GROUP: {
-						subtitle: BX.message('MOBILE_EXT_CHAT_SELECTOR_SONET_GROUP_SUBTITLE'),
-					},
-					CALENDAR: {
-						subtitle: BX.message('MOBILE_EXT_CHAT_SELECTOR_CALENDAR_SUBTITLE'),
-					},
-					TASKS: {
-						subtitle: BX.message('MOBILE_EXT_CHAT_SELECTOR_TASKS_SUBTITLE'),
-					},
-					SUPPORT24_NOTIFIER: {
-						subtitle: BX.message('MOBILE_EXT_CHAT_SELECTOR_SUPPORT24_NOTIFIER_SUBTITLE'),
-						textColor: '#0165af',
-					},
-					SUPPORT24_QUESTION: {
-						subtitle: BX.message('MOBILE_EXT_CHAT_SELECTOR_SUPPORT24_QUESTION_SUBTITLE'),
-						textColor: '#0165af',
-						imageUrl: imagePath + 'avatar_24_question_x3.png',
-					},
-					LINES: {
-						subtitle: BX.message('MOBILE_EXT_CHAT_SELECTOR_LINES_SUBTITLE'),
-						textColor:'#0a962f',
-					},
-					LIVECHAT: {
-						subtitle: BX.message('MOBILE_EXT_CHAT_SELECTOR_LINES_SUBTITLE'),
-						textColor: '#0a962f',
-					},
-				},
-			},
-			'im-bot': {
-				itemOptions: {
-					default: {
-						textColor: '#725acc',
-					},
-					network: {
-						textColor: '#0a962f',
-					},
-					support24: {
-						textColor: '#0165af',
-					},
-				},
-			},
-		}
-	}
+	const LOAD_ACTION = 'ui.entityselector.load';
+	const SINGLE_CHOICE_ROW_TYPE = 'info';
 
-	const colorGray = '#333';
-	const colorWhite = '#fff';
-	const colorLightGray = '#b1b6bb';
-
-	class InstantPickerCache extends BasePickerCache
+	class ChatSelectorProvider extends CommonSelectorProvider
 	{
-		constructor(id)
+		/**
+		 * @param {string[]} [tabs]
+		 * @return {string[]}
+		 */
+		static resolveTabs(tabs)
 		{
-			super(id);
+			const passedTabs = Array.isArray(tabs) ? [...new Set(tabs)] : IMPLEMENTED_TABS;
 
-			this.writeCache = BasePickerCache.debounce((items, key) => this.storage.setObject(key, {items}), 10, this)
-		}
-	}
-
-	/**
-	 * @class ChatSelectorProvider
-	 */
-	class ChatProvider extends BaseSelectorProvider
-	{
-		constructor(context, options = {})
-		{
-			super(context);
-
-			this.context = context;
-			this.options = options;
-			this.customItems = options.customItems || null;
-
-			this.emptyResults = [];
-			this.recentLoaded = false;
-			this.searchFields = [
-				'position',
-				'secondName',
-				'lastName',
-				'name',
-				'title',
-			];
-			this.entityWeight = {
-				'user': 100,
-				'im-chat': 80,
-				'im-bot': 70,
-			}
-			this.cache = new InstantPickerCache(this.cacheId());
-		}
-
-		static title()
-		{
-			return '';
-		}
-
-		setQuery(value)
-		{
-			this.queryString = value;
+			return [ChatTab.ALL, ...passedTabs.filter((tab) => IMPLEMENTED_TABS.includes(tab))];
 		}
 
 		setOptions(options)
 		{
-			this.options = options;
-			this.cache = new InstantPickerCache(this.cacheId());
-		}
+			const {
+				tabs,
+				onlyWritable = true,
+				excludeGuests = true,
+				excludeChatTypes = [],
+				includeOnly,
+				allowMultipleSelection = false,
+				searchAllChats = false,
+			} = options || {};
 
-		cacheId()
-		{
-			return CommonUtils.md5({
-				id: this.id(),
-				context: this.context
-			});
-		}
-
-		getAjaxDialog()
-		{
-			let entities = [];
-			if (this.options.entities)
-			{
-				Object.keys(this.options.entities)
-					.forEach(entryName => {
-						let entry = this.options.entities[entryName];
-						entry.id = entryName;
-						entry.sort = this.entityWeight[entryName];
-						entities.push(entry);
-					});
-
-				entities.sort((entry1, entry2)=> {
-					if (entry1.sort > entry2.sort)
-					{
-						return -1;
-					}
-					else if (entry1.sort < entry2.sort)
-					{
-						return 1;
-					}
-
-					return 0;
-				})
-			}
-
-			return {
-				'id': 'mobile',
-				'context': this.context,
-				entities,
+			this.tabs = ChatSelectorProvider.resolveTabs(tabs);
+			this.multipleSelection = allowMultipleSelection === true;
+			this.searchAllChats = searchAllChats === true;
+			this.filters = {
+				onlyWritable: onlyWritable !== false,
+				excludeGuests: excludeGuests !== false,
+				excludeChatTypes: Type.isArray(excludeChatTypes) ? excludeChatTypes : [],
+				includeOnly: Type.isArray(includeOnly) ? includeOnly : null,
 			};
+			this.scopeId = this.scopeId ?? ChatTab.ALL;
+			this.loadError = false;
+
+			super.setOptions(options);
 		}
 
-		processResult(query, items, excludeFields = [])
+		/**
+		 * @param {string} scopeId
+		 * @return {string[]}
+		 */
+		getSectionsForScope(scopeId)
 		{
-			try
+			if (scopeId === ChatTab.ALL)
 			{
-				query = query.toLowerCase();
-				let queryWords = this.splitQueryByWords(query);
-				let shouldMatch = queryWords.length;
-
-				return items.map(item => {
-					let sort = this.getEntityWeight(item.params.type);
-					let matchCount = 0;
-					let matchedWords = [];
-
-					if (this.searchFields.length > 0 && query)
-					{
-						let reverse = this.searchFields.slice(0);
-						reverse.reverse().forEach(name => {
-
-							if (excludeFields.includes(name))
-							{
-								return;
-							}
-
-							let field = item[name];
-
-							if (field)
-							{
-								let fieldWords = this.splitQueryByWords(field);
-
-								let result = fieldWords.filter(word => {
-									let items = queryWords.filter(queryWord => {
-										let match = word.indexOf(queryWord) === 0 && !matchedWords.includes(queryWord);
-										if (match)
-										{
-											matchedWords.push(queryWord);
-										}
-
-										return match;
-									})
-
-									return items.length > 0;
-								});
-
-								if (result.length > 0)
-								{
-									sort += this.searchFields.indexOf(name) + 1;
-								}
-							}
-						})
-					}
-					else
-					{
-						sort = 1;
-					}
-
-					item.sort = (matchedWords.length >= shouldMatch) ? sort + matchCount: -1;
-					return item;
-				})
-				.filter(item => item.sort >= 0)
-				.sort((item1, item2) =>
-				{
-					if (item1.sort > item2.sort)
-					{
-						return -1
-					}
-
-					if (item1.sort < item2.sort)
-					{
-						return 1
-					}
-
-					return 0
-				})
+				return this.tabs.map((tab) => TAB_SECTION[tab]);
 			}
-			catch (e)
-			{
-				console.error(e);
-				return items;
-			}
+
+			return this.tabs.includes(scopeId) ? [TAB_SECTION[scopeId]] : [];
 		}
 
-		doSearch(query)
+		/**
+		 * @param {string} scopeId
+		 */
+		setScope(scopeId)
 		{
-			this.queryString = query.trim();
-
-			let items = this.cache.get('recent').concat(this.cache.get('items'));
-
-			let cachedItems = this.processResult(
-				query,
-				items
-			);
-
-			let result = cachedItems.filter((item, index, self) => {
-				return self.findIndex(item1 => item.id === item1.id) === index;
-			});
-
-			result.push(this.getSearchingItem());
-
-			this.listener.onFetchResult(result, true);
-			if (this.emptyResults.includes(query))
+			if (!this.tabs.includes(scopeId))
 			{
-				this.listener.onFetchResult([]);
 				return;
 			}
 
-			let queryWords = this.splitQueryByWords(query);
+			this.scopeId = scopeId;
+			this.cache = new BasePickerCache(this.cacheId());
+			this.recentLoaded = false;
+			this.emptyResults = [];
+			this.loadError = false;
 
-			BX.ajax.runAction('ui.entityselector.doSearch', {
-				json: {
-					dialog: this.getAjaxDialog(),
-					searchQuery: {
-						'queryWords': queryWords,
-						'query': query,
-						'dynamicSearchEntities': []
+			const query = this.queryString;
+			if (Type.isStringFilled(query))
+			{
+				this.runSearchActionDebounced(query);
+
+				return;
+			}
+
+			this.loadRecent();
+		}
+
+		getScope()
+		{
+			return this.scopeId;
+		}
+
+		hasLoadError()
+		{
+			return this.loadError;
+		}
+
+		/**
+		 * @param {string} section
+		 * @return {Object}
+		 */
+		getEntityForSection(section)
+		{
+			const { onlyWritable, excludeGuests, excludeChatTypes, includeOnly } = this.filters;
+			const options = {
+				searchRecentSection: section,
+				fillDialogByRecent: true,
+				onlyWithManageMessagesRight: onlyWritable,
+				excludeGuests,
+				excludeChatTypes,
+			};
+
+			if (includeOnly)
+			{
+				options.includeOnly = includeOnly;
+			}
+
+			return {
+				id: CHAT_ENTITY_ID,
+				dynamicLoad: true,
+				dynamicSearch: true,
+				searchable: true,
+				fillRecentItems: false,
+				options,
+			};
+		}
+
+		getSortedEntities()
+		{
+			return this.getSectionsForScope(this.scopeId).map((section) => this.getEntityForSection(section));
+		}
+
+		getAjaxDialogForSection(section)
+		{
+			return {
+				...this.getAjaxDialog(),
+				entities: [this.getEntityForSection(section)],
+			};
+		}
+
+		useLettersForEmptyAvatar()
+		{
+			return true;
+		}
+
+		loadRecent(justLoad = false)
+		{
+			if (justLoad !== true)
+			{
+				this.resetQuery();
+				this.loadError = false;
+			}
+
+			super.loadRecent(justLoad);
+		}
+
+		fetchRecent(justLoad)
+		{
+			if (justLoad === true)
+			{
+				return;
+			}
+
+			const scopeId = this.scopeId;
+			this.recentRequestId = (this.recentRequestId ?? 0) + 1;
+			const recentRequestId = this.recentRequestId;
+
+			this.requestSections((section) => BX.ajax.runAction(LOAD_ACTION, {
+				json: { dialog: this.getAjaxDialogForSection(section) },
+				getParameters: { context: this.context },
+			}).then((response) => response.data.dialog))
+				.then((results) => {
+					if (scopeId !== this.scopeId || recentRequestId !== this.recentRequestId)
+					{
+						return;
 					}
-				},
-				getParameters: {context: this.context}
-			})
-				.then(response => {
-					let items = this.prepareItems(response.data.dialog.items);
-					if (items.length === 0)
+
+					this.onRecentLoaded(results);
+				})
+				.catch(console.error);
+		}
+
+		onRecentLoaded(results)
+		{
+			const pickFromResults = (key) => results.map((result) => this.mapFulfilled(
+				result,
+				(dialog) => this.pickDialogItems(dialog, key),
+			));
+			const recent = mergeSectionResults(pickFromResults('recentItems'), { limit: RECENT_LIMIT });
+			const preselected = mergeSectionResults(pickFromResults('preselectedItems'));
+
+			this.loadError = recent.failed;
+
+			if (recent.failed)
+			{
+				this.listener.onRecentResult([], false);
+
+				return;
+			}
+
+			this.recentLoaded = true;
+
+			const recentItems = this.prepareResponseItems(recent.items);
+			const preselectedItems = this.prepareResponseItems(preselected.items);
+
+			this.cache.save(recentItems, 'recent', { saveDisk: true });
+			this.addItems(preselectedItems);
+
+			this.listener.onRecentResult(this.prepareRecentResult(preselectedItems, recentItems), false);
+		}
+
+		runSearchAction(query)
+		{
+			if (this.queryString !== query)
+			{
+				return;
+			}
+
+			const scopeId = this.scopeId;
+			this.loadError = false;
+
+			this.requestSections((section) => BX.ajax.runAction(
+				this.getSearchAction(),
+				this.getSearchActionConfigForSection(query, section),
+			).then((response) => this.getItemsFromSearchResponse(response)))
+				.then((results) => {
+					if (query !== this.queryString || scopeId !== this.scopeId)
+					{
+						return;
+					}
+
+					const { items, failed } = mergeSectionResults(results);
+					this.loadError = failed;
+
+					const preparedItems = this.prepareItems(items);
+					if (preparedItems.length > 0)
+					{
+						this.addItems(preparedItems);
+					}
+					else if (!failed)
 					{
 						this.emptyResults.push(query);
 					}
 
-					this.cache.save(items, 'items', { unique: true });
-					if (query.trim() === this.queryString)
-					{
-						let sortedItems = this.processResult(query, items);
-						this.listener.onFetchResult(sortedItems);
-					}
+					this.listener.onFetchResult(preparedItems);
 				})
-				.catch(e => {
-					console.error(e);
-					this.listener.onFetchResult([]);
-				});
+				.catch(console.error);
 		}
 
-
-		loadRecent(justLoad = false)
+		getSearchActionConfigForSection(query, section)
 		{
-			if (justLoad === false)
+			const config = this.getSearchActionConfig(query);
+			config.json.dialog = this.getAjaxDialogForSection(section);
+
+			if (this.searchAllChats && section === TAB_SECTION[ChatTab.ALL])
 			{
-				let recentItems = this.cache.get('recent', true);
-				const hasRecentCache = recentItems.length > 0;
-
-				if (this.customItems)
-				{
-					recentItems = [
-						...this.customItems,
-						...recentItems,
-					];
-				}
-
-				if (!hasRecentCache)
-				{
-					recentItems.push(this.getLoadingItem());
-				}
-
-				this.listener.onRecentResult(recentItems, false);
-				if (this.recentLoaded === true)
-				{
-					return;
-				}
+				const [entity] = config.json.dialog.entities;
+				entity.options.searchAllChats = true;
 			}
 
-			BX.ajax.runAction('ui.entityselector.load', {
-				json: {
-					dialog: this.getAjaxDialog(),
-				},
-				getParameters: {
-					context: this.context,
-				},
-			})
-				.then(response => {
-					let recentItems = this.getRecentFromResponse(response.data.dialog);
-					let items = this.prepareItems(recentItems);
-
-					const hasRecentCache = this.cache.get('recent').length > 0;
-					this.cache.save(items, 'recent', { saveDisk: true });
-
-					if(justLoad === false)
-					{
-						if (!hasRecentCache)
-						{
-							if (this.customItems)
-							{
-								items = [
-									...this.customItems,
-									...items,
-								];
-							}
-
-							this.listener.onRecentResult(items, false);
-						}
-
-						this.recentLoaded = true;
-					}
-				});
+			return config;
 		}
 
-		getRecentFromResponse(dialog)
+		addRecentItems()
 		{
-			return dialog.recentItems
-				.map(pair => {
-					let entityId = pair[0];
-					let id = pair[1];
-					return dialog.items.find(item => item.entityId === entityId && item.id === id);
-				})
-				.filter(item => typeof item !== 'undefined');
+			return Promise.resolve();
 		}
 
-		prepareSelected(selected)
+		/**
+		 * @param {function(string): Promise} request
+		 * @return {Promise<Array<{status: string, value?: any, reason?: any}>>}
+		 */
+		requestSections(request)
 		{
-			if (typeof selected === 'object')
-			{
-				return Object.keys(selected)
-					.reduce((result, entityId) =>
-					{
-						let groupSelected = selected[entityId].map(original => {
-							let item = Object.assign({}, original);
-							if (typeof item.id !== 'undefined')
-							{
-								item.id = entityId + '/' + item.id;
-							}
+			const sections = this.getSectionsForScope(this.scopeId);
 
-							return item;
-						});
+			return Promise.allSettled(sections.map((section) => request(section))).then((results) => {
+				results
+					.filter(({ status }) => status === 'rejected')
+					.forEach(({ reason }) => console.error(reason));
 
-						return result.concat(groupSelected);
-					}, [])
-			}
-
-			return {};
-		}
-
-		prepareResult(items)
-		{
-			let recentItems = [];
-
-			let result = items.reduce((result, item) => {
-				let [entityId, id] = item.id.split('/');
-				if (entityId && id)
-				{
-					recentItems.push({id,entityId});
-
-					if (entityId === 'im-chat')
-					{
-						id = 'chat' + id;
-					}
-
-					result.push({
-						id,
-						name: item.title,
-						description: item.subtitle,
-						avatar: item.imageUrl,
-						customData: item.params.customData || [],
-					});
-				}
-
-				return result;
-			}, []);
-
-			items = items.filter(item => {
-				const entityType = item.id.split('/')[0];
-				return entityType !== 'custom';
+				return results;
 			});
-
-			if (items.length > 0)
-			{
-				this.updateRecentCache(items);
-
-				this.addRecentItems(recentItems).then(() => this.loadRecent(true));
-			}
-
-			if (this.singleSelection)
-			{
-				return result[0];
-			}
-
-			return result;
 		}
 
-		addRecentItems(recentItems)
+		mapFulfilled(result, mapper)
 		{
-			return new Promise((resolve, reject) => {
-				if (Array.isArray(recentItems) && recentItems.length > 0)
-				{
-					BX.ajax.runAction('ui.entityselector.saveRecentItems', {
-						json: {
-							dialog: this.getAjaxDialog(),
-							recentItems
-						},
-						getParameters: {
-							context: this.context
-						},
-					})
-						.then(result => resolve(result))
-						.catch(e => reject(e))
-				}
-				else
-				{
-					reject();
-				}
-			})
+			return result.status === 'fulfilled' ? { ...result, value: mapper(result.value) } : result;
 		}
 
-		updateRecentCache(items)
+		pickDialogItems(dialog, key)
 		{
-			let recent = this.cache.get('recent', true);
-			if (recent.length > 0)
+			const items = Type.isArray(dialog?.items) ? dialog.items : [];
+			const references = Type.isArray(dialog?.[key]) ? dialog[key] : [];
+
+			return references
+				.map(([entityId, id]) => items.find((item) => (
+					item.entityId === entityId && String(item.id) === String(id)
+				)))
+				.filter(Boolean);
+		}
+
+		prepareResponseItems(items)
+		{
+			return this.prepareItems(items).map((item) => ({
+				...item,
+				params: { ...item.params, priorityPass: true },
+			}));
+		}
+
+		prepareItems(items)
+		{
+			const availableItems = items.filter((item) => item?.hidden !== true);
+			const visibleItems = this.filters.onlyWritable
+				? availableItems.filter((item) => item?.customData?.chat?.textFieldEnabled !== false)
+				: availableItems;
+
+			return super.prepareItems(visibleItems);
+		}
+
+		prepareItemForDrawing(entity)
+		{
+			const hasRemoteAvatar = Type.isStringFilled(entity.avatar) && !entity.avatar.startsWith('data:');
+			const avatar = hasRemoteAvatar ? entity.avatar : '';
+			const item = super.prepareItemForDrawing({ ...entity, avatar });
+
+			if (!this.multipleSelection)
 			{
-				let lastSelectedIds = items.map(item => item.id);
-				let lastSelectedItems = [];
-
-				recent = recent.filter(item => {
-					if (lastSelectedIds.includes(item.id))
-					{
-						lastSelectedItems.push(item);
-						return false;
-					}
-
-					return true;
-				});
-
-				recent.unshift(...lastSelectedItems);
-
-				this.cache.save(recent, 'recent', { saveDisk: true });
+				item.type = SINGLE_CHOICE_ROW_TYPE;
 			}
+
+			if (!item.imageUrl)
+			{
+				item.imageUrl = null;
+				item.color = entity.customData?.chat?.color ?? entity.customData?.user?.color ?? item.color;
+			}
+
+			return item;
 		}
 
 		id()
 		{
 			return 'chat';
 		}
-
-		prepareItemForDrawing(entity)
-		{
-			let item = {
-				title: entity.title,
-				sectionCode: 'chat',
-				height: 64,
-				color: this.getEntityOption(entity, 'textColor', colorLightGray),
-				styles:{
-					title:{ font:{ size:16 } },
-					subtitle: {},
-				},
-				useLetterImage: true,
-				id: `${entity.entityId}/${entity.id}`,
-				imageUrl: entity.avatar ? entity.avatar : this.getEntityOption(entity, 'imageUrl', ''),
-				params: {
-					entityId: entity.entityId,
-					entityType: entity.entityType,
-					id: entity.id,
-					title: entity.title,
-					customData: entity.customData ? entity.customData : {},
-					type: entity.entityId,
-				}
-			};
-
-			if (entity.entityId === 'user')
-			{
-				if (entity.badges)
-				{
-					let itIsYouBadge = entity.badges.find(badge => badge.id === 'IT_IS_YOU');
-					if (itIsYouBadge)
-					{
-						item.title += ' (' + String(itIsYouBadge.title).toLowerCase() + ')';
-					}
-				}
-
-				if(entity.entityType === 'extranet')
-				{
-					item.styles.title.font.color = this.getEntityOption(entity, 'textColor', colorGray);
-					item.subtitle = this.getEntityOption(entity, 'subtitle', '');
-				}
-				else
-				{
-					item.subtitle = entity.customData.position
-						? entity.customData.position
-						: this.getEntityOption(entity, 'subtitle', colorGray)
-					;
-				}
-
-				item.name = entity.customData.name;
-				item.lastName = entity.customData.lastName;
-				item.secondName = entity.customData.secondName;
-				item.shortTitle = entity.customData.name;
-				item.position = entity.customData.position;
-
-				item.color = entity.avatar.indexOf('upload') !== -1 ? colorWhite : entity.customData['imUser'].COLOR;
-			}
-			else if (entity.entityId === 'im-chat')
-			{
-				item.subtitle = this.getEntityOption(entity, 'subtitle', '');
-				item.shortTitle = entity.title;
-				item.styles.title.font.color = this.getEntityOption(entity, 'textColor', colorGray);
-				item.color = entity.avatar.indexOf('upload') !== -1 ? colorWhite : entity.customData['imChat'].COLOR;
-			}
-			else if (entity.entityId === 'im-bot')
-			{
-				item.subtitle = entity.customData['imUser'].WORK_POSITION;
-				item.shortTitle = entity.title;
-				item.styles.title.font.color = this.getEntityOption(entity, 'textColor', colorGray);
-				item.color = entity.avatar.indexOf('upload') !== -1 ? colorWhite : entity.customData['imUser'].COLOR;
-			}
-
-			return item;
-		}
-
-		getEntityOption(entity, option, defaultValue = false)
-		{
-			let entityOptions = defaultOptions.entities[entity.entityId];
-			if (!entityOptions)
-			{
-				return defaultValue;
-			}
-
-			let itemOptions = entityOptions.itemOptions;
-			if (!itemOptions)
-			{
-				return defaultValue;
-			}
-
-			let entityTypeOptions = itemOptions[entity.entityType];
-			if (!entityTypeOptions)
-			{
-				if (itemOptions.default && itemOptions.default[option])
-				{
-					return itemOptions.default[option];
-				}
-
-				return defaultValue;
-			}
-
-			let entityTypeOption = entityTypeOptions[option];
-			if (entityTypeOption)
-			{
-				return entityTypeOption;
-			}
-
-			return defaultValue;
-		}
-
-		getSearchingItem()
-		{
-			return {
-				id: 'loading',
-				title: BX.message("MOBILE_EXT_CHAT_SELECTOR_SEARCHING_ITEM"),
-				type: 'loading',
-				unselectable: true,
-				sectionCode: 'common',
-			}
-		}
-
-		getLoadingItem()
-		{
-			return {
-				id: 'loading',
-				title: BX.message("MOBILE_EXT_CHAT_SELECTOR_LOADING_ITEM"),
-				type: 'loading',
-				unselectable: true,
-				sectionCode: 'common',
-			}
-		}
-
-		splitQueryByWords(query)
-		{
-			let clearedQuery =
-				query
-					.replace('(', ' ')
-					.replace(')', ' ')
-					.replace('[', ' ')
-					.replace(']', ' ')
-					.replace('{', ' ')
-					.replace('}', ' ')
-					.replace('<', ' ')
-					.replace('>', ' ')
-					.replace('-', ' ')
-					.replace('#', ' ')
-					.replace('"', ' ')
-					.replace('\'', ' ')
-					.replace('/\s\s+/', ' ')
-			;
-
-			return clearedQuery
-				.toLowerCase()
-				.split(' ')
-				.filter(word => word !== '')
-			;
-		}
 	}
 
-	window.ChatSelectorProvider = ChatProvider
-})();
+	module.exports = { ChatSelectorProvider, ChatTab, CHAT_ENTITY_ID };
+});

@@ -19,6 +19,7 @@ Extension::load([
 	"intranet.push-otp.connect-popup",
 	"intranet.push-otp.menu",
 	'ui.design-tokens',
+	'ui.design-tokens.air',
 	'intranet.design-tokens',
 	'ui.system.typography',
 	'ui.dialogs.tooltip',
@@ -27,6 +28,38 @@ Extension::load([
 $this->addExternalCss('/bitrix/components/bitrix/intranet.user.profile.section.security/templates/.default/style.css');
 
 $isOwnProfile = (int)$USER->GetID() === (int)$arParams["USER_ID"];
+$hasConnectedPushDevice = $arResult['OTP']['HAS_CONNECTED_PUSH_DEVICE'] === true;
+$isPushDeviceLost = $hasConnectedPushDevice && ($arResult['OTP']['IS_PUSH_DEVICE_LOST'] ?? false) === true;
+$otpSectionId = uniqid('intranet-user-otp-');
+$lostDeviceLabel = Loc::getMessage('INTRANET_USER_OTP_LIST_DEVICE_LOST_ARIA');
+$lostDeviceHint = Loc::getMessage(
+	$arResult['OTP']['CAN_EDIT_OTP'] === 'Y'
+		? 'INTRANET_USER_OTP_LIST_DEVICE_LOST_HINT'
+		: 'INTRANET_USER_OTP_LIST_DEVICE_LOST_HINT_VIEW_ONLY',
+);
+$deviceHint = Loc::getMessage(
+	$isOwnProfile
+		? 'INTRANET_USER_OTP_LIST_DEVICES_HINT_WITHOUT_CONNECT'
+		: 'INTRANET_USER_OTP_LIST_DEVICES_HINT_WITHOUT_CONNECT_FOREIGN',
+);
+$deviceActionText = Loc::getMessage(
+	$hasConnectedPushDevice
+		? 'INTRANET_USER_OTP_LIST_CHANGE_BTN'
+		: 'INTRANET_USER_OTP_LIST_CONNECT_DEVICE_BTN',
+);
+$canRemoveChannel = $arResult['OTP']['CAN_REMOVE_CHANNEL'] === true;
+$hasTrustedDeviceBinding = $arResult['OTP']['HAS_TRUSTED_DEVICE_BINDING'] === true;
+$showRemovePhone = $canRemoveChannel
+	&& !empty($arResult['OTP']['PHONE_NUMBER'])
+	&& $arResult['OTP']['PHONE_NUMBER_CONFIRMED'] === true
+;
+$canRemovePhone = $showRemovePhone && $arResult['OTP']['CAN_REMOVE_AUTH_PHONE'] === true;
+$canRemoveEmail = $canRemoveChannel && !empty($arResult['OTP']['EMAIL']);
+$removeActionText = Loc::getMessage('INTRANET_USER_OTP_LIST_REMOVE_BTN');
+$removePhoneActionLabel = Loc::getMessage('INTRANET_USER_OTP_LIST_REMOVE_PHONE_BTN_LABEL');
+$removeEmailActionLabel = Loc::getMessage('INTRANET_USER_OTP_LIST_REMOVE_EMAIL_BTN_LABEL');
+$removeChannelHint = Loc::getMessage('INTRANET_USER_OTP_LIST_REMOVE_HINT_WITHOUT_DEVICE');
+$removePhoneHint = $arResult['OTP']['AUTH_PHONE_REMOVAL_UNAVAILABLE_REASON'] ?? $removeChannelHint;
 
 $arJSParams = [
 	"signedParameters" => $this->getComponent()->getSignedParameters(),
@@ -37,16 +70,19 @@ $arJSParams = [
 
 	...$arResult["OTP"]["PUSH_OTP_CONFIG"],
 	'provideSmsOtp' => $arResult['PROVIDE_SMS_OTP'] === true,
+	'canSendSms' => $arResult['PROVIDE_SMS_OTP'] === true,
+	'canSendEmail' => $arResult['PROVIDE_EMAIL_OTP'] === true,
 	'canShowBannerPushOtp' => $isOwnProfile,
 	'isOtpActive' => $arResult["OTP"]["IS_ACTIVE"] === true,
 	'isNotPushOtp' => $arResult['OTP']['TYPE'] !== \Bitrix\Security\Mfa\OtpType::Push,
+	'canSkipDeviceConnect' => $arResult['OTP']['CAN_SKIP_DEVICE_CONNECT'] === true,
 	"tooltipTitle" => Loc::getMessage("INTRANET_USER_OTP_RECOVERY_TOOLTIP_TITLE"),
 	"tooltipDescription" => Loc::getMessage("INTRANET_USER_OTP_RECOVERY_TOOLTIP_DESCRIPTION"),
 ];
 
 ?>
 
-<div class="intranet-user-otp">
+<div class="intranet-user-otp" id="<?= htmlspecialcharsbx($otpSectionId) ?>" data-testid="intranet-user-otp">
 	<p class="intranet-user-otp__description ui-text --sm">
 		<?= Loc::getMessage('INTRANET_USER_OTP_LIST_DESCRIPTION')?>
 	</p>
@@ -59,9 +95,20 @@ $arJSParams = [
 						<div class="ui-icon-set --o-mobile"></div>
 						<?= Loc::getMessage('INTRANET_USER_OTP_LIST_DEVICES') ?>
 					</div>
-						<div class="intranet-user-otp-list__row-status">
-							<?php if ($arResult["OTP"]["IS_EXIST"] && !empty($arResult["OTP"]["DEVICE_INFO"])): ?>
-							<div class="intranet-user-otp-list__row-value ui-text --md">
+					<div class="intranet-user-otp-list__row-status<?= !$hasConnectedPushDevice ? ' --single' : '' ?>">
+						<div class="intranet-user-otp-list__row-value ui-text --md">
+							<?php if ($isPushDeviceLost): ?>
+							<button
+								type="button"
+								class="intranet-user-otp-list__device-lost-warning"
+								data-role="intranet-otp-device-lost"
+								aria-expanded="false"
+								aria-label="<?= htmlspecialcharsbx($lostDeviceLabel) ?>"
+							>
+								<span class="ui-icon-set --o-alert-accent" aria-hidden="true"></span>
+							</button>
+							<?php endif; ?>
+							<?php if ($hasConnectedPushDevice && !empty($arResult["OTP"]["DEVICE_INFO"])): ?>
 								<?php if(
 										!empty($arResult['OTP']['DEVICE_INFO']['platform'])
 										&& in_array(strtolower($arResult['OTP']['DEVICE_INFO']['platform']), ['ios', 'android'])
@@ -70,15 +117,29 @@ $arJSParams = [
 								<?php else: ?>
 									<div class="intranet-user-otp-list__device-icon intranet-user-otp-list__device-icon--unknown"></div>
 								<?php endif; ?>
-								<?= $arResult["OTP"]["DEVICE_INFO"]['displayModel']?>
-							</div>
-							<?php endif; ?>
-							<?php if ($arResult["OTP"]["CAN_EDIT_OTP"] === 'Y'): ?>
-							<a class="intranet-user-otp-list__change-btn ui-link ui-link-secondary ui-link-dashed" onclick="BX.Intranet.UserOtpConnected.getPopupOtpProvider().onlyPushOtp().show()">
-								<?= Loc::getMessage('INTRANET_USER_OTP_LIST_CHANGE_BTN')?>
-							</a>
+								<?= htmlspecialcharsbx($arResult["OTP"]["DEVICE_INFO"]['displayModel']) ?>
+							<?php elseif (!$hasConnectedPushDevice): ?>
+								<div
+									data-hint="<?= $deviceHint ?>"
+									data-hint-no-icon="true"
+									class="ui-hint ui-icon-set --o-alert-accent"
+									<?php if ($arResult["OTP"]["CAN_EDIT_OTP"] === 'Y'): ?>
+									onclick="BX.Intranet.UserOtpConnected.getPopupOtpProvider().onlyPushOtp().show()"
+									<?php endif; ?>
+								></div>
+								<?= Loc::getMessage('INTRANET_USER_OTP_LIST_DEVICES_NOT_CONNECTED') ?>
 							<?php endif; ?>
 						</div>
+						<?php if ($arResult["OTP"]["CAN_EDIT_OTP"] === 'Y'): ?>
+						<button
+							type="button"
+							class="intranet-user-otp-list__change-btn --device-action ui-link ui-link-secondary ui-link-dashed"
+							onclick="BX.Intranet.UserOtpConnected.getPopupOtpProvider().onlyPushOtp().show()"
+						>
+							<?= $deviceActionText ?>
+						</button>
+						<?php endif; ?>
+					</div>
 				</div>
 				<div class="intranet-user-otp-list__section-row-description">
 					<?= Loc::getMessage('INTRANET_USER_OTP_LIST_DEVICES_DESCRIPTION')?>
@@ -95,7 +156,7 @@ $arJSParams = [
 						<?= Loc::getMessage('INTRANET_USER_OTP_LIST_SMS') ?>
 					</div>
 					<div class="intranet-user-otp-list__row-status<?= empty($arResult['OTP']['PHONE_NUMBER']) ? ' --single' : '' ?>">
-						<div class="intranet-user-otp-list__row-value ui-text --md">
+						<div class="intranet-user-otp-list__row-value ui-text --md" data-testid="intranet-user-otp-phone-value">
 							<?php if (!$arResult['OTP']['PHONE_NUMBER_CONFIRMED'] && $arResult['OTP']['PHONE_NUMBER']): ?>
 							<div
 								data-hint="<?= Loc::getMessage($isOwnProfile ? 'INTRANET_USER_OTP_LIST_SMS_HINT' : 'INTRANET_USER_OTP_LIST_SMS_HINT_FOREIGN') ?>"
@@ -118,9 +179,34 @@ $arJSParams = [
 							<?= $arResult['OTP']['PHONE_NUMBER'] ?? '' ?>
 						</div>
 						<?php if ($arResult["OTP"]["CAN_EDIT_OTP"] === 'Y'): ?>
-						<a class="intranet-user-otp-list__change-btn ui-link ui-link-secondary ui-link-dashed" onclick="BX.Intranet.UserOtpConnected.getPopupOtpProvider().onlySmsOtpChange().show()">
+						<a class="intranet-user-otp-list__change-btn ui-link ui-link-secondary ui-link-dashed" data-testid="intranet-user-otp-change-phone" onclick="BX.Intranet.UserOtpConnected.getPopupOtpProvider().onlySmsOtpChange().show()">
 							<?= !empty($arResult['OTP']['PHONE_NUMBER']) ? Loc::getMessage('INTRANET_USER_OTP_LIST_CHANGE_BTN') : Loc::getMessage('INTRANET_USER_OTP_LIST_ADD_PHONE_NUMBER_BTN') ?>
 						</a>
+						<?php endif; ?>
+						<?php if ($canRemovePhone && $hasTrustedDeviceBinding): ?>
+						<button
+							type="button"
+							class="intranet-user-otp-list__change-btn intranet-user-otp-list__link-btn ui-link ui-link-secondary ui-link-dashed"
+							data-testid="intranet-user-otp-remove-phone"
+							aria-label="<?= htmlspecialcharsbx($removePhoneActionLabel) ?>"
+							onclick="BX.Intranet.UserOtpConnected.getPopupOtpProvider().removeChannel('phone')"
+						><?= htmlspecialcharsbx($removeActionText) ?></button>
+						<?php elseif ($showRemovePhone): ?>
+						<button
+							type="button"
+							class="intranet-user-otp-list__change-btn intranet-user-otp-list__text-btn ui-text --md"
+							data-testid="intranet-user-otp-remove-phone-unavailable"
+							aria-disabled="true"
+							aria-label="<?= htmlspecialcharsbx($removePhoneActionLabel) ?>"
+							aria-describedby="intranet-user-otp-remove-phone-reason"
+						><?= htmlspecialcharsbx($removeActionText) ?></button>
+						<span id="intranet-user-otp-remove-phone-reason" hidden><?= htmlspecialcharsbx($removePhoneHint) ?></span>
+						<div
+							data-hint="<?= htmlspecialcharsbx($removePhoneHint) ?>"
+							data-hint-no-icon="true"
+							data-testid="intranet-user-otp-remove-phone-reason-hint"
+							class="ui-hint ui-icon-set --o-alert-accent"
+						></div>
 						<?php endif; ?>
 					</div>
 				</div>
@@ -140,7 +226,7 @@ $arJSParams = [
 						<?= Loc::getMessage('INTRANET_USER_OTP_LIST_EMAIL') ?>
 					</div>
 					<div class="intranet-user-otp-list__row-status<?= empty($arResult['OTP']['EMAIL']) ? ' --single' : '' ?>">
-						<div class="intranet-user-otp-list__row-value ui-text --md">
+						<div class="intranet-user-otp-list__row-value ui-text --md" data-testid="intranet-user-otp-email-value">
 							<?php if (empty($arResult['OTP']['EMAIL'] ?? '')): ?>
 								<div
 									data-hint="<?= Loc::getMessage('INTRANET_USER_OTP_LIST_EMAIL_HINT_WITHOUT_CONNECT') ?>"
@@ -154,9 +240,34 @@ $arJSParams = [
 							<?= htmlspecialcharsbx($arResult['OTP']['EMAIL'] ?? '') ?>
 						</div>
 						<?php if ($arResult["OTP"]["CAN_EDIT_OTP"] === 'Y'): ?>
-						<a class="intranet-user-otp-list__change-btn ui-link ui-link-secondary ui-link-dashed" onclick="BX.Intranet.UserOtpConnected.getPopupOtpProvider().onlyEmailOtpChange().show()">
+						<a class="intranet-user-otp-list__change-btn ui-link ui-link-secondary ui-link-dashed" data-testid="intranet-user-otp-change-email" onclick="BX.Intranet.UserOtpConnected.getPopupOtpProvider().onlyEmailOtpChange().show()">
 							<?= !empty($arResult['OTP']['EMAIL']) ? Loc::getMessage('INTRANET_USER_OTP_LIST_CHANGE_BTN') : Loc::getMessage('INTRANET_USER_OTP_LIST_ADD_EMAIL_BTN') ?>
 						</a>
+						<?php endif; ?>
+						<?php if ($canRemoveEmail && $hasTrustedDeviceBinding): ?>
+						<button
+							type="button"
+							class="intranet-user-otp-list__change-btn intranet-user-otp-list__link-btn ui-link ui-link-secondary ui-link-dashed"
+							data-testid="intranet-user-otp-remove-email"
+							aria-label="<?= htmlspecialcharsbx($removeEmailActionLabel) ?>"
+							onclick="BX.Intranet.UserOtpConnected.getPopupOtpProvider().removeChannel('email')"
+						><?= htmlspecialcharsbx($removeActionText) ?></button>
+						<?php elseif ($canRemoveEmail): ?>
+						<button
+							type="button"
+							class="intranet-user-otp-list__change-btn intranet-user-otp-list__text-btn ui-text --md"
+							data-testid="intranet-user-otp-remove-email-unavailable"
+							aria-disabled="true"
+							aria-label="<?= htmlspecialcharsbx($removeEmailActionLabel) ?>"
+							aria-describedby="intranet-user-otp-remove-email-reason"
+						><?= htmlspecialcharsbx($removeActionText) ?></button>
+						<span id="intranet-user-otp-remove-email-reason" hidden><?= htmlspecialcharsbx($removeChannelHint) ?></span>
+						<div
+							data-hint="<?= htmlspecialcharsbx($removeChannelHint) ?>"
+							data-hint-no-icon="true"
+							data-testid="intranet-user-otp-remove-email-reason-hint"
+							class="ui-hint ui-icon-set --o-alert-accent"
+						></div>
 						<?php endif; ?>
 					</div>
 				</div>
@@ -176,6 +287,12 @@ $arJSParams = [
 					"PATH_TO_CODES" => $arParams['PATH_TO_CODES'],
 			], null);
 		endif; ?>
+
+		<?php if (($arResult['OTP']['CAN_EXPORT_CURRENT_OTP'] ?? false) === true): ?>
+		<li>
+			<?php include __DIR__ . '/current-provisioning.php'; ?>
+		</li>
+		<?php endif; ?>
 	</ul>
 
 	<div class="intranet-user-otp__footer">
@@ -196,6 +313,10 @@ $arJSParams = [
 		<?php if ($arResult["OTP"]["CAN_EDIT_OTP"] === 'Y'): ?>
 		BX.Intranet.UserOtpConnected.init(<?= CUtil::PhpToJSObject($arJSParams)?>);
 		<?php endif; ?>
+		BX.Intranet.UserOtpConnected.initLostDeviceWarning(
+			BX(<?= CUtil::PhpToJSObject($otpSectionId) ?>),
+			{ text: <?= CUtil::PhpToJSObject($lostDeviceHint) ?> },
+		);
 		BX.UI.Hint.init(BX('intranet-user-otp'));
 	});
 
@@ -206,7 +327,7 @@ $arJSParams = [
 			BX.Intranet.PushOtp.pauseOtpRequest(
 				item.numDays,
 				'<?= CUtil::JSEscape($arResult["OTP"]["PUSH_OTP_CONFIG"]['signedUserId'])?>',
-			).then(() => BX.SidePanel.Instance.reload());
+			).then(() => BX.Intranet.UserOtpConnected.reload());
 		}
 
 		const menu = new BX.Intranet.PushOtp.Menu(element, {
@@ -224,7 +345,7 @@ $arJSParams = [
 		BX.Intranet.UserOtpConnected
 			.getPopupOtpProvider()
 			.resumeOtpRequest()
-			.then(() => BX.SidePanel.Instance.reload());
+			.then(() => BX.Intranet.UserOtpConnected.reload());
 	}
 	<?php endif; ?>
 </script>

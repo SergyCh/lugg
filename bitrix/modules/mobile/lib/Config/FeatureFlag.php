@@ -7,6 +7,9 @@ namespace Bitrix\Mobile\Config;
 use Bitrix\Main\Engine\CurrentUser;
 use Bitrix\MobileApp\Mobile;
 
+/**
+ * @deprecated Use Bitrix\Main\Config\Feature\AbstractFlag instead
+ */
 abstract class FeatureFlag
 {
 	abstract public function isEnabled(): bool;

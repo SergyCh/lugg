@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bitrix\Note\Public\Provider\Dto;
 
+use Bitrix\Main\Type\DateTime;
+
 final class DocumentReadDto
 {
 	public function __construct(
@@ -17,9 +19,14 @@ final class DocumentReadDto
 		// Structural change of the document record (rename, move, archive, REST overwrite): editor
 		// edits deliberately leave both alone, they show up in contentUpdatedAt below.
 		public readonly int $updatedBy,
-		public readonly string $createdAt,
-		public readonly string $updatedAt,
-		// [DTO-01] Moment the returned markdown was built; null until the projection materializes.
-		public readonly ?string $contentUpdatedAt = null,
+		// Dates travel as objects: whoever answers with them decides how they are written down, and for
+		// REST that is the canon's own serializer.
+		public readonly DateTime $createdAt,
+		public readonly DateTime $updatedAt,
+		// Moment the returned markdown was built; null until the projection materializes.
+		public readonly ?DateTime $contentUpdatedAt = null,
+		public readonly bool $isArchived = false,
+		public readonly bool $isTrashed = false,
+		public readonly bool $isOrphan = false,
 	) {}
 }

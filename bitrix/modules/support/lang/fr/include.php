@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["SUP_ACTION"] = "Action";
 $MESS["SUP_ADD"] = "Ajouter";
 $MESS["SUP_ALL"] = "(partout)";
@@ -37,7 +37,7 @@ $MESS["SUP_SOURCE"] = "Chemin";
 $MESS["SUP_STATUS"] = "Statut";
 $MESS["SUP_TICKET_STATUS"] = "Statut de billets";
 $MESS["SUP_TOTAL"] = "Total";
-$MESS["SUP_USER_PROFILE"] = "Evènements du profil utilisateur";
+$MESS["SUP_USER_PROFILE"] = "Évènements du profil utilisateur";
 $MESS["SUP_VIEW_MODE_ALT"] = "Membre de l'équipe de Techsupport regardent cet billet";
 $MESS["SUP_WEEKDAY_0"] = "Lundi";
 $MESS["SUP_WEEKDAY_1"] = "Mardi";
@@ -48,4 +48,3 @@ $MESS["SUP_WEEKDAY_5"] = "Samedi";
 $MESS["SUP_WEEKDAY_6"] = "Dimanche";
 $MESS["SUP_YELLOW_ALT"] = "le client du support technique a été le dernier qui a écrit en consultation (vous n'êtes pas responsable)";
 $MESS["SUP_YES"] = "oui";
-?>

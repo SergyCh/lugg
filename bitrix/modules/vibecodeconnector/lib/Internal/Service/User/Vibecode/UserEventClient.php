@@ -18,10 +18,11 @@ final class UserEventClient extends AbstractMicroserviceClient
 		UserEventChange $change,
 		int $occurredAt,
 		?bool $isAdmin = null,
+		?bool $isIntegrator = null,
 		?int $groupEventSequence = null,
 	): Result
 	{
-		$this->validateGroupFields($change, $isAdmin, $groupEventSequence);
+		$this->validateGroupFields($change, $isAdmin, $isIntegrator, $groupEventSequence);
 
 		$event = [
 			'bitrix_user_id' => $bitrixUserId,
@@ -31,6 +32,7 @@ final class UserEventClient extends AbstractMicroserviceClient
 		if ($change === UserEventChange::GroupsChanged)
 		{
 			$event['is_admin'] = $isAdmin;
+			$event['is_integrator'] = $isIntegrator;
 			$event['group_event_sequence'] = $groupEventSequence;
 		}
 
@@ -42,21 +44,27 @@ final class UserEventClient extends AbstractMicroserviceClient
 	private function validateGroupFields(
 		UserEventChange $change,
 		?bool $isAdmin,
+		?bool $isIntegrator,
 		?int $groupEventSequence,
 	): void {
 		if ($change === UserEventChange::GroupsChanged)
 		{
-			if ($isAdmin === null || $groupEventSequence === null || $groupEventSequence <= 0)
+			if (
+				$isAdmin === null
+				|| $isIntegrator === null
+				|| $groupEventSequence === null
+				|| $groupEventSequence <= 0
+			)
 			{
 				throw new \InvalidArgumentException(
-					'Groups changed event requires admin flag and positive group event sequence',
+					'Groups changed event requires admin flag, integrator flag and positive group event sequence',
 				);
 			}
 
 			return;
 		}
 
-		if ($isAdmin !== null || $groupEventSequence !== null)
+		if ($isAdmin !== null || $isIntegrator !== null || $groupEventSequence !== null)
 		{
 			throw new \InvalidArgumentException('Group event fields are only allowed for groups changed event');
 		}

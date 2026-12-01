@@ -48,8 +48,9 @@ export const PreviewGrid = {
 			default: '',
 		},
 	},
+	emits: ['add'],
 	computed: {
-		/** ID column + user columns + the add-button column. */
+		/** ID column + user columns + the filler column that closes the header row. */
 		spanColumnsCount(): number
 		{
 			return this.columns.length + 2;
@@ -62,6 +63,11 @@ export const PreviewGrid = {
 		{
 			return this.errorMessage === '' && this.isLoading;
 		},
+		/** A table without columns offers the first parameter instead of explaining that it is empty. */
+		showEmptyState(): boolean
+		{
+			return !this.showLoader && this.errorMessage === '' && !this.hasColumns;
+		},
 		stateMessage(): string
 		{
 			if (this.errorMessage !== '')
@@ -69,21 +75,16 @@ export const PreviewGrid = {
 				return this.errorMessage;
 			}
 
-			if (!this.hasColumns)
+			if (!this.hasColumns || this.isReady)
 			{
-				return this.$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_EMPTY_TABLE');
+				return '';
 			}
 
-			if (!this.isReady)
-			{
-				return this.incompleteHint;
-			}
-
-			return '';
+			return this.incompleteHint;
 		},
 		showRows(): boolean
 		{
-			return !this.showLoader && this.stateMessage === '' && this.rows.length > 0;
+			return !this.showLoader && !this.showEmptyState && this.stateMessage === '' && this.rows.length > 0;
 		},
 	},
 	methods: {
@@ -106,7 +107,7 @@ export const PreviewGrid = {
 
 			if (Type.isPlainObject(value))
 			{
-				return JSON.stringify(value);
+				return '';
 			}
 
 			return String(value);
@@ -124,6 +125,35 @@ export const PreviewGrid = {
 					data-test-id="bizproc-dataview__preview-loading"
 				>
 					<PreviewLoader />
+				</td>
+			</tr>
+			<tr v-else-if="showEmptyState">
+				<td
+					:colspan="spanColumnsCount"
+					class="bizproc-dataview-grid__cell bizproc-dataview-grid__state"
+					role="status"
+					aria-live="polite"
+					data-test-id="bizproc-dataview__preview-state"
+				>
+					<div class="bizproc-dataview-empty">
+						<div class="bizproc-dataview-empty__icon" aria-hidden="true">＋</div>
+						<div class="bizproc-dataview-empty__title">
+							{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_EMPTY_TITLE') }}
+						</div>
+						<p class="bizproc-dataview-empty__text">
+							{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_EMPTY_TEXT') }}
+						</p>
+						<button
+							type="button"
+							class="bizproc-dataview-btn --accent-outline bizproc-dataview-empty__action"
+							aria-haspopup="dialog"
+							data-test-id="bizproc-dataview__preview-add-parameter"
+							@click="$emit('add')"
+						>
+							<span aria-hidden="true">＋</span>
+							{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_ADD_PARAMETER') }}
+						</button>
+					</div>
 				</td>
 			</tr>
 			<tr v-else-if="stateMessage !== ''">

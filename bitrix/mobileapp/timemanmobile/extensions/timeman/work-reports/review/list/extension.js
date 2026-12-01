@@ -10,7 +10,7 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 	const { Icon } = require('ui-system/blocks/icon');
 	const { PopupMenu, PopupMenuType } = require('ui-system/popups/popup-menu');
 	const { StatusBlock } = require('ui-system/blocks/status-block');
-	const { showErrorToast } = require('toast');
+	const { showToast, showErrorToast } = require('toast');
 	const { PureComponent } = require('layout/pure-component');
 	const { makeLibraryImagePath } = require('asset-manager');
 	const { ReportBanner } = require('timeman/ui/report-banner');
@@ -23,6 +23,7 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 	const { ListItemsFactory, REPORT_ITEM_TYPE } = require(
 		'timeman/work-reports/review/list/src/item-factory',
 	);
+	const { ReportItem } = require('timeman/work-reports/review/list/src/report-item');
 	const { WorkReportListSkeleton } = require('timeman/work-reports/ui/skeleton');
 	const { MarkEnum } = require('timeman/work-reports/enum');
 	const { normalizeUserIds } = require('timeman/work-reports/utils');
@@ -64,7 +65,7 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 			this.filterBar = this.#createFilterBar();
 
 			ListItemsFactory.setHandlers({
-				onApproveChange: this.#handleRowApproveClick,
+				onMarkChange: this.#handleRowMarkChange,
 			});
 
 			void this.#refreshHasOtherSubordinates();
@@ -144,7 +145,7 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 
 		#getExtraButtons()
 		{
-			if (!this.#getSettings()?.isReportGenerationAvailable)
+			if (!this.#getSettings()?.isAiReportsEnabled)
 			{
 				return [];
 			}
@@ -203,6 +204,10 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 			});
 		}
 
+		/**
+		 * The send screen belongs to both schemes: the ai layer only prefills its text, the send itself is
+		 * the old scheme. So this entry point follows the draft alone and not the ai reports mode.
+		 */
 		#renderDraftBanner()
 		{
 			if (!this.#hasDraftReport())
@@ -227,6 +232,7 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 			FullReportBox.openReport({
 				parentWidget: this.parentWidget,
 				reportToSend: draftReport,
+				settings: this.#getSettings(),
 				onSent: this.#refreshDraftReport,
 			});
 		};
@@ -320,7 +326,6 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 						'itemType',
 						'dateFrom',
 						'dateTo',
-						'approve',
 						'name',
 					],
 				},
@@ -574,57 +579,77 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 
 			WorkReportDetail.open({
 				item: item.report,
-				onApproveChange: this.#applyApproveByReportId,
+				settings: this.#getSettings(),
+				onMarkChange: this.#applyMarkStateByReportId,
 				parentWidget: this.parentWidget,
 			});
 		};
 
 		/**
 		 * @param {string} rowId
+		 * @param {MarkStateValue} nextState
 		 */
-		#handleRowApproveClick = async (rowId) => {
+		#handleRowMarkChange = async (rowId, nextState) => {
 			const prev = this.itemsMap.get(rowId);
 			const reportId = prev?.report?.id;
-			if (!reportId)
+			// A tap while the write of this report is in flight is dropped silently: there is no error to report.
+			if (!reportId || this.#api.isMarkWriteInFlight(reportId))
 			{
 				return;
 			}
 
-			const wasApproved = MarkEnum.isLiked(prev.report.mark);
-			const nextApproved = !wasApproved;
-
-			this.#applyApprove(rowId, nextApproved);
+			// The mark itself rather than the state it shows: the unconfirmed mark and the neutral one look
+			// alike, so a rollback through the state would leave the row holding a mark the server never
+			// stored, and the rows would differ from the portal until the list is loaded again.
+			const prevMark = prev.report.mark;
 
 			try
 			{
-				await this.#api.approveToggle(reportId, nextApproved);
+				this.#applyMarkStateByReportId(reportId, nextState);
+
+				await this.#api.saveMarkState(reportId, nextState);
 			}
 			catch (error)
 			{
-				this.#applyApprove(rowId, wasApproved);
-				showErrorToast();
+				this.#applyMarkByReportId(reportId, prevMark);
+				if (WorkReportsApi.isAccessDeniedError(error))
+				{
+					showToast({ message: Loc.getMessage('M_TIMEMAN_WORK_REPORTS_APPROVE_SELF_TOAST') });
+				}
+				else
+				{
+					showErrorToast();
+				}
 				console.error(error);
 			}
 		};
 
 		/**
 		 * @param {number} reportId
-		 * @param {boolean} isApproved
+		 * @param {MarkStateValue} markState
 		 */
-		#applyApproveByReportId = (reportId, isApproved) => {
+		#applyMarkStateByReportId = (reportId, markState) => {
+			this.#applyMarkByReportId(reportId, MarkEnum.fromState(markState));
+		};
+
+		/**
+		 * @param {number} reportId
+		 * @param {string} mark
+		 */
+		#applyMarkByReportId = (reportId, mark) => {
 			this.itemsMap.forEach((item, rowId) => {
 				if (WorkReportsList.#isReportRow(item) && item.report?.id === reportId)
 				{
-					this.#applyApprove(rowId, isApproved);
+					this.#applyMark(rowId, mark);
 				}
 			});
 		};
 
 		/**
 		 * @param {string} rowId
-		 * @param {boolean} isApproved
+		 * @param {string} mark
 		 */
-		#applyApprove = (rowId, isApproved) => {
+		#applyMark = (rowId, mark) => {
 			const prev = this.itemsMap.get(rowId);
 			if (!prev?.report)
 			{
@@ -635,7 +660,7 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 				...prev,
 				report: {
 					...prev.report,
-					mark: MarkEnum.toLikeValue(isApproved),
+					mark,
 				},
 			};
 
@@ -685,5 +710,5 @@ jn.define('timeman/work-reports/review/list', (require, exports, module) => {
 		}
 	}
 
-	module.exports = { WorkReportsList };
+	module.exports = { WorkReportsList, ReportItem };
 });

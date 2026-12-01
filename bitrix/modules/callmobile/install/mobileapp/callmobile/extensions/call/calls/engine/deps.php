@@ -17,5 +17,9 @@ return [
 		'call:calls/settings-manager',
 		'call:calls/stuck-call-finish-tracker',
 	],
+	'bundle' => [
+		'./src/is-room-closed-error',
+		'./src/should-defer-active-call-init',
+	],
 	'components' => []
 ];

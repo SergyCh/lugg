@@ -1,12 +1,17 @@
 <?php
 $MESS["DFU_CANCEL"] = "Болдырмау";
+$MESS['DFU_CANCEL_UPLOAD_ARIA'] = '#FILE_NAME# файлын жүктеуді болдырмау';
 $MESS["DFU_CHANGE_BP_PARAMETERS"] = "Бизнес-процестердің параметрлерін өзгерту";
 $MESS["DFU_CLOSE"] = "Жабу";
 $MESS["DFU_DND1"] = "Файлды немесе суретті жүктеу";
 $MESS["DFU_DND2"] = "Drag'n'drop көмегімен орын ауыстыру";
 $MESS["DFU_DUPLICATE"] = "Мұндай атаумен файл бұрыннан бар.";
+$MESS['DFU_FILE_UPLOADED'] = 'Жүктелді';
 $MESS["DFU_FILL_BP_PARAMETERS"] = "Бизнес-процестердің параметрлерін толтыру";
+$MESS['DFU_REMOVE_FROM_LIST_ARIA'] = '#FILE_NAME# файлын тізімнен алып тастау';
 $MESS["DFU_REPLACE"] = "Алмастыру";
+$MESS['DFU_REPLACE_FILE_ARIA'] = '#FILE_NAME# файлын алмастыру';
+$MESS['DFU_RETRY_UPLOAD_ARIA'] = '#FILE_NAME# файлын жүктеуді қайталау';
 $MESS["DFU_SAVE_BP"] = "Параметрлерді сақтау";
 $MESS["DFU_SAVE_BP_DIALOG"] = "Жүктеу";
 $MESS["DFU_UPLOAD"] = "Көбірек жүктеу";

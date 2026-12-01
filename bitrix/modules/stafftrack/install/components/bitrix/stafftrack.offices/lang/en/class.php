@@ -1,0 +1,3 @@
+<?php
+$MESS['STAFFTRACK_OFFICES_CREATE_BUTTON'] = 'Create office';
+$MESS['STAFFTRACK_OFFICES_PAGE_TITLE'] = 'Offices';

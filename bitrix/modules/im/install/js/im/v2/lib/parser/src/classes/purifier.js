@@ -17,7 +17,14 @@ import { ParserLines } from '../functions/lines.js';
 import { ParserMention } from '../functions/mention.js';
 import { ParserQuote } from '../functions/quote.js';
 import { ParserUrl } from '../functions/url.js';
-import { getCore, getLogger, getConst, isMarkdownFeatureEnabled } from '../utils/core-proxy.js';
+import {
+	getCore,
+	getLogger,
+	getConst,
+	getUtils,
+	isMarkdownFeatureEnabled,
+	isVideoNoteCaptionFeatureEnabled,
+} from '../utils/core-proxy.js';
 import { type ParserConfig } from '../types/parser-config';
 
 type ResultRecentConfig = {
@@ -326,10 +333,16 @@ const getTextForSticker = (): string => {
 	return `[${Loc.getMessage('IM_PARSER_ICON_TYPE_STICKER')}]`;
 };
 
-const getTextByFileType = (text: string, type: string = getConst().FileIconType.file): string => {
-	const iconText = Loc.getMessage(`IM_PARSER_ICON_TYPE_${type.toUpperCase()}`);
+const getTextByIconPhrase = (text: string, phraseCode: string, replacements: ?Object = null): string => {
+	return `[${Loc.getMessage(phraseCode, replacements)}] ${text}`.trim();
+};
 
-	return `[${iconText}] ${text}`.trim();
+const getTextByVoiceNote = (text: string): string => {
+	return getTextByIconPhrase(text, 'IM_PARSER_ICON_TYPE_VOICE_NOTE');
+};
+
+const getTextByFileType = (text: string, type: string = getConst().FileIconType.file): string => {
+	return getTextByIconPhrase(text, `IM_PARSER_ICON_TYPE_${type.toUpperCase()}`);
 };
 
 const getTextByFile = (text: string, files: Array<Object>): string => {
@@ -340,6 +353,13 @@ const getTextByFile = (text: string, files: Array<Object>): string => {
 	if (!file || !file.type)
 	{
 		return text;
+	}
+
+	// A voice note is told apart by its own flag, not by the file type: it lands in an audio or a
+	// video container depending on the recorder, and either one would give a wrong preview here.
+	if (file.isVoiceNote)
+	{
+		return getTextByVoiceNote(text);
 	}
 
 	const isGallery = files.every((item) => [FileIconType.image, FileIconType.video].includes(item.type));
@@ -357,6 +377,12 @@ const getTextByFile = (text: string, files: Array<Object>): string => {
 	if (file.type === FileType.audio)
 	{
 		return getTextByFileType(text, FileIconType.audio);
+	}
+
+	// A video note keeps FileType.video and has no own FileIconType entry, so pass its phrase explicitly.
+	if (file.isVideoNote && isVideoNoteCaptionFeatureEnabled())
+	{
+		return getTextByIconPhrase(text, 'IM_PARSER_ICON_TYPE_VIDEO_NOTE');
 	}
 
 	if (file.type === FileType.video)

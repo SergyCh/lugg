@@ -1,6 +1,7 @@
 export type AiDocument = { documentId: string, path: string, version: string };
 export type AiFailure = { ok: false, code: string, message: string, cycleId?: string };
-export type AiPrepared = { ok: true, cycleId: string, document: AiDocument, context: unknown | null };
+export type AiPrepared = { ok: true, cycleId: string, document: AiDocument, context: unknown | null, meta?: unknown };
+export type AiHistoryStep = { id: string, expectedVersion: string, label?: string };
 export type AiResumed = { ok: true, cycleId: string };
 export type AiCompleted = { ok: true, cycleId: string };
 
@@ -15,7 +16,7 @@ export type EditorAi = {
 	readonly activeCycleId: string | null,
 	prepare(options?: { cycleId?: string }): Promise<AiPrepared | AiFailure>,
 	resume(options?: { requestTimeoutMs?: number }): Promise<AiResumed | AiFailure>,
-	finish(cycleId: string): Promise<AiCompleted | AiFailure>,
+	finish(cycleId: string, options?: { historyStep?: AiHistoryStep }): Promise<AiCompleted | AiFailure>,
 	cancel(cycleId: string, options?: { finished?: true }): Promise<AiCompleted | AiFailure>,
 };
 
@@ -37,7 +38,12 @@ export type SdkEditor = {
 	prepareEditing?: (lockId: string) => Promise<SdkReply>,
 	getSelection?: (options: { preparationId: string }) => Promise<unknown>,
 	beginEditingOperation?: (lockId: string, options: { preparationId: string }) => Promise<SdkReply>,
-	syncEditingLock?: (lockId: string, options: { operationId: string, finished: true }) => Promise<SdkReply>,
+	syncEditingLock?: (lockId: string, options: {
+		operationId: string,
+		finished: true,
+		expectedVersion?: string,
+		history?: { id: string, beforeVersion: string, label?: string },
+	}) => Promise<SdkReply>,
 	unlockEditing?: (lockId: string, options: { syncId: string } | { cancel: true }) => Promise<SdkReply>,
 	destroy?: (...args: unknown[]) => unknown,
 };

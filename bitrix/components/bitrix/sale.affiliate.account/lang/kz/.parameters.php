@@ -1,2 +1,2 @@
 <?php
-$MESS["SPCD1_REGISTER"] = "Тіркеу парақшасы";
+$MESS["SPCD1_REGISTER"] = "Тіркеу беті";

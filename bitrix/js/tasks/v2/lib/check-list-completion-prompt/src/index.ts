@@ -1,6 +1,6 @@
 export { checkListCompletionPromptRunner } from './feature/prompt-runner/prompt-runner';
 export { buildCompletionSnapshot } from './lib/snapshot-builder/snapshot-builder';
-export { CompletionStates } from './const';
+export { CompletionStates, CompletionVariants } from './const';
 export type {
 	CheckListCompletionSourceItem,
 	CheckListCompletionItem,
@@ -12,6 +12,7 @@ export type {
 	CompletionPromptTitleLink,
 	CompletionResult,
 	CompletionState,
+	CompletionVariant,
 	PromptDialogOptions,
 	PromptDialogState,
 } from './types';

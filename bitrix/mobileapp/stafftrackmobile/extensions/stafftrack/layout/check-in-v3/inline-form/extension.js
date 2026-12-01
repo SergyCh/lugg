@@ -2,6 +2,7 @@
  * @module stafftrack/layout/check-in-v3/inline-form
  */
 jn.define('stafftrack/layout/check-in-v3/inline-form', (require, exports, module) => {
+	const { isModuleInstalled } = require('module');
 	const { requireLazy } = require('require-lazy');
 	const { Type } = require('type');
 	const store = require('statemanager/redux/store');
@@ -13,14 +14,23 @@ jn.define('stafftrack/layout/check-in-v3/inline-form', (require, exports, module
 	const { PropTypes } = require('utils/validation');
 	const { PerfPoint } = require('debug/prism');
 	const { Feature } = require('stafftrack/feature');
+	const {
+		CheckInV3Analytics,
+		CheckinSentTypeEnum,
+		CheckinSentElementEnum,
+	} = require('stafftrack/check-in-v3/analytics');
 	const { CheckInCacheStorage } = require('stafftrack/check-in-v3/cache');
 	const { CurrentLocation } = require('stafftrack/check-in-v3/current-location');
+	const {
+		isDescriptionStorageLengthExceeded,
+	} = require('stafftrack/layout/check-in-v3/description-limit');
 	const {
 		loadCheckInForm,
 		loadCheckInSettings,
 	} = require('stafftrack/layout/check-in-v3/inline-form/src/api');
 	const { buildCheckInPayload } = require('stafftrack/layout/check-in-v3/inline-form/src/payload');
 	const {
+		applyAddedFiles,
 		applyFilesUpdate,
 		applyReturnedDraft,
 	} = require('stafftrack/layout/check-in-v3/inline-form/src/draft');
@@ -32,12 +42,24 @@ jn.define('stafftrack/layout/check-in-v3/inline-form', (require, exports, module
 		InlineView,
 		getInlineViewHeight,
 	} = require('stafftrack/layout/check-in-v3/inline-form/src/inline-view');
+	const { createFilesButtonField } = require('stafftrack/layout/check-in-v3/inline-form/src/files-button');
 
 	// Value of WorkdayIntentId.WORKDAY of timemanmobile. Kept as a literal on purpose: requiring
 	// that extension would turn an optional module into a hard dependency of the check-in domain.
 	const WORKDAY_INTENT_ID = 'WORKDAY';
 
 	const DESCRIPTION_EDITOR_EXTENSION = 'stafftrack:layout/check-in-v3/description-editor';
+	const CHAT_SELECTOR_EXTENSION = 'selector/widget/factory';
+	const CHAT_SELECTOR_CONTEXT = 'mobile-stafftrack-check-in-chat';
+	const CHAT_SELECTOR_TABS = ['tasks', 'channels'];
+
+	const ChatSelectorStatus = Object.freeze({
+		SELECTED: 'selected',
+		UNSELECTED: 'unselected',
+		CANCELLED: 'cancelled',
+	});
+
+	const CANCELLED_CHAT_SELECTION = Object.freeze({ status: ChatSelectorStatus.CANCELLED, items: [] });
 
 	// Bounds the way from the tap on the preview to the sheet of the editor over it: several times
 	// longer than the opening of a bottom sheet, so it runs out only where that sheet never appeared.
@@ -48,12 +70,31 @@ jn.define('stafftrack/layout/check-in-v3/inline-form', (require, exports, module
 
 	const MOUNT_PERF_BADGE = 'StaffTrack Inline Check-in Mount';
 
-	/** Steps of the mount chain the block measures, in the order the controller walks them. */
+	/**
+	 * Steps of the mount chain the block measures, in the order the controller walks them. The
+	 * automatic repeat of the position request is a step of its own: the points of a chain are
+	 * keyed by their name, and measuring both requests under one key would report the fix twice
+	 * and leave the time to it ambiguous.
+	 */
 	const MountPerfStep = Object.freeze({
 		PERMISSION_STATUS: 'Permission Status',
 		POSITION_FIX: 'Position Fix',
+		POSITION_FIX_RETRY: 'Position Fix Retry',
 		FORM_LOAD: 'Form Load',
 	});
+
+	/**
+	 * Outcome of a position request in the vocabulary of the block: the fix itself, or a refusal
+	 * that names the permission only where the device refused it. An unavailable position keeps
+	 * that flag down, and so does anything the native app left unexplained.
+	 * @param {?GeoResult} result
+	 * @return {InlineFormPositionResult}
+	 */
+	const toPositionResult = (result) => (
+		result?.status === GeoStatus.SUCCESS
+			? result
+			: { isPermissionDenied: result?.status === GeoStatus.DENIED }
+	);
 
 	/**
 	 * Compact block of the first check-in of the work day, shown inside the box of another
@@ -77,6 +118,7 @@ jn.define('stafftrack/layout/check-in-v3/inline-form', (require, exports, module
 			hasUploadingFiles: false,
 			dialogId: null,
 			dialogName: null,
+			dialogAvatar: null,
 		};
 
 		/** Raised for the run of the send alone: a refused one leaves the block able to try again. */
@@ -98,6 +140,17 @@ jn.define('stafftrack/layout/check-in-v3/inline-form', (require, exports, module
 		/** The settings are asked once, on the first entrance into the ready state. */
 		#hasRequestedSettings = false;
 
+		#hasRequestedFilesButton = false;
+
+		#filesFieldGeneration = 0;
+
+		#isAddingFiles = false;
+
+		#isPickingFiles = false;
+
+		/** @type {Map<number, { isPicking: boolean, knownFileIds: Set<string> }>} */
+		#hiddenFilesAdds = new Map();
+
 		/**
 		 * The way from the tap on the preview to the sheet of the editor over it. It runs through a
 		 * lazy load, and the card of the preview reports every tap as it comes, so without the latch
@@ -114,6 +167,19 @@ jn.define('stafftrack/layout/check-in-v3/inline-form', (require, exports, module
 		 * pushed into a box that is already gone.
 		 */
 		#isUnmounted = false;
+
+		#isChatSelectorOpening = false;
+
+		#isBoxKeyboardAdoptSuspended = false;
+
+		/** @type {?function(object): object} */
+		#FilesButtonField = null;
+
+		/** @type {?object} */
+		#filesFieldConfig = null;
+
+		/** @type {?CheckInDescriptionFileFieldRef} */
+		#filesFieldRef = null;
 
 		/** @type {GeoController} */
 		#controller;
@@ -163,6 +229,7 @@ jn.define('stafftrack/layout/check-in-v3/inline-form', (require, exports, module
 			this.#controller.destroy();
 			this.#endMountMeasurement();
 			this.#releaseEditorOpening();
+			this.#releaseChatSelectorOpening();
 		}
 
 		/**
@@ -170,7 +237,11 @@ jn.define('stafftrack/layout/check-in-v3/inline-form', (require, exports, module
 		 */
 		isReadyToSend()
 		{
-			return this.#controller.state === InlineFormState.READY && !this.#draft.hasUploadingFiles;
+			return this.#controller.state === InlineFormState.READY
+				&& !this.#draft.hasUploadingFiles
+				&& !this.#hasPendingFilesAdd()
+				&& !isDescriptionStorageLengthExceeded(this.#draft.description)
+			;
 		}
 
 		/**
@@ -224,9 +295,28 @@ jn.define('stafftrack/layout/check-in-v3/inline-form', (require, exports, module
 
 			this.#isSent = true;
 
+			this.#sendCheckInSentAnalytics();
+
 			BX.postComponentEvent('stafftrack_add_check-in', []);
 
 			return true;
+		}
+
+		/**
+		 * The block is one of the places a manual check-in leaves from, and the only one the box of the
+		 * work day start opens. The flags repeat the rules of the full form: whitespace alone is no
+		 * message, and the chat and the attachments are the ones the draft carries into the payload.
+		 */
+		#sendCheckInSentAnalytics()
+		{
+			const { description, files, dialogId } = this.#draft;
+
+			CheckInV3Analytics.sendCheckInSent(CheckinSentTypeEnum.MANUAL, {
+				hasMessage: Type.isStringFilled(description?.trim()),
+				hasChat: Boolean(dialogId),
+				hasFile: Type.isArrayFilled(files),
+				element: CheckinSentElementEnum.START_DAY_POPUP,
+			});
 		}
 
 		/**
@@ -265,9 +355,17 @@ jn.define('stafftrack/layout/check-in-v3/inline-form', (require, exports, module
 
 						return isGranted;
 					},
+					// Left out of the measurement wrappers on purpose: `#startMountMeasurement` closes
+					// the running chain first, so a measured read would supersede the chain of the mount
+					// that the port of the permission status above has opened.
+					isLocationServiceDisabled: () => Geo.readLocationServiceDisabled(),
+					// The controller marks the skeleton before it asks again, so the mark is what tells
+					// the two requests of one run apart.
 					getPositionSilently: () => this.#measureMountStep(
-						MountPerfStep.POSITION_FIX,
-						() => CurrentLocation.getInstance().getPosition(),
+						this.#controller?.isRetryingPosition === true
+							? MountPerfStep.POSITION_FIX_RETRY
+							: MountPerfStep.POSITION_FIX,
+						() => this.#getPositionSilently(),
 					),
 					requestPositionWithAlert: () => {
 						// The tap on the button of the stub opens a chain of its own: it asks the
@@ -286,7 +384,7 @@ jn.define('stafftrack/layout/check-in-v3/inline-form', (require, exports, module
 				},
 				loadForm: (latitude, longitude) => this.#measureMountStep(
 					MountPerfStep.FORM_LOAD,
-					() => loadCheckInForm(latitude, longitude),
+					() => loadCheckInForm(latitude, longitude, this.#getRequestedDialogId()),
 					// The controller drops the coordinates on a geo cache hit: the address and the
 					// snapshot come from the cache there, and the server only builds the rest.
 					{ source: Type.isNumber(latitude) ? 'server' : 'cache' },
@@ -349,15 +447,23 @@ jn.define('stafftrack/layout/check-in-v3/inline-form', (require, exports, module
 		}
 
 		/**
+		 * The silent request of the shared owner of the receiver. The refusal it comes back with is
+		 * what names the stub, so it is asked for whole instead of flattened to a position.
+		 * @return {Promise<InlineFormPositionResult>}
+		 */
+		async #getPositionSilently()
+		{
+			return toPositionResult(await CurrentLocation.getInstance().getPositionResult());
+		}
+
+		/**
 		 * Unlike the silent request of `CurrentLocation`, this one may lead the employee to the
-		 * system settings. A denial resolves without coordinates, so it is normalized to null.
-		 * @return {Promise<?GeoResult>}
+		 * system settings.
+		 * @return {Promise<InlineFormPositionResult>}
 		 */
 		async #requestPositionWithAlert()
 		{
-			const result = await new Geo({ shouldShowAlert: true }).requestPosition();
-
-			return result?.status === GeoStatus.SUCCESS ? result : null;
+			return toPositionResult(await new Geo({ shouldShowAlert: true }).requestPosition());
 		}
 
 		/**
@@ -377,6 +483,26 @@ jn.define('stafftrack/layout/check-in-v3/inline-form', (require, exports, module
 			if (formData)
 			{
 				this.#hydrateFromFormData(formData);
+			}
+
+			if (state !== InlineFormState.HIDDEN)
+			{
+				void this.#loadFilesButton();
+			}
+
+			if (state !== InlineFormState.READY)
+			{
+				if (this.#isAddingFiles)
+				{
+					this.#hiddenFilesAdds.set(this.#filesFieldGeneration, {
+						isPicking: this.#isPickingFiles,
+						knownFileIds: new Set(this.#draft.files.map((file) => file.id)),
+					});
+				}
+
+				this.#filesFieldGeneration += 1;
+				this.#isAddingFiles = false;
+				this.#isPickingFiles = false;
 			}
 
 			if (state === InlineFormState.READY)
@@ -439,9 +565,21 @@ jn.define('stafftrack/layout/check-in-v3/inline-form', (require, exports, module
 			if (this.#draft.dialogId === null)
 			{
 				const [dialogId, dialogName] = this.#resolveInitialChat(formData);
+				const isServerChat = Boolean(dialogId) && formData.dialogId === dialogId;
+				const dialogAvatar = isServerChat ? formData.dialogAvatar ?? null : null;
 
-				this.#draft = { ...this.#draft, dialogId, dialogName };
+				this.#draft = { ...this.#draft, dialogId, dialogName, dialogAvatar };
 			}
+		}
+
+		/**
+		 * @return {?string}
+		 */
+		#getRequestedDialogId()
+		{
+			return this.#draft.dialogId
+				?? Application.storage.getObject(CHAT_SELECTION_STORAGE_KEY, null)?.dialogId
+				?? null;
 		}
 
 		/**
@@ -469,7 +607,7 @@ jn.define('stafftrack/layout/check-in-v3/inline-form', (require, exports, module
 				// Reported apart from `isReady`, which any state other than ready pulls down by itself.
 				// An upload started in the editor outlives a switch to another status and back, so the
 				// box has no other way to tell a running upload from a block that is merely not ready.
-				hasUploadingFiles: this.#draft.hasUploadingFiles === true,
+				hasUploadingFiles: this.#draft.hasUploadingFiles === true || this.#hasPendingFilesAdd(),
 				contentHeight: getInlineViewHeight(this.#controller.state, this.#previewHeight),
 			});
 		}
@@ -484,10 +622,7 @@ jn.define('stafftrack/layout/check-in-v3/inline-form', (require, exports, module
 
 			if (this.#draft.dialogId !== previousDialogId)
 			{
-				Application.storage.setObject(CHAT_SELECTION_STORAGE_KEY, {
-					dialogId: this.#draft.dialogId,
-					dialogName: this.#draft.dialogName,
-				});
+				this.#persistChat();
 			}
 
 			this.setState({});
@@ -496,8 +631,8 @@ jn.define('stafftrack/layout/check-in-v3/inline-form', (require, exports, module
 
 		/**
 		 * An upload of an attachment runs in the background context and is not stopped by the
-		 * closing of the editor, so its result comes here after the draft is already back. Nothing
-		 * is repainted by it: the block shows the description and never the attachments.
+		 * closing of the editor, so its result comes here after the draft is already back. The
+		 * files button of the block shows the attachments, so it is repainted with them.
 		 * @param {InlineCheckInFile[]} files
 		 */
 		#applyFilesUpdate = (files) => {
@@ -507,6 +642,7 @@ jn.define('stafftrack/layout/check-in-v3/inline-form', (require, exports, module
 			}
 
 			this.#draft = applyFilesUpdate(this.#draft, files);
+			this.setState({});
 			this.#notifyStateChange();
 		};
 
@@ -549,6 +685,7 @@ jn.define('stafftrack/layout/check-in-v3/inline-form', (require, exports, module
 				files: this.#draft.files,
 				dialogId: this.#draft.dialogId,
 				dialogName: this.#draft.dialogName,
+				dialogAvatar: this.#draft.dialogAvatar,
 				onChange: (draft) => {
 					this.#releaseEditorOpening();
 					this.#applyDraft(draft);
@@ -595,6 +732,318 @@ jn.define('stafftrack/layout/check-in-v3/inline-form', (require, exports, module
 			this.#isEditorOpening = false;
 		}
 
+		#openChatSelector = async () => {
+			if (this.#isChatSelectorOpening || this.#controller.state !== InlineFormState.READY)
+			{
+				return;
+			}
+
+			this.#isChatSelectorOpening = true;
+
+			let result = null;
+			try
+			{
+				result = await this.#selectChat();
+			}
+			finally
+			{
+				this.#releaseChatSelectorOpening();
+			}
+
+			if (this.#isUnmounted)
+			{
+				return;
+			}
+
+			const { status, items } = result;
+			if (status === ChatSelectorStatus.SELECTED && items.length > 0)
+			{
+				const [{ dialogId, title: dialogName, avatar }] = items;
+
+				this.#setChat(dialogId, dialogName, avatar ?? null);
+			}
+			else if (status === ChatSelectorStatus.UNSELECTED)
+			{
+				this.#setChat(null, null, null);
+			}
+		};
+
+		/**
+		 * @return {Promise<{status: string, items: Array<{dialogId: string, title: string, avatar: ?string}>}>}
+		 */
+		async #selectChat()
+		{
+			const { EntitySelectorFactory } = await requireLazy(CHAT_SELECTOR_EXTENSION) ?? {};
+			if (!EntitySelectorFactory)
+			{
+				return CANCELLED_CHAT_SELECTION;
+			}
+
+			this.#suspendBoxKeyboardAdopt();
+
+			return new Promise((resolve) => {
+				const cancel = () => resolve(CANCELLED_CHAT_SELECTION);
+
+				try
+				{
+					const selector = EntitySelectorFactory.createByType(EntitySelectorFactory.Type.CHAT, {
+						tabs: CHAT_SELECTOR_TABS,
+						allowMultipleSelection: false,
+						closeOnSelect: true,
+						selectedDialogIds: this.#draft.dialogId ? [this.#draft.dialogId] : [],
+						unselectOnRepeatTap: true,
+						context: CHAT_SELECTOR_CONTEXT,
+						events: {
+							onResult: resolve,
+						},
+					});
+
+					if (!selector)
+					{
+						cancel();
+
+						return;
+					}
+
+					Promise.resolve(selector.show({}, this.props.parentWidget ?? PageManager)).catch(cancel);
+				}
+				catch (error)
+				{
+					console.error(error);
+					cancel();
+				}
+			});
+		}
+
+		#releaseChatSelectorOpening = () => {
+			this.#isChatSelectorOpening = false;
+			this.#resumeBoxKeyboardAdopt();
+		};
+
+		#suspendBoxKeyboardAdopt()
+		{
+			if (this.#isBoxKeyboardAdoptSuspended)
+			{
+				return;
+			}
+
+			this.#isBoxKeyboardAdoptSuspended = true;
+			this.props.onDescriptionEditorToggle?.(true);
+		}
+
+		#resumeBoxKeyboardAdopt()
+		{
+			if (!this.#isBoxKeyboardAdoptSuspended)
+			{
+				return;
+			}
+
+			this.#isBoxKeyboardAdoptSuspended = false;
+			if (!this.#isUnmounted)
+			{
+				this.props.onDescriptionEditorToggle?.(false);
+			}
+		}
+
+		/**
+		 * @param {?string} dialogId
+		 * @param {?string} dialogName
+		 * @param {?string} dialogAvatar
+		 */
+		#setChat(dialogId, dialogName, dialogAvatar)
+		{
+			this.#draft = { ...this.#draft, dialogId, dialogName, dialogAvatar };
+			this.#persistChat();
+
+			this.setState({});
+		}
+
+		#persistChat()
+		{
+			const { dialogId, dialogName } = this.#draft;
+
+			Application.storage.setObject(CHAT_SELECTION_STORAGE_KEY, { dialogId, dialogName });
+		}
+
+		async #loadFilesButton()
+		{
+			if (this.#hasRequestedFilesButton)
+			{
+				return;
+			}
+
+			this.#hasRequestedFilesButton = true;
+
+			if (!isModuleInstalled('disk'))
+			{
+				return;
+			}
+
+			const {
+				CheckInDescriptionFileFieldClass,
+				buildCheckInFileFieldConfig,
+			} = await requireLazy(DESCRIPTION_EDITOR_EXTENSION, false) ?? {};
+			if (!CheckInDescriptionFileFieldClass || this.#isUnmounted)
+			{
+				return;
+			}
+
+			this.#FilesButtonField = createFilesButtonField(CheckInDescriptionFileFieldClass);
+			this.#filesFieldConfig = buildCheckInFileFieldConfig(this.props.parentWidget);
+			this.setState({});
+		}
+
+		#bindFilesFieldRef = (ref) => {
+			this.#filesFieldRef = ref;
+		};
+
+		/**
+		 * @param {InlineCheckInFile[]} files
+		 */
+		#onFilesFieldChange = (files) => {
+			if (!Array.isArray(files) || this.#isUnmounted)
+			{
+				return;
+			}
+
+			const validFiles = files.filter((file) => !file.hasError);
+			if (validFiles.length !== files.length && this.#filesFieldRef)
+			{
+				this.#filesFieldRef.queuedValue = null;
+				this.#filesFieldRef.preparedValue = validFiles;
+			}
+
+			this.#draft = applyReturnedDraft(this.#draft, {
+				files: validFiles,
+				hasUploadingFiles: this.#filesFieldRef?.hasUploadingFiles(true) ?? false,
+			});
+
+			this.setState({});
+			this.#notifyStateChange();
+		};
+
+		#createFilesFieldChangeHandler()
+		{
+			const generation = this.#filesFieldGeneration;
+
+			return (files) => {
+				if (generation === this.#filesFieldGeneration)
+				{
+					this.#isAddingFiles = this.#isPickingFiles;
+					this.#onFilesFieldChange(files);
+				}
+				else if (Array.isArray(files))
+				{
+					this.#applyHiddenFieldChange(generation, files);
+				}
+			};
+		}
+
+		/**
+		 * @param {number} generation
+		 * @param {InlineCheckInFile[]} files
+		 */
+		#applyHiddenFieldChange(generation, files)
+		{
+			const filesAdd = this.#hiddenFilesAdds.get(generation);
+			if (!filesAdd)
+			{
+				this.#applyFilesUpdate(files);
+
+				return;
+			}
+
+			if (this.#isUnmounted)
+			{
+				return;
+			}
+
+			if (!filesAdd.isPicking)
+			{
+				this.#hiddenFilesAdds.delete(generation);
+			}
+
+			this.#draft = applyAddedFiles(this.#draft, files, filesAdd.knownFileIds);
+			this.setState({});
+			this.#notifyStateChange();
+		}
+
+		#createFilesAddingHandler()
+		{
+			const generation = this.#filesFieldGeneration;
+
+			return (isPicking, hasQueuedChange = false) => {
+				if (this.#isUnmounted)
+				{
+					return;
+				}
+
+				if (generation !== this.#filesFieldGeneration)
+				{
+					this.#onHiddenFilesAddingChange(generation, isPicking, hasQueuedChange);
+
+					return;
+				}
+
+				this.#isPickingFiles = isPicking;
+				this.#isAddingFiles = isPicking || hasQueuedChange;
+				this.#notifyStateChange();
+			};
+		}
+
+		/**
+		 * @param {number} generation
+		 * @param {boolean} isPicking
+		 * @param {boolean} hasQueuedChange
+		 */
+		#onHiddenFilesAddingChange(generation, isPicking, hasQueuedChange)
+		{
+			const filesAdd = this.#hiddenFilesAdds.get(generation);
+			if (!filesAdd || isPicking)
+			{
+				return;
+			}
+
+			if (hasQueuedChange)
+			{
+				filesAdd.isPicking = false;
+			}
+			else
+			{
+				this.#hiddenFilesAdds.delete(generation);
+			}
+
+			this.#notifyStateChange();
+		}
+
+		#hasPendingFilesAdd()
+		{
+			return this.#isAddingFiles || this.#hiddenFilesAdds.size > 0;
+		}
+
+		#renderFilesButton()
+		{
+			if (!this.#FilesButtonField)
+			{
+				return null;
+			}
+
+			return this.#FilesButtonField({
+				ref: this.#bindFilesFieldRef,
+				id: 'inline-check-in-files',
+				testId: this.getTestId('files-button'),
+				value: this.#draft.files,
+				readOnly: false,
+				required: false,
+				multiple: true,
+				showFilesName: true,
+				showAddButton: true,
+				onChange: this.#createFilesFieldChangeHandler(),
+				onFilesAddingChange: this.#createFilesAddingHandler(),
+				config: this.#filesFieldConfig,
+			});
+		}
+
 		#onRequestGeoAccess = () => {
 			void this.#controller.requestGeoAccess();
 		};
@@ -604,6 +1053,7 @@ jn.define('stafftrack/layout/check-in-v3/inline-form', (require, exports, module
 			return InlineView({
 				state: this.state.blockState,
 				stubReason: this.#controller.stubReason,
+				isRetryingPosition: this.#controller.isRetryingPosition,
 				testId: this.getTestId,
 				snapshotUrl: this.#formData?.snapshot?.imageUrl,
 				address: this.#formData?.address?.address,
@@ -612,6 +1062,10 @@ jn.define('stafftrack/layout/check-in-v3/inline-form', (require, exports, module
 				onRequestGeoAccess: this.#onRequestGeoAccess,
 				onDescriptionClick: this.#openDescriptionEditor,
 				onPreviewHeightChange: this.#onPreviewHeightChange,
+				dialogName: this.#draft.dialogName,
+				chatAvatarUri: this.#draft.dialogAvatar ?? null,
+				onChatClick: this.#openChatSelector,
+				filesButton: this.#renderFilesButton(),
 			});
 		}
 	}

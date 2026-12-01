@@ -2,7 +2,7 @@
 this.BX = this.BX || {};
 this.BX.Tasks = this.BX.Tasks || {};
 this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
-(function (exports, ui_bbcode_model, main_core, ui_bbcode_parser) {
+(function (exports, ui_bbcode_model, main_core, ui_bbcode_parser, ui_bbcode_encoder) {
 	'use strict';
 
 	const ChecklistFormattingAction = Object.freeze({
@@ -44,8 +44,9 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 	const UrlOpenPrefix = '[URL=';
 	const UrlClose = '[/URL]';
 	const FormattingTagRegExp = /\[(\/?)(b|i|u|s|url)(?:=[^\]]*)?]/gi;
-	const CheckListBbCodeScheme = new ui_bbcode_model.BBCodeScheme({
-		tagSchemes: [new ui_bbcode_model.BBCodeTagScheme({
+	const createCheckListBbCodeTagSchemes = (options = {}) => {
+		const paragraph = options.paragraph === true;
+		return [new ui_bbcode_model.BBCodeTagScheme({
 			name: ['b', 'u', 'i', 's'],
 			group: ['#inline', '#format'],
 			allowedChildren: ['#text', '#linebreak', '#inline'],
@@ -55,14 +56,23 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 			group: ['#inline'],
 			allowedChildren: ['#text', '#linebreak', '#format'],
 			canBeEmpty: false
-		}), new ui_bbcode_model.BBCodeTagScheme({
+		}), ...(paragraph ? [new ui_bbcode_model.BBCodeTagScheme({
+			name: 'p',
+			group: ['#block'],
+			allowedChildren: ['#text', '#linebreak', '#inline'],
+			allowedIn: ['#root'],
+			onParse: ui_bbcode_model.BBCodeTagScheme.defaultOnBlockParseHandler
+		})] : []), new ui_bbcode_model.BBCodeTagScheme({
 			name: ['#root'],
-			allowedChildren: ['#text', '#linebreak', '#inline']
+			allowedChildren: ['#text', '#linebreak', '#inline', ...(paragraph ? ['p'] : [])]
 		}), new ui_bbcode_model.BBCodeTagScheme({
 			name: ['#text']
 		}), new ui_bbcode_model.BBCodeTagScheme({
 			name: ['#linebreak']
-		})],
+		})];
+	};
+	const CheckListBbCodeScheme = new ui_bbcode_model.BBCodeScheme({
+		tagSchemes: createCheckListBbCodeTagSchemes(),
 		outputTagCase: ui_bbcode_model.BBCodeScheme.Case.LOWER
 	});
 
@@ -437,6 +447,95 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		}
 	}
 
+	const encoder = new ui_bbcode_encoder.BBCodeEncoder();
+	const EditorExportScheme = new ui_bbcode_model.BBCodeScheme({
+		tagSchemes: createCheckListBbCodeTagSchemes({
+			paragraph: true
+		}),
+		outputTagCase: ui_bbcode_model.BBCodeScheme.Case.LOWER
+	});
+	const createUnknownTagHandler = (node, scheme) => {
+		if (node.getType() !== ui_bbcode_model.BBCodeNode.ELEMENT_NODE) {
+			return;
+		}
+		const content = node.getChildren().map(child => child.toString({
+			encode: false
+		})).join('');
+		const closingTag = node.isVoid() ? '' : node.getClosingTag();
+		const literal = `${node.getOpeningTag()}${content}${closingTag}`;
+		node.replace(scheme.createText(literal));
+	};
+	const sourceParser = new ui_bbcode_parser.BBCodeParser({
+		scheme: CheckListBbCodeScheme,
+		encoder,
+		linkify: false,
+		normalize: false,
+		onUnknown: createUnknownTagHandler
+	});
+	const editorExportParser = new ui_bbcode_parser.BBCodeParser({
+		scheme: EditorExportScheme,
+		encoder,
+		linkify: false,
+		normalize: false,
+		onUnknown: createUnknownTagHandler
+	});
+	class CheckListEditorBbCode {
+		static prepare(source, malformed) {
+			const originalSource = main_core.Type.isString(source) ? source : '';
+			return {
+				originalSource,
+				editorSource: this.prepareSource(originalSource, malformed)
+			};
+		}
+		static serialize(editorSource, originalSource, dirty, malformed) {
+			if (dirty !== true) {
+				return main_core.Type.isString(originalSource) ? originalSource : '';
+			}
+			return this.serializeSource(main_core.Type.isString(editorSource) ? editorSource : '', malformed);
+		}
+		static prepareSource(source, malformed) {
+			if (malformed) {
+				return encoder.encodeText(source);
+			}
+			const ast = sourceParser.parse(source);
+			this.sanitizeUrls(ast);
+			return ast.toString();
+		}
+		static serializeSource(source, malformed) {
+			if (malformed) {
+				return encoder.encodeText(source);
+			}
+			const ast = editorExportParser.parse(source);
+			this.unwrapParagraphs(ast);
+			this.sanitizeUrls(ast);
+			return ast.toString();
+		}
+		static unwrapParagraphs(ast) {
+			ui_bbcode_model.BBCodeNode.flattenAst(ast).forEach(node => {
+				if (node.getName() === 'p') {
+					node.replace(...node.getChildren());
+				}
+			});
+		}
+		static sanitizeUrls(ast) {
+			ui_bbcode_model.BBCodeNode.flattenAst(ast).forEach(node => {
+				if (node.getName() !== 'url') {
+					return;
+				}
+				const sourceUrl = main_core.Type.isStringFilled(node.getValue()) ? node.getValue() : node.toPlainText();
+				const safeUrl = CheckListUrl.sanitize(sourceUrl);
+				if (safeUrl) {
+					node.setValue(safeUrl);
+					return;
+				}
+				const literal = node.toString({
+					encode: false
+				});
+				node.replace(node.getScheme().createText(literal));
+			});
+		}
+	}
+
 	class CheckListBbCode {
 		static handleDecorationTag(source, textarea, action) {
 			return CheckListFormatting.handleDecorationTag(source, textarea, action);
@@ -449,6 +548,9 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		}
 		static buildLinkSource(url, text) {
 			return CheckListLink.buildSource(url, text);
+		}
+		static sanitizeUrl(url) {
+			return CheckListUrl.sanitize(url);
 		}
 		static wrapSelection(source, selection, action) {
 			return CheckListFormatting.wrapSelection(source, selection, action);
@@ -464,10 +566,19 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		static toPlainText(source) {
 			return CheckListBbCodeRenderer.toPlainText(source);
 		}
+		static prepareForEditor(source) {
+			return CheckListEditorBbCode.prepare(source, this.hasMalformedFormattingTags(source));
+		}
+		static serializeFromEditor(editorSource, originalSource, dirty) {
+			return CheckListEditorBbCode.serialize(editorSource, originalSource, dirty, this.hasMalformedFormattingTags(editorSource));
+		}
+		static hasMalformedFormattingTags(source) {
+			return CheckListBbCodeRenderer.hasMalformedFormattingTags(source);
+		}
 	}
 
 	exports.CheckListBbCode = CheckListBbCode;
 	exports.ChecklistFormattingAction = ChecklistFormattingAction;
 
-})(this.BX.Tasks.V2.Lib = this.BX.Tasks.V2.Lib || {}, BX.UI.BBCode, BX, BX.UI.BBCode);
+})(this.BX.Tasks.V2.Lib = this.BX.Tasks.V2.Lib || {}, BX.UI.BBCode, BX, BX.UI.BBCode, BX.UI.BBCode);
 //# sourceMappingURL=check-list-bb-code.bundle.js.map

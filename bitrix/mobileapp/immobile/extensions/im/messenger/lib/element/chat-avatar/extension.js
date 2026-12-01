@@ -411,6 +411,47 @@ jn.define('im/messenger/lib/element/chat-avatar', (require, exports, module) => 
 		}
 
 		/**
+		 * @return {AvatarDetail} Invisible placeholder-row avatar for the slash-command panel empty state.
+		 */
+		static createMentionEmptyStateAvatar()
+		{
+			return ChatAvatar.#createMentionInvisibleAvatar();
+		}
+
+		/**
+		 * @return {AvatarDetail} Invisible placeholder-row avatar for the slash-command panel error state.
+		 */
+		static createMentionErrorStateAvatar()
+		{
+			return ChatAvatar.#createMentionInvisibleAvatar();
+		}
+
+		/**
+		 * @desc An intentionally invisible avatar (no image, no placeholder circle) for the
+		 * slash-command panel placeholder rows. The shared mention panel does not render a row
+		 * without an avatar, so a valid-but-empty AvatarDetail keeps the row and its text visible
+		 * while showing nothing on the left. A truly avatar-less / centered empty state would need
+		 * native panel support and is out of scope here.
+		 * @private
+		 * @return {AvatarDetail}
+		 */
+		static #createMentionInvisibleAvatar()
+		{
+			const { placeholderType } = AvatarDetailFields;
+
+			return {
+				type: AvatarShape.CIRCLE.value,
+				radius: 0,
+				backBorderWidth: 0,
+				hideOutline: true,
+				uri: null,
+				placeholder: {
+					type: placeholderType.none,
+				},
+			};
+		}
+
+		/**
 		 * @return {AvatarDetail}
 		 */
 		getMessageAvatarProps()

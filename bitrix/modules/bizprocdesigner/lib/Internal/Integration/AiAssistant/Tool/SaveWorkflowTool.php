@@ -4,12 +4,15 @@ namespace Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Tool;
 
 use Bitrix\AiAssistant\Facade\TracedLogger;
 use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Entity\AgentComplexConstruction;
+use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Enum\RequestSource;
 use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Result\AgentWorkflowValidationResult;
 use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Service\AiAssistantDraftConverterService;
 use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Service\AiAssistantDraftCreatorService;
 use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Service\AiAvailabilityService;
-use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Service\DocumentAccessService;
 use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Service\LastWorkflowService;
+use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Service\OperationAuthorizationGuard;
+use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Service\UserAdminResolver;
+use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Service\ValidationContextFactory;
 use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Validator\AgentBlocksValidator;
 use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Validator\AgentConnectionsValidator;
 use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Validator\SaveWorkflowValidator;
@@ -18,27 +21,27 @@ use Bitrix\Main\Web\Json;
 
 class SaveWorkflowTool extends BizprocDesignerTool
 {
-	private readonly DocumentAccessService $documentAccessService;
 	private readonly AiAssistantDraftCreatorService $aiAssistantDraftCreatorService;
 	private readonly AiAssistantDraftConverterService $aiAssistantDraftConverterService;
 	private readonly LastWorkflowService $lastWorkflowService;
+	private readonly OperationAuthorizationGuard $operationAuthorizationGuard;
 
 	public function __construct(
 		TracedLogger $tracedLogger,
 		?AiAvailabilityService $availabilityService = null,
-		?DocumentAccessService $documentAccessService = null,
 		?AiAssistantDraftCreatorService $aiAssistantDraftCreatorService = null,
 		?AiAssistantDraftConverterService $aiAssistantDraftConverterService = null,
 		?LastWorkflowService $lastWorkflowService = null,
+		?OperationAuthorizationGuard $operationAuthorizationGuard = null,
 	)
 	{
 		parent::__construct($tracedLogger, $availabilityService);
-		$this->documentAccessService = $documentAccessService ?? new DocumentAccessService();
 		$this->aiAssistantDraftCreatorService = $aiAssistantDraftCreatorService ?? Container::getAiAssistantDraftCreatorService();
 		$this->aiAssistantDraftConverterService = $aiAssistantDraftConverterService
 			?? Container::getAiAssistantDraftConverterService()
 		;
 		$this->lastWorkflowService = $lastWorkflowService ?? Container::getAiAssistantLastWorkflowService();
+		$this->operationAuthorizationGuard = $operationAuthorizationGuard ?? new OperationAuthorizationGuard();
 	}
 
 	public function getName(): string
@@ -84,7 +87,7 @@ class SaveWorkflowTool extends BizprocDesignerTool
 								'maxLength' => 1000,
 							],
 							'presetId' => [
-								'description' => 'Optional preset identifier for multi-preset blocks, taken from catalog.list; selects the concrete variant (e.g. CONTACT, DEAL) and its system name. Required for blocks whose type exposes presets.',
+								'description' => 'Optional preset identifier for multi-preset blocks: it selects the concrete variant (e.g. CONTACT, DEAL) and its system name. Reuse the presetId the block carries in the get_workflow_template response; keep it verbatim when editing an existing block. Required for blocks whose type exposes presets.',
 								'type' => 'string',
 								// Sanitary cap on the preset identifier, kept in sync with AgentBlockValidator::PRESET_ID_MAX_LENGTH.
 								'maxLength' => 255,
@@ -364,7 +367,14 @@ class SaveWorkflowTool extends BizprocDesignerTool
 			return 'Error: No user saved document type';
 		}
 
-		if (!$this->documentAccessService->canCreate($userId, $documentType))
+		$isUserAdmin = UserAdminResolver::isAdmin($userId);
+		$verdict = $this->operationAuthorizationGuard->authorize(
+			$userId,
+			$documentType,
+			(int)($templateIdentifier->templateId ?? 0),
+			$isUserAdmin,
+		);
+		if (!$verdict->allowed)
 		{
 			return 'Error: User access denied for this document type';
 		}
@@ -374,6 +384,12 @@ class SaveWorkflowTool extends BizprocDesignerTool
 		$validator = new SaveWorkflowValidator(
 			input: $args,
 			documentType: $documentType,
+			context: (new ValidationContextFactory())->create(
+				$templateIdentifier,
+				RequestSource::Marta,
+				$userId,
+				$isUserAdmin,
+			),
 		);
 
 		$validateResult = $validator->validate();
@@ -394,6 +410,7 @@ class SaveWorkflowTool extends BizprocDesignerTool
 			blocks: $validateResult->blocks,
 			connections: $validateResult->connections,
 			documentType: $documentType->toBizprocComplexType(),
+			source: RequestSource::Marta,
 		);
 
 		$isSuccess = $this->aiAssistantDraftCreatorService->pushDraft($draft);

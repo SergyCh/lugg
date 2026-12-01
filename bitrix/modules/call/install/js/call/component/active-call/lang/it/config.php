@@ -1,7 +1,5 @@
 <?php
-$MESS["CALL_LIST_RECENT_ACTIVE_CALL_ANOTHER_DEVICE"] = "La chiamata è su un altro dispositivo";
-$MESS["CALL_LIST_RECENT_ACTIVE_CALL_HANGUP"] = "Interrompi";
-$MESS["CALL_LIST_RECENT_ACTIVE_CALL_JOIN"] = "Entra";
-$MESS["CALL_LIST_RECENT_ACTIVE_CALL_JOIN_AUDIO"] = "Solo audio";
-$MESS["CALL_LIST_RECENT_ACTIVE_CALL_JOIN_VIDEO"] = "Con video";
-$MESS["CALL_LIST_RECENT_ACTIVE_CALL_RETURN"] = "Torna alla chiamata";
+$MESS["CALL_MULTI_DEVICE_DIALOG_CANCEL"] = "Annulla";
+$MESS["CALL_MULTI_DEVICE_DIALOG_CONFIRM"] = "Sì";
+$MESS["CALL_MULTI_DEVICE_DIALOG_MESSAGE"] = "La chiamata è già in corso su un altro dispositivo. Se partecipi qui, la chiamata terminerà sull'altro dispositivo. Vuoi partecipare di nuovo alla chiamata?";
+$MESS["CALL_MULTI_DEVICE_DIALOG_TITLE"] = "La chiamata è in corso";

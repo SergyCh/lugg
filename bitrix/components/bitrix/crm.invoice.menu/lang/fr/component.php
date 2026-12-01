@@ -44,4 +44,5 @@ $MESS["INVOICE_PAYMENT_PUBLIC_LINK_TITLE"] = "Lien de la facture";
 $MESS["INVOICE_SHOW"] = "Affichage";
 $MESS["INVOICE_SHOW_TITLE"] = "Examen du facture";
 $MESS["INVOICE_STEXPORT_OPTION_EXPORT_ALL_FIELDS"] = "Exporter tous les champs de facture";
+$MESS["INVOICE_STEXPORT_OPTION_EXPORT_PRODUCT_FIELDS"] = "Exporter les détails pour chaque élément de produit";
 $MESS["INVOICE_STEXPORT_SUMMARY"] = "Cela va créer un fichier d'exportation de facture. Exporter une grande quantité de données prendra du temps.";

@@ -17,6 +17,8 @@ final readonly class ReplyRequest
 		public array $cc = [],
 		public array $bcc = [],
 		public ?string $rawFrom = null,
+		public ?int $senderId = null,
+		public ?int $mailboxId = null,
 	)
 	{
 	}

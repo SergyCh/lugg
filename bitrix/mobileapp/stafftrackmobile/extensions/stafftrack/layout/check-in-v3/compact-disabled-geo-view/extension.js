@@ -19,12 +19,14 @@ jn.define('stafftrack/layout/check-in-v3/compact-disabled-geo-view', (require, e
 		NO_GEO_PERMISSION: 'no-geo-permission',
 		POSITION_UNAVAILABLE: 'position-unavailable',
 		MAP_UNAVAILABLE: 'map-unavailable',
+		LOCATION_SERVICE_DISABLED: 'location-service-disabled',
 	});
 
 	const DESCRIPTION_PHRASE = {
 		[CompactDisabledGeoViewReason.NO_GEO_PERMISSION]: 'STAFFTRACK_COMPACT_DISABLED_GEO_VIEW_DESCRIPTION',
 		[CompactDisabledGeoViewReason.POSITION_UNAVAILABLE]: 'STAFFTRACK_COMPACT_DISABLED_GEO_VIEW_POSITION_UNAVAILABLE',
 		[CompactDisabledGeoViewReason.MAP_UNAVAILABLE]: 'STAFFTRACK_COMPACT_DISABLED_GEO_VIEW_MAP_UNAVAILABLE',
+		[CompactDisabledGeoViewReason.LOCATION_SERVICE_DISABLED]: 'STAFFTRACK_COMPACT_DISABLED_GEO_VIEW_LOCATION_SERVICE_DISABLED',
 	};
 
 	// A reason missing here is shown without a button: the same request would end the same way.
@@ -37,14 +39,19 @@ jn.define('stafftrack/layout/check-in-v3/compact-disabled-geo-view', (require, e
 			phrase: 'STAFFTRACK_COMPACT_DISABLED_GEO_VIEW_BUTTON_RETRY',
 			icon: Icon.REFRESH,
 		},
+		[CompactDisabledGeoViewReason.LOCATION_SERVICE_DISABLED]: {
+			phrase: 'STAFFTRACK_COMPACT_DISABLED_GEO_VIEW_BUTTON_ENABLE_LOCATION',
+			icon: Icon.SETTINGS,
+		},
 	};
 
 	/**
 	 * Stub shown in place of the map snapshot the block has no data for. The text follows what the
 	 * employee is left with: asking for the geo permission where it is the one missing, offering a
-	 * repeat where the position simply never arrived, and saying nothing to tap where the map data
-	 * is to blame. The consumer performs the same request behind both buttons, and the branching
-	 * between the never-asked and the previously-denied permission belongs to that request.
+	 * repeat where the position simply never arrived, pointing at the device settings where the
+	 * location service itself is off, and saying nothing to tap where the map data is to blame.
+	 * The consumer performs the same request behind every button, and the branching between the
+	 * never-asked and the previously-denied permission belongs to that request.
 	 * @extends {PureComponent<CompactDisabledGeoViewProps>}
 	 */
 	class CompactDisabledGeoView extends PureComponent

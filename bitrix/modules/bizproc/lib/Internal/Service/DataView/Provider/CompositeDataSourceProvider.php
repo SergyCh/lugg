@@ -12,6 +12,8 @@ use Bitrix\Bizproc\Public\DataView\Dto\SourceSchema;
 use Bitrix\Bizproc\Public\DataView\Dto\StampConstantDescriptor;
 use Bitrix\Bizproc\Public\DataView\Exception\SourceUnavailableException;
 use Bitrix\Bizproc\Public\DataView\Interface\DataSourceProvider;
+use Bitrix\Bizproc\Public\DataView\Interface\PresentableProvider;
+use Bitrix\Bizproc\Public\DataView\Interface\SourceAvailabilityCapableProvider;
 use Bitrix\Bizproc\Public\DataView\Interface\StampConstantProvider;
 use Bitrix\Bizproc\Public\DataView\Interface\TemplateContextCapableProvider;
 
@@ -23,7 +25,9 @@ use Bitrix\Bizproc\Public\DataView\Interface\TemplateContextCapableProvider;
 final class CompositeDataSourceProvider implements
 	DataSourceProvider,
 	TemplateContextCapableProvider,
-	StampConstantProvider
+	StampConstantProvider,
+	PresentableProvider,
+	SourceAvailabilityCapableProvider
 {
 	public const MODULE_ID = 'bizproc';
 
@@ -64,6 +68,43 @@ final class CompositeDataSourceProvider implements
 	}
 
 	/**
+	 * The composed provider that owns the entity answers about the source itself when it can;
+	 * otherwise the source is looked up in the catalog of that provider alone, not of the whole module.
+	 */
+	public function isSourceAvailable(SourceRef $source, int $actorId, ?int $templateId): bool
+	{
+		try
+		{
+			$provider = $this->resolveProvider($source);
+		}
+		catch (SourceUnavailableException)
+		{
+			return false;
+		}
+
+		if ($provider instanceof SourceAvailabilityCapableProvider)
+		{
+			return $provider->isSourceAvailable($source, $actorId, $templateId);
+		}
+
+		$descriptors = ($templateId !== null && $templateId > 0)
+			? $this->collectSources($provider, $templateId, $actorId)
+			: $provider->getAvailableSources($actorId)
+		;
+
+		$identity = $source->identity();
+		foreach ($descriptors as $descriptor)
+		{
+			if ($descriptor->toSourceRef()->identity() === $identity)
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * @throws SourceUnavailableException
 	 */
 	public function getSourceSchema(SourceRef $source): SourceSchema
@@ -86,6 +127,19 @@ final class CompositeDataSourceProvider implements
 	public function getRelations(SourceRef $source): array
 	{
 		return $this->resolveProvider($source)->getRelations($source);
+	}
+
+	/**
+	 * @param iterable<int|string, array<string, mixed>> $rows
+	 * @return iterable<int|string, array<string, string>>
+	 * @throws SourceUnavailableException
+	 */
+	public function present(SourceRef $source, iterable $rows, int $actorId = 0): iterable
+	{
+		$provider = $this->resolveProvider($source);
+
+		// Trailing actor argument outside the declared contract, as in {@see PresentableProvider::present()}.
+		return $provider instanceof PresentableProvider ? $provider->present($source, $rows, $actorId) : [];
 	}
 
 	/**

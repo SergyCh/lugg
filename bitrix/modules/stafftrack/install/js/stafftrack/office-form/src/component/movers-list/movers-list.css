@@ -1,0 +1,33 @@
+.stafftrack-office-form-movers-list
+{
+	display: flex;
+	flex-direction: column;
+	gap: var(--ui-space-stack-sm);
+	outline: none;
+}
+
+.stafftrack-office-form-movers-list__items
+{
+	display: flex;
+	flex-direction: column;
+	gap: var(--ui-space-stack-sm);
+	/* Up to about seven movers are seen at once, the rest scroll inside the window */
+	max-height: 360px;
+	margin: 0;
+	padding: 0;
+	overflow-y: auto;
+	list-style: none;
+}
+
+.stafftrack-office-form-movers-list__error
+{
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--ui-space-stack-xs);
+}
+
+.stafftrack-office-form-movers-list__error-text
+{
+	color: var(--ui-color-accent-main-alert);
+}

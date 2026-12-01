@@ -32,4 +32,4 @@ $MESS["MAIN_BIC_USER_FIELD_DEPARTMENT_NAME_FULL"] = "Қызметкер тірк
 $MESS["MAIN_BIC_USER_FIELD_ID"] = "Бірегей кілт";
 $MESS["MAIN_BIC_USER_FIELD_NAME"] = "Пайдаланушының аты";
 $MESS["MAIN_BIC_USER_TABLE"] = "Қызметкер";
-$MESS["MAIN_BIC_USER_TABLE_DESCRIPTION_FULL"] = "Жинақта компания қызметкерлері туралы мәліметтер бар: олардың мәртебесі, бөлімдері және құрылымдағы қызметі.";
+$MESS["MAIN_BIC_USER_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Компания қызметкерлері туралы деректер: аты-жөні, мәртебелері, негізгі және қосымша бөлімдері және компания құрылымындағы орны.";

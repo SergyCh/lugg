@@ -25,6 +25,7 @@ export const serverComponentList = new Set([
 	MessageComponent.channelCreationMessage,
 	MessageComponent.callMessage,
 	MessageComponent.voteMessage,
+	MessageComponent.contactMessage,
 	MessageComponent.convertToCollabMessage,
 	MessageComponent.collabCreationMessage,
 	MessageComponent.sticker,
@@ -33,4 +34,8 @@ export const serverComponentList = new Set([
 
 export const demoComponentList = new Set([
 	MessageComponent.taskChatCreationMessage,
+]);
+
+export const localComponentList = new Set([
+	MessageComponent.uploadLimitError,
 ]);

@@ -294,13 +294,10 @@ if ($arParams['TYPE'] === 'details')
 	}
 	elseif ($bAdd)
 	{
-		$exposeUrl = CHTTP::urlAddParams(
-			CComponentEngine::MakePathFromTemplate(
+		$exposeUrl = (string)(new Uri(CComponentEngine::MakePathFromTemplate(
 				$arParams['PATH_TO_DEAL_DETAILS'],
 				array('deal_id' => $arParams['ELEMENT_ID'])
-			),
-			array('expose' => 1)
-		);
+			)))->addParams(array('expose' => 1));
 
 		$exposeData = array(
 			'entityId' => $arParams['ELEMENT_ID'],
@@ -681,6 +678,8 @@ if($arParams['TYPE'] === 'list')
 			'TEXT' => GetMessage('DEAL_MIGRATION'),
 			'TITLE' => GetMessage('DEAL_MIGRATION_TITLE'),
 			'LINK' => $migrationUrl,
+			'HANDLER' => 'BX.Crm.Router.Instance.closeSettingsMenu',
+			'IS_SETTINGS_BUTTON' => true,
 			'ICON' => 'btn-migration'
 		);
 	}
@@ -741,7 +740,9 @@ if($arParams['TYPE'] === 'list')
 				'ENTITY_TYPE' => \CCrmOwnerType::DealName,
 				'EXPORT_TYPE' => 'csv',
 				'COMPONENT_NAME' => $componentName,
-				'signedParameters' => \Bitrix\Main\Component\ParameterSigner::signParameters($componentName, $componentParams),
+				'signedParameters' => method_exists(\Bitrix\Crm\Controller\Export::class, 'signExportParameters')
+					? \Bitrix\Crm\Controller\Export::signExportParameters($componentName, $componentParams)
+					: \Bitrix\Main\Component\ParameterSigner::signParameters($componentName, $componentParams),
 			],
 			'optionsFields' => array(
 				'EXPORT_ALL_FIELDS' => array(
@@ -820,7 +821,8 @@ if($arParams['TYPE'] === 'list')
 		$arResult['BUTTONS'][] = [
 			'TEXT' => $text,
 			'TITLE' => $text,
-			'ONCLICK' => 'BX.Crm.Page.openSlider("'.$link.'");'
+			'ONCLICK' => 'BX.Crm.Router.Instance.closeToolbarSettingsMenuRecursively(...arguments);'
+				. 'BX.Crm.Page.openSlider("'.$link.'");'
 		];
 	}
 
@@ -835,7 +837,8 @@ if($arParams['TYPE'] === 'list')
 		$arResult['BUTTONS'][] = [
 			'TEXT' => GetMessage('DEAL_VERTICAL_CRM'),
 			'TITLE' => GetMessage('DEAL_VERTICAL_CRM_TITLE'),
-			'ONCLICK' => 'BX.SidePanel.Instance.open(\''.$url.'\');'
+			'ONCLICK' => 'BX.Crm.Router.Instance.closeToolbarSettingsMenuRecursively(...arguments);'
+				. 'BX.SidePanel.Instance.open(\''.$url.'\');'
 		];
 	}
 
@@ -850,7 +853,8 @@ if($arParams['TYPE'] === 'list')
 			$arResult['BUTTONS'][] = [
 				'TEXT' => Loc::getMessage('DEAL_ORDER_SCENARIO'),
 				'TITLE' => Loc::getMessage('DEAL_ORDER_SCENARIO'),
-				'ONCLICK' => 'BX.SidePanel.Instance.open("' . $scenarioSelectionPath .'", {width: 900, cacheable: false});'
+				'ONCLICK' => 'BX.Crm.Router.Instance.closeToolbarSettingsMenuRecursively(...arguments);'
+					. 'BX.SidePanel.Instance.open("' . $scenarioSelectionPath .'", {width: 900, cacheable: false});'
 			];
 		}
 	}
@@ -1020,12 +1024,10 @@ if (($arParams['TYPE'] == 'edit' || $arParams['TYPE'] == 'show') && $bAdd
 	$arResult['BUTTONS'][] = array(
 		'TEXT' => GetMessage('DEAL_COPY'),
 		'TITLE' => GetMessage('DEAL_COPY_TITLE'),
-		'LINK' => CHTTP::urlAddParams(CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_DEAL_EDIT'],
+		'LINK' => (string)(new Uri(CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_DEAL_EDIT'],
 			array(
 				'deal_id' => $arParams['ELEMENT_ID']
-			)),
-			array('copy' => 1)
-		),
+			))))->addParams(array('copy' => 1)),
 		'ICON' => 'btn-copy'
 	);
 }
@@ -1045,12 +1047,10 @@ if (($arParams['TYPE'] == 'edit' || $arParams['TYPE'] == 'show') && $bDelete && 
 	$arResult['BUTTONS'][] = array(
 		'TEXT' => GetMessage('DEAL_DELETE'),
 		'TITLE' => GetMessage('DEAL_DELETE_TITLE'),
-		'LINK' => "javascript:deal_delete('".GetMessage('DEAL_DELETE_DLG_TITLE')."', '".GetMessage('DEAL_DELETE_DLG_MESSAGE')."', '".GetMessage('DEAL_DELETE_DLG_BTNTITLE')."', '".CHTTP::urlAddParams(CComponentEngine::MakePathFromTemplate($path,
+		'LINK' => "javascript:deal_delete('".GetMessage('DEAL_DELETE_DLG_TITLE')."', '".GetMessage('DEAL_DELETE_DLG_MESSAGE')."', '".GetMessage('DEAL_DELETE_DLG_BTNTITLE')."', '".(string)(new Uri(CComponentEngine::MakePathFromTemplate($path,
 			array(
 				'deal_id' => $arParams['ELEMENT_ID']
-			)),
-			array('delete' => '', 'sessid' => bitrix_sessid())
-		)."')",
+			))))->addParams(array('delete' => '', 'sessid' => bitrix_sessid()))."')",
 		'ICON' => 'btn-delete'
 	);
 }

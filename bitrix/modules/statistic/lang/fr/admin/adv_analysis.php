@@ -1,19 +1,19 @@
-<?
+<?php
 $MESS["STAT_ADV"] = "Campagne publicitaire";
 $MESS["STAT_COLOR"] = "Couleur";
 $MESS["STAT_EVENT"] = "vénements de coups directs";
 $MESS["STAT_EVENT_BACK"] = "vénements de retours";
 $MESS["STAT_EVENT_SUMMA"] = "vénements au total des deux coups directs et retours";
 $MESS["STAT_F_DATA_TYPE"] = "Opérande de comparaison";
-$MESS["STAT_F_EVENT_TYPIES"] = "Les types d'évènements";
+$MESS["STAT_F_EVENT_TYPIES"] = "Les types d'événements";
 $MESS["STAT_F_ID"] = "Campagne publicitaire ID";
-$MESS["STAT_F_ID2"] = "Identificateur de l'évènement";
+$MESS["STAT_F_ID2"] = "Identificateur de l'événement";
 $MESS["STAT_F_PERIOD"] = "Délais";
 $MESS["STAT_F_SELECT_ADV"] = "Campagnes de publicité";
-$MESS["STAT_F_SELECT_EVENTS"] = "Spécifiez évènements d'intérêt ici";
-$MESS["STAT_GRAPH_EVENT"] = "Evénements graphique pour directs-hits";
-$MESS["STAT_GRAPH_EVENT_BACK"] = "Graphique de l'évènement pour les retours";
-$MESS["STAT_GRAPH_EVENT_SUMMA"] = "Evénements graphique pour les deux coups directs et retours";
+$MESS["STAT_F_SELECT_EVENTS"] = "Spécifiez événements d'intérêt ici";
+$MESS["STAT_GRAPH_EVENT"] = "Événements graphique pour directs-hits";
+$MESS["STAT_GRAPH_EVENT_BACK"] = "Graphique de l'événement pour les retours";
+$MESS["STAT_GRAPH_EVENT_SUMMA"] = "Événements graphique pour les deux coups directs et retours";
 $MESS["STAT_GRAPH_HIT"] = "Graphique de grands succès des directs-hits";
 $MESS["STAT_GRAPH_HIT_BACK"] = "Graphique de grands succès des retours";
 $MESS["STAT_GRAPH_HIT_SUMMA"] = "Graphique de hits de deux coups directs et retours";
@@ -43,4 +43,3 @@ $MESS["STAT_SESSION_SUMMA"] = "sessions au total pour les deux coups directs et 
 $MESS["STAT_VISITOR"] = "visiteurs directement touchées";
 $MESS["STAT_VISITOR_BACK"] = "retourner visiteurs";
 $MESS["STAT_VISITOR_SUMMA"] = "nombre total de visiteurs sur les deux coups directs et retours";
-?>

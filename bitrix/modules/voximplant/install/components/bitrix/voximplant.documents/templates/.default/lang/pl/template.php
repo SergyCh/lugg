@@ -18,4 +18,4 @@ $MESS["VI_DOCS_UPDATE_BTN"] = "Dodaj nowe dokumenty";
 $MESS["VI_DOCS_UPLOAD_BTN"] = "Dodaj dokumenty";
 $MESS["VI_DOCS_UPLOAD_NOTICE"] = "Zauważ, że dokumentacja którą zamierzasz złożyć zostanie przesłana bezpośrednio do Voximplant, Inc., i będzie traktowana zgodnie z prawem obowiązującym w danym kraju. Bitrix24 nie zbiera, nie przechowuje ani nie przetwarza żadnych danych powiązanych z tymi dokumentami.";
 $MESS["VI_DOCS_UPLOAD_WHILE_RENT"] = "Jeśli wynajęcie numeru telefonu wymaga weryfikacji dokumentacji, interfejs użytkownika wynajmowania numeru wyświetli formularz przesyłania dokumentacji";
-$MESS["VI_DOCS_WAIT"] = "Dodawanie…Proszę czekać";
+$MESS["VI_DOCS_WAIT"] = "Dodawanie...Proszę czekać";

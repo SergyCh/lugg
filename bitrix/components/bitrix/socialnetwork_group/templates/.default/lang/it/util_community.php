@@ -6,4 +6,4 @@ $MESS["SONET_SGM_T_NOTIFY_TITLE_OFF"] = "Notifiche disattivate";
 $MESS["SONET_SGM_T_NOTIFY_TITLE_ON"] = "Notifiche attivate";
 $MESS["SONET_SGM_T_NOT_ATHORIZED"] = "Non hai effettuato l'accesso.";
 $MESS["SONET_SGM_T_SESSION_WRONG"] = "La tua sessione è scaduta. Riprova.";
-$MESS["SONET_SGM_T_WAIT"] = "Attendi…";
+$MESS["SONET_SGM_T_WAIT"] = "Attendi...";

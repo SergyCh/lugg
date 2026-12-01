@@ -1,5 +1,5 @@
 <?php
-$MESS["CRM_COMPLEX_ACTIVITY_DEAL_DESCRIPTION"] = "Мәмілелерді жасайды және өзгертеді, жауапкершілікті тағайындайды, сатыларды өзгертеді және мәмілелерде тағы көптеген нәрсе жасайды";
+$MESS['CRM_COMPLEX_ACTIVITY_DEAL_DESCRIPTION_1'] = 'CRM-дегі мәмілемен әрекетті таңдауға мүмкіндік береді: карточка жасау немесе деректерді өзгерту';
 $MESS["CRM_COMPLEX_ACTIVITY_DEAL_DESCRIPTION_NODE_ACTION_CHANGE_CATEGORY"] = "Иірімді өзгерту";
 $MESS["CRM_COMPLEX_ACTIVITY_DEAL_DESCRIPTION_NODE_ACTION_CHANGE_COMPANY"] = "Байланысты компанияны өзгерту";
 $MESS["CRM_COMPLEX_ACTIVITY_DEAL_DESCRIPTION_NODE_ACTION_CHANGE_CONTACT"] = "Байланысты контактіні өзгерту";

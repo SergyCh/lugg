@@ -1,0 +1,4 @@
+<?php
+$MESS['STAFFTRACK_INTEGRATION_IM_NOTIFY_SCHEMA_NAME'] = 'Check-in';
+$MESS['STAFFTRACK_INTEGRATION_IM_NOTIFY_SCHEMA_OFFICE_ACCESS_REQUEST'] = 'Requests to access office employee list';
+$MESS['STAFFTRACK_INTEGRATION_IM_NOTIFY_SCHEMA_OFFICE_ACCESS_RESULT'] = 'Results of requests to access office employee list';

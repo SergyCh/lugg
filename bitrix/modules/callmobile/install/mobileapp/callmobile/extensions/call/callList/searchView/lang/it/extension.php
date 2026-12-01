@@ -1,2 +1,3 @@
 <?php
 $MESS["MOBILEAPP_CALL_LIST_EMPTY_NOT_FOUND"] = "Nessuna voce trovata.";
+$MESS["MOBILEAPP_CALL_LIST_SEARCH_LOADING"] = "Ricerca...";

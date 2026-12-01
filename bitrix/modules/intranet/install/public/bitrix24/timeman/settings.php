@@ -17,7 +17,19 @@ if (\Bitrix\Main\Loader::includeModule("bitrix24"))
 }
 ?><?
 
-if (ModuleManager::isModuleInstalled("timeman"))
+if (!\Bitrix\Intranet\Settings\Tools\ToolsManager::getInstance()->checkAvailabilityByToolId('worktime'))
+{
+	$APPLICATION->IncludeComponent(
+		'bitrix:intranet.settings.tool.stub',
+		'',
+		[
+			'LIMIT_CODE' => 'limit_office_worktime_off',
+			'MODULE' => 'timeman',
+			'SOURCE' => 'settings',
+		],
+	);
+}
+elseif (ModuleManager::isModuleInstalled("timeman"))
 {
 	try
 	{

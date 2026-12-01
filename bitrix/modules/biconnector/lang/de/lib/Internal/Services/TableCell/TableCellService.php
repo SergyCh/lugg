@@ -1,0 +1,5 @@
+<?php
+$MESS['BICONNECTOR_TABLE_CELL_ERROR_INVALID'] = 'Berechtigungen nicht gespeichert: Tabellenberechtigungen konnten nicht verarbeitet werden. Aktualisieren Sie die Seite und legen Sie die Berechtigungen erneut fest.';
+$MESS['BICONNECTOR_TABLE_CELL_ERROR_ROLE_NOT_FOUND'] = 'Berechtigungen nicht gespeichert: Die Rolle, deren Berechtigungen für Tabellen Sie geändert haben, existiert nicht mehr. Aktualisieren Sie die Seite und legen Sie die Berechtigungen erneut fest.';
+$MESS['BICONNECTOR_TABLE_CELL_ERROR_TABLE_WITHOUT_GROUP'] = 'Berechtigungen nicht gespeichert: Eine Tabelle mit rollenspezifischen Berechtigungen ist keiner Tabellengruppe zugeordnet. Fügen Sie sie einer beliebigen Tabellengruppe auf dieser Seite hinzu und speichern Sie erneut.';
+$MESS['BICONNECTOR_TABLE_CELL_ERROR_VIEW_REQUIRED'] = 'Berechtigungen nicht gespeichert: "Erstellen und Bearbeiten" oder Export einer Tabelle kann nur zusammen mit "Anzeigen" erlaubt werden. Aktivieren Sie "Anzeigen" und speichern Sie erneut.';

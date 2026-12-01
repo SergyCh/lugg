@@ -1,2 +1,2 @@
 <?php
-$MESS['NOTE_REST_V3_EXCEPTION_MOVEACCESSESCALATIONEXCEPTION_MSG'] = 'Nur ein Moderator der Wissensbasis kann Artikel verschieben. Nach dem Verschieben erhalten neue Teilnehmer Zugriff auf den Artikel.';
+$MESS['NOTE_REST_V3_EXCEPTION_MOVEACCESSESCALATIONEXCEPTION_MSG'] = 'Verschieben des Artikels macht ihn für die Nutzer verfügbar, die derzeit keinen Zugriff darauf haben. Zugriffsrechte eines Moderators sind für den Zielspace erforderlich.';

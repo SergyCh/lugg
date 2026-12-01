@@ -1,7 +1,7 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.Note = this.BX.Note || {};
-(function (exports, ui_iconSet_api_vue, ui_iconSet_outline, ui_iconSet_solid, note_analytics, note_ui_loader, ui_vue3, main_core, note_ui_actionMenu, main_sidepanel, note_import, note_permissions, note_ui_themeContext, note_ui_documentHistory, main_core_events, ui_notification, note_ui_collectionPicker, pull_client, ui_buttons, ui_dialogs_messagebox, ui_system_dialog) {
+(function (exports, ui_iconSet_api_vue, ui_iconSet_outline, ui_iconSet_solid, note_analytics, note_ui_loader, ui_vue3, main_core, note_client, note_ui_actionMenu, main_sidepanel, note_permissions, note_ui_mobileBridge, note_ui_notify, ui_notification, ui_a11y, note_ui_themeContext, note_ui_documentHistory, main_core_events, note_ui_collectionPicker, pull_client, ui_buttons, ui_dialogs_messagebox, ui_system_dialog) {
 	'use strict';
 
 	const SidebarLoader = {
@@ -146,18 +146,18 @@ this.BX.Note = this.BX.Note || {};
 	const TRAVELLING_ROWS = '.tree-row[data-doc-id], .collection-row[data-collection-id]';
 
 	// Identity across the two kinds, so a document and a knowledge base of the same number are not one row.
-	function rowKey(row) {
+	function rowKey$1(row) {
 		return row.dataset.docId ? `док:${row.dataset.docId}` : `база:${row.dataset.collectionId}`;
 	}
 	function captureRows(area) {
 		const scope = area instanceof HTMLElement ? area : document;
 		const before = new Map();
 		for (const row of scope.querySelectorAll(TRAVELLING_ROWS)) {
-			if (!(row instanceof HTMLElement) || before.has(rowKey(row))) {
+			if (!(row instanceof HTMLElement) || before.has(rowKey$1(row))) {
 				continue;
 			}
 			const rect = row.getBoundingClientRect();
-			before.set(rowKey(row), {
+			before.set(rowKey$1(row), {
 				top: rect.top,
 				left: rect.left,
 				indent: indentOf(row)
@@ -255,7 +255,7 @@ this.BX.Note = this.BX.Note || {};
 			if (!(row instanceof HTMLElement)) {
 				continue;
 			}
-			const previous = row === target ? from : before.get(rowKey(row));
+			const previous = row === target ? from : before.get(rowKey$1(row));
 			if (!previous) {
 				// A row that was not on screen a moment ago and has nowhere to travel from. One of them is the
 				// row just created, and it is faded in while the rows around it make room; a whole branch that
@@ -869,9 +869,183 @@ this.BX.Note = this.BX.Note || {};
 		return String(options.hasBell === true ? base + RESERVE_BELL : base);
 	}
 
+	const KeyboardMove = Object.freeze({
+		UP: 'up',
+		DOWN: 'down',
+		IN: 'in',
+		OUT: 'out'
+	});
+	function toNullableInt(value) {
+		const parsed = Number(value);
+		return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+	}
+
+	// The second way to move a row. The first one is the mouse, and until now it was the only one: a row
+	// says it is draggable, and a hand that never holds a mouse is left with a tree it cannot rearrange.
+	// Targets here are built from where the row stands among its neighbours, and the move itself goes
+	// through the same service the drag ends in - same checks, same request, same repair of the state.
+	class KeyboardMoveService {
+		#store;
+		#documentDndService;
+		#collectionDndService;
+		constructor({
+			store,
+			documentDndService,
+			collectionDndService
+		}) {
+			this.#store = store;
+			this.#documentDndService = documentDndService;
+			this.#collectionDndService = collectionDndService;
+		}
+		async moveDocument(row, direction) {
+			// The row that presses the key was drawn before the previous move, so where it stands now is
+			// asked of the store and not of the press.
+			const doc = this.#store.queries.findLoadedDocument(Number(row.collectionId), Number(row.id)) ?? row;
+			const plan = this.#planDocumentMove(doc, direction);
+			if (plan === null) {
+				return null;
+			}
+
+			// A row that lands in a collapsed branch would vanish from under the focus that moved it, so the
+			// branch is opened first - and opening it is also what loads the children the move is measured
+			// against.
+			if (plan.expand && !this.#store.state.expandedDocs[Number(plan.expand.id)]) {
+				await this.#store.actions.toggleDocExpanded(plan.expand);
+			}
+			const moved = await this.#documentDndService.moveDocument(doc, plan.target);
+			if (!moved) {
+				return null;
+			}
+			return {
+				direction,
+				title: String(doc.title ?? ''),
+				targetTitle: plan.targetTitle
+			};
+		}
+
+		// A knowledge base stands among its neighbours and nowhere else, so only up and down are its
+		// directions - the same pair the block of favourites has.
+		async moveCollection(rows, row, direction) {
+			const index = rows.findIndex(item => Number(item.id) === Number(row.id));
+			if (index < 0) {
+				return null;
+			}
+			const neighbour = direction === KeyboardMove.UP ? rows[index - 1] : rows[index + 1];
+			if (!neighbour) {
+				return null;
+			}
+			const moved = await this.#collectionDndService.moveCollection(Number(row.id), Number(neighbour.id), direction === KeyboardMove.UP ? 'before' : 'after');
+			if (!moved) {
+				return null;
+			}
+			return {
+				direction,
+				title: String(row.name ?? row.title ?? ''),
+				targetTitle: null
+			};
+		}
+		async moveFavorite(rows, row, direction) {
+			const index = rows.findIndex(item => Number(item.id) === Number(row.id));
+			if (index < 0) {
+				return null;
+			}
+			const neighbour = direction === KeyboardMove.UP ? rows[index - 1] : rows[index + 1];
+			if (!neighbour) {
+				return null;
+			}
+			const moved = await this.#store.actions.moveFavoriteRow(Number(row.id), Number(neighbour.id), direction === KeyboardMove.UP ? 'before' : 'after');
+
+			// Nothing is announced for a move the server refused: the row is already back where it stood,
+			// and a screen reader hearing "moved" would be the only one told otherwise.
+			if (!moved) {
+				return null;
+			}
+			return {
+				direction,
+				title: String(row.title ?? ''),
+				targetTitle: null
+			};
+		}
+		#planDocumentMove(doc, direction) {
+			const collectionId = Number(doc.collectionId);
+			const parentId = toNullableInt(doc.parentId);
+			if (direction === KeyboardMove.OUT) {
+				return this.#planMoveOut(collectionId, parentId);
+			}
+			const siblings = this.#store.queries.getChildren(collectionId, parentId) ?? [];
+			const index = siblings.findIndex(row => Number(row.id) === Number(doc.id));
+			if (index < 0) {
+				return null;
+			}
+			if (direction === KeyboardMove.DOWN) {
+				return this.#planAmongSiblings(collectionId, parentId, siblings[index + 1] ?? null, 'after');
+			}
+			const previous = siblings[index - 1] ?? null;
+			if (direction === KeyboardMove.UP) {
+				return this.#planAmongSiblings(collectionId, parentId, previous, 'before');
+			}
+			return direction === KeyboardMove.IN ? this.#planMoveIn(collectionId, previous) : null;
+		}
+		#planAmongSiblings(collectionId, parentId, neighbour, placement) {
+			if (neighbour === null) {
+				return null;
+			}
+			return {
+				target: {
+					collectionId,
+					parentId,
+					targetId: Number(neighbour.id),
+					placement
+				},
+				targetTitle: null
+			};
+		}
+		#planMoveIn(collectionId, previous) {
+			if (previous === null) {
+				return null;
+			}
+			return {
+				target: {
+					collectionId,
+					parentId: Number(previous.id),
+					targetId: Number(previous.id),
+					placement: 'inside'
+				},
+				targetTitle: String(previous.title ?? ''),
+				expand: previous
+			};
+		}
+
+		// Out of the parent means after it, among what the parent itself stands in.
+		#planMoveOut(collectionId, parentId) {
+			if (parentId === null) {
+				return null;
+			}
+			const parent = this.#store.queries.findLoadedDocument(collectionId, parentId);
+			return {
+				target: {
+					collectionId,
+					parentId: parent ? toNullableInt(parent.parentId) : null,
+					targetId: parentId,
+					placement: 'after'
+				},
+				targetTitle: String(parent?.title ?? '')
+			};
+		}
+	}
+
 	// Geometry of a level, shared by the indent a row is drawn at and by the guides that run down through the
 	// levels above it. Held here in one place because the two have to agree to the pixel: a guide is only in
 	// true when it passes through the middle of the chevron of the row it hangs under.
+	// The move the mouse does by dragging. Ctrl+Shift is what is left free here: plain arrows scroll the
+	// panel, and Alt+Left is the browser going back.
+	const MOVE_BY_KEY$1 = Object.freeze({
+		ArrowUp: KeyboardMove.UP,
+		ArrowDown: KeyboardMove.DOWN,
+		ArrowRight: KeyboardMove.IN,
+		ArrowLeft: KeyboardMove.OUT
+	});
+	const MOVE_SHORTCUTS$1 = 'Control+Shift+ArrowUp Control+Shift+ArrowDown Control+Shift+ArrowRight Control+Shift+ArrowLeft';
 	const INDENT_BASE = 12;
 	const INDENT_STEP = 20;
 	// What the chevron shows: 16px of glyph. `.tree-disclosure` carries a tap target the height of the row and
@@ -932,7 +1106,7 @@ this.BX.Note = this.BX.Note || {};
 				type: Function,
 				required: true
 			},
-			// [TPL-02] The star of the row: state and toggle both belong to the store, the row only asks.
+			// The star of the row: state and toggle both belong to the store, the row only asks.
 			isDocumentFavorite: {
 				type: Function,
 				required: true
@@ -941,8 +1115,8 @@ this.BX.Note = this.BX.Note || {};
 				type: Function,
 				required: true
 			},
-			// [P4.T5] The bell of a row drawn inside the favorites block: its coverage state (DTO-02) and
-			// the one gesture it offers. Absent in the tree - the tree draws no bells at all (AC-048).
+			// The bell of a row drawn inside the favorites block: its coverage state and
+			// the one gesture it offers. Absent in the tree - the tree draws no bells at all.
 			notifyStateOf: {
 				type: Function,
 				default: null
@@ -951,7 +1125,7 @@ this.BX.Note = this.BX.Note || {};
 				type: Function,
 				default: null
 			},
-			// [ERR-005] The failure of the branch THIS row opened, asked for in the block's own space. Absent
+			// The failure of the branch THIS row opened, asked for in the block's own space. Absent
 			// in the tree: there a branch that fails to arrive is reported by the section, not by the row.
 			branchErrorOf: {
 				type: Function,
@@ -995,6 +1169,17 @@ this.BX.Note = this.BX.Note || {};
 		inject: {
 			noteScheduleTreeMetrics: {
 				default: null
+			},
+			// Hidden in the public circuit. The star of a row is the same personal list as the favorites block,
+			// and a visitor has no account to hold one. The permissions dictionary says nothing about it: the
+			// "create child" button next to it is shut by the dictionary, the star stays on screen.
+			isPublicMode: {
+				default: false
+			},
+			// The base of the addresses of the circuit the shell runs in; the combat one by
+			// default, so nothing changes where no base is provided.
+			noteRouterBase: {
+				default: '/note/'
 			}
 		},
 		data() {
@@ -1010,7 +1195,7 @@ this.BX.Note = this.BX.Note || {};
 		updated() {
 			this.noteScheduleTreeMetrics?.();
 		},
-		emits: ['toggle', 'open', 'prefetch-children', 'load-more', 'start-drag', 'branch-drag-enter', 'branch-drag-over', 'branch-drop', 'end-drag', 'create-child', 'rename-doc', 'delete-doc', 'confirm-rename-doc', 'cancel-rename-doc', 'file-drag-over', 'file-drop', 'retry-branch'],
+		emits: ['toggle', 'open', 'prefetch-children', 'load-more', 'start-drag', 'branch-drag-enter', 'branch-drag-over', 'branch-drop', 'end-drag', 'create-child', 'rename-doc', 'delete-doc', 'confirm-rename-doc', 'cancel-rename-doc', 'file-drag-over', 'file-drop', 'retry-branch', 'move-by-keyboard'],
 		computed: {
 			Outline: () => ui_iconSet_api_vue.Outline,
 			Solid: () => ui_iconSet_api_vue.Solid,
@@ -1058,6 +1243,9 @@ this.BX.Note = this.BX.Note || {};
 			isFavoritesContext() {
 				return this.rowContext === 'favorites';
 			},
+			showFavoriteToggle() {
+				return !this.isPublicMode;
+			},
 			// The branch of a row is a drop target of the tree. In the block there is nothing to drop into
 			// it, and the listeners themselves have to go: they stop the drag events on their way up, and a
 			// drag over the block would stop being seen by the sidebar underneath.
@@ -1079,6 +1267,10 @@ this.BX.Note = this.BX.Note || {};
 			},
 			canDragCurrentDocument() {
 				return this.canManageCurrentDocument && !this.isRenaming && !this.isFavoritesContext;
+			},
+			// Told on the row itself: a shortcut nobody announces is a shortcut nobody has.
+			moveShortcuts() {
+				return this.canDragCurrentDocument ? MOVE_SHORTCUTS$1 : null;
 			},
 			canEditCurrentDocument() {
 				return Boolean(this.canEditDocument(this.doc));
@@ -1115,7 +1307,7 @@ this.BX.Note = this.BX.Note || {};
 			isFavorite() {
 				return this.isDocumentFavorite(this.doc) === true;
 			},
-			// [DTO-02] Coverage of this document, as the block read it for the whole branch at once.
+			// Coverage of this document, as the block read it for the whole branch at once.
 			notifyState() {
 				if (!this.isFavoritesContext || typeof this.notifyStateOf !== 'function') {
 					return null;
@@ -1132,10 +1324,12 @@ this.BX.Note = this.BX.Note || {};
 			isMuteInEffect() {
 				return this.notifyState?.muted === true && this.notifyState?.inherited === true;
 			},
-			// [AC-048] A bell appears where it has something to say: notifications reach this document,
-			// they are muted on it, or the document is in the list itself. Nowhere else.
+			// A bell appears wherever the block hands the row a subscription state - that is, wherever a
+			// subscription surface exists at all (the block asks that question once, in nestedNotifyState).
+			// Being in the favorites list is deliberately not a condition of it: since the split an article
+			// is followed on its own, so a branch row outside the list has to offer the same press.
 			hasNotifyBell() {
-				return this.notifyState !== null && (this.isNotified || this.isMuteInEffect || this.isFavorite);
+				return this.notifyState !== null;
 			},
 			// Does the bell stay on screen with the pointer away. Only then does the title have to leave room
 			// for it: a bell that shows up on hover behaves like the "create child" button of the tree and is
@@ -1187,7 +1381,7 @@ this.BX.Note = this.BX.Note || {};
 			},
 			docHref() {
 				const id = Number(this.doc?.id);
-				return Number.isFinite(id) && id > 0 ? `/note/document/${id}/` : '';
+				return Number.isFinite(id) && id > 0 ? `${this.noteRouterBase}document/${id}/` : '';
 			}
 		},
 		watch: {
@@ -1269,6 +1463,26 @@ this.BX.Note = this.BX.Note || {};
 					nativeEvent: event
 				});
 			},
+			onMoveKeyDown(event) {
+				if (!this.canDragCurrentDocument || !event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey) {
+					return;
+				}
+				const direction = MOVE_BY_KEY$1[event.key] ?? null;
+				if (direction === null) {
+					return;
+				}
+				event.preventDefault();
+
+				// A held key would queue a move per repeat, and the row would keep travelling long after
+				// the hand let go.
+				if (event.repeat) {
+					return;
+				}
+				this.$emit('move-by-keyboard', {
+					doc: this.doc,
+					direction
+				});
+			},
 			onDragEnd() {
 				this.$emit('end-drag');
 			},
@@ -1322,7 +1536,9 @@ this.BX.Note = this.BX.Note || {};
 			onRenameKeyEnter(event) {
 				event.target.blur();
 			},
-			onRenameKeyEscape() {
+			onRenameKeyEscape(event) {
+				// The mobile panel closes on an Escape nobody answered, and this one is answered here.
+				event?.preventDefault();
 				this.renameCancelled = true;
 				this.$refs.renameInput?.blur();
 			},
@@ -1407,7 +1623,7 @@ this.BX.Note = this.BX.Note || {};
 						type="text"
 						:value="doc.title"
 						@keydown.enter="onRenameKeyEnter($event)"
-						@keydown.escape="onRenameKeyEscape"
+						@keydown.escape="onRenameKeyEscape($event)"
 						@blur="onRenameBlur($event)"
 						@click.stop
 						ref="renameInput"
@@ -1417,13 +1633,15 @@ this.BX.Note = this.BX.Note || {};
 						class="tree-title tree-title-link"
 						:data-kb-name="nameReserve"
 						:href="docHref"
+						:aria-keyshortcuts="moveShortcuts"
 						draggable="false"
 						@click="onTitleClick"
+						@keydown="onMoveKeyDown"
 					>{{ doc.title }}</a>
 				</span>
 				<span v-if="!isRenaming" class="tree-actions-anchor">
 					<span class="tree-actions">
-						<!-- [P4.T5] The bell of a row of the block: filled where notifications arrive,
+						<!-- The bell of a row of the block: filled where notifications arrive,
 								 struck through where they are muted. A row with neither draws nothing and holds
 								 no room - exactly like the "create child" button of the tree, so a row of the
 								 block lays out identically to the same row in the tree. -->
@@ -1451,6 +1669,7 @@ this.BX.Note = this.BX.Note || {};
 							<BIcon name="plus-l" :size="20" />
 						</button>
 						<button
+							v-if="showFavoriteToggle"
 							class="row-action-btn row-action-btn--favorite"
 							:class="{ 'is-on': isFavorite }"
 							type="button"
@@ -1516,12 +1735,13 @@ this.BX.Note = this.BX.Note || {};
 					@file-drag-over="$emit('file-drag-over', $event)"
 					@file-drop="$emit('file-drop', $event)"
 					@retry-branch="$emit('retry-branch', $event)"
+					@move-by-keyboard="$emit('move-by-keyboard', $event)"
 				/>
 				</TransitionGroup>
 				<li v-if="isLoadingChildren(doc.collectionId, doc.id)" class="sidebar-muted">
 					<SidebarLoader :level="level + 1" />
 				</li>
-				<!-- [ERR-005] The failure of a nested branch stays in the row that opened it, with the same
+				<!-- The failure of a nested branch stays in the row that opened it, with the same
 						 second attempt a top-level row of the block offers. -->
 				<li
 					v-if="branchError !== null"
@@ -1584,6 +1804,7 @@ this.BX.Note = this.BX.Note || {};
 		return next;
 	}
 
+	let instanceCounter = 0;
 	const ACTION_QUICK_SEARCH = 'note.infrastructure.SearchController.quickSearch';
 	const DEBOUNCE_MS = 300;
 	const MIN_QUERY_LENGTH = 3;
@@ -1592,6 +1813,7 @@ this.BX.Note = this.BX.Note || {};
 		emits: ['navigate-document', 'navigate-search'],
 		data() {
 			return {
+				instanceId: ++instanceCounter,
 				query: '',
 				results: [],
 				status: 'idle',
@@ -1619,6 +1841,25 @@ this.BX.Note = this.BX.Note || {};
 			},
 			clearText() {
 				return main_core.Loc.getMessage('NOTE_SIDEBAR_SEARCH_CLEAR') || '';
+			},
+			// The placeholder disappears the moment the first letter is typed, so it cannot be the only
+			// name the field has.
+			labelText() {
+				return main_core.Loc.getMessage('NOTE_SIDEBAR_SEARCH_LABEL') || '';
+			},
+			popupId() {
+				return `note-sidebar-search-popup-${this.instanceId}`;
+			},
+			listId() {
+				return `note-sidebar-search-list-${this.instanceId}`;
+			},
+			// The arrows move a highlight while the focus stays in the field, so the row the reader is
+			// standing on is named by id instead of by focus.
+			activeOptionId() {
+				if (!this.dropdownVisible || this.status !== 'results' || this.focusedIndex < 0) {
+					return '';
+				}
+				return this.focusedIndex === this.results.length ? `${this.listId}-all` : `${this.listId}-${this.focusedIndex}`;
 			},
 			hasQuery() {
 				return this.query.length > 0;
@@ -1690,8 +1931,14 @@ this.BX.Note = this.BX.Note || {};
 					return;
 				}
 				if (event.key === 'Escape') {
+					// The mobile panel closes on an Escape nobody answered: mark the press as
+					// answered only when it actually collapses the dropdown.
+					const collapsedDropdown = this.dropdownVisible;
 					this.dropdownVisible = false;
 					this.focusedIndex = -1;
+					if (collapsedDropdown) {
+						event.preventDefault();
+					}
 				}
 			},
 			// Called from the sidebar root when the collapsed rail's search entry expands the panel:
@@ -1729,15 +1976,13 @@ this.BX.Note = this.BX.Note || {};
 				this.status = 'loading';
 				this.dropdownVisible = true;
 				try {
-					const response = await main_core.ajax.runAction(ACTION_QUICK_SEARCH, {
-						data: {
-							query: currentQuery
-						}
+					const response = await note_client.getNoteClient().run(ACTION_QUICK_SEARCH, {
+						query: currentQuery
 					});
 					if (currentRequestId !== this.requestId) {
 						return;
 					}
-					const items = response?.data?.items;
+					const items = response?.items;
 					this.results = Array.isArray(items) ? items : [];
 					this.status = this.results.length > 0 ? 'results' : 'empty';
 					this.focusedIndex = -1;
@@ -1798,6 +2043,12 @@ this.BX.Note = this.BX.Note || {};
 					ref="input"
 					type="text"
 					class="note-sidebar-search-input"
+					role="combobox"
+					aria-autocomplete="list"
+					:aria-controls="popupId"
+					:aria-expanded="dropdownVisible ? 'true' : 'false'"
+					:aria-activedescendant="activeOptionId || null"
+					:aria-label="labelText"
 					:placeholder="placeholderText"
 					:value="query"
 					@input="onInput"
@@ -1807,43 +2058,54 @@ this.BX.Note = this.BX.Note || {};
 					@focus="onFocus"
 					@blur="onBlur"
 				/>
-				<span
+				<button
 					v-if="hasQuery"
+					type="button"
 					class="ui-icon-set --o-circle-cross note-sidebar-search-clear"
-					role="button"
 					:aria-label="clearText"
 					@mousedown.prevent
 					@click.stop="clearQuery"
-				></span>
+				></button>
 			</div>
-			<div v-if="dropdownVisible" class="note-kb-search-popup" @mouseleave="focusedIndex = -1">
+			<div v-if="dropdownVisible" :id="popupId" class="note-kb-search-popup" @mouseleave="focusedIndex = -1">
 				<div v-if="status === 'loading'" class="note-kb-search-status">
 					...
 				</div>
 				<div v-else-if="status === 'empty'" class="note-kb-search-empty">
 					<img class="note-kb-search-empty-mascot" src="/bitrix/js/note/sidebar/src/images/empty-search.webp" srcset="/bitrix/js/note/sidebar/src/images/empty-search.webp 1x, /bitrix/js/note/sidebar/src/images/empty-search@2x.webp 2x" alt="" />
-					<div class="note-kb-search-empty-caption">{{ emptyText }}</div>
+					<div class="note-kb-search-empty-caption" role="status">{{ emptyText }}</div>
 				</div>
-				<div v-else-if="status === 'error'" class="note-kb-search-status note-kb-search-status--error">
+				<div v-else-if="status === 'error'" class="note-kb-search-status note-kb-search-status--error" role="status">
 					{{ errorText }}
 				</div>
 				<div v-else-if="status === 'results'" class="note-kb-search-list">
 					<div
-						v-for="(item, index) in results"
-						:key="item.documentId"
-						class="note-kb-search-item"
-						:class="{ 'is-focused': focusedIndex === index }"
-						@mousedown.prevent="selectResult(item)"
-						@mouseenter="focusedIndex = index"
+						class="note-kb-search-options"
+						role="listbox"
+						:id="listId"
+						:aria-label="labelText"
 					>
-						<div class="note-kb-search-item-overlay"></div>
-						<div class="note-kb-search-item-label">
-							<span class="note-kb-search-item-name">{{ item.title }}</span>
+						<div
+							v-for="(item, index) in results"
+							:key="item.documentId"
+							class="note-kb-search-item"
+							role="option"
+							:id="listId + '-' + index"
+							:aria-selected="focusedIndex === index ? 'true' : 'false'"
+							:class="{ 'is-focused': focusedIndex === index }"
+							@mousedown.prevent="selectResult(item)"
+							@mouseenter="focusedIndex = index"
+						>
+							<div class="note-kb-search-item-overlay"></div>
+							<div class="note-kb-search-item-label">
+								<span class="note-kb-search-item-name">{{ item.title }}</span>
+							</div>
 						</div>
 					</div>
 					<button
 						type="button"
 						class="note-kb-search-cta"
+						:id="listId + '-all'"
 						:class="{ 'is-focused': focusedIndex === results.length }"
 						@mousedown.prevent="showAll"
 						@mouseenter="focusedIndex = results.length"
@@ -1987,19 +2249,35 @@ this.BX.Note = this.BX.Note || {};
 			}
 		},
 		emits: ['navigate-document', 'navigate-search'],
+		// Hidden in the public circuit. A visitor has no search: it would answer for the whole portal, not for the
+		// collection the link opens, and no right of the permissions dictionary describes it. The create
+		// button next to it is shut by the dictionary, so with both gone the row itself is not drawn.
+		inject: {
+			isPublicMode: {
+				default: false
+			}
+		},
 		methods: {
 			focusInput() {
 				this.$refs.searchInput?.focusInput();
 			}
 		},
 		computed: {
+			showSearchInput() {
+				return !this.isPublicMode;
+			},
 			showCreateButton() {
 				return Boolean(this.state?.permissions?.canEditCollections || this.state?.permissions?.hasManageableCollection);
 			}
 		},
 		template: `
-		<div class="sidebar-search-row" :class="{ 'sidebar-search-row--no-create': !showCreateButton }">
+		<div
+			v-if="showSearchInput || showCreateButton"
+			class="sidebar-search-row"
+			:class="{ 'sidebar-search-row--no-create': !showCreateButton }"
+		>
 			<SidebarSearchInput
+				v-if="showSearchInput"
 				ref="searchInput"
 				@navigate-document="$emit('navigate-document', $event)"
 				@navigate-search="$emit('navigate-search', $event)"
@@ -2033,14 +2311,35 @@ this.BX.Note = this.BX.Note || {};
 			}
 		},
 		emits: ['expand'],
+		// The rail is the expanded panel with the labels taken off, so it is composed from the same
+		// circuit flag: what a visitor of a public link does not have there, he gets no entry to here.
+		inject: {
+			isPublicMode: {
+				default: false
+			}
+		},
 		computed: {
-			isSharedTreeEnabled() {
-				return Boolean(this.state?.sharedTreeEnabled);
+			// Mirrors SidebarRoot.personalSectionsVisible and the gate of its pinned rows.
+			personalSectionsVisible() {
+				return !this.isPublicMode;
 			},
 			// The entry follows the section it opens: with nothing starred the expanded panel has no
 			// favorites block, so the rail has nothing to lead to either.
 			hasFavorites() {
-				return this.state.favorites.items.length > 0;
+				return this.personalSectionsVisible && this.state.favorites.items.length > 0;
+			},
+			// The same two gates SidebarSearchRow applies to the row this group stands for.
+			showSearch() {
+				return !this.isPublicMode;
+			},
+			showCreateButton() {
+				if (this.isPublicMode) {
+					return false;
+				}
+				return Boolean(this.state?.permissions?.canEditCollections || this.state?.permissions?.hasManageableCollection);
+			},
+			showTopGroup() {
+				return this.showSearch || this.showCreateButton;
 			}
 		},
 		methods: {
@@ -2060,13 +2359,9 @@ this.BX.Note = this.BX.Note || {};
 			},
 			onShared() {
 				this.expand();
-				if (this.isSharedTreeEnabled) {
-					if (!this.state.sharedSectionExpanded) {
-						void this.actions.toggleSharedSection();
-					}
-					return;
+				if (!this.state.sharedSectionExpanded) {
+					void this.actions.toggleSharedSection();
 				}
-				this.actions.navigateToShared();
 			},
 			onCollections() {
 				this.expand();
@@ -2083,19 +2378,22 @@ this.BX.Note = this.BX.Note || {};
 		},
 		template: `
 		<div class="sidebar-rail">
-			<div class="sidebar-rail__group">
-				<button
-					type="button"
-					class="sidebar-rail__btn"
-					:title="messages.search"
-					:aria-label="messages.search"
-					@click="onSearch"
-				>
-					<BIcon name="o-search" :size="22" />
-				</button>
-				<SidebarCreateButton :state="state" :actions="actions" variant="rail" />
-			</div>
-			<div class="sidebar-rail__divider" aria-hidden="true"></div>
+			<template v-if="showTopGroup">
+				<div class="sidebar-rail__group">
+					<button
+						v-if="showSearch"
+						type="button"
+						class="sidebar-rail__btn"
+						:title="messages.search"
+						:aria-label="messages.search"
+						@click="onSearch"
+					>
+						<BIcon name="o-search" :size="22" />
+					</button>
+					<SidebarCreateButton :state="state" :actions="actions" variant="rail" />
+				</div>
+				<div class="sidebar-rail__divider" aria-hidden="true"></div>
+			</template>
 			<div class="sidebar-rail__group sidebar-rail__group--sections">
 				<template v-if="hasFavorites">
 					<button
@@ -2109,16 +2407,18 @@ this.BX.Note = this.BX.Note || {};
 					</button>
 					<div class="sidebar-rail__divider" aria-hidden="true"></div>
 				</template>
-				<button
-					type="button"
-					class="sidebar-rail__btn"
-					:title="messages.sharedWithMe"
-					:aria-label="messages.sharedWithMe"
-					@click="onShared"
-				>
-					<BIcon name="o-forward" :size="22" />
-				</button>
-				<div class="sidebar-rail__divider" aria-hidden="true"></div>
+				<template v-if="personalSectionsVisible">
+					<button
+						type="button"
+						class="sidebar-rail__btn"
+						:title="messages.sharedWithMe"
+						:aria-label="messages.sharedWithMe"
+						@click="onShared"
+					>
+						<BIcon name="o-forward" :size="22" />
+					</button>
+					<div class="sidebar-rail__divider" aria-hidden="true"></div>
+				</template>
 				<button
 					type="button"
 					class="sidebar-rail__btn"
@@ -2131,7 +2431,7 @@ this.BX.Note = this.BX.Note || {};
 			</div>
 			<!-- The archive stands with the recycle bin at the foot of the rail, the pair the expanded
 				 panel keeps right above its footer. -->
-			<div class="sidebar-rail__pinned">
+			<div v-if="personalSectionsVisible" class="sidebar-rail__pinned">
 				<button
 					type="button"
 					class="sidebar-rail__btn"
@@ -2159,6 +2459,28 @@ this.BX.Note = this.BX.Note || {};
 	`
 	};
 
+	// The import dialog is only ever reached through the footer button, so its bundle is fetched on
+	// demand instead of riding along with every note page. The promise lives in module scope on
+	// purpose: in component `data` Vue would wrap it in a reactive proxy.
+	let dialogPromise = null;
+	function ensureImportDialog() {
+		if (dialogPromise === null) {
+			// Drop a failed promise instead of caching it: a transient load failure must not
+			// disable import for the rest of the session.
+			dialogPromise = main_core.Runtime.loadExtension('note.import').then(exports => {
+				const dialogClass = exports?.ImportDialog;
+				if (!main_core.Type.isFunction(dialogClass)) {
+					throw new TypeError('note.import extension API is not available');
+				}
+				return dialogClass;
+			}).catch(error => {
+				dialogPromise = null;
+				throw error;
+			});
+		}
+		return dialogPromise;
+	}
+
 	const SidebarFooter = {
 		name: 'SidebarFooter',
 		components: {
@@ -2179,6 +2501,32 @@ this.BX.Note = this.BX.Note || {};
 			}
 		},
 		emits: ['toggle-collapsed'],
+		// Hidden in the public circuit: the mobile duplicates of "Archive" and "Recycle bin". Their desktop rows live in
+		// SidebarRoot; everything else in this footer is already gated by the permissions dictionary.
+		inject: {
+			isPublicMode: {
+				default: false
+			}
+		},
+		data() {
+			return {
+				// Fetching the extension takes a moment during which the button looks unanswered, and a
+				// second click there would stack a second dialog with a polling loop of its own.
+				importOpening: false,
+				// The bridge is announced after the first frame, so the switch is hidden by the
+				// subscription below rather than by the value read at the start.
+				insideMobileShell: note_ui_mobileBridge.NoteMobileBridgeContext.get()
+			};
+		},
+		created() {
+			this.unsubscribeBridge = note_ui_mobileBridge.NoteMobileBridgeContext.subscribe(event => {
+				this.insideMobileShell = event?.data?.declared === true;
+			});
+		},
+		beforeUnmount() {
+			this.unsubscribeBridge?.();
+			this.unsubscribeBridge = null;
+		},
 		computed: {
 			canEditGlobalPermissions() {
 				return Boolean(this.state?.permissions?.canEditGlobalPermissions);
@@ -2205,6 +2553,11 @@ this.BX.Note = this.BX.Note || {};
 				return this.isCollapsed ? 'chevron-right-l' : 'chevron-left-l';
 			},
 			hasThemeToggle() {
+				// Inside the shell of the app the theme belongs to the app: a switch of ours there would
+				// argue with it and write down a preference the reader never asked to change.
+				if (this.insideMobileShell) {
+					return false;
+				}
 				return main_core.Type.isPlainObject(this.themeActions) && main_core.Type.isFunction(this.themeActions.toggle);
 			},
 			isDarkTheme() {
@@ -2224,23 +2577,42 @@ this.BX.Note = this.BX.Note || {};
 			}
 		},
 		methods: {
-			openImportDialog() {
+			async openImportDialog() {
+				if (this.importOpening) {
+					return;
+				}
+				this.importOpening = true;
 				try {
-					if (!main_core.Type.isFunction(note_import.ImportDialog)) {
-						throw new TypeError('note.import extension API is not available');
-					}
-					const dialog = new note_import.ImportDialog({
+					const ImportDialog = await ensureImportDialog();
+					const dialog = new ImportDialog({
 						wikiImportEnabled: Boolean(this.state?.permissions?.canImportWiki),
-						onComplete: async () => {
+						landingImportEnabled: Boolean(this.state?.permissions?.canImportLanding),
+						onComplete: async collectionId => {
 							if (main_core.Type.isFunction(this.actions?.refreshCollections)) {
 								await this.actions.refreshCollections();
+							}
+							if (collectionId && main_core.Type.isFunction(this.actions?.navigateToWorkspace)) {
+								this.actions.navigateToWorkspace(collectionId);
 							}
 						}
 					});
 					dialog.show();
 				} catch (error) {
+					this.notifyImportFailure();
 					console.error('note.sidebar: failed to open import dialog', error);
+				} finally {
+					this.importOpening = false;
 				}
+			},
+			notifyImportFailure() {
+				const content = main_core.Loc.getMessage('NOTE_SIDEBAR_IMPORT_OPEN_FAILED') || '';
+				if (!content) {
+					return;
+				}
+				note_ui_notify.notifyError({
+					content,
+					position: 'top-right'
+				});
 			},
 			onToggleCollapsed() {
 				this.$emit('toggle-collapsed');
@@ -2272,7 +2644,7 @@ this.BX.Note = this.BX.Note || {};
 			<!-- On a phone these two are icons down here instead of full-width rows above: two rows of the
 					 panel is a lot of a screen that short, and the footer strip carries nothing else there. -->
 			<button
-				v-if="isMobile"
+				v-if="isMobile && !isPublicMode"
 				type="button"
 				class="sidebar-footer__btn"
 				:class="{ 'is-active': state.selectedArchiveView }"
@@ -2284,7 +2656,7 @@ this.BX.Note = this.BX.Note || {};
 				<BIcon class="sidebar-footer__icon" name="o-box-with-lid" :size="24" />
 			</button>
 			<button
-				v-if="isMobile"
+				v-if="isMobile && !isPublicMode"
 				type="button"
 				class="sidebar-footer__btn"
 				:class="{ 'is-active': state.selectedRecycleBinView }"
@@ -2345,6 +2717,19 @@ this.BX.Note = this.BX.Note || {};
 	`
 	};
 
+	const PAGE_SIZE$1 = 50;
+
+	// The two modes of the favorites section (STATE-01). Each one draws a list of its own.
+	const FAVORITES_MODE_FAVORITES = 'favorites';
+	const FAVORITES_MODE_NOTIFICATIONS = 'notifications';
+
+	// Debounce window for every re-read an access push asks for — collapses bursts of ACL updates on the
+	// same collection (or list-invalidations during a multi-step admin operation) and adds random jitter
+	// to desynchronise reconnecting clients. Shared by the readers of those pushes: the collection tree
+	// and the favorites block answer the same signals.
+	const REFRESH_DEBOUNCE_MIN_MS = 80;
+	const REFRESH_DEBOUNCE_JITTER_MS = 220;
+
 	function normalizeParentId(parentId) {
 		if (parentId === null || parentId === undefined || parentId === '') {
 			return null;
@@ -2352,7 +2737,7 @@ this.BX.Note = this.BX.Note || {};
 		const normalized = Number(parentId);
 		return Number.isFinite(normalized) ? normalized : null;
 	}
-	function keyOf(collectionId, parentId = null) {
+	function keyOf$1(collectionId, parentId = null) {
 		const normalizedCollectionId = Number(collectionId);
 		const normalizedParentId = normalizeParentId(parentId);
 		return `${normalizedCollectionId}:${normalizedParentId === null ? 'root' : normalizedParentId}`;
@@ -2399,7 +2784,66 @@ this.BX.Note = this.BX.Note || {};
 		return scope === '' ? key : `${scope}/${key}`;
 	}
 
-	// [DTO-01] One row of the favorites block. The row carries no URL - the address is built here,
+	// A row moved from the keyboard is rebuilt where it landed - and not once: the request, the local
+	// patch and the reload of the two branches each throw the element away and draw it anew. Every time
+	// the focus falls to the body, and the focus monitor of the platform puts it back where it was
+	// before the move, which is not where the row is now. So the row is taken back for as long as it is
+	// still being rebuilt, and the first thing the reader does themselves ends that.
+	const HOLD_MS = 2500;
+	function restoreRowFocus(selector) {
+		const deadline = performance.now() + HOLD_MS;
+		let stopped = false;
+		const stop = () => {
+			stopped = true;
+			main_core.Event.unbind(document, 'keydown', stop, true);
+			main_core.Event.unbind(document, 'pointerdown', stop, true);
+		};
+		main_core.Event.bind(document, 'keydown', stop, true);
+		main_core.Event.bind(document, 'pointerdown', stop, true);
+		const seek = () => {
+			if (stopped) {
+				return;
+			}
+			const link = document.querySelector(selector);
+			if (link && document.activeElement !== link) {
+				link.focus();
+			}
+			if (performance.now() >= deadline) {
+				stop();
+				return;
+			}
+			requestAnimationFrame(seek);
+		};
+		seek();
+	}
+
+	// Two presses of the move shortcut within a third of a second used to give one move and two words
+	// about it: the second press was planned against the tree the first one had not changed yet, both
+	// asked for the same place, and the reader heard a move that never happened. So the moves go one
+	// after another - the next one starts on the tree the previous one left behind.
+	let chain = Promise.resolve();
+	function queueMove(task) {
+		const done = chain.then(task, task);
+		chain = done.catch(() => {});
+		return done;
+	}
+
+	// The order of the block is the reader's own, and until now it could only be changed by dragging.
+	const MOVE_BY_KEY = Object.freeze({
+		ArrowUp: KeyboardMove.UP,
+		ArrowDown: KeyboardMove.DOWN
+	});
+	const MOVE_SHORTCUTS = 'Control+Shift+ArrowUp Control+Shift+ArrowDown';
+
+	// What a branch row with no record of its own reads as - see nestedNotifyState.
+	const NESTED_NOTIFY_EMPTY = Object.freeze({
+		subscribed: false,
+		mode: null,
+		muted: false,
+		inherited: false
+	});
+
+	// One row of the favorites block. The row carries no URL - the address is built here,
 	// exactly as it is for every other tree row. A row with nested documents opens into its branch: the
 	// branch is read from the namespace the server named in expandVia, and drawn by the tree's own row
 	// component so nested rows behave like tree rows, stars included.
@@ -2452,12 +2896,17 @@ this.BX.Note = this.BX.Note || {};
 		inject: {
 			noteScheduleTreeMetrics: {
 				default: null
+			},
+			// The base of the addresses of the circuit the shell runs in; the combat one by
+			// default, so nothing changes where no base is provided.
+			noteRouterBase: {
+				default: '/note/'
 			}
 		},
 		// The same pair of hooks a tree row keeps, and for the same reason: the title is capped against the
 		// visible right edge by a measure pass in the sidebar root, and only the row knows when it appeared
 		// or when its controls changed width. Rows of the block change without the root re-rendering - a
-		// page loaded, the filter switched - and an uncapped title runs on under the star.
+		// page loaded, the mode switched - and an uncapped title runs on under the star.
 		mounted() {
 			this.noteScheduleTreeMetrics?.();
 		},
@@ -2471,17 +2920,31 @@ this.BX.Note = this.BX.Note || {};
 			isCollection() {
 				return this.item.entityType === 'collection';
 			},
+			// Which of the two lists this row stands in (STATE-01). The rows are the same component in both,
+			// and what the mode changes is what the row may be DONE to: the notifications list carries no
+			// membership of the favorites and no order of its own.
+			isNotificationsMode() {
+				return this.state.favorites.mode === FAVORITES_MODE_NOTIFICATIONS;
+			},
 			href() {
 				const id = Number(this.item?.entityId);
 				if (!Number.isFinite(id) || id <= 0) {
 					return '';
 				}
-				return this.isCollection ? `/note/workspace/${id}/` : `/note/document/${id}/`;
+				return this.isCollection ? `${this.noteRouterBase}workspace/${id}/` : `${this.noteRouterBase}document/${id}/`;
 			},
-			// [DTO-02] "Notifications actually arrive" - a direct subscription or coverage from above,
-			// and not muted.
+			// Scope the row's subscription is written in: the map of shipped modes is read per scope, and
+			// a knowledge base and a document are two different scopes of it.
+			notifyScope() {
+				return this.isCollection ? note_ui_documentHistory.SUBSCRIPTION_SCOPE_COLLECTION : note_ui_documentHistory.SUBSCRIPTION_SCOPE_DOCUMENT;
+			},
+			// MODES-01 / Q-1: a direct row in a shipped mode, and only that. A row of a mode outside the
+			// shipping delivers nothing, so reading it as on would promise notifications that never arrive -
+			// it reads as off instead, and one press rewrites it into the shipped mode (set() upserts).
+			// Derived from the row's own fields rather than taken from the DTO's `notified`, which the
+			// server now answers by this very rule: a page cached before the rule changed still draws right.
 			isNotified() {
-				return this.item?.notify?.notified === true;
+				return this.item?.notify?.subscribed === true && note_ui_documentHistory.isShippedSubscriptionMode(this.notifyScope, this.item?.notify?.mode);
 			},
 			notifyLabel() {
 				if (this.isMuted) {
@@ -2489,22 +2952,32 @@ this.BX.Note = this.BX.Note || {};
 				}
 				return this.isNotified ? this.messages.notifyOff : this.messages.notifyOn;
 			},
+			// Coverage from above is a state of the row only while `muted` is shipped: the inherited and muted
+			// layouts of the control exist to suppress that coverage, and coverage nothing can suppress has
+			// nothing to offer. Read from the map, like the gate of the nested rows and the one of the bell of
+			// the activity line, so returning `muted` to the shipping brings the state back by itself - same
+			// rule and same terms as SubscriptionBellComponent.isCovered.
+			isCovered() {
+				return this.item?.notify?.inherited === true && note_ui_documentHistory.isShippedSubscriptionMode(this.notifyScope, note_ui_documentHistory.SUBSCRIPTION_MODE_MUTED);
+			},
 			// Only while there is coverage to suppress: the negative row survives the covering subscription
-			// being switched off, and on its own it mutes nothing (same rule in SubscriptionBellView).
+			// being switched off, and on its own it mutes nothing (same rule in SubscriptionBellView), so a
+			// mute outside the shipping reads as plain "off" instead of drawing a third state `aria-pressed`
+			// has no way to tell apart.
 			isMuted() {
-				return this.item?.notify?.muted === true && this.item?.notify?.inherited === true;
+				return this.item?.notify?.muted === true && this.isCovered;
 			},
 			// Room the title leaves before the visible right edge, by the same rule the tree rows follow: the
 			// star of a block row never hides, and a bell with something to say stays next to it. A bell that
 			// only shows under the pointer gets nothing - it may cover the tail of the title.
 			nameReserve() {
+				// Q-2: the previous rule without the `muted` term, and only where a bell is offered at all -
+				// a row that carries none holds no room for one. A row of the notifications mode holds no star
+				// either (AC-015), so it leaves the room a plain row does.
 				return rowNameReserve({
-					isFavorite: true,
-					hasBell: this.notificationsEnabled && (this.isNotified || this.isMuted)
+					isFavorite: this.isFavoriteRow,
+					hasBell: this.hasNotifyBell && this.isNotified
 				});
-			},
-			notificationsEnabled() {
-				return this.state.notificationsEnabled === true;
 			},
 			notifyIcon() {
 				if (this.isMuted) {
@@ -2512,15 +2985,53 @@ this.BX.Note = this.BX.Note || {};
 				}
 				return this.isNotified ? ui_iconSet_api_vue.Solid.NOTIFICATION : ui_iconSet_api_vue.Outline.NOTIFICATION;
 			},
-			// [P4.T1] A row with nested documents has a depth to choose, so its bell opens the popover of
+			// The star of the row. A row of the favorites list is in it by construction; a row of the
+			// notifications list may or may not be, and the answer is the index every list and the tree
+			// share (fed from `isFavorite` of DTO-01, so a page nobody loaded cannot make it read false).
+			isFavoriteRow() {
+				return !this.isNotificationsMode || this.state.favorites.isFavorite(this.item.entityType, Number(this.item.entityId));
+			},
+			// Bootstrap flag off the sidebar root state - with the notifications option off the block has
+			// no bells at all, neither on its rows nor inside their branches.
+			notificationsEnabled() {
+				return this.state.notificationsEnabled === true;
+			},
+			// MODES-01: a bell is offered only where the shipping has a mode to write and the option
+			// leaves the feature on. An article is followed with `self`, so its row carries one; a
+			// knowledge base is subscribed with `all` alone and `all` is not shipped, so its row carries
+			// no bell whatever the option says. Read from the policy, so widening the shipping brings the
+			// bell back without touching this component.
+			hasNotifyBell() {
+				return note_ui_documentHistory.hasSubscriptionSurface(this.notifyScope, this.notificationsEnabled);
+			},
+			// A row with nested documents has a depth to choose, so its bell opens the popover of
 			// the editor. Everything else - a document with nothing under it, a knowledge base - is one press.
+			// A depth is a `subtree` row, and while that mode is not shipped there is nothing to choose: the
+			// row takes the plain toggle form the block already has.
 			hasNotifyDepth() {
-				return !this.isCollection && this.item?.hasChildren === true;
+				return !this.isCollection && this.item?.hasChildren === true && note_ui_documentHistory.isShippedSubscriptionMode(note_ui_documentHistory.SUBSCRIPTION_SCOPE_DOCUMENT, note_ui_documentHistory.SUBSCRIPTION_MODE_SUBTREE);
+			},
+			// The state surface the control draws from. The control is presentational and normalizes nothing
+			// itself, so both of its hosts owe it the same shape, already brought to the shipped modes: this
+			// is SubscriptionBellComponent.bellState written over the DTO of the row instead of over the
+			// component's own fields. Handing the raw `notify` over instead would let a row of an unshipped
+			// mode light the bell up here while the activity line reads the very same row as off.
+			bellState() {
+				const notify = this.item?.notify ?? null;
+				const inherited = notify?.inherited === true;
+				return {
+					mode: this.isNotified ? String(notify?.mode || '') : null,
+					subscribed: this.isNotified,
+					muted: this.isMuted,
+					inherited: this.isCovered,
+					inheritedSource: inherited ? String(notify?.inheritedSource || '') : null,
+					inheritedTitle: inherited ? String(notify?.inheritedTitle || '') : ''
+				};
 			},
 			isNotifySaving() {
 				return this.state.favorites.isNotifyPending(this.item.entityType, Number(this.item.entityId));
 			},
-			// [DTO-01] hasChildren is the whole answer about the chevron of a document; a branch already read
+			// hasChildren is the whole answer about the chevron of a document; a branch already read
 			// keeps it after the last child left, so the row can still be closed. A knowledge base carries its
 			// chevron whether it holds anything or not - the row it has in the knowledge-bases block does, and
 			// one base is not to be drawn two ways in one panel.
@@ -2543,7 +3054,7 @@ this.BX.Note = this.BX.Note || {};
 			branchExpandedDocs() {
 				return this.state.favorites.expandedDocsByRow[this.rowScope] ?? {};
 			},
-			// [DTO-01] expandVia: a document seen only through a personal grant lives in the accessible-tree
+			// expandVia: a document seen only through a personal grant lives in the accessible-tree
 			// namespace, and the regular branch action would turn its owner down.
 			isSharedBranch() {
 				return !this.isCollection && this.item?.expandVia === 'accessibleTree';
@@ -2575,12 +3086,14 @@ this.BX.Note = this.BX.Note || {};
 			sentinelParentId() {
 				return this.branchParentId === null ? 'root' : String(this.branchParentId);
 			},
-			// [P3] Order is a property of the whole list, and under the notification filter part of it is
-			// not on screen: a gap between two visible rows would mean something else once the filter is
-			// off. So the block is reordered only when all of it is shown (ADR section 9).
+			// Order is a property of the favorites list alone: the subscriptions list keeps none, so there is
+			// nothing for its rows to be reordered against.
 			canDrag() {
 				// A row the server has not named yet has no id to reorder by: the order is written in row ids.
-				return this.state.favorites.onlyNotified !== true && this.item?.isProvisional !== true;
+				return !this.isNotificationsMode && this.item?.isProvisional !== true;
+			},
+			moveShortcuts() {
+				return this.canDrag ? MOVE_SHORTCUTS : null;
 			},
 			isDragSource() {
 				const dragItem = this.state.favorites.dragItem;
@@ -2623,6 +3136,38 @@ this.BX.Note = this.BX.Note || {};
 			hasNextBranchChildren(collectionId, parentId) {
 				return this.isSharedBranch ? this.state.hasNextSharedChildren(collectionId, parentId) : this.state.hasNextChildren(collectionId, parentId);
 			},
+			async onMoveKeyDown(event) {
+				if (!this.canDrag || !event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey) {
+					return;
+				}
+				const direction = MOVE_BY_KEY[event.key] ?? null;
+				if (direction === null) {
+					return;
+				}
+				event.preventDefault();
+
+				// A held key would queue a move per repeat, and the row would keep travelling long after
+				// the hand let go.
+				if (event.repeat) {
+					return;
+				}
+				await queueMove(async () => {
+					const result = await this.actions.moveFavoriteByKeyboard(this.state.favorites.items, this.item, direction);
+					await this.$nextTick();
+					this.restoreMovedRowFocus();
+					ui_a11y.LiveAnnouncer.announce(this.moveAnnouncement(result), 'assertive');
+				});
+			},
+			moveAnnouncement(result) {
+				if (result === null) {
+					return this.messages.keyboardMoveEdge;
+				}
+				const phrase = result.direction === KeyboardMove.UP ? this.messages.keyboardFavoriteMovedUp : this.messages.keyboardFavoriteMovedDown;
+				return String(phrase).replace('#TITLE#', String(this.item.title ?? ''));
+			},
+			restoreMovedRowFocus() {
+				restoreRowFocus(`[data-favorite-row-id="${Number(this.item.id)}"] .favorite-row__title`);
+			},
 			onOpen(event) {
 				// Modifier keys, middle and right click stay native - same rule as tree rows.
 				if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
@@ -2638,10 +3183,20 @@ this.BX.Note = this.BX.Note || {};
 				}
 				this.actions.startFavoriteDrag(this.item, event);
 			},
-			onRemove() {
+			onToggleFavorite() {
 				void this.actions.toggleFavorite({
 					entityType: this.item.entityType,
 					entityId: Number(this.item.entityId)
+				},
+				// What the row already knows about the article, so the favorites list draws it at once
+				// instead of after a read - the same hint a tree row hands over, and the row of either
+				// list carries every field of it (DTO-01).
+				{
+					title: String(this.item.title ?? ''),
+					collectionId: Number(this.item.collectionId),
+					parentId: this.item.parentId ?? null,
+					hasChildren: this.item.hasChildren === true,
+					expandVia: this.item.expandVia
 				});
 			},
 			notifyTarget() {
@@ -2659,15 +3214,22 @@ this.BX.Note = this.BX.Note || {};
 			onClearNotify() {
 				void this.actions.clearFavoriteNotify(this.notifyTarget());
 			},
-			// [AC-045] A document of the branch keeps only what it is allowed to do there: mute what
+			// A document of the branch keeps only what it is allowed to do there: mute what
 			// reaches it and lift that mute. The depth of the subscription above it is not its to change.
 			nestedNotifyState(doc) {
-				if (!this.notificationsEnabled) {
-					// The only source of a bell for a row of the branch: no state, no bell, no room held
-					// for one. Nothing else in tree-node has to know about the flag.
+				// The only source of a bell for a row of the branch: no state, no bell, no room held for one.
+				// Nothing else in tree-node has to know about the gate. Since the split a nested article takes
+				// a subscription of its own (`self`, shipped) rather than only a `muted` override of coverage
+				// from above, so the question is the same one the rows of the block and the activity line ask:
+				// does a subscription surface exist here at all.
+				if (!note_ui_documentHistory.hasSubscriptionSurface(note_ui_documentHistory.SUBSCRIPTION_SCOPE_DOCUMENT, this.notificationsEnabled)) {
 					return null;
 				}
-				return this.state.favorites.notifyOf('document', Number(doc?.id));
+
+				// A branch row the block knows nothing about is not "no bell" but "not subscribed": the whole
+				// point of the split is that an article outside the list can be followed. The empty state is a
+				// shared frozen object, so a row that stays unsubscribed keeps returning the same one.
+				return this.state.favorites.notifyOf('document', Number(doc?.id)) ?? NESTED_NOTIFY_EMPTY;
 			},
 			onToggleNestedNotify(doc) {
 				void this.actions.toggleFavoriteNotify({
@@ -2695,7 +3257,7 @@ this.BX.Note = this.BX.Note || {};
 			onToggleNested(doc) {
 				void this.actions.toggleFavoriteExpanded(this.nestedTarget(doc));
 			},
-			// [ERR-005] Read and written under one key: the branch of a nested row fails in this row's scope.
+			// Read and written under one key: the branch of a nested row fails in this row's scope.
 			nestedBranchError(doc) {
 				return this.state.favorites.branchError('document', Number(doc?.id), this.rowScope);
 			},
@@ -2713,8 +3275,17 @@ this.BX.Note = this.BX.Note || {};
 				this.actions.prefetchDocumentChildren(doc);
 			}
 		},
+		// data-favorite-key: the key of the object the row stands for, carried by the holder rather than by
+		// the row itself - a control inside the branch opened under it belongs to this row as much as its own
+		// bell does, and the section reads the key off whatever holds the focus when a row leaves the list.
+		// The template holds one root element and no comment above it: a row is a child of a TransitionGroup,
+		// which takes single elements only.
 		template: `
-		<div class="favorite-item" :class="{ 'is-favorite-drop-after': isDropAfterExpanded }">
+		<div
+			class="favorite-item"
+			:class="{ 'is-favorite-drop-after': isDropAfterExpanded }"
+			:data-favorite-key="rowScope"
+		>
 			<div
 				class="favorite-row"
 				:class="[{ 'is-active': isActive, 'is-drag-source': isDragSource }, dropClass]"
@@ -2751,8 +3322,11 @@ this.BX.Note = this.BX.Note || {};
 					:data-kb-name="nameReserve"
 					:href="href"
 					:title="item.title"
+					:aria-keyshortcuts="moveShortcuts"
 					draggable="false"
+					data-testid="note-sidebar-favorite-title"
 					@click="onOpen($event)"
+					@keydown="onMoveKeyDown"
 				>{{ item.title }}</a>
 				<!-- The same holder the tree rows use, so both are pinned to the visible right edge of the
 						 one scroll area they share. In the flow they were pinned to the edge of the content
@@ -2760,13 +3334,14 @@ this.BX.Note = this.BX.Note || {};
 						 block scroll sideways. -->
 				<span class="tree-actions-anchor">
 				<span class="favorite-row__actions">
-					<!-- [P4.T1] Depth to choose - the popover of the editor, one and the same control.
+					<!-- Depth to choose - the popover of the editor, one and the same control.
 							 Nothing to choose - one press. -->
 					<SubscriptionBellView
-						v-if="notificationsEnabled && hasNotifyDepth"
-						:state="item.notify"
+						v-if="hasNotifyBell && hasNotifyDepth"
+						:state="bellState"
 						:is-saving="isNotifySaving"
 						:messages="messages.notifyPopover"
+						test-id="note-sidebar-favorite-notify"
 						trigger-class="favorite-row__btn favorite-row__btn--notify"
 						active-class="is-on"
 						muted-class="is-muted"
@@ -2779,26 +3354,33 @@ this.BX.Note = this.BX.Note || {};
 						@resume="onClearNotify"
 					/>
 					<button
-						v-else-if="notificationsEnabled"
+						v-else-if="hasNotifyBell"
 						type="button"
 						class="favorite-row__btn favorite-row__btn--notify"
 						:class="{ 'is-on': isNotified, 'is-muted': isMuted }"
 						:title="notifyLabel"
 						:aria-label="messages.notifyState"
 						:aria-pressed="isNotified.toString()"
+						data-testid="note-sidebar-favorite-notify"
 						@click.stop="onToggleNotify"
 					>
 						<BIcon :name="notifyIcon" :size="16" />
 					</button>
+					<!-- Both facts about the article are managed from the row, in either mode: they are
+							 independent since the split, and a row of the notifications list that could not be
+							 starred was the old coupling left in the interface. The nested rows of the branch
+							 have always offered both. -->
 					<button
 						type="button"
 						class="favorite-row__btn favorite-row__btn--favorite"
-						:title="messages.favoriteOff"
+						:class="{ 'is-on': isFavoriteRow }"
+						:title="isFavoriteRow ? messages.favoriteOff : messages.favoriteOn"
 						:aria-label="messages.favoriteState"
-						aria-pressed="true"
-						@click.stop="onRemove"
+						:aria-pressed="isFavoriteRow.toString()"
+						data-testid="note-sidebar-favorite-star"
+						@click.stop="onToggleFavorite"
 					>
-						<BIcon :name="Solid.FAVORITE" :size="16" />
+						<BIcon :name="isFavoriteRow ? Solid.FAVORITE : Outline.FAVORITE" :size="16" />
 					</button>
 				</span>
 				</span>
@@ -2848,11 +3430,11 @@ this.BX.Note = this.BX.Note || {};
 						aria-hidden="true"
 					/>
 				</ul>
-				<!-- [ERR-005] The failure of one branch stays in its own row. An empty branch is not a
+				<!-- The failure of one branch stays in its own row. An empty branch is not a
 						 failure: personal grants can leave a branch with nothing visible in it. -->
 				<div v-if="branchError !== null" class="favorites-empty">
 					{{ branchError }}
-					<button type="button" class="favorites-retry" @click="onRetryBranch">
+					<button type="button" class="favorites-retry" data-testid="note-sidebar-favorite-branch-retry" @click="onRetryBranch">
 						{{ messages.favoritesRetry }}
 					</button>
 				</div>
@@ -2870,8 +3452,19 @@ this.BX.Note = this.BX.Note || {};
 	const ROW_TRANSITION = 'favorite-row';
 	const ROW_TRANSITION_INSTANT = 'favorite-row-instant';
 
+	// Keys of a list of rows, in the order the model holds them - the order a row leaving picks its
+	// neighbour from. One key per object, the same one the rows are drawn under.
+	function rowKeys(rows) {
+		return (Array.isArray(rows) ? rows : []).map(row => favoriteKey(row.entityType, Number(row.entityId)));
+	}
+
 	// A page: the rows that were there stand where they stood and more follow them. Anything else - a row
-	// starred, a row gone, the filter answered - reaches the head of the list or takes something out of it.
+	// starred, a row gone, a mode switched - reaches the head of the list or takes something out of it.
+	// The key a row is drawn under, and the only handle on a row the component has once the group reports
+	// it out.
+	function rowKey(item) {
+		return `${String(item?.entityType ?? '')}:${String(item?.entityId ?? '')}`;
+	}
 	function isAppend(previous, next) {
 		const before = Array.isArray(previous) ? previous : [];
 		const after = Array.isArray(next) ? next : [];
@@ -2885,7 +3478,8 @@ this.BX.Note = this.BX.Note || {};
 		components: {
 			BIcon: ui_iconSet_api_vue.BIcon,
 			ExpandTransition,
-			FavoriteRow
+			FavoriteRow,
+			SidebarLoader
 		},
 		props: {
 			state: {
@@ -2935,8 +3529,15 @@ this.BX.Note = this.BX.Note || {};
 		data() {
 			return {
 				rowTransition: ROW_TRANSITION,
+				// A mode switch whose list is not read yet: the block holds the height it had until the page
+				// lands. See onSelectMode.
+				modeSwitchPending: false,
+				// The press of a mode, and how many rows of the mode being left are still to be reported out
+				// of the group because of it. See onRowLeft.
+				modeSwitchPress: false,
+				modeSwitchLeaves: 0,
 				scrollRaf: 0,
-				// [P4.T1] The depth popover of a row is teleported out of the panel (which clips it and
+				// The depth popover of a row is teleported out of the panel (which clips it and
 				// stands in the way of viewport positioning), so it no longer inherits the design-system
 				// context of the application - the block carries the class for it, one subscription for
 				// every row instead of one per row.
@@ -2959,8 +3560,10 @@ this.BX.Note = this.BX.Note || {};
 		computed: {
 			Outline: () => ui_iconSet_api_vue.Outline,
 			Solid: () => ui_iconSet_api_vue.Solid,
+			// One section, two modes, two lists: the rows on screen are those of the mode that is on, and the
+			// other list keeps its own rows, its own paging and its own error while it waits its turn.
 			items() {
-				return this.state.favorites.items;
+				return this.isNotificationsMode ? this.state.favorites.subscriptions : this.state.favorites.items;
 			},
 			// The row's depth popover is teleported to <body>, so it escapes the panel's stacking context.
 			// Alongside the design-system context it carries a marker class that lets sidebar.css lift it
@@ -2973,21 +3576,72 @@ this.BX.Note = this.BX.Note || {};
 			isExpanded() {
 				return this.state.favorites.sectionExpanded;
 			},
-			notifyFilter() {
-				return this.state.favorites.onlyNotified;
+			mode() {
+				return this.state.favorites.mode;
 			},
-			// Hiding the filter cannot strand the list in a filtered state: onlyNotified is held in the
-			// store for the life of the page, so the next load starts unfiltered.
+			isNotificationsMode() {
+				return this.mode === FAVORITES_MODE_NOTIFICATIONS;
+			},
+			// Bootstrap flag off the sidebar root state - the same value the rows of the block read.
 			notificationsEnabled() {
 				return this.state.notificationsEnabled === true;
 			},
+			// The second mode lists what delivery reaches, and only an article followed with `self` is such
+			// a row today - and only while the notifications option is on. Deliberately not narrowed by
+			// `hasSubscriptions`: someone who follows nothing yet has to be able to get there and see the
+			// empty state, or the mode is out of reach exactly when it is first wanted.
+			hasModeSwitch() {
+				return note_ui_documentHistory.hasSubscriptionSurface(note_ui_documentHistory.SUBSCRIPTION_SCOPE_DOCUMENT, this.notificationsEnabled);
+			},
+			// Icon over label: the header already carries a glyph and the section title, and the panel is
+			// 280px wide at its narrowest. The label of each mode is its accessible name instead.
+			modes() {
+				return [{
+					id: FAVORITES_MODE_FAVORITES,
+					label: this.messages.favoritesModeFavorites,
+					testId: 'note-sidebar-favorites-mode-favorites',
+					icon: this.isNotificationsMode ? ui_iconSet_api_vue.Outline.FAVORITE : ui_iconSet_api_vue.Solid.FAVORITE
+				}, {
+					id: FAVORITES_MODE_NOTIFICATIONS,
+					label: this.messages.favoritesModeNotifications,
+					testId: 'note-sidebar-favorites-mode-notifications',
+					icon: this.isNotificationsMode ? ui_iconSet_api_vue.Solid.NOTIFICATION : ui_iconSet_api_vue.Outline.NOTIFICATION
+				}];
+			},
+			// AC-017: the empty notifications list speaks of subscriptions, not of the favorites. The
+			// favorites list is empty on screen only while the section is held there by something else (a
+			// subscription the user has, or the mode they have just switched away from).
+			emptyMessage() {
+				return this.isNotificationsMode ? this.messages.subscriptionsEmpty : this.messages.favoritesEmpty;
+			},
 			loadError() {
-				return this.state.favorites.error;
+				return this.isNotificationsMode ? this.state.favorites.subscriptionsError : this.state.favorites.error;
+			},
+			hasNextPage() {
+				return this.isNotificationsMode ? this.state.favorites.subscriptionsHasNextPage : this.state.favorites.hasNextPage;
+			},
+			isLoadingPage() {
+				return this.isNotificationsMode ? this.state.favorites.subscriptionsLoading : this.state.favorites.isLoading;
+			},
+			// Whether the list of the mode on screen has been read at all. One property for both modes, so
+			// the empty notice below is written once: each mode answers for its own list.
+			isListLoaded() {
+				return this.isNotificationsMode ? this.state.favorites.subscriptionsLoaded : this.state.favorites.isLoaded;
+			},
+			// "Nothing here" is an answer, and an answer is only given once the list of the mode has been
+			// read: the first entry into the notifications mode has its page on the wire, and the notice
+			// would say the user follows nothing while the rows they follow are on their way.
+			showsEmptyState() {
+				return this.loadError === null && this.isListLoaded && !this.isLoadingPage && this.items.length === 0;
+			},
+			// What stands there instead, the way every other section of the panel shows a list it is still
+			// reading. A page appended to rows already on screen is not announced: the rows are the answer.
+			showsLoader() {
+				return this.loadError === null && this.isLoadingPage && this.items.length === 0;
 			},
 			// The mockup has no empty favorites block: with nothing starred the section is not there.
 			// "Nothing starred" means a page the server confirmed empty, not a page still on its way -
-			// otherwise the block would blink on every load. A block emptied by the filter stays: the
-			// filter has to remain reachable. A failed load stays too, to show its own error.
+			// otherwise the block would blink on every load. A failed load stays, to show its own error.
 			isVisible() {
 				if (this.loadError !== null) {
 					return true;
@@ -2996,37 +3650,46 @@ this.BX.Note = this.BX.Note || {};
 					return false;
 				}
 
-				// A filter switch flips the flag at once, its page arrives a request later: until then the
-				// rows on screen still answer the PREVIOUS filter. Turning the filter off while it held
-				// nothing would read as "empty and unfiltered" and collapse the whole block under the
-				// pointer that is still on its button, so that one read keeps the block on screen - and only
-				// that one. The composition of the block is re-read after every access push as well, and an
-				// empty block held up by those appeared and went away again on every collection created,
-				// archived or deleted.
-				return this.items.length > 0 || this.notifyFilter || this.state.favorites.isFilterReloading;
+				// Someone who follows articles but has starred none still needs the section: it is the only
+				// way into the notifications mode (DTO-02). And once that mode is on, an empty list must not
+				// take the section away under the pointer that has just switched to it.
+				return this.state.favorites.items.length > 0 || this.isNotificationsMode || this.state.favorites.hasSubscriptions;
 			},
 			// What the disclosure of the header points aria-controls at. One favorites block to a panel and one
 			// panel to a page, so the id is a constant rather than a per-instance counter.
 			listId() {
 				return 'note-sidebar-favorites-list';
-			},
-			filterLabel() {
-				return this.notifyFilter ? this.messages.favoritesShowAll : this.messages.favoritesShowNotified;
-			},
-			// Tinted while the filter is off, filled once it is on - the mockup's secondary button.
-			filterClass() {
-				const style = this.notifyFilter ? '--style-filled' : '--style-tinted';
-				return `favorites-filter ui-btn --air --with-icon ui-btn-xs ${style} ui-btn-collapsed`;
 			}
 		},
 		watch: {
-			// Every composition of the block arrives in one render - a filter switch, a page, a row starred
+			// The freeze of the share ends where it was taken for: the first page of the mode just switched to
+			// is in, and the block has a composition to land on. Published a tick later, so the pass runs with
+			// the attribute already off the box - the rows arriving have marked the motion by then, and the
+			// block travels to its new height once instead of twice.
+			isLoadingPage(loading) {
+				if (loading || !this.modeSwitchPending) {
+					return;
+				}
+				this.modeSwitchPending = false;
+				void this.$nextTick(() => {
+					this.noteRefreshSectionFloors?.();
+				});
+			},
+			// Every composition of the block arrives in one render - a mode switch, a page, a row starred
 			// elsewhere. The scheduled pass publishes the share a frame later, and in that frame the new rows
 			// stood inside the box the previous composition was given: clipped, then stepped to their own
 			// height. `flush: 'post'` puts this after the rows are in the DOM and before the frame is painted,
 			// so the box is at the content in the same frame the content changes - and nothing is animated
 			// about it, which is what makes the filter answer the press instead of playing something first.
-			items: {
+			items: [{
+				// Before the DOM is patched, so the row that is leaving - and the control inside it holding
+				// the focus - is still there to be read. See moveFocusOutOfLeavingRow.
+				flush: 'pre',
+				handler(next, previous) {
+					this.moveFocusOutOfLeavingRow(next, previous);
+					this.countRowsLeavingWithTheMode(next, previous);
+				}
+			}, {
 				flush: 'post',
 				handler(next, previous) {
 					// A row joins or leaves at its full height in one frame, and everything below the block - the
@@ -3035,7 +3698,7 @@ this.BX.Note = this.BX.Note || {};
 					// panel moves in. Two changes are left abrupt on purpose. A page appended to the tail arrives
 					// while the reader is scrolling the list, and the glide would take the thumb from under the
 					// pointer doing the scrolling (it is hidden for the length of a section's motion). And the
-					// filter answers the press it was given, in the frame of the press.
+					// mode switch answers the press it was given, in the frame of the press.
 					// Every row stands the same height, so the block asks for a different one only when it holds a
 					// different number of rows. The answer to a press replacing the row it drew provisionally is
 					// the same composition over again, and marking that would take the thumb away for nothing.
@@ -3045,17 +3708,93 @@ this.BX.Note = this.BX.Note || {};
 					}
 					this.noteRefreshSectionFloors?.();
 				}
-			}
+			}]
 		},
 		methods: {
 			// After the leave transition, so the composition measured no longer counts the row that left: it
 			// stays in flow for the length of its fade on purpose.
 			onRowLeft() {
-				// The row held its place for the length of its fade, so the height the block loses is lost here,
-				// a fade later - by which time the mark the removal itself set has run out. Marked again, or the
-				// panel would glide the row away and then drop everything below it in one frame.
-				markSectionMotion(document.querySelector('.sidebar'));
+				// Rows of the mode being left go without a fade and without a glide: the switch answers the
+				// press it was given. The group reports their leave all the same, and marking it here was the
+				// one path that put the panel in motion for a press meant to be abrupt.
+				if (this.modeSwitchLeaves > 0) {
+					this.modeSwitchLeaves -= 1;
+				} else {
+					// The row held its place for the length of its fade, so the height the block loses is lost
+					// here, a fade later - by which time the mark the removal itself set has run out. Marked
+					// again, or the panel would glide the row away and then drop everything below it in one frame.
+					markSectionMotion(document.querySelector('.sidebar'));
+				}
 				this.noteScheduleTreeMetrics?.();
+			},
+			// Rows of the mode being left go without a fade and without a glide: the switch answers the press
+			// it was given. The group reports each of them a frame or two later, and by then nothing on the
+			// component still says which press they belong to - so they are counted here, in the one place
+			// that holds both compositions, and counted off again as they are reported.
+			// A row of both lists at once - an article starred and followed - keeps its key across the switch
+			// and never leaves, which is why this counts keys rather than rows.
+			// One spelling of the key for the template and for the count above.
+			rowKeyOf(item) {
+				return rowKey(item);
+			},
+			countRowsLeavingWithTheMode(next, previous) {
+				if (!this.modeSwitchPress) {
+					return;
+				}
+				this.modeSwitchPress = false;
+				const staying = new Set((Array.isArray(next) ? next : []).map(item => rowKey(item)));
+				this.modeSwitchLeaves = (Array.isArray(previous) ? previous : []).filter(item => !staying.has(rowKey(item))).length;
+			},
+			// The press that takes a row out of the list stands on that row's own bell (AC-008), so the row
+			// going away takes the focus to <body> with it. Run from a pre-flush watcher: the rows on screen
+			// are still the previous ones, while the order a neighbour is picked from is the model's - the
+			// list is free to have been redrawn since the press, and the removal itself only follows the
+			// server's answer. Next row, the previous one for a row that was last, the list itself for a list
+			// with nothing left.
+			moveFocusOutOfLeavingRow(next, previous) {
+				const list = this.$refs.list;
+				if (!(list instanceof HTMLElement)) {
+					return;
+				}
+				const active = ui_a11y.FocusNavigator.getActiveElement(list);
+				if (active === null || !list.contains(active)) {
+					return;
+				}
+				const leaving = active.closest('[data-favorite-key]');
+				if (!(leaving instanceof HTMLElement)) {
+					return;
+				}
+				const kept = new Set(rowKeys(next));
+				const key = leaving.dataset.favoriteKey;
+				if (kept.has(key)) {
+					return;
+				}
+				const order = rowKeys(previous);
+				const index = order.indexOf(key);
+				if (index < 0) {
+					return;
+				}
+				const neighbour = order.slice(index + 1).find(row => kept.has(row)) ?? order.slice(0, index).reverse().find(row => kept.has(row)) ?? null;
+				this.focusRowNeighbour(list, neighbour, active);
+			},
+			// The same control of the neighbouring row, so what changes is the place in the list and not what
+			// the keyboard is standing on. A row that carries no such control is entered at its first one.
+			focusRowNeighbour(list, neighbour, active) {
+				const row = neighbour === null ? null : list.querySelector(`[data-favorite-key="${CSS.escape(neighbour)}"]`);
+				if (!(row instanceof HTMLElement)) {
+					ui_a11y.FocusNavigator.focusContainer(list, {
+						preventScroll: true
+					});
+					return;
+				}
+				const testId = active.dataset.testid;
+				const sameControl = testId ? row.querySelector(`[data-testid="${CSS.escape(testId)}"]`) : null;
+				const focused = sameControl instanceof HTMLElement ? ui_a11y.FocusNavigator.focusTarget(sameControl) : ui_a11y.FocusNavigator.focusFirst(row);
+				if (focused === null) {
+					ui_a11y.FocusNavigator.focusContainer(list, {
+						preventScroll: true
+					});
+				}
 			},
 			isActiveItem(item) {
 				return item.entityType === 'collection' ? Number(item.entityId) === this.selectedCollectionId && !this.selectedDocId : Number(item.entityId) === this.selectedDocId;
@@ -3063,12 +3802,28 @@ this.BX.Note = this.BX.Note || {};
 			onToggle() {
 				this.actions.toggleFavoritesSection();
 			},
-			onToggleFilter() {
+			// Tinted for the mode that is off, filled for the one that is on - the mockup's secondary button.
+			modeClass(mode) {
+				const style = mode === this.mode ? '--style-filled' : '--style-tinted';
+				return `favorites-mode ui-btn --air --with-icon ui-btn-xs ${style} ui-btn-collapsed`;
+			},
+			onSelectMode(mode) {
 				this.actions.setFavoritesSectionExpanded(true);
-				// Rows leave without their fade for this one change: the box lands on the filtered composition
-				// in the same frame, and a row still fading inside it would be a row hanging out of the box.
+				// Rows leave without their fade for this one change: the box lands on the other mode's
+				// composition in the same frame, and a row still fading inside it would be a row hanging out
+				// of the box.
 				this.rowTransition = ROW_TRANSITION_INSTANT;
-				void this.actions.setFavoritesFilter(!this.notifyFilter);
+				// Which rows the press takes off the screen is settled in the watcher below, where both
+				// compositions are in hand.
+				this.modeSwitchPress = true;
+				void this.actions.setFavoritesMode(mode);
+				// The mode is on from the call above, so what the block is about to draw is known right here.
+				// A mode read before answers in this frame. A mode being read for the first time answers in a
+				// few hundred milliseconds, and until then the only height it could publish is the height of
+				// the loader - the block would give way to it and come back the moment the rows arrive, two
+				// glides against each other for one press. It keeps the height it has instead and lands on the
+				// composition of the new mode once, when there is one.
+				this.modeSwitchPending = this.isLoadingPage;
 				// Only the render the press itself causes is abrupt. The page that follows carries rows the
 				// client could not know about, and those still arrive with the fade the block is drawn with.
 				void this.$nextTick(() => {
@@ -3076,6 +3831,10 @@ this.BX.Note = this.BX.Note || {};
 				});
 			},
 			onRetry() {
+				if (this.isNotificationsMode) {
+					void this.actions.loadSubscriptionsPage();
+					return;
+				}
 				void this.actions.retryFavorites();
 			},
 			// The list scrolls inside itself past its share of the panel, so paging is driven from here
@@ -3098,14 +3857,14 @@ this.BX.Note = this.BX.Note || {};
 			tryAutoLoadList(container) {
 				// A failed page is not asked for again by itself: the sentinel stays in view, so scrolling
 				// would keep firing the same request. The next attempt is the user's.
-				if (!this.state.favorites.hasNextPage || this.state.favorites.isLoading || this.loadError !== null) {
+				if (!this.hasNextPage || this.isLoadingPage || this.loadError !== null) {
 					return;
 				}
 				const sentinel = container.querySelector('.js-favorites-load-more-sentinel');
 				if (!(sentinel instanceof HTMLElement) || !this.isSentinelInView(container, sentinel)) {
 					return;
 				}
-				void this.actions.loadFavoritesPage();
+				void (this.isNotificationsMode ? this.actions.loadSubscriptionsPage() : this.actions.loadFavoritesPage());
 			},
 			// Branches expanded inside the block page the same way they do in the tree, only their
 			// sentinels ride this list instead of a tree area - so they are routed from here, by the
@@ -3135,7 +3894,7 @@ this.BX.Note = this.BX.Note || {};
 						id: parentId
 					};
 					const page = isShared ? this.actions.loadMoreSharedChildren(doc) : this.actions.loadMoreChildren(doc);
-					// [API-06] The next page of a branch arrives without notification states - one request
+					// The next page of a branch arrives without notification states - one request
 					// per page brings them, or the new rows would show no bell where a bell belongs.
 					void Promise.resolve(page).then(() => this.actions.refreshFavoriteCoverage({
 						collectionId,
@@ -3154,8 +3913,8 @@ this.BX.Note = this.BX.Note || {};
 		template: `
 		<template v-if="isVisible">
 			<!-- The row itself is a plain box holding two controls side by side: the disclosure is a native
-					 button, as in every other section header of the panel, and the notification filter stands next
-					 to it instead of inside it. The click on the row is kept, so the whole width still opens and
+					 button, as in every other section header of the panel, and the mode switch stands next to it
+					 instead of inside it. The click on the row is kept, so the whole width still opens and
 					 closes the block. -->
 			<div
 				class="sidebar-section-header"
@@ -3167,6 +3926,7 @@ this.BX.Note = this.BX.Note || {};
 					class="sidebar-section-header__toggle"
 					:aria-expanded="isExpanded.toString()"
 					:aria-controls="isExpanded ? listId : null"
+					data-testid="note-sidebar-favorites-toggle"
 					@click.stop="onToggle"
 				>
 					<BIcon
@@ -3177,17 +3937,26 @@ this.BX.Note = this.BX.Note || {};
 					/>
 					<span class="sidebar-section-header__title">{{ messages.favorites }}</span>
 				</button>
-				<span v-if="notificationsEnabled" class="sidebar-section-header__filter">
+				<span
+					v-if="hasModeSwitch"
+					class="sidebar-section-header__modes"
+					role="group"
+					:aria-label="messages.favoritesModeSwitch"
+					data-testid="note-sidebar-favorites-mode-switch"
+				>
 					<button
+						v-for="item in modes"
+						:key="item.id"
 						type="button"
-						:class="filterClass"
-						:title="filterLabel"
-						:aria-label="filterLabel"
-						:aria-pressed="notifyFilter.toString()"
-						data-testid="note-sidebar-favorites-filter"
-						@click.stop="onToggleFilter"
+						:class="modeClass(item.id)"
+						:title="item.label"
+						:aria-label="item.label"
+						:aria-pressed="(item.id === mode).toString()"
+						:aria-controls="isExpanded ? listId : null"
+						:data-testid="item.testId"
+						@click.stop="onSelectMode(item.id)"
 					>
-						<BIcon :name="notifyFilter ? Solid.NOTIFICATION : Outline.NOTIFICATION" :size="16" />
+						<BIcon :name="item.icon" :size="16" />
 					</button>
 				</span>
 			</div>
@@ -3197,7 +3966,13 @@ this.BX.Note = this.BX.Note || {};
 						 roles is what set this block apart: the animation hides the overflow of the element it
 						 animates, and that took the scrolling away from under the sticky row controls for the
 						 length of every open and close. -->
-				<div v-if="isExpanded" :id="listId" class="collection-list favorites-list">
+				<div
+					v-if="isExpanded"
+					:id="listId"
+					ref="list"
+					class="collection-list favorites-list"
+					:data-floor-frozen="modeSwitchPending ? '' : null"
+				>
 					<!-- The gap a dragged row would go into is resolved from the pointer against the whole
 							 area, so the area, not the row, owns the drag-over and the drop. -->
 					<div
@@ -3209,23 +3984,33 @@ this.BX.Note = this.BX.Note || {};
 					<!-- Beside the rows, not among them: the box below is as wide as its widest row, and a
 							 line of prose in there set the width of the whole area - the message was cut off and
 							 the area grew a horizontal bar. This is where the other sections keep theirs. -->
-					<div v-if="loadError !== null" class="sidebar-muted sidebar-muted--flow favorites-empty">
-						{{ loadError }}
-						<button type="button" class="favorites-retry" @click="onRetry">
-							{{ messages.favoritesRetry }}
-						</button>
+					<!-- The live region is the holder, which stands whether the list failed or not, rather than
+							 the message, which does not: a region a screen reader met only at the moment it filled
+							 is a region whose first message is dropped - and the first failure of a list is exactly
+							 the one nothing else announces. Its content is the error of the mode that is on, so
+							 nothing is said again while the same mode is redrawn. -->
+					<div role="status" data-testid="note-sidebar-favorites-status">
+						<div v-if="loadError !== null" class="sidebar-muted sidebar-muted--flow favorites-empty">
+							{{ loadError }}
+							<button type="button" class="favorites-retry" data-testid="note-sidebar-favorites-retry" @click="onRetry">
+								{{ messages.favoritesRetry }}
+							</button>
+						</div>
 					</div>
 					<div
-						v-else-if="!items.length"
+						v-if="showsEmptyState"
 						class="sidebar-muted sidebar-muted--flow favorites-empty"
-					>{{ messages.favoritesEmptyNotified }}</div>
+					>{{ emptyMessage }}</div>
 					<div class="tree-scroll__inner">
+					<div v-if="showsLoader" class="sidebar-muted">
+						<SidebarLoader :level="0" />
+					</div>
 					<!-- A row appearing or leaving is smoothed over, nothing more: no wrapper tag, so the
 							 structure the drag, the scroll sentinel and the height floors rest on is untouched. -->
 					<TransitionGroup :name="rowTransition" @after-leave="onRowLeft">
 						<FavoriteRow
 							v-for="item in items"
-							:key="item.entityType + ':' + item.entityId"
+							:key="rowKeyOf(item)"
 							:item="item"
 							:state="state"
 							:actions="actions"
@@ -3238,7 +4023,7 @@ this.BX.Note = this.BX.Note || {};
 						/>
 					</TransitionGroup>
 					<div
-						v-if="state.favorites.hasNextPage"
+						v-if="hasNextPage"
 						class="doc-load-more-sentinel js-favorites-load-more-sentinel"
 						aria-hidden="true"
 					></div>
@@ -3250,6 +4035,14 @@ this.BX.Note = this.BX.Note || {};
 		</template>
 	`
 	};
+
+	// A knowledge base has neighbours above and below it and nothing else, so the pair of keys the tree
+	// uses to nest a row has nothing to nest here.
+	const COLLECTION_MOVE_BY_KEY = Object.freeze({
+		ArrowUp: KeyboardMove.UP,
+		ArrowDown: KeyboardMove.DOWN
+	});
+	const COLLECTION_MOVE_SHORTCUTS = 'Control+Shift+ArrowUp Control+Shift+ArrowDown';
 
 	// The share of a section no other section may take from it, in rows. Five is what makes a list read as
 	// a list: below that the section is a hint that something is there rather than a way to get to it.
@@ -3292,6 +4085,18 @@ this.BX.Note = this.BX.Note || {};
 			themeActions: {
 				type: Object,
 				default: null
+			}
+		},
+		// Hidden in the public circuit: the pinned "Archive"/"Recycle bin" rows and the fallback "Shared with me"
+		// row. Both are drawn without asking the permissions dictionary, which has no key for them.
+		inject: {
+			isPublicMode: {
+				default: false
+			},
+			// The base of the addresses of the circuit the shell runs in; the combat one by
+			// default, so nothing changes where no base is provided.
+			noteRouterBase: {
+				default: '/note/'
 			}
 		},
 		// Tree rows live in TreeNode children. A child re-render - a row appearing, a star toggling
@@ -3469,6 +4274,16 @@ this.BX.Note = this.BX.Note || {};
 			}
 		},
 		computed: {
+			landmarkLabel() {
+				return main_core.Loc.getMessage('NOTE_SIDEBAR_LANDMARK_LABEL');
+			},
+			// The personal sections of the panel - the favorites block and the toggles that belong
+			// to it. They exist for a reader with an account and do not exist for one without: the
+			// permissions dictionary keeps rights on collections and has no key for a personal list, so
+			// this is the one place that turns the circuit of the shell into the composition of sections.
+			personalSectionsVisible() {
+				return !this.isPublicMode;
+			},
 			displayedCollections() {
 				return this.state.collections;
 			},
@@ -3994,6 +4809,16 @@ this.BX.Note = this.BX.Note || {};
 					}
 				}
 			},
+			// A section measured now would be measured half-way: a branch opening or closing inside it was
+			// caught at no height at all by any pass that happened to run - a row rendered, a page of the list
+			// loaded - and the share it was already heading for was overwritten, then came back in one step.
+			// While something in there moves, the section keeps the share it was given when the motion
+			// started: the share of the layout the motion ends in, which is where it is on its way to anyway.
+			// `floorFrozen` is the same request made by a section that does not know yet what it will hold -
+			// a list waiting for the first page of the mode it has just been switched to.
+			keepsItsFloor(section) {
+				return section.querySelector('.is-expand-animating') !== null || section.dataset.floorFrozen !== undefined;
+			},
 			// How much of the panel each open section keeps. Flex alone cannot answer this: shrink is shared
 			// out in proportion to how much a section HOLDS, so the longest list always wins and every other
 			// section is squeezed to nothing - whichever section carries the outsized factor, the one across
@@ -4064,14 +4889,7 @@ this.BX.Note = this.BX.Note || {};
 					if (hinted) {
 						content += hint.growth;
 					}
-
-					// A branch opening or closing inside the section was measured half-way there by any pass that
-					// happened to run - a row rendered, a page of the list loaded - and the share the section was
-					// already heading for was overwritten with one counted from a branch at no height at all. Then
-					// the branch stood at its own height and the share came back in one step. While something in
-					// there moves, the section keeps the share it was given when the motion started: it is the
-					// share of the layout the motion ends in, which is where the section is on its way to anyway.
-					const frozen = !hinted && section.querySelector('.is-expand-animating') !== null;
+					const frozen = !hinted && this.keepsItsFloor(section);
 					items.push({
 						section,
 						frozen,
@@ -4408,6 +5226,70 @@ this.BX.Note = this.BX.Note || {};
 					nativeEvent: event
 				});
 			},
+			// The keyboard counterpart of the drag. What moved is said out loud - the row travels under a
+			// focus that stays on it, and without a word nothing tells a reader that anything happened at
+			// all; an edge of the list is worth saying too, so a key that does nothing is not read as a
+			// key that broke.
+			async onDocumentMoveByKeyboard({
+				doc,
+				direction
+			}) {
+				await queueMove(async () => {
+					const result = await this.actions.moveDocumentByKeyboard(doc, direction);
+					await this.$nextTick();
+					this.restoreMovedRowFocus(doc);
+					ui_a11y.LiveAnnouncer.announce(this.moveAnnouncement(result, doc), 'assertive');
+				});
+			},
+			moveAnnouncement(result, doc) {
+				if (result === null) {
+					return this.messages.keyboardMoveEdge;
+				}
+				const phrase = {
+					up: this.messages.keyboardMovedUp,
+					down: this.messages.keyboardMovedDown,
+					in: this.messages.keyboardMovedIn,
+					out: this.messages.keyboardMovedOut
+				}[result.direction] ?? '';
+				return String(phrase).replace('#TITLE#', String(doc.title ?? '')).replace('#TARGET#', String(result.targetTitle ?? ''));
+			},
+			restoreMovedRowFocus(doc) {
+				restoreRowFocus(`[data-tree-row][data-doc-id="${Number(doc.id)}"] .tree-title-link`);
+			},
+			// The same second way for the row of a knowledge base: it says it is draggable, and until now
+			// the mouse was the only hand that could take it up on that.
+			collectionMoveShortcuts(collection) {
+				return this.canEditCollection(collection) ? COLLECTION_MOVE_SHORTCUTS : null;
+			},
+			async onCollectionMoveKeyDown(collection, event) {
+				if (!this.canEditCollection(collection) || !event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey) {
+					return;
+				}
+				const direction = COLLECTION_MOVE_BY_KEY[event.key] ?? null;
+				if (direction === null) {
+					return;
+				}
+				event.preventDefault();
+
+				// A held key would queue a move per repeat, and the row would keep travelling long after
+				// the hand let go.
+				if (event.repeat) {
+					return;
+				}
+				await queueMove(async () => {
+					const result = await this.actions.moveCollectionByKeyboard(this.displayedCollections, collection, direction);
+					await this.$nextTick();
+					restoreRowFocus(`[data-collection-id="${Number(collection.id)}"] .collection-title-link`);
+					ui_a11y.LiveAnnouncer.announce(this.collectionMoveAnnouncement(result, collection), 'assertive');
+				});
+			},
+			collectionMoveAnnouncement(result, collection) {
+				if (result === null) {
+					return this.messages.keyboardMoveEdge;
+				}
+				const phrase = result.direction === KeyboardMove.UP ? this.messages.keyboardCollectionMovedUp : this.messages.keyboardCollectionMovedDown;
+				return String(phrase).replace('#TITLE#', String(collection.name ?? ''));
+			},
 			onNestedBranchDragEnter(payload) {
 				if (!this.state.docDragItem) {
 					return;
@@ -4453,7 +5335,9 @@ this.BX.Note = this.BX.Note || {};
 			onRenameCollectionKeyEnter(event) {
 				event.target.blur();
 			},
-			onRenameCollectionKeyEscape(collection) {
+			onRenameCollectionKeyEscape(collection, event) {
+				// The mobile panel closes on an Escape nobody answered, and this one is answered here.
+				event?.preventDefault();
 				this.renameCollectionCancelled = true;
 				const input = this.$refs[`renameCollectionInput-${collection.id}`];
 				const el = Array.isArray(input) ? input[0] : input;
@@ -4491,7 +5375,7 @@ this.BX.Note = this.BX.Note || {};
 			},
 			collectionHref(collection) {
 				const id = Number(collection?.id);
-				return Number.isFinite(id) && id > 0 ? `/note/workspace/${id}/` : '';
+				return Number.isFinite(id) && id > 0 ? `${this.noteRouterBase}workspace/${id}/` : '';
 			},
 			onCollectionTitleClick(collection, event) {
 				if (this.isRenamingCollection(collection)) {
@@ -4517,7 +5401,7 @@ this.BX.Note = this.BX.Note || {};
 			// sentinel scrolls into view (the section can sit above the collections list, so the
 			// bottom-of-scroll trigger used for collections would never reach it).
 			tryAutoLoadShared(container) {
-				if (!this.state.sharedTreeEnabled || !this.state.sharedSectionExpanded || !this.state.sharedHasNextPage || this.state.sharedLoading) {
+				if (!this.state.sharedSectionExpanded || !this.state.sharedHasNextPage || this.state.sharedLoading) {
 					return;
 				}
 				const sentinel = container.querySelector('.js-shared-load-more-sentinel');
@@ -4540,7 +5424,7 @@ this.BX.Note = this.BX.Note || {};
 				// updated() runs on every render of a busy sidebar; skip the DOM query outright whenever
 				// the sentinel provably cannot be there.
 				const content = this.$refs.sidebarContent;
-				const mayExist = content && this.state.sharedTreeEnabled && this.state.sharedHasNextPage;
+				const mayExist = content && this.state.sharedHasNextPage;
 				const sentinel = mayExist ? content.querySelector('.js-shared-load-more-sentinel') : null;
 				if (sentinel === this.observedSharedSentinel) {
 					return;
@@ -4565,7 +5449,7 @@ this.BX.Note = this.BX.Note || {};
 				}
 				this.sharedPumpRunning = true;
 				try {
-					while (this.sharedSentinelVisible && this.state.sharedTreeEnabled && this.state.sharedSectionExpanded && this.state.sharedHasNextPage && this.state.sharedContainers.length === 0) {
+					while (this.sharedSentinelVisible && this.state.sharedSectionExpanded && this.state.sharedHasNextPage && this.state.sharedContainers.length === 0) {
 						const cursorBefore = this.state.sharedCursor;
 						// eslint-disable-next-line no-await-in-loop
 						await this.actions.loadMoreSharedTree();
@@ -4587,7 +5471,7 @@ this.BX.Note = this.BX.Note || {};
 			// Per-branch pagination inside the accessible tree. Root branches paginate through the
 			// section sentinel above, so only nested (data-parent-id numeric) sentinels are handled.
 			tryAutoLoadSharedChildren(container) {
-				if (!this.state.sharedTreeEnabled || !this.state.sharedSectionExpanded) {
+				if (!this.state.sharedSectionExpanded) {
 					return;
 				}
 				const sentinels = container.querySelectorAll('.js-doc-load-more-sentinel[data-tree-namespace="shared"]');
@@ -4622,8 +5506,10 @@ this.BX.Note = this.BX.Note || {};
 		template: `
 		<aside
 			class="sidebar"
+			data-testid="note-sidebar-root"
 			:class="{ 'is-collapsed': state.sidebarCollapsed, 'is-dragging': isAnyDragActive() }"
 			:style="{ '--note-sidebar-width': \`\${state.sidebarEffectiveWidth}px\` }"
+			:aria-label="landmarkLabel"
 		>
 			<SidebarRail
 				v-if="state.sidebarCollapsed"
@@ -4652,6 +5538,7 @@ this.BX.Note = this.BX.Note || {};
 				>
 					<div class="sidebar-sections">
 						<FavoritesSection
+							v-if="personalSectionsVisible"
 							:state="state"
 							:actions="actions"
 							:messages="messages"
@@ -4661,7 +5548,7 @@ this.BX.Note = this.BX.Note || {};
 							:toggle-document-favorite="toggleDocumentFavorite"
 							@open="onOpenFavorite"
 						/>
-						<template v-if="state.sharedTreeEnabled">
+						<template v-if="!isPublicMode">
 							<button
 								type="button"
 								class="sidebar-section-header"
@@ -4753,17 +5640,6 @@ this.BX.Note = this.BX.Note || {};
 							</div>
 							</ExpandTransition>
 						</template>
-						<button
-							v-else
-							type="button"
-							class="sidebar-fixed-row"
-							:class="{ 'is-active': state.selectedSharedView }"
-							data-testid="note-sidebar-shared"
-							@click="actions.navigateToShared()"
-						>
-							<BIcon class="sidebar-fixed-row__icon" name="o-forward" :size="22" color="var(--ui-color-accent-main-primary)" />
-							<span class="sidebar-fixed-row__title">{{ messages.sharedWithMe }}</span>
-						</button>
 						<div class="sidebar-section-divider" aria-hidden="true"></div>
 						<button
 							type="button"
@@ -4841,7 +5717,7 @@ this.BX.Note = this.BX.Note || {};
 											type="text"
 											:value="collection.name"
 											@keydown.enter="onRenameCollectionKeyEnter($event)"
-											@keydown.escape="onRenameCollectionKeyEscape(collection)"
+											@keydown.escape="onRenameCollectionKeyEscape(collection, $event)"
 											@blur="onRenameCollectionBlur(collection, $event)"
 											@click.stop
 											:ref="'renameCollectionInput-' + collection.id"
@@ -4851,8 +5727,10 @@ this.BX.Note = this.BX.Note || {};
 											class="collection-title collection-title-link"
 											:data-kb-name="collectionNameReserve(collection)"
 											:href="collectionHref(collection)"
+											:aria-keyshortcuts="collectionMoveShortcuts(collection)"
 											draggable="false"
 											@click="onCollectionTitleClick(collection, $event)"
+											@keydown="onCollectionMoveKeyDown(collection, $event)"
 										>{{ collection.name }}</a>
 									</span>
 									<div v-if="!isRenamingCollection(collection)" class="collection-actions-anchor">
@@ -4868,6 +5746,7 @@ this.BX.Note = this.BX.Note || {};
 											<BIcon name="plus-l" :size="20" />
 										</button>
 										<button
+											v-if="personalSectionsVisible"
 											class="row-action-btn row-action-btn--favorite"
 											:class="{ 'is-on': isCollectionFavorite(collection) }"
 											type="button"
@@ -4921,6 +5800,7 @@ this.BX.Note = this.BX.Note || {};
 												@rename-doc="actions.renameDocument"
 												@delete-doc="actions.deleteDocument"
 												@start-drag="actions.startDocDrag($event.doc, $event.nativeEvent)"
+												@move-by-keyboard="onDocumentMoveByKeyboard($event)"
 												@branch-drag-enter="onNestedBranchDragEnter($event)"
 												@branch-drag-over="onNestedBranchDragOver($event)"
 												@branch-drop="onNestedBranchDrop($event)"
@@ -4961,7 +5841,7 @@ this.BX.Note = this.BX.Note || {};
 				 sections: pinned to the bottom edge of the sections, "Archive" left a band of empty panel
 				 between itself and "Recycle bin" whenever the lists were shorter than the panel. On a phone
 				 they are icons in the footer instead - see SidebarFooter - where they cost no rows. -->
-			<div v-if="!state.isMobile" class="sidebar-pinned">
+			<div v-if="!state.isMobile && !isPublicMode" class="sidebar-pinned">
 				<div class="sidebar-section-divider" aria-hidden="true"></div>
 				<button
 					type="button"
@@ -5000,7 +5880,7 @@ this.BX.Note = this.BX.Note || {};
 				class="sidebar-resizer"
 				role="separator"
 				aria-orientation="vertical"
-				aria-label="Resize sidebar"
+				:aria-label="messages.resizeSidebar"
 				@mousedown="onSidebarResizeStart"
 				@mouseenter="onSidebarResizeHover(true)"
 				@mouseleave="onSidebarResizeHover(false)"
@@ -5076,6 +5956,7 @@ this.BX.Note = this.BX.Note || {};
 		collectionDndService,
 		documentDndService,
 		favoriteDndService,
+		keyboardMoveService,
 		fileDropService,
 		messages,
 		router,
@@ -5091,7 +5972,7 @@ this.BX.Note = this.BX.Note || {};
 		favoriteActions = {}
 	}) {
 		return {
-			// [TPL-02] The favorites block and all three stars go through the store, nothing else.
+			// The favorites block and all three stars go through the store, nothing else.
 			...favoriteActions,
 			canEditCollection: collection => collectionUseCases.canEditCollection(collection),
 			canManageCollectionPermissions: collection => collectionUseCases.canManageCollectionPermissions(collection),
@@ -5143,6 +6024,9 @@ this.BX.Note = this.BX.Note || {};
 				documentDndService,
 				favoriteDndService
 			}),
+			moveDocumentByKeyboard: (doc, direction) => keyboardMoveService.moveDocument(doc, direction),
+			moveFavoriteByKeyboard: (rows, row, direction) => keyboardMoveService.moveFavorite(rows, row, direction),
+			moveCollectionByKeyboard: (rows, row, direction) => keyboardMoveService.moveCollection(rows, row, direction),
 			...createFileDropActions({
 				fileDropService
 			}),
@@ -5156,7 +6040,7 @@ this.BX.Note = this.BX.Note || {};
 			setSidebarCollapsed: collapsed => setSidebarCollapsed(collapsed),
 			toggleSidebarCollapsed: () => toggleSidebarCollapsed(),
 			saveSidebarState: payload => saveSidebarState(payload),
-			// [ALG-01] The only way the shell flips the rail panel state — mutation goes through
+			// The only way the shell flips the rail panel state - mutation goes through
 			// actions everywhere in the module.
 			setAiChatOpen: open => setAiChatOpen(open),
 			navigateToSearch: query => {
@@ -5336,29 +6220,52 @@ this.BX.Note = this.BX.Note || {};
 				return;
 			}
 			this.#committed = true;
-			const position = this.#resolvePosition(dragItem.id, Number(target.id), target.placement);
-			this.#store.actions.moveCollectionLocal(dragItem.id, Number(target.id), target.placement);
-			void this.#sendMove(dragItem.id, position);
+			void this.#applyMove(dragItem.id, Number(target.id), target.placement);
 		}
-		async #sendMove(dragId, position) {
+
+		// The keyboard counterpart of the drag: same local patch, same request, only the target is named
+		// outright instead of being found under the pointer.
+		async moveCollection(dragId, targetId, placement) {
+			if (!Number.isFinite(dragId) || !Number.isFinite(targetId) || dragId === targetId) {
+				return false;
+			}
+			return await this.#applyMove(dragId, targetId, placement);
+		}
+		async #applyMove(dragId, targetId, placement) {
+			// The position the server last confirmed for this base. The local patch renumbers the moved
+			// base alone, so putting that one value back is what returns the order on a refusal.
+			const confirmedPosition = this.#confirmedPositionOf(dragId);
+			this.#store.actions.moveCollectionLocal(dragId, targetId, placement);
+			return await this.#sendMove(dragId, targetId, placement, confirmedPosition);
+		}
+		#confirmedPositionOf(dragId) {
+			const rows = this.#store.state?.collections?.value;
+			const row = Array.isArray(rows) ? rows.find(item => Number(item?.id) === dragId) : null;
+			const position = row ? Number(row.position) : Number.NaN;
+			return Number.isFinite(position) ? position : null;
+		}
+
+		// The neighbour is named outright, not counted: the panel lists only the bases open to the
+		// person, while their order is one for the whole portal, so a place counted here would point at
+		// someone else's gap on the server.
+		async #sendMove(dragId, targetId, placement, confirmedPosition = null) {
 			try {
-				const response = await this.#api.moveCollection(dragId, position);
+				const response = await this.#api.moveCollection(dragId, targetId, placement);
 				const affected = Array.isArray(response?.affectedPositions) ? response.affectedPositions : [];
 				if (affected.length > 0 && this.#store.actions.applyCollectionPositions) {
 					this.#store.actions.applyCollectionPositions(affected);
 				}
 			} catch (error) {
+				if (confirmedPosition !== null && this.#store.actions.applyCollectionPositions) {
+					this.#store.actions.applyCollectionPositions([{
+						id: dragId,
+						position: confirmedPosition
+					}]);
+				}
 				this.#onFail(error);
+				return false;
 			}
-		}
-		#resolvePosition(dragId, targetId, placement) {
-			const siblings = this.#store.state.collections.value.map(item => Number(item.id)).filter(id => id !== dragId);
-			const targetIndex = siblings.indexOf(targetId);
-			if (targetIndex < 0) {
-				return null;
-			}
-			const insertIndex = placement === 'before' ? targetIndex : targetIndex + 1;
-			return insertIndex + 1;
+			return true;
 		}
 		#cacheListRects(listNode) {
 			if (this.#cachedListElement === listNode) {
@@ -5469,6 +6376,8 @@ this.BX.Note = this.BX.Note || {};
 	const NoteEvent = {
 		DOCUMENT_RENAMED: 'Note:documentRenamed',
 		COLLECTION_RENAMED: 'Note:collectionRenamed',
+		// Payload: `{ collectionId, status: 'started' | 'cancelled' }`.
+		COLLECTION_DELETION_STARTED: 'Note:collectionDeletionStarted',
 		DOCUMENT_CHILDREN_CHANGED: 'Note:documentChildrenChanged',
 		DOCUMENTS_BULK_RESTORED: 'Note:documentsBulkRestored',
 		// Workspace → sidebar: a bulk archive/delete/move ran on the current page. The
@@ -5495,16 +6404,16 @@ this.BX.Note = this.BX.Note || {};
 		// within the frame of the press, so the flag travels locally first.
 		// Payload: `{ entityType, entityId, isFavorite }`.
 		FAVORITE_CHANGED: 'Note:favoriteChanged',
-		// [EVENT-01] The only public way in and out of the BitrixGPT panel. Payload
+		// The only public way in and out of the BitrixGPT panel. Payload
 		// `{ desired?: 'open' | 'close' }`; without `desired` the shell toggles the current state. The
 		// single listener is the note.app shell, which owns that state.
 		AI_CHAT_TOGGLE_REQUESTED: 'Note:aiChatToggleRequested',
-		// [EVENT-02] Who occupies the right rail: `{ owner: NoteRailOwner | null }`. Every resident
+		// Who occupies the right rail: `{ owner: NoteRailOwner | null }`. Every resident
 		// announces itself, and anyone seeing a foreign owner collapses.
 		RAIL_OCCUPANCY_CHANGED: 'Note:railOccupancyChanged'
 	};
 
-	// [EVENT-02] The three residents of the single right rail. The chat belongs to the app shell, the
+	// The three residents of the single right rail. The chat belongs to the app shell, the
 	// other two to the document page — the vocabulary lives here, next to the event, rather than with
 	// either side.
 	const NoteRailOwner = Object.freeze({
@@ -5710,13 +6619,22 @@ this.BX.Note = this.BX.Note || {};
 			if (!dragItem) {
 				return;
 			}
-			if (target.targetId === dragItem.id) {
+			try {
+				await this.moveDocument(dragItem, target);
+			} finally {
 				this.clearDrag();
-				return;
+			}
+		}
+
+		// The move itself, told apart from the gesture that asks for it: the mouse comes here with the
+		// row it dragged, the keyboard with the row the focus stands on, and both get the same checks,
+		// the same request and the same repair of the state.
+		async moveDocument(dragItem, target) {
+			if (target.targetId === dragItem.id) {
+				return false;
 			}
 			if (this.#isInvalidDocMoveTarget(dragItem, target)) {
-				this.clearDrag();
-				return;
+				return false;
 			}
 
 			// Read while the row still stands where it was picked up, before anything is awaited: the move is a
@@ -5772,9 +6690,9 @@ this.BX.Note = this.BX.Note || {};
 				}
 			} catch (error) {
 				this.#onFail(error);
-			} finally {
-				this.clearDrag();
+				return false;
 			}
+			return true;
 		}
 		#resolveDocumentPosition(dragItem, target) {
 			if (target.placement === 'root' || target.placement === 'inside') {
@@ -6039,7 +6957,7 @@ this.BX.Note = this.BX.Note || {};
 
 	// [P3] Manual order of the favorites block, built on the same HTML5 drag events as the knowledge
 	// base list. Geometry only: the order itself belongs to the store, which owns the list and answers
-	// to the server (AC-072). Rows are addressed by the id of the favorites row, the same key the
+	// to the server. Rows are addressed by the id of the favorites row, the same key the
 	// server uses in affectedPositions.
 	class FavoriteDndService {
 		#dragState;
@@ -6145,7 +7063,7 @@ this.BX.Note = this.BX.Note || {};
 				return;
 			}
 
-			// Top-level rows only (AC-032): the rows of an expanded branch are drawn by the tree and take
+			// Top-level rows only: the rows of an expanded branch are drawn by the tree and take
 			// no part in the order of the block. A row of the block is the only thing .favorite-item ever
 			// holds, so this says the same as a child selector without depending on how deep inside the
 			// scrolling area the items are wrapped.
@@ -6411,7 +7329,7 @@ this.BX.Note = this.BX.Note || {};
 			this.#dragState.fileDragItem = true;
 		}
 		#notify(content) {
-			BX.UI.Notification.Center.notify({
+			note_ui_notify.notify({
 				content,
 				position: 'top-right'
 			});
@@ -6942,6 +7860,74 @@ this.BX.Note = this.BX.Note || {};
 			}
 			return Boolean(this.#store.queries.findLoadedDocument(normalizedCollectionId, routeDocId));
 		}
+		#getFirstCollectionId(excludedCollectionId) {
+			const collection = this.#store.state.collections.value.find(item => {
+				const collectionId = Number(item?.id);
+				return Number.isInteger(collectionId) && collectionId > 0 && collectionId !== excludedCollectionId;
+			});
+			const collectionId = Number(collection?.id);
+			return Number.isInteger(collectionId) && collectionId > 0 ? collectionId : null;
+		}
+		#isSameCollectionCursor(left, right) {
+			if (left === null || right === null) {
+				return left === right;
+			}
+			return Number(left?.position) === Number(right?.position) && Number(left?.id) === Number(right?.id);
+		}
+		async #resolveNextCollectionId(excludedCollectionId) {
+			let nextCollectionId = this.#getFirstCollectionId(excludedCollectionId);
+			let retried = false;
+			while (nextCollectionId === null && this.#store.state.collectionsHasNextPage.value) {
+				const previousCursor = this.#store.state.collectionsCursor.value;
+				let loaded = false;
+				try {
+					loaded = await this.#store.actions.loadCollections(true);
+				} catch {
+					loaded = false;
+				}
+				if (!loaded) {
+					if (retried) {
+						return {
+							collectionId: null,
+							loadFailed: true
+						};
+					}
+					retried = true;
+					try {
+						loaded = await this.#store.actions.loadCollections(false);
+					} catch {
+						loaded = false;
+					}
+					if (!loaded) {
+						return {
+							collectionId: null,
+							loadFailed: true
+						};
+					}
+					nextCollectionId = this.#getFirstCollectionId(excludedCollectionId);
+					continue;
+				}
+				nextCollectionId = this.#getFirstCollectionId(excludedCollectionId);
+				if (nextCollectionId === null && this.#store.state.collectionsHasNextPage.value && this.#isSameCollectionCursor(previousCursor, this.#store.state.collectionsCursor.value)) {
+					return {
+						collectionId: null,
+						loadFailed: false
+					};
+				}
+			}
+			return {
+				collectionId: nextCollectionId,
+				loadFailed: false
+			};
+		}
+		#emitCollectionDeletionStatus(collectionId, status) {
+			main_core_events.EventEmitter.emit(NoteEvent.COLLECTION_DELETION_STARTED, new main_core_events.BaseEvent({
+				data: {
+					collectionId,
+					status
+				}
+			}));
+		}
 		async deleteCollection(collection) {
 			if (!this.canManageCollectionPermissions(collection)) {
 				return;
@@ -6950,23 +7936,43 @@ this.BX.Note = this.BX.Note || {};
 			if (!confirmed) {
 				return;
 			}
+			const collectionId = Number(collection.id);
+			if (!Number.isInteger(collectionId) || collectionId <= 0) {
+				return;
+			}
+			this.#emitCollectionDeletionStatus(collectionId, 'started');
 			try {
-				const collectionId = Number(collection.id);
 				await this.#api.deleteCollection(collectionId);
-				const shouldLeaveDocumentPage = this.#isRouteDocumentInCollection(collectionId);
+			} catch (error) {
+				this.#emitCollectionDeletionStatus(collectionId, 'cancelled');
+				this.#onFail(error);
+				return;
+			}
+			const {
+				collectionId: nextCollectionId,
+				loadFailed
+			} = await this.#resolveNextCollectionId(collectionId);
+			if (loadFailed) {
 				this.#store.actions.removeCollectionLocal(collectionId);
 				delete this.#uiState.expandedCollections[collectionId];
-				if (collectionId === this.#store.state.selectedCollectionId.value) {
-					this.#store.actions.clearSelection();
-				}
-				if (shouldLeaveDocumentPage) {
-					await this.#router?.replace({
-						name: this.#homeRouteName
-					});
-				}
-			} catch (error) {
-				this.#onFail(error);
+				this.#onFail(new Error('Collections loading failed'));
+				return true;
 			}
+			if (nextCollectionId !== null) {
+				await this.#router?.replace({
+					name: this.#workspaceRouteName,
+					params: {
+						id: String(nextCollectionId)
+					}
+				});
+			} else {
+				await this.#router?.replace({
+					name: this.#homeRouteName
+				});
+			}
+			this.#store.actions.removeCollectionLocal(collectionId);
+			delete this.#uiState.expandedCollections[collectionId];
+			return true;
 		}
 		async archiveCollection(collection) {
 			if (!this.canManageCollectionPermissions(collection)) {
@@ -6996,6 +8002,14 @@ this.BX.Note = this.BX.Note || {};
 		}
 	}
 
+	// A collection born in the picker has no permission dialog behind it: the creator ends up its sole
+	// moderator, so the composition is fixed and known before the request leaves.
+	const PICKER_CREATE_STATS = {
+		admin: 1,
+		reductorsCount: 0,
+		viewersCount: 0,
+		customCount: 0
+	};
 	function openPickCollectionPopup(options) {
 		const api = options?.api;
 		const store = options?.store;
@@ -7014,6 +8028,7 @@ this.BX.Note = this.BX.Note || {};
 					const created = await api.createCollection(name);
 					const id = Number(created?.id);
 					if (!Number.isInteger(id) || id <= 0) {
+						note_analytics.NoteAnalytics.collectionCreated(PICKER_CREATE_STATS, false);
 						return null;
 					}
 					const collectionName = String(created?.name || name);
@@ -7027,11 +8042,13 @@ this.BX.Note = this.BX.Note || {};
 							canManagePermissions: true
 						});
 					}
+					note_analytics.NoteAnalytics.collectionCreated(PICKER_CREATE_STATS, true);
 					return {
 						id,
 						title: collectionName
 					};
 				} catch (error) {
+					note_analytics.NoteAnalytics.collectionCreated(PICKER_CREATE_STATS, false);
 					onFail(error);
 					return null;
 				}
@@ -7759,18 +8776,13 @@ this.BX.Note = this.BX.Note || {};
 			title: String(doc?.title ?? fallback.title ?? ''),
 			position: Number.isFinite(Number(doc?.position)) ? Number(doc.position) : Number.isFinite(Number(fallback.position)) ? Number(fallback.position) : 0,
 			hasChildren: Boolean(doc?.hasChildren ?? fallback.hasChildren ?? false),
+			// How many documents lie inside. The sidebar row itself only needs to know whether there are
+			// any, but the same node is drawn as a card in the block of nested documents, and the sole of
+			// a card says the number. Kept explicitly so a merge of a partial update does not drop it.
+			childCount: Number(doc?.childCount ?? fallback.childCount ?? 0) || 0,
 			isArchived: Boolean(doc?.isArchived ?? fallback.isArchived ?? false)
 		};
 	}
-
-	const PAGE_SIZE$1 = 50;
-
-	// Debounce window for every re-read an access push asks for — collapses bursts of ACL updates on the
-	// same collection (or list-invalidations during a multi-step admin operation) and adds random jitter
-	// to desynchronise reconnecting clients. Shared by the readers of those pushes: the collection tree
-	// and the favorites block answer the same signals.
-	const REFRESH_DEBOUNCE_MIN_MS = 80;
-	const REFRESH_DEBOUNCE_JITTER_MS = 220;
 
 	// Safety net for a page that came back empty with a live cursor: the section renders nothing then,
 	// so the scroll sentinel can never come into view and paging would stop for good. The server already
@@ -8173,7 +9185,7 @@ this.BX.Note = this.BX.Note || {};
 			void this.#refetchExpandedBranches(expandedCandidates);
 		}
 
-		// [P2.T3 / EVENT-01] Pull cascade of a document-level ACL change. Arrives on the personal
+		// Pull cascade of a document-level ACL change. Arrives on the personal
 		// channel (the receiver has no collection VIEW, so no NOTE_COLLECTION_* watch). A collapsed
 		// section only marks itself stale — the refetch is deferred to the next expand (lazy). Both
 		// the documentIds and requestRefetch shapes reload just the section, never the whole sidebar:
@@ -8328,6 +9340,47 @@ this.BX.Note = this.BX.Note || {};
 			}
 			return removed;
 		}
+
+		// A base came back out of the bin, bringing documents back into the accessible tree. Which ones
+		// is not something a local patch can decide - a document thrown away before the base stayed in
+		// the bin - so the section is re-read, nested branches included.
+		applySharedCollectionRestore(params) {
+			const collectionId = Number(params?.collectionId);
+			if (!Number.isFinite(collectionId) || collectionId <= 0) {
+				return false;
+			}
+			this.#invalidateSection(true);
+			return true;
+		}
+
+		// The base was removed for good. No ids travel with that push - the base is the whole address -
+		// so its container and every branch hydrated under it go at once.
+		applySharedCollectionDropped(params) {
+			const collectionId = Number(params?.collectionId);
+			if (!Number.isFinite(collectionId) || collectionId <= 0) {
+				return false;
+			}
+			let dropped = false;
+			for (const key of Object.keys(this.#state.sharedDocsByParent)) {
+				const coordinates = parseSharedKey(key);
+				if (coordinates === null || coordinates.collectionId !== collectionId) {
+					continue;
+				}
+				for (const doc of this.#state.sharedDocsByParent[key]) {
+					delete this.#state.expandedDocs[Number(doc.id)];
+				}
+				delete this.#state.sharedDocsByParent[key];
+				delete this.#state.sharedDocsHydratedByParent[key];
+				dropped = true;
+			}
+			const containers = this.#state.sharedContainers.value;
+			const nextContainers = containers.filter(container => Number(container.collectionId) !== collectionId);
+			if (nextContainers.length !== containers.length) {
+				this.#state.sharedContainers.value = nextContainers;
+				dropped = true;
+			}
+			return dropped;
+		}
 		#patchSharedDocument(documentId, patch) {
 			for (const docs of Object.values(this.#state.sharedDocsByParent)) {
 				const index = docs.findIndex(doc => Number(doc.id) === documentId);
@@ -8363,7 +9416,7 @@ this.BX.Note = this.BX.Note || {};
 			void this.loadSharedTree(false);
 		}
 
-		// [EVENT-01] An access change lands on a subtree, not on a page: a descendant can lose the grant
+		// An access change lands on a subtree, not on a page: a descendant can lose the grant
 		// it was held by while its parent keeps one of its own. The page re-reads branch ROOTS and drops
 		// only the branches it re-reads, so every nested branch stayed hydrated and kept showing a child
 		// whose access had just been taken away - here, and in the favorites block, which draws its
@@ -8533,6 +9586,26 @@ this.BX.Note = this.BX.Note || {};
 				this.#refreshCollectionWatches();
 			}
 			return inserted;
+		}
+
+		// The base came back out of the bin. The same command arrives twice: the global payload names the
+		// base, the collection one names the documents that came back with it. Only the first is this
+		// method's business, and it is the only one carrying a name.
+		applyCollectionRestoreFromBin(params) {
+			if (!params || !main_core.Type.isString(params.name)) {
+				return null;
+			}
+			if (params.isArchived === true) {
+				// An archived base comes back to /note/archive/, not to the list.
+				return null;
+			}
+			return this.applyCollectionRestore(params);
+		}
+
+		// The base is gone for good. It already left the list when it went to the bin, but a client that
+		// was not listening then still shows it, so the removal is repeated rather than assumed.
+		applyCollectionHardDelete(params) {
+			return this.applyCollectionDelete(params);
 		}
 		applyCollectionCapabilities(params) {
 			const collectionId = Number(params?.collectionId);
@@ -8749,8 +9822,10 @@ this.BX.Note = this.BX.Note || {};
 				this.#state.collections.value = this.#mergeCollections(this.#state.collections.value, response.items);
 				this.#state.collectionsCursor.value = response.nextCursor;
 				this.#state.collectionsHasNextPage.value = response.hasNextPage;
+				return true;
 			} catch (error) {
 				this.#setError(error?.message || 'Collections loading failed');
+				return false;
 			} finally {
 				this.#state.collectionsLoading.value = false;
 			}
@@ -8863,18 +9938,58 @@ this.BX.Note = this.BX.Note || {};
 				this.#state.docsHasNextPageByParent[key] = true;
 			}
 		}
+
+		/**
+		 * A parent carries two marks of its branch: whether anything lies inside, and how many. The row of
+		 * the sidebar only ever asks the first, but the same node is drawn as a card in the block of nested
+		 * documents, and the sole of a card prints the number - so the two are written together. Left to
+		 * the server alone, the number came back only with the next reload of the page.
+		 */
 		#setParentHasChildren(collectionId, parentId, value) {
 			const normalizedParentId = this.#normalizeParentId(parentId);
 			if (normalizedParentId === null) {
 				return;
 			}
+			const hasChildren = Boolean(value);
 			this.#updateDocumentInCollection(collectionId, doc => {
-				if (Number(doc.id) !== Number(normalizedParentId) || Boolean(doc.hasChildren) === Boolean(value)) {
+				if (Number(doc.id) !== Number(normalizedParentId)) {
+					return doc;
+				}
+
+				// Nothing inside means nothing to count; "there are some" says nothing about how many, so
+				// the number already known stays as it is.
+				const childCount = hasChildren ? Number(doc.childCount) || 0 : 0;
+				if (Boolean(doc.hasChildren) === hasChildren && (Number(doc.childCount) || 0) === childCount) {
 					return doc;
 				}
 				return {
 					...doc,
-					hasChildren: Boolean(value)
+					hasChildren,
+					childCount
+				};
+			});
+		}
+
+		// One document more or less inside the parent. The count never goes below zero: a branch whose
+		// number was never read answers zero, and a removal out of it must not turn that into a negative.
+		#shiftParentChildCount(collectionId, parentId, delta) {
+			const normalizedParentId = this.#normalizeParentId(parentId);
+			if (normalizedParentId === null || delta === 0) {
+				return;
+			}
+			this.#updateDocumentInCollection(collectionId, doc => {
+				if (Number(doc.id) !== Number(normalizedParentId)) {
+					return doc;
+				}
+				const current = Number(doc.childCount) || 0;
+				const next = Math.max(0, current + delta);
+				if (next === current) {
+					return doc;
+				}
+				return {
+					...doc,
+					childCount: next,
+					hasChildren: next > 0
 				};
 			});
 		}
@@ -8887,8 +10002,15 @@ this.BX.Note = this.BX.Note || {};
 				return null;
 			}
 			const parentId = this.#normalizeParentId(normalized.parentId);
+			// A document the store has never seen is one more inside its parent; an upsert of one it
+			// already holds is the same document arriving twice and changes no count. Asked before the
+			// branch is touched, while the answer still describes the state the parent's number was read in.
+			const isNewToStore = !this.#queries.isDocumentLoadedAnywhere(Number(normalized.id));
 			if (!this.#queries.isBranchLoaded(normalized.collectionId, parentId) && !options.forceCreateBranch) {
 				if (parentId !== null) {
+					if (isNewToStore) {
+						this.#shiftParentChildCount(normalized.collectionId, parentId, 1);
+					}
 					this.#setParentHasChildren(normalized.collectionId, parentId, true);
 				}
 				return normalized;
@@ -8906,6 +10028,9 @@ this.BX.Note = this.BX.Note || {};
 			}
 			this.#setBranchDocs(normalized.collectionId, parentId, sortDocuments(docs));
 			if (parentId !== null) {
+				if (isNewToStore) {
+					this.#shiftParentChildCount(normalized.collectionId, parentId, 1);
+				}
 				this.#setParentHasChildren(normalized.collectionId, parentId, true);
 			}
 			return normalized;
@@ -8994,6 +10119,19 @@ this.BX.Note = this.BX.Note || {};
 				forceCreateBranch: true
 			});
 			return inserted !== null;
+		}
+
+		// The base came back out of the bin and its documents came back with it. Their titles and places
+		// are not in the payload, and what stayed in the bin is not either, so the tree is re-read rather
+		// than patched.
+		async applyCollectionTreeRestore(params) {
+			const collectionId = Number(params?.collectionId);
+			if (!Number.isFinite(collectionId) || collectionId <= 0) {
+				return false;
+			}
+			this.invalidateCollectionTree(collectionId);
+			await this.loadDocuments(collectionId, null, false);
+			return true;
 		}
 
 		// Applies a documentArchive / documentDelete push payload. Both events
@@ -9181,6 +10319,9 @@ this.BX.Note = this.BX.Note || {};
 			const descendants = this.#collectLoadedDescendantIds(normalizedCollectionId, normalizedDocId);
 			const idsToDelete = new Set([normalizedDocId, ...descendants]);
 			const keyPrefix = `${normalizedCollectionId}:`;
+			// Only this document counts against the parent - the descendants going with it were never
+			// inside it. Asked before the branches are swept, while the document is still there to find.
+			const wasLoadedChild = this.#queries.getChildren(normalizedCollectionId, normalizedParentId).some(item => Number(item.id) === normalizedDocId);
 			let removed = false;
 			for (const [key, docs] of Object.entries(this.#state.docsByParent)) {
 				if (!key.startsWith(keyPrefix) || !Array.isArray(docs)) {
@@ -9199,6 +10340,9 @@ this.BX.Note = this.BX.Note || {};
 				this.#removeBranch(normalizedCollectionId, id);
 			}
 			if (removed) {
+				if (wasLoadedChild) {
+					this.#shiftParentChildCount(normalizedCollectionId, normalizedParentId, -1);
+				}
 				this.#handleParentBecameEmpty(normalizedCollectionId, normalizedParentId);
 			}
 			return removed;
@@ -9238,8 +10382,18 @@ this.BX.Note = this.BX.Note || {};
 				parentId: toParent
 			};
 			this.#insertDocumentIntoBranch(nextDoc, toCollection, toParent, placement, targetId);
+
+			// A move is one document leaving a parent for another, so both counters move with it.
+			// Reordering inside the same parent moves nothing: the branch keeps every document it had.
+			const parentChanged = collectionChanged || fromParent !== toParent;
+			if (parentChanged) {
+				this.#shiftParentChildCount(fromCollection, fromParent, -1);
+			}
 			this.#handleParentBecameEmpty(fromCollection, fromParent);
 			if (toParent !== null) {
+				if (parentChanged) {
+					this.#shiftParentChildCount(toCollection, toParent, 1);
+				}
 				this.#setParentHasChildren(toCollection, toParent, true);
 			}
 			if (descendantsToInvalidate) {
@@ -9474,9 +10628,6 @@ this.BX.Note = this.BX.Note || {};
 	// and every bell under it changes with them.
 	const COVERING_MODES = ['subtree', 'all'];
 	const MODE_MUTED = 'muted';
-	// [API-05] The one refusal the interface is not supposed to be able to reach: the target left the
-	// list between the read and the press. The state is re-read rather than guessed at.
-	const FAVORITE_REQUIRED_ERROR = 'FAVORITE_REQUIRED';
 	const EMPTY_NOTIFY = Object.freeze({
 		mode: null,
 		subscribed: false,
@@ -9485,6 +10636,25 @@ this.BX.Note = this.BX.Note || {};
 		inheritedSource: null,
 		notified: false
 	});
+
+	// Where a write of the direct row leads, computed rather than re-read: the write is optimistic and
+	// the row has to be right on the frame of the press.
+	//
+	// MODES-01: `notified` is the predicate of the notification filter and says only what the transport
+	// delivers - a direct row in a mode the shipping holds for this scope. Coverage from above is not
+	// touched by a row of one's own, so `inherited` carries over as it was, and it no longer counts
+	// towards `notified`: nothing is delivered through inheritance. Read from the same map the server
+	// reads its own list from, so the server's answer to the very same press agrees with this.
+	function nextNotifyState(scope, current, mode) {
+		const base = current ?? EMPTY_NOTIFY;
+		return {
+			...base,
+			mode: mode ?? null,
+			subscribed: POSITIVE_MODES.includes(mode),
+			muted: mode === MODE_MUTED,
+			notified: note_ui_documentHistory.isShippedSubscriptionMode(scope, mode)
+		};
+	}
 
 	// [P1] Favorites block: the whole list lives on the server, so every gesture goes through here -
 	// the components own no state of their own. Reads come back through the store (state + queries).
@@ -9506,19 +10676,36 @@ this.BX.Note = this.BX.Note || {};
 		#inheritanceRefreshQueued = false;
 		#announcingNotify = false;
 		#announcingFavorite = false;
-		// [TPL-02] Rows the notification filter took off the screen, held on to so that switching it back
-		// off can put them back within the frame of the press instead of after a round trip. Kept level with
-		// the block while it is on (see #putRow, #dropRow), and the server page that follows the switch
-		// replaces the list outright anyway - so anything that went stale out of our sight is corrected a
-		// moment later, and until then a list that is right about the rows we know of beats an empty wait.
-		#hiddenByFilter = [];
+		// The page of the subscriptions list on the wire, if any: the mode switch and the scroll sentinel
+		// both ask for one, and the second of them must join the first instead of reading the same page
+		// again - which of the two pages it is decides whether joining answers the second caller at all.
+		#subscriptionsRequest = null;
+		#subscriptionsRequestAppend = false;
 		// Presses still waiting for their answer, by key. A page read dispatched before the press was
 		// built from state older than it, so its response must not be allowed to undo the press. `row` is
 		// the provisional row the press put in the block, if it could build one, and `hadRow` whether a
 		// removal took a loaded row out (the page it leaves short is closed once the removal is answered).
 		#unanswered = new Map();
+		// Presses whose answer has already arrived, and which a read still on its way may not undo. The
+		// hold above is released the moment the answer lands, and a page read dispatched before that
+		// answer was built from state older than it: landing afterwards it rebuilt the list from rows the
+		// server had not changed yet, and the row the user had just put out came back with nothing left to
+		// take it away again. An answered press therefore stays here, stamped with the count below, until
+		// every read that set out before it has landed.
+		#settled = new Map();
+		// Answers counted, in order. A read carries the count it set out at, and on landing it is bound by
+		// every answer stamped later - those are the ones it cannot know about.
+		#generation = 0;
+		// Reads on their way, by their own number, each with the count it set out at: what says whether an
+		// answer is still worth holding on to.
+		#readsInFlight = new Map();
+		#readSeq = 0;
 		// Debounce of the re-read a change of composition asks for (see invalidateComposition).
 		#accessRefreshTimer = null;
+		// Whether the personal lists of an account exist for this reader at all. They do for anyone with
+		// an account, and they do not for a reader who has none: there is no list to read, so the block
+		// is not read rather than read and refused.
+		#personalListsEnabled = true;
 		constructor({
 			api,
 			state,
@@ -9530,7 +10717,8 @@ this.BX.Note = this.BX.Note || {};
 			isBranchLoaded,
 			isAccessibleBranchLoaded,
 			getBranchDocs,
-			notifyStateOf
+			notifyStateOf,
+			personalListsEnabled = true
 		}) {
 			this.#api = api;
 			this.#state = state;
@@ -9543,6 +10731,7 @@ this.BX.Note = this.BX.Note || {};
 			this.#isAccessibleBranchLoaded = isAccessibleBranchLoaded;
 			this.#getBranchDocs = getBranchDocs;
 			this.#notifyStateOf = notifyStateOf;
+			this.#personalListsEnabled = personalListsEnabled !== false;
 		}
 
 		// A row of the block carries its own copy of the title (the list is its own read, not a view over
@@ -9566,7 +10755,7 @@ this.BX.Note = this.BX.Note || {};
 			return true;
 		}
 
-		// [TPL-02] First page taken from the payload the page was rendered with, instead of a request of
+		// First page taken from the payload the page was rendered with, instead of a request of
 		// its own - the block is painted together with the knowledge bases, which arrive the same way.
 		// Answers whether it had anything to take: without a payload the caller reads the page itself.
 		hydrateFavorites(payload) {
@@ -9590,7 +10779,7 @@ this.BX.Note = this.BX.Note || {};
 			return true;
 		}
 
-		// [TPL-02] First read and every following page: which of the two it is follows from the state,
+		// First read and every following page: which of the two it is follows from the state,
 		// so the caller (a scroll sentinel, the block on mount) never has to decide.
 		async loadFavoritesPage() {
 			if (this.#state.favoritesStale.value || !this.#state.favoritesHydrated.value) {
@@ -9602,7 +10791,7 @@ this.BX.Note = this.BX.Note || {};
 			}
 		}
 
-		// [ERR-006] Second attempt at whatever failed: the next page keeps the rows already loaded, the
+		// Second attempt at whatever failed: the next page keeps the rows already loaded, the
 		// first page is re-read from scratch.
 		async retryFavorites() {
 			if (this.#state.favoritesErrorOnAppend.value) {
@@ -9651,39 +10840,48 @@ this.BX.Note = this.BX.Note || {};
 			this.#state.favoritesSectionExpanded.value = !this.#state.favoritesSectionExpanded.value;
 		}
 
-		// [TPL-02] The filter is a request parameter, not a client-side sieve: filtering on the client would
-		// hand out pages with holes in them and break the cursor. Both directions of the press are answered
-		// here all the same, in the frame of the press: the rows on screen carry the same `notified` the
-		// server filters by, so switching it on drops what it excludes, and what was dropped is kept, so
-		// switching it off puts it back. The page still comes from the server - it alone knows what lies
-		// past the rows already read, and it is what makes either answer exact.
-		async setFavoritesFilter(onlyNotified) {
-			const next = onlyNotified === true;
-			if (this.#state.favoritesOnlyNotified.value === next) {
+		// The two modes hold two lists, so a switch replaces nothing and waits for nothing: the rows of
+		// the mode being left stay where they are, and the mode being entered draws whatever it has already
+		// read. Only a mode that has never been read costs a request, and only its first one.
+		hydrateHasSubscriptions(hasSubscriptions) {
+			this.#state.hasSubscriptions.value = hasSubscriptions === true;
+		}
+		async setFavoritesMode(mode) {
+			const next = mode === FAVORITES_MODE_NOTIFICATIONS ? FAVORITES_MODE_NOTIFICATIONS : FAVORITES_MODE_FAVORITES;
+			if (this.#state.favoritesMode.value === next) {
 				return;
 			}
-			this.#state.favoritesOnlyNotified.value = next;
-			if (next) {
-				const rows = this.#state.favorites.value;
-				this.#hiddenByFilter = rows.filter(row => !this.#passesFilter(row));
-				this.#state.favorites.value = rows.filter(row => this.#passesFilter(row));
-			} else {
-				this.#state.favorites.value = this.#restoreHidden();
+			this.#state.favoritesMode.value = next;
+			if (next === FAVORITES_MODE_NOTIFICATIONS) {
+				// A list never read costs its first page, and so does one a subscription written elsewhere has
+				// marked stale (EVENT-01): both are answered by the same first page, never by an append.
+				if (!this.#state.subscriptionsLoaded.value || this.#state.subscriptionsStale.value) {
+					await this.#loadSubscriptions(false);
+				}
+				return;
 			}
-
-			// Marked for the length of this read alone: switching the filter off with nothing to restore
-			// leaves the block empty and unfiltered until the page lands, and the block is not allowed to
-			// collapse under the pointer that is still on its button. Every other read of the list leaves the
-			// visibility of the block to its contents.
-			this.#state.favoritesFilterReloading.value = true;
-			try {
-				await this.reloadFavorites();
-			} finally {
-				this.#state.favoritesFilterReloading.value = false;
+			if (!this.#state.favoritesHydrated.value) {
+				await this.loadFavoritesPage();
 			}
 		}
 
-		// [TPL-02] The single path in and out of the list, shared by all three stars. `hint` is what the
+		// First read and every following page of the subscriptions list, the same way loadFavoritesPage
+		// answers for the favorites: which of the two it is follows from the state. It is the retry as well -
+		// a failed first page left the list unread, a failed next page left the cursor where it was.
+		async loadSubscriptionsPage() {
+			if (!this.#state.subscriptionsLoaded.value) {
+				await this.#loadSubscriptions(false);
+				return;
+			}
+
+			// The end of the list is the absent cursor, never a short page: the server drops rows whose
+			// document went out of sight between two reads.
+			if (this.#state.subscriptionsCursor.value !== null) {
+				await this.#loadSubscriptions(true);
+			}
+		}
+
+		// The single path in and out of the list, shared by all three stars. `hint` is what the
 		// caller knows about the object it starred, so the row can be drawn within the frame of the press
 		// instead of after a re-read (see #provisionalRow).
 		async toggleFavorite(target, hint = null) {
@@ -9709,10 +10907,15 @@ this.BX.Note = this.BX.Note || {};
 			} finally {
 				delete this.#state.favoritesPending[key];
 				this.#unanswered.delete(key);
+				// The press is answered - by the write, or by the refusal that rolled it back - so what the
+				// block holds now is what a read older than the answer may not undo. Read off the state
+				// rather than from the intent: a rolled-back press settles at the value it went back to.
+				const value = this.#isFavorite(normalized.entityType, normalized.entityId);
+				this.#settle(normalized, value, value ? this.#findRow(normalized) : null);
 			}
 		}
 
-		// [ALG-02] (NORMATIVE) Expansion of a block row. The flag goes into the block's own space, the
+		// (NORMATIVE) Expansion of a block row. The flag goes into the block's own space, the
 		// branch comes from the namespace the server named in expandVia: the regular branch action would
 		// turn a user down for a document they see only through a personal grant.
 		async toggleFavoriteExpanded(item) {
@@ -9734,7 +10937,7 @@ this.BX.Note = this.BX.Note || {};
 			await this.#loadFavoriteBranch(target, key);
 		}
 
-		// [ERR-005] Second attempt at a branch, offered inside the row that failed.
+		// Second attempt at a branch, offered inside the row that failed.
 		async retryFavoriteBranch(item) {
 			const target = this.#normalizeExpandTarget(item);
 			if (target === null) {
@@ -9766,7 +10969,7 @@ this.BX.Note = this.BX.Note || {};
 			await this.refreshFavoriteCoverage(branch);
 		}
 
-		// [ALG-02] The branches of the block are not its own copies - they are read from the two document
+		// The branches of the block are not its own copies - they are read from the two document
 		// namespaces of the panel. When one of those namespaces drops a branch (the accessible-tree section
 		// re-reading its first page, an access cascade), every row of the block standing open on it reads it
 		// again. Without this the row kept its chevron open over nothing until the same branch happened to
@@ -9819,7 +11022,7 @@ this.BX.Note = this.BX.Note || {};
 			}
 		}
 
-		// [AC-052] A subscription on a knowledge base covers every document in it, and a subtree subscription
+		// A subscription on a knowledge base covers every document in it, and a subtree subscription
 		// everything below itself - so a write of that kind changes the state of rows it never touched. Their
 		// coverage is the server's answer, not something derivable here: the list is re-read and every opened
 		// branch re-reads its states. Without this the bells of the descendants keep the coverage that has
@@ -9857,7 +11060,7 @@ this.BX.Note = this.BX.Note || {};
 			return COVERING_MODES.includes(previousMode) || COVERING_MODES.includes(nextMode);
 		}
 
-		// [API-06] Coverage of the documents of one branch: one request per branch, never one per row.
+		// Coverage of the documents of one branch: one request per branch, never one per row.
 		// Called on expansion and on every following page of the branch - a page that arrives without
 		// states would draw rows with no bell where a bell belongs.
 		async refreshFavoriteCoverage(params) {
@@ -9913,53 +11116,144 @@ this.BX.Note = this.BX.Note || {};
 			return Array.isArray(docs) ? docs : [];
 		}
 
-		// [API-05] One press of a bell that has no depth to choose: a covered object is muted, a muted one
+		// One press of a bell that has no depth to choose: a covered object is muted, a muted one
 		// resumes, a subscribed one goes silent, and an object in the list with nothing arriving subscribes.
 		// The same rule the bell of the editor follows.
+		//
+		// MODES-01: every branch that leans on a mode outside the shipping stands behind the map, so in the
+		// shipping the press comes down to a pair - a shipped subscription goes off, anything else goes on.
+		// The branches themselves stay in working order: returning a mode to the map is all it takes.
 		async toggleFavoriteNotify(target) {
 			const normalized = this.#normalizeTarget(target);
 			if (normalized === null) {
 				return;
 			}
 			const current = this.#notifyStateOf(normalized.entityType, normalized.entityId);
+			const canMute = note_ui_documentHistory.isShippedSubscriptionMode(normalized.entityType, MODE_MUTED);
 			// A mute counts only while there is coverage to suppress. The negative row survives the covering
 			// subscription being switched off, and treating that leftover as "muted" would spend the press on
 			// deleting a row nothing depends on - the bell would look unresponsive.
-			const isMuted = current?.muted === true && current?.inherited === true;
-			if (isMuted || current?.subscribed === true) {
+			const isMuted = canMute && current?.muted === true && current?.inherited === true;
+			// Q-1: only a row in a shipped mode is a subscription to switch off. A legacy row of another mode
+			// is shown as off (see FavoriteRow.isNotified), so the press has to write rather than delete -
+			// set() upserts, and the row repairs itself into the shipped mode.
+			const isSubscribed = current?.subscribed === true && note_ui_documentHistory.isShippedSubscriptionMode(normalized.entityType, current?.mode);
+			if (isMuted || isSubscribed) {
 				await this.clearFavoriteNotify(normalized);
 				return;
 			}
-			if (current?.inherited === true) {
-				// [AC-045] Outside the list only muting is on offer, and muting is what a covered object
-				// gets here too: the depth of the covering subscription is not this row's to change (AC-052).
+			if (canMute && current?.inherited === true) {
+				// Outside the list only muting is on offer, and muting is what a covered object
+				// gets here too: the depth of the covering subscription is not this row's to change.
 				await this.setFavoriteNotify(normalized, MODE_MUTED);
 				return;
 			}
-			await this.setFavoriteNotify(normalized, normalized.entityType === 'collection' ? 'all' : 'self');
+			const mode = this.#shippedModeOf(normalized.entityType);
+			if (mode === null) {
+				// Nothing to write: a knowledge base is subscribed with `all` alone, and `all` is not shipped.
+				// Its row carries no bell either, so this is unreachable from the interface - it only keeps the
+				// action honest for a caller that has one.
+				return;
+			}
+			await this.setFavoriteNotify(normalized, mode);
 		}
 
-		// [API-05] Explicit depth, chosen in the popover of a row with nested documents.
+		// Explicit depth, chosen in the popover of a row with nested documents.
 		async setFavoriteNotify(target, mode) {
 			await this.#writeNotify(target, mode);
 		}
 
-		// [API-05] "Off" for a direct subscription and "resume" for a muted object are the same call.
+		// "Off" for a direct subscription and "resume" for a muted object are the same call.
 		async clearFavoriteNotify(target) {
 			await this.#writeNotify(target, null);
 		}
 
-		// [EVENT-02] subscriptionSet. Idempotent: the initiator is not excluded from the broadcast, so
+		// subscriptionSet. Idempotent: the initiator is not excluded from the broadcast, so
 		// this lands on top of the change it describes. Objects the sidebar knows nothing about are
 		// skipped - inventing a state for them would light a bell on a row nobody asked about.
 		applySubscriptionSet(params) {
-			this.#applyRemoteMode(params, this.#normalizeMode(params?.mode));
+			const mode = this.#normalizeMode(params?.mode);
+			const target = this.#normalizeTarget({
+				entityType: params?.scope,
+				entityId: Number(params?.entityId)
+			});
+			this.#raiseHasSubscriptions(target, mode);
+			// EVENT-01: a subscription written in another tab belongs somewhere in this list, and where is
+			// the server's answer - the order is keyed on row ids the client has never seen. So the list is
+			// marked stale and re-read from its first page on the next entry into the mode, instead of a row
+			// being invented at a place of our choosing. Our own echo has nothing to re-read for.
+			if (!this.#holdsSubscription(target, mode)) {
+				this.#markSubscriptionsStale();
+			}
+			this.#applyRemoteMode(params, mode);
 		}
 
-		// [EVENT-02] subscriptionRemove. Also arrives from the cascade of a star being taken off, and the
-		// handler makes no distinction: the row is gone either way.
+		// subscriptionRemove. Since [P1] this is a subscription of its own going away and nothing else: a
+		// star taken off no longer cascades into one (EVENT-01).
 		applySubscriptionRemove(params) {
+			const target = this.#normalizeTarget({
+				entityType: params?.scope,
+				entityId: Number(params?.entityId)
+			});
+			if (target !== null) {
+				// AC-013. Done outside #applyRemoteMode on purpose: that path answers the bell of a row, and a
+				// row that stands ONLY in the notifications list has no notification state to read, so it
+				// would be taken for an object the sidebar knows nothing about and left alone.
+				this.#dropSubscriptionRow(target);
+			}
 			this.#applyRemoteMode(params, null);
+		}
+
+		// A list nobody has read yet has nothing to lose and nothing to re-read: the first entry into the
+		// mode will read it whole anyway.
+		#markSubscriptionsStale() {
+			if (!this.#state.subscriptionsLoaded.value) {
+				return;
+			}
+			this.#state.subscriptionsStale.value = true;
+			// The mode is already on screen, so there is no next entry into it to carry the re-read: the
+			// list would stand without the row until the user switched modes or reloaded the page. The read
+			// the switch would have done happens here instead, and the flag above still covers the mode
+			// nobody is looking at.
+			if (this.#state.favoritesMode.value === FAVORITES_MODE_NOTIFICATIONS) {
+				void this.#loadSubscriptions(false);
+			}
+		}
+
+		// DTO-02: the section itself is the only way into the notifications mode, and with nothing starred
+		// it stands on this flag alone. So the flag follows the first subscription that reaches the list,
+		// whoever wrote it - otherwise the mode is out of reach until the page is reloaded.
+		#raiseHasSubscriptions(target, mode) {
+			if (target !== null && note_ui_documentHistory.isShippedSubscriptionMode(target.entityType, mode)) {
+				this.#state.hasSubscriptions.value = true;
+			}
+		}
+
+		// And the one fact that lowers it again. The client keeps no count of subscriptions, but a list read
+		// to its end IS one: its rows are judged by the very predicate the server answers DTO-02 with, so an
+		// empty list with no cursor left is "follows nothing" and not a guess. Asked only of a list that has
+		// been read - an unread one says nothing about the world.
+		#settleHasSubscriptions() {
+			if (!this.#state.subscriptionsLoaded.value || this.#state.subscriptionsCursor.value !== null) {
+				return;
+			}
+			this.#state.hasSubscriptions.value = this.#state.subscriptions.value.length > 0;
+		}
+
+		// Whether the list on screen already stands as the event describes it. Our own write comes back
+		// through the push channel as well (the initiator is not excluded from the broadcast), and by then
+		// this tab has applied it: the mode is the one the block holds - the test #applyRemoteMode makes
+		// for the same reason - and the row is where the write left it. A write that would ADD a row to the
+		// list is not settled by that: the place of a new row is the server's answer.
+		#holdsSubscription(target, mode) {
+			if (target === null) {
+				return false;
+			}
+			const current = this.#notifyStateOf(target.entityType, target.entityId);
+			if (current === null || (current.mode ?? null) !== mode) {
+				return false;
+			}
+			return !note_ui_documentHistory.isShippedSubscriptionMode(target.entityType, mode) || this.#findSubscriptionRow(target) !== null;
 		}
 		#applyRemoteMode(params, mode) {
 			const target = this.#normalizeTarget({
@@ -9984,7 +11278,7 @@ this.BX.Note = this.BX.Note || {};
 			// the block already holds the mode being announced - re-reading everything again would cost a
 			// second reload of the list per press. A mode that differs is news, and news is followed.
 			const isKnown = (current.mode ?? null) === mode;
-			this.#patchNotify(target, this.#nextNotifyState(current, mode));
+			this.#patchNotify(target, nextNotifyState(target.entityType, current, mode));
 			if (covers && !isKnown) {
 				void this.#refreshInheritance();
 			}
@@ -10002,10 +11296,27 @@ this.BX.Note = this.BX.Note || {};
 			// Optimistic: the state a successful call leads to follows from DTO-02 alone - a direct row
 			// never changes the coverage an object gets from above - so nothing has to be re-read.
 			const previous = this.#notifyStateOf(normalized.entityType, normalized.entityId);
-			this.#patchNotify(normalized, this.#nextNotifyState(previous, mode));
+			this.#patchNotify(normalized, nextNotifyState(normalized.entityType, previous, mode));
 			this.#state.favoritesNotifyPending[key] = true;
 			try {
 				await (mode === null ? this.#api.removeSubscription(normalized) : this.#api.setSubscription(normalized, mode));
+				this.#raiseHasSubscriptions(normalized, mode);
+
+				// The list gained a row, and where it belongs in the order is the server's answer, so it is
+				// re-read rather than invented here (EVENT-01) - the same treatment a subscription written in
+				// another tab gets. Asked for on our own write instead of waiting for its echo from the push:
+				// the write has to reach the list even where the channel is silent.
+				if (note_ui_documentHistory.isShippedSubscriptionMode(normalized.entityType, mode) && this.#findSubscriptionRow(normalized) === null) {
+					this.#markSubscriptionsStale();
+				}
+
+				// AC-008 / AC-009: the row leaves the notifications list once the removal is ANSWERED. Not
+				// optimistically: the list is paged by a cursor over a server-side order, so a row taken out
+				// of the middle of a read window has nowhere to be put back if the call fails. A press that
+				// only resumes a muted object drops nothing - a muted object is on no page of this list.
+				if (mode === null) {
+					this.#dropSubscriptionRow(normalized);
+				}
 				if (this.#coversOtherRows(normalized, previous?.mode ?? null, mode)) {
 					await this.#refreshInheritance();
 				}
@@ -10015,33 +11326,13 @@ this.BX.Note = this.BX.Note || {};
 				// for exactly this one instead of the push.
 				this.#announceNotify(normalized, this.#notifyStateOf(normalized.entityType, normalized.entityId), true);
 			} catch (error) {
-				// [ERR-003] The failed change goes back to what it was and the composition of the list is
+				// The failed change goes back to what it was and the composition of the list is
 				// untouched: notifications and membership are separate things.
 				this.#patchNotify(normalized, previous);
-				if (String(error?.code || '') === FAVORITE_REQUIRED_ERROR) {
-					// The target is not in the list any more. Which rows are is the server's answer.
-					await this.reloadFavorites();
-					return;
-				}
 				this.#notify(this.#messages.favoriteNotifyFailed || error?.message || '');
 			} finally {
 				delete this.#state.favoritesNotifyPending[key];
 			}
-		}
-
-		// [DTO-02] Where a write of the direct row leads. `notified` is the predicate of the filter, and
-		// coverage from above is not touched by a row of one's own - so it carries over as it was.
-		#nextNotifyState(current, mode) {
-			const base = current ?? EMPTY_NOTIFY;
-			const subscribed = POSITIVE_MODES.includes(mode);
-			const muted = mode === MODE_MUTED;
-			return {
-				...base,
-				mode: mode ?? null,
-				subscribed,
-				muted,
-				notified: (subscribed || base.inherited === true) && !muted
-			};
 		}
 
 		// Both surfaces of the same state: the row of the block and the coverage map its branch reads.
@@ -10054,6 +11345,12 @@ this.BX.Note = this.BX.Note || {};
 					notify
 				});
 			}
+
+			// The same object may stand in both lists, and the row of the notifications mode reads its bell
+			// from its own copy of the DTO - patching only the favorites would leave that bell behind.
+			this.#patchSubscriptionRow(target, {
+				notify
+			});
 			if (target.entityType === 'document' && this.#state.favoritesCoverage[String(target.entityId)] !== undefined) {
 				this.#state.favoritesCoverage[String(target.entityId)] = notify;
 			}
@@ -10065,7 +11362,7 @@ this.BX.Note = this.BX.Note || {};
 			}
 		}
 
-		// [DTO-02] One announcement of a notification state over the local bus. `confirmed` says whether the
+		// One announcement of a notification state over the local bus. `confirmed` says whether the
 		// server has already accepted the change: a listener that has to re-read something (coverage from
 		// above) can only trust the confirmed one.
 		#announceNotify(target, notify, confirmed) {
@@ -10118,6 +11415,18 @@ this.BX.Note = this.BX.Note || {};
 			} finally {
 				this.#applyingExternalNotify = false;
 			}
+			if (params?.confirmed === true) {
+				// A subscription written anywhere makes the section reachable, the bell of the editor
+				// included. Only the confirmed announcement counts: an optimistic one may still fail.
+				this.#raiseHasSubscriptions(target, state.mode ?? null);
+
+				// And the list of the mode gains a row the same way, whoever pressed the bell. The editor
+				// stands in this tab, so this is the announcement the list hears - the push is the same news
+				// arriving again, and by then the mark is spent.
+				if (note_ui_documentHistory.isShippedSubscriptionMode(target.entityType, state.mode ?? null) && this.#findSubscriptionRow(target) === null) {
+					this.#markSubscriptionsStale();
+				}
+			}
 
 			// Only once the sender has the server's answer: re-reading on the optimistic announcement would
 			// read the state from before the write and put it back on screen (`confirmed` in the payload).
@@ -10129,8 +11438,14 @@ this.BX.Note = this.BX.Note || {};
 			return [...POSITIVE_MODES, MODE_MUTED].includes(mode) ? mode : null;
 		}
 
+		// The mode one press writes for the scope: the first the shipping holds, the same rule the bell of
+		// the editor follows for its own toggle. Absent - the scope ships no subscription at all.
+		#shippedModeOf(entityType) {
+			return note_ui_documentHistory.SHIPPED_SUBSCRIPTION_MODES[entityType]?.[0] ?? null;
+		}
+
 		// The branch loaders answer with state rather than by throwing: a branch that is still not there
-		// after the read is the failure, and an empty one that did arrive is a valid answer (AC-035).
+		// after the read is the failure, and an empty one that did arrive is a valid answer.
 		#reportBranchResult(key, isLoaded) {
 			if (isLoaded) {
 				return;
@@ -10151,7 +11466,7 @@ this.BX.Note = this.BX.Note || {};
 			};
 		}
 
-		// [EVENT-01] favoriteAdd. Idempotent by contract: the initiator is not excluded from the
+		// favoriteAdd. Idempotent by contract: the initiator is not excluded from the
 		// broadcast, so this lands on top of the optimistic change it describes.
 		async applyFavoriteAdd(params) {
 			const target = this.#normalizeTarget(params);
@@ -10161,7 +11476,7 @@ this.BX.Note = this.BX.Note || {};
 			this.#setIndex(target, true);
 			this.#applyPositions(params?.affectedPositions);
 
-			// [EVENT-01] The push carries the finished row, in the same shape a page of the list does - so a
+			// The push carries the finished row, in the same shape a page of the list does - so a
 			// row the block has never seen goes in from here, and one it holds (the provisional row of a press
 			// of our own) is replaced by it.
 			const item = this.#api.normalizeFavoriteItem(params?.item);
@@ -10184,7 +11499,7 @@ this.BX.Note = this.BX.Note || {};
 			}
 		}
 
-		// [EVENT-01] favoriteRemove.
+		// favoriteRemove.
 		applyFavoriteRemove(params) {
 			const target = this.#normalizeTarget(params);
 			if (target === null) {
@@ -10194,7 +11509,7 @@ this.BX.Note = this.BX.Note || {};
 			this.#dropRow(target);
 		}
 
-		// [EVENT-01] favoriteMove. Mass renumbering arrives as requestRefetch instead of positions.
+		// favoriteMove. Mass renumbering arrives as requestRefetch instead of positions.
 		async applyFavoriteMove(params) {
 			if (params?.requestRefetch === true) {
 				await this.reloadFavorites();
@@ -10217,22 +11532,22 @@ this.BX.Note = this.BX.Note || {};
 			this.#applyServerPosition(target, params);
 		}
 
-		// [API-03] Manual order. The gap comes from the drag as a pair of row ids; the order moves at once
+		// Manual order. The gap comes from the drag as a pair of row ids; the order moves at once
 		// and is then overwritten by what the server confirmed - two sessions reordering the same list can
-		// only converge on the server's answer (AC-072).
+		// only converge on the server's answer.
 		async moveFavoriteRow(dragId, targetId, placement) {
 			const rows = this.#state.favorites.value;
 			const dragRow = rows.find(row => Number(row.id) === Number(dragId)) ?? null;
 			const targetRow = rows.find(row => Number(row.id) === Number(targetId)) ?? null;
 			if (dragRow === null || targetRow === null || dragRow === targetRow) {
-				return;
+				return false;
 			}
 			const target = this.#normalizeTarget(dragRow);
 			if (target === null) {
-				return;
+				return false;
 			}
 
-			// [ERR-007] The position the server last confirmed for this row. Putting that one value back is
+			// The position the server last confirmed for this row. Putting that one value back is
 			// what returns the order - and unlike a snapshot of the whole list it cannot resurrect a row
 			// that left the block while the request was in flight.
 			const confirmedPosition = Number(dragRow.position);
@@ -10248,9 +11563,10 @@ this.BX.Note = this.BX.Note || {};
 					});
 				}
 				this.#notify(this.#messages.favoriteMoveFailed || error?.message || '');
-				return;
+				return false;
 			}
 			this.#applyServerPosition(target, response);
+			return true;
 		}
 
 		// The moved row is patched last: the renumbering carries a value for it too, and the one the
@@ -10266,7 +11582,7 @@ this.BX.Note = this.BX.Note || {};
 			this.#refreshCursorFromTail();
 		}
 
-		// [API-04] The cursor is the position of the last loaded row, and reordering moves it: left as it
+		// The cursor is the position of the last loaded row, and reordering moves it: left as it
 		// was, the next page would be asked for from a place no row stands in any more.
 		#refreshCursorFromTail() {
 			if (this.#state.favoritesCursor.value === null) {
@@ -10286,7 +11602,7 @@ this.BX.Note = this.BX.Note || {};
 			};
 		}
 
-		// [API-03] The ordinal number of the insertion point in the list, counted without the row being
+		// The ordinal number of the insertion point in the list, counted without the row being
 		// moved: 1 is the first row. The client never computes a POSITION of its own.
 		#insertPositionOf(dragRow, targetRow, placement) {
 			const ids = this.#state.favorites.value.map(row => Number(row.id)).filter(id => id !== Number(dragRow.id));
@@ -10389,7 +11705,7 @@ this.BX.Note = this.BX.Note || {};
 				return false;
 			}
 			const row = this.#provisionalRow(target, hint);
-			if (row === null || !this.#passesFilter(row)) {
+			if (row === null) {
 				return false;
 			}
 			this.#putRow(row);
@@ -10402,60 +11718,14 @@ this.BX.Note = this.BX.Note || {};
 			return true;
 		}
 
-		// [DTO-01] One finished row into the block, in place of whatever stood under its key. Under the
-		// notification filter a row that nothing reaches has no place on screen.
+		// One finished row into the block, in place of whatever stood under its key.
 		#putRow(row) {
 			const target = this.#normalizeTarget(row);
 			if (target === null) {
 				return;
 			}
 			const rest = this.#state.favorites.value.filter(item => !(item.entityType === target.entityType && Number(item.entityId) === target.entityId));
-			if (this.#passesFilter(row)) {
-				this.#forgetHidden(target);
-				this.#state.favorites.value = this.#sort([...rest, row]);
-				return;
-			}
-
-			// Off the screen, but into the snapshot the filter is switched off from: kept out of it, the row
-			// would come back as it was before this update.
-			this.#rememberHidden(row);
-			this.#state.favorites.value = rest;
-		}
-
-		// The snapshot only holds rows the filter itself excluded, so it is written to and read from nowhere
-		// but here, #dropRow and setFavoritesFilter.
-		#rememberHidden(row) {
-			const target = this.#normalizeTarget(row);
-			if (target === null) {
-				return;
-			}
-			this.#forgetHidden(target);
-			this.#hiddenByFilter = [...this.#hiddenByFilter, row];
-		}
-		#forgetHidden(target) {
-			if (this.#hiddenByFilter.length === 0) {
-				return;
-			}
-			this.#hiddenByFilter = this.#hiddenByFilter.filter(row => !(row.entityType === target.entityType && Number(row.entityId) === target.entityId));
-		}
-
-		// Rows back onto the screen, in the order the server keeps them. A row on both sides is taken from
-		// the screen: that copy is the one the block has been keeping level with the server.
-		#restoreHidden() {
-			const visible = this.#state.favorites.value;
-			if (this.#hiddenByFilter.length === 0) {
-				return visible;
-			}
-			const shown = new Set(visible.map(row => favoriteKey(row.entityType, Number(row.entityId))));
-			const restored = this.#hiddenByFilter.filter(row => !shown.has(favoriteKey(row.entityType, Number(row.entityId))));
-			this.#hiddenByFilter = [];
-			return this.#sort([...visible, ...restored]);
-		}
-
-		// [TPL-02] The filter is a request parameter, so a row that arrives from anywhere but a page of the
-		// list has to be held to it here.
-		#passesFilter(row) {
-			return this.#state.favoritesOnlyNotified.value !== true || row?.notify?.notified === true;
+			this.#state.favorites.value = this.#sort([...rest, row]);
 		}
 
 		// Position of the first row of the block; order is POSITION DESC.
@@ -10464,7 +11734,7 @@ this.BX.Note = this.BX.Note || {};
 			return rows.length > 0 ? Number(rows[0].position) || 0 : 0;
 		}
 
-		// [ALG-01] Removal.
+		// Removal.
 		async #removeFavorite(target) {
 			const snapshot = this.#snapshotOf(target);
 			this.#setIndex(target, false);
@@ -10483,6 +11753,17 @@ this.BX.Note = this.BX.Note || {};
 			return false;
 		}
 		async #load(append) {
+			// No lists, no read: the block settles empty instead of standing with a loader and then an
+			// error. Held here rather than at every caller - the block, the scroll sentinel, the pushes
+			// and every gesture that re-reads the list all end up in this one place.
+			if (!this.#personalListsEnabled) {
+				this.#state.favoritesHydrated.value = true;
+				this.#state.favoritesStale.value = false;
+				this.#state.favoritesLoading.value = false;
+				this.#state.favoritesError.value = null;
+				return;
+			}
+
 			// Concurrent first reads collapse into one, the same way the accessible tree does it.
 			while (!append && this.#state.favoritesRequest) {
 				// eslint-disable-next-line no-await-in-loop
@@ -10508,11 +11789,15 @@ this.BX.Note = this.BX.Note || {};
 		async #loadRequest(append) {
 			this.#state.favoritesLoading.value = true;
 			const staleToken = this.#state.favoritesStaleToken;
+			// The count this read sets out at: the answers stamped after it are the ones its page cannot
+			// know about, and they are applied over it when it lands.
+			const readGeneration = this.#generation;
+			const readId = ++this.#readSeq;
+			this.#readsInFlight.set(readId, readGeneration);
 			try {
 				const response = await this.#api.listFavorites({
 					limit: PAGE_SIZE$1,
-					afterCursor: append ? this.#state.favoritesCursor.value : null,
-					onlyNotified: this.#state.favoritesOnlyNotified.value
+					afterCursor: append ? this.#state.favoritesCursor.value : null
 				});
 				this.#state.favorites.value = append ? this.#merge(this.#state.favorites.value, response.items) : this.#sort(response.items);
 				this.#state.favoritesCursor.value = response.nextCursor;
@@ -10526,14 +11811,70 @@ this.BX.Note = this.BX.Note || {};
 				for (const row of response.items) {
 					this.#state.favoriteIndex[favoriteKey(row.entityType, row.entityId)] = true;
 				}
+				this.#reapplySettled(readGeneration);
 				this.#reapplyUnanswered();
 			} catch (error) {
-				// [ERR-004] The failure stays inside the block: the rest of the sidebar is untouched and
+				// The failure stays inside the block: the rest of the sidebar is untouched and
 				// the block itself offers a retry.
 				this.#state.favoritesError.value = this.#messages.favoritesLoadError || error?.message || '';
 				this.#state.favoritesErrorOnAppend.value = append;
 			} finally {
 				this.#state.favoritesLoading.value = false;
+				this.#readsInFlight.delete(readId);
+				this.#pruneSettled();
+			}
+		}
+		async #loadSubscriptions(append) {
+			while (this.#subscriptionsRequest !== null) {
+				// Joining the request in flight answers the caller only when both ask for the same page. A
+				// first read that joined an append would return with the list still holding its old rows and
+				// its stale mark still up - the re-read the mark asked for would be lost until the next entry
+				// into the mode. So it waits the append out and then reads its own page.
+				const joined = this.#subscriptionsRequestAppend === append;
+				// eslint-disable-next-line no-await-in-loop
+				await this.#subscriptionsRequest;
+				if (joined) {
+					return;
+				}
+			}
+			const request = this.#readSubscriptionsPage(append);
+			this.#subscriptionsRequest = request;
+			this.#subscriptionsRequestAppend = append;
+			try {
+				await request;
+			} finally {
+				this.#subscriptionsRequest = null;
+			}
+		}
+		async #readSubscriptionsPage(append) {
+			this.#state.subscriptionsLoading.value = true;
+			this.#state.subscriptionsError.value = null;
+			try {
+				const page = await this.#api.listSubscriptions({
+					limit: PAGE_SIZE$1,
+					afterCursor: append ? this.#state.subscriptionsCursor.value : null
+				});
+				this.#state.subscriptions.value = append ? [...this.#state.subscriptions.value, ...page.items] : page.items;
+				this.#state.subscriptionsCursor.value = page.nextCursor;
+				this.#state.subscriptionsLoaded.value = true;
+				if (!append) {
+					this.#state.subscriptionsStale.value = false;
+				}
+				this.#settleHasSubscriptions();
+
+				// The star of a row of this list comes from the same index the favorites pages feed, so both
+				// modes and the tree answer with one state. The rows carry the server's flag (DTO-01), and a
+				// press still outlives the page it raced - hence the reapply below, as in the favorites read.
+				for (const row of page.items) {
+					this.#state.favoriteIndex[favoriteKey(row.entityType, row.entityId)] = row.isFavorite === true;
+				}
+				this.#reapplyUnanswered();
+			} catch (error) {
+				// The failure stays inside the mode that asked for the page: the favorites list keeps its
+				// own rows and its own error, and the section offers a retry.
+				this.#state.subscriptionsError.value = this.#messages.favoritesLoadError || error?.message || '';
+			} finally {
+				this.#state.subscriptionsLoading.value = false;
 			}
 		}
 
@@ -10556,6 +11897,65 @@ this.BX.Note = this.BX.Note || {};
 				// landed was read before it and knows nothing of it yet.
 				if (row !== null && this.#findRow(target) === null) {
 					this.#putRow(row);
+				}
+			}
+		}
+
+		/**
+		 * The answer to a press, remembered until every read that set out before it has landed. Called
+		 * where the hold of {@see #unanswered} is released - the moment the block stops being protected
+		 * by it and a read older than the answer could still hand the old row back.
+		 *
+		 * `row` is what the block is to hold for this object; null for a removal, and null for an addition
+		 * whose row the block already carries - a landing page brings its own copy of that one.
+		 */
+		#settle(target, value, row = null) {
+			if (this.#readsInFlight.size === 0) {
+				// Nothing is on its way, so nothing can arrive built from state older than this answer: a read
+				// dispatched from here on asks a server that already knows it.
+				this.#settled.clear();
+				return;
+			}
+			this.#generation += 1;
+			this.#settled.set(favoriteKey(target.entityType, target.entityId), {
+				target,
+				value,
+				row,
+				generation: this.#generation
+			});
+		}
+
+		// Answers the landing page could not know about - those stamped after it set out - applied over it.
+		#reapplySettled(readGeneration) {
+			for (const {
+				target,
+				value,
+				row,
+				generation
+			} of this.#settled.values()) {
+				if (generation < readGeneration) {
+					continue;
+				}
+				this.#setIndex(target, value);
+				if (!value) {
+					this.#dropRow(target);
+					continue;
+				}
+				if (row !== null && this.#findRow(target) === null) {
+					this.#putRow(row);
+				}
+			}
+		}
+
+		// An answer older than every read still on its way is one no page can contradict any more.
+		#pruneSettled() {
+			let oldest = Number.POSITIVE_INFINITY;
+			for (const generation of this.#readsInFlight.values()) {
+				oldest = Math.min(oldest, generation);
+			}
+			for (const [key, entry] of this.#settled) {
+				if (entry.generation < oldest) {
+					this.#settled.delete(key);
 				}
 			}
 		}
@@ -10623,7 +12023,10 @@ this.BX.Note = this.BX.Note || {};
 			}
 			const pending = this.#unanswered.get(key) ?? null;
 			if (confirmed) {
+				// The hold goes, so what the answer decided is kept against the reads that set out before it
+				// (see #settle). The row of an addition arrives with the answer below, and is put there.
 				this.#unanswered.delete(key);
+				this.#settle(target, value, null);
 			}
 			const row = this.#findRow(target);
 			if (!value) {
@@ -10652,11 +12055,16 @@ this.BX.Note = this.BX.Note || {};
 				return;
 			}
 
-			// [DTO-01] The sender that has the server's answer reports the finished row with it, so the block
+			// The sender that has the server's answer reports the finished row with it, so the block
 			// completes the row it drew on the press without a read of its own and without waiting for pull.
 			const item = this.#api.normalizeFavoriteItem(params?.item);
 			if (item !== null) {
 				this.#putRow(item);
+				if (confirmed) {
+					// The finished row belongs to the answer as much as the flag does: a page read older than
+					// it carries no such row, and this is what puts it back over one (see #reapplySettled).
+					this.#settle(target, true, item);
+				}
 				return;
 			}
 			if (confirmed) {
@@ -10685,12 +12093,16 @@ this.BX.Note = this.BX.Note || {};
 		}
 		#dropRow(target) {
 			this.#state.favorites.value = this.#state.favorites.value.filter(row => !(row.entityType === target.entityType && Number(row.entityId) === target.entityId));
-			// An object unstarred while the filter is on leaves the block whether it was on screen or waiting
-			// out of it.
-			this.#forgetHidden(target);
-			// A row that leaves the block takes its expansion with it - its own and that of everything opened
-			// inside its branch, whose keys carry the row's key as their scope. Starred again, it comes back
-			// closed rather than with the branches it had before it was removed.
+			if (this.#findSubscriptionRow(target) === null) {
+				this.#clearRowExpansion(target);
+			}
+		}
+
+		// A row that leaves the block takes its expansion with it - its own and that of everything opened
+		// inside its branch, whose keys carry the row's key as their scope. Back in the block, it comes back
+		// closed rather than with the branches it had before it was removed. The expansion space is shared by
+		// the two modes (one key per object), so it is only cleared once the object is out of both lists.
+		#clearRowExpansion(target) {
 			const key = favoriteKey(target.entityType, target.entityId);
 			const scopePrefix = `${key}/`;
 			for (const map of [this.#state.favoritesExpanded, this.#state.favoritesBranchError, this.#state.favoritesBranchContext]) {
@@ -10699,6 +12111,39 @@ this.BX.Note = this.BX.Note || {};
 						delete map[stored];
 					}
 				}
+			}
+		}
+
+		// The second list (STATE-01). Its rows are read-only apart from these three: the list has no
+		// order to maintain, no index behind it and no provisional rows, so it needs none of the bookkeeping
+		// the favorites list carries.
+
+		#findSubscriptionRow(target) {
+			return this.#state.subscriptions.value.find(row => row.entityType === target.entityType && Number(row.entityId) === target.entityId) ?? null;
+		}
+		#patchSubscriptionRow(target, patch) {
+			if (this.#findSubscriptionRow(target) === null) {
+				return;
+			}
+			this.#state.subscriptions.value = this.#state.subscriptions.value.map(row => row.entityType === target.entityType && Number(row.entityId) === target.entityId ? {
+				...row,
+				...patch
+			} : row);
+		}
+
+		// The row is taken out of the array in place. The page is NOT re-read and the cursor is NOT moved:
+		// the cursor names the window already read, and a row leaving the middle of it moves nothing - a
+		// re-read from the old cursor would skip rows nobody has scrolled past yet.
+		#dropSubscriptionRow(target) {
+			if (!this.#state.subscriptionsLoaded.value || this.#findSubscriptionRow(target) === null) {
+				return;
+			}
+			this.#state.subscriptions.value = this.#state.subscriptions.value.filter(row => !(row.entityType === target.entityType && Number(row.entityId) === target.entityId));
+			// The row that just left may have been the last one the user followed, and the section stands on
+			// that answer once the favorites are empty too.
+			this.#settleHasSubscriptions();
+			if (this.#findRow(target) === null) {
+				this.#clearRowExpansion(target);
 			}
 		}
 		#patchRow(target, patch) {
@@ -10742,7 +12187,7 @@ this.BX.Note = this.BX.Note || {};
 			return this.#sort(merged);
 		}
 
-		// [API-04] Server order: POSITION DESC, ID DESC.
+		// Server order: POSITION DESC, ID DESC.
 		#sort(rows) {
 			return [...rows].sort((left, right) => {
 				const leftPosition = Number(left?.position || 0);
@@ -10817,6 +12262,7 @@ this.BX.Note = this.BX.Note || {};
 			this.#state.globalPermissions.canEditGlobalPermissions = normalized.canEditGlobalPermissions;
 			this.#state.globalPermissions.canImport = normalized.canImport;
 			this.#state.globalPermissions.canImportWiki = normalized.canImportWiki;
+			this.#state.globalPermissions.canImportLanding = normalized.canImportLanding;
 			this.#state.globalPermissions.hasManageableCollection = normalized.hasManageableCollection;
 		}
 		#hydrateBranches(rawBranches, fallbackCollectionId) {
@@ -10929,6 +12375,7 @@ this.BX.Note = this.BX.Note || {};
 					canEditGlobalPermissions: false,
 					canImport: false,
 					canImportWiki: false,
+					canImportLanding: false,
 					hasManageableCollection: false
 				};
 			}
@@ -10937,6 +12384,7 @@ this.BX.Note = this.BX.Note || {};
 				canEditGlobalPermissions: Boolean(rawPermissions.canEditGlobalPermissions),
 				canImport: Boolean(rawPermissions.canImport),
 				canImportWiki: Boolean(rawPermissions.canImportWiki),
+				canImportLanding: Boolean(rawPermissions.canImportLanding),
 				hasManageableCollection: Boolean(rawPermissions.hasManageableCollection)
 			};
 		}
@@ -10950,20 +12398,24 @@ this.BX.Note = this.BX.Note || {};
 		DOCUMENT_RESTORE: 'documentRestore',
 		DOCUMENT_DELETE: 'documentDelete',
 		DOCUMENT_HARD_DELETE: 'documentHardDelete',
+		DOCUMENT_MENTION_TARGET_CHANGED: 'documentMentionTargetChanged',
 		COLLECTION_CREATE: 'collectionCreate',
 		COLLECTION_UPDATE: 'collectionUpdate',
 		COLLECTION_MOVE: 'collectionMove',
 		COLLECTION_ARCHIVE: 'collectionArchive',
 		COLLECTION_RESTORE: 'collectionRestore',
 		COLLECTION_DELETE: 'collectionDelete',
+		// A base lying in the bin: brought back whole, or removed for good.
+		COLLECTION_RESTORE_FROM_BIN: 'collectionRestoreFromBin',
+		COLLECTION_HARD_DELETE: 'collectionHardDelete',
 		COLLECTION_CAPABILITIES: 'collectionCapabilities',
 		COLLECTION_LIST_INVALIDATED: 'collectionListInvalidated',
 		DOCUMENT_ACCESS_CASCADE: 'documentAccessCascade',
-		// [EVENT-01] Personal channel: the composition of the favorites block.
+		// Personal channel: the composition of the favorites block.
 		FAVORITE_ADD: 'favoriteAdd',
 		FAVORITE_REMOVE: 'favoriteRemove',
 		FAVORITE_MOVE: 'favoriteMove',
-		// [EVENT-02] Personal channel: the notification state of an object of the block.
+		// Personal channel: the notification state of an object of the block.
 		SUBSCRIPTION_SET: 'subscriptionSet',
 		SUBSCRIPTION_REMOVE: 'subscriptionRemove'
 	});
@@ -10972,12 +12424,18 @@ this.BX.Note = this.BX.Note || {};
 		#handlers;
 		#subscriptions;
 		#subscribed;
+		#isPublicMode;
 		constructor({
 			state,
-			handlers
+			handlers,
+			publicMode = false
 		}) {
 			this.#state = state;
 			this.#handlers = handlers || {};
+			// pull.Config.extendWatch inherits the core auth filter and refuses an anonymous caller: in the
+			// public circuit the visitor gets the channels the server itself subscribed him to, and asks for
+			// nothing on top of them.
+			this.#isPublicMode = publicMode === true;
 			this.#subscriptions = [];
 			this.#subscribed = false;
 		}
@@ -11020,8 +12478,10 @@ this.BX.Note = this.BX.Note || {};
 			if (main_core.Type.isFunction(unsubscribeServer)) {
 				this.#subscriptions.push(unsubscribeServer);
 			}
-			BX.PULL.extendWatch('NOTE_GLOBAL');
-			this.#refreshCollectionWatches();
+			if (!this.#isPublicMode) {
+				BX.PULL.extendWatch('NOTE_GLOBAL');
+				this.#refreshCollectionWatches();
+			}
 			this.#subscribed = true;
 		}
 		unsubscribeFromPullEvents() {
@@ -11037,7 +12497,7 @@ this.BX.Note = this.BX.Note || {};
 			this.#refreshCollectionWatches();
 		}
 		#refreshCollectionWatches() {
-			if (!main_core.Type.isFunction(BX?.PULL?.extendWatch)) {
+			if (this.#isPublicMode || !main_core.Type.isFunction(BX?.PULL?.extendWatch)) {
 				return;
 			}
 			const collections = this.#state.collections.value || [];
@@ -11127,6 +12587,7 @@ this.BX.Note = this.BX.Note || {};
 		#keyOf;
 		#treeFavoriteFlags;
 		#favoriteRowsByKey;
+		#subscriptionRowsByKey;
 		constructor(state, keyOf) {
 			this.#state = state;
 			this.#keyOf = keyOf;
@@ -11174,6 +12635,13 @@ this.BX.Note = this.BX.Note || {};
 			this.#favoriteRowsByKey = ui_vue3.computed(() => {
 				const rows = {};
 				for (const item of this.#state.favorites.value) {
+					rows[favoriteKey(item.entityType, Number(item.entityId))] = item;
+				}
+				return rows;
+			});
+			this.#subscriptionRowsByKey = ui_vue3.computed(() => {
+				const rows = {};
+				for (const item of this.#state.subscriptions.value) {
 					rows[favoriteKey(item.entityType, Number(item.entityId))] = item;
 				}
 				return rows;
@@ -11277,7 +12745,7 @@ this.BX.Note = this.BX.Note || {};
 			return collections.find(collection => Number(collection.id) === normalizedId) || null;
 		}
 
-		// [TPL-02] The star of any row. Two sources feed the answer: the index the block keeps (loaded
+		// The star of any row. Two sources feed the answer: the index the block keeps (loaded
 		// pages, optimistic toggles, pull events) and, for objects no loaded page mentions, the isFavorite
 		// flag the server puts on the entity itself (TPL-01). The index wins - it is the fresher of the two.
 		isFavorite(entityType, entityId) {
@@ -11300,15 +12768,17 @@ this.BX.Note = this.BX.Note || {};
 			return this.#state.favoritesExpanded[favoriteExpandKey(entityType, entityId)] === true;
 		}
 
-		// [DTO-02] Notification state of one object. A row of the block answers from the list it came
-		// with; a document nested in an opened branch answers from the coverage map (API-06). Objects
-		// neither the list nor an opened branch mentions have no state - and no bell.
+		// Notification state of one object. A row of the block answers from the list it came
+		// with - EITHER list, since the section draws two of them and a followed article need not be
+		// starred; a document nested in an opened branch answers from the coverage map (API-06). Objects
+		// no list and no opened branch mentions have no state - and no bell.
 		favoriteNotify(entityType, entityId) {
 			const id = Number(entityId);
 			if (!Number.isInteger(id) || id <= 0) {
 				return null;
 			}
-			const row = this.#favoriteRowsByKey.value[favoriteKey(entityType, id)];
+			const key = favoriteKey(entityType, id);
+			const row = this.#favoriteRowsByKey.value[key] ?? this.#subscriptionRowsByKey.value[key];
 			if (row !== undefined) {
 				return row.notify ?? null;
 			}
@@ -11318,7 +12788,7 @@ this.BX.Note = this.BX.Note || {};
 			return this.#state.favoritesNotifyPending[favoriteKey(entityType, Number(entityId))] === true;
 		}
 
-		// [ERR-005] The failure of a branch belongs to the PLACE that opened it, so it is asked for by the
+		// The failure of a branch belongs to the PLACE that opened it, so it is asked for by the
 		// same key the loader wrote it under - scope included (see favoriteExpandKey). Asked without the
 		// scope, the failure of a nested branch was never found and its row stood open over nothing.
 		favoriteBranchError(entityType, entityId, scope = '') {
@@ -11386,6 +12856,7 @@ this.BX.Note = this.BX.Note || {};
 				canEditGlobalPermissions: false,
 				canImport: false,
 				canImportWiki: false,
+				canImportLanding: false,
 				hasManageableCollection: false
 			});
 			this.selectedCollectionId = ui_vue3.ref(null);
@@ -11439,37 +12910,51 @@ this.BX.Note = this.BX.Note || {};
 			this.favoritesLoading = ui_vue3.ref(false);
 			this.favoritesHydrated = ui_vue3.ref(false);
 			this.favoritesStale = ui_vue3.ref(false);
-			// The one read the block stays on screen for even with nothing to show: the page under a filter
-			// just switched. Every other read leaves the visibility of the block to its contents - held up by
-			// a read of its own, an empty block appeared for the length of every access push.
-			this.favoritesFilterReloading = ui_vue3.ref(false);
 			// Bumped by every invalidation, same contract as sharedStaleToken: a read that started before
 			// the bump must not report the list fresh.
 			this.favoritesStaleToken = 0;
 			this.favoritesHasNextPage = ui_vue3.ref(false);
 			this.favoritesCursor = ui_vue3.ref(null);
-			// Server-side filter of the block. Deliberately not persisted (AC-059).
-			this.favoritesOnlyNotified = ui_vue3.ref(false);
 			this.favoritesError = ui_vue3.ref(null);
-			// [ERR-006] Which read failed. A failed next page is retried as a next page: re-reading the
+			// Which read failed. A failed next page is retried as a next page: re-reading the
 			// first one would throw away the rows already on screen and put the user back at the top.
 			this.favoritesErrorOnAppend = ui_vue3.ref(false);
 			// Stars ask this index, keyed `entityType:entityId`, because they also live on objects that are
-			// on no loaded page of the block. Written per key only - never wiped as a whole, or a filtered
-			// page would report everything it omits as unstarred.
+			// on no loaded page of the block. Written per key only - never wiped as a whole, or a page would
+			// report everything it omits as unstarred.
 			this.favoriteIndex = ui_vue3.reactive({});
 			// Toggles in flight, same keys: a second press must not put the same change on the wire twice.
 			this.favoritesPending = ui_vue3.reactive({});
 			this.favoritesRequest = null;
 
+			// (NORMATIVE, STATE-01) The section draws one of two modes, and each mode owns its list. Which
+			// one is on is deliberately not persisted: every load of the page starts on the favorites.
+			this.favoritesMode = ui_vue3.ref(FAVORITES_MODE_FAVORITES);
+			// Whether the user follows anything at all, from the start context: with nothing starred it is
+			// what keeps the section on screen, and without it the notifications mode is unreachable.
+			this.hasSubscriptions = ui_vue3.ref(false);
+			// The second list. Kept apart from `favorites` rather than swapped into it: a mode switch must
+			// neither throw away the loaded favorites nor show the rows of the other mode before its page
+			// lands. Its cursor is `{ id }` - the list has no order of its own, so no position to key on.
+			this.subscriptions = ui_vue3.ref([]);
+			this.subscriptionsCursor = ui_vue3.ref(null);
+			this.subscriptionsLoading = ui_vue3.ref(false);
+			this.subscriptionsLoaded = ui_vue3.ref(false);
+			this.subscriptionsError = ui_vue3.ref(null);
+			// Set by a subscription this list does not hold yet (EVENT-01): where a new row belongs in the
+			// order is the server's answer, so the list is re-read from its first page rather than guessed
+			// at here - on the next entry into the mode, or at once when the mode is already on screen and
+			// there is no next entry to wait for. Cleared by that read.
+			this.subscriptionsStale = ui_vue3.ref(false);
+
 			// [P2] Expansion space of the block, same keys. Deliberately separate from expandedDocs: the
-			// same document may be open here and closed in the tree (AC-040). Only the flags are separate -
+			// same document may be open here and closed in the tree. Only the flags are separate -
 			// the branches themselves are read from docsByParent / sharedDocsByParent, so a branch already
 			// loaded for the tree is not loaded again and an edit in the tree shows up here at once.
 			this.favoritesExpanded = ui_vue3.reactive({});
 			// [P4] Coverage states (DTO-02) of the documents inside opened branches of the block, keyed by
 			// document id. Read with API-06 once per branch: the branch responses of the tree carry no
-			// notifications and must not - the tree itself draws no bells (AC-048).
+			// notifications and must not - the tree itself draws no bells.
 			this.favoritesCoverage = ui_vue3.reactive({});
 			// Which branch each opened row reads, keyed the same way as favoritesExpanded:
 			// `{ collectionId, parentId, expandVia }`. A subscription on a knowledge base (or on a subtree)
@@ -11481,7 +12966,7 @@ this.BX.Note = this.BX.Note || {};
 			// first, and the popover of the row disables its options while one is on the wire.
 			this.favoritesNotifyPending = ui_vue3.reactive({});
 			// Branch of a block row that failed to load, same keys. Kept per row so the failure stays
-			// inside the row it belongs to (ERR-005) instead of taking the whole block down.
+			// inside the row it belongs to instead of taking the whole block down.
 			this.favoritesBranchError = ui_vue3.reactive({});
 		}
 	}
@@ -11489,13 +12974,14 @@ this.BX.Note = this.BX.Note || {};
 	class SidebarStore {
 		constructor(api, {
 			messages = {},
-			notify = () => {}
+			notify = () => {},
+			publicMode = false
 		} = {}) {
 			const bind = (instance, methodName) => instance[methodName].bind(instance);
 			const internalState = new SidebarStoreState();
 			const errorActions = new SidebarErrorActions();
-			const queryService = new SidebarStoreQueries(internalState, keyOf);
-			const branchUtils = new SidebarBranchUtils(internalState, keyOf);
+			const queryService = new SidebarStoreQueries(internalState, keyOf$1);
+			const branchUtils = new SidebarBranchUtils(internalState, keyOf$1);
 			const setBranchDocs = (collectionId, parentId, list, options = {}) => {
 				branchUtils.setBranchDocs(collectionId, parentId, list, options);
 			};
@@ -11515,7 +13001,7 @@ this.BX.Note = this.BX.Note || {};
 				api,
 				state: internalState,
 				queries: queryService,
-				keyOf,
+				keyOf: keyOf$1,
 				normalizeParentId,
 				setBranchDocs,
 				removeBranch,
@@ -11524,7 +13010,7 @@ this.BX.Note = this.BX.Note || {};
 			});
 			const hydrationActions = new SidebarHydrationActions({
 				state: internalState,
-				keyOf,
+				keyOf: keyOf$1,
 				normalizeParentId
 			});
 			const accessibleTreeActions = new SidebarAccessibleTreeActions({
@@ -11561,7 +13047,7 @@ this.BX.Note = this.BX.Note || {};
 				messages,
 				notify,
 				isFavorite: bind(queryService, 'isFavorite'),
-				// [ALG-02] The block owns the expansion flags, not the branches: both namespaces are read
+				// The block owns the expansion flags, not the branches: both namespaces are read
 				// through their existing loaders, so a branch is never fetched twice.
 				ensureChildrenLoaded,
 				ensureAccessibleChildrenLoaded: (collectionId, parentId) => accessibleTreeActions.prefetchSharedChildren({
@@ -11570,9 +13056,12 @@ this.BX.Note = this.BX.Note || {};
 				}),
 				isBranchLoaded: bind(queryService, 'isBranchLoaded'),
 				isAccessibleBranchLoaded: bind(accessibleTreeActions, 'isSharedBranchHydrated'),
-				// [API-06] Which documents an opened branch holds - the set whose coverage is asked for.
+				// Which documents an opened branch holds - the set whose coverage is asked for.
 				getBranchDocs: (collectionId, parentId, isShared) => isShared ? accessibleTreeActions.getSharedChildren(collectionId, parentId) : queryService.getChildren(collectionId, parentId),
-				notifyStateOf: bind(queryService, 'favoriteNotify')
+				notifyStateOf: bind(queryService, 'favoriteNotify'),
+				// A visitor of a public link has no account and therefore no personal lists: the block is
+				// hidden by the shell, and the reads behind it are not made at all.
+				personalListsEnabled: !publicMode
 			});
 			favoriteActionsRef = favoriteActions;
 			const expansionActions = new SidebarExpansionActions({
@@ -11604,6 +13093,25 @@ this.BX.Note = this.BX.Note || {};
 			const applyCollectionDelete = alsoRefreshFavorites(bind(collectionActions, 'applyCollectionDelete'));
 			const applyCollectionArchive = alsoRefreshFavorites(bind(collectionActions, 'applyCollectionArchive'));
 			const applyCollectionRestore = alsoRefreshFavorites(bind(collectionActions, 'applyCollectionRestore'));
+			// Two payloads under one command: the global one names the base and puts it back in the list,
+			// the collection one names the documents that came back with it. The field that arrived says
+			// which, and the base alone is not enough - what was thrown away before it stays in the bin.
+			const applyCollectionRestoreFromBin = alsoRefreshFavorites(params => {
+				if (params?.documentIds || params?.requestRefetch === true) {
+					return documentActions.applyCollectionTreeRestore(params);
+				}
+
+				// Branches cached before the base went to the bin are worth nothing now: its documents
+				// left the tree and came back, and not all of them came back.
+				documentActions.invalidateCollectionTree(Number(params?.collectionId));
+				return collectionActions.applyCollectionRestoreFromBin(params);
+			});
+			// The base is gone for good: it leaves the list, its branches leave the cache, and the favorite
+			// rows pointing into it are deleted server-side at this moment.
+			const applyCollectionHardDelete = alsoRefreshFavorites(params => {
+				documentActions.invalidateCollectionTree(Number(params?.collectionId));
+				return collectionActions.applyCollectionHardDelete(params);
+			});
 			const applyCollectionUpdate = bind(collectionActions, 'applyCollectionUpdate');
 			const applyCollectionMove = bind(collectionActions, 'applyCollectionMove');
 			const applyCollectionCapabilities = bind(collectionActions, 'applyCollectionCapabilities');
@@ -11681,12 +13189,19 @@ this.BX.Note = this.BX.Note || {};
 				// Nothing left for the trees to do - the document left them when it went to the bin - but the
 				// favorite rows pointing at it are deleted for good at this moment, server-side.
 				[PullCommand.DOCUMENT_HARD_DELETE]: () => favoriteActions.invalidateComposition(),
+				[PullCommand.DOCUMENT_MENTION_TARGET_CHANGED]: () => {},
 				[PullCommand.COLLECTION_CREATE]: applyCollectionCreate,
 				[PullCommand.COLLECTION_UPDATE]: applyCollectionUpdate,
 				[PullCommand.COLLECTION_MOVE]: applyCollectionMove,
 				[PullCommand.COLLECTION_ARCHIVE]: routeByScope(applySharedRemoval, applyCollectionArchive),
 				[PullCommand.COLLECTION_RESTORE]: applyCollectionRestore,
 				[PullCommand.COLLECTION_DELETE]: routeByScope(applySharedRemoval, applyCollectionDelete),
+				[PullCommand.COLLECTION_RESTORE_FROM_BIN]: routeByScope(bind(accessibleTreeActions, 'applySharedCollectionRestore'), applyCollectionRestoreFromBin),
+				// No sharedScope twin: the push carries no ids, so both namespaces read the base alone.
+				[PullCommand.COLLECTION_HARD_DELETE]: params => {
+					accessibleTreeActions.applySharedCollectionDropped(params);
+					return applyCollectionHardDelete(params);
+				},
 				[PullCommand.COLLECTION_CAPABILITIES]: alsoRefreshFavorites(applyCollectionCapabilities),
 				[PullCommand.COLLECTION_LIST_INVALIDATED]: alsoRefreshFavorites(applyCollectionListInvalidated),
 				[PullCommand.DOCUMENT_ACCESS_CASCADE]: alsoRefreshFavorites(applyDocumentAccessCascade),
@@ -11698,7 +13213,8 @@ this.BX.Note = this.BX.Note || {};
 			};
 			const pullActions = new SidebarPullActions({
 				state: internalState,
-				handlers
+				handlers,
+				publicMode
 			});
 			pullActionsRef = pullActions;
 			this.state = {
@@ -11722,11 +13238,16 @@ this.BX.Note = this.BX.Note || {};
 				favorites: internalState.favorites,
 				favoritesSectionExpanded: internalState.favoritesSectionExpanded,
 				favoritesLoading: internalState.favoritesLoading,
-				favoritesFilterReloading: internalState.favoritesFilterReloading,
 				favoritesHydrated: internalState.favoritesHydrated,
 				favoritesHasNextPage: internalState.favoritesHasNextPage,
-				favoritesOnlyNotified: internalState.favoritesOnlyNotified,
 				favoritesError: internalState.favoritesError,
+				favoritesMode: internalState.favoritesMode,
+				hasSubscriptions: internalState.hasSubscriptions,
+				subscriptions: internalState.subscriptions,
+				subscriptionsCursor: internalState.subscriptionsCursor,
+				subscriptionsLoading: internalState.subscriptionsLoading,
+				subscriptionsLoaded: internalState.subscriptionsLoaded,
+				subscriptionsError: internalState.subscriptionsError,
 				favoritesExpandedDocs: queryService.favoritesExpandedDocs
 			};
 			this.actions = {
@@ -11789,7 +13310,9 @@ this.BX.Note = this.BX.Note || {};
 				loadFavoritesPage: bind(favoriteActions, 'loadFavoritesPage'),
 				reloadFavorites: bind(favoriteActions, 'reloadFavorites'),
 				retryFavorites: bind(favoriteActions, 'retryFavorites'),
-				setFavoritesFilter: bind(favoriteActions, 'setFavoritesFilter'),
+				setFavoritesMode: bind(favoriteActions, 'setFavoritesMode'),
+				loadSubscriptionsPage: bind(favoriteActions, 'loadSubscriptionsPage'),
+				hydrateHasSubscriptions: bind(favoriteActions, 'hydrateHasSubscriptions'),
 				setFavoritesSectionExpanded: bind(favoriteActions, 'setFavoritesSectionExpanded'),
 				toggleFavoritesSection: bind(favoriteActions, 'toggleFavoritesSection'),
 				toggleFavorite: bind(favoriteActions, 'toggleFavorite'),
@@ -11836,6 +13359,7 @@ this.BX.Note = this.BX.Note || {};
 			brandName: msg('NOTE_SIDEBAR_BRAND_NAME'),
 			brandSuffix: msg('NOTE_SIDEBAR_BRAND_SUFFIX'),
 			knowledgeBase: msg('NOTE_SIDEBAR_KNOWLEDGE_BASE'),
+			mobileMenu: msg('NOTE_SIDEBAR_MOBILE_MENU'),
 			collections: msg('NOTE_SIDEBAR_COLLECTIONS'),
 			documents: msg('NOTE_SIDEBAR_DOCUMENTS'),
 			emptyCollections: msg('NOTE_SIDEBAR_EMPTY_COLLECTIONS'),
@@ -11844,9 +13368,9 @@ this.BX.Note = this.BX.Note || {};
 			createChildDocument: msg('NOTE_SIDEBAR_CREATE_CHILD_DOCUMENT'),
 			delete: msg('NOTE_SIDEBAR_DELETE'),
 			deleteWithNested: msg('NOTE_SIDEBAR_DELETE_WITH_NESTED'),
-			confirmDeleteCollection: msg('NOTE_SIDEBAR_CONFIRM_DELETE_COLLECTION'),
+			confirmDeleteCollection: msg('NOTE_SIDEBAR_CONFIRM_DELETE_COLLECTION_MSGVER_1'),
 			confirmDeleteCollectionTitle: msg('NOTE_SIDEBAR_CONFIRM_DELETE_COLLECTION_TITLE'),
-			confirmDeleteDocument: msg('NOTE_SIDEBAR_CONFIRM_DELETE_DOCUMENT'),
+			confirmDeleteDocument: msg('NOTE_SIDEBAR_CONFIRM_DELETE_DOCUMENT_MSGVER_1'),
 			confirmDeleteDocumentTitle: msg('NOTE_SIDEBAR_CONFIRM_DELETE_DOCUMENT_TITLE'),
 			archiveConfirm: msg('NOTE_APP_ARCHIVE'),
 			archiveWithNested: msg('NOTE_SIDEBAR_ARCHIVE_WITH_NESTED'),
@@ -11877,9 +13401,26 @@ this.BX.Note = this.BX.Note || {};
 			notifyOff: msg('NOTE_SIDEBAR_NOTIFY_OFF'),
 			// Name of the bell, the one it keeps whatever the state: what the press does is in its tooltip.
 			notifyState: msg('NOTE_SIDEBAR_NOTIFY_STATE'),
-			favoritesShowNotified: msg('NOTE_SIDEBAR_FAVORITES_SHOW_NOTIFIED'),
-			favoritesShowAll: msg('NOTE_SIDEBAR_FAVORITES_SHOW_ALL'),
-			favoritesEmptyNotified: msg('NOTE_SIDEBAR_FAVORITES_EMPTY_NOTIFIED'),
+			// Said after a move done from the keyboard: the row travels where the eye would have dragged it,
+			// and the announcement is all a reader gets of that journey.
+			keyboardMovedUp: msg('NOTE_SIDEBAR_KEYBOARD_MOVED_UP'),
+			keyboardMovedDown: msg('NOTE_SIDEBAR_KEYBOARD_MOVED_DOWN'),
+			keyboardMovedIn: msg('NOTE_SIDEBAR_KEYBOARD_MOVED_IN'),
+			keyboardMovedOut: msg('NOTE_SIDEBAR_KEYBOARD_MOVED_OUT'),
+			keyboardMoveEdge: msg('NOTE_SIDEBAR_KEYBOARD_MOVE_EDGE'),
+			keyboardCollectionMovedUp: msg('NOTE_SIDEBAR_KEYBOARD_COLLECTION_MOVED_UP'),
+			keyboardCollectionMovedDown: msg('NOTE_SIDEBAR_KEYBOARD_COLLECTION_MOVED_DOWN'),
+			keyboardFavoriteMovedUp: msg('NOTE_SIDEBAR_KEYBOARD_FAVORITE_MOVED_UP'),
+			keyboardFavoriteMovedDown: msg('NOTE_SIDEBAR_KEYBOARD_FAVORITE_MOVED_DOWN'),
+			// Accessible names of the two mode buttons of the section header - the buttons carry an icon
+			// each, so the name is all a screen reader and a tooltip have to go on.
+			favoritesModeFavorites: msg('NOTE_SIDEBAR_FAVORITES_MODE_FAVORITES'),
+			favoritesModeNotifications: msg('NOTE_SIDEBAR_FAVORITES_MODE_NOTIFICATIONS'),
+			// Name of the group those two buttons stand in. The section title is read out right before it, so
+			// a name repeating it would say nothing about what the group is for.
+			favoritesModeSwitch: msg('NOTE_SIDEBAR_FAVORITES_MODE_SWITCH'),
+			favoritesEmpty: msg('NOTE_SIDEBAR_FAVORITES_EMPTY'),
+			subscriptionsEmpty: msg('NOTE_SIDEBAR_SUBSCRIPTIONS_EMPTY'),
 			favoritesLoadError: msg('NOTE_SIDEBAR_FAVORITES_LOAD_ERROR'),
 			favoritesRetry: msg('NOTE_SIDEBAR_FAVORITES_RETRY'),
 			favoritesBranchError: msg('NOTE_SIDEBAR_FAVORITES_BRANCH_ERROR'),
@@ -11889,7 +13430,7 @@ this.BX.Note = this.BX.Note || {};
 			favoriteRemoveFailed: msg('NOTE_SIDEBAR_FAVORITE_REMOVE_FAILED'),
 			favoriteMoveFailed: msg('NOTE_SIDEBAR_FAVORITE_MOVE_FAILED'),
 			favoriteNotifyFailed: msg('NOTE_SIDEBAR_FAVORITE_NOTIFY_FAILED'),
-			// [P4.T1] Wording of the depth chooser, taken from the extension that owns the popover - the
+			// Wording of the depth chooser, taken from the extension that owns the popover - the
 			// same phrases the bell of the editor shows, not a second copy of them.
 			notifyPopover: note_ui_documentHistory.createHistoryMessages(),
 			expandCollections: msg('NOTE_SIDEBAR_COLLECTIONS_EXPAND'),
@@ -11897,11 +13438,80 @@ this.BX.Note = this.BX.Note || {};
 			fileDropWarningSkipped: msg('NOTE_SIDEBAR_FILE_DROP_WARNING_SKIPPED'),
 			fileDropWarningNoMarkdown: msg('NOTE_SIDEBAR_FILE_DROP_WARNING_NO_MARKDOWN'),
 			fileDropSummary: msg('NOTE_SIDEBAR_FILE_DROP_SUMMARY'),
-			fileDropSummaryPartial: msg('NOTE_SIDEBAR_FILE_DROP_SUMMARY_PARTIAL')
+			fileDropSummaryPartial: msg('NOTE_SIDEBAR_FILE_DROP_SUMMARY_PARTIAL'),
+			resizeSidebar: msg('NOTE_SIDEBAR_RESIZE')
 		};
 	}
 
 	const SIDEBAR_COLLAPSED_WIDTH = 48;
+
+	// Everything the favorites section and the stars are allowed to read.
+	function createFavoritesState(store, dragState) {
+		return {
+			get items() {
+				return store.state.favorites.value;
+			},
+			// Whether the block itself stands open, as opposed to `isExpanded` below, which answers for a row.
+			get sectionExpanded() {
+				return store.state.favoritesSectionExpanded.value;
+			},
+			get isLoading() {
+				return store.state.favoritesLoading.value;
+			},
+			get isLoaded() {
+				return store.state.favoritesHydrated.value;
+			},
+			get hasNextPage() {
+				return store.state.favoritesHasNextPage.value;
+			},
+			get error() {
+				return store.state.favoritesError.value;
+			},
+			// Which of the two modes the section draws, and everything the second one is drawn from. The
+			// end of the subscriptions list is the absent cursor, so that is what the sentinel is offered.
+			get mode() {
+				return store.state.favoritesMode.value;
+			},
+			get hasSubscriptions() {
+				return store.state.hasSubscriptions.value;
+			},
+			get subscriptions() {
+				return store.state.subscriptions.value;
+			},
+			get subscriptionsLoading() {
+				return store.state.subscriptionsLoading.value;
+			},
+			get subscriptionsLoaded() {
+				return store.state.subscriptionsLoaded.value;
+			},
+			get subscriptionsError() {
+				return store.state.subscriptionsError.value;
+			},
+			get subscriptionsHasNextPage() {
+				return store.state.subscriptionsCursor.value !== null;
+			},
+			isFavorite: (entityType, entityId) => store.queries.isFavorite(entityType, entityId),
+			// [P2] Expansion inside the block: the flag of a top-level row, and the same space projected onto
+			// document ids for the tree rows nested under it - one map per top-level row, because a place in
+			// the block is what carries the flag, not the object (see favoriteExpandKey).
+			get expandedDocsByRow() {
+				return store.state.favoritesExpandedDocs.value;
+			},
+			// [P3] Drag of the block: the row being carried and the gap it would go into.
+			get dragItem() {
+				return dragState.favoriteItem;
+			},
+			get dropTarget() {
+				return dragState.favoriteTarget;
+			},
+			isExpanded: (entityType, entityId) => store.queries.isFavoriteExpanded(entityType, entityId),
+			// Notification state of a row of the block or of a document inside one of its branches,
+			// and whether a write on it is still on the wire.
+			notifyOf: (entityType, entityId) => store.queries.favoriteNotify(entityType, entityId),
+			isNotifyPending: (entityType, entityId) => store.queries.isFavoriteNotifyPending(entityType, entityId),
+			branchError: (entityType, entityId, scope) => store.queries.favoriteBranchError(entityType, entityId, scope)
+		};
+	}
 	function createSidebarRootState({
 		store,
 		uiState,
@@ -11925,59 +13535,8 @@ this.BX.Note = this.BX.Note || {};
 			...store.state.globalPermissions,
 			hasManageableCollection: hasManageableCollection.value
 		}));
-
-		// [TPL-02] Everything the favorites block and the stars are allowed to read.
-		const favorites = {
-			get items() {
-				return store.state.favorites.value;
-			},
-			// Whether the block itself stands open, as opposed to `isExpanded` below, which answers for a row.
-			get sectionExpanded() {
-				return store.state.favoritesSectionExpanded.value;
-			},
-			get isLoading() {
-				return store.state.favoritesLoading.value;
-			},
-			get isLoaded() {
-				return store.state.favoritesHydrated.value;
-			},
-			// Whether the read in flight is the one a filter switch asked for - the only one the block stays
-			// on screen for while it holds nothing.
-			get isFilterReloading() {
-				return store.state.favoritesFilterReloading.value;
-			},
-			get hasNextPage() {
-				return store.state.favoritesHasNextPage.value;
-			},
-			get onlyNotified() {
-				return store.state.favoritesOnlyNotified.value;
-			},
-			get error() {
-				return store.state.favoritesError.value;
-			},
-			isFavorite: (entityType, entityId) => store.queries.isFavorite(entityType, entityId),
-			// [P2] Expansion inside the block: the flag of a top-level row, and the same space projected onto
-			// document ids for the tree rows nested under it - one map per top-level row, because a place in
-			// the block is what carries the flag, not the object (see favoriteExpandKey).
-			get expandedDocsByRow() {
-				return store.state.favoritesExpandedDocs.value;
-			},
-			// [P3] Drag of the block: the row being carried and the gap it would go into.
-			get dragItem() {
-				return dragState.favoriteItem;
-			},
-			get dropTarget() {
-				return dragState.favoriteTarget;
-			},
-			isExpanded: (entityType, entityId) => store.queries.isFavoriteExpanded(entityType, entityId),
-			// [DTO-02] Notification state of a row of the block or of a document inside one of its branches,
-			// and whether a write on it is still on the wire.
-			notifyOf: (entityType, entityId) => store.queries.favoriteNotify(entityType, entityId),
-			isNotifyPending: (entityType, entityId) => store.queries.isFavoriteNotifyPending(entityType, entityId),
-			branchError: (entityType, entityId, scope) => store.queries.favoriteBranchError(entityType, entityId, scope)
-		};
 		return {
-			favorites,
+			favorites: createFavoritesState(store, dragState),
 			get collections() {
 				return store.state.collections.value;
 			},
@@ -12011,9 +13570,6 @@ this.BX.Note = this.BX.Note || {};
 			get collectionsSectionExpanded() {
 				return uiState.collectionsSectionExpanded;
 			},
-			get sharedTreeEnabled() {
-				return Boolean(uiState.sharedTreeEnabled);
-			},
 			get sharedSectionExpanded() {
 				return store.state.sharedSectionExpanded.value;
 			},
@@ -12040,9 +13596,6 @@ this.BX.Note = this.BX.Note || {};
 			},
 			get isMobile() {
 				return Boolean(uiState.isMobile);
-			},
-			get historyEnabled() {
-				return Boolean(uiState.historyEnabled);
 			},
 			get notificationsEnabled() {
 				return Boolean(uiState.notificationsEnabled);
@@ -12093,41 +13646,6 @@ this.BX.Note = this.BX.Note || {};
 			getSharedRootDocs: collectionId => store.queries.getSharedChildren(collectionId, null),
 			isSharedContainerExpanded: collectionId => store.queries.isSharedContainerExpanded(collectionId)
 		};
-	}
-
-	class AjaxControllerClient {
-		run(action, data = {}) {
-			return main_core.ajax.runAction(action, {
-				data
-			}).then(response => response?.data).catch(error => {
-				const failure = new Error(this.#extractErrorMessage(error));
-				// Preserve the server error code (e.g. NOTE_MOVE_ACCESS_ESCALATION) so callers can
-				// tell a typed failure apart from a generic one instead of matching on text.
-				failure.code = this.#extractErrorCode(error);
-				throw failure;
-			});
-		}
-		#extractErrorMessage(error) {
-			if (main_core.Type.isPlainObject(error)) {
-				const firstError = error?.errors?.[0]?.message;
-				if (main_core.Type.isStringFilled(firstError)) {
-					return firstError;
-				}
-				if (main_core.Type.isStringFilled(error.message)) {
-					return error.message;
-				}
-			}
-			return 'Request failed';
-		}
-		#extractErrorCode(error) {
-			if (main_core.Type.isPlainObject(error)) {
-				const firstCode = error?.errors?.[0]?.code;
-				if (main_core.Type.isStringFilled(firstCode)) {
-					return firstCode;
-				}
-			}
-			return '';
-		}
 	}
 
 	class DialogService {
@@ -12313,20 +13831,38 @@ this.BX.Note = this.BX.Note || {};
 	}
 
 	const PAGE_SIZE = 50;
+	// The public read actions. Neither takes a knowledge base: the link points at exactly
+	// one, and the pre-filter of the contour has already checked it.
+	const PUBLIC_ACTION_COLLECTION = 'note.external.CollectionController.get';
+	const PUBLIC_ACTION_LIST_BY_PARENT = 'note.external.DocumentController.listByParent';
 	// Mirror of SubscriptionController::MAX_STATES_BATCH - the ceiling the endpoint silently trims to.
 	const STATES_BATCH_SIZE = 200;
 
-	// [DTO-01] Cursor and target of the favorites list. entityType is the server's own wording.
+	// Cursor and target of the favorites list. entityType is the server's own wording.
+
+	// DTO-01. A favorites row minus the position - the list has no order to keep - plus the star of the
+	// article, which a row of this list cannot be assumed to carry.
 
 	class SidebarApi {
 		#client;
-		constructor(client) {
+
+		// The circuit is asked of the layer of requests, not of the components: a visitor gets 401 on
+		// every combat reading, and a refusal in the middle of the panel reads as a broken list rather
+		// than as an absent right.
+		#publicMode = false;
+		constructor(client, {
+			publicMode = false
+		} = {}) {
 			this.#client = client;
+			this.#publicMode = publicMode === true;
 		}
 		async listCollections({
 			limit = PAGE_SIZE,
 			cursor = null
 		} = {}) {
+			if (this.#publicMode) {
+				return this.#loadPublicCollection();
+			}
 			const params = {
 				limit
 			};
@@ -12357,16 +13893,25 @@ this.BX.Note = this.BX.Note || {};
 			cursor = null
 		} = {}) {
 			try {
-				const params = {
+				// The public action takes no knowledge base - the link points at exactly one - and takes its
+				// cursor whole, the way the public list of articles does.
+				const params = this.#publicMode ? {
+					parentId,
+					limit
+				} : {
 					collectionId,
 					parentId,
 					limit
 				};
 				if (cursor !== null && main_core.Type.isPlainObject(cursor)) {
-					params.afterPosition = cursor.position;
-					params.afterId = cursor.id;
+					if (this.#publicMode) {
+						params.afterCursor = cursor;
+					} else {
+						params.afterPosition = cursor.position;
+						params.afterId = cursor.id;
+					}
 				}
-				const data = await this.#client.run('note.infrastructure.DocumentController.listByParent', params);
+				const data = await this.#client.run(this.#publicMode ? PUBLIC_ACTION_LIST_BY_PARENT : 'note.infrastructure.DocumentController.listByParent', params);
 				if (!main_core.Type.isPlainObject(data) || !Array.isArray(data.documents)) {
 					throw new TypeError('Invalid listByParent response');
 				}
@@ -12386,7 +13931,7 @@ this.BX.Note = this.BX.Note || {};
 			}
 		}
 
-		// [API-03] Pruned tree of documents reachable via document-level grants only (no collection VIEW),
+		// Pruned tree of documents reachable via document-level grants only (no collection VIEW),
 		// grouped by container collection. Flat keyset pagination over the whole accessible set; the
 		// cursor is {collectionId, id}, NOT per-parent — the client rebuilds the hierarchy from parentId.
 		async listAccessibleTree({
@@ -12414,7 +13959,7 @@ this.BX.Note = this.BX.Note || {};
 			};
 		}
 
-		// [API-03b] Direct children of one node of the accessible tree. Separate from listByParent,
+		// Direct children of one node of the accessible tree. Separate from listByParent,
 		// which gates on collection VIEW — a right this section's users do not hold by definition.
 		// The cursor is per-parent {position, id}, exactly like the collection tree's.
 		async listAccessibleChildren(collectionId, parentId, {
@@ -12478,17 +14023,14 @@ this.BX.Note = this.BX.Note || {};
 			};
 		}
 
-		// [API-04] One page of the personal favorites list. The end of the list is nextCursor === null:
+		// One page of the personal favorites list. The end of the list is nextCursor === null:
 		// the server refills a page whose rows the access filter dropped, so a short page is not the end.
 		async listFavorites({
 			limit = PAGE_SIZE,
-			afterCursor = null,
-			onlyNotified = false
+			afterCursor = null
 		} = {}) {
-			// The flag travels as 1/0: a urlencoded `false` reaches the server as a truthy string.
 			const params = {
-				limit,
-				onlyNotified: onlyNotified === true ? 1 : 0
+				limit
 			};
 			if (main_core.Type.isPlainObject(afterCursor)) {
 				params.afterCursor = afterCursor;
@@ -12497,7 +14039,34 @@ this.BX.Note = this.BX.Note || {};
 			return this.normalizeFavoritePage(data);
 		}
 
-		// [TPL-02] One mapper for both sources of a page: the list action and the payload the page carries
+		// One page of the personal subscriptions list (API-01). A separate list, not a filtered view of
+		// the favorites: it has no order of its own, so its cursor is the row id alone and the rows carry no
+		// position. The end of the list is nextCursor === null, for the same reason it is above.
+		async listSubscriptions({
+			limit = PAGE_SIZE,
+			afterCursor = null
+		} = {}) {
+			const params = {
+				limit
+			};
+			const cursor = this.#normalizeSubscriptionCursor(afterCursor);
+			if (cursor !== null) {
+				params.afterCursor = cursor;
+			}
+			const data = await this.#client.run('note.infrastructure.SubscriptionController.list', params);
+			if (!main_core.Type.isPlainObject(data) || !Array.isArray(data.items)) {
+				return {
+					items: [],
+					nextCursor: null
+				};
+			}
+			return {
+				items: data.items.map(item => this.#normalizeSubscriptionRow(item)).filter(item => item !== null),
+				nextCursor: this.#normalizeSubscriptionCursor(data.nextCursor)
+			};
+		}
+
+		// One mapper for both sources of a page: the list action and the payload the page carries
 		// for the first one. Public because the store hydrates from the second without going through here.
 		normalizeFavoritePage(data) {
 			if (!main_core.Type.isPlainObject(data) || !Array.isArray(data.items)) {
@@ -12515,7 +14084,7 @@ this.BX.Note = this.BX.Note || {};
 			};
 		}
 
-		// [API-01] position is the ordinal of the insertion point (1 - first row); null puts the row first.
+		// position is the ordinal of the insertion point (1 - first row); null puts the row first.
 		// `item` is the finished row, in the shape `list` hands out - null when the object is not visible to
 		// the caller any more (no rights, trashed, deleted), which is the caller's cue to re-read the list.
 		async addFavorite(target, position = null) {
@@ -12546,7 +14115,8 @@ this.BX.Note = this.BX.Note || {};
 			return this.#normalizeFavoriteRow(item);
 		}
 
-		// [API-02] Reports the state that was taken away: the position of the row and its notification depth.
+		// Reports the state that was taken away: the position the row stood at. A subscription is no
+		// longer among it - taking a star off leaves the subscription alone (EVENT-01).
 		async removeFavorite(target) {
 			const data = await this.#client.run('note.infrastructure.FavoriteController.remove', {
 				entityType: target.entityType,
@@ -12556,12 +14126,11 @@ this.BX.Note = this.BX.Note || {};
 				return null;
 			}
 			return {
-				position: this.#toInt(data.removed.position),
-				notifyMode: this.#normalizeNotifyMode(data.removed.notifyMode)
+				position: this.#toInt(data.removed.position)
 			};
 		}
 
-		// [API-03] Reorders one row of the personal list; the response carries the recomputed positions.
+		// Reorders one row of the personal list; the response carries the recomputed positions.
 		async moveFavorite(target, position) {
 			const data = await this.#client.run('note.infrastructure.FavoriteController.move', {
 				entityType: target.entityType,
@@ -12580,8 +14149,8 @@ this.BX.Note = this.BX.Note || {};
 			};
 		}
 
-		// [API-05] Subscription depth. The server invariant refuses a depth on an object that is not in the
-		// favorites list, so the row has to be there first (FAVORITE_REQUIRED).
+		// Subscription depth. Independent of the favorites list: the server accepts a depth on any
+		// object the caller can read, whether or not it has a favorites row.
 		setSubscription(target, mode) {
 			return this.#client.run('note.infrastructure.SubscriptionController.set', {
 				scope: target.entityType,
@@ -12590,7 +14159,7 @@ this.BX.Note = this.BX.Note || {};
 			});
 		}
 
-		// [API-05] Removes the caller's own subscription row - both "off" and lifting a mute.
+		// Removes the caller's own subscription row - both "off" and lifting a mute.
 		removeSubscription(target) {
 			return this.#client.run('note.infrastructure.SubscriptionController.remove', {
 				scope: target.entityType,
@@ -12598,7 +14167,7 @@ this.BX.Note = this.BX.Note || {};
 			});
 		}
 
-		// [API-06] Coverage states of the documents of one knowledge base. Documents the user cannot see are
+		// Coverage states of the documents of one knowledge base. Documents the user cannot see are
 		// absent from the answer, so an absent key means "no bell", not "no coverage".
 		//
 		// Asked in batches: the endpoint answers for STATES_BATCH_SIZE ids and drops the rest without saying
@@ -12657,7 +14226,7 @@ this.BX.Note = this.BX.Note || {};
 			};
 		}
 
-		// [DTO-02] Coverage state of one row. Absent state reads as "no notifications" - the safe default.
+		// Coverage state of one row. Absent state reads as "no notifications" - the safe default.
 		#normalizeNotifyState(notify) {
 			const source = main_core.Type.isPlainObject(notify) ? notify : {};
 			const inheritedSource = source.inheritedSource === 'subtree' || source.inheritedSource === 'collection' ? source.inheritedSource : null;
@@ -12672,6 +14241,43 @@ this.BX.Note = this.BX.Note || {};
 		}
 		#normalizeNotifyMode(mode) {
 			return ['self', 'subtree', 'all', 'muted'].includes(mode) ? mode : null;
+		}
+
+		// DTO-01 as the server hands it over: validated, never widened. The favorites normalizer is not
+		// reused because it fills in a `position`, and a subscription row has none.
+		#normalizeSubscriptionRow(row) {
+			if (!main_core.Type.isPlainObject(row)) {
+				return null;
+			}
+			const id = this.#toPositiveInt(row.id);
+			const entityId = this.#toPositiveInt(row.entityId);
+			const collectionId = this.#toPositiveInt(row.collectionId);
+			if (id === null || entityId === null || collectionId === null || row.entityType !== 'document') {
+				return null;
+			}
+			return {
+				id,
+				entityType: row.entityType,
+				entityId,
+				title: String(row.title ?? ''),
+				collectionId,
+				parentId: this.#toNullableInt(row.parentId),
+				hasChildren: Boolean(row.hasChildren),
+				expandVia: row.expandVia === 'accessibleTree' ? 'accessibleTree' : 'tree',
+				// The other fact about the article, carried by the row so its star is drawn from the server's
+				// answer instead of from whichever favorites pages happen to be loaded.
+				isFavorite: row.isFavorite === true,
+				notify: this.#normalizeNotifyState(row.notify)
+			};
+		}
+		#normalizeSubscriptionCursor(cursor) {
+			if (!main_core.Type.isPlainObject(cursor)) {
+				return null;
+			}
+			const id = this.#toPositiveInt(cursor.id);
+			return id === null ? null : {
+				id
+			};
 		}
 		#normalizeFavoriteCursor(cursor) {
 			if (!main_core.Type.isPlainObject(cursor)) {
@@ -12752,10 +14358,11 @@ this.BX.Note = this.BX.Note || {};
 				canManagePermissions: Boolean(data.canManagePermissions)
 			};
 		}
-		async moveCollection(id, position) {
+		async moveCollection(id, targetId, placement) {
 			const data = await this.#client.run('note.infrastructure.CollectionController.move', {
 				id,
-				position
+				targetId,
+				placement
 			});
 			if (!main_core.Type.isPlainObject(data)) {
 				return {
@@ -12893,22 +14500,55 @@ this.BX.Note = this.BX.Note || {};
 			};
 		}
 		async #loadParentFromTree(collectionId, parentId) {
-			const tree = await this.#client.run('note.infrastructure.DocumentController.getTree', {
-				collectionId
-			});
-			if (!Array.isArray(tree)) {
-				return [];
-			}
-			const docs = this.#collectTreeDocumentsByParent(tree, parentId ?? null);
+			const tree = await this.#readTree(collectionId);
+			const docs = this.#collectTreeDocumentsByParent(tree, parentId ?? null, collectionId);
 			this.#sortDocumentsByPosition(docs);
 			return docs;
 		}
-		#collectTreeDocumentsByParent(tree, targetParentId) {
+
+		// The answer is the name of one knowledge base and nothing else. The two rights the panel reads
+		// are substituted false instead of being guessed from a missing field - the dictionary of a
+		// visitor is all-false - and there is no page after this one.
+		async #loadPublicCollection() {
+			const data = await this.#client.run(PUBLIC_ACTION_COLLECTION, {});
+			const collection = main_core.Type.isPlainObject(data) ? this.#normalizeCollection({
+				id: data.id,
+				name: data.title,
+				position: 0,
+				canEditCollection: false,
+				canManagePermissions: false
+			}) : null;
+			return {
+				items: collection === null ? [] : [collection],
+				hasNextPage: false,
+				nextCursor: null,
+				permissions: null
+			};
+		}
+
+		// The tree of the panel: a plain array of nodes in the combat circuit, `{items, truncated}` in the
+		// public one. `truncated` is read and deliberately dropped: there is no second page to ask for -
+		// the contract carries no cursor in any shape - and the combat circuit on the same budget of 5000
+		// nodes tells the user nothing either.
+		async #readTree(collectionId) {
+			if (!this.#publicMode) {
+				const tree = await this.#client.run('note.infrastructure.DocumentController.getTree', {
+					collectionId
+				});
+				return Array.isArray(tree) ? tree : [];
+			}
+
+			// One tree of the link serves every parent the panel opens, and the same one serves the list of
+			// articles and the breadcrumb of the editor: the memory of it belongs to the circuit, not to
+			// this service.
+			return note_client.readPublicTree(this.#client);
+		}
+		#collectTreeDocumentsByParent(tree, targetParentId, collectionId) {
 			const docs = [];
 			const stack = [...tree];
 			while (stack.length > 0) {
 				const node = stack.pop();
-				const normalizedNode = this.#normalizeTreeNode(node, targetParentId);
+				const normalizedNode = this.#normalizeTreeNode(node, targetParentId, collectionId);
 				if (normalizedNode) {
 					docs.push(normalizedNode);
 				}
@@ -12916,7 +14556,7 @@ this.BX.Note = this.BX.Note || {};
 			}
 			return docs;
 		}
-		#normalizeTreeNode(node, targetParentId) {
+		#normalizeTreeNode(node, targetParentId, collectionId) {
 			if (!main_core.Type.isPlainObject(node)) {
 				return null;
 			}
@@ -12927,6 +14567,9 @@ this.BX.Note = this.BX.Note || {};
 			const children = Array.isArray(node.children) ? node.children : [];
 			return this.#normalizeDocument({
 				...node,
+				// The node of the public answer carries no knowledge base: the only one it
+				// can be is the base of the link, which the panel already knows.
+				collectionId: node.collectionId ?? collectionId,
 				hasChildren: children.length > 0
 			});
 		}
@@ -13065,24 +14708,19 @@ this.BX.Note = this.BX.Note || {};
 		}
 		return expanded !== false && expanded !== 'N';
 	}
-	function createUiState(sidebarWidth = SIDEBAR_DEFAULT_WIDTH, sidebarCollapsed = false, isMobile = false, historyEnabled = false, notificationsEnabled = false, sharedTreeEnabled = false, collectionsSectionExpanded = true) {
+	function createUiState(sidebarWidth = SIDEBAR_DEFAULT_WIDTH, sidebarCollapsed = false, isMobile = false, notificationsEnabled = false, collectionsSectionExpanded = true) {
 		return ui_vue3.reactive({
 			expandedCollections: {},
 			collectionsSectionExpanded: normalizeSidebarSection(collectionsSectionExpanded),
-			// [P2] Backend-owned flag: when on, the flat note.shared page/button is replaced by the
-			// collapsible "Shared with me" sidebar section. Default off = safe rollback.
-			sharedTreeEnabled: Boolean(sharedTreeEnabled),
 			sidebarMinWidth: SIDEBAR_MIN_WIDTH,
 			sidebarWidth: normalizeSidebarWidth(sidebarWidth, SIDEBAR_MIN_WIDTH),
 			sidebarCollapsed: normalizeSidebarCollapsed(sidebarCollapsed),
 			isMobile: Boolean(isMobile),
-			// Bootstrap-level UI feature flags — surfaced on the sidebar root state so the pages that
-			// inject it (document / workspace) can gate their history + notifications affordances.
-			historyEnabled: Boolean(historyEnabled),
+			// Bootstrap-level UI feature flag used by document and workspace notification affordances.
 			notificationsEnabled: Boolean(notificationsEnabled),
 			renamingDocId: null,
 			renamingCollectionId: null,
-			// [ALG-01] Whether the BitrixGPT rail panel is expanded. Owned by the shell, never by the
+			// Whether the BitrixGPT rail panel is expanded. Owned by the shell, never by the
 			// panel: the panel is mounted once and only its geometry collapses.
 			aiChatOpen: false
 		});
@@ -13116,12 +14754,27 @@ this.BX.Note = this.BX.Note || {};
 			if (!main_core.Type.isStringFilled(content)) {
 				return;
 			}
-			BX.UI.Notification.Center.notify({
+			note_ui_notify.notifyError({
 				content,
 				position: 'top-right'
 			});
 		};
 	}
+	function scrollerOf(node) {
+		let current = node.parentElement;
+		while (current) {
+			const overflow = getComputedStyle(current).overflowY;
+			if ((overflow === 'auto' || overflow === 'scroll' || overflow === 'overlay') && current.scrollHeight > current.clientHeight) {
+				return current;
+			}
+			current = current.parentElement;
+		}
+		return null;
+	}
+
+	// The panel is scrolled by hand rather than by `scrollIntoView`: the browser moves the starting
+	// point of the keyboard walk to the element that method scrolls to, and the first Tab of the page
+	// then lands in the middle of the tree instead of on the link that skips the panel.
 	async function scrollSelectedDocIntoView(docId) {
 		const normalizedId = Number(docId);
 		if (!Number.isInteger(normalizedId) || normalizedId <= 0) {
@@ -13129,12 +14782,17 @@ this.BX.Note = this.BX.Note || {};
 		}
 		await ui_vue3.nextTick();
 		const node = document.querySelector(`[data-doc-id="${normalizedId}"]`);
-		if (node && main_core.Type.isFunction(node.scrollIntoView)) {
-			node.scrollIntoView({
-				block: 'center',
-				behavior: 'smooth'
-			});
+		const scroller = node ? scrollerOf(node) : null;
+		if (!scroller) {
+			return;
 		}
+		const row = node.getBoundingClientRect();
+		const view = scroller.getBoundingClientRect();
+		const centered = scroller.scrollTop + (row.top - view.top) - (view.height - row.height) / 2;
+		scroller.scrollTo({
+			top: Math.max(0, centered),
+			behavior: 'smooth'
+		});
 	}
 	function createHydrateFromInitialContext(store, uiState) {
 		return context => {
@@ -13156,11 +14814,44 @@ this.BX.Note = this.BX.Note || {};
 		};
 	}
 
+	// The panel of the mobile layout is a drawer, and a drawer that opens collapsed shows nothing. So the
+	// layout switch expands it and remembers what the desktop had, to give it back when the window widens
+	// again. Only through setSidebarCollapsed: saveSidebarState would write "expanded" into CUserOptions
+	// and there would be no desktop preference left to return to. Mirrors the server-side decision of
+	// note.editor/class.php, where a stored collapsed=Y is ignored on a mobile entry.
+	function createMobileLayoutSetter(sidebarUiState, setSidebarCollapsed) {
+		const uiState = sidebarUiState;
+		let collapsedBeforeMobileLayout = null;
+		if (uiState.isMobile) {
+			collapsedBeforeMobileLayout = uiState.sidebarCollapsed;
+			setSidebarCollapsed(false);
+		}
+		return isMobileLayout => {
+			const nextIsMobile = Boolean(isMobileLayout);
+			if (nextIsMobile === Boolean(uiState.isMobile)) {
+				return nextIsMobile;
+			}
+			uiState.isMobile = nextIsMobile;
+			if (nextIsMobile) {
+				collapsedBeforeMobileLayout = uiState.sidebarCollapsed;
+				setSidebarCollapsed(false);
+			} else if (collapsedBeforeMobileLayout !== null) {
+				setSidebarCollapsed(collapsedBeforeMobileLayout);
+				collapsedBeforeMobileLayout = null;
+			}
+			return nextIsMobile;
+		};
+	}
+
 	// `isFavoritesSectionExpanded` is asked of the store rather than kept here: that flag lives there, because
 	// the rail of the collapsed panel opens the block its entry leads to. Everything the option holds is
 	// written on every save - CUserOptions replaces the whole value, so a save carrying only what changed
 	// would take the rest of the panel's state with it.
-	function createSidebarPersistenceHandlers(uiState, isFavoritesSectionExpanded) {
+	// `persistState` is how the public circuit keeps the same panel state without the portal settings: a
+	// visitor has no account to write CUserOptions against, so the application root hands in a writer
+	// backed by browser storage. Absent - the combat circuit - the state goes to CUserOptions exactly as
+	// before. Whichever writer takes it, the record is always whole.
+	function createSidebarPersistenceHandlers(uiState, isFavoritesSectionExpanded, persistState = null) {
 		const sidebarUiState = uiState;
 		let pendingWrite = 0;
 		// One gesture can change two of these at once: the entry of the collapsed rail expands the panel AND
@@ -13169,16 +14860,26 @@ this.BX.Note = this.BX.Note || {};
 		// the gesture that changed it is over, and what it writes is the state as it then stands.
 		const flushWrite = () => {
 			pendingWrite = 0;
+			const state = {
+				width: sidebarUiState.sidebarWidth,
+				collapsed: sidebarUiState.sidebarCollapsed,
+				favoritesOpen: isFavoritesSectionExpanded(),
+				collectionsOpen: Boolean(sidebarUiState.collectionsSectionExpanded)
+			};
+			if (main_core.Type.isFunction(persistState)) {
+				persistState(state);
+				return;
+			}
 			void main_core.ajax.runAction('main.userOption.saveOptions', {
 				json: {
 					newValues: [{
 						c: 'note',
 						n: 'sidebar',
 						v: {
-							width: sidebarUiState.sidebarWidth,
-							collapsed: sidebarUiState.sidebarCollapsed ? 'Y' : 'N',
-							favoritesOpen: isFavoritesSectionExpanded() ? 'Y' : 'N',
-							collectionsOpen: sidebarUiState.collectionsSectionExpanded ? 'Y' : 'N'
+							width: state.width,
+							collapsed: state.collapsed ? 'Y' : 'N',
+							favoritesOpen: state.favoritesOpen ? 'Y' : 'N',
+							collectionsOpen: state.collectionsOpen ? 'Y' : 'N'
 						}
 					}]
 				}
@@ -13226,6 +14927,7 @@ this.BX.Note = this.BX.Note || {};
 			sidebarUiState.sidebarCollapsed = !sidebarUiState.sidebarCollapsed;
 			return sidebarUiState.sidebarCollapsed;
 		};
+		const setSidebarMobile = createMobileLayoutSetter(sidebarUiState, setSidebarCollapsed);
 
 		// Not persisted, unlike its neighbours: the panel always starts collapsed on a fresh page.
 		const setAiChatOpen = open => {
@@ -13239,11 +14941,16 @@ this.BX.Note = this.BX.Note || {};
 			setSidebarMinWidth,
 			setSidebarCollapsed,
 			toggleSidebarCollapsed,
+			setSidebarMobile,
 			setAiChatOpen
 		};
 	}
 	function createStoreProxy(store) {
 		return {
+			// The tree is re-read by the owner of the transition - the application root - after the
+			// public link password is confirmed: until then the mount data carry no names and no titles, so
+			// the skeleton has nothing to unfold. No new store action appears, only a published one.
+			loadCollections: () => store.actions.loadCollections(false),
 			ensureChildrenLoaded: (collectionId, parentId) => store.actions.ensureChildrenLoaded(collectionId, parentId),
 			findCollection: collectionId => store.queries.findCollection(collectionId),
 			findLoadedDocument: (collectionId, docId) => store.queries.findLoadedDocument(collectionId, docId),
@@ -13267,13 +14974,13 @@ this.BX.Note = this.BX.Note || {};
 			setRecycleBinView: active => store.actions.setRecycleBinView(active),
 			insertCollectionLocal: collection => store.actions.insertCollectionLocal(collection),
 			updateCollectionLocal: (collectionId, patch) => store.actions.updateCollectionLocal(Number(collectionId), patch),
-			removeCollectionLocal: collectionId => store.actions.removeCollectionLocal(Number(collectionId)),
+			removeArchivedCollectionLocal: collectionId => store.actions.removeCollectionLocal(Number(collectionId)),
 			isCollectionSelected: collectionId => Number(store.state.selectedCollectionId.value) === Number(collectionId),
 			clearCollectionSelection: () => store.actions.clearSelection(),
-			// [P4.T6] The page of a knowledge base re-reads the block when the server turns a subscription
+			// The page of a knowledge base re-reads the block when the server turns a subscription
 			// down for an object that is not in the list any more.
 			reloadFavorites: () => store.actions.reloadFavorites(),
-			// [TPL-01] Star of the knowledge base page: one implementation of the gesture for every star.
+			// Star of the knowledge base page: one implementation of the gesture for every star.
 			toggleFavorite: (target, hint) => store.actions.toggleFavorite(target, hint)
 		};
 	}
@@ -13298,7 +15005,9 @@ this.BX.Note = this.BX.Note || {};
 		store,
 		messages,
 		onFail,
-		initialFavorites
+		initialFavorites,
+		hasSubscriptions,
+		persistSidebarState
 	}) {
 		const isDragging = () => Boolean(dragState.docItem || dragState.collectionItem);
 		const hydrationApi = createHydrationApi(store, uiState);
@@ -13334,7 +15043,7 @@ this.BX.Note = this.BX.Note || {};
 			routeNames,
 			hydrateFromInitialContext: hydrationApi.hydrateFromInitialContext
 		});
-		const persistenceHandlers = createSidebarPersistenceHandlers(uiState, () => store.state.favoritesSectionExpanded.value);
+		const persistenceHandlers = createSidebarPersistenceHandlers(uiState, () => store.state.favoritesSectionExpanded.value, persistSidebarState);
 		const collectionUseCases = new CollectionUseCases({
 			api,
 			dialog,
@@ -13380,6 +15089,11 @@ this.BX.Note = this.BX.Note || {};
 			dragState,
 			store
 		});
+		const keyboardMoveService = new KeyboardMoveService({
+			store,
+			documentDndService,
+			collectionDndService
+		});
 		const fileDropService = new FileDropService({
 			dragState,
 			store,
@@ -13393,6 +15107,7 @@ this.BX.Note = this.BX.Note || {};
 			collectionDndService,
 			documentDndService,
 			favoriteDndService,
+			keyboardMoveService,
 			fileDropService,
 			messages,
 			router,
@@ -13412,12 +15127,13 @@ this.BX.Note = this.BX.Note || {};
 				loadFavoritesPage: () => store.actions.loadFavoritesPage(),
 				reloadFavorites: () => store.actions.reloadFavorites(),
 				retryFavorites: () => store.actions.retryFavorites(),
-				setFavoritesFilter: onlyNotified => store.actions.setFavoritesFilter(onlyNotified),
+				setFavoritesMode: mode => store.actions.setFavoritesMode(mode),
+				loadSubscriptionsPage: () => store.actions.loadSubscriptionsPage(),
 				// Both of these are how the block is opened and closed, so both are where the state is
 				// remembered - by the same route the width and the collapsed panel take.
 				setFavoritesSectionExpanded: expanded => {
-					// The filter forces the block open on every press, and most of those presses find it open
-					// already: only a state that changed is worth a write.
+					// The mode switch forces the block open on every press, and most of those presses find it
+					// open already: only a state that changed is worth a write.
 					const wasExpanded = store.state.favoritesSectionExpanded.value;
 					store.actions.setFavoritesSectionExpanded(expanded);
 					if (store.state.favoritesSectionExpanded.value !== wasExpanded) {
@@ -13439,9 +15155,13 @@ this.BX.Note = this.BX.Note || {};
 		const state = createSidebarState(store, uiState, dragState, routeSyncService);
 		const storeProxy = createStoreProxy(store);
 
-		// The block is painted with the rest of the sidebar, and hiding an empty one (AC-027) needs a
+		// Whether the user follows anything (DTO-02). Travels with the first page and for the same reason:
+		// with nothing starred it is what keeps the section - and the notifications mode - on screen.
+		store.actions.hydrateHasSubscriptions(hasSubscriptions);
+
+		// The block is painted with the rest of the sidebar, and hiding an empty one needs a
 		// confirmed empty page - so its first page is there from the start: taken from the page when the
-		// server rendered it in (TPL-02), read up front otherwise.
+		// server rendered it in, read up front otherwise.
 		if (!store.actions.hydrateFavorites(initialFavorites)) {
 			void store.actions.loadFavoritesPage();
 		}
@@ -13452,6 +15172,9 @@ this.BX.Note = this.BX.Note || {};
 			messages,
 			bootstrap: async (options = {}) => routeSyncService.bootstrap(options),
 			syncFromRouteContext: async (withCollectionFallback = false, options = {}) => routeSyncService.syncFromRouteContext(withCollectionFallback, options),
+			// Driven by the application root, which owns the layout predicate; the panel itself never
+			// decides it is mobile.
+			setSidebarMobile: persistenceHandlers.setSidebarMobile,
 			hydrateInitialCollections: hydrationApi.hydrateInitialCollections,
 			hydrateFromInitialContext: hydrationApi.hydrateFromInitialContext,
 			...storeProxy,
@@ -13479,12 +15202,17 @@ this.BX.Note = this.BX.Note || {};
 		},
 		sidebarOptions = null,
 		isMobile = false,
-		historyEnabled = false,
 		notificationsEnabled = false,
-		sharedTreeEnabled = false,
-		initialFavorites = null
+		initialFavorites = null,
+		hasSubscriptions = false,
+		// Public circuit only: a writer of the panel state backed by browser storage instead of
+		// CUserOptions (see createSidebarPersistenceHandlers).
+		persistSidebarState = null,
+		publicMode = false
 	}) {
-		const api = new SidebarApi(new AjaxControllerClient());
+		const api = new SidebarApi(new note_client.AjaxControllerClient(), {
+			publicMode
+		});
 		const dialog = new DialogService();
 		const dragState = createDragState();
 		const initialSidebarWidth = normalizeSidebarWidth(main_core.Type.isPlainObject(sidebarOptions) ? sidebarOptions.width : SIDEBAR_DEFAULT_WIDTH);
@@ -13493,11 +15221,12 @@ this.BX.Note = this.BX.Note || {};
 		// default and reads its tree only when opened, so remembering it open would mean a request on every
 		// load of the page.
 		const initialFavoritesOpen = normalizeSidebarSection(main_core.Type.isPlainObject(sidebarOptions) ? sidebarOptions.favoritesOpen : undefined);
-		const uiState = createUiState(initialSidebarWidth, initialSidebarCollapsed, Boolean(isMobile), Boolean(historyEnabled), Boolean(notificationsEnabled), Boolean(sharedTreeEnabled), normalizeSidebarSection(main_core.Type.isPlainObject(sidebarOptions) ? sidebarOptions.collectionsOpen : undefined));
+		const uiState = createUiState(initialSidebarWidth, initialSidebarCollapsed, Boolean(isMobile), Boolean(notificationsEnabled), normalizeSidebarSection(main_core.Type.isPlainObject(sidebarOptions) ? sidebarOptions.collectionsOpen : undefined));
 		const messages = buildSidebarMessages();
 		const store = createSidebarStore(api, {
 			messages,
-			notify: createNotifier()
+			notify: createNotifier(),
+			publicMode
 		});
 		// Straight onto the state the block is drawn from, before anything renders: the block belongs to the
 		// store (the rail reaches it from outside the component), so this is where its saved state lands.
@@ -13524,15 +15253,134 @@ this.BX.Note = this.BX.Note || {};
 			store,
 			messages,
 			onFail,
-			initialFavorites
+			initialFavorites,
+			hasSubscriptions: Boolean(hasSubscriptions),
+			persistSidebarState
 		});
+	}
+
+	const ROOT_KEY = 'root';
+	function keyOf(collectionId, parentId) {
+		return `${collectionId ?? 'none'}:${parentId ?? ROOT_KEY}`;
+	}
+
+	/**
+	 * The live branch as a tree for a list of cards: which nodes are open is the list's business, the
+	 * documents themselves are the sidebar's. Drawn this way by the block of documents nested in a
+	 * document and by the list of a knowledge base alike.
+	 *
+	 * A list used to pull its deeper levels through an endpoint of its own, so the same branch was
+	 * read twice - once for the row in the sidebar, once for the card - and a rename or a move applied to
+	 * one of them left the other showing yesterday. Reading the store makes it one branch: what the
+	 * sidebar has already loaded opens here without a request, and what opens here is there too.
+	 *
+	 * A document reached through a personal grant keeps its children in the accessible-tree namespace,
+	 * which is why every read comes in two flavours.
+	 */
+	function createSidebarBranchTree({
+		state,
+		store,
+		isShared = () => false
+	}) {
+		const flags = ui_vue3.reactive({
+			expanded: {}
+		});
+		const shared = () => isShared() === true;
+		const itemsOf = (collectionId, parentId) => {
+			const cid = Number(collectionId) || 0;
+			const pid = Number(parentId) || 0;
+			if (!state || cid <= 0 || pid <= 0) {
+				return [];
+			}
+			const items = shared() ? state.getSharedChildren?.(cid, pid) : state.getChildren?.(cid, pid);
+			return Array.isArray(items) ? items : [];
+		};
+		const loadingOf = (collectionId, parentId) => {
+			const cid = Number(collectionId) || 0;
+			const pid = Number(parentId) || 0;
+			if (!state || cid <= 0 || pid <= 0) {
+				return false;
+			}
+			return shared() ? state.isSharedChildrenLoading?.(cid, pid) === true : state.isLoadingChildren?.(cid, pid) === true;
+		};
+		const hasNextOf = (collectionId, parentId) => {
+			const cid = Number(collectionId) || 0;
+			const pid = Number(parentId) || 0;
+			if (!state || cid <= 0 || pid <= 0) {
+				return false;
+			}
+			return shared() ? state.hasNextSharedChildren?.(cid, pid) === true : state.hasNextChildren?.(cid, pid) === true;
+		};
+		const load = (collectionId, parentId) => {
+			const cid = Number(collectionId) || 0;
+			const pid = Number(parentId) || 0;
+			if (!store || cid <= 0 || pid <= 0) {
+				return;
+			}
+			if (shared()) {
+				void store.ensureSharedChildrenLoaded?.(cid, pid);
+				return;
+			}
+			void store.ensureChildrenLoaded?.(cid, pid);
+		};
+		return {
+			level(collectionId, parentId) {
+				return {
+					expanded: flags.expanded[keyOf(collectionId, parentId)] === true,
+					loading: loadingOf(collectionId, parentId),
+					cursor: hasNextOf(collectionId, parentId) ? {
+						store: true
+					} : null,
+					items: itemsOf(collectionId, parentId)
+				};
+			},
+			children(node) {
+				return itemsOf(node?.collectionId ?? null, node?.documentId ?? null);
+			},
+			isExpanded(node) {
+				return flags.expanded[keyOf(node?.collectionId ?? null, node?.documentId ?? null)] === true;
+			},
+			toggle(node) {
+				const collectionId = node?.collectionId ?? null;
+				const parentId = node?.documentId ?? null;
+				const key = keyOf(collectionId, parentId);
+				const open = flags.expanded[key] !== true;
+				flags.expanded[key] = open;
+				if (open) {
+					// A no-op on a branch the sidebar already holds.
+					load(collectionId, parentId);
+				}
+			},
+			ensure(collectionId, parentId = null) {
+				if (flags.expanded[keyOf(collectionId, parentId)] === true) {
+					load(collectionId, parentId);
+				}
+			},
+			loadMore(collectionId, parentId = null) {
+				const cid = Number(collectionId) || 0;
+				const pid = Number(parentId) || 0;
+				if (!store || cid <= 0 || pid <= 0 || loadingOf(cid, pid)) {
+					return;
+				}
+				if (shared()) {
+					void store.loadMoreSharedChildren?.(cid, pid);
+					return;
+				}
+				void store.loadMoreChildren?.(cid, pid);
+			},
+			reset() {
+				// Only the open flags are ours to drop: the documents belong to the sidebar and stay.
+				flags.expanded = {};
+			}
+		};
 	}
 
 	exports.DialogService = DialogService;
 	exports.NoteEvent = NoteEvent;
 	exports.NoteRailOwner = NoteRailOwner;
 	exports.SidebarRootComponent = SidebarRootComponent;
+	exports.createSidebarBranchTree = createSidebarBranchTree;
 	exports.createSidebarFeature = createSidebarFeature;
 
-})(this.BX.Note.Sidebar = this.BX.Note.Sidebar || {}, BX.UI.IconSet, window, window, BX.Note, BX.Note.Ui, BX.Vue3, BX, BX.Note.Ui, BX.SidePanel, BX.Note.Import, BX.Note.Permissions, BX.Note.Ui, BX.Note.Ui, BX.Event, BX.UI.Notification, BX.Note.Ui, BX, BX.UI, BX.UI.Dialogs, BX.UI.System);
+})(this.BX.Note.Sidebar = this.BX.Note.Sidebar || {}, BX.UI.IconSet, window, window, BX.Note, BX.Note.Ui, BX.Vue3, BX, BX.Note, BX.Note.Ui, BX.SidePanel, BX.Note.Permissions, BX.Note.Ui, BX.Note.Ui, BX.UI.Notification, BX.UI.Accessibility, BX.Note.Ui, BX.Note.Ui, BX.Event, BX.Note.Ui, BX, BX.UI, BX.UI.Dialogs, BX.UI.System);
 //# sourceMappingURL=sidebar.bundle.js.map

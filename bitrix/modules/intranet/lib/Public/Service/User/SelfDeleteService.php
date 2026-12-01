@@ -16,6 +16,9 @@ use Bitrix\Main\Application;
 
 final class SelfDeleteService
 {
+	public const TRANSFER_RIGHTS_HELPDESK_CODE = 26764700;
+	public const PORTAL_DELETE_URL = '/settings/configs/?page=configuration&option=settings-configuration-section-delete-portal';
+
 	public function __construct(
 		private readonly ?SelfDeleteScenarioResolverInterface $scenarioResolver = null,
 		private readonly ?LicenseService $licenseService = null,
@@ -49,6 +52,9 @@ final class SelfDeleteService
 			'adminIds' => $scenario === SelfDeleteScenario::NotLastAdmin
 				? $this->getRequestChatAdminIdsByUserId($currentUserId)
 				: [],
+			'supportEmail' => self::getSupportEmail(),
+			'transferRightsHelpdeskCode' => self::TRANSFER_RIGHTS_HELPDESK_CODE,
+			'portalDeleteUrl' => self::PORTAL_DELETE_URL,
 		];
 	}
 

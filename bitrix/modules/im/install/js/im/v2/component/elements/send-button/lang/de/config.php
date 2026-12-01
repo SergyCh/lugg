@@ -1,0 +1,5 @@
+<?php
+$MESS['IM_ELEMENTS_SEND_BUTTON_SAVE_EDIT'] = 'Änderungen speichern (#SEND_MESSAGE_COMBINATION#)';
+$MESS['IM_ELEMENTS_SEND_BUTTON_SAVING_EDIT'] = 'Änderungen werden gespeichert...';
+$MESS["IM_ELEMENTS_SEND_BUTTON_STOP_GENERATION"] = "Stoppen";
+$MESS["IM_ELEMENTS_SEND_BUTTON_SAVE_EDIT_ARIA"] = "Änderungen speichern";

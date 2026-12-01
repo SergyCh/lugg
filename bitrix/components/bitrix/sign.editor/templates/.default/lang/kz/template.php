@@ -7,4 +7,4 @@ $MESS["SIGN_CMP_EDITOR_TPL_DEMO_TITLE"] = "Редактормен жұмысты
 $MESS["SIGN_CMP_EDITOR_TPL_DOC_ID"] = "Құжаттың ID-і:";
 $MESS["SIGN_CMP_EDITOR_TPL_HINT_TEXT"] = "Сіз немесе кез-келген тараптан қол қоюшы толтыра алатын өрістер";
 $MESS["SIGN_CMP_EDITOR_TPL_LOAD"] = "Құжатты жүктеп жатырмыз";
-$MESS["SIGN_CMP_EDITOR_TPL_TITLE"] = "Редакциялау";
+$MESS["SIGN_CMP_EDITOR_TPL_TITLE"] = "Өңдеу";

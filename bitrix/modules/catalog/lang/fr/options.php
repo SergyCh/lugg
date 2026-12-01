@@ -1,7 +1,7 @@
 <?php
 $MESS["BX_CAT_RESERVE_CONDITION_EMPTY"] = "non défini";
 $MESS["CAT_AGENT_ACTIVE"] = "Actif(ve)";
-$MESS["CAT_AGENT_EVENT_LOG"] = "evènements";
+$MESS["CAT_AGENT_EVENT_LOG"] = "événements";
 $MESS["CAT_AGENT_EVENT_LOG_SHOW_ERROR"] = "Vérifier l'existence de messages sur les erreurs de déchargement";
 $MESS["CAT_AGENT_FILEPATH"] = "Télécharger le fichier de déchargement #FILE# sur votre ordinateur";
 $MESS["CAT_AGENT_FILE_ABSENT"] = "Le fichier de chargement est absent.";
@@ -66,7 +66,7 @@ $MESS["CAT_IBLOCK_OFFERS_TYPE"] = "Entité";
 $MESS["CAT_IBLOCK_SELECT_CAT"] = "Est un catalogue commercial";
 $MESS["CAT_IBLOCK_SELECT_NAME"] = "Bloc d'information";
 $MESS["CAT_IBLOCK_SELECT_OFFERS"] = "Bloc d'information d'offres commerciales";
-$MESS["CAT_IBLOCK_SELECT_VAT"] = "Impôt";
+$MESS["CAT_IBLOCK_SELECT_VAT"] = "Taxe";
 $MESS["CAT_NUM_CATALOG_LEVELS"] = "Niveaux de catalogue maximales à l'exportation et à l'importation, y compris des parents : ";
 $MESS["CAT_OPTIONS_BTN_HINT_RESTORE_DEFAULT"] = "Régler les valeurs par défaut";
 $MESS["CAT_OPTIONS_BTN_HINT_RESTORE_DEFAULT_WARNING"] = "Attention ! Tous les réglages seront réenregistrés en valeurs par défaut. Continuer ?";

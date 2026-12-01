@@ -48,7 +48,7 @@ class History
 	 */
 	protected static ?int $multiplyId = null;
 
-	// todo: $multiplyId and $multiplyStep - is no static. But need getInstance method and like a singletone style
+	// todo: $multiplyId and $multiplyStep - is no static. But need getInstance method and like a singleton style
 	/**
 	 * Because multiply step is one step, need increase step just once and save value
 	 * @var int|null
@@ -677,6 +677,74 @@ class History
 		}
 
 		return $resAdd->isSuccess();
+	}
+
+	/**
+	 * Replaces the params of the top step instead of pushing a new one: the step keeps its row,
+	 * author and date, the redo branch is not touched. Only a single (not multiply) step of the
+	 * given action under the pointer at the top of the stack can be amended. The step then releases
+	 * what its previous params held (BaseAction::onAmend).
+	 * @param string $actionName Action of the top step.
+	 * @param \Closure $amend fn(array $params, int $authorId): ?array - new params of the step, null to refuse.
+	 * @return bool
+	 */
+	public function amendTop(string $actionName, \Closure $amend): bool
+	{
+		$actionName = strtoupper($actionName);
+		$stackCount = $this->getStackCount();
+		if ($stackCount === 0 || $this->step !== $stackCount || !isset($this->stack[$stackCount]))
+		{
+			return false;
+		}
+
+		$top = $this->stack[$stackCount];
+		if (!empty($top['MULTIPLY']) || $top['ACTION'] !== $actionName)
+		{
+			return false;
+		}
+
+		$params = $amend($top['ACTION_PARAMS'], (int)$top['CREATED_BY_ID']);
+		if ($params === null)
+		{
+			return false;
+		}
+
+		$action = ActionFactory::getAction($actionName);
+		if (!$action)
+		{
+			return false;
+		}
+		$action->setParams($params);
+
+		if (History\ActionParamsGuard::containsUnneutralizedPhpOpenTagDeep($action->getParams()))
+		{
+			return false;
+		}
+
+		$sanitizableParamKeys = $action::getSanitizableParamKeys();
+		if (
+			$sanitizableParamKeys !== []
+			&& !History\ActionParamsGuard::validateParams(
+				$action->getParams(),
+				$sanitizableParamKeys,
+				$action::class,
+			)
+		)
+		{
+			return false;
+		}
+
+		$resUpdate = HistoryTable::update($top['ID'], ['ACTION_PARAMS' => $action->getParams()]);
+		if (!$resUpdate->isSuccess())
+		{
+			return false;
+		}
+
+		$this->stack[$stackCount]['ACTION_PARAMS'] = $action->getParams();
+		unset($this->actions[$top['ID']]);
+		$action->onAmend($top['ACTION_PARAMS']);
+
+		return true;
 	}
 
 	public function undo(): bool

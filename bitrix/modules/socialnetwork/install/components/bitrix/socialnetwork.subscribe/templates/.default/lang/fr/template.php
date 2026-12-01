@@ -1,8 +1,8 @@
-<?
+<?php
 $MESS["SONET_C3_CREATED_BY"] = "Par défaut";
-$MESS["SONET_C3_CREATED_BY_TITLE"] = "Evénements créés par cet utilisateur";
-$MESS["SONET_C3_ENTITY_TITLE_G"] = "Evènements dans le groupe";
-$MESS["SONET_C3_ENTITY_TITLE_U"] = "Evènements du profil utilisateur";
+$MESS["SONET_C3_CREATED_BY_TITLE"] = "Évènements créés par cet utilisateur";
+$MESS["SONET_C3_ENTITY_TITLE_G"] = "Événements dans le groupe";
+$MESS["SONET_C3_ENTITY_TITLE_U"] = "Évènements du profil utilisateur";
 $MESS["SONET_C3_INHERITED"] = "Par défaut";
 $MESS["SONET_C3_NOWHERE"] = "non";
 $MESS["SONET_C3_ON_MAIL"] = "sur le site web et par e-mail";
@@ -22,4 +22,3 @@ $MESS["SONET_C4_T_CANCEL"] = "Annuler";
 $MESS["SONET_C4_T_MY_SUBSCR"] = "Gestion de ma souscription";
 $MESS["SONET_C4_US_SUCCESS"] = "Abonnement aux mises à jour de l'utilisateur a changé avec succès.";
 $MESS["SONET_FEATURES_NAME"] = "Dénomination";
-?>

@@ -8,6 +8,7 @@ require_once $_SERVER["DOCUMENT_ROOT"]."/bitrix/modules/main/include/prolog_befo
 require_once $_SERVER["DOCUMENT_ROOT"]."/bitrix/modules/main/interface/init_admin.php";
 
 \Bitrix\Main\Loader::includeModule('bizproc');
+\Bitrix\Main\Loader::includeModule('bizprocdesigner');
 IncludeModuleLangFile(__FILE__);
 
 \Bitrix\Main\Loader::includeModule('ui');
@@ -59,13 +60,17 @@ $currentSiteId = $_REQUEST['current_site_id'];
 
 $popupWindow->StartDescription("bx-edit-settings");
 
-$canWrite = CBPDocument::CanUserOperateDocumentType(
-		CBPCanUserOperateOperation::CreateWorkflow,
-		$GLOBALS["USER"]->GetID(),
-		$documentType
-	);
+$pageAccess = new \Bitrix\BizprocDesigner\Internal\Service\Activity\ActivitySettingsPageAccess();
+$isViewRequest = $pageAccess->isViewRequest($_POST);
+$canWrite = $pageAccess->canOpen($_POST, $documentType, (int)$GLOBALS["USER"]->GetID());
 
 if(!$canWrite)
+{
+	$popupWindow->ShowError(GetMessage("ACCESS_DENIED"));
+	CMain::FinalActions();
+}
+
+if (!empty($_POST["save"]) && !$pageAccess->canSave($_POST))
 {
 	$popupWindow->ShowError(GetMessage("ACCESS_DENIED"));
 	CMain::FinalActions();
@@ -105,6 +110,8 @@ $arWorkflowVariables = $_POST['arWorkflowVariables'];
 $arWorkflowConstants = $_POST['arWorkflowConstants'];
 
 $hideEditorComment = ($_POST['options']['hideEditorComment'] ?? '') === 'Y';
+// Asked for by a caller that edits the activity title of its own, outside this form.
+$hideTitle = ($_POST['options']['hideTitle'] ?? '') === 'Y';
 
 $arErrors = [];
 $bShowId = false;
@@ -123,9 +130,8 @@ if (!empty($_POST["save"]) && check_bitrix_sessid())
 	);
 	$currentRequest = \Bitrix\Bizproc\Automation\Helper::unConvertProperties($currentRequest, $documentType);
 
-	$res = CBPActivity::CallStaticMethod(
+	$res = CBPActivity::savePropertiesDialogValues(
 		$activityType,
-		"GetPropertiesDialogValues",
 		array(
 			$documentType,
 			$activityName,
@@ -169,7 +175,10 @@ if (!empty($_POST["save"]) && check_bitrix_sessid())
 			$arCurrentActivity["Properties"] = [];
 		}
 
-		$arCurrentActivity["Properties"]["Title"] = $currentRequest["title"];
+		if (!$hideTitle)
+		{
+			$arCurrentActivity["Properties"]["Title"] = $currentRequest["title"];
+		}
 		if (!$hideEditorComment)
 		{
 			$arCurrentActivity["Properties"]["EditorComment"] = $currentRequest["activity_editor_comment"];
@@ -224,7 +233,7 @@ $arCurrentActivity = &CBPWorkflowTemplateLoader::FindActivityByName($arWorkflowT
 $brokenLinks = [];
 if (!empty($_POST["postback"]))
 {
-	$activityTitle = $_POST["title"];
+	$activityTitle = $_POST["title"] ?? '';
 	$editorComment = $_POST["activity_editor_comment"];
 	$activity_id = $_POST["activity_id"];
 }
@@ -283,6 +292,7 @@ function ShowBrokenLinkDetail(element)
 			<span class="ui-alert-close-btn" onclick="HideShowId('bp_act_set_broken_link')"></span>
 		</div>
 	<?php endif ?>
+<?php if (!$hideTitle): ?>
 <tr>
 	<td align="right" width="25%"><?= GetMessage("BIZPROC_AS_ACT_TITLE_MSGVER_1") ?></td>
 	<td width="75%">
@@ -303,6 +313,7 @@ function ShowBrokenLinkDetail(element)
 		</table>
 	</td>
 </tr>
+<?php endif ?>
 <tr <?php if(!$bShowId):?> style="display:none"<?php endif ?> id="id_activity_name">
 	<td align="right" width="25%"><?= GetMessage("BP_ACT_SET_ID_ROW_1") ?></td>
 	<td width="75%"><input type="text" name="activity_id" value="<?= htmlspecialcharsbx($activity_id) ?>" size="50"></td>
@@ -501,10 +512,15 @@ setTimeout(() => {
 	});
 </script>
 
+<?php if (!$isViewRequest): ?>
 <input type="hidden" name="save" value="Y" />
+<?php endif; ?>
 <input type="hidden" name="postback" value="Y" />
 <?php
 $popupWindow->EndContent();
 $popupWindow->StartButtons();
-$popupWindow->ShowStandardButtons();
+$popupWindow->ShowStandardButtons($isViewRequest ? ['close'] : ['save', 'cancel']);
 $popupWindow->EndButtons();
+
+// Task 722886: the admin ajax epilog flushes deferred head blocks into the popup response.
+require $_SERVER["DOCUMENT_ROOT"]."/bitrix/modules/main/include/epilog_admin_js.php";

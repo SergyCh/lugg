@@ -139,6 +139,12 @@ export class SidebarDocumentActions
 		}
 	}
 
+	/**
+	 * A parent carries two marks of its branch: whether anything lies inside, and how many. The row of
+	 * the sidebar only ever asks the first, but the same node is drawn as a card in the block of nested
+	 * documents, and the sole of a card prints the number - so the two are written together. Left to
+	 * the server alone, the number came back only with the next reload of the page.
+	 */
 	#setParentHasChildren(collectionId: number, parentId: number | null, value: boolean): void
 	{
 		const normalizedParentId = this.#normalizeParentId(parentId);
@@ -147,13 +153,49 @@ export class SidebarDocumentActions
 			return;
 		}
 
-		const changed = this.#updateDocumentInCollection(collectionId, (doc) => {
-			if (Number(doc.id) !== Number(normalizedParentId) || Boolean(doc.hasChildren) === Boolean(value))
+		const hasChildren = Boolean(value);
+		this.#updateDocumentInCollection(collectionId, (doc) => {
+			if (Number(doc.id) !== Number(normalizedParentId))
 			{
 				return doc;
 			}
 
-			return { ...doc, hasChildren: Boolean(value) };
+			// Nothing inside means nothing to count; "there are some" says nothing about how many, so
+			// the number already known stays as it is.
+			const childCount = hasChildren ? (Number(doc.childCount) || 0) : 0;
+			if (Boolean(doc.hasChildren) === hasChildren && (Number(doc.childCount) || 0) === childCount)
+			{
+				return doc;
+			}
+
+			return { ...doc, hasChildren, childCount };
+		});
+	}
+
+	// One document more or less inside the parent. The count never goes below zero: a branch whose
+	// number was never read answers zero, and a removal out of it must not turn that into a negative.
+	#shiftParentChildCount(collectionId: number, parentId: number | null, delta: number): void
+	{
+		const normalizedParentId = this.#normalizeParentId(parentId);
+		if (normalizedParentId === null || delta === 0)
+		{
+			return;
+		}
+
+		this.#updateDocumentInCollection(collectionId, (doc) => {
+			if (Number(doc.id) !== Number(normalizedParentId))
+			{
+				return doc;
+			}
+
+			const current = Number(doc.childCount) || 0;
+			const next = Math.max(0, current + delta);
+			if (next === current)
+			{
+				return doc;
+			}
+
+			return { ...doc, childCount: next, hasChildren: next > 0 };
 		});
 	}
 
@@ -171,10 +213,18 @@ export class SidebarDocumentActions
 		}
 
 		const parentId = this.#normalizeParentId(normalized.parentId);
+		// A document the store has never seen is one more inside its parent; an upsert of one it
+		// already holds is the same document arriving twice and changes no count. Asked before the
+		// branch is touched, while the answer still describes the state the parent's number was read in.
+		const isNewToStore = !this.#queries.isDocumentLoadedAnywhere(Number(normalized.id));
 		if (!this.#queries.isBranchLoaded(normalized.collectionId, parentId) && !options.forceCreateBranch)
 		{
 			if (parentId !== null)
 			{
+				if (isNewToStore)
+				{
+					this.#shiftParentChildCount(normalized.collectionId, parentId, 1);
+				}
 				this.#setParentHasChildren(normalized.collectionId, parentId, true);
 			}
 
@@ -196,6 +246,10 @@ export class SidebarDocumentActions
 		this.#setBranchDocs(normalized.collectionId, parentId, sortDocuments(docs));
 		if (parentId !== null)
 		{
+			if (isNewToStore)
+			{
+				this.#shiftParentChildCount(normalized.collectionId, parentId, 1);
+			}
 			this.#setParentHasChildren(normalized.collectionId, parentId, true);
 		}
 
@@ -309,6 +363,23 @@ export class SidebarDocumentActions
 		);
 
 		return inserted !== null;
+	}
+
+	// The base came back out of the bin and its documents came back with it. Their titles and places
+	// are not in the payload, and what stayed in the bin is not either, so the tree is re-read rather
+	// than patched.
+	async applyCollectionTreeRestore(params: Object): Promise<boolean>
+	{
+		const collectionId = Number(params?.collectionId);
+		if (!Number.isFinite(collectionId) || collectionId <= 0)
+		{
+			return false;
+		}
+
+		this.invalidateCollectionTree(collectionId);
+		await this.loadDocuments(collectionId, null, false);
+
+		return true;
 	}
 
 	// Applies a documentArchive / documentDelete push payload. Both events
@@ -567,6 +638,12 @@ export class SidebarDocumentActions
 		const descendants = this.#collectLoadedDescendantIds(normalizedCollectionId, normalizedDocId);
 		const idsToDelete = new Set([normalizedDocId, ...descendants]);
 		const keyPrefix = `${normalizedCollectionId}:`;
+		// Only this document counts against the parent - the descendants going with it were never
+		// inside it. Asked before the branches are swept, while the document is still there to find.
+		const wasLoadedChild = this.#queries
+			.getChildren(normalizedCollectionId, normalizedParentId)
+			.some((item) => Number(item.id) === normalizedDocId)
+		;
 		let removed = false;
 
 		for (const [key, docs] of Object.entries(this.#state.docsByParent))
@@ -595,6 +672,10 @@ export class SidebarDocumentActions
 
 		if (removed)
 		{
+			if (wasLoadedChild)
+			{
+				this.#shiftParentChildCount(normalizedCollectionId, normalizedParentId, -1);
+			}
 			this.#handleParentBecameEmpty(normalizedCollectionId, normalizedParentId);
 		}
 
@@ -660,10 +741,22 @@ export class SidebarDocumentActions
 
 		this.#insertDocumentIntoBranch(nextDoc, toCollection, toParent, placement, targetId);
 
+		// A move is one document leaving a parent for another, so both counters move with it.
+		// Reordering inside the same parent moves nothing: the branch keeps every document it had.
+		const parentChanged = collectionChanged || fromParent !== toParent;
+		if (parentChanged)
+		{
+			this.#shiftParentChildCount(fromCollection, fromParent, -1);
+		}
+
 		this.#handleParentBecameEmpty(fromCollection, fromParent);
 
 		if (toParent !== null)
 		{
+			if (parentChanged)
+			{
+				this.#shiftParentChildCount(toCollection, toParent, 1);
+			}
 			this.#setParentHasChildren(toCollection, toParent, true);
 		}
 

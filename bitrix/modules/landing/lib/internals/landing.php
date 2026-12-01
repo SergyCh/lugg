@@ -1,8 +1,10 @@
 <?php
 namespace Bitrix\Landing\Internals;
 
+use \Bitrix\Main\Application;
 use \Bitrix\Main\Localization\Loc;
 use \Bitrix\Main\Entity;
+use \Bitrix\Main\SystemException;
 use \Bitrix\Landing\Landing;
 use \Bitrix\Landing\Manager;
 use \Bitrix\Landing\Rights;
@@ -448,6 +450,18 @@ class LandingTable extends Entity\DataManager
 			$fields['SITE_ID'] = 0;
 		}
 
+		// pass the event fields: local $fields may already carry SITE_ID taken from the stored row above
+		if (!self::checkSiteChangeAllowed($actionType, $primary, $event->getParameter('fields')))
+		{
+			$result->setErrors([
+				new Entity\EntityError(
+					Loc::getMessage('LANDING_TABLE_ERROR_LD_SITE_CHANGE_ACCESS_DENIED'),
+					'ACCESS_DENIED'
+				)
+			]);
+			return $result;
+		}
+
 		// check rights
 		if ($fields['SITE_ID'] && Rights::isOn())
 		{
@@ -478,9 +492,7 @@ class LandingTable extends Entity\DataManager
 			else
 			{
 				$freeAccessFields = [
-					'CREATED_BY_ID',
 					'MODIFIED_BY_ID',
-					'DATE_CREATE',
 					'DATE_MODIFY',
 					'SITE_ID',
 					'PUBLIC'
@@ -604,6 +616,58 @@ class LandingTable extends Entity\DataManager
 	}
 
 	/**
+	 * Taking existing landing away from its site requires rights on both sites,
+	 * the same way as Landing::move() demands them.
+	 * @param string $actionType Action type: add / update.
+	 * @param array|null $primary Primary key of updated row.
+	 * @param array $fields Fields to save.
+	 * @return bool
+	 */
+	private static function checkSiteChangeAllowed(string $actionType, ?array $primary, array $fields): bool
+	{
+		if (
+			$actionType !== self::ACTION_TYPE_UPDATE ||
+			!isset($primary['ID']) ||
+			!array_key_exists('SITE_ID', $fields) ||
+			!Rights::isOn()
+		)
+		{
+			return true;
+		}
+
+		// past self::getList(): the override narrows every read by the scope of the request and by
+		// SITE.DELETED, so a page of a foreign section or of a site in the recycle bin would read
+		// as a page belonging to nothing
+		$row = parent::getList([
+			'select' => [
+				'SITE_ID'
+			],
+			'filter' => [
+				'ID' => $primary['ID']
+			],
+			'limit' => 1
+		])->fetch();
+
+		$currentSiteId = (int)($row['SITE_ID'] ?? 0);
+		$newSiteId = (int)$fields['SITE_ID'];
+
+		if (!$currentSiteId)
+		{
+			// the site the page is taken away from is unknown, so there is nothing to ask rights on
+			return false;
+		}
+
+		if ($currentSiteId === $newSiteId)
+		{
+			return true;
+		}
+
+		return
+			Rights::hasAccessForSite($currentSiteId, Rights::ACCESS_TYPES['delete'])
+			&& Rights::hasAccessForSite($newSiteId, Rights::ACCESS_TYPES['edit']);
+	}
+
+	/**
 	 * Get entity rows.
 	 * @param array $params Params array.
 	 * @return \Bitrix\Main\ORM\Query\Result
@@ -706,7 +770,8 @@ class LandingTable extends Entity\DataManager
 				// check delete access
 				$hasAccess = Rights::hasAccessForSite(
 					$site['SITE_ID'],
-					Rights::ACCESS_TYPES['delete']
+					Rights::ACCESS_TYPES['delete'],
+					true
 				);
 				if (!$hasAccess)
 				{
@@ -774,62 +839,121 @@ class LandingTable extends Entity\DataManager
 		{
 			$landingId = (int)$primary['ID'];
 			$updateCode = false;
+			// the instance below may switch the rights flag, the caller must get it back as it was
+			$rightsWereOn = Rights::isLocalOn();
 
 			Landing::disableCheckDeleted();
+			try
+			{
+				// only the address is read here, checking the rights would also cache them for the site
+				$landing = Landing::createInstance($landingId, [
+					'check_permissions' => false,
+				]);
 
-			$landing = Landing::createInstance($landingId);
+				if ($landing->getMeta()['RULE'])
+				{
+					return;
+				}
 
-			if ($landing->getMeta()['RULE'])
+				if ($landing->exist())
+				{
+					if ($fields['FOLDER_ID'] ?? null)
+					{
+						$res = self::getList([
+							'select' => [
+								'ID'
+							],
+							'filter' => [
+								'!ID' => $primary['ID'],
+								'FOLDER_ID' => $fields['FOLDER_ID'],
+								'=CODE' => $fields['CODE']
+							]
+						]);
+						if ($res->fetch())
+						{
+							$updateCode = true;
+						}
+					}
+					else
+					{
+						$landingUrl = $landing->getPublicUrl(false, false);
+						$resolvedId = Landing::resolveIdByPublicUrl($landingUrl, $landing->getSiteId());
+						if ($resolvedId && $landingId !== $resolvedId)
+						{
+							$updateCode = true;
+						}
+					}
+				}
+
+				if ($updateCode)
+				{
+					self::appendUniqueSuffixToCode($landingId, $fields['CODE']);
+				}
+			}
+			finally
 			{
 				Landing::enableCheckDeleted();
-				return;
+				self::restoreRights($rightsWereOn);
 			}
+		}
+	}
 
-			if ($landing->exist())
+	/**
+	 * Renames the landing to a unique CODE with the rights checks off: the suffix is a system
+	 * correction of a CODE the caller was already allowed to write, and edit alone may not change CODE.
+	 * @param int $landingId Landing id.
+	 * @param string $code Non unique code.
+	 * @return void
+	 */
+	protected static function appendUniqueSuffixToCode(int $landingId, string $code): void
+	{
+		$suffix = '_' . Manager::getRandomString(4);
+		$reUpdate = [
+			// CODE column is varchar(255), the suffix must fit into it
+			'CODE' => mb_substr($code, 0, 255 - mb_strlen($suffix)) . $suffix
+		];
+		if (self::$additionalFields)
+		{
+			$reUpdate['ADDITIONAL_FIELDS'] = self::$additionalFields;
+		}
+
+		$rightsWereOn = Rights::isLocalOn();
+		Rights::setOff();
+		Landing::disableCheckUniqueAddress();
+		try
+		{
+			$result = parent::update($landingId, $reUpdate);
+			if (!$result->isSuccess())
 			{
-				if ($fields['FOLDER_ID'] ?? null)
-				{
-					$res = self::getList([
-						'select' => [
-							'ID'
-						],
-						'filter' => [
-							'!ID' => $primary['ID'],
-							'FOLDER_ID' => $fields['FOLDER_ID'],
-							'=CODE' => $fields['CODE']
-						]
-					]);
-					if ($res->fetch())
-					{
-						$updateCode = true;
-					}
-				}
-				else
-				{
-					$landingUrl = $landing->getPublicUrl(false, false);
-					$resolvedId = Landing::resolveIdByPublicUrl($landingUrl, $landing->getSiteId());
-					if ($resolvedId && $landingId !== $resolvedId)
-					{
-						$updateCode = true;
-					}
-				}
+				Application::getInstance()->getExceptionHandler()->writeToLog(
+					new SystemException(
+						'Landing ' . $landingId . ' keeps a non unique CODE: '
+						. implode('; ', $result->getErrorMessages())
+					)
+				);
 			}
+		}
+		finally
+		{
+			Landing::enableCheckUniqueAddress();
+			self::restoreRights($rightsWereOn);
+		}
+	}
 
-			Landing::enableCheckDeleted();
-
-			if ($updateCode)
-			{
-				Landing::disableCheckUniqueAddress();
-				$reUpdate = [
-					'CODE' => $fields['CODE'] . '_' . Manager::getRandomString(4)
-				];
-				if (self::$additionalFields)
-				{
-					$reUpdate['ADDITIONAL_FIELDS'] = self::$additionalFields;
-				}
-				parent::update($landingId, $reUpdate);
-				Landing::enableCheckUniqueAddress();
-			}
+	/**
+	 * Puts the local rights flag back to the state captured by Rights::isLocalOn().
+	 * @param bool $rightsWereOn Captured state.
+	 * @return void
+	 */
+	protected static function restoreRights(bool $rightsWereOn): void
+	{
+		if ($rightsWereOn)
+		{
+			Rights::setOn();
+		}
+		else
+		{
+			Rights::setOff();
 		}
 	}
 
@@ -858,11 +982,18 @@ class LandingTable extends Entity\DataManager
 			));
 			if (count($res->fetchAll()) == 1)
 			{
+				$rightsWereOn = Rights::isLocalOn();
 				Rights::setOff();
-				SiteTable::update($fields['SITE_ID'], array(
-					'LANDING_ID_INDEX' => $primary['ID']
-				));
-				Rights::setOn();
+				try
+				{
+					SiteTable::update($fields['SITE_ID'], array(
+						'LANDING_ID_INDEX' => $primary['ID']
+					));
+				}
+				finally
+				{
+					self::restoreRights($rightsWereOn);
+				}
 			}
 		}
 

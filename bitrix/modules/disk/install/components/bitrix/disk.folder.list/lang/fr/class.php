@@ -1,11 +1,13 @@
 <?php
 $MESS["DISK_ACTION_SAVE_TO_OWN_FILES"] = "Enregistrer sur Bitrix24.Drive";
 $MESS["DISK_FOLDER_FILTER_CREATED_BY"] = "Créé par";
+$MESS["DISK_FOLDER_LIST_ACCESS_BY_LINK"] = "Plus d'options de partage";
 $MESS["DISK_FOLDER_LIST_ACT_BIZPROC_OLD_TEMPLATE"] = "(ancien modèle)";
 $MESS["DISK_FOLDER_LIST_ACT_CONNECT"] = "Connecter à Drive";
 $MESS["DISK_FOLDER_LIST_ACT_COPIED_INTERNAL_LINK"] = "Lien copié dans le presse-papiers";
 $MESS["DISK_FOLDER_LIST_ACT_COPY"] = "Copier";
 $MESS["DISK_FOLDER_LIST_ACT_COPY_INTERNAL_LINK"] = "Copier le lien interne";
+$MESS["DISK_FOLDER_LIST_ACT_COPY_LINK"] = "Copier le lien";
 $MESS["DISK_FOLDER_LIST_ACT_DETAILS"] = "Détails";
 $MESS["DISK_FOLDER_LIST_ACT_DOWNLOAD"] = "Télécharger";
 $MESS["DISK_FOLDER_LIST_ACT_DOWNLOAD_ERROR"] = "Erreur lors de la création de l'archive pour le téléchargement. Le dossier peut être trop volumineux ou vous avez sélectionné trop de fichiers. Veuillez réduire la taille et réessayer.";
@@ -17,7 +19,7 @@ $MESS["DISK_FOLDER_LIST_ACT_MOVE"] = "Déplacer";
 $MESS["DISK_FOLDER_LIST_ACT_OPEN"] = "Ouvrir";
 $MESS["DISK_FOLDER_LIST_ACT_RENAME"] = "Renommer";
 $MESS["DISK_FOLDER_LIST_ACT_RIGHTS_SETTINGS"] = "Droits d'accès";
-$MESS["DISK_FOLDER_LIST_ACT_SHARE_COMPLEX"] = "Partager";
+$MESS["DISK_FOLDER_LIST_ACT_SHARE_COMPLEX"] = "Plus d'options de partage";
 $MESS["DISK_FOLDER_LIST_ACT_SHOW_HISTORY"] = "Historique des modifications";
 $MESS["DISK_FOLDER_LIST_ACT_SHOW_SHARING_DETAIL"] = "Paramètres de partage";
 $MESS["DISK_FOLDER_LIST_ACT_SHOW_SHARING_DETAIL_2"] = "Accès public";

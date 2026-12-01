@@ -3,9 +3,9 @@
 namespace Bitrix\Crm\Ads;
 
 use Bitrix\Crm\Integration\Bitrix24\Product;
-use Bitrix\Main\Loader;
 use Bitrix\Main\Context;
-use \Bitrix\Seo\Retargeting\Service;
+use Bitrix\Main\Loader;
+use Bitrix\Seo\Retargeting\Service;
 
 /**
  * Class AdsService.

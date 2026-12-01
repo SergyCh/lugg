@@ -52,4 +52,4 @@ $MESS["SN_BIC_GROUP_FIELD_SUBJECT_MSGVER_1_FULL"] = "Gruppenthematik";
 $MESS["SN_BIC_GROUP_FIELD_TYPE"] = "Gruppentyp";
 $MESS["SN_BIC_GROUP_FIELD_TYPE_FULL"] = "Typ der Gruppe: Gruppe, Projekt oder Scrum";
 $MESS["SN_BIC_GROUP_TABLE"] = "Projekt";
-$MESS["SN_BIC_GROUP_TABLE_DESCRIPTION_FULL"] = "Beinhaltet die Informationen über Projekte, bspw. Namen, Besitzer, Teilnehmer, Typ, Frist und Aktivität.";
+$MESS["SN_BIC_GROUP_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Daten zu Gruppen, Projekten und Scrum-Teams: Namen, Besitzer und Mitglieder, Typen, Aktivitätsstatus, Projektfristen und Scrum-Einstellungen.";

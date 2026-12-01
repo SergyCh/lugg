@@ -70,6 +70,25 @@ $migration->table('b_sign_document')->create(function (\Bitrix\Main\UpdateSystem
 	$columns->int('HCMLINK_DOCUMENT_TYPE_SETTING_ID')->unsigned();
 	$columns->datetime('DATE_SIGN_UNTIL');
 	$columns->varchar('CONFIGURED_DATE_FORMAT', 50);
+	$columns->smallInt('CREATION_SOURCE_TYPE')->notNull()->default('0');
+	$columns->varchar('CREATION_SOURCE_ID', 32);
+	$columns->int('CREATION_SOURCE_ENTITY_TYPE_ID');
+	$columns->int('CREATION_SOURCE_ENTITY_ID');
+	$columns->text('INVITE_MESSAGE');
+	$columns->varchar('MUTATION_TOKEN', 64);
+	$columns->datetime('MUTATION_STARTED_AT');
+	$columns->varchar('MUTATION_KIND', 32);
+	$columns->varchar('MUTATION_PHASE', 32);
+	$columns->int('MUTATION_OPERATION_ID');
+	$columns->text('MUTATION_CONTEXT');
+	$columns->tinyInt('PROCESSING_METHOD')->notNull()->default('0');
+	$columns->varchar('RESPONSIBLE_ENTITY_TYPE', 20);
+	$columns->int('RESPONSIBLE_ENTITY_ID');
+	$columns->tinyInt('TASK_ENABLED')->notNull()->default('0');
+	$columns->int('TASK_DEADLINE_DAYS');
+	$columns->int('TASK_ID');
+	$columns->text('CANCEL_REASON');
+	$columns->int('RESPONSIBLE_SET_BY_ID');
 	$table->addPrimaryKey('ID');
 	$table->addIndex('IX_B_ENTITY', ['ENTITY_TYPE', 'ENTITY_ID']);
 	$table->addIndex('IX_B_HOST', ['HOST']);
@@ -80,6 +99,7 @@ $migration->table('b_sign_document')->create(function (\Bitrix\Main\UpdateSystem
 	$table->addIndex('IX_B_CREATED_BY_ID_DATE_CREATE', ['CREATED_BY_ID', 'DATE_CREATE']);
 	$table->addIndex('IX_B_TEMPLATE_ID_INITIATED_BY_TYPE', ['TEMPLATE_ID', 'INITIATED_BY_TYPE']);
 	$table->addIndex('IX_B_SIGN_DOCUMENT_REPRESENTATIVE_ID', ['REPRESENTATIVE_ID']);
+	$table->addIndex('IX_B_SIGN_DOCUMENT_CREATION_SRC', ['CREATION_SOURCE_ENTITY_TYPE_ID', 'CREATION_SOURCE_ENTITY_ID']);
 	$table->addUniqueIndex('UK_SIGN_DOCUMENT_HASH', ['HASH']);
 });
 
@@ -113,6 +133,7 @@ $migration->table('b_sign_member')->create(function (\Bitrix\Main\UpdateSystem\M
 	$columns->varchar('ENTITY_TYPE', 20);
 	$columns->bigInt('PRESET_ID')->unsigned();
 	$columns->tinyInt('ROLE');
+	$columns->varchar('SIGNING_METHOD', 20);
 	$columns->tinyInt('CONFIGURED');
 	$columns->tinyInt('REMINDER_TYPE')->default('0');
 	$columns->datetime('REMINDER_LAST_SEND_DATE');
@@ -127,6 +148,7 @@ $migration->table('b_sign_member')->create(function (\Bitrix\Main\UpdateSystem\M
 	$columns->tinyInt('ANNULLED')->notNull()->default('0');
 	$columns->int('ANNULLED_BY_ID');
 	$columns->datetime('DATE_ANNULLED');
+	$columns->datetime('REMINDER_MANUAL_LAST_SEND_DATE')->default(null);
 	$table->addPrimaryKey('ID');
 	$table->addIndex('IX_B_DOCUMENT_ID', ['DOCUMENT_ID']);
 	$table->addIndex('IX_B_HASH', ['HASH']);
@@ -402,4 +424,147 @@ $migration->table('b_sign_signers_list_user_option')->create(function (\Bitrix\M
 	$columns->datetime('DATE_CREATE')->notNull();
 	$table->addPrimaryKeys(['LIST_ID', 'USER_ID', 'OPTION_CODE']);
 	$table->addIndex('IX_B_SIGN_SLUO_USER_OPTION', ['USER_ID', 'OPTION_CODE', 'LIST_ID']);
+});
+
+// NORMATIVE SQL-01: both launch tables are declared a second time in dev/updates/current/updater.php,
+// which is what an already installed portal gets them from. Change the two declarations as a pair,
+// indexes included: a portal that got the table from the updater and one that got it from a fresh
+// install must end up with the same schema.
+$migration->table('b_sign_process_launch')->create(function (\Bitrix\Main\UpdateSystem\Migration\CreateTableBuilder $table) {
+	$columns = $table->addColumn();
+	$columns->int('ID')->notNull()->autoincrement();
+	$columns->int('CREATED_BY')->notNull();
+	$columns->int('TEMPLATE_ID')->notNull();
+	$columns->int('ENTITY_TYPE_ID')->notNull();
+	$columns->int('MEMBER_COUNT')->notNull();
+	$columns->varchar('STATUS', 20)->notNull();
+	$columns->text('PARAMETERS');
+	$columns->datetime('QUEUED_AT')->notNull();
+	$columns->datetime('EXPIRES_AT')->notNull();
+	$table->addPrimaryKey('ID');
+	$table->addIndex('IX_B_SIGN_PROCESS_LAUNCH_CREATED', ['CREATED_BY', 'QUEUED_AT']);
+	$table->addIndex('IX_B_SIGN_PROCESS_LAUNCH_EXPIRE', ['STATUS', 'EXPIRES_AT']);
+});
+
+$migration->table('b_sign_process_launch_item')->create(function (\Bitrix\Main\UpdateSystem\Migration\CreateTableBuilder $table) {
+	$columns = $table->addColumn();
+	$columns->int('ID')->notNull()->autoincrement();
+	$columns->int('LAUNCH_ID')->notNull();
+	$columns->int('EMPLOYEE_ID')->notNull();
+	$columns->int('ENTITY_ID');
+	$columns->varchar('WORKFLOW_ID', 32);
+	$columns->varchar('STATUS', 20)->notNull();
+	$columns->varchar('ERROR_MESSAGE', 255);
+	$table->addPrimaryKey('ID');
+	$table->addIndex('IX_B_SIGN_PROCESS_LAUNCH_ITEM_LAUNCH', ['LAUNCH_ID']);
+	$table->addIndex('IX_B_SIGN_PROCESS_LAUNCH_ITEM_WORKFLOW', ['WORKFLOW_ID']);
+	$table->addIndex('IX_B_SIGN_PROCESS_LAUNCH_ITEM_ENTITY', ['ENTITY_ID']);
+	$table->addIndex('IX_B_SIGN_PROCESS_LAUNCH_ITEM_QUEUE', ['STATUS', 'ID']);
+});
+
+// NORMATIVE SQL-01 of the hand-out (BRIEF-kedo-hand-out-from-group-2026-09-03): both tables are
+// declared a second time in dev/updates/current/updater.php, which is what an already installed
+// portal gets them from. Change the two declarations as a pair, indexes included: a portal that got
+// the table from the updater and one that got it from a fresh install must end up with the same
+// schema.
+$migration->table('b_sign_hand_out')->create(function (\Bitrix\Main\UpdateSystem\Migration\CreateTableBuilder $table) {
+	$columns = $table->addColumn();
+	$columns->int('ID')->notNull()->autoincrement();
+	$columns->int('CREATED_BY')->notNull();
+	$columns->text('TEMPLATE_IDS')->notNull();
+	$columns->text('DOCUMENT_IDS');
+	$columns->int('WIZARD_OPERATION_ID');
+	$columns->varchar('DELIVERY_METHODS', 50)->notNull();
+	$columns->int('RECIPIENT_COUNT')->notNull();
+	$columns->int('DOCUMENT_COUNT')->notNull();
+	$columns->varchar('STATUS', 20)->notNull();
+	$columns->datetime('QUEUED_AT')->notNull();
+	$columns->datetime('EXPIRES_AT')->notNull();
+	$columns->datetime('CLOSED_AT');
+	$columns->char('SUMMARY_DELIVERED', 1)->notNull()->default('N');
+	$columns->varchar('ARCHIVE_STATUS', 20);
+	$columns->datetime('ARCHIVE_STARTED_AT');
+	$columns->int('ARCHIVE_FILE_ID');
+	$columns->int('ARCHIVE_ATTEMPT_COUNT')->notNull()->default(0);
+	$table->addPrimaryKey('ID');
+	$table->addIndex('IX_B_SIGN_HAND_OUT_CREATED', ['CREATED_BY', 'QUEUED_AT']);
+	$table->addIndex('IX_B_SIGN_HAND_OUT_EXPIRE', ['STATUS', 'EXPIRES_AT']);
+	$table->addUniqueIndex('UX_B_SIGN_HAND_OUT_WIZARD', ['WIZARD_OPERATION_ID']);
+	$table->addIndex('IX_B_SIGN_HAND_OUT_ARCHIVE_QUEUE', ['STATUS', 'ARCHIVE_STATUS', 'EXPIRES_AT', 'ID']);
+	// The sweep of the summaries still owed reads the operations closed within the window of the
+	// repeats. The mark leads: an operation whose summary went out is what the table is almost entirely
+	// made of, and a row still owing one is found without touching them.
+	$table->addIndex('IX_B_SIGN_HAND_OUT_SUMMARY', ['SUMMARY_DELIVERED', 'CLOSED_AT']);
+});
+
+$migration->table('b_sign_hand_out_item')->create(function (\Bitrix\Main\UpdateSystem\Migration\CreateTableBuilder $table) {
+	$columns = $table->addColumn();
+	$columns->int('ID')->notNull()->autoincrement();
+	$columns->int('HAND_OUT_ID')->notNull();
+	$columns->int('USER_ID')->notNull();
+	$columns->varchar('STATUS', 20)->notNull();
+	$columns->varchar('FAILURE_REASON', 50);
+	$columns->varchar('FAILURE_DETAILS', 255);
+	$columns->datetime('DATE_ISSUED');
+	$columns->char('DELIVERED', 1)->notNull()->default('N');
+	$columns->text('DOCUMENT_RESULTS');
+	$table->addPrimaryKey('ID');
+	$table->addIndex('IX_B_SIGN_HAND_OUT_ITEM_QUEUE', ['STATUS', 'ID']);
+	$table->addIndex('IX_B_SIGN_HAND_OUT_ITEM_OPERATION', ['HAND_OUT_ID', 'STATUS', 'DELIVERED']);
+	$table->addIndex('IX_B_SIGN_HAND_OUT_ITEM_USER', ['USER_ID', 'ID']);
+});
+
+$migration->table('b_sign_hand_out_source')->create(function (\Bitrix\Main\UpdateSystem\Migration\CreateTableBuilder $table) {
+	$columns = $table->addColumn();
+	$columns->int('ID')->notNull()->autoincrement();
+	$columns->int('HAND_OUT_ID')->notNull();
+	$columns->int('SOURCE_DOCUMENT_ID')->notNull();
+	$columns->int('TEMPLATE_ID');
+	$columns->int('POSITION')->notNull();
+	$columns->text('SNAPSHOT')->notNull();
+	$columns->int('SERVICE_DOCUMENT_ID');
+	$table->addPrimaryKey('ID');
+	$table->addUniqueIndex('UX_B_SIGN_HAND_OUT_SOURCE_PAIR', ['HAND_OUT_ID', 'SOURCE_DOCUMENT_ID']);
+	$table->addIndex('IX_B_SIGN_HAND_OUT_SOURCE_ORDER', ['HAND_OUT_ID', 'POSITION']);
+	$table->addIndex('IX_B_SIGN_HAND_OUT_SOURCE_DOC', ['SOURCE_DOCUMENT_ID']);
+});
+
+$migration->table('b_sign_wizard_operation')->create(function (\Bitrix\Main\UpdateSystem\Migration\CreateTableBuilder $table) {
+	$columns = $table->addColumn();
+	$columns->int('ID')->notNull()->autoincrement();
+	$columns->int('CREATED_BY')->notNull();
+	$columns->varchar('REQUEST_ID', 36)->notNull();
+	$columns->char('PAYLOAD_HASH', 64)->notNull();
+	$columns->text('SIGNER_IDS')->notNull();
+	$columns->text('RECIPIENT_IDS')->notNull();
+	$columns->varchar('STATUS', 20)->notNull();
+	$columns->varchar('SIGNING_STATE', 20)->notNull();
+	$columns->varchar('SIGNING_ERROR', 255);
+	$columns->varchar('HAND_OUT_STATE', 20)->notNull();
+	$columns->varchar('HAND_OUT_ERROR', 255);
+	$columns->int('HAND_OUT_ID');
+	$columns->int('HAND_OUT_ATTEMPT_COUNT')->notNull()->default('0');
+	$columns->datetime('HAND_OUT_NEXT_ATTEMPT_AT');
+	$columns->datetime('CREATED_AT')->notNull();
+	$columns->datetime('CLAIMED_AT');
+	$columns->varchar('CLAIM_TOKEN', 64);
+	$table->addPrimaryKey('ID');
+	$table->addUniqueIndex('UX_B_SIGN_WIZARD_OPERATION_REQUEST', ['CREATED_BY', 'REQUEST_ID']);
+	$table->addIndex('IX_B_SIGN_WIZARD_OPERATION_QUEUE', ['STATUS', 'ID']);
+});
+
+$migration->table('b_sign_wizard_operation_document')->create(function (\Bitrix\Main\UpdateSystem\Migration\CreateTableBuilder $table) {
+	$columns = $table->addColumn();
+	$columns->int('ID')->notNull()->autoincrement();
+	$columns->int('WIZARD_OPERATION_ID')->notNull();
+	$columns->int('DOCUMENT_ID')->notNull();
+	$columns->int('POSITION')->notNull();
+	$columns->varchar('SIGNING_STATE', 20)->notNull();
+	$columns->varchar('SIGNING_ERROR', 255);
+	$columns->char('CONTEXT_HASH', 64);
+	$columns->int('ATTEMPT_COUNT')->notNull()->default('0');
+	$columns->datetime('NEXT_ATTEMPT_AT');
+	$table->addPrimaryKey('ID');
+	$table->addUniqueIndex('UX_B_SIGN_WIZARD_OPERATION_DOCUMENT_ID', ['DOCUMENT_ID']);
+	$table->addIndex('IX_B_SIGN_WIZARD_OPERATION_DOCUMENT_OPERATION', ['WIZARD_OPERATION_ID', 'POSITION']);
 });

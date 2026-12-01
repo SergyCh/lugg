@@ -48,6 +48,7 @@ $MESS["SONET_UG_INVITE_CONFIRM_TEXT"] = "Invitación a \"#GROUP_NAME#\": \"#TEXT
 $MESS["SONET_UG_INVITE_CONFIRM_TEXT_EMPTY"] = "Invitación a \"#GROUP_NAME#\"";
 $MESS["SONET_UG_INVITE_REJECT"] = "Cancelar";
 $MESS["SONET_UG_MEMBER2MOD_MESSAGE"] = "Usted ha sido añadido como moderador del grupo '#NAME#'";
+$MESS["SONET_UG_MEMBER2MOD_MESSAGE_PROJECT"] = "Lo asignaron como moderador del proyecto \"#NAME#\".";
 $MESS["SONET_UG_MEMBER2OWNER_MESSAGE"] = "Se le ha asignado la propiedad de '#NAME#'";
 $MESS["SONET_UG_MEMBER2OWNER_MESSAGE_COLLAB"] = "Lo asignaron como propietario del collab \"#NAME#\".";
 $MESS["SONET_UG_MOD2MEMBER_MESSAGE"] = "Usted ha dejado de ser moderador del grupo '#NAME#'";

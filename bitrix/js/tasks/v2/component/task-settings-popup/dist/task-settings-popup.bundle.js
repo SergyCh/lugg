@@ -669,7 +669,10 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 				this.localDeadlineUserOption.maxDeadlineChanges = this.task.maxDeadlineChanges;
 			} else if (this.isTemplate) {
 				this.localFlags.needsControl = this.isTaskControlLocked ? false : this.templateStateFlags.needsControl ?? false;
-				this.localFlags.matchesWorkTime = this.isMatchesWorkTimeLocked ? false : this.templateStateFlags.matchesWorkTime ?? false;
+				// The replication sheet's skip-weekends toggle reads/writes task.matchesWorkTime, so seed
+				// from the task to keep both surfaces in sync. On template create the task is already
+				// initialized from templateStateFlags, so the default value is unchanged.
+				this.localFlags.matchesWorkTime = this.isMatchesWorkTimeLocked ? false : this.task.matchesWorkTime ?? false;
 			} else {
 				this.localFlags.needsControl = this.stateFlags.needsControl;
 				this.localFlags.matchesWorkTime = this.stateFlags.matchesWorkTime;
@@ -721,6 +724,7 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 			</TaskSetting>
 			<TaskSetting
 				v-model="matchesWorkTime"
+				:hasContent="false"
 				:label="loc('TASKS_V2_TASK_SETTINGS_POPUP_WORK_TIME_LABEL')"
 				:questionMarkHint="loc('TASKS_V2_TASK_SETTINGS_POPUP_WORK_TIME_HINT')"
 				:lock="isMatchesWorkTimeLocked"

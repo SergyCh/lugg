@@ -32,6 +32,7 @@ jn.define('stafftrack/check-in-v2/tabs', (require, exports, module) => {
 					this.#showStubs(codeOfFirstTabWithAlreadyShownStub);
 				}
 				this.#bindEvents();
+
 				void this.#initTabById(tabs.getCurrentItem().id);
 			});
 		}

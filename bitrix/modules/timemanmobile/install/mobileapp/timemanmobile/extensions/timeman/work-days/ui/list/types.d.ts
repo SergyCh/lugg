@@ -3,4 +3,6 @@ declare type WorkDaysListProps = {
 	dayMap: DayMap,
 	userId?: number,
 	layout?: object,
+	scrollToTimestamp?: number,
+	onDateScrolled?: (timestamp: number) => void,
 };

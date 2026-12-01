@@ -81,5 +81,5 @@ $MESS["STOF_RE_PASSWORD"] = "Répétition de mot de passe";
 $MESS["STOF_SELECT_DELIVERY"] = "S'il vous plaît choisir la méthode de livraison souhaitée de votre commande, et cliquez sur 'Continuer'";
 $MESS["STOF_SELECT_PERS_TYPE"] = "S'il vous plaît sélectionner le type d'acheteur pour votre commande et cliquez sur 'Continuer'";
 $MESS["STOF_SYS_PASSWORD"] = "Générer un login et un mot de passe";
-$MESS["STOF_TAX_EX"] = "Exonération d'impôt";
-$MESS["STOF_TAX_EX_PROMT"] = "Vous pouvez payer la commande et économiser sur les impôts. Appliquer à l'exemption de taxe(s)?";
+$MESS["STOF_TAX_EX"] = "Exonération de taxe";
+$MESS["STOF_TAX_EX_PROMT"] = "Vous pouvez payer la commande et économiser sur les taxes. Demander une exemption de taxe ?";

@@ -1,2 +1,24 @@
 <?php
+$MESS["AI_PROCESSING_ACTIVITY_CONTENT_BLOCK_EMPTY"] = "Fournisseur d'IA non sélectionné";
+$MESS["AI_PROCESSING_ACTIVITY_DISABLED"] = "Nombre maximal de requêtes dépassé. Veuillez réessayer plus tard.";
+$MESS["AI_PROCESSING_ACTIVITY_EMPTY_ENGINE"] = "Fournisseur d'IA non sélectionné.";
+$MESS["AI_PROCESSING_ACTIVITY_EMPTY_PROMPT"] = "L'invite IA n'est pas spécifiée.";
+$MESS["AI_PROCESSING_ACTIVITY_EMPTY_RETURN_TYPE"] = "Format de réponse incorrect.";
+$MESS["AI_PROCESSING_ACTIVITY_ENGINE_NOT_FOUND"] = "Le fournisseur d'IA sélectionné n'est pas disponible.";
 $MESS["AI_PROCESSING_ACTIVITY_EXECUTION_TIMEOUT_ERROR"] = "Le délai de réponse de l'agent IA a expiré. Réessayez ultérieurement.";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_ENGINE_NAME"] = "Fournisseur d'IA";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_JSON_SCHEMA_DESC"] = "Décrivez la structure JSON attendue. Ce champ est obligatoire si le format de réponse \"Schéma JSON strict\" est sélectionné.";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_JSON_SCHEMA_NAME"] = "Résultat du schéma JSON";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_PROMPT_NAME"] = "Invite";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_RETURN_TYPE"] = "Format de réponse";
+$MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_INVALID"] = "Schéma JSON incorrect (erreur de syntaxe ou format non pris en charge).";
+$MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_REQUIRED"] = "Le schéma JSON n'est pas spécifié pour le format de réponse sélectionné.";
+$MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_TEMPLATE_BTN"] = "Appliquer le modèle";
+$MESS["AI_PROCESSING_ACTIVITY_MODULE_NOT_INSTALLED"] = "Le module \"Intégration IA\" n'est pas installé.";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_ERROR"] = "Impossible de mettre la tâche en file d'attente. Erreur : #ERROR#.";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_FAIL"] = "Impossible de traiter la tâche en file d'attente : #MESSAGE# (#CODE#).";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_RESULT"] = "L'invite IA a été traitée. Résultat : #RESULT#.";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_UNEXPECTED_FAIL"] = "Impossible de traiter la tâche mise en file d'attente. Une erreur s'est produite.";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_UNEXPECTED_RESULT"] = "Impossible d'afficher le résultat du traitement de l'invite IA dans le format requis.";
+$MESS["AI_PROCESSING_ACTIVITY_RETURN_TYPE_JSON"] = "Schéma JSON strict";
+$MESS["AI_PROCESSING_ACTIVITY_RETURN_TYPE_STRING"] = "Texte";

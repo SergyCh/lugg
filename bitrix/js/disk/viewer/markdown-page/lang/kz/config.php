@@ -1,0 +1,21 @@
+<?php
+$MESS['DISK_MARKDOWN_PAGE_DOCUMENT_REGION_ARIA'] = 'Құжат';
+$MESS['DISK_MARKDOWN_PAGE_DOWNLOAD'] = 'Жүктеп алу';
+$MESS['DISK_MARKDOWN_PAGE_EDITOR_LOADING_ARIA'] = 'Редактор жүктелуде';
+$MESS['DISK_MARKDOWN_PAGE_EDIT_FAILED'] = 'Редакторды ашу мүмкін болмады. Бетті жаңартып, қайталап көріңіз';
+$MESS['DISK_MARKDOWN_PAGE_ERROR_GENERIC'] = 'Құжатты көрсету мүмкін болмады. Ашу үшін файлды жүктеп алыңыз';
+$MESS['DISK_MARKDOWN_PAGE_ERROR_SIZE_LIMIT'] = 'Файл қарап шығу үшін тым үлкен. Ашу үшін оны жүктеп алыңыз';
+$MESS['DISK_MARKDOWN_PAGE_ERROR_UNAVAILABLE'] = 'Markdown файлдарын қарап шығу қазір қолжетімсіз. Ашу үшін файлды жүктеп алыңыз';
+$MESS['DISK_MARKDOWN_PAGE_LEAVE_DISCARD'] = 'Өзгерістерді болдырмау';
+$MESS['DISK_MARKDOWN_PAGE_LEAVE_STAY'] = 'Қалу';
+$MESS['DISK_MARKDOWN_PAGE_LEAVE_TEXT'] = 'Қарау режиміне өтсеңіз, сақталмаған өзгерістер жоғалады';
+$MESS['DISK_MARKDOWN_PAGE_LEAVE_TITLE'] = 'Өзгерістер сақталмады';
+$MESS['DISK_MARKDOWN_PAGE_LOADING_ARIA'] = 'Құжат жүктелуде';
+$MESS['DISK_MARKDOWN_PAGE_NEW_VERSION'] = 'Файлдың жаңа нұсқасы бар';
+$MESS['DISK_MARKDOWN_PAGE_NEW_VERSION_RELOAD'] = 'Жаңарту';
+$MESS['DISK_MARKDOWN_PAGE_SAVE_NETWORK_ERROR'] = 'Серверпен байланыс жоқ. Өзгерістер сақталмады';
+$MESS['DISK_MARKDOWN_PAGE_PREVIEW_ERROR'] = 'Алдын ала қарауды көрсету мүмкін болмады. Бұл өзгерістерді сақтауға әсер етпейді';
+$MESS['DISK_MARKDOWN_PAGE_PREVIEW_LOADING_ARIA'] = 'Алдын ала қарау жүктелуде';
+$MESS['DISK_MARKDOWN_PAGE_PREVIEW_REGION_ARIA'] = 'Құжатты алдын ала қарау';
+$MESS['DISK_MARKDOWN_PAGE_PREVIEW_SIZE_LIMIT'] = 'Алдын ала қарау үшін құжат тым үлкен';
+$MESS['DISK_MARKDOWN_PAGE_PREVIEW_TOO_LARGE'] = 'Өңдеу кезінде алдын ала қарау үшін құжат тым үлкен';

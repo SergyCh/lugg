@@ -49,7 +49,21 @@ this.BX = this.BX || {};
 		debugBar: 'debugBar',
 		dataTables: 'dataTables',
 		externalAiAgent: 'externalAiAgent',
-		expressionBuilder: 'expressionBuilder'
+		expressionBuilder: 'expressionBuilder',
+		readableExpressions: 'readableExpressions',
+		lastRunValues: 'lastRunValues',
+		versionHistory: 'versionHistory',
+		templateEditLock: 'templateEditLock',
+		pilotPublication: 'pilotPublication',
+		templateNotes: 'templateNotes',
+		rulesSummary: 'rulesSummary',
+		nodeFilter: 'nodeFilter',
+		processData: 'processData',
+		testRun: 'testRun',
+		componentLibrary: 'componentLibrary',
+		poolNode: 'poolNode',
+		nodeErrorHandling: 'nodeErrorHandling',
+		fieldsFramework: 'fieldsFramework'
 	});
 
 	exports.Feature = Feature;

@@ -11,6 +11,8 @@ export type CatalogMenuItemId = string;
 export type CatalogMenuItem = {
 	id: CatalogMenuItemId,
 	type: BlockType,
+	// server-owned marker of the settings panel serving the node; an absent value reads as false
+	servedByUnifiedPanel?: boolean,
 	title: string,
 	subtitle: string,
 	icon: string,

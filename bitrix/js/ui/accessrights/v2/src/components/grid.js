@@ -1,4 +1,4 @@
-import { Dom } from 'main.core';
+import { Dom, Type } from 'main.core';
 import { EventEmitter } from 'main.core.events';
 import { mapGetters, mapState } from 'ui.vue3.vuex';
 import { ServiceLocator } from '../service/service-locator';
@@ -30,16 +30,20 @@ export const Grid = {
 	{
 		ServiceLocator.getHint(this.guid).initOwnerDocument(this.$refs.container);
 		EventEmitter.subscribe('BX.UI.AccessRights.V2:addRight', this.addRight);
+		EventEmitter.subscribe('BX.UI.AccessRights.V2:setGroupRows', this.setGroupRows);
 		EventEmitter.subscribe('BX.UI.AccessRights.V2:updateRightTitle', this.updateRightTitle);
 		EventEmitter.subscribe('BX.UI.AccessRights.V2:updateRightSubtitle', this.updateRightSubtitle);
 		EventEmitter.subscribe('BX.UI.AccessRights.V2:markRightAsModified', this.markRightAsModified);
+		EventEmitter.subscribe('BX.UI.AccessRights.V2:setAccessRightValues', this.setAccessRightValues);
 	},
 	beforeUnmount()
 	{
 		EventEmitter.unsubscribe('BX.UI.AccessRights.V2:addRight', this.addRight);
+		EventEmitter.unsubscribe('BX.UI.AccessRights.V2:setGroupRows', this.setGroupRows);
 		EventEmitter.unsubscribe('BX.UI.AccessRights.V2:updateRightTitle', this.updateRightTitle);
 		EventEmitter.unsubscribe('BX.UI.AccessRights.V2:updateRightSubtitle', this.updateRightSubtitle);
 		EventEmitter.unsubscribe('BX.UI.AccessRights.V2:markRightAsModified', this.markRightAsModified);
+		EventEmitter.unsubscribe('BX.UI.AccessRights.V2:setAccessRightValues', this.setAccessRightValues);
 	},
 	methods: {
 		scrollToSection(sectionCode: string) {
@@ -65,6 +69,37 @@ export const Grid = {
 			{
 				this.$store.dispatch('accessRights/addRight', { sectionCode, right });
 			}
+		},
+		setGroupRows(event: BaseEvent) {
+			const { guid, sectionCode, groupId, rows, valuesFrom } = event.data;
+			if (!guid)
+			{
+				console.warn('ui.accessrights.v2: setGroupRows: application guid should be passed in event data');
+
+				return;
+			}
+
+			if (guid !== this.$store.getters['application/guid'])
+			{
+				return;
+			}
+
+			if (!Type.isArray(rows) || (!Type.isNil(valuesFrom) && !Type.isPlainObject(valuesFrom)))
+			{
+				console.warn(
+					'ui.accessrights.v2: setGroupRows: rows should be an array and valuesFrom a plain object',
+					event.data,
+				);
+
+				return;
+			}
+
+			this.$store.dispatch('accessRights/setGroupRows', {
+				sectionCode,
+				groupId: String(groupId),
+				rows,
+				valuesFrom,
+			});
 		},
 		updateRightTitle(event: BaseEvent) {
 			const { guid, sectionCode, rightId, rightTitle } = event.data;
@@ -108,6 +143,39 @@ export const Grid = {
 				this.$store.dispatch('accessRights/markRightAsModified', { sectionCode, rightId, isModified });
 			}
 		},
+		setAccessRightValues(event: BaseEvent) {
+			const { guid, sectionCode, userGroupId, rightId, values } = event.data;
+			if (!guid)
+			{
+				console.warn(
+					'ui.accessrights.v2: setAccessRightValues: application guid should be passed in event data',
+				);
+
+				return;
+			}
+
+			if (guid !== this.$store.getters['application/guid'])
+			{
+				return;
+			}
+
+			if (!Type.isArray(values) && !Type.isSet(values))
+			{
+				console.warn(
+					'ui.accessrights.v2: setAccessRightValues: values should be a Set or an array',
+					event.data,
+				);
+
+				return;
+			}
+
+			this.$store.dispatch('userGroups/setAccessRightValues', {
+				sectionCode,
+				userGroupId: String(userGroupId),
+				valueId: String(rightId),
+				values: new Set([...values].map(String)),
+			});
+		},
 	},
 	template: `
 		<Teleport v-if="searchContainerSelector" :to="searchContainerSelector">
@@ -131,6 +199,8 @@ export const Grid = {
 					:icon="accessRightSection.sectionIcon"
 					:rights="accessRightSection.rights"
 					:action="accessRightSection.action"
+					:is-read-only="accessRightSection.isReadOnly"
+					:read-only-hint="accessRightSection.readOnlyHint"
 					:user-groups="userGroups"
 					ref="sections"
 				/>

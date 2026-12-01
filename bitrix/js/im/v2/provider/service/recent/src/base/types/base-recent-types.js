@@ -1,14 +1,22 @@
-import { type RecentTypeItem } from 'im.v2.const';
+import { type ParentChatIdType, type RecentTypeItem } from 'im.v2.const';
 import {
 	type RawChat,
 	type RawFile,
 	type RawMessage,
 	type RawMessagesAutoDeleteConfig,
+	type RawRecentConfig,
 	type RawRecentItem,
 	type RawUser,
 	type RawCopilot,
 	type RawCollabInfo,
 } from 'im.v2.provider.service.types';
+
+export type BaseRecentServiceParams = {
+	unreadMode?: boolean,
+	parentChatId?: ParentChatIdType,
+	// A service loading a folder tail passes its folder here: the pin write rule reads it from the base class
+	folderId?: ?number,
+};
 
 export type BaseRecentQueryParams = {
 	limit: number,
@@ -37,6 +45,10 @@ type BaseRecentRestResult = {
 	chats: RawChat[],
 	files: RawFile[],
 	recentItems: RawRecentItem[],
+	// section membership of every chat in the tail, comes in all v2 tails
+	recentConfigs: RawRecentConfig[],
+	// colleagues whose birthday is today, comes in all v2 tails
+	birthdayList: RawUser[],
 	users: RawUser[],
 	messages: RawMessage[],
 	additionalMessages: RawMessage[],

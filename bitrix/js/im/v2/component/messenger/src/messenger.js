@@ -4,37 +4,57 @@ import 'planner';
 import 'ui.design-tokens';
 import 'ui.fontawesome4';
 import 'ui.fonts.opensans';
-import { type BitrixVueComponentProps } from 'ui.vue3';
+import { onBeforeUnmount, type BitrixVueComponentProps } from 'ui.vue3';
 
 import 'im.integration.viewer';
 import { ListNavigator } from 'im.v2.component.list.navigator';
 import { OpenlinesContent } from 'im.v2.component.content.openlines';
+import { PlayerBar } from 'im.v2.component.player-bar';
 import { EventType, Layout, type LayoutType } from 'im.v2.const';
 import 'im.v2.css.classes';
 import 'im.v2.css.icons';
 import 'im.v2.css.tokens';
+import { CHAT_DETAIL_FOCUS_CONTEXT, ChatDetailFocusContext } from 'im.v2.lib.a11y';
 import { BulkActionsManager } from 'im.v2.lib.bulk-actions';
 import { CounterManager } from 'im.v2.lib.counter';
 import { DesktopManager } from 'im.v2.lib.desktop';
 import { EscManager } from 'im.v2.lib.esc-manager';
 import { Feature, FeatureManager } from 'im.v2.lib.feature';
+import { FolderManager } from 'im.v2.lib.folder';
 import { InitManager } from 'im.v2.lib.init';
 import { LayoutManager } from 'im.v2.lib.layout';
 import { Logger } from 'im.v2.lib.logger';
 import { ChatPageContextManager } from 'im.v2.lib.page-context';
+import { PlaybackService } from 'im.v2.lib.playback';
+import { Router } from 'im.v2.lib.router';
 import { ThemeManager } from 'im.v2.lib.theme';
 import { type ImModelLayout } from 'im.v2.model';
 
 import { DesktopOverlay } from './components/desktop-overlay';
 import { FolderPanel } from './components/folder-panel/folder-panel';
-import { LayoutComponentMap } from './config/component-map';
+import { LayoutComponentMap, LayoutsWithRegularChatsList } from './config/component-map';
 
 import './css/messenger.css';
 
 // @vue/component
 export const Messenger = {
 	name: 'MessengerRoot',
-	components: { ListNavigator, OpenlinesContent, DesktopOverlay, FolderPanel },
+	components: { ListNavigator, OpenlinesContent, DesktopOverlay, FolderPanel, PlayerBar },
+	provide(): { chatDetailFocusContext: ChatDetailFocusContext }
+	{
+		return {
+			[CHAT_DETAIL_FOCUS_CONTEXT]: this.focusContext,
+		};
+	},
+	setup(): Object
+	{
+		// A class instance must stay out of the reactive state, and the context coordinates the detail
+		// areas of this messenger instance alone - it goes down together with it.
+		const focusContext = new ChatDetailFocusContext();
+		onBeforeUnmount(() => focusContext.destroy());
+
+		return { focusContext };
+	},
 	data(): JsonObject
 	{
 		return {
@@ -61,7 +81,14 @@ export const Messenger = {
 		},
 		listComponent(): ?BitrixVueComponentProps
 		{
-			return LayoutComponentMap[this.layoutName].list;
+			// A layout with no list of its own shows the list of the section where plain chats live
+			// now. Its own map entry is the fallback of that rule: with no All folder the resolver
+			// answers with the chats layout and the entry is taken after all.
+			const listLayoutName = LayoutsWithRegularChatsList.has(this.layoutName)
+				? FolderManager.getRegularChatsLayout().name
+				: this.layoutName;
+
+			return LayoutComponentMap[listLayoutName].list;
 		},
 		contentComponent(): BitrixVueComponentProps
 		{
@@ -74,6 +101,22 @@ export const Messenger = {
 		isFolderAvailable(): boolean
 		{
 			return FeatureManager.isFeatureAvailable(Feature.isChatFoldersWebAvailable);
+		},
+		isPlayerBarShown(): boolean
+		{
+			if (!FeatureManager.isFeatureAvailable(Feature.isBackgroundAudioPlaybackAvailable))
+			{
+				return false;
+			}
+
+			return PlaybackService.getInstance().getSnapshot() !== null;
+		},
+		layoutContentClasses(): { [className: string]: boolean }
+		{
+			return {
+				'--with-player-bar': this.isPlayerBarShown,
+				'--with-folder-panel': this.isFolderAvailable,
+			};
 		},
 		containerClasses(): string[]
 		{
@@ -103,6 +146,10 @@ export const Messenger = {
 	},
 	created()
 	{
+		// before the init: the address of the page is read there, and a thread named by it asks for a
+		// panel of the sidebar through this very emitter
+		Router.bindEvents({ emitter: this.getEmitter() });
+
 		InitManager.init();
 		// emit again because external code expects to receive it after the messenger is opened (not via quick-access).
 		CounterManager.getInstance().emitCounters();
@@ -153,18 +200,21 @@ export const Messenger = {
 		},
 	},
 	template: `
-		<div class="bx-im-messenger__scope bx-im-messenger__container --ui-context-content-light" :class="containerClasses" ref="container">
+		<div class="bx-im-messenger__scope bx-im-messenger__container --ui-context-content-light" :class="containerClasses" ref="container" data-testid="im-messenger">
 			<div class="bx-im-messenger__layout_container">
-				<div class="bx-im-messenger__layout_content">
+				<div class="bx-im-messenger__layout_content" :class="layoutContentClasses">
 					<FolderPanel v-if="isFolderAvailable" />
 					<div v-if="hasListComponent" class="bx-im-messenger__list_container">
 						<ListNavigator :listComponent="listComponent" @selectChat="onSelectChat" />
 					</div>
+					<PlayerBar v-if="isPlayerBarShown" />
 					<div class="bx-im-messenger__content_container" :class="{'--with-list': hasListComponent}">
-						<div v-if="openlinesContentOpened" class="bx-im-messenger__openlines_container" :class="{'--hidden': !isOpenline}">
-							<OpenlinesContent v-show="isOpenline" :entityId="entityId" />
+						<div class="bx-im-messenger__content_layout">
+							<div v-if="openlinesContentOpened" class="bx-im-messenger__openlines_container" :class="{'--hidden': !isOpenline}">
+								<OpenlinesContent v-show="isOpenline" :entityId="entityId" />
+							</div>
+							<component v-if="!isOpenline" :is="contentComponent" :entityId="entityId" />
 						</div>
-						<component v-if="!isOpenline" :is="contentComponent" :entityId="entityId" />
 					</div>
 				</div>
 			</div>

@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["BT_CLOBAL_COND_GROUP_ATOM_IF"] = "Si";
 $MESS["BT_CLOBAL_COND_GROUP_DEF_TEXT"] = "Veuillez choisir une valeur...";
 $MESS["BT_CLOBAL_COND_GROUP_LABEL"] = "Groupe de conditions";
@@ -83,7 +83,7 @@ $MESS["BT_MOD_COND_ERR_CHECK_DATA_USER_ABSENT"] = "L'utilisateur sélectionné e
 $MESS["BT_MOD_COND_ERR_CHECK_DATA_USER_ABSENT_MULTI"] = "Les utilisateurs choisis sont absents.";
 $MESS["BT_MOD_COND_ERR_CONTROLS_EMPTY"] = "Aucun traitement de conditions.";
 $MESS["BT_MOD_COND_ERR_CONTROL_DOUBLE"] = "Doublage des gestionnaires pour l'identificateur #CONTROL#.";
-$MESS["BT_MOD_COND_ERR_EVENT_BAD"] = "Evènement incorrecte";
+$MESS["BT_MOD_COND_ERR_EVENT_BAD"] = "Événement incorrecte";
 $MESS["BT_MOD_COND_ERR_JS_NAME_BAD"] = "Le nom de la variable est incorrect";
 $MESS["BT_MOD_COND_ERR_PARSE_DATA_BAD_CONTROLID"] = "Identifiant incorrect de la condition";
 $MESS["BT_MOD_COND_ERR_PARSE_DATA_BAD_KEY"] = "Clé vide dans les conditions d'application de la remise";
@@ -93,4 +93,3 @@ $MESS["BT_MOD_COND_ERR_PARSE_DATA_DOUBLE_KEY"] = "Erreur dans un ordre des condi
 $MESS["BT_MOD_COND_ERR_PARSE_DATA_EMPTY"] = "Il n'y a pas de données sur les conditions d'application de la remise";
 $MESS["BT_MOD_COND_ERR_PARSE_DATA_EMPTY_CONTROLID"] = "Identificateur de condition vide";
 $MESS["BT_MOD_COND_ERR_SHOW_DATA_UNSERIALIZE"] = "Format de condition incorrect";
-?>

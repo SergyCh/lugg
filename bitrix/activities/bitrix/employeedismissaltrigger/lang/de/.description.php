@@ -1,0 +1,7 @@
+<?php
+$MESS["BIZPROC_EMPLOYEE_DISMISSAL_TRIGGER_DESCRIPTION"] = "Wird ausgelöst, wenn ein Mitarbeiter deaktiviert wird.";
+$MESS["BIZPROC_EMPLOYEE_DISMISSAL_TRIGGER_FIRED_AT"] = "Datum und Uhrzeit der Deaktivierung";
+$MESS["BIZPROC_EMPLOYEE_DISMISSAL_TRIGGER_LAST_NAME"] = "Nachname";
+$MESS["BIZPROC_EMPLOYEE_DISMISSAL_TRIGGER_NAME"] = "Vorname";
+$MESS["BIZPROC_EMPLOYEE_DISMISSAL_TRIGGER_TITLE"] = "Mitarbeiter deaktiviert";
+$MESS["BIZPROC_EMPLOYEE_DISMISSAL_TRIGGER_USER_ID"] = "Deaktivierter Mitarbeiter";

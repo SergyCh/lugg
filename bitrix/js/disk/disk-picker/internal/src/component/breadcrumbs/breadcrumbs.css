@@ -2,7 +2,7 @@
 	display: flex;
 	flex-direction: row;
 	align-items: center;
-	gap: var(--ui-space-inline-2xs);
+	gap: var(--ui-space-inline-2xs2);
 	min-width: 0;
 	overflow: hidden;
 }
@@ -27,7 +27,8 @@
 }
 
 .disk-picker-breadcrumbs__link:focus-visible {
-	outline: 2px solid var(--ui-color-accent-main-primary);
+	outline: 2px solid var(--ui-color-accent-main-link);
+	/* The breadcrumbs clip what overflows them, so the ring is drawn inside the link. */
 	outline-offset: -2px;
 	border-radius: var(--ui-border-radius-3xs);
 }

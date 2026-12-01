@@ -1,0 +1,11 @@
+<?php
+$MESS["CRM_COMPLEX_ACTIVITY_DEAL_DESCRIPTION"] = "Crée et modifie des transactions, assigne des responsables, change les étapes, et effectue de nombreuses autres actions dans les transactions.";
+$MESS["CRM_COMPLEX_ACTIVITY_DEAL_DESCRIPTION_NODE_ACTION_ADD_COMMENT"] = "Ajouter un commentaire";
+$MESS["CRM_COMPLEX_ACTIVITY_DEAL_DESCRIPTION_NODE_ACTION_CHANGE_CATEGORY"] = "Modifier le pipeline";
+$MESS["CRM_COMPLEX_ACTIVITY_DEAL_DESCRIPTION_NODE_ACTION_CHANGE_COMPANY"] = "Changer l'entreprise associée";
+$MESS["CRM_COMPLEX_ACTIVITY_DEAL_DESCRIPTION_NODE_ACTION_CHANGE_CONTACT"] = "Changer le contact associé";
+$MESS["CRM_COMPLEX_ACTIVITY_DEAL_DESCRIPTION_NODE_ACTION_CHANGE_DEAL"] = "Modifier la transaction";
+$MESS["CRM_COMPLEX_ACTIVITY_DEAL_DESCRIPTION_NODE_ACTION_CHANGE_STATUS"] = "Modifier l'étape";
+$MESS["CRM_COMPLEX_ACTIVITY_DEAL_DESCRIPTION_NODE_ACTION_CREATE_DEAL"] = "Créer une nouvelle transaction";
+$MESS["CRM_COMPLEX_ACTIVITY_DEAL_DESCRIPTION_NODE_ACTION_DELETE_DEAL"] = "Supprimer la transaction";
+$MESS["CRM_COMPLEX_ACTIVITY_DEAL_NAME"] = "Transaction";

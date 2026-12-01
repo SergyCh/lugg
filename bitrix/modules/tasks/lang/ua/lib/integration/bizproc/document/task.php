@@ -1,5 +1,6 @@
 <?php
 $MESS["TASKS_BP_DOCUMENT_ACCOMPLICES"] = "Співвиконавці";
+$MESS["TASKS_BP_DOCUMENT_ACTIVITY_DATE"] = "Активність";
 $MESS["TASKS_BP_DOCUMENT_ADD_IN_REPORT"] = "Додано у звіт";
 $MESS["TASKS_BP_DOCUMENT_ALLOW_CHANGE_DEADLINE"] = "Дозволена зміна кінцевого терміну";
 $MESS["TASKS_BP_DOCUMENT_ALLOW_TIME_TRACKING"] = "Дозволений облік часу";

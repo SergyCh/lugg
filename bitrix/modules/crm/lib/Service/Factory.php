@@ -30,6 +30,8 @@ use Bitrix\Crm\StatusTable;
 use Bitrix\Crm\UI\Filter\EntityHandler;
 use Bitrix\Crm\UserField\Visibility\VisibilityManager;
 use Bitrix\Crm\UtmTable;
+use Bitrix\Crm\V2\Public\EntityType;
+use Bitrix\Crm\V2\Public\EntityTypeSettings;
 use Bitrix\Main\Application;
 use Bitrix\Main\InvalidOperationException;
 use Bitrix\Main\Localization\Loc;
@@ -37,7 +39,9 @@ use Bitrix\Main\NotImplementedException;
 use Bitrix\Main\ORM\Data\DataManager;
 use Bitrix\Main\ORM\Entity;
 use Bitrix\Main\ORM\Fields\ExpressionField;
+use Bitrix\Main\ORM\Fields\Relations\Reference;
 use Bitrix\Main\ORM\Objectify\EntityObject;
+use Bitrix\Main\ORM\Query\Join;
 use Bitrix\Main\ORM\Query\Query;
 use Bitrix\Main\UserField;
 use CCrmOwnerType;
@@ -63,7 +67,10 @@ abstract class Factory
 	protected $userType;
 	protected $editorAdapter;
 	protected $isParentFieldsAdded = false;
+	protected $isUtmFieldsAdded = false;
 	protected $itemsCategoryCache = [];
+	/** @var array<int, bool> the preloaded items => whether the cache held their category before the preload */
+	private array $preloadedItemCategoryIds = [];
 	private array $itemsStageCache = [];
 
 	protected $itemClassName = Item::class;
@@ -219,6 +226,16 @@ abstract class Factory
 			$item->refreshCategoryDependentDisabledFields();
 		}
 
+		$item->addImplementation(
+			new Item\FieldImplementation\Comments($item, $entityObject, $this->getFlexibleContentTypeFields()),
+		);
+	}
+
+	/**
+	 * Text fields in BB code: their content type is stored per item in FieldContentTypeTable.
+	 */
+	public function getFlexibleContentTypeFields(): Field\Collection
+	{
 		$flexibleContentTypeFields = [];
 		foreach ($this->getFieldsCollection()->getFieldsByType(Field::TYPE_TEXT) as $field)
 		{
@@ -227,9 +244,8 @@ abstract class Factory
 				$flexibleContentTypeFields[] = $field;
 			}
 		}
-		$item->addImplementation(
-			new Item\FieldImplementation\Comments($item, $entityObject, new Field\Collection($flexibleContentTypeFields)),
-		);
+
+		return new Field\Collection($flexibleContentTypeFields);
 	}
 
 	/**
@@ -306,11 +322,14 @@ abstract class Factory
 
 		if (ParentFieldManager::isParentFieldName($entityFieldName))
 		{
+			$parentEntityTypeId = ParentFieldManager::getEntityTypeIdFromFieldName($entityFieldName);
+			if ($parentEntityTypeId === $this->getEntityTypeId())
+			{
+				return false;
+			}
+
 			return Container::getInstance()->getRelationManager()->getRelation(
-				new RelationIdentifier(
-					ParentFieldManager::getEntityTypeIdFromFieldName($entityFieldName),
-					$this->getEntityTypeId(),
-				)
+				new RelationIdentifier($parentEntityTypeId, $this->getEntityTypeId())
 			) !== null;
 		}
 
@@ -780,6 +799,7 @@ abstract class Factory
 	): int
 	{
 		$this->addParentFieldsReferences();
+		$this->addUtmFieldsReferences();
 		$params = $this->replaceCommonFieldNames(['filter' => $filter]);
 		$filter = $params['filter'] ?? [];
 
@@ -812,6 +832,7 @@ abstract class Factory
 	protected function prepareGetListParameters(array $parameters): array
 	{
 		$this->addParentFieldsReferences();
+		$this->addUtmFieldsReferences();
 
 		$rawSelect = empty($parameters['select']) ? ['*'] : $parameters['select'];
 		$parameters['select'] = $this->prepareSelect($rawSelect);
@@ -832,6 +853,36 @@ abstract class Factory
 				static::getDataClass()::getEntity(),
 				$this->getEntityTypeId()
 			);
+		}
+	}
+
+	/**
+	 * Adds references to UtmTable for entities, that do not declare them in their map (e.g. dynamic types).
+	 */
+	protected function addUtmFieldsReferences(): void
+	{
+		if ($this->isUtmFieldsAdded || !$this->isCrmTrackingEnabled())
+		{
+			return;
+		}
+
+		$this->isUtmFieldsAdded = true;
+
+		$entity = $this->getDataClass()::getEntity();
+		foreach (UtmTable::getCodeList() as $fieldName)
+		{
+			if ($entity->hasField($fieldName))
+			{
+				continue;
+			}
+
+			$entity->addField(new Reference(
+				$fieldName,
+				UtmTable::class,
+				Join::on('this.ID', 'ref.ENTITY_ID')
+					->where('ref.ENTITY_TYPE_ID', $this->getEntityTypeId())
+					->where('ref.CODE', $fieldName)
+			));
 		}
 	}
 
@@ -894,6 +945,8 @@ abstract class Factory
 	private function prepareFilter(array $filter, bool $isInternal = false): array
 	{
 		$processed = [];
+		$emptySetConditions = [];
+		$sqlWhere = new \CSQLWhere();
 
 		foreach ($filter as $key => $value)
 		{
@@ -920,12 +973,70 @@ abstract class Factory
 				{
 					$key = str_replace(Item::FIELD_NAME_OBSERVERS, Item::FIELD_NAME_OBSERVERS . '.USER_ID', $key);
 				}
+				elseif ($this->isUtmReferenceFilterKey($key))
+				{
+					$key .= '.VALUE';
+				}
+			}
+
+			$emptySetCondition = is_string($key) ? $this->getEmptySetCondition($sqlWhere, $key, $value) : null;
+			if ($emptySetCondition !== null)
+			{
+				$emptySetConditions[] = $emptySetCondition;
+
+				continue;
 			}
 
 			$processed[$key] = $value;
 		}
 
+		// appended after all keys are processed, so that explicit numeric subfilters are never overwritten
+		foreach ($emptySetConditions as $condition)
+		{
+			$processed[] = $condition;
+		}
+
 		return $processed;
+	}
+
+	/**
+	 * UTM fields are declared as strings in the fields info, but in ORM they are references to UtmTable
+	 */
+	private function isUtmReferenceFilterKey(string $key): bool
+	{
+		$fieldName = preg_replace('/^\W+/', '', $key);
+		if (!in_array($fieldName, UtmTable::getCodeList(), true))
+		{
+			return false;
+		}
+
+		$entity = $this->getDataClass()::getEntity();
+
+		return $entity->hasField($fieldName) && $entity->getField($fieldName) instanceof Reference;
+	}
+
+	/**
+	 * '@FIELD' => [] would be compiled to 'FIELD IN ()', which is an SQL syntax error.
+	 * An empty set under '@' matches nothing, under '!@' it does not restrict anything.
+	 */
+	private function getEmptySetCondition(\CSQLWhere $sqlWhere, string $key, mixed $value): ?array
+	{
+		if ($value !== [])
+		{
+			return null;
+		}
+
+		$operation = $sqlWhere->MakeOperation($key)['OPERATION'];
+		if ($operation === 'IN')
+		{
+			return ['=' . Item::FIELD_NAME_ID => []];
+		}
+		if ($operation === 'NIN')
+		{
+			return ['!=' . Item::FIELD_NAME_ID => []];
+		}
+
+		return null;
 	}
 
 	/**
@@ -1151,9 +1262,25 @@ abstract class Factory
 	 *
 	 * @return bool
 	 */
+	/**
+	 * V2 capabilities/state for this factory's entity type, or null if the entity type is not
+	 * an Item entity in V2 (e.g. Order). Methods that have an EntityTypeSettings analog use this
+	 * helper for delegation; the `?->...` fallbacks preserve original base behavior for non-V2 types.
+	 */
+	protected function entityTypeSettings(): ?EntityTypeSettings
+	{
+		$entityTypeId = $this->getEntityTypeId();
+		if (!EntityType::isValid($entityTypeId))
+		{
+			return null;
+		}
+
+		return EntityTypeSettings::of(EntityType::fromId($entityTypeId));
+	}
+
 	public function isCategoriesSupported(): bool
 	{
-		return false;
+		return $this->entityTypeSettings()?->isCategoriesSupported() ?? false;
 	}
 
 	/**
@@ -1163,7 +1290,7 @@ abstract class Factory
 	 */
 	public function isCategoriesEnabled(): bool
 	{
-		return $this->isCategoriesSupported();
+		return $this->entityTypeSettings()?->hasCategories() ?? $this->isCategoriesSupported();
 	}
 
 	/**
@@ -1369,6 +1496,7 @@ abstract class Factory
 	{
 		$this->categories = null;
 		self::clearPermissionEntityTypesCache();
+		\CCrmStatus::invalidateStageGroups();
 
 		return $this;
 	}
@@ -1748,12 +1876,12 @@ abstract class Factory
 	 */
 	public function isStagesSupported(): bool
 	{
-		return true;
+		return $this->entityTypeSettings()?->isStagesSupported() ?? true;
 	}
 
 	public function isStagesEnabled(): bool
 	{
-		return $this->isStagesSupported();
+		return $this->entityTypeSettings()?->hasStages() ?? $this->isStagesSupported();
 	}
 
 	public function getStageBroker(): Broker\Stage
@@ -1840,7 +1968,7 @@ abstract class Factory
 	 */
 	public function isLinkWithProductsEnabled(): bool
 	{
-		return false;
+		return $this->entityTypeSettings()?->hasProducts() ?? false;
 	}
 
 	/**
@@ -1850,7 +1978,7 @@ abstract class Factory
 	 */
 	public function isBeginCloseDatesEnabled(): bool
 	{
-		return false;
+		return $this->entityTypeSettings()?->hasBeginCloseDates() ?? false;
 	}
 
 	/**
@@ -1860,12 +1988,20 @@ abstract class Factory
 	 */
 	public function isClientEnabled(): bool
 	{
-		return false;
+		// Legacy "Client field" semantics: Contact/Company are excluded intentionally, even though
+		// Company does have contact bindings - see the explanation in
+		// EntityTypeSettings::createCompanySettings() (and createContactSettings()).
+		return match ($this->getEntityTypeId())
+		{
+			\CCrmOwnerType::Contact, \CCrmOwnerType::Company => false,
+			default => $this->entityTypeSettings()?->hasContactBindings() ?? false,
+		};
 	}
 
 	public function isClientFieldsEnabled(): bool
 	{
-		return $this->isClientContactEnabled() || $this->isClientCompanyEnabled();
+		return $this->entityTypeSettings()?->hasClientFields()
+			?? ($this->isClientContactEnabled() || $this->isClientCompanyEnabled());
 	}
 
 	/**
@@ -1875,7 +2011,7 @@ abstract class Factory
 	 */
 	public function isClientContactEnabled(): bool
 	{
-		return false;
+		return $this->entityTypeSettings()?->hasClientContact() ?? false;
 	}
 
 	/**
@@ -1885,7 +2021,7 @@ abstract class Factory
 	 */
 	public function isClientCompanyEnabled(): bool
 	{
-		return false;
+		return $this->entityTypeSettings()?->hasClientCompany() ?? false;
 	}
 
 	/**
@@ -1895,7 +2031,7 @@ abstract class Factory
 	 */
 	public function isCrmTrackingEnabled(): bool
 	{
-		return false;
+		return $this->entityTypeSettings()?->hasCrmTracking() ?? false;
 	}
 
 	/**
@@ -1905,7 +2041,7 @@ abstract class Factory
 	 */
 	public function isMyCompanyEnabled(): bool
 	{
-		return false;
+		return $this->entityTypeSettings()?->hasMyCompany() ?? false;
 	}
 
 	/**
@@ -1915,7 +2051,8 @@ abstract class Factory
 	 */
 	public function isDocumentGenerationSupported(): bool
 	{
-		return DocumentGeneratorManager::getInstance()->getCrmOwnerTypeProvider($this->getEntityTypeId(), false) !== null;
+		return $this->entityTypeSettings()?->isDocumentGenerationSupported()
+			?? (DocumentGeneratorManager::getInstance()->getCrmOwnerTypeProvider($this->getEntityTypeId(), false) !== null);
 	}
 
 	/**
@@ -1925,17 +2062,17 @@ abstract class Factory
 	 */
 	public function isDocumentGenerationEnabled(): bool
 	{
-		return true;
+		return $this->entityTypeSettings()?->hasDocumentGeneration() ?? true;
 	}
 
 	public function isRecurringEnabled(): bool
 	{
-		return false;
+		return $this->entityTypeSettings()?->hasRecurring() ?? false;
 	}
 
 	public function isRecurringSupported(): bool
 	{
-		return false;
+		return $this->entityTypeSettings()?->isRecurringSupported() ?? false;
 	}
 
 	/**
@@ -1945,7 +2082,7 @@ abstract class Factory
 	 */
 	public function isSourceEnabled(): bool
 	{
-		return false;
+		return $this->entityTypeSettings()?->hasSource() ?? false;
 	}
 
 	/**
@@ -1956,7 +2093,7 @@ abstract class Factory
 	 */
 	public function isUseInUserfieldEnabled(): bool
 	{
-		return false;
+		return $this->entityTypeSettings()?->hasUseInUserfield() ?? false;
 	}
 
 	/**
@@ -1966,7 +2103,7 @@ abstract class Factory
 	 */
 	public function isRecyclebinEnabled(): bool
 	{
-		return false;
+		return $this->entityTypeSettings()?->hasRecyclebin() ?? false;
 	}
 
 	/**
@@ -1976,7 +2113,7 @@ abstract class Factory
 	 */
 	public function isAutomationEnabled(): bool
 	{
-		return false;
+		return $this->entityTypeSettings()?->hasAutomation() ?? false;
 	}
 
 	/**
@@ -1986,7 +2123,7 @@ abstract class Factory
 	 */
 	public function isBizProcEnabled(): bool
 	{
-		return $this->isBizProcSupported();
+		return $this->entityTypeSettings()?->hasBizProc() ?? $this->isBizProcSupported();
 	}
 
 	/**
@@ -1996,7 +2133,7 @@ abstract class Factory
 	 */
 	public function isBizProcSupported(): bool
 	{
-		return false;
+		return $this->entityTypeSettings()?->isBizProcSupported() ?? false;
 	}
 
 	/**
@@ -2006,7 +2143,7 @@ abstract class Factory
 	 */
 	public function isObserversEnabled(): bool
 	{
-		return false;
+		return $this->entityTypeSettings()?->hasObservers() ?? false;
 	}
 
 	/**
@@ -2046,7 +2183,7 @@ abstract class Factory
 	 */
 	public function isMultiFieldsEnabled(): bool
 	{
-		return false;
+		return $this->entityTypeSettings()?->hasMultifields() ?? false;
 	}
 
 	/**
@@ -2056,7 +2193,7 @@ abstract class Factory
 	 */
 	public function isPaymentsEnabled(): bool
 	{
-		return false;
+		return $this->entityTypeSettings()?->hasPayments() ?? false;
 	}
 
 	/**
@@ -2076,7 +2213,17 @@ abstract class Factory
 	 */
 	public function isCountersEnabled(): bool
 	{
-		return false;
+		return $this->entityTypeSettings()?->hasCounters() ?? false;
+	}
+
+	/**
+	 * Returns true if this entity supports the item list view.
+	 *
+	 * @param string $listView one of Router::LIST_VIEW_* constants
+	 */
+	public function isListViewSupported(string $listView): bool
+	{
+		return $listView !== Router::LIST_VIEW_DEADLINES;
 	}
 
 	/**
@@ -2086,7 +2233,7 @@ abstract class Factory
 	 */
 	public function isLastActivitySupported(): bool
 	{
-		return true;
+		return $this->entityTypeSettings()?->isLastActivitySupported() ?? true;
 	}
 
 	/**
@@ -2096,7 +2243,7 @@ abstract class Factory
 	 */
 	public function isLastActivityEnabled(): bool
 	{
-		return $this->isLastActivitySupported();
+		return $this->entityTypeSettings()?->hasLastActivity() ?? $this->isLastActivitySupported();
 	}
 
 	public function isSmartActivityNotificationEnabled(): bool
@@ -2271,9 +2418,88 @@ abstract class Factory
 		return $this->getCategory($categoryId);
 	}
 
+	/**
+	 * Reads the categories of these items in one query into the cache that getItemCategoryId() answers from.
+	 * An item without a row is cached as having no category, as getItemCategoryId() caches it.
+	 *
+	 * The items stay preloaded until releasePreloadedItemCategoryIds(): only for them may a caller that otherwise
+	 * reads the category from the row take it from the cache (isItemCategoryIdPreloaded()). An item cached by a
+	 * single read before is read again, so a preloaded category is never older than the preload.
+	 *
+	 * @param int[] $ids
+	 * @return void
+	 */
+	public function preloadItemCategoryIds(array $ids): void
+	{
+		if (!$this->isCategoriesSupported())
+		{
+			return;
+		}
+
+		$notPreloadedIds = [];
+		foreach ($ids as $id)
+		{
+			$id = (int)$id;
+			if ($id > 0 && !array_key_exists($id, $this->preloadedItemCategoryIds))
+			{
+				$notPreloadedIds[$id] = $id;
+			}
+		}
+		if (empty($notPreloadedIds))
+		{
+			return;
+		}
+
+		foreach ($notPreloadedIds as $id)
+		{
+			$this->preloadedItemCategoryIds[$id] = array_key_exists($id, $this->itemsCategoryCache);
+			$this->itemsCategoryCache[$id] = null;
+		}
+
+		$idFieldName = $this->getEntityFieldNameByMap(Item::FIELD_NAME_ID);
+		$categoryFieldName = $this->getEntityFieldNameByMap(Item::FIELD_NAME_CATEGORY_ID);
+		$rows = $this->getDataClass()::getList([
+			'select' => [$idFieldName, $categoryFieldName],
+			'filter' => [
+				'@' . $idFieldName => array_values($notPreloadedIds),
+			],
+		]);
+		while ($row = $rows->fetch())
+		{
+			$categoryId = $row[$categoryFieldName] ?? null;
+			$this->itemsCategoryCache[(int)$row[$idFieldName]] = is_null($categoryId) ? null : (int)$categoryId;
+		}
+	}
+
+	/**
+	 * Whether the category of the item was preloaded (preloadItemCategoryIds()) and is not released yet.
+	 */
+	public function isItemCategoryIdPreloaded(int $id): bool
+	{
+		return array_key_exists($id, $this->preloadedItemCategoryIds);
+	}
+
+	/**
+	 * Ends what preloadItemCategoryIds() started: no item is preloaded any more, and the categories the preload
+	 * added to the cache are dropped from it. A category the cache held before the preload is kept.
+	 *
+	 * @param int[]|null $ids only these items, the others stay preloaded; null for all of them
+	 */
+	public function releasePreloadedItemCategoryIds(?array $ids = null): void
+	{
+		foreach ($ids ?? array_keys($this->preloadedItemCategoryIds) as $id)
+		{
+			if (!($this->preloadedItemCategoryIds[$id] ?? true))
+			{
+				unset($this->itemsCategoryCache[$id]);
+			}
+			unset($this->preloadedItemCategoryIds[$id]);
+		}
+	}
+
 	public function clearItemCategoryCache(int $id): void
 	{
-		unset($this->itemsCategoryCache[$id]);
+		unset($this->itemsCategoryCache[$id], $this->preloadedItemCategoryIds[$id]);
 	}
 
 	final public function getItemStageId(int $id): ?string

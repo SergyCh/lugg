@@ -11,6 +11,7 @@ $MESS["MAIL_MAILBOX_CONNECTOR_CLIENT_THERE_ARE_NO_MAIL_SERVICES"] = "Пошто�
 $MESS["MAIL_MAILBOX_CONNECTOR_EMAIL_EXISTS_NEW_OWNER"] = "Співробітник уже користується цією скринькою. Спробуйте вибрати іншого власника або від'єднайте скриньку.";
 $MESS["MAIL_MAILBOX_CONNECTOR_REMOVE_DELETE_ERROR_DENIED"] = "Недостатньо прав для вимкнення скриньки, зверніться до адміністратора вашого Бітрікс24.";
 $MESS["MAIL_MAILBOX_CONNECTOR_REMOVE_DELETE_ERROR_NO_MAILBOX"] = "Поштову скриньку вже вимкнено.";
+$MESS["MAIL_MAILBOX_CONNECTOR_SHARED_LIMIT_EXCEEDED"] = "На вашому тарифі досягнуто ліміту скриньок зі спільним доступом. Спробуйте вимкнути спільний доступ в іншої скриньки та зберегти налаштування ще раз.";
 $MESS["MAIL_MAILBOX_CONNECTOR_SMTP_PASS_BAD_SYMBOLS"] = "Пароль SMTP містить заборонені символи. Зверніться до адміністратора вашого Бітрікс24.";
 $MESS["MAIL_MAILBOX_CONNECTOR_SMTP_PORT_BAD"] = "Неприпустимий порт SMTP-сервера.";
 $MESS["MAIL_MAILBOX_CONNECTOR_SMTP_SERVER_BAD"] = "Неприпустима адреса SMTP-сервера.";

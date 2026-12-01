@@ -1,8 +1,65 @@
+export type SettingsPageId =
+	'root'
+	| 'messenger'
+	| 'theme'
+	| 'videoQuality'
+	| 'sync'
+	| 'security'
+	| 'memory'
+	| 'loc'
+	| 'license'
+	| 'feedback'
+	| 'debug'
+	| 'developer'
+	| 'notificationsRoot'
+	| 'notificationsModule'
+	| 'notificationsPush'
+	| 'notificationsCounter'
+	| 'notificationsSchedule'
+	| 'diagnosticLog'
+;
+
 export type SettingPage = {
 	title: string;
-	id: string;
+	id: SettingsPageId;
 	items: Array<SettingItem>;
-	requestSettingsData?: () => Promise<unknown>;
+	requestSettingsData?: (params?: SettingPageDataRequestParams) => Promise<unknown>;
+	onOpen?: () => void | Promise<void>;
+	componentFactory?: (props: SettingPageComponentProps) => LayoutComponent;
+	load?: () => Promise<SettingPage>;
+};
+
+export type SettingPageDataRequestParams = Record<string, unknown> & {
+	onSettingsDataChange?: (
+		settingsData: unknown,
+		options?: SettingPageDataChangeOptions,
+	) => Promise<boolean>;
+};
+
+export type SettingPageDataChangeOptions = {
+	preserveItems?: boolean;
+	controllerValues?: Record<string, unknown>;
+};
+
+export type SettingPageComponentProps = SettingPage & {
+	layout: LayoutWidget;
+	openPage: (settingsPageId: SettingsPageId, pageParams?: Record<string, unknown>) => void;
+};
+
+export type SettingApplyStatus = 'success' | 'error' | 'cancelled';
+
+export type AppearanceBundlesAvailability = 'available' | 'unavailable';
+
+export type SettingApplyResult = {
+	status: SettingApplyStatus;
+	value: unknown;
+};
+
+export type NativeSetting = {
+	id: string;
+	value?: unknown;
+	reloadOnChanged?: boolean;
+	set: (value: unknown) => Promise<void>;
 };
 
 type SettingSectionType = 'section';
@@ -12,19 +69,23 @@ type SettingToggleType = 'toggle';
 type SettingButtonType = 'button';
 type SettingTextButtonType = 'text-button';
 type SettingThemeSwitchType = 'theme-switch';
+type SettingFontSizeSwitchType = 'font-size';
 type SettingVideoQualitySwitchType = 'video-quality-switch';
 type SettingVideoBannerType = 'video-banner';
 type SettingLocSelectorType = 'loc-selector';
+type SettingReactionSelectorType = 'reaction-selector';
 type SettingDescriptionType = 'description';
 type SettingBannerType = 'banner';
 type SettingImageType = 'image';
 type SettingStyleSwitchType = 'style-switch';
+type SettingAppearanceBundleSwitchType = 'appearance-bundle';
 type SettingCacheInfoButtonType = 'cache-info-button';
 type SettingLinkButtonType = 'link-button';
 type SettingCacheIntervalSelectorType = 'cache-interval-selector';
 type SecurityInfoType = 'security-info';
 type SecurityBannerType = 'security-banner';
 type SecurityAlertBannerType = 'security-alert-banner';
+type SettingDeviceStorageBarType = 'device-storage-bar';
 
 type SettingItemType =
 	SettingSectionType
@@ -33,25 +94,32 @@ type SettingItemType =
 	| SettingButtonType
 	| SettingTextButtonType
 	| SettingThemeSwitchType
+	| SettingFontSizeSwitchType
 	| SettingVideoQualitySwitchType
 	| SettingLocSelectorType
+	| SettingReactionSelectorType
 	| SettingDescriptionType
 	| SettingCacheInfoType
 	| SettingBannerType
 	| SettingStyleSwitchType
+	| SettingAppearanceBundleSwitchType
 	| SettingCacheInfoButtonType
 	| SettingLinkButtonType
 	| SettingCacheIntervalSelectorType
 	| SecurityInfoType
 	| SecurityBannerType
 	| SecurityAlertBannerType
+	| SettingDeviceStorageBarType
 ;
 
 interface BaseSettingController
 {
 	get(): Promise<any>;
+	refresh?(): Promise<{ value: unknown; disabled: boolean }>;
 
-	set(value: unknown): Promise<void>;
+	set(value: unknown): Promise<unknown>;
+
+	isDisabled?(): boolean;
 
 	setOnChange(callback: (value: unknown) => void): BaseSettingController;
 }
@@ -61,6 +129,7 @@ export interface SettingItem
 	id: string;
 	type: SettingItemType;
 	title?: string;
+	disabled?: boolean;
 	prefilter?: (settingsData: unknown) => boolean;
 	value?: unknown;
 }
@@ -74,7 +143,8 @@ export interface SettingSection extends SettingItem
 export interface SettingLink extends SettingItem
 {
 	type: SettingLinkType;
-	nextPage: SettingPage;
+	nextPage: SettingsPageId;
+	nextPageParams?: Record<string, unknown>;
 	subtitle?: string;
 	icon?: string;
 }
@@ -141,6 +211,18 @@ export interface SettingStyleSwitch extends SettingItem
 	controller: BaseSettingController;
 }
 
+export interface SettingAppearanceBundleSwitch extends SettingItem
+{
+	type: SettingAppearanceBundleSwitchType;
+	controller: BaseSettingController;
+}
+
+export interface SettingFontSizeSwitch extends SettingItem
+{
+	type: SettingFontSizeSwitchType;
+	controller: BaseSettingController;
+}
+
 export interface SettingVideoQualitySwitch extends SettingItem
 {
 	type: SettingVideoQualitySwitchType;
@@ -153,6 +235,13 @@ export interface SettingLocSelector extends SettingItem
 	controller: BaseSettingController;
 }
 
+export interface SettingReactionSelector extends SettingItem
+{
+	type: SettingReactionSelectorType;
+	controller: BaseSettingController;
+	subtitle?: string;
+}
+
 export interface SettingCacheIntervalSelector extends SettingItem
 {
 	type: SettingCacheIntervalSelectorType;
@@ -163,6 +252,11 @@ export interface SettingCacheBanner extends SettingItem
 {
 	type: SettingVideoBannerType;
 	controller: BaseSettingController;
+}
+
+export interface SettingDeviceStorageBar extends SettingItem
+{
+	type: SettingDeviceStorageBarType;
 }
 
 export interface SettingBanner extends SettingItem
@@ -191,7 +285,7 @@ export interface SettingVideoBanner extends SettingItem
 }
 
 export type ItemProps = SettingItem & {
-	onChange: (id: string, controller: BaseSettingController, value: unknown) => void;
+	onChange: (id: string, controller: BaseSettingController, value: unknown) => Promise<unknown>;
 	value?: unknown;
 };
 

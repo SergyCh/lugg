@@ -55,7 +55,7 @@ class CheckListService
 
 		$newCheckLists = [$checkList, ...$children];
 
-		$this->checkListService->add($newCheckLists, $dto->taskId, $userId);
+		$this->checkListService->add($newCheckLists, $dto->taskId, $userId, fromAi: true);
 	}
 
 	/**
@@ -82,7 +82,7 @@ class CheckListService
 			throw new AccessDeniedException();
 		}
 
-		$this->checkListService->updateItem($item, $userId);
+		$this->checkListService->updateItem($item, $userId, fromAi: true);
 	}
 
 	/**
@@ -101,7 +101,7 @@ class CheckListService
 			throw new AccessDeniedException();
 		}
 
-		$this->checkListService->delete($dto->getId(), $userId);
+		$this->checkListService->delete($dto->getId(), $userId, fromAi: true);
 	}
 
 	/**
@@ -127,7 +127,7 @@ class CheckListService
 			parentId: $dto->checkListId,
 		);
 
-		$this->checkListService->addItem($item, $userId);
+		$this->checkListService->addItem($item, $userId, fromAi: true);
 	}
 
 	protected function prepareChildren(array $childrenTitles, array $parent): array

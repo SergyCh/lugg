@@ -10,7 +10,6 @@ use Bitrix\Crm\Integration\DocumentGeneratorManager;
 use Bitrix\Crm\InvoiceTable;
 use Bitrix\Crm\Item;
 use Bitrix\Crm\Model\Dynamic\TypeTable;
-use Bitrix\Crm\Recurring\Manager;
 use Bitrix\Crm\Relation;
 use Bitrix\Crm\RelationIdentifier;
 use Bitrix\Crm\Security\Role\RolePermission;
@@ -20,6 +19,7 @@ use Bitrix\Crm\Service\Container;
 use Bitrix\Crm\Service\Context;
 use Bitrix\Crm\Service\EditorAdapter;
 use Bitrix\Crm\Service\Operation;
+use Bitrix\Crm\Service\Router;
 use Bitrix\Crm\Settings\InvoiceSettings;
 use Bitrix\Crm\UserField\UserFieldManager;
 use Bitrix\Main\Config\Option;
@@ -50,15 +50,16 @@ class SmartInvoice extends Dynamic
 		return static::USER_FIELD_ENTITY_ID;
 	}
 
-	public function isPaymentsEnabled(): bool
+	public function isListViewSupported(string $listView): bool
 	{
-		return true;
+		if ($listView === Router::LIST_VIEW_DEADLINES)
+		{
+			return true;
+		}
+
+		return parent::isListViewSupported($listView);
 	}
 
-	public function isRecurringEnabled(): bool
-	{
-		return $this->isRecurringSupported() && Manager::isAllowedExpose(Manager::DYNAMIC);
-	}
 
 	protected function getFieldTitlesMap(): array
 	{
@@ -239,6 +240,12 @@ class SmartInvoice extends Dynamic
 				while ($role = $dbResult->Fetch())
 				{
 					$roles[$role['ID']] = $role;
+					// when old invoices are disabled, preset roles have no old invoice permissions to copy from,
+					// but they still must get their preset defaults
+					if (!isset($permissions[$role['ID']]))
+					{
+						$permissions[$role['ID']] = [];
+					}
 				}
 				$categoryIdentifier = new CategoryIdentifier(\CCrmOwnerType::SmartInvoice, $defaultCategoryId);
 
@@ -352,10 +359,6 @@ class SmartInvoice extends Dynamic
 		);
 		$operation->addAction(
 			Operation::ACTION_AFTER_SAVE,
-			new Operation\Action\ActualizeDocuments()
-		);
-		$operation->addAction(
-			Operation::ACTION_AFTER_SAVE,
 			new Operation\Action\CreateFinalSummaryTimelineHistoryItem()
 		);
 
@@ -419,30 +422,4 @@ class SmartInvoice extends Dynamic
 		return $fields;
 	}
 
-	public function isCountersEnabled(): bool
-	{
-		// Rarely some portals hasn't b_crm_dynamic_items_31 table. This is unexpected situation, to prevent crash
-		// have to temporarily disabled counter for the smart invoice.
-		$hasTable = $this->checkSmartInvoiceTableExists();
-		return $hasTable;
-	}
-
-	private function checkSmartInvoiceTableExists(): bool
-	{
-		global $DB;
-		$cache = \Bitrix\Main\Application::getInstance()->getManagedCache();
-		$cacheKey = 'crm_check__b_crm_dynamic_items_31__table';
-
-		if ($cache->read(3600*24*7, $cacheKey))
-		{
-			$hasTable = (bool)$cache->get($cacheKey);
-		}
-		else
-		{
-			$hasTable = (bool)$DB->TableExists('b_crm_dynamic_items_31');
-			$cache->set($cacheKey, $hasTable);
-		}
-
-		return $hasTable;
-	}
 }

@@ -27,15 +27,25 @@ final class TaskFolder extends SystemFolder
 
 	public function getTitleLangKey(): string
 	{
-		return 'IM_FOLDER_SYSTEM_TASKS';
+		return 'IM_FOLDER_SYSTEM_TASKS_MSGVER_1';
 	}
 
-	public function isAvailable(int $userId): bool
+	public function getDescriptionLangKey(): ?string
+	{
+		return 'IM_FOLDER_SYSTEM_TASKS_DESCRIPTION';
+	}
+
+	public function isAvailableOnPortal(): bool
 	{
 		return Features::isTasksRecentListAvailable();
 	}
 
 	public function displaysNestedInRoot(): bool
+	{
+		return true;
+	}
+
+	public function canReadAll(): bool
 	{
 		return true;
 	}

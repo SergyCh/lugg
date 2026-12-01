@@ -49,27 +49,18 @@ export const ChangeFrameColorTopBtn = {
 	},
 	methods: {
 		...mapActions(useDiagramStore, [
-			'publicDraft',
-			'updateStatus',
+			'saveDraftWithStatus',
 		]),
 		async onUpdateFrameColor(frameColorName: string): Promise<void>
 		{
-			try
-			{
-				this.updateBlock({
-					...this.block,
-					node: {
-						...this.block.node,
-						frameColorName,
-					},
-				});
-				await this.publicDraft();
-				this.updateStatus(true);
-			}
-			catch
-			{
-				this.updateStatus(false);
-			}
+			this.updateBlock({
+				...this.block,
+				node: {
+					...this.block.node,
+					frameColorName,
+				},
+			});
+			await this.saveDraftWithStatus();
 		},
 	},
 	template: `

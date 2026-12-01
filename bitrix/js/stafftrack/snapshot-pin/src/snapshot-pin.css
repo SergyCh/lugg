@@ -1,0 +1,112 @@
+.stafftrack-snapshot-pin
+{
+	--stafftrack-snapshot-pin-width: 36px;
+
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	z-index: 1;
+	transform: translate(-50%, -100%);
+	filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.16)) drop-shadow(0 2px 5px rgba(0, 0, 0, 0.16));
+}
+
+.stafftrack-snapshot-pin.--employee
+{
+	width: var(--stafftrack-snapshot-pin-width);
+	height: calc(var(--stafftrack-snapshot-pin-width) * 64 / 56);
+}
+
+.stafftrack-snapshot-pin.--point
+{
+	width: 17px;
+	height: 23px;
+	background-image: url("./images/marker.svg");
+	background-repeat: no-repeat;
+	background-position: center;
+	filter: none;
+}
+
+.stafftrack-snapshot-pin__shape
+{
+	display: block;
+	width: 100%;
+	height: 100%;
+	fill: var(--ui-color-base-white-fixed);
+}
+
+.stafftrack-snapshot-pin__photo
+{
+	position: absolute;
+	top: calc(var(--stafftrack-snapshot-pin-width) * 4 / 56);
+	left: calc(var(--stafftrack-snapshot-pin-width) * 4 / 56);
+	width: calc(var(--stafftrack-snapshot-pin-width) * 48 / 56);
+	height: calc(var(--stafftrack-snapshot-pin-width) * 48 / 56);
+	overflow: hidden;
+	border-radius: var(--ui-border-radius-circle);
+}
+
+.stafftrack-snapshot-pin__image
+{
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.stafftrack-snapshot-pin__placeholder
+{
+	--ui-icon-set__icon-color: var(--ui-color-accent-soft-element-blue);
+
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 100%;
+	height: 100%;
+	padding: 18%;
+	background: var(--ui-color-accent-soft-blue-2);
+}
+
+.stafftrack-snapshot-pin.--office
+{
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+
+.stafftrack-snapshot-pin__bubble
+{
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 32px;
+	height: 32px;
+	border-radius: var(--ui-border-radius-circle);
+	background: var(--ui-color-base-white-fixed);
+}
+
+.stafftrack-snapshot-pin__glyph
+{
+	--ui-icon-set__icon-color: var(--ui-color-accent-soft-element-green);
+
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 26px;
+	height: 26px;
+	padding: var(--ui-space-inset-2xs);
+	border-radius: var(--ui-border-radius-circle);
+	background: var(--ui-color-accent-soft-green-2);
+}
+
+.stafftrack-snapshot-pin__tail
+{
+	width: 0;
+	height: 0;
+	margin-top: -1px;
+	border-top: 7px solid var(--ui-color-base-white-fixed);
+	border-right: 6px solid transparent;
+	border-left: 6px solid transparent;
+}

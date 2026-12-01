@@ -46,6 +46,12 @@ trait ColumnFields
 	 */
 	protected bool $resizeable = true;
 	/**
+	 * Has the user dragged the column to its width?
+	 *
+	 * @var bool
+	 */
+	protected bool $resizedByUser = false;
+	/**
 	 * Cancels the row selection when clicking on a column cell (relevant for interactive content).
 	 *
 	 * @var bool
@@ -271,6 +277,25 @@ trait ColumnFields
 	public function setResizeable(bool $resizeable): self
 	{
 		$this->resizeable = $resizeable;
+
+		return $this;
+	}
+
+	public function isResizedByUser(): bool
+	{
+		return $this->resizedByUser;
+	}
+
+	/**
+	 * Marks the width of the column as the one the user dragged it to.
+	 *
+	 * @param bool $value
+	 *
+	 * @return self
+	 */
+	public function setResizedByUser(bool $value): self
+	{
+		$this->resizedByUser = $value;
 
 		return $this;
 	}

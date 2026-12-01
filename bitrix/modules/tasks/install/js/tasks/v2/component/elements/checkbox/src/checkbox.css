@@ -33,6 +33,11 @@
 	box-sizing: content-box;
 }
 
+.tasks-card-checkbox input:focus-visible + span {
+	outline: 2px solid var(--ui-color-design-outline-a1-content-divider);
+	outline-offset: 2px;
+}
+
 .tasks-card-checkbox.--disabled input + span {
 	background: var(--ui-color-design-disabled-bg);
 	cursor: default;
@@ -44,6 +49,11 @@
 
 .tasks-card-checkbox:not(.--disabled) input:checked + span {
 	background: var(--ui-color-accent-main-primary);
+}
+
+.tasks-card-checkbox input:focus-visible + span {
+	outline: 1px solid var(--ui-color-accent-main-link);
+	outline-offset: 2px;
 }
 
 .tasks-card-checkbox input:checked + span::after {

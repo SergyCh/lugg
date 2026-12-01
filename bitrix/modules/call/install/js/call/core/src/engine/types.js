@@ -1,9 +1,8 @@
-export const CallState = {
-	Idle: 'Idle',
-	Proceeding: 'Proceeding',
-	Connected: 'Connected',
-	Finished: 'Finished'
-};
+// CallState/Provider/CallType are canonically defined in call.mapping;
+// re-exported here so call.core's public contract stays unchanged.
+import { CallState, Provider, CallType } from 'call.mapping';
+
+export { CallState, Provider, CallType };
 
 export const UserState = {
 	Idle: 'Idle',
@@ -23,22 +22,11 @@ export const EndpointDirection = {
 	SendRecv: 'sendrecv',
 };
 
-export const CallType = {
-	Instant: 1,
-	Permanent: 2,
-	Large: 3,
-};
-
 export const RoomType = {
 	Small: 1,
 	Conference: 2,
 	Large: 3,
 	Personal: 4,
-};
-
-export const Provider = {
-	Plain: 'Plain',
-	Bitrix: 'Bitrix',
 };
 
 export const StreamTag = {
@@ -78,6 +66,13 @@ export const DisconnectReason = {
 	SignalingReconnectCooldown: 'SIGNALING_RECONNECT_COOLDOWN',
 };
 
+// Server-side business outcomes. Not connection failures.
+// Source of truth: call/lib/Controller/Call.php, call/lib/Controller/CallManager.php
+export const BusinessLeaveReason = {
+	AllUsersBusy: 'all_users_busy',
+	UserIsBusy: 'user_is_busy',
+};
+
 export const UserMnemonic = {
 	all: 'all',
 	none: 'none'
@@ -91,6 +86,8 @@ export const CallEvent = {
 	onUserCameraState: 'onUserCameraState',
 	onCameraPublishing: 'onCameraPublishing',
 	onMicrophonePublishing: 'onMicrophonePublishing',
+	onMicrophoneMutedBySystem: 'onMicrophoneMutedBySystem',
+	onMicrophoneSilent: 'onMicrophoneSilent',
 	onNeedResetMediaDevicesState: 'onNeedResetMediaDevicesState',
 	onUserVideoPaused: 'onUserVideoPaused',
 	onUserScreenState: 'onUserScreenState',
@@ -99,6 +96,7 @@ export const CallEvent = {
 	onUserVoiceStopped: 'onUserVoiceStopped',
 	onUserFloorRequest: 'onUserFloorRequest',
 	onTurnOnCamera: 'onTurnOnCamera',
+	onCameraRecoveryFailed: 'onCameraRecoveryFailed',
 	onAllParticipantsAudioMuted: 'onAllParticipantsAudioMuted',
 	onAllParticipantsVideoMuted: 'onAllParticipantsVideoMuted',
 	onAllParticipantsScreenshareMuted: 'onAllParticipantsScreenshareMuted',
@@ -108,6 +106,7 @@ export const CallEvent = {
 	onUserRoleChanged: 'onUserRoleChanged',
 	onParticipantMuted: 'onParticipantMuted',
 	onUserEmotion: 'onUserEmotion',
+	onUserReaction: 'onUserReaction',
 	onTrackSubscriptionFailed: 'onTrackSubscriptionFailed',
 	onUserStatsReceived: 'onUserStatsReceived',
 	onCustomMessage: 'onCustomMessage',
@@ -124,10 +123,13 @@ export const CallEvent = {
 	onRemoteMediaStopped: 'onRemoteMediaStopped',
 	onBadNetworkIndicator: 'onBadNetworkIndicator',
 	onConnectionQualityChanged: 'onConnectionQualityChanged',
+	onQoSStateChanged: 'onQoSStateChanged',
+	onQoSNotifyRequested: 'onQoSNotifyRequested',
 	onNetworkProblem: 'onNetworkProblem',
 	onReconnecting: 'onReconnecting',
 	onReconnected: 'onReconnected',
 	onReconnectingFailed: 'onReconnectingFailed',
+	onReconnectSeriesOutcome: 'onReconnectSeriesOutcome',
 	onParticipantReconnecting: 'onParticipantReconnecting',
 	onParticipantReconnected: 'onParticipantReconnected',
 	onJoin: 'onJoin',
@@ -155,3 +157,41 @@ export const CallScheme = {
 	classic: 1,
 	jwt: 2,
 };
+
+// Shared by all engines: mobile providers mirror this shape, so mixed web-mobile calls interoperate.
+const reactionType = 'reaction';
+const reactionVersion = 1;
+
+/** `senderId` is stamped by the transport; `userId` is for name resolving, and `senderId` wins on a mismatch. */
+export function createReactionEnvelope(reactionId, author)
+{
+	return {
+		type: reactionType,
+		v: reactionVersion,
+		reactionId,
+		userId: author.userId,
+		firstName: author.firstName,
+		lastName: author.lastName,
+	};
+}
+
+/**
+ * Returns null for an unknown type or version, so newer senders do not break us.
+ * Compared by value: iOS signaling sends top-level fields as strings ('1', '42').
+ */
+export function parseReactionEnvelope(envelope)
+{
+	if (!envelope || String(envelope.type) !== reactionType || Number(envelope.v) !== reactionVersion)
+	{
+		return null;
+	}
+
+	const userId = Number(envelope.userId);
+
+	return {
+		reactionId: envelope.reactionId,
+		userId: Number.isInteger(userId) && userId > 0 ? userId : envelope.userId,
+		firstName: envelope.firstName,
+		lastName: envelope.lastName,
+	};
+}

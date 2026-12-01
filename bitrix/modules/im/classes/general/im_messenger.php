@@ -131,6 +131,11 @@ class CIMMessenger
 			$messageObject = self::getMessageObject($arFields);
 
 			$config = new \Bitrix\Im\V2\Message\Send\SendingConfig($arFields);
+			$messageUuidReservation = $arFields['MESSAGE_UUID_RESERVATION'] ?? null;
+			if ($messageUuidReservation instanceof Message\Uuid)
+			{
+				$config->setMessageUuidReservation($messageUuidReservation);
+			}
 
 			$chat = $messageObject->getChat()->withContextUser($messageObject->getContext()->getUserId());
 
@@ -971,7 +976,16 @@ class CIMMessenger
 		;
 		if (!$message)
 			return false;
+		if (
+			!$convert
+			&& ($message['PARAMS']['COMPONENT_ID'] ?? null)
+				=== \Bitrix\Im\V2\Message\Contact\ContactMessage::COMPONENT_ID
+		)
+		{
+			return false;
+		}
 
+		$chatId = (int)$message['CHAT_ID'];
 
 		$dateText = Array();
 		$dateTs = Array();
@@ -1152,7 +1166,11 @@ class CIMMessenger
 
 				if ($message['MESSAGE_TYPE'] === Chat::IM_TYPE_COMMENT)
 				{
-					CPullWatch::AddToStack('IM_PUBLIC_COMMENT_' . $message['CHAT_PARENT_ID'], $pull);
+					\Bitrix\Im\V2\Service\Locator::getPullSender()->sendToPostCommentSubscribers(
+						(int)$message['CHAT_PARENT_ID'],
+						(int)$message['CHAT_PARENT_MID'],
+						$pull
+					);
 				}
 				else
 				{
@@ -1201,8 +1219,29 @@ class CIMMessenger
 		}
 
 		\Bitrix\Im\Model\MessageTable::indexRecord($id);
+		self::updateMessageSearchIndex((int)$id, $chatId);
 
 		return true;
+	}
+
+	/**
+	 * The entry of the message search, kept by the same call from the legacy path and from the V2 update
+	 * service: an edit that never reached the service would leave the text of before in the search.
+	 *
+	 * Only the identifier is handed over - the row of the message is read inside the background job of
+	 * the index service, so a portal with the pipeline off pays nothing for an edit.
+	 */
+	private static function updateMessageSearchIndex(int $messageId, int $chatId): void
+	{
+		if (!\Bitrix\Im\V2\Application\Features::isMessageSearchIndexingEnabled() || $chatId <= 0)
+		{
+			return;
+		}
+
+		\Bitrix\Main\DI\ServiceLocator::getInstance()
+			->get(\Bitrix\Im\V2\Integration\Search\IndexService::class)
+			->onMessageUpdatedById($messageId, Chat::getInstance($chatId))
+		;
 	}
 
 	public static function Share($id, $type, $date = '')
@@ -1398,6 +1437,18 @@ class CIMMessenger
 			)
 		));
 		$chat = $result->fetch();
+		if (!$chat)
+			return false;
+
+		// A message behind the border of the chat is unreachable from the moment the border is set, long
+		// before the scheduled cleanup takes it, and a member who cleared the history for themselves
+		// stands above it as well: neither of them has a message left to react to.
+		$chatEntity = Chat::getInstance((int)$message['CHAT_ID']);
+		if ($chatEntity->isMessageBehindUserHistoryBorder((int)$id, $userId))
+		{
+			return false;
+		}
+
 		if ($chat['ENTITY_TYPE'] != 'LIVECHAT')
 		{
 			if (!isset($relations[$userId]))
@@ -1538,14 +1589,20 @@ class CIMMessenger
 			}
 			$dialogId = $toUserId;
 
-			\Bitrix\Pull\Event::add($fromUserId, [
-				'module_id' => 'im',
-				'command' => 'messageLike',
-				'params' => array_merge($arPullMessage, ['dialogId' => $toUserId]),
-				'extra' => \Bitrix\Im\Common::getPullExtra()
-			]);
+			if (!isset($relations[$fromUserId]['START_ID']) || (int)$relations[$fromUserId]['START_ID'] <= $id)
+			{
+				\Bitrix\Pull\Event::add($fromUserId, [
+					'module_id' => 'im',
+					'command' => 'messageLike',
+					'params' => array_merge($arPullMessage, ['dialogId' => $toUserId]),
+					'extra' => \Bitrix\Im\Common::getPullExtra()
+				]);
+			}
 
-			if ($toUserId !== $fromUserId)
+			if (
+				$toUserId !== $fromUserId
+				&& (!isset($relations[$toUserId]['START_ID']) || (int)$relations[$toUserId]['START_ID'] <= $id)
+			)
 			{
 				\Bitrix\Pull\Event::add($toUserId, [
 					'module_id' => 'im',
@@ -1570,6 +1627,11 @@ class CIMMessenger
 					}
 				}
 			}
+
+			$filteredRelations = array_filter($relations, function($rel) use ($id) {
+				return !isset($rel['START_ID']) || (int)$rel['START_ID'] <= $id;
+			});
+
 			$pull = [
 				'module_id' => 'im',
 				'command' => 'messageLike',
@@ -1579,15 +1641,23 @@ class CIMMessenger
 
 			if ($chat['TYPE'] === Chat::IM_TYPE_COMMENT)
 			{
-				CPullWatch::AddToStack('IM_PUBLIC_COMMENT_'.$chat['PARENT_ID'], $pull);
+				// A comment chat never gets a START_ID border of its own, so the tag is filtered by the
+				// border of the post the comments hang on.
+				\Bitrix\Im\V2\Service\Locator::getPullSender()->sendToPostCommentSubscribers(
+					(int)$chat['PARENT_ID'],
+					(int)$chat['PARENT_MID'],
+					$pull
+				);
 			}
 			else
 			{
-				\Bitrix\Pull\Event::add(array_keys($relations), $pull);
+				\Bitrix\Pull\Event::add(array_keys($filteredRelations), $pull);
 			}
 
 			if (self::needToSendPublicPull($chat['TYPE']))
 			{
+				// Watchers of a public chat hold no relation and therefore no border; members are
+				// already served by the filtered push above.
 				CPullWatch::AddToStack('IM_PUBLIC_'.$chat['ID'], $pull);
 			}
 		}
@@ -1906,7 +1976,7 @@ class CIMMessenger
 
 		$strSql = "
 			SELECT
-				R.USER_ID, U.EXTERNAL_AUTH_ID, M.CHAT_ID
+				R.USER_ID, U.EXTERNAL_AUTH_ID, M.CHAT_ID, R.START_ID
 			FROM b_im_message M
 			LEFT JOIN b_im_relation R ON M.CHAT_ID = R.CHAT_ID
 			LEFT JOIN b_user U ON U.ID = R.USER_ID
@@ -3050,6 +3120,7 @@ class CIMMessenger
 	public static function SendMention($params)
 	{
 		$params['CHAT_ID'] = intval($params['CHAT_ID']);
+		$params['NOTIFY_CHAT_ID'] = intval($params['NOTIFY_CHAT_ID'] ?? 0) ?: $params['CHAT_ID'];
 		if (!isset($params['MESSAGE']) || $params['CHAT_ID'] <= 0)
 		{
 			return false;
@@ -3075,6 +3146,7 @@ class CIMMessenger
 			$parentChat = $chat->getParentChat();
 			return self::SendMention([
 				'CHAT_ID' => $parentChat->getId(),
+				'NOTIFY_CHAT_ID' => $chat->getId(),
 				'PARENT_MID' => $chat->getParentMessageId(),
 				'CHAT_TITLE' => htmlspecialcharsbx(Text::decodeEmoji($parentChat->getTitle())),
 				'CHAT_RELATION' => self::getChatRelationForMention($parentChat, $mentionUsers),
@@ -3115,7 +3187,7 @@ class CIMMessenger
 		if (isset($params['PARENT_MID']) && $params['PARENT_MID'])
 		{
 			$fromComment = true;
-			$commentModifier = '_COMMENT';
+			$commentModifier = $chat instanceof Chat\ChannelChat ? '_COMMENT' : '';
 			$titleWithContext = "[CONTEXT=chat{$params['CHAT_ID']}/{$params['PARENT_MID']}]{$chatTitle}[/CONTEXT]";
 		}
 
@@ -3145,8 +3217,8 @@ class CIMMessenger
 						"NOTIFY_TYPE" => IM_NOTIFY_FROM,
 						"NOTIFY_MODULE" => "im",
 						"NOTIFY_EVENT" => "mention",
-						"NOTIFY_TAG" => 'IM|MENTION|'.$params['CHAT_ID'],
-						"NOTIFY_SUB_TAG" => 'IM_MESS_'.$params['CHAT_ID'].'_'.$userId,
+						"NOTIFY_TAG" => 'IM|MENTION|'.$params['NOTIFY_CHAT_ID'],
+						"NOTIFY_SUB_TAG" => 'IM_MESS_'.$params['NOTIFY_CHAT_ID'].'_'.$userId,
 						'NOTIFY_MESSAGE' => $notifyTextCallback,
 						'NOTIFY_MESSAGE_OUT' => $notifyMailCallback,
 					);
@@ -3635,7 +3707,11 @@ class CIMMessenger
 			{
 				$file = array_values($message['files'])[0];
 
-				if ($file['type'] === 'image')
+				if ($file['isVoiceNote'] ?? false)
+				{
+					$fileName = MobilePush::getVoiceNoteSuffixForPush($file);
+				}
+				else if ($file['type'] === 'image')
 				{
 					$fileName = Text::getEmoji($file['type']).' '.GetMessage('IM_MESSAGE_IMAGE');
 				}

@@ -22,7 +22,7 @@ jn.define('more-menu/block/company/tariff-plate/subscription/success', (require,
 	class SubscriptionSuccess extends LayoutComponent
 	{
 		/**
-		 * @param {PageManager} parentWidget
+		 * @param {LayoutWidget} parentWidget
 		 * @return {void}
 		 */
 		static open(parentWidget = PageManager)

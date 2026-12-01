@@ -9,6 +9,7 @@ $MESS["MAIL_CLIENT_ELEMENT_DENIED"] = "Acceso denegado";
 $MESS["MAIL_CLIENT_ELEMENT_NOT_FOUND"] = "El artículo no fue encontrado.";
 $MESS["MAIL_CLIENT_FORM_ERROR"] = "Formulario de procesamiento de errores";
 $MESS["MAIL_CLIENT_HOME_TITLE"] = "Mail";
+$MESS["MAIL_CLIENT_HOME_TITLE_MSGVER_1"] = "Webmail";
 $MESS["MAIL_CLIENT_MAILBOX_ADD"] = "Conectar nuevo";
 $MESS["MAIL_CLIENT_MAILBOX_INDEX_BAR"] = "Indexando";
 $MESS["MAIL_CLIENT_MAILBOX_SYNC_BAR"] = "Sincronización";
@@ -22,6 +23,8 @@ $MESS["MAIL_FOLDER_SORT_BTN_HINT"] = "Orden de clasificación de las carpetas";
 $MESS["MAIL_FOLDER_SORT_DEFAULT"] = "Predeterminado";
 $MESS["MAIL_FOLDER_SORT_GUIDE_DESCRIPTION"] = "Puede ordenar las carpetas alfabéticamente o utilizar la clasificación del servicio de correo.";
 $MESS["MAIL_FOLDER_SORT_GUIDE_TITLE"] = "Seleccionar el orden de clasificación de las carpetas";
+$MESS["MAIL_FOLDER_SORT_MANUAL"] = "Personalizado";
+$MESS["MAIL_FOLDER_SORT_MODE_SAVE_ERROR"] = "No se pudo guardar el modo de clasificación de la carpeta. Intente de nuevo.";
 $MESS["MAIL_MAILBOX_LICENSE_CONNECTED_MAILBOXES_LIMIT_BODY"] = "La cantidad de buzones de correo por empleado depende del plan activo de Bitrix24.
 <br><br>
 Su plan actual permite #LIMIT# buzones por empleado.";
@@ -70,6 +73,7 @@ $MESS["MAIL_MESSAGE_ICAL_NOTIFY_ERROR"] = "Error al procesar la solicitud.";
 $MESS["MAIL_MESSAGE_ICAL_NOTIFY_REJECT"] = "Invitación declinada";
 $MESS["MAIL_MESSAGE_ICAL_REJECT"] = "Declinar";
 $MESS["MAIL_MESSAGE_LIST_ADDRESSBOOK_LINK"] = "Contactos";
+$MESS["MAIL_MESSAGE_LIST_ADDRESSBOOK_LINK_MSGVER_1"] = "Mis contactos de correo electrónico";
 $MESS["MAIL_MESSAGE_LIST_ATTACH_ICON_HINT"] = "Contiene archivos adjuntos";
 $MESS["MAIL_MESSAGE_LIST_BLACKLIST_LINK"] = "Volver a la lista ";
 $MESS["MAIL_MESSAGE_LIST_BTN_DELETE"] = "Eliminar";

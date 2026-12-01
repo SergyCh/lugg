@@ -5,7 +5,7 @@ jn.define('stafftrack/check-in/pages/cancel-reason', (require, exports, module) 
 	const { PureComponent } = require('layout/pure-component');
 	const { Color, Indent } = require('tokens');
 	const { Loc } = require('loc');
-	const { showToast } = require('toast');
+	const { showToast, showErrorToast } = require('toast');
 	const { outline: { check, cross } } = require('assets/icons');
 	const { Haptics } = require('haptics');
 	const { BottomSheet } = require('bottom-sheet');
@@ -380,7 +380,9 @@ jn.define('stafftrack/check-in/pages/cancel-reason', (require, exports, module) 
 				skipTm: true,
 			};
 
-			void ShiftManager.addShift(shiftDto, this.user.departments);
+			ShiftManager.addShift(shiftDto, this.user.departments)
+				.catch(() => this.handleShiftFailure(Loc.getMessage('M_STAFFTRACK_CHECK_IN_SEND_FAILED_TOAST')))
+			;
 
 			AvaMenu.setCounter({ elemId: 'check_in', value: '0' });
 			this.showToast(Loc.getMessage('M_STAFFTRACK_CHECK_IN_NOT_WORKING_TOAST'));
@@ -411,7 +413,9 @@ jn.define('stafftrack/check-in/pages/cancel-reason', (require, exports, module) 
 				dateCancel: DateHelper.getDateCode(new Date()),
 			};
 
-			void ShiftManager.updateShift(shiftDto, this.user.departments);
+			ShiftManager.updateShift(shiftDto, this.user.departments)
+				.catch(() => this.handleShiftFailure(Loc.getMessage('M_STAFFTRACK_CHECK_IN_CANCEL_FAILED_TOAST')))
+			;
 
 			this.showToast(Loc.getMessage('M_STAFFTRACK_CHECK_IN_CANCEL_TOAST'));
 			this.sendAnalytics();
@@ -434,6 +438,20 @@ jn.define('stafftrack/check-in/pages/cancel-reason', (require, exports, module) 
 					this.props.onLayoutClose();
 				}
 			});
+		}
+
+		/**
+		 * Both branches close the layout right after the request leaves, so a refusal reaches the user
+		 * only through a toast of its own; the shift state itself is rolled back by the ShiftManager.
+		 *
+		 * @param message {string}
+		 */
+		handleShiftFailure(message)
+		{
+			this.previousToast?.close();
+			this.previousToast = null;
+
+			showErrorToast({ message });
 		}
 
 		showToast(message, alert = false)

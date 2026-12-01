@@ -21,6 +21,7 @@ jn.define('im/messenger/const/message', (require, exports, module) => {
 		copilotPrompt: 'copilot-promt',
 		banner: 'banner',
 		checkIn: 'check-in',
+		contact: 'contact',
 		vote: 'vote',
 		videoNote: 'video-note',
 		videoNoteText: 'video-note-text',
@@ -65,6 +66,7 @@ jn.define('im/messenger/const/message', (require, exports, module) => {
 		sign: 'SignMessage',
 		admin: 'AdminMessage',
 		checkIn: 'CheckInMessage',
+		contact: 'ContactMessage',
 		supportVote: 'SupportVoteMessage',
 		supportSessionNumber: 'SupportSessionNumberMessage',
 		supportChatCreation: 'SupportChatCreationMessage',
@@ -80,6 +82,7 @@ jn.define('im/messenger/const/message', (require, exports, module) => {
 		convertToCollab: 'ConvertToCollabMessage',
 		aiAssistant: 'AiAssistantMessage',
 		planLimits: 'PlanLimitsMessage',
+		uploadLimitError: 'UploadLimitErrorMessage',
 		aiBizprocMessage: 'AiBizprocMessage',
 		blockMessage: 'BlockMessage',
 	});

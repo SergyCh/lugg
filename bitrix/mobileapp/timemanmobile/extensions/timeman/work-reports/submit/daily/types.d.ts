@@ -1,4 +1,4 @@
-import type { DailyReport, DateFilter } from '../../api/types';
+import type { DailyReport, DateFilter, RecordReportPresentationFlags } from '../../api/types';
 import { LayoutWidget, PageManager } from '../../../../../../../../../mobile/dev/janative/api';
 
 type SheetHostWidget = PageManager | LayoutWidget;
@@ -8,8 +8,14 @@ type PrepareRequestResult = {
 	recordId?: number | null;
 };
 
+type WorkdayAnalyticsSource = {
+	section: string;
+	element: string;
+};
+
 type DailyReportBoxOptions = {
 	parentWidget?: SheetHostWidget;
+	analytics?: WorkdayAnalyticsSource;
 };
 
 type DailyReportBoxOpenOptions = DailyReportBoxOptions & {
@@ -24,7 +30,11 @@ type DailyReportBoxOpenReportOptions = DailyReportBoxOptions & {
 	userId?: number;
 	dateFilter?: DateFilter | null;
 	recordId?: number | null;
+	// Unix seconds of the day the report belongs to; the check-ins of the current day are counted without it.
+	dayTimestamp?: number | null;
 	data?: DailyReport;
+	// What the caller expects the report to carry: the sheet is sized by it before the report arrives.
+	reportFlags?: RecordReportPresentationFlags;
 	viewOptions?: WorkReportViewOptions;
 };
 
@@ -33,6 +43,7 @@ type DailyReportBoxFetchOptions = {
 	userId?: number;
 	dateFilter?: DateFilter | null;
 	recordId?: number | null;
+	dayTimestamp?: number | null;
 };
 
 type CreateContainerComponentParams = {
@@ -40,14 +51,53 @@ type CreateContainerComponentParams = {
 };
 
 type CreateReportComponentParams = {
-	data: DailyReport;
+	userId?: number;
+	dateFilter?: DateFilter | null;
+	recordId?: number | null;
+	dayTimestamp?: number | null;
+	data?: DailyReport | null;
+	reportFlags?: RecordReportPresentationFlags;
+	initialHeight: number;
 	viewOptions?: WorkReportViewOptions;
 };
+
+type CreateReportFormParams = {
+	data: DailyReport;
+	layoutWidget: LayoutWidget;
+	viewOptions?: WorkReportViewOptions;
+};
+
+type ReportLoadFailureParams = {
+	layoutWidget: LayoutWidget;
+};
+
+type DailyReportViewProps = {
+	layoutWidget: LayoutWidget;
+	data?: DailyReport | null;
+	reportFlags?: RecordReportPresentationFlags;
+	// The height the sheet was opened at: the view resizes it only when the report needs another one.
+	initialHeight: number;
+	loadData: () => Promise<DailyReport | null>;
+	renderReport: (data: DailyReport) => LayoutComponent;
+	onLoadError: () => void;
+};
+
+type DailyReportViewState = {
+	data: DailyReport | null;
+};
+
+type InitialHeightParams = {
+	data?: DailyReport | null;
+	reportFlags?: RecordReportPresentationFlags;
+};
+
+type DailyReportShimmerProps = Partial<RecordReportPresentationFlags>;
 
 type DailyReportContainerProps = {
 	layoutWidget: LayoutWidget;
 	parentWidget: SheetHostWidget;
 	data: DailyReport;
+	analytics?: WorkdayAnalyticsSource | null;
 	onSave: (args: { report: string }) => Promise<void>;
 	onReportChange?: (report: string | null) => void;
 };
@@ -82,6 +132,7 @@ type StatusViewProps = {
 	hasGpt: boolean;
 	hasAutoReport: boolean;
 	date?: string;
+	analytics?: WorkdayAnalyticsSource | null;
 	onContinue: () => void;
 };
 
@@ -95,6 +146,7 @@ export {
 	LayoutWidget,
 	SheetHostWidget,
 	WorkReportViewOptions,
+	WorkdayAnalyticsSource,
 	PrepareRequestResult,
 	DailyReportBoxOptions,
 	DailyReportBoxOpenOptions,
@@ -102,6 +154,12 @@ export {
 	DailyReportBoxFetchOptions,
 	CreateContainerComponentParams,
 	CreateReportComponentParams,
+	CreateReportFormParams,
+	ReportLoadFailureParams,
+	DailyReportViewProps,
+	DailyReportViewState,
+	InitialHeightParams,
+	DailyReportShimmerProps,
 	DailyReportLayoutResult,
 	DailyReportContainerProps,
 	SaveReportParams,

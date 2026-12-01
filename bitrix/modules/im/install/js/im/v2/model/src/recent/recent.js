@@ -5,14 +5,17 @@ import { Core } from 'im.v2.application.core';
 import { FakeDraftMessagePrefix, RecentType, type RecentTypeItem, ParentChatScope } from 'im.v2.const';
 import { RecentManager } from 'im.v2.lib.recent';
 import { MessageManager } from 'im.v2.lib.message';
+import { MuteManager } from 'im.v2.lib.mute';
 
+import { isHistoryBorderKnown, isMessageAboveHistoryBorder, revertHistoryBorder } from '../utils/history-border';
 import { formatFieldsWithConfig } from '../utils/validate';
-import { type ImModelMessage } from '../registry';
+import { type ImModelChat, type ImModelMessage } from '../registry';
 
 import { type RecentItem as ImModelRecentItem } from '../type/recent-item';
 import { recentFieldsConfig } from './format/field-config';
 import { CallsModel } from './nested-modules/calls';
 import { FoldersModel } from './nested-modules/folders/folders';
+import { PinnedModel } from './nested-modules/pinned/pinned';
 import {
 	type RawSetPayload,
 	type SetPayload,
@@ -31,8 +34,8 @@ type RecentStore = Store<RecentState>;
 type RecentState = {
 	collection: { [dialogId: string]: ImModelRecentItem },
 	recentIndex: IndexByParentAndType,
-	unreadIndex: IndexByParentAndType,
 	hiddenChats: Set<string>,
+	historyBorderCollection: { [dialogId: string]: number },
 };
 
 type IndexByParentAndType = {
@@ -53,6 +56,7 @@ export class RecentModel extends BuilderModel
 		return {
 			calls: CallsModel,
 			folders: FoldersModel,
+			pinned: PinnedModel,
 		};
 	}
 
@@ -61,8 +65,8 @@ export class RecentModel extends BuilderModel
 		return {
 			collection: {},
 			recentIndex: {},
-			unreadIndex: {},
 			hiddenChats: new Set(),
+			historyBorderCollection: {},
 		};
 	}
 
@@ -89,15 +93,15 @@ export class RecentModel extends BuilderModel
 		};
 	}
 
+	// eslint-disable-next-line max-lines-per-function
 	getGetters(): GetterTree
 	{
 		return {
 			/** @function recent/getCollection */
-			getCollection: (state: RecentState) => (payload: GetPayload & { unread?: boolean }): ImModelRecentItem[] => {
-				const { type, unread = false, parentChatId = ParentChatScope.topLevel } = payload;
-				const index = unread ? state.unreadIndex : state.recentIndex;
+			getCollection: (state: RecentState) => (payload: GetPayload): ImModelRecentItem[] => {
+				const { type, parentChatId = ParentChatScope.topLevel } = payload;
 
-				const parentGroup = index[parentChatId];
+				const parentGroup = state.recentIndex[parentChatId];
 				if (!parentGroup)
 				{
 					return [];
@@ -113,19 +117,65 @@ export class RecentModel extends BuilderModel
 					.filter((dialogId) => this.store.getters['chats/get'](dialogId) && state.collection[dialogId])
 					.map((dialogId) => state.collection[dialogId]);
 			},
-			/** @function recent/getUnreadCollection */
-			getUnreadCollection: () => (payload: GetPayload): ImModelRecentItem[] => {
-				return this.store.getters['recent/getCollection']({ ...payload, unread: true });
-			},
 			/** @function recent/getSortedCollection */
-			getSortedCollection: () => (payload: GetPayload & { unread?: boolean }): ImModelRecentItem[] => {
+			getSortedCollection: () => (payload: GetPayload): ImModelRecentItem[] => {
 				const collection: ImModelRecentItem[] = this.store.getters['recent/getCollection'](payload);
 
-				return [...collection].sort(this.#compareByDate);
+				return this.#sortByDate(collection);
 			},
-			/** @function recent/getSortedUnreadCollection */
-			getSortedUnreadCollection: () => (payload: GetPayload): ImModelRecentItem[] => {
-				return this.store.getters['recent/getSortedCollection']({ ...payload, unread: true });
+			/** @function recent/getRootUnionCollection */
+			getRootUnionCollection: () => (payload: { sections: RecentTypeItem[] }): ImModelRecentItem[] => {
+				const { sections } = payload;
+
+				const seenDialogIds = new Set();
+				const union: ImModelRecentItem[] = [];
+
+				sections.forEach((section: RecentTypeItem) => {
+					const sectionItems: ImModelRecentItem[] = this.store.getters['recent/getCollection']({
+						type: section,
+					});
+
+					sectionItems.forEach((item: ImModelRecentItem) => {
+						if (seenDialogIds.has(item.dialogId) || !this.#isRootChat(item.dialogId))
+						{
+							return;
+						}
+
+						seenDialogIds.add(item.dialogId);
+						union.push(item);
+					});
+				});
+
+				return this.#sortByDate(union);
+			},
+			/** @function recent/isUnread */
+			isUnread: () => (dialogId: string): boolean => {
+				const chat: ?ImModelChat = this.store.getters['chats/get'](dialogId);
+				// A chat a muted folder holds is as silent as one muted by hand, and the mode shows what is
+				// left to read.
+				if (!chat || MuteManager.isMutedByChatId(chat.chatId))
+				{
+					return false;
+				}
+
+				const { chatId } = chat;
+				const hasOwnCounter = this.store.getters['counters/getCounterByChatId'](chatId) > 0;
+				const hasUnreadChildren = this.store.getters['counters/getParentsWithUnreadChildren'].has(chatId);
+				const isMarkedAsUnread = this.store.getters['recent/isMarkedAsUnread'](dialogId);
+
+				return hasOwnCounter || hasUnreadChildren || isMarkedAsUnread;
+			},
+			/** @function recent/isMarkedAsUnread */
+			isMarkedAsUnread: () => (dialogId: string): boolean => {
+				const chat: ?ImModelChat = this.store.getters['chats/get'](dialogId);
+				if (!chat)
+				{
+					return false;
+				}
+
+				// only the mark item of the message menu writes chats at once; the row menu waits for the server
+				// event, which sets counters
+				return chat.markedId > 0 || this.store.getters['counters/getUnreadStatus'](chat.chatId);
 			},
 			/** @function recent/getCollectionByIds */
 			getCollectionByIds: (state: RecentState) => (dialogIds: string[]): ImModelRecentItem[] => {
@@ -133,7 +183,11 @@ export class RecentModel extends BuilderModel
 					.map((dialogId: string) => state.collection[dialogId])
 					.filter((item: ?ImModelRecentItem) => Boolean(item) && !state.hiddenChats.has(item.dialogId));
 
-				return [...collection].sort(this.#compareByDate);
+				return this.#sortByDate(collection);
+			},
+			/** @function recent/getHistoryBorder */
+			getHistoryBorder: (state: RecentState) => (dialogId: string): number => {
+				return state.historyBorderCollection[dialogId] ?? 0;
 			},
 			/** @function recent/get */
 			get: (state: RecentState) => (dialogId: string): ?ImModelRecentItem => {
@@ -164,6 +218,27 @@ export class RecentModel extends BuilderModel
 
 				return this.#getMessage(element.ownMessageId);
 			},
+			/** @function recent/getShownChatId */
+			getShownChatId: (state: RecentState) => (dialogId: string): number => {
+				const element = state.collection[dialogId];
+				if (!element)
+				{
+					return 0;
+				}
+
+				const shownChatId = this.#getMessage(element.messageId)?.chatId;
+				if (shownChatId > 0)
+				{
+					return shownChatId;
+				}
+
+				if (Number(element.messageId) === Number(element.ownMessageId))
+				{
+					return this.store.getters['chats/get'](dialogId)?.chatId ?? 0;
+				}
+
+				return 0;
+			},
 			/** @function recent/hasInCollection */
 			hasInCollection: (state: RecentState) => (payload: GetPayload & { dialogId: string }): boolean => {
 				const { dialogId, type, parentChatId = ParentChatScope.topLevel } = payload;
@@ -191,12 +266,12 @@ export class RecentModel extends BuilderModel
 	{
 		return {
 			/** @function recent/setCollection */
-			setCollection: async (store: RecentStore, payload: RawSetPayload & { unread?: boolean }) => {
-				const { type, items, unread = false, parentChatId = ParentChatScope.topLevel } = payload;
+			setCollection: async (store: RecentStore, payload: RawSetPayload) => {
+				const { type, items, parentChatId = ParentChatScope.topLevel } = payload;
 
 				const itemIds = await Core.getStore().dispatch('recent/set', items);
 
-				const setPayload = { parentChatId, type, itemIds, unread };
+				const setPayload = { parentChatId, type, itemIds };
 				store.commit('setIndex', setPayload);
 
 				const needToAddRootItem = RecentManager.isTypeWithNestedChats(type) && parentChatId > 0;
@@ -207,33 +282,22 @@ export class RecentModel extends BuilderModel
 
 				this.#restoreHiddenOnReappear(store, type, itemIds);
 			},
-			/** @function recent/setUnreadCollection */
-			setUnreadCollection: async (store: RecentStore, payload: RawSetPayload) => {
-				void Core.getStore().dispatch('recent/setCollection', { ...payload, unread: true });
-			},
 			/** @function recent/clearCollection */
-			clearCollection: async (store: RecentStore, payload: RawClearPayload & { unread?: boolean }) => {
-				const { type, unread = false, parentChatId = ParentChatScope.topLevel } = payload;
+			clearCollection: async (store: RecentStore, payload: RawClearPayload) => {
+				const { type, parentChatId = ParentChatScope.topLevel } = payload;
 
-				store.commit('clearCollection', { parentChatId, type, unread });
-			},
-			/** @function recent/clearUnreadCollection */
-			clearUnreadCollection: async (store: RecentStore, payload: RawClearPayload) => {
-				void Core.getStore().dispatch('recent/clearCollection', { ...payload, unread: true });
+				store.commit('clearCollection', { parentChatId, type });
 			},
 			/** @function recent/clearByDialogId */
-			clearByDialogId: async (
-				store: RecentStore,
-				payload: RawClearPayload & { dialogId: string, unread?: boolean },
-			) => {
-				const { dialogId, type, unread = false, parentChatId = ParentChatScope.topLevel } = payload;
+			clearByDialogId: async (store: RecentStore, payload: RawClearPayload & { dialogId: string }) => {
+				const { dialogId, type, parentChatId = ParentChatScope.topLevel } = payload;
 
-				store.commit('clearByDialogId', { dialogId, type, unread, parentChatId });
+				store.commit('clearByDialogId', { dialogId, type, parentChatId });
 
 				const needToClearRootItem = RecentManager.isTypeWithNestedChats(type) && parentChatId > 0;
 				if (needToClearRootItem)
 				{
-					store.commit('clearByDialogId', { dialogId, type, unread, parentChatId: ParentChatScope.topLevel });
+					store.commit('clearByDialogId', { dialogId, type, parentChatId: ParentChatScope.topLevel });
 				}
 			},
 			/** @function recent/set */
@@ -249,6 +313,10 @@ export class RecentModel extends BuilderModel
 				for (const rawElement of payload)
 				{
 					const element = this.#formatFields(rawElement);
+					if (this.#isBehindHistoryBorder(store.state, element.dialogId, element.messageId))
+					{
+						continue;
+					}
 
 					const existingItem = store.state.collection[element.dialogId];
 					if (existingItem)
@@ -366,6 +434,45 @@ export class RecentModel extends BuilderModel
 			setHiddenStatus: (store: RecentStore, payload: { ids: string[], hidden: boolean }) => {
 				store.commit('setHiddenStatus', payload);
 			},
+			/** @function recent/setHistoryBorder */
+			setHistoryBorder: (store: RecentStore, payload: { dialogId: string | number, lastId: number }) => {
+				const { dialogId, lastId } = payload;
+				if (!isHistoryBorderKnown(lastId))
+				{
+					return;
+				}
+
+				store.commit('setHistoryBorder', { dialogId, lastId });
+			},
+			/** @function recent/revertHistoryBorder */
+			revertHistoryBorder: (
+				store: RecentStore,
+				payload: { dialogId: string | number, expectedLastId: number, lastId: ?number },
+			) => {
+				store.commit('revertHistoryBorder', payload);
+			},
+			/**
+			 * @function recent/clearHistory
+			 * A cleanup takes the row of the chat down unless the row names a message the cleanup kept:
+			 * one that arrived above the border, or one still being sent, which has no server id to hold
+			 * against the border and which the cleanup never touches. The border is remembered either
+			 * way, for the responses that were on their way when the cleanup happened.
+			 */
+			clearHistory: (store: RecentStore, payload: { dialogId: string | number, lastId: ?number }) => {
+				const { dialogId, lastId } = payload;
+				if (isHistoryBorderKnown(lastId))
+				{
+					store.commit('setHistoryBorder', { dialogId, lastId });
+				}
+
+				const existingItem = store.state.collection[dialogId];
+				if (!existingItem || isMessageAboveHistoryBorder(existingItem.messageId, lastId))
+				{
+					return;
+				}
+
+				store.commit('delete', { dialogId });
+			},
 			/** @function recent/delete */
 			delete: (store: RecentStore, payload: { dialogId: string | number }) => {
 				const { dialogId } = payload;
@@ -384,8 +491,8 @@ export class RecentModel extends BuilderModel
 	{
 		return {
 			setIndex: (state: RecentState, payload: SetPayload) => {
-				const { parentChatId, type, itemIds, unread } = payload;
-				const index = unread ? state.unreadIndex : state.recentIndex;
+				const { parentChatId, type, itemIds } = payload;
+				const index = state.recentIndex;
 
 				if (!index[parentChatId])
 				{
@@ -404,17 +511,14 @@ export class RecentModel extends BuilderModel
 				});
 			},
 			clearCollection: (state: RecentState, payload: ClearPayload) => {
-				const { parentChatId, type, unread } = payload;
-				const index = unread ? state.unreadIndex : state.recentIndex;
+				const { parentChatId, type } = payload;
 
-				delete index[parentChatId]?.[type];
+				delete state.recentIndex[parentChatId]?.[type];
 			},
 			clearByDialogId: (state: RecentState, payload: ClearPayload & { dialogId: string }) => {
-				const { parentChatId, type, dialogId, unread } = payload;
+				const { parentChatId, type, dialogId } = payload;
 
-				const index = unread ? state.unreadIndex : state.recentIndex;
-
-				index[parentChatId]?.[type]?.delete(dialogId);
+				state.recentIndex[parentChatId]?.[type]?.delete(dialogId);
 			},
 			add: (state: RecentState, payload: ImModelRecentItem[] | ImModelRecentItem) => {
 				if (!Type.isArray(payload) && Type.isPlainObject(payload))
@@ -467,7 +571,35 @@ export class RecentModel extends BuilderModel
 
 				delete state.collection[dialogId];
 			},
+			// A message below the border is gone from the server for good, so the border only grows and
+			// keeps filtering the responses that were on their way when the cleanup happened.
+			setHistoryBorder: (state: RecentState, payload: { dialogId: string | number, lastId: number }) => {
+				const { dialogId, lastId } = payload;
+
+				state.historyBorderCollection[dialogId] = Math.max(state.historyBorderCollection[dialogId] ?? 0, lastId);
+			},
+			revertHistoryBorder: (
+				state: RecentState,
+				payload: { dialogId: string | number, expectedLastId: number, lastId: ?number },
+			) => {
+				const { dialogId, expectedLastId, lastId } = payload;
+
+				revertHistoryBorder(state, dialogId, expectedLastId, lastId);
+			},
 		};
+	}
+
+	/**
+	 * A recent response formed before a cleanup names the message the cleanup removed, so writing it
+	 * back would return the cleared chat to the list with its old preview. A row that names no message
+	 * of its own - an invitation, a birthday placeholder, a draft - is not bound by the border.
+	 */
+	#isBehindHistoryBorder(state: RecentState, dialogId: string, messageId: number | string): boolean
+	{
+		const border = state.historyBorderCollection[dialogId];
+		const namesServerMessage = messageId > 0;
+
+		return isHistoryBorderKnown(border) && namesServerMessage && !isMessageAboveHistoryBorder(messageId, border);
 	}
 
 	#formatFields(rawFields: JsonObject): Partial<ImModelRecentItem>
@@ -514,22 +646,27 @@ export class RecentModel extends BuilderModel
 	#getAllCollections(state: RecentState, excludeTypes: RecentTypeItem[] = []): Set<string>[]
 	{
 		const result = [];
-		const trees = [state.recentIndex, state.unreadIndex];
 
-		trees.forEach((indexTree) => {
-			Object.values(indexTree).forEach((parentGroup) => {
-				Object.entries(parentGroup).forEach(([recentType, idSet]) => {
-					if (excludeTypes.includes(recentType))
-					{
-						return;
-					}
+		Object.values(state.recentIndex).forEach((parentGroup) => {
+			Object.entries(parentGroup).forEach(([recentType, idSet]) => {
+				if (excludeTypes.includes(recentType))
+				{
+					return;
+				}
 
-					result.push(idSet);
-				});
+				result.push(idSet);
 			});
 		});
 
 		return result;
+	}
+
+	// the top-level bucket also holds nested chats propagated by setCollection, so the real level lives in chats
+	#isRootChat(dialogId: string): boolean
+	{
+		const chat: ?ImModelChat = this.store.getters['chats/get'](dialogId);
+
+		return chat?.parentChatId === ParentChatScope.topLevel;
 	}
 
 	#getMessage(messageId: number | string): ImModelMessage
@@ -576,16 +713,23 @@ export class RecentModel extends BuilderModel
 		;
 	}
 
-	#compareByDate(a: ImModelRecentItem, b: ImModelRecentItem): number
+	// The sort date is read from the store, so it is taken once per row and not once per comparison.
+	#sortByDate(items: ImModelRecentItem[]): ImModelRecentItem[]
 	{
-		const dateA = RecentManager.getSortDate(a.dialogId);
-		const dateB = RecentManager.getSortDate(b.dialogId);
+		const sortDates: Map<string, ?Date> = new Map(
+			items.map((item: ImModelRecentItem) => [item.dialogId, RecentManager.getSortDate(item.dialogId)]),
+		);
 
-		if (dateA?.getTime() === dateB?.getTime())
-		{
-			return a.dialogId > b.dialogId ? 1 : -1;
-		}
+		return [...items].sort((a: ImModelRecentItem, b: ImModelRecentItem) => {
+			const dateA = sortDates.get(a.dialogId);
+			const dateB = sortDates.get(b.dialogId);
 
-		return dateB - dateA;
+			if (dateA?.getTime() === dateB?.getTime())
+			{
+				return a.dialogId > b.dialogId ? 1 : -1;
+			}
+
+			return dateB - dateA;
+		});
 	}
 }

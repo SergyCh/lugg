@@ -10,6 +10,7 @@ declare type OnboardingSlideConfig = {
 	image: string,
 	buttonText: string,
 	requiresPlanningService?: boolean,
+	requireGeoFeatures?: boolean,
 };
 
 declare type OnboardingSlideProps = OnboardingSlideConfig & {

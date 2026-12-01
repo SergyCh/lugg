@@ -16,4 +16,4 @@ $MESS["NOTIFY_POPUP_MAIL"] = "Сіздің email";
 $MESS["NOTIFY_POPUP_MAIL_ERR"] = "Электрондық поштаңызды енгізіңіз";
 $MESS["NOTIFY_POPUP_OK"] = "Мәлімдеу";
 $MESS["NOTIFY_POPUP_PASSW"] = "Құпиясөз";
-$MESS["NOTIFY_TITLE"] = "Тауардың түскені туралы мәлімдеме ";
+$MESS["NOTIFY_TITLE"] = "Тауардың түскені туралы хабарландыру ";

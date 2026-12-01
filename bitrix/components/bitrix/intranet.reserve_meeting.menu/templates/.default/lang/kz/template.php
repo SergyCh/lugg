@@ -1,6 +1,6 @@
 <?php
-$MESS["INTASK_C27T_CRAETE_TITLE"] = "Жаңа келіссөздер бөлмесін құру";
-$MESS["INTASK_C27T_CREATE"] = "Келіссөздер бөлмесін құру";
+$MESS["INTASK_C27T_CRAETE_TITLE"] = "Жаңа келіссөздер бөлмесін жасау";
+$MESS["INTASK_C27T_CREATE"] = "Келіссөздер бөлмесін жасау";
 $MESS["INTASK_C27T_EDIT"] = "Келіссөздер бөлмесін өзгерту";
 $MESS["INTASK_C27T_EDIT_TITLE"] = "Келіссөздер бөлмесінің параметрлерін өзгерту";
 $MESS["INTASK_C27T_GRAPH"] = "Күн тәртібі";

@@ -39,6 +39,10 @@ export function normalizeDocumentForStore(
 			? Number(doc.position)
 			: (Number.isFinite(Number(fallback.position)) ? Number(fallback.position) : 0),
 		hasChildren: Boolean(doc?.hasChildren ?? fallback.hasChildren ?? false),
+		// How many documents lie inside. The sidebar row itself only needs to know whether there are
+		// any, but the same node is drawn as a card in the block of nested documents, and the sole of
+		// a card says the number. Kept explicitly so a merge of a partial update does not drop it.
+		childCount: Number(doc?.childCount ?? fallback.childCount ?? 0) || 0,
 		isArchived: Boolean(doc?.isArchived ?? fallback.isArchived ?? false),
 	};
 }

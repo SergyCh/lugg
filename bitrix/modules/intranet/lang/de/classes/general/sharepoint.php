@@ -28,4 +28,4 @@ $MESS["SP_ERROR_MODULE_NOT_INSTALLED"] = "Das Modul ist nicht installiert.";
 $MESS["SP_ERROR_CLASS_NOT_EXISTS"] = "Die Handler-Klasse existiert nicht.";
 $MESS["SP_ERROR_MAX_ERRORS"] = "Die maximal zugelassene Anzahl der Fehler des Services ist überschritten.";
 $MESS["SP_ERROR_METHOD_NOT_EXISTS"] = "Der Client #CLASS# unterstützt nicht die Methode #METHOD#.";
-?>
+$MESS['SP_ERROR_SERVER_NOT_ALLOWED'] = 'Der SharePoint-Server ist nicht in der Liste der erlaubten Server enthalten.';

@@ -131,6 +131,15 @@ class SharingEventManager
 
 		$eventLink = (new Sharing\Link\Factory())->createEventLink($eventLinkParams);
 
+		try
+		{
+			(new Sharing\JoinLink\JoinLinkProvider())->ensureForBooking($eventLink);
+		}
+		catch (\Throwable)
+		{
+			// the guest join link is a fail-soft side effect of booking
+		}
+
 		$result->setData([
 			'eventLink' => $eventLink,
 			'event' => $this->event,
@@ -878,6 +887,11 @@ class SharingEventManager
 			'from' => $this->event->getStart()->toString(),
 			'to' => $this->event->getEnd()->toString(),
 			'name' => $this->event->getName(),
+			'fields' => [
+				'DATE_FROM' => $this->event->getStart()->toString(),
+				'TZ_FROM' => (string)$this->event->getStartTimeZone(),
+				'DT_SKIP_TIME' => $this->event->isFullDayEvent() ? 'Y' : 'N',
+			],
 			'isSharing' => true,
 		]);
 	}

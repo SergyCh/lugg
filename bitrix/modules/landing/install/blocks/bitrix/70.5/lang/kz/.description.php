@@ -1,5 +1,5 @@
 <?php
-$MESS["LANDING_BLOCK_WIDGET_70_5_NAME"] = "Үш батырмасы, тақырыпаты, мәтіні және кескіні бар блок";
+$MESS["LANDING_BLOCK_WIDGET_70_5_NAME"] = "Үш батырмасы, тақырыпаты, мәтіні және суреті бар блок";
 $MESS["LANDING_BLOCK_WIDGET_70_5_NODE_CARD"] = "Карточка";
 $MESS["LANDING_BLOCK_WIDGET_70_5_NODE_CARD_BUTTON"] = "Батырма";
 $MESS["LANDING_BLOCK_WIDGET_70_5_NODE_CARD_BUTTON_TEXT"] = "Батырма мәтіні";

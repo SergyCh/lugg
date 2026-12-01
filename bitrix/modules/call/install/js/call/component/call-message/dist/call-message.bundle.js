@@ -1,7 +1,7 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.Call = this.BX.Call || {};
-(function (exports, ui_vue3_directives_hint, main_core, im_v2_component_message_elements, im_v2_component_message_base, im_public, im_v2_const, im_v2_lib_dateFormatter, call_lib_callManager, call_lib_analytics) {
+(function (exports, main_core, ui_vue3, ui_vue3_directives_hint, im_public, im_v2_component_message_base, im_v2_component_message_elements, im_v2_const, im_v2_lib_dateFormatter, call_lib_analytics, call_lib_callManager) {
 	'use strict';
 
 	const MESSAGE_TYPE = {
@@ -12,9 +12,7 @@ this.BX.Call = this.BX.Call || {};
 		missed: 'MISSED',
 		cancelled: 'CANCELLED'
 	};
-
-	// @vue/component
-	const CallMessage = {
+	const CallMessage = ui_vue3.defineComponent({
 		name: 'CallMessage',
 		components: {
 			BaseMessage: im_v2_component_message_base.BaseMessage,
@@ -39,11 +37,9 @@ this.BX.Call = this.BX.Call || {};
 		},
 		data() {
 			return {
-				showHint: false
+				showHint: false,
+				hintTimeout: null
 			};
-		},
-		created() {
-			this.hintTimeout = null;
 		},
 		computed: {
 			message() {
@@ -79,9 +75,6 @@ this.BX.Call = this.BX.Call || {};
 			formattedDate() {
 				return im_v2_lib_dateFormatter.DateFormatter.formatByCode(this.message.date, im_v2_lib_dateFormatter.DateCode.shortTimeFormat);
 			},
-			currentCall() {
-				return call_lib_callManager.CallManager.getInstance().getCurrentCall();
-			},
 			hasActiveCurrentCall() {
 				return call_lib_callManager.CallManager.getInstance().hasActiveCurrentCall(this.dialogId);
 			},
@@ -96,6 +89,25 @@ this.BX.Call = this.BX.Call || {};
 			},
 			isConference() {
 				return this.dialog.type === im_v2_const.ChatType.videoconf;
+			},
+			isInteractive() {
+				return !this.hasActiveAnotherCall && this.hasActiveCallInDialog;
+			},
+			isBusy() {
+				return this.hasActiveAnotherCall;
+			},
+			isActionable() {
+				return this.isInteractive || this.isBusy;
+			},
+			accessibleName() {
+				if (this.isBusy) {
+					return this.messageText;
+				}
+				const action = this.hasActiveCurrentCall ? this.loc('CALL_MESSAGE_RETURN_TO_CALL_ARIA') : this.loc('CALL_MESSAGE_JOIN_CALL_ARIA');
+				return `${this.messageText}. ${action}`;
+			},
+			hintTargetId() {
+				return `bx-call-message-hint-${this.message.id}`;
 			},
 			hintContent() {
 				if (!this.showHint) {
@@ -117,28 +129,41 @@ this.BX.Call = this.BX.Call || {};
 				};
 			}
 		},
+		beforeUnmount() {
+			clearTimeout(this.hintTimeout ?? undefined);
+		},
 		methods: {
 			loc(phraseCode, replacements = {}) {
-				return main_core.Loc.getMessage(phraseCode, replacements);
+				return main_core.Loc.getMessage(phraseCode, replacements) ?? '';
 			},
 			onMessageClick() {
 				if (this.hasActiveAnotherCall) {
 					this.showHint = true;
-					clearTimeout(this.hintTimeout);
-					this.hintTimeout = setTimeout(() => this.showHint = false, 10000);
+					clearTimeout(this.hintTimeout ?? undefined);
+					this.hintTimeout = setTimeout(() => {
+						this.showHint = false;
+					}, 10000);
 					return;
 				}
 				if (!this.hasActiveCallInDialog) {
 					return;
 				}
-				this.componentParams.messageType === MESSAGE_TYPE.start ? call_lib_analytics.Analytics.getInstance().onStartCallMessageClick({
-					dialog: this.dialog
-				}) : call_lib_analytics.Analytics.getInstance().onFinishCallMessageClick({
-					dialog: this.dialog
-				});
-				this.isConference ? im_public.Messenger.openConference({
-					code: this.dialog.public.code
-				}) : im_public.Messenger.startVideoCall(this.dialogId);
+				if (this.componentParams.messageType === MESSAGE_TYPE.start) {
+					call_lib_analytics.Analytics.getInstance().onStartCallMessageClick({
+						dialog: this.dialog
+					});
+				} else {
+					call_lib_analytics.Analytics.getInstance().onFinishCallMessageClick({
+						dialog: this.dialog
+					});
+				}
+				if (this.isConference) {
+					void im_public.Messenger.openConference({
+						code: this.dialog.public.code
+					});
+				} else {
+					void im_public.Messenger.startVideoCall(this.dialogId);
+				}
 			}
 		},
 		template: `
@@ -153,7 +178,29 @@ this.BX.Call = this.BX.Call || {};
 			<div class="bx-call-message__container">
 				<div class="bx-call-message__content-wrapper">
 					<MessageHeader :withTitle="withTitle" :item="item" />
-					<div :key="showHint" class="bx-call-message__content" v-hint="hintContent" @click="onMessageClick">
+					<button
+						v-if="isActionable"
+						type="button"
+						class="bx-call-message__button"
+						:aria-label="accessibleName"
+						:aria-disabled="isBusy ? 'true' : null"
+						:aria-describedby="isBusy ? hintTargetId : null"
+						@click="onMessageClick"
+					>
+						<span :key="showHint" v-hint="hintContent" class="bx-call-message__content">
+							<span :class="messageIconClasses"></span>
+							<span class="bx-call-message__text-container">
+								<span class="bx-call-message__text">{{ messageText }}</span>
+								<span class="bx-im-message-status__date bx-call-message__date">
+									{{ formattedDate }}
+								</span>
+							</span>
+						</span>
+						<span v-if="isBusy" :id="hintTargetId" class="bx-call-message__sr-only">
+							{{ loc('CALL_MESSAGE_HAS_ACTIVE_CALL_HINT') }}
+						</span>
+					</button>
+					<div v-else class="bx-call-message__content">
 						<div :class="messageIconClasses"></div>
 						<div class="bx-call-message__text-container">
 							<div class="bx-call-message__text">{{ messageText }}</div>
@@ -166,9 +213,9 @@ this.BX.Call = this.BX.Call || {};
 			</div>
 		</BaseMessage>
 	`
-	};
+	});
 
 	exports.CallMessage = CallMessage;
 
-})(this.BX.Call.Component = this.BX.Call.Component || {}, BX.Vue3.Directives, BX, BX.Messenger.v2.Component.Message, BX.Messenger.v2.Component.Message, BX.Messenger.v2.Lib, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Call.Lib, BX.Call.Lib);
+})(this.BX.Call.Component = this.BX.Call.Component || {}, BX, BX.Vue3, BX.Vue3.Directives, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Message, BX.Messenger.v2.Component.Message, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Call.Lib, BX.Call.Lib);
 //# sourceMappingURL=call-message.bundle.js.map

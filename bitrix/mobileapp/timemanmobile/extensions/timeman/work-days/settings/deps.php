@@ -18,6 +18,7 @@ return [
 		'ui-system/popups/aha-moment',
 		'utils/test',
 		'utils/validation',
+		'timeman:work-days/analytics',
 	],
 	'bundle' => [
 		'./src/api',

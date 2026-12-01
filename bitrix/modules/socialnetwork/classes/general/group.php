@@ -2,15 +2,23 @@
 
 IncludeModuleLangFile(__FILE__);
 
+use Bitrix\Main\Application;
 use Bitrix\Main\Config\Option;
+use Bitrix\Main\DB\TransactionException;
 use Bitrix\Main\Context;
 use Bitrix\Main\Loader;
 use Bitrix\Main\ModuleManager;
+use Bitrix\Main\ORM\Fields\Validators\LengthValidator;
 use Bitrix\Main\Text\Emoji;
 use Bitrix\Socialnetwork\FeatureTable;
 use Bitrix\Socialnetwork\Helper\Workgroup;
+use Bitrix\Socialnetwork\Helper\ScrumProjectLimit;
+use Bitrix\Socialnetwork\Helper\ScrumProjectLimitException;
 use Bitrix\Socialnetwork\Helper\Path;
+use Bitrix\Socialnetwork\V2\Internal\Cache\DeferredCacheFeature;
+use Bitrix\Socialnetwork\V2\Internal\Cache\DeferredTagCleaner;
 use Bitrix\Socialnetwork\Internals\Registry\GroupRegistry;
+use Bitrix\Socialnetwork\WorkgroupTable;
 use Bitrix\Socialnetwork\Item\Workgroup\AvatarType;
 use Bitrix\Socialnetwork\Item\Workgroup\Type;
 use Bitrix\Socialnetwork\UserToGroupTable;
@@ -22,6 +30,7 @@ use Bitrix\Socialnetwork\Internals\EventService;
 class CAllSocNetGroup
 {
 	protected static $staticCache = array();
+	private static array $persistedTypeFieldsCache = [];
 
 	/***************************************/
 	/********  DATA MODIFICATION  **********/
@@ -210,8 +219,8 @@ class CAllSocNetGroup
 		}
 
 		$canSetEmptyAvatarType =
-			($arFields['TYPE'] ?? null) === Type::Collab->value
-			&& $avatarType === AvatarType::None->value
+			$avatarType === AvatarType::None->value
+			&& static::isCollabByFields($arFields, (int)$ID)
 		;
 
 		if ($canSetEmptyAvatarType)
@@ -231,8 +240,10 @@ class CAllSocNetGroup
 
 		if (isset($arFields['NAME']))
 		{
-			$isCollab = $arFields['TYPE'] === Bitrix\Socialnetwork\Item\Workgroup\Type::Collab->value;
-			$isCheckNameNeeded = $isCollab || (Option::get('socialnetwork', 'check_group_name_enable', 'Y') === 'Y');
+			$isCheckNameNeeded =
+				Option::get('socialnetwork', 'check_group_name_enable', 'Y') === 'Y'
+				|| static::isCollabByFields($arFields, (int)$ID)
+			;
 
 			if ($isCheckNameNeeded)
 			{
@@ -270,6 +281,22 @@ class CAllSocNetGroup
 		if (!is_string($arFields['KEYWORDS'] ?? ''))
 		{
 			unset($arFields['KEYWORDS']);
+		}
+		elseif (isset($arFields['KEYWORDS']))
+		{
+			$arFields['KEYWORDS'] = Emoji::encode($arFields['KEYWORDS']);
+			$validationResult = (new LengthValidator(null, WorkgroupTable::KEYWORDS_MAX_LENGTH))->validate(
+				$arFields['KEYWORDS'],
+				[],
+				[],
+				WorkgroupTable::getEntity()->getField('KEYWORDS'),
+			);
+			if ($validationResult !== true)
+			{
+				$APPLICATION->ThrowException($validationResult);
+
+				return false;
+			}
 		}
 
 		return true;
@@ -444,6 +471,7 @@ class CAllSocNetGroup
 
 			unset($sonetGroupCache[$ID]);
 			self::setStaticCache($sonetGroupCache);
+			self::clearPersistedTypeFieldsCache($ID);
 			GroupRegistry::getInstance()->invalidate($ID);
 			FeatureTable::cleanCache();
 		}
@@ -461,13 +489,23 @@ class CAllSocNetGroup
 		{
 			unset($sonetGroupCache[$ID]);
 			self::setStaticCache($sonetGroupCache);
+			self::clearPersistedTypeFieldsCache($ID);
 
 			if(defined("BX_COMP_MANAGED_CACHE"))
 			{
 				$CACHE_MANAGER->ClearByTag("sonet_user2group_G".$ID);
-				$CACHE_MANAGER->ClearByTag("sonet_user2group");
 				$CACHE_MANAGER->ClearByTag("sonet_group_".$ID);
-				$CACHE_MANAGER->ClearByTag("sonet_group");
+
+				if (DeferredCacheFeature::isOn())
+				{
+					DeferredTagCleaner::getInstance()->clearByTag('sonet_user2group');
+					DeferredTagCleaner::getInstance()->clearByTag('sonet_group');
+				}
+				else
+				{
+					$CACHE_MANAGER->ClearByTag("sonet_user2group");
+					$CACHE_MANAGER->ClearByTag("sonet_group");
+				}
 			}
 		}
 
@@ -726,6 +764,10 @@ class CAllSocNetGroup
 				{
 					$result['GOAL'] = Emoji::decode($result['GOAL']);
 				}
+				if (!empty($result['KEYWORDS']))
+				{
+					$result['KEYWORDS'] = Emoji::decode($result['KEYWORDS']);
+				}
 
 				$result['NAME_FORMATTED'] = $result['NAME'];
 
@@ -876,7 +918,7 @@ class CAllSocNetGroup
 	/***************************************/
 	/************  ACTIONS  ****************/
 	/***************************************/
-	public static function createGroup($ownerID, $arFields, $bAutoSubscribe = true)
+	public static function createGroup($ownerID, $arFields, $bAutoSubscribe = true, ?array $tagNames = null)
 	{
 		global $APPLICATION, $DB;
 
@@ -895,7 +937,7 @@ class CAllSocNetGroup
 
 		if (!empty($arFields['SCRUM_MASTER_ID']) && CModule::includeModule("tasks"))
 		{
-			$isScrumLimitExceeded = ScrumLimit::isLimitExceeded() || !ScrumLimit::isFeatureEnabled();
+			$isScrumLimitExceeded = !ScrumLimit::isFeatureEnabled();
 			if (ScrumLimit::canTurnOnTrial())
 			{
 				$isScrumLimitExceeded = false;
@@ -931,116 +973,206 @@ class CAllSocNetGroup
 			}
 		}
 
-		$DB->StartTransaction();
-
-		if (!isset($arFields["DATE_CREATE"]))
+		$connection = $DB->getConnection();
+		$limit = new ScrumProjectLimit($connection);
+		$inputFields = $arFields;
+		$equalityFields = \Bitrix\Socialnetwork\Util::getEqualityFields($inputFields);
+		$protected = static::hasCountedScrumMaster($inputFields, $equalityFields) && $limit->isProtectionRequired();
+		$pool = Application::getInstance()->getConnectionPool();
+		$transactionStarted = false;
+		if ($protected)
 		{
-			$arFields["=DATE_CREATE"] = CDatabase::currentTimeFunction();
+			$pool->useMasterOnly(true);
 		}
-
-		if (!isset($arFields["DATE_UPDATE"]))
+		try
 		{
-			$arFields["=DATE_UPDATE"] = CDatabase::currentTimeFunction();
-		}
-
-		if (!isset($arFields["DATE_ACTIVITY"]))
-		{
-			$arFields["=DATE_ACTIVITY"] = CDatabase::currentTimeFunction();
-		}
-
-		if (!isset($arFields['TYPE']))
-		{
-			$arFields['TYPE'] = static::getTypeByFields($arFields);
-		}
-
-		$arFields["ACTIVE"] = "Y";
-		$arFields["OWNER_ID"] = $ownerID;
-
-		if (!is_set($arFields, "SPAM_PERMS") || $arFields["SPAM_PERMS"] == '')
-		{
-			$arFields["SPAM_PERMS"] = SONET_ROLES_OWNER;
-		}
-
-		$groupID = CSocNetGroup::add($arFields);
-
-		if (
-			!$groupID
-			|| $groupID <= 0
-		)
-		{
-			$errorMessage = $errorID = "";
-			if ($e = $APPLICATION->getException())
+			$DB->StartTransaction();
+			$transactionStarted = true;
+			if ($protected)
 			{
-				$errorMessage = $e->GetString();
-				$errorID = $e->GetID();
-
-				if (
-					$errorID == ''
-					&& isset($e->messages)
-					&& is_array($e->messages)
-					&& is_array($e->messages[0])
-					&& array_key_exists("id", $e->messages[0])
-				)
+				try
 				{
-					$errorID = $e->messages[0]["id"];
+					$limit->lock();
+				}
+				catch (ScrumProjectLimitException $exception)
+				{
+					$APPLICATION->ThrowException($exception->getMessage(), $exception->getErrorCode());
+					$transactionStarted = false;
+					$DB->Rollback();
+
+					return false;
+				}
+				if ((ScrumLimit::isLimitExceeded() || !ScrumLimit::isFeatureEnabled()) && !ScrumLimit::canTurnOnTrial())
+				{
+					$APPLICATION->ThrowException('Scrum limit exceeded');
+					$transactionStarted = false;
+					$DB->Rollback();
+
+					return false;
 				}
 			}
 
-			if ($errorMessage == '')
+			if (!isset($arFields["DATE_CREATE"]))
 			{
-				$errorMessage = GetMessage("SONET_UR_ERROR_CREATE_GROUP").". ";
+				$arFields["=DATE_CREATE"] = CDatabase::currentTimeFunction();
 			}
 
-			if ($errorID == '')
+			if (!isset($arFields["DATE_UPDATE"]))
 			{
-				$errorID = "ERROR_CREATE_GROUP";
+				$arFields["=DATE_UPDATE"] = CDatabase::currentTimeFunction();
 			}
 
-			$APPLICATION->ThrowException($errorMessage, $errorID);
-			$DB->Rollback();
+			if (!isset($arFields["DATE_ACTIVITY"]))
+			{
+				$arFields["=DATE_ACTIVITY"] = CDatabase::currentTimeFunction();
+			}
 
-			return false;
+			if (!isset($arFields['TYPE']))
+			{
+				$arFields['TYPE'] = static::getTypeByFields($arFields);
+			}
+
+			$arFields["ACTIVE"] = "Y";
+			$arFields["OWNER_ID"] = $ownerID;
+
+			if (!is_set($arFields, "SPAM_PERMS") || $arFields["SPAM_PERMS"] == '')
+			{
+				$arFields["SPAM_PERMS"] = SONET_ROLES_OWNER;
+			}
+
+			$groupID = CSocNetGroup::add($arFields, $tagNames);
+
+			if (
+				!$groupID
+				|| $groupID <= 0
+			)
+			{
+				$errorMessage = $errorID = "";
+				if ($e = $APPLICATION->getException())
+				{
+					$errorMessage = $e->GetString();
+					$errorID = $e->GetID();
+
+					if (
+						$errorID == ''
+						&& isset($e->messages)
+						&& is_array($e->messages)
+						&& is_array($e->messages[0])
+						&& array_key_exists("id", $e->messages[0])
+					)
+					{
+						$errorID = $e->messages[0]["id"];
+					}
+				}
+
+				if ($errorMessage == '')
+				{
+					$errorMessage = GetMessage("SONET_UR_ERROR_CREATE_GROUP").". ";
+				}
+
+				if ($errorID == '')
+				{
+					$errorID = "ERROR_CREATE_GROUP";
+				}
+
+				if ($errorID === ScrumProjectLimitException::LIMIT_EXCEEDED)
+				{
+					$APPLICATION->ThrowException($errorMessage);
+				}
+				else
+				{
+					$APPLICATION->ThrowException($errorMessage, $errorID);
+				}
+				$transactionStarted = false;
+				$DB->Rollback();
+
+				return false;
+			}
+
+			$arFields1 = array(
+				"USER_ID" => $ownerID,
+				"GROUP_ID" => $groupID,
+				"ROLE" => SONET_ROLES_OWNER,
+				"=DATE_CREATE" => $DB->CurrentTimeFunction(),
+				"=DATE_UPDATE" => $DB->CurrentTimeFunction(),
+				"INITIATED_BY_TYPE" => SONET_INITIATED_BY_USER,
+				"INITIATED_BY_USER_ID" => $ownerID,
+				"MESSAGE" => false
+			);
+
+			if (!CSocNetUserToGroup::Add($arFields1))
+			{
+				$errorMessage = "";
+				if ($e = $APPLICATION->GetException())
+				{
+					$errorMessage = $e->GetString();
+				}
+
+				if ($errorMessage == '')
+				{
+					$errorMessage = GetMessage("SONET_UR_ERROR_CREATE_U_GROUP").". ";
+				}
+
+				$APPLICATION->ThrowException($errorMessage, "ERROR_CREATE_GROUP");
+				$transactionStarted = false;
+				$DB->Rollback();
+				return false;
+			}
+
+			if ($bAutoSubscribe)
+			{
+				CSocNetLogEvents::AutoSubscribe($ownerID, SONET_ENTITY_GROUP, $groupID);
+			}
+
+			CSocNetSubscription::Set($ownerID, "SG".$groupID, "Y");
+
+			$transactionStarted = false;
+			$DB->Commit();
+
+			return $groupID;
 		}
-
-		$arFields1 = array(
-			"USER_ID" => $ownerID,
-			"GROUP_ID" => $groupID,
-			"ROLE" => SONET_ROLES_OWNER,
-			"=DATE_CREATE" => $DB->CurrentTimeFunction(),
-			"=DATE_UPDATE" => $DB->CurrentTimeFunction(),
-			"INITIATED_BY_TYPE" => SONET_INITIATED_BY_USER,
-			"INITIATED_BY_USER_ID" => $ownerID,
-			"MESSAGE" => false
-		);
-
-		if (!CSocNetUserToGroup::Add($arFields1))
+		catch (\Throwable $exception)
 		{
-			$errorMessage = "";
-			if ($e = $APPLICATION->GetException())
+			if ($transactionStarted)
 			{
-				$errorMessage = $e->GetString();
+				$transactionStarted = false;
+				try
+				{
+					$connection->rollbackTransaction();
+				}
+				catch (TransactionException)
+				{
+				}
 			}
 
-			if ($errorMessage == '')
-			{
-				$errorMessage = GetMessage("SONET_UR_ERROR_CREATE_U_GROUP").". ";
-			}
-
-			$APPLICATION->ThrowException($errorMessage, "ERROR_CREATE_GROUP");
-			$DB->Rollback();
-			return false;
+			throw $exception;
 		}
-
-		if ($bAutoSubscribe)
+		finally
 		{
-			CSocNetLogEvents::AutoSubscribe($ownerID, SONET_ENTITY_GROUP, $groupID);
+			if ($protected)
+			{
+				$pool->useMasterOnly(false);
+			}
+		}
+	}
+
+	protected static function hasCountedScrumMaster(array $fields, array $equalityFields): bool
+	{
+		foreach (array_keys($equalityFields) as $name)
+		{
+			if (preg_match('#^\s*(?:SCRUM_MASTER_ID|`SCRUM_MASTER_ID`|"SCRUM_MASTER_ID")(?:\s|/\*|$)#i', $name))
+			{
+				return true;
+			}
 		}
 
-		CSocNetSubscription::Set($ownerID, "SG".$groupID, "Y");
+		// PrepareInsert/Update prefer a set literal, including false (SQL NULL), over the tilde RHS.
+		if (isset($fields['SCRUM_MASTER_ID']))
+		{
+			return $fields['SCRUM_MASTER_ID'] !== false;
+		}
 
-		$DB->Commit();
-
-		return $groupID;
+		return array_key_exists('~SCRUM_MASTER_ID', $fields);
 	}
 
 	/***************************************/
@@ -1585,6 +1717,55 @@ class CAllSocNetGroup
 				$bAutoSubscribe,
 			);
 		}
+	}
+
+	protected static function getPersistedType(int $groupId): ?string
+	{
+		return static::getPersistedTypeFields($groupId)['TYPE'] ?? null;
+	}
+
+	// A row may hold no type at all, and then only the legacy markers tell a scrum from a project.
+	// One write path asks for the row up to three times, and this cache serves the repeats: it starts
+	// from a fresh read and is dropped again once the row is written, so no value outlives the call
+	// that read it - a conversion made meanwhile must never be answered from here
+	protected static function refreshPersistedTypeFields(int $groupId): array
+	{
+		static::clearPersistedTypeFieldsCache($groupId);
+
+		return static::getPersistedTypeFields($groupId);
+	}
+
+	protected static function getPersistedTypeFields(int $groupId): array
+	{
+		if (array_key_exists($groupId, self::$persistedTypeFieldsCache))
+		{
+			return self::$persistedTypeFieldsCache[$groupId];
+		}
+
+		$groupFields = WorkgroupTable::getList([
+			'select' => ['TYPE', 'PROJECT', 'SCRUM_MASTER_ID'],
+			'filter' => ['=ID' => $groupId],
+			'limit' => 1,
+		])->fetch();
+
+		self::$persistedTypeFieldsCache[$groupId] = is_array($groupFields) ? $groupFields : [];
+
+		return self::$persistedTypeFieldsCache[$groupId];
+	}
+
+	protected static function clearPersistedTypeFieldsCache(int $groupId): void
+	{
+		unset(self::$persistedTypeFieldsCache[$groupId]);
+	}
+
+	private static function isCollabByFields(array $fields, int $groupId): bool
+	{
+		if (isset($fields['TYPE']))
+		{
+			return $fields['TYPE'] === Type::Collab->value;
+		}
+
+		return $groupId > 0 && static::getPersistedType($groupId) === Type::Collab->value;
 	}
 
 	private static function getTypeByFields(array $fields): Type

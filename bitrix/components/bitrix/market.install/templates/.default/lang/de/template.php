@@ -3,6 +3,7 @@ $MESS["MARKET_INSTALL_APP_AUTHOR"] = "Entwickler:";
 $MESS["MARKET_INSTALL_APP_VERSION"] = "Version";
 $MESS["MARKET_INSTALL_BTN_CANCEL"] = "Abbrechen";
 $MESS["MARKET_INSTALL_BTN_INSTALL"] = "Installieren";
+$MESS['MARKET_INSTALL_CREATE_SYSTEM_USER'] = 'Systemnutzer erstellen';
 $MESS["MARKET_INSTALL_ERROR"] = "Fehler! Die Anwendung war nicht deinstalliert.";
 $MESS["MARKET_INSTALL_EULA_TEXT"] = "Ich habe das <a href=\"#LINK#\" target=\"_blank\">License Agreement</a> gelesen und akzeptiere dieses.";
 $MESS["MARKET_INSTALL_HTTPS_WARNING"] = "<b>Achtung!</b> HTTPS-Protokoll ist erforderlich für die ordnungsgemäße Funktionsweise der Marketplace Apps.";

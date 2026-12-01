@@ -1,0 +1,27 @@
+<?php
+$MESS["BP_CRM_AUTOMATED_SOLUTION_FCT_DESCR_DESCR"] = "Déclenché après la modification d'un champ de la solution automatisée.";
+$MESS["BP_CRM_AUTOMATED_SOLUTION_FCT_DESCR_NAME"] = "Champ de la solution automatisée modifié";
+$MESS["BP_CRM_AUTOMATED_SOLUTION_FCT_DESCR_NAME_MSGVER_1"] = "Solution automatisée modifiée";
+$MESS["BP_CRM_COMPANY_FCT_DESCR_DESCR"] = "Déclenché après la modification d'un champ de l'entreprise.";
+$MESS["BP_CRM_COMPANY_FCT_DESCR_NAME"] = "Champ de l'entreprise modifié";
+$MESS["BP_CRM_COMPANY_FCT_DESCR_NAME_MSGVER_1"] = "Entreprise modifiée";
+$MESS["BP_CRM_CONTACT_FCT_DESCR_DESCR"] = "Déclenché après la modification d'un champ du contact.";
+$MESS["BP_CRM_CONTACT_FCT_DESCR_NAME"] = "Champ du contact modifié";
+$MESS["BP_CRM_CONTACT_FCT_DESCR_NAME_MSGVER_1"] = "Contact modifié";
+$MESS["BP_CRM_DEAL_FCT_DESCR_DESCR"] = "Déclenché après la modification d'un champ de la transaction.";
+$MESS["BP_CRM_DEAL_FCT_DESCR_NAME"] = "Champ de la transaction modifié";
+$MESS["BP_CRM_DEAL_FCT_DESCR_NAME_MSGVER_1"] = "Transaction modifiée";
+$MESS["BP_CRM_DYNAMIC_FCT_DESCR_DESCR"] = "Déclenché après la modification d'un champ du processus intelligent.";
+$MESS["BP_CRM_DYNAMIC_FCT_DESCR_NAME"] = "Champ du processus intelligent modifié";
+$MESS["BP_CRM_DYNAMIC_FCT_DESCR_NAME_MSGVER_1"] = "Processus intelligent modifié";
+$MESS["BP_CRM_LEAD_FCT_DESCR_DESCR"] = "Déclenché après la modification d'un champ du prospect.";
+$MESS["BP_CRM_LEAD_FCT_DESCR_NAME"] = "Champ du prospect modifié";
+$MESS["BP_CRM_LEAD_FCT_DESCR_NAME_MSGVER_1"] = "Prospect modifié";
+$MESS["BP_CRM_ORDER_FCT_DESCR_NAME"] = "Champ de la commande modifié";
+$MESS["BP_CRM_ORDER_FCT_DESCR_NAME_MSGVER_1"] = "Commande modifiée";
+$MESS["BP_CRM_QUOTE_FCT_DESCR_DESCR"] = "Déclenché après la modification d'un champ du devis.";
+$MESS["BP_CRM_QUOTE_FCT_DESCR_NAME"] = "Champ du devis modifié";
+$MESS["BP_CRM_QUOTE_FCT_DESCR_NAME_MSGVER_1"] = "Devis modifié";
+$MESS["BP_CRM_SMART_INVOICE_FCT_DESCR_DESCR"] = "Déclenché après la modification d'un champ de la facture.";
+$MESS["BP_CRM_SMART_INVOICE_FCT_DESCR_NAME"] = "Champ de la facture modifié";
+$MESS["BP_CRM_SMART_INVOICE_FCT_DESCR_NAME_MSGVER_1"] = "Facture modifiée";

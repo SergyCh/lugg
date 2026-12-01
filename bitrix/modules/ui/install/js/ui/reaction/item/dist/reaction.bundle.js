@@ -53,7 +53,17 @@ this.BX.UI.Reaction = this.BX.UI.Reaction || {};
 		questionMark: 'questionMark',
 		exclamationMark: 'exclamationMark',
 		lightBulb: 'lightBulb',
-		bomb: 'bomb'
+		bomb: 'bomb',
+		saluteFace: 'saluteFace',
+		sunny: 'sunny',
+		newMoonFace: 'newMoonFace',
+		brokenHeart: 'brokenHeart',
+		nailPolish: 'nailPolish',
+		meltingFace: 'meltingFace',
+		plusOne: 'plusOne',
+		smilingFaceWithTear: 'smilingFaceWithTear',
+		wiltedFlower: 'wiltedFlower',
+		smilingFaceWithHalo: 'smilingFaceWithHalo'
 	});
 
 	const e1 = '/bitrix/js/ui/reaction/item/animations/emoji_01.json';
@@ -104,6 +114,16 @@ this.BX.UI.Reaction = this.BX.UI.Reaction || {};
 	const e46 = '/bitrix/js/ui/reaction/item/animations/emoji_46.json';
 	const e47 = '/bitrix/js/ui/reaction/item/animations/emoji_47.json';
 	const e48 = '/bitrix/js/ui/reaction/item/animations/emoji_48.json';
+	const e49 = '/bitrix/js/ui/reaction/item/animations/saluting-face.json';
+	const e50 = '/bitrix/js/ui/reaction/item/animations/sunny.json';
+	const e54 = '/bitrix/js/ui/reaction/item/animations/new-moon-face.json';
+	const e55 = '/bitrix/js/ui/reaction/item/animations/broken-heart.json';
+	const e56 = '/bitrix/js/ui/reaction/item/animations/nail-polish.json';
+	const e57 = '/bitrix/js/ui/reaction/item/animations/melting-face.json';
+	const e58 = '/bitrix/js/ui/reaction/item/animations/plus-one.json';
+	const e59 = '/bitrix/js/ui/reaction/item/animations/smiling-face-with-tear.json';
+	const e60 = '/bitrix/js/ui/reaction/item/animations/wilted-flower.json';
+	const e61 = '/bitrix/js/ui/reaction/item/animations/smiling-face-with-halo.json';
 	const LottieAnimation = {
 		[ReactionName.like]: e28,
 		[ReactionName.faceWithTearsOfJoy]: e5,
@@ -152,7 +172,17 @@ this.BX.UI.Reaction = this.BX.UI.Reaction || {};
 		[ReactionName.whiteHeavyCheckMark]: e45,
 		[ReactionName.sleepingSymbol]: e46,
 		[ReactionName.hundredPoints]: e47,
-		[ReactionName.handshake]: e48
+		[ReactionName.handshake]: e48,
+		[ReactionName.saluteFace]: e49,
+		[ReactionName.sunny]: e50,
+		[ReactionName.newMoonFace]: e54,
+		[ReactionName.brokenHeart]: e55,
+		[ReactionName.nailPolish]: e56,
+		[ReactionName.meltingFace]: e57,
+		[ReactionName.plusOne]: e58,
+		[ReactionName.smilingFaceWithTear]: e59,
+		[ReactionName.wiltedFlower]: e60,
+		[ReactionName.smilingFaceWithHalo]: e61
 	};
 
 	const ReactionTitle = {
@@ -189,7 +219,7 @@ this.BX.UI.Reaction = this.BX.UI.Reaction || {};
 		[ReactionName.pleadingFace]: main_core.Loc.getMessage('UI_REACTIONS_BEG'),
 		[ReactionName.relievedFace]: main_core.Loc.getMessage('UI_REACTIONS_ZEN'),
 		[ReactionName.foldedHands]: main_core.Loc.getMessage('UI_REACTIONS_THANKS'),
-		[ReactionName.okHand]: main_core.Loc.getMessage('UI_REACTIONS_ОК'),
+		[ReactionName.okHand]: main_core.Loc.getMessage('UI_REACTIONS_OK'),
 		[ReactionName.signHorns]: main_core.Loc.getMessage('UI_REACTIONS_ROCK'),
 		[ReactionName.loveYouGesture]: main_core.Loc.getMessage('UI_REACTIONS_ALL_COOL'),
 		[ReactionName.clownFace]: main_core.Loc.getMessage('UI_REACTIONS_CLOWN'),
@@ -203,7 +233,17 @@ this.BX.UI.Reaction = this.BX.UI.Reaction || {};
 		[ReactionName.whiteHeavyCheckMark]: main_core.Loc.getMessage('UI_REACTIONS_CHECK_MARK'),
 		[ReactionName.eyes]: main_core.Loc.getMessage('UI_REACTIONS_EYES'),
 		[ReactionName.handshake]: main_core.Loc.getMessage('UI_REACTIONS_HANDSHAKE'),
-		[ReactionName.hundredPoints]: main_core.Loc.getMessage('UI_REACTIONS_HUNDRED_POINTS')
+		[ReactionName.hundredPoints]: main_core.Loc.getMessage('UI_REACTIONS_HUNDRED_POINTS'),
+		[ReactionName.saluteFace]: main_core.Loc.getMessage('UI_REACTIONS_SALUTE'),
+		[ReactionName.sunny]: main_core.Loc.getMessage('UI_REACTIONS_SUNNY'),
+		[ReactionName.newMoonFace]: main_core.Loc.getMessage('UI_REACTIONS_NEW_MOON_FACE'),
+		[ReactionName.brokenHeart]: main_core.Loc.getMessage('UI_REACTIONS_BROKEN_HEART'),
+		[ReactionName.nailPolish]: main_core.Loc.getMessage('UI_REACTIONS_NAIL_POLISH'),
+		[ReactionName.meltingFace]: main_core.Loc.getMessage('UI_REACTIONS_MELTING_FACE'),
+		[ReactionName.plusOne]: main_core.Loc.getMessage('UI_REACTIONS_PLUS_ONE'),
+		[ReactionName.smilingFaceWithTear]: main_core.Loc.getMessage('UI_REACTIONS_SMILING_FACE_WITH_TEAR'),
+		[ReactionName.wiltedFlower]: main_core.Loc.getMessage('UI_REACTIONS_WILTED_FLOWER'),
+		[ReactionName.smilingFaceWithHalo]: main_core.Loc.getMessage('UI_REACTIONS_SMILING_FACE_WITH_HALO')
 	};
 
 	const ReactionEvent = Object.freeze({
@@ -213,6 +253,7 @@ this.BX.UI.Reaction = this.BX.UI.Reaction || {};
 		static #LottieInstance = null;
 		#name;
 		#size;
+		#useAlternativeImage;
 		#animate;
 		#infiniteAnimate;
 		#id;
@@ -226,6 +267,7 @@ this.BX.UI.Reaction = this.BX.UI.Reaction || {};
 			this.setEventNamespace('UI.Reaction.Item');
 			this.#name = options.name;
 			this.#size = main_core.Type.isNumber(options.size) ? options.size : null;
+			this.#useAlternativeImage = options.useAlternativeImage === true;
 			this.#animate = options.animation?.animate === true;
 			this.#infiniteAnimate = options.animation?.infinite === true;
 			this.#id = `${this.#name}_${Math.round(Math.random() * 1_000_000_000)}`;
@@ -268,6 +310,9 @@ this.BX.UI.Reaction = this.BX.UI.Reaction || {};
 		#renderStatic() {
 			if (!this.#staticReaction) {
 				const reaction = main_core.Tag.render`<span class="ui-reaction__inner --${this.#name}"></span>`;
+				if (this.#useAlternativeImage) {
+					main_core.Dom.addClass(reaction, '--alternative');
+				}
 				main_core.Dom.style(reaction, 'color-scheme', 'only light');
 				this.#staticReaction = reaction;
 			}
@@ -388,6 +433,11 @@ this.BX.UI.Reaction = this.BX.UI.Reaction || {};
 				required: false,
 				default: 16
 			},
+			useAlternativeImage: {
+				type: Boolean,
+				required: false,
+				default: false
+			},
 			animate: {
 				type: Boolean,
 				required: false,
@@ -423,6 +473,7 @@ this.BX.UI.Reaction = this.BX.UI.Reaction || {};
 			this.reaction = ui_vue3.markRaw(new Reaction$1({
 				name: this.name,
 				size: this.size,
+				useAlternativeImage: this.useAlternativeImage,
 				animation: {
 					animate: this.animate,
 					infinite: this.infiniteAnimate

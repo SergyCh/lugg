@@ -108,6 +108,11 @@
 	background-color: #DDDDDD;
 }
 
+#check-in-map .maplibregl-canvas:focus-visible {
+	outline: 2px solid var(--ci-blue);
+	outline-offset: -2px;
+}
+
 /* The map stands on the stand-in centre it was built with (check-in-map.js init): the engine keeps
    loading and answering commands underneath, but nothing it draws is shown until the camera reaches
    real coordinates. Only the drawn content is hidden - the container keeps its background, which is
@@ -1101,6 +1106,13 @@
    how full the day was, and it comes back. */
 .ci-zoom-collapsed .ci-avatar--active .ci-avatar-badge {
 	display: flex;
+}
+
+/* The "you are here" avatar of an open day is not selected, so the two rules above miss it, yet its route
+   is drawn beside it all the same. The host marks such a count (marker data `countCollapsedOnly`) and it
+   waits for the collapse like the held-back disc does. */
+#check-in-map:not(.ci-zoom-collapsed) .ci-avatar-marker--count-collapsed-only .ci-avatar-badge {
+	display: none;
 }
 
 /* How many check-ins this employee has for the day, worn by whichever marker the day is left standing on:

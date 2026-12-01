@@ -46,6 +46,8 @@ class ThemePicker
 
 	public const DEFAULT_THEME_ID = 'light:vibecode';
 
+	private const CUSTOM_THEME_ID_PREFIX = 'custom_';
+
 	private static $instance = null;
 	private static $config = null;
 
@@ -173,6 +175,101 @@ class ThemePicker
 	public static function isAvailable()
 	{
 		return !Loader::includeModule("bitrix24") || \Bitrix\Bitrix24\Release::isAvailable("17.5.0");
+	}
+
+	public static function resolveAccessibleEntityId(
+		string $entityType,
+		int $requestedEntityId,
+		int $currentUserId,
+	): ?int
+	{
+		if ($currentUserId <= 0)
+		{
+			return null;
+		}
+
+		if ($entityType === self::ENTITY_TYPE_USER)
+		{
+			return $currentUserId;
+		}
+
+		if (
+			$entityType === self::ENTITY_TYPE_SONET_GROUP
+			&& $requestedEntityId > 0
+			&& static::canCurrentUserModifyGroup($currentUserId, $requestedEntityId)
+		)
+		{
+			return $requestedEntityId;
+		}
+
+		return null;
+	}
+
+	/**
+	 * Resolves the entity context available for the requested action.
+	 *
+	 * @return array{entityType: string, entityId: int}|null
+	 */
+	public static function resolveAccessibleEntityContext(
+		string $action,
+		string $entityType,
+		int $requestedEntityId,
+		int $currentUserId,
+	): ?array
+	{
+		if (
+			!in_array(
+				$action,
+				['save', 'save-blurred-image', 'getlist', 'create', 'remove', 'hide-hint'],
+				true,
+			)
+		)
+		{
+			return null;
+		}
+
+		if ($action === 'hide-hint')
+		{
+			$entityType = self::ENTITY_TYPE_USER;
+		}
+		elseif ($action === 'create' && $entityType === '')
+		{
+			$entityType = self::ENTITY_TYPE_USER;
+		}
+		elseif (
+			$action === 'getlist'
+			&& $entityType === self::ENTITY_TYPE_SONET_GROUP
+			&& $requestedEntityId <= 0
+		)
+		{
+			$entityType = self::ENTITY_TYPE_USER;
+		}
+
+		$entityId = static::resolveAccessibleEntityId($entityType, $requestedEntityId, $currentUserId);
+		if ($entityId === null)
+		{
+			return null;
+		}
+
+		return [
+			'entityType' => $entityType,
+			'entityId' => $entityId,
+		];
+	}
+
+	protected static function canCurrentUserModifyGroup(int $currentUserId, int $groupId): bool
+	{
+		if (!Loader::includeModule('socialnetwork'))
+		{
+			return false;
+		}
+
+		$permissions = \Bitrix\Socialnetwork\Helper\Workgroup::getPermissions([
+			'userId' => $currentUserId,
+			'groupId' => $groupId,
+		]);
+
+		return ($permissions['UserCanModifyGroup'] ?? false) === true;
 	}
 
 	public static function canSetDefaultTheme(): bool
@@ -571,7 +668,14 @@ class ThemePicker
 
 	public function remove($themeId)
 	{
-		if ($this->getCustomTheme($themeId) === null)
+		$customThemes = $this->getCustomThemesOptions();
+		if (!is_string($themeId) || !isset($customThemes[$themeId]) || !is_array($customThemes[$themeId]))
+		{
+			return false;
+		}
+
+		$fileIds = $this->getRemovableImageIds($customThemes[$themeId]);
+		if ($fileIds === null)
 		{
 			return false;
 		}
@@ -584,7 +688,7 @@ class ThemePicker
 					'ENTITY_ID' => 0,
 					'=CONTEXT' => $this->getContext(),
 				],
-				'select' => [ 'ID' ],
+				'select' => ['ID'],
 				'cache' => static::getSelectCacheParams(),
 			]);
 			while($themeFields = $res->fetch())
@@ -598,15 +702,9 @@ class ThemePicker
 			}
 		}
 
-		$customThemes = $this->getCustomThemesOptions();
-		if (isset($customThemes[$themeId]['bgImage']))
+		foreach ($fileIds as $fileId)
 		{
-			\CFile::delete($customThemes[$themeId]['bgImage']);
-		}
-
-		if (isset($customThemes[$themeId]['bgImageBlurred']))
-		{
-			\CFile::delete($customThemes[$themeId]['bgImageBlurred']);
+			\CFile::delete($fileId);
 		}
 
 		$customThemes = $this->getCustomThemesOptions();
@@ -623,7 +721,7 @@ class ThemePicker
 					'ENTITY_ID' => $this->getEntityId(),
 					'=CONTEXT' => $this->getContext(),
 				],
-				'select' => [ 'ID' ],
+				'select' => ['ID'],
 				'cache' => static::getSelectCacheParams(),
 			]);
 			while($themeFields = $res->fetch())
@@ -633,6 +731,26 @@ class ThemePicker
 		}
 
 		return true;
+	}
+
+	protected function getRemovableImageIds(array $customTheme): ?array
+	{
+		$fileIds = [];
+		foreach (['bgImage', 'bgImageBlurred'] as $option)
+		{
+			$fileId = (int)($customTheme[$option] ?? 0);
+			if ($fileId <= 0)
+			{
+				continue;
+			}
+			if (!$this->validateBgImage($customTheme, $option))
+			{
+				return null;
+			}
+			$fileIds[] = $fileId;
+		}
+
+		return $fileIds;
 	}
 
 	public function getCustomThemes()
@@ -688,6 +806,7 @@ class ThemePicker
 
 		$customTheme = array(
 			"id" => $customThemeId,
+			"title" => static::getCustomThemeTitle($customThemeId),
 			"css" => $this->getBaseThemeCss($baseThemeId),
 			"removable" => true,
 			"new" => false,
@@ -754,6 +873,41 @@ class ThemePicker
 		$customTheme["style"] = $style;
 
 		return $customTheme;
+	}
+
+	public static function getCustomThemeTitle(string $themeId): string
+	{
+		$createdAt = static::getCustomThemeCreationTime($themeId);
+		if ($createdAt === null)
+		{
+			return (string)Loc::getMessage('INTRANET_B24_INTEGRATION_CUSTOM_THEME_TITLE');
+		}
+
+		// FormatDate keeps the site culture formats without the viewer's timezone offset:
+		// the title must be identical for every consumer, including other users' themes.
+		// A context without a site (CLI, agent) carries no culture: default formats keep the moment.
+		$culture = Application::getInstance()->getContext()->getCulture();
+		$dateFormat = $culture?->getLongDateFormat() ?? 'j F Y';
+		$timeFormat = $culture?->getLongTimeFormat() ?? 'H:i:s';
+		$format = $dateFormat . ' ' . $timeFormat;
+
+		return (string)Loc::getMessage(
+			'INTRANET_B24_INTEGRATION_CUSTOM_THEME_TITLE_WITH_DATE',
+			['#DATE_TIME#' => FormatDate($format, $createdAt)]
+		);
+	}
+
+	private static function getCustomThemeCreationTime(string $themeId): ?int
+	{
+		[, $subThemeId] = static::getThemeIdParts($themeId);
+		if (!is_string($subThemeId))
+		{
+			return null;
+		}
+
+		$pattern = '/^' . preg_quote(self::CUSTOM_THEME_ID_PREFIX, '/') . '([0-9]{10})$/D';
+
+		return preg_match($pattern, $subThemeId, $matches) === 1 ? (int)$matches[1] : null;
 	}
 
 	protected function validateBgImage(array $customTheme, $option = "bgImage"): bool
@@ -1093,7 +1247,7 @@ class ThemePicker
 
 	public function getCustomThemePrefix()
 	{
-		return "custom_";
+		return self::CUSTOM_THEME_ID_PREFIX;
 	}
 
 	private static function isValidTemplateId($templateId)

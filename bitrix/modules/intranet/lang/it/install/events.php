@@ -32,4 +32,6 @@ $MESS["INTRANET_MAILDOMAIN_NOREG_MESSAGE"] = "<p>Avevi intenzione di registrare 
 
 <p>In caso di ulteriori domande, contatta il nostro <a href=\"#SUPPORT_LINK#\">Helpdesk</a>.</p>";
 $MESS["INTRANET_MAILDOMAIN_NOREG_SUBJECT"] = "Non hai completato l'aggiunta del tuo dominio";
+$MESS["INTRANET_OTP_AUTH_SUBJECT"] = "#CODE# è il tuo codice di conferma per l'accesso.";
+$MESS["INTRANET_OTP_CONFIRM_SUBJECT"] = "#CODE# è il tuo codice di verifica.";
 $MESS["INTRANET_USER_INVITATION_SUBJECT"] = "Sei stato invitato in Bitrix24";

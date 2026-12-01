@@ -18,7 +18,7 @@ $MESS["INTR_MAIL_DOMAIN_HELP"] = "Егер сіздің доменіңіз до�
 - <a href=\"https://passport.yandex.ru/registration/\" target=\"_blank\">Яндекс.Поштада аккаунт құрыңыз</a> немесе бұрыннан барын пайдаланыңыз<br/>
 - <a href=\"https://pdd.yandex.ru/domains_add/\" target=\"_blank\">Домен үшін Яндекс.Пошта</a> қосыңыз <sup>(<a href=\"http://help.yandex.ru/pdd/add-domain/add-exist.xml\" target=\"_blank\" title=\"Қалай қосу керек?\">?</a>)</sup><br/>
 - Доменге иелікті растаңыз <sup>(<a href=\"http://help.yandex.ru/pdd/confirm-domain.xml\" target=\"_blank\" title=\"Қалай растау керек?\">?</a>)</sup><br/>
-- MX-жазбаларын баптаңыз <sup>(<a href=\"http://help.yandex.ru/pdd/records.xml#mx\" target=\"_blank\" title=\"MX-жазбаларын қалай баптауға болады?\">?</a>)</sup> немесе доменіңізді Яндекске табыстаңыз<sup>(<a href=\"http://help.yandex.ru/pdd/hosting.xml#delegate\" target=\"_blank\" title=\"Яндекске доменді қалай табыстауға болады?\">?</a>)</sup>
+- MX-жазбаларын баптаңыз <sup>(<a href=\"http://help.yandex.ru/pdd/records.xml#mx\" target=\"_blank\" title=\"MX-жазбаларын қалай баптауға болады?\">?</a>)</sup> немесе доменіңізді Яндекске тапсырыңыз<sup>(<a href=\"http://help.yandex.ru/pdd/hosting.xml#delegate\" target=\"_blank\" title=\"Яндекске доменді қалай тапсыруға болады?\">?</a>)</sup>
 <br/><br/>
 Доменге арналған Яндекс.Пошта жағындағы барлық баптаулар орындалғаннан кейін, доменді порталыңызға қосыңыз:
 <br/><br/>
@@ -26,7 +26,7 @@ $MESS["INTR_MAIL_DOMAIN_HELP"] = "Егер сіздің доменіңіз до�
 - Нысанда домен мен токенді көрсетіңіз";
 $MESS["INTR_MAIL_DOMAIN_INSTR_STEP1"] = "Қадам&nbsp;1.&nbsp;&nbsp;Доменге иелікті растау";
 $MESS["INTR_MAIL_DOMAIN_INSTR_STEP1_A"] = "Сайтыңыздың түбірлік каталогына атауы бар <b>#SECRET_N#.html</b> және мәтін қамтылған<b>#SECRET_C#</b> файлды жүктеңіз";
-$MESS["INTR_MAIL_DOMAIN_INSTR_STEP1_B"] = "CNAME-жазбасын баптау үшін тіркеушіңізден немесе хостинг- провайдерінен доменнің DNS- жазбаларын редакциялауға қолжетімділік болуы керек. Әдетте мұндай қолжетімділік веб-интерфейс арқылы беріледі.";
+$MESS["INTR_MAIL_DOMAIN_INSTR_STEP1_B"] = "CNAME-жазбасын баптау үшін тіркеушіңізден немесе хостинг- провайдерінен доменнің DNS- жазбаларын өңдеуге қолжетімділік болуы керек. Әдетте мұндай қолжетімділік веб-интерфейс арқылы беріледі.";
 $MESS["INTR_MAIL_DOMAIN_INSTR_STEP1_B_NAME"] = "Жазба атауы:";
 $MESS["INTR_MAIL_DOMAIN_INSTR_STEP1_B_NAMEV"] = "<b>yamail-#SECRET_N#</b> (немесе <b>yamail-#SECRET_N#.#DOMAIN#.</b> интерфейске байланысты соңында нүктемен)";
 $MESS["INTR_MAIL_DOMAIN_INSTR_STEP1_B_PROMPT"] = "Келесі баптауларды көрсету керек:";

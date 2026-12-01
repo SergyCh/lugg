@@ -39,5 +39,5 @@ $MESS["STA_UNSET"] = "Annuler";
 $MESS["STA_USER"] = "Utilisateur";
 $MESS["STA_USER1"] = "Utilisateur";
 $MESS["STA_USER_ID"] = "ID de l'utilisateur";
-$MESS["STA_USER_INFO"] = "Evènements du profil utilisateur";
+$MESS["STA_USER_INFO"] = "Évènements du profil utilisateur";
 $MESS["STA_USER_LOGIN"] = "Nom d'utilisateur";

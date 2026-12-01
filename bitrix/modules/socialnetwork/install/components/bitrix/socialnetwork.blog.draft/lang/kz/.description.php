@@ -1,4 +1,4 @@
 <?php
-$MESS["BB_DEFAULT_TEMPLATE_DESCRIPTION"] = "Хабарламалардың бастапқы үлгілерін шығарады";
-$MESS["BB_DEFAULT_TEMPLATE_NAME"] = "Хабарламалардың бастапқы үлгілері";
+$MESS["BB_DEFAULT_TEMPLATE_DESCRIPTION"] = "Хабарлама шимайларын көрсетеді";
+$MESS["BB_DEFAULT_TEMPLATE_NAME"] = "Хабарлама шимайлары";
 $MESS["SONET_NAME"] = "Әлеуметтік желі";

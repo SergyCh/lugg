@@ -12,7 +12,12 @@ import { UserAvatarList } from 'tasks.v2.component.elements.user-avatar-list';
 import { UserCheckbox } from 'tasks.v2.component.elements.user-checkbox';
 import { ProgressBar } from 'tasks.v2.component.elements.progress-bar';
 import { tooltip } from 'tasks.v2.component.elements.hint';
-import { checkListService } from 'tasks.v2.provider.service.check-list-service';
+import {
+	checkListService,
+	applyHideCompleted,
+	collectCurrentUserItemIds,
+	visibilityChanged,
+} from 'tasks.v2.provider.service.check-list-service';
 
 import { type CheckListModel } from 'tasks.v2.model.check-list';
 import { type UserModel } from 'tasks.v2.model.users';
@@ -41,10 +46,17 @@ export const CheckListParentItem = {
 			type: Number,
 			required: true,
 		},
+		showCloseButton: {
+			type: Boolean,
+			default: false,
+		},
 	},
 	emits: [
 		'startGroupMode',
 		'openCheckList',
+		'panelTab',
+		'close',
+		'stickinessChange',
 	],
 	setup(): Object
 	{
@@ -66,7 +78,7 @@ export const CheckListParentItem = {
 		{
 			return {
 				id: `check-list-parent-item-action-menu-${Text.getRandom()}`,
-				bindElement: this.$refs.more.$el,
+				bindElement: this.$refs.more,
 				minWidth: 250,
 				offsetLeft: -100,
 				sections: [
@@ -93,9 +105,9 @@ export const CheckListParentItem = {
 				onClick: () => {
 					const newValue = !this.item.areCompletedCollapsed;
 
-					void this.updateCheckList(this.id, { areCompletedCollapsed: newValue });
+					this.toggleAllRootsCompleted(newValue);
 
-					this.toggleCompleted(this.id, newValue);
+					void checkListService.setHideCompleted(this.taskId, newValue);
 				},
 			};
 
@@ -228,6 +240,11 @@ export const CheckListParentItem = {
 		},
 	},
 	watch: {
+		async isMenuShown(): Promise<void>
+		{
+			await this.$nextTick();
+			this.syncMenuExpandedState();
+		},
 		myFilterActive(value: boolean): void
 		{
 			this.handleMyFilter(value);
@@ -242,8 +259,14 @@ export const CheckListParentItem = {
 			}
 		},
 	},
+	created(): void
+	{
+		this.menuAriaObserver = null;
+		this.menuAriaTrigger = null;
+	},
 	mounted(): void
 	{
+		this.startMenuAriaSynchronization();
 		this.scrollContainer = this.$parent.$el?.closest('[data-list]');
 
 		if (this.setItemsRef)
@@ -276,6 +299,8 @@ export const CheckListParentItem = {
 	},
 	beforeUnmount(): void
 	{
+		this.stopMenuAriaSynchronization();
+
 		if (this.scrollContainer)
 		{
 			Event.unbind(this.scrollContainer, 'scroll', this.handleScroll);
@@ -286,12 +311,55 @@ export const CheckListParentItem = {
 			this.mutationObserver.disconnect();
 		}
 
+		this.$emit('stickinessChange', { id: this.id, isSticky: false });
+
 		if (this.setItemsRef)
 		{
 			this.setItemsRef(this.id, null);
 		}
 	},
 	methods: {
+		startMenuAriaSynchronization(): void
+		{
+			this.menuAriaObserver = new MutationObserver(() => {
+				this.syncMenuExpandedState();
+			});
+			this.syncMenuExpandedState();
+		},
+		stopMenuAriaSynchronization(): void
+		{
+			this.menuAriaObserver?.disconnect();
+			this.menuAriaObserver = null;
+			this.menuAriaTrigger = null;
+		},
+		syncMenuExpandedState(): void
+		{
+			const trigger = this.$refs.more;
+			if (this.menuAriaTrigger !== trigger)
+			{
+				this.menuAriaObserver?.disconnect();
+				this.menuAriaTrigger = trigger ?? null;
+
+				if (trigger)
+				{
+					this.menuAriaObserver?.observe(trigger, {
+						attributes: true,
+						attributeFilter: ['aria-expanded'],
+					});
+				}
+			}
+
+			if (!trigger)
+			{
+				return;
+			}
+
+			const expanded = this.isMenuShown ? 'true' : 'false';
+			if (trigger.getAttribute('aria-expanded') !== expanded)
+			{
+				trigger.setAttribute('aria-expanded', expanded);
+			}
+		},
 		handleScroll(): void
 		{
 			this.checkSticky();
@@ -303,44 +371,70 @@ export const CheckListParentItem = {
 				this.$emit('openCheckList', this.id);
 			}
 		},
-		handleMyFilter(checked: boolean): void
+		handleIndent(): void
 		{
-			const myItemIds = this.checkListManager.findItemIdsWithUser(
-				this.id,
-				this.currentUserId,
-			);
+			this.$emit('indent', this.id);
+		},
+		handleOutdent(): void
+		{
+			this.$emit('outdent', this.id);
+		},
+		handlePanelTab({ shiftKey }: { shiftKey: boolean }): void
+		{
+			if (shiftKey)
+			{
+				this.handleOutdent();
+			}
+			else
+			{
+				this.handleIndent();
+			}
+		},
+		handlePanelEntryTab(event: KeyboardEvent): void
+		{
+			if (
+				event.shiftKey
+				|| event.ctrlKey
+				|| event.metaKey
+				|| event.altKey
+				|| event.target !== this.$refs.item
+			)
+			{
+				return;
+			}
 
-			this.$store.dispatch(`${Model.CheckList}/update`, {
+			this.$emit('panelTab', { itemId: this.id, shiftKey: false, event });
+		},
+		async handleMyFilter(checked: boolean): Promise<void>
+		{
+			await this.$store.dispatch(`${Model.CheckList}/update`, {
 				id: this.id,
 				fields: { myFilterActive: checked },
 			});
 
-			if (checked === true)
+			await checkListService.recomputeVisibility(this.taskId);
+		},
+		toggleAllRootsCompleted(collapsed: boolean): void
+		{
+			// Full recompute across ALL roots via the canon. myFilter is resolved per-root inside
+			// applyHideCompleted (each item's own root.myFilterActive), so multi-root cards with
+			// different filter states stay consistent with the server propagate path.
+			const currentUserItemIds = collectCurrentUserItemIds(this.checkLists, this.currentUserId);
+			const deletingMap = this.$store.getters[`${Model.Interface}/deletingCheckListIds`] ?? {};
+			const forceHiddenItemIds = new Set(Object.values(deletingMap));
+
+			const storedById = new Map(this.checkLists.map((item: CheckListModel) => [item.id, item]));
+			const updates = applyHideCompleted(
+				this.checkLists,
+				{ hide: collapsed, currentUserItemIds, forceHiddenItemIds },
+			);
+			const changed = updates.filter(
+				(update: CheckListModel) => visibilityChanged(update, storedById.get(update.id)),
+			);
+
+			if (changed.length > 0)
 			{
-				const idsToHide = this.checkListManager.getAllChildren(this.id)
-					.filter((item: CheckListModel) => !myItemIds.has(item.id))
-					.map((item: CheckListModel) => item.id);
-
-				this.checkListManager.hideItems(
-					idsToHide,
-					(updates: CheckListModel[]) => this.upsertCheckLists(updates),
-				);
-			}
-			else
-			{
-				const childrenIds = this.checkListManager
-					.getAllChildren(this.id)
-					.filter((item: CheckListModel) => {
-						const completed = (item.localCompleteState ?? item.isComplete);
-
-						return !this.item.areCompletedCollapsed || !completed;
-					})
-					.map((item: CheckListModel) => item.id);
-
-				this.checkListManager.showItems(
-					childrenIds,
-					(updates: CheckListModel[]) => this.upsertCheckLists(updates),
-				);
+				void this.upsertCheckLists(changed);
 			}
 		},
 		handleCompleteState(): void
@@ -364,7 +458,14 @@ export const CheckListParentItem = {
 			const stickyRect = this.$refs.item.getBoundingClientRect();
 			const containerRect = this.scrollContainer.getBoundingClientRect();
 
-			this.isSticky = stickyRect.top <= (containerRect.top + stickyRect.height / 2);
+			const isSticky = stickyRect.top <= (containerRect.top + stickyRect.height / 2);
+			if (this.isSticky === isSticky)
+			{
+				return;
+			}
+
+			this.isSticky = isSticky;
+			this.$emit('stickinessChange', { id: this.id, isSticky });
 		},
 		showMenu(): void
 		{
@@ -386,10 +487,19 @@ export const CheckListParentItem = {
 				}
 			}
 
-			this.$store.dispatch(`${Model.CheckList}/update`, {
-				id: this.id,
-				fields: { localCollapsedState },
-			});
+			// Recompute only on expand (after the store reflects localCollapsedState): collapsing hides
+			// descendants via `v-if`, but expanding must clear the `hidden` flag they kept while collapsed.
+			void this.$store
+				.dispatch(`${Model.CheckList}/update`, {
+					id: this.id,
+					fields: { localCollapsedState },
+				})
+				.then(() => {
+					if (!localCollapsedState)
+					{
+						void checkListService.recomputeVisibility(this.taskId);
+					}
+				});
 		},
 		collapse(): void
 		{
@@ -398,39 +508,13 @@ export const CheckListParentItem = {
 				fields: { localCollapsedState: true },
 			});
 		},
-		toggleCompleted(itemId: number | string, collapsed: boolean): void
-		{
-			const myItemIds = this.checkListManager.findItemIdsWithUser(
-				this.id,
-				this.currentUserId,
-			);
-
-			this.checkListManager.getAllCompletedChildren(itemId)
-				.filter((item: CheckListModel) => {
-					return !this.myFilterActive || myItemIds.has(item.id);
-				})
-				.forEach((item: CheckListModel) => {
-					if (collapsed === false)
-					{
-						this.checkListManager.showItems(
-							[item.id],
-							(updates: CheckListModel[]) => this.upsertCheckLists(updates),
-						);
-					}
-					else
-					{
-						this.checkListManager.hideItems(
-							[item.id],
-							(updates: CheckListModel[]) => this.upsertCheckLists(updates),
-						);
-					}
-				});
-		},
 	},
 	template: `
 		<div
 			ref="item"
+			tabindex="-1"
 			class="check-list-widget-parent-item print-no-before"
+			data-testid="tasks-check-list-parent-item"
 			:class="{
 				'--complete': completed,
 				'--collapsed': collapsed,
@@ -441,6 +525,7 @@ export const CheckListParentItem = {
 			:data-parent="id"
 			@mouseover="isHovered = true"
 			@mouseleave="isHovered = false"
+			@keydown.tab="handlePanelEntryTab"
 		>
 			<div class="check-list-widget-parent-item-label-container">
 				<div
@@ -453,11 +538,12 @@ export const CheckListParentItem = {
 					<BIcon v-if="canDragItem" :name="Outline.DRAG_L"/>
 				</div>
 				<div class="check-list-widget-item-icon">
-					<BIcon :name="itemIcon"/>
+					<BIcon :name="itemIcon" aria-hidden="true"/>
 				</div>
 			</div>
 			<div class="check-list-widget-parent-item-title-container">
 				<CheckListFormattingLayer
+					preserveShiftTab
 					ref="growingTextArea"
 					class="check-list-widget-parent-item-title"
 					:data-check-list-id="'check-list-parent-item-title-' + id"
@@ -468,6 +554,7 @@ export const CheckListParentItem = {
 					:linkColor
 					:fontSize
 					:lineHeight="20"
+					:maxLines="6"
 					:fontWeight="500"
 					@click="handleTextClick"
 					@linkClick="handleLinkClick"
@@ -477,17 +564,20 @@ export const CheckListParentItem = {
 					@emptyFocus="scrollToItem"
 					@blur="handleBlur"
 					@emptyBlur="handleEmptyBlur"
+					@indent="handleIndent"
+					@outdent="handleOutdent"
+					@panelTab="handlePanelTab"
 					@selectionChange="handleFormattingSelectionChange"
 				/>
 				<template v-if="hasAttachments">
 					<div class="check-list-widget-item-attach --parent">
 						<div v-if="hasUsers" class="check-list-widget-item-attach-users">
 							<div v-if="hasAccomplices" class="check-list-widget-item-attach-users-list">
-								<BIcon :name="Outline.GROUP"/>
+								<BIcon :name="Outline.GROUP" aria-hidden="true"/>
 								<UserAvatarList :users="accomplices"/>
 							</div>
 							<div v-if="hasAuditors" class="check-list-widget-item-attach-users-list">
-								<BIcon :name="Outline.OBSERVER"/>
+								<BIcon :name="Outline.OBSERVER" aria-hidden="true"/>
 								<UserAvatarList :users="auditors"/>
 							</div>
 						</div>
@@ -509,6 +599,7 @@ export const CheckListParentItem = {
 						color="var(--ui-color-accent-main-primary-alt)"
 						bgColor="var(--ui-color-base-7)"
 						:borderRadius="30"
+						aria-hidden="true"
 					/>
 				</div>
 			</div>
@@ -523,24 +614,65 @@ export const CheckListParentItem = {
 							v-if="!currentUserResponsible && numberMyItems > 0"
 							:init-user="currentUser"
 							:number="numberMyItems"
+							data-testid="tasks-check-list-parent-item-my-filter"
+							:aria-label="loc('TASKS_V2_CHECK_LIST_MY_FILTER_LABEL')"
 							v-model:checked="item.myFilterActive"
 						/>
 					</div>
 					<div class="check-list-widget-parent-item-main-action-actions print-ignore">
-						<BIcon 
-							:name="Outline.MORE_L"
-							:size="isPreview ? 20 : 24"
-							@click="showMenu"
+						<button
 							ref="more"
-						/>
-						<BIcon
-							:name="collapsed ? Outline.CHEVRON_DOWN_L : Outline.CHEVRON_TOP_L"
-							:size="isPreview ? 20 : 24"
+							type="button"
+							class="check-list-widget-parent-item-action-btn"
+							aria-haspopup="menu"
+							aria-expanded="false"
+							data-testid="tasks-check-list-parent-item-menu-btn"
+							:aria-label="loc('TASKS_V2_CHECK_LIST_ACTIONS_MENU_LABEL')"
+							@click="showMenu"
+						>
+							<BIcon
+								:name="Outline.MORE_L"
+								:size="isPreview ? 20 : 24"
+								aria-hidden="true"
+							/>
+						</button>
+						<button
+							type="button"
+							class="check-list-widget-parent-item-action-btn"
+							:aria-expanded="collapsed ? 'false' : 'true'"
+							:aria-label="collapsed
+								? loc('TASKS_V2_CHECK_LIST_EXPAND_LABEL')
+								: loc('TASKS_V2_CHECK_LIST_COLLAPSE_LABEL')"
+							data-testid="tasks-check-list-parent-item-collapse-btn"
 							@click="toggleCollapse()"
-						/>
+						>
+							<BIcon
+								:name="collapsed ? Outline.CHEVRON_DOWN_L : Outline.CHEVRON_TOP_L"
+								:size="isPreview ? 20 : 24"
+								aria-hidden="true"
+							/>
+						</button>
+						<button
+							v-if="showCloseButton"
+							type="button"
+							class="check-list-widget-parent-item-action-btn --close"
+							data-testid="task-check-list-close-btn"
+							:aria-label="loc('TASKS_V2_CHECK_LIST_CLOSE_LABEL')"
+							@click="$emit('close')"
+						>
+							<BIcon
+								:name="Outline.CROSS_L"
+								:size="isPreview ? 20 : 24"
+								data-testid="tasks-check-list-close-btn"
+								aria-hidden="true"
+							/>
+						</button>
 					</div>
 				</div>
-				<div v-if="isSticky && !isPreview" class="check-list-widget-parent-item-empty print-ignore"/>
+				<div
+					v-if="isSticky && !isPreview && !showCloseButton"
+					class="check-list-widget-parent-item-empty print-ignore"
+				/>
 			</div>
 			<BMenu v-if="isMenuShown" :options="menuOptions" @close="isMenuShown = false"/>
 		</div>

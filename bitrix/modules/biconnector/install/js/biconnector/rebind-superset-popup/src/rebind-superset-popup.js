@@ -1,8 +1,28 @@
-import { ajax as Ajax, Loc, Text, Type } from 'main.core';
+import { ajax as Ajax, Loc, Tag, Type } from 'main.core';
 import { CardSelectPopup } from 'biconnector.card-select-popup';
+import { getUserFacingErrorHtml, resolveErrorHtml } from 'biconnector.error-message';
+import { Center as NotificationCenter } from 'ui.notification';
+import { AirButtonStyle, Button, ButtonSize, CancelButton } from 'ui.buttons';
+import { Dialog as SystemDialog } from 'ui.system.dialog';
 
 const ACTION_REBIND = 'rebind';
 const ACTION_DISABLE = 'disable';
+const ERROR_CONFIRMATION_REQUIRED = 'REBIND_GENERATION_CONFIRMATION_REQUIRED';
+
+function resolveConfirmationHtml(response): ?string
+{
+	const errors = response?.errors;
+
+	if (!Type.isArray(errors))
+	{
+		return null;
+	}
+
+	return errors
+		.filter((error) => Type.isObjectLike(error) && error.code === ERROR_CONFIRMATION_REQUIRED)
+		.map((error) => getUserFacingErrorHtml(error))
+		.find((html) => html !== null) ?? null;
+}
 
 export class RebindSupersetPopup
 {
@@ -60,9 +80,9 @@ export class RebindSupersetPopup
 		}
 	}
 
-	#rebindSuperset(): void
+	#rebindSuperset(requestData: Object = {}): void
 	{
-		Ajax.runAction('biconnector.superset.rebindSuperset').then(() => {
+		Ajax.runAction('biconnector.superset.rebindSuperset', { data: requestData }).then(() => {
 			location.reload();
 		}).catch((response) => {
 			this.#processErrorResponse(response);
@@ -71,13 +91,67 @@ export class RebindSupersetPopup
 
 	#processErrorResponse(response): void
 	{
-		if (response.errors && Type.isStringFilled(response.errors[0]?.message))
+		const confirmationHtml = resolveConfirmationHtml(response);
+		if (confirmationHtml !== null)
 		{
-			BX.UI.Notification.Center.notify({
-				content: Text.encode(response.errors[0].message),
-			});
+			this.#showConfirmation(confirmationHtml);
+
+			return;
 		}
 
+		NotificationCenter.notify({
+			content: resolveErrorHtml(response, Loc.getMessage('BICONNECTOR_REBIND_POPUP_ERROR')),
+		});
+
 		this.#popup.setLoading(false);
+	}
+
+	#showConfirmation(messageHtml: string): void
+	{
+		const content = Tag.render`<div></div>`;
+		content.innerHTML = messageHtml;
+
+		let isConfirmed = false;
+
+		const dialog = new SystemDialog({
+			title: Loc.getMessage('BICONNECTOR_REBIND_POPUP_CONFIRM_TITLE'),
+			content,
+			width: 470,
+			hasOverlay: true,
+			events: {
+				onHide: () => {
+					if (!isConfirmed)
+					{
+						this.#popup.setLoading(false);
+					}
+				},
+			},
+			centerButtons: [
+				new Button({
+					text: Loc.getMessage('BICONNECTOR_REBIND_POPUP_CONFIRM_APPLY_BTN'),
+					useAirDesign: true,
+					size: ButtonSize.LARGE,
+					style: AirButtonStyle.FILLED_ALERT,
+					dataset: { testid: 'biconnector-rebind-confirm-apply' },
+					onclick: () => {
+						isConfirmed = true;
+						dialog.hide();
+						this.#rebindSuperset({ confirmed: true });
+					},
+				}),
+				new CancelButton({
+					text: Loc.getMessage('BICONNECTOR_REBIND_POPUP_CONFIRM_CANCEL_BTN'),
+					useAirDesign: true,
+					size: ButtonSize.LARGE,
+					style: AirButtonStyle.PLAIN,
+					dataset: { testid: 'biconnector-rebind-confirm-cancel' },
+					onclick: () => {
+						dialog.hide();
+					},
+				}),
+			],
+		});
+
+		dialog.show();
 	}
 }

@@ -41,6 +41,7 @@ class Message extends BaseController
 			return null;
 		}
 
+		$userId = (int)$this->getCurrentUser()->getId();
 		$triggerMessageId = $message->getParams()
 			->get(Params::COPILOT_TRIGGER_MESSAGE_ID)
 			->getValue()
@@ -56,7 +57,7 @@ class Message extends BaseController
 		$triggerMessage = new \Bitrix\Im\V2\Message($triggerMessageId);
 		if (
 			!$triggerMessage->getMessageId()
-			|| !$triggerMessage->checkAccess($this->getCurrentUser()->getId())->isSuccess()
+			|| !$triggerMessage->checkAccess($userId)->isSuccess()
 		)
 		{
 			$this->addError(new CopilotError(CopilotError::REGENERATE_NOT_AVAILABLE));
@@ -64,13 +65,32 @@ class Message extends BaseController
 			return null;
 		}
 
-		ServiceLocator::getInstance()->get(CopilotMessageService::class)->sendRegenerateEvent(
+		$outcome = ServiceLocator::getInstance()->get(CopilotMessageService::class)->sendRegenerateEvent(
 			$message->getChat(),
 			$message,
 			$triggerMessage,
-			$this->getCurrentUser()->getId()
-		);
+			$userId
+		)->getResult();
 
-		return ['result' => true];
+		// A refusal is data, not a controller error: result stays true even when the attempt
+		// was ignored or failed, so clients that do not read the decision behave as before.
+		$response = ['result' => true];
+
+		if (isset($outcome['decision']))
+		{
+			$response['decision'] = $outcome['decision']->value;
+		}
+
+		if (isset($outcome['reason']))
+		{
+			$response['reason'] = $outcome['reason'];
+		}
+
+		if (isset($outcome['errorText']))
+		{
+			$response['errorText'] = $outcome['errorText'];
+		}
+
+		return $response;
 	}
 }

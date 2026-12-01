@@ -1,7 +1,8 @@
-import { Dom, Event as DomEvent } from 'main.core';
+import { Dom, Event as DomEvent, Loc } from 'main.core';
 import { defineComponent } from 'ui.vue3';
 
-import { ObjectTypeFilter } from '../const/picker';
+import { CLOUD_STAGE, ObjectTypeFilter } from '../const/picker';
+import { CloudBrowser } from '../component/cloud-browser/cloud-browser';
 import { LoadingSkeleton } from '../component/loading-skeleton/loading-skeleton';
 import { PickerLayout } from '../component/picker-layout/picker-layout';
 import { SourceSidebar } from '../component/source-sidebar/source-sidebar';
@@ -9,6 +10,18 @@ import { PickerToolbar } from '../component/picker-toolbar/picker-toolbar';
 import { ItemBrowser } from '../component/item-browser/item-browser';
 import { PreviewPanel } from '../component/preview-panel/preview-panel';
 import { SelectionFooter } from '../component/selection-footer/selection-footer';
+import { listFocusableControls } from '../lib/composite-navigation/composite-navigation';
+import { findFilterPopup } from '../lib/filter-popup-detector/filter-popup-detector';
+import {
+	isAtSearchEdge,
+	isNativeFilterClearButton,
+	listSearchTabStops,
+	syncNativeFilterClearButton,
+} from '../lib/filter-search-dom/filter-search-dom';
+import {
+	closeFilterPopupOnSearchExit,
+	isEscapeOwnedByLayerAboveFilterPopup,
+} from '../feature/filter-popup-keyboard/filter-popup-keyboard';
 import { releasePreviewLayer } from '../feature/open-preview/open-preview';
 import { preventWheelScrollChaining } from '../lib/scroll-boundary/scroll-boundary';
 import { useSessionStore } from '../model/session/session';
@@ -16,20 +29,17 @@ import { useViewerStore } from '../model/viewer/viewer';
 
 import './app.css';
 
-const FOCUSABLE_SELECTOR = [
-	'a[href]',
-	'button:not([disabled])',
-	'input:not([disabled])',
-	'select:not([disabled])',
-	'textarea:not([disabled])',
-	'[tabindex]:not([tabindex="-1"])',
-].join(',');
+// NAV-01: the keyboard groups in the order Tab walks them, whatever the DOM order.
+const GROUP_ATTRIBUTE = 'data-disk-picker-group';
+const GROUP_ORDER = ['storage', 'files', 'header', 'actions'];
+
+type GroupId = 'storage' | 'files' | 'header' | 'actions';
+type GroupOwner = { focusEntry?: () => boolean };
 
 // Related filter dropdowns mount outside the picker and manage their own focus.
 const RELATED_POPUP_SELECTOR = '.menu-popup.popup-window-show, .main-ui-select-inner.--open';
 const FILTER_PRESET_SELECTOR = '.main-ui-filter-sidebar-item';
 const OPEN_POPUP_SELECTOR = '.popup-window.--open';
-const FILTER_SEARCH_CONTAINER_SUFFIX = '_search_container';
 
 // Focus target inside the relocated standard filter: its FIND text input.
 const FILTER_FIND_SELECTOR = [
@@ -38,22 +48,37 @@ const FILTER_FIND_SELECTOR = [
 	'input[name="FIND"]',
 ].join(',');
 
+// The standard component's own FIND-clear icon: a plain `<span>` with a click
+// handler delegated at the search container, no native semantics of its own.
+const FILTER_CLEAR_SELECTOR = '.main-ui-item-icon-block .main-ui-delete';
+// The icon's own container: the standard component toggles `main-ui-show` on
+// it (typed query, active preset squares, reset) to move the icon on/off
+// screen via opacity/right, never `display:none`, so its focusability has to
+// track this class, not just exist unconditionally once enhanced.
+const FILTER_CLEAR_CONTAINER_SELECTOR = '.main-ui-item-icon-block';
+const FILTER_CLEAR_VISIBLE_CLASS = 'main-ui-show';
+
+// The search button names the filter host in aria-controls: one id per mounted window.
+const FILTER_HOST_ID_PREFIX = 'disk-picker-filter-host-';
+let filterHostCounter = 0;
+
+// An external drive has no search: while one is shown the open search of Disk is put aside,
+// not closed, and comes back on the way back to Disk.
+function isCloudFeed(): boolean
+{
+	return useSessionStore().stageType === CLOUD_STAGE;
+}
+
 function getFilterSettingsPopup(filterHost: HTMLElement | null): HTMLElement | null
 {
-	if (!filterHost)
-	{
-		return null;
-	}
+	return findFilterPopup(filterHost).popup;
+}
 
-	const searchContainer = filterHost.querySelector<HTMLElement>(`[id$="${FILTER_SEARCH_CONTAINER_SUFFIX}"]`);
-	if (!searchContainer?.id)
-	{
-		return null;
-	}
-
-	return [...document.querySelectorAll<HTMLElement>(OPEN_POPUP_SELECTOR)]
-		.find((popup) => popup.id === searchContainer.id && !filterHost.contains(popup))
-		?? null;
+// A layer that closes without moving the focus back leaves it on its own hidden node: such a
+// target is no longer rendered, so the press belongs to whatever is still open, not to the page.
+function isUnrenderedTarget(target: Element): boolean
+{
+	return !target.isConnected || target.getClientRects().length === 0;
 }
 
 function isRelatedFilterTarget(target: Element, filterHost: HTMLElement | null): boolean
@@ -70,7 +95,8 @@ function isRelatedFilterTarget(target: Element, filterHost: HTMLElement | null):
 // facade can relocate the standard filter into it right after mount. The full
 // skeleton shows until the first main request settles; later requests use a
 // lighter state inside the list without repainting the whole window. The root
-// also keeps Tab focus inside the open window.
+// also owns Tab: it steps between the four keyboard groups and wraps at the ends,
+// so focus stays inside the open window.
 export const App = defineComponent({
 	name: 'DiskPickerApp',
 	components: {
@@ -79,6 +105,7 @@ export const App = defineComponent({
 		SourceSidebar,
 		PickerToolbar,
 		ItemBrowser,
+		CloudBrowser,
 		PreviewPanel,
 		SelectionFooter,
 	},
@@ -91,10 +118,16 @@ export const App = defineComponent({
 		filterPointerdownActive: boolean,
 		filterFocusoutHandler: ((event: FocusEvent) => void) | null,
 		filterInputHandler: ((event: Event) => void) | null,
+		filterKeydownHandler: ((event: KeyboardEvent) => void) | null,
+		filterClickHandler: ((event: MouseEvent) => void) | null,
 		resizeObserver: ResizeObserver | null,
 		observedBreadcrumbs: HTMLElement | null,
+		initialFocusHandled: boolean,
+		filterHostId: string,
 		}
 	{
+		filterHostCounter += 1;
+
 		return {
 			trapHandler: null,
 			escapeHandler: null,
@@ -104,8 +137,12 @@ export const App = defineComponent({
 			filterPointerdownActive: false,
 			filterFocusoutHandler: null,
 			filterInputHandler: null,
+			filterKeydownHandler: null,
+			filterClickHandler: null,
 			resizeObserver: null,
 			observedBreadcrumbs: null,
+			initialFocusHandled: false,
+			filterHostId: `${FILTER_HOST_ID_PREFIX}${filterHostCounter}`,
 		};
 	},
 	computed: {
@@ -113,9 +150,17 @@ export const App = defineComponent({
 		{
 			return useSessionStore().initialized;
 		},
+		cloudFeed(): boolean
+		{
+			return isCloudFeed();
+		},
 		searchOpen(): boolean
 		{
 			return useSessionStore().searchOpen;
+		},
+		searchShown(): boolean
+		{
+			return this.searchOpen && !isCloudFeed();
 		},
 		filtersActive(): boolean
 		{
@@ -129,11 +174,17 @@ export const App = defineComponent({
 		{
 			if (open)
 			{
+				// Size the host first: the standard filter hides its FIND input through a container
+				// query while its box is narrow, and a hidden input cannot take the focus.
 				this.$nextTick(() => {
-					this.focusFilterFind();
 					this.syncFilterHost();
+					this.focusFilterFind();
 				});
 			}
+		},
+		cloudFeed(): void
+		{
+			this.$nextTick(() => this.syncFilterHost());
 		},
 		filtersActive(active: boolean): void
 		{
@@ -144,9 +195,14 @@ export const App = defineComponent({
 		},
 		// The toolbar (and its search slot) only exists once the first stage settles;
 		// reposition the host when it appears so a restored-open search lands correctly.
+		// NAV-01 initial focus: once the picker becomes interactive, hand keyboard
+		// focus to the files group instead of leaving it on the outer popup container.
 		initialized(): void
 		{
-			this.$nextTick(() => this.syncFilterHost());
+			this.$nextTick(() => {
+				this.syncFilterHost();
+				this.focusInitialGroup();
+			});
 		},
 	},
 	mounted(): void
@@ -177,6 +233,14 @@ export const App = defineComponent({
 			DomEvent.bind(host, 'focusout', this.filterFocusoutHandler);
 			this.filterInputHandler = (event: Event): void => this.handleFilterInput(event);
 			DomEvent.bind(host, 'input', this.filterInputHandler);
+			this.filterKeydownHandler = (event: KeyboardEvent): void => this.handleFilterKeydown(event);
+			DomEvent.bind(host, 'keydown', this.filterKeydownHandler);
+			// Reset (click on the clear icon) and preset-square removal both toggle
+			// `main-ui-show` without emitting an `input`: a click listener at the host
+			// catches those too, since `enhanceFilterClearButton` is idempotent.
+			this.filterClickHandler = (): void => this.enhanceFilterClearButton(host);
+			DomEvent.bind(host, 'click', this.filterClickHandler);
+			this.enhanceFilterClearButton(host);
 		}
 
 		// Keep the absolutely-positioned filter-host aligned with the toolbar search
@@ -223,6 +287,16 @@ export const App = defineComponent({
 			DomEvent.unbind(host, 'input', this.filterInputHandler);
 		}
 		this.filterInputHandler = null;
+		if (host && this.filterKeydownHandler)
+		{
+			DomEvent.unbind(host, 'keydown', this.filterKeydownHandler);
+		}
+		this.filterKeydownHandler = null;
+		if (host && this.filterClickHandler)
+		{
+			DomEvent.unbind(host, 'click', this.filterClickHandler);
+		}
+		this.filterClickHandler = null;
 
 		if (this.resizeObserver)
 		{
@@ -253,9 +327,11 @@ export const App = defineComponent({
 				return;
 			}
 
+			this.enhanceFilterClearButton(host);
+
 			const root = this.$el as HTMLElement;
 			const slot = root.querySelector<HTMLElement>('[data-disk-picker-search-slot]');
-			if (!useSessionStore().searchOpen || !slot)
+			if (!useSessionStore().searchOpen || isCloudFeed() || !slot)
 			{
 				return;
 			}
@@ -297,10 +373,10 @@ export const App = defineComponent({
 				this.observedBreadcrumbs = breadcrumbs;
 			}
 		},
-		focusFilterFind(): void
+		focusFilterFind(): boolean
 		{
 			const host = this.getFilterHost();
-			const input = host?.querySelector<HTMLElement>(FILTER_FIND_SELECTOR);
+			const input = host?.querySelector<HTMLElement>(FILTER_FIND_SELECTOR) ?? null;
 			try
 			{
 				input?.focus();
@@ -309,6 +385,8 @@ export const App = defineComponent({
 			{
 				// A non-focusable or missing FIND input is not fatal.
 			}
+
+			return input !== null;
 		},
 		// The search collapses only when it carries no meaning: an empty FIND and
 		// both type filters at their defaults. Active filters or a typed query keep
@@ -328,6 +406,79 @@ export const App = defineComponent({
 			{
 				useSessionStore().setFilterFind(target.value);
 			}
+
+			// Typing is what most often flips `main-ui-show` on the icon's container;
+			// resync right away instead of waiting for the next relocation/resize.
+			const host = this.getFilterHost();
+			if (host)
+			{
+				this.enhanceFilterClearButton(host);
+			}
+		},
+		// The standard component only wires this icon for click: no role, no name.
+		// Enhancing it here (rather than in `main.ui.filter` itself) keeps the fix
+		// scoped to the picker's own relocated copy. Idempotent: safe to call again
+		// after every relocation/resize sync, input or reset. Tabindex is recomputed
+		// every call, unlike role/aria-label: it must track the icon's real
+		// visibility (`main-ui-show` on its container), not just be set once.
+		enhanceFilterClearButton(host: HTMLElement): void
+		{
+			// The modern search renders a native button that main names itself: only its
+			// tabindex has to follow `main-ui-show`.
+			if (syncNativeFilterClearButton(host))
+			{
+				return;
+			}
+
+			const button = host.querySelector<HTMLElement>(FILTER_CLEAR_SELECTOR);
+			if (!button)
+			{
+				return;
+			}
+
+			if (button.getAttribute('role') !== 'button')
+			{
+				button.setAttribute('role', 'button');
+				button.setAttribute('aria-label', this.loc('DISK_PICKER_SEARCH_CLEAR'));
+			}
+
+			const container = button.closest(FILTER_CLEAR_CONTAINER_SELECTOR);
+			const visible = container !== null && Dom.hasClass(container, FILTER_CLEAR_VISIBLE_CLASS);
+			if (visible)
+			{
+				button.setAttribute('tabindex', '0');
+			}
+			else
+			{
+				button.removeAttribute('tabindex');
+			}
+		},
+		// Enter/Space on the clear icon: it is a `<span>`, so the browser generates no
+		// click of its own. A single programmatic `click()` reaches the standard
+		// component's own container-level click handler exactly once.
+		handleFilterKeydown(event: KeyboardEvent): void
+		{
+			if (event.key !== 'Enter' && event.key !== ' ')
+			{
+				return;
+			}
+
+			const target = event.target;
+			if (
+				!(target instanceof HTMLElement)
+				|| !target.matches(FILTER_CLEAR_SELECTOR)
+				|| isNativeFilterClearButton(target)
+			)
+			{
+				return;
+			}
+
+			event.preventDefault();
+			target.click();
+		},
+		loc(messageCode: string): string
+		{
+			return Loc.getMessage(messageCode) ?? '';
 		},
 		collapseSearch(): void
 		{
@@ -356,7 +507,9 @@ export const App = defineComponent({
 		// popup mounts outside the host, closes itself on the Escape keydown and on
 		// desktop usually moves the focus into FIND before this keyup runs. A target
 		// still inside it (mobile, or a FIND above the viewport top, where the standard
-		// filter skips the refocus) counts as inside the search and gets the FIND focus.
+		// filter skips the refocus) counts as inside the search and gets the FIND focus,
+		// and so does a target the focus was lost on: the hidden node of a filter layer that
+		// closed without returning the focus (its settings, when no portal trap restores it).
 		handleDocumentEscape(event: KeyboardEvent): void
 		{
 			if (event.key !== 'Escape')
@@ -375,7 +528,7 @@ export const App = defineComponent({
 				return;
 			}
 
-			if (!useSessionStore().searchOpen)
+			if (!useSessionStore().searchOpen || isCloudFeed())
 			{
 				return;
 			}
@@ -387,8 +540,15 @@ export const App = defineComponent({
 				return;
 			}
 
+			// A layer above the modern settings popup (a calendar, a dialog, a menu) closes on
+			// this press itself; the popup, the search and the window stay as they are.
+			if (isEscapeOwnedByLayerAboveFilterPopup(host))
+			{
+				return;
+			}
+
 			const insideHost = host.contains(target);
-			if (!insideHost && !isRelatedFilterTarget(target, host))
+			if (!insideHost && !isUnrenderedTarget(target) && !isRelatedFilterTarget(target, host))
 			{
 				return;
 			}
@@ -446,6 +606,7 @@ export const App = defineComponent({
 				}
 			}, 0);
 		},
+		// Tab steps between the groups; the open search keeps native Tab until its edge.
 		handleTrap(event: KeyboardEvent): void
 		{
 			if (event.key !== 'Tab')
@@ -459,34 +620,175 @@ export const App = defineComponent({
 				return;
 			}
 
-			// An open related filter popup owns its focus; let native focus flow.
-			if (getFilterSettingsPopup(this.getFilterHost()) || document.querySelector(RELATED_POPUP_SELECTOR))
-			{
-				return;
-			}
-
-			const root = this.$el as HTMLElement;
-			const focusable = [...root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)]
-				.filter((element) => element.offsetParent !== null || element === document.activeElement);
-			if (focusable.length === 0)
-			{
-				return;
-			}
-
-			const first = focusable[0];
-			const last = focusable[focusable.length - 1];
+			// An open related filter popup owns its focus; let native focus flow. The modern
+			// settings popup does not hold the focus of the search: Tab inside the host stays ours.
+			const host = this.getFilterHost();
 			const active = document.activeElement;
+			const filterPopup = findFilterPopup(host);
+			const modernSearchFocused = filterPopup.version === 'modern' && host?.contains(active) === true;
+			if ((filterPopup.popup && !modernSearchFocused) || document.querySelector(RELATED_POPUP_SELECTOR))
+			{
+				return;
+			}
 
-			if (event.shiftKey && active === first)
+			if (
+				this.isInsideSearchAwayFromEdge(active, event.shiftKey)
+				|| this.isInsideActionsAwayFromEdge(active, event.shiftKey)
+			)
 			{
-				event.preventDefault();
-				last.focus();
+				return;
 			}
-			else if ((!event.shiftKey && active === last) || !root.contains(active))
+
+			// The modern popup stays open behind a focus that leaves the search. Closing it moves
+			// the focus into FIND synchronously, so the group change below runs after it.
+			closeFilterPopupOnSearchExit(host, active);
+			event.preventDefault();
+			this.focusAdjacentGroup(this.groupOf(active), event.shiftKey ? -1 : 1);
+		},
+		groupOf(element: Element | null): GroupId | null
+		{
+			const container = element?.closest<HTMLElement>(`[${GROUP_ATTRIBUTE}]`) ?? null;
+			const id = container?.getAttribute(GROUP_ATTRIBUTE) ?? '';
+
+			return GROUP_ORDER.includes(id) ? id as GroupId : null;
+		},
+		isInsideSearchAwayFromEdge(active: Element | null, backwards: boolean): boolean
+		{
+			const host = this.getFilterHost();
+			if (
+				!host
+				|| !this.searchOpen
+				|| isCloudFeed()
+				|| !(active instanceof HTMLElement)
+				|| !host.contains(active)
+			)
 			{
-				event.preventDefault();
-				first.focus();
+				return false;
 			}
+
+			const controls = listFocusableControls(host);
+			// The modern search: chips are roving stops behind their crosses and the clear button is
+			// a Tab stop only while shown, so the edge is read from the real Tab stops.
+			if (syncNativeFilterClearButton(host))
+			{
+				return !isAtSearchEdge(listSearchTabStops(host, controls), active, backwards);
+			}
+
+			const edge = backwards ? controls[0] : controls[controls.length - 1];
+
+			return active !== edge;
+		},
+		// Confirm and Cancel are both real native Tab stops (unlike the roving
+		// tabindex groups): native Tab/Shift+Tab must move between them, so App only
+		// intercepts Tab at the true edge of the group, same as the open search.
+		isInsideActionsAwayFromEdge(active: Element | null, backwards: boolean): boolean
+		{
+			const root = (this.$refs.actions as { $el?: HTMLElement } | undefined)?.$el ?? null;
+			if (!root || !(active instanceof HTMLElement) || !root.contains(active))
+			{
+				return false;
+			}
+
+			const controls = listFocusableControls(root);
+			const edge = backwards ? controls[0] : controls[controls.length - 1];
+
+			return active !== edge;
+		},
+		// Wraps at both ends and skips a group with nothing to focus.
+		focusAdjacentGroup(from: GroupId | null, direction: 1 | -1): void
+		{
+			const count = GROUP_ORDER.length;
+			let index = from === null ? (direction > 0 ? -1 : count) : GROUP_ORDER.indexOf(from);
+			for (let step = 0; step < count; step++)
+			{
+				index = (index + direction + count) % count;
+				if (this.focusGroup(GROUP_ORDER[index] as GroupId, direction))
+				{
+					return;
+				}
+			}
+		},
+		// Most groups have one stable point regardless of entry direction (roving
+		// tabindex leaves only one native stop). The open search and the actions
+		// group do not: forward entry (Tab) lands on the first native control like
+		// before, but backward entry (Shift+Tab wrapping in) must land on whatever
+		// native Tab would reach last -- or Shift+Tab would silently skip a
+		// reachable control (the clear button, or Cancel).
+		focusGroup(id: GroupId, direction: 1 | -1): boolean
+		{
+			if (id === 'header' && this.searchOpen && !isCloudFeed())
+			{
+				return direction > 0 ? this.focusFilterFind() : this.focusFilterLastControl();
+			}
+
+			if (id === 'actions' && direction < 0)
+			{
+				return this.focusActionsLastControl();
+			}
+
+			const owners = this.$refs as { [key: string]: GroupOwner | undefined };
+
+			return owners[id]?.focusEntry?.() === true;
+		},
+		// The last native Tab stop inside the open search: the visible clear button
+		// when it is focusable, FIND otherwise. Used for backward entry into the
+		// header group so Shift+Tab from `actions` does not skip past it.
+		focusFilterLastControl(): boolean
+		{
+			const host = this.getFilterHost();
+			let controls = host ? listFocusableControls(host) : [];
+			if (host && syncNativeFilterClearButton(host))
+			{
+				controls = listSearchTabStops(host, controls);
+			}
+
+			const last = controls[controls.length - 1] ?? null;
+			try
+			{
+				last?.focus();
+			}
+			catch
+			{
+				// A non-focusable or missing control is not fatal.
+			}
+
+			return last !== null;
+		},
+		// The last native Tab stop in actions: Cancel, unless Confirm is disabled and
+		// Cancel is the only reachable control (then it is both first and last). Used
+		// for backward entry (Shift+Tab wrapping in from storage) so it does not skip
+		// past Cancel onto Confirm.
+		focusActionsLastControl(): boolean
+		{
+			const root = (this.$refs.actions as { $el?: HTMLElement } | undefined)?.$el ?? null;
+			const controls = root ? listFocusableControls(root) : [];
+			const last = controls[controls.length - 1] ?? null;
+			last?.focus();
+
+			return last !== null;
+		},
+		// NAV-01: on open, hand focus to the files group rather than leaving it on
+		// the outer popup container the public facade focused. Only steals it once,
+		// and only if the user or onOpen has not already moved focus elsewhere; the
+		// four-group Tab route and arrow behavior are unaffected.
+		focusInitialGroup(): void
+		{
+			if (this.initialFocusHandled)
+			{
+				return;
+			}
+
+			this.initialFocusHandled = true;
+			const container = (this.$el as HTMLElement).closest('.disk-picker');
+			const active = document.activeElement;
+			const focusOnContainer = active === null || active === document.body || active === container;
+			if (!focusOnContainer)
+			{
+				return;
+			}
+
+			const owners = this.$refs as { [key: string]: GroupOwner | undefined };
+			owners.files?.focusEntry?.();
 		},
 		handleBoundaryWheel(event: WheelEvent): void
 		{
@@ -496,27 +798,30 @@ export const App = defineComponent({
 	template: `
 		<div class="disk-picker__root" @wheel="handleBoundaryWheel">
 			<div
+				:id="filterHostId"
 				data-disk-picker-filter-host
+				data-disk-picker-group="header"
 				data-testid="universal-disk-picker-search-filter"
-				class="disk-picker__filter-host --ui-context-content-light"
-				:class="{ '--open': searchOpen }"
+				class="disk-picker__filter-host --ui-context-edge-dark"
+				:class="{ '--open': searchShown }"
 			></div>
 			<LoadingSkeleton v-if="!initialized"/>
 			<PickerLayout v-else>
 				<template #sidebar>
-					<SourceSidebar/>
+					<SourceSidebar ref="storage"/>
 				</template>
 				<template #header>
-					<PickerToolbar/>
+					<PickerToolbar ref="header"/>
 				</template>
 				<template #list>
-					<ItemBrowser/>
+					<CloudBrowser v-if="cloudFeed" ref="files"/>
+					<ItemBrowser v-else ref="files"/>
 				</template>
 				<template #preview>
 					<PreviewPanel/>
 				</template>
 				<template #footer>
-					<SelectionFooter/>
+					<SelectionFooter ref="actions"/>
 				</template>
 			</PickerLayout>
 		</div>

@@ -2,10 +2,12 @@ jn.define('call/calls/controller', (require, exports, module) => {
 	const { AnalyticsEvent } = require('analytics');
 	const {
 		Analytics,
+		getRestrictAnalyticsEvent,
 		DialogType,
 		EventType,
 		ConnectionType,
 		CallError,
+		WidgetLayerError,
 		CallStatus,
 	} = require('call/const');
 	const { CallLayout } = require('call/calls/layout');
@@ -15,12 +17,106 @@ jn.define('call/calls/controller', (require, exports, module) => {
 	const { CallMenu } = require('call/calls/menu');
 	const { DeviceAccessError, CallJoinedElseWhereError, CallStub } = require('call/calls/engine');
 	const { stuckCallFinishTracker } = require('call/calls/stuck-call-finish-tracker');
+	const { Ringtone } = require('call/calls/ringtone');
+	const { isRoomClosedError } = require('src/is-room-closed-error');
 	const { CallSettingsManager } = require('call/settings-manager');
+	const { ReactionService } = require('call/calls/reaction-service');
+	const { ReactionPicker } = require('call/calls/reaction-picker');
+	const { MonitoringCollector, MonitoringLogsCollector, LOG_LEVEL } = require('call/calls/monitoring');
 	const { Notification } = require('im/messenger/lib/ui/notification');
 	const { Theme } = require('im/lib/theme');
 	const { Icon } = require('assets/icons');
 	const { Loc } = require('loc');
 	const { Tourist } = require('tourist');
+	const { QoSConfig } = require('call/calls/qos/config');
+	const { QoSCollector } = require('call/calls/qos/collector');
+	const { normaliseNativeStats } = require('call/calls/qos/native-stats-normalizer');
+	const { diagnose: qosDiagnose } = require('call/calls/qos/local-diagnostic');
+	const { QoSResolver } = require('call/calls/qos/resolver');
+	const { QoSLogger } = require('call/calls/qos/logger');
+	const { PerfPoint } = require('debug/prism');
+	const {
+		mapSelectedEntityToUserIds,
+		getMissingInvitedUsers,
+		DialingUserDataSource,
+		resolveDialingUserDataSource,
+	} = require('call/calls/controller/invite-mapping');
+	const { buildErrorToastParams } = require('call/calls/controller/error-toast-params');
+	const { getMuteAllConfirmationMessageId } = require('call/calls/controller/mute-all-confirmation');
+	const { createModerationTransportProbe } = require('call/calls/controller/moderation-transport-probe');
+	const {
+		getConnectionErrorStatus,
+		resolveFailureCode,
+		FailureCode,
+	} = require('call/calls/controller/connection-error-status');
+	const { buildCallIdParam } = require('call/calls/controller/call-id-analytics-param');
+	const deviceConnection = require('device/connection');
+
+	/**
+	 * A start/join failure that is a real transport failure of /v2/join, not a product refusal
+	 * or a local error from elsewhere in the promise chain.
+	 *
+	 * The only source of truth is the `isTransportError` marker the transport boundary
+	 * (getCallConnectionData) stamps on a reject when — and only when — no server response arrived
+	 * (xhr.status === 0: onerror / ontimeout / no-activity). A non-2xx status or an unparseable body
+	 * is a real infrastructural answer and is left unmarked, so it keeps its `error_` code. Nothing is
+	 * inferred from the Error class here either, so a TypeError from openCallView/bindViewEvents/media —
+	 * which the same catch also covers — stays a product/domain outcome.
+	 *
+	 * @param {*} error the rejected value the failure handler caught
+	 * @returns {boolean}
+	 */
+	const isTransportFailure = (error) => typeof error === 'object' && error !== null && error.isTransportError === true;
+
+	/**
+	 * Codes of a start / join / answer failure an offline device produces out of its own
+	 * connectivity rather than out of a failure of the balancer. The set mirrors the web gate
+	 * (`Util.isOfflineJoinFailure`): a request that got no answer, and a call token the server was
+	 * never asked for — `TokenManager.getToken` swallows the failed load and answers with nothing,
+	 * so offline the entry ends on the empty token before any request is made. The third web code,
+	 * its own join timeout, has no counterpart here: the mobile client has no such timeout.
+	 */
+	const OFFLINE_NETWORK_FAILURE_CODES = Object.freeze([FailureCode.failedRequest, CallError.emptyCallToken]);
+
+	/**
+	 * True only for a network failure of a start/join/answer on a confirmed-offline device. Such an
+	 * outcome is reclassified off the connection-errors dashboard; an online or unknown status
+	 * (including old app versions without the native connection API) keeps `error_`.
+	 *
+	 * Read off the resolved failure code, not off the transport marker: one cause reaches the
+	 * handler in two shapes — a request that failed on the wire and a token that never arrived —
+	 * and only the first one carries a marker. Marking the second one transport instead would be
+	 * untrue: no request was ever sent.
+	 *
+	 * @param {string} failureCode the code the failure is reported under
+	 * @returns {boolean}
+	 */
+	const isOfflineNetworkFailure = (failureCode) => {
+		// The native status method is absent on old app versions (< API 52); guard it so the
+		// wrapper is never asked and the outcome stays the original error_.
+		return OFFLINE_NETWORK_FAILURE_CODES.includes(failureCode)
+			&& typeof device?.getConnectionStatus === 'function'
+			&& typeof deviceConnection?.isOffline === 'function'
+			&& deviceConnection.isOffline();
+	};
+
+	/**
+	 * Plays a call sound without letting a native player failure break the start/join chain.
+	 * The failure is logged to the local console only: callEngine.log would send it to the server.
+	 *
+	 * @param {string} soundId
+	 * @param {...*} args
+	 */
+	const playCallSound = (soundId, ...args) => {
+		try
+		{
+			media.audioPlayer().playSound(soundId, ...args);
+		}
+		catch (error)
+		{
+			CallUtil.error(`CallController: failed to play sound ${soundId}`, error);
+		}
+	};
 
 	const pathToExtension = `${currentDomain}/bitrix/mobileapp/callmobile/extensions/call/calls/controller/`;
 	const AUDIO_DEVICE = Object.freeze({
@@ -35,11 +131,103 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 	const CAMERA_BUTTON_CLICK_THROTTLE_DELAY = 500;
 	const ANSWER_CONNECTION_TIMEOUT_MS = 8000;
+	// How long a locally-declined call is remembered to suppress redial re-show /
+	// re-registration. Backstop only — the mark is normally cleared on Call::finish.
+	const DECLINED_CALL_MARK_TTL = 180000;
+	// Bounded retry for the one-shot ringing-device registration: a repeated incoming
+	// returns early (currentCall set), so a transient failure needs its own retry.
+	const REGISTER_RINGING_DEVICE_MAX_ATTEMPTS = 3;
+	const REGISTER_RINGING_DEVICE_RETRY_DELAY_MS = 2000;
+	// Best-effort settle window before checking whether every invited user made it into
+	// the call composition (SC-003 "not everyone was added" hint).
+	const INVITE_RECONCILE_DELAY_MS = 4000;
 
 	const IS_ANDROID = device.platform === 'android';
 	const IS_IOS = device.platform === 'iOS';
 
 	const LARGE_CALL_ERROR = 'largeCallsRejection';
+
+	const getFailureFacts = (error) => ({
+		isTransportError: isTransportFailure(error),
+		hasServerResponse: typeof error?.xhr?.status === 'number' && error.xhr.status > 0,
+		isLargeCallRefusal: error === LARGE_CALL_ERROR,
+		rejectionText: typeof error === 'string' ? error : '',
+		errorMessage: typeof error?.message === 'string' ? error.message : '',
+	});
+
+	/**
+	 * Message of the internal-error toast of a failure that named no cause of its own. The code it
+	 * shows is the one the connection-errors dashboard gets, so a user quoting it can be found
+	 * there. `error.code` on its own is absent on a plain exception of the chain — and such an
+	 * exception is an ordinary outcome here, since the current-call guard passes a body's own
+	 * failure through — so the user used to be shown the literal `undefined`.
+	 *
+	 * @param {*} error the rejected value the failure handler caught
+	 * @param {*} errorCode the code the handler settled on, if the failure named one
+	 * @returns {string}
+	 */
+	const getInternalErrorToastMessage = (error, errorCode) => BX.message('MOBILE_CALL_INTERNAL_ERROR')
+		.replace('#ERROR_CODE#', String(resolveFailureCode(errorCode, getFailureFacts(error))));
+
+	// Moderation analytics `event` values, keyed by target scope and media type. Values mirror
+	// the web canon (call.lib.analytics) 1-to-1; note the web spelling asymmetry —
+	// `user_camera_off` (singular) vs `all_cameras_off` (plural).
+	const MODERATION_ANALYTICS_EVENT = Object.freeze({
+		participant: Object.freeze({
+			mic: Analytics.AnalyticsEvent.userMicOff,
+			cam: Analytics.AnalyticsEvent.userCameraOff,
+			screenshare: Analytics.AnalyticsEvent.userScreenshareOff,
+		}),
+		all: Object.freeze({
+			mic: Analytics.AnalyticsEvent.allMicOff,
+			cam: Analytics.AnalyticsEvent.allCamerasOff,
+			screenshare: Analytics.AnalyticsEvent.allScreenshareOff,
+		}),
+	});
+
+	/**
+	 * The native Sync module is optional: an app may lack it, and an old one lacks `setHostBusy`.
+	 * Such a module never counts as a Sync call, so the old calls keep working as before.
+	 *
+	 * @returns {boolean}
+	 */
+	function isSyncCallActive()
+	{
+		try
+		{
+			const sync = require('native/syncconnector')?.sync;
+
+			return typeof sync?.setHostBusy === 'function' && sync.isCallActive === true;
+		}
+		catch
+		{
+			CallUtil.error('[CallController] native/syncconnector: isCallActive read failed');
+
+			return false;
+		}
+	}
+
+	/**
+	 * While the app holds a call of its own, the native Sync module refuses an incoming Sync call.
+	 *
+	 * @param {string} source
+	 * @param {boolean} busy
+	 */
+	function setSyncHostBusy(source, busy)
+	{
+		try
+		{
+			const sync = require('native/syncconnector')?.sync;
+			if (typeof sync?.setHostBusy === 'function')
+			{
+				sync.setHostBusy({ source, busy });
+			}
+		}
+		catch
+		{
+			CallUtil.error('[CallController] native/syncconnector: setHostBusy failed');
+		}
+	}
 
 	class CallController
 	{
@@ -48,6 +236,10 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			this.callView = null;
 			this.callViewPromise = null;
 
+			this.rootWidget = null;
+			this.widgetLayerTeardownPending = false;
+			this.widgetLayerQueue = Promise.resolve();
+
 			this.startCallPromise = null;
 			this.localVideoPromise = null;
 			this.localVideoStream = null;
@@ -55,6 +247,15 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			this.bitrixCall = null;
 
 			this.callProvider = null;
+			this.reactionService = null;
+
+			let callView = null;
+			let joinInProgress = false;
+			let startCallPromise = null;
+			const reportSyncHostBusy = () => {
+				const busy = callView || this.currentCall || joinInProgress || startCallPromise;
+				setSyncHostBusy('call', Boolean(busy));
+			};
 			this._currentCall = null;
 			Object.defineProperty(this, 'currentCall', {
 				get: () => this._currentCall,
@@ -64,21 +265,59 @@ jn.define('call/calls/controller', (require, exports, module) => {
 						BX.postComponentEvent('CallEvents::hasActiveCall', [!!call], 'communication');
 						window.callEngine?.setHasActiveCall?.(!!call);
 
+						// ERR-005: the availability gate of the management surface depends on whether this
+						// call can deliver moderation commands at all. The capability belongs to the
+						// native call object, which is created later than the call, so the gate gets a
+						// probe to ask at call time rather than a value captured here. Cleared with the
+						// call; providers without moderation support answer false.
+						CallSettingsManager.moderationTransportProbe = createModerationTransportProbe(call);
+
 						this._currentCall = call;
+						reportSyncHostBusy();
 					}
+				},
+			});
+			Object.defineProperty(this, 'callView', {
+				get: () => callView,
+				set: (value) => {
+					callView = value;
+					reportSyncHostBusy();
+				},
+			});
+			Object.defineProperty(this, 'joinInProgress', {
+				get: () => joinInProgress,
+				set: (value) => {
+					joinInProgress = value;
+					reportSyncHostBusy();
+				},
+			});
+			Object.defineProperty(this, 'startCallPromise', {
+				get: () => startCallPromise,
+				set: (value) => {
+					startCallPromise = value;
+					reportSyncHostBusy();
 				},
 			});
 			this.childCall = null;
 			this.callStartTime = null;
 			this.callTimerInterval = null;
+			this.indicatorShown = false;
+			this.interruptedTelephonyCallId = null;
 			this.callWithLegacyMobile = false;
 			this.nativeCall = null;
 			this.chatCounter = 0;
+			this.monitoringCollector = null;
+			this.monitoringLogsCollector = null;
 
 			this.callInviteTime = null;
 			this.callDeclineTimeout = 35000;
 			this.answerConnectionTimeout = null;
+			this.inviteReconcileTimeout = null;
 			this.poorConnectionWarningShown = false;
+			// Moderation error-handling (SC-008): while the call is reconnecting a fire-and-forget
+			// moderation command would be lost silently, so actions attempted in this window surface
+			// a retry toast (ERR-002) instead of pretending to have applied.
+			this.isReconnecting = false;
 
 			this.ignoreJoinAnalyticsEvent = false;
 			this.ignoreLeaveAnalyticsEvent = false;
@@ -96,9 +335,11 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			this.onCallUserVoiceStoppedHandler = this.onCallUserVoiceStopped.bind(this);
 			this.onCallUserFloorRequestHandler = this.onCallUserFloorRequest.bind(this);
 			this.onCallUserEmotionHandler = this.onCallUserEmotion.bind(this);
+			this.onCallUserReactionHandler = this.onCallUserReaction.bind(this);
+			this.onReactionButtonClickHandler = this.onReactionButtonClick.bind(this);
+			this.onReactionSelectedHandler = this.onReactionSelected.bind(this);
 			this.onCallLocalMediaReceivedHandler = this.onCallLocalMediaReceived.bind(this);
 			this.onCallLocalMediaStoppedHandler = this.onCallLocalMediaStopped.bind(this);
-			this.onCallRTCStatsReceivedHandler = this.onCallRTCStatsReceived.bind(this);
 			this.onCallCallFailureHandler = this.onCallCallFailure.bind(this);
 			this.onCallStreamReceivedHandler = this.onCallStreamReceived.bind(this);
 			this.onCallStreamRemovedHandler = this.onCallStreamRemoved.bind(this);
@@ -130,6 +371,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 			this.onMicButtonClickHandler = this.onMicButtonClick.bind(this);
 			this.onFloorRequestButtonClickHandler = this.onFloorRequestButtonClick.bind(this);
+			this.onAllowSpeakPermissionButtonClickHandler = this.onAllowSpeakPermissionButtonClick.bind(this);
 			this.onCameraButtonClickHandler = CallUtil.throttle(
 				this.onCameraButtonClick.bind(this),
 				CAMERA_BUTTON_CLICK_THROTTLE_DELAY,
@@ -144,6 +386,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			this.onPrivateChatButtonClickHandler = this.onPrivateChatButtonClick.bind(this);
 			this.onAnswerButtonClickHandler = this.onAnswerButtonClick.bind(this);
 			this.onHangupButtonClickHandler = this.onHangupButtonClick.bind(this);
+			this.onFinishForAllButtonClickHandler = this.onFinishForAllButtonClick.bind(this);
 			this.onDeclineButtonClickHandler = this.onDeclineButtonClick.bind(this);
 			this.onSetCentralUserHandler = this.onSetCentralUser.bind(this);
 			this.onSelectAudioDeviceHandler = this.onSelectAudioDevice.bind(this);
@@ -151,6 +394,8 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			this.onChangeStateCopilotHandler = this.onChangeStateCopilot.bind(this);
 			this.onCallLayoutMountedHandler = this.onCallLayoutMounted.bind(this);
 			this.onRecordStateHandler = this.onRecordState.bind(this);
+			this.onCallControlUpdateRequiredHandler = this.onCallControlUpdateRequired.bind(this);
+			this.onAddParticipantButtonClickHandler = this.onAddParticipantButtonClick.bind(this);
 
 			this.onNativeCallAnsweredHandler = this.onNativeCallAnswered.bind(this);
 			this.onNativeCallEndedHandler = this.onNativeCallEnded.bind(this);
@@ -163,10 +408,44 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			this.ignoreNativeCallAnswer = false;
 
 			this.answeredElsewhereCalls = new Set();
+			// Calls declined locally on this device. A redial can re-fire Call::incoming
+			// for the whole configurable invite period, so a mark blocks re-showing and
+			// re-registering an already-declined call (which would otherwise resurrect
+			// this device in the ringing registry and break device-scoped decline).
+			this.declinedCalls = new Set();
+			this.alreadyFinishedShownUuids = new Set();
+			this.pendingJoin = null;
 
 			this.onProximitySensorDebounced = CallUtil.debounce(this.onProximitySensor.bind(this), 500);
 
 			this.guestIdentifiedSubscribed = false;
+
+			// QoS instances are created only when the feature is supported on this client
+			// (feature flag + capability gate, QoSConfig.isSupported()). On unsupported
+			// clients they stay null and no QoS code path runs — polling, diagnostics and
+			// UI all early-return on isSupported(), so nothing dereferences them.
+			const qosSupported = QoSConfig.isSupported();
+
+			// QoS Phase 1: delta collector instance; one per call session.
+			// Resets on each new call start (see onCallJoin / clearEverything).
+			this._qosCollector = qosSupported ? new QoSCollector() : null;
+
+			// QoS Phase 3: worst-of resolver for the local participant's own antenna.
+			// Receives server QoSState updates via onQoSStateChanged (for own userId)
+			// and local diagnostic results on each stats tick.
+			this._qosResolver = qosSupported ? new QoSResolver() : null;
+
+			// setInterval handle for native stats polling. Null when not running.
+			// Started in _startQoSStatsPolling() on local join, stopped in _stopQoSStatsPolling()
+			// on clearEverything(). Resets automatically between call sessions.
+			this._qosStatsPollingInterval = null;
+
+			// Bound handler for BX.Call.Event.onQoSStateChanged (TPL-01).
+			this.onQoSStateChangedHandler = this.onQoSStateChanged.bind(this);
+
+			// A flag raised by a previous JS context of the component must not outlive it.
+			setSyncHostBusy('call', false);
+
 			this.init();
 
 			this.isAppPaused = false;
@@ -177,11 +456,23 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 		init()
 		{
+			// The facade knows nothing about the call, so the predicate is its only channel to the call
+			// state; it is asked before every round of the sound. answerCurrentCall() marks the call
+			// answered without yielding control, so the ringtone can never outlive the microphone capture.
+			this.ringtone = new Ringtone({
+				canPlay: () => Boolean(this.currentCall) && !this.callAnswered,
+			});
+
+			// Not awaited: prepare() never rejects, and a preparation that failed only means the
+			// ringtone keeps the legacy sound.
+			this.ringtone.prepare();
+
 			// init outgoing call (from chat)
 			BX.addCustomEvent('onCallInvite', this.onCallInvite.bind(this));
 			// new incoming call (from CallEngine)
 			BX.addCustomEvent('CallEvents::incomingCall', this.onIncomingCall.bind(this));
 			BX.addCustomEvent('onPullEvent-call', this.onPullSelfAnswerElsewhere.bind(this));
+			BX.addCustomEvent('onPullEvent-call', this.onPullCallFinished.bind(this));
 			BX.addCustomEvent(EventType.callMobile.chatUserChanged, this.onChatUserChanged.bind(this));
 
 			// try join existing call (from chat)
@@ -208,11 +499,20 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			device.on('proximityChanged', this.onProximitySensorDebounced);
 		}
 
+		/**
+		 * Type of the call in progress, or null when there is none.
+		 *
+		 * Null, not an empty string: AnalyticsEvent drops a nil field, so an event without a call
+		 * goes without `type` instead of reaching the dashboard as an empty one. Callers that know
+		 * the type of an attempt that never became a call pass it explicitly.
+		 *
+		 * @return {String|null}
+		 */
 		getCallType()
 		{
 			if (!this.currentCall)
 			{
-				return '';
+				return null;
 			}
 
 			const isVideoconf = this.currentCall.associatedEntity.type === 'chat'
@@ -224,6 +524,36 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			;
 
 			return isVideoconf ? Analytics.AnalyticsType.videoconf : callType;
+		}
+
+		/**
+		 * Type of a call that does not exist yet.
+		 *
+		 * `currentCall` is assigned only once the engine has answered, so on the failure paths of
+		 * start and join it is still empty. The provider chosen for the attempt and the chat data
+		 * it was started with are known from the very beginning and say the same thing about the
+		 * type, which is where the web takes it from as well.
+		 *
+		 * @param {String} provider provider of the attempt
+		 * @param {Object} [associatedEntityData] chat data of the attempt: dialog data (`type`)
+		 *   or the associated entity of a call (`advanced.chatType`)
+		 * @return {String}
+		 */
+		getAttemptCallType(provider, associatedEntityData = null)
+		{
+			const isVideoconf = associatedEntityData?.type === 'videoconf'
+				|| associatedEntityData?.advanced?.chatType === 'videoconf'
+			;
+
+			if (isVideoconf)
+			{
+				return Analytics.AnalyticsType.videoconf;
+			}
+
+			return provider === BX.Call.Provider.Plain
+				? Analytics.AnalyticsType.private
+				: Analytics.AnalyticsType.group
+			;
 		}
 
 		getAssociatedEntityType()
@@ -273,16 +603,16 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				)
 				.setP2(`chatUserCount_${this.currentCall.associatedEntity?.userCounter}`)
 				.setP3(
-					this.currentCall.isCopilotActive
+					this.currentCall?.isCopilotActive
 						? Analytics.AnalyticsAIStatus.aiOn
-						: Analytics.AnalyticsAIStatus.aiOff
+						: Analytics.AnalyticsAIStatus.aiOff,
 				)
 				.setP4(
 					this.isVpnACtive()
 						? Analytics.AnalyticsVpnStatus.vpnOn
 						: Analytics.AnalyticsVpnStatus.vpnOff
 				)
-				.setP5(`callId_${this._getCallIdentifier(this.currentCall)}`)
+				.setP5(buildCallIdParam(this._getCallIdentifier(this.currentCall)))
 			;
 
 			if (this.getAssociatedEntityType() === DialogType.collab)
@@ -295,7 +625,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					.setType(this.getCallType())
 					.setStatus(Analytics.AnalyticsStatus.success)
 					.setP4(`collabId_${collabId}`)
-					.setP5(`callId_${this._getCallIdentifier(this.currentCall)}`)
+					.setP5(buildCallIdParam(this._getCallIdentifier(this.currentCall)))
 				;
 
 				analyticsCollab.send();
@@ -304,25 +634,39 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			analytics.send();
 		}
 
-		sendStartCallErrorAnalytics(errorCode)
+		/**
+		 * @param {*} errorCode
+		 * @param {boolean} [isRoomClosed]
+		 * @param {String|null} [callType] type of the attempt; the failure paths know it from the
+		 *   provider they chose, while `currentCall` is usually not assigned yet
+		 * @param {boolean} [isOffline] client is confirmed offline on a network failure
+		 */
+		sendStartCallErrorAnalytics(errorCode, isRoomClosed = false, callType = null, isOffline = false)
 		{
+			// A network failure while the client is confirmed offline is the user's own connectivity, not a
+			// server/infra error: it is not reported to analytics at all, so it never reaches the dashboard.
+			if (isOffline)
+			{
+				return;
+			}
+
 			const analytics = new AnalyticsEvent()
 				.setTool(Analytics.AnalyticsTool.im)
 				.setCategory(Analytics.AnalyticsCategory.call)
 				.setEvent(Analytics.AnalyticsEvent.startCall)
-				.setType(this.getCallType())
-				.setStatus(`error_${errorCode}`)
+				.setType(callType ?? this.getCallType())
+				.setStatus(getConnectionErrorStatus(errorCode, isRoomClosed))
 				.setP3(
-					this.currentCall.isCopilotActive
+					this.currentCall?.isCopilotActive
 						? Analytics.AnalyticsAIStatus.aiOn
-						: Analytics.AnalyticsAIStatus.aiOff
+						: Analytics.AnalyticsAIStatus.aiOff,
 				)
 				.setP4(
 					this.isVpnACtive()
 						? Analytics.AnalyticsVpnStatus.vpnOn
 						: Analytics.AnalyticsVpnStatus.vpnOff
 				)
-				.setP5('callId_0')
+				.setP5(buildCallIdParam(this._getCallIdentifier(this.currentCall)))
 			;
 
 			analytics.send();
@@ -342,7 +686,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 						? Analytics.AnalyticsVpnStatus.vpnOn
 						: Analytics.AnalyticsVpnStatus.vpnOff
 				)
-				.setP5(`callId_${this._getCallIdentifier(this.currentCall)}`)
+				.setP5(buildCallIdParam(this._getCallIdentifier(this.currentCall)))
 			;
 
 			if (mediaParams)
@@ -380,7 +724,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					.setType(this.getCallType())
 					.setStatus(status)
 					.setP4(`collabId_${collabId}`)
-					.setP5(`callId_${this._getCallIdentifier(this.currentCall)}`)
+					.setP5(buildCallIdParam(this._getCallIdentifier(this.currentCall)))
 				;
 
 				analyticsCollab.send();
@@ -389,31 +733,46 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			analytics.send();
 		}
 
-		sendJoinCallErrorAnalytics(errorCode, callId)
+		/**
+		 * @param {*} errorCode
+		 * @param {String|number|null} callId identifier of the call the user tried to join
+		 * @param {boolean} [isRoomClosed]
+		 * @param {String|null} [callType] type of the attempt; the failure paths know it from the
+		 *   provider they chose, while `currentCall` is usually not assigned yet
+		 * @param {boolean} [isOffline] client is confirmed offline on a network failure
+		 */
+		sendJoinCallErrorAnalytics(errorCode, callId, isRoomClosed = false, callType = null, isOffline = false)
 		{
+			// A network failure while the client is confirmed offline is the user's own connectivity, not a
+			// server/infra error: it is not reported to analytics at all, so it never reaches the dashboard.
+			if (isOffline)
+			{
+				return;
+			}
+
 			const analytics = new AnalyticsEvent()
 				.setTool(Analytics.AnalyticsTool.im)
 				.setCategory(Analytics.AnalyticsCategory.call)
 				.setEvent(Analytics.AnalyticsEvent.connect)
-				.setType(this.getCallType())
-				.setStatus(`error_${errorCode}`)
+				.setType(callType ?? this.getCallType())
+				.setStatus(getConnectionErrorStatus(errorCode, isRoomClosed))
 				.setP3(
-					this.currentCall.isCopilotActive
+					this.currentCall?.isCopilotActive
 						? Analytics.AnalyticsAIStatus.aiOn
-						: Analytics.AnalyticsAIStatus.aiOff
+						: Analytics.AnalyticsAIStatus.aiOff,
 				)
 				.setP4(
 					this.isVpnACtive()
 						? Analytics.AnalyticsVpnStatus.vpnOn
 						: Analytics.AnalyticsVpnStatus.vpnOff
 				)
-				.setP5(`callId_${callId}`)
+				.setP5(buildCallIdParam(callId))
 			;
 
 			analytics.send();
 		}
 
-		sendStartCopilotRecordAnalytics({ errorCode = null, isAutostart = false })
+		sendStartCopilotRecordAnalytics({ errorCode = null, isAutostart = false } = {})
 		{
 			const errorCodes = {
 				AI_UNAVAILABLE_ERROR: Analytics.AnalyticsStatus.errorB24,
@@ -422,19 +781,29 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				AI_NOT_ENOUGH_BAAS_ERROR: Analytics.AnalyticsStatus.errorLimitBaas,
 			};
 
+			// own properties only: a server code like 'constructor' would otherwise resolve to an inherited member
+			const isKnownCode = errorCode !== null
+				&& Object.prototype.hasOwnProperty.call(errorCodes, errorCode);
+			let status = Analytics.AnalyticsStatus.success;
+
+			if (errorCode)
+			{
+				status = isKnownCode ? errorCodes[errorCode] : Analytics.AnalyticsStatus.errorB24;
+			}
+
 			const analytics = new AnalyticsEvent()
 				.setTool(Analytics.AnalyticsTool.ai)
 				.setCategory(Analytics.AnalyticsCategory.callsOperations)
 				.setEvent(Analytics.AnalyticsEvent.aiRecordStart)
 				.setType(this.getCallType())
-				.setStatus(errorCode ? errorCodes[errorCode] : Analytics.AnalyticsStatus.success)
+				.setStatus(status)
 				.setSection(Analytics.AnalyticsSection.callFollowup)
 				.setP1(isAutostart ? 'launchType_auto' : 'launchType_manual')
-				.setP2(`chatUserCount_${this.currentCall.associatedEntity?.userCounter}`)
-				.setP5(`callId_${this._getCallIdentifier(this.currentCall)}`)
+				.setP2(`chatUserCount_${this.currentCall?.associatedEntity?.userCounter ?? null}`)
+				.setP5(buildCallIdParam(this._getCallIdentifier(this.currentCall)))
 			;
 
-			const userCount = this.getActiveCallUsers().length;
+			const userCount = this.currentCall ? this.getActiveCallUsers().length : 0;
 			if (userCount)
 			{
 				analytics.setP3(userCount + 1);
@@ -442,6 +811,287 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 			analytics.send();
 		}
+
+		// region moderation orchestration (P5.T1)
+
+		// Orchestrators for moderator actions. UI surfaces (participant popup — P5.T2,
+		// "Manage" tab — P5.T3) call these on the controller singleton; the controller only
+		// gates by role visibility (CCallUtil, a secondary UI guard — the media server is the
+		// authority) and forwards to the provider send-methods (payload + transport live in
+		// bitrix-jwt — P4). The receive branch (forced application of others' commands) is untouched.
+
+		/**
+		 * Mute one participant's microphone / camera / screenshare (act `mute_others`).
+		 *
+		 * @param {number|string} userId target participant
+		 * @param {string} mediaType one of mic | cam | screenshare
+		 */
+		turnOffParticipantStream(userId, mediaType)
+		{
+			if (!userId || !mediaType || !CallUtil.canControlChangeSettings())
+			{
+				return;
+			}
+
+			// ERR-001: the participant left the call between opening the popup and this tap. The
+			// action is inapplicable — notify non-blockingly and reconcile the list so the stale row
+			// disappears (AC-029/AC-031).
+			if (!this.#isParticipantInCall(userId))
+			{
+				this.__createErrorControlToast(BX.message('MOBILE_CALL_MODERATION_PARTICIPANT_LEFT'));
+				this.callView?.refreshParticipantsListView?.();
+
+				return;
+			}
+
+			if (!this.#dispatchModerationCommand('turnOffParticipantStream', { mediaType, userId }))
+			{
+				this.#showModerationRetryToast(() => this.turnOffParticipantStream(userId, mediaType));
+
+				return;
+			}
+
+			this.sendModerationAnalytics(MODERATION_ANALYTICS_EVENT.participant[mediaType]);
+		}
+
+		/**
+		 * One-shot "mute everyone" for a media type (act `mute_others`). The initiator is not
+		 * affected — parity is guaranteed by the receive-side self-filter (AC-023), so the client
+		 * simply does not mute itself.
+		 *
+		 * @param {string} mediaType one of mic | cam | screenshare
+		 */
+		turnOffAllParticipansStream(mediaType)
+		{
+			if (!mediaType || !CallUtil.canControlChangeSettings())
+			{
+				return;
+			}
+
+			if (!this.#dispatchModerationCommand('turnOffAllParticipansStream', { mediaType }))
+			{
+				this.#showModerationRetryToast(() => this.turnOffAllParticipansStream(mediaType));
+
+				return;
+			}
+
+			this.sendModerationAnalytics(MODERATION_ANALYTICS_EVENT.all[mediaType]);
+			this.#showMuteAllConfirmationToast(mediaType);
+		}
+
+		/**
+		 * Toggle a room-wide setting (act `change_settings`). Used by the room-rights toggles
+		 * (P6.T1). `settingEnabled` is the target "allowed" state; the provider inverts it to
+		 * `muted = !settingEnabled` (DTO-01). Reports `restrict_*` analytics only when a right is
+		 * being taken away (`!settingEnabled`), mirroring the web.
+		 *
+		 * @param {string} mediaType one of mic | cam | screenshare
+		 * @param {boolean} settingEnabled target "allowed" state (provider inverts to `muted`)
+		 */
+		changeSettings(mediaType, settingEnabled)
+		{
+			if (!mediaType || !CallUtil.canControlChangeSettings())
+			{
+				return;
+			}
+
+			// ERR-002: the command could not be routed (reconnecting / transport down). Surface a
+			// retry toast and snap the optimistic toggle back to the confirmed `roomPermissions`
+			// state so the switch never falsely shows the change as applied (AC-030/AC-031).
+			if (!this.#dispatchModerationCommand('changeSettings', { mediaType, settingEnabled }))
+			{
+				this.callView?.refreshParticipantsListView?.();
+				this.#showModerationRetryToast(() => this.changeSettings(mediaType, settingEnabled));
+
+				return;
+			}
+
+			const restrictEvent = getRestrictAnalyticsEvent(mediaType, settingEnabled);
+			if (restrictEvent)
+			{
+				this.sendModerationAnalytics(restrictEvent);
+			}
+		}
+
+		/**
+		 * Grant/revoke a participant's right to broadcast (act `give_permissions`). Gated by
+		 * the give-permissions right. Analytics (`approve_request`/`deny_request`) is deferred to
+		 * phase 6.
+		 *
+		 * @param {number|string} userId target user
+		 * @param {boolean} allow grant (true) or revoke (false)
+		 * @return {boolean} whether the command actually went out; a caller that already showed the
+		 *   result optimistically has to undo that on `false`
+		 */
+		allowSpeakPermission(userId, allow)
+		{
+			if (!userId || !CallUtil.canControlGiveSpeakPermission())
+			{
+				return false;
+			}
+
+			// ERR-001: the participant left the call between opening the popup and this tap. The
+			// action is inapplicable — notify non-blockingly and reconcile the list so the stale row
+			// disappears (AC-029/AC-031).
+			if (!this.#isParticipantInCall(userId))
+			{
+				this.__createErrorControlToast(BX.message('MOBILE_CALL_MODERATION_PARTICIPANT_LEFT'));
+				this.callView?.refreshParticipantsListView?.();
+
+				return false;
+			}
+
+			if (!this.#dispatchModerationCommand('allowSpeakPermission', { userId, allow }))
+			{
+				// A grant is retried through the tap handler, not through this method: the handler
+				// owns the optimistic state, so the repeat has to hide the button again exactly as
+				// the first tap did.
+				this.#showModerationRetryToast(() => (
+					allow
+						? this.onAllowSpeakPermissionButtonClick(userId)
+						: this.allowSpeakPermission(userId, allow)
+				));
+
+				return false;
+			}
+
+			return true;
+		}
+
+		/**
+		 * Forwards a moderation command to the active call's provider send-method. Guards a
+		 * missing call / non-capable transport (e.g. CallStub) so a stale UI tap can't throw, and
+		 * propagates the provider's own result (whether the command reached the relay) so callers
+		 * can detect a transport failure (ERR-002).
+		 *
+		 * @param {string} method provider send-method name
+		 * @param {Object} options provider command options
+		 * @return {boolean} whether the command was routed to a capable call and its transport
+		 */
+		_forwardModerationCommand(method, options)
+		{
+			const call = this.currentCall;
+			if (!call || typeof call[method] !== 'function')
+			{
+				return false;
+			}
+
+			return call[method](options) !== false;
+		}
+
+		/**
+		 * Dispatches a moderation command, treating a reconnecting call as a failed send: a
+		 * fire-and-forget command issued while offline would be dropped silently, so it must not be
+		 * reported as applied (ERR-002). Returns whether the command actually went out.
+		 *
+		 * @param {string} method provider send-method name
+		 * @param {Object} options provider command options
+		 * @return {boolean}
+		 */
+		#dispatchModerationCommand(method, options)
+		{
+			if (this.isReconnecting)
+			{
+				return false;
+			}
+
+			return this._forwardModerationCommand(method, options);
+		}
+
+		/**
+		 * ERR-001 membership check: whether a moderation target is still actively in the call.
+		 * A participant who left is no longer among the active user states, so an action over them
+		 * is inapplicable.
+		 *
+		 * @param {number|string} userId
+		 * @return {boolean}
+		 */
+		#isParticipantInCall(userId)
+		{
+			if (!this.currentCall)
+			{
+				return false;
+			}
+
+			const target = String(userId);
+
+			return this.getActiveCallUsers().some((id) => String(id) === target);
+		}
+
+		/**
+		 * Non-blocking retry toast for a moderation action that could not be applied (ERR-002). The
+		 * button re-runs the same action; the toast never closes the sheet or leaves the call
+		 * (AC-029).
+		 *
+		 * @param {Function} onRetry re-invokes the failed action
+		 */
+		#showModerationRetryToast(onRetry)
+		{
+			this.__createErrorControlToast(
+				BX.message('MOBILE_CALL_MODERATION_ACTION_FAILED'),
+				false,
+				{
+					buttonText: BX.message('MOBILE_CALL_MODERATION_ACTION_RETRY'),
+					onButtonTap: onRetry,
+				},
+			);
+		}
+
+		/**
+		 * Tells the initiator that the "mute all" command went out - the mobile counterpart of the
+		 * web balloon (AC-002). Reached only from the success branch, so a command that never left
+		 * the device keeps its retry toast and nothing else (AC-003).
+		 *
+		 * Not an error: the neutral hint toast is used, with the same anchor as the rest of the
+		 * controller feedback. An unresolved phrase leaves the toast unshown rather than silent -
+		 * a toast with empty text would look like a glitch instead of a confirmation.
+		 *
+		 * @param {string} mediaType one of mic | cam | screenshare
+		 */
+		#showMuteAllConfirmationToast(mediaType)
+		{
+			const messageId = getMuteAllConfirmationMessageId(mediaType);
+			const message = messageId ? BX.message(messageId) : null;
+			if (!message)
+			{
+				return;
+			}
+
+			this.__createHintControlToast({ message });
+		}
+
+		/**
+		 * Builds and sends a moderation analytics event with the shared fields
+		 * (tool=im, category=call, type=callType, p5=callId_<id>).
+		 *
+		 * @param {string} event AnalyticsEvent value
+		 */
+		sendModerationAnalytics(event)
+		{
+			if (!event)
+			{
+				return;
+			}
+
+			new AnalyticsEvent()
+				.setTool(Analytics.AnalyticsTool.im)
+				.setCategory(Analytics.AnalyticsCategory.call)
+				.setEvent(event)
+				.setType(this.getCallType())
+				.setP5(buildCallIdParam(this._getCallIdentifier(this.currentCall)))
+				.send();
+		}
+
+		/**
+		 * Analytics for opening the "Manage" tab (event `open_settings`). Called by the
+		 * participants list when the moderator switches to that tab.
+		 */
+		sendOpenManageTabAnalytics()
+		{
+			this.sendModerationAnalytics(Analytics.AnalyticsEvent.openSettings);
+		}
+
+		// endregion
 
 		onCallInvite(e)
 		{
@@ -481,11 +1131,23 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					avatar: decodeURI(chatData.avatar) || '/bitrix/js/im/images/blank.gif',
 					avatarColor: chatData.color,
 					type: chatData.type,
-					userCounter: chatData.userCounter
+					userCounter: chatData.userCounter,
+					// Chat roles behind the moderator ordering of the participants list (AC-005).
+					// On the incoming and join paths the whole `associatedEntity` comes from the server
+					// (call\Integration\Chat::toArray → ownerId/managerIds); on this outgoing path it is
+					// assembled here, so the roles have to be carried over from the chat payload of the
+					// event. The chat model spells the moderator list `managerList`, so it is renamed
+					// here like every other field of this mapping.
+					ownerId: chatData.ownerId,
+					managerIds: chatData.managerIds || chatData.managerList,
 			};
 
 			const invitePeriod = e.invitePeriod || null;
-			this.startCall(dialogId, e.video, dialogData, userData, { invitePeriod, pendingToast: e.pendingToast });
+			this.startCall(dialogId, e.video, dialogData, userData, {
+				invitePeriod,
+				pendingToast: e.pendingToast,
+				soloStart: e.soloStart === true,
+			});
 		}
 
 		maybeShowLocalVideo(show)
@@ -537,9 +1199,18 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			}
 		}
 
+		showHasActiveCallHint()
+		{
+			Notification.showToastWithParams({
+				message: Loc.getMessage('CALLMOBILE_MESSAGE_HAS_ACTIVE_CALL_HINT'),
+				icon: Icon.ALERT,
+				backgroundColor: Theme.colors.accentMainAlert,
+			});
+		}
+
 		startCall(dialogId, isVideoEnabled, associatedDialogData = {}, userData = {}, options = {})
 		{
-			const { invitePeriod, pendingToast } = options;
+			const { invitePeriod, pendingToast, soloStart = false } = options;
 			this.pendingToast = pendingToast ?? null;
 			console.log('CallController.startCall', dialogId, isVideoEnabled, associatedDialogData);
 			if (!CallUtil.isDeviceSupported())
@@ -565,15 +1236,19 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				}
 				else
 				{
-					Notification.showToastWithParams({
-						message: Loc.getMessage('CALLMOBILE_MESSAGE_HAS_ACTIVE_CALL_HINT'),
-						icon: Icon.ALERT,
-						backgroundColor: Theme.colors.accentMainAlert,
-					});
+					this.showHasActiveCallHint();
 
 					return;
 				}
 			}
+
+			if (isSyncCallActive())
+			{
+				this.showHasActiveCallHint();
+
+				return;
+			}
+
 			dialogId = dialogId.toString();
 			const call = callEngine.getCallWithDialogId(dialogId);
 
@@ -620,6 +1295,17 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				return;
 			}
 
+			// The classic engine does not end a call nobody joined. A solo start reaches it only in a build
+			// without the JWT bridge: the server sends the invite period only in the JWT scheme.
+			if (soloStart && isLegacyCall)
+			{
+				CallUtil.error(BX.message('MOBILE_CALL_UNSUPPORTED_VERSION'));
+				this.__createErrorControlToast(BX.message('MOBILE_CALL_UNSUPPORTED_VERSION'), true);
+				this.clearEverything();
+
+				return;
+			}
+
 			if (isGroupChat && callEngine.isBitrixCallServerEnabled())
 			{
 				this.startCallPromise = this.requestDeviceAccess(isVideoEnabled).then(() => {
@@ -633,6 +1319,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 						associatedEntityName: associatedDialogData.name,
 						associatedEntityAvatar: associatedDialogData.avatar,
 						associatedEntityAvatarColor: associatedDialogData.avatarColor,
+						isVideoconf: associatedDialogData.type === 'videoconf',
 						cameraState: isVideoEnabled,
 						isVideoCall: isVideoEnabled,
 						chatCounter: this.chatCounter,
@@ -645,7 +1332,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					this.callView.updateTotalUsersCount(associatedDialogData.userCounter);
 
 					this.bindViewEvents();
-					media.audioPlayer().playSound('call_start');
+					playCallSound('call_start');
 
 					return this.maybeShowLocalVideo(isVideoEnabled);
 				}).then(() => {
@@ -670,6 +1357,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 						console.log('startCall.BitrixDev.createCall.createResult', createResult);
 
 						this.currentCall = createResult.call;
+						this.currentCall.isNew = createResult.isNew === true;
 
 						this.bindCallEvents();
 						if (!this.callView)
@@ -685,6 +1373,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 						device.setIdleTimerDisabled(true);
 						this.changeProximitySensorStatus(true);
 
+						this.callView.updateTotalUsersCount(this.currentCall.associatedEntity.userCounter);
 						this.callView.updateCopilotState(this.currentCall.isCopilotActive);
 						if (isLegacyCall)
 						{
@@ -694,7 +1383,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 							);
 						}
 
-						media.audioPlayer().playSound('call_outgoing', 10);
+						playCallSound('call_outgoing', 10);
 
 						if (createResult.isNew)
 						{
@@ -711,7 +1400,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 						}
 						else
 						{
-							if (associatedDialogData.userCounter > this.getMaxActiveMicrophonesCount())
+							if (this.currentCall.associatedEntity.userCounter > this.getMaxActiveMicrophonesCount())
 							{
 								//this.currentCall.setMuted(true);
 								//this.callView.setMuted(true);
@@ -744,7 +1433,8 @@ jn.define('call/calls/controller', (require, exports, module) => {
 						console.error('startCall.BitrixDev.createCall.createResult.catch', error);
 
 						CallUtil.error(error);
-						let errorCode = error.code;
+						let errorCode = error?.code;
+						const isRoomClosed = errorCode === CallError.alreadyFinished;
 
 						if (error instanceof DeviceAccessError)
 						{
@@ -753,22 +1443,33 @@ jn.define('call/calls/controller', (require, exports, module) => {
 						}
 						else if (error instanceof CallJoinedElseWhereError)
 						{
-							this.__createErrorControlToast(BX.message('MOBILE_CALL_ALREADY_JOINED'), true);
+							this.__createErrorToastAfterTeardown(BX.message('MOBILE_CALL_ALREADY_JOINED'));
 							errorCode = error.name;
 						}
-						else if ('code' in error && error.code === CallError.alreadyFinished)
+						else if (isRoomClosed)
 						{
-							this.__createErrorControlToast(BX.message('MOBILE_CALL_CAN_NOT_JOIN_ALREADY_FINISHED'), true);
+							this.__createErrorToastAfterTeardown(BX.message('MOBILE_CALL_CAN_NOT_JOIN_ALREADY_FINISHED'));
+						}
+						else if (errorCode === WidgetLayerError.removed)
+						{
+							// skip toast
 						}
 						else
 						{
-							this.__createErrorControlToast(
-								BX.message('MOBILE_CALL_INTERNAL_ERROR').replace('#ERROR_CODE#', String(error.code)),
-								true,
-							);
+							this.__createErrorToastAfterTeardown(getInternalErrorToastMessage(error, errorCode));
 						}
 
-						this.sendStartCallErrorAnalytics(errorCode);
+						if (!(error instanceof DeviceAccessError))
+						{
+							const failureCode = resolveFailureCode(errorCode, getFailureFacts(error));
+
+							this.sendStartCallErrorAnalytics(
+								failureCode,
+								isRoomClosed,
+								this.getAttemptCallType(provider, associatedDialogData),
+								isOfflineNetworkFailure(failureCode),
+							);
+						}
 
 						this.clearEverything();
 					});
@@ -787,6 +1488,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					associatedEntityName: associatedDialogData.name,
 					associatedEntityAvatar: associatedDialogData.avatar,
 					associatedEntityAvatarColor: associatedDialogData.avatarColor,
+					isVideoconf: associatedDialogData.type === 'videoconf',
 					cameraState: isVideoEnabled,
 					isVideoCall: isVideoEnabled,
 					chatCounter: this.chatCounter,
@@ -795,7 +1497,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				}, isVideoEnabled);
 			}).then(() => {
 				this.bindViewEvents();
-				media.audioPlayer().playSound('call_start');
+				playCallSound('call_start');
 
 				return;
 			}).then(() => {
@@ -818,6 +1520,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			})
 				.then((createResult) => {
 					this.currentCall = createResult.call;
+					this.currentCall.isNew = createResult.isNew === true;
 
 					// user has left a call
 					if (!this.callView)
@@ -844,9 +1547,9 @@ jn.define('call/calls/controller', (require, exports, module) => {
 							(userData) => this.callView.setUserData(userData),
 						);
 					}
-					this.callView.updateTotalUsersCount(associatedDialogData.userCounter);
+					this.callView.updateTotalUsersCount(this.currentCall.associatedEntity.userCounter);
 
-					media.audioPlayer().playSound('call_outgoing', 10);
+					playCallSound('call_outgoing', 10);
 					if (createResult.isNew)
 					{
 						this.sendStartCallAnalytics();
@@ -880,7 +1583,8 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				.catch((error) => {
 					CallUtil.error(error);
 
-					let errorCode = error.code;
+					let errorCode = error?.code;
+					const isRoomClosed = errorCode === CallError.alreadyFinished;
 					if (error instanceof DeviceAccessError)
 					{
 						CallUtil.showDeviceAccessConfirm(isVideoEnabled, () => Application.openSettings());
@@ -888,28 +1592,36 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					}
 					else if (error instanceof CallJoinedElseWhereError)
 					{
-						this.__createErrorControlToast(BX.message('MOBILE_CALL_ALREADY_JOINED'), true);
+						this.__createErrorToastAfterTeardown(BX.message('MOBILE_CALL_ALREADY_JOINED'));
 						errorCode = error.name;
 					}
-					else if ('code' in error && error.code === CallError.alreadyFinished)
+					else if (isRoomClosed)
 					{
-						this.__createErrorControlToast(BX.message('MOBILE_CALL_CAN_NOT_JOIN_ALREADY_FINISHED'), true);
+						this.__createErrorToastAfterTeardown(BX.message('MOBILE_CALL_CAN_NOT_JOIN_ALREADY_FINISHED'));
 					}
 					else if (errorCode === 'user_is_busy')
 					{
 						// we don't want to show any error messages for this one
 					}
+					else if (errorCode === WidgetLayerError.removed)
+					{
+						// skip toast
+					}
 					else
 					{
-						this.__createErrorControlToast(
-							BX.message('MOBILE_CALL_INTERNAL_ERROR').replace('#ERROR_CODE#', String(error.code)),
-							true,
-						);
+						this.__createErrorToastAfterTeardown(getInternalErrorToastMessage(error, errorCode));
 					}
 
-					if (errorCode !== 'user_is_busy')
+					if (errorCode !== 'user_is_busy' && !(error instanceof DeviceAccessError))
 					{
-						this.sendStartCallErrorAnalytics(errorCode);
+						const failureCode = resolveFailureCode(errorCode, getFailureFacts(error));
+
+						this.sendStartCallErrorAnalytics(
+							failureCode,
+							isRoomClosed,
+							this.getAttemptCallType(provider, associatedDialogData),
+							isOfflineNetworkFailure(failureCode),
+						);
 					}
 
 					this.clearEverything();
@@ -924,7 +1636,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 		joinCall(callInfo)
 		{
-			if (this.callView || this.currentCall)
+			if (this.callView || this.currentCall || this.joinInProgress)
 			{
 				return;
 			}
@@ -961,6 +1673,17 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			const isVideoEnabled = Boolean(callInfo.isVideoEnabled);
 			this.localVideoRequired = isVideoEnabled;
 
+			// Mark this join as the active attempt so a room-closed error from the
+			// in-flight get*CallWithId() (currentCall not yet assigned) is still
+			// recognized as the user's own recovery, unlike a late callback after
+			// decline/switch which clearEverything() invalidates. joinInProgress
+			// blocks a second, overlapping join during this async window (currentCall
+			// and callView are still empty here), so the single pendingJoin marker
+			// cannot be clobbered by a concurrent attempt, and clearEverything() from
+			// one attempt cannot tear down another.
+			this.joinInProgress = true;
+			this.pendingJoin = { id: callInfo.callId ?? null, uuid: callInfo.callUuid ?? null };
+
 			this.requestDeviceAccess(isVideoEnabled).then(() => {
 				this.onConnectToCallClick = Date.now();
 
@@ -984,6 +1707,9 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					: callEngine.getJwtCallWithId(callInfo.callUuid, callConfig);
 			}).then((result) => {
 				this.currentCall = result.call;
+				this.currentCall.isNew = result.isNew === true;
+				// Join resolved: the currentCall identity gate takes over from here.
+				this.pendingJoin = null;
 
 				if (this.#isLargeCallBlocked(this.currentCall.connectionData?.roomType))
 				{
@@ -1003,6 +1729,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					associatedEntityName: this.currentCall.associatedEntity.name,
 					associatedEntityAvatar: this.currentCall.associatedEntity.avatar ? CallUtil.makeAbsolute(this.currentCall.associatedEntity.avatar) : '',
 					associatedEntityAvatarColor: this.currentCall.associatedEntity.avatarColor,
+					isVideoconf,
 					copilotAvailable: CallUtil.isAIServiceEnabled(isVideoconf),
 					copilotEnabled: this.currentCall.isCopilotActive,
 				});
@@ -1024,7 +1751,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 							(userData) => this.callView.setUserData(userData),
 						);
 					}
-					this.callView.updateTotalUsersCount(callInfo.associatedEntity.userCounter);
+					this.callView.updateTotalUsersCount(this.currentCall.associatedEntity.userCounter);
 					this.bindCallEvents();
 
 					this.currentCall.answer({
@@ -1035,56 +1762,23 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				.catch((error) => {
 					CallUtil.error(error);
 					let errorCode = error?.code;
-					if (
-						(errorCode && errorCode === CallError.alreadyFinished)
-						|| error?.errorCode === BX.Call.ErrorPreventingReconnection.CanNotCreateRoom
-						|| error?.errorCode === BX.Call.ErrorPreventingReconnection.RoomNotFound
-					)
+					// Only a join (mustCreate=false) proves a closed room; on the
+					// outgoing create path CanNotCreateRoom is a real create failure.
+					const isRoomClosed = callInfo.mustCreate !== true && isRoomClosedError(error);
+					if (isRoomClosed)
 					{
-						// Stuck call: the media room is gone. Finish it on the PHP side
-						// with silent=Y (no chat spam) and drop the recent card locally.
-						// Debounce via stuckCallFinishTracker: delay the REST so a
-						// concurrent Pull `Call::finish` can cancel it before it hits
-						// the server. Engine pull handler calls
-						// stuckCallFinishTracker.cancelPending(id, uuid) on arrival.
-						const finishData = { silent: 'Y' };
-						if (callInfo.callId)
-						{
-							finishData.callId = callInfo.callId;
-						}
-						if (callInfo.callUuid)
-						{
-							finishData.callUuid = callInfo.callUuid;
-						}
-						if (finishData.callId || finishData.callUuid)
-						{
-							stuckCallFinishTracker.scheduleFinish(
-								finishData.callId,
-								finishData.callUuid,
-								() => callEngine.getRestClient()
-									.callMethod('call.CallManager.finish', finishData)
-									.catch((e) => CallUtil.error('call.CallManager.finish failed', e)),
-							);
-
-							const callFields = {
-								id: callInfo.callId,
-								uuid: callInfo.callUuid,
-								provider,
-								associatedEntity: callInfo.associatedEntity,
-							};
-							BX.postComponentEvent('CallEvents::inactive', [callFields], 'im.recent');
-							BX.postComponentEvent('CallEvents::inactive', [callFields], 'im.messenger');
-						}
-
-						this.__createErrorControlToast(BX.message('MOBILE_CALL_CAN_NOT_JOIN_ALREADY_FINISHED'));
+						this.handleRoomClosed(
+							callEngine.jwtCalls[callInfo.callUuid] || callEngine.legacyCalls[callInfo.callId],
+							{ ...callInfo, provider },
+						);
 					}
 					else if (error === LARGE_CALL_ERROR)
 					{
-						this.__createErrorControlToast(BX.message('MOBILE_CALL_LARGE_ROOM_NOT_SUPPORTED'));
+						this.__createErrorToastAfterTeardown(BX.message('MOBILE_CALL_LARGE_ROOM_NOT_SUPPORTED'));
 					}
 					else if (error instanceof CallJoinedElseWhereError)
 					{
-						this.__createErrorControlToast(BX.message('MOBILE_CALL_ALREADY_JOINED'));
+						this.__createErrorToastAfterTeardown(BX.message('MOBILE_CALL_ALREADY_JOINED'));
 						errorCode = error.name;
 					}
 					else if (error instanceof DeviceAccessError)
@@ -1092,19 +1786,38 @@ jn.define('call/calls/controller', (require, exports, module) => {
 						CallUtil.showDeviceAccessConfirm(isVideoEnabled, () => Application.openSettings());
 						errorCode = error.name;
 					}
+					else if (errorCode === WidgetLayerError.removed)
+					{
+						// skip toast
+					}
 					else
 					{
-						this.__createErrorControlToast(
-							BX.message('MOBILE_CALL_INTERNAL_ERROR').replace('#ERROR_CODE#', String(error.code)),
-						);
+						this.__createErrorToastAfterTeardown(getInternalErrorToastMessage(error, errorCode));
 					}
 
 					const analyticsCallId = isLegacyCall
 						? callInfo.callId
 						: callInfo.callUuid
 					;
-					this.sendJoinCallErrorAnalytics(errorCode, analyticsCallId);
+					if (!(error instanceof DeviceAccessError))
+					{
+						const failureCode = resolveFailureCode(errorCode, getFailureFacts(error));
+
+						this.sendJoinCallErrorAnalytics(
+							failureCode,
+							analyticsCallId,
+							isRoomClosed,
+							this.getAttemptCallType(provider, callInfo.associatedEntity),
+							isOfflineNetworkFailure(failureCode),
+						);
+					}
+
 					this.clearEverything();
+				})
+				.finally(() => {
+					// Release the concurrency guard once this attempt settles (success
+					// or failure), so the next join can start.
+					this.joinInProgress = false;
 				});
 		}
 
@@ -1133,9 +1846,49 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				return;
 			}
 
+			// Already declined on this device: an automatic redial (isRepeated) must
+			// not re-show the card or re-register the device (device-scoped decline
+			// would otherwise break). A legitimate fresh invite (isRepeated !== true)
+			// is left to show even for a previously-declined call uuid.
+			if (
+				e.isRepeated === true
+				&& (
+					(newCall?.uuid && this.declinedCalls.has(newCall.uuid))
+					|| (e.callUuid && this.declinedCalls.has(e.callUuid))
+					|| (newCall?.id && this.declinedCalls.has(String(newCall.id)))
+					|| (e.callId && this.declinedCalls.has(String(e.callId)))
+				)
+			)
+			{
+				return;
+			}
+
 			if (e.isAlreadyInCall && !e.isActiveCallPlatformIsMobile)
 			{
 				CallUtil.warn('User alredy in call at another device');
+				return;
+			}
+
+			if (window.mtelephony?.callActive === true && newCall && !(newCall instanceof CallStub))
+			{
+				CallUtil.warn('Declining incoming call: telephony call is active');
+				newCall.decline(486);
+
+				return;
+			}
+
+			if (!this.currentCall && newCall && !(newCall instanceof CallStub) && isSyncCallActive())
+			{
+				CallUtil.warn('Declining incoming call: Sync call is active');
+				try
+				{
+					newCall.decline(486);
+				}
+				catch
+				{
+					CallUtil.error('[CallController] decline of an incoming call during a Sync call failed');
+				}
+
 				return;
 			}
 
@@ -1201,6 +1954,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 							associatedEntityName: this.childCall.associatedEntity.name,
 							associatedEntityAvatar: this.childCall.associatedEntity.avatar ? CallUtil.makeAbsolute(this.childCall.associatedEntity.avatar) : '',
 							associatedEntityAvatarColor: this.childCall.associatedEntity.avatarColor,
+							isVideoconf: this.childCall.associatedEntity.advanced?.chatType === 'videoconf',
 						});
 
 						this.answerChildCall();
@@ -1231,7 +1985,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 								? Analytics.AnalyticsVpnStatus.vpnOn
 								: Analytics.AnalyticsVpnStatus.vpnOff
 						)
-						.setP5(`callId_${this._getCallIdentifier(newCall)}`);
+						.setP5(buildCallIdParam(this._getCallIdentifier(newCall)));
 
 					analytics.send();
 
@@ -1251,6 +2005,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			const video = e.video === true;
 
 			this.currentCall = callEngine.legacyCalls[e.callId] || callEngine.jwtCalls[e.callUuid];
+			const incomingCall = this.currentCall;
 
 			if ('callservice' in window)
 			{
@@ -1282,21 +2037,21 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 									if (Application.isBackground() && myState !== 'calling')
 									{
-										this.clearEverything();
+										this.clearEverything(undefined, incomingCall);
 									}
 								}).catch((response) => {
 									CallUtil.error(response);
 									const errorCode = response?.answer?.error;
 									if (errorCode === 'access_denied' || errorCode === 'call_not_found' || errorCode === 'unknown_call_user')
 									{
-										this.clearEverything();
+										this.clearEverything(undefined, incomingCall);
 									}
 								});
 							}
 						}).catch((err) => {
 							CallUtil.error('Could not connect to p&p', err);
 
-							this.clearEverything();
+							this.clearEverything(undefined, incomingCall);
 						});
 					}
 				}
@@ -1308,6 +2063,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			this.bindNativeCallEvents();
 			//this.currentCall.setVideoEnabled(video);
 			this.callProvider = provider;
+			this.registerRingingDevice(this.currentCall);
 			this.showIncomingCall({
 				video,
 				viewStatus: e.autoAnswer ? 'call' : 'incoming',
@@ -1338,14 +2094,58 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					this.answerCurrentCall(this.nativeCall.params.video);
 				}
 			}).catch((error) => {
+				if (error?.code === WidgetLayerError.removed)
+				{
+					// Expected cancellation: the layer is gone, so tear the call down without an error log.
+					this.clearEverything(undefined, incomingCall);
+
+					return;
+				}
 				CallUtil.error(error);
-				this.clearEverything();
+				this.clearEverything(undefined, incomingCall);
+			});
+		}
+
+		// Register this device as a ringing callee so the backend keeps it in the
+		// call when the same user declines on another device (device-scoped decline).
+		// Scope is private 1-1 calls only (group calls never use the registry, so
+		// skip the request). Best-effort: a failure must not block the incoming call.
+		registerRingingDevice(call, attempt = 1)
+		{
+			if (!call || !call.uuid || !call.instanceId || call.associatedEntity?.isDeviceScoped !== true)
+			{
+				return;
+			}
+
+			BX.rest.callMethod('call.Call.registerRingingDevice', {
+				callUuid: call.uuid,
+				callInstanceId: call.instanceId,
+			}).catch(() => {
+				// Retry a bounded number of times while this call is still the ringing
+				// one. The guard stops once currentCall is cleared/replaced (decline /
+				// finish) or answered (ready) — so retries never outlive answer/decline/finish.
+				if (
+					attempt < REGISTER_RINGING_DEVICE_MAX_ATTEMPTS
+					&& this.currentCall?.uuid === call.uuid
+					&& !this.currentCall?.ready
+				)
+				{
+					setTimeout(() => {
+						// Re-check at fire time: the call may have been answered, declined
+						// or finished during the delay — don't send a pointless REST then.
+						if (this.currentCall?.uuid === call.uuid && !this.currentCall?.ready)
+						{
+							this.registerRingingDevice(call, attempt + 1);
+						}
+					}, REGISTER_RINGING_DEVICE_RETRY_DELAY_MS * attempt);
+				}
 			});
 		}
 
 		answerCurrentCall(useVideo)
 		{
-			media.audioPlayer().stopPlayingSound();
+			// Has to stay the first line: this is the boundary before the microphone capture.
+			this.ringtone.stop();
 			if (!this.currentCall)
 			{
 				CallUtil.error('no call to answer');
@@ -1362,8 +2162,14 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			//this.currentCall.setVideoEnabled(useVideo);
 
 			const isLegacyCall = CallUtil.isLegacyCall(this.currentCall.provider, this.currentCall?.scheme);
-			const needToRequestToken = !isLegacyCall && !tokenManager.getTokenCached(this.currentCall.associatedEntity.chatId);
-			const callTokenPromise = needToRequestToken ? tokenManager.getToken(this.currentCall.associatedEntity.chatId) : Promise.resolve();
+			const chatId = this.currentCall.associatedEntity.chatId;
+			const cachedCallToken = tokenManager.getTokenCached(chatId);
+			const needToRequestToken = !isLegacyCall && !cachedCallToken;
+			// Resolves with the token either way, so the check below reads one value: a load that
+			// failed is swallowed by the token manager and answered with nothing.
+			const callTokenPromise = needToRequestToken
+				? tokenManager.getToken(chatId)
+				: Promise.resolve(cachedCallToken);
 
 			const call = this.currentCall;
 			if (this.hasIncomingCallHider(call))
@@ -1373,10 +2179,19 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 			this.startAnswerConnectionTimeout();
 
-			callTokenPromise.then(() => {
-				if (!this.currentCall)
+			callTokenPromise.then((callToken) => {
+				if (this.currentCall !== call)
 				{
-					throw { code: CallError.alreadyFinished };
+					throw { code: CallError.answerSuperseded };
+				}
+
+				// Named at the call site, as the web answer path names it: /v2/join without a token can
+				// only come back as an input error of the balancer, and that answer tells neither the
+				// user nor the dashboard what went wrong. Not inside getCallConnectionDataById: the
+				// reconnect loops share it, and there an empty token has to reach the server.
+				if (!isLegacyCall && !callToken)
+				{
+					throw { code: CallError.emptyCallToken };
 				}
 
 				return isLegacyCall ? Promise.resolve() : CallUtil.getCallConnectionDataById(this.currentCall.uuid);
@@ -1388,103 +2203,109 @@ jn.define('call/calls/controller', (require, exports, module) => {
 							mediaServerUrl: response.result.mediaServerUrl,
 							roomData: response.result.roomData,
 							roomType: response.result.roomType,
+							monitoringServerUrl: response.result.monitoring?.metricsServerUrl,
+							monitoringLogsServerUrl: response.result.monitoring?.logsServerUrl,
+							monitoringJwtToken: response.result.monitoring?.token,
+							monitoringEnvironment: response.result.monitoring?.env,
+							monitoringRegion: response.result.monitoring?.region,
 						});
 					}
-				});
+				}, call);
 
-				if (this.#isLargeCallBlocked(response.result.roomType))
+				if (this.#isLargeCallBlocked(response?.result?.roomType))
 				{
 					return Promise.reject(LARGE_CALL_ERROR);
 				}
 
 				return this.requestDeviceAccess(useVideo);
 			}).then(() => {
-				this.#runWithCurrentCallGuard(() => {
+				// The promise of answer() is returned all the way out: a failure of the answer
+				// itself (the call joined on another device) is the last thing that can go wrong
+				// here, and dropping that promise left it with no handler, no toast and no event.
+				return this.#runWithCurrentCallGuard(() => {
 					if (!useVideo)
 					{
 						this.onCallLocalMediaStopped();
 						this.stopLocalVideoStream(false);
 					}
 
-					this.currentCall.answer({
+					const answered = this.currentCall.answer({
 						useVideo,
 					});
 					this.callView.setState({
 						status: CallStatus.connecting,
 					});
-				});
+
+					return answered;
+				}, call);
 			}).catch((error) => {
 				CallUtil.error(error);
+				let errorCode = error?.code;
 				if (error instanceof DeviceAccessError)
 				{
-					if (this.currentCall)
+					// Another call may have taken over while the access prompt was open: leave it alone.
+					if (!this.currentCall || this.currentCall === call)
 					{
-						this.currentCall.decline();
+						this.currentCall?.decline();
+						CallUtil.showDeviceAccessConfirm(
+							useVideo,
+							() => Application.openSettings(),
+							() => {},
+						);
 					}
-					CallUtil.showDeviceAccessConfirm(
-						useVideo,
-						() => Application.openSettings(),
-						() => {},
-					);
 				}
 				else if (error instanceof CallJoinedElseWhereError)
 				{
-					this.__createErrorControlToast(BX.message('MOBILE_CALL_ALREADY_JOINED'), true);
+					this.__createErrorToastAfterTeardown(BX.message('MOBILE_CALL_ALREADY_JOINED'));
+					// Named as on the join path: the class has no code of its own, and without the
+					// name the dashboard would file the refusal under CLIENT_UNCLASSIFIED.
+					errorCode = error.name;
 				}
 				else if (error === LARGE_CALL_ERROR)
 				{
-					this.__createErrorControlToast(BX.message('MOBILE_CALL_LARGE_ROOM_NOT_SUPPORTED'), true);
+					this.__createErrorToastAfterTeardown(BX.message('MOBILE_CALL_LARGE_ROOM_NOT_SUPPORTED'));
 				}
-				else if (
-					error?.errorCode === BX.Call.ErrorPreventingReconnection.CanNotCreateRoom
-					|| error?.errorCode === BX.Call.ErrorPreventingReconnection.RoomNotFound
-					|| error?.code === CallError.alreadyFinished
-				)
+				else if (error?.code === CallError.answerSuperseded)
 				{
-					// Stuck call: media room is gone. Finish on PHP with silent=Y and
-					// drop the recent card locally. `call` may be a CallStub (only
-					// callId) or a PlainCallJwt (id + uuid) — pass whichever exists.
-					// Debounce via stuckCallFinishTracker: delay the REST so a
-					// concurrent Pull `Call::finish` can cancel it before it hits
-					// the server.
-					const callId = call?.id ?? call?.callId ?? null;
-					const callUuid = call?.uuid ?? null;
-					if (callId || callUuid)
-					{
-						const finishData = { silent: 'Y' };
-						if (callId)
-						{
-							finishData.callId = callId;
-						}
-						if (callUuid)
-						{
-							finishData.callUuid = callUuid;
-						}
-						stuckCallFinishTracker.scheduleFinish(callId, callUuid, () => callEngine.getRestClient()
-							.callMethod('call.CallManager.finish', finishData)
-							.catch((e) => CallUtil.error('call.CallManager.finish failed', e)));
-
-						const callFields = {
-							id: callId,
-							uuid: callUuid,
-							provider: call?.provider,
-							associatedEntity: call?.associatedEntity,
-						};
-						BX.postComponentEvent('CallEvents::inactive', [callFields], 'im.recent');
-						BX.postComponentEvent('CallEvents::inactive', [callFields], 'im.messenger');
-					}
-
-					this.__createErrorControlToast(BX.message('MOBILE_CALL_CAN_NOT_JOIN_ALREADY_FINISHED'), true);
+					// Another call took over while we were answering. The room we
+					// captured may still be alive, so no recovery finish and no
+					// "already finished" toast — only the teardown below.
+				}
+				else if (isRoomClosedError(error))
+				{
+					this.handleRoomClosed(call);
+				}
+				else if (error?.code === WidgetLayerError.removed)
+				{
+					// skip toast
 				}
 				else
 				{
-					console.log('errorss');
-					this.__createErrorControlToast(
-						BX.message('MOBILE_CALL_INTERNAL_ERROR').replace('#ERROR_CODE#', String(error.code)),
-						true,
+					this.__createErrorToastAfterTeardown(getInternalErrorToastMessage(error, errorCode));
+				}
+
+				// The answer path used to tear the call down without reporting anything: a failure to
+				// answer an incoming call left no trace on the connection-errors dashboard at all,
+				// while the same failure of a start or a join did. Two outcomes stay unreported — a
+				// device access refusal, which is the user's own choice (742051), and an answer another
+				// call superseded, which the web client does not report either.
+				const isUnreported = error instanceof DeviceAccessError
+					|| error?.code === CallError.answerSuperseded;
+
+				if (!isUnreported)
+				{
+					const failureCode = resolveFailureCode(errorCode, getFailureFacts(error));
+
+					this.sendJoinCallErrorAnalytics(
+						failureCode,
+						this._getCallIdentifier(call),
+						isRoomClosedError(error),
+						this.getAttemptCallType(call?.provider, call?.associatedEntity),
+						isOfflineNetworkFailure(failureCode),
 					);
 				}
-				this.clearEverything();
+
+				this.clearEverything(undefined, call);
 			});
 		}
 
@@ -1520,6 +2341,12 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					this.childCall.setConnectionData({
 						mediaServerUrl: response.result.mediaServerUrl,
 						roomData: response.result.roomData,
+						roomType: response.result.roomType,
+						monitoringServerUrl: response.result.monitoring?.metricsServerUrl,
+						monitoringLogsServerUrl: response.result.monitoring?.logsServerUrl,
+						monitoringJwtToken: response.result.monitoring?.token,
+						monitoringEnvironment: response.result.monitoring?.env,
+						monitoringRegion: response.result.monitoring?.region,
 					});
 
 					this.childCall.answer({
@@ -1557,6 +2384,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					associatedEntityName: this.currentCall.associatedEntity.name,
 					associatedEntityAvatar: this.currentCall.associatedEntity.avatar ? CallUtil.makeAbsolute(this.currentCall.associatedEntity.avatar) : '',
 					associatedEntityAvatarColor: this.currentCall.associatedEntity.avatarColor,
+					isVideoconf,
 					isVideoCall: params.video,
 					cameraState: false,
 					chatCounter: this.chatCounter,
@@ -1573,7 +2401,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				}
 				if (params.viewStatus == CallStatus.incoming)
 				{
-					media.audioPlayer().playSound('call_incoming', 10);
+					this.ringtone.play();
 				}
 				callInterface.indicator().setMode('incoming');
 				this.bindViewEvents();
@@ -1604,9 +2432,13 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				{
 					CallUtil.showDeviceAccessConfirm(params.video, () => Application.openSettings());
 				}
-				else if (error.code && error.code == CallError.alreadyFinished)
+				else if (error?.code === CallError.alreadyFinished)
 				{
-					return reject(CallError.alreadyFinished);
+					throw { code: CallError.alreadyFinished };
+				}
+				else
+				{
+					throw error;
 				}
 			});
 
@@ -1635,10 +2467,30 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				else
 				{
 					CallUtil.error('cannot join 2 calls yet');
+					Notification.showToastWithParams({
+						message: Loc.getMessage('CALLMOBILE_MESSAGE_HAS_ACTIVE_CALL_JOIN_HINT'),
+						position: 'bottom',
+						offset: 26,
+						icon: Icon.ALERT,
+						backgroundColor: Theme.colors.accentMainAlert,
+					});
 				}
 			}
 			else
 			{
+				if (isSyncCallActive())
+				{
+					Notification.showToastWithParams({
+						message: Loc.getMessage('CALLMOBILE_MESSAGE_HAS_ACTIVE_CALL_JOIN_HINT'),
+						position: 'bottom',
+						offset: 26,
+						icon: Icon.ALERT,
+						backgroundColor: Theme.colors.accentMainAlert,
+					});
+
+					return;
+				}
+
 				let outsideOfDialogTap = 0;
 				let startCallWithVideo = 1;
 				let startCallWithoutVideo = 2;
@@ -1681,6 +2533,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 		onCallHangup()
 		{
+			this.addMonitoringLog('Call hangup', LOG_LEVEL.INFO);
 			this.clearEverything();
 		}
 
@@ -1694,16 +2547,26 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			this.callView.on(CallLayout.Event.CameraButtonClick, this.onCameraButtonClickHandler);
 			this.callView.on(CallLayout.Event.ReplaceCamera, this.onReplaceCameraClickHandler);
 			this.callView.on(CallLayout.Event.FloorRequestButtonClick, this.onFloorRequestButtonClickHandler);
+			this.callView.on(
+				CallLayout.Event.AllowSpeakPermissionButtonClick,
+				this.onAllowSpeakPermissionButtonClickHandler,
+			);
 			this.callView.on(CallLayout.Event.ChatButtonClick, this.onChatButtonClickHandler);
 			this.callView.on(CallLayout.Event.PrivateChatButtonClick, this.onPrivateChatButtonClickHandler);
 			this.callView.on(CallLayout.Event.AnswerButtonClick, this.onAnswerButtonClickHandler);
 			this.callView.on(CallLayout.Event.HangupButtonClick, this.onHangupButtonClickHandler);
+			this.callView.on(CallLayout.Event.FinishForAllButtonClick, this.onFinishForAllButtonClickHandler);
 			this.callView.on(CallLayout.Event.DeclineButtonClick, this.onDeclineButtonClickHandler);
 			this.callView.on(CallLayout.Event.SetCentralUser, this.onSetCentralUserHandler);
 			this.callView.on(CallLayout.Event.SelectAudioDevice, this.onSelectAudioDeviceHandler);
 			this.callView.on(CallLayout.Event.ToggleSubscriptionRemoteVideo, this.onToggleSubscriptionRemoteVideoHandler);
 			this.callView.on(CallLayout.Event.ToggleCopilot, this.onChangeStateCopilotHandler);
 			this.callView.on(CallLayout.Event.CallLayoutMounted, this.onCallLayoutMountedHandler);
+			this.callView.on(CallLayout.Event.CallControlUpdateRequired, this.onCallControlUpdateRequiredHandler);
+			this.callView.on(CallLayout.Event.AddParticipantButtonClick, this.onAddParticipantButtonClickHandler);
+			this.callView.on(CallLayout.Event.ReactionButtonClick, this.onReactionButtonClickHandler);
+			this.callView.on(CallLayout.Event.ReactionSelected, this.onReactionSelectedHandler);
+			this.refreshReactionAvailability();
 		}
 
 		removeViewEvents()
@@ -1716,16 +2579,25 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			this.callView.off(CallLayout.Event.CameraButtonClick, this.onCameraButtonClickHandler);
 			this.callView.off(CallLayout.Event.ReplaceCamera, this.onReplaceCameraClickHandler);
 			this.callView.off(CallLayout.Event.FloorRequestButtonClick, this.onFloorRequestButtonClickHandler);
+			this.callView.off(
+				CallLayout.Event.AllowSpeakPermissionButtonClick,
+				this.onAllowSpeakPermissionButtonClickHandler,
+			);
 			this.callView.off(CallLayout.Event.ChatButtonClick, this.onChatButtonClickHandler);
 			this.callView.off(CallLayout.Event.PrivateChatButtonClick, this.onPrivateChatButtonClickHandler);
 			this.callView.off(CallLayout.Event.AnswerButtonClick, this.onAnswerButtonClickHandler);
 			this.callView.off(CallLayout.Event.HangupButtonClick, this.onHangupButtonClickHandler);
+			this.callView.off(CallLayout.Event.FinishForAllButtonClick, this.onFinishForAllButtonClickHandler);
 			this.callView.off(CallLayout.Event.DeclineButtonClick, this.onDeclineButtonClickHandler);
 			this.callView.off(CallLayout.Event.SetCentralUser, this.onSetCentralUserHandler);
 			this.callView.off(CallLayout.Event.SelectAudioDevice, this.onSelectAudioDeviceHandler);
 			this.callView.off(CallLayout.Event.ToggleSubscriptionRemoteVideo, this.onToggleSubscriptionRemoteVideoHandler);
 			this.callView.off(CallLayout.Event.ToggleCopilot, this.onChangeStateCopilotHandler);
 			this.callView.off(CallLayout.Event.CallLayoutMounted, this.onCallLayoutMountedHandler);
+			this.callView.off(CallLayout.Event.CallControlUpdateRequired, this.onCallControlUpdateRequiredHandler);
+			this.callView.off(CallLayout.Event.AddParticipantButtonClick, this.onAddParticipantButtonClickHandler);
+			this.callView.off(CallLayout.Event.ReactionButtonClick, this.onReactionButtonClickHandler);
+			this.callView.off(CallLayout.Event.ReactionSelected, this.onReactionSelectedHandler);
 		}
 
 		bindCallEvents()
@@ -1748,9 +2620,10 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				.on(BX.Call.Event.onUserVoiceStopped, this.onCallUserVoiceStoppedHandler)
 				.on(BX.Call.Event.onUserFloorRequest, this.onCallUserFloorRequestHandler)
 				.on(BX.Call.Event.onUserEmotion, this.onCallUserEmotionHandler)
+				.on(BX.Call.Event.onUserReaction, this.onCallUserReactionHandler)
 				.on(BX.Call.Event.onLocalMediaReceived, this.onCallLocalMediaReceivedHandler)
 				.on(BX.Call.Event.onLocalMediaStopped, this.onCallLocalMediaStoppedHandler)
-				.on(BX.Call.Event.onRTCStatsReceived, this.onCallRTCStatsReceivedHandler)
+				.on(BX.Call.Event.onQoSStateChanged, this.onQoSStateChangedHandler)
 				.on(BX.Call.Event.onCallFailure, this.onCallCallFailureHandler)
 				.on(BX.Call.Event.onStreamReceived, this.onCallStreamReceivedHandler)
 				.on(BX.Call.Event.onStreamRemoved, this.onCallStreamRemovedHandler)
@@ -1778,6 +2651,17 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				.on(BX.Call.Event.onActiveCallNotificationHangupButtonPress, this.onActiveCallNotificationHangupButtonPressHandler)
 				.on(BX.Call.Event.onSwitchConnectionType, this.onSwitchConnectionTypeHandler)
 			;
+
+			// Give transports a pull provider for the grid's per-user subscription snapshot so NQE
+			// auto-quality can cap quality at min(grid, nqe) per currently shown user. The closure
+			// reads this.callView at call time, so it survives call view recreation / teardown. Only
+			// jwt/dev transports implement setVisibleUsersProvider; the optional call is a no-op for
+			// the rest.
+			this.currentCall.setVisibleUsersProvider?.(() => this.callView?.getVisibleUsers?.());
+
+			this.refreshReactionAvailability();
+
+			this.startMonitoringLogs();
 		}
 
 		removeCallEvents()
@@ -1799,9 +2683,10 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				.off(BX.Call.Event.onUserVoiceStopped, this.onCallUserVoiceStoppedHandler)
 				.off(BX.Call.Event.onUserFloorRequest, this.onCallUserFloorRequestHandler)
 				.off(BX.Call.Event.onUserEmotion, this.onCallUserEmotionHandler)
+				.off(BX.Call.Event.onUserReaction, this.onCallUserReactionHandler)
 				.off(BX.Call.Event.onLocalMediaReceived, this.onCallLocalMediaReceivedHandler)
 				.off(BX.Call.Event.onLocalMediaStopped, this.onCallLocalMediaStoppedHandler)
-				.off(BX.Call.Event.onRTCStatsReceived, this.onCallRTCStatsReceivedHandler)
+				.off(BX.Call.Event.onQoSStateChanged, this.onQoSStateChangedHandler)
 				.off(BX.Call.Event.onCallFailure, this.onCallCallFailureHandler)
 				.off(BX.Call.Event.onStreamReceived, this.onCallStreamReceivedHandler)
 				.off(BX.Call.Event.onStreamRemoved, this.onCallStreamRemovedHandler)
@@ -1827,6 +2712,8 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				.off(BX.Call.Event.onRecordState, this.onRecordStateHandler)
 				.off(BX.Call.Event.onSwitchConnectionType, this.onSwitchConnectionTypeHandler)
 			;
+
+			this.destroyReactionService();
 		}
 
 		bindNativeCallEvents()
@@ -1843,47 +2730,116 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			;
 		}
 
-		prepareWidgetLayer()
+		async prepareWidgetLayer()
 		{
-			return new Promise((resolve, reject) => {
-				if (uicomponent.widgetLayer() && this.rootWidget)
-				{
-					return resolve(this.rootWidget);
-				}
+			if (uicomponent.widgetLayer() && this.rootWidget)
+			{
+				return this.rootWidget;
+			}
 
-				uicomponent.createWidgetLayer('layout', { backdrop: {} })
-					.then((rootWidget) => resolve(rootWidget))
-					.catch((error) => reject(error));
-			});
+			const telephony = window.mtelephony;
+			const telephonyCard = telephony?.ui;
+			const telephonyWidget = telephonyCard?.rootWidget;
+			if (telephony?.callId && (telephonyWidget || telephonyCard?.indicatorView))
+			{
+				this.interruptedTelephonyCallId = telephony.callId;
+			}
+
+			if (uicomponent.widgetLayer())
+			{
+				try
+				{
+					await uicomponent.widgetLayer().close();
+					if (telephonyWidget && telephonyCard.rootWidget === telephonyWidget)
+					{
+						telephonyCard.rootWidget = null;
+					}
+				}
+				catch (error)
+				{
+				}
+			}
+
+			return uicomponent.createWidgetLayer('layout', { backdrop: {} });
+		}
+
+		enqueueWidgetLayerOp(fn)
+		{
+			const prev = this.widgetLayerQueue || Promise.resolve();
+			const result = prev.then(() => fn(), () => fn());
+			this.widgetLayerQueue = result.then(() => {}, () => {});
+
+			return result;
 		}
 
 		openWidgetLayer()
 		{
-			return new Promise((resolve, reject) => {
+			return this.enqueueWidgetLayerOp(() => new Promise((resolve, reject) => {
 				this.prepareWidgetLayer()
 					.then((rootWidget) => {
+						// Publish the reference before setListener() and show(): an onViewRemoved during
+						// show() must see this layer, and a failed show() must leave it closable.
 						this.rootWidget = rootWidget;
-						this.rootWidget.setListener((eventName) => {
-							if (eventName === 'onViewRemoved')
+
+						rootWidget.setListener((eventName) => {
+							if (eventName !== 'onViewRemoved')
 							{
+								return;
+							}
+
+							if (this.rootWidget !== rootWidget)
+							{
+								return;
+							}
+
+							this.widgetLayerTeardownPending = true;
+							this.enqueueWidgetLayerOp(() => {
+								if (this.rootWidget !== rootWidget)
+								{
+									return Promise.resolve();
+								}
+
 								if (uicomponent.widgetLayer())
 								{
-									uicomponent.widgetLayer().close().then(() => {
-										this.rootWidget = null;
+									return uicomponent.widgetLayer().close().then(() => {
+										if (this.rootWidget === rootWidget)
+										{
+											this.rootWidget = null;
+											this.widgetLayerTeardownPending = false;
+										}
+									}, () => {
+										// close() failed: keep the layer, but let it anchor toasts again.
+										if (this.rootWidget === rootWidget)
+										{
+											this.widgetLayerTeardownPending = false;
+										}
 									});
 								}
-								else
-								{
-									this.rootWidget = null;
-								}
-							}
+
+								this.rootWidget = null;
+								this.widgetLayerTeardownPending = false;
+
+								return Promise.resolve();
+							});
 						});
 
-						return uicomponent.widgetLayer().show();
+						return uicomponent.widgetLayer().show().then(() => rootWidget);
 					})
-					.then(() => resolve())
+					.then(() => {
+						// A teardown queued while this open was in flight must win: reject instead of
+						// letting the start chain build a call view over a layer that is closing.
+						if (this.widgetLayerTeardownPending)
+						{
+							reject({ code: WidgetLayerError.removed });
+
+							return;
+						}
+
+						this.widgetLayerTeardownPending = false;
+						resolve();
+					})
 					.catch((error) => reject(error));
-			});
+			}));
 		}
 
 		openCallView(viewProps = {}, showLocalVideo)
@@ -1896,9 +2852,24 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			this.callViewPromise = new Promise((resolve, reject) => {
 				this.openWidgetLayer()
 					.then(() => {
+						if (!this.rootWidget)
+						{
+							this.callViewPromise = null;
+							reject({ code: WidgetLayerError.removed });
+
+							return;
+						}
+
 						CallUtil.warn('creating new CallLayout');
 						this.callView = new CallLayout(viewProps);
 						this.rootWidget.showComponent(this.callView);
+
+						// Share the QoS collector with the layout so the local-user tile
+						// can supply live metric data to the debug drawer (Phase 2, P2.T3).
+						if (QoSConfig.isSupported())
+						{
+							this.callView.setQoSCollector(this._qosCollector);
+						}
 						this.callViewPromise = null;
 
 						const style = 'background-color: #AA00AA; color: white;';
@@ -1950,6 +2921,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					.catch((error) => {
 						CallUtil.error(error);
 						this.callViewPromise = null;
+						reject(error);
 					});
 			});
 
@@ -1974,6 +2946,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			callInterface.indicator().setMode('active');
 			callInterface.indicator().imageUrl = associatedAvatar;
 			callInterface.indicator().show();
+			this.indicatorShown = true;
 			callInterface.indicator().once('tap', () => this.unfold());
 			this.changeProximitySensorStatus(false);
 
@@ -1981,15 +2954,72 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			BX.postWebEvent('CallEvents::viewClosed', {});
 		}
 
-		unfold()
+		closeIndicator()
 		{
+			// The native indicator slot is shared with telephony.
+			if (!this.indicatorShown)
+			{
+				return;
+			}
 			callInterface.indicator().close();
+			this.indicatorShown = false;
+		}
+
+		async restoreTelephonyView()
+		{
+			const callId = this.interruptedTelephonyCallId;
+			this.interruptedTelephonyCallId = null;
+			const telephony = window.mtelephony;
+			if (!callId || telephony?.callId !== callId)
+			{
+				return;
+			}
+
+			const telephonyCard = telephony.ui;
+			if (telephonyCard.indicatorView)
+			{
+				telephonyCard.closeIndicator();
+				telephonyCard.showIndicator();
+
+				return;
+			}
+
+			await telephonyCard.expand();
+			if (!telephony.callId && telephony.ui === telephonyCard)
+			{
+				await telephonyCard.close();
+			}
+		}
+
+		async unfold()
+		{
+			this.closeIndicator();
 			if (!this.currentCall || !this.callView)
 			{
 				return;
 			}
-			uicomponent.widgetLayer().show();
+
+			try
+			{
+				const widgetLayer = uicomponent.widgetLayer();
+				if (!widgetLayer || !this.rootWidget)
+				{
+					throw new Error('widgetLayer: widget layer is not available');
+				}
+
+				await widgetLayer.show();
+			}
+			catch (error)
+			{
+				CallUtil.error('CallController.unfold: failed to restore call view', error);
+				this.clearEverything();
+
+				return;
+			}
+
 			this.changeProximitySensorStatus(true);
+
+			this.callView.onReturnFromFold?.();
 
 			BX.postComponentEvent('CallEvents::viewOpened', []);
 			BX.postWebEvent('CallEvents::viewOpened', {});
@@ -2070,6 +3100,11 @@ jn.define('call/calls/controller', (require, exports, module) => {
 		onCallUserNameUpdate(params)
 		{
 			const { userId, name } = params;
+
+			// Durability: keep the store fresh so a full rejoin (hard-disconnect -> onUsersJoined)
+			// and a rename before the screen opens both resolve to the new name.
+			CallUtil.setAuthoritativeUserName(userId, name);
+
 			if (this.callView)
 			{
 				this.callView.setUserData({
@@ -2097,6 +3132,40 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			}
 		}
 
+		applyGuestIdentity(data)
+		{
+			const user = data?.user;
+			if (user?.id)
+			{
+				// Only whitelisted snake_case fields: the REST guest object carries color:'' and camelCase
+				// keys, and merging it whole would repaint the guest's own tile. Blank values are
+				// dropped rather than written: setUserData merges, so undefined would erase a known name.
+				const userData = {};
+				if (user.name)
+				{
+					userData.name = user.name;
+				}
+				if (!CallUtil.isAvatarBlank(user.avatar))
+				{
+					userData.avatar = user.avatar;
+				}
+				if (!CallUtil.isAvatarBlank(user.avatarHr))
+				{
+					userData.avatar_hr = user.avatarHr;
+				}
+
+				if (Object.keys(userData).length > 0)
+				{
+					CallUtil.setUserData({ [user.id]: userData });
+				}
+			}
+
+			if (data?.userToken)
+			{
+				tokenManager.setUserToken(data.userToken);
+			}
+		}
+
 		async onGuestIdentified(data)
 		{
 			const dialogId = data?.dialogId;
@@ -2108,6 +3177,8 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 				return;
 			}
+
+			this.applyGuestIdentity(data);
 
 			if (this.currentCall?.associatedEntity?.id === dialogId)
 			{
@@ -2228,7 +3299,46 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				CallUtil.log('onAppActive');
 				this.currentCall.log('onAppActive');
 				this.currentCall.setVideoPaused(false);
+				this.restartCurrentCallVideoCapture();
 			}
+		}
+
+		/**
+		 * Going into the background leaves the camera flag up while the capture is gone, so the peer
+		 * gets a live track with no frames. Asks the transport to take the capture back; the outcome
+		 * is awaited only to keep the local side in step with it.
+		 *
+		 * Called after setVideoPaused(false) and never before it: unpausing must happen whatever the
+		 * restart ends with (ADR, section 3).
+		 */
+		restartCurrentCallVideoCapture()
+		{
+			const call = this.currentCall;
+			// By the operation and not by the type of the call: the transports of a group call do not
+			// carry it and must stay untouched.
+			if (!call || !BX.type.isFunction(call.restartVideoCapture))
+			{
+				return;
+			}
+
+			call.restartVideoCapture()
+				.then((outcome) => {
+					// The button may only go out when the transport lowered its own flag: at 'deferred'
+					// the camera is dead but still reported as on, and at 'unchanged' the state of the
+					// camera was not touched at all. The outcome of a call that has already been
+					// replaced belongs to nobody: acting on it would show a foreign state.
+					if (outcome !== 'cameraDisabled' || this.currentCall !== call)
+					{
+						return;
+					}
+
+					this.callView?.setCameraState(false);
+					this.changeProximitySensorStatus(this.canProximitySensorBeEnabled, null, false);
+				})
+				.catch((error) => {
+					// A handler of the application lifecycle must survive whatever the transport hands back.
+					CallUtil.error(error);
+				});
 		}
 
 		onAppPaused()
@@ -2275,7 +3385,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					offset: 15,
 					backgroundColor: '#e79b2b',
 				},
-				this.rootWidget,
+				this.getToastAnchor(),
 			);
 		}
 
@@ -2301,6 +3411,139 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			if(this.isVpnACtive())
 			{
 				this.showActiveVpnNotification();
+			}
+		}
+
+		/**
+		 * Starts the periodic native WebRTC stats polling for QoS collection.
+		 *
+		 * Polls every 3 000 ms (matching the web-side interval) by calling
+		 * `call.getPeerConnectionStats()` for group calls or
+		 * `call.peerConnection.getStats()` for 1-on-1 calls.
+		 *
+		 * The raw result is normalised by `normaliseNativeStats` and fed into
+		 * the existing `onCallRTCStatsReceived` pipeline (collect → ReportStats
+		 * → local diagnostic → resolver → UI).
+		 *
+		 * Guards:
+		 *   - No-op when QoSConfig.isSupported() is false.
+		 *   - No-op when the interval is already running.
+		 *   - Stops itself after QOS_POLLING_MAX_CONSECUTIVE_MISSES empty ticks:
+		 *     the native stats API is absent on this call type (or stably null),
+		 *     so there is nothing left to poll for. A peer connection that is
+		 *     merely not ready yet still gets those retries first, and any tick
+		 *     that returns stats resets the counter. A stop is not permanent:
+		 *     onCallReconnected() and onCallLocalMediaReceived() call this again, so
+		 *     a supported API that was empty only until outgoing media started (its
+		 *     sender stats appear once media is sent) resumes polling then.
+		 */
+		_startQoSStatsPolling()
+		{
+			if (!QoSConfig.isSupported() || this._qosStatsPollingInterval !== null)
+			{
+				return;
+			}
+
+			// Whether we have already logged the "unavailable" warning this session.
+			let _unavailableLogged = false;
+			// Consecutive ticks that produced no stats; polling stops once it caps. Kept
+			// on the instance (not a closure local) so onCallLocalMediaReceived() can clear
+			// the budget while the interval is still running — otherwise a stop already
+			// counting down would fire on the next empty tick even after media started.
+			this._qosPollConsecutiveMisses = 0;
+
+			const QOS_POLLING_INTERVAL_MS = 3000;
+			// ~30 s of retries before giving up, so a slow-to-start peer connection
+			// is not cut off while a truly absent stats API stops wasting wakeups.
+			const QOS_POLLING_MAX_CONSECUTIVE_MISSES = 10;
+
+			this._qosStatsPollingInterval = setInterval(() => {
+				const call = this.currentCall;
+				// Native stats methods live on the underlying native call object, NOT on the
+				// JS wrapper: bitrix calls hold it as `bitrixCallDev` (JNBXCall); plain/1-on-1
+				// may expose a peerConnection handle on the native object.
+				const native = call ? call.bitrixCallDev : null;
+				if (!call)
+				{
+					return;
+				}
+
+				let raw = null;
+
+				// Resolve the stats source across call types/wrappers (defensive).
+				if (typeof call.getPeerConnectionStats === 'function')
+				{
+					try { raw = call.getPeerConnectionStats(); } catch (e) { /* native not ready */ }
+				}
+				else if (native && typeof native.getPeerConnectionStats === 'function')
+				{
+					// Group bitrix call: native JNCall.getPeerConnectionStats().
+					try { raw = native.getPeerConnectionStats(); } catch (e) { /* native not ready */ }
+				}
+				else if (native && typeof native.getStats === 'function')
+				{
+					// 1-on-1 native: JNPeerConnection.getStats() (synchronous on this bridge).
+					try { raw = native.getStats(); } catch (e) { /* native not ready */ }
+				}
+				else if (native && native.peerConnection && typeof native.peerConnection.getStats === 'function')
+				{
+					try { raw = native.peerConnection.getStats(); } catch (e) { /* native not ready */ }
+				}
+				else if (call.peerConnection && typeof call.peerConnection.getStats === 'function')
+				{
+					try { raw = call.peerConnection.getStats(); } catch (e) { /* native not ready */ }
+				}
+
+				// A tick counts as useful only when it yields a non-null normalised
+				// snapshot. The native API can hand back a present-but-empty shape
+				// (e.g. { SENDER: null, RECEIVER: null }) that normalises to null, so
+				// gate the give-up counter on the snapshot, not on the raw result.
+				const snapshot = (raw === null || raw === undefined) ? null : normaliseNativeStats(raw);
+
+				if (!snapshot)
+				{
+					if (!_unavailableLogged)
+					{
+						_unavailableLogged = true;
+						console.info('[QoS] native getStats unavailable on this call type — QoS inactive');
+					}
+
+					// Do not spend the give-up budget while the call is reconnecting:
+					// the peer connection is expected to be gone briefly and will
+					// return, and onCallReconnected() restarts polling anyway. Only
+					// steady misses outside reconnect mean the stats API is truly
+					// absent on this call type.
+					if (!this.isReconnecting)
+					{
+						this._qosPollConsecutiveMisses++;
+						if (this._qosPollConsecutiveMisses >= QOS_POLLING_MAX_CONSECUTIVE_MISSES)
+						{
+							console.info(
+								`[QoS] no native stats after ${this._qosPollConsecutiveMisses} attempts — stopping polling`,
+							);
+							this._stopQoSStatsPolling();
+						}
+					}
+
+					return;
+				}
+
+				// Real stats this tick: reset the give-up counter and feed the pipeline.
+				this._qosPollConsecutiveMisses = 0;
+				this.onCallRTCStatsReceived(snapshot);
+			}, QOS_POLLING_INTERVAL_MS);
+		}
+
+		/**
+		 * Stops the native stats polling interval and resets the handle.
+		 * Safe to call when the interval is not running.
+		 */
+		_stopQoSStatsPolling()
+		{
+			if (this._qosStatsPollingInterval !== null)
+			{
+				clearInterval(this._qosStatsPollingInterval);
+				this._qosStatsPollingInterval = null;
 			}
 		}
 
@@ -2364,6 +3607,110 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			this.connectionQualityStatsCollector = null;
 		}
 
+		getMonitoringConfig(call)
+		{
+			return {
+				token: call.monitoringJwtToken || '',
+				userId: env.userId,
+				sessionId: call.uuid || '',
+				env: call.monitoringEnvironment || '',
+				region: call.monitoringRegion || '',
+			};
+		}
+
+		// Lifecycle logs start together with the call-events subscription: events before the connection
+		// is established (local media, dialing timeout, call failure) happen earlier than onCallConnected,
+		// and without an early start their records would be silently lost.
+		startMonitoringLogs()
+		{
+			const call = this.currentCall;
+			if (!call || this.monitoringLogsCollector)
+			{
+				return;
+			}
+
+			if (CallSettingsManager.isMetricsLogsEnabled !== true || !call.monitoringLogsServerUrl)
+			{
+				return;
+			}
+
+			this.monitoringLogsCollector = new MonitoringLogsCollector({
+				...this.getMonitoringConfig(call),
+				logsServerUrl: call.monitoringLogsServerUrl,
+			});
+
+			this.monitoringLogsCollector.start();
+		}
+
+		startMonitoring()
+		{
+			const call = this.currentCall;
+			if (!call)
+			{
+				return;
+			}
+
+			this.startMonitoringLogs();
+
+			if (this.monitoringCollector)
+			{
+				return;
+			}
+
+			if (CallSettingsManager.isMetricsEnabled !== true || !call.monitoringServerUrl)
+			{
+				return;
+			}
+
+			this.monitoringCollector = new MonitoringCollector({
+				...this.getMonitoringConfig(call),
+				serverUrl: call.monitoringServerUrl,
+				call,
+			});
+
+			if (this.monitoringLogsCollector)
+			{
+				this.monitoringCollector.setLogsCollector(this.monitoringLogsCollector);
+			}
+
+			this.monitoringCollector.start();
+		}
+
+		addMonitoringLog(message, level = LOG_LEVEL.INFO)
+		{
+			if (this.monitoringCollector)
+			{
+				this.monitoringCollector.log(message, level);
+			}
+			else if (this.monitoringLogsCollector)
+			{
+				this.monitoringLogsCollector.addLog(message, level);
+			}
+		}
+
+		stopMonitoring()
+		{
+			if (this.monitoringCollector)
+			{
+				this.monitoringCollector.stop();
+				this.monitoringCollector.sendAndRestart(false);
+				this.monitoringCollector = null;
+			}
+
+			if (this.monitoringLogsCollector)
+			{
+				this.monitoringLogsCollector.stop();
+				this.monitoringLogsCollector.sendAndRestart(false);
+				this.monitoringLogsCollector = null;
+			}
+		}
+
+		restartMonitoring()
+		{
+			this.stopMonitoring();
+			this.startMonitoring();
+		}
+
 		startAnswerConnectionTimeout()
 		{
 			if (this.poorConnectionWarningShown)
@@ -2408,14 +3755,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				backgroundColor: '#e79b2b',
 			};
 
-			if (this.rootWidget)
-			{
-				Notification.showToastWithParams(toastParams, this.rootWidget);
-
-				return;
-			}
-
-			Notification.showToastWithParams(toastParams);
+			Notification.showToastWithParams(toastParams, this.getToastAnchor());
 		}
 
 		onActiveCallNotificationSwitchMicrophoneStatusPress()
@@ -2430,6 +3770,8 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 		onSwitchConnectionType()
 		{
+			this.addMonitoringLog('Connection type switched', LOG_LEVEL.WARNING);
+
 			if (!this.callView || !this.currentCall)
 			{
 				return;
@@ -2448,7 +3790,9 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				return;
 			}
 
-			if (!CallUtil.havePermissionToBroadcast('mic'))
+			const muted = !this.currentCall.isMuted();
+
+			if (!muted && !CallUtil.havePermissionToBroadcast('mic'))
 			{
 				this.__createHintControlToast({message: Loc.getMessage('CALLMOBILE_ADMIN_NOT_ALLOWED_TURN_ON_MIC_HINT', {
 						'#NAME#': this.lastCalledChangeSettingsUserName,
@@ -2456,8 +3800,6 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				});
 				return;
 			}
-
-			const muted = !this.currentCall.isMuted();
 
 			const analyticsEvent = muted ? Analytics.AnalyticsEvent.micOff : Analytics.AnalyticsEvent.micOn;
 
@@ -2467,7 +3809,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				.setEvent(analyticsEvent)
 				.setType(this.getCallType())
 				.setSection(Analytics.AnalyticsSection.callWindow)
-				.setP5(`callId_${this._getCallIdentifier(this.currentCall)}`);
+				.setP5(buildCallIdParam(this._getCallIdentifier(this.currentCall)));
 
 			analytics.send();
 			this.muteMicDevice(muted);
@@ -2576,7 +3918,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				.setEvent(analyticsEvent)
 				.setType(this.getCallType())
 				.setSection(Analytics.AnalyticsSection.callWindow)
-				.setP5(`callId_${this._getCallIdentifier(this.currentCall)}`);
+				.setP5(buildCallIdParam(this._getCallIdentifier(this.currentCall)));
 
 			analytics.send();
 
@@ -2633,7 +3975,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 						.setEvent(Analytics.AnalyticsEvent.clickChat)
 						.setType(this.getCallType())
 						.setSection(Analytics.AnalyticsSection.callWindow)
-						.setP5(`callId_${this._getCallIdentifier(this.currentCall)}`);
+						.setP5(buildCallIdParam(this._getCallIdentifier(this.currentCall)));
 
 					analytics.send();
 
@@ -2659,7 +4001,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				.setEvent(Analytics.AnalyticsEvent.handOn)
 				.setType(this.getCallType())
 				.setSection(Analytics.AnalyticsSection.callWindow)
-				.setP5(`callId_${this._getCallIdentifier(this.currentCall)}`);
+				.setP5(buildCallIdParam(this._getCallIdentifier(this.currentCall)));
 
 			analytics.send();
 
@@ -2681,7 +4023,24 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					{
 						this.currentCall.requestFloor(false);
 					}
+					// The transport does not echo the user's own hand back, so the own tile is lowered here
+					this.callView?.setUserFloorRequestState(env.userId, false);
 				}, 1500);
+			}
+		}
+
+		onAllowSpeakPermissionButtonClick(userId)
+		{
+			// Optimistic, as on the web (#onAllowSpeakPermissionClickedHandler): the button leaves
+			// the row on the tap, not on the server round trip.
+			this.callView?.setUserPermissionToSpeakState(userId, true);
+
+			if (!this.allowSpeakPermission(userId, true))
+			{
+				// The command never went out (ERR-002, or the participant had already left). Put the
+				// button back: a vanished button reports a grant that did not happen, and no server
+				// event is coming to correct it. Same rule as changeSettings (AC-030/AC-031).
+				this.callView?.setUserPermissionToSpeakState(userId, false);
 			}
 		}
 
@@ -2689,6 +4048,14 @@ jn.define('call/calls/controller', (require, exports, module) => {
 		{
 			console.log('CallController.onAnswerButtonClick');
 			CallUtil.log('onAnswerButtonClick');
+
+			if (!this.currentCall)
+			{
+				CallUtil.error('CallController.onAnswerButtonClick: no current call to answer');
+				this.clearEverything();
+
+				return;
+			}
 
 			this.sendJoinCallAnalytics(
 				Analytics.AnalyticsStatus.success,
@@ -2734,7 +4101,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 							? Analytics.AnalyticsEvent.micOff
 							: Analytics.AnalyticsEvent.micOn,
 					)
-					.setP5(`callId_${this._getCallIdentifier(this.currentCall)}`);
+					.setP5(buildCallIdParam(this._getCallIdentifier(this.currentCall)));
 
 				this.ignoreLeaveAnalyticsEvent = true;
 				analytics.send();
@@ -2742,6 +4109,83 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				this.currentCall.hangup();
 			}
 			this.clearEverything();
+		}
+
+		onFinishForAllButtonClick()
+		{
+			if (this.finishForAllInFlight === true)
+			{
+				return;
+			}
+			this.finishForAllInFlight = true;
+
+			if (!this.currentCall)
+			{
+				this.finishForAllInFlight = false;
+
+				return;
+			}
+
+			const callId = this.currentCall?.id ?? null;
+			const callUuid = this.currentCall?.uuid ?? null;
+			if (!callId && !callUuid)
+			{
+				CallUtil.error('call.CallManager.finish skipped: current call has no id/uuid');
+				this.finishForAllInFlight = false;
+
+				return;
+			}
+
+			const analytics = new AnalyticsEvent()
+				.setTool(Analytics.AnalyticsTool.im)
+				.setCategory(Analytics.AnalyticsCategory.call)
+				.setEvent(Analytics.AnalyticsEvent.disconnect)
+				.setType(this.getCallType())
+				.setSection(Analytics.AnalyticsSection.callWindow)
+				.setSubSection(Analytics.AnalyticsSubSection.finishButton)
+				.setStatus(Analytics.AnalyticsStatus.finishedForAll)
+				.setElement(Analytics.AnalyticsElement.finishForAllButton)
+				.setP1(
+					this.currentCall.isVideoEnabled()
+						? Analytics.AnalyticsEvent.cameraOn
+						: Analytics.AnalyticsEvent.cameraOff,
+				)
+				.setP2(
+					this.currentCall.isMuted()
+						? Analytics.AnalyticsEvent.micOff
+						: Analytics.AnalyticsEvent.micOn,
+				)
+				.setP5(buildCallIdParam(this._getCallIdentifier(this.currentCall)));
+			analytics.send();
+
+			const finishData = {};
+			if (callId)
+			{
+				finishData.callId = callId;
+			}
+			if (callUuid)
+			{
+				finishData.callUuid = callUuid;
+			}
+
+			callEngine.getRestClient()
+				.callMethod('call.CallManager.finish', finishData)
+				.then((response) => {
+					const error = response.error();
+					if (error)
+					{
+						throw error.getError();
+					}
+
+					// Teardown arrives via Pull `Call::finish` — the single path for every
+					// participant (initiator included). Do not tear down locally here.
+					this.finishForAllInFlight = false;
+				})
+				.catch((e) => {
+					CallUtil.error('call.CallManager.finish failed', e);
+					this.__createErrorControlToast(BX.message('MOBILE_CALL_FINISH_FOR_ALL_ERROR'));
+					this.finishForAllInFlight = false;
+				});
 		}
 
 		onDeclineButtonClick()
@@ -2755,7 +4199,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 		onToggleSubscriptionRemoteVideo(toggleList)
 		{
-			if (this.currentCall.toggleSubscriptionRemoteVideo)
+			if (this.currentCall?.toggleSubscriptionRemoteVideo)
 			{
 				this.currentCall.toggleSubscriptionRemoteVideo(toggleList);
 			}
@@ -2763,6 +4207,10 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 		onSetCentralUser(userId)
 		{
+			if (!this.currentCall)
+			{
+				return;
+			}
 			if (this.currentCall.allowVideoFrom)
 			{
 				this.currentCall.allowVideoFrom([userId]);
@@ -2789,14 +4237,27 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				return;
 			}
 
+			const requestedCall = this.currentCall;
+
 			this.runCopilotAction(copilotEnabled).then(() => {
+				// the call can end or be swapped for a child one while the request is in flight:
+				// the answer belongs to the call it was asked about, and a missed toggle is not a failure
+				if (this.currentCall !== requestedCall)
+				{
+					return;
+				}
+
 				const newCopilotState = !this.currentCall.isCopilotActive;
 				this.onUpdateCallCopilotState({
 					isTrackRecordOn: newCopilotState,
 					senderId: env.userId,
 				});
 
-				this.currentCall.toggleRecorderState();
+				// legacy call classes have no local recorder: their state arrives with a pull event
+				if (typeof this.currentCall.toggleRecorderState === 'function')
+				{
+					this.currentCall.toggleRecorderState();
+				}
 
 				if (copilotEnabled && CallSettingsManager.plainCallFollowUpEnabled
 					&& this.currentCall instanceof PlainCallJwt
@@ -2811,9 +4272,19 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					this.sendStartCopilotRecordAnalytics();
 				}
 			}).catch((error) => {
-				const errorCode = error.errors[0].code;
+				const errorCode = error?.errors?.[0]?.code ?? null;
+				if (errorCode)
+				{
+					CallUtil.log('CallController.onChangeStateCopilot errorCode', errorCode);
+				}
+				else
+				{
+					// no code describes nothing: an exception from .then lands here too
+					CallUtil.error('CallController.onChangeStateCopilot', error);
+				}
 
-				this.sendStartCopilotRecordAnalytics(errorCode);
+				// a rejection is a failure even without a structured code, and a missing code would mean success
+				this.sendStartCopilotRecordAnalytics({ errorCode: errorCode || 'UNKNOWN_ERROR' });
 			});
 		}
 
@@ -2842,9 +4313,21 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				}
 				else
 				{
-					CallUtil.setUserData(e.userData);
-					this.callView.setUserData(e.userData);
+					const invitedUserIds = Object.keys(e.userData || {});
+
+					// Resolve names into a fresh map so the incoming event payload is not mutated.
+					const resolvedUserData = {};
+					invitedUserIds.forEach((userId) => {
+						const user = e.userData[userId];
+						resolvedUserData[userId] = { ...user, name: CallUtil.resolveDisplayName(userId, user.name) };
+					});
+
+					CallUtil.setUserData(resolvedUserData);
+					this.callView.setUserData(resolvedUserData);
 					this.callView.setUserStates({ [e.userId]: BX.Call.UserState.Idle });
+
+					// Close the transport-name leak: force-refresh authoritative names and re-apply.
+					this.applyAuthoritativeUserNames(invitedUserIds);
 				}
 			}
 		}
@@ -2852,17 +4335,30 @@ jn.define('call/calls/controller', (require, exports, module) => {
 		onCallUserJoined(e)
 		{
 			console.log('onCallUserJoined', e);
+			this.addMonitoringLog(`User joined call: userId=${e.userId}`, LOG_LEVEL.INFO);
 			if (this.callView)
 			{
-				CallUtil.setUserData(e.userData);
+				const joinedUserIds = Object.keys(e.userData || {});
+
+				// Resolve names into a fresh map so the incoming event payload is not mutated.
+				const resolvedUserData = {};
+				joinedUserIds.forEach((userId) => {
+					const user = e.userData[userId];
+					resolvedUserData[userId] = { ...user, name: CallUtil.resolveDisplayName(userId, user.name) };
+				});
+
+				CallUtil.setUserData(resolvedUserData);
 				// skipUpdate: the user model is created synchronously by setUserStates and the
 				// render is flushed once by the (debounced) updateDisplayedUsers below. Without it,
 				// a live mass-join fired one extra empty force-render per joined user.
-				this.callView.setUserData(e.userData, { skipUpdate: true });
+				this.callView.setUserData(resolvedUserData, { skipUpdate: true });
 				this.callView.setUserStates({ [e.userId]: BX.Call.UserState.Idle });
 				this.onCallUserStateChanged(e.userId, BX.Call.UserState.Connected);
 
 				this.callView.updateTotalUsersCount(this.currentCall?.associatedEntity?.userCounter);
+
+				// Late-join fix: force-refresh authoritative names and re-apply on arrival.
+				this.applyAuthoritativeUserNames(joinedUserIds);
 			}
 		}
 
@@ -2873,23 +4369,32 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				return;
 			}
 
-			const mergedUserDataMap = users.reduce((acc, user) => {
+			// Resolve names into fresh objects so the incoming users payload is not mutated.
+			const resolvedUsers = users.map((user) => ({
+				...user,
+				name: CallUtil.resolveDisplayName(user.id, user.name),
+			}));
+
+			const mergedUserDataMap = resolvedUsers.reduce((acc, user) => {
 				acc[user.id] = {
 					name: user.name,
 					avatar_hr: user.avatar_hr,
 					avatar: user.avatar,
+					extranet: user.extranet,
 				};
 				return acc;
 			}, {});
 
 			CallUtil.setUserData(mergedUserDataMap);
 
-			this.callView.applyUsersJoined(users, {
+			this.callView.applyUsersJoined(resolvedUsers, {
 				totalUsersCount: this.currentCall?.associatedEntity?.userCounter,
 			});
 
+			this.hydrateJoinedUsers(users.map((user) => user.id));
+
 			// Group-level side effects from onCallUserStateChanged(Connected) — once per batch.
-			media.audioPlayer().stopPlayingSound();
+			this.ringtone.stop();
 
 			if (!this.callStartTime)
 			{
@@ -2906,6 +4411,54 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			}
 		}
 
+		/**
+		 * Force-refreshes authoritative names for the given users and re-applies the fresh
+		 * backend record to the call card once it arrives (layout merges per-field). No-op on
+		 * empty result - the transport name already on the card stays.
+		 * Applies the full authoritative record (like updateUserData), not just the name.
+		 *
+		 * @param {Array<number|string>} userIds - Bitrix userIds
+		 */
+		applyAuthoritativeUserNames(userIds)
+		{
+			CallUtil.fetchAuthoritativeUserNames(this.currentCall, userIds).then((records) => {
+				if (this.callView && Object.keys(records).length > 0)
+				{
+					CallUtil.setUserData(records);
+					this.callView.setUserData(records);
+				}
+			});
+		}
+
+		/**
+		 * A videoconference batch event carries the endpoint name but not the complete profile. In
+		 * particular, an anonymous guest has no `extranet` flag there. This batch-specific refresh
+		 * hydrates the user data even when transport data already occupies the user-data cache.
+		 *
+		 * @param {Array<number|string>} userIds
+		 */
+		hydrateJoinedUsers(userIds)
+		{
+			const call = this.currentCall;
+			if (!call || userIds.length === 0)
+			{
+				return;
+			}
+
+			CallUtil.fetchAuthoritativeUserNames(call, userIds).then((userData) => {
+				if (this.currentCall !== call || !this.callView)
+				{
+					return;
+				}
+
+				Object.keys(userData).forEach((userId) => {
+					CallUtil.setAuthoritativeUserName?.(userId, userData[userId].name);
+				});
+				CallUtil.setUserData(userData);
+				this.callView.setUserData(userData);
+			}).catch((error) => CallUtil.warn('[CallController] joined users data load failed', error));
+		}
+
 		onCallUserStateChanged(userId, state, prevState, isLegacyMobile, canChangeUI)
 		{
 			if (this.callView)
@@ -2913,9 +4466,14 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				this.callView.setUserState(userId, state, canChangeUI);
 			}
 
+			if (state === BX.Call.UserState.Calling)
+			{
+				this.#loadDialingUserData(userId);
+			}
+
 			if (state === BX.Call.UserState.Connecting || state === BX.Call.UserState.Connected)
 			{
-				media.audioPlayer().stopPlayingSound();
+				this.ringtone.stop();
 			}
 
 			if (state === BX.Call.UserState.Connected && !this.callStartTime)
@@ -2936,6 +4494,41 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			{
 				this.callWithLegacyMobile = true;
 			}
+		}
+
+		// A participant invited from this device gets their peer created locally by the provider, so
+		// no invite event carrying their profile ever comes back here — the dialing state change is
+		// the only signal. Without the profile the participants list would render a nameless row for
+		// the whole dialing period. The layout has its own profile store, so a participant the shared
+		// cache already knows still has to be handed over to it; only a participant nobody knows
+		// costs a request.
+		#loadDialingUserData(userId)
+		{
+			const callId = this.currentCall?.id;
+			if (!callId || !this.callView)
+			{
+				return;
+			}
+
+			const cachedUserData = CallUtil.userData[userId];
+			const source = resolveDialingUserDataSource(this.callView.getUserData(userId), cachedUserData);
+
+			if (source === DialingUserDataSource.ready)
+			{
+				return;
+			}
+
+			if (source === DialingUserDataSource.cache)
+			{
+				this.callView.setUserData({ [userId]: cachedUserData });
+
+				return;
+			}
+
+			CallUtil.getUsers(callId, [userId])
+				.then((userData) => this.callView?.setUserData(userData))
+				.catch((error) => CallUtil.error('[CallController] dialing user data load failed', error))
+			;
 		}
 
 		onCallUserMicrophoneState(userId, microphoneState, canChangeUI = true)
@@ -2964,9 +4557,24 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 		onCallUserCameraState(userId, cameraState)
 		{
-			if (this.callView && !cameraState)
+			if (!this.callView)
 			{
-				this.callView.setVideoStream(userId, null);
+				return;
+			}
+
+			// The camera flag and the presence of a video stream are two different things: the
+			// signal is authoritative for "camera is on" (it is reported even for participants we
+			// never subscribe to), while the stream only says whether there is something to render.
+			this.callView.setUserCameraState(userId, cameraState);
+
+			if (!cameraState)
+			{
+				// Only the video half: setVideoStream(userId, null) also drops the screenshare stream
+				// and clears screenState, which would kill an active screen sharing session — and the
+				// join-response snapshot now reports camera=false on every entry and reconnect, so that
+				// path is hit constantly. clearVideoStream is also silent when the model does not exist
+				// yet (the snapshot outruns the registry), instead of one console.error per participant.
+				this.callView.clearVideoStream(userId);
 			}
 		}
 
@@ -2980,7 +4588,8 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			if (this.callView)
 			{
 				this.callView.setUserTalking(userId, true);
-				// this.callView.setUserFloorRequestState(userId, false); (is set in layout automatically to prevent racing condition
+				// The layout does not lower the hand on speech events: UserModel drops it on a confirmed talking
+				// start, and a hand raised while talking comes down by the speaker's requestFloor(false)
 			}
 		}
 
@@ -3003,8 +4612,88 @@ jn.define('call/calls/controller', (require, exports, module) => {
 		onCallUserEmotion()
 		{}
 
+		onCallUserReaction(senderId, reactionId, userId, firstName, lastName)
+		{
+			this.getReactionService()?.receive({ senderId, reactionId, userId, firstName, lastName });
+		}
+
+		onReactionButtonClick()
+		{
+			this.callView?.toggleReactionPicker();
+		}
+
+		onReactionSelected(reactionId, source)
+		{
+			if (this.sendReaction(reactionId, source))
+			{
+				ReactionPicker.noteSent(reactionId);
+			}
+		}
+
+		// sendReaction exists only on engines with a signaling socket: not on plain or legacy bitrix.
+		refreshReactionAvailability()
+		{
+			this.callView?.setReactionsSupported?.(
+				CallSettingsManager.reactionsInCallEnabled
+				&& typeof this.currentCall?.sendReaction === 'function',
+			);
+		}
+
+		/**
+		 * @param {string} reactionId
+		 * @param {string} [source] - which half of the picker the reaction came from, analytics only
+		 * @return {boolean} whether the reaction was sent
+		 */
+		sendReaction(reactionId, source = '')
+		{
+			if (!CallSettingsManager.reactionsInCallEnabled)
+			{
+				return false;
+			}
+
+			return this.getReactionService()?.send(reactionId, source) === true;
+		}
+
+		/**
+		 * @return {?ReactionService}
+		 */
+		getReactionService()
+		{
+			if (!this.currentCall)
+			{
+				return null;
+			}
+
+			this.reactionService ??= new ReactionService({
+				getCurrentUserId: () => env.userId,
+				getCallUuid: () => this.currentCall?.uuid ?? '',
+				resolveAuthorName: (userId) => CallUtil.resolveDisplayName(userId, CallUtil.userData[userId]?.name ?? ''),
+				sendToCall: (reactionId) => this.currentCall?.sendReaction?.(reactionId),
+				// Puts a validated reaction on screen.
+				onShow: (reaction) => this.callView?.showReaction?.(reaction),
+			});
+
+			return this.reactionService;
+		}
+
+		destroyReactionService()
+		{
+			this.reactionService?.destroy();
+			this.reactionService = null;
+		}
+
 		onCallLocalMediaReceived(localStream)
 		{
+			this.addMonitoringLog('Local media received', LOG_LEVEL.INFO);
+
+			// Outgoing media (re)started — sender stats appear only once media is sent,
+			// so give the poller a fresh budget: clear the miss counter (in case the
+			// interval is still running and already counting down) and (re)start it (in
+			// case the budget already stopped it). _startQoSStatsPolling() is a no-op when
+			// already running or QoS is unsupported.
+			this._qosPollConsecutiveMisses = 0;
+			this._startQoSStatsPolling();
+
 			if (this.callView)
 			{
 				this.callView.setVideoStreams([{id: env.userId, stream: localStream, mirrorLocalVideo: this.currentCall.isFrontCameraUsed()}]);
@@ -3020,28 +4709,241 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 		onCallLocalMediaStopped()
 		{
+			this.addMonitoringLog('Local media stopped', LOG_LEVEL.WARNING);
+
 			if (this.callView)
 			{
 				this.callView.setVideoStreams([{id: env.userId, stream: null}]);
 			}
 		}
 
-		onCallRTCStatsReceived()
-		{}
+		/**
+		 * Processes a normalised WebRTC stats snapshot and drives the full QoS pipeline.
+		 *
+		 * Called by _startQoSStatsPolling() on every polling tick (every ~3 s).
+		 * The snapshot is produced by normaliseNativeStats() from the raw object
+		 * returned by call.getPeerConnectionStats() (group) or
+		 * call.peerConnection.getStats() (1-on-1).
+		 *
+		 * Collection runs regardless of camera state (AC-002 / ERR-004 / P1.T4).
+		 * No-op when QoSConfig.isSupported() is false.
+		 *
+		 * @param {object} stats Normalised snapshot from native-stats-normalizer
+		 */
+		onCallRTCStatsReceived(stats)
+		{
+			if (!QoSConfig.isSupported())
+			{
+				return;
+			}
+
+			QoSLogger.logStatsSnapshot(stats);
+
+			// Perf: measure the full QoS stats processing cycle (delta collection,
+			// signaling send, and local diagnostic+resolve) as a single multi-point.
+			const qosTickPoint = new PerfPoint('Call QoS Stats Tick', 'onCallRTCStatsReceived').start();
+
+			qosTickPoint.startPoint('Delta Collect');
+			const report = this._qosCollector.collect(stats);
+			qosTickPoint.endPoint('Delta Collect');
+
+			// Send ReportStats to signaling only when the collector has a delta
+			// (report is null on the first tick — baseline saved, no delta yet).
+			if (report)
+			{
+				// Server QoS exchange (ReportStats up, QoSState down) lives on the
+				// plain / plain-jwt wrappers. The classic BitrixCallDev scheme has no
+				// such signaling, so QoS there is intentionally local-only: the local
+				// diagnostic below still drives the own antenna, but nothing is sent to
+				// or received from the server. Gate on the capability explicitly so the
+				// classic path is skipped by design, not by an accidental silent no-op.
+				const serverQoSExchangeSupported = this.currentCall
+					&& typeof this.currentCall.sendReportStats === 'function';
+				if (serverQoSExchangeSupported)
+				{
+					qosTickPoint.startPoint('Send ReportStats');
+					this.currentCall.sendReportStats(report);
+					qosTickPoint.endPoint('Send ReportStats');
+				}
+			}
+
+			// Phase 3: run local diagnostic using the RAW SNAPSHOT (stats), not the
+			// delta report.  The snapshot carries pre-averaged lossPercent /
+			// qualityLimitationReason from the native engine, which are far more
+			// accurate than the per-interval delta on a 3-second window.
+			// We pass `stats` (the normalised snapshot) to _runLocalQoSDiagnostic.
+			// If report is null (first tick) we still run diagnostics on the snapshot —
+			// the diagnostic gracefully handles any valid snapshot object.
+			this._runLocalQoSDiagnostic(stats, qosTickPoint);
+		}
+
+		/**
+		 * Handles incoming QoSState from the signaling server (TPL-01 / DTO-01).
+		 *
+		 * For remote participants: stores the server state directly in UserModel
+		 * (source='server'). Remote participants are NOT subject to local diagnostic
+		 * or worst-of resolution (SDD P3.T3 constraint).
+		 *
+		 * For the local participant (own userId): feeds the server state into the
+		 * resolver so it can be included in the next worst-of calculation on the
+		 * next stats tick.  The UserModel is NOT written here for self — it is
+		 * updated by _runLocalQoSDiagnostic() on the next stats tick.
+		 *
+		 * @param {{ participantId: string|number, state: string, reason: string, notify: boolean }} qosStateEvent
+		 */
+		onQoSStateChanged(qosStateEvent)
+		{
+			if (!QoSConfig.isSupported() || !qosStateEvent || !this.callView)
+			{
+				return;
+			}
+
+			const { participantId, state, reason } = qosStateEvent;
+
+			// participantId from DTO-01 equals userId (no remapping — decision point 2).
+			const user = this.callView.userRegistry ? this.callView.userRegistry.get(participantId) : null;
+			if (!user)
+			{
+				QoSLogger.log(`onQoSStateChanged: unknown participantId=${participantId}, skipping`);
+
+				return;
+			}
+
+			const selfUserId = this.currentCall ? this.currentCall.userId : null;
+			const isSelf = selfUserId !== null && String(participantId) === String(selfUserId);
+
+			if (isSelf)
+			{
+				// Feed fresh server state into the resolver; the resolved result will
+				// be written to UserModel on the next stats tick (_runLocalQoSDiagnostic).
+				this._qosResolver.onServerQoSReceived(state || 'neutral', reason || 'none');
+
+				QoSLogger.log(
+					`onQoSStateChanged (self): server state fed to resolver`,
+					`state=${state} reason=${reason}`,
+				);
+			}
+			else
+			{
+				// Remote participant: apply server state via the layout method so the
+				// antenna tile re-renders immediately (Б-2 fix — mirrors floorRequestState pattern).
+				this.callView.setUserQosState(
+					participantId,
+					state || 'neutral',
+					reason || 'none',
+					'server',
+				);
+
+				QoSLogger.log(
+					`onQoSStateChanged applied (remote): userId=${participantId}`,
+					`state=${state || 'neutral'} reason=${reason || 'none'}`,
+				);
+			}
+		}
+
+		/**
+		 * Runs the local QoS diagnostic pipeline for the own participant on each
+		 * stats tick and writes the worst-of result to the own UserModel.
+		 *
+		 * Pipeline (ALG-01, SDD P3):
+		 *   1. diagnose(snapshot) → { state, reason, metrics }
+		 *      Uses pre-averaged lossPercent / qualityLimitationReason from the
+		 *      normalised snapshot when available; falls back to delta math otherwise.
+		 *      Reasons: none | loss | network | bandwidth | cpu.
+		 *   2. _qosResolver.resolve(localState, localReason) → { state, reason, source }
+		 *   3. Write resolved state to own UserModel (qosState/qosReason/qosSource).
+		 *
+		 * Called from onCallRTCStatsReceived() with the normalised snapshot (stats),
+		 * NOT with the delta report, so that pre-averaged native fields are used.
+		 * No-op when own UserModel is not available or currentCall is absent.
+		 *
+		 * @private
+		 * @param {object} snapshot  Normalised snapshot from native-stats-normalizer.
+		 * @param {PerfPoint} [tickPoint] Active multi-point from onCallRTCStatsReceived; ended here.
+		 */
+		_runLocalQoSDiagnostic(snapshot, tickPoint)
+		{
+			if (!this.currentCall || !this.callView)
+			{
+				tickPoint?.end();
+
+				return;
+			}
+
+			const selfUserId = this.currentCall.userId;
+			const selfUser = this.callView.userRegistry
+				? this.callView.userRegistry.get(selfUserId)
+				: null;
+
+			if (!selfUser)
+			{
+				tickPoint?.end();
+
+				return;
+			}
+
+			// Perf: measure local diagnostic (network threshold evaluation) and
+			// worst-of resolver (asymmetric smoothing + server staleness merge) together
+			// as one sub-point — they form a single synchronous pipeline step.
+			tickPoint?.startPoint('Diagnostic+Resolve');
+
+			// Step 1: local diagnostic using the normalised snapshot.
+			// The snapshot carries pre-averaged lossPercent / qualityLimitationReason
+			// from the native engine, eliminating the noisy delta-based loss calculation.
+			const diagnostic = qosDiagnose(snapshot);
+			QoSLogger.logLocalDiagnostic(diagnostic);
+
+			// Step 2: worst-of resolution with smoothing and server staleness.
+			const resolved = this._qosResolver.resolve(diagnostic.state, diagnostic.reason);
+			QoSLogger.logResolved(resolved);
+
+			tickPoint?.endPoint('Diagnostic+Resolve', { state: resolved.state, source: resolved.source });
+
+			// Step 3: write resolved state to own UserModel and trigger antenna re-render
+			// via the layout method (Б-2 fix — mirrors floorRequestState pattern).
+			this.callView.setUserQosState(
+				selfUserId,
+				resolved.state,
+				resolved.reason,
+				resolved.source,
+			);
+
+			// Finish the full stats-tick multi-point after all phases are done.
+			tickPoint?.end();
+		}
 
 		onCallCallFailure(errorCode)
 		{
-			const errorMessage = errorCode === BX.Call.CallError.SecurityKeyChanged
-				? BX.message('CALLMOBILE_SECURITY_KEY_CHANGED').replace('[break]', '\n')
-				: BX.message('MOBILE_CALL_INTERNAL_ERROR').replace('#ERROR_CODE#', errorCode || 'E003');
+			this.addMonitoringLog(`Call failed: ${errorCode}`, LOG_LEVEL.ERROR);
+
+			// An invite refused because the room is already over is not an app failure: reporting
+			// it with an E-code tells the user to retry something that can never work.
+			const errorMessage = this.#getCallFailureMessage(errorCode);
 
 			CallUtil.error('onCallFailure');
 			this.clearEverything();
-			this.__createErrorControlToast(errorMessage, true);
+			this.__createErrorToastAfterTeardown(errorMessage);
+		}
+
+		#getCallFailureMessage(errorCode)
+		{
+			if (errorCode === BX.Call.CallError.SecurityKeyChanged)
+			{
+				return BX.message('CALLMOBILE_SECURITY_KEY_CHANGED').replace('[break]', '\n');
+			}
+
+			if (errorCode === CallError.alreadyFinished)
+			{
+				return BX.message('MOBILE_CALL_CAN_NOT_JOIN_ALREADY_FINISHED');
+			}
+
+			return BX.message('MOBILE_CALL_INTERNAL_ERROR').replace('#ERROR_CODE#', errorCode || 'E003');
 		}
 
 		onCallStreamReceived(userId, stream, showChangesInUI = true)
 		{
+			this.addMonitoringLog(`Stream received for user ${userId}`, LOG_LEVEL.INFO);
+
 			if (!showChangesInUI || this.currentCall?.connectionType === ConnectionType.server && stream?.label)
 			{
 				return;
@@ -3071,6 +4973,8 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 		onCallStreamRemoved(userId)
 		{
+			this.addMonitoringLog(`Stream removed for user ${userId}`, LOG_LEVEL.INFO);
+
 			if (this.callView)
 			{
 				this.callView.setVideoStreams([{id: userId, stream: null}]);
@@ -3103,14 +5007,27 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				.setP1(`callLength_${CallUtil.getTimeInSeconds(this.callStartTime)}`)
 				.setP3(`maxUserCount_${this.getMaxActiveCallUsers().length}`)
 				.setP4(`chatId_${this.normalizeChatId(this.currentCall.associatedEntity.id)}`)
-				.setP5(`callId_${this._getCallIdentifier(this.currentCall)}`);
+				.setP5(buildCallIdParam(this._getCallIdentifier(this.currentCall)));
 
 			analytics.send();
+
+			// Monitoring is bound to the call being ended: stop it and flush the remainder
+			// before hangup(), otherwise the collector keeps polling a dead object, and the group
+			// call ends up without metrics and with a foreign session_id in the logs.
+			this.stopMonitoring();
 
 			oldCall.hangup();
 
 			this.currentCall = this.childCall;
 			this.childCall = null;
+
+			// Promotion to a group call swaps in a new peer connection. Reset the
+			// stateful QoS collector/resolver so the new connection re-baselines instead
+			// of delta'ing against the old 1-on-1 counters, and the previous smoothed QoS
+			// does not linger on the antenna (mirrors onCallReconnecting). Guarded: both
+			// are null when mobile QoS is disabled / API < MIN_QOS_API_VERSION.
+			this._qosCollector?.reset();
+			this._qosResolver?.reset();
 
 			if (oldCall.muted)
 			{
@@ -3119,6 +5036,10 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			}
 
 			this.bindCallEvents();
+			// The group call is already connected (the first stream arrived), there will be no second onCallConnected —
+			// start metrics collection explicitly, now with the new room's session_id.
+			this.startMonitoring();
+
 			if (this.isFollowupInitiator)
 			{
 				this.currentCall.toggleRecorderState();
@@ -3133,6 +5054,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 		onCallTimeout()
 		{
+			this.addMonitoringLog('Call timeout (no answer)', LOG_LEVEL.WARNING);
 			this.sendJoinCallAnalytics(Analytics.AnalyticsStatus.noAnswer);
 
 			this.declineCall();
@@ -3140,13 +5062,81 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 		declineCall()
 		{
-			const declinePromise = this.currentCall
-				? this.currentCall.decline(603)
+			// Capture the call before clearEverything() nulls currentCall (ordering trap);
+			// ids feed the pending-finish canceller below.
+			const declinedCall = this.currentCall;
+			const callId = declinedCall?.id ?? null;
+			const callUuid = declinedCall?.uuid ?? null;
+
+			const declinePromise = declinedCall
+				? declinedCall.decline(603)
 				: Promise.resolve();
+
+			// Mark the call declined before clearEverything() drops currentCall, so a
+			// repeated Call::incoming during the ongoing dial is neither shown again nor
+			// re-registers this device. TTL comfortably exceeds any dial period.
+			if (declinedCall)
+			{
+				const markKeys = [];
+				if (declinedCall.uuid)
+				{
+					markKeys.push(declinedCall.uuid);
+				}
+				if (declinedCall.id)
+				{
+					markKeys.push(String(declinedCall.id));
+				}
+				markKeys.forEach((key) => this.declinedCalls.add(key));
+				// Backstop TTL for a lost Call::finish — must outlive the actual dial
+				// window (call.call_invite_period has no upper bound), never shorter
+				// than the baseline. The mark is normally cleared earlier by Call::finish.
+				const ttl = Math.max(DECLINED_CALL_MARK_TTL, (Number(declinedCall.invitePeriod) || 0) + 15000);
+				setTimeout(() => {
+					markKeys.forEach((key) => this.declinedCalls.delete(key));
+				}, ttl);
+			}
 
 			this.clearEverything();
 
+			// Complementary to the engine's Pull `Call::finish` canceller: a local decline
+			// within the debounce window must also drop any pending recovery finish for this
+			// very call. Same three key shapes as the pull handler; never cancel other calls'.
+			if (callUuid || callId)
+			{
+				if (callUuid)
+				{
+					stuckCallFinishTracker.cancelPending(null, callUuid);
+				}
+				if (callId)
+				{
+					stuckCallFinishTracker.cancelPending(callId, null);
+				}
+				stuckCallFinishTracker.cancelPending(callId, callUuid);
+			}
+
 			return declinePromise;
+		}
+
+		// Clears the locally-declined mark once the call actually finishes. This is the
+		// precise lifecycle end — more reliable than the TTL backstop, which alone would
+		// diverge from a call.call_invite_period configured above DECLINED_CALL_MARK_TTL.
+		onPullCallFinished(command, params)
+		{
+			if (command !== 'Call::finish')
+			{
+				return;
+			}
+
+			const uuid = params?.call?.UUID || params?.call?.uuid || params?.callUuid;
+			const id = params?.call?.ID || params?.call?.id || params?.callId;
+			if (uuid)
+			{
+				this.declinedCalls.delete(uuid);
+			}
+			if (id)
+			{
+				this.declinedCalls.delete(String(id));
+			}
 		}
 
 		// Closes the incoming card when the same user answered on another device.
@@ -3250,6 +5240,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 		onCallJoin(e)
 		{
+			this.addMonitoringLog(`User joined: local=${e.local}`, LOG_LEVEL.INFO);
 			this.checkActiveVpn();
 
 			if (!this.ignoreJoinAnalyticsEvent && !e.local)
@@ -3277,6 +5268,11 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				{
 					this.currentCall.setVideoEnabled(isVideoEnabled);
 				}
+
+				// Start native stats polling for QoS collection.
+				// The native call engine does not emit BX.Call.Event.onRTCStatsReceived
+				// on mobile, so we poll the stats directly on a fixed interval.
+				this._startQoSStatsPolling();
 
 				return;
 			}
@@ -3327,6 +5323,8 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 		onCallLeave(e)
 		{
+			this.addMonitoringLog('User left', LOG_LEVEL.INFO);
+
 			if (!this.getActiveCallUsers().length && !this.ignoreLeaveAnalyticsEvent)
 			{
 				const analytics = new AnalyticsEvent()
@@ -3339,7 +5337,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					.setP1(`callLength_${CallUtil.getTimeInSeconds(this.callStartTime)}`)
 					.setP3(`maxUserCount_${this.getMaxActiveCallUsers().length}`)
 					.setP4(`chatId_${this.normalizeChatId(this.currentCall.associatedEntity.id)}`)
-					.setP5(`callId_${this._getCallIdentifier(this.currentCall)}`);
+					.setP5(buildCallIdParam(this._getCallIdentifier(this.currentCall)));
 
 				analytics.send();
 			}
@@ -3357,33 +5355,66 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 		onCallDestroy()
 		{
+			this.addMonitoringLog('Call destroyed', LOG_LEVEL.INFO);
 			this.clearEverything();
 		}
 
 		onCallReconnected(e)
 		{
+			this.isReconnecting = false;
+
 			if (!this.currentCall)
 			{
 				return;
 			}
 			console.log('onCallReconnected', e)
+
+			// Reconnect may have exhausted the QoS polling give-up budget while the peer
+			// connection was gone; restart it (no-op when still running) so local
+			// diagnostics and ReportStats resume after recovery.
+			this._startQoSStatsPolling();
+
+			this.restartMonitoring();
+			this.addMonitoringLog('Reconnected to the call', LOG_LEVEL.INFO);
+
 			const muted = this.currentCall.isMuted();
 			if (this.callView)
 			{
-				this.callView.checkScreenshareAfterReconnect();
+				// Reconcile the screenshare map against the server snapshot BEFORE clearing the
+				// reconnect flag: a screenshare stopped during the outage is reported by nothing
+				// else, and the pruning has to be already done when the falling edge of
+				// `isReconnecting` re-runs the period settle in `componentDidUpdate` (ALG-02/ALG-03).
+				// `participantsSnapshot` is scoped to THIS reconnect (the JWT providers arm it empty
+				// in `__onCallReconnecting`); providers that do not publish it leave it undefined,
+				// which the layout reads as "no data" and keeps the map untouched.
+				this.callView.reconcileScreenshareAfterReconnect(e?.participantsSnapshot);
 				this.callView.setState({ isReconnecting: false });
 
+				// Dead loop, kept only to avoid changing behaviour blindly: `reconnectedUsers` is a
+				// single-element wrapper around the participant list (`[Object.values(...)]`), so
+				// `user` here is that inner ARRAY, `user.userId` is always undefined and
+				// `setUserState` bails on its first line. True for every provider. Restoring a real
+				// per-user state propagation on reconnect is a separate behaviour change.
 				e?.reconnectedUsers?.forEach((user) => {
 					this.callView.setUserState(user.userId, user.state, false);
 				});
 
-				const connectedUserIds = e?.reconnectedUsers[0]?.map(user => Number(user.userId)) ?? [];
+				// No participant list at all (the provider has not seen a single joinResponse yet, or
+				// does not publish one) is NOT the statement "everybody left". Sweeping with an empty
+				// list would flip every remote participant to Idle on the strength of no data at all,
+				// so the sweep is skipped instead - the same "no data is not a denial" rule ALG-03
+				// applies to the screenshare map one call above.
+				const reconnectedUserList = e?.reconnectedUsers?.[0];
+				if (Array.isArray(reconnectedUserList))
+				{
+					const connectedUserIds = reconnectedUserList.map(user => Number(user.userId));
 
-				this.callView.userRegistry.users.forEach(user => {
-					if (!connectedUserIds.includes(user.data.id) && user.data.id !== Number(env.userId)) {
-						this.callView.setUserState(user.data.id, BX.Call.UserState.Idle, false);
-					}
-				});
+					this.callView.userRegistry.users.forEach(user => {
+						if (!connectedUserIds.includes(user.data.id) && user.data.id !== Number(env.userId)) {
+							this.callView.setUserState(user.data.id, BX.Call.UserState.Idle, false);
+						}
+					});
+				}
 
 				this.callView.updateDisplayedUsers();
 			}
@@ -3393,6 +5424,17 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 		onCallReconnecting()
 		{
+			this.addMonitoringLog('Call reconnecting', LOG_LEVEL.WARNING);
+
+			this.isReconnecting = true;
+
+			// A reconnect can replace the peer connection. Reset QoS so the collector
+			// re-baselines against the new connection instead of delta'ing its cumulative
+			// counters against the old snapshot, and the resolver stops treating the
+			// pre-reconnect server QoS as fresh. Both are null when mobile QoS is disabled.
+			this._qosCollector?.reset();
+			this._qosResolver?.reset();
+
 			if (this.callView)
 			{
 				this.callView.setState({ isReconnecting: true });
@@ -3476,6 +5518,183 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			}
 		}
 
+		// An open participants sheet dims the call layer behind it, so a toast anchored to the root
+		// widget ends up under that overlay. While the sheet is up it is the topmost widget we hold
+		// a reference to, hence it wins. `undefined` means no anchor: the toast goes global.
+		getToastAnchor()
+		{
+			if (this.widgetLayerTeardownPending)
+			{
+				return undefined;
+			}
+
+			return this.callView?.participantsListWidget ?? this.rootWidget ?? undefined;
+		}
+
+		// ERR-005: the portal enabled call management (jwtCallsEnabled) and the media server
+		// granted this user moderator rights (canControlChangeSettings), but the app build lacks
+		// the native capability to render the management surface. Prompt to update / use the web.
+		onCallControlUpdateRequired()
+		{
+			this.__createErrorControlToast(BX.message('MOBILE_CALL_CONTROL_NOT_SUPPORTED_UPDATE'));
+		}
+
+		// The "Add" button (participants sheet) opens the standard employee selector with
+		// built-in search (AC-012) and multiselect (AC-011). The result is routed straight into
+		// the ACTIVE call via currentCall.inviteUsers({ users }) — NOT back through startCall,
+		// whose "second call" guard would reject a new dialog with a toast (SC-003 root cause).
+		// The server extends the current chat membership itself via onUsersAdd, so there is no
+		// separate im.v2.Chat.addUsers call.
+		async onAddParticipantButtonClick()
+		{
+			if (!this.currentCall)
+			{
+				return;
+			}
+
+			// The participant list gives a guest no "Add" button; this guards the event itself, since
+			// the server refuses such an invite anyway (@see \Bitrix\Call\Service\GuestCallPolicy).
+			if (CallSettingsManager.isGuest)
+			{
+				return;
+			}
+
+			// The selector pulls in its whole entity/provider tree (including the intranet invite),
+			// which is dead weight for every call where nobody is ever added — hence on demand.
+			// No system loader: a modal spinner over a live call would cover the mute/hangup
+			// controls, and the in-call precedent (fastCallView) loads without one too.
+			const selectorModule = await requireLazy('selector/widget/entity/socialnetwork/user', false);
+
+			// requireLazy swallows a load failure and resolves undefined, so a missing export is the
+			// only observable signal that the extension did not arrive.
+			const SocialNetworkUserSelector = selectorModule?.SocialNetworkUserSelector;
+			if (!SocialNetworkUserSelector)
+			{
+				CallUtil.error('[CallController] user selector extension is not available');
+				this.__createErrorControlToast(BX.message('MOBILE_CALL_PARTICIPANTS_ADD_FAILED'));
+
+				return;
+			}
+
+			// The call may have ended while the extension was being fetched.
+			if (!this.currentCall)
+			{
+				return;
+			}
+
+			const alreadyInCall = this.getCallUsers(true)
+				.map((id) => parseInt(id, 10))
+				.filter((id) => Number.isInteger(id) && id > 0);
+
+			const currentUserId = parseInt(env.userId, 10);
+			const lockedIds = alreadyInCall.includes(currentUserId)
+				? alreadyInCall
+				: [...alreadyInCall, currentUserId];
+
+			const selector = SocialNetworkUserSelector.make({
+				initSelectedIds: lockedIds,
+				undeselectableIds: lockedIds,
+				widgetParams: {
+					title: BX.message('MOBILE_CALL_ADD_PARTICIPANTS_TITLE'),
+					sendButtonName: BX.message('MOBILE_CALL_ADD_PARTICIPANTS_BUTTON'),
+				},
+				allowMultipleSelection: true,
+				closeOnSelect: true,
+				events: {
+					onClose: (selectedEntity) => this.onAddParticipantsSelectorClose(selectedEntity),
+				},
+				createOptions: {
+					enableCreation: false,
+				},
+				canUseRecent: false,
+				provider: {
+					context: 'IMMOBILE_CALL_ADD_PARTICIPANT',
+					options: {
+						useLettersForEmptyAvatar: true,
+					},
+				},
+			});
+
+			// The participants sheet is an open modal bottom sheet at this point, so the selector has
+			// to be stacked on top of it — parenting it to the root widget would put it underneath.
+			// The reference is set asynchronously (bottomSheet.open) and cleared on onViewRemoved,
+			// hence the fallback chain.
+			const parentWidget = this.callView?.participantsListWidget || this.rootWidget || PageManager;
+
+			selector.show({}, parentWidget).catch((error) => {
+				CallUtil.error('[CallController] add-participant selector show failed', error);
+			});
+		}
+
+		onAddParticipantsSelectorClose(selectedEntity)
+		{
+			if (!this.currentCall)
+			{
+				return;
+			}
+
+			// Existing participants are pre-selected/undeselectable in the picker, so strip them
+			// (and self) back out — only genuinely new users are invited. Ids are numeric; the
+			// provider does parseInt on each element.
+			const userIds = mapSelectedEntityToUserIds(selectedEntity, this.getCallUsers(true));
+			if (userIds.length === 0)
+			{
+				return;
+			}
+
+			// nonFatal: a rejected invite into an already running call must not reach onFatalError,
+			// which would hang the call up for everyone (SC-003). Providers other than BitrixCallJwt
+			// return nothing from inviteUsers, so there may be no promise to subscribe to.
+			const inviteResult = this.currentCall.inviteUsers({ users: userIds, nonFatal: true });
+			this.#scheduleInviteReconciliation(userIds);
+
+			if (typeof inviteResult?.catch === 'function')
+			{
+				inviteResult.catch((error) => {
+					CallUtil.error('[CallController] inviteUsers failed', error);
+					// Nobody was invited at all, so the softer "not everyone was added" reconciliation
+					// hint would only stack a second toast on top of this one.
+					this.#clearInviteReconciliation();
+					this.__createErrorControlToast(BX.message('MOBILE_CALL_PARTICIPANTS_ADD_FAILED'));
+				});
+			}
+		}
+
+		// Best-effort SC-003 hint. onUsersLimitExceeded already covers "over the tariff limit"
+		// (onCallUsersLimitExceeded); this catches the other client-observable failure — an
+		// invited user that never entered the composition (e.g. the invite REST failed before
+		// the provider created the peer). Silent server-side truncation (call.Call.invite → ?bool)
+		// is not observable from the client and stays a server gap.
+		#scheduleInviteReconciliation(invitedIds)
+		{
+			this.#clearInviteReconciliation();
+
+			const callIdentifier = this._getCallIdentifier(this.currentCall);
+			this.inviteReconcileTimeout = setTimeout(() => {
+				this.inviteReconcileTimeout = null;
+
+				if (!this.currentCall || this._getCallIdentifier(this.currentCall) !== callIdentifier)
+				{
+					return;
+				}
+
+				const missing = getMissingInvitedUsers(invitedIds, this.getCallUsers(true));
+				if (missing.length > 0)
+				{
+					this.__createErrorControlToast(BX.message('MOBILE_CALL_PARTICIPANTS_NOT_ALL_ADDED'));
+				}
+			}, INVITE_RECONCILE_DELAY_MS);
+		}
+
+		#clearInviteReconciliation()
+		{
+			if (this.inviteReconcileTimeout)
+			{
+				clearTimeout(this.inviteReconcileTimeout);
+				this.inviteReconcileTimeout = null;
+			}
+		}
+
 		__createCallControlToast(params)
 		{
 			//const avatar = params.avatarUrl ? CallUtil.makeAbsolute(params.avatarUrl) : '';
@@ -3489,7 +5708,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					offset: 10,
 					backgroundColor: '#085DC1',
 				},
-				this.rootWidget,
+				this.getToastAnchor(),
 			);
 		}
 
@@ -3502,32 +5721,112 @@ jn.define('call/calls/controller', (require, exports, module) => {
 					position: 'top',
 					offset: 10,
 				},
-				this.rootWidget,
+				this.getToastAnchor(),
 			);
 		}
 
-		__createErrorControlToast(message, global = false)
+		/**
+		 * Zombie join: the media room is gone. Finish on PHP with silent=Y and
+		 * drop the recent card locally; mark the uuid closed so a repeat
+		 * attempt is short-circuited; show the "already finished" toast once
+		 * per uuid. Debounce the REST via stuckCallFinishTracker so a
+		 * concurrent Pull `Call::finish` can cancel it before it hits the
+		 * server. `call` may be a CallStub (id only) or a *CallJwt (id + uuid).
+		 *
+		 * @param {?object} call
+		 * @param {object} [callInfo]
+		 */
+		handleRoomClosed(call, callInfo = {})
 		{
-			if (!message)
+			const callId = call?.id ?? call?.callId ?? callInfo.callId ?? null;
+			const callUuid = call?.uuid ?? callInfo.callUuid ?? null;
+
+			// Repeat attempt on the same dead uuid: the side effects below (finish,
+			// recent-drop, toast) already ran on the first hit — skip them all.
+			if (callUuid && this.alreadyFinishedShownUuids.has(callUuid))
 			{
 				return;
 			}
 
-			const toastParams = {
-				message,
-				position: 'top',
-				offset: 10,
-				time: 5,
-			};
+			if (callUuid)
+			{
+				stuckCallFinishTracker.markClosed(callUuid);
+				this.alreadyFinishedShownUuids.add(callUuid);
+				// Bound the dedup set so it cannot grow unbounded over a long session.
+				if (this.alreadyFinishedShownUuids.size > 100)
+				{
+					const oldest = this.alreadyFinishedShownUuids.values().next().value;
+					this.alreadyFinishedShownUuids.delete(oldest);
+				}
+			}
 
-			if (global || !this.rootWidget)
+			if (callId || callUuid)
+			{
+				// Send the server-side finish-for-all only when this room-closed belongs to
+				// the user's own call: either they are still on it (currentCall === call), or
+				// it is the join attempt they are actively making (currentCall not yet
+				// assigned, but pendingJoin still matches). A late callback after
+				// decline/switch matches neither - the local UI/recent cleanup below still
+				// runs, but the silent finish must not. The server gate stays authoritative
+				// and refuses to finish a call that still has active users.
+				const pendingJoin = this.pendingJoin;
+				const isActiveJoin = !!pendingJoin
+					&& ((callUuid !== null && pendingJoin.uuid === callUuid)
+						|| (callId !== null && pendingJoin.id === callId));
+				if (this.currentCall === call || isActiveJoin)
+				{
+					const finishData = { silent: 'Y' };
+					if (callId)
+					{
+						finishData.callId = callId;
+					}
+					if (callUuid)
+					{
+						finishData.callUuid = callUuid;
+					}
+					stuckCallFinishTracker.scheduleFinish(callId, callUuid, () => callEngine.getRestClient()
+						.callMethod('call.CallManager.finish', finishData)
+						.catch((e) => CallUtil.error('call.CallManager.finish failed', e)));
+				}
+
+				const callFields = {
+					id: callId,
+					uuid: callUuid,
+					provider: call?.provider ?? callInfo.provider,
+					associatedEntity: call?.associatedEntity ?? callInfo.associatedEntity,
+				};
+				BX.postComponentEvent('CallEvents::inactive', [callFields], 'im.recent');
+				BX.postComponentEvent('CallEvents::inactive', [callFields], 'im.messenger');
+			}
+
+			this.__createErrorToastAfterTeardown(BX.message('MOBILE_CALL_CAN_NOT_JOIN_ALREADY_FINISHED'));
+		}
+
+		__createErrorControlToast(message, global = false, options = {})
+		{
+			const toastParams = buildErrorToastParams(message, options);
+
+			const anchor = global ? undefined : this.getToastAnchor();
+			if (!anchor)
 			{
 				Notification.showErrorToast(toastParams);
 
 				return;
 			}
 
-			Notification.showErrorToast(toastParams, this.rootWidget);
+			Notification.showErrorToast(toastParams, anchor);
+		}
+
+		// A toast shown while the call layer is closing goes down with the layer, so it waits in the
+		// layer queue. Enqueued one microtask later: a clearEverything() called right after this method
+		// must queue its teardown first. Relies on clearEverything() queueing the layer close
+		// synchronously; deferring that close (e.g. behind an await) brings the lost toasts back.
+		__createErrorToastAfterTeardown(message)
+		{
+			Promise.resolve()
+				.then(() => this.enqueueWidgetLayerOp(() => this.__createErrorControlToast(message, true)))
+				.catch((error) => CallUtil.error('error toast after teardown failed', error))
+			;
 		}
 
 		#isLargeCallBlocked(roomType)
@@ -3536,21 +5835,43 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				&& !CallSettingsManager.isLargeMobileCallEnabled;
 		}
 
-		#runWithCurrentCallGuard(callback)
+		#runWithCurrentCallGuard(callback, expectedCall = null)
 		{
 			try
 			{
-				callback.call(this);
+				// The result is handed back: a body that ends in a promise (answering a call) must
+				// be awaited by the caller, or its rejection reaches no handler at all.
+				return callback.call(this);
 			}
 			catch (error)
 			{
-				// if we're here, it's probably because of call is finished elsewhere
-				if (!this.currentCall)
+				// A call finished elsewhere is gone from currentCall, and a body that reads it
+				// throws: that, and only that, is the loss this guard translates into a code.
+				const isCallLost = !this.currentCall;
+				if (isCallLost)
 				{
 					this.clearEverything();
 				}
 
-				throw { code: CallError.alreadyFinished };
+				// Mismatch means another call replaced ours mid-flight: the room we
+				// started with is not necessarily gone, so it must not be treated
+				// as a stuck call and finished on the server.
+				const isSuperseded = expectedCall !== null && this.currentCall !== expectedCall;
+				if (isSuperseded)
+				{
+					throw { code: CallError.answerSuperseded };
+				}
+
+				if (isCallLost)
+				{
+					throw { code: CallError.alreadyFinished };
+				}
+
+				// The call is still ours, so the body failed on its own. Passing it on as
+				// alreadyFinished would read as a closed room downstream (toast, card dismissal,
+				// the call_already_finished outcome in analytics) and hide a client defect
+				// behind a normal end of a call.
+				throw error;
 			}
 		}
 
@@ -3682,6 +6003,17 @@ jn.define('call/calls/controller', (require, exports, module) => {
 
 		onUserPermissionsChanged(params)
 		{
+			// The event reaches every participant of the room: that is how the "Allow" button
+			// disappears for a second moderator once somebody else granted the right.
+			this.callView?.setUserPermissionToSpeakState(params.toUserId, params.allow);
+
+			// Everything below speaks to the addressee alone: the notification is about their own
+			// rights, and the hand being lowered is their own.
+			if (env.userId != params.toUserId)
+			{
+				return;
+			}
+
 			const initiatorUserModel = this.callView.userRegistry.get(params.fromUserId);
 			const initiatorGender = (initiatorUserModel.data.gender ? initiatorUserModel.data.gender.toUpperCase() : 'M');
 
@@ -3712,6 +6044,11 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			{
 				return;
 			}
+
+			// AC-028: the provider has already updated CCallUtil.roomPermissions before emitting this
+			// event, so re-rendering the open participants sheet re-reads it and keeps the
+			// "Manage" toggles in sync for every moderator in real time.
+			this.callView?.refreshParticipantsListView?.();
 
 			let typesOfMute = {'audio': 'mic', 'video': 'cam', 'screen_share': 'screenshare'};
 
@@ -3764,12 +6101,21 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				}
 			}
 
+			// A room-wide restriction revokes every individual grant, so the "Allow" buttons come
+			// back (web `_onRoomSettingsChanged`, reset on a notification that is not an allowance).
+			if (!isAllow)
+			{
+				this.callView?.setAllUserPermissionToSpeakState(false);
+			}
+
 			this.__createCallControlToast({message: content, avatarUrl: initiatorUserModel.data.avatar});
 		}
 
 		onCallConnected()
 		{
 			this.stopAnswerConnectionTimeout();
+			this.startMonitoring();
+			this.addMonitoringLog('Connected to the call', LOG_LEVEL.INFO);
 
 			if (!(this.currentCall instanceof PlainCall) && !(this.currentCall instanceof PlainCallJwt))
 			{
@@ -3831,9 +6177,11 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			this.callView?.setSoundOutputDevice(CallUtil.getSdkAudioManager().currentDevice);
 		}
 
-		onRecorderStatusChanged({ status, error })
+		onRecorderStatusChanged({ status, error } = {})
 		{
-			if (!this.currentCall.isCopilotInitialized && this.currentCall.initiatorId === this.currentCall.userId)
+			if (this.currentCall && !this.currentCall.isCopilotInitialized
+				&& this.currentCall.initiatorId === this.currentCall.userId
+			)
 			{
 				this.sendStartCopilotRecordAnalytics({ isAutostart: true });
 			}
@@ -3854,9 +6202,12 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			}
 		}
 
-		onChatUsersCountUpdate(users)
+		onChatUsersCountUpdate()
 		{
-			this.callView.updateTotalUsersCount(users);
+			if (this.callView && this.currentCall?.associatedEntity)
+			{
+				this.callView.updateTotalUsersCount(this.currentCall.associatedEntity.userCounter);
+			}
 		}
 
 		onNativeCallAnswered(nativeAction)
@@ -3966,8 +6317,23 @@ jn.define('call/calls/controller', (require, exports, module) => {
 		}
 
 
-		clearEverything(force)
+		clearEverything(force, expectedCall = null)
 		{
+			// A late teardown of a call that is no longer current must not touch its
+			// successor: by then the view, native call and layer belong to the new call.
+			if (expectedCall && this.currentCall && this.currentCall !== expectedCall)
+			{
+				CallUtil.warn('clearEverything: skipped, call was superseded');
+
+				return;
+			}
+
+			this.stopMonitoring();
+
+			this.#clearInviteReconciliation();
+
+			this.pendingJoin = null;
+
 			if (this.currentCall)
 			{
 				this.currentCall.hangup(force);
@@ -3994,16 +6360,53 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			}
 			this.ignoreNativeCallAnswer = false;
 
-			if (uicomponent.widgetLayer())
-			{
-				uicomponent.widgetLayer().close().then(() => {
+			this.closeIndicator();
+
+			this.widgetLayerTeardownPending = true;
+			this.enqueueWidgetLayerOp(() => {
+				// Read rootWidget at execution time: a queued open may have replaced the layer
+				// since this teardown was enqueued.
+				const closingWidget = this.rootWidget;
+				if (closingWidget === null)
+				{
+					this.widgetLayerTeardownPending = false;
+					if (!uicomponent.widgetLayer())
+					{
+						return this.restoreTelephonyView();
+					}
+
+					return Promise.resolve();
+				}
+
+				if (uicomponent.widgetLayer())
+				{
+					return uicomponent.widgetLayer().close().then(() => {
+						if (this.rootWidget === closingWidget)
+						{
+							this.rootWidget = null;
+							this.widgetLayerTeardownPending = false;
+
+							return this.restoreTelephonyView();
+						}
+					}, () => {
+						// close() failed: keep the layer, but let it anchor toasts again.
+						if (this.rootWidget === closingWidget)
+						{
+							this.widgetLayerTeardownPending = false;
+						}
+					});
+				}
+
+				if (this.rootWidget === closingWidget)
+				{
 					this.rootWidget = null;
-				});
-			}
-			else
-			{
-				this.rootWidget = null;
-			}
+					this.widgetLayerTeardownPending = false;
+
+					return this.restoreTelephonyView();
+				}
+
+				return Promise.resolve();
+			});
 
 			if (this.callProvider === BX.Call.Provider.Plain)
 			{
@@ -4015,22 +6418,31 @@ jn.define('call/calls/controller', (require, exports, module) => {
 			this.callView = null;
 			this.removeViewEvents();
 			this.stopCheckOutputDevice();
-			callInterface.indicator().close();
 			this.callStartTime = null;
 			this.callViewPromise = null;
 			this.callAnswered = false;
 			this.poorConnectionWarningShown = false;
+			this.isReconnecting = false;
 			this.stopAnswerConnectionTimeout();
 			this.stopConnectionQualityCheck();
+			this._stopQoSStatsPolling();
 			this.stopCallTimer();
-			media.audioPlayer().stopPlayingSound();
+			this.ringtone.stop();
 			device.setIdleTimerDisabled(false);
 			this.changeProximitySensorStatus(false);
 			this.callWithLegacyMobile = false;
 			this.selectedAudioDeviceOnIncoming = null;
+			CallUtil.resetCallScopedState();
+			this.lastCalledChangeSettingsUserName = Loc.getMessage('CALLMOBILE_DEFAULT_NAME_OF_MODERATOR');
 
 			this.startCallPromise = null;
 			this.localVideoPromise = null;
+
+			// Reset QoS state so the next call starts clean.
+			// Both are null when mobile QoS is disabled / API < MIN_QOS_API_VERSION (constructor),
+			// so guard the reset to avoid throwing during teardown (would abort viewClosed events).
+			this._qosCollector?.reset();
+			this._qosResolver?.reset();
 
 			BX.postComponentEvent('CallEvents::viewClosed', []);
 			BX.postWebEvent('CallEvents::viewClosed', {});
@@ -4226,7 +6638,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				onClose: () => {
 					CallUtil.log('test menu closed');
 					this.menu && this.menu.destroy();
-					uicomponent.widgetLayer() && uicomponent.widgetLayer().close();
+					this.enqueueWidgetLayerOp(() => uicomponent.widgetLayer() ? uicomponent.widgetLayer().close() : Promise.resolve());
 				},
 				onDestroy: () => {
 					this.menu = null;
@@ -4273,7 +6685,7 @@ jn.define('call/calls/controller', (require, exports, module) => {
 				onClose: () => this.menu.destroy(),
 				onDestroy: () => {
 					this.menu = null;
-					uicomponent.widgetLayer().close();
+					this.enqueueWidgetLayerOp(() => uicomponent.widgetLayer() ? uicomponent.widgetLayer().close() : Promise.resolve());
 				},
 			});
 

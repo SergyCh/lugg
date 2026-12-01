@@ -1,2 +1,2 @@
 <?php
-$MESS["CALENDAR_UPDATE_EVENT_WITH_LOCATION"] = "Conversion d'évènements";
+$MESS["CALENDAR_UPDATE_EVENT_WITH_LOCATION"] = "Conversion d'événements";

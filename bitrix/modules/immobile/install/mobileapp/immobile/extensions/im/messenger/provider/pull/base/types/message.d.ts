@@ -80,6 +80,8 @@ type MessagePullHandlerMessageDeleteV2Params = {
 	},
 	messages: Array<DeleteV2MessageObject>,
 	muted: boolean,
+	// only the events of a discussion chat carry it
+	replyCount?: number,
 	newLastMessage: NewLastMessageDataMessageDeleteV2Params,
 	toUserId: number,
 	unread: boolean,
@@ -172,6 +174,7 @@ declare type MessagePullHandlerUpdateParams = {
 	text: string,
 	textLegacy: string,
 	block?: BlockConfig,
+	files?: {[fileId: string]: RawFile} | [],
 }
 
 declare type MessagePullHandlerMessageParamsUpdateParams = {
@@ -197,6 +200,21 @@ declare type MessagePullHandlerPinDeleteParams = {
 	messageId: number
 }
 
+// the record of the personal mark comes under a key of its own, so a payload of the shared pin can
+// never be taken for a personal one (CONTRACT-EVENT-01)
+declare type MessagePullHandlerPersonalPinAddParams = {
+	additionalMessages: Array<RawMessage>,
+	files: Array<RawFile>,
+	personalPin: RawPin,
+	users: Array<RawUser>
+}
+
+declare type MessagePullHandlerPersonalPinDeleteParams = {
+	id: number,
+	chatId: number,
+	messageId: number
+}
+
 declare type MessagePullHandlerAdditionalEntities = {
 	additionalMessages: Array<RawMessage>,
 	files: Array<RawFile>,
@@ -207,9 +225,11 @@ declare type MessagePullHandlerAdditionalEntities = {
 
 declare type MessagePullHandleAutoTaskStatus = {
 	status: string,
-	messageId: number,
-	chatId: number,
-	type: string,
+	messageId: number, // anchor of the operation, counted by the backend over the surviving set
+	// Null on the terminal refusal: the source message is already gone, so the event carries no chat.
+	chatId: number | null,
+	type: string, // type of the anchor message, not of the operation
+	isPartial?: boolean, // sent with the task creation completion status only, absent everywhere else
 }
 
 declare type MessageAddParams = {
@@ -229,6 +249,7 @@ declare type MessageAddParams = {
 		chatId: number,
 		sections: RecentConfigSections,
 	},
+	skipRecentUpdate?: true,
 	userBlockChat: {[chatId: string]: {[userId: string]: boolean}} | [],
 	userInChat: {[chatId: string]: Array<number>} | [],
 	users: {[userId: string]: RawUser} | null,
@@ -285,6 +306,8 @@ export type MessageAddParamsRawChat = {
 	owner: number,
 	parent_chat_id: number,
 	parent_Message_id: number,
+	// the aggregate of the replies of a discussion, beside the legacy message_count
+	replyCount?: number,
 	permissions: {
 		canPost: UserRole,
 		manageUsersAdd: UserRole,

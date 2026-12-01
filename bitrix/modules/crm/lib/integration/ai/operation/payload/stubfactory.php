@@ -8,7 +8,10 @@ use Bitrix\Crm\Integration\AI\Operation\ExtractScoringCriteria;
 use Bitrix\Crm\Integration\AI\Operation\FillItemFieldsFromCallTranscription;
 use Bitrix\Crm\Integration\AI\Operation\FillRepeatSaleTips;
 use Bitrix\Crm\Integration\AI\Operation\GenerateCallCriteria;
+use Bitrix\Crm\Integration\AI\Operation\GenerateCallScriptDescription;
 use Bitrix\Crm\Integration\AI\Operation\GenerateCallScriptFromDialog;
+use Bitrix\Crm\Integration\AI\Operation\GenerateClientSummary;
+use Bitrix\Crm\Integration\AI\Operation\GenerateManagerSummary;
 use Bitrix\Crm\Integration\AI\Operation\GroupSuspiciousCalls;
 use Bitrix\Crm\Integration\AI\Operation\Payload\Stub\CallCriteriaGenerator;
 use Bitrix\Crm\Integration\AI\Operation\Payload\Stub\CallGrouping;
@@ -16,9 +19,12 @@ use Bitrix\Crm\Integration\AI\Operation\Payload\Stub\CallScoring;
 use Bitrix\Crm\Integration\AI\Operation\Payload\Stub\CallScoringSelectScript;
 use Bitrix\Crm\Integration\AI\Operation\Payload\Stub\CallScoringV2;
 use Bitrix\Crm\Integration\AI\Operation\Payload\Stub\CallScriptCreator;
+use Bitrix\Crm\Integration\AI\Operation\Payload\Stub\CallScriptDescriptionGenerator;
 use Bitrix\Crm\Integration\AI\Operation\Payload\Stub\CallTranscribe;
 use Bitrix\Crm\Integration\AI\Operation\Payload\Stub\ClientDialogueActionExtraction;
+use Bitrix\Crm\Integration\AI\Operation\Payload\Stub\ClientSummary;
 use Bitrix\Crm\Integration\AI\Operation\Payload\Stub\ExtractFormFields;
+use Bitrix\Crm\Integration\AI\Operation\Payload\Stub\ManagerSummary;
 use Bitrix\Crm\Integration\AI\Operation\Payload\Stub\RepeatSalesPrompt;
 use Bitrix\Crm\Integration\AI\Operation\Payload\Stub\RepeatSalesScreeningItem;
 use Bitrix\Crm\Integration\AI\Operation\Payload\Stub\ScoringCriteriaExtraction;
@@ -51,10 +57,13 @@ final class StubFactory
 			SelectCallScoreScript::TYPE_ID => $v2FeatureEnabled ? new CallScoringSelectScript() : $throwException(),
 			GenerateCallCriteria::TYPE_ID => $v2FeatureEnabled ? new CallCriteriaGenerator() : $throwException(),
 			GenerateCallScriptFromDialog::TYPE_ID => $v2FeatureEnabled ? new CallScriptCreator() : $throwException(),
+			GenerateCallScriptDescription::TYPE_ID => $v2FeatureEnabled ? new CallScriptDescriptionGenerator() : $throwException(),
 			GroupSuspiciousCalls::TYPE_ID => $v2FeatureEnabled ? new CallGrouping() : $throwException(),
+			GenerateManagerSummary::TYPE_ID => new ManagerSummary(),
 			FillRepeatSaleTips::TYPE_ID, Sandbox\FillRepeatSaleTips::TYPE_ID => new RepeatSalesPrompt(),
 			ScreeningRepeatSaleItem::TYPE_ID => new RepeatSalesScreeningItem(),
 			AnalyzeCommunication::TYPE_ID => new ClientDialogueActionExtraction(),
+			GenerateClientSummary::TYPE_ID => new ClientSummary(),
 			default => $throwException(),
 		};
 	}

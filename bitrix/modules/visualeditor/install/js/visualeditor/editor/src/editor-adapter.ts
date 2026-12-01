@@ -8,6 +8,9 @@ type Payload = Record<string, unknown>;
 export type ChangeSet = Payload & { content?: Uint8Array };
 type RequestOptions = { json?: Payload, data: Payload | FormData };
 export type RunAction = (action: string, options: RequestOptions) => Promise<{ data: Payload }>;
+type ReadContext = { purpose?: string, preparationId?: string };
+type PreparationRead = { meta?: unknown };
+
 type FileUploadResult = { ok: true, src: string, path: string };
 
 export class EditorAdapter
@@ -21,6 +24,7 @@ export class EditorAdapter
 	#admission: Promise<void>;
 	#releaseAdmission: () => void = () => {};
 	#destroyed = false;
+	#preparationReads: Map<string, PreparationRead> | null = null;
 
 	constructor(
 		adapterId: string,
@@ -74,9 +78,23 @@ export class EditorAdapter
 		}
 	}
 
+	beginPreparationRead(): void
+	{
+		this.#preparationReads = new Map();
+	}
+
+	endPreparationRead(preparationId?: string): PreparationRead | undefined
+	{
+		const reads = this.#preparationReads;
+		this.#preparationReads = null;
+
+		return preparationId === undefined ? undefined : reads?.get(preparationId);
+	}
+
 	destroy(): void
 	{
 		this.#destroyed = true;
+		this.endPreparationRead();
 		this.#releaseAdmission();
 	}
 
@@ -88,8 +106,10 @@ export class EditorAdapter
 		return result;
 	}
 
-	async read(path: string): Promise<Uint8Array | null | SdkFailure>
+	async read(path: string, context?: ReadContext): Promise<Uint8Array | null | SdkFailure>
 	{
+		const reads = this.#preparationReads;
+		const preparationId = context?.purpose === 'editing-prepare' ? context.preparationId : undefined;
 		const result = await this.#request('read', { path });
 		this.#onLoadResult(result.ok === false ? result as SdkFailure : null, 'read');
 		if (result.ok === false)
@@ -97,14 +117,22 @@ export class EditorAdapter
 			return result as SdkFailure;
 		}
 
-		const { contentBase64 } = result as Payload;
+		const payload = result as Payload;
+		const { contentBase64 } = payload;
 		if (Type.isNull(contentBase64))
 		{
 			return null;
 		}
 		const binary = atob(contentBase64 as string);
 
-		return Uint8Array.from(binary, (character) => character.codePointAt(0) ?? 0);
+		const bytes = Uint8Array.from(binary, (character) => character.codePointAt(0) ?? 0);
+		if (reads && reads === this.#preparationReads && preparationId)
+		{
+			const { meta } = payload;
+			reads.set(preparationId, Object.hasOwn(payload, 'meta') ? { meta } : {});
+		}
+
+		return bytes;
 	}
 
 	async save(changeSet: ChangeSet): Promise<Payload | SdkFailure>

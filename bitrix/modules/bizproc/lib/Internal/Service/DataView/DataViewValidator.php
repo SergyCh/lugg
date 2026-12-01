@@ -30,6 +30,10 @@ final class DataViewValidator
 	public const CODE_AGGREGATE_FUNCTION_NOT_APPLICABLE = 'DATA_VIEW_AGGREGATE_FUNCTION_NOT_APPLICABLE';
 	public const CODE_COLUMN_CODE_DUPLICATE = 'DATA_VIEW_COLUMN_CODE_DUPLICATE';
 	public const CODE_STAMP_INVALID = 'DATA_VIEW_STAMP_INVALID';
+	public const CODE_COLUMN_FORMULA_INVALID = 'DATA_VIEW_COLUMN_FORMULA_INVALID';
+	public const CODE_COLUMN_FORMULA_REFERENCE_INVALID = 'DATA_VIEW_COLUMN_FORMULA_REFERENCE_INVALID';
+	public const CODE_COLUMN_FORMULA_FUNCTION_NOT_ALLOWED = 'DATA_VIEW_COLUMN_FORMULA_FUNCTION_NOT_ALLOWED';
+	public const CODE_COLUMN_TYPE_CHANGED = 'DATA_VIEW_COLUMN_TYPE_CHANGED';
 	public const CODE_CHAIN_CYCLE = 'DATA_VIEW_CHAIN_CYCLE';
 	public const CODE_CHAIN_DEPTH_EXCEEDED = 'DATA_VIEW_CHAIN_DEPTH_EXCEEDED';
 
@@ -57,17 +61,24 @@ final class DataViewValidator
 	 */
 	public function validate(array $definition, ?int $targetStorageTypeId = null): array
 	{
-		return $this->run($definition, $targetStorageTypeId)['errors'];
+		return $this->run($definition, $targetStorageTypeId, null)['errors'];
 	}
 
 	/**
+	 * @param array|null $previousDefinition definition the result storage was built from, passed by the
+	 *   caller that updates a stored view: without it a column type change cannot be told from a formula
+	 *   change ({@see ColumnResolver::resolve()})
 	 * @return array<int, array{code: string, source: string, title: string, type: string, multiple: bool}>
 	 *   columns resolved while validating, ready to be reused instead of resolving them again
 	 * @throws DataViewValidationException when the definition violates one or more DTO-01 rules
 	 */
-	public function assertValid(array $definition, ?int $targetStorageTypeId = null): array
+	public function assertValid(
+		array $definition,
+		?int $targetStorageTypeId = null,
+		?array $previousDefinition = null,
+	): array
 	{
-		['errors' => $errors, 'columns' => $columns] = $this->run($definition, $targetStorageTypeId);
+		['errors' => $errors, 'columns' => $columns] = $this->run($definition, $targetStorageTypeId, $previousDefinition);
 
 		if ($errors !== [])
 		{
@@ -80,7 +91,7 @@ final class DataViewValidator
 	/**
 	 * @return array{errors: array<int, array{code: string, field: string, message: string}>, columns: array}
 	 */
-	private function run(array $definition, ?int $targetStorageTypeId): array
+	private function run(array $definition, ?int $targetStorageTypeId, ?array $previousDefinition): array
 	{
 		// catalog state is re-read per call so that a caller holding a catalog lock sees it under that lock
 		$this->knownTypeIds = null;
@@ -88,7 +99,7 @@ final class DataViewValidator
 
 		$errors = [];
 
-		[$definitionError, $columns] = $this->runDefinitionChecks($definition, $targetStorageTypeId);
+		[$definitionError, $columns] = $this->runDefinitionChecks($definition, $targetStorageTypeId, $previousDefinition);
 		if ($definitionError !== null)
 		{
 			$errors[] = $definitionError;
@@ -105,11 +116,15 @@ final class DataViewValidator
 	/**
 	 * @return array{0: array{code: string, field: string, message: string}|null, 1: array}
 	 */
-	private function runDefinitionChecks(array $definition, ?int $targetStorageTypeId): array
+	private function runDefinitionChecks(
+		array $definition,
+		?int $targetStorageTypeId,
+		?array $previousDefinition,
+	): array
 	{
 		try
 		{
-			return [null, $this->columnResolver->resolve($definition, $targetStorageTypeId)];
+			return [null, $this->columnResolver->resolve($definition, $targetStorageTypeId, $previousDefinition)];
 		}
 		catch (KeyTypeMismatchException)
 		{
@@ -144,6 +159,10 @@ final class DataViewValidator
 			InvalidDataViewDefinitionException::VIOLATION_COLUMN_DUPLICATE => self::CODE_COLUMN_CODE_DUPLICATE,
 			InvalidDataViewDefinitionException::VIOLATION_FIELD_UNKNOWN => self::CODE_FIELD_UNKNOWN,
 			InvalidDataViewDefinitionException::VIOLATION_STAMP_INVALID => self::CODE_STAMP_INVALID,
+			InvalidDataViewDefinitionException::VIOLATION_FORMULA_INVALID => self::CODE_COLUMN_FORMULA_INVALID,
+			InvalidDataViewDefinitionException::VIOLATION_FORMULA_REFERENCE => self::CODE_COLUMN_FORMULA_REFERENCE_INVALID,
+			InvalidDataViewDefinitionException::VIOLATION_FORMULA_FUNCTION => self::CODE_COLUMN_FORMULA_FUNCTION_NOT_ALLOWED,
+			InvalidDataViewDefinitionException::VIOLATION_COLUMN_TYPE_CHANGED => self::CODE_COLUMN_TYPE_CHANGED,
 			default => self::CODE_DEFINITION_INVALID,
 		};
 	}
@@ -322,7 +341,11 @@ final class DataViewValidator
 			self::CODE_CHAIN_DEPTH_EXCEEDED => self::FIELD_SOURCES,
 			self::CODE_FIELD_UNKNOWN,
 			self::CODE_COLUMN_CODE_DUPLICATE,
-			self::CODE_STAMP_INVALID => self::FIELD_COLUMNS,
+			self::CODE_STAMP_INVALID,
+			self::CODE_COLUMN_FORMULA_INVALID,
+			self::CODE_COLUMN_FORMULA_REFERENCE_INVALID,
+			self::CODE_COLUMN_FORMULA_FUNCTION_NOT_ALLOWED,
+			self::CODE_COLUMN_TYPE_CHANGED => self::FIELD_COLUMNS,
 			self::CODE_JOIN_KEY_TYPE_MISMATCH => self::FIELD_JOIN_KEYS,
 			self::CODE_PERIOD_INVALID => self::FIELD_PERIOD,
 			self::CODE_AGGREGATE_FUNCTION_NOT_APPLICABLE => self::FIELD_AGGREGATE,
@@ -341,6 +364,10 @@ final class DataViewValidator
 			self::CODE_AGGREGATE_FUNCTION_NOT_APPLICABLE => 'BIZPROC_DATAVIEW_VALIDATOR_AGGREGATE_FUNCTION_NOT_APPLICABLE',
 			self::CODE_COLUMN_CODE_DUPLICATE => 'BIZPROC_DATAVIEW_VALIDATOR_COLUMN_CODE_DUPLICATE',
 			self::CODE_STAMP_INVALID => 'BIZPROC_DATAVIEW_VALIDATOR_STAMP_INVALID',
+			self::CODE_COLUMN_FORMULA_INVALID => 'BIZPROC_DATAVIEW_VALIDATOR_COLUMN_FORMULA_INVALID',
+			self::CODE_COLUMN_FORMULA_REFERENCE_INVALID => 'BIZPROC_DATAVIEW_VALIDATOR_COLUMN_FORMULA_REFERENCE_INVALID',
+			self::CODE_COLUMN_FORMULA_FUNCTION_NOT_ALLOWED => 'BIZPROC_DATAVIEW_VALIDATOR_COLUMN_FORMULA_FUNCTION_NOT_ALLOWED',
+			self::CODE_COLUMN_TYPE_CHANGED => 'BIZPROC_DATAVIEW_VALIDATOR_COLUMN_TYPE_CHANGED',
 			self::CODE_CHAIN_CYCLE => 'BIZPROC_DATAVIEW_VALIDATOR_CHAIN_CYCLE',
 			self::CODE_CHAIN_DEPTH_EXCEEDED => 'BIZPROC_DATAVIEW_VALIDATOR_CHAIN_DEPTH_EXCEEDED',
 			default => 'BIZPROC_DATAVIEW_VALIDATOR_DEFINITION_INVALID',

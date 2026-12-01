@@ -1,9 +1,10 @@
-import './block-top-title.css';
-import { Tag, Text, Dom, Type } from 'main.core';
-import { hint } from 'ui.vue3.directives.hint';
-import type { HintParams } from 'ui.vue3.directives.hint';
+import { Dom, Tag, Text, Type } from 'main.core';
 import { useBlockDiagram } from 'ui.block-diagram';
 import { markRaw } from 'ui.vue3';
+import { hint, type HintParams } from 'ui.vue3.directives.hint';
+import { getAngleHalfWidth, getLeftEdgeAngleAlignment } from './hint-alignment';
+
+import './block-top-title.css';
 
 // @vue/component
 export const BlockTopTitle = {
@@ -33,12 +34,22 @@ export const BlockTopTitle = {
 			transformY,
 		};
 	},
-	data(): { popupInstance: null, isOverflowing: boolean, resizeObserver: ?ResizeObserver }
+	data(): {
+		popupInstance: null,
+		isOverflowing: boolean,
+		resizeObserver: ?ResizeObserver,
+		angleOffset: ?number,
+		alignmentFrameId: ?number,
+		alignmentTimeoutId: ?number,
+		}
 	{
 		return {
 			popupInstance: null,
 			isOverflowing: false,
 			resizeObserver: null,
+			angleOffset: null,
+			alignmentFrameId: null,
+			alignmentTimeoutId: null,
 		};
 	},
 	computed: {
@@ -64,40 +75,6 @@ export const BlockTopTitle = {
 		{
 			return this.isOverflowing || Boolean(this.title && this.description);
 		},
-		hintOptions(): ?HintParams
-		{
-			if (!this.shouldShowTooltip)
-			{
-				return null;
-			}
-
-			return {
-				text: this.tooltipContent,
-				popupOptions: {
-					offsetTop: -10,
-					bindOptions: { position: 'top' },
-					angle: { position: 'bottom', offset: 154 },
-					className: 'editor-chart-tooltip-content',
-					width: 340,
-					background: 'var(--ui-color-accent-soft-element-blue)',
-					events: {
-						onShow: (event) => {
-							const popup = event.getTarget();
-							if (popup)
-							{
-								this.popupInstance = markRaw(popup);
-								requestAnimationFrame(() => {
-									this.applyInitialScale(popup);
-								});
-							}
-						},
-						onClose: () => {
-							this.popupInstance = null;
-						},
-					},
-				},
-			};
-		},
 	},
 	watch: {
 		zoom: 'closePopup',
@@ -118,12 +95,15 @@ export const BlockTopTitle = {
 		{
 			this.resizeObserver = new ResizeObserver(() => {
 				this.checkOverflow();
+				this.adjustOpenPopup();
 			});
 			this.resizeObserver.observe(this.$refs.textContainer);
 		}
 	},
 	beforeUnmount(): void
 	{
+		this.cancelScheduledAlignment();
+
 		if (this.resizeObserver)
 		{
 			this.resizeObserver.disconnect();
@@ -131,6 +111,35 @@ export const BlockTopTitle = {
 		}
 	},
 	methods: {
+		getHintOptions(): HintParams
+		{
+			const bindElement = this.getHintBindElement();
+
+			return {
+				text: this.tooltipContent,
+				popupOptions: {
+					offsetTop: -10,
+					bindElement,
+					bindOptions: { position: 'top' },
+					className: 'editor-chart-tooltip-content',
+					width: 340,
+					background: 'var(--ui-color-accent-soft-element-blue)',
+					events: {
+						onShow: (event) => {
+							const popup = event.getTarget();
+							if (popup)
+							{
+								this.popupInstance = markRaw(popup);
+								this.scheduleAlignment();
+							}
+						},
+						onClose: () => {
+							this.releasePopup();
+						},
+					},
+				},
+			};
+		},
 		checkOverflow(): void
 		{
 			const element = this.$refs.textContainer;
@@ -144,71 +153,149 @@ export const BlockTopTitle = {
 			if (this.popupInstance)
 			{
 				this.popupInstance.close();
-				this.popupInstance = null;
+				this.releasePopup();
 			}
 		},
-		applyInitialScale(popup): void
+		releasePopup(): void
 		{
-			if (!this.zoom || !popup)
-			{
-				return;
-			}
-
-			const container = popup.getPopupContainer();
-			const bind = popup.bindElement;
-			if (!container || !bind)
-			{
-				return;
-			}
-
-			if (this.zoom === 1)
-			{
-				this.applyDefaultScale(container, bind);
-			}
-			else
-			{
-				this.applyZoomedScale(container, bind, this.zoom);
-			}
+			this.cancelScheduledAlignment();
+			this.popupInstance = null;
+			this.angleOffset = null;
 		},
-		getOffsetAnchor(bind: HTMLElement): HTMLElement
+		getHintBindElement(): ?HTMLElement
 		{
 			if (this.isOverflowing && this.$refs.textContainer)
 			{
 				return this.$refs.textContainer;
 			}
 
-			return bind;
+			return this.$refs.text;
 		},
-		getCenterOffset(container: HTMLElement, bind: HTMLElement): number
+		scheduleAlignment(): void
 		{
-			const popupRect = container.getBoundingClientRect();
+			this.cancelScheduledAlignment();
 
-			const anchor = this.getOffsetAnchor(bind);
-			const bindRect = anchor.getBoundingClientRect();
+			this.alignmentFrameId = requestAnimationFrame(() => {
+				this.alignmentFrameId = null;
+				this.adjustOpenPopup();
 
-			const bindCenterX = bindRect.left + bindRect.width / 2;
-			const popupCenterX = popupRect.left + popupRect.width / 2;
-
-			return bindCenterX - popupCenterX;
+				// ui.vue3.directives.hint adjusts the angle asynchronously after onShow.
+				this.alignmentTimeoutId = setTimeout(() => {
+					this.alignmentTimeoutId = null;
+					this.applyAngleOffset();
+				}, 0);
+			});
 		},
-		applyDefaultScale(container: HTMLElement, bind: HTMLElement): void
+		cancelScheduledAlignment(): void
 		{
-			const dx = this.getCenterOffset(container, bind);
+			if (this.alignmentFrameId !== null)
+			{
+				cancelAnimationFrame(this.alignmentFrameId);
+				this.alignmentFrameId = null;
+			}
 
-			Dom.style(container, 'transform', `translate(${dx}px, 0)`);
+			if (this.alignmentTimeoutId !== null)
+			{
+				clearTimeout(this.alignmentTimeoutId);
+				this.alignmentTimeoutId = null;
+			}
+		},
+		adjustOpenPopup(): void
+		{
+			const popup = this.popupInstance;
+			const container = popup?.getPopupContainer();
+			const anchor = this.getOffsetAnchor();
+
+			if (!container || !anchor || !this.zoom)
+			{
+				return;
+			}
+
+			const anchorRect = anchor.getBoundingClientRect();
+			if (anchorRect.width === 0)
+			{
+				// the title is hidden (dragging, resizing) - there is nothing to point at
+				return;
+			}
+
+			const angleHalfWidth = getAngleHalfWidth(popup);
+			if (!Type.isNumber(angleHalfWidth))
+			{
+				// the shift is what takes the angle off the title, so with an unmeasurable angle
+				// neither of them is touched and the pair stays as the previous pass left it
+				return;
+			}
+
+			// the popup still carries the shift of the previous adjustment, so it is measured without it
+			Dom.style(container, 'transform', null);
+
+			// the whole geometry is read in one batch, before any style is written back
+			const containerRect = container.getBoundingClientRect();
+			const { popupShift, angleOffset } = getLeftEdgeAngleAlignment(
+				anchorRect,
+				containerRect,
+				this.zoom,
+				angleHalfWidth,
+			);
+			this.angleOffset = angleOffset;
+
+			this.applyAngleOffset();
+
+			if (this.zoom === 1)
+			{
+				this.applyShift(container, popupShift);
+			}
+			else
+			{
+				this.applyZoomedShift(container, popupShift, this.zoom);
+			}
+		},
+		applyAngleOffset(): void
+		{
+			// without a measured angle the offset stays unknown, and the angle keeps the place the
+			// hint directive gave it - a guessed offset would point it away from the title
+			if (this.popupInstance?.angle && this.angleOffset !== null)
+			{
+				const { angle } = this.popupInstance;
+				const angleElement = angle.element;
+
+				angle.offset = this.angleOffset;
+
+				if (angle.position === 'bottom')
+				{
+					Dom.style(angleElement, 'left', '0');
+					Dom.style(angleElement, 'marginLeft', `${this.angleOffset}px`);
+				}
+				else
+				{
+					Dom.style(angleElement, 'marginLeft', '0');
+					Dom.style(angleElement, 'left', `${this.angleOffset}px`);
+				}
+			}
+		},
+		getOffsetAnchor(): ?HTMLElement
+		{
+			if (this.isOverflowing && this.$refs.textContainer)
+			{
+				return this.$refs.textContainer;
+			}
+
+			return this.popupInstance?.bindElement;
+		},
+		applyShift(container: HTMLElement, shift: number): void
+		{
+			Dom.style(container, 'transform', `translate(${shift}px, 0)`);
 			Dom.style(container, 'transformOrigin', '0 0');
 		},
-		applyZoomedScale(container: HTMLElement, bind: HTMLElement, scale: number): void
+		applyZoomedShift(container: HTMLElement, shift: number, scale: number): void
 		{
 			Dom.style(container, 'transformOrigin', 'center bottom');
-			const dx = this.getCenterOffset(container, bind);
-			const adjustedDx = dx / scale;
-			Dom.style(container, 'transform', `scale(${scale}) translate(${adjustedDx}px, 0)`);
+			Dom.style(container, 'transform', `scale(${scale}) translate(${shift / scale}px, 0)`);
 		},
 	},
 	template: `
 		<h3 class="editor-chart-block-top-title" ref="textContainer">
-			<span v-if="displayText" v-hint="hintOptions">{{ displayText }}</span>
+			<span v-if="displayText" ref="text" v-hint="shouldShowTooltip ? getHintOptions : null">{{ displayText }}</span>
 		</h3>
 	`,
 };

@@ -7,18 +7,20 @@ if (!defined("B_PROLOG_INCLUDED") || B_PROLOG_INCLUDED !== true)
 
 use Bitrix\Intranet\CurrentUser;
 use Bitrix\Intranet\Internal\Access\Otp\UserPermission;
+use Bitrix\Intranet\Internal\Enum\Otp\OtpScenario;
 use Bitrix\Intranet\Internal\Enum\Otp\PromoteMode;
 use Bitrix\Intranet\Internal\Integration\Main\VerifyPhoneService;
 use Bitrix\Intranet\Internal\Integration\Security\OtpSettings;
 use Bitrix\Intranet\Internal\Integration\Security\PersonalOtp;
+use Bitrix\Intranet\Internal\Service\Otp\DeviceReconnect;
 use Bitrix\Intranet\Internal\Service\Otp\MobilePush;
+use Bitrix\Intranet\Internal\Service\Otp\OtpScenarioResolver;
 use Bitrix\Intranet\Internal\Service\Otp\PersonalMobilePush;
 use Bitrix\Intranet\Public\Provider\Otp\DayListProvider;
 use Bitrix\Intranet\Repository\UserRepository;
 use Bitrix\Main\Application;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Web\Uri;
-use Bitrix\Security\Mfa\OtpType;
 
 class IntranetUserProfileSectionSecurity extends CBitrixComponent
 {
@@ -91,6 +93,12 @@ class IntranetUserProfileSectionSecurity extends CBitrixComponent
 			$this->arResult["OTP"]["CAN_EDIT_OTP"] = $otpPermission->canEdit() ? 'Y' : 'N';
 			$this->arResult["OTP"]["CAN_DEACTIVATE_OTP"] = $otpPermission->canDeactivate() ? 'Y' : 'N';
 			$this->arResult["OTP"]["2FA_SECTION_SHOW"] = 'Y';
+			$this->arResult["OTP"]["IS_DEVICE_LOST"] = $otpPermission->canView()
+				&& $otpSettings->isEnabled()
+				&& $personalOtp->hasConnectedPushDevice()
+				&& (new DeviceReconnect())->isDeviceLost((int)$user->getId())
+				? 'Y' : 'N'
+			;
 			$this->arResult["OTP"]["IS_INITIALIZED"] = $personalOtp->isInitialized() ? 'Y' : 'N';
 
 			if (
@@ -111,6 +119,10 @@ class IntranetUserProfileSectionSecurity extends CBitrixComponent
 				$this->arResult["OTP"]["IS_PUSH_OTP_AVAILABLE"] = 'N';
 			}
 
+			$this->arResult['OTP']['HAS_WARNING'] =
+				($this->arResult['OTP']['IS_PHONE_CONFIRMATION_REQUIRED'] ?? 'N') === 'Y'
+				|| $this->arResult['OTP']['IS_DEVICE_LOST'] === 'Y'
+			;
 			$this->arResult['OTP_PARAMS'] = $this->getOtpParameters();
 		}
 
@@ -172,16 +184,18 @@ class IntranetUserProfileSectionSecurity extends CBitrixComponent
 			$canShowBannerPushOtp = $pushOtpService->canUsePersonalModeByUserId((int)$this->arParams['USER']->getId());
 		}
 
-		$isPersonalPushType = $this->arParams['PERSONAL_OTP']->getType() === OtpType::Push;
+		$scenario = (new OtpScenarioResolver($pushOtpService))->resolve(
+			$userId,
+			$this->arParams['PERSONAL_OTP']->getType(),
+			$this->arParams['PERSONAL_OTP']->isInitialized(),
+		);
 
 		$params = [
 			'provideSmsOtp' => $verifyPhone->canSendSms(),
 			'canShowBannerPushOtp' => $canShowBannerPushOtp,
 			'isOtpActive' => $this->arParams['PERSONAL_OTP']->isActivated(),
 			'canDeactivate' => $otpPermission->canDeactivate(),
-			'isNotPushOtp' => (!$isPersonalPushType && $this->arParams['PERSONAL_OTP']->isInitialized())
-				|| (!$isPersonalPushType && !$pushOtpService->getPromoteMode()->isGreaterOrEqual(PromoteMode::Low))
-				|| ($pushOtpService->isLegacyOtpAllowedByUserId($userId) && !$isPersonalPushType),
+			'isNotPushOtp' => $scenario === OtpScenario::Legacy,
 			'days' => $this->createDays(),
 		];
 
@@ -198,7 +212,7 @@ class IntranetUserProfileSectionSecurity extends CBitrixComponent
 
 	private function createDays(): array
 	{
-		return (new DayListProvider())->getList();
+		return (new DayListProvider())->getList($this->arParams['USER']);
 	}
 
 	private function canShowProfileManagement(): bool

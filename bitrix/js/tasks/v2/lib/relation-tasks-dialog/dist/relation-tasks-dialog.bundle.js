@@ -5,6 +5,8 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 (function (exports, main_core, main_core_events, tasks_v2_application_taskCard, tasks_v2_core, tasks_v2_const, tasks_v2_lib_entitySelectorDialog, tasks_v2_lib_relationError, tasks_v2_lib_idUtils, tasks_v2_provider_service_taskService, tasks_v2_provider_service_relationService) {
 	'use strict';
 
+	var emptyStateImageUrl = "/bitrix/js/tasks/v2/lib/relation-tasks-dialog/dist/assets/empty-state.webp";
+
 	class RelationTasksDialog {
 		#dialogs = {};
 		#meta;
@@ -53,11 +55,17 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 				width: 500,
 				entities: [{
 					id: this.#entityId,
-					options: {
-						withFooter: false
-					}
+					options: this.#entityOptions
 				}],
 				preselectedItems: this.#items,
+				recentTabOptions: {
+					stubOptions: {
+						title: main_core.Loc.getMessage('TASKS_V2_RELATION_TASKS_DIALOG_EMPTY_TITLE'),
+						subtitle: main_core.Loc.getMessage('TASKS_V2_RELATION_TASKS_DIALOG_EMPTY_SUBTITLE'),
+						icon: emptyStateImageUrl,
+						iconOpacity: 100
+					}
+				},
 				events: {
 					onLoad: () => {
 						const titles = this.dialog.getItems().map(item => ({
@@ -177,6 +185,26 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		get #entityId() {
 			return this.#isTemplate ? tasks_v2_const.EntitySelectorEntity.Template : tasks_v2_const.EntitySelectorEntity.Task;
 		}
+		get #entityOptions() {
+			const options = {
+				withFooter: false,
+				...(this.#isTemplate ? {} : {
+					groupId: this.#task?.groupId,
+					excludeIds: [...(this.#task?.[this.#meta.idsField] ?? []), this.#taskId],
+					selectorKind: this.#meta.selectorKind
+				})
+			};
+			if (this.#meta.isSubTasks && !this.#isTemplate) {
+				options.editableOnly = true;
+				if (tasks_v2_lib_idUtils.idUtils.isReal(this.#taskId)) {
+					options.parentId = this.#taskId;
+					options.excludeIds = [this.#taskId];
+				}
+			} else if (this.#meta.selectorKind === tasks_v2_const.RelationKind.Related && !this.#isTemplate) {
+				options.editableOnly = true;
+			}
+			return options;
+		}
 		get #isTemplate() {
 			return this.#meta.isTemplate && tasks_v2_lib_idUtils.idUtils.isTemplate(this.#taskId);
 		}
@@ -191,17 +219,21 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		relationToField: 'parentId',
 		footerText: main_core.Loc.getMessage('TASKS_V2_SUB_TASKS_CREATE'),
 		service: tasks_v2_provider_service_relationService.subTasksService,
-		isTemplate: true
+		isTemplate: true,
+		selectorKind: tasks_v2_const.RelationKind.Subtask,
+		isSubTasks: true
 	});
 	const relatedTasksMeta = Object.freeze({
 		id: tasks_v2_const.TaskField.RelatedTasks,
 		idsField: 'relatedTaskIds',
 		relationToField: 'relatedToTaskId',
 		footerText: main_core.Loc.getMessage('TASKS_V2_RELATED_TASKS_CREATE'),
-		service: tasks_v2_provider_service_relationService.relatedTasksService
+		service: tasks_v2_provider_service_relationService.relatedTasksService,
+		selectorKind: tasks_v2_const.RelationKind.Related
 	});
 	const ganttMeta = Object.freeze({
-		footerText: main_core.Loc.getMessage('TASKS_V2_GANTT_CREATE')
+		footerText: main_core.Loc.getMessage('TASKS_V2_GANTT_CREATE'),
+		selectorKind: tasks_v2_const.RelationKind.Gantt
 	});
 
 	const subTasksDialog = new RelationTasksDialog(subTasksMeta);

@@ -1,0 +1,3 @@
+<?php
+$MESS['BICONNECTOR_EXTERNAL_SOURCE_CLOUD_CLICKHOUSE_DESCRIPTION'] = 'ClickHouse дерекқорын серверлік қосымша арқылы қосыңыз';
+$MESS['BICONNECTOR_EXTERNAL_SOURCE_CLOUD_CLICKHOUSE_TITLE'] = 'ClickHouse';

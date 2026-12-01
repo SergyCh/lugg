@@ -6,4 +6,4 @@ $MESS["SONET_SGM_T_NOTIFY_TITLE_OFF"] = "Les avertissements sont désactivés";
 $MESS["SONET_SGM_T_NOTIFY_TITLE_ON"] = "Les avis sont activés.";
 $MESS["SONET_SGM_T_NOT_ATHORIZED"] = "Vous n'êtes pas autorisé.";
 $MESS["SONET_SGM_T_SESSION_WRONG"] = "Votre session a expiré, s'il vous plaît essayer à nouveau.";
-$MESS["SONET_SGM_T_WAIT"] = "Attendez, s'il vous plaît…";
+$MESS["SONET_SGM_T_WAIT"] = "Attendez, s'il vous plaît...";

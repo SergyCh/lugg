@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["SALE_ALLOW_DELIVERY"] = "La quantité avec livraison permise";
 $MESS["SALE_ALLOW_DELIVERY_PROC"] = "La livraison de commandes est autorisée (%)";
 $MESS["SALE_CANCELED"] = "Annulé";
@@ -22,5 +22,4 @@ $MESS["SALE_S_MONTH"] = "mois";
 $MESS["SALE_S_SITE"] = "Site";
 $MESS["SALE_S_WEEK"] = "pour une semaine";
 $MESS["SALE_S_YEAR"] = "an";
-$MESS["SALE_TAX_VALUE"] = "Le coût d'impôts (#CURRENCY#)";
-?>
+$MESS["SALE_TAX_VALUE"] = "Valeur de la taxe (#CURRENCY#)";

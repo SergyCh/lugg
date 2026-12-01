@@ -255,6 +255,14 @@
 	background: var(--note-sidebar-row-hover);
 }
 
+/* A divider draws the boundary between two sections, so with nothing on one of its sides there is
+   no boundary to draw: in the public circuit the row above it - "Shared with me" - is not rendered
+   at all, and the line hung at the very top of the panel with empty space above. */
+.sidebar-sections > .sidebar-section-divider:first-child,
+.sidebar-sections > .sidebar-section-divider:last-child {
+	display: none;
+}
+
 /* Separates top-level sections; inset matches the item's own left padding. */
 .sidebar-section-divider {
 	flex: 0 0 auto;
@@ -324,19 +332,23 @@
 	cursor: pointer;
 }
 
-.sidebar-section-header__filter {
+/* The two modes of the section, side by side. Icons rather than labels: the panel is 280px wide at
+   its narrowest and the header already carries a glyph and the section title, which takes the rest of
+   the row and gives way by ellipsis. */
+.sidebar-section-header__modes {
 	display: inline-flex;
 	align-items: center;
+	gap: var(--ui-space-inline-3xs);
 	flex: 0 0 auto;
 	/* On the same vertical line as the controls of the rows below, glyph over glyph. Two things stand in
 	   the way: the rows live inside a scrolling area whose bar takes the last pixels of the panel while
-	   the header runs the full width (--note-area-gutter, measured), and this button is 4px wider than a
-	   row control, so half of that difference comes back too. */
+	   the header runs the full width (--note-area-gutter, measured), and these buttons are 4px wider than
+	   a row control, so half of that difference comes back too. */
 	margin-right: calc(var(--note-area-gutter, 0px) - 2px);
 }
 
-/* An air button now: it brings its own size, radius and states, and the icon follows its text. */
-.favorites-filter {
+/* An air button: it brings its own size, radius and states, and the icon follows its text. */
+.favorites-mode {
 	--ui-icon-set__icon-color: currentcolor;
 }
 
@@ -535,7 +547,12 @@
 	--note-collection-glyph-size: 12.5px;
 }
 
-.favorite-row__title {
+/* The states are named for the same reason as on the links of the tree below - see the comment
+   there: the site template of the public pages carries an `a:hover` that outranks a single class. */
+.favorite-row__title,
+.favorite-row__title:hover,
+.favorite-row__title:focus,
+.favorite-row__title:visited {
 	flex: 1 1 auto;
 	min-width: 0;
 	white-space: nowrap;
@@ -575,14 +592,15 @@
 	z-index: 2;
 }
 
+/* A control hidden by `display` is out of the tab order, and the keyboard was left without the bell
+   and the star of a row. They keep their place in the row and go invisible instead: Tab reaches them
+   after the title, and the one the focus lands on shows itself. */
 .favorite-row__btn {
-	pointer-events: auto;
 	/* Above the fade of the row - the same reason .row-action-btn states it. */
 	position: relative;
-}
-
-.favorite-row__btn {
-	display: none;
+	opacity: var(--note-sidebar-row-action-opacity, 0);
+	pointer-events: var(--note-sidebar-row-action-events, none);
+	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	width: 24px;
@@ -599,30 +617,36 @@
 	--ui-icon-set__icon-size: 16px;
 }
 
+/* Dims what is already on screen; a control that is not shown stays at nought. */
 .favorite-row__btn:hover {
-	opacity: 0.8;
+	opacity: calc(var(--note-sidebar-row-action-opacity, 0) * 0.8);
 }
 
 .favorite-row__btn.is-on {
 	--ui-icon-set__icon-color: var(--ui-color-accent-main-primary);
 }
 
-/* [P4.T1] A bell with something to say - notifications arrive, or they are muted on this object -
+/* A bell with something to say - notifications arrive, or they are muted on this object -
    stays on screen without hover, the same rule the lit star follows. */
 .favorite-row__btn--notify.is-on,
 .favorite-row__btn--notify.is-muted {
-	display: inline-flex;
+	--note-sidebar-row-action-opacity: 1;
+	--note-sidebar-row-action-events: auto;
 }
 
-/* Every row of the block is starred, so its star stays on screen instead of appearing on hover. */
-.favorite-row__btn--favorite {
-	display: inline-flex;
+/* A lit star stays on screen without hover, the same rule the bell follows. An unlit one belongs to a
+   row of the notifications list that is not in the favorites, and it appears on hover like any other
+   control of the row. */
+.favorite-row__btn--favorite.is-on {
+	--note-sidebar-row-action-opacity: 1;
+	--note-sidebar-row-action-events: auto;
 	--ui-icon-set__icon-color: var(--ui-color-accent-main-primary);
 }
 
 @media (hover: hover) {
 	.favorite-row:hover .favorite-row__btn {
-		display: inline-flex;
+		--note-sidebar-row-action-opacity: 1;
+		--note-sidebar-row-action-events: auto;
 	}
 }
 
@@ -630,20 +654,32 @@
    order altogether, so the row shows its controls while the keyboard focus is inside it too - Tab reaches
    the title link first and the controls right after it. A trigger holding an open popover keeps itself on
    screen: the focus is inside the teleported popover then, not in the row, and Esc has to have
-   something to come back to. */
+   something to come back to. The only trigger that carries `aria-expanded` here is the popover form
+   of the bell (`favorite-row.js`, the SubscriptionBellView branch), and the shipping currently has no
+   second mode for it to offer - so the rule matches nothing until `subtree` is shipped again, and it
+   is kept for the same reason that branch is. */
 .favorite-row__btn[aria-expanded='true'] {
-	display: inline-flex;
+	--note-sidebar-row-action-opacity: 1;
+	--note-sidebar-row-action-events: auto;
 }
 
 /* Keyboard focus only, and on the control rather than the row: a control pressed with the mouse keeps the
    focus, and `:focus-within` left the row with its controls out after the pointer had gone. */
 .favorite-row__btn:focus-visible {
-	display: inline-flex;
+	--note-sidebar-row-action-opacity: 1;
+	--note-sidebar-row-action-events: auto;
+}
+
+/* Same as the tree rows above: the row, not the single control, answers for the keyboard focus. */
+.favorite-row:has(:focus-visible) .favorite-row__btn {
+	--note-sidebar-row-action-opacity: 1;
+	--note-sidebar-row-action-events: auto;
 }
 
 @media (hover: none) {
 	.favorite-row__btn {
-		display: inline-flex;
+		--note-sidebar-row-action-opacity: 1;
+		--note-sidebar-row-action-events: auto;
 	}
 }
 
@@ -1064,8 +1100,19 @@
 	text-overflow: ellipsis;
 }
 
+/* Every state is spelled out, and that is the point: under /pub/ the page runs on the site template
+   of the public pages, whose `a:hover { color: #2067b0 }` (0-1-1) outranks a single class (0-1-0) and
+   paints the row of the panel link-blue on hover. Naming the states raises ours to 0-2-0 without
+   touching a template of another module. In the workspace nothing changes - the colour is inherited
+   there either way. */
 .collection-title-link,
-.tree-title-link {
+.collection-title-link:hover,
+.collection-title-link:focus,
+.collection-title-link:visited,
+.tree-title-link,
+.tree-title-link:hover,
+.tree-title-link:focus,
+.tree-title-link:visited {
 	color: inherit;
 	text-decoration: none;
 	outline: none;
@@ -1120,15 +1167,16 @@
 }
 
 .collection-actions .row-action-btn {
-	display: none;
 	height: 26px;
-	pointer-events: auto;
+	opacity: var(--note-sidebar-row-action-opacity, 0);
+	pointer-events: var(--note-sidebar-row-action-events, none);
 	--ui-icon-set__icon-color: var(--ui-color-base-3);
 }
 
 .collection-actions .row-action-btn--favorite.is-on,
 .collection-actions .row-action-btn--favorite.is-on:hover {
-	display: inline-flex;
+	--note-sidebar-row-action-opacity: 1;
+	--note-sidebar-row-action-events: auto;
 	--ui-icon-set__icon-color: var(--ui-color-accent-main-primary);
 }
 
@@ -1211,42 +1259,56 @@
 }
 
 .tree-actions .row-action-btn {
-	display: none;
-	pointer-events: auto;
+	opacity: var(--note-sidebar-row-action-opacity, 0);
+	pointer-events: var(--note-sidebar-row-action-events, none);
 }
 
 /* An active star stays visible without hover - otherwise a starred row looks like any other. */
 .tree-actions .row-action-btn--favorite.is-on {
-	display: inline-flex;
+	--note-sidebar-row-action-opacity: 1;
+	--note-sidebar-row-action-events: auto;
 	--ui-icon-set__icon-color: var(--ui-color-accent-main-primary);
 }
 
-/* [P4.T5] Bell of a row inside the favorites block: what it says about the row is visible without
+/* Bell of a row inside the favorites block: what it says about the row is visible without
    hover, filled where notifications arrive and struck through where they are muted. */
 .tree-actions .row-action-btn--notify.is-on,
 .tree-actions .row-action-btn--notify.is-muted {
-	display: inline-flex;
+	--note-sidebar-row-action-opacity: 1;
+	--note-sidebar-row-action-events: auto;
 }
 
 .tree-actions .row-action-btn--notify.is-on {
 	--ui-icon-set__icon-color: var(--ui-color-accent-main-primary);
 }
 
-/* Beside the hover rules below and not instead of them: a control hidden by `display` is not in the tab
-   order, so a row shows its controls while the keyboard focus is inside it as well. Where there is no
-   hover they are on screen anyway, so this changes nothing there. Written on the control itself and keyed
-   on `:focus-visible`: `:focus-within` on the row kept the buttons out after a mouse click, since the
-   click leaves the focus on what it pressed, and the row the pointer had left stood there with its
-   controls showing until something else was clicked. */
+/* Beside the hover rules below and not instead of them: the controls are a walk of their own, so the one
+   the keyboard stands on shows itself. Where there is no hover they are on screen anyway, so this changes
+   nothing there. Keyed on `:focus-visible` and not on `:focus-within` of the row: a click leaves the focus
+   on what it pressed, and the row the pointer had left stood there with its controls showing until
+   something else was clicked. */
 .collection-actions .row-action-btn:focus-visible,
 .tree-actions .row-action-btn:focus-visible {
-	display: inline-flex;
+	--note-sidebar-row-action-opacity: 1;
+	--note-sidebar-row-action-events: auto;
+}
+
+/* The whole row answers for the focus inside it, exactly as the fade under the controls does: the
+   keyboard walks the controls one after another, and a row that lit them one at a time would shuffle
+   itself under the walk. `:has(:focus-visible)` and not `:focus-within` - a click leaves the focus on
+   what it pressed, and a row the pointer had long left would stand there with its controls out. The
+   rule above stays for a browser that does not know `:has()`: there the focused control shows alone. */
+.collection-row:has(:focus-visible) .collection-actions .row-action-btn,
+.tree-row:has(:focus-visible) .tree-actions .row-action-btn {
+	--note-sidebar-row-action-opacity: 1;
+	--note-sidebar-row-action-events: auto;
 }
 
 @media (hover: hover) {
 	.collection-row:hover .collection-actions .row-action-btn,
 	.tree-row:hover .tree-actions .row-action-btn {
-		display: inline-flex;
+		--note-sidebar-row-action-opacity: 1;
+		--note-sidebar-row-action-events: auto;
 	}
 
 	/* Same variable the mask under the controls fades into, so the two always agree - and an
@@ -1280,7 +1342,8 @@
 
 	.sidebar.is-dragging .collection-row:hover .collection-actions .row-action-btn:not(.is-on),
 	.sidebar.is-dragging .tree-row:hover .tree-actions .row-action-btn:not(.is-on) {
-		display: none;
+		--note-sidebar-row-action-opacity: 0;
+		--note-sidebar-row-action-events: none;
 	}
 }
 
@@ -1296,7 +1359,8 @@
 @media (hover: none) {
 	.tree-actions .row-action-btn,
 	.collection-actions .row-action-btn {
-		display: inline-flex;
+		--note-sidebar-row-action-opacity: 1;
+		--note-sidebar-row-action-events: auto;
 	}
 
 	/* The vertical bar is an overlay here - painted over the content's own right edge, taking no width
@@ -1451,8 +1515,9 @@
 	position: relative;
 }
 
+/* Dims what is already on screen; a control that is not shown stays at nought. */
 .row-action-btn:hover {
-	opacity: 0.8;
+	opacity: calc(var(--note-sidebar-row-action-opacity, 0) * 0.8);
 }
 
 .tree-actions .row-action-btn {
@@ -1993,6 +2058,12 @@
 	z-index: 1;
 }
 
+/* The list of results is a listbox for the screen reader and nothing at all for the layout: the rows
+   stay direct children of the popup, as the styles around them expect. */
+.note-kb-search-options {
+	display: contents;
+}
+
 .note-sidebar-search-clear {
 	display: inline-flex;
 	align-items: center;
@@ -2001,6 +2072,10 @@
 	height: 18px;
 	flex-shrink: 0;
 	cursor: pointer;
+	padding: 0;
+	border: 0;
+	background: none;
+	appearance: none;
 	--ui-icon-set__icon-size: 18px;
 	--ui-icon-set__icon-color: var(--ui-color-base-4, #a8adb4);
 }

@@ -1,0 +1,22 @@
+<?php
+$MESS["BI_DIGEST_REASON_BI_DELETED"] = 'BI Құрастырушы жойылды немесе жойылуда';
+$MESS["BI_DIGEST_REASON_BI_DISABLED"] = 'BI Құрастырушы тариф немесе баптаулар арқылы өшірілген';
+$MESS["BI_DIGEST_REASON_BI_LIMIT_EXCEEDED"] = 'Лицензия кілті үшін BI Құрастырушылар шегіне жетті';
+$MESS["BI_DIGEST_REASON_BI_PREPARING"] = 'BI Құрастырушы жұмысқа дайындалуда';
+$MESS["BI_DIGEST_REASON_DASHBOARD_NOT_FOUND"] = 'Есеп табылмады немесе жойылған';
+$MESS["BI_DIGEST_REASON_DASHBOARD_NOT_SYNCED"] = 'Есеп BI Құрастырушымен синхрондалмаған';
+$MESS["BI_DIGEST_REASON_DASHBOARD_PREPARING"] = 'Есеп орнатылуда немесе қайта орнатылуда';
+$MESS["BI_DIGEST_REASON_DASHBOARD_TIMEOUT"] = 'Есеп уақытында жүктелмеді';
+$MESS["BI_DIGEST_REASON_DOMAIN_NOT_LINKED"] = 'Мекенжай BI Құрастырушыға байланыстырылмаған';
+$MESS["BI_DIGEST_REASON_NO_ACCESSIBLE_SCOPE_VALUE"] = 'Алушыда міндетті есеп параметрінің қолжетімді мәндері жоқ';
+$MESS["BI_DIGEST_REASON_NO_DASHBOARD_RIGHT"] = 'Алушыда есепті қарауға құқық жоқ';
+$MESS["BI_DIGEST_REASON_SCOPE_PARAMETERS_MISMATCH"] = 'Есеп параметрлерінің құрамы жіберу баптауларына сәйкес келмейді';
+$MESS["BI_DIGEST_REASON_SCOPE_VALUE_FOREIGN"] = 'Жіберу баптауларындағы параметр таңдалған есепке қатысты емес';
+$MESS["BI_DIGEST_REASON_SCOPE_VALUE_NOT_ACCESSIBLE"] = 'Есеп параметрінің мәні алушыға қолжетімсіз';
+$MESS["BI_DIGEST_REASON_WARMUP_FAILED"] = 'BI Құрастырушыдан жауап алу мүмкін болмады';
+$MESS["BI_DIGEST_SETUP_REASON_DASHBOARD_NOT_FOUND"] = 'есеп табылмады';
+$MESS["BI_DIGEST_SETUP_REASON_NO_ACCESSIBLE_SCOPE_VALUE"] = 'есеп параметрінің бірде-бір мәні қолжетімсіз';
+$MESS["BI_DIGEST_SETUP_REASON_NO_DASHBOARD_RIGHT"] = 'есепті қарауға құқығы жоқ';
+$MESS["BI_DIGEST_SETUP_REASON_SCOPE_PARAMETERS_MISMATCH"] = 'Баптаудағы параметрлер есеп параметрлеріне сәйкес келмейді — түйіндемені ешкім алмайды';
+$MESS["BI_DIGEST_SETUP_REASON_SCOPE_VALUE_FOREIGN"] = 'Баптаудағы параметрдің таңдалған есепке қатысы жоқ — түйіндемені ешкім алмайды';
+$MESS["BI_DIGEST_SETUP_REASON_SCOPE_VALUE_NOT_ACCESSIBLE"] = 'есеп параметрінің таңдалған мәні қолжетімсіз';

@@ -1,7 +1,7 @@
-<?
+<?php
 $MESS["SEC_OPTIONS_ABSOLUTE_PATH_NOTE"] = "Un chemin d'accès complet doit comprendre le répertoire racine Par exemple : /var/log/bitrix/security.log";
 $MESS["SEC_OPTIONS_EVENTS"] = "Réglages de la journalisation";
-$MESS["SEC_OPTIONS_EVENT_DB_ACTIVE"] = "Entrer des notes dans le journal des évènements";
+$MESS["SEC_OPTIONS_EVENT_DB_ACTIVE"] = "Entrer des notes dans le journal des événements";
 $MESS["SEC_OPTIONS_EVENT_FILE_ACTIVE"] = "Enregistrer les notes dans le fichier";
 $MESS["SEC_OPTIONS_EVENT_FILE_PATH"] = "Chemin absolu vers le fichier";
 $MESS["SEC_OPTIONS_EVENT_FORMAT"] = "Format du message";
@@ -24,4 +24,3 @@ $MESS["SEC_OPTIONS_EVENT_USERINFO_PLACEHOLDER_USER_ID"] = "Identifiant de l'util
 $MESS["SEC_OPTIONS_IPCHECK"] = "Paramètres de blocage par IP";
 $MESS["SEC_OPTIONS_IPCHECK_ALLOW_SELF_BLOCK"] = "Autoriser la protection proactive pour verrouiller votre ordinateur par IP <br>(avec l'affichage d'un message d'avertissement)";
 $MESS["SEC_OPTIONS_IPCHECK_DISABLE_FILE"] = "Chemin d'accès au fichier-case à cocher d'interdiction de blocage par IP";
-?>

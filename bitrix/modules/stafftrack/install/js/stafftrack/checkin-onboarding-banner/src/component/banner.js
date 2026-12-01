@@ -25,6 +25,7 @@ export const Banner = {
 		const settings = Extension.getSettings('stafftrack.checkin-onboarding-banner');
 		const showAiReportsFeature = Boolean(settings.get('showAiReportsFeature'));
 		const isGeoFeaturesAvailable = Boolean(settings.get('isGeoFeaturesAvailable'));
+		const copilotName = settings.get('copilotName');
 
 		const geoFeature = {
 			icon: Outline.CLOCK,
@@ -38,7 +39,12 @@ export const Banner = {
 			? {
 				icon: Outline.AI_STARS,
 				title: Loc.getMessage('STAFFTRACK_CHECKIN_BANNER_SUBTITLE_2'),
-				description: Loc.getMessage('STAFFTRACK_CHECKIN_BANNER_DESCRIPTION_2_MSGVER_1'),
+				description: Loc.getMessage(
+					'STAFFTRACK_CHECKIN_BANNER_DESCRIPTION_2_MSGVER_1',
+					{
+						'#COPILOT_NAME#': copilotName,
+					},
+				),
 			}
 			: {
 				icon: Outline.AI_STARS,

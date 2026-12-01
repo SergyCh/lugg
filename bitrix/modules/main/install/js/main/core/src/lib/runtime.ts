@@ -1,24 +1,23 @@
 import Type from './type';
+import { evalGlobal } from '../legacy/html';
+import extractAssets, { appliesToScreen } from './assets/extract-assets';
 import debug from './runtime/debug';
 import loadExtension from './runtime/loadextension/load-extension';
 import clone from './runtime/clone';
-import {
-	fetchExternalScripts,
-	fetchExternalStyles,
-	fetchInlineScripts,
-	loadAll,
-} from './runtime/loadextension/internal/utils';
+import { loadAll } from './runtime/loadextension/internal/utils';
 import merge from './runtime/merge';
 import createComparator from './runtime/create-comparator';
-import registerExtension from './runtime/loadextension/internal/register-extension';
+import registerExtension, { registerInActiveRuntime } from './runtime/loadextension/internal/register-extension';
 
 export default class Runtime
 {
 	static debug: typeof debug = debug;
+	static extractAssets: typeof extractAssets = extractAssets;
 	static loadExtension: typeof loadExtension = loadExtension;
 	static registerExtension: typeof registerExtension = registerExtension;
 	static clone: typeof clone = clone;
 
+	// eslint-disable-next-line space-before-function-paren, function-paren-newline -- generic read as a parameter list
 	static debounce<F extends (...args: any[]) => any>(
 		func: F,
 		wait: number = 0,
@@ -40,6 +39,7 @@ export default class Runtime
 		};
 	}
 
+	// eslint-disable-next-line space-before-function-paren, function-paren-newline -- generic read as a parameter list
 	static throttle<F extends (...args: any[]) => any>(
 		func: F,
 		wait: number = 0,
@@ -80,20 +80,17 @@ export default class Runtime
 			return node.innerHTML;
 		}
 
-		// eslint-disable-next-line @bitrix24/bitrix24-rules/no-bx
-		const parsedHtml = BX.processHTML(html);
-		const externalCss = parsedHtml.STYLE.reduce(
-			(acc: Array<string>, item: string | null | undefined) => fetchExternalStyles(acc, item),
-			[],
-		);
-		const externalJs = parsedHtml.SCRIPT.reduce(
-			(acc: Array<string>, item: { JS: string, isInternal: boolean }) => fetchExternalScripts(acc, item),
-			[],
-		);
-		const inlineJs = parsedHtml.SCRIPT.reduce(
-			(acc: Array<string>, item: { JS: string, isInternal: boolean }) => fetchInlineScripts(acc, item),
-			[],
-		);
+		const assets = extractAssets(html);
+		// `ext: 'css'` is not decoration: the loader otherwise guesses the kind of a resource
+		// from the extension in its url, and an address collected from `<link rel="stylesheet">`
+		// that happens to end in `.js` would be injected as a `<script src>` and run.
+		// The loader injects the link without media, so a stylesheet that never applies to the screen
+		// is kept from it; a print one would otherwise be applied to the screen.
+		const externalCss = assets.styles
+			.filter((item) => appliesToScreen(item))
+			.map((item) => ({ url: item.href, ext: 'css' }));
+		const externalJs = assets.scripts.filter((item) => !item.isInternal).map((item) => item.src);
+		const inlineJs = assets.scripts.filter((item) => item.isInternal).map((item) => item.text);
 
 		if (
 			Type.isDomNode(node)
@@ -102,11 +99,11 @@ export default class Runtime
 		{
 			if (params.useAdjacentHTML)
 			{
-				node.insertAdjacentHTML('beforeend', parsedHtml.HTML);
+				node.insertAdjacentHTML('beforeend', assets.html);
 			}
 			else
 			{
-				node.innerHTML = parsedHtml.HTML;
+				node.innerHTML = assets.html;
 			}
 		}
 
@@ -115,16 +112,17 @@ export default class Runtime
 			{
 				if (params.useAdjacentHTML)
 				{
-					node.insertAdjacentHTML('beforeend', parsedHtml.HTML);
+					node.insertAdjacentHTML('beforeend', assets.html);
 				}
 				else
 				{
-					node.innerHTML = parsedHtml.HTML;
+					node.innerHTML = assets.html;
 				}
 			}
 
-			// eslint-disable-next-line @bitrix24/bitrix24-rules/no-bx
-			inlineJs.forEach((script: string) => BX.evalGlobal(script));
+			// after the external scripts, before the inline code that may already request these extensions
+			registerInActiveRuntime(assets.registrations);
+			inlineJs.forEach((script) => evalGlobal(script));
 
 			if (Type.isFunction(params.callback))
 			{

@@ -5,6 +5,7 @@ import { ChatType } from 'im.v2.const';
 import { getCollabId, getUserType } from 'im.v2.lib.analytics';
 
 import { Sync } from './classes/sync';
+import { SyncTabBanner } from './classes/sync-tab-banner';
 import { CallTypes } from 'call.const';
 import { getCallTool } from './utils';
 
@@ -21,7 +22,15 @@ import {
 	AnalyticsSubSection,
 	AnalyticsAIStatus,
 	AnalyticsVpnStatus,
+	AnalyticsStorageType,
+	AnalyticsBackgroundEffect,
+	type AnalyticsElementValue,
 } from './const';
+
+export { shouldSendToggleMicrophone, toAnalyticsErrorStatus } from './utils';
+export type { ToggleMicrophoneCommand } from './utils';
+
+const CALL_ALREADY_FINISHED_STATUS = 'call_already_finished';
 
 type MediaParams = {
 	video: boolean;
@@ -29,9 +38,9 @@ type MediaParams = {
 };
 
 type DialogData = {
-	type: string;
-	chatId?: string;
-	entityLink?: { id: string | number };
+	readonly type: string;
+	readonly chatId?: number;
+	readonly entityLink?: { readonly id: string | number };
 };
 
 type AssociatedEntity = {
@@ -73,11 +82,16 @@ type StartCallParams = BaseCallTypeParams & {
 	isVpnActive: boolean;
 };
 
+type CallIdentifier = string | number;
+
 type StartCallErrorParams = {
 	callType: string;
+	callId?: CallIdentifier;
 	errorCode: string;
 	errorMessage?: string;
+	errorName: string;
 	isVpnActive: boolean;
+	isOffline?: boolean;
 };
 
 type JoinCallParams = BaseCallTypeParams & {
@@ -95,11 +109,24 @@ type CallErrorParams = BaseCallTypeParams & {
 	isVpnActive: boolean;
 };
 
+type JoinCallErrorParams = Omit<CallErrorParams, 'callId'> & {
+	callId?: CallIdentifier;
+	errorName: string;
+	isRoomClosed?: boolean;
+	isOffline?: boolean;
+};
+
 type ReconnectParams = BaseCallTypeParams & {
 	reconnectionReason?: string;
 	reconnectionReasonInfo?: string;
 	isVpnActive: boolean;
-	reconnectionEventCount: number;
+};
+
+type ReconnectResultParams = BaseCallTypeParams & {
+	status: string;
+	reconnectionReason?: string;
+	attemptCount: number;
+	isVpnActive: boolean;
 };
 
 type InviteUserParams = BaseCallTypeParams & { chatId: string };
@@ -116,20 +143,30 @@ type FinishCallParams = BaseCallTypeParams & {
 	chatId: string;
 };
 
+type AnalyticsStorageTypeValue = typeof AnalyticsStorageType[keyof typeof AnalyticsStorageType];
 type RecordWithErrorParams = BaseCallTypeParams & { errorCode?: string };
-type RecordStartParams = RecordWithErrorParams & { recordType: string };
+type RecordStateParams = RecordWithErrorParams & { storageType?: AnalyticsStorageTypeValue };
+type RecordStartParams = RecordWithErrorParams & {
+	recordType: string;
+	storageType?: AnalyticsStorageTypeValue;
+};
 type RecordStopParams = BaseCallTypeParams & {
 	subSection?: string;
 	element?: string;
 	recordTime?: number;
+	storageType?: AnalyticsStorageTypeValue;
 };
 
 type ToggleCameraParams = BaseCallTypeParams & { video: boolean };
-type ToggleMicrophoneParams = BaseCallTypeParams & { muted: boolean };
+type ToggleMicrophoneParams = BaseCallTypeParams & {
+	muted: boolean;
+	source?: AnalyticsElementValue;
+};
 type ClickUserParams = BaseCallTypeParams & { layout: string };
 type DocumentWithTypeParams = BaseCallTypeParams & { type: string };
 
 type ChatCallClickParams = { callType: string; dialog: DialogData };
+type ChatMessageCallClickParams = { dialog: DialogData };
 type ContextMenuCallClickParams = { callType: string; context: DialogData };
 
 type ConferenceClickParams = { chatId: string };
@@ -137,6 +174,138 @@ type RecentStartCallClickParams = { chatId: string; isGroupChat: boolean };
 
 type StreamTypeParams = BaseCallTypeParams & { typeOfStream: 'mic' | 'cam' | 'screenshare' };
 type SettingTypeParams = BaseCallTypeParams & { typeOfSetting: 'mic' | 'cam' | 'screenshare' };
+
+// The background effect lives outside a call as well (lobby, device settings), so its events carry
+// the call identifier only when there is a call around them. The type field of these events is the
+// effect or the reason the feature is unavailable, not the type of the call.
+type BackgroundBaseParams = { callId?: string };
+type BackgroundUnavailableParams = BackgroundBaseParams & {
+	reason: string;
+	rendererString?: string;
+	cores?: number;
+	memory?: number | null;
+	avgFrameMs?: number;
+};
+type BackgroundEffectParams = BackgroundBaseParams & { mode: string };
+type BackgroundErrorParams = BackgroundBaseParams & { errorType: string };
+
+// string values mirror BlurMode / GateReason of call.lib.background-blur; kept as local
+// literals so the analytics bundle does not pull that extension into every page graph
+const BlurMode = Object.freeze({
+	Soft: 'soft',
+	Hard: 'hard',
+	Image: 'image',
+});
+
+const GateReason = Object.freeze({
+	Flag: 'flag',
+	Desktop: 'desktop',
+	Browser: 'browser',
+});
+
+const BackgroundEffectByMode: Record<string, string> = Object.freeze({
+	[BlurMode.Soft]: AnalyticsBackgroundEffect.blurSoft,
+	[BlurMode.Hard]: AnalyticsBackgroundEffect.blurHard,
+	[BlurMode.Image]: AnalyticsBackgroundEffect.image,
+});
+/**
+ * An entry that failed before the call existed has no identifier, and a placeholder one
+ * (`callId_0`, `callId_null`) links the event to nothing. Omit the key instead of passing
+ * undefined: ui.analytics puts every own key of the object into the query string.
+ */
+function buildCallIdParam(callId?: CallIdentifier | null): { p5?: string }
+{
+	// `0` and `''` are the shapes a missing identifier takes on its way here, not calls of their own.
+	const hasIdentifier = !Type.isNil(callId) && callId !== '' && callId !== 0;
+
+	return hasIdentifier ? { p5: `callId_${callId}` } : {};
+}
+
+/**
+ * The one code whose message is not a reason of its own but the body of a non-OK response from the
+ * media server, taken whole (`getCallConnectionData` of call.core). Free-form content of an
+ * external service does not belong in a dimension that travels in the query string, so the key is
+ * left out for it: the code itself still reaches the data as the status, and the body stays in the
+ * accident log, where it is read for diagnostics. The literal repeats `JoinRequestFailedCodes` of
+ * call.core because call.core depends on this library: importing the dictionary back would close
+ * a dependency cycle. `call/tests/static/analytics-raw-body-code-matches-core.mjs` guards the two
+ * copies against drifting apart.
+ */
+const RAW_RESPONSE_BODY_ERROR_CODE = 'UnexpectedResponse';
+
+/**
+ * A failure that says nothing is still a failure of some kind, and its name is what tells the kinds
+ * apart: without it the event arrives with an empty text field and dissolves in the bulk of
+ * `CLIENT_UNCLASSIFIED`. The prefix keeps the two sources of p3 apart, so a name is never read as
+ * a message of the same wording.
+ */
+const ERROR_NAME_PARAM_PREFIX = 'errorName_';
+
+/**
+ * Underscores of the message become hyphens: a value of p1-p5 with two of them drops the whole
+ * event, and the `msg_` prefix already spends the only one allowed. The limit counts the prefix
+ * in - the reconnect series prefixes after cutting, and copying that here would move the tail of
+ * long values already in the data. A message empty of its own, or empty once the lone halves of
+ * surrogate pairs are gone, leaves the key out for the reason `buildCallIdParam` gives.
+ */
+function buildErrorMessageParam(
+	errorMessage: string | undefined,
+	errorCode: string,
+	errorName: string,
+): { p3?: string }
+{
+	if (errorCode === RAW_RESPONSE_BODY_ERROR_CODE)
+	{
+		return {};
+	}
+
+	// A text of nothing but lone halves is empty once they are gone, and an empty one yields to the name.
+	const message = errorMessage ? dropUnpairedSurrogates(errorMessage.replaceAll('_', '-')) : '';
+
+	if (message)
+	{
+		return { p3: cutKeepingSurrogatePairWhole(`msg_${message}`, 100) };
+	}
+
+	const name = errorName ? dropUnpairedSurrogates(errorName.replaceAll('_', '-')) : '';
+
+	if (!name)
+	{
+		return {};
+	}
+
+	return { p3: cutKeepingSurrogatePairWhole(`${ERROR_NAME_PARAM_PREFIX}${name}`, 100) };
+}
+
+/**
+ * A half of a surrogate pair left alone is a valid string everywhere but in
+ * `encodeURIComponent`, which throws on it - and ui.analytics encodes the payload inside the
+ * handler that reports a failed call, so the throw aborts the handler before it releases the
+ * local stream. The text comes from the media server through JSON, and JSON may spell an
+ * unpaired half (`"\uD800"`) that survives parsing, so the halves go before the cut: the cut
+ * itself can only split a pair at the boundary, never in the middle.
+ */
+function dropUnpairedSurrogates(value: string): string
+{
+	// Spreading walks code points: a whole pair arrives as one two-unit string, a lone half as one.
+	return [...value]
+		.filter((character) => character.length > 1 || !/[\uD800-\uDFFF]/.test(character))
+		.join('');
+}
+
+/**
+ * `slice` cuts by UTF-16 code units, so the limit can fall between the halves of a surrogate
+ * pair - an emoji on the boundary - and leave a lone surrogate in the value. `encodeURIComponent`
+ * throws on such a string, and ui.analytics encodes the payload inside the handler that reports
+ * a failed call: the throw would abort the handler instead of merely losing the event. The
+ * orphaned half is dropped, so a cut through a pair yields one character less than the limit.
+ * Halves the value carried on its own are already gone by here - `dropUnpairedSurrogates`.
+ */
+function cutKeepingSurrogatePairWhole(value: string, maxLength: number): string
+{
+	// A trailing high surrogate is the opening half of a pair whose closing half was just cut off.
+	return value.slice(0, maxLength).replace(/[\uD800-\uDBFF]$/, '');
+}
 
 export class Analytics
 {
@@ -146,11 +315,11 @@ export class Analytics
 	static AnalyticsSection = AnalyticsSection;
 	static AnalyticsElement = AnalyticsElement;
 	static AnalyticsSubSection = AnalyticsSubSection;
+	static AnalyticsStorageType = AnalyticsStorageType;
 
 	copilot: Copilot = new Copilot();
 	sync: Sync = new Sync();
-
-	#screenShareStarted: boolean = false;
+	syncTabBanner: SyncTabBanner = new SyncTabBanner();
 
 	static getInstance(): Analytics
 	{
@@ -191,13 +360,30 @@ export class Analytics
 		}
 	}
 
-	onScreenShareBtnClick({ callId, callType }: BaseCallTypeParams)
+	// The whitespace of a server code is normalized at the source (Util.getCallConnectionErrorCode), but a
+	// code that arrives percent-encoded ('internal%20error') passes that step untouched and safeDecode turns
+	// it back into a space. Normalizing here, after decoding, keeps one code to one status on the dashboard.
+	#buildErrorStatus(errorCode: string): string
 	{
-		if (this.#screenShareStarted)
+		return this.safeDecode(`error_${errorCode}`).replaceAll(/\s+/g, '_');
+	}
+
+	// Outcome of a failed connect. A closed room is a normal result (`call_already_finished`), sent as
+	// an outcome and not an `error_*` code so it stays off the connection-errors dashboard. Everything
+	// else keeps `error_${errorCode}`. An offline failure is not reported at all — see onJoinCallError.
+	// Agreed with analytics; do not "unify" this with the CamelCase server codes.
+	#buildJoinErrorStatus(params: JoinCallErrorParams): string
+	{
+		if (params.isRoomClosed)
 		{
-			return;
+			return CALL_ALREADY_FINISHED_STATUS;
 		}
 
+		return this.#buildErrorStatus(params.errorCode);
+	}
+
+	onScreenShareBtnClick({ callId, callType }: BaseCallTypeParams)
+	{
 		sendData({
 			tool: getCallTool(),
 			category: AnalyticsCategory.call,
@@ -210,8 +396,6 @@ export class Analytics
 
 	onScreenShareStarted({ callId, callType }: BaseCallTypeParams)
 	{
-		this.#screenShareStarted = true;
-
 		sendData({
 			tool: getCallTool(),
 			category: AnalyticsCategory.call,
@@ -224,13 +408,6 @@ export class Analytics
 
 	onScreenShareStopped({ callId, callType, status, screenShareLength }: ScreenShareStoppedParams)
 	{
-		if (!this.#screenShareStarted)
-		{
-			return;
-		}
-
-		this.#screenShareStarted = false;
-
 		sendData({
 			tool: getCallTool(),
 			category: AnalyticsCategory.call,
@@ -345,15 +522,22 @@ export class Analytics
 
 	onStartCallError(params: StartCallErrorParams)
 	{
+		// A network failure while the client is confirmed offline is the user's own connectivity, not a
+		// server/infra error: it is not reported to analytics at all, so it never reaches the dashboard.
+		if (params.isOffline)
+		{
+			return;
+		}
+
 		const resultData = {
 			tool: getCallTool(),
 			category: AnalyticsCategory.call,
 			event: AnalyticsEvent.startCall,
 			type: params.callType,
-			status: this.safeDecode(`error_${params.errorCode}`),
-			p3: params.errorMessage ? `msg_${params.errorMessage}`.slice(0, 100) : undefined,
+			status: this.#buildErrorStatus(params.errorCode),
 			p4: params.isVpnActive ? AnalyticsVpnStatus.vpnOn : AnalyticsVpnStatus.vpnOff,
-			p5: 'callId_0',
+			...buildCallIdParam(params.callId),
+			...buildErrorMessageParam(params.errorMessage, params.errorCode, params.errorName),
 		};
 
 		// @ts-expect-error [call-ts] AnalyticsOptions.status is too narrow; wait ui.analytics to ts
@@ -420,17 +604,25 @@ export class Analytics
 		sendData(sendParams);
 	}
 
-	onJoinCallError(params: CallErrorParams)
+	onJoinCallError(params: JoinCallErrorParams)
 	{
+		// A network failure while the client is confirmed offline is the user's own connectivity, not a
+		// server/infra error: it is not reported to analytics at all, so it never reaches the dashboard.
+		// A closed room is a real server response (not an offline failure) and is still reported below.
+		if (params.isOffline && !params.isRoomClosed)
+		{
+			return;
+		}
+
 		const resultData = {
 			tool: getCallTool(),
 			category: AnalyticsCategory.call,
 			event: AnalyticsEvent.connect,
 			type: params.callType,
-			status: this.safeDecode(`error_${params.errorCode}`),
-			p3: params.errorMessage ? `msg_${params.errorMessage}`.slice(0, 100) : undefined,
+			status: this.#buildJoinErrorStatus(params),
 			p4: params.isVpnActive ? AnalyticsVpnStatus.vpnOn : AnalyticsVpnStatus.vpnOff,
-			p5: `callId_${params.callId}`,
+			...buildCallIdParam(params.callId),
+			...buildErrorMessageParam(params.errorMessage, params.errorCode, params.errorName),
 		};
 
 		// @ts-expect-error [call-ts] AnalyticsOptions.status is too narrow; wait ui.analytics to ts
@@ -441,37 +633,65 @@ export class Analytics
 	{
 		const reconnectionReasonInfo = params.reconnectionReasonInfo
 			?.replace('Handling a remote offer failed: InvalidAccessError: ', '*')
-			.replaceAll('_', '')
+			.replaceAll('_', '-')
 			.slice(0, 100);
 
-		sendData({
+		const sendParams = {
 			tool: getCallTool(),
 			category: AnalyticsCategory.call,
 			event: AnalyticsEvent.reconnect,
 			type: params.callType,
-			c_section: AnalyticsSection.callWindow,
-			// @ts-expect-error [call-ts] AnalyticsOptions.status is too narrow; wait ui.analytics to ts
 			status: params.reconnectionReason || '',
 			p2: params.isVpnActive ? AnalyticsVpnStatus.vpnOn : AnalyticsVpnStatus.vpnOff,
-			p3: `msg_${reconnectionReasonInfo}`,
-			p4: `attemptNumber_${params.reconnectionEventCount}`,
 			p5: `callId_${params.callId}`,
-		});
+		};
+
+		if (reconnectionReasonInfo)
+		{
+			// The key is left out rather than held with an undefined value: ui.analytics puts every key
+			// of the payload into the query string, so an undefined p3 would travel as the text
+			// `undefined`.
+			// @ts-expect-error [call-ts] property not in inferred sendParams type; wait ui.analytics to ts
+			sendParams.p3 = `msg_${reconnectionReasonInfo}`;
+		}
+
+		// @ts-expect-error [call-ts] AnalyticsOptions.status is too narrow; wait ui.analytics to ts
+		sendData(sendParams);
 	}
 
-	onReconnectError(params: CallErrorParams)
+	/**
+	 * The outcome of a reconnect series, sent once per series. `status` carries the outcome itself,
+	 * so the reason the series started travels in `p3`; otherwise `success` and `not_recovered`
+	 * would not say what they are about. Underscores of the reason become hyphens in `p3`: a value
+	 * of p1-p5 with two of them drops the whole event, and the `msg_` prefix already spends the
+	 * only one allowed. A series that started without a reason leaves the key out altogether, the
+	 * same way the initiation does.
+	 */
+	onReconnectResult(params: ReconnectResultParams)
 	{
-		sendData({
+		const reconnectionReason = params.reconnectionReason?.replaceAll('_', '-').slice(0, 100);
+
+		const sendParams = {
 			tool: getCallTool(),
 			category: AnalyticsCategory.call,
-			event: AnalyticsEvent.reconnect,
+			event: AnalyticsEvent.reconnectResult,
 			type: params.callType,
-			// @ts-expect-error [call-ts] AnalyticsOptions.status is too narrow; wait ui.analytics to ts
-			status: this.safeDecode(`error_${params.errorCode}`),
-			p3: params.errorMessage ? `msg_${params.errorMessage}`.slice(0, 100) : undefined,
-			p4: params.isVpnActive ? AnalyticsVpnStatus.vpnOn : AnalyticsVpnStatus.vpnOff,
+			// Whitespace is collapsed after decoding, the same way #buildErrorStatus does it for the
+			// connect event: a refusal that arrives percent-encoded must not split one status in two.
+			status: this.safeDecode(params.status).replaceAll(/\s+/g, '_'),
+			p2: params.isVpnActive ? AnalyticsVpnStatus.vpnOn : AnalyticsVpnStatus.vpnOff,
+			p4: `attemptCount_${params.attemptCount}`,
 			p5: `callId_${params.callId}`,
-		});
+		};
+
+		if (reconnectionReason)
+		{
+			// @ts-expect-error [call-ts] property not in inferred sendParams type; wait ui.analytics to ts
+			sendParams.p3 = `msg_${reconnectionReason}`;
+		}
+
+		// @ts-expect-error [call-ts] AnalyticsOptions.status is too narrow; wait ui.analytics to ts
+		sendData(sendParams);
 	}
 
 	onInviteUser(params: InviteUserParams)
@@ -544,13 +764,14 @@ export class Analytics
 			type: params.callType,
 			c_section: AnalyticsSection.callWindow,
 			// @ts-expect-error [call-ts] AnalyticsOptions.status is too narrow; wait ui.analytics to ts
-			status: params.errorCode ? this.safeDecode(`error_${params.errorCode}`) : AnalyticsStatus.success,
+			status: params.errorCode ? this.#buildErrorStatus(params.errorCode) : AnalyticsStatus.success,
 			p1: `recordType_${params.recordType}`,
+			p3: params.storageType ? `recordType_${params.storageType}` : undefined,
 			p5: `callId_${params.callId}`,
 		});
 	}
 
-	onRecordPaused(params: RecordWithErrorParams)
+	onRecordPaused(params: RecordStateParams)
 	{
 		sendData({
 			tool: getCallTool(),
@@ -559,12 +780,13 @@ export class Analytics
 			type: params.callType,
 			c_section: AnalyticsSection.callWindow,
 			// @ts-expect-error [call-ts] AnalyticsOptions.status is too narrow; wait ui.analytics to ts
-			status: params.errorCode ? this.safeDecode(`error_${params.errorCode}`) : AnalyticsStatus.success,
+			status: params.errorCode ? this.#buildErrorStatus(params.errorCode) : AnalyticsStatus.success,
+			p3: params.storageType ? `recordType_${params.storageType}` : undefined,
 			p5: `callId_${params.callId}`,
 		});
 	}
 
-	onRecordResumed(params: RecordWithErrorParams)
+	onRecordResumed(params: RecordStateParams)
 	{
 		sendData({
 			tool: getCallTool(),
@@ -573,12 +795,13 @@ export class Analytics
 			type: params.callType,
 			c_section: AnalyticsSection.callWindow,
 			// @ts-expect-error [call-ts] AnalyticsOptions.status is too narrow; wait ui.analytics to ts
-			status: params.errorCode ? this.safeDecode(`error_${params.errorCode}`) : AnalyticsStatus.success,
+			status: params.errorCode ? this.#buildErrorStatus(params.errorCode) : AnalyticsStatus.success,
+			p3: params.storageType ? `recordType_${params.storageType}` : undefined,
 			p5: `callId_${params.callId}`,
 		});
 	}
 
-	onRecordDelete(params: RecordWithErrorParams)
+	onRecordDelete(params: RecordStateParams)
 	{
 		sendData({
 			tool: getCallTool(),
@@ -586,7 +809,8 @@ export class Analytics
 			event: AnalyticsEvent.recordDelete,
 			type: params.callType,
 			// @ts-expect-error [call-ts] AnalyticsOptions.status is too narrow; wait ui.analytics to ts
-			status: params.errorCode ? this.safeDecode(`error_${params.errorCode}`) : AnalyticsStatus.success,
+			status: params.errorCode ? this.#buildErrorStatus(params.errorCode) : AnalyticsStatus.success,
+			p3: params.storageType ? `recordType_${params.storageType}` : undefined,
 			p5: `callId_${params.callId}`,
 		});
 	}
@@ -602,6 +826,7 @@ export class Analytics
 			c_sub_section: params.subSection,
 			c_element: params.element,
 			p1: `recordLength_${params?.recordTime}`,
+			p3: params.storageType ? `recordType_${params.storageType}` : undefined,
 			p5: `callId_${params.callId}`,
 		});
 	}
@@ -637,6 +862,7 @@ export class Analytics
 			event: params.muted ? AnalyticsEvent.micOff : AnalyticsEvent.micOn,
 			type: params.callType,
 			c_section: AnalyticsSection.callWindow,
+			c_element: params.source ?? AnalyticsElement.micButton,
 			p5: `callId_${params.callId}`,
 		});
 	}
@@ -951,12 +1177,12 @@ export class Analytics
 		});
 	}
 
-	onStartCallMessageClick(params: ChatCallClickParams): void
+	onStartCallMessageClick(params: ChatMessageCallClickParams): void
 	{
 		this.#onCallMessageClick(params, AnalyticsElement.startMessage);
 	}
 
-	onFinishCallMessageClick(params: ChatCallClickParams): void
+	onFinishCallMessageClick(params: ChatMessageCallClickParams): void
 	{
 		this.#onCallMessageClick(params, AnalyticsElement.finishMessage);
 	}
@@ -1099,7 +1325,88 @@ export class Analytics
 		});
 	}
 
-	#onCallMessageClick(params: ChatCallClickParams, element: string): void
+	// The background item is missing on this machine: which criterion rejected it and what it saw.
+	// The flag being off and the desktop app are not reported - nothing was measured there.
+	onBackgroundUnavailable(params: BackgroundUnavailableParams)
+	{
+		if (params.reason === GateReason.Flag || params.reason === GateReason.Desktop)
+		{
+			return;
+		}
+
+		sendData({
+			tool: getCallTool(),
+			category: AnalyticsCategory.callBackground,
+			event: params.reason === GateReason.Browser
+				? AnalyticsEvent.backgroundHiddenBrowser
+				: AnalyticsEvent.backgroundHiddenPerformance,
+			type: params.reason,
+			p1: `cores_${params.cores ?? 0}`,
+			p2: `memoryGb_${params.memory ?? 0}`,
+			p3: `avgFrameMs_${Math.round(params.avgFrameMs ?? 0)}`,
+			...buildCallIdParam(params.callId),
+		});
+	}
+
+	onBackgroundEffectChange(params: BackgroundEffectParams)
+	{
+		const effect = BackgroundEffectByMode[params.mode];
+
+		sendData({
+			tool: getCallTool(),
+			category: AnalyticsCategory.callBackground,
+			event: effect ? AnalyticsEvent.backgroundEffectOn : AnalyticsEvent.backgroundEffectOff,
+			type: effect ?? params.mode,
+			...buildCallIdParam(params.callId),
+		});
+	}
+
+	onBackgroundError(params: BackgroundErrorParams)
+	{
+		sendData({
+			tool: getCallTool(),
+			category: AnalyticsCategory.callBackground,
+			event: AnalyticsEvent.backgroundError,
+			type: params.errorType,
+			...buildCallIdParam(params.callId),
+		});
+	}
+
+	onBackgroundPromoShow(params: BackgroundBaseParams = {})
+	{
+		sendData({
+			tool: getCallTool(),
+			category: AnalyticsCategory.callBackground,
+			event: AnalyticsEvent.backgroundPromoShow,
+			c_section: AnalyticsSection.callWindow,
+			...buildCallIdParam(params.callId),
+		});
+	}
+
+	onBackgroundPromoClose(params: BackgroundBaseParams = {})
+	{
+		sendData({
+			tool: getCallTool(),
+			category: AnalyticsCategory.callBackground,
+			event: AnalyticsEvent.backgroundPromoClose,
+			c_section: AnalyticsSection.callWindow,
+			...buildCallIdParam(params.callId),
+		});
+	}
+
+	// the device settings were opened after the promo was shown: the funnel reached the feature
+	onBackgroundPromoSettingsOpen(params: BackgroundBaseParams = {})
+	{
+		sendData({
+			tool: getCallTool(),
+			category: AnalyticsCategory.callBackground,
+			event: AnalyticsEvent.backgroundPromoSettings,
+			c_section: AnalyticsSection.callWindow,
+			...buildCallIdParam(params.callId),
+		});
+	}
+
+	#onCallMessageClick(params: ChatMessageCallClickParams, element: string): void
 	{
 		// @ts-expect-error [call-ts] wait AnalyticsOptions from ui.analytics to ts
 		const resultData: Parameters<typeof sendData>[0] = {

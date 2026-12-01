@@ -1,6 +1,6 @@
 <?php
 $MESS["USER_TYPE_IBSEC_ACTIVE_FILTER"] = "N'afficher que les sections actives";
-$MESS["USER_TYPE_IBSEC_CHECKBOX"] = "Drapeaux";
+$MESS["USER_TYPE_IBSEC_CHECKBOX"] = "Cases à cocher";
 $MESS["USER_TYPE_IBSEC_DEFAULT_VALUE"] = "Valeur par défaut";
 $MESS["USER_TYPE_IBSEC_DESCRIPTION"] = "Lien vers l'article : ";
 $MESS["USER_TYPE_IBSEC_DIALOG"] = "Boîte de dialogue de sélection de section";

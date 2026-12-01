@@ -1,6 +1,23 @@
 <?php
+$MESS['IMMOBILE_SEARCH_CHATS_SECTION'] = 'Чаттар';
+$MESS['IMMOBILE_SEARCH_CHATS_SHOW_MORE'] = 'Толығырақ';
 $MESS["IMMOBILE_SEARCH_EXPERIMENTAL_EMPTY_ITEM"] = "Ештеңе табылған жоқ";
 $MESS["IMMOBILE_SEARCH_EXPERIMENTAL_LOADING_ITEM"] = "Жүктеу...";
 $MESS["IMMOBILE_SEARCH_EXPERIMENTAL_RECENT_SECTION"] = "Жуырдағы іздеу";
 $MESS["IMMOBILE_SEARCH_EXPERIMENTAL_RECENT_USERS_SECTION"] = "Жуырдағы диалогтар";
 $MESS["IMMOBILE_SEARCH_EXPERIMENTAL_SEARCHING_ITEM"] = "Іздеу";
+$MESS['IMMOBILE_SEARCH_MESSAGES_EMPTY_DESCRIPTION'] = '«#QUERY#» сұранысы бойынша чат та, хабарлама да табылмады. Жазылуын тексеріңіз немесе сұранысты өзгертіңіз';
+$MESS['IMMOBILE_SEARCH_MESSAGES_EMPTY_TITLE'] = 'Ештеңе табылған жоқ';
+$MESS['IMMOBILE_SEARCH_MESSAGES_ERROR_DESCRIPTION'] = 'Сұраныс сақталды. Қайталап көріңіз';
+$MESS['IMMOBILE_SEARCH_MESSAGES_ERROR_RETRY'] = 'Қайталау';
+$MESS['IMMOBILE_SEARCH_MESSAGES_ERROR_TITLE'] = 'Іздеу жауап бермейді';
+$MESS['IMMOBILE_SEARCH_MESSAGES_LOADING'] = 'Жүктелуде';
+$MESS['IMMOBILE_SEARCH_MESSAGES_LOAD_MORE'] = 'Тағы да жүктеу';
+$MESS['IMMOBILE_SEARCH_MESSAGES_OPENLINE_WEB_BUTTON'] = 'Браузерде ашу';
+$MESS['IMMOBILE_SEARCH_MESSAGES_OPENLINE_WEB_DESCRIPTION'] = 'Ашық желінің бұл чаты қазірге қолданбада ашылмайды. Іздеу мен нәтижелер орнында қалады';
+$MESS['IMMOBILE_SEARCH_MESSAGES_OPENLINE_WEB_TITLE'] = 'Чат браузерде ашылады';
+$MESS['IMMOBILE_SEARCH_MESSAGES_RESULT_UNAVAILABLE'] = 'Нәтиже енді қолжетімсіз';
+$MESS['IMMOBILE_SEARCH_MESSAGES_SECTION'] = 'Хабарламалар';
+$MESS['IMMOBILE_SEARCH_MESSAGES_SORT_DATE'] = 'Күні бойынша';
+$MESS['IMMOBILE_SEARCH_MESSAGES_SORT_RELEVANCE'] = 'Сәйкестігі бойынша';
+$MESS['IMMOBILE_SEARCH_MESSAGES_SORT_TITLE'] = 'Сұрыптау';

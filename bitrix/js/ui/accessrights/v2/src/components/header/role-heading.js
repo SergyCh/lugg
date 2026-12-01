@@ -31,9 +31,28 @@ export const RoleHeading = {
 			isMaxVisibleUserGroupsReached: 'userGroups/isMaxVisibleUserGroupsReached',
 			isMaxValueSetForAny: 'accessRights/isMaxValueSetForAny',
 			isMinValueSetForAny: 'accessRights/isMinValueSetForAny',
+			isUserGroupManagementDisabled: 'application/isUserGroupManagementDisabled',
 		}),
 		isReadOnly(): boolean {
 			return this.userGroup.isReadOnly === true;
+		},
+		canSetMaxValues(): boolean {
+			return this.isMaxValueSetForAny && !this.isReadOnly;
+		},
+		canSetMinValues(): boolean {
+			return this.isMinValueSetForAny && !this.isReadOnly;
+		},
+		canRename(): boolean {
+			return !this.isReadOnly && !this.isUserGroupManagementDisabled;
+		},
+		canCopy(): boolean {
+			return !this.isUserGroupManagementDisabled;
+		},
+		canRemove(): boolean {
+			return !this.isReadOnly && !this.isUserGroupManagementDisabled;
+		},
+		hasMenuItems(): boolean {
+			return this.canSetMaxValues || this.canSetMinValues || this.canRename || this.canCopy || this.canRemove;
 		},
 		title: {
 			get(): string {
@@ -164,7 +183,7 @@ export const RoleHeading = {
 		onEnableEditClick(): void {
 			this.isPopupShown = false;
 
-			if (this.isReadOnly)
+			if (!this.canRename)
 			{
 				return;
 			}
@@ -172,7 +191,7 @@ export const RoleHeading = {
 			this.isEdit = true;
 		},
 		onCopyRoleClick(): void {
-			if (this.isMaxVisibleUserGroupsReached)
+			if (this.isMaxVisibleUserGroupsReached || !this.canCopy)
 			{
 				return;
 			}
@@ -184,7 +203,7 @@ export const RoleHeading = {
 		onDeleteRoleClick(): void {
 			this.isPopupShown = false;
 
-			if (this.isReadOnly)
+			if (!this.canRemove)
 			{
 				return;
 			}
@@ -196,7 +215,7 @@ export const RoleHeading = {
 		<div ref="container" class='ui-access-rights-v2-role'>
 			<div class="ui-access-rights-v2-role-value-container">
 				<input
-					v-if="isEdit && !isProgress && !isReadOnly"
+					v-if="isEdit && !isProgress && canRename"
 					ref="input"
 					type='text'
 					class='ui-access-rights-v2-role-input'
@@ -206,7 +225,8 @@ export const RoleHeading = {
 				/>
 				<div v-else class='ui-access-rights-v2-role-value' :title="title">{{ title }}</div>
 			</div>
-			<div 
+			<div
+				v-if="hasMenuItems"
 				ref="menu"
 				class="ui-icon-set --more-l ui-access-rights-v2-icon-more"
 				style="position: absolute; right: 11px; top: 5px;"
@@ -214,27 +234,28 @@ export const RoleHeading = {
 			>
 				<RichMenuPopup v-if="isPopupShown" @close="isPopupShown = false" :popup-options="{bindElement: $refs.menu}">
 					<RichMenuItem
-						v-if="isMaxValueSetForAny && !isReadOnly"
+						v-if="canSetMaxValues"
 						:icon="RichMenuItemIcon.check"
 						:title="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_SET_MAX_ACCESS_RIGHTS')"
 						:subtitle="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_SET_MAX_ACCESS_RIGHTS_SUBTITLE')"
 						@click="onSetMaxValuesClick"
 					/>
 					<RichMenuItem
-						v-if="isMinValueSetForAny && !isReadOnly"
+						v-if="canSetMinValues"
 						:icon="RichMenuItemIcon['red-lock']"
 						:title="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_SET_MIN_ACCESS_RIGHTS')"
 						:subtitle="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_SET_MIN_ACCESS_RIGHTS_SUBTITLE')"
 						@click="onSetMinValuesClick"
 					/>
 					<RichMenuItem
-						v-if="!isReadOnly"
+						v-if="canRename"
 						:icon="RichMenuItemIcon.pencil"
 						:title="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_RENAME')"
 						:subtitle="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_RENAME_SUBTITLE')"
 						@click="onEnableEditClick"
 					/>
 					<RichMenuItem
+						v-if="canCopy"
 						:icon="RichMenuItemIcon.copy"
 						:title="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_COPY')"
 						:subtitle="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_COPY_ROLE_SUBTITLE')"
@@ -249,7 +270,7 @@ export const RoleHeading = {
 						@click="onCopyRoleClick"
 					/>
 					<RichMenuItem
-						v-if="!isReadOnly"
+						v-if="canRemove"
 						:icon="RichMenuItemIcon['trash-bin']"
 						:title="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_REMOVE')"
 						:subtitle="$Bitrix.Loc.getMessage('JS_UI_ACCESSRIGHTS_V2_REMOVE_SUBTITLE')"

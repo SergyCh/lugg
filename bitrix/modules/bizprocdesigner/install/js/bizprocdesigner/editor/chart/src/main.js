@@ -1,24 +1,18 @@
 import { BitrixVue } from 'ui.vue3';
 import { Chart } from './app';
 import { ensureChartPinia } from './shared/stores';
+import { TestId } from './shared/utils/test-id';
 
-const TestId = {
-	install(app) {
-		// eslint-disable-next-line no-param-reassign
-		app.config.globalProperties.$testId = (id: string, ...args: Array<string>): string => {
-			if (!id)
-			{
-				throw new Error('bizprocdesiner: not found test id');
-			}
-
-			const preparedArgs = args.reduce((acc, arg) => {
-				return `${acc}-${arg}`;
-			}, '');
-
-			return `${id}${preparedArgs}`;
-		};
-	},
-};
+export { elementId, useProcessDataStore } from './entities/process-data';
+export { makeDialogDraggable } from './shared/utils/dialog-popup';
+export type {
+	Mechanics,
+	ProcessDataElement,
+	ProcessDataProperty,
+	ProcessDataUsage,
+	Purpose,
+	SharedAccess,
+} from './entities/process-data';
 
 export class App
 {

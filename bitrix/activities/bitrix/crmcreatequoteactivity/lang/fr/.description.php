@@ -1,0 +1,5 @@
+<?php
+$MESS["CRM_ACTIVITY_CREATE_QUOTE_DESCRIPTION"] = "Crée un devis.";
+$MESS["CRM_ACTIVITY_CREATE_QUOTE_ERROR_MESSAGE"] = "Texte d'erreur de création du devis";
+$MESS["CRM_ACTIVITY_CREATE_QUOTE_ITEM_ID"] = "ID du devis";
+$MESS["CRM_ACTIVITY_CREATE_QUOTE_NAME"] = "Créer un devis";

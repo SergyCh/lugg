@@ -11,6 +11,9 @@ jn.define('stafftrack/layout/check-in-v3/disabled-geo-view', (require, exports, 
 	const { createTestIdGenerator } = require('utils/test');
 	const { makeLibraryImagePath } = require('asset-manager');
 
+	/**
+	 * @extends {PureComponent}
+	 */
 	class DisabledGeoView extends PureComponent
 	{
 		constructor(props)

@@ -1,4 +1,5 @@
 import { MessageBox, MessageBoxButtons } from 'ui.dialogs.messagebox';
+import { FocusNavigator } from 'ui.a11y';
 import type { VueUploaderAdapter } from 'ui.uploader.vue';
 import type { TextEditor } from 'ui.text-editor';
 
@@ -62,6 +63,7 @@ export const DescriptionField = {
 			enableSaveButton: false,
 			hasFilesChanges: false,
 			files: this.fileService.getFiles(),
+			trigger: null,
 		};
 	},
 	computed: {
@@ -153,10 +155,13 @@ export const DescriptionField = {
 	methods: {
 		expandDescription(): void
 		{
+			this.captureTrigger();
 			this.setSheetShown(true);
 		},
 		openEditMode(): void
 		{
+			this.captureTrigger();
+
 			if (this.editor && this.hasChanges() && !this.isSaving)
 			{
 				this.entityTextEditor.setEditorText(this.taskDescription);
@@ -180,6 +185,40 @@ export const DescriptionField = {
 			await this.handleSave();
 
 			this.setSheetShown(false);
+
+			await this.restoreTriggerFocus();
+		},
+		captureTrigger(): void
+		{
+			const active = document.activeElement;
+			this.trigger = (active && active !== document.body) ? active : null;
+		},
+		async restoreTriggerFocus(): Promise<void>
+		{
+			const trigger = this.trigger;
+			this.trigger = null;
+
+			if (trigger === null)
+			{
+				return;
+			}
+
+			await this.$nextTick();
+
+			if (document.body.contains(trigger))
+			{
+				FocusNavigator.restoreFocus(trigger);
+
+				return;
+			}
+
+			FocusNavigator.restoreFocus(this.getLiveTrigger());
+		},
+		getLiveTrigger(): ?HTMLElement
+		{
+			return this.$refs.field?.querySelector(
+				'.tasks-card-entity-collapsible-edit-button, .tasks-card-change-description-mini-btn',
+			) ?? null;
 		},
 		addCheckListFromSheet(payload: { text: string, anchor?: ?HTMLElement }): void
 		{
@@ -348,6 +387,7 @@ export const DescriptionField = {
 	template: `
 		<div
 			v-if="shouldShowDescriptionField"
+			ref="field"
 			class="tasks-card-description-field"
 			:data-task-id="taskId"
 			:data-task-field-id="'description'"

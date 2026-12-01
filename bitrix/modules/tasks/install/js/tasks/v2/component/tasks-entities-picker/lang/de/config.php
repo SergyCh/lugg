@@ -1,0 +1,4 @@
+<?php
+$MESS['TASKS_V2_ENTITIES_PICKER_LOADED_MORE_PLURAL_0'] = '#COUNT# weiteres Element geladen';
+$MESS['TASKS_V2_ENTITIES_PICKER_LOADED_MORE_PLURAL_1'] = '#COUNT# weitere Elemente geladen';
+$MESS['TASKS_V2_ENTITIES_PICKER_LOADED_MORE_PLURAL_2'] = '#COUNT# weitere Elemente geladen';

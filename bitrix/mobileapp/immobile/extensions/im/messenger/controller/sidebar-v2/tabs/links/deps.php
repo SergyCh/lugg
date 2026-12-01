@@ -1,9 +1,9 @@
 <?php
 
 return [
-    'extensions' => [
+	'extensions' => [
 		'im:messenger/controller/sidebar-v2/loc',
-        'im:messenger/controller/sidebar-v2/tabs/base',
+		'im:messenger/controller/sidebar-v2/tabs/base',
 		'im:messenger/controller/sidebar-v2/services/links-service',
 		'im:messenger/controller/sidebar-v2/ui/layout/list-item',
 		'im:messenger/controller/sidebar-v2/loc',
@@ -15,8 +15,8 @@ return [
 		'tokens',
 		'utils/url',
 		'in-app-url',
-    ],
-    'bundle' => [
+	],
+	'bundle' => [
 		'./src/content',
 	],
 ];

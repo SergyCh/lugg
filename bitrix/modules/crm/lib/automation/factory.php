@@ -175,13 +175,7 @@ class Factory
 
 	public static function canUseBizprocDesigner()
 	{
-		if (Loader::includeModule('bitrix24'))
-		{
-			$feature = 'crm_automation_designer';
-			return Feature::isFeatureEnabled($feature);
-		}
-
-		return true;
+		return DesignerAvailability::getInstance()->isAvailable();
 	}
 
 	public static function isBizprocDesignerSupported(int $entityTypeId): bool
@@ -276,7 +270,7 @@ class Factory
 		return $context;
 	}
 
-	public static function runOnStatusChanged($entityTypeId, $entityId)
+	public static function runOnStatusChanged($entityTypeId, $entityId, ?int $userId = null)
 	{
 		$result = new Result();
 
@@ -289,7 +283,9 @@ class Factory
 		static::doAutocompleteActivities($entityTypeId, $entityId);
 
 		$automationTarget = static::getTarget($entityTypeId, $entityId);
-		$automationTarget->getRuntime()->onDocumentStatusChanged();
+		// Pass the user who initiated the status change so a stage robot writes
+		// history under them, not the responsible user/System.
+		$automationTarget->getRuntime()->onDocumentStatusChanged($userId);
 
 		if ($conversionResult = self::shiftConversionResult($entityTypeId, $entityId))
 		{
@@ -450,8 +446,10 @@ class Factory
 					Trigger\GuestReturnTrigger::className(),
 					Trigger\OpenLineTrigger::className(),
 					Trigger\OpenLineMessageTrigger::className(),
+					Trigger\OpenLineOutgoingMessageTrigger::className(),
 					Trigger\OpenLineAnswerControlTrigger::className(),
 					Trigger\OpenLineAnswerTrigger::className(),
+					Trigger\OpenLineCloseTrigger::className(),
 					Trigger\ResourceBookingTrigger::className(),
 					Trigger\DocumentCreateTrigger::className(),
 					Trigger\DocumentViewTrigger::className(),

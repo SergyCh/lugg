@@ -46,6 +46,16 @@ const e45 = '/bitrix/js/ui/reaction/item/animations/emoji_45.json';
 const e46 = '/bitrix/js/ui/reaction/item/animations/emoji_46.json';
 const e47 = '/bitrix/js/ui/reaction/item/animations/emoji_47.json';
 const e48 = '/bitrix/js/ui/reaction/item/animations/emoji_48.json';
+const e49 = '/bitrix/js/ui/reaction/item/animations/saluting-face.json';
+const e50 = '/bitrix/js/ui/reaction/item/animations/sunny.json';
+const e54 = '/bitrix/js/ui/reaction/item/animations/new-moon-face.json';
+const e55 = '/bitrix/js/ui/reaction/item/animations/broken-heart.json';
+const e56 = '/bitrix/js/ui/reaction/item/animations/nail-polish.json';
+const e57 = '/bitrix/js/ui/reaction/item/animations/melting-face.json';
+const e58 = '/bitrix/js/ui/reaction/item/animations/plus-one.json';
+const e59 = '/bitrix/js/ui/reaction/item/animations/smiling-face-with-tear.json';
+const e60 = '/bitrix/js/ui/reaction/item/animations/wilted-flower.json';
+const e61 = '/bitrix/js/ui/reaction/item/animations/smiling-face-with-halo.json';
 
 import { ReactionName } from './reaction-name';
 
@@ -98,4 +108,14 @@ export const LottieAnimation = {
 	[ReactionName.sleepingSymbol]: e46,
 	[ReactionName.hundredPoints]: e47,
 	[ReactionName.handshake]: e48,
+	[ReactionName.saluteFace]: e49,
+	[ReactionName.sunny]: e50,
+	[ReactionName.newMoonFace]: e54,
+	[ReactionName.brokenHeart]: e55,
+	[ReactionName.nailPolish]: e56,
+	[ReactionName.meltingFace]: e57,
+	[ReactionName.plusOne]: e58,
+	[ReactionName.smilingFaceWithTear]: e59,
+	[ReactionName.wiltedFlower]: e60,
+	[ReactionName.smilingFaceWithHalo]: e61,
 };

@@ -94,6 +94,31 @@ final class Configuration
 		Option::set(Driver::INTERNAL_MODULE_ID, 'disk_onlyoffice_temp_secret', null);
 	}
 
+	/**
+	 * Wipes the temporary secret only if it is still the given one: another registration running at the same
+	 * time may have stored its own, and it must survive. The value is read past the option cache, from the master.
+	 */
+	public function resetTempSecretForDomainVerificationIfSame(string $secret): void
+	{
+		$pool = Main\Application::getInstance()->getConnectionPool();
+		$pool->useMasterOnly(true);
+		try
+		{
+			$row = Main\Application::getConnection()->query((new Main\DB\SqlExpression(
+				'SELECT VALUE FROM b_option WHERE MODULE_ID = ?s AND NAME = ?s',
+				Driver::INTERNAL_MODULE_ID, 'disk_onlyoffice_temp_secret',
+			))->compile())->fetch();
+		}
+		finally
+		{
+			$pool->useMasterOnly(false);
+		}
+		if ($row !== false && hash_equals($secret, (string)$row['VALUE']))
+		{
+			$this->resetTempSecretForDomainVerification();
+		}
+	}
+
 	public function storeTempSecretForDomainVerification(string $value): void
 	{
 		Option::set(Driver::INTERNAL_MODULE_ID, 'disk_onlyoffice_temp_secret', $value);
@@ -132,6 +157,22 @@ final class Configuration
 	 * @return null|array{clientId: string, secretKey: string, serverHost: string}
 	 */
 	public function getCloudRegistrationData(): ?array
+	{
+		if (
+			(new \Bitrix\Disk\Document\Vibeoffice\Configuration())->getManagedState() !== null
+			&& \Bitrix\Disk\Configuration::isCustomServerSaved()
+		)
+		{
+			return null;
+		}
+
+		return $this->getStoredCloudRegistrationData();
+	}
+
+	/**
+	 * @return null|array{clientId: string, secretKey: string, serverHost: string}
+	 */
+	public function getStoredCloudRegistrationData(): ?array
 	{
 		$data = array_filter([
 			'clientId' => Option::get(Driver::INTERNAL_MODULE_ID, 'disk_onlyoffice_b24_clientId'),

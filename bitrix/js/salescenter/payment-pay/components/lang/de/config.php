@@ -10,3 +10,5 @@ $MESS["PAYMENT_PAY_PAYMENT_SYSTEM_COMPONENTS_8"] = "Leider gab es einen Fehler."
 $MESS["PAYMENT_PAY_PAYMENT_SYSTEM_COMPONENTS_9"] = "Wählen Sie eine andere Zahlungsoption aus oder kontaktieren Sie unsere Vertriebler.";
 $MESS["PAYMENT_PAY_PAYMENT_SYSTEM_COMPONENTS_10"] = "Information";
 $MESS["PAYMENT_PAY_PAYMENT_SYSTEM_COMPONENTS_11"] = "Betrag: #SUM#";
+$MESS['PAYMENT_PAY_PAYMENT_SYSTEM_COMPONENTS_INFO_BUTTON_NAME'] = 'Information über die Zahlungsmethode #PAY_SYSTEM#';
+$MESS['PAYMENT_PAY_PAYMENT_SYSTEM_COMPONENTS_PAY_BUTTON_NAME'] = 'Mit #PAY_SYSTEM# bezahlen';

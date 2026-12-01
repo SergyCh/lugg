@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["MAIN_UL_ADMIN_NOTES"] = "Uwagi administratora";
 $MESS["MAIN_UL_DATE_REGISTER"] = "Zarejestrowane na";
 $MESS["MAIN_UL_DONT_KNOW"] = "(nieznane)";
@@ -7,7 +7,7 @@ $MESS["MAIN_UL_EXTRANET_USER"] = "Zewnętrzny użytkownik";
 $MESS["MAIN_UL_LAST_LOGIN"] = "Ostatnie logowanie";
 $MESS["MAIN_UL_LAST_NAME"] = "Nazwisko";
 $MESS["MAIN_UL_LOGIN"] = "Login";
-$MESS["MAIN_UL_MANAGERS"] = "Podległe";
+$MESS["MAIN_UL_MANAGERS"] = "Przełożony";
 $MESS["MAIN_UL_NAME"] = "Imię";
 $MESS["MAIN_UL_NAME_TEMPLATE_DEFAULT"] = "#NAME# #LAST_NAME#";
 $MESS["MAIN_UL_NO_ID"] = "Brak identyfikatora użytkownika.";
@@ -58,4 +58,3 @@ $MESS["MAIN_UL_WORK_STATE"] = "Województwo";
 $MESS["MAIN_UL_WORK_STREET"] = "Ulica";
 $MESS["MAIN_UL_WORK_WWW"] = "Strona firmowa";
 $MESS["MAIN_UL_WORK_ZIP"] = "Kod pocztowy firmy";
-?>

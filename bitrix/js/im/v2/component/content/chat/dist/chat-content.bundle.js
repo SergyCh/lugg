@@ -3,7 +3,7 @@ this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
-(function (exports, main_core_events, im_v2_const, ui_notification, im_public, im_v2_lib_analytics, im_v2_lib_channel, im_v2_lib_feature, im_v2_lib_layout, im_v2_lib_logger, im_v2_lib_promo, im_v2_lib_utils, im_v2_provider_service_chat, im_v2_component_content_elements, im_v2_component_textarea, main_core, ui_iconSet_api_core, ui_system_chip_vue, aiassistant_mcpSelector, im_v2_lib_rest, im_v2_component_dialog_chat, im_v2_provider_service_comments, ui_vue3_components_button, ui_iconSet_api_vue, ui_iconSet_outline, im_v2_lib_permission, im_v2_lib_notifier, im_v2_component_elements_pulseAnimation, im_v2_component_entitySelector, main_popup, ui_dialogs_tooltip, im_v2_component_elements_loader, im_v2_component_elements_chatTitle, im_v2_component_animation, im_v2_lib_counter, im_v2_component_elements_avatar, im_v2_lib_copilot, im_v2_component_elements_popup, ui_vue3_directives_hint, ui_system_menu, ai_rolesDialog, im_v2_lib_menu, main_sidepanel, tasks_v2_lib_resultMessageMenu, im_v2_lib_localStorage, im_v2_lib_taskResultButton, tasks_v2_application_taskCard, im_v2_lib_invite, im_v2_component_elements_button, im_v2_lib_createChat, im_v2_lib_theme, im_v2_lib_collab, im_v2_lib_draft, im_v2_provider_service_sending, im_v2_provider_service_copilot, im_v2_application_core, ui_vue3_components_switcher, im_v2_component_elements_toggle, im_v2_component_messageList, im_v2_lib_messageComponent) {
+(function (exports, main_core, main_core_events, im_v2_const, ui_notification, im_public, im_v2_lib_analytics, im_v2_lib_channel, im_v2_lib_feature, im_v2_lib_folder, im_v2_lib_layout, im_v2_lib_logger, im_v2_lib_promo, im_v2_lib_utils, im_v2_provider_service_chat, im_v2_provider_service_message, im_v2_component_content_elements, im_v2_component_textarea, ui_iconSet_api_core, ui_system_chip_vue, aiassistant_mcpSelector, im_v2_lib_rest, im_v2_component_dialog_chat, im_v2_provider_service_comments, ui_vue3_components_button, ui_iconSet_api_vue, ui_iconSet_outline, im_v2_lib_permission, im_v2_lib_notifier, im_v2_component_elements_pulseAnimation, im_v2_component_entitySelector, main_popup, ui_dialogs_tooltip, im_v2_component_elements_loader, im_v2_component_elements_chatTitle, im_v2_component_animation, im_v2_lib_counter, im_v2_component_elements_avatar, im_v2_lib_copilot, im_v2_component_elements_popup, ui_vue3_directives_hint, im_v2_application_core, ui_system_menu, ai_rolesDialog, im_v2_lib_menu, ui_a11y, im_v2_provider_service_copilot, im_v2_provider_service_sending, main_sidepanel, tasks_v2_lib_resultMessageMenu, im_v2_lib_localStorage, im_v2_lib_taskResultButton, tasks_v2_application_taskCard, im_v2_lib_a11y, main_loader, im_v2_lib_invite, im_v2_component_elements_button, im_v2_lib_createChat, im_v2_lib_theme, im_v2_lib_collab, im_v2_lib_draft, ui_vue3_components_switcher, im_v2_component_elements_toggle, im_v2_component_messageList, im_v2_lib_messageComponent) {
 	'use strict';
 
 	class McpHintService {
@@ -183,6 +183,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			withSidebar: {
 				type: Boolean,
 				default: true
+			},
+			// pass-through only: this content serves both the messenger and the embeddable widget
+			withKeyboardNavigation: {
+				type: Boolean,
+				default: false
 			}
 		},
 		methods: {
@@ -195,7 +200,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			<template #header v-if="$slots['header']">
 				<slot name="header"></slot>
 			</template>
-			<template #textarea="{ onTextareaMount }">
+			<template #textarea>
 				<ChatTextarea
 					:dialogId="dialogId"
 					:key="dialogId"
@@ -204,7 +209,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					:withEdit="false"
 					:withUploadMenu="false"
 					:withSmileSelector="false"
-					@mounted="onTextareaMount"
+					:withKeyboardNavigation="withKeyboardNavigation"
 				>
 					<template #bottom-panel-buttons>
 						<McpIntegration />
@@ -232,14 +237,29 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				return {
 					icon: im_v2_component_dialog_chat.FloatButtonIcon.comment,
 					color: im_v2_component_dialog_chat.FloatButtonColor.success,
-					counter: this.counter
+					counter: this.counter,
+					// In these sections the button is the only way into the comments of the channel, so it has
+					// to be a real one: the name is what the phrase of the surface it opens already says.
+					ariaLabel: this.loc('IM_CONTENT_COMMENTS_HEADER_TITLE')
 				};
 			}
 		},
+		methods: {
+			loc(phraseCode) {
+				return this.$Bitrix.Loc.getMessage(phraseCode);
+			}
+		},
+		// The anchor falls through onto the button FloatButton renders: the consumers with no name of their
+		// own keep the plain node, so the one here is what an end-to-end test of the entry clicks.
 		template: `
-		<FloatButton v-bind="floatButtonProps" />
+		<FloatButton v-bind="floatButtonProps" data-testid="im-channel-comments-button" />
 	`
 	};
+
+	// The sections where the button is the only way into the comments of a channel. Deliberately not
+	// LayoutManager.isChatLayout(): that set also holds the channels section, where comments open as a
+	// nested list and a floating button would be a second way into the same place.
+	const SECTIONS_WITHOUT_NESTED_COMMENTS = new Set([im_v2_const.Layout.chat, im_v2_const.Layout.folderAll, im_v2_const.Layout.folder, im_v2_const.Layout.taskComments, im_v2_const.Layout.collab]);
 
 	// @vue/component
 	const ChannelDialog = {
@@ -269,8 +289,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			isGuest() {
 				return this.dialog.role === im_v2_const.UserRole.guest;
 			},
-			isChatLayout() {
-				return this.layout.name === im_v2_const.Layout.chat;
+			isInSectionWithoutNestedComments() {
+				return SECTIONS_WITHOUT_NESTED_COMMENTS.has(this.layout.name);
 			},
 			commentIdsWithCounter() {
 				return this.$store.getters['counters/getChildrenIdsWithCounter'](this.dialog.chatId);
@@ -279,7 +299,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				return this.$store.getters['counters/getChildrenTotalCounter'](this.dialog.chatId);
 			},
 			showCommentsButton() {
-				return this.isChatLayout && this.totalChannelCommentsCounter > 0;
+				return this.isInSectionWithoutNestedComments && this.totalChannelCommentsCounter > 0;
 			}
 		},
 		beforeUnmount() {
@@ -689,6 +709,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			:dialogId="dialogId"
 			:placeholder="this.loc('IM_CONTENT_CHANNEL_TEXTAREA_PLACEHOLDER')"
 			:withMarket="false"
+			:withKeyboardNavigation="true"
+			:withScheduledMessages="true"
 			class="bx-im-channel-send-panel__container"
 		/>
 	`
@@ -709,15 +731,15 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		template: `
-		<BaseChatContent :dialogId="dialogId" withOverlayBlockedPanel>
+		<BaseChatContent :dialogId="dialogId">
 			<template #dialog>
 				<ChannelDialog :dialogId="dialogId" :key="dialogId" />
 			</template>
 			<template #blocked-panel>
 				<ChannelSubscribeBar :dialogId="dialogId" :key="dialogId" />
 			</template>
-			<template #textarea="{ onTextareaMount }">
-				<ChannelTextarea :dialogId="dialogId" :key="dialogId" @mounted="onTextareaMount" />
+			<template #textarea>
+				<ChannelTextarea :dialogId="dialogId" :key="dialogId" />
 			</template>
 		</BaseChatContent>
 	`
@@ -771,7 +793,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		name: 'AddToChatButton',
 		components: {
 			AddToCollab: im_v2_component_entitySelector.AddToCollab,
-			BIcon: ui_iconSet_api_vue.BIcon
+			BIcon: ui_iconSet_api_vue.BIcon,
+			HeaderAction: im_v2_component_content_elements.HeaderAction
 		},
 		props: {
 			dialogId: {
@@ -788,6 +811,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		computed: {
 			Outline: () => ui_iconSet_api_vue.Outline,
 			ICON_SIZE: () => ICON_SIZE$1,
+			HeaderActionShape: () => im_v2_component_content_elements.HeaderActionShape,
+			HeaderControlKey: () => im_v2_component_content_elements.HeaderControlKey,
 			dialog() {
 				return this.$store.getters['chats/get'](this.dialogId, true);
 			},
@@ -823,7 +848,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			showMembersNotInvitedPromo(promoId, promoParams) {
 				const tooltip = new ui_dialogs_tooltip.Tooltip({
-					bindElement: this.$refs['add-members'],
+					bindElement: this.getPopupBindElement(),
 					content: this.renderTooltipContent(promoId),
 					minWidth: 410,
 					popupOptions: {
@@ -845,24 +870,35 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				});
 				return tooltipContent.render();
 			},
+			// The popup and the promo tooltip bind to the native control, and the ref of a component gives
+			// its instance.
+			getPopupBindElement() {
+				return this.$refs['add-members']?.$el ?? {};
+			},
 			loc(phraseCode) {
 				return this.$Bitrix.Loc.getMessage(phraseCode);
 			}
 		},
+		// The surface behind the action is the selector dialog of the entity selector, not a disclosure of
+		// this button, so it announces the type it opens and reports no expanded state of its own.
+		// language=Vue
 		template: `
-		<div
+		<HeaderAction
+			:controlKey="HeaderControlKey.addToChat"
+			aria-haspopup="dialog"
+			:shape="HeaderActionShape.circle"
 			:title="loc('IM_CONTENT_CHAT_HEADER_OPEN_INVITE_POPUP_TITLE')"
 			:class="iconClasses"
 			class="bx-im-collab-header__add-people-icon"
 			data-testid="im-collab-header-add-btn"
-			@click="openAddToChatPopup"
 			ref="add-members"
+			@click="openAddToChatPopup"
 		>
 			<BIcon :name="Outline.ADD_PERSON" :size="ICON_SIZE" />
-		</div>
+		</HeaderAction>
 		<AddToCollab
 			v-if="showAddToChatPopup"
-			:bindElement="$refs['add-members'] ?? {}"
+			:bindElement="getPopupBindElement()"
 			:dialogId="dialogId"
 			:popupConfig="{ offsetTop: 25, offsetLeft: -300 }"
 			@close="closeAddToChatPopup"
@@ -875,10 +911,16 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		name: 'CollabTitle',
 		components: {
 			ChatTitle: im_v2_component_elements_chatTitle.ChatTitle,
+			HeaderAction: im_v2_component_content_elements.HeaderAction,
 			LineLoader: im_v2_component_elements_loader.LineLoader,
 			FadeAnimation: im_v2_component_animation.FadeAnimation
 		},
-		inject: ['currentSidebarPanel'],
+		inject: {
+			currentSidebarPanel: 'currentSidebarPanel',
+			sidebarAreaId: {
+				default: ''
+			}
+		},
 		props: {
 			dialogId: {
 				type: String,
@@ -886,6 +928,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		computed: {
+			HeaderActionShape: () => im_v2_component_content_elements.HeaderActionShape,
+			HeaderControlKey: () => im_v2_component_content_elements.HeaderControlKey,
 			isAirDesignEnabled() {
 				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAirDesignEnabled);
 			},
@@ -898,6 +942,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			guestCounter() {
 				return this.collabInfo.guestCount;
 			},
+			isMembersPanelActive() {
+				return this.currentSidebarPanel === im_v2_const.SidebarDetailBlock.members;
+			},
 			userCounterText() {
 				return main_core.Loc.getMessagePlural('IM_CONTENT_CHAT_HEADER_USER_COUNT', this.dialog.userCounter, {
 					'#COUNT#': this.dialog.userCounter
@@ -907,11 +954,19 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				return main_core.Loc.getMessagePlural('IM_CONTENT_COLLAB_HEADER_GUEST_COUNT', this.guestCounter, {
 					'#COUNT#': this.guestCounter
 				});
+			},
+			// SC 2.5.3: the visible text of the row opens the name of the button, and the purpose of the
+			// panel it opens closes it - otherwise the count reaches nobody but the sighted user.
+			membersLabel() {
+				return `${this.visibleCounterText}, ${this.loc('IM_CONTENT_CHAT_HEADER_MEMBERS_ARIA')}`;
+			},
+			visibleCounterText() {
+				return this.guestCounter > 0 ? `${this.userCounterText} ${this.guestCounterText}` : this.userCounterText;
 			}
 		},
 		methods: {
 			onMembersClick() {
-				if (this.currentSidebarPanel === im_v2_const.SidebarDetailBlock.members) {
+				if (this.isMembersPanelActive) {
 					this.getEmitter().emit(im_v2_const.EventType.sidebar.close, {
 						panel: im_v2_const.SidebarDetailBlock.members
 					});
@@ -929,6 +984,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				return this.$Bitrix.Loc.getMessage(phraseCode);
 			}
 		},
+		// The counter opens the members panel, which holds the guests of the collab as well, so the whole
+		// row is one control named after that panel. The guest count belongs to its text and stays part of
+		// the decorative content. The row truncates itself, so the ring is drawn inside to stay whole.
+		// language=Vue
 		template: `
 		<div class="bx-im-collab-header-title__container" :class="{'--air': isAirDesignEnabled}">
 			<div class="bx-im-collab-header-title__title-container --ellipsis">
@@ -937,17 +996,27 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			<LineLoader v-if="!dialog.inited" :width="50" :height="16" />
 			<FadeAnimation :duration="100">
 				<div v-if="dialog.inited" class="bx-im-collab-header-title__subtitle_container">
-					<div @click="onMembersClick" class="bx-im-collab-header-title__subtitle_content --ellipsis">
+					<HeaderAction
+						:controlKey="HeaderControlKey.members"
+						:label="membersLabel"
+						:expanded="isMembersPanelActive"
+						:controls="sidebarAreaId"
+						:shape="HeaderActionShape.text"
+						:truncate="true"
+						:title="loc('IM_CONTENT_CHAT_HEADER_OPEN_MEMBERS')"
+						class="bx-im-collab-header-title__subtitle_content"
+						data-testid="im-collab-header-user-counter"
+						@click="onMembersClick"
+					>
+						<span class="bx-im-collab-header-title__user-counter">{{ userCounterText }}</span>
 						<span
-							:title="loc('IM_CONTENT_CHAT_HEADER_OPEN_MEMBERS')"
-							class="bx-im-collab-header-title__user-counter"
+							v-if="guestCounter > 0"
+							class="bx-im-collab-header-title__guest-counter"
+							data-testid="im-collab-header-guest-counter"
 						>
-							{{ userCounterText }}
-						</span>
-						<span v-if="guestCounter > 0" class="bx-im-collab-header-title__guest-counter">
 							{{ guestCounterText }}
 						</span>
-					</div>
+					</HeaderAction>
 				</div>
 			</FadeAnimation>
 		</div>
@@ -1334,7 +1403,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	`
 	};
 
-	const POPUP_ID = 'im-add-to-chat-hint-popup';
+	const POPUP_ID$1 = 'im-add-to-chat-hint-popup';
 
 	// @vue/component
 	const AddToChatHint = {
@@ -1350,7 +1419,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		emits: ['close', 'hide'],
 		computed: {
-			POPUP_ID: () => POPUP_ID,
+			POPUP_ID: () => POPUP_ID$1,
 			config() {
 				return {
 					darkMode: true,
@@ -1407,7 +1476,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		components: {
 			AddToChat: im_v2_component_entitySelector.AddToChat,
 			AddToChatHint,
-			BIcon: ui_iconSet_api_vue.BIcon
+			BIcon: ui_iconSet_api_vue.BIcon,
+			HeaderAction: im_v2_component_content_elements.HeaderAction
 		},
 		props: {
 			dialogId: {
@@ -1424,7 +1494,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		computed: {
 			Outline: () => ui_iconSet_api_vue.Outline,
-			ICON_SIZE: () => ICON_SIZE
+			ICON_SIZE: () => ICON_SIZE,
+			HeaderActionShape: () => im_v2_component_content_elements.HeaderActionShape,
+			HeaderControlKey: () => im_v2_component_content_elements.HeaderControlKey
 		},
 		mounted() {
 			const needCopilotInRecentTabHint = im_v2_lib_promo.PromoManager.getInstance().needToShow(im_v2_const.PromoId.copilotInRecentTab);
@@ -1449,32 +1521,42 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				void im_v2_lib_promo.PromoManager.getInstance().markAsWatched(im_v2_const.PromoId.addUsersToCopilotChat);
 				this.closeHint();
 			},
+			// The popup and the hint bind to the native control, and the ref of a component gives its instance.
+			getPopupBindElement() {
+				return this.$refs['add-members']?.$el ?? {};
+			},
 			loc(phraseCode) {
 				return this.$Bitrix.Loc.getMessage(phraseCode);
 			}
 		},
+		// The surface behind the action is the selector dialog of the entity selector, not a disclosure of
+		// this button, so it announces the type it opens and reports no expanded state of its own.
+		// language=Vue
 		template: `
-		<div
+		<HeaderAction
+			:controlKey="HeaderControlKey.addToChat"
+			aria-haspopup="dialog"
+			:shape="HeaderActionShape.circle"
 			:title="loc('IM_CONTENT_CHAT_HEADER_OPEN_INVITE_POPUP_TITLE')"
 			:class="{'--active': showAddToChatPopup}"
 			class="bx-im-chat-header__icon --ds-icon"
 			data-testid="im-copilot-header-add-btn"
-			@click="openAddToChatPopup"
 			ref="add-members"
+			@click="openAddToChatPopup"
 		>
 			<BIcon :name="Outline.ADD_PERSON" :size="ICON_SIZE" />
-			<slot name="invite-hint" :inviteButtonRef="$refs['add-members']"></slot>
-		</div>
+			<slot name="invite-hint" :inviteButtonRef="getPopupBindElement()"></slot>
+		</HeaderAction>
 		<AddToChat
 			v-if="showAddToChatPopup"
-			:bindElement="$refs['add-members'] ?? {}"
+			:bindElement="getPopupBindElement()"
 			:dialogId="dialogId"
 			:popupConfig="{ offsetTop: 15, offsetLeft: -300 }"
 			@close="closeAddToChatPopup"
 		/>
 		<AddToChatHint
 			v-if="showAddToChatHint"
-			:bindElement="$refs['add-members'] ?? {}"
+			:bindElement="getPopupBindElement()"
 			@close="closeHint"
 			@hide="onHintHide"
 		/>
@@ -1488,9 +1570,15 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			ChatHeader: im_v2_component_content_elements.ChatHeader,
 			EditableChatTitle: im_v2_component_elements_chatTitle.EditableChatTitle,
 			ChatAvatar: im_v2_component_elements_avatar.ChatAvatar,
-			AddToChatButton
+			AddToChatButton,
+			HeaderAction: im_v2_component_content_elements.HeaderAction
 		},
-		inject: ['currentSidebarPanel'],
+		inject: {
+			currentSidebarPanel: 'currentSidebarPanel',
+			sidebarAreaId: {
+				default: ''
+			}
+		},
 		props: {
 			dialogId: {
 				type: String,
@@ -1504,6 +1592,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		computed: {
 			AvatarSize: () => im_v2_component_elements_avatar.AvatarSize,
+			HeaderActionShape: () => im_v2_component_content_elements.HeaderActionShape,
+			HeaderControlKey: () => im_v2_component_content_elements.HeaderControlKey,
 			dialog() {
 				return this.$store.getters['chats/get'](this.dialogId, true);
 			},
@@ -1513,10 +1603,19 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			isGroupCopilotChat() {
 				return new im_v2_lib_copilot.CopilotManager().isGroupCopilotChat(this.dialogId);
 			},
-			copilotRole() {
+			isMembersPanelActive() {
+				return this.currentSidebarPanel === im_v2_const.SidebarDetailBlock.members;
+			},
+			subtitleText() {
 				const role = this.$store.getters['copilot/chats/getRole'](this.dialogId);
 				if (!role) {
 					return '';
+				}
+				if (new im_v2_lib_copilot.CopilotManager().isCopilotUniversalRole(this.dialogId) && im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isBitrixGptV2Available)) {
+					const agentName = this.$store.getters['copilot/getAgentName'];
+					if (agentName) {
+						return agentName;
+					}
 				}
 				return role.name;
 			},
@@ -1524,6 +1623,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				return main_core.Loc.getMessagePlural('IM_CONTENT_COPILOT_HEADER_USER_COUNT', this.dialog.userCounter, {
 					'#COUNT#': this.dialog.userCounter
 				});
+			},
+			// SC 2.5.3: the visible text of the counter opens the name of the button, and the purpose of the
+			// panel it opens closes it - otherwise the count reaches nobody but the sighted user.
+			membersLabel() {
+				return `${this.formattedUserCounter}, ${this.loc('IM_CONTENT_CHAT_HEADER_MEMBERS_ARIA')}`;
 			}
 		},
 		methods: {
@@ -1534,7 +1638,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				if (!this.isInited) {
 					return;
 				}
-				if (this.currentSidebarPanel === im_v2_const.SidebarDetailBlock.members) {
+				if (this.isMembersPanelActive) {
 					this.getEmitter().emit(im_v2_const.EventType.sidebar.close, {
 						panel: im_v2_const.SidebarDetailBlock.members
 					});
@@ -1561,6 +1665,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				return this.$Bitrix.Loc.getMessage(phraseCode, replacements);
 			}
 		},
+		// The picture and, in a one-to-one chat, the role are informational: neither carries an action, so
+		// neither becomes a stop. The counter is the members panel it opens, named after that panel.
+		// language=Vue
 		template: `
 		<ChatHeader
 			:dialogId="dialogId"
@@ -1579,16 +1686,23 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				</div>
 				<div class="bx-im-copilot-header__info">
 					<EditableChatTitle :dialogId="dialogId" @newTitleSubmit="onNewTitleSubmit" />
-					<div
+					<HeaderAction
 						v-if="isGroupCopilotChat"
+						:controlKey="HeaderControlKey.members"
+						:label="membersLabel"
+						:expanded="isMembersPanelActive"
+						:controls="sidebarAreaId"
+						:shape="HeaderActionShape.text"
+						:truncate="true"
 						:title="loc('IM_CONTENT_COPILOT_HEADER_OPEN_MEMBERS_TITLE')"
-						@click="onMembersClick"
 						class="bx-im-copilot-header__subtitle --click"
+						data-testid="im-copilot-header-user-counter"
+						@click="onMembersClick"
 					>
 						{{ formattedUserCounter }}
-					</div>
+					</HeaderAction>
 					<div v-else class="bx-im-copilot-header__subtitle">
-						{{ copilotRole }}
+						{{ subtitleText }}
 					</div>
 				</div>
 			</template>
@@ -1640,7 +1754,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				return ui_system_chip_vue.ChipDesign.Outline;
 			},
 			hint() {
-				if (this.isReasoningAvailableInModel) {
+				if (this.isTempChat || this.isReasoningAvailableInModel) {
 					return null;
 				}
 				return {
@@ -1685,7 +1799,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 
 	class ModeMenu extends im_v2_lib_menu.BaseMenu {
 		#rolesDialog = null;
-		#hintPopup = null;
+		#researchContext = null;
 		constructor() {
 			super();
 			this.id = 'im-copilot-mode-menu';
@@ -1705,27 +1819,38 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			};
 		}
 		getMenuItems() {
-			return [this.getReasoningItem(), this.getRoleItem()];
+			return [this.getResearchItem(), this.getRoleItem()];
 		}
-		getReasoningItem() {
-			const modelCode = this.store.getters['copilot/chats/getAIModel'](this.context.dialogId)?.code;
-			const isAvailableInModel = this.store.getters['copilot/isReasoningAvailableInModel'](modelCode);
-			const isReasoningEnabled = this.store.getters['copilot/chats/isReasoningEnabled'](this.context.dialogId);
+		getResearchItem() {
+			if (!im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isBitrixGptResearchAvailable)) {
+				return null;
+			}
+			const context = this.context;
+			const {
+				dialogId
+			} = context;
+			this.#researchContext = context;
+			const isTempChat = this.store.getters['copilot/chats/isTempChat'](dialogId);
+			const isResearchEnabled = this.store.getters['copilot/chats/isResearchEnabled'](dialogId);
 			return {
-				title: main_core.Loc.getMessage('IM_CONTENT_COPILOT_MODE_MENU_REASONING'),
-				icon: isReasoningEnabled ? ui_iconSet_api_core.Outline.CIRCLE_CHECK : ui_iconSet_api_core.Outline.AI_STARS,
-				design: this.#getReasoningDesign(isAvailableInModel, isReasoningEnabled),
+				title: main_core.Loc.getMessage('IM_CONTENT_COPILOT_MODE_MENU_RESEARCH'),
+				icon: isResearchEnabled ? ui_iconSet_api_core.Outline.CIRCLE_CHECK : ui_iconSet_api_core.Outline.AI_STARS,
+				design: this.#getResearchDesign(!isTempChat, isResearchEnabled),
 				onClick: () => {
-					if (!isAvailableInModel) {
-						this.#showHint(main_core.Loc.getMessage('IM_CONTENT_COPILOT_TEXTAREA_REASONING_BUTTON_HINT_NOT_AVAILABLE'));
+					if (this.#researchContext !== context || this.context !== context || this.context.dialogId !== dialogId) {
 						return;
 					}
-					this.store.dispatch('copilot/chats/toggleReasoning', this.context.dialogId);
-					im_v2_lib_analytics.Analytics.getInstance().copilot.onToggleReasoning(this.context.dialogId);
-					im_v2_lib_analytics.Analytics.getInstance().copilot.onChangeReasoning(this.context.dialogId);
+					if (this.store.getters['copilot/chats/isTempChat'](dialogId) || !im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isBitrixGptResearchAvailable)) {
+						return;
+					}
+					this.store.dispatch('copilot/chats/toggleResearch', dialogId);
 					this.close();
 				}
 			};
+		}
+		close() {
+			this.#researchContext = null;
+			super.close();
 		}
 		getRoleItem() {
 			return {
@@ -1745,45 +1870,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			this.#rolesDialog.hide();
 			this.#rolesDialog = null;
 		}
-		#showHint(text) {
-			this.#hideHint();
-			const menuContainer = this.menuInstance?.getPopupContainer();
-			if (!menuContainer) {
-				return;
-			}
-			this.#hintPopup = new main_popup.Popup({
-				content: text,
-				bindElement: menuContainer,
-				className: 'ui-dialog-tooltip',
-				darkMode: false,
-				autoHide: true,
-				maxWidth: 250,
-				closeByEsc: true,
-				offsetLeft: 50,
-				bindOptions: {
-					position: 'top'
-				},
-				angle: true,
-				animation: 'fading-slide',
-				events: {
-					onAfterShow: event => {
-						const popup = event.getTarget();
-						main_core.Event.bindOnce(popup.getPopupContainer(), 'click', () => this.#hideHint());
-					}
-				}
-			});
-			this.#hintPopup.show();
-		}
-		#hideHint() {
-			this.#hintPopup?.close();
-			this.#hintPopup = null;
-		}
-		#getReasoningDesign(isAvailableInModel, isReasoningEnabled) {
+		#getResearchDesign(isAvailable, isResearchEnabled) {
 			const hasUpdatedDesign = im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isBitrixGptV2Available);
-			if (!isAvailableInModel) {
+			if (!isAvailable) {
 				return ui_system_menu.MenuItemDesign.Disabled;
 			}
-			if (isReasoningEnabled) {
+			if (isResearchEnabled) {
 				return hasUpdatedDesign ? ui_system_menu.MenuItemDesign.Accent2 : ui_system_menu.MenuItemDesign.Copilot;
 			}
 			return ui_system_menu.MenuItemDesign.Default;
@@ -1931,7 +2023,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			ChipSize: () => ui_system_chip_vue.ChipSize,
 			chipText() {
 				if (this.isActive) {
-					return this.loc('IM_CONTENT_COPILOT_MODE_MENU_REASONING');
+					return this.loc('IM_CONTENT_COPILOT_MODE_MENU_RESEARCH');
 				}
 				return this.loc('IM_CONTENT_COPILOT_MODE_BUTTON_HINT');
 			},
@@ -2001,6 +2093,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	};
 
 	const COPILOT_ANALYTICS_CONTEXT = 'copilot_chat';
+	const AriaLive = {
+		polite: 'polite',
+		assertive: 'assertive'
+	};
 
 	// @vue/component
 	const CopilotMcpIntegration = {
@@ -2031,14 +2127,47 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			isAvailable() {
 				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.aiAssistantMcpSelectorAvailable);
 			},
+			isRestoreAvailable() {
+				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAiAssistantMcpSelectionRestoreAvailable);
+			},
 			mcpAuth() {
 				return this.$store.getters['copilot/chats/getMcpAuth'](this.dialogId);
+			},
+			selectionStatus() {
+				return this.$store.getters['copilot/chats/getMcpSelectionStatus'](this.dialogId);
 			},
 			hasSelectedMcpAuth() {
 				return Boolean(this.mcpAuth?.id);
 			},
+			isMcpAuthConfirmedByServer() {
+				return this.$store.getters['copilot/chats/isMcpAuthConfirmed'](this.dialogId);
+			},
+			awaitsMcpAuthConfirmation() {
+				return this.isRestoreAvailable && !this.isMcpAuthConfirmedByServer;
+			},
+			outgoingMcpAuthId() {
+				if (this.awaitsMcpAuthConfirmation) {
+					return null;
+				}
+				return this.mcpAuth?.id ?? null;
+			},
+			hasOutgoingMcpAuth() {
+				return this.outgoingMcpAuthId !== null;
+			},
 			chipDesign() {
-				return this.hasSelectedMcpAuth ? ui_system_chip_vue.ChipDesign.OutlineAccent2 : ui_system_chip_vue.ChipDesign.Outline;
+				if (this.isRestoreAvailable && this.hasFailedSelection) {
+					return ui_system_chip_vue.ChipDesign.OutlineAlert;
+				}
+				return this.hasOutgoingMcpAuth ? ui_system_chip_vue.ChipDesign.OutlineAccent2 : ui_system_chip_vue.ChipDesign.Outline;
+			},
+			hasFailedSelection() {
+				return [im_v2_const.CopilotMcpSelectionStatus.error, im_v2_const.CopilotMcpSelectionStatus.unavailable].includes(this.selectionStatus);
+			},
+			withClear() {
+				if (!this.isRestoreAvailable) {
+					return this.hasSelectedMcpAuth;
+				}
+				return this.hasOutgoingMcpAuth || this.hasFailedSelection;
 			},
 			defaultIcon() {
 				if (this.mcpIcon) {
@@ -2055,28 +2184,83 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					alt: ''
 				};
 			},
-			chipText() {
+			statusLabel() {
+				switch (this.selectionStatus) {
+					case im_v2_const.CopilotMcpSelectionStatus.restoring:
+						return this.loc('IM_CONTENT_COPILOT_MCP_STATUS_RESTORING');
+					case im_v2_const.CopilotMcpSelectionStatus.error:
+						return this.loc('IM_CONTENT_COPILOT_MCP_STATUS_ERROR');
+					case im_v2_const.CopilotMcpSelectionStatus.unavailable:
+						return this.loc('IM_CONTENT_COPILOT_MCP_STATUS_UNAVAILABLE');
+					default:
+						return null;
+				}
+			},
+			selectionLabel() {
+				if (this.isRestoreAvailable && this.statusLabel && !this.hasOutgoingMcpAuth) {
+					return this.statusLabel;
+				}
 				return this.mcpAuth?.name ?? this.loc('IM_CONTENT_COPILOT_MCP_INTEGRATIONS');
 			},
+			isStatusLabelMovedToHint() {
+				return this.isRestoreAvailable && Boolean(this.statusLabel) && this.hasOutgoingMcpAuth;
+			},
+			chipText() {
+				return this.selectionLabel;
+			},
 			hintText() {
-				return this.mcpAuth?.name ?? this.loc('IM_CONTENT_COPILOT_MCP_INTEGRATIONS');
+				return this.isStatusLabelMovedToHint ? this.statusLabel : this.selectionLabel;
+			},
+			announcedSelection() {
+				return {
+					dialogId: this.dialogId,
+					status: this.selectionStatus
+				};
 			},
 			isHintEnabled() {
 				if (this.isSelectorOpened) {
 					return false;
 				}
-				return !this.isExpanded;
+				return this.isStatusLabelMovedToHint || !this.isExpanded;
 			}
+		},
+		watch: {
+			// the chat and its status are watched together, so the guard does not depend on watcher order:
+			// neither a chat switch nor the first status the opened chat settles on follows a user action
+			announcedSelection(current, previous) {
+				if (current.dialogId !== previous.dialogId) {
+					this.awaitsSettledStatus = current.status === im_v2_const.CopilotMcpSelectionStatus.restoring;
+					return;
+				}
+				if (this.awaitsSettledStatus) {
+					this.awaitsSettledStatus = false;
+					return;
+				}
+				this.announceStatus();
+			}
+		},
+		created() {
+			this.awaitsSettledStatus = this.selectionStatus === im_v2_const.CopilotMcpSelectionStatus.restoring;
 		},
 		beforeUnmount() {
 			this.selector?.destroy();
 		},
 		methods: {
+			announceStatus() {
+				if (!this.isRestoreAvailable || !this.statusLabel) {
+					return;
+				}
+				const politeness = this.selectionStatus === im_v2_const.CopilotMcpSelectionStatus.error ? AriaLive.assertive : AriaLive.polite;
+				ui_a11y.LiveAnnouncer.announce(this.statusLabel, politeness);
+			},
 			toggle() {
 				im_v2_lib_analytics.Analytics.getInstance().copilot.onMcpIntegrationClick(this.dialogId);
 				if (this.isSelectorOpened) {
-					this.getSelector().hide();
+					this.selector?.hide();
 					return;
+				}
+				if (this.isRestoreAvailable && this.hasFailedSelection) {
+					this.dismissFailedSelectionLocally();
 				}
 				this.getSelector().show();
 			},
@@ -2087,11 +2271,21 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				}
 				this.setMcpAuth(mcpAuth);
 			},
+			// the selector takes its selected auth id only at construction, so it is rebuilt, not reused,
+			// once the store moved on
+			isSelectorOutdated() {
+				if (!this.isRestoreAvailable || this.selectionStatus === im_v2_const.CopilotMcpSelectionStatus.restoring) {
+					return false;
+				}
+				return this.selectorAuthId !== this.outgoingMcpAuthId;
+			},
 			getSelector() {
-				if (this.selector) {
+				if (this.selector && !this.isSelectorOutdated()) {
 					return this.selector;
 				}
-				this.selector = new aiassistant_mcpSelector.McpSelector({
+				this.selector?.destroy();
+				this.selector = null;
+				const selectorOptions = {
 					context: COPILOT_ANALYTICS_CONTEXT,
 					dialogId: this.dialogId,
 					targetNode: this.$refs.chip.$el,
@@ -2114,6 +2308,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 								name: auth.name,
 								icon: mcp.iconUrl
 							} : null;
+							this.selectorAuthId = selectedMcpAuth?.id ?? null;
 							this.onMcpAuthChange(selectedMcpAuth);
 						},
 						onHide: () => {
@@ -2123,25 +2318,63 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 							this.isSelectorOpened = true;
 						}
 					}
-				});
+				};
+				if (this.isRestoreAvailable) {
+					selectorOptions.selectedAuthId = this.outgoingMcpAuthId;
+				}
+				this.selectorAuthId = this.isRestoreAvailable ? this.outgoingMcpAuthId : null;
+				this.selector = new aiassistant_mcpSelector.McpSelector(selectorOptions);
 				return this.selector;
 			},
+			getMcpSelectionService() {
+				if (!this.mcpSelectionService) {
+					this.mcpSelectionService = new im_v2_provider_service_copilot.McpSelection();
+				}
+				return this.mcpSelectionService;
+			},
 			setMcpAuth(mcpAuth) {
-				this.$store.dispatch('copilot/chats/setMcpAuth', {
-					dialogId: this.dialogId,
-					mcpAuth
-				});
+				if (this.isRestoreAvailable) {
+					void this.getMcpSelectionService().save({
+						dialogId: this.dialogId,
+						mcpAuth
+					});
+				} else {
+					this.$store.dispatch('copilot/chats/setMcpAuth', {
+						dialogId: this.dialogId,
+						mcpAuth,
+						confirmed: true
+					});
+				}
 				im_v2_lib_analytics.Analytics.getInstance().copilot.onChangeMCP(this.dialogId);
 			},
+			// the way back from the error state must not depend on a call that can fail the same way
+			dismissFailedSelectionLocally() {
+				void this.$store.dispatch('copilot/chats/setMcpSelectionStatus', {
+					dialogId: this.dialogId,
+					status: im_v2_const.CopilotMcpSelectionStatus.ready
+				});
+			},
 			clear() {
+				if (this.isRestoreAvailable && this.hasFailedSelection && !this.hasSelectedMcpAuth) {
+					this.dismissFailedSelectionLocally();
+					return;
+				}
 				const hadSelectedMcpAuth = this.hasSelectedMcpAuth;
-				this.$store.dispatch('copilot/chats/clearMcpAuth', this.dialogId);
+				if (this.isRestoreAvailable) {
+					void this.getMcpSelectionService().clear(this.dialogId);
+				} else {
+					this.$store.dispatch('copilot/chats/clearMcpAuth', this.dialogId);
+				}
 				if (hadSelectedMcpAuth) {
 					im_v2_lib_analytics.Analytics.getInstance().copilot.onChangeMCP(this.dialogId);
 				}
 			},
+			// the selector re-emits the cleared selection through onSelect, which runs clear() itself
 			onChipClearClick() {
-				this.selector?.clear();
+				if (this.selector) {
+					this.selector.clear();
+					return;
+				}
 				this.clear();
 			},
 			loc(phraseCode) {
@@ -2156,6 +2389,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		>
 			<Chip
 				ref="chip"
+				data-testid="copilot-mcp-chip"
 				:text="chipText"
 				:trimmable="true"
 				:rounded="true"
@@ -2163,7 +2397,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				:icon="defaultIcon"
 				:image="mcpIcon"
 				:design="chipDesign"
-				:withClear="hasSelectedMcpAuth"
+				:withClear="withClear"
 				:collapsed="!isExpanded"
 				@click="toggle"
 				@clear="onChipClearClick"
@@ -2272,6 +2506,139 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	`
 	};
 
+	const LIBRARY_EXTENSION = 'aiassistant.request-template-library';
+
+	// @vue/component
+	const RequestTemplateButton = {
+		name: 'RequestTemplateButton',
+		components: {
+			Chip: ui_system_chip_vue.Chip,
+			ToolbarHint
+		},
+		inject: {
+			// the sidebar widget provides its surface; the main messenger provides nothing
+			[im_v2_const.CHAT_SURFACE]: {
+				from: im_v2_const.CHAT_SURFACE,
+				default: im_v2_const.ChatSurface.main
+			}
+		},
+		props: {
+			dialogId: {
+				type: String,
+				required: true
+			},
+			isExpanded: {
+				type: Boolean,
+				default: true
+			}
+		},
+		data() {
+			return {
+				isOpening: false
+			};
+		},
+		computed: {
+			OutlineIcons: () => ui_iconSet_api_core.Outline,
+			ChipDesign: () => ui_system_chip_vue.ChipDesign,
+			ChipSize: () => ui_system_chip_vue.ChipSize,
+			chipText() {
+				return this.loc('IM_CONTENT_COPILOT_REQUEST_TEMPLATE_BUTTON');
+			},
+			hintText() {
+				return this.loc('IM_CONTENT_COPILOT_REQUEST_TEMPLATE_HINT');
+			},
+			isHintEnabled() {
+				return !this.isExpanded;
+			},
+			// the start screen has no chat yet: the send has nowhere to go until the first message makes one
+			isTempChat() {
+				return this.$store.getters['copilot/chats/isTempChat'](this.dialogId);
+			},
+			isLaunchAllowed() {
+				return !this.isTempChat;
+			}
+		},
+		// the library lives in popups outside the chat, so a chat that goes away must take its own away too
+		beforeUnmount() {
+			this.library?.closeFor(this);
+		},
+		methods: {
+			// The chip stays in place on the start screen - the toolbar must not jump under the hand - but
+			// the tap does nothing there. The library is opened once per tap: a second tap while the
+			// extension is still loading is ignored, and the library itself keeps a single window.
+			onClick() {
+				if (!this.isLaunchAllowed || this.isOpening) {
+					return;
+				}
+				void this.openRequestTemplateLibrary();
+			},
+			// single entry point of the library: the library itself lives in the aiassistant module
+			openRequestTemplateLibrary() {
+				this.isOpening = true;
+				return main_core.Runtime.loadExtension(LIBRARY_EXTENSION).then(({
+					RequestTemplateLibrary
+				}) => {
+					this.isOpening = false;
+					this.library = RequestTemplateLibrary;
+					RequestTemplateLibrary.open({
+						source: this.chatSurface,
+						targetNode: this.$refs.chip?.$el,
+						owner: this,
+						onLaunch: record => this.launchRequestTemplate(record)
+					});
+				}).catch(error => {
+					this.isOpening = false;
+					im_v2_lib_logger.Logger.error('RequestTemplateButton: error loading request template library', error);
+				});
+			},
+			// Launching is an ordinary message: the instruction is visible in the chat while the key, type
+			// and version travel in the parameters, so the assistant knows where the request came from.
+			launchRequestTemplate(record) {
+				// the library could have been opened before the chat of the start screen was made
+				if (!this.isLaunchAllowed) {
+					return;
+				}
+
+				// the section travels within the same mark; an unknown one leaves the mark without the field
+				const template = {
+					id: record.id,
+					type: record.type,
+					version: record.version
+				};
+				if (record.section) {
+					template.section = record.section;
+				}
+				void im_v2_provider_service_sending.SendingService.getInstance().sendAiRequestTemplate({
+					dialogId: this.dialogId,
+					text: record.instruction,
+					template
+				});
+			},
+			loc(phraseCode) {
+				return this.$Bitrix.Loc.getMessage(phraseCode);
+			}
+		},
+		template: `
+		<ToolbarHint
+			:text="hintText"
+			:hintEnabled="isHintEnabled"
+		>
+			<Chip
+				ref="chip"
+				data-testid="copilot-request-template-chip"
+				:text="chipText"
+				:collapsed="!isExpanded"
+				:icon="OutlineIcons.BOOK_OPEN"
+				:rounded="true"
+				:size="ChipSize.Sm"
+				:design="ChipDesign.Outline"
+				:trimmable="true"
+				@click="onClick"
+			/>
+		</ToolbarHint>
+	`
+	};
+
 	// @vue/component
 	const AgentModeButton = {
 		name: 'AgentModeButton',
@@ -2316,6 +2683,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	`
 	};
 
+	const CATALOG_DISABLED_EVENT = 'AiAssistant.RequestTemplateLibrary:catalogDisabled';
 	const COMPACT_MODE_BREAKPOINT = 400;
 	const ButtonKey = {
 		mode: 'mode',
@@ -2330,7 +2698,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			ModeButton,
 			CopilotMcpIntegration,
 			SearchButton,
-			AgentModeButton
+			AgentModeButton,
+			RequestTemplateButton
 		},
 		props: {
 			dialogId: {
@@ -2340,7 +2709,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		data() {
 			return {
-				isCompact: false
+				isCompact: false,
+				isRequestTemplateAvailable: im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAiRequestTemplatesAvailable)
 			};
 		},
 		computed: {
@@ -2351,7 +2721,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				if (!this.isCompact) {
 					return null;
 				}
-				if (this.isReasoningEnabled) {
+				if (this.isResearchEnabled) {
 					return ButtonKey.mode;
 				}
 				return DEFAULT_EXPANDED;
@@ -2365,23 +2735,37 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			isMcpExpanded() {
 				return !this.isCompact;
 			},
+			isRequestTemplateExpanded() {
+				return !this.isCompact;
+			},
 			isSearchAvailable() {
 				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isCopilotForceSearchAvailable);
 			},
 			isAgentModeAvailable() {
 				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAiAssistantAgentModeAvailable);
 			},
-			isReasoningEnabled() {
-				return this.$store.getters['copilot/chats/isReasoningEnabled'](this.dialogId);
+			isResearchEnabled() {
+				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isBitrixGptResearchAvailable) && this.$store.getters['copilot/chats/isResearchEnabled'](this.dialogId);
 			}
 		},
 		mounted() {
+			main_core_events.EventEmitter.subscribe(CATALOG_DISABLED_EVENT, this.onCatalogDisabled);
 			this.initResizeObserver();
 		},
 		beforeUnmount() {
+			main_core_events.EventEmitter.unsubscribe(CATALOG_DISABLED_EVENT, this.onCatalogDisabled);
 			this.getResizeObserver().disconnect();
 		},
 		methods: {
+			onCatalogDisabled() {
+				this.isRequestTemplateAvailable = false;
+				im_v2_application_core.Core.setApplicationData({
+					featureOptions: {
+						...im_v2_application_core.Core.getApplicationData().featureOptions,
+						isAiRequestTemplatesAvailable: false
+					}
+				});
+			},
 			initResizeObserver() {
 				this.resizeObserver = new ResizeObserver(([entry]) => {
 					this.onResize(entry.contentRect.width);
@@ -2395,9 +2779,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				if (this.isTempChat) {
 					return;
 				}
-				this.$store.dispatch('copilot/chats/toggleReasoning', this.dialogId);
-				im_v2_lib_analytics.Analytics.getInstance().copilot.onToggleReasoning(this.dialogId);
-				im_v2_lib_analytics.Analytics.getInstance().copilot.onChangeReasoning(this.dialogId);
+				if (this.isResearchEnabled) {
+					this.$store.dispatch('copilot/chats/toggleResearch', this.dialogId);
+				}
 			},
 			getResizeObserver() {
 				return this.resizeObserver;
@@ -2408,7 +2792,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		>
 			<ModeButton
 				:dialogId="dialogId"
-				:isActive="isReasoningEnabled"
+				:isActive="isResearchEnabled"
 				:isExpanded="isModeExpanded"
 				@clearMode="onClearMode"
 			/>
@@ -2420,6 +2804,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				v-if="isSearchAvailable"
 				:dialogId="dialogId"
 				:isExpanded="isSearchExpanded"
+			/>
+			<RequestTemplateButton
+				v-if="isRequestTemplateAvailable"
+				:dialogId="dialogId"
+				:isExpanded="isRequestTemplateExpanded"
 			/>
 			<AgentModeButton
 				v-if="isAgentModeAvailable"
@@ -2455,9 +2844,18 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				type: [Boolean, Object],
 				default: true
 			},
+			// pass-through only: this wrapper serves both the messenger and the embeddable widget
+			withKeyboardNavigation: {
+				type: Boolean,
+				default: false
+			},
 			deferredDialogPromise: {
 				type: Object,
 				default: null
+			},
+			allowBeforeSendOnUninitedTemp: {
+				type: Boolean,
+				default: false
 			},
 			heightConfig: {
 				/** @type {{ storageKey?: string, minHeight?: number }} */
@@ -2495,7 +2893,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			:withSmileSelector="false"
 			:disabled="disabled"
 			:withDraft="withDraft"
+			:withKeyboardNavigation="withKeyboardNavigation"
 			:deferredDialogPromise="deferredDialogPromise"
+			:allowBeforeSendOnUninitedTemp="allowBeforeSendOnUninitedTemp"
 			:heightConfig="heightConfig"
 		>
 			<template #bottom-panel-buttons>
@@ -2533,6 +2933,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				/** @type {{ storageKey?: string, minHeight?: number }} */
 				type: Object,
 				default: undefined
+			},
+			// pass-through only: this content serves both the messenger copilot chat and the embeddable widget
+			withKeyboardNavigation: {
+				type: Boolean,
+				default: false
 			}
 		},
 		computed: {
@@ -2556,13 +2961,13 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			<template v-if="$slots.dialog" #dialog>
 				<slot name="dialog"></slot>
 			</template>
-			<template #textarea="{ onTextareaMount }">
+			<template #textarea>
 				<CopilotTextarea
 					:dialogId="dialogId"
 					:isFileUploadEnabled="isFileUploadEnabled"
 					:heightConfig="heightConfig"
+					:withKeyboardNavigation="withKeyboardNavigation"
 					:key="dialogId"
-					@mounted="onTextareaMount"
 				/>
 			</template>
 		</BaseChatContent>
@@ -2681,6 +3086,83 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	`
 	};
 
+	class AddToTaskPopupManager {
+		#dialogId;
+		#emitter;
+		#onCandidateChange;
+		#insertMentionHandler;
+		#userId = null;
+		#baselineText = null;
+		constructor({
+			dialogId,
+			emitter,
+			onCandidateChange
+		}) {
+			this.#dialogId = dialogId;
+			this.#emitter = emitter;
+			this.#onCandidateChange = onCandidateChange;
+			this.#insertMentionHandler = event => this.#onInsertMention(event);
+			this.#emitter.subscribe(im_v2_const.EventType.textarea.insertMention, this.#insertMentionHandler);
+		}
+		destroy() {
+			this.#emitter.unsubscribe(im_v2_const.EventType.textarea.insertMention, this.#insertMentionHandler);
+		}
+		setDialogId(dialogId) {
+			this.#dialogId = dialogId;
+			this.reset();
+		}
+		handleTextChange({
+			text,
+			isAddingUser
+		}) {
+			if (!this.#userId || isAddingUser) {
+				return;
+			}
+			if (this.#baselineText === null) {
+				this.#baselineText = text;
+				return;
+			}
+			if (text !== this.#baselineText) {
+				this.reset();
+			}
+		}
+		reset() {
+			this.#setCandidate(null);
+		}
+		#onInsertMention(event) {
+			const data = event.getData();
+			if (data.dialogId !== this.#dialogId) {
+				return;
+			}
+			if (!this.#canOfferAddToTask(data)) {
+				return;
+			}
+			this.#setCandidate(data.mentionedUserId);
+		}
+		#canOfferAddToTask({
+			mentionedUserId,
+			isParticipant,
+			suppressAddToChatPopup
+		}) {
+			if (!im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAddToChatPopupAvailable)) {
+				return false;
+			}
+			if (suppressAddToChatPopup || isParticipant || !main_core.Type.isStringFilled(mentionedUserId)) {
+				return false;
+			}
+			const mentionedChat = im_v2_application_core.Core.getStore().getters['chats/get'](mentionedUserId, true);
+			if (mentionedChat.type !== im_v2_const.ChatType.user) {
+				return false;
+			}
+			return im_v2_component_textarea.canAddToChat(this.#dialogId, mentionedUserId);
+		}
+		#setCandidate(userId) {
+			this.#userId = userId;
+			this.#baselineText = null;
+			this.#onCandidateChange(userId);
+		}
+	}
+
 	// @vue/component
 	const TaskCommentsCard = {
 		name: 'TaskCommentsCard',
@@ -2731,11 +3213,28 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 
 	const POPUP_CLASSNAME = 'bx-im-task-card-promo-popup__container --line-clamp-3 --ui-context-content-dark';
 
+	/**
+	 * `main.popup` draws the close icon itself, and draws it as a native button with a tabindex of its own -
+	 * so it is reachable in every engine. The promo names that very node and hands it to the header as a
+	 * logical stop, instead of putting a second close button of its own beside it.
+	 */
+	const CLOSE_BUTTON_SELECTOR = '.popup-window-close-icon';
+	const TAB_KEY$1 = 'Tab';
+
+	// One promo shows at a time, so the text it describes the task button with carries one stable id.
+	const TASK_CARD_PROMO_DESCRIPTION_ID = 'bx-im-task-card-promo-description';
+
 	// @vue/component
 	const TaskCardPromo = {
 		name: 'TaskCardPromo',
 		components: {
 			MessengerPopup: im_v2_component_elements_popup.MessengerPopup
+		},
+		inject: {
+			chatDetailFocusContext: {
+				from: im_v2_lib_a11y.CHAT_DETAIL_FOCUS_CONTEXT,
+				default: null
+			}
 		},
 		props: {
 			bindElement: {
@@ -2746,6 +3245,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		emits: ['close'],
 		computed: {
 			PopupType: () => im_v2_const.PopupType,
+			TASK_CARD_PROMO_DESCRIPTION_ID: () => TASK_CARD_PROMO_DESCRIPTION_ID,
 			popupConfig() {
 				return {
 					bindElement: this.bindElement,
@@ -2760,6 +3260,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 						position: 'bottom'
 					},
 					closeIcon: true,
+					/**
+					 * A hint takes no focus of its own and holds none: its close button is an ordinary stop
+					 * of the walk, right behind the task button the promo belongs to. Without a trap nobody
+					 * puts the focus back either, which is what `returnFocusToOpener` is here for.
+					 */
+					focusTrap: false,
 					angle: {
 						position: 'top'
 					},
@@ -2767,7 +3273,136 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				};
 			}
 		},
+		created() {
+			// Not in data(): neither the nodes of somebody else's popup nor the spent close reach the template.
+			this.promoSurface = null;
+			this.closeButton = null;
+			this.isClosed = false;
+		},
+		mounted() {
+			this.registerCloseButton();
+		},
+		beforeUnmount() {
+			// A promo taken away by its owner - the chat changing under it - is no close by the user: the
+			// popup tears itself down together with this component, and that teardown reports nothing.
+			this.isClosed = true;
+			this.unregisterCloseButton();
+		},
 		methods: {
+			// Teleported out of the header, so the walk gets the close button by the key it logically follows.
+			registerCloseButton() {
+				const surface = main_popup.PopupManager.getPopupById(im_v2_const.PopupType.taskSideCardPromo)?.getPopupContainer() ?? null;
+				const closeButton = surface?.querySelector(CLOSE_BUTTON_SELECTOR) ?? null;
+				if (closeButton === null) {
+					return;
+				}
+				this.promoSurface = surface;
+				this.closeButton = closeButton;
+				closeButton.setAttribute('aria-label', this.loc('IM_CONTENT_TASK_SIDE_CARD_PROMO_CLOSE_ARIA'));
+				this.getFocusContext()?.registerHeaderControl({
+					key: im_v2_component_content_elements.HeaderControlKey.promoClose,
+					element: closeButton,
+					after: im_v2_component_content_elements.HeaderControlKey.taskCard
+				});
+
+				// The listener of somebody else's node lives exactly as long as the branch of the walk does,
+				// so the popup keeps its own keyboard model everywhere outside these two steps.
+				main_core.Event.bind(closeButton, 'keydown', this.onCloseButtonKeydown);
+			},
+			unregisterCloseButton() {
+				if (this.closeButton === null) {
+					return;
+				}
+				main_core.Event.unbind(this.closeButton, 'keydown', this.onCloseButtonKeydown);
+				this.getFocusContext()?.unregisterHeaderControl(im_v2_component_content_elements.HeaderControlKey.promoClose, this.closeButton);
+				// `PopupManager` keeps its instances by id, so the name of the promo goes with the promo:
+				// the next owner of the very same container would inherit it otherwise.
+				this.closeButton.removeAttribute('aria-label');
+				this.closeButton = null;
+				this.promoSurface = null;
+			},
+			/**
+			 * Enter, Space, Escape and the mouse all arrive here through the close of the popup itself: the
+			 * close icon is a native button, and `main.popup` owns Escape for the surface it draws. That
+			 * ownership is also what counts the key as handled - the shared `EscManager` stops before its own
+			 * chain while a popup is shown - so the chat behind the promo does not close along with it.
+			 *
+			 * The popup reports its close twice, on the close and on the destroy that follows it, so the
+			 * gesture is spent the first time: one activation takes the promo away exactly once.
+			 */
+			onPopupClose() {
+				if (this.isClosed) {
+					return;
+				}
+				this.isClosed = true;
+				this.returnFocusToOpener();
+				this.$emit('close');
+			},
+			/**
+			 * The close button is drawn at the end of the document, and the walk owes it the place right
+			 * behind the task button - a place no document order can give it. So `Tab` is the one key taken
+			 * here: forward it steps on to whatever follows the promo in the header, back it returns to the
+			 * task button the promo belongs to. Everything else stays with `main.popup`, Escape and the
+			 * activation of the close included.
+			 */
+			onCloseButtonKeydown(event) {
+				if (event.key !== TAB_KEY$1 || this.isClosed) {
+					return;
+				}
+				const target = this.findWalkStop(event.shiftKey);
+				if (target === null) {
+					return;
+				}
+				event.preventDefault();
+				ui_a11y.FocusNavigator.focusTarget(target, {
+					preventScroll: true
+				});
+			},
+			/**
+			 * The nearest live stop beside the close button in the walk the header itself declares: the
+			 * snapshot already carries the logical place of the teleported control, so the branch spells no
+			 * order out a second time. Nothing to step on to leaves the ordinary walk alone.
+			 */
+			findWalkStop(isBackwards) {
+				const context = this.getFocusContext();
+				if (context === null) {
+					return null;
+				}
+				const snapshot = context.getHeaderSnapshot();
+				const ownIndex = snapshot.findIndex(entry => {
+					return entry.key === im_v2_component_content_elements.HeaderControlKey.promoClose;
+				});
+				if (ownIndex === -1) {
+					return null;
+				}
+				const side = isBackwards ? snapshot.slice(0, ownIndex).reverse() : snapshot.slice(ownIndex + 1);
+				const stop = side.find(entry => entry.enabled);
+				return stop === undefined ? null : context.getHeaderControlElement(stop.key);
+			},
+			returnFocusToOpener() {
+				const opener = this.getFocusContext()?.getHeaderControlElement(im_v2_component_content_elements.HeaderControlKey.taskCard) ?? null;
+				if (!this.holdsFocus() || !this.canTakeFocus(opener)) {
+					return;
+				}
+				ui_a11y.FocusNavigator.focusTarget(opener, {
+					preventScroll: true
+				});
+			},
+			// Only a promo that holds the focus gives it back: closed by a click outside or by the chat
+			// changing, it leaves the focus with whoever holds it.
+			holdsFocus() {
+				const activeElement = ui_a11y.FocusNavigator.getActiveElement();
+				return activeElement !== null && this.promoSurface?.contains(activeElement) === true;
+			},
+			canTakeFocus(element) {
+				if (element === null || !element.isConnected) {
+					return false;
+				}
+				return ui_a11y.InteractivityChecker.isFocusable(element) && !ui_a11y.InteractivityChecker.isDisabled(element);
+			},
+			getFocusContext() {
+				return this.chatDetailFocusContext;
+			},
 			loc(phraseCode) {
 				return this.$Bitrix.Loc.getMessage(phraseCode);
 			}
@@ -2776,10 +3411,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		<MessengerPopup
 			:config="popupConfig"
 			:id="PopupType.taskSideCardPromo"
-			@close="$emit('close')"
+			@close="onPopupClose"
 		>
 			<div class="bx-im-task-card-promo-popup__image"></div>
-			<div class="bx-im-task-card-promo-popup__info">
+			<div :id="TASK_CARD_PROMO_DESCRIPTION_ID" class="bx-im-task-card-promo-popup__info">
 				<div class="bx-im-task-card-promo-popup__title">
 					{{ loc('IM_CONTENT_TASK_SIDE_CARD_PROMO_TITLE') }}
 				</div>
@@ -2791,14 +3426,26 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	`
 	};
 
+	const TAB_KEY = 'Tab';
+
 	// @vue/component
 	const TaskHeaderButton = {
 		name: 'TaskHeaderButton',
 		components: {
-			EntityButton: im_v2_component_content_elements.EntityButton,
+			EntityControl: im_v2_component_content_elements.EntityControl,
 			TaskCardPromo
 		},
+		inject: {
+			chatDetailFocusContext: {
+				from: im_v2_lib_a11y.CHAT_DETAIL_FOCUS_CONTEXT,
+				default: null
+			}
+		},
 		props: {
+			dialogId: {
+				type: String,
+				default: ''
+			},
 			text: {
 				type: String,
 				default: ''
@@ -2806,6 +3453,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			compactMode: {
 				type: Boolean,
 				default: false
+			},
+			// The card is a surface of its own, so the button reports whether it is open right now.
+			expanded: {
+				type: Boolean,
+				default: null
 			},
 			withEmbeddedTaskCard: {
 				type: Boolean,
@@ -2817,6 +3469,19 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			return {
 				showPromo: false
 			};
+		},
+		computed: {
+			// The promo tells what the task button leads to, so the button is described by that text while
+			// the promo shows - and says nothing about a text that is no longer on screen.
+			promoDescriptionId() {
+				return this.showPromo ? TASK_CARD_PROMO_DESCRIPTION_ID : null;
+			}
+		},
+		watch: {
+			// The promo of the previous chat is no promo of this one: it goes without counting as watched.
+			dialogId() {
+				this.showPromo = false;
+			}
 		},
 		mounted() {
 			if (!this.withEmbeddedTaskCard) {
@@ -2832,12 +3497,51 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			onClosePromo() {
 				this.showPromo = false;
 				void im_v2_lib_promo.PromoManager.getInstance().markAsWatched(im_v2_const.PromoId.taskSideCard);
+			},
+			/**
+			 * While the promo shows, its close button is the stop right behind this one - and `main.popup`
+			 * draws that button at the end of the document, so the ordinary walk would reach it only past the
+			 * rest of the header. The step is taken here rather than inside the promo because the button is
+			 * ours: a listener of the template goes and comes back with the element Vue renders.
+			 */
+			onTaskButtonKeydown(event) {
+				if (event.key !== TAB_KEY || event.shiftKey || !this.showPromo) {
+					return;
+				}
+				const closeButton = this.getPromoCloseStop();
+				if (closeButton === null) {
+					return;
+				}
+				event.preventDefault();
+				ui_a11y.FocusNavigator.focusTarget(closeButton, {
+					preventScroll: true
+				});
+			},
+			// A promo without a close button of its own registers no stop, and one that cannot take the focus
+			// is no stop either: the header itself answers both questions in its snapshot of the walk.
+			getPromoCloseStop() {
+				const context = this.getFocusContext();
+				const isStopOfTheWalk = context?.getHeaderSnapshot().some(entry => {
+					return entry.key === im_v2_component_content_elements.HeaderControlKey.promoClose && entry.enabled;
+				});
+				return isStopOfTheWalk === true ? context.getHeaderControlElement(im_v2_component_content_elements.HeaderControlKey.promoClose) : null;
+			},
+			getFocusContext() {
+				return this.chatDetailFocusContext;
 			}
 		},
 		template: `
 		<div class="bx-im-task-comments-header-button__container">
 			<div ref="entity-button">
-				<EntityButton :text="text" :compactMode="compactMode" @click="$emit('click')" />
+				<EntityControl
+					:text="text"
+					:compactMode="compactMode"
+					:expanded="expanded"
+					:aria-describedby="promoDescriptionId"
+					data-testid="im-task-comments-header-card-btn"
+					@click="$emit('click')"
+					@keydown="onTaskButtonKeydown"
+				/>
 			</div>
 			<TaskCardPromo
 				v-if="showPromo"
@@ -2908,8 +3612,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				>
 					<template #after-user-counter>
 						<TaskHeaderButton
+							:dialogId="dialogId"
 							:text="entityText"
 							:compactMode="compactMode"
+							:expanded="isTaskCardOpened"
 							:withEmbeddedTaskCard="withEmbeddedTaskCard"
 							@click="$emit('toggleTaskCard')"
 						/>
@@ -2917,6 +3623,162 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				</GroupChatTitle>
 			</template>
 		</ChatHeader>
+	`
+	};
+
+	const LOADER_SIZE = 20;
+	const LOADER_COLOR = '#fff';
+
+	// @vue/component
+	const AddToTaskButtonLoader = {
+		name: 'AddToTaskButtonLoader',
+		mounted() {
+			this.loader = new main_loader.Loader({
+				target: this.$refs.container,
+				size: LOADER_SIZE,
+				color: LOADER_COLOR
+			});
+			void this.loader.show();
+		},
+		beforeUnmount() {
+			this.loader?.destroy();
+		},
+		template: `
+		<div class="bx-im-mention-add-to-task__loading" ref="container"></div>
+	`
+	};
+
+	const POPUP_ID = 'im-mention-add-to-task-popup';
+	const POPUP_WIDTH = 400;
+	const POPUP_OFFSET_TOP = 7;
+	const DESCRIPTION_REPLACEMENTS = {
+		'#NAME_START#': '<span class="bx-im-mention-add-to-task__user-name">',
+		'#NAME_END#': '</span>'
+	};
+	const ADD_TO_TASK_DESCRIPTION = main_core.Loc.getMessage('IM_TEXTAREA_MENTION_ADD_TO_TASK_POPUP_DESCRIPTION', DESCRIPTION_REPLACEMENTS);
+	const ADD_TO_TASK_BUTTON = main_core.Loc.getMessage('IM_TEXTAREA_MENTION_ADD_TO_TASK_COMMENTS_DROPDOWN_MENU');
+
+	// @vue/component
+	const AddToTaskPopup = {
+		name: 'AddToTaskPopup',
+		components: {
+			MessengerPopup: im_v2_component_elements_popup.MessengerPopup,
+			UiButton: ui_vue3_components_button.Button,
+			AddToTaskButtonLoader
+		},
+		props: {
+			bindElement: {
+				type: Object,
+				required: true
+			},
+			userId: {
+				type: [String, Number],
+				required: true
+			},
+			dialogId: {
+				type: String,
+				required: true
+			},
+			chatId: {
+				type: Number,
+				required: true
+			}
+		},
+		emits: ['close'],
+		data() {
+			return {
+				isLoading: false
+			};
+		},
+		computed: {
+			POPUP_ID: () => POPUP_ID,
+			AirButtonStyle: () => ui_vue3_components_button.AirButtonStyle,
+			ButtonSize: () => ui_vue3_components_button.ButtonSize,
+			OutlineIcons: () => ui_iconSet_api_core.Outline,
+			buttonText() {
+				return ADD_TO_TASK_BUTTON;
+			},
+			config() {
+				return {
+					bindElement: this.bindElement,
+					bindOptions: {
+						position: 'top'
+					},
+					angle: true,
+					closeIcon: true,
+					autoHide: true,
+					width: POPUP_WIDTH,
+					offsetTop: POPUP_OFFSET_TOP,
+					borderRadius: '20px',
+					padding: 0,
+					background: 'var(--ui-color-bg-vibrant-default)'
+				};
+			},
+			user() {
+				return this.$store.getters['users/get'](this.userId, true);
+			},
+			description() {
+				return ADD_TO_TASK_DESCRIPTION.replace('#NAME#', main_core.Text.encode(this.user.name));
+			}
+		},
+		methods: {
+			onAddClick() {
+				if (this.isLoading) {
+					return;
+				}
+				im_v2_lib_analytics.Analytics.getInstance().mention.onClickAddToChatFromPopup(this.dialogId);
+				void this.addUserToChat();
+			},
+			async addUserToChat() {
+				const params = {
+					dialogId: this.dialogId,
+					chatId: this.chatId,
+					userId: this.userId
+				};
+				this.isLoading = true;
+				try {
+					const isAdded = await this.getAddUserService().addUser(params);
+					if (isAdded) {
+						im_v2_lib_notifier.Notifier.chat.handleUserAddComplete(im_v2_const.ChatType.taskComments);
+					}
+					this.$emit('close');
+				} catch (error) {
+					im_v2_lib_logger.Logger.error('AddToTaskPopup: addUser error', error);
+					this.isLoading = false;
+					im_v2_lib_notifier.Notifier.chat.handleUserAddError(im_v2_const.ChatType.taskComments);
+				}
+			},
+			getAddUserService() {
+				this.addUserService ??= new im_v2_component_textarea.MentionAddUserService({
+					emitter: this.getEmitter()
+				});
+				return this.addUserService;
+			},
+			getEmitter() {
+				return this.$Bitrix.eventEmitter;
+			}
+		},
+		template: `
+		<MessengerPopup
+			:config="config"
+			:id="POPUP_ID"
+			@close="$emit('close')"
+		>
+			<div class="bx-im-mention-add-to-task__content">
+				<div class="bx-im-mention-add-to-task__description" v-html="description"></div>
+				<div class="bx-im-mention-add-to-task__action">
+					<UiButton
+						:text="buttonText"
+						:style="AirButtonStyle.FILLED"
+						:size="ButtonSize.SMALL"
+						:leftIcon="OutlineIcons.ADD_PERSON"
+						:disabled="isLoading"
+						@click="onAddClick"
+					/>
+					<AddToTaskButtonLoader v-if="isLoading" />
+				</div>
+			</div>
+		</MessengerPopup>
 	`
 	};
 
@@ -2931,7 +3793,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			TaskCommentsCard,
 			TaskCommentsHeader,
 			SidebarAnimation: im_v2_component_animation.SidebarAnimation,
-			ChatTextarea: im_v2_component_textarea.ChatTextarea
+			ChatTextarea: im_v2_component_textarea.ChatTextarea,
+			AddToTaskPopup
 		},
 		props: {
 			dialogId: {
@@ -2942,7 +3805,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		data() {
 			return {
 				isTaskCardOpened: false,
-				withEmbeddedTaskCard: false
+				withEmbeddedTaskCard: false,
+				addToTaskUserId: null,
+				textareaInputElement: null
 			};
 		},
 		computed: {
@@ -2961,12 +3826,20 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			dialogId() {
 				this.destroyTaskResultMenu();
 				void this.initTaskResultMenu();
+				this.addToTaskPopupManager.setDialogId(this.dialogId);
 				this.destroyResultButton();
 				this.initResultButton();
 			}
 		},
 		created() {
 			this.resultMenuRegistration = null;
+			this.addToTaskPopupManager = new AddToTaskPopupManager({
+				dialogId: this.dialogId,
+				emitter: this.getEmitter(),
+				onCandidateChange: userId => {
+					this.addToTaskUserId = userId;
+				}
+			});
 		},
 		mounted() {
 			main_core_events.EventEmitter.subscribe(im_v2_const.EventType.task.openCardFromMessage, this.openCardFromMessage);
@@ -2979,6 +3852,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			this.destroyTaskResultMenu();
 			this.destroyResultButton();
 			main_core_events.EventEmitter.unsubscribe(im_v2_const.EventType.task.openCardFromMessage, this.openCardFromMessage);
+			this.addToTaskPopupManager.destroy();
 		},
 		methods: {
 			initResultButton() {
@@ -3065,6 +3939,21 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			onTaskCardClose() {
 				im_v2_lib_analytics.Analytics.getInstance().taskComments.onCloseSideCard(this.taskId);
 				this.toggleTaskCard();
+			},
+			getEmitter() {
+				return this.$Bitrix.eventEmitter;
+			},
+			captureTextareaElement() {
+				this.textareaInputElement = this.$refs.chatTextarea?.getInputElement() ?? null;
+			},
+			onTextareaTextChange(text) {
+				this.addToTaskPopupManager.handleTextChange({
+					text,
+					isAddingUser: this.$refs['add-to-task-popup']?.isLoading ?? false
+				});
+			},
+			closeAddToTaskPopup() {
+				this.addToTaskPopupManager.reset();
 			}
 		},
 		template: `
@@ -3077,16 +3966,29 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					@toggleTaskCard="handleTaskCardToggle"
 				/>
 			</template>
-			<template #textarea="{ onTextareaMount }">
+			<template #textarea>
 				<ChatTextarea
 					:dialogId="dialogId"
+					:withKeyboardNavigation="true"
+					:withScheduledMessages="true"
 					:key="dialogId"
-					@mounted="onTextareaMount"
+					ref="chatTextarea"
+					@mounted="() => { captureTextareaElement(); }"
+					@textChange="onTextareaTextChange"
 				>
 					<template #bottom-panel-buttons>
 						<div ref="result-button-container"></div>
 					</template>
 				</ChatTextarea>
+				<AddToTaskPopup
+					v-if="addToTaskUserId && textareaInputElement"
+					ref="add-to-task-popup"
+					:bindElement="textareaInputElement"
+					:userId="addToTaskUserId"
+					:dialogId="dialogId"
+					:chatId="dialog.chatId"
+					@close="closeAddToTaskPopup"
+				/>
 			</template>
 			<template #extra-panel>
 				<SidebarAnimation :width="TASK_CARD_WIDTH">
@@ -3301,7 +4203,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		methods: {
 			onCreateClick() {
-				im_v2_lib_analytics.Analytics.getInstance().chatCreate.onCollabEmptyStateCreateClick();
+				im_v2_lib_analytics.Analytics.getInstance().chatCreate.onProjectEmptyStateCreateClick();
 				void im_public.Messenger.openChatCreation(im_v2_lib_createChat.CreatableChatType.collab);
 			},
 			loc(phraseCode) {
@@ -3407,7 +4309,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		methods: {
 			onCreateClick() {
-				im_v2_lib_analytics.Analytics.getInstance().chatCreate.onCollabEmptyStateCreateClick();
+				im_v2_lib_analytics.Analytics.getInstance().chatCreate.onProjectEmptyStateCreateClick();
 				void im_public.Messenger.openChatCreation(im_v2_lib_createChat.CreatableChatType.collab);
 			},
 			loc(phraseCode) {
@@ -3488,7 +4390,129 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	`
 	};
 
-	const EMPTY_STATE_TEXTAREA_MIN_HEIGHT = 100;
+	const GreetingWindow = {
+		morning: 'morning',
+		day: 'day',
+		evening: 'evening',
+		night: 'night'
+	};
+	const GreetingDayTag = {
+		mon: 'mon',
+		fri: 'fri',
+		weekend: 'weekend',
+		none: 'none'
+	};
+	const EASTER_EGG_CHANCE = 0.1;
+	const LAST_GREETING_STORAGE_KEY = 'ai-assistant-greeting-last-id';
+	// Date.getDay() convention; used until the portal work week arrives from the server
+	const DEFAULT_WEEK_HOLIDAYS = [6, 0];
+
+	/**
+	 * Picks a greeting phrase for the empty BitrixGPT chat screen by local browser time and weekday.
+	 * Randomness and storage access are injectable, so the selection is deterministic in tests.
+	 */
+	class GreetingSelector {
+		#pool;
+		#random;
+		#weekHolidays;
+		#getLastId;
+		#saveLastId;
+		constructor(pool, options = {}) {
+			this.#pool = main_core.Type.isArrayFilled(pool) ? pool : [];
+			this.#random = main_core.Type.isFunction(options.random) ? options.random : Math.random;
+			this.#weekHolidays = main_core.Type.isArrayFilled(options.weekHolidays) ? options.weekHolidays : DEFAULT_WEEK_HOLIDAYS;
+			this.#getLastId = options.getLastId;
+			this.#saveLastId = options.saveLastId;
+		}
+
+		// strict window borders: morning [6,12), day [12,17), evening [17,21), night [21,24) and [0,6)
+		static windowFor(hour) {
+			if (hour >= 6 && hour < 12) {
+				return GreetingWindow.morning;
+			}
+			if (hour >= 12 && hour < 17) {
+				return GreetingWindow.day;
+			}
+			if (hour >= 17 && hour < 21) {
+				return GreetingWindow.evening;
+			}
+			return GreetingWindow.night;
+		}
+
+		// JS weekday: 0=Sunday..6=Saturday. Weekend follows the portal work week, mon/fri stay tied to their weekdays
+		static dayTagFor(weekday, weekHolidays = DEFAULT_WEEK_HOLIDAYS) {
+			if (weekday === 1) {
+				return GreetingDayTag.mon;
+			}
+			if (weekday === 5) {
+				return GreetingDayTag.fri;
+			}
+			const holidays = main_core.Type.isArrayFilled(weekHolidays) ? weekHolidays : DEFAULT_WEEK_HOLIDAYS;
+			if (holidays.includes(weekday)) {
+				return GreetingDayTag.weekend;
+			}
+			return GreetingDayTag.none;
+		}
+
+		/**
+		 * Empty pool -> empty string (blank render, not a static fallback line).
+		 */
+		select(now = new Date()) {
+			if (!main_core.Type.isArrayFilled(this.#pool)) {
+				return '';
+			}
+			const branch = this.#selectBranch(now);
+			const candidates = this.#excludeLast(branch);
+			const chosen = candidates[Math.floor(this.#random() * candidates.length)];
+			this.#storeLastId(chosen.id);
+			return chosen.text;
+		}
+		#selectBranch(now) {
+			const eggs = this.#pool.filter(item => this.#isEasterEgg(item));
+			if (this.#random() < EASTER_EGG_CHANCE && eggs.length > 0) {
+				return eggs;
+			}
+			const window = GreetingSelector.windowFor(now.getHours());
+			const dayTag = GreetingSelector.dayTagFor(now.getDay(), this.#weekHolidays);
+			const windowItems = this.#pool.filter(item => item.timeRange === window);
+			const dayItems = this.#pool.filter(item => dayTag !== GreetingDayTag.none && main_core.Type.isArray(item.days) && item.days.includes(dayTag));
+			const branch = [...windowItems, ...dayItems];
+			return branch.length > 0 ? branch : this.#pool;
+		}
+		#isEasterEgg(item) {
+			return !main_core.Type.isStringFilled(item.timeRange) && !main_core.Type.isArrayFilled(item.days);
+		}
+
+		// single exclude-last rule for both branches: drop the last shown, unless it is the only candidate
+		#excludeLast(branch) {
+			const lastId = this.#readLastId();
+			const candidates = branch.filter(item => item.id !== lastId);
+			return candidates.length > 0 ? candidates : branch;
+		}
+		#readLastId() {
+			try {
+				if (main_core.Type.isFunction(this.#getLastId)) {
+					return this.#getLastId();
+				}
+				return im_v2_lib_localStorage.LocalStorageManager.getInstance().get(LAST_GREETING_STORAGE_KEY, null);
+			} catch {
+				// storage is optional; selection still works without exclude-last
+				return null;
+			}
+		}
+		#storeLastId(id) {
+			try {
+				if (main_core.Type.isFunction(this.#saveLastId)) {
+					this.#saveLastId(id);
+					return;
+				}
+				im_v2_lib_localStorage.LocalStorageManager.getInstance().set(LAST_GREETING_STORAGE_KEY, id);
+			} catch {
+				// storage is optional; ignore write failures
+			}
+		}
+	}
+
 	// @vue/component
 	const AiAssistantEmptyStateView = {
 		name: 'AiAssistantEmptyStateView',
@@ -3514,6 +4538,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				type: Boolean,
 				default: false
 			},
+			// pass-through only: this view serves both the messenger and the embeddable widget
+			withKeyboardNavigation: {
+				type: Boolean,
+				default: false
+			},
 			disabled: {
 				type: Boolean,
 				default: false
@@ -3526,27 +4555,44 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				type: Object,
 				default: null
 			},
+			allowBeforeSendOnUninitedTemp: {
+				type: Boolean,
+				default: false
+			},
 			isFileUploadEnabled: {
 				type: Boolean,
 				default: false
+			},
+			heightConfig: {
+				/** @type {{ storageKey?: string, minHeight?: number }} */
+				type: Object,
+				default: undefined
 			}
 		},
 		emits: ['selectSuggestion'],
+		data() {
+			return {
+				greeting: ''
+			};
+		},
 		computed: {
-			title() {
-				return this.$Bitrix.Loc.getMessage('IM_CONTENT_AI_ASSISTANT_EMPTY_STATE_TITLE');
+			greetingPool() {
+				return this.$store.getters['copilot/getGreetings'];
 			},
-			textareaHeightConfig() {
-				return {
-					storageKey: im_v2_const.LocalStorageKey.textareaHeightAiAssistantEmptyState,
-					minHeight: EMPTY_STATE_TEXTAREA_MIN_HEIGHT
-				};
+			greetingWeekHolidays() {
+				return this.$store.getters['copilot/getGreetingWeekHolidays'];
 			},
 			normalizedSuggestions() {
 				return this.suggestions.map(item => main_core.Type.isString(item) ? {
 					text: item
 				} : item).filter(item => item && item.text && item.text.length > 0);
 			}
+		},
+		created() {
+			// re-selected on every mount of the empty state (local browser time)
+			this.greeting = new GreetingSelector(this.greetingPool, {
+				weekHolidays: this.greetingWeekHolidays
+			}).select();
 		},
 		methods: {
 			onChipClick(item) {
@@ -3557,15 +4603,17 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		template: `
 		<div class="bx-im-ai-assistant-empty-state-view bx-im-ai-assistant-empty-state-view__scope" data-testid="im-ai-assistant-empty-state">
-			<div v-if="title" class="bx-im-ai-assistant-empty-state-view__title">{{ title }}</div>
+			<div v-if="greeting" class="bx-im-ai-assistant-empty-state-view__title" data-testid="im-ai-assistant-empty-state-greeting">{{ greeting }}</div>
 			<div v-if="withTextArea" class="bx-im-ai-assistant-empty-state-view__textarea">
 				<CopilotTextarea
 					:dialogId="dialogId"
 					:disabled="disabled"
 					:withDraft="withDraft"
 					:deferredDialogPromise="deferredDialogPromise"
+					:allowBeforeSendOnUninitedTemp="allowBeforeSendOnUninitedTemp"
 					:isFileUploadEnabled="isFileUploadEnabled"
-					:heightConfig="textareaHeightConfig"
+					:heightConfig="heightConfig"
+					:withKeyboardNavigation="withKeyboardNavigation"
 				/>
 			</div>
 			<div
@@ -3584,6 +4632,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		</div>
 	`
 	};
+
+	const EMPTY_STATE_TEXTAREA_MIN_HEIGHT = 40;
 
 	// @vue/component
 	const AiAssistantEmptyState = {
@@ -3622,11 +4672,24 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					draftDialogId: this.draftDialogId
 				};
 			},
+			textareaHeightConfig() {
+				return {
+					storageKey: im_v2_const.LocalStorageKey.textareaHeightAiAssistantEmptyState,
+					minHeight: EMPTY_STATE_TEXTAREA_MIN_HEIGHT
+				};
+			},
 			isCurrentChatActivated() {
 				if (!this.currentDialogId) {
 					return false;
 				}
-				return Boolean(this.$store.getters['recent/get'](this.currentDialogId));
+				if (this.$store.getters['recent/get'](this.currentDialogId)) {
+					return true;
+				}
+				const chatId = this.$store.getters['chats/get'](this.currentDialogId)?.chatId ?? 0;
+				if (chatId <= 0) {
+					return false;
+				}
+				return Boolean(this.$store.state.messages.chatCollection[chatId]?.size);
 			}
 		},
 		watch: {
@@ -3637,8 +4700,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		created() {
+			this.isUnmounted = false;
 			this.copilotManager = new im_v2_lib_copilot.CopilotManager();
 			this.currentDialogId = this.copilotManager.draftChatCreate();
+			this.activeTempDialogId = this.currentDialogId;
 			this.draftDialogId = this.copilotManager.getEmptyStateDraftKey();
 			this.deferredDialogPromise = this.copilotManager.draftChatGetRealPromise();
 			void this.syncRealDialogId();
@@ -3647,16 +4712,53 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			this.dropAreaContainer = this.$refs.container;
 		},
 		beforeUnmount() {
-			this.copilotManager.draftChatDispose();
+			this.isUnmounted = true;
+			this.invalidateDraftChat(this.activeTempDialogId);
 		},
 		methods: {
 			async syncRealDialogId() {
-				const realDialogId = await this.copilotManager.draftChatGetRealPromise();
-				if (realDialogId) {
-					this.currentDialogId = realDialogId;
+				const tempDialogId = this.activeTempDialogId;
+				let realDialogId = null;
+				try {
+					realDialogId = await this.deferredDialogPromise;
+				} catch {
+					realDialogId = null;
 				}
+				if (this.isUnmounted || !tempDialogId || this.activeTempDialogId !== tempDialogId) {
+					return;
+				}
+				if (this.currentDialogId !== tempDialogId) {
+					this.invalidateDraftChat(tempDialogId);
+					return;
+				}
+				if (!realDialogId) {
+					this.invalidateDraftChat(tempDialogId);
+					im_v2_lib_notifier.Notifier.onDefaultError();
+					void im_v2_lib_layout.LayoutManager.getInstance().setLayout({
+						name: im_v2_const.Layout.chat
+					});
+					return;
+				}
+				this.activeTempDialogId = null;
+				this.currentDialogId = realDialogId;
+			},
+			invalidateDraftChat(tempDialogId) {
+				if (this.activeTempDialogId !== tempDialogId) {
+					return;
+				}
+				this.activeTempDialogId = null;
+				if (this.currentDialogId === tempDialogId) {
+					this.currentDialogId = '';
+				}
+				this.copilotManager.draftChatDispose();
 			},
 			openActivatedChat() {
+				if (this.isUnmounted || !this.currentDialogId || this.isTempChat) {
+					return;
+				}
+
+				// the send just activated the draft chat — let ChatOpener cross-fade this specific swap
+				void this.$store.dispatch('copilot/setActivatedChatDialogId', this.currentDialogId);
 				void im_v2_lib_layout.LayoutManager.getInstance().setLayout({
 					name: im_v2_const.Layout.copilot,
 					entityId: this.currentDialogId,
@@ -3669,8 +4771,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				const draftManager = im_v2_lib_draft.DraftManager.getInstance();
 				draftManager.clearDraft(this.draftDialogId);
 				draftManager.setDraftText(this.draftDialogId, '');
-				const realDialogId = await this.copilotManager.draftChatGetRealPromise();
-				if (!realDialogId) {
+				const realDialogId = await this.deferredDialogPromise?.catch(() => null);
+				if (this.isUnmounted || !realDialogId || this.currentDialogId !== realDialogId) {
 					return;
 				}
 				void im_v2_provider_service_sending.SendingService.getInstance().sendMessage({
@@ -3686,8 +4788,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				:dialogId="currentDialogId"
 				:withDraft="withDraft"
 				:withTextArea="true"
+				:withKeyboardNavigation="true"
 				:deferredDialogPromise="deferredDialogPromise"
 				:isFileUploadEnabled="isFileUploadEnabled"
+				:heightConfig="textareaHeightConfig"
 				@selectSuggestion="onSuggestionSelect"
 			/>
 			<DropArea v-if="withDropArea" :key="currentDialogId" :dialogId="currentDialogId" :container="dropAreaContainer" />
@@ -3900,6 +5004,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			isChannel() {
 				return im_v2_lib_channel.ChannelManager.isChannel(this.dialogId);
 			},
+			// plates under the messages live on comment metadata, and a chat opened a second time keeps the
+			// messages it already has - without this refresh they would stay empty
+			hasDiscussions() {
+				return im_v2_lib_channel.ThreadManager.hasDiscussions(this.dialogId);
+			},
 			isCollab() {
 				return this.dialog.type === im_v2_const.ChatType.collab;
 			},
@@ -3911,6 +5020,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			isCopilot() {
 				return this.dialog.type === im_v2_const.ChatType.copilot;
+			},
+			// Cross-fade the empty-state → chat swap only for the chat the send just activated; every
+			// other navigation carries no mark, so it stays instant — as does every non-copilot chat type.
+			withOpenerTransition() {
+				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isCopilotDraftChatAvailable) && this.$store.getters['copilot/isChatOpenedBySend'](this.dialogId);
 			},
 			isAiAssistantBot() {
 				return this.$store.getters['users/bots/isAiAssistant'](this.dialogId);
@@ -3936,20 +5050,29 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					component: SelfChatContent
 				}, {
 					condition: this.isCopilot,
-					component: CopilotContent
+					component: CopilotContent,
+					props: {
+						withKeyboardNavigation: true
+					}
 				}, {
 					condition: this.isAiAssistantBot,
-					component: AiAssistantBotContent
+					component: AiAssistantBotContent,
+					props: {
+						withKeyboardNavigation: true
+					}
 				}, {
 					condition: this.isTaskComments,
 					component: TaskCommentsContent
 				}];
 			},
+			matchingContentConfig() {
+				return this.contentComponentConfig.find(item => item.condition === true) ?? null;
+			},
 			contentComponent() {
-				const matchingItem = this.contentComponentConfig.find(item => {
-					return item.condition === true;
-				});
-				return matchingItem ? matchingItem.component : im_v2_component_content_elements.BaseChatContent;
+				return this.matchingContentConfig?.component ?? im_v2_component_content_elements.BaseChatContent;
+			},
+			contentComponentProps() {
+				return this.matchingContentConfig?.props ?? {};
 			},
 			emptyStateComponent() {
 				const copilotEmptyState = im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isCopilotDraftChatAvailable) ? AiAssistantEmptyState : CopilotLegacyEmptyState;
@@ -3958,6 +5081,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					[im_v2_const.Layout.collab]: CollabEmptyStateWrapper,
 					[im_v2_const.Layout.copilot]: copilotEmptyState,
 					[im_v2_const.Layout.chat]: this.chatEmptyStateComponent,
+					[im_v2_const.Layout.folderAll]: this.chatEmptyStateComponent,
 					[im_v2_const.Layout.taskComments]: TaskEmptyState,
 					default: im_v2_component_content_elements.BaseEmptyState
 				};
@@ -3973,10 +5097,19 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		watch: {
-			dialogId(newValue, oldValue) {
+			dialogId: [function (newValue, oldValue) {
 				im_v2_lib_logger.Logger.warn(`ChatContent: switching from ${oldValue || 'empty'} to ${newValue}`);
 				this.onChatChange();
-			}
+			}, {
+				// clear the mark after the animated swap has rendered (post-flush, so it does not cancel
+				// the running transition) — a later navigation into the same chat stays instant
+				flush: 'post',
+				handler() {
+					if (this.$store.getters['copilot/isChatOpenedBySend'](this.dialogId)) {
+						void this.$store.dispatch('copilot/setActivatedChatDialogId', '');
+					}
+				}
+			}]
 		},
 		created() {
 			if (!this.dialogId) {
@@ -3992,7 +5125,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				if (im_v2_lib_utils.Utils.dialog.isExternalId(this.dialogId)) {
 					const realDialogId = await this.getChatService().prepareDialogId(this.dialogId);
 					void im_v2_lib_layout.LayoutManager.getInstance().setLayout({
-						name: im_v2_const.Layout.chat,
+						...im_v2_lib_folder.FolderManager.getRegularChatsLayout(),
 						entityId: realDialogId,
 						contextId: this.layout.contextId
 					});
@@ -4000,11 +5133,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				}
 				if (this.dialog.inited) {
 					im_v2_lib_logger.Logger.warn(`ChatContent: chat ${this.dialogId} is already loaded`);
+					this.resumeReadingPins();
 					if (this.isUser) {
 						const userId = parseInt(this.dialog.dialogId, 10);
 						this.getUserService().updateLastActivityDate(userId);
-					} else if (this.isChannel && !this.isGuest) {
-						im_v2_lib_logger.Logger.warn(`ChatContent: channel ${this.dialogId} is loaded, loading comments metadata`);
+					} else if (this.hasDiscussions && !this.isGuest) {
+						im_v2_lib_logger.Logger.warn(`ChatContent: chat ${this.dialogId} is loaded, loading comments metadata`);
 						void this.getChatService().loadCommentInfo(this.dialogId);
 					}
 					im_v2_lib_analytics.Analytics.getInstance().onOpenChat(this.dialog);
@@ -4037,6 +5171,21 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				});
 				im_v2_lib_logger.Logger.warn(`ChatContent: chat ${this.dialogId} is loaded`);
 			},
+			/**
+			 * A chat loaded while another one was on screen keeps its first block of pins and no more: the
+			 * reading of the rest belongs to the chat the user is looking at. A chat that is loaded is never
+			 * loaded again, so this is where the rest of its set is read - how far the reading got and
+			 * whether one is already running is decided by the reading itself.
+			 */
+			resumeReadingPins() {
+				void this.getPinService().resumePinsTail(this.dialog.chatId, this.dialogId);
+			},
+			getPinService() {
+				if (!this.pinService) {
+					this.pinService = new im_v2_provider_service_message.PinService();
+				}
+				return this.pinService;
+			},
 			sendAnalytics(error) {
 				if (error.code !== im_v2_const.ErrorCode.message.notFound) {
 					return;
@@ -4066,18 +5215,26 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		template: `
 		<div class="bx-im-content-default-chat__container">
-			<component :is="emptyStateComponent" v-if="!dialogId" />
-			<component :is="contentComponent" v-else :dialogId="dialogId" />
+			<Transition name="im-content-opener-flip" :css="withOpenerTransition" :duration="400">
+				<component :is="emptyStateComponent" v-if="!dialogId" />
+				<component :is="contentComponent" v-else :dialogId="dialogId" v-bind="contentComponentProps" />
+			</Transition>
 		</div>
 	`
 	};
 
+	/**
+	 * The saved "subscribed or not" setting, so the control is a switch with one name and one stop. The
+	 * visual toggle inside is decoration: neither the AIR switcher nor the legacy one renders a native
+	 * input or button, so nothing under the control takes the focus or handles the activation on its own.
+	 */
 	// @vue/component
 	const SubscribeToggle = {
 		name: 'SubscribeToggle',
 		components: {
 			Toggle: im_v2_component_elements_toggle.Toggle,
-			Switcher: ui_vue3_components_switcher.Switcher
+			Switcher: ui_vue3_components_switcher.Switcher,
+			HeaderAction: im_v2_component_content_elements.HeaderAction
 		},
 		props: {
 			dialogId: {
@@ -4090,6 +5247,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		computed: {
 			ToggleSize: () => im_v2_component_elements_toggle.ToggleSize,
+			HeaderActionShape: () => im_v2_component_content_elements.HeaderActionShape,
+			HeaderControlKey: () => im_v2_component_content_elements.HeaderControlKey,
 			isAirDesignEnabled() {
 				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAirDesignEnabled);
 			},
@@ -4116,7 +5275,16 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		template: `
-		<div @click="onToggleClick" class="bx-im-comments-header-follow__container" :class="{'--air': isAirDesignEnabled}" data-testid="im-comments-header-follow-toggle">
+		<HeaderAction
+			:controlKey="HeaderControlKey.commentsSubscribe"
+			:label="loc('IM_CONTENT_COMMENTS_FOLLOW_TOGGLE_ARIA')"
+			:checked="isSubscribed"
+			:shape="HeaderActionShape.rounded"
+			class="bx-im-comments-header-follow__container"
+			:class="{'--air': isAirDesignEnabled}"
+			data-testid="im-comments-header-follow-toggle"
+			@click="onToggleClick"
+		>
 			<div class="bx-im-comments-header-follow__text">{{ loc('IM_CONTENT_COMMENTS_FOLLOW_TOGGLE_TEXT') }}</div>
 			<Switcher
 				v-if="isAirDesignEnabled"
@@ -4125,7 +5293,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				class="bx-im-comments-header-follow__switcher"
 			/>
 			<Toggle v-else :size="ToggleSize.M" :isEnabled="isSubscribed" />
-		</div>
+		</HeaderAction>
 	`
 	};
 
@@ -4136,6 +5304,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			ChatHeader: im_v2_component_content_elements.ChatHeader,
 			ChatAvatar: im_v2_component_elements_avatar.ChatAvatar,
 			SubscribeToggle,
+			HeaderAction: im_v2_component_content_elements.HeaderAction,
 			BIcon: ui_iconSet_api_vue.BIcon
 		},
 		props: {
@@ -4155,6 +5324,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		computed: {
 			AvatarSize: () => im_v2_component_elements_avatar.AvatarSize,
+			HeaderActionShape: () => im_v2_component_content_elements.HeaderActionShape,
+			HeaderControlKey: () => im_v2_component_content_elements.HeaderControlKey,
 			channel() {
 				return this.$store.getters['chats/get'](this.channelId, true);
 			},
@@ -4163,10 +5334,31 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			isAirDesignEnabled() {
 				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAirDesignEnabled);
+			},
+			/**
+			 * Both designs are one and the same control, so the geometry travels to it. The AIR branch shows
+			 * a DS glyph and takes the shared icon-button box of the header - the very one the search and the
+			 * sidebar buttons wear; the legacy branch keeps its own 24px box with the background image.
+			 */
+			backControlClasses() {
+				if (this.isAirDesignEnabled) {
+					return ['bx-im-chat-header__icon', '--ds-icon', 'bx-im-comment-header__back-icon'];
+				}
+				return ['bx-im-comment-header__back'];
 			}
 		},
+		created() {
+			// Not in data(): the gesture is spent once and the template knows nothing of it.
+			this.isBackRequested = false;
+		},
 		methods: {
+			// ALG-04: the control stays on screen while the layer leaves, so the gesture that closes it is
+			// spent the first time - a second activation adds no second close.
 			onBackClick() {
+				if (this.isBackRequested) {
+					return;
+				}
+				this.isBackRequested = true;
 				this.getEmitter().emit(im_v2_const.EventType.dialog.closeComments);
 			},
 			getEmitter() {
@@ -4183,22 +5375,23 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			:class="{'--air': isAirDesignEnabled}"
 		>
 			<template #left>
-				<BIcon
-					v-if="isAirDesignEnabled"
-					:name="Outline.CHEVRON_LEFT_L"
-					:hoverable="true"
-					class="bx-im-comment-header__back-icon"
+				<HeaderAction
+					:controlKey="HeaderControlKey.commentsBack"
+					:label="loc('IM_CONTENT_COMMENTS_HEADER_BACK_ARIA')"
+					:shape="HeaderActionShape.circle"
+					:class="backControlClasses"
 					data-testid="im-comments-header-back-btn"
 					@click="onBackClick"
-				/>
-				<div v-else @click="onBackClick" class="bx-im-comment-header__back"></div>
+				>
+					<BIcon v-if="isAirDesignEnabled" :name="Outline.CHEVRON_LEFT_L" :hoverable="true" />
+				</HeaderAction>
 				<div class="bx-im-comment-header__info">
 					<div class="bx-im-comment-header__title">{{ loc('IM_CONTENT_COMMENTS_HEADER_TITLE') }}</div>
 					<div class="bx-im-comment-header__subtitle">
 						<div class="bx-im-comment-header__subtitle_avatar">
 							<ChatAvatar :avatarDialogId="channelId" :size="AvatarSize.XS" />
 						</div>
-						<div class="bx-im-comment-header__subtitle_text">{{ channel.name }}</div>
+						<div class="bx-im-comment-header__subtitle_text --ellipsis">{{ channel.name }}</div>
 					</div>
 				</div>
 			</template>
@@ -4307,6 +5500,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			dialogId: {
 				type: String,
 				required: true
+			},
+			contextId: {
+				type: Number,
+				default: 0
 			}
 		},
 		computed: {
@@ -4323,7 +5520,26 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				return this.$store.getters['messages/getById'](this.postMessageId);
 			}
 		},
+		watch: {
+			dialogInited(inited) {
+				if (inited) {
+					void this.goToContextMessage();
+				}
+			}
+		},
+		mounted() {
+			if (this.dialogInited) {
+				void this.goToContextMessage();
+			}
+		},
 		methods: {
+			async goToContextMessage() {
+				if (!this.contextId) {
+					return;
+				}
+				await this.$nextTick();
+				await this.$refs.dialog.goToMessageContext(this.contextId);
+			},
 			async goToPostMessageContext() {
 				const dialog = this.$refs.dialog;
 				const postMessageIsShown = this.dialogInited && !this.dialog.hasPrevPage;
@@ -4376,6 +5592,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		<ChatTextarea
 			:dialogId="dialogId"
 			:withMarket="false"
+			:withKeyboardNavigation="true"
 			class="bx-im-comments-send-panel__container"
 		/>
 	`
@@ -4390,37 +5607,52 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			CommentsTextarea,
 			ChannelSubscribeBar
 		},
+		inject: {
+			chatDetailFocusContext: {
+				from: im_v2_lib_a11y.CHAT_DETAIL_FOCUS_CONTEXT,
+				default: null
+			}
+		},
 		props: {
 			dialogId: {
 				type: String,
 				required: true
+			},
+			contextId: {
+				type: Number,
+				default: 0
 			},
 			channelId: {
 				type: String,
 				required: true
 			}
 		},
-		computed: {
-			dialog() {
-				return this.$store.getters['chats/get'](this.dialogId, true);
-			},
-			isGuest() {
-				return this.dialog.role === im_v2_const.UserRole.guest;
+		// The layer over the chat is a walk of its own, and it lasts exactly as long as this content is on
+		// screen: the detail belongs to the layer while it shows and goes back to the base one when it goes.
+		mounted() {
+			this.getFocusContext()?.setActiveLayer(im_v2_lib_a11y.DetailLayer.comments);
+		},
+		beforeUnmount() {
+			this.getFocusContext()?.setActiveLayer(im_v2_lib_a11y.DetailLayer.base);
+		},
+		methods: {
+			getFocusContext() {
+				return this.chatDetailFocusContext;
 			}
 		},
 		template: `
-		<BaseChatContent :dialogId="dialogId" :withOverlayBlockedPanel="isGuest">
+		<BaseChatContent :dialogId="dialogId">
 			<template #header>
 				<CommentsHeader :dialogId="dialogId" :channelId="channelId" :key="dialogId" />
 			</template>
 			<template #dialog>
-				<CommentsDialog :dialogId="dialogId" :key="dialogId" />
+				<CommentsDialog :dialogId="dialogId" :contextId="contextId" :key="dialogId" />
 			</template>
 			<template #join-panel>
 				<ChannelSubscribeBar :dialogId="dialogId" :key="dialogId" />
 			</template>
-			<template #textarea="{ onTextareaMount }">
-				<CommentsTextarea :dialogId="dialogId" :key="dialogId" @mounted="onTextareaMount" />
+			<template #textarea>
+				<CommentsTextarea :dialogId="dialogId" :key="dialogId" />
 			</template>
 		</BaseChatContent>
 	`
@@ -4436,6 +5668,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			postId: {
 				type: Number,
 				required: true
+			},
+			contextId: {
+				type: Number,
+				default: 0
 			},
 			channelId: {
 				type: String,
@@ -4487,7 +5723,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		template: `
 		<div class="bx-im-content-comments__container">
-			<CommentsContent :dialogId="commentsDialogId" :channelId="channelId" />
+			<CommentsContent :dialogId="commentsDialogId" :contextId="contextId" :channelId="channelId" />
 		</div>
 	`
 	};
@@ -4508,7 +5744,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		data() {
 			return {
 				commentsPostId: 0,
-				commentsAnimationFlag: false
+				commentsContextId: 0,
+				commentsAnimationFlag: false,
+				isLowerLayerIsolated: false
 			};
 		},
 		computed: {
@@ -4517,14 +5755,26 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			showComments() {
 				return this.$store.getters['messages/comments/areOpened'];
+			},
+			/**
+			 * `inert` already takes the covered content out of the walk and out of the accessibility tree,
+			 * and the explicit attribute keeps the second half true whatever the browser has made of `inert`.
+			 * Nothing focusable is left under it, so the region carries no unreachable stop either.
+			 */
+			lowerLayerAriaHidden() {
+				return this.isLowerLayerIsolated ? 'true' : null;
 			}
 		},
 		watch: {
 			layout() {
-				this.closeComments();
+				// The chat that opens owns its own focus - its text field autofocuses on its own - so the
+				// layer only goes away here and asks nobody to put the focus back into the chat just left.
+				this.dropCommentsLayer();
 			}
 		},
 		created() {
+			// Not in data(): the guard of ALG-04 belongs to one close and the template knows nothing of it.
+			this.isClosingComments = false;
 			main_core_events.EventEmitter.subscribe(im_v2_const.EventType.dialog.closeComments, this.onCloseComments);
 			this.getEmitter().subscribe(im_v2_const.EventType.dialog.openComments, this.onOpenComments);
 			this.getEmitter().subscribe(im_v2_const.EventType.dialog.closeComments, this.onCloseComments);
@@ -4537,20 +5787,63 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		methods: {
 			onOpenComments(event) {
 				const {
-					messageId
+					messageId,
+					contextId = 0
 				} = event.getData();
 				this.commentsPostId = messageId;
+				this.commentsContextId = contextId;
 				this.commentsAnimationFlag = true;
+				// The layer covers the chat entirely, so the content under it stops being part of the page
+				// for the keyboard and for the accessibility tree alike - a deep link opening included.
+				this.isLowerLayerIsolated = true;
 				this.$store.dispatch('messages/comments/setOpened', {
 					channelDialogId: this.entityId,
 					commentsPostId: this.commentsPostId
 				});
 			},
 			onCloseComments() {
-				this.closeComments();
+				void this.closeComments();
 			},
-			closeComments() {
+			/**
+			 * ALG-04. The Back button of the layer and the Escape of the shared manager both arrive here, and
+			 * the second of them finds the close already under way: one gesture closes the layer once.
+			 */
+			async closeComments() {
+				if (this.isClosingComments || !this.showComments) {
+					return;
+				}
+				this.isClosingComments = true;
+				try {
+					await this.revealLowerLayer();
+					await this.delegateCloseToCommentsOwner();
+				} finally {
+					this.dropCommentsLayer();
+					this.isClosingComments = false;
+				}
+			},
+			// The content under the layer has to be able to hold the focus again before anybody looks for a
+			// target inside it, so the isolation goes first and the DOM is really rid of it before the handover.
+			async revealLowerLayer() {
+				this.isLowerLayerIsolated = false;
+				await this.$nextTick();
+			},
+			/**
+			 * The layer belongs to its opener: the initiator of the opening, the hierarchy of fallback targets
+			 * and the moment the focus goes back are all its own. This composition hands the close over and
+			 * waits for it, and it never places the focus itself - so there is no second hierarchy to disagree.
+			 */
+			async delegateCloseToCommentsOwner() {
+				const owner = this.$refs.commentsOpener;
+				if (!main_core.Type.isFunction(owner?.closeAndRestoreFocus)) {
+					return;
+				}
+				await owner.closeAndRestoreFocus();
+			},
+			// The state close of the layer, and nothing else: no focus is moved from here.
+			dropCommentsLayer() {
 				this.commentsPostId = 0;
+				this.commentsContextId = 0;
+				this.isLowerLayerIsolated = false;
 				this.$store.dispatch('messages/comments/setClosed');
 			},
 			onCommentsAnimationEnd() {
@@ -4561,11 +5854,18 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		template: `
-		<ChatOpener :dialogId="entityId" :class="{'--comments-show-animation': commentsAnimationFlag}" />
+		<ChatOpener
+			:dialogId="entityId"
+			:class="{'--comments-show-animation': commentsAnimationFlag}"
+			:inert="isLowerLayerIsolated"
+			:aria-hidden="lowerLayerAriaHidden"
+		/>
 		<Transition name="comments-content" @after-enter="onCommentsAnimationEnd">
 			<CommentsOpener
 				v-if="showComments"
+				ref="commentsOpener"
 				:postId="commentsPostId"
+				:contextId="commentsContextId"
 				:channelId="entityId"
 			/>
 		</Transition>
@@ -4579,5 +5879,5 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	exports.CopilotContent = CopilotContent;
 	exports.CopilotTextarea = CopilotTextarea;
 
-})(this.BX.Messenger.v2.Component.Content = this.BX.Messenger.v2.Component.Content || {}, BX.Event, BX.Messenger.v2.Const, BX.UI.Notification, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Component.Content, BX.Messenger.v2.Component, BX, BX.UI.IconSet, BX.UI.System.Chip.Vue, BX.AiAssistant, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Dialog, BX.Messenger.v2.Service, BX.Vue3.Components, BX.UI.IconSet, window, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.EntitySelector, BX.Main, BX.UI.Dialogs, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Animation, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Vue3.Directives, BX.UI.System, BX.AI, BX.Messenger.v2.Lib, BX.SidePanel, BX.Tasks.V2.Lib, BX.Messenger.v2.Lib, BX.IM.V2.Lib, BX.Tasks.V2.Application, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Service, BX.Messenger.v2.Application, BX.UI.Vue3.Components, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component, BX.Messenger.v2.Lib);
+})(this.BX.Messenger.v2.Component.Content = this.BX.Messenger.v2.Component.Content || {}, BX, BX.Event, BX.Messenger.v2.Const, BX.UI.Notification, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Service, BX.Messenger.v2.Component.Content, BX.Messenger.v2.Component, BX.UI.IconSet, BX.UI.System.Chip.Vue, BX.AiAssistant, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Dialog, BX.Messenger.v2.Service, BX.Vue3.Components, BX.UI.IconSet, window, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.EntitySelector, BX.Main, BX.UI.Dialogs, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Animation, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Vue3.Directives, BX.Messenger.v2.Application, BX.UI.System, BX.AI, BX.Messenger.v2.Lib, BX.UI.Accessibility, BX.Messenger.v2.Service, BX.Messenger.v2.Service, BX.SidePanel, BX.Tasks.V2.Lib, BX.Messenger.v2.Lib, BX.IM.V2.Lib, BX.Tasks.V2.Application, BX.Messenger.v2.Lib, BX, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.UI.Vue3.Components, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component, BX.Messenger.v2.Lib);
 //# sourceMappingURL=chat-content.bundle.js.map

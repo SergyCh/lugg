@@ -1,0 +1,22 @@
+<?php
+$MESS['SIGN_B2E_PROCESS_LIST_CONTENT_TRIMMED'] = 'Осы іске қосуға қатысатын алғашқы #COUNT# қызметкер көрсетілген';
+$MESS['SIGN_B2E_PROCESS_LIST_CREATE_PROCESS'] = 'Процесс жасау';
+$MESS['SIGN_B2E_PROCESS_LIST_DOCUMENTS_NONE'] = 'Құжаттар жоқ';
+$MESS['SIGN_B2E_PROCESS_LIST_DOCUMENT_CREATED'] = 'Құжат жасалды';
+$MESS['SIGN_B2E_PROCESS_LIST_DOCUMENT_LABEL'] = '#DOCUMENT#, #STATUS#';
+$MESS['SIGN_B2E_PROCESS_LIST_DOCUMENT_NOT_CREATED'] = 'Құжат жасалмады';
+$MESS['SIGN_B2E_PROCESS_LIST_EMPTY_TEXT'] = 'Процестер шарттар, тармақтар және КЭҚА-дан тыс қадамдар арқылы құжаттарды келісуге мүмкіндік береді. Құжат процесс қол қою қадамына жеткенде ғана пайда болады';
+$MESS['SIGN_B2E_PROCESS_LIST_EMPTY_TITLE'] = 'Іске қосылған процестер жоқ';
+$MESS['SIGN_B2E_PROCESS_LIST_GROUP_NAME'] = '#PROCESS# · қызметкерлер: #COUNT#';
+$MESS['SIGN_B2E_PROCESS_LIST_PARTICIPANT_LABEL'] = '#NAME#, #DURATION#';
+$MESS['SIGN_B2E_PROCESS_LIST_PROTOCOL'] = 'Хаттама';
+$MESS['SIGN_B2E_PROCESS_LIST_RETRY'] = 'Қайталау';
+$MESS['SIGN_B2E_PROCESS_LIST_RUN_PROCESS'] = 'Процесті бастау';
+$MESS['SIGN_B2E_PROCESS_LIST_STATE_COMPLETED'] = 'Аяқталды';
+$MESS['SIGN_B2E_PROCESS_LIST_STATE_ERROR'] = 'Іске қосылмады';
+$MESS['SIGN_B2E_PROCESS_LIST_STATE_IN_WORK'] = 'Жұмыс барысында';
+$MESS['SIGN_B2E_PROCESS_LIST_STATE_LAUNCHING'] = 'Іске қосылуда';
+$MESS['SIGN_B2E_PROCESS_LIST_TITLE'] = 'Процестер';
+$MESS['SIGN_B2E_PROCESS_LIST_UNAVAILABLE_TEXT'] = '"Кадрлық процестер" смарт-процесі жойылған немесе тариф шектеулеріне байланысты жасалмаған. Ол қолжетімді болмайынша, процесті бастау немесе жасау мүмкін емес';
+$MESS['SIGN_B2E_PROCESS_LIST_UNAVAILABLE_TITLE'] = 'Процестер қолжетімсіз';
+$MESS['SIGN_B2E_PROCESS_LIST_USER_UNNAMED'] = 'Пайдаланушы #ID#';

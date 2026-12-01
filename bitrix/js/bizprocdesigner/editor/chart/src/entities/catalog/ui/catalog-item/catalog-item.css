@@ -1,4 +1,5 @@
 .editor-chart-catalog-item {
+	--trigger-badge-ring-color: var(--ui-color-base-white-fixed);
 	display: flex;
 	align-items: center;
 	height: 54px;
@@ -36,12 +37,17 @@
 	cursor: grabbing;
 }
 
+/* The ring of the trigger badge reaches past the icon tile onto the card, so it repeats whatever the
+   card is painted with. Under :hover it stays white: the hover token is a veil over the hard-white
+   panel, and a see-through ring would stop separating the badge from the tile. */
 .editor-chart-catalog-item.--active {
+	--trigger-badge-ring-color: var(--ui-color-accent-soft-orange-3);
 	background-color: var(--ui-color-accent-soft-orange-3);
 }
 
 .editor-chart-catalog-item:hover,
 .editor-chart-catalog-item.--active:hover {
+	--trigger-badge-ring-color: var(--ui-color-base-white-fixed);
 	background-color: var(--ui-color-bg-state-hover-default);
 }
 
@@ -126,10 +132,12 @@
 .editor-chart-catalog-item__content {
 	display: flex;
 	flex-direction: column;
+	flex-shrink: 0;
 	height: 100%;
 	width: 260px;
 	padding-top: 4px;
 	padding-right: 5px;
+	overflow: hidden;
 
 }
 
@@ -169,10 +177,11 @@
 	-webkit-box-orient: vertical;
 	overflow: hidden;
 	text-overflow: ellipsis;
+	flex-shrink: 0;
+	height: 30px;
 	font-size: var(--ui-font-size-xs);
 	line-height: 15px;
 	color: var(--ui-color-gray-50);
-	min-height: 0;
 }
 
 .ui-node-item__dragging .editor-chart-catalog-item__subtitle {
@@ -189,4 +198,31 @@
 	align-items: flex-start;
 	height: 100%;
 	padding-top: 4px;
+}
+
+.editor-chart-catalog-item__trigger-badge {
+	position: absolute;
+	top: 0;
+	/* Shifted out of the tile so the badge overlaps the icon glyph less. The 5px here plus the 2px ring
+	   still fit the 54px collapsed panel, which clips its content. */
+	right: -5px;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	width: 13px;
+	height: 13px;
+	border-radius: var(--ui-border-radius-circle);
+	background-color: var(--ui-color-design-filled-bg);
+	color: var(--ui-color-design-filled-content);
+	/* Cut-out ring that keeps the badge off the coloured icon tile. */
+	box-shadow: 0 0 0 var(--ui-border-width-thick) var(--trigger-badge-ring-color);
+}
+
+/* The glyph spans the whole badge and one viewBox unit is one pixel, so the one-pixel strokes of the
+   letter (catalog-item.js) land on the pixel grid. An even badge would split a centred odd stroke
+   between two columns and blur it, which is why the size here is 13 and not the 14 of --ui-size-sm2. */
+.editor-chart-catalog-item__trigger-badge-glyph {
+	width: 13px;
+	height: 13px;
+	fill: currentColor;
 }

@@ -1,0 +1,2 @@
+<?php
+$MESS['TASKS_REGULAR_TASK_REPLICATION_FAILED'] = 'Die nächste Aufgabe mit Wiederholung konnte anhand der Vorlage "#TASK_TITLE#" nicht erstellt werden. Prüfen Sie die Wiederholungseinstellungen und Zugriffsrechte.';

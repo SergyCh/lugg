@@ -1,4 +1,7 @@
 <?php
+$MESS["MAIL_USERSIGNATURE_ACCESS_DENIED"] = "Wyłącznie właściciel podpisu może go edytować.";
 $MESS["MAIL_USERSIGNATURE_ADD_TITLE"] = "Dodaj podpis";
 $MESS["MAIL_USERSIGNATURE_EDIT_TITLE"] = "Edytuj podpis";
+$MESS["MAIL_USERSIGNATURE_SENDER_OPTION_ALL"] = "Wszyscy nadawcy";
+$MESS["MAIL_USERSIGNATURE_SENDER_OPTION_MAILBOX_UNAVAILABLE"] = "Niedostępna skrzynka mailowa";
 $MESS["MAIL_USERSIGNATURE_SENDER_SELECT"] = "Połącz do ";

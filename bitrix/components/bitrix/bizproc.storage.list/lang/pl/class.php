@@ -1,0 +1,7 @@
+<?php
+$MESS["BIZPROC_STORAGE_LIST_ACTION_PANEL_DELETE"] = "Usuń";
+$MESS["BIZPROC_STORAGE_LIST_ACTION_PANEL_PLACEHOLDER"] = "Wybierz działanie";
+$MESS["BIZPROC_STORAGE_LIST_DELETE_CONFIRM"] = "Czy chcesz usunąć wybrane magazyny?";
+$MESS["BIZPROC_STORAGE_LIST_DELETE_CONFIRM_OK"] = "Tak";
+$MESS["BIZPROC_STORAGE_LIST_MODULE_NOT_INSTALLED"] = "Moduł „Procesów Biznesowych” nie jest zainstalowany.";
+$MESS["BIZPROC_STORAGE_LIST_TITLE"] = "Magazyny";

@@ -1,7 +1,9 @@
 import { MoveableBlock, PORT_POSITION } from 'ui.block-diagram';
 import type { MenuItemOptions } from 'ui.system.menu';
 import { Outline } from 'ui.icon-set.api.vue';
+import { mapState } from 'ui.vue3.pinia';
 import { getBlockUserTitle } from '../../../../entities/blocks/utils';
+import { useTestRunStore } from '../../../../entities/test-run';
 import { IconDivider, IconButton } from '../../../../shared/ui';
 import { PORT_TYPES } from '../../../../shared/constants';
 import type { Block } from '../../../../shared/types';
@@ -73,13 +75,21 @@ export const BlockTrigger = {
 		};
 	},
 	computed: {
+		...mapState(useTestRunStore, ['activeRun']),
+		isRunTrigger(): boolean
+		{
+			return this.activeRun?.blockId === this.block.id;
+		},
 		userTitle(): ?string
 		{
 			return getBlockUserTitle(this.block);
 		},
 		contextMenuItems(): Array<MenuItemOptions>
 		{
-			return this.blockMediator.getCommonBlockMenuOptions(this.block);
+			const items = this.blockMediator.getCommonBlockMenuOptions(this.block);
+			const testRunItem = this.blockMediator.getCtxMenuItemTestRun(this.block);
+
+			return testRunItem === null ? items : [testRunItem, ...items];
 		},
 	},
 	template: `
@@ -89,7 +99,7 @@ export const BlockTrigger = {
 					:block="block"
 					:width="300"
 					:height="58"
-					:highlighted="isHighlighted && !isDragged"
+					:highlighted="(isHighlighted && !isDragged) || isRunTrigger"
 					:disabled="isDisabled"
 					:hoverable="!isMakeNewConnection"
 					:contextMenuItems="contextMenuItems"

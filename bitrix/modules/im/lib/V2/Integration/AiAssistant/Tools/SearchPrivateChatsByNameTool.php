@@ -29,7 +29,10 @@ class SearchPrivateChatsByNameTool extends BaseImTool
 
 	public function getDescription(): string
 	{
-		return "Searches for private chats by user name. Returns an array of private chat dialogId and their names. "
+		return "Searches for private chats by user name. The search matches users, not existing chats: "
+			. "it returns an array of private chat dialogId (each one is the matched user's ID) and user names. "
+			. "A returned dialogId may point to a conversation that has not started yet: every other tool reports "
+			. "such a dialog as not found, and only send_message can start it. "
 			. "This tool works exclusively with private chats and does not search group chats.";
 	}
 

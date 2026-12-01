@@ -29,12 +29,22 @@ import { type TaskDto, type SeparateFieldsMeta, type TaskSelect, type UpdateResu
 type propsTaskServiceAdd = {
 	task: TaskModel,
 	view?: boolean,
+	deadlineManuallySet?: boolean,
 };
 
 type propsTaskServiceCopy = {
 	task: TaskModel,
 	withSubTasks: boolean,
 	view?: boolean,
+};
+
+type SetStageOptions = {
+	completeWithChecklist?: boolean,
+};
+
+type TaskRead = {
+	invalidated: boolean,
+	stageChanged: boolean,
 };
 
 const separateFields: SeparateFieldsMeta[] = [
@@ -100,23 +110,65 @@ export const taskService = new class
 	{
 		if (idUtils.isTemplate(id))
 		{
-			await templateService.get(id);
+			try
+			{
+				const task = await templateService.get(id);
 
-			await this.$store.dispatch(`${Model.Tasks}/removePartiallyLoaded`, id);
+				await this.$store.dispatch(`${Model.Tasks}/removePartiallyLoaded`, id);
 
-			return {
-				task: this.getStoreTask(id),
-				error: null,
-			};
+				return {
+					task,
+					error: null,
+				};
+			}
+			catch (error)
+			{
+				if (!this.#silentErrorMode)
+				{
+					console.error(Endpoint.TemplateGet, error);
+				}
+
+				return {
+					task: null,
+					error: new Error(error.errors?.[0]?.code),
+				};
+			}
 		}
+
+		const reads = this.#taskReads.get(id) ?? new Set();
+		const read = {
+			invalidated: false,
+			stageChanged: this.#stageMoves.has(id),
+		};
+		reads.add(read);
+		this.#taskReads.set(id, reads);
 
 		try
 		{
 			const data = await apiClient.post(Endpoint.TaskGet, { task: { id }, taskSelect });
+			if (read.invalidated)
+			{
+				return { task: null, error: null };
+			}
 
-			this.extractTask(data, ignoreContains);
+			const taskData = data && read.stageChanged ? { ...data, stage: undefined } : data;
+			if (!Type.isNil(taskData?.stage?.id))
+			{
+				this.extractTask(taskData, ignoreContains, read);
+			}
+			else
+			{
+				this.extractTask(taskData, ignoreContains);
+			}
+			if (!read.invalidated && !Type.isNil(taskData?.stage?.id))
+			{
+				this.noteStagePulled(id);
+			}
 
-			await this.$store.dispatch(`${Model.Tasks}/removePartiallyLoaded`, id);
+			if (!read.invalidated)
+			{
+				await this.$store.dispatch(`${Model.Tasks}/removePartiallyLoaded`, id);
+			}
 		}
 		catch (error)
 		{
@@ -131,8 +183,17 @@ export const taskService = new class
 			};
 		}
 
+		finally
+		{
+			reads.delete(read);
+			if (reads.size === 0)
+			{
+				this.#taskReads.delete(id);
+			}
+		}
+
 		return {
-			task: this.getStoreTask(id),
+			task: read.invalidated ? null : this.getStoreTask(id),
 			error: null,
 		};
 	}
@@ -223,6 +284,7 @@ export const taskService = new class
 		const {
 			task,
 			view,
+			deadlineManuallySet,
 		} = props;
 
 		if (idUtils.isTemplate(task.id))
@@ -235,6 +297,11 @@ export const taskService = new class
 			const data = await apiClient.post(Endpoint.TaskAdd, {
 				task: mapModelToDto(task),
 				view: Boolean(view),
+				// SC-003 (AC-013): explicit client marker that the user set the deadline
+				// themselves in the create form. The controller prefers it over the
+				// server-side !empty(DEADLINE) heuristic, which cannot tell an accepted
+				// default auto deadline from a manual one.
+				deadlineManuallySet: Boolean(deadlineManuallySet),
 			});
 
 			await this.onAfterTaskAdded(task, data);
@@ -361,9 +428,10 @@ export const taskService = new class
 		try
 		{
 			const checkLists = this.$store.getters[`${Model.CheckList}/getByIds`](task.checklist);
+			const checkListSnapshot = checkListService.getCopySnapshot(task.id, checkLists);
 
 			const data = await apiClient.post(Endpoint.TaskCopy, {
-				task: mapModelToDto({ ...task, id: task.copiedFromId, checklist: checkLists }),
+				task: mapModelToDto({ ...task, id: task.copiedFromId, checklist: checkListSnapshot }),
 				withSubTasks,
 				view: Boolean(view),
 			});
@@ -472,21 +540,78 @@ export const taskService = new class
 		}
 	}
 
-	async setStage(taskId: number, stageId: number): Promise<void>
-	{
-		this.updateStoreTask(taskId, { stageId });
+	#stageMoves: Map<number, { tail: Promise<void>, pullRevision: number }> = new Map();
 
+	noteStagePulled(taskId: number): void
+	{
+		const stageMove = this.#stageMoves.get(taskId);
+		if (stageMove)
+		{
+			stageMove.pullRevision += 1;
+		}
+	}
+
+	async setStage(taskId: number, stageId: number, options: SetStageOptions = {}): Promise<?Error>
+	{
+		const queued = this.#stageMoves.has(taskId);
+		const stageMove = this.#stageMoves.get(taskId) ?? { tail: Promise.resolve(), pullRevision: 0 };
+		const previousMove = stageMove.tail;
+		let releaseMove;
+		const currentMove = new Promise((resolve) => { releaseMove = resolve; });
+		stageMove.tail = currentMove;
+		this.#stageMoves.set(taskId, stageMove);
+
+		let previousStageId;
+		let pullRevision;
+		let optimisticUpdateApplied = false;
 		try
 		{
-			await apiClient.postComponent('bitrix:tasks.task', 'moveStage', { taskId, stageId });
+			if (queued)
+			{
+				await previousMove;
+			}
 
-			return true;
+			previousStageId = this.getStoreTask(taskId)?.stageId;
+			pullRevision = stageMove.pullRevision;
+			this.updateStoreTask(taskId, { stageId });
+			optimisticUpdateApplied = true;
+
+			const response = await apiClient.postComponent(
+				'bitrix:tasks.task',
+				'moveStage',
+				{ taskId, stageId, ...options },
+			);
+			if (response === false)
+			{
+				throw new Error('The task stage was not moved');
+			}
+
+			return null;
 		}
 		catch (error)
 		{
+			const currentStageId = this.getStoreTask(taskId)?.stageId;
+			if (
+				optimisticUpdateApplied
+				&& previousStageId !== undefined
+				&& currentStageId !== undefined
+				&& stageMove.pullRevision === pullRevision
+				&& (currentStageId === stageId || currentStageId === previousStageId)
+			)
+			{
+				this.updateStoreTask(taskId, { stageId: previousStageId });
+			}
 			console.error('bitrix:tasks.task.moveStage', error);
 
-			return false;
+			return new Error(error.errors?.[0]?.message ?? error.message);
+		}
+		finally
+		{
+			releaseMove();
+			if (stageMove.tail === currentMove)
+			{
+				this.#stageMoves.delete(taskId);
+			}
 		}
 	}
 
@@ -547,6 +672,8 @@ export const taskService = new class
 
 			analytics.sendDeleteTask(analyticsParams, {
 				taskId: id,
+				// The store entry is already gone by now, so the snapshot can only come from this copy.
+				task: taskBeforeDelete,
 			});
 
 			EventEmitter.emit(EventName.TaskDeleted, { id });
@@ -613,7 +740,7 @@ export const taskService = new class
 		}
 	}
 
-	extractTask(data: TaskDto, ignoreContains: boolean = true): void
+	extractTask(data: TaskDto, ignoreContains: boolean = true, sourceRead: ?TaskRead = null): void
 	{
 		if (!data)
 		{
@@ -642,6 +769,11 @@ export const taskService = new class
 				'containsGanttLinks',
 				'containsPlacements',
 			].forEach((prop) => delete task[prop]);
+		}
+
+		if (!Type.isUndefined(task.stageId))
+		{
+			this.#markTaskReadStagesChanged(task.id, sourceRead);
 		}
 
 		void Promise.all([
@@ -714,8 +846,25 @@ export const taskService = new class
 		};
 	}
 
+	#taskReads: Map<number, Set<TaskRead>> = new Map();
+
+	#markTaskReadStagesChanged(id: number, sourceRead: ?TaskRead = null): void
+	{
+		// A GET supersedes only earlier reads; other stage writes supersede every pending read.
+		for (const read of this.#taskReads.get(id) ?? [])
+		{
+			if (read === sourceRead)
+			{
+				break;
+			}
+
+			read.stageChanged = true;
+		}
+	}
+
 	deleteStore(id: number): void
 	{
+		this.#taskReads.get(id)?.forEach((read) => { read.invalidated = true; });
 		subTasksService.unlinkStore(id);
 		relatedTasksService.unlinkStore(id);
 		ganttService.unlinkStore(id);
@@ -741,14 +890,19 @@ export const taskService = new class
 
 	async #updateTask(id: number): Promise<void>
 	{
+		const promise = this.#updatePromises[id];
+		if (!promise)
+		{
+			return;
+		}
+
+		delete this.#updatePromises[id];
+
 		const fields = this.#updateFields[id];
 		delete this.#updateFields[id];
 
 		const taskBefore = this.#updateTaskBefore[id];
 		delete this.#updateTaskBefore[id];
-
-		const promise = this.#updatePromises[id];
-		delete this.#updatePromises[id];
 
 		const task = { id, ...fields };
 
@@ -859,6 +1013,11 @@ export const taskService = new class
 	{
 		if (this.hasStoreTask(id))
 		{
+			if (!Type.isUndefined(fields.stageId))
+			{
+				this.#markTaskReadStagesChanged(id);
+			}
+
 			void this.$store.dispatch(`${Model.Tasks}/update`, { id, fields });
 		}
 	}

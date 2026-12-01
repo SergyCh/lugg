@@ -53,6 +53,7 @@ jn.define('im/messenger/const/event-type', (require, exports, module) => {
 			voteResultPullUnsubscribed: 'ImMobile.Messenger.VoteResult:pullUnsubscribed',
 			clearDatabase: 'ImMobile.Messenger:clearDatabase',
 			clearDatabaseResult: 'ImMobile.Messenger:clearDatabaseResult',
+			imFeaturesUpdated: 'ImMobile.Messenger.Features:updated',
 			api: {
 				executeInComponentRequest: 'ImMobile.Messenger.Api:executeInComponentRequest',
 				executeInComponentResult: 'ImMobile.Messenger.Api:executeInComponentResult',
@@ -65,9 +66,14 @@ jn.define('im/messenger/const/event-type', (require, exports, module) => {
 		chat: {
 			deleted: 'ImMobile.Messenger.Chat:deleted',
 		},
+		/** Message domain events (data layer facts, not UI commands) */
+		message: {
+			viewedByOthers: 'ImMobile.Messenger.Message:viewedByOthers',
+		},
 		/** Extension events */
 		recent: {
 			itemSelected: 'onItemSelected',
+			itemButtonTap: 'onItemButtonTap',
 			itemAction: 'onItemAction',
 			popupMenuItemTap: 'onPopupMenuItemTap',
 			searchShow: 'onSearchShow',
@@ -80,6 +86,8 @@ jn.define('im/messenger/const/event-type', (require, exports, module) => {
 			itemWillDisplay: 'itemWillDisplay',
 			sectionButtonClick: 'sectionButtonClick',
 			searchSectionButtonClick: 'searchSectionButtonClick',
+			// the same event of the section header button, as iOS names it
+			searchSectionButtonClickIos: 'onSearchSectionButtonClick',
 			createChat: 'custom:createChat',
 			readAll: 'custom:readAll',
 			loadNextPage: 'custom:loadNextPage',
@@ -104,14 +112,20 @@ jn.define('im/messenger/const/event-type', (require, exports, module) => {
 			scrollEnd: 'scrollEnd',
 			messageTap: 'messageTap',
 			messageCheckInButtonTap: 'messageCheckInButtonTap',
+			contactSaveTap: 'contactSaveTap',
 			messageBannerButtonTap: 'messageBannerButtonTap',
 			messageAvatarTap: 'avatarTap',
+			messageUserNameTap: 'userNameTap',
 			messageAvatarLongTap: 'avatarLongTap',
 			messageDoubleTap: 'messageDoubleTap',
 			messageLongTap: 'messageLongTap',
 			messageQuoteTap: 'messageQuoteTap',
 			messageMenuReactionTap: 'messageMenuReactionTap',
 			messageMenuActionTap: 'messageMenuActionTap',
+			copyFragment: 'copyFragment',
+			quoteFragment: 'quoteFragment',
+			messageMenuNextMenuEndReached: 'messageMenuNextMenuEndReached',
+			messageMenuHide: 'menuHide',
 			messageFileDownloadTap: 'messageFileDownloadTap',
 			messageFileUploadCancelTap: 'messageFileUploadCancelTap',
 			messageButtonTap: 'messageButtonTap',
@@ -125,6 +139,7 @@ jn.define('im/messenger/const/event-type', (require, exports, module) => {
 			messageBuilderVideoTap: 'messageBuilderVideoTap',
 			bbcodeSourceTap: 'bbcodeSourceTap',
 			builderSourceTap: 'builderSourceTap',
+			builderFileBlockDownloadTap: 'builderFileBlockDownloadTap',
 			voteAnswerTap: 'voteAnswerTap',
 			voteButtonTap: 'voteButtonTap',
 			copilotFootnoteTap: 'copilotFootnoteTap',
@@ -166,6 +181,7 @@ jn.define('im/messenger/const/event-type', (require, exports, module) => {
 			videoNoteWasHide: 'videoNoteWasHide',
 			videoNoteSubmit: 'videoNoteSubmit',
 			videoNoteTap: 'videoNoteTap',
+			videoNoteRateTap: 'videoNoteRateTap',
 			clipboardMediaSend: 'clipboardMediaSend',
 			external: {
 				goToMessageContext: 'ImMobile.Messenger.Dialog:goToMessageContext',
@@ -187,6 +203,7 @@ jn.define('im/messenger/const/event-type', (require, exports, module) => {
 			},
 			textField: {
 				submit: 'submit',
+				submitLongTap: 'submitLongTap',
 				cancelQuote: 'cancelQuote',
 				quoteRemoveAnimationEnd: 'quoteRemoveAnimationEnd',
 				quoteTap: 'quoteTap',
@@ -195,6 +212,7 @@ jn.define('im/messenger/const/event-type', (require, exports, module) => {
 				focus: 'focus',
 				blur: 'blur',
 				actionButtonTap: 'actionButtonTap',
+				buttonTap: 'buttonTap',
 				actionButtonMenuItemTap: 'actionButtonMenuItemTap',
 				actionButtonMenuHidden: 'actionButtonMenuHidden',
 				assistantButtonTap: 'assistantButtonTap',
@@ -236,10 +254,6 @@ jn.define('im/messenger/const/event-type', (require, exports, module) => {
 			},
 			notifyPanel: {
 				buttonTap: 'buttonTap',
-			},
-			aiTaskPanel: {
-				closeTap: 'closeTap',
-				tap: 'tap',
 			},
 		},
 		callManager: {

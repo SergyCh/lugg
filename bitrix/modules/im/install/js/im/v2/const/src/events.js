@@ -8,10 +8,29 @@ export const EventType = {
 		onMessageIsNotVisible: 'IM:Dialog:onMessageIsNotVisible',
 		onClickMessageContextMenu: 'IM:Dialog:onClickMessageContextMenu',
 		onCloseChat: 'IM:Dialog:onCloseChat',
+		onHistoryCleared: 'IM:Dialog:onHistoryCleared',
 
 		scrollToBottom: 'IM:Dialog:scrollToBottom',
+		pinQuestion: 'IM:Dialog:pinQuestion',
+		/**
+		 * Asks the chat to jump to a message. Nothing answers.
+		 * Payload: { dialogId: string, messageId: number, highlightDate?: boolean }.
+		 *
+		 * `highlightDate` moves the highlight from the message to the divider of its day, and that
+		 * divider announces the day it shows.
+		 */
 		goToMessageContext: 'IM:Dialog:goToMessageContext',
+		/**
+		 * Asks the chat to go to the first message of a day. Nothing answers.
+		 * Payload: { dialogId: string, date: string } - the day as `Y-m-d` of the user.
+		 *
+		 * Which message that day means is asked of the server by the chat itself: the answer moves the
+		 * list, and the one that moves the list is the one that owns it.
+		 */
+		goToMessageByDate: 'IM:Dialog:goToMessageByDate',
 		showForwardPopup: 'IM:Dialog:showForwardPopup',
+		showMessageAudiencePopup: 'IM:Dialog:showMessageAudiencePopup',
+		hideMessageAudiencePopup: 'IM:Dialog:hideMessageAudiencePopup',
 		openComments: 'IM:Dialog:openComments',
 		closeComments: 'IM:Dialog:closeComments',
 		showLoadingBar: 'IM:Dialog:showLoadingBar',
@@ -19,6 +38,14 @@ export const EventType = {
 		showQuoteButton: 'IM:Dialog:showQuoteButton',
 		openBulkActionsMode: 'IM:Dialog:openBulkActionsMode',
 		closeBulkActionsMode: 'IM:Dialog:closeBulkActionsMode',
+		/**
+		 * Asks the panel of pinned messages to unfold its list.
+		 * Payload: none.
+		 *
+		 * Carries no address on purpose: the one who emits it is a notification, and a notification knows
+		 * nothing about chats. The panel of the chat the user is looking at answers, the rest keep quiet.
+		 */
+		openPinnedList: 'IM:Dialog:openPinnedList',
 	},
 	textarea:
 	{
@@ -29,16 +56,37 @@ export const EventType = {
 		replyMessage: 'IM:Textarea:replyMessage',
 		insertText: 'IM:Textarea:insertText',
 		insertMention: 'IM:Textarea:insertMention',
+		selectSlashCommand: 'IM:Textarea:selectSlashCommand',
+		closeSlashCommandPopup: 'IM:Textarea:closeSlashCommandPopup',
 		insertForward: 'IM:Textarea:insertForward',
 		sendMessage: 'IM:Textarea:sendMessage',
 		openUploadPreview: 'IM:Textarea:openUploadPreview',
 		getText: 'IM:Textarea:getText',
 		closePanel: 'IM:Textarea:closePanel',
+		/**
+		 * Asks the input of one chat to take the keyboard focus.
+		 * Payload: { dialogId: string }.
+		 *
+		 * Addressed by `dialogId` like the rest of this section: several textareas can be mounted at once,
+		 * and only the one of that chat may answer. It is the chat that is ALREADY open that needs asking --
+		 * a chat opened anew mounts its input, and the input focuses itself on mount.
+		 */
+		focusInput: 'IM:Textarea:focusInput',
 	},
 	sidebar:
 	{
 		open: 'IM:Sidebar:open',
 		close: 'IM:Sidebar:close',
+		/**
+		 * The two events below carry a day from the divider of the message list to the calendar of the
+		 * message search. Both are addressed by `dialogId`, and nothing answers either.
+		 * Payload of both: { dialogId: string, date: string }, the day as `Y-m-d`.
+		 *
+		 * Two steps and not one: `ChatSidebar` opens the search panel on the first event and sends the
+		 * second only once the panel is drawn, because a button not yet mounted hears nothing.
+		 */
+		openDateNavigation: 'IM:Sidebar:openDateNavigation',
+		openDateNavigationCalendar: 'IM:Sidebar:openDateNavigationCalendar',
 	},
 	header:
 	{
@@ -47,22 +95,50 @@ export const EventType = {
 	search:
 	{
 		keyPressed: 'IM:Search:keyPressed',
+		/**
+		 * The four events below are addressed with `searchAreaId`: several searches can be mounted at once,
+		 * and each reacts only to its own area, ignoring an event whose id is empty or foreign.
+		 *
+		 * Keydown in the search input, for subscribers that intercept a key before the field acts on it
+		 * (keyboard navigation over the results). Carries the keystroke that expands a collapsed search too:
+		 * a click produces no keydown, so this is the only sign of an entry from the keyboard.
+		 * Payload: { keyboardEvent: KeyboardEvent, searchAreaId: ?string }.
+		 *
+		 * MUST be emitted synchronously (`emit`, never `emitAsync`): `preventDefault()` of a subscriber only
+		 * works while the original keydown is still being dispatched.
+		 */
+		keyDown: 'IM:Search:keyDown',
+		/**
+		 * The input of a search area has lost the keyboard focus, so the keys of the navigation can no longer
+		 * reach the results through it: a subscriber holding a cursor learns that it is not movable any more.
+		 * Payload: { searchAreaId: ?string }.
+		 */
+		inputBlur: 'IM:Search:inputBlur',
+		/**
+		 * Announces the option represented by the visible cursor of an addressed search area.
+		 * Payload: { searchAreaId: string, activeDescendantId: string | null }.
+		 */
+		activeDescendantChanged: 'IM:Search:activeDescendantChanged',
+		/**
+		 * Asks a search area to take the keyboard focus back: the results know the moment (the chat opened
+		 * from them was exited and nothing holds the focus), the search decides which element takes it and
+		 * whether it may be taken at all.
+		 * Payload: { searchAreaId: string }.
+		 */
+		returnFocusToSearch: 'IM:Search:returnFocusToSearch',
 	},
 	recent:
 	{
 		openSearch: 'IM.Recent:openSearch',
 		openNestedList: 'IM.Recent:openNestedList',
 		closeNestedList: 'IM.Recent:closeNestedList',
+		dayChanged: 'IM.Recent:dayChanged',
 	},
 	mention:
 	{
 		selectItem: 'IM:Mention:selectItem',
 		onAddUserToChat: 'IM:Mention:onAddUserToChat',
 		onNestedMenuClosed: 'IM:Mention:onNestedMenuClosed',
-	},
-	reaction:
-	{
-		onReactionSelected: 'IM:Reaction:onReactionSelected',
 	},
 	request:
 	{
@@ -79,6 +155,17 @@ export const EventType = {
 	player:
 	{
 		playNext: 'IM:Player:playNext',
+		rateChange: 'IM:Player:rateChange',
+		scrollToRecord: 'IM:Player:scrollToRecord',
+	},
+	playback:
+	{
+		onServiceStart: 'IM:Playback:onServiceStart',
+		onExternalPlayerStart: 'IM:Playback:onExternalPlayerStart',
+		onTrackEnded: 'IM:Playback:onTrackEnded',
+		onTrackFailed: 'IM:Playback:onTrackFailed',
+		onServiceClose: 'IM:Playback:onServiceClose',
+		onQueueAdvance: 'IM:Playback:onQueueAdvance',
 	},
 	key:
 	{

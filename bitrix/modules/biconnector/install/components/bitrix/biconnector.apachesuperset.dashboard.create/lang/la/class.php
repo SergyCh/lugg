@@ -1,5 +1,6 @@
 <?php
 $MESS["DASHBOARD_CREATE_FORM_DEFAULT_TITLE"] = "Nuevo panel de control";
+$MESS["DASHBOARD_CREATE_FORM_DEFAULT_TITLE_NUMBER"] = "Nuevo panel de control (#NUMBER#)";
 $MESS["DASHBOARD_CREATE_FORM_EMPTY_TITLE_ERROR"] = "Se requiere el nombre del panel de control.";
 $MESS["DASHBOARD_CREATE_FORM_ERROR"] = "No se puede copiar el panel de control. Intente de nuevo.";
 $MESS["DASHBOARD_CREATE_FORM_OPEN_ACCESS_ERROR"] = "Permisos insuficientes para crear el panel de control.";

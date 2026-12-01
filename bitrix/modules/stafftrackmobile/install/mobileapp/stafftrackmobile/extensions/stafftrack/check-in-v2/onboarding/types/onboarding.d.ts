@@ -3,6 +3,7 @@ declare type OnboardingProps = {
 	onClose?: (result: { wasSuccessful: boolean, shouldRevealCheckIn: boolean }) => void,
 	isPlanningServiceEnabled?: boolean,
 	canEnableFeatures?: boolean,
+	isGeoFeaturesAvailableByRegion?: boolean,
 };
 
 declare type OnboardingState = {

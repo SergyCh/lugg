@@ -82,6 +82,7 @@ class GuestRestAuth
 		// Call (guest scenario)
 		'call.call.getcalltoken',
 		'call.call.tryjoincall',
+		'call.call.invite',
 		'call.call.answer',
 		'call.call.decline',
 		'call.call.userstatus',
@@ -89,10 +90,16 @@ class GuestRestAuth
 		'call.call.onsharescreen',
 		'call.call.onstartrecord',
 
-		// Call runtime (guest scenario): join/answer/finish paths for the call:calls runtime.
-		// getUserState is the pre-connect guard for the push cold-start branch. Call-start
-		// methods (create/createChildCall/invite) are deliberately excluded — a guest never
-		// initiates a call.
+		// Call runtime (guest scenario): start/join/answer/finish paths for the call:calls runtime.
+		// getUserState is the pre-connect guard for the push cold-start branch. Whether a guest may
+		// start a call at all, and whom they may ring, is decided at the action itself
+		// ({@see \Bitrix\Call\Service\GuestCallPolicy}); that check also covers ajax.php, which
+		// this list never sees. createChildCall stays out: a guest never turns a call into a group one.
+		// Both invites are open because the scheme picks the one the client uses: the JWT providers
+		// ring through call.Call.invite, the classic ones through call.CallManager.invite. Either way
+		// the invitee list is held to the chat members by GuestCallPolicy::canInviteUsers().
+		'call.callmanager.create',
+		'call.callmanager.invite',
 		'call.callmanager.getuserstate',
 		'call.callmanager.getusers',
 		'call.callmanager.finish',
@@ -154,6 +161,16 @@ class GuestRestAuth
 		$token = Token::createFromRequest();
 
 		if ($token === null && !$isSessionGuest)
+		{
+			return null;
+		}
+
+		// A visitor handed over to the public scope of the portal keeps the token cookie on purpose, so the
+		// return through the invite link finds the same guest. Their calls belong to the page that took
+		// them over: step aside and let that scope authorize them, instead of judging the call by the guest
+		// whitelist. Only for a visitor without a guest session of ours - stepping aside for one would hand
+		// the call to SessionAuth, which knows no whitelist at all.
+		if (!$isSessionGuest && $token !== null && self::isHandedToPortalPublicScope($token))
 		{
 			return null;
 		}
@@ -238,6 +255,14 @@ class GuestRestAuth
 		$res = self::buildErrorResult($errorCode, 'IM Guest: authentication failed');
 
 		return false;
+	}
+
+	/** The token lookup is memoized per request, so asking here costs the later authentication nothing. */
+	private static function isHandedToPortalPublicScope(Token $token): bool
+	{
+		$userId = AuthenticationService::getInstance()->findUserByToken($token);
+
+		return $userId !== null && AuthorizationService::getInstance()->isGuestScopeSuspended($userId);
 	}
 
 	private static function isMethodAllowed(): bool

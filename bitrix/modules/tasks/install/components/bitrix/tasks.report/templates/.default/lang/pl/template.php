@@ -1,7 +1,7 @@
 <?
 $MESS["TASKS_ADD_BACK_TO_TASKS_LIST"] = "Wróć do zadań";
-$MESS["TASKS_AFTER"] = "Po…";
-$MESS["TASKS_BEFORE"] = "Przed…";
+$MESS["TASKS_AFTER"] = "Po...";
+$MESS["TASKS_BEFORE"] = "Przed...";
 $MESS["TASKS_DATE_INTERVAL"] = "Zakres dat";
 $MESS["TASKS_EXPORT_TO_EXCEL"] = "Eksport do Excela";
 $MESS["TASKS_LAST_N_DAYS"] = "najnowsze";

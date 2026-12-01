@@ -8,6 +8,7 @@ use Bitrix\Disk\Configuration;
 use Bitrix\Disk\Driver;
 use Bitrix\Disk\File;
 use Bitrix\Disk\Folder;
+use Bitrix\Disk\Internal\Service\Quota\StorageUsageCounter;
 use Bitrix\Disk\Internals\Rights\Table\RightSetupSessionTable;
 use Bitrix\Disk\ObjectLock;
 use Bitrix\Disk\ObjectTtl;
@@ -15,6 +16,7 @@ use Bitrix\Disk\ShowSession;
 use Bitrix\Disk\SystemUser;
 use Bitrix\Disk\Version;
 use Bitrix\Main\Application;
+use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\FileTable as MainFileTable;
 use Bitrix\Main\Entity\Query;
 use Bitrix\Main\Type\DateTime;
@@ -31,6 +33,17 @@ final class Cleaner
 	public static function className()
 	{
 		return self::class;
+	}
+
+	/**
+	 * The counter the deltas of the version rows a portion moves are accumulated in: a sweep deletes
+	 * objects one by one, and the counter follows its progress by one update per portion.
+	 *
+	 * @return StorageUsageCounter
+	 */
+	private static function getStorageUsageCounter(): StorageUsageCounter
+	{
+		return ServiceLocator::getInstance()->get(StorageUsageCounter::class);
 	}
 
 	/**
@@ -210,14 +223,23 @@ final class Cleaner
 		]);
 
 		$startTime = time();
-		foreach ($versions as $version)
+		$usageCounter = self::getStorageUsageCounter();
+		$usageCounter->openAccumulator();
+		try
 		{
-			if ($type === self::DELETE_TYPE_TIME && (time() - $startTime > $limit))
+			foreach ($versions as $version)
 			{
-				break;
-			}
+				if ($type === self::DELETE_TYPE_TIME && (time() - $startTime > $limit))
+				{
+					break;
+				}
 
-			$version->delete(SystemUser::SYSTEM_USER_ID);
+				$version->delete(SystemUser::SYSTEM_USER_ID);
+			}
+		}
+		finally
+		{
+			$usageCounter->flushAccumulator();
 		}
 	}
 
@@ -229,24 +251,30 @@ final class Cleaner
 	{
 		if ($dayLimit > 0)
 		{
-			// Lead with a recent version of the same object: it restricts the scan to objects with
-			// fresh activity instead of walking every outdated version in the table.
-			// GLOBAL_CONTENT_VERSION discards none of the rows able to lead here, since the first version
-			// of an object is also its oldest one; it is kept for the plan it produced on production data
+			// Lead with the objects that have fresh activity: it restricts the scan to them instead of walking
+			// every outdated version in the table. The objects are deduplicated before the join, so each
+			// outdated version is joined once rather than once per recent version of its object, and the
+			// result needs no DISTINCT over version ids.
+			// GLOBAL_CONTENT_VERSION discards none of the objects able to lead here, since the first version
+			// of an object is also its oldest one; it is kept from the plan proven on production data
 			// (mantis 143725).
 			return "
-				SELECT DISTINCT v.ID
-				FROM b_disk_version last_v
+				SELECT v.ID
+				FROM (
+					SELECT DISTINCT lv.OBJECT_ID
+					FROM b_disk_version lv
+					WHERE
+						lv.CREATE_TIME > {$ttlTime} AND
+						lv.GLOBAL_CONTENT_VERSION > 1
+				) fresh
 				INNER JOIN b_disk_version v
-					ON v.OBJECT_ID = last_v.OBJECT_ID
+					ON v.OBJECT_ID = fresh.OBJECT_ID
 					AND v.CREATE_TIME < {$ttlTime}
 				INNER JOIN b_disk_object obj ON obj.ID = v.OBJECT_ID
 				LEFT JOIN b_disk_attached_object atta
 					ON atta.OBJECT_ID = v.OBJECT_ID
 					AND atta.VERSION_ID = v.ID
 				WHERE
-					last_v.CREATE_TIME > {$ttlTime} AND
-					last_v.GLOBAL_CONTENT_VERSION > 1 AND
 					atta.OBJECT_ID IS NULL AND
 					v.FILE_ID <> obj.FILE_ID
 				LIMIT {$portion}
@@ -328,17 +356,26 @@ final class Cleaner
 		]);
 
 		$startTime = time();
-		foreach ($objects as $object)
+		$usageCounter = self::getStorageUsageCounter();
+		$usageCounter->openAccumulator();
+		try
 		{
-			if ($type === self::DELETE_TYPE_TIME && (time() - $startTime > $limit))
+			foreach ($objects as $object)
 			{
-				break;
-			}
+				if ($type === self::DELETE_TYPE_TIME && (time() - $startTime > $limit))
+				{
+					break;
+				}
 
-			if ($object instanceof File)
-			{
-				$object->delete(SystemUser::SYSTEM_USER_ID);
+				if ($object instanceof File)
+				{
+					$object->delete(SystemUser::SYSTEM_USER_ID);
+				}
 			}
+		}
+		finally
+		{
+			$usageCounter->flushAccumulator();
 		}
 	}
 
@@ -440,19 +477,28 @@ final class Cleaner
 
 		$workLoad = false;
 		$startTime = time();
-		foreach ($ttls as $ttl)
+		$usageCounter = self::getStorageUsageCounter();
+		$usageCounter->openAccumulator();
+		try
 		{
-			$workLoad = true;
-			if($type === self::DELETE_TYPE_TIME && (time() - $startTime > $limit))
+			foreach ($ttls as $ttl)
 			{
-				break;
-			}
+				$workLoad = true;
+				if($type === self::DELETE_TYPE_TIME && (time() - $startTime > $limit))
+				{
+					break;
+				}
 
-			if ($ttl->isReadyToDeath())
-			{
-				$ttl->deleteObject(SystemUser::SYSTEM_USER_ID);
-				$ttl->delete(SystemUser::SYSTEM_USER_ID);
+				if ($ttl->isReadyToDeath())
+				{
+					$ttl->deleteObject(SystemUser::SYSTEM_USER_ID);
+					$ttl->delete(SystemUser::SYSTEM_USER_ID);
+				}
 			}
+		}
+		finally
+		{
+			$usageCounter->flushAccumulator();
 		}
 
 		if(!$workLoad)

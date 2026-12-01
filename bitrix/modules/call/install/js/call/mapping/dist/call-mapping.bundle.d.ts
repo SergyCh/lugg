@@ -1,18 +1,17 @@
 /* eslint-disable */
-/** Store/Vue button display name → Legacy/Controller action name. */
-type ButtonDisplayName = 'microphone' | 'camera' | 'screen' | 'addUser' | 'chat' | 'users' | 'history' | 'floorRequest' | 'record' | 'copilot' | 'document';
+interface IncomingCallEventMap {
+	readonly onClose: 'onClose';
+	readonly onDestroy: 'onDestroy';
+	readonly onButtonClick: 'onButtonClick';
+}
 
-type ButtonActionName = 'toggleMute' | 'toggleVideo' | 'toggleScreenSharing' | 'inviteUser' | 'showChat' | 'toggleUsers' | 'showHistory' | 'toggleFloorRequest' | 'toggleRecord' | 'toggleCopilot' | 'toggleDocument';
+interface IncomingCallInternalEventMap {
+	readonly setHasCamera: 'CallNotification::setHasCamera';
+	readonly contentReady: 'CallNotification::contentReady';
+	readonly onButtonClick: 'CallNotification::onButtonClick';
+}
 
 declare namespace BX.Call.Mapping {
-	/**
-	 * Returns the controller action name for a given store button name.
-	 * Unknown names pass through unchanged.
-	 */
-	function toControllerAction(name: ButtonDisplayName): ButtonActionName;
-
-	function toControllerAction(name: string): string;
-
 	const ViewEvent: Readonly<{
 		onShow: "onShow";
 		onClose: "onClose";
@@ -47,6 +46,7 @@ declare namespace BX.Call.Mapping {
 		onCommonRecordMenu: "onCommonRecordMenu";
 		onPiPBodyClick: "onPiPBodyClick";
 		onFullScreenChange: "onFullScreenChange";
+		onPushToTalkShortPress: "onPushToTalkShortPress";
 	}>;
 
 	const ViewLayout: Readonly<{
@@ -76,5 +76,32 @@ declare namespace BX.Call.Mapping {
 
 	const ViewRecordSource: Readonly<{
 		Chat: "BXCLIENT_CHAT";
+	}>;
+
+	const IncomingCallEvent: IncomingCallEventMap;
+
+	const IncomingCallInternalEvent: IncomingCallInternalEventMap;
+
+	const CallState: Readonly<{
+		Idle: "Idle";
+		Proceeding: "Proceeding";
+		Connected: "Connected";
+		Finished: "Finished";
+	}>;
+
+	const Provider: Readonly<{
+		Plain: "Plain";
+		Bitrix: "Bitrix";
+	}>;
+
+	const CallType: Readonly<{
+		Instant: 1;
+		Permanent: 2;
+		Large: 3;
+	}>;
+
+	const ControllerEvent: Readonly<{
+		onPromoViewed: "onPromoViewed";
+		onOpenVideoConference: "onOpenVideoConference";
 	}>;
 }

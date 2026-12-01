@@ -10,4 +10,4 @@ $MESS["BITRIX24_LANG_UA"] = "Ucraniano";
 $MESS["BITRIX24_MOTTO"] = "Intranet Social";
 $MESS["BITRIX24_TITLE"] = "Bitrix24";
 $MESS["BITRIX24_URL"] = "http://www.bitrix24.com";
-$MESS["INTRANET_LOGIN_AIR_PROMO"] = "Su espacio de trabajo ideal";
+$MESS["INTRANET_LOGIN_AIR_PROMO"] = "Tu espacio de trabajo definitivo";

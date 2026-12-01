@@ -1,12 +1,14 @@
-import { Extension, Tag, Uri, Dom } from 'main.core';
+import { Extension, Loc, Tag, Uri, Dom } from 'main.core';
 import { Popup, PopupManager } from 'main.popup';
 import { type Slider, type LinkOptions, type SliderEvent } from 'main.sidepanel';
 
+import { FocusMonitor } from 'ui.a11y';
 import { renderSkeleton } from 'ui.system.skeleton';
 import { type BitrixVueComponentProps } from 'ui.vue3';
 
 import { idUtils } from 'tasks.v2.lib.id-utils';
 import { type TaskModel } from 'tasks.v2.model.tasks';
+import './task-card.css';
 
 export type Params = TaskModel & {
 	taskId?: number,
@@ -15,7 +17,18 @@ export type Params = TaskModel & {
 	url?: string,
 	link?: LinkOptions,
 	closeCompleteUrl?: string,
+	focusVisible?: boolean,
 	onCloseEmbedded?: () => void,
+	// TaskField.* whose sheet opens automatically
+	openField?: string,
+	openReplicationSheet?: boolean,
+	// ReplicationSheetSection.* to scroll to and highlight once the replication sheet opens
+	replicationSheetSection?: string,
+	// open the replication agenda right away, optionally pre-filtered
+	openReplicationAgenda?: boolean,
+	replicationAgendaRange?: { from: ?number, to: ?number },
+	// TaskField.* to show unfolded even with no value yet (the opener knows the field is the point)
+	filledFields?: string[],
 };
 
 export type EmbedParams = {
@@ -29,6 +42,8 @@ export type AnalyticsParams = {
 	context: string,
 	additionalContext: string,
 	element: string,
+	// set by callers that send their own creation event instead of click_create, handled by the full card only
+	skipClickCreate?: boolean,
 };
 
 export type AppField = {
@@ -66,6 +81,8 @@ export class TaskCard
 {
 	static showCompactCard(params: Params = {}): void
 	{
+		TaskCard.#captureInputModality(params);
+
 		if (window !== top)
 		{
 			void load('tasks.v2.application.task-card').then((exports) => exports.TaskCard.showCompactCard(params));
@@ -108,6 +125,10 @@ export class TaskCard
 			content,
 			cacheable: false,
 			closeByEsc: true,
+			autoHide: true,
+			// Keep and restore focus regardless of the server-side accessibility default (trap is off by default).
+			focusTrap: true,
+			ariaLabel: Loc.getMessage('TASKS_V2_TC_COMPACT_DIALOG_LABEL'),
 			events: {
 				onAfterClose: (): void => card?.unmount(),
 			},
@@ -123,11 +144,16 @@ export class TaskCard
 			card.mount(popup);
 		});
 
+		// main.popup does not set aria-modal; set it before show() so the dialog is modal even if the app fails to load.
+		Dom.attr(popup.getPopupContainer(), 'aria-modal', 'true');
+
 		popup.show();
 	}
 
 	static showFullCard(params: Params = {}): void
 	{
+		TaskCard.#captureInputModality(params);
+
 		let card = null;
 		const options = {
 			contentCallback: async (slider: Slider): Promise<HTMLElement> => {
@@ -166,6 +192,7 @@ export class TaskCard
 			mount: (container: HTMLElement) => {
 				const skeleton = Tag.render`<div style="width: 100%; height: 100%" />`;
 
+				Dom.attr(container, 'aria-busy', 'true');
 				Dom.append(skeleton, container);
 
 				void renderSkeleton(
@@ -180,6 +207,7 @@ export class TaskCard
 					}
 
 					Dom.remove(skeleton, container);
+					Dom.attr(container, 'aria-busy', null);
 
 					card = new exports.TaskFullCard(params);
 					void card.mountEmbedded(container);
@@ -214,5 +242,15 @@ export class TaskCard
 		}
 
 		return new Uri(path).setQueryParam('id', id).toString();
+	}
+
+	// Written once, at the gesture: showCompactCard runs again in the top window, where a second
+	// read would already report a different modality. Pointer and unknown suppress the initial ring.
+	static #captureInputModality(params: Params): void
+	{
+		if (params.focusVisible === undefined && FocusMonitor.Instance.getLastInputModality() !== 'keyboard')
+		{
+			params.focusVisible = false;
+		}
 	}
 }

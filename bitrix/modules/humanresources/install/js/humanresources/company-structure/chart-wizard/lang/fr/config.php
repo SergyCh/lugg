@@ -39,6 +39,13 @@ $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_SELECT_COLLAB_DESCRIPTIO
 $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_SELECT_COLLAB_REMOVE_CHECKBOX_LABEL"] = "La collab de département sera créée.";
 $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_SELECT_COLLAB_REMOVE_CHECKBOX_LABEL_NOT_INSIDE"] = "La collab de département sera créée. Vous devez vous ajouter à ce département pour le rendre visible pour vous.";
 $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_SELECT_COLLAB_TITLE"] = "Collabs";
+$MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_SELECT_PROJECT_ADD_CHECKBOX_HINT"] = "Tous les employés du département seront ajoutés au nouveau projet. Les membres du projet seront automatiquement mis à jour chaque fois que le personnel du département changera.";
+$MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_SELECT_PROJECT_ADD_CHECKBOX_LABEL"] = "<span>+</span> Créer un projet de département";
+$MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_SELECT_PROJECT_ADD_CHECKBOX_WARNING"] = "Pour créer un projet de département, revenez à l'étape précédente et ajoutez le responsable du département. Il sera désigné comme propriétaire du projet.";
+$MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_SELECT_PROJECT_DESCRIPTION"] = "Ajouter les employés du département à ces projets :";
+$MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_SELECT_PROJECT_REMOVE_CHECKBOX_LABEL"] = "Le projet de département sera créé.";
+$MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_SELECT_PROJECT_REMOVE_CHECKBOX_LABEL_NOT_INSIDE"] = "Le projet de département sera créé. Vous devez vous ajouter à ce département pour le rendre visible pour vous.";
+$MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_SELECT_PROJECT_TITLE"] = "Projets";
 $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_HINT_1"] = "Créez des chats et des chaînes qui incluent tous les membres de l'équipe.";
 $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_HINT_1_W_COLLABS"] = "Créer des collabs, chats et chaînes pour tous les membres de l'équipe.";
 $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_HINT_2_MSGVER_1"] = "Vous n'aurez plus de difficultés à vous souvenir d'une collab, d'un chat ou d'une chaîne pour inviter un nouveau membre dans l'équipe.";
@@ -64,6 +71,12 @@ $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_SELECT_COLLAB_ADD_C
 $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_SELECT_COLLAB_DESCRIPTION"] = "Ajouter des membres de l'équipe à ces collabs :";
 $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_SELECT_COLLAB_REMOVE_CHECKBOX_LABEL"] = "La collab d'équipe sera créée.";
 $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_SELECT_COLLAB_REMOVE_CHECKBOX_LABEL_NOT_INSIDE"] = "La collab d'équipe sera créée. Vous devez vous ajouter à cette équipe pour la rendre visible pour vous.";
+$MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_SELECT_PROJECT_ADD_CHECKBOX_HINT"] = "Tous les membres de l'équipe seront ajoutés au nouveau projet. Les membres du projet seront automatiquement mis à jour chaque fois que l'équipe changera.";
+$MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_SELECT_PROJECT_ADD_CHECKBOX_LABEL"] = "<span>+</span> Créer un projet d'équipe";
+$MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_SELECT_PROJECT_ADD_CHECKBOX_WARNING"] = "Pour créer un projet d'équipe, revenez à l'étape précédente et ajoutez un responsable d'équipe. Il sera désigné comme propriétaire du projet.";
+$MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_SELECT_PROJECT_DESCRIPTION"] = "Ajouter les membres de l'équipe à ces projets :";
+$MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_SELECT_PROJECT_REMOVE_CHECKBOX_LABEL"] = "Le projet d'équipe sera créé.";
+$MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_SELECT_PROJECT_REMOVE_CHECKBOX_LABEL_NOT_INSIDE"] = "Le projet d'équipe sera créé. Vous devez vous ajouter à cette équipe pour le rendre visible pour vous.";
 $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_TITLE"] = "Chats et chaînes de l'équipe";
 $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_TITLE_BREADCRUMBS"] = "Chats et chaînes";
 $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_TITLE_BREADCRUMBS_W_COLLABS"] = "Communications";

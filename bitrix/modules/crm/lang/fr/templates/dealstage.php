@@ -1,7 +1,7 @@
 <?php
 $MESS["CRM_BP_DEAL_PROPERTIES_1"] = "Processus d'entreprise avec des statuts";
 $MESS["CRM_BP_DEAL_PROPERTIES_1_TITLE"] = "Statut : Nouvelle (Analyse)";
-$MESS["CRM_BP_DEAL_PROPERTIES_2"] = "Enveloppe de l'évènement";
+$MESS["CRM_BP_DEAL_PROPERTIES_2"] = "Enveloppe de l'événement";
 $MESS["CRM_BP_DEAL_PROPERTIES_2_TITLE"] = "Présentation du devis";
 $MESS["CRM_BP_DEAL_PROPERTIES_3_TITLE"] = "Etablir le statut";
 $MESS["CRM_BP_DEAL_PROPERTIES_4_TITLE"] = "Accès au statut";

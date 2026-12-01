@@ -19,5 +19,5 @@ $MESS["TASKS_V2_TASK_SETTINGS_POPUP_DEADLINE_REASON_HINT"] = "Die verantwortlich
 $MESS["TASKS_V2_TASK_SETTINGS_POPUP_DEADLINE_REASON_LABEL"] = "Nach dem Grund für Friständerung fragen";
 $MESS["TASKS_V2_TASK_SETTINGS_POPUP_TITLE"] = "Aufgabenparameter";
 $MESS["TASKS_V2_TASK_SETTINGS_POPUP_TITLE_HINT"] = "Angewendet auf alle Aufgaben, die Sie erstellen.";
-$MESS["TASKS_V2_TASK_SETTINGS_POPUP_WORK_TIME_HINT"] = "Wenn die Daten der Aufgabe auf Wochenenden oder Feiertage fallen, wird die Aufgabenfrist verlängert, um die freien Tage zu berücksichtigen.";
+$MESS["TASKS_V2_TASK_SETTINGS_POPUP_WORK_TIME_HINT"] = 'Die Aufgabenzeit wird nur in Arbeitsstunden gerechnet: Frist und geplante Daten werden so berechnet, dass die Arbeit in die Arbeitszeit fällt; Wochenenden und Feiertage werden übersprungen.';
 $MESS["TASKS_V2_TASK_SETTINGS_POPUP_WORK_TIME_LABEL"] = "Wochenenden überspringen";

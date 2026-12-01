@@ -12,6 +12,8 @@ return [
 
 		'layout/pure-component',
 
+		'more-menu/block/company/card-border',
+
 		'qrauth/utils',
 
 		'utils/test',

@@ -42,6 +42,9 @@ $MESS['IM_LIB_CONFIRM_DELETE_COLLAB_V2_TITLE'] = "Удалить проект?";
 $MESS['IM_LIB_CONFIRM_DELETE_COLLAB_TEXT'] = "Коллаба удалится со всей историей общения. Восстановить коллабу будет нельзя";
 $MESS['IM_LIB_CONFIRM_DELETE_COLLAB_V2_TEXT'] = "Проект удалится со всей историей общения. Восстановить проект будет нельзя";
 $MESS['IM_LIB_CONFIRM_DELETE_MESSAGES_TITLE'] = "Удалить";
+$MESS['IM_LIB_CONFIRM_DELETE_EMPTY_MESSAGE_TITLE'] = "Удалить сообщение?";
+$MESS['IM_LIB_CONFIRM_DELETE_EMPTY_MESSAGE_TEXT'] = "Вы убрали все файлы и текст. Такое сообщение удалится из чата";
+$MESS['IM_LIB_CONFIRM_DELETE_EMPTY_MESSAGE_CONFIRM'] = "Да, удалить";
 
 $MESS['IM_LIB_DOWNLOAD_ALL_FILES_TITLE'] = "Проверьте настройки скачивания в браузере";
 $MESS['IM_LIB_DOWNLOAD_ALL_FILES_TEXT'] = "Чтобы сохранить несколько файлов одновременно, разрешите автоматическое скачивание в настройках вашего браузера. [helpdesk]Подробнее[/helpdesk]";
@@ -58,4 +61,15 @@ $MESS['IM_LIB_CONFIRM_UNLINK_STICKER_PACK_CONFIRM_CONFIRM'] = "Да, удали�
 
 $MESS['IM_LIB_CONFIRM_UPDATE_GUEST_LINK_TITLE'] = "Изменить ссылку для приглашения?";
 $MESS['IM_LIB_CONFIRM_UPDATE_GUEST_LINK_TEXT'] = "По старой ссылке вступить в чат больше не получится. Гости, которые присоединились по этой ссылке раньше, не смогут открыть чат";
+$MESS['IM_LIB_CONFIRM_DELETE_MESSAGE_WITH_THREAD_CONFIRM'] = 'Да, удалить';
+$MESS['IM_LIB_CONFIRM_DELETE_MESSAGE_WITH_THREAD_TEXT_PLURAL_0'] = 'Вместе с сообщением будут удалены тред и #COUNT# ответ в нём. Восстановить их не получится';
+$MESS['IM_LIB_CONFIRM_DELETE_MESSAGE_WITH_THREAD_TEXT_PLURAL_1'] = 'Вместе с сообщением будут удалены тред и #COUNT# ответа в нём. Восстановить их не получится';
+$MESS['IM_LIB_CONFIRM_DELETE_MESSAGE_WITH_THREAD_TEXT_PLURAL_2'] = 'Вместе с сообщением будут удалены тред и #COUNT# ответов в нём. Восстановить их не получится';
+$MESS['IM_LIB_CONFIRM_DELETE_MESSAGE_WITH_THREAD_TITLE'] = 'Удалить сообщение?';
 $MESS['IM_LIB_CONFIRM_UPDATE_GUEST_LINK_CONFIRM'] = "Да, изменить";
+
+$MESS['IM_LIB_CONFIRM_CLEAR_CHAT_HISTORY_TITLE'] = "Удалить переписку?";
+$MESS['IM_LIB_CONFIRM_CLEAR_CHAT_HISTORY_FOR_ME_TEXT'] = "Сообщения и файлы удалятся только у вас. Остальные участники будут видеть всю переписку";
+$MESS['IM_LIB_CONFIRM_CLEAR_CHAT_HISTORY_FOR_ALL_TEXT'] = "Сообщения и файлы удалятся у всех участников. Восстановить переписку будет невозможно";
+$MESS['IM_LIB_CONFIRM_CLEAR_CHAT_HISTORY_TITLE_CONFIRM'] = "Да, удалить";
+$MESS['IM_LIB_CONFIRM_LEAVE_VIBECODE_APP_TEXT'] = 'Выйти из чата? Вернуться в чат можно из каталога приложений';

@@ -43,6 +43,6 @@ $MESS["SB_USER"] = "Acheteur";
 $MESS["SB_USER_EMAIL"] = "E-mail";
 $MESS["SB_USER_GROUP_ID"] = "Groupe d'utilisateurs";
 $MESS["SB_USER_ID"] = "Identifiant de l'utilisateur";
-$MESS["SB_USER_INFO"] = "Evènements du profil utilisateur";
+$MESS["SB_USER_INFO"] = "Évènements du profil utilisateur";
 $MESS["SB_USER_LOGIN"] = "Identifiant d'acheteur";
 $MESS["SB_YES"] = "Oui";

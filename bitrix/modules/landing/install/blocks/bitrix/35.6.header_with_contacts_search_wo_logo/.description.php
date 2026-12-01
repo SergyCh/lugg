@@ -16,6 +16,7 @@ return [
 		'section' => ['menu'],
 		'dynamic' => false,
 		'type' => $canUseSearch ? 'store' : 'null',
+		'namespace' => 'bitrix',
 	],
 	'cards' => [
 		'.landing-block-node-card' => [
@@ -43,6 +44,9 @@ return [
 		],
 		'bitrix:search.title' => [
 			'type' => 'component',
+			'extra' => [
+				'showIf' => 'canUseSearch',
+			],
 		],
 	],
 	'style' => [
@@ -66,5 +70,8 @@ return [
 			'name' => Loc::getMessage('LANDING_BLOCK_35_6_HEADER--NODES_ICON'),
 			'type' => 'color',
 		],
+	],
+	'assets' => [
+		'ext' => ['ui.design-tokens.air'],
 	],
 ];

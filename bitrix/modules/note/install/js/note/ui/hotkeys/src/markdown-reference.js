@@ -1,8 +1,10 @@
+import { Loc } from 'main.core';
+
 // Markdown reference shown as a dedicated section in the help panel. Unlike the hotkey
 // descriptor (which maps keyboard combos to editor actions), this documents the plain-text
 // markdown you can type to produce a block AND how note's own entities (callouts, attachments,
-// mentions) are serialised in the document markdown. Syntax strings are literal — never
-// localised — only the human labels come from lang.
+// mentions) are serialised in the document markdown. Syntax tokens stay literal;
+// examples containing human-readable text come from lang.
 
 // Two kinds of markdown live here, and the panel keeps them visually apart:
 //   - "typed" rows (blocks, inline) convert live as you type — standard TipTap input rules plus
@@ -11,7 +13,7 @@
 //     round-trip through the markdown parser (paste / import / REST), never live input. That group
 //     carries `hintKey` — the panel renders a ui.hint "?" spelling this out.
 // Token shapes mirror the editor tokenizers: note-asset-tokenizer.js → [[image|video|file fileId=N]],
-// mention-type-registry.js → @{user|document|collection|task:id}.
+// mention-type-registry.js → @{user|document|collection|task|diskfolder:id}.
 const MARKDOWN_GROUPS = Object.freeze([
 	Object.freeze({
 		titleKey: 'NOTE_HOTKEYS_MD_GROUP_BLOCKS',
@@ -29,15 +31,15 @@ const MARKDOWN_GROUPS = Object.freeze([
 	Object.freeze({
 		titleKey: 'NOTE_HOTKEYS_MD_GROUP_INLINE',
 		rows: Object.freeze([
-			Object.freeze({ labelKey: 'NOTE_HOTKEYS_ACTION_BOLD', syntax: '**текст**' }),
-			Object.freeze({ labelKey: 'NOTE_HOTKEYS_ACTION_ITALIC', syntax: '*текст*' }),
-			Object.freeze({ labelKey: 'NOTE_HOTKEYS_ACTION_STRIKE', syntax: '~~текст~~' }),
-			Object.freeze({ labelKey: 'NOTE_HOTKEYS_ACTION_INLINE_CODE', syntax: '`код`' }),
-			Object.freeze({ labelKey: 'NOTE_HOTKEYS_ACTION_LINK', syntax: '[текст](url)' }),
+			Object.freeze({ labelKey: 'NOTE_HOTKEYS_ACTION_BOLD', syntaxKey: 'NOTE_HOTKEYS_MD_EXAMPLE_BOLD' }),
+			Object.freeze({ labelKey: 'NOTE_HOTKEYS_ACTION_ITALIC', syntaxKey: 'NOTE_HOTKEYS_MD_EXAMPLE_ITALIC' }),
+			Object.freeze({ labelKey: 'NOTE_HOTKEYS_ACTION_STRIKE', syntaxKey: 'NOTE_HOTKEYS_MD_EXAMPLE_STRIKE' }),
+			Object.freeze({ labelKey: 'NOTE_HOTKEYS_ACTION_INLINE_CODE', syntaxKey: 'NOTE_HOTKEYS_MD_EXAMPLE_CODE' }),
+			Object.freeze({ labelKey: 'NOTE_HOTKEYS_ACTION_LINK', syntaxKey: 'NOTE_HOTKEYS_MD_EXAMPLE_LINK' }),
 		]),
 	}),
 	Object.freeze({
-		titleKey: 'NOTE_HOTKEYS_MD_GROUP_ENTITIES',
+		titleKey: 'NOTE_HOTKEYS_MD_GROUP_INSERTS',
 		hintKey: 'NOTE_HOTKEYS_MD_ENTITIES_HINT',
 		rows: Object.freeze([
 			Object.freeze({ labelKey: 'NOTE_HOTKEYS_MD_IMAGE', syntax: '[[image fileId=N]]' }),
@@ -47,11 +49,19 @@ const MARKDOWN_GROUPS = Object.freeze([
 			Object.freeze({ labelKey: 'NOTE_HOTKEYS_MD_MENTION_DOCUMENT', syntax: '@{document:id}' }),
 			Object.freeze({ labelKey: 'NOTE_HOTKEYS_MD_MENTION_COLLECTION', syntax: '@{collection:id}' }),
 			Object.freeze({ labelKey: 'NOTE_HOTKEYS_MD_MENTION_TASK', syntax: '@{task:id}' }),
+			Object.freeze({ labelKey: 'NOTE_HOTKEYS_MD_MENTION_DISKFOLDER', syntax: '@{diskfolder:id}' }),
+			Object.freeze({ labelKey: 'NOTE_HOTKEYS_MD_DATE', syntax: '[[date 2026-09-03]]' }),
 		]),
 	}),
 ]);
 
 export function getMarkdownReference(): Array<Object>
 {
-	return MARKDOWN_GROUPS;
+	return MARKDOWN_GROUPS.map((group) => ({
+		...group,
+		rows: group.rows.map((row) => (row.syntaxKey
+			? { labelKey: row.labelKey, syntax: Loc.getMessage(row.syntaxKey) || '' }
+			: row
+		)),
+	}));
 }

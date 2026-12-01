@@ -15,6 +15,7 @@ declare type SidebarFileSubTypeItem = {
 	hasNextPage: boolean,
 	isHistoryLimitExceeded: boolean,
 	lastLoadFileId: number,
+	lastLoadFileDate: string | null,
 }
 
 declare type chatId = number;
@@ -32,6 +33,7 @@ declare type SidebarFilesModelActions =
 	| 'sidebarModel/sidebarFilesModel/delete'
 	| 'sidebarModel/sidebarFilesModel/setHistoryLimitExceeded'
 	| 'sidebarModel/sidebarFilesModel/deleteFilesGroupedByChatId'
+	| 'sidebarModel/sidebarFilesModel/deleteByChatIdUpTo'
 	| 'sidebarModel/sidebarFilesModel/deleteByChatId'
 	;
 
@@ -58,7 +60,7 @@ declare type SidebarFilesSetHistoryLimitExceededData = {
 	isHistoryLimitExceeded: boolean,
 }
 
-declare type SidebarFilesDeleteActions = 'delete';
+declare type SidebarFilesDeleteActions = 'delete' | 'deleteFilesGroupedByChatId' | 'deleteByChatIdUpTo';
 declare type SidebarFilesDeleteData = {
 	chatId: chatId,
 	id: number,
@@ -74,4 +76,12 @@ declare type SidebarFilesSetHasNextPageData = {
 	chatId: chatId,
 	subType: subType,
 	hasNextPage: boolean,
+}
+
+declare type SidebarFilesSetLastLoadFileActions = 'setLastLoadFile';
+declare type SidebarFilesSetLastLoadFileData = {
+	chatId: chatId,
+	subType: subType,
+	lastLoadFileId: number,
+	lastLoadFileDate: string | null,
 }

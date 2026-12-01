@@ -20,7 +20,6 @@ class NotifyResultFromMessage extends AbstractNotifyResult
 		private readonly int $resultId = 0,
 		private readonly ?Entity\Result\Type $type = null,
 		private readonly string $resultText = '',
-		private readonly array $fileIds = [],
 	)
 	{
 		$sender->sendMessage(task: $task, notification: $this);
@@ -73,10 +72,5 @@ class NotifyResultFromMessage extends AbstractNotifyResult
 	public function getAttach(): ?\CIMMessageParamAttach
 	{
 		return $this->buildResultTextAttach($this->resultText);
-	}
-
-	public function getTaskAttachIds(): array
-	{
-		return $this->fileIds;
 	}
 }

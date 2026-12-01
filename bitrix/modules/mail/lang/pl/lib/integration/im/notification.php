@@ -11,8 +11,8 @@ $MESS["MAIL_MASS_CONNECTING_MAILBOX_NOTIFICATION_NOTIFY_MESSAGE_F"] = "podłącz
 $MESS["MAIL_MASS_CONNECTING_MAILBOX_NOTIFICATION_NOTIFY_MESSAGE_M"] = "podłączył dla Ciebie skrzynkę mailową #EMAIL#.";
 $MESS["MAIL_MASS_CONNECTING_MAILBOX_NOTIFICATION_SUBJECT_F"] = "#AUTHOR# podłączyła dla Ciebie skrzynkę mailową [URL=#LINK#]#EMAIL#[/URL].";
 $MESS["MAIL_MASS_CONNECTING_MAILBOX_NOTIFICATION_SUBJECT_M"] = "#AUTHOR# podłączył dla Ciebie skrzynkę mailową [URL=#LINK#]#EMAIL#[/URL].";
-$MESS["MAIL_NOTIFY_ACCESS_GRANTED_MESSAGE_F"] = "przyznała Ci dostęp do #EMAIL#. Za pomocą tej skrzynki mailowej możesz czytać i wysyłać wiadomości e-mail.";
-$MESS["MAIL_NOTIFY_ACCESS_GRANTED_MESSAGE_M"] = "przyznał Ci dostęp do #EMAIL#. Za pomocą tej skrzynki mailowej możesz czytać i wysyłać wiadomości e-mail.";
+$MESS["MAIL_NOTIFY_ACCESS_GRANTED_MESSAGE_F"] = "przyznała Ci dostęp do #EMAIL#. Za pomocą tej skrzynki mailowej możesz czytać i wysyłać wiadomości e-mail.<br/><br/><a target=\"_blank\" href=\"#VIEW_URL#\">Dowiedz się więcej</a>";
+$MESS["MAIL_NOTIFY_ACCESS_GRANTED_MESSAGE_M"] = "przyznał Ci dostęp do #EMAIL#. Za pomocą tej skrzynki mailowej możesz czytać i wysyłać wiadomości e-mail.<br/><br/><a target=\"_blank\" href=\"#VIEW_URL#\">Dowiedz się więcej</a>";
 $MESS["MAIL_NOTIFY_ACCESS_GRANTED_SUBJECT_F"] = "#AUTHOR# przyznała Ci dostęp do #EMAIL#. Za pomocą tej skrzynki mailowej możesz czytać i wysyłać wiadomości e-mail.";
 $MESS["MAIL_NOTIFY_ACCESS_GRANTED_SUBJECT_M"] = "#AUTHOR# przyznał Ci dostęp do #EMAIL#. Za pomocą tej skrzynki mailowej możesz czytać i wysyłać wiadomości e-mail.";
 $MESS["MAIL_NOTIFY_ACCESS_REVOKED_MESSAGE_F"] = "odebrała Ci dostęp do #EMAIL#. Nie możesz czytać ani wysyłać wiadomości e-mail za pomocą tej skrzynki mailowej.";

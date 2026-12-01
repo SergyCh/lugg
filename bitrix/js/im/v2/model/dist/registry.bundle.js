@@ -2,7 +2,7 @@
 this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
-(function (exports, main_core, im_v2_lib_utils, main_core_events, ui_vue3_vuex, im_v2_const, im_v2_lib_layout, im_v2_application_core, im_v2_lib_logger, im_v2_lib_user, im_v2_model, im_v2_lib_message, im_v2_lib_userStatus, im_v2_lib_recent) {
+(function (exports, main_core, im_v2_lib_utils, main_core_events, ui_vue3_vuex, im_v2_const, im_v2_lib_layout, im_v2_application_core, im_v2_lib_logger, im_v2_lib_user, im_v2_model, im_v2_lib_message, im_v2_lib_copilotSimpleStatus, im_v2_lib_userStatus, im_v2_lib_recent, im_v2_lib_mute) {
 	'use strict';
 
 	const isNumberOrString = target => {
@@ -196,6 +196,29 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		});
 	};
 
+	const MAX_SOUND_VOLUME = 100;
+	const MIN_SOUND_VOLUME = 0;
+	const NumericValue = /^\s*-?\d+(\.\d+)?\s*$/;
+
+	// The server sends volume levels as strings, the messenger itself sets them as numbers.
+	const isSoundVolume = target => {
+		if (main_core.Type.isNumber(target)) {
+			return Number.isFinite(target);
+		}
+		return main_core.Type.isString(target) && NumericValue.test(target);
+	};
+	const toSoundVolume = target => {
+		const level = Math.round(Number(target));
+		return Math.min(Math.max(level, MIN_SOUND_VOLUME), MAX_SOUND_VOLUME);
+	};
+	const soundVolumeFieldConfig = settingName => {
+		return {
+			fieldName: settingName,
+			targetFieldName: settingName,
+			checkFunction: isSoundVolume,
+			formatFunction: toSoundVolume
+		};
+	};
 	const settingsFieldsConfig = [{
 		fieldName: im_v2_const.Settings.notification.enableSound,
 		targetFieldName: im_v2_const.Settings.notification.enableSound,
@@ -225,6 +248,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		targetFieldName: 'notifications',
 		checkFunction: main_core.Type.isArray,
 		formatFunction: prepareNotificationSettings
+	}, soundVolumeFieldConfig(im_v2_const.Settings.sound.general), soundVolumeFieldConfig(im_v2_const.Settings.sound.messages), soundVolumeFieldConfig(im_v2_const.Settings.sound.notifications), soundVolumeFieldConfig(im_v2_const.Settings.sound.calls), soundVolumeFieldConfig(im_v2_const.Settings.sound.service), {
+		fieldName: im_v2_const.Settings.sound.muted,
+		targetFieldName: im_v2_const.Settings.sound.muted,
+		checkFunction: main_core.Type.isBoolean
 	}, {
 		fieldName: im_v2_const.Settings.message.bigSmiles,
 		targetFieldName: im_v2_const.Settings.message.bigSmiles,
@@ -268,6 +295,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		fieldName: im_v2_const.Settings.user.status,
 		targetFieldName: im_v2_const.Settings.user.status,
 		checkFunction: main_core.Type.isString
+	}, {
+		fieldName: im_v2_const.Settings.message.defaultReaction,
+		targetFieldName: im_v2_const.Settings.message.defaultReaction,
+		checkFunction: main_core.Type.isString
 	}];
 
 	/* eslint-disable no-param-reassign */
@@ -283,7 +314,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				[im_v2_const.Settings.notification.enableMail]: true,
 				[im_v2_const.Settings.notification.enablePush]: true,
 				notifications: {},
+				[im_v2_const.Settings.sound.general]: MAX_SOUND_VOLUME,
+				[im_v2_const.Settings.sound.messages]: MAX_SOUND_VOLUME,
+				[im_v2_const.Settings.sound.notifications]: MAX_SOUND_VOLUME,
+				[im_v2_const.Settings.sound.calls]: MAX_SOUND_VOLUME,
+				[im_v2_const.Settings.sound.service]: MAX_SOUND_VOLUME,
+				[im_v2_const.Settings.sound.muted]: false,
 				[im_v2_const.Settings.message.bigSmiles]: true,
+				[im_v2_const.Settings.message.defaultReaction]: 'like',
 				[im_v2_const.Settings.recent.showBirthday]: true,
 				[im_v2_const.Settings.recent.showInvited]: true,
 				[im_v2_const.Settings.recent.showLastMessage]: true,
@@ -485,7 +523,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						...store.state.layout
 					};
 					const newLayout = {
-						name: this.validateLayout(name),
+						name,
 						entityId,
 						contextId,
 						params
@@ -521,18 +559,148 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				}
 			};
 		}
-		validateLayout(name) {
-			if (!im_v2_lib_layout.LayoutManager.getInstance().isValidLayout(name)) {
-				return im_v2_const.Layout.chat;
-			}
-			return name;
-		}
 		#isSameLayoutPayload(previousLayout, newLayout) {
 			return this.#isSameLayout(previousLayout, newLayout) && previousLayout.entityId === newLayout.entityId && JSON.stringify(previousLayout.params) === JSON.stringify(newLayout.params);
 		}
 		#isSameLayout(previousLayout, newLayout) {
 			return previousLayout.name === newLayout.name;
 		}
+	}
+
+	/**
+	 * A history cleanup removes everything up to its border and keeps whatever arrived above it, so an
+	 * absent or zero border means the whole collection goes.
+	 */
+	function isHistoryBorderKnown(lastId) {
+		return lastId > 0;
+	}
+
+	/**
+	 * The single rule for a message and a cleanup border, shared by the collection the cleanup empties
+	 * and by the responses written into it afterwards. A message being sent has no server id to compare
+	 * with the border yet, and the cleanup does not touch it either, so it survives whatever the border is.
+	 */
+	function isMessageAboveHistoryBorder(messageId, lastId) {
+		if (im_v2_lib_message.MessageManager.isTempMessage(messageId)) {
+			return true;
+		}
+		return isHistoryBorderKnown(lastId) && messageId > lastId;
+	}
+
+	/**
+	 * The other side of the same rule, for a server id that arrives after the cleanup: the answer to a
+	 * send the server accepted before it names a message the cleanup has already hidden. A chat with no
+	 * border behind it was never cleared, and a message still being sent has no server id to compare.
+	 */
+	function isMessageBehindHistoryBorder(messageId, lastId) {
+		return isHistoryBorderKnown(lastId) && main_core.Type.isNumber(messageId) && !isMessageAboveHistoryBorder(messageId, lastId);
+	}
+
+	/**
+	 * Every sidebar panel loses the items of the messages the cleanup removed and keeps the ones of a
+	 * message that arrived above the border, the way the server keeps those rows.
+	 */
+	function clearPanelChat(panelState, payload) {
+		clearChat(panelState, payload, keepItemsAboveBorder);
+	}
+
+	/**
+	 * Same as {@link clearPanelChat} for the files panel, the only one that splits the items of a chat
+	 * into groups.
+	 */
+	function clearGroupedPanelChat(panelState, payload) {
+		clearChat(panelState, payload, keepGroupItemsAboveBorder);
+	}
+
+	/**
+	 * A response formed before the cleanup carries only what the cleanup removed: the border is the newest
+	 * message the chat had when it ran, so nothing such a response holds is above it. For a chat with a
+	 * known border that response changes nothing - neither the items nor the pagination state, which the
+	 * cleanup has already settled.
+	 */
+	function isStaleAfterHistoryCleanup(panelState, chatId, items) {
+		const border = panelState.historyBorderCollection[chatId];
+		if (!isHistoryBorderKnown(border) || items.length === 0) {
+			return false;
+		}
+		return items.every(item => !isMessageAboveHistoryBorder(item.messageId, border));
+	}
+
+	/**
+	 * The border of a cleanup the server refused never existed, so the restore takes it back down - but
+	 * only its own: a cleanup the server did apply is reported by pull with a border of its own, and a
+	 * border that is no longer the one the operation wrote belongs to that cleanup. One rule for every
+	 * collection that remembers a border: the messages, the recent list and the sidebar panels.
+	 */
+	function revertHistoryBorder(state, key, expectedLastId, lastId) {
+		if (state.historyBorderCollection[key] !== expectedLastId) {
+			return;
+		}
+
+		/* eslint-disable no-param-reassign */
+		if (!isHistoryBorderKnown(lastId)) {
+			delete state.historyBorderCollection[key];
+			return;
+		}
+		state.historyBorderCollection[key] = lastId;
+		/* eslint-enable no-param-reassign */
+	}
+
+	/* eslint-disable no-param-reassign */
+	// A search made before the panel loaded its own collection fills the search one alone, so each of
+	// the two is cleared on its own.
+	function clearChat(panelState, payload, keepAboveBorder) {
+		delete panelState.historyLimitExceededCollection[payload.chatId];
+		rememberHistoryBorder(panelState, payload);
+		clearChatInCollection(panelState.collection, payload, keepAboveBorder);
+		clearChatInCollection(panelState.collectionSearch, payload, keepAboveBorder);
+	}
+
+	// A message below the border is gone from the server for good, so the border only grows and keeps
+	// filtering the responses that were on their way when the cleanup happened.
+	function rememberHistoryBorder(panelState, payload) {
+		const {
+			chatId,
+			lastId
+		} = payload;
+		if (!isHistoryBorderKnown(lastId)) {
+			return;
+		}
+		panelState.historyBorderCollection[chatId] = Math.max(panelState.historyBorderCollection[chatId] ?? 0, lastId);
+	}
+	function clearChatInCollection(collection, payload, keepAboveBorder) {
+		const {
+			chatId,
+			lastId
+		} = payload;
+		if (!collection[chatId]) {
+			return;
+		}
+		if (!isHistoryBorderKnown(lastId)) {
+			delete collection[chatId];
+			return;
+		}
+		collection[chatId] = keepAboveBorder(collection[chatId], lastId);
+	}
+	/* eslint-enable no-param-reassign */
+
+	function keepGroupItemsAboveBorder(groups, lastId) {
+		const keptGroups = Object.entries(groups).map(([group, chatState]) => {
+			return [group, keepItemsAboveBorder(chatState, lastId)];
+		});
+		return Object.fromEntries(keptGroups);
+	}
+
+	// Pagination walks down to the older items, and everything older than the border is gone from the
+	// server, so there is no next page left to ask for. Whatever of the remainder the panel never loaded
+	// is newer than everything it holds and comes back with a first page, not with a next one.
+	function keepItemsAboveBorder(chatState, lastId) {
+		const keptItems = [...chatState.items].filter(([, item]) => item.messageId > lastId);
+		return {
+			...chatState,
+			items: new Map(keptItems),
+			hasNextPage: false
+		};
 	}
 
 	const prepareComponentId = componentId => {
@@ -568,6 +736,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		targetFieldName: 'id',
 		checkFunction: [main_core.Type.isNumber, im_v2_lib_message.MessageManager.isTempMessage]
 	}, {
+		fieldName: ['temporaryId', 'templateId'],
+		targetFieldName: 'temporaryId',
+		checkFunction: im_v2_lib_message.MessageManager.isTempMessage
+	}, {
 		fieldName: 'chatId',
 		targetFieldName: 'chatId',
 		checkFunction: isNumberOrString,
@@ -588,6 +760,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		checkFunction: isNumberOrString,
 		formatFunction: prepareAuthorId
 	}, {
+		// Пометка происхождения запроса: какая запись библиотеки сценариев его породила. Живёт в
+		// неотправленном сообщении, чтобы повтор отправки после ошибки ушёл с теми же значениями,
+		// а не собрал параметры заново из состояния чата.
+		fieldName: 'aiRequestTemplate',
+		targetFieldName: 'aiRequestTemplate',
+		checkFunction: main_core.Type.isPlainObject
+	}, {
 		fieldName: 'sending',
 		targetFieldName: 'sending',
 		checkFunction: main_core.Type.isBoolean
@@ -607,6 +786,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		fieldName: 'error',
 		targetFieldName: 'error',
 		checkFunction: main_core.Type.isBoolean
+	}, {
+		fieldName: 'sendingTs',
+		targetFieldName: 'sendingTs',
+		checkFunction: isNumberOrString,
+		formatFunction: convertToNumber
 	}, {
 		fieldName: 'componentId',
 		targetFieldName: 'componentId',
@@ -663,6 +847,22 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		fieldName: 'forward',
 		targetFieldName: 'forward',
 		checkFunction: main_core.Type.isPlainObject
+	}, {
+		fieldName: 'langfuseTraceId',
+		targetFieldName: 'langfuseTraceId',
+		checkFunction: isNumberOrString,
+		formatFunction: convertToString
+	}, {
+		fieldName: 'copilotCanRegenerate',
+		targetFieldName: 'canRegenerate',
+		checkFunction: main_core.Type.isString,
+		formatFunction: target => target === 'Y'
+	}, {
+		fieldName: im_v2_const.CopilotSimpleReasoningPlanField,
+		targetFieldName: im_v2_const.CopilotSimpleReasoningPlanField,
+		// No check: a value that fails one skips the write and leaves the previous plan on the message,
+		// while any value of the param has to reset the field. The format function is the single gate.
+		formatFunction: im_v2_lib_copilotSimpleStatus.prepareReasoningPlan
 	}];
 
 	function isAnchorsEqual(anchor1, anchor2) {
@@ -778,6 +978,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				removeChatAnchors: (store, chatId) => {
 					store.commit('removeChatAnchors', chatId);
 				},
+				/** @function messages/anchors/removeChatAnchorsUpToBorder */
+				removeChatAnchorsUpToBorder: (store, payload) => {
+					store.commit('removeChatAnchorsUpToBorder', payload);
+				},
 				/** @function messages/anchors/removeAllAnchorsByRecentType */
 				removeAllAnchorsByRecentType: (store, payload) => {
 					store.commit('removeAllAnchorsByRecentType', payload);
@@ -809,6 +1013,23 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					// eslint-disable-next-line no-param-reassign
 					state.anchors = state.anchors.filter(anchor => {
 						return anchor.chatId !== chatId;
+					});
+				},
+				// lastId is the border of a history cleanup: the server drops the pointers to the mentions and
+				// reactions it removed, and keeps the ones of a message that arrived above the border.
+				removeChatAnchorsUpToBorder: (state, payload) => {
+					const {
+						chatId,
+						lastId
+					} = payload;
+					const isBorderKnown = isHistoryBorderKnown(lastId);
+
+					// eslint-disable-next-line no-param-reassign
+					state.anchors = state.anchors.filter(anchor => {
+						if (anchor.chatId !== chatId) {
+							return true;
+						}
+						return isBorderKnown && anchor.messageId > lastId;
 					});
 				},
 				removeAllAnchorsByRecentType: (state, payload) => {
@@ -850,6 +1071,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		targetFieldName: 'messageCount',
 		checkFunction: main_core.Type.isNumber
 	}, {
+		fieldName: 'replyCount',
+		targetFieldName: 'replyCount',
+		checkFunction: main_core.Type.isNumber
+	}, {
 		fieldName: 'messageId',
 		targetFieldName: 'messageId',
 		checkFunction: main_core.Type.isNumber
@@ -864,11 +1089,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		getState() {
 			return {
 				collection: {},
-				layout: {
-					opened: false,
-					channelDialogId: '',
-					postId: 0
-				}
+				messageIdByChatId: new Map(),
+				layout: this.#getClosedLayout()
 			};
 		}
 		getElementState() {
@@ -876,6 +1098,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				chatId: 0,
 				lastUserIds: [],
 				messageCount: 0,
+				replyCount: 0,
 				messageId: 0,
 				isUserSubscribed: false
 			};
@@ -888,11 +1111,15 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				},
 				/** @function messages/comments/getMessageIdByChatId */
 				getMessageIdByChatId: state => chatId => {
-					const collection = Object.values(state.collection);
-					const foundItem = collection.find(item => {
+					if (chatId > 0) {
+						return state.messageIdByChatId.get(chatId);
+					}
+
+					// A cell of a post without a discussion carries chatId 0 - a subscription flag alone
+					// creates one. The walk answered with the first of them, and so does this branch.
+					return Object.values(state.collection).find(item => {
 						return item.chatId === chatId;
-					});
-					return foundItem?.messageId;
+					})?.messageId;
 				},
 				/** @function messages/comments/isUserSubscribed */
 				isUserSubscribed: state => messageId => {
@@ -904,19 +1131,50 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				},
 				/** @function messages/comments/areOpened */
 				areOpened: state => {
-					return state.layout.opened;
+					return state.layout.mode === im_v2_const.CommentsLayout.channelOverlay;
 				},
 				/** @function messages/comments/areOpenedForChannel */
 				areOpenedForChannel: state => channelDialogId => {
-					return state.layout.channelDialogId === channelDialogId;
+					return state.layout.mode === im_v2_const.CommentsLayout.channelOverlay && state.layout.parentDialogId === channelDialogId;
 				},
 				/** @function messages/comments/areOpenedForChannelPost */
 				areOpenedForChannelPost: state => postId => {
-					return state.layout.postId === postId;
+					return state.layout.mode !== im_v2_const.CommentsLayout.none && state.layout.postId === postId;
 				},
 				/** @function messages/comments/getOpenedChannelId */
 				getOpenedChannelId: state => {
-					return state.layout.channelDialogId ?? '';
+					if (state.layout.mode !== im_v2_const.CommentsLayout.channelOverlay) {
+						return '';
+					}
+					return state.layout.parentDialogId;
+				},
+				/** @function messages/comments/isThreadPanelOpened */
+				isThreadPanelOpened: state => {
+					return state.layout.mode === im_v2_const.CommentsLayout.threadPanel;
+				},
+				/** @function messages/comments/isThreadPanelOpenedForParent */
+				isThreadPanelOpenedForParent: state => parentDialogId => {
+					return state.layout.mode === im_v2_const.CommentsLayout.threadPanel && state.layout.parentDialogId === parentDialogId;
+				},
+				/** @function messages/comments/getOpenedThreadPostId */
+				getOpenedThreadPostId: state => {
+					if (state.layout.mode !== im_v2_const.CommentsLayout.threadPanel) {
+						return 0;
+					}
+					return state.layout.postId;
+				},
+				/** @function messages/comments/isThreadPanelExpanded */
+				isThreadPanelExpanded: state => {
+					return state.layout.mode === im_v2_const.CommentsLayout.threadPanel && state.layout.expanded;
+				},
+				/**
+				 * Asked by the layout of a chat: the panel widens over the feed of its own parent, and every
+				 * other chat on the page keeps its ordinary two columns.
+				 *
+				 * @function messages/comments/isThreadPanelExpandedForParent
+				 */
+				isThreadPanelExpandedForParent: state => parentDialogId => {
+					return state.layout.mode === im_v2_const.CommentsLayout.threadPanel && state.layout.parentDialogId === parentDialogId && state.layout.expanded;
 				}
 			};
 		}
@@ -979,7 +1237,28 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				},
 				/** @function messages/comments/setClosed */
 				setClosed: store => {
+					if (store.state.layout.mode !== im_v2_const.CommentsLayout.channelOverlay) {
+						return;
+					}
 					store.commit('setClosed');
+				},
+				/** @function messages/comments/setThreadPanelOpened */
+				setThreadPanelOpened: (store, payload) => {
+					store.commit('setThreadPanelOpened', payload);
+				},
+				/** @function messages/comments/setThreadPanelClosed */
+				setThreadPanelClosed: store => {
+					if (store.state.layout.mode !== im_v2_const.CommentsLayout.threadPanel) {
+						return;
+					}
+					store.commit('setClosed');
+				},
+				/** @function messages/comments/setThreadPanelExpanded */
+				setThreadPanelExpanded: (store, expanded) => {
+					if (store.state.layout.mode !== im_v2_const.CommentsLayout.threadPanel) {
+						return;
+					}
+					store.commit('setThreadPanelExpanded', expanded);
 				}
 			};
 		}
@@ -989,7 +1268,16 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			return {
 				set: (state, payload) => {
 					payload.forEach(item => {
+						const previousChatId = state.collection[item.messageId]?.chatId;
 						state.collection[item.messageId] = item;
+
+						// the chat of a discussion is known only from the moment the server names it
+						if (previousChatId > 0 && previousChatId !== item.chatId) {
+							state.messageIdByChatId.delete(previousChatId);
+						}
+						if (item.chatId > 0) {
+							state.messageIdByChatId.set(item.chatId, item.messageId);
+						}
 					});
 				},
 				setLastUser: (state, payload) => {
@@ -1016,18 +1304,42 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						commentsPostId
 					} = payload;
 					state.layout = {
-						opened: true,
-						channelDialogId,
-						postId: commentsPostId
+						mode: im_v2_const.CommentsLayout.channelOverlay,
+						parentDialogId: channelDialogId,
+						postId: commentsPostId,
+						expanded: false
+					};
+				},
+				setThreadPanelOpened: (state, payload) => {
+					const {
+						parentDialogId,
+						postId
+					} = payload;
+					state.layout = {
+						mode: im_v2_const.CommentsLayout.threadPanel,
+						parentDialogId,
+						postId,
+						// a thread just opened is the narrow panel, whatever width the previous one was at
+						expanded: false
+					};
+				},
+				setThreadPanelExpanded: (state, expanded) => {
+					state.layout = {
+						...state.layout,
+						expanded
 					};
 				},
 				setClosed: state => {
-					state.layout = {
-						opened: false,
-						channelDialogId: '',
-						commentsPostId: 0
-					};
+					state.layout = this.#getClosedLayout();
 				}
+			};
+		}
+		#getClosedLayout() {
+			return {
+				mode: im_v2_const.CommentsLayout.none,
+				parentDialogId: '',
+				postId: 0,
+				expanded: false
 			};
 		}
 		#formatFields(fields) {
@@ -1047,6 +1359,18 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 		}
 		return result;
+	};
+
+	/**
+	 * Footer rows of a block (DTO-01). A row that is not an array, and an element that is not an object,
+	 * are broken layout rather than content: they are dropped so the rest of the block still arrives.
+	 * Elements themselves are kept as they came - an element the client cannot draw is skipped later,
+	 * when the footer is rendered.
+	 */
+	const prepareFooter = (target, config) => {
+		return target.filter(row => main_core.Type.isArray(row)).map(row => {
+			return row.filter(element => main_core.Type.isPlainObject(element)).map(element => im_v2_model.formatFieldsWithConfig(element, config));
+		});
 	};
 
 	const builderFieldsConfig = [{
@@ -1121,10 +1445,27 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		checkFunction: main_core.Type.isPlainObject,
 		formatFunction: target => prepareSources(target, sourceItemFieldsConfig)
 	}, {
+		fieldName: 'footer',
+		targetFieldName: 'footer',
+		checkFunction: main_core.Type.isArray,
+		formatFunction: target => prepareFooter(target, footerElementFieldsConfig)
+	},
+	// Beside the footer and not inside it: the footer stays an array of rows for every client that
+	// reads it, the application among them.
+	{
+		fieldName: 'footerSpacing',
+		targetFieldName: 'footerSpacing',
+		checkFunction: main_core.Type.isString
+	}, {
 		fieldName: 'fold',
 		targetFieldName: 'fold',
 		checkFunction: main_core.Type.isPlainObject,
 		formatFunction: target => formatFieldsWithConfig(target, foldFieldsConfig)
+	}, {
+		fieldName: 'progress',
+		targetFieldName: 'progress',
+		checkFunction: main_core.Type.isPlainObject,
+		formatFunction: target => formatFieldsWithConfig(target, progressFieldsConfig)
 	}, {
 		fieldName: 'buttons',
 		targetFieldName: 'buttons',
@@ -1147,6 +1488,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		fieldName: 'fileIds',
 		targetFieldName: 'fileIds',
 		checkFunction: main_core.Type.isArray
+	}, {
+		fieldName: 'fileId',
+		targetFieldName: 'fileId',
+		checkFunction: main_core.Type.isNumber
 	}, {
 		fieldName: 'label',
 		targetFieldName: 'label',
@@ -1218,6 +1563,62 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		targetFieldName: 'disabled',
 		checkFunction: main_core.Type.isBoolean
 	}];
+
+	// An element of a block footer (DTO-01). `kind` says how it is drawn, `type` says what it does;
+	// `url` belongs to a link element and `actionId` with `actionParams` to the ones that reach the server.
+	const footerElementFieldsConfig = [{
+		fieldName: 'id',
+		targetFieldName: 'id',
+		checkFunction: isNumberOrString
+	}, {
+		fieldName: 'kind',
+		targetFieldName: 'kind',
+		checkFunction: main_core.Type.isString
+	}, {
+		fieldName: 'type',
+		targetFieldName: 'type',
+		checkFunction: main_core.Type.isString
+	}, {
+		fieldName: 'title',
+		targetFieldName: 'title',
+		checkFunction: main_core.Type.isString
+	}, {
+		fieldName: 'design',
+		targetFieldName: 'design',
+		checkFunction: main_core.Type.isString
+	}, {
+		fieldName: 'url',
+		targetFieldName: 'url',
+		checkFunction: main_core.Type.isString
+	}, {
+		fieldName: 'actionId',
+		targetFieldName: 'actionId',
+		checkFunction: main_core.Type.isString
+	}, {
+		fieldName: 'actionParams',
+		targetFieldName: 'actionParams',
+		checkFunction: main_core.Type.isPlainObject
+	},
+	// Who the action is addressed to, whether the caption is drawn, which pictogram stands in its
+	// place and how big a chip is drawn. A field missing here is dropped before the component sees
+	// it, so the footer reads the element as if the server never sent them.
+	{
+		fieldName: 'forUsers',
+		targetFieldName: 'forUsers',
+		checkFunction: main_core.Type.isArray
+	}, {
+		fieldName: 'showTitle',
+		targetFieldName: 'showTitle',
+		checkFunction: main_core.Type.isBoolean
+	}, {
+		fieldName: 'icon',
+		targetFieldName: 'icon',
+		checkFunction: main_core.Type.isString
+	}, {
+		fieldName: 'size',
+		targetFieldName: 'size',
+		checkFunction: main_core.Type.isString
+	}];
 	const sourceItemFieldsConfig = [{
 		fieldName: 'url',
 		targetFieldName: 'url',
@@ -1244,6 +1645,15 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	}, {
 		fieldName: 'title',
 		targetFieldName: 'title',
+		checkFunction: main_core.Type.isString
+	}];
+	const progressFieldsConfig = [{
+		fieldName: 'value',
+		targetFieldName: 'value',
+		checkFunction: main_core.Type.isNumber
+	}, {
+		fieldName: 'colorToken',
+		targetFieldName: 'colorToken',
 		checkFunction: main_core.Type.isString
 	}];
 
@@ -1460,10 +1870,36 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 	}
 
+	// Both sides run by message DESC, the order the collection keeps, so one pass puts them together.
+	const mergeDescending = (current, incoming) => {
+		const merged = [];
+		let currentIndex = 0;
+		let incomingIndex = 0;
+		while (currentIndex < current.length && incomingIndex < incoming.length) {
+			const currentId = current[currentIndex];
+			const incomingId = incoming[incomingIndex];
+			if (currentId === incomingId) {
+				merged.push(currentId);
+				currentIndex++;
+				incomingIndex++;
+			} else if (currentId > incomingId) {
+				merged.push(currentId);
+				currentIndex++;
+			} else {
+				merged.push(incomingId);
+				incomingIndex++;
+			}
+		}
+		return [...merged, ...current.slice(currentIndex), ...incoming.slice(incomingIndex)];
+	};
 	class PinModel extends ui_vue3_vuex.BuilderModel {
 		getState() {
 			return {
-				collection: {}
+				collection: {},
+				personalCollection: {},
+				// Completeness of the shared set: a block capped by the limit of the controller is read to
+				// the end in the background, and until it is whole nothing may be counted over it.
+				paging: {}
 			};
 		}
 		getGetters() {
@@ -1473,13 +1909,33 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						return [];
 					}
 					const result = [];
-					[...state.collection[chatId]].forEach(pinnedMessageId => {
-						const message = im_v2_application_core.Core.getStore().getters['messages/getById'](pinnedMessageId);
-						if (message) {
-							result.push(message);
+					state.collection[chatId].forEach(pinnedMessageId => {
+						if (im_v2_application_core.Core.getStore().getters['messages/isExists'](pinnedMessageId)) {
+							result.push(im_v2_application_core.Core.getStore().getters['messages/getById'](pinnedMessageId));
 						}
 					});
 					return result;
+				},
+				/** @function messages/pin/hasPinned */
+				hasPinned: state => chatId => {
+					if (!state.collection[chatId]) {
+						return false;
+					}
+
+					// Same record test as getPinned, kept apart so a caller asking only whether the set is
+					// empty pays for no array of messages.
+					return state.collection[chatId].some(pinnedMessageId => {
+						return im_v2_application_core.Core.getStore().getters['messages/isExists'](pinnedMessageId);
+					});
+				},
+				/** @function messages/pin/getPinnedCount */
+				getPinnedCount: state => chatId => {
+					if (!state.collection[chatId]) {
+						return 0;
+					}
+					return state.collection[chatId].reduce((count, pinnedMessageId) => {
+						return im_v2_application_core.Core.getStore().getters['messages/isExists'](pinnedMessageId) ? count + 1 : count;
+					}, 0);
 				},
 				isPinned: state => payload => {
 					const {
@@ -1489,7 +1945,54 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					if (!state.collection[chatId]) {
 						return false;
 					}
-					return state.collection[chatId].has(messageId);
+					return state.collection[chatId].includes(messageId);
+				},
+				/** @function messages/pin/getPersonalPinned */
+				getPersonalPinned: state => chatId => {
+					if (!state.personalCollection[chatId]) {
+						return [];
+					}
+					return state.personalCollection[chatId].filter(pin => {
+						return im_v2_application_core.Core.getStore().getters['messages/isExists'](pin.messageId);
+					});
+				},
+				/** @function messages/pin/hasPersonalPinned */
+				hasPersonalPinned: state => chatId => {
+					if (!state.personalCollection[chatId]) {
+						return false;
+					}
+					return state.personalCollection[chatId].some(pin => {
+						return im_v2_application_core.Core.getStore().getters['messages/isExists'](pin.messageId);
+					});
+				},
+				/** @function messages/pin/getPersonalPinnedCount */
+				getPersonalPinnedCount: state => chatId => {
+					if (!state.personalCollection[chatId]) {
+						return 0;
+					}
+					return state.personalCollection[chatId].reduce((count, pin) => {
+						return im_v2_application_core.Core.getStore().getters['messages/isExists'](pin.messageId) ? count + 1 : count;
+					}, 0);
+				},
+				/**
+				 * A chat nothing was said about counts as complete: the flag of a next page comes with an
+				 * answer of the server, and a set nobody truncated is whole by default.
+				 *
+				 * @function messages/pin/isPinsSetComplete
+				 */
+				isPinsSetComplete: state => chatId => {
+					return !(state.paging[chatId]?.hasNextPage ?? false);
+				},
+				/** @function messages/pin/isPersonalPinned */
+				isPersonalPinned: state => payload => {
+					const {
+						chatId,
+						messageId
+					} = payload;
+					if (!state.personalCollection[chatId]) {
+						return false;
+					}
+					return state.personalCollection[chatId].some(pin => pin.messageId === messageId);
 				}
 			};
 		}
@@ -1508,26 +2011,52 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						pinnedMessageIds: pinnedMessages
 					});
 				},
-				set: (store, payload) => {
-					store.commit('set', payload);
-				},
 				add: (store, payload) => {
 					store.commit('add', payload);
 				},
+				/** @function messages/pin/addMany */
+				addMany: (store, payload) => {
+					if (payload.messageIds.length === 0) {
+						return;
+					}
+					store.commit('addMany', payload);
+				},
 				delete: (store, payload) => {
 					store.commit('delete', payload);
+				},
+				/** @function messages/pin/clear */
+				clear: (store, payload) => {
+					store.commit('clear', payload);
+				},
+				/** @function messages/pin/setPersonalPinned */
+				setPersonalPinned: (store, payload) => {
+					store.commit('setPersonalPinned', payload);
+				},
+				/** @function messages/pin/addPersonalPin */
+				addPersonalPin: (store, payload) => {
+					store.commit('addPersonalPin', payload);
+				},
+				/** @function messages/pin/deletePersonalPin */
+				deletePersonalPin: (store, payload) => {
+					store.commit('deletePersonalPin', payload);
+				},
+				/** @function messages/pin/setPinsPaging */
+				setPinsPaging: (store, payload) => {
+					store.commit('setPinsPaging', payload);
 				}
 			};
 		}
 		getMutations() {
 			return {
+				// The collection keeps the order the server sent (messageId DESC), so it is an array and not
+				// a Set: uniqueness is kept by the mutations below instead of by the structure.
 				setPinned: (state, payload) => {
 					im_v2_lib_logger.Logger.warn('Messages/pin model: setPinned mutation', payload);
 					const {
 						chatId,
 						pinnedMessageIds
 					} = payload;
-					state.collection[chatId] = new Set(pinnedMessageIds.reverse());
+					state.collection[chatId] = [...new Set(pinnedMessageIds)];
 				},
 				add: (state, payload) => {
 					im_v2_lib_logger.Logger.warn('Messages/pin model: add pin mutation', payload);
@@ -1536,9 +2065,25 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						messageId
 					} = payload;
 					if (!state.collection[chatId]) {
-						state.collection[chatId] = new Set();
+						state.collection[chatId] = [];
 					}
-					state.collection[chatId].add(messageId);
+					const chatPins = state.collection[chatId];
+					if (chatPins.includes(messageId)) {
+						return;
+					}
+					const nextPinIndex = chatPins.findIndex(pinnedMessageId => pinnedMessageId < messageId);
+					chatPins.splice(nextPinIndex === -1 ? chatPins.length : nextPinIndex, 0, messageId);
+				},
+				// A page of the tail lands in one write: adding a record at a time searches the growing
+				// collection once per record, which costs the square of the set.
+				addMany: (state, payload) => {
+					im_v2_lib_logger.Logger.warn('Messages/pin model: addMany pins mutation', payload);
+					const {
+						chatId,
+						messageIds
+					} = payload;
+					const incoming = [...new Set(messageIds)].sort((first, second) => second - first);
+					state.collection[chatId] = mergeDescending(state.collection[chatId] ?? [], incoming);
 				},
 				delete: (state, payload) => {
 					im_v2_lib_logger.Logger.warn('Messages/pin model: delete pin mutation', payload);
@@ -1549,7 +2094,82 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					if (!state.collection[chatId]) {
 						return;
 					}
-					state.collection[chatId].delete(messageId);
+					const deletedIndex = state.collection[chatId].indexOf(messageId);
+					if (deletedIndex !== -1) {
+						state.collection[chatId].splice(deletedIndex, 1);
+					}
+				},
+				// lastId is the border of a history cleanup: a message pinned above it is still pinned on the
+				// server, so it keeps its pin here as well. The personal marks of the chat go by the same border.
+				clear: (state, payload) => {
+					im_v2_lib_logger.Logger.warn('Messages/pin model: clear pin mutation', payload);
+					const {
+						chatId,
+						lastId
+					} = payload;
+					if (!isHistoryBorderKnown(lastId)) {
+						delete state.collection[chatId];
+						delete state.personalCollection[chatId];
+						return;
+					}
+					if (state.collection[chatId]) {
+						state.collection[chatId] = state.collection[chatId].filter(messageId => messageId > lastId);
+					}
+					if (state.personalCollection[chatId]) {
+						state.personalCollection[chatId] = state.personalCollection[chatId].filter(pin => pin.messageId > lastId);
+					}
+				},
+				setPersonalPinned: (state, payload) => {
+					im_v2_lib_logger.Logger.warn('Messages/pin model: setPersonalPinned mutation', payload);
+					const {
+						chatId,
+						personalPins
+					} = payload;
+					state.personalCollection[chatId] = [...personalPins];
+				},
+				addPersonalPin: (state, payload) => {
+					im_v2_lib_logger.Logger.warn('Messages/pin model: addPersonalPin mutation', payload);
+					const {
+						chatId,
+						personalPin
+					} = payload;
+					if (!state.personalCollection[chatId]) {
+						state.personalCollection[chatId] = [];
+					}
+					const chatPins = state.personalCollection[chatId];
+					const existingIndex = chatPins.findIndex(pin => pin.messageId === personalPin.messageId);
+					if (existingIndex !== -1) {
+						chatPins[existingIndex] = personalPin;
+						return;
+					}
+					const nextPinIndex = chatPins.findIndex(pin => pin.messageId < personalPin.messageId);
+					chatPins.splice(nextPinIndex === -1 ? chatPins.length : nextPinIndex, 0, personalPin);
+				},
+				deletePersonalPin: (state, payload) => {
+					im_v2_lib_logger.Logger.warn('Messages/pin model: deletePersonalPin mutation', payload);
+					const {
+						chatId,
+						id
+					} = payload;
+					if (!state.personalCollection[chatId]) {
+						return;
+					}
+					const deletedIndex = state.personalCollection[chatId].findIndex(pin => pin.id === id);
+					if (deletedIndex !== -1) {
+						state.personalCollection[chatId].splice(deletedIndex, 1);
+					}
+				},
+				// Written by the chat load and again by the reading of the tail. A block that arrived whole
+				// writes the flag too: a chat whose set shrank below the cap must stop counting as truncated.
+				setPinsPaging: (state, payload) => {
+					im_v2_lib_logger.Logger.warn('Messages/pin model: setPinsPaging mutation', payload);
+					const {
+						chatId,
+						hasNextPage
+					} = payload;
+					state.paging[chatId] = {
+						hasNextPage
+					};
 				}
 			};
 		}
@@ -1574,6 +2194,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				/** @function messages/reactions/getByMessageId */
 				getByMessageId: state => messageId => {
 					return state.collection[messageId];
+				},
+				/** @function messages/reactions/getTotalCountByMessageId */
+				getTotalCountByMessageId: state => messageId => {
+					const counters = state.collection[messageId]?.reactionCounters ?? {};
+					return Object.values(counters).reduce((sum, count) => sum + count, 0);
 				}
 			};
 		}
@@ -1837,7 +2462,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			return {
 				collection: {},
 				chatCollection: {},
-				loadingMessages: {}
+				loadingMessages: {},
+				historyBorderCollection: {}
 			};
 		}
 		getElementState() {
@@ -1856,6 +2482,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				viewedByOthers: false,
 				sending: false,
 				error: false,
+				notDelivered: false,
+				sendingTs: 0,
 				componentId: im_v2_const.MessageComponent.default,
 				componentParams: {},
 				forward: {
@@ -1863,7 +2491,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					userId: 0
 				},
 				isEdited: false,
-				isDeleted: false
+				isDeleted: false,
+				canRegenerate: false,
+				aiRequestTemplate: null,
+				[im_v2_const.CopilotSimpleReasoningPlanField]: null
 			};
 		}
 
@@ -1959,12 +2590,35 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					}
 					return this.#findMaxMessageId(state, chatId);
 				},
+				/** @function messages/getHistoryBorder */
+				getHistoryBorder: state => chatId => {
+					return state.historyBorderCollection[chatId] ?? 0;
+				},
+				/** @function messages/isBehindHistoryBorder */
+				isBehindHistoryBorder: state => (chatId, messageId) => {
+					return isMessageBehindHistoryBorder(messageId, state.historyBorderCollection[chatId]);
+				},
 				/** @function messages/getLastOwnMessageId */
 				getLastOwnMessageId: state => chatId => {
 					if (!state.chatCollection[chatId]) {
 						return 0;
 					}
 					return this.#findLastOwnMessageId(state, chatId);
+				},
+				/** @function messages/getLastForeignMessageId */
+				getLastForeignMessageId: state => chatId => {
+					if (!state.chatCollection[chatId]) {
+						return 0;
+					}
+					return this.#findLastForeignMessageId(state, chatId);
+				},
+				/** @function messages/getLastOwnMessage */
+				getLastOwnMessage: (state, getters) => chatId => {
+					if (!state.chatCollection[chatId]) {
+						return null;
+					}
+					const lastOwnMessage = this.#findLastOwnMessage(getters.getByChatId(chatId));
+					return state.collection[lastOwnMessage?.id] ?? lastOwnMessage;
 				},
 				/** @function messages/getFirstUnread */
 				getFirstUnread: state => chatId => {
@@ -1991,9 +2645,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					if (!state.collection[messageId]) {
 						return [];
 					}
-					return state.collection[messageId].files.map(fileId => {
-						return this.store.getters['files/get'](fileId, true);
-					});
+
+					// The composition can run ahead of the entities: an edit writes the saved file ids into
+					// the model at once, while the files themselves arrive with the pull event. Consumers
+					// read this as a list of files, so an id with nothing behind it is dropped, not passed
+					// on as a hole.
+					return state.collection[messageId].files.map(fileId => this.store.getters['files/get'](fileId, true)).filter(Boolean);
 				},
 				/** @function messages/getMessageType */
 				getMessageType: state => messageId => {
@@ -2101,6 +2758,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 							chatId
 						});
 					}
+					messages = this.#keepAboveHistoryBorder(store, messages);
 					store.commit('store', {
 						messages
 					});
@@ -2120,6 +2778,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					preparedMessages = preparedMessages.map(message => {
 						return this.#prepareMessage(store, message);
 					});
+					preparedMessages = this.#keepAboveHistoryBorder(store, preparedMessages);
 					if (preparedMessages.length === 0) {
 						return;
 					}
@@ -2153,7 +2812,18 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						id,
 						fields
 					} = payload;
-					if (!store.state.collection[id]) {
+					const currentMessage = store.state.collection[id];
+					if (!currentMessage) {
+						return;
+					}
+
+					// The server accepted the send before a cleanup and answers after it: the id it names
+					// is behind the border, and the message being sent leaves the way the cleanup would have
+					// taken it, instead of coming back as a message the server no longer shows.
+					if (store.getters.isBehindHistoryBorder(currentMessage.chatId, fields.id)) {
+						void store.dispatch('delete', {
+							id
+						});
 						return;
 					}
 					store.commit('updateWithId', {
@@ -2263,11 +2933,26 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				/** @function messages/clearChatCollection */
 				clearChatCollection: (store, payload) => {
 					const {
-						chatId
+						chatId,
+						lastId
 					} = payload;
+					// The border is remembered here and not in the mutation: leaving and deleting a chat empty
+					// the same collection without the server removing anything, and a border taken from them
+					// would filter out the messages of the next load.
+					if (isHistoryBorderKnown(lastId)) {
+						store.commit('setHistoryBorder', {
+							chatId,
+							lastId
+						});
+					}
 					store.commit('clearCollection', {
-						chatId
+						chatId,
+						lastId
 					});
+				},
+				/** @function messages/revertHistoryBorder */
+				revertHistoryBorder: (store, payload) => {
+					store.commit('revertHistoryBorder', payload);
 				},
 				/** @function messages/deleteAttach */
 				deleteAttach: (store, payload) => {
@@ -2377,10 +3062,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						id,
 						fields
 					} = payload;
-					state.collection[id] = {
-						...state.collection[id],
-						...fields
-					};
+					Object.assign(state.collection[id], fields);
 				},
 				delete: (state, payload) => {
 					im_v2_lib_logger.Logger.warn('Messages model: delete mutation', payload);
@@ -2393,9 +3075,42 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					state.chatCollection[chatId]?.delete(id);
 					delete state.collection[id];
 				},
+				// lastId is the border of a history cleanup: the server hides the messages up to it and keeps
+				// whatever arrived above, so those messages stay in the collection. Without a border every
+				// server message goes.
 				clearCollection: (state, payload) => {
 					im_v2_lib_logger.Logger.warn('Messages model: clear collection mutation', payload.chatId);
-					state.chatCollection[payload.chatId] = new Set();
+					const {
+						chatId,
+						lastId
+					} = payload;
+					const currentCollection = state.chatCollection[chatId];
+					if (!currentCollection) {
+						state.chatCollection[chatId] = new Set();
+						return;
+					}
+					const keptMessageIds = [...currentCollection].filter(messageId => {
+						return isMessageAboveHistoryBorder(messageId, lastId);
+					});
+					state.chatCollection[chatId] = new Set(keptMessageIds);
+				},
+				// A message below the border is gone from the server for good, so the border only grows and
+				// keeps filtering the responses that were on their way when the cleanup happened.
+				setHistoryBorder: (state, payload) => {
+					const {
+						chatId,
+						lastId
+					} = payload;
+					const currentBorder = state.historyBorderCollection[chatId] ?? 0;
+					state.historyBorderCollection[chatId] = Math.max(currentBorder, lastId);
+				},
+				revertHistoryBorder: (state, payload) => {
+					const {
+						chatId,
+						expectedLastId,
+						lastId
+					} = payload;
+					revertHistoryBorder(state, chatId, expectedLastId, lastId);
 				},
 				readMessages: (state, payload) => {
 					const {
@@ -2417,17 +3132,15 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						message.viewed = true;
 					});
 				},
+				// The flag means "read by somebody other than the author", so it belongs to a message of
+				// any author: the audience row of a foreign message is built on it as well.
 				setViewedByOthers: (state, payload) => {
 					const {
 						ids
 					} = payload;
 					ids.forEach(id => {
 						const message = state.collection[id];
-						if (!message) {
-							return;
-						}
-						const isOwnMessage = message.authorId === im_v2_application_core.Core.getUserId();
-						if (!isOwnMessage || message.viewedByOthers) {
+						if (!message || message.viewedByOthers) {
 							return;
 						}
 						message.viewedByOthers = true;
@@ -2471,6 +3184,17 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			return [];
 		}
 
+		// A response on its way when the history was cleared still carries the removed messages; writing
+		// them back would resurrect them until the page is reloaded. Every write path goes through here,
+		// so a late panel or search response cannot bring them in either. A chat with no border behind it
+		// was never cleared, so its response is written as it came.
+		#keepAboveHistoryBorder(store, messages) {
+			return messages.filter(message => {
+				const border = store.state.historyBorderCollection[message.chatId];
+				return !isHistoryBorderKnown(border) || isMessageAboveHistoryBorder(message.id, border);
+			});
+		}
+
 		// Merge with the stored message when it exists: partial payloads (e.g. a recent preview built
 		// without read fields) must not reset unread/viewed of a live message to the element defaults.
 		#prepareMessage(store, message) {
@@ -2496,6 +3220,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			if (this.#needToSwapAuthorId(formattedFields, messageParams)) {
 				formattedFields.authorId = this.#prepareSwapAuthorId(formattedFields, messageParams);
 			}
+			const notDelivered = this.#computeNotDelivered(fields, messageParams);
+			if (!main_core.Type.isUndefined(notDelivered)) {
+				formattedFields.notDelivered = notDelivered;
+			}
 			return formattedFields;
 		}
 		#needToSwapAuthorId(formattedFields, messageParams) {
@@ -2504,6 +3232,27 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				USER_ID: userId
 			} = messageParams;
 			return Boolean(name && userId && formattedFields.authorId);
+		}
+
+		// Undefined means "no delivery parameter in this update": the caller keeps the stored value
+		// so the watchdog flag (messages/update with { notDelivered: true } and no params) survives.
+		#computeNotDelivered(fields, messageParams) {
+			if (main_core.Type.isUndefined(messageParams.SENDING)) {
+				return fields.notDelivered;
+			}
+			if (messageParams.SENDING !== 'Y') {
+				return false;
+			}
+			const sendingTs = convertToNumber(messageParams.SENDING_TS);
+			if (!(sendingTs > 0)) {
+				return false;
+			}
+			const threshold = this.#messageHasFiles(messageParams) ? im_v2_const.DeliveryTimeout.WithFiles : im_v2_const.DeliveryTimeout.Default;
+			const nowInSeconds = Math.floor(Date.now() / 1000);
+			return sendingTs + threshold < nowInSeconds;
+		}
+		#messageHasFiles(messageParams) {
+			return main_core.Type.isArrayFilled(messageParams.FILE_ID) || main_core.Type.isArrayFilled(messageParams.FILES);
 		}
 		#prepareSwapAuthorId(formattedFields, messageParams) {
 			const {
@@ -2576,6 +3325,33 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				}
 			}
 			return lastOwnMessageId;
+		}
+
+		// The mirror of #findLastOwnMessageId. Drafts and system records are skipped: neither can start
+		// a user-visible unread range.
+		#findLastForeignMessageId(state, chatId) {
+			let lastForeignMessageId = 0;
+			const messages = [...state.chatCollection[chatId]].sort((a, z) => z - a);
+			for (const messageId of messages) {
+				const element = state.collection[messageId];
+				if (im_v2_lib_message.MessageManager.isTempMessage(element.id) || element.authorId === 0) {
+					continue;
+				}
+				if (element.authorId !== im_v2_application_core.Core.getUserId()) {
+					lastForeignMessageId = element.id;
+					break;
+				}
+			}
+			return lastForeignMessageId;
+		}
+		#findLastOwnMessage(messages) {
+			for (let index = messages.length - 1; index >= 0; index--) {
+				const message = messages[index];
+				if (message.authorId === im_v2_application_core.Core.getUserId()) {
+					return message;
+				}
+			}
+			return null;
 		}
 		#findFirstUnread(state, chatId) {
 			let resultId = 0;
@@ -2705,6 +3481,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		fieldName: 'markedId',
 		targetFieldName: 'markedId',
 		checkFunction: main_core.Type.isNumber
+	},
+	// written by the client alone - the server has no such field, so a loaded chat leaves it as it is
+	{
+		fieldName: 'localMarkedId',
+		targetFieldName: 'localMarkedId',
+		checkFunction: main_core.Type.isNumber
 	}, {
 		fieldName: 'lastMessageId',
 		targetFieldName: 'lastMessageId',
@@ -2833,6 +3615,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	}, {
 		fieldName: 'textFieldEnabled',
 		targetFieldName: 'isTextareaEnabled',
+		checkFunction: main_core.Type.isBoolean
+	}, {
+		fieldName: 'canHaveThreads',
+		targetFieldName: 'canHaveThreads',
+		checkFunction: main_core.Type.isBoolean
+	}, {
+		fieldName: 'threadsEnabled',
+		targetFieldName: 'threadsEnabled',
 		checkFunction: main_core.Type.isBoolean
 	}];
 	const chatEntityFieldsConfig = [{
@@ -3213,7 +4003,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 		getState() {
 			return {
-				collection: {}
+				collection: {},
+				dialogIdByChatId: new Map()
 			};
 		}
 		getElementState() {
@@ -3231,6 +4022,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				guestCount: 0,
 				lastReadId: 0,
 				markedId: 0,
+				localMarkedId: 0,
 				lastMessageId: 0,
 				lastMessageViews: {
 					countOfViewers: 0,
@@ -3262,7 +4054,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					manageUsersDelete: im_v2_const.UserRole.none,
 					manageMessages: im_v2_const.UserRole.member,
 					manageGuestInvites: im_v2_const.UserRole.none,
-					manageDelete: im_v2_const.UserRole.none
+					manageDelete: im_v2_const.UserRole.none,
+					// the thread rules repeat the server defaults instead of `none`: a blank chat is what
+					// the store answers until the chat is loaded, and `none` would refuse the entry to a
+					// thread the server allows - the plate would appear only after the load (LBS-90)
+					manageThreadCreate: im_v2_const.UserRole.member,
+					manageThreadPost: im_v2_const.UserRole.member
 				},
 				// Phase 0 (task 718250): superadmin project chat access
 				hasManageCapability: false,
@@ -3271,7 +4068,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				},
 				parentChatId: 0,
 				backgroundId: '',
-				isTextareaEnabled: true
+				isTextareaEnabled: true,
+				canHaveThreads: false,
+				// the switch is on by default, as it is on the server: only a chat that owns thread settings
+				// sends the field at all, and the ones that do not keep the default untouched
+				threadsEnabled: true
 			};
 		}
 
@@ -3291,10 +4092,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				},
 				/** @function chats/getByChatId */
 				getByChatId: state => (chatId, getBlank = false) => {
-					const preparedChatId = Number.parseInt(chatId, 10);
-					const chat = Object.values(state.collection).find(item => {
-						return item.chatId === preparedChatId;
-					});
+					const chat = this.#findByChatId(state, Number.parseInt(chatId, 10));
 					if (!chat && getBlank) {
 						return this.getElementState();
 					}
@@ -3574,6 +4372,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			return {
 				add: (state, payload) => {
 					state.collection[payload.dialogId] = payload.fields;
+					this.#addToChatIdIndex(state, payload.dialogId, payload.fields.chatId);
 				},
 				update: (state, payload) => {
 					const existingItem = state.collection[payload.dialogId];
@@ -3590,8 +4389,15 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						};
 					}
 					state.collection[payload.dialogId] = updatedItem;
+
+					// a blank chat is added before its id is known, so an update is what brings the id in
+					if (updatedItem.chatId !== existingItem?.chatId) {
+						this.#removeFromChatIdIndex(state, payload.dialogId, existingItem?.chatId);
+						this.#addToChatIdIndex(state, payload.dialogId, updatedItem.chatId);
+					}
 				},
 				delete: (state, payload) => {
+					this.#removeFromChatIdIndex(state, payload.dialogId, state.collection[payload.dialogId]?.chatId);
 					delete state.collection[payload.dialogId];
 				},
 				clearMarkedChatsByRecentType: (state, payload) => {
@@ -3614,9 +4420,34 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 							dialogId
 						} = chat;
 						state.collection[dialogId].markedId = 0;
+						state.collection[dialogId].localMarkedId = 0;
 					});
 				}
 			};
+		}
+
+		// The collection is keyed by dialogId, so a lookup by chatId used to walk it whole - and that walk
+		// stood inside loops over the counters of the children. Only a real chat id is indexed: a user
+		// reaches the collection without one (UserManager.getDialogForUser), so the collection keeps many
+		// items with chatId 0 and a query for it still gets the first of them, as the walk answered.
+		#findByChatId(state, chatId) {
+			if (chatId > 0) {
+				const dialogId = state.dialogIdByChatId.get(chatId);
+				return dialogId === undefined ? undefined : state.collection[dialogId];
+			}
+			return Object.values(state.collection).find(item => {
+				return item.chatId === chatId;
+			});
+		}
+		#addToChatIdIndex(state, dialogId, chatId) {
+			if (chatId > 0) {
+				state.dialogIdByChatId.set(chatId, dialogId);
+			}
+		}
+		#removeFromChatIdIndex(state, dialogId, chatId) {
+			if (chatId > 0 && state.dialogIdByChatId.get(chatId) === dialogId) {
+				state.dialogIdByChatId.delete(chatId);
+			}
 		}
 		formatFields(rawFields) {
 			return im_v2_model.formatFieldsWithConfig(rawFields, chatFieldsConfig$1);
@@ -3674,6 +4505,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		targetFieldName: 'id',
 		checkFunction: im_v2_lib_utils.Utils.user.isNetworkUserId
 	}, {
+		fieldName: 'active',
+		targetFieldName: 'active',
+		checkFunction: main_core.Type.isBoolean
+	}, {
 		fieldName: 'firstName',
 		targetFieldName: 'firstName',
 		checkFunction: main_core.Type.isString,
@@ -3719,6 +4554,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		targetFieldName: 'type',
 		checkFunction: main_core.Type.isString
 	}, {
+		fieldName: 'extranet',
+		targetFieldName: 'extranet',
+		checkFunction: main_core.Type.isBoolean
+	}, {
 		fieldName: 'network',
 		targetFieldName: 'network',
 		checkFunction: main_core.Type.isBoolean
@@ -3730,6 +4569,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		fieldName: 'externalAuthId',
 		targetFieldName: 'externalAuthId',
 		checkFunction: main_core.Type.isString
+	}, {
+		fieldName: 'internalAccount',
+		targetFieldName: 'internalAccount',
+		checkFunction: main_core.Type.isBoolean
+	}, {
+		fieldName: 'intranetUser',
+		targetFieldName: 'intranetUser',
+		checkFunction: main_core.Type.isBoolean
 	}, {
 		fieldName: 'status',
 		targetFieldName: 'status',
@@ -3937,6 +4784,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			} = params;
 			return {
 				id,
+				active: true,
 				name: '',
 				firstName: '',
 				lastName: '',
@@ -3945,9 +4793,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				workPosition: '',
 				gender: 'M',
 				type: im_v2_const.UserType.user,
+				extranet: false,
 				network: false,
 				connector: false,
 				externalAuthId: 'default',
+				// only the full server format brings these verdicts of the server,
+				// so their default means 'the server did not confirm'
+				internalAccount: false,
+				intranetUser: false,
 				status: '',
 				idle: false,
 				lastActivityDate: false,
@@ -4005,6 +4858,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					});
 					return result;
 				},
+				/** @function users/getCollection */
+				getCollection: state => {
+					return Object.values(state.collection);
+				},
 				/** @function users/hasBirthday */
 				hasBirthday: state => rawUserId => {
 					const userId = Number.parseInt(rawUserId, 10);
@@ -4052,6 +4909,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				/** @function users/isGuest */
 				isGuest: state => userId => {
 					return state.collection[userId]?.type === im_v2_const.UserType.guest;
+				},
+				/** @function users/isBot */
+				isBot: state => userId => {
+					return state.collection[userId]?.type === im_v2_const.UserType.bot;
+				},
+				/** @function users/isExtranet */
+				isExtranet: state => userId => {
+					return state.collection[userId]?.type === im_v2_const.UserType.extranet;
 				}
 			};
 		}
@@ -4302,6 +5167,17 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		targetFieldName: 'isVideoNote',
 		checkFunction: main_core.Type.isBoolean
 	}, {
+		fieldName: 'isVoiceNote',
+		targetFieldName: 'isVoiceNote',
+		checkFunction: main_core.Type.isBoolean
+	}, {
+		// Comes only with files sent after the field appeared: for the rest the check drops the null
+		// the server sends, and the consumer falls back to reading the duration from the media itself.
+		fieldName: 'duration',
+		targetFieldName: 'duration',
+		checkFunction: isNumberOrString,
+		formatFunction: convertToNumber
+	}, {
 		fieldName: 'authorId',
 		targetFieldName: 'authorId',
 		checkFunction: isNumberOrString,
@@ -4316,6 +5192,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		targetFieldName: 'urlPreview',
 		checkFunction: main_core.Type.isString,
 		formatFunction: prepareUrl
+	}, {
+		fieldName: 'mediaUrl',
+		targetFieldName: 'mediaUrl',
+		checkFunction: main_core.Type.isPlainObject
 	}, {
 		fieldName: 'urlDownload',
 		targetFieldName: 'urlDownload',
@@ -4365,10 +5245,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				authorId: 0,
 				authorName: '',
 				urlPreview: '',
+				mediaUrl: {},
 				urlShow: '',
 				urlDownload: '',
 				viewerAttrs: null,
-				isVideoNote: false
+				isVideoNote: false,
+				isVoiceNote: false,
+				duration: null
 			};
 		}
 		getGetters() {
@@ -4389,10 +5272,16 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						const temporaryFile = getters.getMappedTemporaryFile({
 							serverFileId: fileId
 						});
+						const temporaryVoiceFields = temporaryFile.isVoiceNote ? {
+							isVoiceNote: file.isVoiceNote || temporaryFile.isVoiceNote,
+							isTranscribable: file.isTranscribable || temporaryFile.isTranscribable,
+							duration: file.duration ?? temporaryFile.duration
+						} : {};
 						return {
 							...file,
 							urlPreview: temporaryFile.urlPreview,
-							urlShow: temporaryFile.urlShow
+							urlShow: temporaryFile.urlShow,
+							...temporaryVoiceFields
 						};
 					}
 					return file;
@@ -4732,7 +5621,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 	}
 
+	const folderCodes = Object.values(im_v2_const.SystemFolderCode);
 	const isValidFolderType = type => Boolean(im_v2_const.FolderType[type]);
+	const isValidFolderCode = code => folderCodes.includes(code);
 	const isValidRecentType = type => Object.values(im_v2_const.RecentType).includes(type);
 	const folderFieldsConfig = [{
 		fieldName: 'id',
@@ -4749,7 +5640,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	}, {
 		fieldName: 'code',
 		targetFieldName: 'code',
-		checkFunction: isValidRecentType
+		checkFunction: isValidFolderCode
 	}, {
 		fieldName: 'title',
 		targetFieldName: 'title',
@@ -4758,6 +5649,30 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		fieldName: 'displaysNestedInRoot',
 		targetFieldName: 'displaysNestedInRoot',
 		checkFunction: main_core.Type.isBoolean
+	}, {
+		fieldName: 'hiddenBySystem',
+		targetFieldName: 'hiddenBySystem',
+		checkFunction: main_core.Type.isBoolean
+	}, {
+		fieldName: 'hiddenByUser',
+		targetFieldName: 'hiddenByUser',
+		checkFunction: main_core.Type.isBoolean
+	}, {
+		fieldName: 'canHide',
+		targetFieldName: 'canHide',
+		checkFunction: main_core.Type.isBoolean
+	}, {
+		fieldName: 'canReadAll',
+		targetFieldName: 'canReadAll',
+		checkFunction: main_core.Type.isBoolean
+	}, {
+		fieldName: 'isMuted',
+		targetFieldName: 'isMuted',
+		checkFunction: main_core.Type.isBoolean
+	}, {
+		fieldName: 'description',
+		targetFieldName: 'description',
+		checkFunction: main_core.Type.isString
 	}, {
 		fieldName: 'definition',
 		targetFieldName: 'definition',
@@ -4776,6 +5691,17 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		targetFieldName: 'chats',
 		checkFunction: main_core.Type.isArray,
 		formatFunction: chats => chats.filter(isValidChat)
+	}, {
+		fieldName: 'sourceFolders',
+		targetFieldName: 'sourceFolders',
+		checkFunction: main_core.Type.isArray,
+		formatFunction: sourceFolders => sourceFolders.filter(main_core.Type.isStringFilled)
+	},
+	// 0 - roots only, null - every nesting level
+	{
+		fieldName: 'parentChatId',
+		targetFieldName: 'parentChatId',
+		checkFunction: [main_core.Type.isNumber, main_core.Type.isNull]
 	}];
 
 	class FoldersModel extends ui_vue3_vuex.BuilderModel {
@@ -4786,17 +5712,118 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 		getGetters() {
 			return {
+				// The whole registry in the order of the server. Outside the model the list is asked about
+				// something in particular - the getters below answer those questions.
 				/** @function recent/folders/getList */
 				getList: state => {
 					return Object.values(state.collection).sort((a, b) => a.sort - b.sort || a.id - b.id);
+				},
+				// Two things keep a folder away from the rail, the folder list and the initial layout, and the
+				// rule adding them up lives here alone. Service member folders of the composite "all" folder
+				// stay in the collection for the composition resolver, and the server marks them hiddenBySystem;
+				// a folder of their own the person hides themselves, and that decision comes back as hiddenByUser.
+				// A folder carrying neither field (a snapshot of an older server) stays visible.
+				/** @function recent/folders/getVisibleList */
+				getVisibleList: (state, getters) => {
+					return getters.getList.filter(folder => {
+						return !folder.hiddenBySystem && !folder.hiddenByUser;
+					});
+				},
+				// The other side of the same rule: the folders the person hid themselves, in the order of the
+				// server, as the hidden section of the folder list screen shows them. A service section belongs
+				// to neither list - it was never theirs to hide and never theirs to bring back.
+				/** @function recent/folders/getHiddenList */
+				getHiddenList: (state, getters) => {
+					return getters.getList.filter(folder => {
+						return !folder.hiddenBySystem && folder.hiddenByUser;
+					});
+				},
+				// Visibility is no part of this question: a hidden personal folder would still hold its place
+				// against the creation limit.
+				/** @function recent/folders/getPersonalList */
+				getPersonalList: (state, getters) => {
+					return getters.getList.filter(folder => folder.type === im_v2_const.FolderType.personal);
 				},
 				/** @function recent/folders/getById */
 				getById: state => folderId => {
 					return state.collection[folderId];
 				},
+				/** @function recent/folders/getByCode */
+				getByCode: state => code => {
+					if (!main_core.Type.isStringFilled(code)) {
+						return null;
+					}
+					return Object.values(state.collection).find(folder => folder.code === code) ?? null;
+				},
+				// A composite folder is recognized by the shape of its definition, not by its code:
+				// its content is a union of the sections of the folders it unites.
+				/** @function recent/folders/isComposite */
+				isComposite: state => folderId => {
+					return main_core.Type.isArrayFilled(state.collection[folderId]?.definition?.sourceFolders);
+				},
+				/** @function recent/folders/getSourceDefinitions */
+				getSourceDefinitions: (state, getters) => folderId => {
+					if (!getters.isComposite(folderId)) {
+						return [];
+					}
+
+					// the source is known by its code alone, and there is no code -> section table: what the
+					// source contributes lives in the definition of the source folder itself
+					return [...new Set(state.collection[folderId].definition.sourceFolders)].map(sourceCode => getters.getByCode(sourceCode))
+					// the composition comes already resolved for the owner, but a source becoming
+					// available is not pushed at all, so its code can outrun the folder itself
+					.filter(sourceFolder => sourceFolder !== null).map(sourceFolder => sourceFolder.definition);
+				},
+				// the list body needs the sections alone: it shows root chats only, the frames say nothing there
+				/** @function recent/folders/getSourceSections */
+				getSourceSections: (state, getters) => folderId => {
+					const definitions = getters.getSourceDefinitions(folderId);
+					return [...new Set(definitions.map(definition => definition.recentSection))];
+				},
+				// The muted folders of the person, in the order of the registry.
+				/** @function recent/folders/getMutedList */
+				getMutedList: (state, getters) => {
+					// A service member folder of the composite one is never a decision of the person: they never
+					// see its card and have no way to turn its notifications off. Nor is a folder the server
+					// refuses a rule - the composite folder itself and the showcases - whatever it still carries.
+					return getters.getList.filter(folder => folder.isMuted === true && folder.hiddenBySystem !== true && !im_v2_const.UnmutableSystemFolderCodes.includes(folder.code));
+				},
+				// The chats the muted personal folders of the person list. Gathered once per change of the
+				// folders: the question below is asked of every row of a pass over the counters, and a person
+				// is allowed twenty folders of fifty chats - walking those lists per row is what this spares.
+				/** @function recent/folders/getMutedPersonalFolderChatIds */
+				getMutedPersonalFolderChatIds: (state, getters) => {
+					const chatIds = new Set();
+					getters.getMutedList.forEach(folder => {
+						if (folder.type !== im_v2_const.FolderType.personal) {
+							return;
+						}
+						folder.definition?.chats?.forEach(chat => chatIds.add(chat.chatId));
+					});
+					return chatIds;
+				},
+				// Whether a muted folder of the person holds this chat. The fields of the chat are given, not
+				// looked up: the caller holds them, and the model of folders answers about folders alone.
+				/** @function recent/folders/isChatMutedByFolder */
+				isChatMutedByFolder: (state, getters) => (chatId, parentChatId, recentSections) => {
+					const mutedFolders = getters.getMutedList;
+					if (mutedFolders.length === 0) {
+						return false;
+					}
+
+					// a personal folder lists its chats, and every one of those lists is gathered above
+					if (getters.getMutedPersonalFolderChatIds.has(chatId)) {
+						return true;
+					}
+
+					// a system folder names a section and the level it shows it at, and a person has a handful
+					return mutedFolders.some(folder => {
+						return folder.type !== im_v2_const.FolderType.personal && this.#isChatInSystemFolder(folder, recentSections, parentChatId);
+					});
+				},
 				/** @function recent/folders/getPersonalCount */
-				getPersonalCount: state => {
-					return Object.values(state.collection).filter(folder => folder.type === im_v2_const.FolderType.personal).length;
+				getPersonalCount: (state, getters) => {
+					return getters.getPersonalList.length;
 				}
 			};
 		}
@@ -4809,6 +5836,16 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					}
 					const preparedList = payload.map(folder => this.#formatFields(folder));
 					store.commit('set', preparedList);
+				},
+				// The whole registry as the server holds it: a folder missing from the payload is gone there,
+				// deleted from another device before its own event reached this one.
+				/** @function recent/folders/replace */
+				replace: (store, payload) => {
+					if (!main_core.Type.isArray(payload)) {
+						return;
+					}
+					const preparedList = payload.map(folder => this.#formatFields(folder));
+					store.commit('replace', preparedList);
 				},
 				/** @function recent/folders/add */
 				add: (store, payload) => {
@@ -4857,6 +5894,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						state.collection[folder.id] = folder;
 					});
 				},
+				replace: (state, payload) => {
+					state.collection = Object.fromEntries(payload.map(folder => [folder.id, folder]));
+				},
 				add: (state, payload) => {
 					state.collection[payload.id] = payload;
 				},
@@ -4885,8 +5925,86 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				}
 			};
 		}
+
+		// A system folder holds a section at one level of nesting: the level decides as much as the section,
+		// and that is what keeps a chat inside a project out of the root folder of its own section.
+		#isChatInSystemFolder(folder, recentSections, parentChatId) {
+			const {
+				recentSection,
+				parentChatId: folderParentChatId
+			} = folder.definition ?? {};
+			if (!recentSection || !recentSections.includes(recentSection)) {
+				return false;
+			}
+
+			// a chat naming no parent sits at the root, and so does a folder holding the root chats
+			const chatLevel = parentChatId ?? im_v2_const.ParentChatScope.topLevel;
+
+			// a folder without a level of its own holds the section at every level
+			return !main_core.Type.isNumber(folderParentChatId) || folderParentChatId === chatLevel;
+		}
 		#formatFields(fields) {
 			return im_v2_model.formatFieldsWithConfig(fields, folderFieldsConfig);
+		}
+	}
+
+	// Pins of a folder are a set of their own, told apart from the item flag of the list row:
+	// the same chat can be pinned in one folder and loose in another.
+	// A whole page of pins arrives through two mutations, and which one the writer may use is decided by
+	// how much of the folder that writer has seen: setFolderPins replaces the set and belongs to a reader
+	// of the whole folder, addFolderPins only adds and belongs to a reader of a slice of it - a filtered
+	// read carries fewer pinned rows, so replacing from it would drop the pins its filter hid.
+	class PinnedModel extends ui_vue3_vuex.BuilderModel {
+		getState() {
+			return {
+				byFolder: {}
+			};
+		}
+		getGetters() {
+			return {
+				// A folder that has not been loaded yet has an empty set, never an absent one:
+				// the caller reads a set and does not check for existence.
+				/** @function recent/pinned/getByFolder */
+				getByFolder: state => folderId => {
+					return state.byFolder[folderId] ?? new Set();
+				}
+			};
+		}
+
+		/* eslint-disable no-param-reassign */
+		getMutations() {
+			return {
+				setFolderPins: (state, payload) => {
+					const {
+						folderId,
+						dialogIds
+					} = payload;
+					state.byFolder[folderId] = new Set(dialogIds);
+				},
+				addFolderPins: (state, payload) => {
+					const {
+						folderId,
+						dialogIds
+					} = payload;
+					const currentPins = state.byFolder[folderId] ?? new Set();
+					state.byFolder[folderId] = new Set([...currentPins, ...dialogIds]);
+				},
+				toggleInFolder: (state, payload) => {
+					const {
+						folderId,
+						dialogId,
+						pinned
+					} = payload;
+					if (!state.byFolder[folderId]) {
+						state.byFolder[folderId] = new Set();
+					}
+					if (pinned) {
+						state.byFolder[folderId].add(dialogId);
+					} else {
+						state.byFolder[folderId].delete(dialogId);
+					}
+				}
+			};
 		}
 	}
 
@@ -4898,15 +6016,16 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		getNestedModules() {
 			return {
 				calls: CallsModel,
-				folders: FoldersModel
+				folders: FoldersModel,
+				pinned: PinnedModel
 			};
 		}
 		getState() {
 			return {
 				collection: {},
 				recentIndex: {},
-				unreadIndex: {},
-				hiddenChats: new Set()
+				hiddenChats: new Set(),
+				historyBorderCollection: {}
 			};
 		}
 		getElementState() {
@@ -4930,17 +6049,17 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				lastActivityDate: null
 			};
 		}
+
+		// eslint-disable-next-line max-lines-per-function
 		getGetters() {
 			return {
 				/** @function recent/getCollection */
 				getCollection: state => payload => {
 					const {
 						type,
-						unread = false,
 						parentChatId = im_v2_const.ParentChatScope.topLevel
 					} = payload;
-					const index = unread ? state.unreadIndex : state.recentIndex;
-					const parentGroup = index[parentChatId];
+					const parentGroup = state.recentIndex[parentChatId];
 					if (!parentGroup) {
 						return [];
 					}
@@ -4950,29 +6069,67 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					}
 					return [...typeGroup].filter(dialogId => this.store.getters['chats/get'](dialogId) && state.collection[dialogId]).map(dialogId => state.collection[dialogId]);
 				},
-				/** @function recent/getUnreadCollection */
-				getUnreadCollection: () => payload => {
-					return this.store.getters['recent/getCollection']({
-						...payload,
-						unread: true
-					});
-				},
 				/** @function recent/getSortedCollection */
 				getSortedCollection: () => payload => {
 					const collection = this.store.getters['recent/getCollection'](payload);
-					return [...collection].sort(this.#compareByDate);
+					return this.#sortByDate(collection);
 				},
-				/** @function recent/getSortedUnreadCollection */
-				getSortedUnreadCollection: () => payload => {
-					return this.store.getters['recent/getSortedCollection']({
-						...payload,
-						unread: true
+				/** @function recent/getRootUnionCollection */
+				getRootUnionCollection: () => payload => {
+					const {
+						sections
+					} = payload;
+					const seenDialogIds = new Set();
+					const union = [];
+					sections.forEach(section => {
+						const sectionItems = this.store.getters['recent/getCollection']({
+							type: section
+						});
+						sectionItems.forEach(item => {
+							if (seenDialogIds.has(item.dialogId) || !this.#isRootChat(item.dialogId)) {
+								return;
+							}
+							seenDialogIds.add(item.dialogId);
+							union.push(item);
+						});
 					});
+					return this.#sortByDate(union);
+				},
+				/** @function recent/isUnread */
+				isUnread: () => dialogId => {
+					const chat = this.store.getters['chats/get'](dialogId);
+					// A chat a muted folder holds is as silent as one muted by hand, and the mode shows what is
+					// left to read.
+					if (!chat || im_v2_lib_mute.MuteManager.isMutedByChatId(chat.chatId)) {
+						return false;
+					}
+					const {
+						chatId
+					} = chat;
+					const hasOwnCounter = this.store.getters['counters/getCounterByChatId'](chatId) > 0;
+					const hasUnreadChildren = this.store.getters['counters/getParentsWithUnreadChildren'].has(chatId);
+					const isMarkedAsUnread = this.store.getters['recent/isMarkedAsUnread'](dialogId);
+					return hasOwnCounter || hasUnreadChildren || isMarkedAsUnread;
+				},
+				/** @function recent/isMarkedAsUnread */
+				isMarkedAsUnread: () => dialogId => {
+					const chat = this.store.getters['chats/get'](dialogId);
+					if (!chat) {
+						return false;
+					}
+
+					// only the mark item of the message menu writes chats at once; the row menu waits for the server
+					// event, which sets counters
+					return chat.markedId > 0 || this.store.getters['counters/getUnreadStatus'](chat.chatId);
 				},
 				/** @function recent/getCollectionByIds */
 				getCollectionByIds: state => dialogIds => {
 					const collection = dialogIds.map(dialogId => state.collection[dialogId]).filter(item => Boolean(item) && !state.hiddenChats.has(item.dialogId));
-					return [...collection].sort(this.#compareByDate);
+					return this.#sortByDate(collection);
+				},
+				/** @function recent/getHistoryBorder */
+				getHistoryBorder: state => dialogId => {
+					return state.historyBorderCollection[dialogId] ?? 0;
 				},
 				/** @function recent/get */
 				get: state => dialogId => {
@@ -4996,6 +6153,21 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						return null;
 					}
 					return this.#getMessage(element.ownMessageId);
+				},
+				/** @function recent/getShownChatId */
+				getShownChatId: state => dialogId => {
+					const element = state.collection[dialogId];
+					if (!element) {
+						return 0;
+					}
+					const shownChatId = this.#getMessage(element.messageId)?.chatId;
+					if (shownChatId > 0) {
+						return shownChatId;
+					}
+					if (Number(element.messageId) === Number(element.ownMessageId)) {
+						return this.store.getters['chats/get'](dialogId)?.chatId ?? 0;
+					}
+					return 0;
 				},
 				/** @function recent/hasInCollection */
 				hasInCollection: state => payload => {
@@ -5026,15 +6198,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					const {
 						type,
 						items,
-						unread = false,
 						parentChatId = im_v2_const.ParentChatScope.topLevel
 					} = payload;
 					const itemIds = await im_v2_application_core.Core.getStore().dispatch('recent/set', items);
 					const setPayload = {
 						parentChatId,
 						type,
-						itemIds,
-						unread
+						itemIds
 					};
 					store.commit('setIndex', setPayload);
 					const needToAddRootItem = im_v2_lib_recent.RecentManager.isTypeWithNestedChats(type) && parentChatId > 0;
@@ -5046,31 +6216,15 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					}
 					this.#restoreHiddenOnReappear(store, type, itemIds);
 				},
-				/** @function recent/setUnreadCollection */
-				setUnreadCollection: async (store, payload) => {
-					void im_v2_application_core.Core.getStore().dispatch('recent/setCollection', {
-						...payload,
-						unread: true
-					});
-				},
 				/** @function recent/clearCollection */
 				clearCollection: async (store, payload) => {
 					const {
 						type,
-						unread = false,
 						parentChatId = im_v2_const.ParentChatScope.topLevel
 					} = payload;
 					store.commit('clearCollection', {
 						parentChatId,
-						type,
-						unread
-					});
-				},
-				/** @function recent/clearUnreadCollection */
-				clearUnreadCollection: async (store, payload) => {
-					void im_v2_application_core.Core.getStore().dispatch('recent/clearCollection', {
-						...payload,
-						unread: true
+						type
 					});
 				},
 				/** @function recent/clearByDialogId */
@@ -5078,13 +6232,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					const {
 						dialogId,
 						type,
-						unread = false,
 						parentChatId = im_v2_const.ParentChatScope.topLevel
 					} = payload;
 					store.commit('clearByDialogId', {
 						dialogId,
 						type,
-						unread,
 						parentChatId
 					});
 					const needToClearRootItem = im_v2_lib_recent.RecentManager.isTypeWithNestedChats(type) && parentChatId > 0;
@@ -5092,7 +6244,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						store.commit('clearByDialogId', {
 							dialogId,
 							type,
-							unread,
 							parentChatId: im_v2_const.ParentChatScope.topLevel
 						});
 					}
@@ -5106,6 +6257,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					const itemsToAdd = [];
 					for (const rawElement of payload) {
 						const element = this.#formatFields(rawElement);
+						if (this.#isBehindHistoryBorder(store.state, element.dialogId, element.messageId)) {
+							continue;
+						}
 						const existingItem = store.state.collection[element.dialogId];
 						if (existingItem) {
 							itemsToUpdate.push({
@@ -5234,6 +6388,50 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				setHiddenStatus: (store, payload) => {
 					store.commit('setHiddenStatus', payload);
 				},
+				/** @function recent/setHistoryBorder */
+				setHistoryBorder: (store, payload) => {
+					const {
+						dialogId,
+						lastId
+					} = payload;
+					if (!isHistoryBorderKnown(lastId)) {
+						return;
+					}
+					store.commit('setHistoryBorder', {
+						dialogId,
+						lastId
+					});
+				},
+				/** @function recent/revertHistoryBorder */
+				revertHistoryBorder: (store, payload) => {
+					store.commit('revertHistoryBorder', payload);
+				},
+				/**
+				 * @function recent/clearHistory
+				 * A cleanup takes the row of the chat down unless the row names a message the cleanup kept:
+				 * one that arrived above the border, or one still being sent, which has no server id to hold
+				 * against the border and which the cleanup never touches. The border is remembered either
+				 * way, for the responses that were on their way when the cleanup happened.
+				 */
+				clearHistory: (store, payload) => {
+					const {
+						dialogId,
+						lastId
+					} = payload;
+					if (isHistoryBorderKnown(lastId)) {
+						store.commit('setHistoryBorder', {
+							dialogId,
+							lastId
+						});
+					}
+					const existingItem = store.state.collection[dialogId];
+					if (!existingItem || isMessageAboveHistoryBorder(existingItem.messageId, lastId)) {
+						return;
+					}
+					store.commit('delete', {
+						dialogId
+					});
+				},
 				/** @function recent/delete */
 				delete: (store, payload) => {
 					const {
@@ -5255,10 +6453,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					const {
 						parentChatId,
 						type,
-						itemIds,
-						unread
+						itemIds
 					} = payload;
-					const index = unread ? state.unreadIndex : state.recentIndex;
+					const index = state.recentIndex;
 					if (!index[parentChatId]) {
 						index[parentChatId] = {};
 					}
@@ -5274,21 +6471,17 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				clearCollection: (state, payload) => {
 					const {
 						parentChatId,
-						type,
-						unread
+						type
 					} = payload;
-					const index = unread ? state.unreadIndex : state.recentIndex;
-					delete index[parentChatId]?.[type];
+					delete state.recentIndex[parentChatId]?.[type];
 				},
 				clearByDialogId: (state, payload) => {
 					const {
 						parentChatId,
 						type,
-						dialogId,
-						unread
+						dialogId
 					} = payload;
-					const index = unread ? state.unreadIndex : state.recentIndex;
-					index[parentChatId]?.[type]?.delete(dialogId);
+					state.recentIndex[parentChatId]?.[type]?.delete(dialogId);
 				},
 				add: (state, payload) => {
 					if (!main_core.Type.isArray(payload) && main_core.Type.isPlainObject(payload)) {
@@ -5341,8 +6534,36 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						dialogId
 					} = payload;
 					delete state.collection[dialogId];
+				},
+				// A message below the border is gone from the server for good, so the border only grows and
+				// keeps filtering the responses that were on their way when the cleanup happened.
+				setHistoryBorder: (state, payload) => {
+					const {
+						dialogId,
+						lastId
+					} = payload;
+					state.historyBorderCollection[dialogId] = Math.max(state.historyBorderCollection[dialogId] ?? 0, lastId);
+				},
+				revertHistoryBorder: (state, payload) => {
+					const {
+						dialogId,
+						expectedLastId,
+						lastId
+					} = payload;
+					revertHistoryBorder(state, dialogId, expectedLastId, lastId);
 				}
 			};
+		}
+
+		/**
+		 * A recent response formed before a cleanup names the message the cleanup removed, so writing it
+		 * back would return the cleared chat to the list with its old preview. A row that names no message
+		 * of its own - an invitation, a birthday placeholder, a draft - is not bound by the border.
+		 */
+		#isBehindHistoryBorder(state, dialogId, messageId) {
+			const border = state.historyBorderCollection[dialogId];
+			const namesServerMessage = messageId > 0;
+			return isHistoryBorderKnown(border) && namesServerMessage && !isMessageAboveHistoryBorder(messageId, border);
 		}
 		#formatFields(rawFields) {
 			const options = main_core.Type.isPlainObject(rawFields.options) ? rawFields.options : {};
@@ -5379,18 +6600,21 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 		#getAllCollections(state, excludeTypes = []) {
 			const result = [];
-			const trees = [state.recentIndex, state.unreadIndex];
-			trees.forEach(indexTree => {
-				Object.values(indexTree).forEach(parentGroup => {
-					Object.entries(parentGroup).forEach(([recentType, idSet]) => {
-						if (excludeTypes.includes(recentType)) {
-							return;
-						}
-						result.push(idSet);
-					});
+			Object.values(state.recentIndex).forEach(parentGroup => {
+				Object.entries(parentGroup).forEach(([recentType, idSet]) => {
+					if (excludeTypes.includes(recentType)) {
+						return;
+					}
+					result.push(idSet);
 				});
 			});
 			return result;
+		}
+
+		// the top-level bucket also holds nested chats propagated by setCollection, so the real level lives in chats
+		#isRootChat(dialogId) {
+			const chat = this.store.getters['chats/get'](dialogId);
+			return chat?.parentChatId === im_v2_const.ParentChatScope.topLevel;
 		}
 		#getMessage(messageId) {
 			return im_v2_application_core.Core.getStore().getters['messages/getById'](messageId);
@@ -5427,13 +6651,18 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			const existingItem = im_v2_application_core.Core.getStore().getters['recent/get'](payload.dialogId);
 			return existingItem && !main_core.Type.isStringFilled(payload.text) && existingItem.messageId.toString().startsWith(im_v2_const.FakeDraftMessagePrefix);
 		}
-		#compareByDate(a, b) {
-			const dateA = im_v2_lib_recent.RecentManager.getSortDate(a.dialogId);
-			const dateB = im_v2_lib_recent.RecentManager.getSortDate(b.dialogId);
-			if (dateA?.getTime() === dateB?.getTime()) {
-				return a.dialogId > b.dialogId ? 1 : -1;
-			}
-			return dateB - dateA;
+
+		// The sort date is read from the store, so it is taken once per row and not once per comparison.
+		#sortByDate(items) {
+			const sortDates = new Map(items.map(item => [item.dialogId, im_v2_lib_recent.RecentManager.getSortDate(item.dialogId)]));
+			return [...items].sort((a, b) => {
+				const dateA = sortDates.get(a.dialogId);
+				const dateB = sortDates.get(b.dialogId);
+				if (dateA?.getTime() === dateB?.getTime()) {
+					return a.dialogId > b.dialogId ? 1 : -1;
+				}
+				return dateB - dateA;
+			});
 		}
 	}
 
@@ -5884,7 +7113,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				collection: {},
 				collectionSearch: {},
 				counters: {},
-				historyLimitExceededCollection: {}
+				historyLimitExceededCollection: {},
+				historyBorderCollection: {}
 			};
 		}
 		getElementState() {
@@ -5989,7 +7219,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						hasNextPage,
 						isHistoryLimitExceeded = false
 					} = payload;
-					if (!main_core.Type.isNumber(chatId)) {
+					if (!main_core.Type.isArray(links) || !main_core.Type.isNumber(chatId)) {
+						return;
+					}
+					const preparedLinks = this.prepareLinks(links);
+					if (isStaleAfterHistoryCleanup(store.state, chatId, preparedLinks)) {
 						return;
 					}
 					store.commit('setHasNextPage', {
@@ -6000,14 +7234,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						chatId,
 						isHistoryLimitExceeded
 					});
-					links.forEach(link => {
-						const preparedLink = {
-							...this.getElementState(),
-							...this.formatFields(link)
-						};
+					preparedLinks.forEach(link => {
 						store.commit('add', {
 							chatId,
-							link: preparedLink
+							link
 						});
 					});
 				},
@@ -6022,6 +7252,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					if (!main_core.Type.isNumber(chatId)) {
 						return;
 					}
+					const preparedLinks = this.prepareLinks(links);
+					if (isStaleAfterHistoryCleanup(store.state, chatId, preparedLinks)) {
+						return;
+					}
 					store.commit('setHasNextPageSearch', {
 						chatId,
 						hasNextPage
@@ -6030,14 +7264,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						chatId,
 						isHistoryLimitExceeded
 					});
-					links.forEach(link => {
-						const preparedLink = {
-							...this.getElementState(),
-							...this.formatFields(link)
-						};
+					preparedLinks.forEach(link => {
 						store.commit('addSearch', {
 							chatId,
-							link: preparedLink
+							link
 						});
 					});
 				},
@@ -6060,6 +7290,21 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					store.commit('delete', {
 						chatId,
 						id
+					});
+				},
+				/** @function sidebar/links/revertHistoryBorder */
+				revertHistoryBorder: (store, payload) => {
+					store.commit('revertHistoryBorder', payload);
+				},
+				/** @function sidebar/links/clear */
+				clear: (store, payload) => {
+					const {
+						chatId,
+						lastId
+					} = payload;
+					store.commit('clear', {
+						chatId,
+						lastId
 					});
 				}
 			};
@@ -6141,8 +7386,28 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					}
 					state.collection[chatId].items.delete(id);
 					state.counters[chatId]--;
+				},
+				revertHistoryBorder: (state, payload) => {
+					const {
+						chatId,
+						expectedLastId,
+						lastId
+					} = payload;
+					revertHistoryBorder(state, chatId, expectedLastId, lastId);
+				},
+				clear: (state, payload) => {
+					clearPanelChat(state, payload);
+					state.counters[payload.chatId] = state.collection[payload.chatId]?.items.size ?? 0;
 				}
 			};
+		}
+		prepareLinks(links) {
+			return links.map(link => {
+				return {
+					...this.getElementState(),
+					...this.formatFields(link)
+				};
+			});
 		}
 		formatFields(fields) {
 			return formatFieldsWithConfig(fields, sidebarLinksFieldsConfig);
@@ -6179,7 +7444,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				collection: {},
 				counters: {},
 				collectionSearch: {},
-				historyLimitExceededCollection: {}
+				historyLimitExceededCollection: {},
+				historyBorderCollection: {}
 			};
 		}
 		getElementState() {
@@ -6296,7 +7562,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						lastId,
 						isHistoryLimitExceeded = false
 					} = payload;
-					if (!main_core.Type.isNumber(chatId)) {
+					if (!main_core.Type.isArray(favorites) || !main_core.Type.isNumber(chatId)) {
+						return;
+					}
+					const preparedFavorites = this.prepareFavorites(favorites);
+					if (isStaleAfterHistoryCleanup(store.state, chatId, preparedFavorites)) {
 						return;
 					}
 					store.commit('setHistoryLimitExceeded', {
@@ -6311,14 +7581,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						chatId,
 						lastId
 					});
-					favorites.forEach(favorite => {
-						const preparedFavoriteMessage = {
-							...this.getElementState(),
-							...this.formatFields(favorite)
-						};
+					preparedFavorites.forEach(favorite => {
 						store.commit('add', {
 							chatId,
-							favorite: preparedFavoriteMessage
+							favorite
 						});
 					});
 				},
@@ -6376,6 +7642,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					if (!main_core.Type.isNumber(chatId)) {
 						return;
 					}
+					const preparedFavorites = this.prepareFavorites(favorites);
+					if (isStaleAfterHistoryCleanup(store.state, chatId, preparedFavorites)) {
+						return;
+					}
 					store.commit('setHistoryLimitExceeded', {
 						chatId,
 						isHistoryLimitExceeded
@@ -6388,20 +7658,31 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						chatId,
 						lastId
 					});
-					favorites.forEach(favorite => {
-						const preparedFavoriteMessage = {
-							...this.getElementState(),
-							...this.formatFields(favorite)
-						};
+					preparedFavorites.forEach(favorite => {
 						store.commit('addSearch', {
 							chatId,
-							favorite: preparedFavoriteMessage
+							favorite
 						});
 					});
 				},
 				/** @function sidebar/favorites/clearSearch */
 				clearSearch: store => {
 					store.commit('clearSearch', {});
+				},
+				/** @function sidebar/favorites/revertHistoryBorder */
+				revertHistoryBorder: (store, payload) => {
+					store.commit('revertHistoryBorder', payload);
+				},
+				/** @function sidebar/favorites/clear */
+				clear: (store, payload) => {
+					const {
+						chatId,
+						lastId
+					} = payload;
+					store.commit('clear', {
+						chatId,
+						lastId
+					});
 				}
 			};
 		}
@@ -6504,8 +7785,28 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						return;
 					}
 					state.historyLimitExceededCollection[chatId] = isHistoryLimitExceeded;
+				},
+				revertHistoryBorder: (state, payload) => {
+					const {
+						chatId,
+						expectedLastId,
+						lastId
+					} = payload;
+					revertHistoryBorder(state, chatId, expectedLastId, lastId);
+				},
+				clear: (state, payload) => {
+					clearPanelChat(state, payload);
+					state.counters[payload.chatId] = state.collection[payload.chatId]?.items.size ?? 0;
 				}
 			};
+		}
+		prepareFavorites(favorites) {
+			return favorites.map(favorite => {
+				return {
+					...this.getElementState(),
+					...this.formatFields(favorite)
+				};
+			});
 		}
 		formatFields(fields) {
 			return formatFieldsWithConfig(fields, sidebarFavoritesFieldsConfig);
@@ -6727,6 +8028,15 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						chatId,
 						isHistoryLimitExceeded
 					});
+				},
+				/** @function sidebar/messageSearch/clear */
+				clear: (store, payload) => {
+					const {
+						chatId
+					} = payload;
+					store.commit('clear', {
+						chatId
+					});
 				}
 			};
 		}
@@ -6741,6 +8051,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						return;
 					}
 					state.historyLimitExceededCollection[chatId] = isHistoryLimitExceeded;
+				},
+				clear: (state, payload) => {
+					const {
+						chatId
+					} = payload;
+					delete state.historyLimitExceededCollection[chatId];
 				}
 			};
 		}
@@ -6820,7 +8136,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			return {
 				collection: {},
 				collectionSearch: {},
-				historyLimitExceededCollection: {}
+				historyLimitExceededCollection: {},
+				historyBorderCollection: {}
 			};
 		}
 		getElementState() {
@@ -6916,7 +8233,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						lastId,
 						isHistoryLimitExceeded = false
 					} = payload;
-					if (!main_core.Type.isNumber(chatId)) {
+					if (!main_core.Type.isArray(tasks) || !main_core.Type.isNumber(chatId)) {
+						return;
+					}
+					const preparedTasks = this.prepareTasks(tasks);
+					if (isStaleAfterHistoryCleanup(store.state, chatId, preparedTasks)) {
 						return;
 					}
 					store.commit('setHistoryLimitExceeded', {
@@ -6935,14 +8256,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 							lastId
 						});
 					}
-					tasks.forEach(task => {
-						const preparedTask = {
-							...this.getElementState(),
-							...this.formatFields(task)
-						};
+					preparedTasks.forEach(task => {
 						store.commit('add', {
 							chatId,
-							task: preparedTask
+							task
 						});
 					});
 				},
@@ -6962,6 +8279,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					if (!main_core.Type.isNumber(chatId)) {
 						return;
 					}
+					const preparedTasks = this.prepareTasks(tasks);
+					if (isStaleAfterHistoryCleanup(store.state, chatId, preparedTasks)) {
+						return;
+					}
 					store.commit('setHistoryLimitExceeded', {
 						chatId,
 						isHistoryLimitExceeded
@@ -6978,14 +8299,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 							lastId
 						});
 					}
-					tasks.forEach(task => {
-						const preparedTask = {
-							...this.getElementState(),
-							...this.formatFields(task)
-						};
+					preparedTasks.forEach(task => {
 						store.commit('addSearch', {
 							chatId,
-							task: preparedTask
+							task
 						});
 					});
 				},
@@ -7004,6 +8321,21 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					store.commit('delete', {
 						id,
 						chatId
+					});
+				},
+				/** @function sidebar/tasks/revertHistoryBorder */
+				revertHistoryBorder: (store, payload) => {
+					store.commit('revertHistoryBorder', payload);
+				},
+				/** @function sidebar/tasks/clear */
+				clear: (store, payload) => {
+					const {
+						chatId,
+						lastId
+					} = payload;
+					store.commit('clear', {
+						chatId,
+						lastId
 					});
 				}
 			};
@@ -7099,11 +8431,245 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						return;
 					}
 					state.historyLimitExceededCollection[chatId] = isHistoryLimitExceeded;
+				},
+				revertHistoryBorder: (state, payload) => {
+					const {
+						chatId,
+						expectedLastId,
+						lastId
+					} = payload;
+					revertHistoryBorder(state, chatId, expectedLastId, lastId);
+				},
+				clear: (state, payload) => {
+					clearPanelChat(state, payload);
+				}
+			};
+		}
+		prepareTasks(tasks) {
+			return tasks.map(task => {
+				return {
+					...this.getElementState(),
+					...this.formatFields(task)
+				};
+			});
+		}
+		formatFields(fields) {
+			return formatFieldsWithConfig(fields, sidebarTaskFieldsConfig);
+		}
+	}
+
+	// DTO-04. unreadCount is not kept here: the unread of a thread is read from the counters model, the
+	// same source the plate under the message and the sidebar row use, so pull keeps all three in step.
+	const sidebarThreadFieldsConfig = [{
+		fieldName: 'chatId',
+		targetFieldName: 'chatId',
+		checkFunction: isNumberOrString,
+		formatFunction: convertToNumber
+	}, {
+		fieldName: 'dialogId',
+		targetFieldName: 'dialogId',
+		checkFunction: main_core.Type.isString
+	}, {
+		fieldName: 'parentMessageId',
+		targetFieldName: 'parentMessageId',
+		checkFunction: isNumberOrString,
+		formatFunction: convertToNumber
+	}, {
+		fieldName: 'messageCount',
+		targetFieldName: 'messageCount',
+		checkFunction: isNumberOrString,
+		formatFunction: convertToNumber
+	}, {
+		fieldName: 'replyCount',
+		targetFieldName: 'replyCount',
+		checkFunction: isNumberOrString,
+		formatFunction: convertToNumber
+	}, {
+		fieldName: 'lastMessageDate',
+		targetFieldName: 'lastMessageDate',
+		checkFunction: main_core.Type.isString,
+		formatFunction: im_v2_lib_utils.Utils.date.cast
+	}, {
+		fieldName: 'lastUserIds',
+		targetFieldName: 'lastUserIds',
+		checkFunction: main_core.Type.isArray,
+		formatFunction: userIds => userIds.map(userId => convertToNumber(userId))
+	}, {
+		fieldName: 'isUserSubscribed',
+		targetFieldName: 'isUserSubscribed',
+		checkFunction: main_core.Type.isBoolean
+	}];
+
+	/* eslint-disable no-param-reassign */
+	class ThreadsModel extends ui_vue3_vuex.BuilderModel {
+		getState() {
+			return {
+				collection: {}
+			};
+		}
+		getElementState() {
+			return {
+				chatId: 0,
+				dialogId: '',
+				parentMessageId: 0,
+				messageCount: 0,
+				replyCount: 0,
+				lastMessageDate: new Date(),
+				lastUserIds: [],
+				isUserSubscribed: false
+			};
+		}
+		getParentChatState() {
+			return {
+				items: new Map(),
+				hasNextPage: false,
+				nextOffset: 0,
+				isInited: false
+			};
+		}
+		getGetters() {
+			return {
+				/**
+				 * The order is the one the server sent - unread first, then by the date of the last reply.
+				 * Re-sorting here would break the offset pagination the next page relies on.
+				 * @function sidebar/threads/get
+				 */
+				get: state => parentChatId => {
+					if (!state.collection[parentChatId]) {
+						return [];
+					}
+					return [...state.collection[parentChatId].items.values()];
+				},
+				/** @function sidebar/threads/getSize */
+				getSize: state => parentChatId => {
+					return state.collection[parentChatId]?.items.size ?? 0;
+				},
+				/**
+				 * Where the next page starts, as the server named it. Never the number of cells already
+				 * held: the server drops empty and unreachable threads out of the window it read them in,
+				 * so a page can come back shorter than the sequence it walked.
+				 * @function sidebar/threads/getNextOffset
+				 */
+				getNextOffset: state => parentChatId => {
+					return state.collection[parentChatId]?.nextOffset ?? 0;
+				},
+				/** @function sidebar/threads/hasNextPage */
+				hasNextPage: state => parentChatId => {
+					return state.collection[parentChatId]?.hasNextPage ?? false;
+				},
+				/** @function sidebar/threads/isInited */
+				isInited: state => parentChatId => {
+					return state.collection[parentChatId]?.isInited ?? false;
+				}
+			};
+		}
+		getActions() {
+			return {
+				/** @function sidebar/threads/set */
+				set: (store, payload) => {
+					const {
+						chatId,
+						threads,
+						hasNextPage,
+						nextOffset
+					} = payload;
+					if (!main_core.Type.isNumber(chatId) || !main_core.Type.isArray(threads)) {
+						return;
+					}
+					const preparedThreads = threads.map(thread => {
+						return {
+							...this.getElementState(),
+							...this.formatFields(thread)
+						};
+					});
+					store.commit('addPage', {
+						chatId,
+						threads: preparedThreads,
+						hasNextPage,
+						nextOffset
+					});
+				},
+				/** @function sidebar/threads/replace */
+				replace: (store, payload) => {
+					const {
+						chatId,
+						threads,
+						hasNextPage,
+						nextOffset
+					} = payload;
+					if (!main_core.Type.isNumber(chatId) || !main_core.Type.isArray(threads)) {
+						return;
+					}
+					const preparedThreads = threads.map(thread => {
+						return {
+							...this.getElementState(),
+							...this.formatFields(thread)
+						};
+					});
+					store.commit('replace', {
+						chatId,
+						threads: preparedThreads,
+						hasNextPage,
+						nextOffset
+					});
+				},
+				/** @function sidebar/threads/reset */
+				reset: (store, payload) => {
+					const {
+						chatId
+					} = payload;
+					if (!main_core.Type.isNumber(chatId)) {
+						return;
+					}
+					store.commit('reset', {
+						chatId
+					});
+				}
+			};
+		}
+		getMutations() {
+			return {
+				addPage: (state, payload) => {
+					const {
+						chatId,
+						threads,
+						hasNextPage,
+						nextOffset
+					} = payload;
+					if (!state.collection[chatId]) {
+						state.collection[chatId] = this.getParentChatState();
+					}
+					const parentChatState = state.collection[chatId];
+					threads.forEach(thread => {
+						parentChatState.items.set(thread.chatId, thread);
+					});
+					parentChatState.hasNextPage = Boolean(hasNextPage);
+					parentChatState.nextOffset = main_core.Type.isNumber(nextOffset) ? nextOffset : parentChatState.nextOffset;
+					parentChatState.isInited = true;
+				},
+				replace: (state, payload) => {
+					const {
+						chatId,
+						threads,
+						hasNextPage,
+						nextOffset
+					} = payload;
+					const parentChatState = this.getParentChatState();
+					threads.forEach(thread => {
+						parentChatState.items.set(thread.chatId, thread);
+					});
+					parentChatState.hasNextPage = Boolean(hasNextPage);
+					parentChatState.nextOffset = main_core.Type.isNumber(nextOffset) ? nextOffset : 0;
+					parentChatState.isInited = true;
+					state.collection[chatId] = parentChatState;
+				},
+				reset: (state, payload) => {
+					delete state.collection[payload.chatId];
 				}
 			};
 		}
 		formatFields(fields) {
-			return formatFieldsWithConfig(fields, sidebarTaskFieldsConfig);
+			return formatFieldsWithConfig(fields, sidebarThreadFieldsConfig);
 		}
 	}
 
@@ -7166,7 +8732,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			return {
 				collection: {},
 				collectionSearch: {},
-				historyLimitExceededCollection: {}
+				historyLimitExceededCollection: {},
+				historyBorderCollection: {}
 			};
 		}
 		getElementState() {
@@ -7257,7 +8824,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						lastId,
 						isHistoryLimitExceeded = false
 					} = payload;
-					if (!main_core.Type.isNumber(chatId)) {
+					if (!main_core.Type.isArray(meetings) || !main_core.Type.isNumber(chatId)) {
+						return;
+					}
+					const preparedMeetings = this.prepareMeetings(meetings);
+					if (isStaleAfterHistoryCleanup(store.state, chatId, preparedMeetings)) {
 						return;
 					}
 					store.commit('setHistoryLimitExceeded', {
@@ -7276,14 +8847,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 							lastId
 						});
 					}
-					meetings.forEach(meeting => {
-						const preparedMeeting = {
-							...this.getElementState(),
-							...this.formatFields(meeting)
-						};
+					preparedMeetings.forEach(meeting => {
 						store.commit('add', {
 							chatId,
-							meeting: preparedMeeting
+							meeting
 						});
 					});
 				},
@@ -7297,6 +8864,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						isHistoryLimitExceeded = false
 					} = payload;
 					if (!main_core.Type.isNumber(chatId)) {
+						return;
+					}
+					const preparedMeetings = this.prepareMeetings(meetings);
+					if (isStaleAfterHistoryCleanup(store.state, chatId, preparedMeetings)) {
 						return;
 					}
 					store.commit('setHistoryLimitExceeded', {
@@ -7315,14 +8886,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 							lastId
 						});
 					}
-					meetings.forEach(meeting => {
-						const preparedMeeting = {
-							...this.getElementState(),
-							...this.formatFields(meeting)
-						};
+					preparedMeetings.forEach(meeting => {
 						store.commit('addSearch', {
 							chatId,
-							meeting: preparedMeeting
+							meeting
 						});
 					});
 				},
@@ -7346,6 +8913,21 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				/** @function sidebar/meetings/clearSearch */
 				clearSearch: store => {
 					store.commit('clearSearch', {});
+				},
+				/** @function sidebar/meetings/revertHistoryBorder */
+				revertHistoryBorder: (store, payload) => {
+					store.commit('revertHistoryBorder', payload);
+				},
+				/** @function sidebar/meetings/clear */
+				clear: (store, payload) => {
+					const {
+						chatId,
+						lastId
+					} = payload;
+					store.commit('clear', {
+						chatId,
+						lastId
+					});
 				}
 			};
 		}
@@ -7440,8 +9022,27 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						return;
 					}
 					state.historyLimitExceededCollection[chatId] = isHistoryLimitExceeded;
+				},
+				revertHistoryBorder: (state, payload) => {
+					const {
+						chatId,
+						expectedLastId,
+						lastId
+					} = payload;
+					revertHistoryBorder(state, chatId, expectedLastId, lastId);
+				},
+				clear: (state, payload) => {
+					clearPanelChat(state, payload);
 				}
 			};
+		}
+		prepareMeetings(meetings) {
+			return meetings.map(meeting => {
+				return {
+					...this.getElementState(),
+					...this.formatFields(meeting)
+				};
+			});
 		}
 		formatFields(fields) {
 			return formatFieldsWithConfig(fields, sidebarMeetingFieldsConfig);
@@ -7475,13 +9076,38 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		checkFunction: main_core.Type.isNumber
 	}];
 
+	const LATEST_FILES_LIMIT = 3;
+
+	/**
+	 * The date is compared as a time value, not as a string: a comparison of date formats gives a wrong
+	 * order. The number resolves the tie: without it records of one date follow the order of insertion
+	 * into the collection and change places between redraws.
+	 */
+	const compareByDateDesc = (first, second) => {
+		const dateDiff = second.date.getTime() - first.date.getTime();
+		return dateDiff === 0 ? second.id - first.id : dateDiff;
+	};
+	const compareByIdDesc = (first, second) => {
+		return second.id - first.id;
+	};
+
+	/**
+	 * The order of a collection must match the order the server read that group in (API-01): pages of
+	 * the voice tab arrive by the date of the record, the other groups arrive by its number, and sorting
+	 * a page by the other key would shuffle already ordered pages between each other.
+	 */
+	const getComparator = group => {
+		return group === im_v2_const.SidebarFileGroups.audio ? compareByDateDesc : compareByIdDesc;
+	};
+
 	/* eslint-disable no-param-reassign */
 	class FilesModel extends ui_vue3_vuex.BuilderModel {
 		getState() {
 			return {
 				collection: {},
 				collectionSearch: {},
-				historyLimitExceededCollection: {}
+				historyLimitExceededCollection: {},
+				historyBorderCollection: {}
 			};
 		}
 		getElementState() {
@@ -7498,7 +9124,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			return {
 				items: new Map(),
 				hasNextPage: true,
-				lastId: 0
+				lastId: 0,
+				lastDate: ''
 			};
 		}
 
@@ -7510,14 +9137,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					if (!state.collection[chatId] || !state.collection[chatId][group]) {
 						return [];
 					}
-					return [...state.collection[chatId][group].items.values()].sort((a, b) => b.id - a.id);
+					return [...state.collection[chatId][group].items.values()].sort(getComparator(group));
 				},
 				/** @function sidebar/files/getSearchResultCollection */
 				getSearchResultCollection: state => (chatId, group) => {
 					if (!state.collectionSearch[chatId] || !state.collectionSearch[chatId][group]) {
 						return [];
 					}
-					return [...state.collectionSearch[chatId][group].items.values()].sort((a, b) => b.id - a.id);
+					return [...state.collectionSearch[chatId][group].items.values()].sort(getComparator(group));
 				},
 				/** @function sidebar/files/getLatest */
 				getLatest: (state, getters, rootState, rootGetters) => chatId => {
@@ -7562,6 +9189,17 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					}
 					return state.collection[chatId][group].items.size;
 				},
+				// Whether the chat holds any file at all, whatever its group and whatever the preview block
+				// of the sidebar is willing to show: a chat of nothing but video notes has files, and
+				// `getLatest` leaves them out of its selection by design.
+				/** @function sidebar/files/hasAnyFiles */
+				hasAnyFiles: state => chatId => {
+					const groups = state.collection[chatId];
+					if (!groups) {
+						return false;
+					}
+					return Object.values(groups).some(group => group.items.size > 0);
+				},
 				/** @function sidebar/files/hasNextPage */
 				hasNextPage: state => (chatId, group) => {
 					if (!state.collection[chatId] || !state.collection[chatId][group]) {
@@ -7590,6 +9228,20 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					}
 					return state.collectionSearch[chatId][group].lastId;
 				},
+				/** @function sidebar/files/getLastDate */
+				getLastDate: state => (chatId, group) => {
+					if (!state.collection[chatId] || !state.collection[chatId][group]) {
+						return '';
+					}
+					return state.collection[chatId][group].lastDate;
+				},
+				/** @function sidebar/files/getSearchResultCollectionLastDate */
+				getSearchResultCollectionLastDate: state => (chatId, group) => {
+					if (!state.collectionSearch[chatId] || !state.collectionSearch[chatId][group]) {
+						return '';
+					}
+					return state.collectionSearch[chatId][group].lastDate;
+				},
 				/** @function sidebar/files/isHistoryLimitExceeded */
 				isHistoryLimitExceeded: state => chatId => {
 					const isAvailable = im_v2_application_core.Core.getStore().getters['application/tariffRestrictions/isHistoryAvailable'];
@@ -7612,15 +9264,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					if (!main_core.Type.isArrayFilled(files) || !main_core.Type.isNumber(chatId)) {
 						return;
 					}
-					files.forEach(file => {
-						const preparedFile = {
-							...this.getElementState(),
-							...this.formatFields(file)
-						};
+					this.filesToWrite(store.state, chatId, files).forEach(file => {
 						store.commit('add', {
 							chatId,
 							group,
-							file: preparedFile
+							file
 						});
 					});
 				},
@@ -7634,15 +9282,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					if (!main_core.Type.isArrayFilled(files) || !main_core.Type.isNumber(chatId)) {
 						return;
 					}
-					files.forEach(file => {
-						const preparedFile = {
-							...this.getElementState(),
-							...this.formatFields(file)
-						};
+					this.filesToWrite(store.state, chatId, files).forEach(file => {
 						store.commit('addSearch', {
 							chatId,
 							group,
-							file: preparedFile
+							file
 						});
 					});
 				},
@@ -7706,7 +9350,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					const {
 						chatId,
 						group,
-						lastId
+						lastId,
+						lastDate = ''
 					} = payload;
 					if (!main_core.Type.isNumber(chatId)) {
 						return;
@@ -7717,7 +9362,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					store.commit('setLastId', {
 						chatId,
 						group,
-						lastId
+						lastId,
+						lastDate
 					});
 				},
 				/** @function sidebar/files/setLastIdSearch */
@@ -7725,7 +9371,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					const {
 						chatId,
 						group,
-						lastId
+						lastId,
+						lastDate = ''
 					} = payload;
 					if (!main_core.Type.isNumber(chatId)) {
 						return;
@@ -7736,7 +9383,25 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					store.commit('setLastIdSearch', {
 						chatId,
 						group,
-						lastId
+						lastId,
+						lastDate
+					});
+				},
+				/** @function sidebar/files/clearGroup */
+				clearGroup: (store, payload) => {
+					const {
+						chatId,
+						group
+					} = payload;
+					if (!main_core.Type.isNumber(chatId)) {
+						return;
+					}
+					if (!store.state.collection[chatId]) {
+						return;
+					}
+					store.commit('clearGroup', {
+						chatId,
+						group
 					});
 				},
 				/** @function sidebar/files/clearSearch */
@@ -7752,6 +9417,21 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					store.commit('setHistoryLimitExceeded', {
 						chatId,
 						isHistoryLimitExceeded
+					});
+				},
+				/** @function sidebar/files/revertHistoryBorder */
+				revertHistoryBorder: (store, payload) => {
+					store.commit('revertHistoryBorder', payload);
+				},
+				/** @function sidebar/files/clear */
+				clear: (store, payload) => {
+					const {
+						chatId,
+						lastId
+					} = payload;
+					store.commit('clear', {
+						chatId,
+						lastId
 					});
 				}
 			};
@@ -7833,11 +9513,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					}
 					state.collectionSearch[chatId][group].hasNextPage = hasNextPage;
 				},
+				// the boundary of the page is written as a whole: a number without a date is the cursor of
+				// another order, and leaving the previous date next to it would pass off a mixed pair as its own
 				setLastId: (state, payload) => {
 					const {
 						chatId,
 						group,
-						lastId
+						lastId,
+						lastDate = ''
 					} = payload;
 					if (!state.collection[chatId]) {
 						state.collection[chatId] = {};
@@ -7847,12 +9530,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						state.collection[chatId][group] = this.getChatState();
 					}
 					state.collection[chatId][group].lastId = lastId;
+					state.collection[chatId][group].lastDate = lastDate;
 				},
 				setLastIdSearch: (state, payload) => {
 					const {
 						chatId,
 						group,
-						lastId
+						lastId,
+						lastDate = ''
 					} = payload;
 					if (!state.collectionSearch[chatId]) {
 						state.collectionSearch[chatId] = {};
@@ -7862,6 +9547,17 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						state.collectionSearch[chatId][group] = this.getChatState();
 					}
 					state.collectionSearch[chatId][group].lastId = lastId;
+					state.collectionSearch[chatId][group].lastDate = lastDate;
+				},
+				clearGroup: (state, payload) => {
+					const {
+						chatId,
+						group
+					} = payload;
+					if (!state.collection[chatId] || !state.collection[chatId][group]) {
+						return;
+					}
+					state.collection[chatId][group] = this.getChatState();
 				},
 				clearSearch: state => {
 					state.collectionSearch = {};
@@ -7875,17 +9571,59 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						return;
 					}
 					state.historyLimitExceededCollection[chatId] = isHistoryLimitExceeded;
+				},
+				revertHistoryBorder: (state, payload) => {
+					const {
+						chatId,
+						expectedLastId,
+						lastId
+					} = payload;
+					revertHistoryBorder(state, chatId, expectedLastId, lastId);
+				},
+				clear: (state, payload) => {
+					clearGroupedPanelChat(state, payload);
 				}
 			};
+		}
+
+		// What a response adds to the panel: nothing when it was formed before a cleanup and carries only
+		// the items of the messages that cleanup removed. Unlike the other panels, files take their
+		// pagination by an action of their own, so nothing but the items has to be held back here.
+		filesToWrite(state, chatId, files) {
+			const preparedFiles = files.map(file => {
+				return {
+					...this.getElementState(),
+					...this.formatFields(file)
+				};
+			});
+			return isStaleAfterHistoryCleanup(state, chatId, preparedFiles) ? [] : preparedFiles;
 		}
 		formatFields(fields) {
 			return formatFieldsWithConfig(fields, sidebarFilesFieldsConfig);
 		}
 		getTopThreeCompletedFiles(collection, rootGetters) {
-			return collection.filter(sidebarFile => {
+			const selected = [];
+			for (const sidebarFile of collection) {
+				// The record of the panel outlives the Disk object it points at, so a record whose file is
+				// gone stays in the collection. Everything the selection is made by is read from the file.
+				if (!rootGetters['files/isInCollection']({
+					fileId: sidebarFile.fileId
+				})) {
+					continue;
+				}
 				const file = rootGetters['files/get'](sidebarFile.fileId, true);
-				return file.progress === 100;
-			}).slice(0, 3);
+
+				// A video note is not a media file of this block: the block draws every record with a
+				// rectangular preview and opens it in the viewer, and neither fits a round record. The sign
+				// is taken from the file, the same one the row of the tab is chosen by (DTO-01).
+				if (file.progress === 100 && !file.isVideoNote) {
+					selected.push(sidebarFile);
+				}
+				if (selected.length === LATEST_FILES_LIMIT) {
+					break;
+				}
+			}
+			return selected;
 		}
 	}
 
@@ -8247,6 +9985,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 	}
 
+	// panels that list what hangs off chat messages, so a cleared history takes all of them down
+	const HISTORY_BOUND_PANELS = ['files', 'links', 'favorites', 'tasks', 'meetings', 'messageSearch'];
+	// of those, the panels that keep items of their own and so remember the border of the cleanup
+	const HISTORY_BORDER_PANELS = ['files', 'links', 'favorites', 'tasks', 'meetings'];
+
 	/* eslint-disable no-param-reassign */
 	class SidebarModel extends ui_vue3_vuex.BuilderModel {
 		getName() {
@@ -8258,6 +10001,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				links: LinksModel,
 				favorites: FavoritesModel,
 				tasks: TasksModel,
+				threads: ThreadsModel,
 				meetings: MeetingsModel,
 				files: FilesModel,
 				multidialog: MultidialogModel,
@@ -8287,12 +10031,38 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 		getActions() {
 			return {
+				/** @function sidebar/clear */
+				clear: (store, payload) => {
+					const {
+						chatId,
+						lastId
+					} = payload;
+					HISTORY_BOUND_PANELS.forEach(panel => {
+						store.dispatch(`${panel}/clear`, {
+							chatId,
+							lastId
+						});
+					});
+				},
+				/** @function sidebar/revertHistoryBorder */
+				revertHistoryBorder: (store, payload) => {
+					HISTORY_BORDER_PANELS.forEach(panel => {
+						store.dispatch(`${panel}/revertHistoryBorder`, payload);
+					});
+				},
 				/** @function sidebar/setInited */
 				setInited: (store, chatId) => {
 					if (!main_core.Type.isNumber(chatId)) {
 						return;
 					}
 					store.commit('setInited', chatId);
+				},
+				/** @function sidebar/resetInited */
+				resetInited: (store, chatId) => {
+					if (!main_core.Type.isNumber(chatId)) {
+						return;
+					}
+					store.commit('resetInited', chatId);
 				},
 				/** @function sidebar/setFilesMigrated */
 				setFilesMigrated: (store, value) => {
@@ -8314,6 +10084,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			return {
 				setInited: (state, chatId) => {
 					state.initedList.add(chatId);
+				},
+				// a chat taken off the list makes the panels request their data from the server again
+				resetInited: (state, chatId) => {
+					state.initedList.delete(chatId);
 				},
 				setFilesMigrated: (state, payload) => {
 					state.isFilesMigrated = payload;
@@ -8338,7 +10112,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					[im_v2_const.PlacementType.textarea]: new Set(),
 					[im_v2_const.PlacementType.sidebar]: new Set(),
 					[im_v2_const.PlacementType.smilesSelector]: new Set()
-				}
+				},
+				openedPlacements: {},
+				livePlacements: []
 			};
 		}
 		getElementState() {
@@ -8373,6 +10149,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				},
 				getById: state => id => {
 					return state.collection.get(id);
+				},
+				getOpenedAppId: state => dialogId => {
+					return state.openedPlacements[dialogId] ?? null;
+				},
+				getLivePlacements: state => {
+					return state.livePlacements;
 				}
 			};
 		}
@@ -8389,6 +10171,18 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						});
 						store.commit('setCollection', item);
 					});
+				},
+				setOpenedPlacement: (store, payload) => {
+					store.commit('setOpenedPlacement', payload);
+				},
+				clearOpenedPlacement: (store, payload) => {
+					if (store.state.openedPlacements[payload.dialogId] !== payload.appId) {
+						return;
+					}
+					store.commit('clearOpenedPlacement', payload);
+				},
+				setLivePlacements: (store, payload) => {
+					store.commit('setLivePlacements', payload);
 				}
 			};
 		}
@@ -8402,6 +10196,15 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						...this.getElementState(),
 						...this.#validate(payload)
 					});
+				},
+				setOpenedPlacement: (state, payload) => {
+					state.openedPlacements[payload.dialogId] = payload.appId;
+				},
+				clearOpenedPlacement: (state, payload) => {
+					delete state.openedPlacements[payload.dialogId];
+				},
+				setLivePlacements: (state, payload) => {
+					state.livePlacements = payload.placements;
 				}
 			};
 		}
@@ -8494,10 +10297,21 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		targetFieldName: 'isMuted',
 		checkFunction: main_core.Type.isBoolean
 	}, {
+		fieldName: 'isNonAnswered',
+		targetFieldName: 'isNonAnswered',
+		checkFunction: main_core.Type.isBoolean
+	}, {
 		fieldName: 'recentSections',
 		targetFieldName: 'recentSections',
 		checkFunction: main_core.Type.isArray
+	}, {
+		fieldName: 'type',
+		targetFieldName: 'type',
+		checkFunction: main_core.Type.isStringFilled
 	}];
+
+	// A recent section constrained to a nesting frame: parentChatId 0 - root chats only, null or absent -
+	// every nesting level.
 
 	// noinspection UnnecessaryLocalVariableJS
 	class CountersModel extends ui_vue3_vuex.BuilderModel {
@@ -8516,7 +10330,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				counter: 0,
 				isMarkedAsUnread: false,
 				isMuted: false,
-				recentSections: []
+				isNonAnswered: false,
+				recentSections: [],
+				type: null
 			};
 		}
 
@@ -8574,15 +10390,35 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					}
 					return totalCount;
 				},
+				/** @function counters/getCounterByRecentSections */
+				getCounterByRecentSections: state => recentSections => {
+					let totalCount = 0;
+					const collection = state.collection;
+					for (const counterItem of Object.values(collection)) {
+						if (this.#isMuted(counterItem)) {
+							continue;
+						}
+						if (!this.#isCountedBySections({
+							collection,
+							counterItem,
+							recentSections
+						})) {
+							continue;
+						}
+						totalCount += this.#resolveCounter(counterItem);
+					}
+					return totalCount;
+				},
 				/** @function counters/getTotalCounterByIds */
 				getTotalCounterByIds: state => chatIds => {
 					let totalCount = 0;
+					const collection = state.collection;
 					for (const chatId of chatIds) {
-						const counterItem = state.collection[chatId];
+						const counterItem = collection[chatId];
 						if (!counterItem) {
 							continue;
 						}
-						if (this.#isMuted(counterItem) || this.#isParentMuted(state.collection, counterItem)) {
+						if (this.#isMuted(counterItem) || this.#isParentMuted(collection, counterItem)) {
 							continue;
 						}
 						totalCount += this.#resolveCounter(counterItem);
@@ -8592,21 +10428,53 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				/** @function counters/getTotalCounterByIdsWithChildren */
 				getTotalCounterByIdsWithChildren: state => chatIds => {
 					let totalCount = 0;
+					const collection = state.collection;
 					for (const chatId of chatIds) {
-						const counterItem = state.collection[chatId];
+						const counterItem = collection[chatId];
 						if (!counterItem) {
 							continue;
 						}
-						if (this.#isMuted(counterItem) || this.#isParentMuted(state.collection, counterItem)) {
+						if (this.#isMuted(counterItem) || this.#isParentMuted(collection, counterItem)) {
 							continue;
 						}
-						totalCount += this.#resolveCounter(counterItem) + this.#sumChildrenCounter(state.collection, chatId);
+						totalCount += this.#resolveCounter(counterItem) + this.#sumChildrenCounter(collection, chatId);
 					}
 					return totalCount;
 				},
 				/** @function counters/getChildrenTotalCounter */
 				getChildrenTotalCounter: state => (parentChatId, recentType) => {
 					return this.#sumChildrenCounter(state.collection, parentChatId, recentType);
+				},
+				/** @function counters/getThreadChildrenIds */
+				getThreadChildrenIds: (state, getters, rootState, rootGetters) => parentChatId => {
+					if (parentChatId === 0) {
+						return [];
+					}
+					const threadChatIds = [];
+					const parentChatIds = this.#collectParentChatIds(state.collection);
+					for (const counterItem of Object.values(state.collection)) {
+						if (counterItem.parentChatId !== parentChatId) {
+							continue;
+						}
+						if (this.#isThreadCounter(counterItem, rootGetters, parentChatIds)) {
+							threadChatIds.push(counterItem.chatId);
+						}
+					}
+					return threadChatIds;
+				},
+				/** @function counters/getThreadChildrenTotalCounter */
+				getThreadChildrenTotalCounter: (state, getters) => parentChatId => {
+					return getters.getTotalCounterByIds(getters.getThreadChildrenIds(parentChatId));
+				},
+				/** @function counters/getParentsWithUnreadChildren */
+				getParentsWithUnreadChildren: state => {
+					const parentChatIds = new Set();
+					for (const counterItem of Object.values(state.collection)) {
+						if (this.#isCountedForParent(counterItem)) {
+							parentChatIds.add(counterItem.parentChatId);
+						}
+					}
+					return parentChatIds;
 				},
 				/** @function counters/getChildrenIdsWithCounter */
 				getChildrenIdsWithCounter: state => parentChatId => {
@@ -8623,6 +10491,21 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					}
 					return childrenIdsWithCounter;
 				},
+				/** @function counters/getTreeChatIdsWithUnread */
+				getTreeChatIdsWithUnread: state => parentChatId => {
+					if (parentChatId === 0) {
+						return [];
+					}
+					const chatIds = [];
+					for (const counterItem of Object.values(state.collection)) {
+						const isInTree = counterItem.chatId === parentChatId || counterItem.parentChatId === parentChatId;
+						if (!isInTree || this.#isMuted(counterItem) || this.#resolveCounter(counterItem) === 0) {
+							continue;
+						}
+						chatIds.push(counterItem.chatId);
+					}
+					return chatIds;
+				},
 				/** @function counters/getCounterByChatId */
 				getCounterByChatId: state => chatId => {
 					const counterItem = state.collection[chatId];
@@ -8630,6 +10513,21 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						return 0;
 					}
 					return counterItem.counter;
+				},
+				/**
+				 * The number the recent row shows: the real unread count, or the bare indicator of a line
+				 * whose session is not answered yet. Arithmetic of reading takes getCounterByChatId instead.
+				 * @function counters/getDisplayCounterByChatId
+				 */
+				getDisplayCounterByChatId: state => chatId => {
+					const counterItem = state.collection[chatId];
+					if (!counterItem) {
+						return 0;
+					}
+					if (counterItem.counter > 0) {
+						return counterItem.counter;
+					}
+					return counterItem.isNonAnswered ? 1 : 0;
 				},
 				/** @function counters/getUnreadStatus */
 				getUnreadStatus: state => chatId => {
@@ -8706,7 +10604,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						parentChatId
 					} = payload;
 					const collection = store.state.collection;
-					const idsToDelete = [];
+					const idsToClear = [];
 					for (const counterItem of Object.values(collection)) {
 						if (!this.#shouldClearByRecentType({
 							collection,
@@ -8716,36 +10614,48 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						})) {
 							continue;
 						}
-						idsToDelete.push(counterItem.chatId);
+						idsToClear.push(counterItem.chatId);
 					}
-					for (const chatId of idsToDelete) {
-						store.commit('delete', chatId);
+					for (const chatId of idsToClear) {
+						this.#clearItem(store, chatId, true);
 					}
 				},
+				// Reading a dialog keeps the non-answered indicator, deleting the chat itself takes it away.
 				/** @function counters/clearById */
 				clearById: (store, payload) => {
 					const {
-						chatId
+						chatId,
+						keepNonAnswered = false
 					} = payload;
 					const collection = store.state.collection;
-					store.commit('delete', chatId);
+					this.#clearItem(store, chatId, keepNonAnswered);
 					for (const counterItem of Object.values(collection)) {
 						const hasRequiredParent = counterItem.parentChatId === chatId;
 						if (!hasRequiredParent) {
 							continue;
 						}
-						store.commit('delete', counterItem.chatId);
+						this.#clearItem(store, counterItem.chatId, keepNonAnswered);
 					}
 				},
-				/** @function counters/clearByParentId */
+				/**
+				 * `chatTypes` is the set the server limited its own clearing to. Without it every child is
+				 * cleared, as before: an event that names no set did not narrow anything. Only direct
+				 * children are walked here, the same single level the comment scope of the server covers.
+				 * @function counters/clearByParentId
+				 */
 				clearByParentId: (store, payload) => {
 					const {
-						parentChatId
+						parentChatId,
+						chatTypes = null
 					} = payload;
 					const collection = store.state.collection;
+					const parentChatIds = chatTypes ? this.#collectParentChatIds(collection) : new Set();
 					for (const counterItem of Object.values(collection)) {
 						const hasRequiredParent = counterItem.parentChatId === parentChatId;
 						if (!hasRequiredParent) {
+							continue;
+						}
+						if (chatTypes && !this.#hasChatType(counterItem, chatTypes, store.rootGetters, parentChatIds)) {
 							continue;
 						}
 						store.commit('delete', counterItem.chatId);
@@ -8791,8 +10701,24 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				delete: (state, chatId) => {
 					delete state.collection[chatId];
 				},
+				resetToIndicator: (state, chatId) => {
+					const existingItem = state.collection[chatId];
+					existingItem.counter = 0;
+					existingItem.isMarkedAsUnread = false;
+				},
 				clearCollection: state => {
-					state.collection = {};
+					const keptItems = {};
+					for (const counterItem of Object.values(state.collection)) {
+						if (!counterItem.isNonAnswered) {
+							continue;
+						}
+						keptItems[counterItem.chatId] = {
+							...counterItem,
+							counter: 0,
+							isMarkedAsUnread: false
+						};
+					}
+					state.collection = keptItems;
 				}
 			};
 		}
@@ -8820,6 +10746,45 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 			return this.#hasRecentType(counterItem, recentType);
 		}
+
+		// A chat is counted when at least one of the sections counts it: either through the section of its
+		// direct parent, or through its own section inside the nesting frame of that section.
+		// The frame is what makes the mute of a parent stick, so there is no bypass of the parent-mute check here.
+		#isCountedBySections(params) {
+			const {
+				collection,
+				counterItem,
+				recentSections
+			} = params;
+			for (const {
+				recentSection: recentType,
+				parentChatId
+			} of recentSections) {
+				// the direct parent's section: the frame does not apply, the parent mute does
+				if (this.#hasParentRecentType({
+					collection,
+					counterItem,
+					recentType
+				})) {
+					if (!this.#isParentMuted(collection, counterItem)) {
+						return true;
+					}
+					continue;
+				}
+
+				// the chat's own section, but only inside the frame of that section
+				if (!this.#hasRecentType(counterItem, recentType)) {
+					continue;
+				}
+
+				// a section without a frame of its own takes every nesting level
+				const hasFrame = main_core.Type.isNumber(parentChatId);
+				if (!hasFrame || counterItem.parentChatId === parentChatId) {
+					return true;
+				}
+			}
+			return false;
+		}
 		#shouldClearByRecentType(params) {
 			const {
 				collection,
@@ -8843,6 +10808,54 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 			return this.#hasRecentType(counterItem, recentType);
 		}
+
+		// Only a channel has no children but its comments; a project chat keeps nested task chats and
+		// channels there too, so every question about a child's kind goes through this one resolution. The
+		// type the server put on the counter answers it wherever it arrived, and the two steps below cover
+		// the items it did not reach.
+		#resolveChildChatType(counterItem, rootGetters, parentChatIds) {
+			if (counterItem.type) {
+				return counterItem.type;
+			}
+			const childChat = rootGetters['chats/getByChatId'](counterItem.chatId);
+			if (childChat) {
+				return childChat.type;
+			}
+
+			// Reached by a counter of a portal that does not send the type yet and by an item a pull handler
+			// built without it. The chat of a thread reaches the collection only once it is opened, while its
+			// counter comes with the application config, so an unknown child is told by the tree instead. Two
+			// things are true of a discussion and of nothing else here: it holds no place of its own in the
+			// recent list, unlike every nested chat of a project, and it carries no chats - the relation
+			// registry of the server declares the comment type childless. The second half is not spare: an
+			// ancestor the user keeps out of their recent list reaches the counter registry with its sections
+			// emptied on purpose (UserCountersCollector), and only its own children tell it from a thread.
+			const isKnownParent = parentChatIds.has(counterItem.chatId);
+			return counterItem.recentSections.length === 0 && !isKnownParent ? im_v2_const.ChatType.comment : null;
+		}
+		#isThreadCounter(counterItem, rootGetters, parentChatIds) {
+			return this.#resolveChildChatType(counterItem, rootGetters, parentChatIds) === im_v2_const.ChatType.comment;
+		}
+
+		// Every counter of a nested chat keeps its parent in the collection - a chain broken at any step is
+		// dropped by the server (UserCounters::removeOrphaned), so the parents of the tree are exactly the
+		// ids named by somebody.
+		#collectParentChatIds(collection) {
+			const parentChatIds = new Set();
+			for (const counterItem of Object.values(collection)) {
+				if (counterItem.parentChatId > 0) {
+					parentChatIds.add(counterItem.parentChatId);
+				}
+			}
+			return parentChatIds;
+		}
+
+		// The types named by the server are compared to the type of a chat as it is: both sides are the
+		// same value of `Chat::getType()`, so there is nothing to translate between them.
+		#hasChatType(counterItem, chatTypes, rootGetters, parentChatIds) {
+			const childChatType = this.#resolveChildChatType(counterItem, rootGetters, parentChatIds);
+			return childChatType !== null && chatTypes.includes(childChatType);
+		}
 		#hasRecentType(counterItem, recentType) {
 			return counterItem.recentSections.includes(recentType);
 		}
@@ -8859,15 +10872,20 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 			return parentChat.recentSections.includes(recentType);
 		}
+
+		// The rules of mute of the person, taken once per call of a getter and passed down from there: a pass
+		// The row carries every field the answer needs, and the collection here is fuller than the model of
+		// chats - a counter arrives for a chat no page has loaded yet - so nothing is looked up per row.
+		// The indicator of a non-answered line outlives the mute of its chat.
 		#isMuted(counterItem) {
-			return counterItem.isMuted;
+			return im_v2_lib_mute.MuteManager.isMutedByChatFields(counterItem) && !counterItem.isNonAnswered;
 		}
 		#isParentMuted(collection, counterItem) {
 			const parent = collection[counterItem.parentChatId];
 			if (!parent) {
 				return false;
 			}
-			return parent.isMuted;
+			return this.#isMuted(parent);
 		}
 		#sumChildrenCounter(collection, parentChatId, recentType) {
 			if (parentChatId === 0) {
@@ -8875,27 +10893,44 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 			let totalCount = 0;
 			for (const counterItem of Object.values(collection)) {
-				if (recentType && !this.#hasRecentType(counterItem, recentType)) {
-					continue;
-				}
-				if (counterItem.parentChatId !== parentChatId) {
-					continue;
-				}
-				if (this.#isMuted(counterItem)) {
+				if (counterItem.parentChatId !== parentChatId || !this.#isCountedForParent(counterItem, recentType)) {
 					continue;
 				}
 				totalCount += this.#resolveCounter(counterItem);
 			}
 			return totalCount;
 		}
+		#isCountedForParent(counterItem, recentType) {
+			if (counterItem.parentChatId === 0 || this.#isMuted(counterItem)) {
+				return false;
+			}
+			if (recentType && !this.#hasRecentType(counterItem, recentType)) {
+				return false;
+			}
+			return this.#resolveCounter(counterItem) > 0;
+		}
+
+		// The weight of a chat in an aggregate, kept equal to LegacyCountersAdapter: a muted chat weighs
+		// nothing, except a non-answered line - its indicator weighs exactly one, its unread count stays hidden.
 		#resolveCounter(counterItem) {
+			if (im_v2_lib_mute.MuteManager.isMutedByChatFields(counterItem)) {
+				return counterItem.isNonAnswered ? 1 : 0;
+			}
 			if (counterItem.counter > 0) {
 				return counterItem.counter;
 			}
-			if (counterItem.isMarkedAsUnread) {
+			if (counterItem.isMarkedAsUnread || counterItem.isNonAnswered) {
 				return 1;
 			}
 			return 0;
+		}
+		#clearItem(store, chatId, keepNonAnswered) {
+			const counterItem = store.state.collection[chatId];
+			if (keepNonAnswered && counterItem?.isNonAnswered) {
+				store.commit('resetToIndicator', chatId);
+				return;
+			}
+			store.commit('delete', chatId);
 		}
 		#formatFields(counterItem) {
 			return im_v2_model.formatFieldsWithConfig(counterItem, counterFieldsConfig);
@@ -8940,7 +10975,33 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		fieldName: 'titleIsCustom',
 		targetFieldName: 'titleIsCustom',
 		checkFunction: main_core.Type.isBoolean
+	}, {
+		fieldName: 'mcpAuth',
+		targetFieldName: 'mcpAuth',
+		// null is the server saying the selection is cleared, so it has to reach the store too
+		checkFunction: [main_core.Type.isPlainObject, main_core.Type.isNull],
+		formatFunction: target => {
+			if (!target) {
+				return null;
+			}
+			return {
+				id: target.id,
+				name: target.name,
+				icon: target.icon ?? null
+			};
+		}
+	}, {
+		fieldName: 'mcpAuth',
+		targetFieldName: 'mcpSelectionStatus',
+		checkFunction: [main_core.Type.isPlainObject, main_core.Type.isNull],
+		formatFunction: target => {
+			return target?.available === false ? im_v2_const.CopilotMcpSelectionStatus.unavailable : im_v2_const.CopilotMcpSelectionStatus.ready;
+		}
 	}];
+
+	// Ephemeral state of a repeat command in flight. Anchored to the answer it was sent for, so
+	// the command survives the deletion of that answer and a switch to another chat. The attempt id
+	// tells two commands for the same answer apart, so a late response cannot free a later attempt.
 
 	const AI_MODEL_DEFAULT_NAME = 'none';
 
@@ -8959,10 +11020,15 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				aiModel: '',
 				titleIsCustom: false,
 				reasoningEnabled: false,
+				researchEnabled: false,
 				forceSearchEnabled: false,
 				agentModeEnabled: false,
 				mcpAuth: null,
-				generationState: null
+				mcpAuthConfirmed: false,
+				mcpSelectionStatus: im_v2_const.CopilotMcpSelectionStatus.ready,
+				mcpSelectionLoaded: false,
+				generationState: null,
+				regenerateLock: null
 			};
 		}
 		getGetters() {
@@ -9001,13 +11067,16 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					}
 					return state.collection[dialogId].titleIsCustom;
 				},
-				/** @function copilot/chats/isReasoningEnabled */
+				/** @function copilot/chats/isResearchEnabled */
 				isReasoningEnabled: state => dialogId => {
+					return state.collection[dialogId]?.reasoningEnabled === true;
+				},
+				isResearchEnabled: state => dialogId => {
 					const chat = state.collection[dialogId];
 					if (!chat) {
 						return false;
 					}
-					return state.collection[dialogId].reasoningEnabled;
+					return state.collection[dialogId].researchEnabled;
 				},
 				/** @function copilot/chats/isForceSearchEnabled */
 				isForceSearchEnabled: state => dialogId => {
@@ -9029,6 +11098,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				getGenerationState: state => dialogId => {
 					return state.collection[dialogId]?.generationState ?? null;
 				},
+				/** @function copilot/chats/getRegenerateLock */
+				getRegenerateLock: state => dialogId => {
+					return state.collection[dialogId]?.regenerateLock ?? null;
+				},
 				/** @function copilot/chats/getMcpAuth */
 				getMcpAuth: state => dialogId => {
 					const chat = state.collection[dialogId];
@@ -9036,6 +11109,22 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						return null;
 					}
 					return chat.mcpAuth;
+				},
+				/** @function copilot/chats/isMcpAuthConfirmed */
+				isMcpAuthConfirmed: state => dialogId => {
+					return state.collection[dialogId]?.mcpAuthConfirmed === true;
+				},
+				/** @function copilot/chats/getMcpSelectionStatus */
+				getMcpSelectionStatus: state => dialogId => {
+					const chat = state.collection[dialogId];
+					if (!chat?.mcpSelectionLoaded) {
+						return im_v2_const.CopilotMcpSelectionStatus.restoring;
+					}
+					return chat.mcpSelectionStatus;
+				},
+				/** @function copilot/chats/isMcpSelectionLoaded */
+				isMcpSelectionLoaded: state => dialogId => {
+					return state.collection[dialogId]?.mcpSelectionLoaded === true;
 				},
 				/** @function copilot/chats/isTempChat */
 				isTempChat: () => dialogId => {
@@ -9065,11 +11154,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						return this.formatFields(chat);
 					});
 					preparedChats.forEach(chat => {
+						const loadedChat = this.#withServerSelectionState(chat);
 						const existingItem = store.state.collection[chat.dialogId];
 						if (existingItem) {
 							store.commit('update', {
 								dialogId: chat.dialogId,
-								fields: chat
+								fields: loadedChat
 							});
 							return;
 						}
@@ -9077,7 +11167,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 							dialogId: chat.dialogId,
 							fields: {
 								...this.getElementState(),
-								...chat
+								...loadedChat
 							}
 						});
 					});
@@ -9096,12 +11186,17 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					}
 					store.commit('setTitleIsCustom', payload);
 				},
-				/** @function copilot/chats/toggleReasoning */
+				/** @function copilot/chats/toggleResearch */
 				toggleReasoning: (store, dialogId) => {
+					if (store.state.collection[dialogId]) {
+						store.commit('toggleReasoning', dialogId);
+					}
+				},
+				toggleResearch: (store, dialogId) => {
 					if (!store.state.collection[dialogId]) {
 						return;
 					}
-					store.commit('toggleReasoning', dialogId);
+					store.commit('toggleResearch', dialogId);
 				},
 				/** @function copilot/chats/toggleForceSearch */
 				toggleForceSearch: (store, dialogId) => {
@@ -9127,7 +11222,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						return;
 					}
 
-					// only the active generation is kept; any terminal status clears the state
+					// Only a terminal event for the active question may clear the state.
+					const messageId = Number(generationState?.messageId);
+					const hasMessageId = Number.isSafeInteger(messageId) && messageId > 0;
+					const currentMessageId = store.state.collection[dialogId]?.generationState?.messageId;
+					if (generationState?.status !== im_v2_const.CopilotGenerationStatus.generating && hasMessageId && currentMessageId && messageId !== currentMessageId) {
+						return;
+					}
 					if (generationState?.status !== im_v2_const.CopilotGenerationStatus.generating) {
 						if (store.state.collection[dialogId]) {
 							store.commit('setGenerationState', {
@@ -9141,6 +11242,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						status: im_v2_const.CopilotGenerationStatus.generating,
 						initiatorId: Number(generationState.initiatorId) || 0
 					};
+					if (hasMessageId) {
+						preparedState.messageId = messageId;
+					}
 					if (store.state.collection[dialogId]) {
 						store.commit('setGenerationState', {
 							dialogId,
@@ -9167,19 +11271,75 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						generationState: null
 					});
 				},
-				/** @function copilot/chats/setMcpAuth */
-				setMcpAuth: (store, payload) => {
-					if (!store.state.collection[payload.dialogId]) {
+				/** @function copilot/chats/setRegenerateLock */
+				setRegenerateLock: (store, payload) => {
+					const {
+						dialogId,
+						messageId,
+						attemptId
+					} = payload ?? {};
+					if (!main_core.Type.isStringFilled(dialogId) || !messageId || !main_core.Type.isStringFilled(attemptId)) {
 						return;
 					}
+					const regenerateLock = {
+						messageId,
+						attemptId
+					};
+					if (store.state.collection[dialogId]) {
+						store.commit('setRegenerateLock', {
+							dialogId,
+							regenerateLock
+						});
+						return;
+					}
+					store.commit('add', {
+						dialogId,
+						fields: {
+							...this.getElementState(),
+							dialogId,
+							regenerateLock
+						}
+					});
+				},
+				/** @function copilot/chats/clearRegenerateLock */
+				clearRegenerateLock: (store, dialogId) => {
+					if (!store.state.collection[dialogId]) {
+						return;
+					}
+					store.commit('setRegenerateLock', {
+						dialogId,
+						regenerateLock: null
+					});
+				},
+				/** @function copilot/chats/setMcpAuth */
+				setMcpAuth: (store, payload) => {
+					const {
+						dialogId
+					} = payload ?? {};
+					if (!main_core.Type.isStringFilled(dialogId)) {
+						return;
+					}
+					this.#addChatIfMissing(store, dialogId);
 					store.commit('setMcpAuth', payload);
 				},
 				/** @function copilot/chats/clearMcpAuth */
 				clearMcpAuth: (store, dialogId) => {
-					if (!store.state.collection[dialogId]) {
+					if (!main_core.Type.isStringFilled(dialogId)) {
 						return;
 					}
+					this.#addChatIfMissing(store, dialogId);
 					store.commit('clearMcpAuth', dialogId);
+				},
+				/** @function copilot/chats/setMcpSelectionStatus */
+				setMcpSelectionStatus: (store, payload) => {
+					const {
+						dialogId
+					} = payload ?? {};
+					if (!main_core.Type.isStringFilled(dialogId)) {
+						return;
+					}
+					this.#addChatIfMissing(store, dialogId);
+					store.commit('setMcpSelectionStatus', payload);
 				},
 				/** @function copilot/chats/delete */
 				delete: (store, dialogId) => {
@@ -9199,9 +11359,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						return;
 					}
 					const userFields = {
+						reasoningEnabled: source.reasoningEnabled,
+						researchEnabled: source.researchEnabled,
 						forceSearchEnabled: source.forceSearchEnabled,
 						agentModeEnabled: source.agentModeEnabled,
-						mcpAuth: source.mcpAuth
+						mcpAuth: source.mcpAuth,
+						mcpAuthConfirmed: source.mcpAuthConfirmed,
+						// the migrated selection is all there is to restore for the created chat
+						mcpSelectionLoaded: true
 					};
 					const target = store.state.collection[toDialogId];
 					if (target) {
@@ -9300,6 +11465,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				toggleReasoning: (state, dialogId) => {
 					state.collection[dialogId].reasoningEnabled = !state.collection[dialogId].reasoningEnabled;
 				},
+				toggleResearch: (state, dialogId) => {
+					state.collection[dialogId].researchEnabled = !state.collection[dialogId].researchEnabled;
+				},
 				toggleForceSearch: (state, dialogId) => {
 					state.collection[dialogId].forceSearchEnabled = !state.collection[dialogId].forceSearchEnabled;
 				},
@@ -9309,11 +11477,21 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				setGenerationState: (state, payload) => {
 					state.collection[payload.dialogId].generationState = payload.generationState;
 				},
+				setRegenerateLock: (state, payload) => {
+					state.collection[payload.dialogId].regenerateLock = payload.regenerateLock;
+				},
 				setMcpAuth: (state, payload) => {
 					state.collection[payload.dialogId].mcpAuth = payload.mcpAuth;
+					state.collection[payload.dialogId].mcpAuthConfirmed = payload.confirmed === true;
 				},
 				clearMcpAuth: (state, dialogId) => {
 					state.collection[dialogId].mcpAuth = null;
+					state.collection[dialogId].mcpAuthConfirmed = false;
+				},
+				setMcpSelectionStatus: (state, payload) => {
+					state.collection[payload.dialogId].mcpSelectionStatus = payload.status;
+					// a status written by the client is a known one, restoring included
+					state.collection[payload.dialogId].mcpSelectionLoaded = true;
 				},
 				delete: (state, dialogId) => {
 					delete state.collection[dialogId];
@@ -9327,6 +11505,34 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 		formatFields(fields) {
 			return formatFieldsWithConfig(fields, chatFieldsConfig);
+		}
+
+		// a selection dropped for a chat whose data has not arrived would stay restoring forever
+		#addChatIfMissing(store, dialogId) {
+			if (store.state.collection[dialogId]) {
+				return;
+			}
+			store.commit('add', {
+				dialogId,
+				fields: {
+					...this.getElementState(),
+					dialogId
+				}
+			});
+		}
+
+		// a payload without the mcpAuth field says nothing about the selection saved on the server
+		#withServerSelectionState(chat) {
+			if (main_core.Type.isUndefined(chat.mcpAuth)) {
+				return {
+					...chat
+				};
+			}
+			return {
+				...chat,
+				mcpSelectionLoaded: true,
+				mcpAuthConfirmed: Boolean(chat.mcpAuth) && chat.mcpSelectionStatus === im_v2_const.CopilotMcpSelectionStatus.ready
+			};
 		}
 	}
 
@@ -9676,7 +11882,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				name: '',
 				agentName: '',
 				widgetDialogId: '',
-				suggests: []
+				sentChatDialogId: '',
+				activatedChatDialogId: '',
+				suggests: [],
+				greetings: [],
+				greetingWeekHolidays: []
 			};
 		}
 		getGetters() {
@@ -9717,9 +11927,27 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				isChatOpenedInWidget: state => dialogId => {
 					return state.widgetDialogId !== '' && state.widgetDialogId === dialogId;
 				},
+				// the chat just opened by sending from the widget start screen; only that swap cross-fades
+				/** @function copilot/isWidgetChatOpenedBySend */
+				isWidgetChatOpenedBySend: state => dialogId => {
+					return state.sentChatDialogId !== '' && state.sentChatDialogId === dialogId;
+				},
+				// the central BitrixGPT chat just opened by activating the draft with a send; only that swap cross-fades
+				/** @function copilot/isChatOpenedBySend */
+				isChatOpenedBySend: state => dialogId => {
+					return state.activatedChatDialogId !== '' && state.activatedChatDialogId === dialogId;
+				},
 				/** @function copilot/getSuggests */
 				getSuggests: state => {
 					return state.suggests;
+				},
+				/** @function copilot/getGreetings */
+				getGreetings: state => {
+					return state.greetings;
+				},
+				/** @function copilot/getGreetingWeekHolidays */
+				getGreetingWeekHolidays: state => {
+					return state.greetingWeekHolidays;
 				}
 			};
 		}
@@ -9759,12 +11987,34 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				setWidgetDialogId: (store, payload) => {
 					store.commit('setWidgetDialogId', payload ?? '');
 				},
+				/** @function copilot/setSentChatDialogId */
+				setSentChatDialogId: (store, payload) => {
+					store.commit('setSentChatDialogId', payload ?? '');
+				},
+				/** @function copilot/setActivatedChatDialogId */
+				setActivatedChatDialogId: (store, payload) => {
+					store.commit('setActivatedChatDialogId', payload ?? '');
+				},
 				/** @function copilot/setSuggests */
 				setSuggests: (store, payload) => {
 					if (!main_core.Type.isArray(payload)) {
 						return;
 					}
 					store.commit('setSuggests', payload);
+				},
+				/** @function copilot/setGreetings */
+				setGreetings: (store, payload) => {
+					if (!main_core.Type.isArray(payload)) {
+						return;
+					}
+					store.commit('setGreetings', payload);
+				},
+				/** @function copilot/setGreetingWeekHolidays */
+				setGreetingWeekHolidays: (store, payload) => {
+					if (!main_core.Type.isArray(payload)) {
+						return;
+					}
+					store.commit('setGreetingWeekHolidays', payload);
 				}
 			};
 		}
@@ -9785,8 +12035,20 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				setWidgetDialogId: (state, payload) => {
 					state.widgetDialogId = payload;
 				},
+				setSentChatDialogId: (state, payload) => {
+					state.sentChatDialogId = payload;
+				},
+				setActivatedChatDialogId: (state, payload) => {
+					state.activatedChatDialogId = payload;
+				},
 				setSuggests: (state, payload) => {
 					state.suggests = payload;
+				},
+				setGreetings: (state, payload) => {
+					state.greetings = payload;
+				},
+				setGreetingWeekHolidays: (state, payload) => {
+					state.greetingWeekHolidays = payload;
 				}
 			};
 		}
@@ -9831,13 +12093,74 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	}
 
 	/**
-	 * The web chat-level panel tracks exactly ONE AI-task operation per chat (keyed by chatId):
-	 * there is no per-bubble indicator on web. A second `start` in the same chat overwrites the
-	 * previous operation (its anchorMessageId), and from then on pull events of the overwritten
-	 * operation are dropped by the anchor check in `applyStatus`. This is intentional (SDD:
-	 * chat-level panel). The backend may run several operations for one chat independently
-	 * (e.g. voice/video), but the web panel does not track those — only the last started one.
+	 * A status that reached the client before the operation it belongs to. The first status of an
+	 * operation is sent by the very request that answers its start
+	 * (`MultipleMessagesCreator::sendAiQuery()` sends `Search` and keeps working afterwards), so it can
+	 * arrive through the pull channel while the answer - and with it `aiTask/start` - is still on its
+	 * way. One slot is enough: a start raises exactly one operation, and only the newest such status
+	 * can still be waiting for a start of its own.
 	 */
+
+	/**
+	 * How long a status may wait for its own start. Deliberately shorter than the windows the pull
+	 * handler and the service give an operation: this one covers the race between the answer of the
+	 * start request and the pull channel, which is settled in seconds, and a longer wait would let the
+	 * status of a finished operation reach the next one started on the same message.
+	 */
+	const EARLY_STATUS_LIFETIME = 30_000;
+
+	/**
+	 * The web tracks exactly ONE AI-task operation per chat (keyed by chatId): the indication is
+	 * shown on the source message, and a chat cannot have two of them at once. A second `start`
+	 * in the same chat overwrites the previous operation (its anchorMessageId), and from then on
+	 * pull events of the overwritten operation are dropped by the anchor check in `applyStatus`.
+	 * This is intentional (SDD: indication on the source message). The backend may run several
+	 * operations for one chat independently (e.g. voice/video), but the web does not track those -
+	 * only the last started one.
+	 */
+
+	function createOperation(anchorMessageId, messageIds, indicatedMessageIds) {
+		// Copied, not referenced: the composition must not change while the operation runs (EVENT-02).
+		// The anchor belongs to the set by construction (`Math.max(...messageIds)`), so it is the fallback
+		// for a single source.
+		const composition = main_core.Type.isArrayFilled(messageIds) ? [...messageIds] : [anchorMessageId];
+		const indicated = main_core.Type.isArray(indicatedMessageIds) ? composition.filter(messageId => indicatedMessageIds.includes(messageId)) : [...composition];
+		return {
+			status: null,
+			anchorMessageId,
+			messageIds: composition,
+			indicatedMessageIds: indicated,
+			captionMessageId: indicated.length > 0 ? Math.max(...indicated) : null,
+			isPartial: false,
+			anchorVisible: false
+		};
+	}
+
+	/**
+	 * Hands the operation just started the status that overtook it, if the waiting one is its own. The
+	 * anchor decides, exactly as it does in `applyStatus`; the slot is freed either way, since a status
+	 * addressed to this anchor has no other start left to wait for.
+	 */
+	function applyEarlyStatus(store, chatId, anchorMessageId) {
+		const early = store.state.earlyStatus;
+		if (!early || early.anchorMessageId !== anchorMessageId) {
+			return;
+		}
+		store.commit('deleteEarlyStatus');
+
+		// Past its lifetime the status describes a stage this operation has not reached, so the frame
+		// starts where every start starts - on the entry stage, guarded by the start watchdog.
+		if (Date.now() - early.arrivedAt > EARLY_STATUS_LIFETIME) {
+			return;
+		}
+		store.commit('set', {
+			chatId,
+			operation: {
+				...store.state.collection[chatId],
+				status: early.status
+			}
+		});
+	}
 
 	/* eslint-disable no-param-reassign */
 	class AiTaskModel extends ui_vue3_vuex.BuilderModel {
@@ -9846,7 +12169,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 		getState() {
 			return {
-				collection: {}
+				collection: {},
+				earlyStatus: null
 			};
 		}
 		getGetters() {
@@ -9864,24 +12188,39 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					const {
 						chatId,
 						anchorMessageId,
-						type,
-						messageCount
+						messageIds,
+						indicatedMessageIds
 					} = payload;
-					// `Type.isNumber(NaN)` and `Type.isNumber(Infinity)` are both true (typeof === 'number'),
-					// so require a finite anchor explicitly: a NaN/Infinity anchor would never match a pull
-					// messageId and the panel would hang until the watchdog.
+					// `Type.isNumber` rejects NaN but passes Infinity (`typeof Infinity === 'number'`),
+					// so require a finite anchor explicitly: an Infinity anchor would never match a pull
+					// messageId and the indication would hang until the watchdog.
 					if (!main_core.Type.isNumber(chatId) || !Number.isFinite(anchorMessageId)) {
 						return;
 					}
 					store.commit('set', {
 						chatId,
-						operation: {
-							status: null,
-							anchorMessageId,
-							type: type ?? 'message',
-							messageCount: messageCount ?? 1,
-							visible: true
-						}
+						operation: createOperation(anchorMessageId, messageIds, indicatedMessageIds)
+					});
+
+					// A status of this operation may already be here: dropped instead of applied, it would
+					// leave the operation with no status at all - the start watchdog of the service would
+					// take the frame of a running operation down, and the terminal event of that operation
+					// would then find nothing left in the store to report on.
+					applyEarlyStatus(store, chatId, anchorMessageId);
+				},
+				/** @function aiTask/rememberEarlyStatus */
+				rememberEarlyStatus: (store, payload) => {
+					const {
+						messageId,
+						status
+					} = payload;
+					if (!Number.isFinite(messageId) || !main_core.Type.isStringFilled(status)) {
+						return;
+					}
+					store.commit('setEarlyStatus', {
+						anchorMessageId: messageId,
+						status,
+						arrivedAt: Date.now()
 					});
 				},
 				/** @function aiTask/applyStatus */
@@ -9890,11 +12229,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						chatId,
 						messageId,
 						status,
-						type
+						isPartial
 					} = payload;
 					const operation = store.state.collection[chatId];
 
-					// Correlation by anchor: react only to the operation shown in the panel.
+					// Correlation by anchor: react only to the tracked operation.
 					if (!operation || operation.anchorMessageId !== messageId) {
 						return;
 					}
@@ -9903,8 +12242,38 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						operation: {
 							...operation,
 							status,
-							type: type ?? operation.type,
-							visible: true
+							// The partial-result flag rides only on the terminal success (EVENT-01), so a status
+							// that arrives without it resets the flag: a later operation of the same chat must not
+							// inherit the partial result of the previous one.
+							isPartial: isPartial === true
+						}
+					});
+				},
+				/** @function aiTask/setAnchorVisibility */
+				setAnchorVisibility: (store, payload) => {
+					const {
+						chatId,
+						messageId,
+						visible
+					} = payload;
+					const operation = store.state.collection[chatId];
+
+					// Correlated with the caption message, not with the anchor: the flag tells whether the
+					// caption can be seen, and an operation without one has nothing to report.
+					if (!operation || operation.captionMessageId !== messageId) {
+						return;
+					}
+					const anchorVisible = visible === true;
+					// Visibility is reported by an observer on every scroll pass: skip the no-op write, since
+					// `set` replaces the whole operation and would otherwise re-render its readers for nothing.
+					if (operation.anchorVisible === anchorVisible) {
+						return;
+					}
+					store.commit('set', {
+						chatId,
+						operation: {
+							...operation,
+							anchorVisible
 						}
 					});
 				},
@@ -9929,6 +12298,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				},
 				delete: (state, payload) => {
 					delete state.collection[payload.chatId];
+				},
+				setEarlyStatus: (state, payload) => {
+					state.earlyStatus = payload;
+				},
+				deleteEarlyStatus: state => {
+					state.earlyStatus = null;
 				}
 			};
 		}
@@ -10498,10 +12873,350 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 	}
 
+	const LoadStatus = Object.freeze({
+		idle: 'idle',
+		loading: 'loading',
+		success: 'success',
+		error: 'error'
+	});
+	/* eslint-disable no-param-reassign */
+	class CommandsModel extends ui_vue3_vuex.BuilderModel {
+		getName() {
+			return 'commands';
+		}
+		getState() {
+			return {
+				collection: {}
+			};
+		}
+		getElementState() {
+			return {
+				items: [],
+				status: LoadStatus.idle
+			};
+		}
+		getGetters() {
+			return {
+				/** @function commands/getByDialogId */
+				getByDialogId: state => dialogId => {
+					return state.collection[dialogId]?.items ?? [];
+				},
+				/** @function commands/getStatus */
+				getStatus: state => dialogId => {
+					return state.collection[dialogId]?.status ?? LoadStatus.idle;
+				},
+				/** @function commands/isCached */
+				isCached: state => dialogId => {
+					const chatState = state.collection[dialogId];
+					return Boolean(chatState) && chatState.status !== LoadStatus.idle;
+				}
+			};
+		}
+		getActions() {
+			return {
+				/** @function commands/set */
+				set: (store, payload) => {
+					store.commit('set', payload);
+				},
+				/** @function commands/startLoading */
+				startLoading: (store, payload) => {
+					store.commit('startLoading', payload);
+				},
+				/** @function commands/setError */
+				setError: (store, payload) => {
+					store.commit('setError', payload);
+				}
+			};
+		}
+		getMutations() {
+			return {
+				set: (state, payload) => {
+					const {
+						dialogId,
+						items
+					} = payload;
+					this.#ensureChatState(state, dialogId);
+					state.collection[dialogId].items = items;
+					state.collection[dialogId].status = LoadStatus.success;
+				},
+				startLoading: (state, payload) => {
+					const {
+						dialogId
+					} = payload;
+					this.#ensureChatState(state, dialogId);
+					state.collection[dialogId].status = LoadStatus.loading;
+				},
+				setError: (state, payload) => {
+					const {
+						dialogId
+					} = payload;
+					this.#ensureChatState(state, dialogId);
+					state.collection[dialogId].status = LoadStatus.error;
+				}
+			};
+		}
+		#ensureChatState(state, dialogId) {
+			if (main_core.Type.isNil(state.collection[dialogId])) {
+				state.collection[dialogId] = this.getElementState();
+			}
+		}
+	}
+
+	const scheduledMessageFieldsConfig = [{
+		fieldName: 'id',
+		targetFieldName: 'id',
+		checkFunction: main_core.Type.isNumber
+	}, {
+		fieldName: 'chatId',
+		targetFieldName: 'chatId',
+		checkFunction: main_core.Type.isNumber
+	}, {
+		fieldName: 'authorId',
+		targetFieldName: 'authorId',
+		checkFunction: main_core.Type.isNumber
+	}, {
+		fieldName: 'uuid',
+		targetFieldName: 'uuid',
+		checkFunction: main_core.Type.isString
+	}, {
+		fieldName: 'message',
+		targetFieldName: 'message',
+		checkFunction: main_core.Type.isString
+	}, {
+		fieldName: 'sendAt',
+		targetFieldName: 'sendAt',
+		checkFunction: [main_core.Type.isString, main_core.Type.isDate],
+		formatFunction: sendAt => im_v2_lib_utils.Utils.date.cast(sendAt)
+	}, {
+		fieldName: 'status',
+		targetFieldName: 'status',
+		checkFunction: main_core.Type.isString
+	}];
+
+	const NO_OPENED_CHAT = 0;
+	const bySendAtThenId = (first, second) => {
+		return first.sendAt - second.sendAt || first.id - second.id;
+	};
+
+	/* eslint-disable no-param-reassign */
+	class ScheduledMessagesModel extends ui_vue3_vuex.BuilderModel {
+		getName() {
+			return 'scheduledMessages';
+		}
+		getState() {
+			return {
+				collection: {},
+				presenceByChatId: {},
+				openedChatId: NO_OPENED_CHAT
+			};
+		}
+		getElementState() {
+			return {
+				id: 0,
+				chatId: 0,
+				authorId: 0,
+				uuid: '',
+				message: '',
+				sendAt: new Date(),
+				status: im_v2_const.ScheduledMessageStatus.scheduled
+			};
+		}
+		getChatState() {
+			return {
+				items: new Map()
+			};
+		}
+		getGetters() {
+			return {
+				get: state => chatId => {
+					if (!state.collection[chatId]) {
+						return [];
+					}
+					return [...state.collection[chatId].items.values()].sort(bySendAtThenId);
+				},
+				getById: state => (chatId, id) => {
+					return state.collection[chatId]?.items.get(id);
+				},
+				hasScheduled: state => chatId => {
+					return state.presenceByChatId[chatId] === true;
+				},
+				getChatIdsWithScheduled: state => {
+					return Object.keys(state.presenceByChatId).map(Number).filter(chatId => state.presenceByChatId[chatId]);
+				},
+				isSectionOpened: state => {
+					return state.openedChatId !== NO_OPENED_CHAT;
+				},
+				getOpenedChatId: state => {
+					return state.openedChatId;
+				}
+			};
+		}
+		getActions() {
+			return {
+				setPage: (store, payload) => {
+					const {
+						chatId,
+						scheduledMessages
+					} = payload;
+					if (!main_core.Type.isNumber(chatId) || !main_core.Type.isArray(scheduledMessages)) {
+						return;
+					}
+					scheduledMessages.forEach(scheduledMessage => {
+						store.commit('set', {
+							chatId,
+							scheduledMessage: this.#prepare(scheduledMessage)
+						});
+					});
+				},
+				add: (store, payload) => {
+					const {
+						chatId,
+						scheduledMessage
+					} = payload;
+					if (!main_core.Type.isNumber(chatId)) {
+						return;
+					}
+					store.commit('set', {
+						chatId,
+						scheduledMessage: this.#prepare(scheduledMessage)
+					});
+				},
+				update: (store, payload) => {
+					const {
+						chatId,
+						scheduledMessage
+					} = payload;
+					const id = scheduledMessage?.id;
+					if (!main_core.Type.isNumber(chatId) || !store.state.collection[chatId]?.items.has(id)) {
+						return;
+					}
+					const updated = {
+						...store.state.collection[chatId].items.get(id),
+						...this.formatFields(scheduledMessage)
+					};
+					store.commit('set', {
+						chatId,
+						scheduledMessage: updated
+					});
+				},
+				delete: (store, payload) => {
+					const {
+						chatId,
+						id
+					} = payload;
+					if (!main_core.Type.isNumber(chatId) || !main_core.Type.isNumber(id)) {
+						return;
+					}
+					store.commit('delete', {
+						chatId,
+						id
+					});
+				},
+				clearChat: (store, payload) => {
+					const {
+						chatId
+					} = payload;
+					if (!main_core.Type.isNumber(chatId)) {
+						return;
+					}
+					store.commit('clearChat', {
+						chatId
+					});
+				},
+				setPresence: (store, payload) => {
+					const {
+						chatId,
+						hasScheduled
+					} = payload;
+					if (!main_core.Type.isNumber(chatId) || !main_core.Type.isBoolean(hasScheduled)) {
+						return;
+					}
+					store.commit('setPresence', {
+						chatId,
+						hasScheduled
+					});
+				},
+				clearPresence: (store, payload) => {
+					const {
+						chatId
+					} = payload;
+					if (!main_core.Type.isNumber(chatId)) {
+						return;
+					}
+					store.commit('clearPresence', {
+						chatId
+					});
+				},
+				openSection: (store, payload) => {
+					const {
+						chatId
+					} = payload;
+					if (!main_core.Type.isNumber(chatId)) {
+						return;
+					}
+					store.commit('setOpenedChatId', {
+						chatId
+					});
+				},
+				closeSection: store => {
+					store.commit('setOpenedChatId', {
+						chatId: NO_OPENED_CHAT
+					});
+				}
+			};
+		}
+		getMutations() {
+			return {
+				set: (state, payload) => {
+					const {
+						chatId,
+						scheduledMessage
+					} = payload;
+					if (main_core.Type.isNil(state.collection[chatId])) {
+						state.collection[chatId] = this.getChatState();
+					}
+					state.collection[chatId].items.set(scheduledMessage.id, scheduledMessage);
+				},
+				delete: (state, payload) => {
+					const {
+						chatId,
+						id
+					} = payload;
+					state.collection[chatId]?.items.delete(id);
+				},
+				clearChat: (state, payload) => {
+					const {
+						chatId
+					} = payload;
+					state.collection[chatId] = this.getChatState();
+				},
+				setPresence: (state, payload) => {
+					state.presenceByChatId[payload.chatId] = payload.hasScheduled;
+				},
+				clearPresence: (state, payload) => {
+					delete state.presenceByChatId[payload.chatId];
+				},
+				setOpenedChatId: (state, payload) => {
+					state.openedChatId = payload.chatId;
+				}
+			};
+		}
+		formatFields(fields) {
+			return formatFieldsWithConfig(fields, scheduledMessageFieldsConfig);
+		}
+		#prepare(fields) {
+			return {
+				...this.getElementState(),
+				...this.formatFields(fields)
+			};
+		}
+	}
+
 	exports.AiAssistantModel = AiAssistantModel;
 	exports.AiTaskModel = AiTaskModel;
 	exports.ApplicationModel = ApplicationModel;
 	exports.ChatsModel = ChatsModel$1;
+	exports.CommandsModel = CommandsModel;
 	exports.CopilotModel = CopilotModel;
 	exports.CountersModel = CountersModel;
 	exports.FilesModel = FilesModel$1;
@@ -10509,6 +13224,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	exports.MessagesModel = MessagesModel$1;
 	exports.NotificationsModel = NotificationsModel;
 	exports.RecentModel = RecentModel;
+	exports.ScheduledMessagesModel = ScheduledMessagesModel;
 	exports.SidebarModel = SidebarModel;
 	exports.StickersModel = StickersModel;
 	exports.UsersModel = UsersModel;
@@ -10520,5 +13236,5 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	exports.prepareDraft = prepareDraft;
 	exports.prepareInvitation = prepareInvitation;
 
-})(this.BX.Messenger.v2.Model = this.BX.Messenger.v2.Model || {}, BX, BX.Messenger.v2.Lib, BX.Event, BX.Vue3.Vuex, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Application, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Model, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib);
+})(this.BX.Messenger.v2.Model = this.BX.Messenger.v2.Model || {}, BX, BX.Messenger.v2.Lib, BX.Event, BX.Vue3.Vuex, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Application, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Model, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib);
 //# sourceMappingURL=registry.bundle.js.map

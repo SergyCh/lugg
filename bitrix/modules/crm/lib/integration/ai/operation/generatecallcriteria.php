@@ -3,7 +3,6 @@
 namespace Bitrix\Crm\Integration\AI\Operation;
 
 use Bitrix\AI\Context;
-use Bitrix\Crm\Copilot\CallScriptEditReview\EditReviewRepository;
 use Bitrix\Crm\Copilot\CallScriptMaintenance\Dispatcher;
 use Bitrix\Crm\Dto\Dto;
 use Bitrix\Crm\Integration\AI\AIManager;
@@ -24,14 +23,12 @@ final class GenerateCallCriteria extends AbstractOperation
 {
 	public const TYPE_ID = 10;
 	public const CONTEXT_ID = 'generate_call_criteria';
-	public const INITIATED_BY_SCRIPT_EDIT = 'script_edit';
 
 	protected const PAYLOAD_CLASS = GenerateCallCriteriaPayload::class;
 	protected const ENGINE_CODE = EventHandler::SETTINGS_CALL_ASSESSMENT_ENGINE_CODE;
 
 	private array $dialogues = [];
 	private bool $isCreateMode = false;
-	private string $initiatedBy = '';
 
 	public static function isAccessGranted(int $userId, ItemIdentifier $target): bool
 	{
@@ -60,13 +57,6 @@ final class GenerateCallCriteria extends AbstractOperation
 		return $this;
 	}
 
-	public function setInitiatedBy(string $value): self
-	{
-		$this->initiatedBy = $value;
-
-		return $this;
-	}
-
 	protected static function checkPreviousJobs(ItemIdentifier $target, int $parentId): Main\Result
 	{
 		return new Main\Result();
@@ -78,11 +68,6 @@ final class GenerateCallCriteria extends AbstractOperation
 			'dialogues' => $this->dialogues,
 			'isCreateMode' => $this->isCreateMode,
 		];
-
-		if ($this->initiatedBy !== '')
-		{
-			$additionalData['initiated_by'] = $this->initiatedBy;
-		}
 
 		return PayloadFactory::build(self::TYPE_ID, $this->userId, $this->target)
 			->setAdditionalData($additionalData)
@@ -104,6 +89,7 @@ final class GenerateCallCriteria extends AbstractOperation
 		Result $result,
 		bool $withSyncBadges = true,
 		bool $withSendAnalytics = true,
+		?ItemIdentifier $target = null,
 	): void
 	{
 		AIManager::logger()->error(
@@ -113,13 +99,6 @@ final class GenerateCallCriteria extends AbstractOperation
 				'target' => $result->getTarget(),
 			],
 		);
-
-		$assessmentId = $result->getTarget()?->getEntityId() ?? 0;
-		$jobId = $result->getJobId() ?? 0;
-		if ($assessmentId > 0 && $jobId > 0)
-		{
-			EditReviewRepository::getInstance()->clearIfMatches($assessmentId, $jobId);
-		}
 
 		Dispatcher::getInstance()->pingAgent();
 	}
@@ -140,21 +119,21 @@ final class GenerateCallCriteria extends AbstractOperation
 		]);
 	}
 
-	private static function stripUnresolvedMarkers(?string $value): ?string
-	{
-		if ($value === null)
-		{
-			return null;
-		}
-
-		$cleaned = trim(preg_replace('/\{\{\s*[A-Za-z0-9_]+\s*\}\}/', '', $value));
-
-		return $cleaned === '' ? null : $cleaned;
-	}
-
 	protected static function getJobFinishEventBuilder(): AIBaseEvent
 	{
 		return new GenerateCallCriteriaEvent();
+	}
+
+	/**
+	 * The synthetic target belongs to the create mode alone, and creation is launched only from the
+	 * suspicious calls grouping, so such a job always carries a parent job. Enrichment passes no parent
+	 * and runs on the id of a real script, so it keeps reporting its job finish.
+	 */
+	protected static function hasSyntheticAnalyticsTarget(EO_Queue $job): bool
+	{
+		return (int)$job->getParentId() > 0
+			&& (int)$job->getEntityId() === Dispatcher::SYNTHETIC_TARGET_ID
+		;
 	}
 
 	protected static function onAfterSuccessfulJobFinish(Result $result, ?Context $context = null): void
@@ -182,11 +161,6 @@ final class GenerateCallCriteria extends AbstractOperation
 		}
 
 		$handler = new GenerateCallCriteriaHandler($assessmentId, $payload);
-		if ($handler->applyScriptEditPostActionsByJob($jobId))
-		{
-			return;
-		}
-
 		if ($handler->applyMaintenancePostActionsByJob($jobId))
 		{
 			return;

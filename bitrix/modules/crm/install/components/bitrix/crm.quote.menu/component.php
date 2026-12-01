@@ -16,8 +16,11 @@ use Bitrix\Crm\Component\EntityList\Settings\PermissionItem;
 use Bitrix\Crm\Integration\DocumentGenerator;
 use Bitrix\Crm\Integration\DocumentGeneratorManager;
 use Bitrix\Crm\Service\Container;
+use Bitrix\Crm\Service\UserPermissions\ConfigurationCallSite;
+use Bitrix\Crm\Service\UserPermissions\ConfigurationScope;
 use Bitrix\Main\Application;
 use Bitrix\Main\Localization\Loc;
+use Bitrix\Main\Web\Uri;
 
 if (!CModule::IncludeModule('crm'))
 {
@@ -68,7 +71,7 @@ $arParams['ELEMENT_ID'] = isset($arParams['ELEMENT_ID']) ? (int)($arParams['ELEM
 $makeEditPathFromDetailsPath = static function(string $pathToDetails): string
 {
 	$templateWithoutConflictingSymbols = str_replace('#quote_id#', 'quote_id', $pathToDetails);
-	$editWithoutConflictingSymbols = CHTTP::urlAddParams($templateWithoutConflictingSymbols, ['init_mode' => 'edit']);
+	$editWithoutConflictingSymbols = (string)(new Uri($templateWithoutConflictingSymbols))->addParams(['init_mode' => 'edit']);
 
 	return str_replace('quote_id', '#quote_id#', $editWithoutConflictingSymbols);
 };
@@ -116,7 +119,12 @@ else
 }
 
 $bAdd = Container::getInstance()->getUserPermissions()->entityType()->canAddItems(CCrmOwnerType::Quote);
-$bConfig = Container::getInstance()->getUserPermissions()->isCrmAdmin();
+$configuration = Container::getInstance()->getUserPermissions()->configuration();
+$scope = ConfigurationScope::ofEntityType(CCrmOwnerType::Quote);
+$bConfig =
+	$configuration->canManageFields(ConfigurationCallSite::FieldsSettingsMenu, $scope)
+	|| $configuration->canDeleteFields(ConfigurationCallSite::FieldsSettingsMenu, $scope)
+;
 
 if (isset($arParams['DISABLE_EXPORT']) && $arParams['DISABLE_EXPORT'] === 'Y')
 {
@@ -168,13 +176,10 @@ if ($arParams['TYPE'] === 'details')
 
 	if ($bAdd)
 	{
-		$copyUrl = CHTTP::urlAddParams(
-			CComponentEngine::MakePathFromTemplate(
+		$copyUrl = (string)(new Uri(CComponentEngine::MakePathFromTemplate(
 				$arParams['PATH_TO_QUOTE_DETAILS'],
 				array('quote_id' => $arParams['ELEMENT_ID'])
-			),
-			array('copy' => 1)
-		);
+			)))->addParams(array('copy' => 1));
 
 		$arResult['BUTTONS'][] = array(
 			'TEXT' => Loc::getMessage('QUOTE_COPY'),
@@ -248,7 +253,8 @@ if ($arParams['TYPE'] === 'list')
 			$arResult['BUTTONS'][] = [
 				'TEXT' => Loc::getMessage('CRM_TYPE_TYPE_FIELDS_SETTINGS'),
 				'TITLE' => Loc::getMessage('CRM_TYPE_TYPE_FIELDS_SETTINGS'),
-				'ONCLICK' => 'BX.SidePanel.Instance.open("' . $userFieldListUrl . '")',
+				'ONCLICK' => 'BX.Crm.Router.Instance.closeToolbarSettingsMenuRecursively(...arguments);'
+					. 'BX.SidePanel.Instance.open("' . $userFieldListUrl . '")',
 			];
 		}
 	}
@@ -272,6 +278,14 @@ if ($arParams['TYPE'] === 'list')
 
 		$stExportId = 'EXPORT_'.\CCrmOwnerType::QuoteName;
 		$componentName = 'bitrix:crm.quote.list';
+		$componentParams = [
+			'QUOTE_COUNT' => '20',
+			'PATH_TO_QUOTE_SHOW' => $arResult['PATH_TO_QUOTE_SHOW'] ?? '',
+			'PATH_TO_QUOTE_EDIT' => $arResult['PATH_TO_QUOTE_EDIT'] ?? '',
+			'PATH_TO_QUOTE_KANBAN' => $arResult['PATH_TO_QUOTE_KANBAN'] ?? '',
+			'NAME_TEMPLATE' => $arParams['NAME_TEMPLATE'] ?? '',
+			'NAVIGATION_CONTEXT_ID' => \CCrmOwnerType::QuoteName
+		];
 
 		$arResult['EXPORT_CSV_PARAMS'] = [
 			'id' => $stExportId. '_CSV',
@@ -286,17 +300,9 @@ if ($arParams['TYPE'] === 'list')
 				'ENTITY_TYPE' => \CCrmOwnerType::QuoteName,
 				'EXPORT_TYPE' => 'csv',
 				'COMPONENT_NAME' => $componentName,
-				'signedParameters' => \Bitrix\Main\Component\ParameterSigner::signParameters(
-					$componentName,
-					[
-						'QUOTE_COUNT' => '20',
-						'PATH_TO_QUOTE_SHOW' => $arResult['PATH_TO_QUOTE_SHOW'] ?? '',
-						'PATH_TO_QUOTE_EDIT' => $arResult['PATH_TO_QUOTE_EDIT'] ?? '',
-						'PATH_TO_QUOTE_KANBAN' => $arResult['PATH_TO_QUOTE_KANBAN'] ?? '',
-						'NAME_TEMPLATE' => $arParams['NAME_TEMPLATE'] ?? '',
-						'NAVIGATION_CONTEXT_ID' => \CCrmOwnerType::QuoteName
-					]
-				),
+				'signedParameters' => method_exists(\Bitrix\Crm\Controller\Export::class, 'signExportParameters')
+					? \Bitrix\Crm\Controller\Export::signExportParameters($componentName, $componentParams)
+					: \Bitrix\Main\Component\ParameterSigner::signParameters($componentName, $componentParams),
 			],
 			'optionsFields' => array(
 				'EXPORT_ALL_FIELDS' => array(
@@ -500,12 +506,10 @@ if (($arParams['TYPE'] === 'edit' || $arParams['TYPE'] === 'show') && $bAdd
 	$arResult['BUTTONS'][] = array(
 		'TEXT' => Loc::getMessage('QUOTE_COPY'),
 		'TITLE' => Loc::getMessage('QUOTE_COPY_TITLE_MSGVER_1'),
-		'LINK' => CHTTP::urlAddParams(CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_QUOTE_EDIT'],
+		'LINK' => (string)(new Uri(CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_QUOTE_EDIT'],
 			array(
 				'quote_id' => $arParams['ELEMENT_ID']
-			)),
-			array('copy' => 1)
-		),
+			))))->addParams(array('copy' => 1)),
 		'ICON' => 'btn-copy'
 	);
 }
@@ -524,12 +528,10 @@ if (($arParams['TYPE'] == 'edit' || $arParams['TYPE'] == 'show') && $bDelete && 
 	$arResult['BUTTONS'][] = array(
 		'TEXT' => Loc::getMessage('QUOTE_DELETE_MSGVER_1'),
 		'TITLE' => Loc::getMessage('QUOTE_DELETE_TITLE_MSGVER_1'),
-		'LINK' => "javascript:quote_delete('".Loc::getMessage('QUOTE_DELETE_DLG_TITLE_MSGVER_1')."', '".Loc::getMessage('QUOTE_DELETE_DLG_MESSAGE_MSGVER_1')."', '".Loc::getMessage('QUOTE_DELETE_DLG_BTNTITLE')."', '".CHTTP::urlAddParams(CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_QUOTE_EDIT'],
+		'LINK' => "javascript:quote_delete('".Loc::getMessage('QUOTE_DELETE_DLG_TITLE_MSGVER_1')."', '".Loc::getMessage('QUOTE_DELETE_DLG_MESSAGE_MSGVER_1')."', '".Loc::getMessage('QUOTE_DELETE_DLG_BTNTITLE')."', '".(string)(new Uri(CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_QUOTE_EDIT'],
 			array(
 				'quote_id' => $arParams['ELEMENT_ID']
-			)),
-			array('delete' => '', 'sessid' => bitrix_sessid())
-		)."')",
+			))))->addParams(array('delete' => '', 'sessid' => bitrix_sessid()))."')",
 		'ICON' => 'btn-delete'
 	);
 }

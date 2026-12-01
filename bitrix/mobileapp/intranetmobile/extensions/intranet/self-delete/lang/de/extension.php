@@ -1,0 +1,25 @@
+<?php
+$MESS["M_INTRANET_SELF_DELETE_BTN_CANCEL"] = 'Abbrechen';
+$MESS["M_INTRANET_SELF_DELETE_ERROR_DESCRIPTION"] = 'Die Daten konnten nicht geladen werden. Bitte überprüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.';
+$MESS["M_INTRANET_SELF_DELETE_ERROR_RETRY"] = 'Erneut versuchen';
+$MESS["M_INTRANET_SELF_DELETE_ERROR_TITLE"] = 'Netzwerkfehler';
+$MESS["M_INTRANET_SELF_DELETE_GO_TO_WEB_TITLE"] = 'Bitrix24 Einstellungen';
+$MESS["M_INTRANET_SELF_DELETE_PAID_LICENSE_BTN_HELP"] = 'So übertragen Sie Berechtigungen';
+$MESS["M_INTRANET_SELF_DELETE_PAID_LICENSE_DESC_1"] = 'Sie sind derzeit der einzige Administrator dieses Bitrix24.';
+$MESS["M_INTRANET_SELF_DELETE_PAID_LICENSE_DESC_WITH_EMAIL"] = 'Bevor Sie Ihr Profil löschen, übertragen Sie Ihre Administratorberechtigungen an einen anderen Mitarbeiter oder wenden Sie sich an #EMAIL#.';
+$MESS["M_INTRANET_SELF_DELETE_PAID_LICENSE_HEADING"] = 'Übertragen Sie Ihre Administratorberechtigungen';
+$MESS["M_INTRANET_SELF_DELETE_PORTAL_DELETE_BTN_SETTINGS"] = 'Bitrix24 Einstellungen öffnen';
+$MESS["M_INTRANET_SELF_DELETE_PORTAL_DELETE_DESC_1"] = 'Sie sind derzeit der einzige Mitarbeiter in diesem Bitrix24.';
+$MESS["M_INTRANET_SELF_DELETE_PORTAL_DELETE_DESC_2"] = 'Zusammen mit Ihrem Profil wird das gesamte Bitrix24 gelöscht. Alles wird auf Dauer gelöscht.';
+$MESS["M_INTRANET_SELF_DELETE_REQUEST_CHAT_BTN_CREATE"] = 'Chat erstellen';
+$MESS["M_INTRANET_SELF_DELETE_REQUEST_CHAT_DESC_1"] = 'Nur der Administrator Ihres Bitrix24 kann Ihr Profil löschen.';
+$MESS["M_INTRANET_SELF_DELETE_REQUEST_CHAT_DESC_2"] = 'Um Ihre Anfrage zu senden, erstellen Sie einen Chat mit dem Administrator. Muss Ihre Deaktivierung genehmigt werden, fügen Sie Ihren Vorgesetzten hinzu.';
+$MESS["M_INTRANET_SELF_DELETE_REQUEST_CHAT_ERROR_DESCRIPTION"] = 'Der Chat konnte nicht erstellt werden. Bitte überprüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.';
+$MESS["M_INTRANET_SELF_DELETE_REQUEST_CHAT_HEADING"] = 'Profil löschen';
+$MESS["M_INTRANET_SELF_DELETE_REQUEST_CHAT_SELECTOR_TITLE"] = 'Teilnehmer auswählen';
+$MESS["M_INTRANET_SELF_DELETE_SCREEN_TITLE"] = 'Profil löschen';
+$MESS["M_INTRANET_SELF_DELETE_TRANSFER_RIGHTS_FREE_BTN_HELP"] = 'So übertragen Sie Berechtigungen';
+$MESS["M_INTRANET_SELF_DELETE_TRANSFER_RIGHTS_FREE_BTN_SETTINGS"] = 'Profil löschen';
+$MESS["M_INTRANET_SELF_DELETE_TRANSFER_RIGHTS_FREE_DESC_1"] = 'Sie sind derzeit der einzige Administrator dieses Bitrix24.';
+$MESS["M_INTRANET_SELF_DELETE_TRANSFER_RIGHTS_FREE_DESC_2"] = 'Bevor Sie Ihr Profil löschen, übertragen Sie Ihre Administratorberechtigungen an einen anderen Mitarbeiter. Andernfalls können Sie Ihr Profil nur zusammen mit dem gesamten Bitrix24 löschen.';
+$MESS["M_INTRANET_SELF_DELETE_TRANSFER_RIGHTS_FREE_HEADING"] = 'Sie können Ihr Nutzerprofil nicht löschen';

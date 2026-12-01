@@ -1,0 +1,22 @@
+<?php
+$MESS['NOTE_SHARE_POPUP_COPIED'] = 'Сілтеме көшірілді';
+$MESS['NOTE_SHARE_POPUP_COPY'] = 'Сілтемені көшіру';
+$MESS['NOTE_SHARE_POPUP_COPY_FAILED'] = 'Сілтемені көшіру мүмкін болмады, қайталап көріңіз';
+$MESS['NOTE_SHARE_POPUP_DISABLED'] = 'Сыртқы қолжетімділік өшірілді, сілтеме енді жұмыс істемейді';
+$MESS['NOTE_SHARE_POPUP_ENABLED'] = 'Сыртқы қолжетімділік қосылды, сілтемені көшіруге болады';
+$MESS['NOTE_SHARE_POPUP_ERROR_FORBIDDEN'] = 'Сыртқы қолжетімділікті бұдан әрі басқару мүмкін емес: құқықтар жеткіліксіз немесе білім қоры қолжетімсіз';
+$MESS['NOTE_SHARE_POPUP_ERROR_GENERAL'] = 'Баптауларды сақтау мүмкін болмады, қайталап көріңіз';
+$MESS['NOTE_SHARE_POPUP_EXPIRES_CLEAR'] = 'Қолдану мерзімін алып тастау';
+$MESS['NOTE_SHARE_POPUP_EXPIRES_EXPIRED'] = 'Мерзімі аяқталды, сілтеме енді жұмыс істемейді';
+$MESS['NOTE_SHARE_POPUP_EXPIRES_LABEL'] = 'Қолдану мерзімі';
+$MESS['NOTE_SHARE_POPUP_EXPIRES_OPEN'] = 'Қолдану мерзімін таңдау';
+$MESS['NOTE_SHARE_POPUP_EXPIRES_PAST'] = 'Қолдану мерзімі өткен күн бола алмайды, бүгінгі күнді немесе кейінгі күнді таңдаңыз';
+$MESS['NOTE_SHARE_POPUP_EXPIRES_PLACEHOLDER'] = 'Мерзімсіз';
+$MESS['NOTE_SHARE_POPUP_LOADED'] = 'Сыртқы қолжетімділік баптаулары жүктелді';
+$MESS['NOTE_SHARE_POPUP_PASSWORD_CLEAR'] = 'Құпиясөзді алып тастау';
+$MESS['NOTE_SHARE_POPUP_PASSWORD_GENERATE_HINT'] = 'Жаңа құпиясөз жасау';
+$MESS['NOTE_SHARE_POPUP_PASSWORD_LABEL'] = 'Құпиясөз';
+$MESS['NOTE_SHARE_POPUP_PASSWORD_PLACEHOLDER'] = 'Құпиясөзсіз';
+$MESS['NOTE_SHARE_POPUP_TOGGLE_HINT_OFF'] = 'Сыртқы қолжетімділік өшірілген, білім қоры тек Битрикс24 қызметкерлеріне қолжетімді';
+$MESS['NOTE_SHARE_POPUP_TOGGLE_HINT_ON'] = 'Сыртқы қолжетімділік қосулы, сілтемесі бар кез келген адам білім қорын көре алады';
+$MESS['NOTE_SHARE_POPUP_TOGGLE_LABEL'] = 'Сыртқы қолжетімділік';

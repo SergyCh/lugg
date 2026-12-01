@@ -1,0 +1,5 @@
+<?php
+$MESS['CRM_SETTINGS_HUB_MAILCLIENT_EXTERNAL_MAIL_UNAVAILABLE'] = 'Сыртқы пошта қолжетімсіз.';
+$MESS['CRM_SETTINGS_HUB_MAILCLIENT_INTRANET_UNAVAILABLE'] = 'Интранет модулі қолжетімсіз.';
+$MESS['CRM_SETTINGS_HUB_MAILCLIENT_MAIL_TOOL_UNAVAILABLE'] = 'Пошта құралы өшірулі.';
+$MESS['CRM_SETTINGS_HUB_MAILCLIENT_MAIL_UNAVAILABLE'] = 'Пошта модулі қолжетімсіз.';

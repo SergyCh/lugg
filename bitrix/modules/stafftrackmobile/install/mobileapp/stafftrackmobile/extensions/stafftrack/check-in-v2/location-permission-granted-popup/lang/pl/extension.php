@@ -1,0 +1,7 @@
+<?php
+$MESS["STAFFTRACKMOBILE_LOCATION_PERMISSION_GRANTED_POPUP_AUTO_DESCRIPTION"] = "Przyznano dostęp do lokalizacji. Funkcja check-inów jest teraz zautomatyzowana.";
+$MESS["STAFFTRACKMOBILE_LOCATION_PERMISSION_GRANTED_POPUP_AUTO_TITLE"] = "Automatyczny check-in włączony";
+$MESS["STAFFTRACKMOBILE_LOCATION_PERMISSION_GRANTED_POPUP_BUTTON"] = "Wyświetl check-iny";
+$MESS["STAFFTRACKMOBILE_LOCATION_PERMISSION_GRANTED_POPUP_HEADER"] = "Check-in";
+$MESS["STAFFTRACKMOBILE_LOCATION_PERMISSION_GRANTED_POPUP_TIMEMAN_DESCRIPTION"] = "Udostępniaj swoją lokalizację za każdym razem, gdy rozpoczniesz pracę.";
+$MESS["STAFFTRACKMOBILE_LOCATION_PERMISSION_GRANTED_POPUP_TIMEMAN_TITLE"] = "Włączona funkcja check-in przy rejestracji w pracy";

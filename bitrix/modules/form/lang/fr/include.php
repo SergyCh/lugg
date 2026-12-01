@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["FORM_ACCESS"] = "Accès";
 $MESS["FORM_ACCESS_DENIED_FOR_FORM"] = "Vous ne disposez pas de suffisamment d'autorisations pour accéder au formulaire.";
 $MESS["FORM_ACCESS_DENIED_FOR_FORM_RESULTS"] = "Vous ne disposez pas de suffisamment d'autorisations pour afficher ce résultat.";
@@ -40,7 +40,7 @@ $MESS["FORM_ENLARGE"] = "agrandir";
 $MESS["FORM_ERROR"] = "Erreur !";
 $MESS["FORM_ERROR_SAVE"] = "Erreur d'écriture dans la base de données";
 $MESS["FORM_EVENTS"] = "Statistique";
-$MESS["FORM_EVENTS_TITLE"] = "Identificateurs d'évènements";
+$MESS["FORM_EVENTS_TITLE"] = "Identificateurs d'événements";
 $MESS["FORM_EXACT_MATCH"] = "Rechercher une corrélation complète pendant le filtrage";
 $MESS["FORM_EXCEL"] = "Voir les données au format Excel";
 $MESS["FORM_EXISTEN"] = "présent";
@@ -118,4 +118,3 @@ $MESS["FORM_VISUAL_EDIT_ALT"] = "Diteur visuel";
 $MESS["FORM_WRITE"] = "Accès administratif complet";
 $MESS["FORM_WRONG_CAPTCHA"] = "Mauvaises symboles, s'il vous plaît taper les symboles corrects affichés dans l'image";
 $MESS["FORM_YES"] = "oui";
-?>

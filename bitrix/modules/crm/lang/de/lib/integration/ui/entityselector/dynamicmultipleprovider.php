@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_ENTITY_SELECTOR_ALL_DYNAMIC_ITEM"] = "Alle Smartprozesse";
+$MESS["CRM_ENTITY_SELECTOR_DYNAMIC_MULTIPLE_TAB"] = "Smartprozesse";

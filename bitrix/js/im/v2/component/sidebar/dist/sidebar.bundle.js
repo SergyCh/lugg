@@ -2,7 +2,7 @@
 this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
-(function (exports, im_v2_const, im_v2_lib_localStorage, im_v2_lib_logger, main_core, im_v2_lib_sidebar, im_v2_application_core, im_v2_lib_rest, im_v2_lib_user, im_v2_lib_guest, im_v2_lib_permission, im_v2_lib_feature, ui_iconSet_api_vue, im_v2_component_entitySelector, main_core_events, ui_buttons, ui_system_dialog, im_v2_provider_service_chat, ui_system_menu, im_v2_lib_analytics, im_v2_lib_chat, im_v2_lib_confirm, im_v2_lib_copilot, im_v2_lib_layout, im_v2_lib_menu, im_v2_lib_notifier, im_v2_lib_utils, ui_vue3_directives_hint, im_v2_lib_counter, im_v2_lib_parser, im_v2_lib_collab, ui_icons, ui_viewer, ui_vue3_directives_lazyload, im_v2_lib_entityCreator, im_v2_component_elements_button, ui_notification, ui_label, im_v2_component_elements_avatar, im_v2_lib_textHighlighter, im_v2_lib_market, main_date, im_v2_lib_dateFormatter, im_v2_component_elements_chatTitle, im_v2_component_elements_toggle, im_v2_component_elements_autoDelete, im_v2_lib_autoDelete, im_v2_lib_channel, im_v2_provider_service_guestInvitation, ui_iconSet_api_core, im_v2_component_elements_copilotRolesDialog, im_v2_lib_promo, ui_promoVideoPopup, im_v2_component_elements_popup, im_v2_lib_helpdesk, ui_manual, im_v2_component_elements_loader, im_v2_component_elements_searchInput, im_v2_provider_service_disk, im_v2_component_elements_player, im_v2_lib_call, im_v2_provider_service_message, im_public) {
+(function (exports, im_v2_const, im_v2_lib_localStorage, im_v2_lib_logger, main_core, im_v2_lib_sidebar, im_v2_application_core, im_v2_lib_rest, im_v2_lib_user, im_v2_lib_guest, im_v2_lib_permission, im_v2_lib_feature, ui_iconSet_api_vue, im_v2_component_entitySelector, main_core_events, ui_buttons, ui_system_dialog, im_v2_provider_service_chat, ui_system_menu, im_v2_lib_analytics, im_v2_lib_channel, im_v2_lib_chat, im_v2_lib_confirm, im_v2_lib_copilot, im_v2_lib_layout, im_v2_lib_menu, im_v2_lib_notifier, im_v2_lib_utils, ui_vue3_directives_hint, im_v2_lib_counter, im_v2_lib_parser, im_v2_lib_collab, ui_iconSet_outline, ui_icons, ui_viewer, ui_vue3_directives_lazyload, im_v2_lib_entityCreator, im_v2_component_elements_button, ui_label, im_v2_component_elements_avatar, im_v2_lib_textHighlighter, im_v2_lib_market, main_date, im_v2_lib_dateFormatter, im_v2_component_elements_chatTitle, im_v2_component_elements_toggle, im_v2_component_elements_autoDelete, im_v2_lib_autoDelete, im_v2_provider_service_guestInvitation, ui_iconSet_api_core, im_v2_component_elements_copilotRolesDialog, im_v2_lib_promo, ui_promoVideoPopup, im_v2_component_elements_popup, im_v2_lib_helpdesk, ui_manual, ui_system_typography_vue, ui_system_illustration_vue, ui_designTokens_air, im_v2_lib_vibecodeCatalog, im_v2_component_elements_loader, im_v2_component_elements_searchInput, im_v2_lib_playback, im_v2_provider_service_disk, ui_a11y, im_v2_lib_a11y, im_v2_component_elements_player, im_v2_component_elements_progressbar, im_v2_css_classes, im_v2_css_tokens, im_v2_lib_call, im_v2_provider_service_message, im_v2_lib_dateNavigation, im_public, im_v2_provider_service_scheduledMessage, ui_vue3_components_button, im_v2_component_elements_scheduledMessagePicker, im_v2_component_message_elements, im_v2_lib_scheduledMessage, im_v2_component_animation, im_v2_provider_service_threadList, im_v2_component_content_thread, im_v2_component_textarea, im_v2_lib_theme) {
 	'use strict';
 
 	function getChatId(dialogId) {
@@ -198,6 +198,35 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 	}
 
+	// Paging by the date needs the date order: the server then continues the page by the pair
+	// LAST_DATE + LAST_ID and refuses either half alone (API-01).
+	const SidebarFileDateOrder = Object.freeze({
+		DATE_CREATE: 'DESC'
+	});
+	function usesDateOrder(group) {
+		return group === im_v2_const.SidebarFileGroups.audio;
+	}
+
+	/**
+	 * The smallest number of the collection would be a different record: one from a live update lands
+	 * there with a bigger number and an earlier date, and the next page would start from another place.
+	 */
+	function getPageCursor(list, withDate) {
+		if (!withDate) {
+			return {
+				lastId: getLastElementId(list),
+				lastDate: ''
+			};
+		}
+		const lastItem = list[list.length - 1];
+
+		// the date goes back to the server as it came, in RFC3339
+		return {
+			lastId: lastItem.id,
+			lastDate: lastItem.dateCreate
+		};
+	}
+
 	const REQUEST_ITEMS_LIMIT$c = 50;
 	class File {
 		constructor({
@@ -267,7 +296,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				}), this.store.dispatch('sidebar/files/setLastId', {
 					chatId: this.chatId,
 					group: groupName,
-					lastId: getLastElementId(listByGroup)
+					...getPageCursor(listByGroup, usesDateOrder(group) && groupName === group)
 				}));
 			});
 			return Promise.all([setFilesPromise, addUsersPromise, historyLimitPromise, ...setSidebarFilesPromises]);
@@ -279,14 +308,29 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			return this.loadNextPageByGroup(group);
 		}
 		loadFirstPageByGroup(group) {
+			// a fully loaded group is put in order by the client sorting, so a foreign cursor costs nothing here
+			if (!this.hasNextPage(group)) {
+				return Promise.resolve();
+			}
+			if (this.hasForeignCursor(group)) {
+				return this.requestPage(this.getQueryParams(group), {
+					withGroupReset: true
+				});
+			}
+
+			// a group already filled to the page holds its own first page: continuing the boundary of that
+			// page here would put the next one in the list without a scroll
 			const filesCount = this.getFilesCountFromModel(group);
-			if (filesCount > REQUEST_ITEMS_LIMIT$c) {
+			if (filesCount >= REQUEST_ITEMS_LIMIT$c) {
 				return Promise.resolve();
 			}
 			const queryParams = this.getQueryParams(group);
 			return this.requestPage(queryParams);
 		}
 		loadNextPageByGroup(group) {
+			if (this.hasForeignCursor(group)) {
+				return this.loadFirstPageByGroup(group);
+			}
 			const queryParams = this.getQueryParams(group);
 			return this.requestPage(queryParams);
 		}
@@ -297,14 +341,52 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				LIMIT: REQUEST_ITEMS_LIMIT$c
 			};
 			const lastId = this.store.getters['sidebar/files/getLastId'](this.chatId, group);
-			if (lastId > 0) {
+			if (!usesDateOrder(group)) {
+				if (lastId > 0) {
+					queryParams.LAST_ID = lastId;
+				}
+				return queryParams;
+			}
+			queryParams.ORDER = {
+				...SidebarFileDateOrder
+			};
+			const lastDate = this.store.getters['sidebar/files/getLastDate'](this.chatId, group);
+			// an incomplete pair is a wrong request, so the cursor goes in only once a page has come back
+			if (lastId > 0 && main_core.Type.isStringFilled(lastDate)) {
 				queryParams.LAST_ID = lastId;
+				queryParams.LAST_DATE = lastDate;
 			}
 			return queryParams;
 		}
-		requestPage(queryParams) {
+		hasNextPage(group) {
+			return this.store.getters['sidebar/files/hasNextPage'](this.chatId, group);
+		}
+		hasForeignCursor(group) {
+			if (!usesDateOrder(group)) {
+				return false;
+			}
+			const lastId = this.store.getters['sidebar/files/getLastId'](this.chatId, group);
+			const lastDate = this.store.getters['sidebar/files/getLastDate'](this.chatId, group);
+
+			// only the branch of the date order writes the date, so a boundary without one was left by the
+			// initial load of the sidebar: a boundary counted in the order by the record number (API-01)
+			return lastId > 0 && !main_core.Type.isStringFilled(lastDate);
+		}
+		resetGroup(group) {
+			return this.store.dispatch('sidebar/files/clearGroup', {
+				chatId: this.chatId,
+				group
+			});
+		}
+		requestPage(queryParams, {
+			withGroupReset = false
+		} = {}) {
 			return this.restClient.callMethod(im_v2_const.RestMethod.imChatFileGet, queryParams).then(response => {
-				return this.updateModels(response.data(), queryParams.GROUP);
+				// The group is replaced by the page, not emptied before it: the preview block of the sidebar
+				// reads the same collection, and a group emptied on its own tells it the chat holds no files.
+				// Both go in without an await in between, so no redraw falls between the two.
+				const resetPromise = withGroupReset ? this.resetGroup(queryParams.GROUP) : Promise.resolve();
+				return Promise.all([resetPromise, this.updateModels(response.data(), queryParams.GROUP)]);
 			}).catch(error => {
 				console.error('SidebarInfo: imChatFileGet: page request error', error);
 			});
@@ -1068,6 +1150,21 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 	}
 
+	const SERVER_PRIVATE_CHAT_TYPE = 'private';
+	const DEFAULT_CHAT_TYPE = 'default';
+
+	// Everything that tells the two items of the clear history submenu apart; the rest they share.
+	const CLEAR_HISTORY_ACTIONS = [{
+		action: im_v2_const.ActionByRole.deleteHistoryForSelf,
+		phraseCode: 'IM_SIDEBAR_MENU_CLEAR_CHAT_FOR_SELF',
+		testId: 'im-sidebar-menu-clear-history-for-self',
+		clearHistory: dialogId => new im_v2_provider_service_chat.ChatService().clearChatHistoryForSelf(dialogId)
+	}, {
+		action: im_v2_const.ActionByRole.deleteHistoryForAll,
+		phraseCode: 'IM_SIDEBAR_MENU_CLEAR_CHAT_FOR_ALL',
+		testId: 'im-sidebar-menu-clear-history-for-all',
+		clearHistory: dialogId => new im_v2_provider_service_chat.ChatService().clearChatHistoryForAll(dialogId)
+	}];
 	class MainMenu extends im_v2_lib_menu.RecentMenu {
 		static events = {
 			onAddToChatShow: 'onAddToChatShow',
@@ -1087,7 +1184,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			};
 		}
 		getMenuItems() {
-			return [this.getPinMessageItem(), this.getEditItem(), this.getCopyItem(), this.getAddMembersToChatItem(), this.getOpenProfileItem(), this.getOpenUserCalendarItem(), this.getChatsWithUserItem(), this.getCopyInviteLinkItem(), this.getCopyDialogIdItem(), this.getAttachToCollabV2Item(), this.getHideItem(), this.getLeaveItem(), this.getDeleteItem()];
+			// Q-2: the sidebar of a thread offers the identifier of its chat and nothing else - the rest of
+			// the chat menu addresses the parent and has no meaning for a discussion (AC-031).
+			if (im_v2_lib_channel.ThreadManager.isThread(this.context.dialogId)) {
+				return [this.getCopyThreadIdItem()];
+			}
+			return [this.getPinMessageItem(), this.getEditItem(), this.getCopyItem(), this.getAddMembersToChatItem(), this.getOpenProfileItem(), this.getOpenUserCalendarItem(), this.getChatsWithUserItem(), this.getCopyInviteLinkItem(), this.getCopyDialogIdItem(), this.getAttachToCollabV2Item(), this.getHideItem(), this.getClearHistoryItem(), this.getLeaveItem(), this.getDeleteItem()];
 		}
 		getAttachToCollabV2Item() {
 			const isAttachToCollabV2Available = im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAttachToCollabV2Available);
@@ -1116,11 +1218,19 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			if (!im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.chatSharedLinkAvailable)) {
 				return null;
 			}
+			return this.#buildCopyIdItem(main_core.Loc.getMessage('IM_SIDEBAR_MENU_COPY_DIALOG_ID'));
+		}
+
+		// The sharing-link feature does not gate this one: it decides how a chat is shared by link, while a
+		// thread has no link of its own, and AC-031 asks for the action in the sidebar of every thread.
+		getCopyThreadIdItem() {
+			if (this.#isCurrentUserGuest()) {
+				return null;
+			}
 			return {
-				title: main_core.Loc.getMessage('IM_SIDEBAR_MENU_COPY_DIALOG_ID'),
-				onClick: async () => {
-					await im_v2_lib_utils.Utils.text.copyToClipboard(this.context.dialogId);
-					im_v2_lib_notifier.Notifier.chat.onCopyIdComplete();
+				...this.#buildCopyIdItem(main_core.Loc.getMessage('IM_SIDEBAR_MENU_COPY_THREAD_ID')),
+				dataset: {
+					testid: 'im-sidebar-menu-copy-thread-id'
 				}
 			};
 		}
@@ -1151,7 +1261,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			};
 		}
 		getEditItem() {
-			if (!this.#canUpdateChat()) {
+			const dialog = im_v2_application_core.Core.getStore().getters['chats/get'](this.context.dialogId, true);
+			if (dialog.type === im_v2_const.ChatType.vibecodeApp || !this.#canUpdateChat()) {
 				return null;
 			}
 			return {
@@ -1246,8 +1357,87 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				}
 			};
 		}
+		#buildCopyIdItem(title) {
+			return {
+				title,
+				onClick: async () => {
+					await im_v2_lib_utils.Utils.text.copyToClipboard(this.context.dialogId);
+					im_v2_lib_notifier.Notifier.chat.onCopyIdComplete();
+				}
+			};
+		}
 		#isCurrentUserGuest() {
 			return this.store.getters['users/isGuest'](this.getCurrentUserId());
+		}
+		getClearHistoryItem() {
+			if (this.isChatWithCurrentUser() || this.isBot()) {
+				return null;
+			}
+			const nestedItems = CLEAR_HISTORY_ACTIONS.map(actionConfig => {
+				return this.#getClearHistoryActionItem(actionConfig);
+			});
+			const canPerformAnyAction = nestedItems.some(Boolean);
+			if (!canPerformAnyAction) {
+				return null;
+			}
+			return {
+				title: main_core.Loc.getMessage('IM_SIDEBAR_MENU_CLEAR_CHAT'),
+				dataset: {
+					testid: 'im-sidebar-menu-clear-history'
+				},
+				subMenu: {
+					items: nestedItems
+				}
+			};
+		}
+		#getClearHistoryActionItem(actionConfig) {
+			const {
+				action,
+				phraseCode,
+				testId,
+				clearHistory
+			} = actionConfig;
+			const {
+				dialogId
+			} = this.context;
+			const hasPermission = this.#hasServerRuleForAction(action) && this.permissionManager.canPerformActionByRole(action, dialogId);
+			if (!hasPermission) {
+				return null;
+			}
+			return {
+				title: main_core.Loc.getMessage(phraseCode),
+				dataset: {
+					testid: testId
+				},
+				onClick: async () => {
+					im_v2_lib_analytics.Analytics.getInstance().chatClearHistory.onClick(dialogId);
+					const userChoice = await im_v2_lib_confirm.showClearChatHistoryConfirm(action);
+					if (!userChoice) {
+						return;
+					}
+					await clearHistory(dialogId);
+				}
+			};
+		}
+
+		/**
+		 * A missing rule means the permission map of the server never arrived, and PermissionManager
+		 * reads a missing rule as an allowance. History deletion is irreversible, so here it is a denial.
+		 */
+		#hasServerRuleForAction(action) {
+			const {
+				permissions
+			} = im_v2_application_core.Core.getApplicationData();
+			const rulesByChatType = permissions?.byChatType;
+			if (!rulesByChatType) {
+				return false;
+			}
+			const {
+				type
+			} = this.store.getters['chats/get'](this.context.dialogId, true);
+			const chatType = type === im_v2_const.ChatType.user ? SERVER_PRIVATE_CHAT_TYPE : type;
+			const rulesForChatType = rulesByChatType[chatType] ?? rulesByChatType[DEFAULT_CHAT_TYPE];
+			return Boolean(rulesForChatType?.[action]);
 		}
 		async #deleteChat() {
 			await new im_v2_provider_service_chat.ChatService().deleteChat(this.context.dialogId);
@@ -1282,7 +1472,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 	}
 
-	const ICON_SIZE$2 = 24;
+	const ICON_SIZE$5 = 24;
 
 	// @vue/component
 	const MainHeader = {
@@ -1308,7 +1498,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		computed: {
 			RecentType: () => im_v2_const.RecentType,
 			Outline: () => ui_iconSet_api_vue.Outline,
-			ICON_SIZE: () => ICON_SIZE$2,
+			ICON_SIZE: () => ICON_SIZE$5,
 			recentItem() {
 				return this.$store.getters['recent/get'](this.dialogId);
 			},
@@ -1415,6 +1605,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				class="bx-im-sidebar-header__context-menu-icon bx-im-messenger__context-menu-icon"
 				@click="onContextMenuClick"
 				ref="context-menu"
+				data-testid="im-sidebar-header-menu-button"
 			></button>
 			<component
 				v-if="showAddToChatPopup"
@@ -1742,13 +1933,217 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	};
 
 	// @vue/component
+	const CollabV2Info = {
+		name: 'CollabV2Info',
+		components: {
+			ChatDescription
+		},
+		props: {
+			dialogId: {
+				type: String,
+				required: true
+			}
+		},
+		data() {
+			return {
+				isLoading: true,
+				showFallback: false
+			};
+		},
+		computed: {
+			dialog() {
+				return this.$store.getters['chats/get'](this.dialogId, true);
+			},
+			projectId() {
+				return Number(this.dialog.entityLink.id);
+			}
+		},
+		created() {
+			this.projectInfoInstance = null;
+		},
+		mounted() {
+			void this.mountProjectInfo();
+		},
+		beforeUnmount() {
+			this.unmountProjectInfo();
+		},
+		methods: {
+			async mountProjectInfo() {
+				try {
+					const extension = await main_core.Runtime.loadExtension('socialnetwork.v2.application.project-info-embed');
+					const container = this.$refs.embedContainer;
+					if (!container) {
+						return;
+					}
+					if (!extension.embedProjectInfo) {
+						this.handleExtensionLoadError(new Error('embedProjectInfo factory is not available'));
+						return;
+					}
+					this.projectInfoInstance = extension.embedProjectInfo({
+						projectId: this.projectId,
+						onReady: () => this.handleReady()
+					});
+					this.projectInfoInstance.mount(container);
+				} catch (error) {
+					this.handleExtensionLoadError(error);
+				}
+			},
+			handleReady() {
+				this.isLoading = false;
+			},
+			handleExtensionLoadError(error) {
+				im_v2_lib_logger.Logger.warn('Sidebar: failed to mount CollabV2Info:', error);
+				this.unmountProjectInfo();
+				this.isLoading = false;
+				this.showFallback = true;
+			},
+			unmountProjectInfo() {
+				this.projectInfoInstance?.unmount();
+				this.projectInfoInstance = null;
+			}
+		},
+		template: `
+		<ChatDescription
+			v-if="showFallback"
+			:dialogId="dialogId"
+		/>
+		<div
+			v-else
+			class="bx-im-sidebar-collab-v2-info__container"
+			data-testid="im-collab-v2-info"
+		>
+			<div
+				v-if="isLoading"
+				class="bx-im-sidebar-collab-v2-info__skeleton"
+				data-testid="im-collab-v2-info-skeleton"
+				aria-hidden="true"
+			></div>
+			<div
+				ref="embedContainer"
+				class="bx-im-sidebar-collab-v2-info__content"
+			></div>
+		</div>
+	`
+	};
+
+	const ICON_SIZE$4 = 20;
+
+	// @vue/component
+	const ThreadListPreview = {
+		name: 'ThreadListPreview',
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon
+		},
+		props: {
+			dialogId: {
+				type: String,
+				required: true
+			}
+		},
+		setup() {
+			return {
+				Outline: ui_iconSet_api_vue.Outline,
+				ICON_SIZE: ICON_SIZE$4
+			};
+		},
+		computed: {
+			dialog() {
+				return this.$store.getters['chats/get'](this.dialogId, true);
+			},
+			chatId() {
+				return this.dialog.chatId;
+			},
+			// AC-021: only the unread replies of the threads of this chat, never the unread of its other
+			// children - a project chat also parents task chats and channels
+			counter() {
+				return this.$store.getters['counters/getThreadChildrenTotalCounter'](this.chatId);
+			},
+			counterText() {
+				return im_v2_lib_counter.CounterManager.formatCounter(this.counter);
+			},
+			// The badge shows a capped number, the name of the row spells out the real one
+			unreadText() {
+				return this.locPlural('IM_SIDEBAR_THREAD_UNREAD_COUNT', this.counter);
+			},
+			// The row is a button, so it carries a name of its own instead of leaving it to be assembled
+			// from the nodes inside: the title, and the real count of the new replies when there are any.
+			buttonLabel() {
+				const title = this.loc('IM_SIDEBAR_THREAD_LIST_TITLE');
+				return this.counter > 0 ? `${title}, ${this.unreadText}` : title;
+			}
+		},
+		methods: {
+			onClick() {
+				im_v2_lib_analytics.Analytics.getInstance().thread.onOpenThreadList(this.dialogId);
+				this.getEmitter().emit(im_v2_const.EventType.sidebar.open, {
+					panel: im_v2_const.SidebarDetailBlock.thread,
+					dialogId: this.dialogId
+				});
+			},
+			getEmitter() {
+				return this.$Bitrix.eventEmitter;
+			},
+			loc(phraseCode) {
+				return this.$Bitrix.Loc.getMessage(phraseCode);
+			},
+			// the plural forms have no counterpart on $Bitrix.Loc
+			locPlural(phraseCode, count) {
+				return main_core.Loc.getMessagePlural(phraseCode, count, {
+					'#COUNT#': String(count)
+				}) ?? '';
+			}
+		},
+		// The last row of the info block, built like the rows above it. It stays a button where its
+		// neighbours are plain divs: the row opens the thread list of the chat and takes its name from
+		// what it shows - the title plus the spelled-out unread count.
+		// The right slot has two mutually exclusive states: the counter of the new replies, or, when
+		// everything is read, the chevron.
+		template: `
+		<button
+			type="button"
+			class="bx-im-sidebar-thread-list-preview__container"
+			:aria-label="buttonLabel"
+			data-testid="im-sidebar-thread-list-preview"
+			@click="onClick"
+		>
+			<span class="bx-im-sidebar-thread-list-preview__title-container">
+				<BIcon
+					class="bx-im-sidebar-thread-list-preview__icon"
+					:name="Outline.THREADS"
+					:size="ICON_SIZE"
+				/>
+				<span class="bx-im-sidebar-thread-list-preview__title-text">
+					{{ loc('IM_SIDEBAR_THREAD_LIST_TITLE') }}
+				</span>
+			</span>
+			<span class="bx-im-sidebar-thread-list-preview__counter-container">
+				<span
+					v-if="counter > 0"
+					class="bx-im-sidebar-thread-list-preview__counter"
+					aria-hidden="true"
+					data-testid="im-sidebar-thread-list-preview-counter"
+				>{{ counterText }}</span>
+				<BIcon
+					v-else
+					class="bx-im-sidebar-thread-list-preview__chevron"
+					:name="Outline.CHEVRON_RIGHT_L"
+					:size="ICON_SIZE"
+				/>
+			</span>
+		</button>
+	`
+	};
+
+	// @vue/component
 	const InfoPreview = {
 		name: 'InfoPreview',
 		components: {
 			ChatDescription,
 			ChatLinks,
 			ChatFavourites,
-			ChatShared
+			ChatShared,
+			CollabV2Info,
+			ThreadListPreview
 		},
 		props: {
 			dialogId: {
@@ -1772,18 +2167,42 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			isUserOrBot() {
 				return this.isUser && [im_v2_const.UserType.bot, im_v2_const.UserType.user].includes(this.user.type);
 			},
+			showCollabV2Info() {
+				return this.dialog.type === im_v2_const.ChatType.collab && im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isCollabV2Available);
+			},
 			showSharedChats() {
 				const sidebarConfig = im_v2_lib_sidebar.SidebarManager.getInstance().getConfig(this.dialogId);
 				const isSharedChatsEnabled = sidebarConfig.areSharedChatsEnabled();
 				return isSharedChatsEnabled && this.isUserOrBot && !this.isSelfChat;
+			},
+			// The set of chats that carry threads is decided by the server and arrives in canHaveThreads:
+			// the client keeps no type list of its own. Channels are excluded there, so the channel family
+			// keeps its comments and never gets the row.
+			showThreadList() {
+				return im_v2_lib_channel.ThreadManager.areThreadsAvailable(this.dialogId);
 			}
 		},
 		template: `
 		<div class="bx-im-sidebar-info-preview__container">
-			<ChatDescription :dialogId="dialogId" />
+			<CollabV2Info
+				v-if="showCollabV2Info"
+				:key="dialogId"
+				:dialogId="dialogId"
+			/>
+			<ChatDescription
+				v-else
+				:dialogId="dialogId"
+			/>
 			<ChatFavourites :dialogId="dialogId" />
 			<ChatLinks :dialogId="dialogId" />
-			<ChatShared v-if="showSharedChats" :dialogId="dialogId" />
+			<ChatShared
+				v-if="showSharedChats"
+				:dialogId="dialogId"
+			/>
+			<ThreadListPreview
+				v-if="showThreadList"
+				:dialogId="dialogId"
+			/>
 		</div>
 	`
 	};
@@ -1949,6 +2368,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			hasFiles() {
 				return this.files.length > 0;
 			},
+			// The preview of the block leaves some of the files of the chat out - a video note has no
+			// rectangular preview to draw - so an empty preview is not an empty chat, and the panel behind
+			// the block has to stay reachable either way.
+			hasAnyFiles() {
+				return this.$store.getters['sidebar/files/hasAnyFiles'](this.chatId);
+			},
 			isMigrationFinished() {
 				return this.$store.state.sidebar.isFilesMigrated;
 			},
@@ -1961,7 +2386,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		},
 		methods: {
 			onOpenDetail() {
-				if (!this.hasFiles) {
+				if (!this.hasAnyFiles) {
 					return;
 				}
 				const panel = this.isMigrationFinished ? im_v2_const.SidebarDetailBlock.file : im_v2_const.SidebarDetailBlock.fileUnsorted;
@@ -1975,23 +2400,28 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 		},
 		template: `
-		<div class="bx-im-sidebar-file-preview__scope">
+		<div class="bx-im-sidebar-file-preview__scope" data-testid="im-sidebar-file-list">
 			<div class="bx-im-sidebar-file-preview__container">
-				<div 
-					class="bx-im-sidebar-file-preview__header_container" 
-					:class="[hasFiles ? '--active': '']" 
+				<div
+					class="bx-im-sidebar-file-preview__header_container"
+					:class="[hasAnyFiles ? '--active': '']"
+					data-testid="im-sidebar-file-list-header"
 					@click="onOpenDetail"
 				>
 					<span class="bx-im-sidebar-file-preview__title-text">
 						{{ $Bitrix.Loc.getMessage('IM_SIDEBAR_MEDIA_DETAIL_TITLE') }}
 					</span>
-					<div v-if="hasFiles" class="bx-im-sidebar__forward-icon"></div>
+					<div
+						v-if="hasAnyFiles"
+						class="bx-im-sidebar__forward-icon"
+						data-testid="im-sidebar-file-list-forward-icon"
+					></div>
 				</div>
 				<div v-if="hasFiles" class="bx-im-sidebar-file-preview__files-container">
 					<FilePreviewItem v-for="file in files" :fileItem="file" />
 				</div>
 				<DetailEmptyState
-					v-else
+					v-else-if="!hasAnyFiles"
 					:title="$Bitrix.Loc.getMessage('IM_SIDEBAR_MEDIA_AND_FILES_EMPTY')"
 					:iconType="SidebarDetailBlock.media"
 				/>
@@ -2021,6 +2451,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 			return {
 				title: main_core.Loc.getMessage('IM_SIDEBAR_MENU_GO_TO_CONTEXT_MESSAGE'),
+				dataset: {
+					testid: 'im-sidebar-menu-go-to-message'
+				},
 				onClick: () => {
 					this.emitter.emit(im_v2_const.EventType.dialog.goToMessageContext, {
 						messageId: this.context.messageId,
@@ -2214,7 +2647,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return this.$store.getters['sidebar/tasks/get'](this.chatId)[0];
 			},
 			showAddButton() {
-				return im_v2_lib_permission.PermissionManager.getInstance().canPerformActionByRole(im_v2_const.ActionByRole.createTask, this.dialogId);
+				return im_v2_lib_entityCreator.EntityCreator.canCreateTaskForChat(this.dialogId);
 			},
 			dialog() {
 				return this.$store.getters['chats/get'](this.dialogId, true);
@@ -2290,6 +2723,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 							icon="plus"
 							@click="onAddClick"
 							class="bx-im-sidebar-task-list-preview__title-button"
+							data-testid="im-sidebar-task-list-add-button"
 						/>
 					</transition>
 				</div>
@@ -2540,7 +2974,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return this.$store.getters['sidebar/meetings/get'](this.chatId)[0];
 			},
 			showAddButton() {
-				return im_v2_lib_permission.PermissionManager.getInstance().canPerformActionByRole(im_v2_const.ActionByRole.createMeeting, this.dialogId);
+				return im_v2_lib_entityCreator.EntityCreator.canCreateMeetingForChat(this.dialogId);
 			},
 			dialog() {
 				return this.$store.getters['chats/get'](this.dialogId, true);
@@ -2616,6 +3050,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 							icon="plus"
 							@click="onAddClick"
 							class="bx-im-sidebar-meeting-preview__title-button"
+							data-testid="im-sidebar-meeting-list-add-button"
 						/>
 					</transition>
 				</div>
@@ -3378,7 +3813,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					<ChatAvatar :avatarDialogId="postDialog.dialogId" :size="AvatarSize.XXXL" />
 				</div>
 				<div class="bx-im-sidebar-main-preview-post__title">{{ loc('IM_SIDEBAR_COMMENTS_POST_PREVIEW_TITLE') }}</div>
-				<div class="bx-im-sidebar-main-preview-post__subtitle">{{ postDialog.name }}</div>
+				<div class="bx-im-sidebar-main-preview-post__subtitle --ellipsis">{{ postDialog.name }}</div>
 			</div>
 			<div class="bx-im-sidebar-main-preview-post__settings">
 				<!-- TODO: follow toggle -->
@@ -4400,6 +4835,121 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	`
 	};
 
+	const OPEN_CABINET_FUNCTION = 'openVibecodeCabinet';
+	const ILLUSTRATION_SIZE$2 = 118;
+
+	// @vue/component
+	const VibecodeAppBannerPreview = {
+		name: 'VibecodeAppBannerPreview',
+		components: {
+			HeadlineSm: ui_system_typography_vue.HeadlineSm,
+			TextSm: ui_system_typography_vue.TextSm,
+			UiIllustration: ui_system_illustration_vue.Illustration
+		},
+		props: {
+			dialogId: {
+				type: String,
+				required: true
+			}
+		},
+		data() {
+			const idPrefix = `bx-im-sidebar-vibecode-app-banner-${main_core.Text.getRandom()}`;
+			return {
+				isShown: false,
+				titleId: `${idPrefix}-title`,
+				descriptionId: `${idPrefix}-description`
+			};
+		},
+		computed: {
+			Outline: () => ui_iconSet_api_core.Outline,
+			IllustrationName: () => ui_system_illustration_vue.IllustrationName,
+			ILLUSTRATION_SIZE: () => ILLUSTRATION_SIZE$2
+		},
+		created() {
+			this.openCabinetFunction = null;
+			this.isUnmounted = false;
+			if (!im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isVibecodeAppChatBannerAvailable)) {
+				return;
+			}
+			void this.resolveCabinetEntry();
+		},
+		beforeUnmount() {
+			this.isUnmounted = true;
+		},
+		methods: {
+			async resolveCabinetEntry() {
+				const result = await im_v2_lib_vibecodeCatalog.loadAppCreationFunctions([OPEN_CABINET_FUNCTION]);
+				if (this.isUnmounted || !result.isAvailable) {
+					return;
+				}
+				this.openCabinetFunction = result.functions[OPEN_CABINET_FUNCTION];
+				this.isShown = true;
+			},
+			openCabinet() {
+				let isOpened = false;
+				try {
+					isOpened = this.openCabinetFunction();
+				} catch (error) {
+					im_v2_lib_logger.Logger.error('Sidebar: vibecode cabinet opening threw', error);
+					return;
+				}
+				if (isOpened !== true) {
+					im_v2_lib_logger.Logger.error('Sidebar: vibecode cabinet was not opened', isOpened);
+				}
+			},
+			loc(phraseCode) {
+				return this.$Bitrix.Loc.getMessage(phraseCode);
+			}
+		},
+		// The banner must not carry the catalog icon marker: the Vibecode binder would take it for the catalog icon.
+		// The title alone names the button, so a screen reader does not read the description as a part of the name.
+		// A button holds phrasing content only: the arrow is a span with the icon set classes instead of BIcon,
+		// and the illustration stays outside the button.
+		template: `
+		<div
+			v-if="isShown"
+			class="bx-im-sidebar-vibecode-app-banner__container --ui-hoverable"
+			data-testid="im-sidebar-vibecode-app-banner"
+		>
+			<button
+				type="button"
+				tabindex="0"
+				class="bx-im-sidebar-vibecode-app-banner__button"
+				data-testid="im-sidebar-vibecode-app-banner-button"
+				:aria-labelledby="titleId"
+				:aria-describedby="descriptionId"
+				@click="openCabinet"
+			>
+				<HeadlineSm
+					:id="titleId"
+					tag="span"
+					wrap="break-words"
+					className="bx-im-sidebar-vibecode-app-banner__title"
+				>
+					{{ loc('IM_SIDEBAR_VIBECODE_APP_BANNER_TITLE') }}
+				</HeadlineSm>
+				<span
+					class="bx-im-sidebar-vibecode-app-banner__arrow ui-icon-set"
+					:class="'--' + Outline.CHEVRON_RIGHT_M"
+					aria-hidden="true"
+				/>
+				<TextSm
+					:id="descriptionId"
+					wrap="break-words"
+					className="bx-im-sidebar-vibecode-app-banner__description"
+				>
+					{{ loc('IM_SIDEBAR_VIBECODE_APP_BANNER_DESCRIPTION') }}
+				</TextSm>
+			</button>
+			<UiIllustration
+				:name="IllustrationName.MASCOT_SITTING_WAVING"
+				:size="ILLUSTRATION_SIZE"
+				class="bx-im-sidebar-vibecode-app-banner__illustration"
+			/>
+		</div>
+	`
+	};
+
 	const ComponentMap = {
 		[im_v2_const.SidebarMainPanelBlock.chat]: ChatPreview,
 		[im_v2_const.SidebarMainPanelBlock.selfChat]: SelfChatPreview,
@@ -4418,7 +4968,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		[im_v2_const.SidebarMainPanelBlock.copilot]: CopilotPreview,
 		[im_v2_const.SidebarMainPanelBlock.copilotInfo]: CopilotInfoPreview,
 		[im_v2_const.SidebarMainPanelBlock.tariffLimit]: TariffLimitPreview,
-		[im_v2_const.SidebarMainPanelBlock.collabHelpdesk]: CollabHelpdeskPreview
+		[im_v2_const.SidebarMainPanelBlock.collabHelpdesk]: CollabHelpdeskPreview,
+		[im_v2_const.SidebarMainPanelBlock.vibecodeAppBanner]: VibecodeAppBannerPreview
 	};
 
 	// @vue/component
@@ -4603,7 +5154,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	`
 	};
 
-	const ICON_SIZE$1 = 24;
+	const ICON_SIZE$3 = 24;
 
 	// @vue/component
 	const DetailHeader = {
@@ -4660,7 +5211,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			ButtonSize: () => im_v2_component_elements_button.ButtonSize,
 			ButtonColor: () => im_v2_component_elements_button.ButtonColor,
 			Outline: () => ui_iconSet_api_vue.Outline,
-			ICON_SIZE: () => ICON_SIZE$1,
+			ICON_SIZE: () => ICON_SIZE$3,
 			dialog() {
 				return this.$store.getters['chats/get'](this.dialogId, true);
 			},
@@ -4704,6 +5255,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						v-if="withAddButton && !addButtonAsIcon && !isSearchHeaderOpened"
 						class="bx-im-sidebar-detail-header__add-button"
 						ref="add-button"
+						data-testid="im-sidebar-detail-header-add-button"
 					>
 						<ChatButton
 							:text="loc('IM_SIDEBAR_ADD_BUTTON_TEXT')"
@@ -4871,7 +5423,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return this.formattedCollection.length === 0;
 			},
 			showAddButton() {
-				return im_v2_lib_permission.PermissionManager.getInstance().canPerformActionByRole(im_v2_const.ActionByRole.createTask, this.dialogId);
+				return im_v2_lib_entityCreator.EntityCreator.canCreateTaskForChat(this.dialogId);
 			},
 			dialog() {
 				return this.$store.getters['chats/get'](this.dialogId, true);
@@ -5063,6 +5615,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 
 	const ARROW_CONTROL_SIZE = 50;
 
+	// A tab renamed after its title has been translated gets a new version of the phrase, not a new code.
+	const TAB_TITLE_PHRASE_VERSION = Object.freeze({
+		AUDIO: '_MSGVER_1',
+		BRIEF: '_MSGVER_2'
+	});
+
 	// @vue/component
 	const DetailTabs = {
 		name: 'DetailTabs',
@@ -5126,11 +5684,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			},
 			getTabTitle(tab) {
 				const tabNameToUpperCase = tab.toUpperCase();
-				let langPhraseCode = `IM_SIDEBAR_FILES_${tabNameToUpperCase}_TAB`;
-				if (tabNameToUpperCase === 'BRIEF') {
-					langPhraseCode += '_MSGVER_2';
-				}
-				return this.$Bitrix.Loc.getMessage(langPhraseCode);
+				const phraseVersion = TAB_TITLE_PHRASE_VERSION[tabNameToUpperCase] ?? '';
+				return this.$Bitrix.Loc.getMessage(`IM_SIDEBAR_FILES_${tabNameToUpperCase}_TAB${phraseVersion}`);
 			},
 			isSelectedTab(index) {
 				return index === this.currentElementIndex;
@@ -5153,7 +5708,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 		},
 		template: `
-		<div class="bx-im-sidebar-detail-tabs__container bx-im-sidebar-detail-tabs__scope">
+		<div
+			class="bx-im-sidebar-detail-tabs__container bx-im-sidebar-detail-tabs__scope"
+			data-testid="im-sidebar-detail-tabs"
+		>
 			<div v-if="hasLeftControl" @click.stop="onLeftClick" class="bx-im-sidebar-ears__control --left">
 				<div class="bx-im-sidebar__forward-icon"></div>
 			</div>
@@ -5167,6 +5725,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					:key="tab"
 					class="bx-im-sidebar-detail-tabs__item"
 					:class="[isSelectedTab(index) ? '--selected' : '']"
+					:data-testid="'im-sidebar-detail-tab-' + tab"
 					@click="onTabClick({index: index})"
 				>
 					<div class="bx-im-sidebar-detail-tabs__item-title">{{ getTabTitle(tab) }}</div>
@@ -5210,14 +5769,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			} catch (error) {
 				console.error('SidebarSearch: Im.imChatFileGet: page request error', error);
 			}
-			return this.#processSearchResponse(responseData);
+			return this.#processSearchResponse(responseData, group);
 		}
-		#processSearchResponse(response) {
-			return this.updateModels(response).then(() => {
+		#processSearchResponse(response, group) {
+			return this.updateModels(response, group).then(() => {
 				return response.files.map(file => file.id);
 			});
 		}
-		updateModels(resultData) {
+		updateModels(resultData, group) {
 			const {
 				list,
 				users,
@@ -5239,20 +5798,20 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				sortedGroups[file.group].push(file);
 			});
 			const setSidebarFilesPromises = [];
-			Object.keys(sortedGroups).forEach(group => {
-				const listByType = sortedGroups[group];
+			Object.keys(sortedGroups).forEach(groupName => {
+				const listByType = sortedGroups[groupName];
 				setSidebarFilesPromises.push(this.store.dispatch('sidebar/files/setSearch', {
 					chatId: this.chatId,
 					files: listByType,
-					group
+					group: groupName
 				}), this.store.dispatch('sidebar/files/setHasNextPageSearch', {
 					chatId: this.chatId,
-					group,
+					group: groupName,
 					hasNextPage: listByType.length === REQUEST_ITEMS_LIMIT$5
 				}), this.store.dispatch('sidebar/files/setLastIdSearch', {
 					chatId: this.chatId,
-					group,
-					lastId: getLastElementId(listByType)
+					group: groupName,
+					...getPageCursor(listByType, usesDateOrder(group) && groupName === group)
 				}));
 			});
 			return Promise.all([setFilesPromise, addUsersPromise, historyLimitPromise, ...setSidebarFilesPromises]);
@@ -5271,8 +5830,23 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				LIMIT: REQUEST_ITEMS_LIMIT$5
 			};
 			const lastId = this.store.getters['sidebar/files/getSearchResultCollectionLastId'](this.chatId, group);
-			if (lastId > 0) {
+			if (!usesDateOrder(group)) {
+				if (lastId > 0) {
+					queryParams.LAST_ID = lastId;
+				}
+				return queryParams;
+			}
+
+			// the search over the tab goes by the same order and the same cursor, otherwise it shows the
+			// records in an order the tab itself does not have
+			queryParams.ORDER = {
+				...SidebarFileDateOrder
+			};
+			const lastDate = this.store.getters['sidebar/files/getSearchResultCollectionLastDate'](this.chatId, group);
+			// an incomplete pair is a wrong request, so the cursor goes in only once a page has come back
+			if (lastId > 0 && main_core.Type.isStringFilled(lastDate)) {
 				queryParams.LAST_ID = lastId;
+				queryParams.LAST_DATE = lastDate;
 			}
 			return queryParams;
 		}
@@ -5441,6 +6015,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			this.diskService = new im_v2_provider_service_disk.DiskService();
 		}
 		delete(sidebarFile) {
+			im_v2_lib_playback.PlaybackService.getInstanceIfCreated()?.handleFileDeleted(sidebarFile.fileId);
+			im_v2_lib_playback.PlaybackQueue.getInstanceIfCreated()?.handleFileDeleted(sidebarFile.fileId);
 			void this.store.dispatch('sidebar/files/delete', {
 				dialogId: sidebarFile.chatId,
 				id: sidebarFile.id
@@ -5465,27 +6041,40 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			return [this.getOpenContextMessageItem(), this.getDownloadFileItem(), this.getSaveFileOnDiskItem(), this.getDeleteFileItem()];
 		}
 		getDownloadFileItem() {
-			if (!this.context.file.urlDownload) {
+			const {
+				file
+			} = this.context;
+			if (im_v2_lib_feature.VideoNoteDownloadManager.isForbiddenFor(file) || !file.urlDownload) {
 				return null;
 			}
 			return {
 				title: main_core.Loc.getMessage('IM_SIDEBAR_MENU_DOWNLOAD_FILE'),
-				onClick: function () {
-					im_v2_lib_utils.Utils.file.downloadFiles([this.context.file]);
+				dataset: {
+					testid: 'im-sidebar-menu-download-file'
+				},
+				onClick: async function () {
 					this.menuInstance.close();
+					await im_v2_lib_menu.MenuFileActions.download(file);
 				}.bind(this)
 			};
 		}
 		getSaveFileOnDiskItem() {
-			if (!this.context.sidebarFile.fileId) {
+			if (im_v2_lib_feature.VideoNoteDownloadManager.isForbiddenFor(this.context.file) || !this.context.sidebarFile.fileId) {
 				return null;
 			}
 			return {
 				title: main_core.Loc.getMessage('IM_SIDEBAR_MENU_SAVE_FILE_ON_DISK_MSGVER_1'),
+				dataset: {
+					testid: 'im-sidebar-menu-save-on-disk'
+				},
 				onClick: async function () {
 					this.menuInstance.close();
-					await this.mediaManager.saveOnDisk([this.context.sidebarFile.fileId]);
-					im_v2_lib_notifier.Notifier.file.onDiskSaveComplete();
+					try {
+						await this.mediaManager.saveOnDisk([this.context.sidebarFile.fileId]);
+						im_v2_lib_notifier.Notifier.file.onDiskSaveComplete();
+					} catch (error) {
+						im_v2_lib_menu.MenuFileActions.notifyError(error);
+					}
 				}.bind(this)
 			};
 		}
@@ -5495,6 +6084,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 			return {
 				title: main_core.Loc.getMessage('IM_SIDEBAR_MENU_DELETE_FILE'),
+				dataset: {
+					testid: 'im-sidebar-menu-delete-file'
+				},
 				onClick: function () {
 					this.mediaManager.delete(this.context.sidebarFile);
 					this.menuInstance.close();
@@ -5696,17 +6288,319 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 		},
 		template: `
-		<div class="bx-im-sidebar-file-audio-detail-item__container bx-im-sidebar-file-audio-detail-item__scope">
+		<div
+			class="bx-im-sidebar-file-audio-detail-item__container bx-im-sidebar-file-audio-detail-item__scope"
+			data-testid="im-sidebar-audio-item"
+		>
 			<AudioPlayer
 				:src="audioUrl"
 				:file="file"
 				:messageId="sidebarFileItem.messageId"
 				:authorId="sidebarFileItem.authorId"
-				:withPlaybackRateControl="true"
 				:withTranscription="false"
 				:playlistScope="PlaylistScope.sidebar"
 				@contextMenuClick="onContextMenuClick"
 			/>
+		</div>
+	`
+	};
+
+	// The activatable element of the row, the one the roving set of the tab is built from. Exported so
+	// that the filter of the focus zone names the same element the template does.
+	const VIDEO_NOTE_ROW_CLASS = 'bx-im-sidebar-file-video-note-detail-item__row';
+	const TYPE_ICON_SIZE = 22;
+	const PROCESSING_INDICATOR_SIZE = 'S';
+
+	// The transient statuses of an upload, listed one by one. `error` is not one of them: the record
+	// will not be processed any more, and the indicator of the design system spins without an end.
+	// A finished upload without an extracted frame is a missing preview, not processing either.
+	const PROCESSING_STATUSES = [im_v2_const.FileStatus.upload, im_v2_const.FileStatus.wait, im_v2_const.FileStatus.progress, im_v2_const.FileStatus.preparing];
+
+	/**
+	 * Row of a video note in the "Audio" tab. The tab offers no playback for it: the record has no
+	 * message model to feed a round player with, so a click goes to the message in the chat instead.
+	 * Having no player also keeps the row out of the tab playlist: the chain of voice records passes by.
+	 *
+	 * To the eye the row is the voice row of the same tab, and the block model below repeats the one of
+	 * `AudioPlayer` (`im.v2.component.elements.player`) element by element for that reason: the two are
+	 * meant to differ by the picture in the circle, by what a press does and by the items of the menu -
+	 * not by their metrics.
+	 */
+	// @vue/component
+	const VideoNoteDetailItem = {
+		name: 'VideoNoteDetailItem',
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon,
+			MessageAvatar: im_v2_component_elements_avatar.MessageAvatar,
+			ProgressBar: im_v2_component_elements_progressbar.ProgressBar,
+			Timeline: im_v2_component_elements_player.Timeline
+		},
+		directives: {
+			lazyload: ui_vue3_directives_lazyload.lazyload
+		},
+		props: {
+			fileItem: {
+				type: Object,
+				required: true
+			},
+			dialogId: {
+				type: String,
+				required: true
+			},
+			// the row carries no date of its own: it lives in the title of the date group above the row
+			dateText: {
+				type: String,
+				required: true
+			},
+			isTabActive: {
+				type: Boolean,
+				default: true
+			}
+		},
+		emits: ['contextMenuClick'],
+		data() {
+			return {
+				videoDuration: 0,
+				isRowSeen: false
+			};
+		},
+		computed: {
+			AvatarSize: () => im_v2_component_elements_avatar.AvatarSize,
+			Outline: () => ui_iconSet_api_vue.Outline,
+			rowClass: () => VIDEO_NOTE_ROW_CLASS,
+			TYPE_ICON_SIZE: () => TYPE_ICON_SIZE,
+			PROCESSING_INDICATOR_SIZE: () => PROCESSING_INDICATOR_SIZE,
+			sidebarFileItem() {
+				return this.fileItem;
+			},
+			file() {
+				return this.$store.getters['files/get'](this.sidebarFileItem.fileId, true);
+			},
+			isProcessing() {
+				return PROCESSING_STATUSES.includes(this.file.status);
+			},
+			hasPreview() {
+				return main_core.Type.isStringFilled(this.file.urlPreview);
+			},
+			// The length of a note is not what the download policy takes away, and a restricted one comes
+			// without urlDownload, so the metadata is read from the address to show the file.
+			durationSourceUrl() {
+				return this.file.urlShow || this.file.urlDownload;
+			},
+			// The metadata request is the whole cost of the duration, and the list of the tab is not
+			// virtualised: a source handed to the browser right away is a request for every row of the page.
+			// So it waits for the row to be seen and leaves once the value is in — the source has nothing
+			// more to give.
+			hasDurationSource() {
+				return this.isRowSeen && this.videoDuration === 0 && !this.isProcessing && main_core.Type.isStringFilled(this.durationSourceUrl);
+			},
+			fileSize() {
+				return im_v2_lib_utils.Utils.file.formatFileSize(this.file.size);
+			},
+			durationText() {
+				return this.videoDuration > 0 ? im_v2_lib_utils.Utils.date.formatMediaDurationTime(this.videoDuration) : '--:--';
+			},
+			metaInfo() {
+				return `${this.fileSize}, ${this.durationText}`;
+			},
+			captionText() {
+				return this.isProcessing ? this.file.authorName : this.metaInfo;
+			},
+			processingStatusMap() {
+				// the row has no cancel action, so the ring shows the record type instead of a cross
+				return {
+					[this.file.status]: {
+						iconClass: ui_iconSet_api_vue.Outline.VIDEO_RECORD
+					}
+				};
+			},
+			// the type of the record, the round shape of the preview and the ring of the indicator are all
+			// visual: the name of the row is the only channel that carries them to a screen reader
+			accessibleName() {
+				const phraseCode = this.isProcessing ? 'IM_SIDEBAR_VIDEO_NOTE_ITEM_PROCESSING_ARIA_LABEL' : 'IM_SIDEBAR_VIDEO_NOTE_ITEM_ARIA_LABEL';
+				return this.loc(phraseCode, {
+					'#AUTHOR_NAME#': this.file.authorName,
+					'#DATE#': this.dateText
+				});
+			}
+		},
+		watch: {
+			// the record finishes processing on its own, with the focus never leaving where it is, so the
+			// change has nothing to carry it but an announcement. The tab left for another one keeps its
+			// rows mounted under KeepAlive, and what happens there is not on the screen to be announced.
+			isProcessing(isProcessing) {
+				if (isProcessing || !this.isTabActive) {
+					return;
+				}
+				ui_a11y.LiveAnnouncer.announce(this.accessibleName);
+			}
+		},
+		mounted() {
+			this.watchRowVisibility();
+		},
+		beforeUnmount() {
+			this.stopWatchingRowVisibility();
+		},
+		methods: {
+			watchRowVisibility() {
+				// without the observer the row behaves as it did before: the source is mounted right away
+				if (typeof IntersectionObserver === 'undefined') {
+					this.isRowSeen = true;
+					return;
+				}
+				this.rowObserver = new IntersectionObserver(entries => {
+					if (!entries.some(entry => entry.isIntersecting)) {
+						return;
+					}
+
+					// the row is seen once and for good: the duration is read a single time
+					this.isRowSeen = true;
+					this.stopWatchingRowVisibility();
+				});
+				this.rowObserver.observe(this.$refs.row);
+			},
+			stopWatchingRowVisibility() {
+				this.rowObserver?.disconnect();
+				this.rowObserver = null;
+			},
+			getProcessingStatuses() {
+				return PROCESSING_STATUSES;
+			},
+			onItemClick() {
+				this.getEmitter().emit(im_v2_const.EventType.dialog.goToMessageContext, {
+					messageId: this.sidebarFileItem.messageId,
+					dialogId: this.dialogId
+				});
+			},
+			onVideoMetadata() {
+				const duration = this.$refs.durationSource?.duration;
+				if (!Number.isFinite(duration) || duration <= 0) {
+					return;
+				}
+				this.videoDuration = duration;
+			},
+			onRowKeydown(event) {
+				// a div with `role="button"` gets no native activation by Enter and Space
+				if (event.key !== 'Enter' && event.key !== ' ') {
+					return;
+				}
+
+				// Space would otherwise scroll the tab, Enter would otherwise leak into the chat input
+				event.preventDefault();
+				this.onItemClick();
+			},
+			onContextMenuClick(event) {
+				this.$emit('contextMenuClick', {
+					sidebarFile: this.sidebarFileItem,
+					file: this.file,
+					messageId: this.sidebarFileItem.messageId
+				}, event.currentTarget);
+			},
+			getEmitter() {
+				return this.$Bitrix.eventEmitter;
+			},
+			loc(phraseCode, replacements = {}) {
+				return this.$Bitrix.Loc.getMessage(phraseCode, replacements);
+			}
+		},
+		template: `
+		<div
+			class="bx-im-sidebar-file-video-note-detail-item__container bx-im-sidebar-file-video-note-detail-item__scope"
+			data-testid="im-sidebar-video-note-item-row"
+		>
+			<!-- The menu button is a sibling of the activatable element, not its child: a focusable
+					 descendant of role="button" is presentational by ARIA (axe nested-interactive). -->
+			<div
+				ref="row"
+				:class="rowClass"
+				class="--focus-visible"
+				data-testid="im-sidebar-video-note-item"
+				role="button"
+				tabindex="-1"
+				:aria-label="accessibleName"
+				@click.stop="onItemClick"
+				@keydown="onRowKeydown"
+			>
+				<div class="bx-im-sidebar-file-video-note-detail-item__preview-wrap">
+					<div class="bx-im-sidebar-file-video-note-detail-item__preview">
+						<img
+							v-if="hasPreview"
+							v-lazyload
+							data-lazyload-dont-hide
+							:data-lazyload-src="file.urlPreview"
+							class="bx-im-sidebar-file-video-note-detail-item__frame"
+							data-testid="im-sidebar-video-note-item-preview"
+							alt=""
+						/>
+						<div
+							v-else
+							class="bx-im-sidebar-file-video-note-detail-item__type-icon"
+							data-testid="im-sidebar-video-note-item-type-icon"
+						>
+							<BIcon :name="Outline.VIDEO_RECORD" :size="TYPE_ICON_SIZE" />
+						</div>
+					</div>
+					<!-- The ring of the indicator is wider than the circle it surrounds, so it lies beside
+							 the clipped preview instead of inside it - the way the round message of the chat
+							 layers the same indicator over its player. -->
+					<div
+						v-if="isProcessing"
+						class="bx-im-sidebar-file-video-note-detail-item__processing"
+						data-testid="im-sidebar-video-note-item-processing"
+					>
+						<ProgressBar
+							:item="file"
+							:size="PROCESSING_INDICATOR_SIZE"
+							:handleStatus="getProcessingStatuses()"
+							:statusMap="processingStatusMap"
+						/>
+					</div>
+					<div class="bx-im-sidebar-file-video-note-detail-item__author-avatar">
+						<MessageAvatar
+							:messageId="sidebarFileItem.messageId"
+							:authorId="sidebarFileItem.authorId"
+							:size="AvatarSize.XS"
+							aria-hidden="true"
+						/>
+					</div>
+				</div>
+				<video
+					v-if="hasDurationSource"
+					ref="durationSource"
+					:src="durationSourceUrl"
+					class="bx-im-sidebar-file-video-note-detail-item__duration-source"
+					preload="metadata"
+					@durationchange="onVideoMetadata"
+					@loadeddata="onVideoMetadata"
+					@loadedmetadata="onVideoMetadata"
+				></video>
+				<div class="bx-im-sidebar-file-video-note-detail-item__content">
+					<div class="bx-im-sidebar-file-video-note-detail-item__timeline">
+						<!-- The waveform is a sprite of five drawings, not the spectrum of this record: the
+								 row reads no samples and plays nothing. Being a picture, it stays away from a
+								 screen reader, and the processing of the record is drawn on the preview alone,
+								 so the shape of the row does not change under it. -->
+						<div
+							class="bx-im-sidebar-file-video-note-detail-item__waveform"
+							data-testid="im-sidebar-video-note-item-waveform"
+							aria-hidden="true"
+						>
+							<Timeline :timeCurrent="0" :timeTotal="0" :withSeeking="false" />
+						</div>
+						<div
+							class="bx-im-sidebar-file-video-note-detail-item__caption-text --ellipsis"
+							data-testid="im-sidebar-video-note-item-caption"
+						>{{ captionText }}</div>
+					</div>
+				</div>
+			</div>
+			<button
+				type="button"
+				class="bx-im-messenger__context-menu-icon bx-im-sidebar-file-video-note-detail-item__context-menu"
+				data-testid="im-sidebar-video-note-item-context-menu"
+				:aria-label="loc('IM_SIDEBAR_VIDEO_NOTE_ITEM_MENU_ARIA_LABEL')"
+				@click.stop="onContextMenuClick"
+			></button>
 		</div>
 	`
 	};
@@ -5719,6 +6613,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		components: {
 			DetailEmptyState,
 			AudioDetailItem,
+			VideoNoteDetailItem,
 			DateGroup,
 			StartState: DetailEmptyState,
 			DetailEmptySearchState,
@@ -5749,17 +6644,25 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		},
 		data() {
 			return {
-				isLoading: false,
-				minTokenSize: DEFAULT_MIN_TOKEN_SIZE$6
+				isLoadingFirstPage: false,
+				isLoadingNextPage: false,
+				minTokenSize: DEFAULT_MIN_TOKEN_SIZE$6,
+				isActive: true
 			};
 		},
 		computed: {
 			SidebarDetailBlock: () => im_v2_const.SidebarDetailBlock,
 			files() {
-				if (this.isSearch) {
-					return this.$store.getters['sidebar/files/getSearchResultCollection'](this.chatId, im_v2_const.SidebarFileGroups.audio);
-				}
-				return this.$store.getters['sidebar/files/get'](this.chatId, im_v2_const.SidebarFileGroups.audio);
+				const nameGetter = this.isSearch ? 'sidebar/files/getSearchResultCollection' : 'sidebar/files/get';
+				const collection = this.$store.getters[nameGetter](this.chatId, im_v2_const.SidebarFileGroups.audio);
+
+				// the record of the panel outlives the Disk object it points at, and both kinds of row read
+				// the file itself: the shape of the row comes from there, and so does the url it plays
+				return collection.filter(fileItem => {
+					return this.$store.getters['files/isInCollection']({
+						fileId: fileItem.fileId
+					});
+				});
 			},
 			formattedCollection() {
 				return this.collectionFormatter.format(this.files);
@@ -5775,6 +6678,21 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			},
 			isSearchQueryMinimumSize() {
 				return this.searchQuery.length < this.minTokenSize;
+			},
+			// the first page and the next one are asked for by different entry points and can be in flight
+			// together: on a single flag the one finishing first takes the indicator away from the other
+			isLoading() {
+				return this.isLoadingFirstPage || this.isLoadingNextPage;
+			}
+		},
+		watch: {
+			// the tab lives under KeepAlive and is mounted once, so the first page skipped with the search
+			// open has nothing else left to ask for it
+			isSearch(isSearch) {
+				if (isSearch) {
+					return;
+				}
+				void this.loadFirstPage();
 			}
 		},
 		created() {
@@ -5789,8 +6707,30 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			this.contextMenu = new FileMenu({
 				emitter: this.getEmitter()
 			});
+			this.focusZone = null;
+		},
+		mounted() {
+			this.enableFocusZone();
+
+			// with the search open the list comes from the results of the search, so the main collection
+			// the first page would land in is not on the screen
+			if (this.isSearch) {
+				return;
+			}
+			void this.loadFirstPage();
+		},
+		// the panel keeps its tabs alive: a tab left for another one is not unmounted, so it has to give
+		// up its tab stop and take it back itself
+		activated() {
+			this.isActive = true;
+			this.enableFocusZone();
+		},
+		deactivated() {
+			this.isActive = false;
+			this.disableFocusZone();
 		},
 		beforeUnmount() {
+			this.destroyFocusZone();
 			this.collectionFormatter.destroy();
 			this.contextMenu.destroy();
 		},
@@ -5813,18 +6753,65 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				const hasNextPage = this.$store.getters[nameGetter](this.chatId, im_v2_const.SidebarFileGroups.audio);
 				return isAtThreshold && hasNextPage;
 			},
+			// A list of video note rows holds nothing focusable, which leaves the scrolling container, and
+			// the loading of the next page with it, unreachable by keyboard (axe: scrollable-region-focusable).
+			// The filter leaves the play button of a voice row and the menu button of a row out of the
+			// roving set: both are tab stops of their own.
+			enableFocusZone() {
+				const container = this.$refs.scrollContainer;
+				if (!container) {
+					return;
+				}
+				if (!this.focusZone) {
+					this.focusZone = im_v2_lib_a11y.createListFocusZone(container, {
+						focusableElementFilter: element => {
+							return element.classList.contains(VIDEO_NOTE_ROW_CLASS);
+						}
+					});
+				}
+				this.focusZone.activate();
+			},
+			disableFocusZone() {
+				this.focusZone?.deactivate();
+			},
+			destroyFocusZone() {
+				this.disableFocusZone();
+				this.focusZone = null;
+			},
+			// the tab asks the service for its own page: the boundary written by the initial load of the
+			// sidebar was counted in another order
+			async loadFirstPage() {
+				// mounting and the closing of the search both ask for the first page: a second request would
+				// go with the cursor of the one still in flight and replace the list twice
+				if (this.isLoadingFirstPage) {
+					return;
+				}
+				this.isLoadingFirstPage = true;
+				await this.service.loadFirstPage(im_v2_const.SidebarFileGroups.audio);
+				this.isLoadingFirstPage = false;
+
+				// the tab is opened by a click and loads its first page right away, so the answer arrives
+				// while the user is waiting for it: an empty tab has to say so, not just draw itself
+				if (this.isEmptyState) {
+					ui_a11y.LiveAnnouncer.announce(this.loc('IM_SIDEBAR_AUDIO_EMPTY_MSGVER_1'));
+				}
+			},
 			async onScroll(event) {
 				this.contextMenu.destroy();
 				if (this.isLoading || !this.needToLoadNextPage(event)) {
 					return;
 				}
-				this.isLoading = true;
+				this.isLoadingNextPage = true;
 				if (this.isSearchQueryMinimumSize) {
 					await this.service.loadNextPage(im_v2_const.SidebarFileGroups.audio);
 				} else {
 					await this.serviceSearch.loadNextPage(im_v2_const.SidebarFileGroups.audio, this.searchQuery);
 				}
-				this.isLoading = false;
+				this.isLoadingNextPage = false;
+			},
+			isVideoNote(fileItem) {
+				// the shape of the preview follows the file, not the server-side subtype of the record
+				return this.$store.getters['files/get'](fileItem.fileId, true).isVideoNote;
 			},
 			getEmitter() {
 				return this.$Bitrix.eventEmitter;
@@ -5834,19 +6821,34 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 		},
 		template: `
-		<div class="bx-im-sidebar-file-audio-detail__scope bx-im-sidebar-detail__container" @scroll="onScroll">
+		<div
+			ref="scrollContainer"
+			class="bx-im-sidebar-file-audio-detail__scope bx-im-sidebar-detail__container"
+			data-testid="im-sidebar-audio-tab"
+			@scroll="onScroll"
+		>
 			<div
 				v-for="dateGroup in formattedCollection"
 				:key="dateGroup.dateGroupTitle"
 				class="bx-im-sidebar-file-audio-detail__date-group_container"
+				data-testid="im-sidebar-audio-tab-date-group"
 			>
 				<DateGroup :dateText="dateGroup.dateGroupTitle" />
-				<AudioDetailItem
-					v-for="file in dateGroup.items"
-					:key="file.id"
-					:fileItem="file"
-					@contextMenuClick="onContextMenuClick"
-				/>
+				<template v-for="file in dateGroup.items" :key="file.id">
+					<VideoNoteDetailItem
+						v-if="isVideoNote(file)"
+						:fileItem="file"
+						:dialogId="dialogId"
+						:dateText="dateGroup.dateGroupTitle"
+						:isTabActive="isActive"
+						@contextMenuClick="onContextMenuClick"
+					/>
+					<AudioDetailItem
+						v-else
+						:fileItem="file"
+						@contextMenuClick="onContextMenuClick"
+					/>
+				</template>
 			</div>
 			<template v-if="!isLoading && !isLoadingSearch">
 				<template v-if="isSearch">
@@ -5854,20 +6856,27 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 						v-if="searchQuery.length === 0"
 						:title="loc('IM_SIDEBAR_SEARCH_RESULT_START_TITLE')"
 						:iconType="SidebarDetailBlock.messageSearch"
+						data-testid="im-sidebar-audio-tab-search-start"
 					/>
 					<DetailEmptySearchState
 						v-else-if="isEmptyState"
 						:title="loc('IM_SIDEBAR_MESSAGE_SEARCH_NOT_FOUND_EXTENDED')"
 						:subTitle="loc('IM_SIDEBAR_MESSAGE_SEARCH_NOT_FOUND_DESCRIPTION_EXTENDED')"
+						data-testid="im-sidebar-audio-tab-search-empty"
 					/>
 				</template>
 				<DetailEmptyState
 					v-else-if="isEmptyState"
-					:title="loc('IM_SIDEBAR_AUDIO_EMPTY')"
+					:title="loc('IM_SIDEBAR_AUDIO_EMPTY_MSGVER_1')"
 					:iconType="SidebarDetailBlock.audio"
+					data-testid="im-sidebar-audio-tab-empty"
 				/>
 			</template>
-			<Loader v-if="isLoading || isLoadingSearch" class="bx-im-sidebar-detail__loader-container" />
+			<Loader
+				v-if="isLoading || isLoadingSearch"
+				class="bx-im-sidebar-detail__loader-container"
+				data-testid="im-sidebar-audio-tab-loader"
+			/>
 		</div>
 	`
 	};
@@ -6213,6 +7222,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		template: `
 		<div 
 			class="bx-im-sidebar-file-detail-item__container bx-im-sidebar-file-detail-item__scope"
+			data-testid="im-sidebar-file-detail-item"
 			@mouseover="showContextButton = true"
 			@mouseleave="showContextButton = false"
 		>
@@ -6244,6 +7254,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			<button
 				v-if="showContextButton"
 				class="bx-im-messenger__context-menu-icon" 
+				data-testid="im-sidebar-file-detail-item-context-menu"
 				@click="onContextMenuClick"
 			></button>
 		</div>
@@ -7224,7 +8235,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		},
 		data() {
 			return {
-				isLoading: true
+				isLoading: true,
+				handleResult: true
 			};
 		},
 		computed: {
@@ -7241,18 +8253,56 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return this.$Bitrix.Loc.getMessage('IM_SIDEBAR_MARKET_DETAIL_TITLE');
 			}
 		},
+		watch: {
+			// The panel is kept alive and one instance of it serves every application of the sidebar, so a
+			// request for another one changes the entity alone and mounted() does not run again. The title
+			// follows the entity by itself - the placement has to be loaded again from here to match it.
+			entityId(newValue, oldValue) {
+				this.unload(oldValue);
+				this.isLoading = true;
+				this.load(newValue);
+			}
+		},
 		created() {
 			this.marketManager = im_v2_lib_market.MarketManager.getInstance();
 		},
-		async mounted() {
-			const context = {
-				dialogId: this.dialogId
-			};
-			const response = await this.marketManager.loadPlacement(this.entityId, context);
-			this.isLoading = false;
-			main_core.Runtime.html(this.$refs['im-messenger-sidebar-placement'], response);
+		mounted() {
+			this.load(this.entityId);
+		},
+		beforeUnmount() {
+			this.handleResult = false;
+			this.unload(this.entityId);
 		},
 		methods: {
+			load(placementId) {
+				// the application left behind goes away with the request, so a load that fails leaves the
+				// panel empty instead of leaving it with a body of its own under the title of another one
+				main_core.Runtime.html(this.$refs['im-messenger-sidebar-placement'], '');
+				const context = {
+					dialogId: this.dialogId
+				};
+				return this.marketManager.loadPlacement(placementId, context).then(response => {
+					// the answer of an application left behind must not land in the panel of another one
+					if (!this.handleResult || this.entityId !== placementId) {
+						return;
+					}
+					main_core.Runtime.html(this.$refs['im-messenger-sidebar-placement'], response);
+				}).catch(error => {
+					// a load that fails has nothing to draw, and without this the rejection of the
+					// request would leave the panel through an unhandled one
+					im_v2_lib_logger.Logger.error('MarketPanel: placement load failed', placementId, error);
+				}).finally(() => {
+					if (this.entityId === placementId) {
+						this.isLoading = false;
+					}
+				});
+			},
+			// the layout of an application stays registered in BX.rest with its message handlers until it is
+			// destroyed, and one kept-alive panel serves every application of the sidebar - so the one left
+			// behind is unloaded here instead of dying with the panel, as it did before
+			unload(placementId) {
+				this.marketManager.unloadPlacement(placementId, this.dialogId);
+			},
 			onBackClick() {
 				this.getEmitter().emit(im_v2_const.EventType.sidebar.close, {
 					panel: im_v2_const.SidebarDetailBlock.market
@@ -7407,7 +8457,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return this.formattedCollection.length === 0;
 			},
 			showAddButton() {
-				return im_v2_lib_permission.PermissionManager.getInstance().canPerformActionByRole(im_v2_const.ActionByRole.createMeeting, this.dialogId);
+				return im_v2_lib_entityCreator.EntityCreator.canCreateMeetingForChat(this.dialogId);
 			},
 			dialog() {
 				return this.$store.getters['chats/get'](this.dialogId, true);
@@ -7637,6 +8687,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			const chatCanBeCalled = this.callManager.chatCanBeCalled(userDialogId);
 			const chatIsAllowedToCall = this.permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.call, userDialogId);
 			if (!chatCanBeCalled || !chatIsAllowedToCall) {
+				return null;
+			}
+
+			// The target here is always an interlocutor, which only the JWT scheme serves for a guest
+			if (this.isCurrentUserGuest() && !im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isGuestOutgoingPrivateCallAvailable)) {
 				return null;
 			}
 			return {
@@ -7980,7 +9035,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			},
 			addPopupConfig() {
 				// The add-members icon sits at the right edge of the sidebar; AddToChat/AddToCollab
-				// content is ~400px, wider than the 320px sidebar. With offsetLeft 0 the popup would
+				// content is ~400px, wider than the 328px sidebar. With offsetLeft 0 the popup would
 				// open rightward past the viewport edge and widen the page. Shift it left by ~its width
 				// (minus the 22px icon) so its right edge aligns to the icon and it stays inside the
 				// viewport, opening into the chat area on the left.
@@ -8008,7 +9063,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				// members so the grouped first page is re-requested). Reset drops `inited`, so while
 				// the panel stays open we re-load the first page to reflect the new order.
 				// `isReloading` skips the inited transitions our own reset-recovery causes (no loop).
-				if (inited || this.isReloading) {
+				if (inited || this.isReloading || this.service.chatId !== this.chatId) {
 					return;
 				}
 
@@ -8060,8 +9115,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			async reloadAfterReset(needsReset) {
 				this.isReloading = true;
 				try {
-					// A deferred recovery runs after an in-flight page settled: the model then holds a
-					// stale partial page (and a mid-list cursor), so drop it before re-requesting page one.
 					if (needsReset) {
 						this.$store.dispatch('sidebar/members/reset', {
 							chatId: this.chatId
@@ -8079,8 +9132,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				}
 			},
 			runPendingReload() {
-				// A reset arrived while a load was in flight (see the panelInited watcher). Now that the
-				// load settled, recover to a clean first page, dropping the stale in-flight page.
 				if (this.reloadPending) {
 					this.reloadPending = false;
 					void this.reloadAfterReset(true);
@@ -8732,6 +9783,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		hasMoreItemsToLoad = true;
 		#lastMessageId = 0;
 		#query = '';
+		// A response belongs to the search it was asked for. A cleanup or a new query resets the search
+		// while a request is on its way, and its response would still move the cursor and write the
+		// messages it found - the cleared ones included - into the models, so it is told apart on arrival.
+		#generation = 0;
 		constructor({
 			dialogId
 		}) {
@@ -8746,6 +9801,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				this.#query = query;
 				this.hasMoreItemsToLoad = true;
 				this.#lastMessageId = 0;
+				this.#generation++;
 			}
 			return this.#request();
 		}
@@ -8760,8 +9816,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			if (this.#lastMessageId > 0) {
 				config.LAST_ID = this.#lastMessageId;
 			}
+			const generation = this.#generation;
 			return new Promise((resolve, reject) => {
 				this.restClient.callMethod(im_v2_const.RestMethod.imDialogMessagesSearch, config).then(response => {
+					// the search this request was made for is gone: nothing of the answer is kept
+					if (generation !== this.#generation) {
+						resolve([]);
+						return;
+					}
 					const responseData = response.data();
 					resolve(this.#processSearchResponse(responseData));
 				}).catch(error => reject(error));
@@ -8774,6 +9836,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			this.#lastMessageId = 0;
 			this.#query = '';
 			this.hasMoreItemsToLoad = true;
+			this.#generation++;
 		}
 		#processSearchResponse(response) {
 			this.#lastMessageId = getLastElementId(response.messages);
@@ -8851,7 +9914,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					messageId: this.messageId,
 					dialogId: this.dialogId
 				});
-				im_v2_lib_analytics.Analytics.getInstance().messageSearch.onSearchResultClick(this.dialogId);
+				im_v2_lib_analytics.Analytics.getInstance().messageSearch.onSearchResultClick(this.dialogId, this.message.date);
 			},
 			onMessageBodyClick(event) {
 				if (event.target.tagName === 'A') {
@@ -8893,16 +9956,189 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	`
 	};
 
-	const ICON_SIZE = 24;
+	const ICON_SIZE$2 = 24;
+
+	// One opening: the handler of a picked day is also what names the entry to the analytics.
+
+	// @vue/component
+	const DateNavigationButton = {
+		name: 'DateNavigationButton',
+		directives: {
+			hint: ui_vue3_directives_hint.hint
+		},
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon
+		},
+		props: {
+			dialogId: {
+				type: String,
+				required: true
+			}
+		},
+		emits: ['open'],
+		data() {
+			return {
+				isCalendarOpened: false
+			};
+		},
+		computed: {
+			Outline: () => ui_iconSet_api_vue.Outline,
+			ICON_SIZE: () => ICON_SIZE$2,
+			isDateNavigationAvailable() {
+				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isMessageDateNavigationAvailable);
+			},
+			dateNavigationTitle() {
+				return this.$Bitrix.Loc.getMessage('IM_SIDEBAR_SEARCH_MESSAGE_DATE_NAVIGATION_TITLE');
+			},
+			dialog() {
+				return this.$store.getters['chats/get'](this.dialogId, true);
+			}
+		},
+		created() {
+			// not in data(): a reactive proxy breaks the private fields the calendar reads in destroy()
+			this.calendar = null;
+		},
+		// The panel is kept alive between showings (KeepAlive in sidebar-panel.js), so these hooks run on
+		// the first showing too: subscribing in mounted as well would register the handler twice.
+		activated() {
+			if (!this.isDateNavigationAvailable) {
+				return;
+			}
+			this.getEmitter().subscribe(im_v2_const.EventType.sidebar.openDateNavigationCalendar, this.onOpenCalendarRequest);
+		},
+		deactivated() {
+			// unconditionally, unlike the subscription: the feature may have been switched off meanwhile
+			this.getEmitter().unsubscribe(im_v2_const.EventType.sidebar.openDateNavigationCalendar, this.onOpenCalendarRequest);
+			this.destroyCalendar();
+		},
+		beforeUnmount() {
+			this.destroyCalendar();
+		},
+		methods: {
+			onButtonClick() {
+				this.openCalendar({
+					selectedDate: '',
+					viewDate: this.getLastMessageDate(),
+					onDaySelect: this.onSearchPanelDaySelect
+				});
+			},
+			onOpenCalendarRequest(event) {
+				const {
+					dialogId,
+					date
+				} = event.getData();
+				if (dialogId !== this.dialogId) {
+					return;
+				}
+				this.openCalendar({
+					selectedDate: date,
+					viewDate: '',
+					onDaySelect: this.onDateDividerDaySelect
+				});
+			},
+			// aria-expanded speaks for the popup of the calendar, so the flag follows it being shown
+			openCalendar(opening) {
+				const {
+					selectedDate,
+					viewDate,
+					onDaySelect
+				} = opening;
+				this.$emit('open');
+				this.destroyCalendar();
+				this.calendar = new im_v2_lib_dateNavigation.DateCalendar({
+					bindElement: this.$refs.button,
+					dialogId: this.dialogId,
+					selectedDate,
+					viewDate,
+					onDaySelect,
+					onClose: this.destroyCalendar
+				});
+				this.calendar.show();
+				this.isCalendarOpened = true;
+			},
+			// the popup lives on the page and not inside the button, so nobody else would take it down
+			destroyCalendar() {
+				this.calendar?.destroy();
+				this.calendar = null;
+				this.isCalendarOpened = false;
+			},
+			// the month the history ends in; without a last message the calendar just opens on the current one
+			getLastMessageDate() {
+				const {
+					lastMessageId
+				} = this.dialog;
+				if (!lastMessageId) {
+					return '';
+				}
+				const message = this.$store.getters['messages/getById'](lastMessageId);
+				if (!message) {
+					return '';
+				}
+				return im_v2_lib_dateFormatter.DateFormatter.formatDay(message.date);
+			},
+			onSearchPanelDaySelect({
+				date
+			}) {
+				im_v2_lib_analytics.Analytics.getInstance().messageSearch.onGoToDateFromSearchPanel({
+					dialogId: this.dialogId,
+					date: im_v2_lib_dateNavigation.parseCalendarDay(date)
+				});
+				this.goToMessageByDate(date);
+			},
+			onDateDividerDaySelect({
+				date
+			}) {
+				im_v2_lib_analytics.Analytics.getInstance().messageSearch.onGoToDateFromDateDivider({
+					dialogId: this.dialogId,
+					date: im_v2_lib_dateNavigation.parseCalendarDay(date)
+				});
+				this.goToMessageByDate(date);
+			},
+			// The same action as the event it sends, seen from the side of this component: the day is handed
+			// over to the chat and no answer is read back.
+			goToMessageByDate(date) {
+				this.getEmitter().emit(im_v2_const.EventType.dialog.goToMessageByDate, {
+					dialogId: this.dialogId,
+					date
+				});
+			},
+			getEmitter() {
+				return this.$Bitrix.eventEmitter;
+			}
+		},
+		template: `
+		<button
+			v-if="isDateNavigationAvailable"
+			ref="button"
+			type="button"
+			class="bx-im-sidebar-search-header__ds-icon"
+			:aria-label="dateNavigationTitle"
+			aria-haspopup="dialog"
+			:aria-expanded="isCalendarOpened ? 'true' : 'false'"
+			v-hint="dateNavigationTitle"
+			@click="onButtonClick"
+			data-testid="im-sidebar-search-header-date-navigation-button"
+		>
+			<BIcon :name="Outline.CALENDAR" :size="ICON_SIZE" />
+		</button>
+	`
+	};
+
+	const ICON_SIZE$1 = 24;
 
 	// @vue/component
 	const SearchHeader = {
 		name: 'SearchHeader',
 		components: {
 			SearchInput: im_v2_component_elements_searchInput.SearchInput,
-			BIcon: ui_iconSet_api_vue.BIcon
+			BIcon: ui_iconSet_api_vue.BIcon,
+			DateNavigationButton
 		},
 		props: {
+			dialogId: {
+				type: String,
+				required: true
+			},
 			secondLevel: {
 				type: Boolean,
 				default: false
@@ -8911,14 +10147,31 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		emits: ['back', 'changeQuery'],
 		computed: {
 			Outline: () => ui_iconSet_api_vue.Outline,
-			ICON_SIZE: () => ICON_SIZE
+			ICON_SIZE: () => ICON_SIZE$1,
+			// The leading button carries an icon alone, and the same button leaves the second level of the
+			// panel and closes the panel on the first one: a screen reader has to tell those two apart.
+			backTitle() {
+				return this.$Bitrix.Loc.getMessage('IM_SIDEBAR_SEARCH_MESSAGE_BACK_ARIA');
+			},
+			closeTitle() {
+				return this.$Bitrix.Loc.getMessage('IM_SIDEBAR_SEARCH_MESSAGE_CLOSE_ARIA');
+			}
+		},
+		methods: {
+			// the field focuses itself with a delay, and the calendar is a dialog that takes the focus on
+			// open: the delayed focus is called off before the dialog appears
+			onDateNavigationOpen() {
+				this.$refs.searchInput.cancelFocusOnStart();
+			}
 		},
 		template: `
 		<div class="bx-im-sidebar-search-header__container bx-im-sidebar-search-header__scope">
 			<div class="bx-im-sidebar-search-header__title-container">
 				<button
 					v-if="secondLevel"
+					type="button"
 					class="bx-im-sidebar-search-header__ds-icon"
+					:aria-label="backTitle"
 					@click="$emit('back')"
 					data-testid="im-sidebar-search-header-back-button"
 				>
@@ -8926,13 +10179,16 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				</button>
 				<button
 					v-else
+					type="button"
 					class="bx-im-sidebar-search-header__ds-icon"
+					:aria-label="closeTitle"
 					@click="$emit('back')"
 					data-testid="im-sidebar-search-header-close-button"
 				>
 					<BIcon :name="Outline.CROSS_L" :size="ICON_SIZE" />
 				</button>
 				<SearchInput
+					ref="searchInput"
 					:placeholder="$Bitrix.Loc.getMessage('IM_SIDEBAR_SEARCH_MESSAGE_PLACEHOLDER')"
 					:withIcon="false"
 					:delayForFocusOnStart="300"
@@ -8941,6 +10197,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					class="bx-im-sidebar-search-header__input"
 				/>
 			</div>
+			<DateNavigationButton :dialogId="dialogId" @open="onDateNavigationOpen" />
 		</div>
 	`
 	};
@@ -9005,6 +10262,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				if (newQuery === previousQuery) {
 					return;
 				}
+				this.dropRequestsInFlight();
 				this.service.resetSearchState();
 				this.searchResult = [];
 				this.startSearch(newQuery);
@@ -9014,18 +10272,23 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			this.service = new MessageSearch({
 				dialogId: this.dialogId
 			});
+			// The panel keeps its results outside the store, so a response that left before a cleanup or a
+			// query change has to be recognised on arrival: it belongs to the generation it was started in.
+			this.searchGeneration = 0;
 			this.collectionFormatter = new SidebarCollectionFormatter();
 			this.searchOnServerDelayed = main_core.Runtime.debounce(this.searchOnServer, 500, this);
+			main_core_events.EventEmitter.subscribe(im_v2_const.EventType.dialog.onHistoryCleared, this.onHistoryCleared);
 		},
 		beforeUnmount() {
+			main_core_events.EventEmitter.unsubscribe(im_v2_const.EventType.dialog.onHistoryCleared, this.onHistoryCleared);
 			this.collectionFormatter.destroy();
 		},
 		methods: {
 			searchOnServer(query) {
 				this.currentServerQueries++;
+				const generation = this.searchGeneration;
 				this.service.searchOnServer(query).then(messageIds => {
-					if (query !== this.preparedQuery) {
-						this.isLoading = false;
+					if (generation !== this.searchGeneration || query !== this.preparedQuery) {
 						return;
 					}
 					this.searchResult = this.mergeResult(messageIds);
@@ -9033,6 +10296,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				}).catch(error => {
 					console.error(error);
 				}).finally(() => {
+					if (generation !== this.searchGeneration) {
+						return;
+					}
 					this.currentServerQueries--;
 					this.stopLoader();
 				});
@@ -9062,6 +10328,30 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			cleanSearchResult() {
 				this.searchResult = [];
 			},
+			// the results found so far name messages the cleanup has deleted, and the panel keeps them in
+			// its own state, out of reach of the collections the cleanup emptied - so the query is asked
+			// again and the server answers with what is left of the chat. The requests already in flight
+			// answer with the deleted messages themselves and are dropped rather than merged in.
+			onHistoryCleared(event) {
+				const {
+					chatId
+				} = event.getData();
+				if (this.chatId !== chatId || this.preparedQuery.length === 0) {
+					return;
+				}
+				this.dropRequestsInFlight();
+				this.service.resetSearchState();
+				this.searchResult = [];
+				this.startSearch(this.preparedQuery);
+			},
+			// A response of an earlier generation answers with what the panel has already thrown away, so it
+			// is dropped on arrival instead of being merged in. The loader belongs to the caller from here
+			// on: the dropped responses no longer stop it, and startSearch turns it back on for its own.
+			dropRequestsInFlight() {
+				this.searchGeneration++;
+				this.currentServerQueries = 0;
+				this.isLoading = false;
+			},
 			needToLoadNextPage(event) {
 				const target = event.target;
 				return target.scrollTop + target.clientHeight >= target.scrollHeight - target.clientHeight;
@@ -9074,7 +10364,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					return;
 				}
 				this.isLoading = true;
+				const generation = this.searchGeneration;
 				this.service.loadNextPage().then(messageIds => {
+					if (generation !== this.searchGeneration) {
+						return;
+					}
 					this.searchResult = this.mergeResult(messageIds);
 					this.isLoading = false;
 				}).catch(error => {
@@ -9100,10 +10394,15 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 		},
 		template: `
-		<div class="bx-im-message-search-detail__scope">
-			<SearchHeader :secondLevel="secondLevel" @changeQuery="onChangeQuery" @back="onClickBack" />
+		<div class="bx-im-message-search-detail__scope" data-testid="im-sidebar-search-panel">
+			<SearchHeader
+				:dialogId="dialogId"
+				:secondLevel="secondLevel"
+				@changeQuery="onChangeQuery"
+				@back="onClickBack"
+			/>
 			<div class="bx-im-message-search-detail__container bx-im-sidebar-detail__container" @scroll="onScroll">
-				<StartState 
+				<StartState
 					v-if="!isLoading && preparedQuery.length === 0"
 					:title="loc('IM_SIDEBAR_SEARCH_MESSAGE_START_TITLE')"
 					:iconType="SidebarDetailBlock.messageSearch"
@@ -9616,6 +10915,1531 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	`
 	};
 
+	const ILLUSTRATION_SIZE$1 = 120;
+
+	// @vue/component
+	const ScheduledEmptyState = {
+		name: 'ScheduledEmptyState',
+		components: {
+			HeadlineXs: ui_system_typography_vue.HeadlineXs,
+			TextXs: ui_system_typography_vue.TextXs,
+			UiIllustration: ui_system_illustration_vue.Illustration
+		},
+		setup() {
+			return {
+				ILLUSTRATION_SIZE: ILLUSTRATION_SIZE$1,
+				IllustrationName: ui_system_illustration_vue.IllustrationName
+			};
+		},
+		methods: {
+			loc(phraseCode) {
+				return this.$Bitrix.Loc.getMessage(phraseCode);
+			}
+		},
+		template: `
+		<div class="bx-im-sidebar-scheduled-empty-state__container" data-testid="im-sidebar-scheduled-empty">
+			<UiIllustration :name="IllustrationName.EMAIL_SCHEDULED" :size="ILLUSTRATION_SIZE" />
+			<div class="bx-im-sidebar-scheduled-empty-state__text">
+				<HeadlineXs align="center">
+					{{ loc('IM_SIDEBAR_SCHEDULED_DETAIL_EMPTY_TITLE') }}
+				</HeadlineXs>
+				<TextXs align="center" className="bx-im-sidebar-scheduled-empty-state__description">
+					{{ loc('IM_SIDEBAR_SCHEDULED_DETAIL_EMPTY_TEXT') }}
+				</TextXs>
+			</div>
+		</div>
+	`
+	};
+
+	const ILLUSTRATION_SIZE = 120;
+
+	// @vue/component
+	const ScheduledErrorState = {
+		name: 'ScheduledErrorState',
+		components: {
+			HeadlineXs: ui_system_typography_vue.HeadlineXs,
+			TextXs: ui_system_typography_vue.TextXs,
+			UiButton: ui_vue3_components_button.Button,
+			UiIllustration: ui_system_illustration_vue.Illustration
+		},
+		emits: ['retry'],
+		setup() {
+			return {
+				AirButtonStyle: ui_vue3_components_button.AirButtonStyle,
+				ButtonSize: ui_vue3_components_button.ButtonSize,
+				ILLUSTRATION_SIZE,
+				IllustrationName: ui_system_illustration_vue.IllustrationName
+			};
+		},
+		methods: {
+			loc(phraseCode) {
+				return this.$Bitrix.Loc.getMessage(phraseCode);
+			}
+		},
+		template: `
+		<div
+			class="bx-im-sidebar-scheduled-error-state__container"
+			role="alert"
+			data-testid="im-sidebar-scheduled-error"
+		>
+			<UiIllustration :name="IllustrationName.CONNECTION_ERROR" :size="ILLUSTRATION_SIZE" />
+			<div class="bx-im-sidebar-scheduled-error-state__text">
+				<HeadlineXs align="center">
+					{{ loc('IM_SIDEBAR_SCHEDULED_DETAIL_ERROR_TITLE') }}
+				</HeadlineXs>
+				<TextXs align="center" className="bx-im-sidebar-scheduled-error-state__description">
+					{{ loc('IM_SIDEBAR_SCHEDULED_DETAIL_ERROR_TEXT') }}
+				</TextXs>
+			</div>
+			<div data-testid="im-sidebar-scheduled-retry-btn">
+				<UiButton
+					:text="loc('IM_SIDEBAR_SCHEDULED_DETAIL_ERROR_RETRY')"
+					:size="ButtonSize.MEDIUM"
+					:style="AirButtonStyle.OUTLINE"
+					@click="$emit('retry')"
+				/>
+			</div>
+		</div>
+	`
+	};
+
+	class ScheduledItemMenu extends im_v2_lib_menu.BaseMenu {
+		#actions;
+		constructor(actions) {
+			super();
+			this.id = 'im-sidebar-scheduled-item-menu';
+			this.#actions = actions;
+		}
+		getMenuItems() {
+			return [this.getSendNowItem(), this.getRescheduleItem(), this.getCopyItem(), this.getDeleteItem()];
+		}
+		getSendNowItem() {
+			return {
+				id: 'im-sidebar-scheduled-item-menu-send-now',
+				title: main_core.Loc.getMessage('IM_SIDEBAR_SCHEDULED_ITEM_MENU_SEND_NOW'),
+				icon: ui_iconSet_api_core.Outline.SEND,
+				onClick: () => this.#actions.sendNow()
+			};
+		}
+		getRescheduleItem() {
+			return {
+				id: 'im-sidebar-scheduled-item-menu-reschedule',
+				title: main_core.Loc.getMessage('IM_SIDEBAR_SCHEDULED_ITEM_MENU_RESCHEDULE'),
+				icon: ui_iconSet_api_core.Outline.CALENDAR_EMPTY,
+				onClick: () => this.#actions.reschedule()
+			};
+		}
+		getCopyItem() {
+			return {
+				id: 'im-sidebar-scheduled-item-menu-copy',
+				title: main_core.Loc.getMessage('IM_SIDEBAR_SCHEDULED_ITEM_MENU_COPY'),
+				icon: ui_iconSet_api_core.Outline.COPY,
+				onClick: () => this.#actions.copy()
+			};
+		}
+		getDeleteItem() {
+			return {
+				id: 'im-sidebar-scheduled-item-menu-delete',
+				title: main_core.Loc.getMessage('IM_SIDEBAR_SCHEDULED_ITEM_MENU_DELETE'),
+				icon: ui_iconSet_api_core.Outline.TRASHCAN,
+				design: ui_system_menu.MenuItemDesign.Alert,
+				onClick: () => this.#actions.delete()
+			};
+		}
+	}
+
+	const MILLISECONDS_IN_SECOND = 1000;
+	const MAX_TIMEOUT_MS = 2_147_483_647;
+	const MENU_TRIGGER_SELECTOR = '.bx-im-sidebar-scheduled-item__menu-trigger';
+	const inPortalTimezone = date => im_v2_lib_scheduledMessage.toPickerDate(date.getTime() / MILLISECONDS_IN_SECOND);
+	const formatSendAt = sendAt => {
+		return im_v2_lib_dateFormatter.DateFormatter.formatByTemplate(im_v2_lib_scheduledMessage.toPickerDate(sendAt), im_v2_lib_dateFormatter.DateTemplate.scheduledMessage, inPortalTimezone(new Date()));
+	};
+	const formatSendAtDay = sendAt => {
+		return im_v2_lib_dateFormatter.DateFormatter.formatByTemplate(im_v2_lib_scheduledMessage.toPickerDate(sendAt), im_v2_lib_dateFormatter.DateTemplate.scheduledMessageDay, inPortalTimezone(new Date()));
+	};
+	const formatSendAtTime = sendAt => {
+		return im_v2_lib_dateFormatter.DateFormatter.formatByCode(im_v2_lib_scheduledMessage.toPickerDate(sendAt), im_v2_lib_dateFormatter.DateCode.shortTimeFormat);
+	};
+
+	// @vue/component
+	const ScheduledItem = {
+		name: 'ScheduledItem',
+		components: {
+			ChatAvatar: im_v2_component_elements_avatar.ChatAvatar,
+			ChatTitle: im_v2_component_elements_chatTitle.ChatTitle,
+			ScheduledMessagePicker: im_v2_component_elements_scheduledMessagePicker.ScheduledMessagePicker,
+			TextContent: im_v2_component_message_elements.TextContent
+		},
+		props: {
+			scheduledMessage: {
+				/** @type ImModelScheduledMessage */
+				type: Object,
+				required: true
+			},
+			scheduledMessageService: {
+				type: Object,
+				required: true
+			}
+		},
+		data() {
+			return {
+				isPickerShown: false,
+				isOperationRunning: false,
+				hasReachedSendAt: false
+			};
+		},
+		computed: {
+			AvatarSize: () => im_v2_component_elements_avatar.AvatarSize,
+			dialogId() {
+				return this.$store.getters['chats/getByChatId'](this.scheduledMessage.chatId, true).dialogId;
+			},
+			authorDialogId() {
+				return String(this.scheduledMessage.authorId);
+			},
+			containerTestId() {
+				return `im-sidebar-scheduled-item-${this.scheduledMessage.id}`;
+			},
+			formattedText() {
+				return im_v2_lib_parser.Parser.decodeText(this.scheduledMessage.message);
+			},
+			hasFailed() {
+				return this.scheduledMessage.status === im_v2_const.ScheduledMessageStatus.failed;
+			},
+			isBeingSent() {
+				return !this.hasFailed && this.hasReachedSendAt;
+			},
+			sendAtSeconds() {
+				return this.scheduledMessage.sendAt.getTime() / MILLISECONDS_IN_SECOND;
+			},
+			sendAtDayText() {
+				return formatSendAtDay(this.sendAtSeconds);
+			},
+			sendAtTimeText() {
+				return formatSendAtTime(this.sendAtSeconds);
+			},
+			statusText() {
+				if (this.hasFailed) {
+					return this.loc('IM_SIDEBAR_SCHEDULED_ITEM_FAILED');
+				}
+				if (this.isBeingSent) {
+					return this.loc('IM_SIDEBAR_SCHEDULED_ITEM_SENDING');
+				}
+				return this.loc('IM_SIDEBAR_SCHEDULED_ITEM_SEND_AT', {
+					'#DAY#': this.sendAtDayText,
+					'#TIME#': this.sendAtTimeText
+				});
+			}
+		},
+		watch: {
+			scheduledMessage() {
+				this.trackSendAt();
+			}
+		},
+		created() {
+			this.sendAtTimer = null;
+			this.trackSendAt();
+			this.menu = new ScheduledItemMenu({
+				sendNow: this.onSendNow,
+				reschedule: this.onReschedule,
+				copy: this.onCopy,
+				delete: this.onDelete
+			});
+			this.menu.subscribe(im_v2_lib_menu.BaseMenu.events.close, this.onMenuClose);
+		},
+		beforeUnmount() {
+			clearTimeout(this.sendAtTimer);
+			this.menu.destroy();
+		},
+		methods: {
+			// the moment of the send arrives while the panel stays open: without a timer the card would keep
+			// promising a future send until something else made it redraw
+			trackSendAt() {
+				clearTimeout(this.sendAtTimer);
+				const msLeft = this.scheduledMessage.sendAt.getTime() - Date.now();
+				this.hasReachedSendAt = msLeft <= 0;
+				if (this.hasReachedSendAt) {
+					return;
+				}
+
+				// a record a year away overflows the timer, so the wait is taken in stints
+				this.sendAtTimer = setTimeout(this.trackSendAt, Math.min(msLeft, MAX_TIMEOUT_MS));
+			},
+			showMenu(target) {
+				this.menu.openMenu(this.scheduledMessage, target);
+				main_core.Event.bind(window, 'scroll', this.destroyMenu, true);
+			},
+			destroyMenu() {
+				this.menu.destroy();
+			},
+			onMenuTriggerClick(event) {
+				this.showMenu(event.currentTarget);
+			},
+			onTextClick(event) {
+				if (!(event.target instanceof HTMLElement) || !event.target.closest('.bx-im-message-quote__toggle')) {
+					return;
+				}
+				im_v2_lib_parser.Parser.executeClickEvent(event, {
+					emitter: this.$Bitrix.eventEmitter
+				});
+			},
+			onContextMenu(event) {
+				this.showMenu({
+					left: event.pageX,
+					top: event.pageY
+				});
+			},
+			onMenuClose() {
+				main_core.Event.unbind(window, 'scroll', this.destroyMenu, true);
+			},
+			async onSendNow() {
+				const {
+					chatId,
+					id
+				} = this.scheduledMessage;
+				const analytics = im_v2_lib_analytics.Analytics.getInstance().scheduledMessages;
+				const neighbourTrigger = this.getNeighbourMenuTrigger();
+				await this.runOperation(async () => {
+					await this.scheduledMessageService.sendNow(chatId, id);
+					neighbourTrigger?.focus();
+					analytics.onSendNowComplete(this.dialogId);
+					im_v2_lib_notifier.Notifier.scheduledMessage.onSendNowComplete();
+				}, errorCode => analytics.onSendNowError(this.dialogId, errorCode));
+			},
+			onReschedule() {
+				im_v2_lib_analytics.Analytics.getInstance().scheduledMessages.onClickChangeTime(this.dialogId);
+				this.isPickerShown = true;
+			},
+			async onCopy() {
+				im_v2_lib_analytics.Analytics.getInstance().scheduledMessages.onClickCopy(this.dialogId);
+				await im_v2_lib_utils.Utils.text.copyToClipboard(im_v2_lib_parser.Parser.prepareCopy({
+					text: this.scheduledMessage.message
+				}));
+				im_v2_lib_notifier.Notifier.onCopyTextComplete();
+			},
+			async onDelete() {
+				const {
+					chatId,
+					id
+				} = this.scheduledMessage;
+				const neighbourTrigger = this.getNeighbourMenuTrigger();
+				im_v2_lib_analytics.Analytics.getInstance().scheduledMessages.onClickDelete(this.dialogId);
+				await this.runOperation(async () => {
+					await this.scheduledMessageService.delete(chatId, id);
+					neighbourTrigger?.focus();
+					im_v2_lib_notifier.Notifier.scheduledMessage.onDeleteComplete();
+				});
+			},
+			async onPickerSelect(sendAt) {
+				const {
+					chatId,
+					id
+				} = this.scheduledMessage;
+				await this.runOperation(async () => {
+					await this.scheduledMessageService.reschedule(chatId, id, sendAt);
+					this.closePicker();
+					im_v2_lib_notifier.Notifier.scheduledMessage.onRescheduleComplete(formatSendAt(sendAt));
+				});
+			},
+			closePicker() {
+				this.isPickerShown = false;
+				this.$nextTick(() => this.$refs.menuTrigger?.focus());
+			},
+			getNeighbourMenuTrigger() {
+				const card = this.$el;
+				return card?.nextElementSibling?.querySelector(MENU_TRIGGER_SELECTOR) ?? card?.previousElementSibling?.querySelector(MENU_TRIGGER_SELECTOR) ?? card?.parentElement;
+			},
+			async runOperation(operation, reportFailure = () => {}) {
+				if (this.isOperationRunning) {
+					return;
+				}
+				this.isOperationRunning = true;
+				try {
+					await operation();
+				} catch (error) {
+					reportFailure(error.code);
+					im_v2_lib_notifier.Notifier.scheduledMessage.onError(error.code);
+				} finally {
+					this.isOperationRunning = false;
+				}
+			},
+			loc(phraseCode, replacements = {}) {
+				return this.$Bitrix.Loc.getMessage(phraseCode, replacements);
+			}
+		},
+		template: `
+		<div
+			class="bx-im-sidebar-scheduled-item__container"
+			:class="{ '--failed': hasFailed }"
+			:data-testid="containerTestId"
+			@contextmenu.prevent="onContextMenu"
+		>
+			<div class="bx-im-sidebar-scheduled-item__status" data-testid="im-sidebar-scheduled-item-status">
+				{{ statusText }}
+			</div>
+			<div class="bx-im-sidebar-scheduled-item__card">
+				<div class="bx-im-sidebar-scheduled-item__header">
+					<div class="bx-im-sidebar-scheduled-item__author">
+						<ChatAvatar
+							:avatarDialogId="authorDialogId"
+							:size="AvatarSize.XS"
+							class="bx-im-sidebar-scheduled-item__author-avatar"
+						/>
+						<ChatTitle
+							:dialogId="authorDialogId"
+							:showItsYou="false"
+							class="bx-im-sidebar-scheduled-item__author-text"
+						/>
+					</div>
+					<button
+						ref="menuTrigger"
+						type="button"
+						tabindex="0"
+						class="bx-im-sidebar-scheduled-item__menu-trigger bx-im-messenger__context-menu-icon --focus-visible"
+						:aria-label="loc('IM_SIDEBAR_SCHEDULED_ITEM_MENU_ARIA')"
+						:title="loc('IM_SIDEBAR_SCHEDULED_ITEM_MENU_ARIA')"
+						data-testid="im-sidebar-scheduled-item-menu-trigger"
+						@click.stop="onMenuTriggerClick"
+					></button>
+				</div>
+				<TextContent :text="formattedText" @click="onTextClick" />
+			</div>
+			<ScheduledMessagePicker
+				v-if="isPickerShown"
+				:dialogId="dialogId"
+				:initialSendAt="sendAtSeconds"
+				:isSubmitting="isOperationRunning"
+				@select="onPickerSelect"
+				@close="closePicker"
+			/>
+		</div>
+	`
+	};
+
+	// @vue/component
+	const ScheduledList = {
+		name: 'ScheduledList',
+		components: {
+			Loader: im_v2_component_elements_loader.Loader,
+			ScheduledEmptyState,
+			ScheduledErrorState,
+			ScheduledItem
+		},
+		props: {
+			chatId: {
+				type: Number,
+				required: true
+			},
+			scheduledMessageService: {
+				type: Object,
+				required: true
+			},
+			isLoading: {
+				type: Boolean,
+				default: false
+			},
+			hasError: {
+				type: Boolean,
+				default: false
+			}
+		},
+		emits: ['retry'],
+		data() {
+			return {
+				isLoadingNextPage: false
+			};
+		},
+		computed: {
+			scheduledMessages() {
+				return this.$store.getters['scheduledMessages/get'](this.chatId);
+			},
+			isEmptyState() {
+				return !this.isLoading && this.scheduledMessages.length === 0;
+			}
+		},
+		methods: {
+			needToLoadNextPage(event) {
+				const {
+					scrollTop,
+					clientHeight,
+					scrollHeight
+				} = event.target;
+				const isAtThreshold = scrollTop + clientHeight >= scrollHeight - clientHeight;
+				return isAtThreshold && this.scheduledMessageService.hasNextPage(this.chatId);
+			},
+			async onScroll(event) {
+				if (this.isLoadingNextPage || !this.needToLoadNextPage(event)) {
+					return;
+				}
+				this.isLoadingNextPage = true;
+				try {
+					await this.scheduledMessageService.loadNextPage(this.chatId);
+				} catch (error) {
+					im_v2_lib_logger.Logger.error('ScheduledList: loading the next page failed', error);
+				}
+				this.isLoadingNextPage = false;
+			}
+		},
+		template: `
+		<div
+			class="bx-im-sidebar-scheduled-detail__container bx-im-sidebar-detail__container"
+			tabindex="-1"
+			data-testid="im-sidebar-scheduled-list"
+			@scroll="onScroll"
+		>
+			<ScheduledItem
+				v-for="scheduledMessage in scheduledMessages"
+				:key="scheduledMessage.id"
+				:scheduledMessage="scheduledMessage"
+				:scheduledMessageService="scheduledMessageService"
+			/>
+			<ScheduledErrorState v-if="hasError" @retry="$emit('retry')" />
+			<ScheduledEmptyState v-else-if="isEmptyState" />
+			<Loader
+				v-if="isLoading || isLoadingNextPage"
+				class="bx-im-sidebar-detail__loader-container"
+				data-testid="im-sidebar-scheduled-loader"
+			/>
+		</div>
+	`
+	};
+
+	// @vue/component
+	const ScheduledPanel = {
+		name: 'ScheduledPanel',
+		components: {
+			DetailHeader,
+			ScheduledList
+		},
+		props: {
+			dialogId: {
+				type: String,
+				required: true
+			},
+			secondLevel: {
+				type: Boolean,
+				default: false
+			}
+		},
+		data() {
+			return {
+				isLoading: false,
+				hasError: false
+			};
+		},
+		computed: {
+			dialog() {
+				return this.$store.getters['chats/get'](this.dialogId, true);
+			},
+			chatId() {
+				return this.dialog.chatId;
+			}
+		},
+		watch: {
+			dialogId() {
+				if (this.isPanelShown) {
+					this.close();
+				}
+			}
+		},
+		created() {
+			this.isPanelShown = false;
+			this.scheduledMessageService = new im_v2_provider_service_scheduledMessage.ScheduledMessageService();
+		},
+		activated() {
+			this.isPanelShown = true;
+			this.openSection();
+			im_v2_lib_analytics.Analytics.getInstance().scheduledMessages.onOpenSection(this.dialogId);
+			void this.loadFirstPage();
+		},
+		deactivated() {
+			this.isPanelShown = false;
+			this.closeSection();
+		},
+		beforeUnmount() {
+			this.isPanelShown = false;
+			this.closeSection();
+		},
+		methods: {
+			openSection() {
+				void this.$store.dispatch('scheduledMessages/openSection', {
+					chatId: this.chatId
+				});
+			},
+			closeSection() {
+				void this.$store.dispatch('scheduledMessages/closeSection');
+			},
+			async loadFirstPage() {
+				this.isLoading = true;
+				this.hasError = false;
+				try {
+					await this.getScheduledMessageService().loadFirstPage(this.chatId);
+				} catch (error) {
+					im_v2_lib_logger.Logger.error('ScheduledPanel: loading the scheduled messages failed', error);
+					this.hasError = true;
+				}
+				this.isLoading = false;
+			},
+			onBackClick() {
+				this.close();
+			},
+			close() {
+				this.getEmitter().emit(im_v2_const.EventType.sidebar.close, {
+					panel: im_v2_const.SidebarDetailBlock.scheduled
+				});
+			},
+			getScheduledMessageService() {
+				return this.scheduledMessageService;
+			},
+			getEmitter() {
+				return this.$Bitrix.eventEmitter;
+			},
+			loc(phraseCode) {
+				return this.$Bitrix.Loc.getMessage(phraseCode);
+			}
+		},
+		template: `
+		<div class="bx-im-sidebar-scheduled-detail__scope" data-testid="im-sidebar-scheduled-panel">
+			<DetailHeader
+				:dialogId="dialogId"
+				:title="loc('IM_SIDEBAR_SCHEDULED_DETAIL_TITLE')"
+				:secondLevel="secondLevel"
+				@back="onBackClick"
+			/>
+			<ScheduledList
+				:chatId="chatId"
+				:scheduledMessageService="getScheduledMessageService()"
+				:isLoading="isLoading"
+				:hasError="hasError"
+				@retry="loadFirstPage"
+			/>
+		</div>
+	`
+	};
+
+	const ICON_SIZE = 24;
+	const COUNTER_FADE_DURATION = 200;
+
+	// @vue/component
+	const ThreadItem = {
+		name: 'ThreadItem',
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon,
+			FadeAnimation: im_v2_component_animation.FadeAnimation
+		},
+		props: {
+			item: {
+				/** @type ImModelSidebarThreadItem */
+				type: Object,
+				required: true
+			}
+		},
+		setup() {
+			return {
+				Outline: ui_iconSet_api_vue.Outline,
+				ICON_SIZE,
+				COUNTER_FADE_DURATION
+			};
+		},
+		computed: {
+			thread() {
+				return this.item;
+			},
+			rootMessage() {
+				return this.$store.getters['messages/getById'](this.thread.parentMessageId);
+			},
+			authorName() {
+				if (!this.rootMessage) {
+					return '';
+				}
+				const author = this.$store.getters['users/get'](this.rootMessage.authorId, true);
+				return author.name;
+			},
+			// The root post arrives in the popup block of the same response; while it is missing the cell
+			// keeps its date and shows no preview instead of an empty quote.
+			messageText() {
+				if (!this.rootMessage) {
+					return '';
+				}
+				return im_v2_lib_parser.Parser.purifyMessage(this.rootMessage);
+			},
+			formattedDate() {
+				return im_v2_lib_dateFormatter.DateFormatter.formatByTemplate(this.thread.lastMessageDate, im_v2_lib_dateFormatter.DateTemplate.recent);
+			},
+			counter() {
+				return this.$store.getters['counters/getCounterByChatId'](this.thread.chatId);
+			},
+			counterText() {
+				return im_v2_lib_counter.CounterManager.formatCounter(this.counter);
+			},
+			hasUnread() {
+				return this.counter > 0;
+			},
+			// The badge shows a capped number, the name of the cell spells out the real one
+			unreadText() {
+				return main_core.Loc.getMessagePlural('IM_SIDEBAR_THREAD_UNREAD_COUNT', this.counter, {
+					'#COUNT#': String(this.counter)
+				}) ?? '';
+			}
+		},
+		// The cell opens the thread, so it is a button; the click listener of the list lands on it and
+		// Enter and Space reach the same handler through it. The name is assembled from what the cell
+		// already shows - author, the beginning of the post, the date and the unread badge.
+		//
+		// The order of the lines is the one of the mockup: the message the thread hangs on above, who
+		// started it below. The last reply is not in the cell - the server sends the item without it.
+		template: `
+		<button type="button" class="bx-im-sidebar-thread-item__container" data-testid="im-sidebar-thread-item">
+			<span class="bx-im-sidebar-thread-item__icon" :class="{ '--unread': hasUnread }">
+				<BIcon :name="Outline.THREADS" :size="ICON_SIZE" />
+			</span>
+			<span class="bx-im-sidebar-thread-item__content">
+				<span class="bx-im-sidebar-thread-item__title">{{ messageText }}</span>
+				<span v-if="authorName" class="bx-im-sidebar-thread-item__preview">
+					<span class="bx-im-sidebar-thread-item__author">{{ authorName }}</span>
+				</span>
+			</span>
+			<span class="bx-im-sidebar-thread-item__meta">
+				<span class="bx-im-sidebar-thread-item__date">{{ formattedDate }}</span>
+				<FadeAnimation :duration="COUNTER_FADE_DURATION">
+					<span
+						v-if="hasUnread"
+						class="bx-im-sidebar-thread-item__counter"
+						data-testid="im-sidebar-thread-item-counter"
+					>
+						<span aria-hidden="true">{{ counterText }}</span>
+						<span class="bx-im-sidebar__sr-only">{{ unreadText }}</span>
+					</span>
+				</FadeAnimation>
+			</span>
+		</button>
+	`
+	};
+
+	const EMPTY_STATE_ILLUSTRATION_SIZE = 96;
+	const ACTION_ICON_SIZE = 24;
+	// How long the check mark of the success phase holds before the button settles into its disabled look
+	const READ_ALL_SUCCESS_DURATION = 1200;
+	const READ_ALL_FADE_DURATION = 200;
+	const LIVE_REFRESH_DELAY = 300;
+
+	// @vue/component
+	const ThreadPanel = {
+		name: 'SidebarThreadPanel',
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon,
+			ChatButton: im_v2_component_elements_button.ChatButton,
+			DetailEmptyState,
+			DetailHeader,
+			FadeAnimation: im_v2_component_animation.FadeAnimation,
+			Loader: im_v2_component_elements_loader.Loader,
+			Spinner: im_v2_component_elements_loader.Spinner,
+			ThreadItem,
+			UiIllustration: ui_system_illustration_vue.Illustration
+		},
+		props: {
+			dialogId: {
+				type: String,
+				required: true
+			},
+			secondLevel: {
+				type: Boolean,
+				default: false
+			}
+		},
+		data() {
+			return {
+				isLoading: false,
+				hasLoadError: false,
+				isReadingAll: false,
+				readAllSucceeded: false
+			};
+		},
+		setup() {
+			return {
+				ButtonColor: im_v2_component_elements_button.ButtonColor,
+				ButtonSize: im_v2_component_elements_button.ButtonSize,
+				IllustrationName: ui_system_illustration_vue.IllustrationName,
+				Outline: ui_iconSet_api_vue.Outline,
+				SidebarDetailBlock: im_v2_const.SidebarDetailBlock,
+				SpinnerSize: im_v2_component_elements_loader.SpinnerSize,
+				EMPTY_STATE_ILLUSTRATION_SIZE,
+				ACTION_ICON_SIZE,
+				READ_ALL_FADE_DURATION
+			};
+		},
+		computed: {
+			dialog() {
+				return this.$store.getters['chats/get'](this.dialogId, true);
+			},
+			chatId() {
+				return this.dialog.chatId;
+			},
+			threads() {
+				return this.$store.getters['sidebar/threads/get'](this.chatId);
+			},
+			hasNextPage() {
+				return this.$store.getters['sidebar/threads/hasNextPage'](this.chatId);
+			},
+			panelInited() {
+				return this.$store.getters['sidebar/threads/isInited'](this.chatId);
+			},
+			hasUnreadThreads() {
+				const threadChatIds = this.$store.getters['counters/getThreadChildrenIds'](this.chatId);
+				return threadChatIds.some(chatId => {
+					return this.$store.getters['counters/getCounterByChatId'](chatId) > 0 || this.$store.getters['counters/getUnreadStatus'](chatId);
+				});
+			},
+			// AC-025: the empty state replaces the list, so it waits for the first page to land
+			showEmptyState() {
+				return this.panelInited && !this.hasLoadError && this.threads.length === 0;
+			},
+			// AC-027: no action over an empty list, and none to perform when nothing is unread
+			showReadAll() {
+				return this.threads.length > 0;
+			},
+			isReadAllDisabled() {
+				return this.isReadingAll || !this.hasUnreadThreads;
+			}
+		},
+		watch: {
+			dialogId() {
+				this.resetLiveRefreshState();
+				this.service = new im_v2_provider_service_threadList.ThreadListService({
+					dialogId: this.dialogId
+				});
+				void this.refresh();
+			}
+		},
+		created() {
+			this.service = new im_v2_provider_service_threadList.ThreadListService({
+				dialogId: this.dialogId
+			});
+			this.unsubscribeStore = null;
+			this.liveRefreshTimer = null;
+			this.liveRefreshInProgress = false;
+			this.liveRefreshPending = false;
+			this.liveRefreshGeneration = 0;
+			this.liveUpdatesActive = false;
+		},
+		// The panel is kept alive by the sidebar, so a re-entry runs no created(): every entry refreshes here
+		// instead. Both mount and re-entry pass through, so the first page is requested exactly once.
+		activated() {
+			this.startLiveUpdates();
+			void this.refresh();
+		},
+		deactivated() {
+			this.stopLiveUpdates();
+		},
+		beforeUnmount() {
+			this.stopLiveUpdates();
+			clearTimeout(this.successTimeout);
+		},
+		methods: {
+			async refresh() {
+				this.hasLoadError = false;
+				this.isReadingAll = false;
+				this.stopSuccessPhase();
+				await this.loadPage(() => this.service.reloadFirstPage());
+			},
+			async loadFirstPage() {
+				if (this.panelInited || this.isLoading) {
+					return;
+				}
+				await this.loadPage(() => this.service.loadFirstPage());
+			},
+			async loadNextPage() {
+				await this.loadPage(() => this.service.loadNextPage());
+			},
+			async loadPage(request) {
+				this.isLoading = true;
+				this.hasLoadError = false;
+				try {
+					await request();
+				} catch (error) {
+					im_v2_lib_logger.Logger.warn('SidebarThreadPanel: thread list request error', error);
+					this.hasLoadError = true;
+				} finally {
+					this.isLoading = false;
+				}
+			},
+			startLiveUpdates() {
+				if (this.liveUpdatesActive) {
+					return;
+				}
+				this.liveUpdatesActive = true;
+				this.liveRefreshGeneration++;
+				this.unsubscribeStore = this.$store.subscribe(this.onStoreMutation);
+			},
+			stopLiveUpdates() {
+				this.liveUpdatesActive = false;
+				this.unsubscribeStore?.();
+				this.unsubscribeStore = null;
+				this.resetLiveRefreshState();
+			},
+			resetLiveRefreshState() {
+				clearTimeout(this.liveRefreshTimer);
+				this.liveRefreshTimer = null;
+				this.liveRefreshPending = false;
+				this.liveRefreshInProgress = false;
+				this.liveRefreshGeneration++;
+			},
+			onStoreMutation(mutation) {
+				if (this.isLiveUpdateMutation(mutation)) {
+					this.scheduleLiveRefresh();
+				}
+			},
+			isLiveUpdateMutation({
+				type,
+				payload
+			}) {
+				if (type === 'messages/comments/set') {
+					const comments = Array.isArray(payload) ? payload : [payload];
+					return comments.some(({
+						chatId,
+						messageId
+					}) => {
+						const rootMessage = this.$store.getters['messages/getById'](messageId);
+						return this.isThreadChat(chatId) || rootMessage?.chatId === this.chatId;
+					});
+				}
+				if (type === 'counters/setCounters') {
+					return payload.some(({
+						chatId
+					}) => this.isThreadChat(chatId));
+				}
+				if (['counters/setCounter', 'counters/setUnreadStatus', 'counters/setMuteStatus'].includes(type)) {
+					return this.isThreadChat(payload.chatId);
+				}
+				if (type === 'counters/delete') {
+					return this.isThreadChat(payload);
+				}
+				return false;
+			},
+			isThreadChat(chatId) {
+				const threadChat = this.$store.getters['chats/getByChatId'](chatId);
+				const threadChatIds = this.$store.getters['counters/getThreadChildrenIds'](this.chatId);
+				return threadChat?.parentChatId === this.chatId || threadChatIds.includes(chatId) || this.threads.some(thread => thread.chatId === chatId);
+			},
+			scheduleLiveRefresh() {
+				if (!this.liveUpdatesActive) {
+					return;
+				}
+				if (this.liveRefreshInProgress) {
+					this.liveRefreshPending = true;
+					return;
+				}
+				clearTimeout(this.liveRefreshTimer);
+				this.liveRefreshTimer = setTimeout(() => {
+					this.liveRefreshTimer = null;
+					void this.refreshFromLiveUpdate();
+				}, LIVE_REFRESH_DELAY);
+			},
+			async refreshFromLiveUpdate() {
+				if (!this.liveUpdatesActive || this.liveRefreshInProgress) {
+					this.liveRefreshPending = this.liveUpdatesActive;
+					return;
+				}
+				const generation = this.liveRefreshGeneration;
+				this.liveRefreshInProgress = true;
+				try {
+					await this.service.refreshLoadedPages();
+				} catch (error) {
+					if (generation === this.liveRefreshGeneration) {
+						im_v2_lib_logger.Logger.warn('SidebarThreadPanel: live thread list refresh error', error);
+					}
+				} finally {
+					if (generation === this.liveRefreshGeneration) {
+						this.liveRefreshInProgress = false;
+						if (this.liveRefreshPending) {
+							this.liveRefreshPending = false;
+							this.scheduleLiveRefresh();
+						}
+					}
+				}
+			},
+			// Retry re-requests the page that failed: an inited panel means the first page did land, so
+			// only a next page could have failed after it.
+			async onRetryClick() {
+				if (this.panelInited) {
+					await this.loadNextPage();
+					return;
+				}
+				await this.loadPage(() => this.service.loadFirstPage());
+			},
+			needToLoadNextPage(event) {
+				const target = event.target;
+				const isAtThreshold = target.scrollTop + target.clientHeight >= target.scrollHeight - target.clientHeight;
+				return isAtThreshold && this.hasNextPage;
+			},
+			async onScroll(event) {
+				if (this.isLoading || this.hasLoadError || !this.needToLoadNextPage(event)) {
+					return;
+				}
+				await this.loadNextPage();
+			},
+			async onReadAllClick() {
+				if (this.isReadAllDisabled) {
+					return;
+				}
+				this.isReadingAll = true;
+				try {
+					await this.service.readAll();
+					this.startSuccessPhase();
+				} catch (error) {
+					// The service has already rolled the counters back, so the indicators return by themselves
+					im_v2_lib_logger.Logger.warn('SidebarThreadPanel: read all threads error', error);
+					im_v2_lib_notifier.Notifier.onDefaultError();
+				} finally {
+					this.isReadingAll = false;
+				}
+			},
+			// The counters are already at zero by the time the check mark appears, so the button is disabled
+			// underneath it: dropping the mark cross-fades it into the dimmed glyph of that state.
+			startSuccessPhase() {
+				clearTimeout(this.successTimeout);
+				this.readAllSucceeded = true;
+				this.successTimeout = setTimeout(() => {
+					this.readAllSucceeded = false;
+				}, READ_ALL_SUCCESS_DURATION);
+			},
+			stopSuccessPhase() {
+				clearTimeout(this.successTimeout);
+				this.readAllSucceeded = false;
+			},
+			// AC-027a: the thread opens inside the sidebar, as the next panel of the same second level. Coming
+			// back re-enters this panel, and the list is asked for again - reading the thread has just changed
+			// the order the server keeps it in.
+			onThreadClick(thread) {
+				im_v2_lib_analytics.Analytics.getInstance().thread.onOpenFromThreadList();
+
+				// the list stays underneath: it is where the chevron of the thread goes back to. Every other
+				// way into a thread takes the sidebar over instead and closes it by the cross
+				this.getEmitter().emit(im_v2_const.EventType.sidebar.open, {
+					panel: im_v2_const.SidebarDetailBlock.threadDetail,
+					dialogId: this.dialogId,
+					entityId: String(thread.parentMessageId),
+					overCurrentPanel: true
+				});
+			},
+			onBackClick() {
+				this.getEmitter().emit(im_v2_const.EventType.sidebar.close, {
+					panel: im_v2_const.SidebarDetailBlock.thread
+				});
+			},
+			getEmitter() {
+				return this.$Bitrix.eventEmitter;
+			},
+			loc(phraseCode) {
+				return this.$Bitrix.Loc.getMessage(phraseCode);
+			}
+		},
+		template: `
+		<div class="bx-im-sidebar-thread-detail__scope" data-testid="im-sidebar-thread-panel">
+			<DetailHeader
+				:dialogId="dialogId"
+				:title="loc('IM_SIDEBAR_THREAD_LIST_DETAIL_TITLE')"
+				:secondLevel="secondLevel"
+				@back="onBackClick"
+			>
+				<template #action>
+					<button
+						v-if="showReadAll"
+						class="bx-im-sidebar-thread-detail__read-all"
+						:class="{ '--disabled': isReadAllDisabled }"
+						:title="loc('IM_SIDEBAR_THREAD_LIST_READ_ALL')"
+						:disabled="isReadAllDisabled"
+						data-testid="im-sidebar-thread-read-all-btn"
+						@click="onReadAllClick"
+					>
+						<FadeAnimation :duration="READ_ALL_FADE_DURATION">
+							<Spinner
+								v-if="isReadingAll"
+								class="bx-im-sidebar-thread-detail__read-all-face"
+								:size="SpinnerSize.XS"
+							/>
+							<BIcon
+								v-else-if="readAllSucceeded"
+								class="bx-im-sidebar-thread-detail__read-all-face --success"
+								:name="Outline.CHECK_L"
+								:size="ACTION_ICON_SIZE"
+							/>
+							<BIcon
+								v-else
+								class="bx-im-sidebar-thread-detail__read-all-face"
+								:name="Outline.CHATS_WITH_CHECK"
+								:size="ACTION_ICON_SIZE"
+							/>
+						</FadeAnimation>
+					</button>
+				</template>
+			</DetailHeader>
+			<div class="bx-im-sidebar-detail__container bx-im-sidebar-thread-detail__container" @scroll="onScroll">
+				<ThreadItem
+					v-for="thread in threads"
+					:key="thread.chatId"
+					:item="thread"
+					@click="onThreadClick(thread)"
+				/>
+				<div
+					v-if="showEmptyState"
+					class="bx-im-sidebar-thread-detail__empty-state"
+					data-testid="im-sidebar-thread-empty-state"
+				>
+					<UiIllustration :name="IllustrationName.SEARCH" :size="EMPTY_STATE_ILLUSTRATION_SIZE" />
+					<div class="bx-im-sidebar-thread-detail__empty-text-group">
+						<div class="bx-im-sidebar-thread-detail__empty-title">
+							{{ loc('IM_SIDEBAR_THREAD_LIST_EMPTY_TITLE') }}
+						</div>
+						<div class="bx-im-sidebar-thread-detail__empty-text">
+							{{ loc('IM_SIDEBAR_THREAD_LIST_EMPTY_TEXT') }}
+						</div>
+					</div>
+				</div>
+				<Loader v-if="isLoading" class="bx-im-sidebar-detail__loader-container" />
+				<div
+					v-else-if="hasLoadError"
+					class="bx-im-sidebar-thread-detail__error"
+					data-testid="im-sidebar-thread-error"
+					role="alert"
+				>
+					<DetailEmptyState
+						:title="loc('IM_SIDEBAR_THREAD_LIST_LOAD_ERROR')"
+						:iconType="SidebarDetailBlock.messageSearch"
+					/>
+					<ChatButton
+						:text="loc('IM_SIDEBAR_THREAD_LIST_LOAD_ERROR_RETRY')"
+						:size="ButtonSize.M"
+						:color="ButtonColor.PrimaryBorder"
+						:isRounded="true"
+						:isUppercase="false"
+						data-testid="im-sidebar-thread-retry-btn"
+						@click="onRetryClick"
+					/>
+				</div>
+			</div>
+		</div>
+	`
+	};
+
+	// The rows repeat the layout of the feed of a thread: an avatar, the gap to the bubble and the share
+	// of the remaining width the bubble takes. `startsGroup` marks the first row of a group of one author -
+	// only there is the avatar visible, the rest keep its place empty, exactly as the feed does.
+	const ROWS = [{
+		width: 1,
+		height: 44,
+		startsGroup: true
+	}, {
+		width: 0.62,
+		height: 30,
+		startsGroup: false
+	}, {
+		width: 0.84,
+		height: 58,
+		startsGroup: true
+	}, {
+		width: 0.5,
+		height: 30,
+		startsGroup: true
+	}, {
+		width: 0.94,
+		height: 44,
+		startsGroup: false
+	}, {
+		width: 0.7,
+		height: 30,
+		startsGroup: false
+	}];
+
+	// @vue/component
+	const ThreadSkeleton = {
+		name: 'ThreadSkeleton',
+		setup() {
+			return {
+				rows: ROWS
+			};
+		},
+		// The wait is shown by the feed itself: the placeholders stand where the replies will. It is a
+		// picture of loading and no message, so a screen reader is not given it - the panel speaks instead.
+		template: `
+		<div class="bx-im-sidebar-thread-skeleton__container" aria-hidden="true">
+			<div
+				v-for="(row, index) in rows"
+				:key="index"
+				class="bx-im-sidebar-thread-skeleton__row"
+				:style="{ '--im-sidebar-thread-skeleton__index': index }"
+			>
+				<div
+					class="bx-im-sidebar-thread-skeleton__avatar"
+					:class="{ '--hidden': !row.startsGroup }"
+				></div>
+				<div
+					class="bx-im-sidebar-thread-skeleton__bubble"
+					:style="{
+						'--im-sidebar-thread-skeleton__width': row.width,
+						height: row.height + 'px',
+					}"
+				></div>
+			</div>
+			<div class="bx-im-sidebar-thread-skeleton__gleam"></div>
+		</div>
+	`
+	};
+
+	/**
+	 * The one surface of a thread. It is a panel of the sidebar of the parent chat and it has two widths:
+	 * the ordinary one of the sidebar, and the whole content area of the chat, which it takes by pushing
+	 * the feed of the parent shut. Both are the same mounted panel - the chat of the thread is loaded once
+	 * and lives on across the change of width.
+	 */
+	// @vue/component
+	const ThreadDetailPanel = {
+		name: 'SidebarThreadDetailPanel',
+		components: {
+			ChatButton: im_v2_component_elements_button.ChatButton,
+			ChatTextarea: im_v2_component_textarea.ChatTextarea,
+			DetailEmptyState,
+			ThreadSkeleton,
+			ThreadDialog: im_v2_component_content_thread.ThreadDialog,
+			ThreadDisabledPanel: im_v2_component_content_thread.ThreadDisabledPanel,
+			ThreadHeader: im_v2_component_content_thread.ThreadHeader,
+			ThreadSubscribePanel: im_v2_component_content_thread.ThreadSubscribePanel
+		},
+		inject: {
+			bulkActionsPanel: {
+				from: 'im.v2.chat.bulkActionsPanel',
+				default: null
+			}
+		},
+		props: {
+			dialogId: {
+				type: String,
+				required: true
+			},
+			entityId: {
+				type: String,
+				default: ''
+			},
+			secondLevel: {
+				type: Boolean,
+				default: false
+			}
+		},
+		setup() {
+			return {
+				ButtonColor: im_v2_component_elements_button.ButtonColor,
+				ButtonSize: im_v2_component_elements_button.ButtonSize,
+				SidebarDetailBlock: im_v2_const.SidebarDetailBlock
+			};
+		},
+		data() {
+			return {
+				isLoading: false,
+				hasLoadError: false,
+				// the panel of every mounted chat needs a heading id of its own to be named by
+				titleId: `bx-im-sidebar-thread-detail-title-${main_core.Text.getRandom()}`,
+				// a request to close that comes from the store is answered only while the panel is on screen:
+				// the store is cleared by the panel itself on the way out, and that must not be read as one
+				isOnScreen: false
+			};
+		},
+		computed: {
+			// The root post is the only identifier the panel needs: the chat of the thread is discovered
+			// from the plate the load fills in, exactly as the docked panel of phase 1 does it.
+			postId() {
+				return Number.parseInt(this.entityId, 10) || 0;
+			},
+			commentInfo() {
+				return this.$store.getters['messages/comments/getByMessageId'](this.postId);
+			},
+			threadChat() {
+				return this.$store.getters['chats/getByChatId'](this.commentInfo.chatId);
+			},
+			threadDialogId() {
+				return this.threadChat?.dialogId ?? '';
+			},
+			isReady() {
+				return !this.isLoading && !this.hasLoadError && this.threadDialogId !== '';
+			},
+			/**
+			 * The width of the panel, kept where both the sidebar and the layout of the chat can read it:
+			 * the feed of the parent has to give its column away for the wide state.
+			 */
+			isExpanded() {
+				return this.$store.getters['messages/comments/isThreadPanelExpandedForParent'](this.dialogId);
+			},
+			isThreadPanelOpened() {
+				return this.$store.getters['messages/comments/isThreadPanelOpened'];
+			},
+			canSend() {
+				if (!this.threadChat?.isTextareaEnabled) {
+					return false;
+				}
+
+				// AC-045: the rules of the discussion live on the parent, and the reply field must go away
+				// with them - the send filter of the server answers THREADS_DISABLED otherwise
+				if (!im_v2_lib_channel.ThreadManager.canPostInThread(this.dialogId)) {
+					return false;
+				}
+				return im_v2_lib_permission.PermissionManager.getInstance().canPerformActionByRole(im_v2_const.ActionByRole.send, this.threadDialogId);
+			},
+			isGuest() {
+				return this.threadChat?.role === im_v2_const.UserRole.guest;
+			},
+			// ERR-002: the thread stays open for reading after the owner turns threads off, and the reason
+			// the reply field is gone takes its place. Asked of the parent, which keeps the switch.
+			areThreadsTurnedOff() {
+				return im_v2_lib_channel.ThreadManager.areThreadsTurnedOff(this.dialogId);
+			},
+			isBulkActionsMode() {
+				return this.threadDialogId !== '' && this.$store.getters['messages/select/isBulkActionsModeActive'](this.threadDialogId);
+			},
+			/**
+			 * The thread is a continuation of the parent feed, so its replies lie on the same ground: the
+			 * background of the parent chat, asked for exactly the way that feed asks for it in
+			 * BaseChatContent.
+			 *
+			 * The ground runs under the whole panel and not only under the replies: the mockup draws the
+			 * reply card floating on the wallpaper, and with the white of the sidebar behind it the white
+			 * card had nothing to read against. The style therefore sits on the root, and the header paints
+			 * its own white over it (`thread-detail-panel.css`).
+			 */
+			feedBackgroundStyle() {
+				return im_v2_lib_theme.ThemeManager.getCurrentBackgroundStyle(this.dialogId);
+			}
+		},
+		watch: {
+			postId() {
+				this.registerOpenedThread();
+				void this.loadThread();
+			},
+			// the thread is also taken away from outside - Escape, a deleted root post, a change of layout -
+			// and all of them speak through the store
+			isThreadPanelOpened(opened) {
+				if (opened || !this.isOnScreen) {
+					return;
+				}
+				this.closePanel();
+			}
+		},
+		created() {
+			this.chatService = new im_v2_provider_service_chat.ChatService();
+			void this.loadThread();
+		},
+		mounted() {
+			this.isOnScreen = true;
+			this.registerOpenedThread();
+		},
+		// the panel of the sidebar is kept alive when another one takes its place, so the two hooks below
+		// are the ones that fire on the way back and on the way out of the cache
+		activated() {
+			this.isOnScreen = true;
+			this.registerOpenedThread();
+		},
+		deactivated() {
+			this.releasePanel();
+		},
+		beforeUnmount() {
+			this.releasePanel({
+				leavingTheDom: true
+			});
+		},
+		methods: {
+			async loadThread() {
+				if (this.postId === 0) {
+					return;
+				}
+				this.hasLoadError = false;
+				// the panel is mounted once and outlives every change of its width, so a chat already loaded
+				// is loaded for good - only a thread this panel has not shown yet needs a page of messages
+				if (this.threadChat?.inited) {
+					return;
+				}
+				this.isLoading = true;
+				try {
+					await this.chatService.loadComments(this.postId);
+				} catch (error) {
+					im_v2_lib_logger.Logger.warn('SidebarThreadDetailPanel: thread load failed', this.postId, error);
+					this.hasLoadError = true;
+				} finally {
+					this.isLoading = false;
+				}
+			},
+			/**
+			 * The open thread is written to the store because things outside the sidebar have to know about
+			 * it: Escape closes it, a deleted root post takes it away, and the layout of the chat gives its
+			 * column to the wide state.
+			 */
+			registerOpenedThread() {
+				if (this.postId === 0) {
+					return;
+				}
+				const store = this.$store;
+				const alreadyRegistered = store.getters['messages/comments/isThreadPanelOpenedForParent'](this.dialogId) && store.getters['messages/comments/getOpenedThreadPostId'] === this.postId;
+				if (alreadyRegistered) {
+					return;
+				}
+				void store.dispatch('messages/comments/setThreadPanelOpened', {
+					parentDialogId: this.dialogId,
+					postId: this.postId
+				});
+			},
+			releasePanel(options = {}) {
+				this.isOnScreen = false;
+				this.releaseFocus(options);
+				void this.$store.dispatch('messages/comments/setThreadPanelClosed');
+			},
+			/**
+			 * The header of the second level offers a chevron and the one of the top level a cross, and
+			 * both of them come here. A thread reached through the list of threads goes back to that list;
+			 * one opened straight from a message plate is the whole sidebar and closes it.
+			 */
+			onBackClick() {
+				if (!this.secondLevel) {
+					this.closePanel();
+					return;
+				}
+				this.getEmitter().emit(im_v2_const.EventType.sidebar.open, {
+					panel: im_v2_const.SidebarDetailBlock.thread,
+					dialogId: this.dialogId
+				});
+			},
+			closePanel() {
+				this.getEmitter().emit(im_v2_const.EventType.sidebar.close, {
+					panel: im_v2_const.SidebarDetailBlock.threadDetail
+				});
+			},
+			// the same panel at another width: nothing is mounted or unmounted, the feed of the parent
+			// gives its column away and takes it back
+			onToggleExpand() {
+				const expanded = !this.isExpanded;
+
+				// the parent chat is what the label is asked of: the button is on screen before the chat of
+				// the thread is loaded, and both chats resolve to the same category
+				const threadAnalytics = im_v2_lib_analytics.Analytics.getInstance().thread;
+				if (expanded) {
+					threadAnalytics.onExpandPanel(this.dialogId);
+				} else {
+					threadAnalytics.onCollapsePanel(this.dialogId);
+				}
+				void this.$store.dispatch('messages/comments/setThreadPanelExpanded', expanded);
+			},
+			/**
+			 * The panel goes away while the focus may still be inside it - the reply field, an action of the
+			 * header - and a focus dropped on <body> is lost for the keyboard. The chat the thread belongs to
+			 * is the only honest place left, and a nameless container says nothing on its own.
+			 *
+			 * A panel that leaves the DOM takes its own container with it: that container carries the leave
+			 * transition, and a focus handed to it lands on <body> once the ride is over. The area of the
+			 * chat outlives the ride and is the target there. A panel that only goes into the cache leaves
+			 * its container standing, and the focus is kept as close to the panel taking its place as it can.
+			 */
+			releaseFocus({
+				leavingTheDom = false
+			} = {}) {
+				const panel = this.$el;
+				if (!panel?.contains?.(document.activeElement)) {
+					return;
+				}
+				const target = leavingTheDom ? panel.closest?.('.bx-im-content-chat__container') : panel.parentElement;
+				if (target) {
+					ui_a11y.FocusNavigator.focusContainer(target, {
+						preventScroll: true
+					});
+				}
+				ui_a11y.LiveAnnouncer.announce(this.loc('IM_CONTENT_THREAD_CLOSED_ANNOUNCEMENT'));
+			},
+			getEmitter() {
+				return this.$Bitrix.eventEmitter;
+			},
+			loc(phraseCode) {
+				return this.$Bitrix.Loc.getMessage(phraseCode);
+			}
+		},
+		template: `
+		<div
+			class="bx-im-sidebar-thread-detail__scope"
+			:style="feedBackgroundStyle"
+			role="region"
+			:aria-labelledby="titleId"
+			data-testid="im-sidebar-thread-detail-panel"
+		>
+			<ThreadHeader
+				:parentDialogId="dialogId"
+				:dialogId="threadDialogId"
+				:postId="postId"
+				:titleId="titleId"
+				:secondLevel="secondLevel"
+				:isExpanded="isExpanded"
+				@back="onBackClick"
+				@toggleExpand="onToggleExpand"
+			/>
+			<div class="bx-im-sidebar-thread-detail__body">
+				<ThreadSkeleton v-if="isLoading" />
+				<div
+					v-else-if="hasLoadError"
+					class="bx-im-sidebar-thread-detail__error"
+					data-testid="im-sidebar-thread-detail-error"
+					role="alert"
+				>
+					<DetailEmptyState
+						:title="loc('IM_SIDEBAR_THREAD_DETAIL_LOAD_ERROR')"
+						:iconType="SidebarDetailBlock.messageSearch"
+					/>
+					<ChatButton
+						:text="loc('IM_SIDEBAR_THREAD_DETAIL_LOAD_ERROR_RETRY')"
+						:size="ButtonSize.M"
+						:color="ButtonColor.PrimaryBorder"
+						:isRounded="true"
+						:isUppercase="false"
+						data-testid="im-sidebar-thread-detail-retry-btn"
+						@click="loadThread"
+					/>
+				</div>
+				<ThreadDialog
+					v-else-if="isReady"
+					:key="threadDialogId"
+					:dialogId="threadDialogId"
+					:postId="postId"
+				/>
+			</div>
+			<!-- While the feed loads the reply field already stands in its place, as a placeholder of the
+				 same height and seating: otherwise the card would appear only after the load and
+				 everything would shift at once. -->
+			<div v-if="isLoading" class="bx-im-sidebar-thread-detail__textarea" aria-hidden="true">
+				<div class="bx-im-sidebar-thread-detail__textarea-placeholder"></div>
+			</div>
+			<template v-if="isReady">
+				<component
+					v-if="bulkActionsPanel && isBulkActionsMode"
+					:is="bulkActionsPanel"
+					:key="threadDialogId"
+					:dialogId="threadDialogId"
+					class="bx-im-sidebar-thread-detail__bulk-actions-panel"
+					compactMode
+				/>
+				<div
+					v-else-if="canSend"
+					class="bx-im-sidebar-thread-detail__textarea"
+					data-testid="im-sidebar-thread-detail-textarea"
+				>
+					<!-- The same set of buttons as in an ordinary chat: the market icon is not turned off. -->
+					<ChatTextarea
+						:key="threadDialogId"
+						:dialogId="threadDialogId"
+						:placeholder="loc('IM_SIDEBAR_THREAD_DETAIL_TEXTAREA_PLACEHOLDER')"
+						:withKeyboardNavigation="true"
+					/>
+				</div>
+				<!-- Ahead of the guest branch on purpose: with threads turned off, joining the discussion
+					 would no longer give the guest a reply field. -->
+				<ThreadDisabledPanel v-else-if="areThreadsTurnedOff" />
+				<ThreadSubscribePanel v-else-if="isGuest" :dialogId="threadDialogId" />
+			</template>
+		</div>
+	`
+	};
+
 	// @vue/component
 	const SidebarPanel = {
 		name: 'SidebarPanel',
@@ -9631,7 +12455,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			MarketPanel,
 			MessageSearchPanel,
 			FileUnsortedPanel,
-			MultidialogPanel
+			MultidialogPanel,
+			ScheduledPanel,
+			ThreadPanel,
+			ThreadDetailPanel
 		},
 		props: {
 			dialogId: {
@@ -9649,24 +12476,56 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			entityId: {
 				type: String,
 				default: ''
+			},
+			/**
+			 * The transition between two panels of one slot. A slot keeps its own element across the change
+			 * of panel - only the component inside it is swapped - so the transition of the slot itself says
+			 * nothing about that change, and without one here the panel that leaves is gone in the very frame
+			 * the next one appears. Named by the sidebar, which is the one that knows which change deserves
+			 * movement; empty means the swap is instant, as it was.
+			 */
+			innerTransition: {
+				type: String,
+				default: ''
 			}
 		},
 		computed: {
 			panelComponentName() {
 				return `${main_core.Text.capitalize(this.panel)}Panel`;
+			},
+			/**
+			 * The panel of a thread is the one laid out of the flow: it travels over the feed to take the
+			 * width of the whole content area. The rest of the panels keep their column, and the modifier is
+			 * what separates them - without it the layout of the thread reached the panel underneath it, and
+			 * that panel jerked sideways when the thread left.
+			 */
+			isThreadDetail() {
+				return this.panel === im_v2_const.SidebarDetailBlock.threadDetail;
+			},
+			/**
+			 * A swap with no transition named still goes through one: with an empty name the classes match
+			 * no rule, the panel that leaves waits a frame for a duration nobody gave it, and the cache is
+			 * deactivated over that wait. Turned off, the transition removes the leaving panel at once. The
+			 * element itself stays mounted across the change - a slot that appears and disappears would take
+			 * the cache of the panels down with it, and the arriving panel would then never animate.
+			 */
+			hasInnerTransition() {
+				return this.innerTransition.length > 0;
 			}
 		},
 		template: `
-		<div class="bx-im-sidebar-panel__container" :class="{'--second-level': secondLevel}">
-			<KeepAlive>
-				<component
-					:is="panelComponentName"
-					:dialogId="dialogId"
-					:entityId="entityId"
-					:secondLevel="secondLevel"
-					class="bx-im-sidebar-panel__component"
-				/>
-			</KeepAlive>
+		<div class="bx-im-sidebar-panel__container" :class="{'--second-level': secondLevel, '--thread': isThreadDetail}">
+			<Transition :name="innerTransition" :css="hasInnerTransition">
+				<KeepAlive>
+					<component
+						:is="panelComponentName"
+						:dialogId="dialogId"
+						:entityId="entityId"
+						:secondLevel="secondLevel"
+						class="bx-im-sidebar-panel__component"
+					/>
+				</KeepAlive>
+			</Transition>
 		</div>
 	`
 	};
@@ -9697,8 +12556,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			return {
 				needTopLevelTransition: true,
 				needSecondLevelTransition: true,
+				threadOpensColumn: false,
+				secondLevelInnerTransition: '',
+				threadLeaveHeld: false,
+				threadLeaveHeldWide: false,
 				topLevelPanelType: '',
 				topLevelPanelDialogId: '',
+				topLevelPanelEntityId: '',
 				topLevelPanelStandalone: false,
 				secondLevelPanelType: '',
 				secondLevelPanelDialogId: '',
@@ -9731,6 +12595,51 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			},
 			sidebarOpened() {
 				return this.topLevelPanelType || this.secondLevelPanelType;
+			},
+			isMessageSearchOpened() {
+				return this.topLevelPanelType === im_v2_const.SidebarDetailBlock.messageSearch || this.secondLevelPanelType === im_v2_const.SidebarDetailBlock.messageSearch;
+			},
+			// the panel the user is actually looking at: the second level covers the first one whole
+			topmostPanelType() {
+				return this.secondLevelPanelType || this.topLevelPanelType;
+			},
+			/**
+			 * The panel of a thread has a second width - the whole content area of the chat - and it takes it
+			 * by travelling over the feed, not by widening its own column: the row of the chat stays as it
+			 * is, so no message of the feed is rewrapped while the width changes. The panel says so through
+			 * the store, because the layout of the chat marks its row by the same state.
+			 */
+			threadExpanded() {
+				return this.$store.getters['messages/comments/isThreadPanelExpandedForParent'](this.originDialogId);
+			},
+			/**
+			 * Whether the panel on top is the panel of a thread. Only that panel travels over the feed, and
+			 * it is laid out for the trip from the moment it opens - both widths of it are positions of one
+			 * box, so the way between them is a transition and not a remount.
+			 */
+			threadPanelShown() {
+				return this.topmostPanelType === im_v2_const.SidebarDetailBlock.threadDetail;
+			},
+			// the panel of a thread is on its way out of a sidebar that closes with it; a panel that arrives
+			// before the ride is over takes the column, and the hold ends with it
+			threadPanelLeaving() {
+				return this.threadLeaveHeld && !this.sidebarOpened;
+			},
+			// the layout of the trip belongs both to the thread on top and to the thread riding out
+			threadPanelLaidOut() {
+				return this.threadPanelShown || this.threadPanelLeaving;
+			},
+			threadPanelWide() {
+				return this.threadExpanded || this.threadPanelLeaving && this.threadLeaveHeldWide;
+			},
+			/**
+			 * A thread that came into an empty sidebar brings the column with it: the column unfolds with its
+			 * arrival, so the seam of the sidebar has to travel with the panel instead of waiting for it at
+			 * the edge (`css/sidebar.css`). Over a panel already standing the seam belongs to that panel and
+			 * stays where it is. The ride out counts as the same case - the column leaves with the thread.
+			 */
+			threadOwnsColumn() {
+				return this.topLevelPanelType === im_v2_const.SidebarDetailBlock.threadDetail || this.threadPanelLeaving;
 			}
 		},
 		watch: {
@@ -9739,12 +12648,24 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				if (chatSwitched) {
 					this.needTopLevelTransition = false;
 				}
-				if (!this.topLevelPanelStandalone) {
-					this.updateTopPanelOriginDialogId(newValue);
-				}
+
+				// the panel of the second level is bound to the chat it was opened from, and it goes before
+				// the thread below: a thread leaving the top level would otherwise leave it standing alone,
+				// with the data of the chat that is gone and nothing under it to go back to
 				const isSecondLevelPanelOpened = this.secondLevelPanelType.length > 0;
 				if (isSecondLevelPanelOpened && !this.secondLevelPanelStandalone) {
 					this.closeSecondLevelPanel();
+				}
+
+				// A thread hangs on a message of its own chat and cannot travel to another one. The second
+				// level above closes for the same reason; a thread on the top level is closed here because
+				// the panels of the top level otherwise follow the chat.
+				if (chatSwitched && this.topLevelPanelType === im_v2_const.SidebarDetailBlock.threadDetail) {
+					this.closeTopPanel();
+					return;
+				}
+				if (!this.topLevelPanelStandalone) {
+					this.updateTopPanelOriginDialogId(newValue);
 				}
 				if (!this.canShowTopPanel) {
 					this.closeTopPanel();
@@ -9752,11 +12673,20 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			},
 			topLevelPanelType(newValue, oldValue) {
 				this.needTopLevelTransition = oldValue.length === 0 || newValue.length === 0;
-				const isMainPanelOpened = newValue === im_v2_const.SidebarDetailBlock.main;
-				this.saveSidebarOpenedState(isMainPanelOpened);
+				this.updateSidebarOpenedState(newValue, oldValue);
+				this.updateThreadColumnOpening(newValue, oldValue);
 			},
 			secondLevelPanelType(newValue, oldValue) {
 				this.needSecondLevelTransition = !(newValue && oldValue);
+				this.updateSecondLevelInnerTransition(newValue, oldValue);
+			},
+			// no panel but the one of a thread has a second width, so a thread that stops being the panel
+			// on top gives the extra column back to the feed before anything is drawn over it
+			topmostPanelType(newValue) {
+				if (newValue === im_v2_const.SidebarDetailBlock.threadDetail || !this.threadExpanded) {
+					return;
+				}
+				void this.$store.dispatch('messages/comments/setThreadPanelExpanded', false);
 			}
 		},
 		created() {
@@ -9766,10 +12696,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		mounted() {
 			this.getEmitter().subscribe(im_v2_const.EventType.sidebar.open, this.onSidebarOpen);
 			this.getEmitter().subscribe(im_v2_const.EventType.sidebar.close, this.onSidebarClose);
+			this.getEmitter().subscribe(im_v2_const.EventType.sidebar.openDateNavigation, this.onDateNavigationRequest);
 		},
 		beforeUnmount() {
+			clearTimeout(this.threadColumnOpenTimeout);
+			clearTimeout(this.threadLeaveTimeout);
 			this.getEmitter().unsubscribe(im_v2_const.EventType.sidebar.open, this.onSidebarOpen);
 			this.getEmitter().unsubscribe(im_v2_const.EventType.sidebar.close, this.onSidebarClose);
+			this.getEmitter().unsubscribe(im_v2_const.EventType.sidebar.openDateNavigation, this.onDateNavigationRequest);
 		},
 		methods: {
 			onSidebarOpen(event) {
@@ -9780,35 +12714,84 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					panel = '',
 					standalone = false,
 					dialogId,
-					entityId = ''
+					entityId = '',
+					overCurrentPanel = false
 				} = event.getData();
-				const needToCloseSecondLevelPanel = !standalone && panel && this.secondLevelPanelType === panel;
+
+				// The entity is part of the address of a panel: the panels of the threads all share a type
+				// and differ by the post they show, so a request naming another one switches the panel
+				// instead of closing it.
+				const needToCloseSecondLevelPanel = !standalone && panel && this.secondLevelPanelType === panel && this.secondLevelPanelEntityId === entityId;
 				if (needToCloseSecondLevelPanel) {
 					this.closeSecondLevelPanel();
+					return;
+				}
+
+				// A thread opened from a message, from the menu of one or by a link is the sidebar itself: it
+				// takes the column whatever stood there, and the cross of its header closes the sidebar with
+				// it. Only the list of threads opens a thread over a panel that stays underneath - that panel
+				// is where the chevron of such a thread goes back to - and only the list asks for it.
+				const threadTakesSidebar = panel === im_v2_const.SidebarDetailBlock.threadDetail && !overCurrentPanel;
+				if (threadTakesSidebar) {
+					// the panel of the second level belongs to the sidebar being replaced: left standing it
+					// would cover the thread that has just arrived
+					if (this.secondLevelPanelType) {
+						this.closeSecondLevelPanel();
+					}
+					this.openTopPanel(panel, dialogId, standalone, entityId);
 					return;
 				}
 				const needToOpenSecondLevelPanel = this.topLevelPanelType && this.topLevelPanelType !== panel;
 				if (needToOpenSecondLevelPanel) {
 					this.openSecondLevelPanel(panel, dialogId, standalone, entityId);
 				} else {
-					this.openTopPanel(panel, dialogId, standalone);
+					this.openTopPanel(panel, dialogId, standalone, entityId);
 				}
 			},
 			onSidebarClose(event) {
 				if (!this.isActive) {
 					return;
 				}
-				this.needTopLevelTransition = true;
 				const {
 					panel = ''
 				} = event.getData();
+				this.needTopLevelTransition = true;
 				const needToCloseSecondLevelPanel = panel && this.secondLevelPanelType === panel;
 				if (needToCloseSecondLevelPanel) {
 					this.closeSecondLevelPanel();
 				} else {
+					this.holdThreadLeave();
 					this.closeSecondLevelPanel();
 					this.closeTopPanel();
 				}
+			},
+			// A path of its own instead of the usual request to open a panel: that request closes a search
+			// already standing on the second level, and this entry never closes anything.
+			async onDateNavigationRequest(event) {
+				if (!this.isActive) {
+					return;
+				}
+				const {
+					dialogId,
+					date
+				} = event.getData();
+				if (this.isMessageSearchOpened) {
+					this.openDateNavigationCalendar(dialogId, date);
+					return;
+				}
+				if (this.topLevelPanelType) {
+					this.openSecondLevelPanel(im_v2_const.SidebarDetailBlock.messageSearch, dialogId);
+				} else {
+					this.openTopPanel(im_v2_const.SidebarDetailBlock.messageSearch, dialogId);
+				}
+				await this.$nextTick();
+				this.openDateNavigationCalendar(dialogId, date);
+			},
+			openDateNavigationCalendar(dialogId, date) {
+				this.getEmitter().emit(im_v2_const.EventType.sidebar.openDateNavigationCalendar, {
+					dialogId,
+					date
+				});
 			},
 			restoreOpenState() {
 				const sidebarOpenState = im_v2_lib_localStorage.LocalStorageManager.getInstance().get(this.sidebarOpenedStorageKey);
@@ -9817,6 +12800,20 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				}
 				this.openTopPanel(im_v2_const.SidebarDetailBlock.main, this.originDialogId, false);
 			},
+			/**
+			 * The stored state belongs to the sidebar itself - the one the user opens and closes and
+			 * expects back in the next chat - and not to the panel that happens to be on top. A thread
+			 * takes the column for as long as it is read and gives it back, so neither its arrival nor its
+			 * leave is an answer about the sidebar: told from the type of the top panel alone, one look
+			 * into a thread turned the setting off for every chat.
+			 */
+			updateSidebarOpenedState(newPanel, previousPanel) {
+				const threadOnEitherSide = newPanel === im_v2_const.SidebarDetailBlock.threadDetail || previousPanel === im_v2_const.SidebarDetailBlock.threadDetail;
+				if (threadOnEitherSide) {
+					return;
+				}
+				this.saveSidebarOpenedState(newPanel === im_v2_const.SidebarDetailBlock.main);
+			},
 			saveSidebarOpenedState(sidebarOpened) {
 				const WRITE_TO_STORAGE_TIMEOUT = 200;
 				clearTimeout(this.saveSidebarStateTimeout);
@@ -9824,9 +12821,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					im_v2_lib_localStorage.LocalStorageManager.getInstance().set(this.sidebarOpenedStorageKey, sidebarOpened);
 				}, WRITE_TO_STORAGE_TIMEOUT);
 			},
-			openTopPanel(type, dialogId, standalone = false) {
+			openTopPanel(type, dialogId, standalone = false, entityId = '') {
+				this.releaseThreadLeaveHold();
 				this.topLevelPanelType = type;
 				this.topLevelPanelDialogId = dialogId;
+				this.topLevelPanelEntityId = entityId;
 				this.topLevelPanelStandalone = standalone;
 				this.$emit('changePanel', {
 					panel: this.topLevelPanelType
@@ -9836,6 +12835,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				this.topLevelPanelDialogId = dialogId;
 			},
 			openSecondLevelPanel(type, dialogId, standalone = false, entityId = '') {
+				this.releaseThreadLeaveHold();
 				this.secondLevelPanelType = type;
 				this.secondLevelPanelDialogId = dialogId;
 				this.secondLevelPanelStandalone = standalone;
@@ -9847,6 +12847,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			closeTopPanel() {
 				this.topLevelPanelType = '';
 				this.topLevelPanelDialogId = '';
+				this.topLevelPanelEntityId = '';
 				this.topLevelPanelStandalone = false;
 				this.$emit('changePanel', {
 					panel: ''
@@ -9855,22 +12856,111 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			closeSecondLevelPanel() {
 				this.secondLevelPanelType = '';
 				this.secondLevelPanelDialogId = '';
+				this.secondLevelPanelEntityId = '';
 				this.secondLevelPanelStandalone = false;
 				this.$emit('changePanel', {
 					panel: this.topLevelPanelType
 				});
+			},
+			/**
+			 * The panel of a thread rides out laid out the way it lived: out of the flow, at the width it
+			 * has. Told from the state of the panels alone that layout was dropped in the very frame the
+			 * leave transition started - a wide panel snapped from the content area to the column of the
+			 * sidebar, its content caught up with the new width for the rest of the ride, and only then did
+			 * it leave. So the modifiers of the thread are held for the length of the ride, and the column
+			 * they hold is given back to the feed by a transition of the container (`css/sidebar.css`).
+			 * Only the ride that empties the sidebar is held: a thread of the second level leaves a panel
+			 * standing below, and the column of that panel stays where it is.
+			 */
+			holdThreadLeave() {
+				if (!this.threadPanelShown) {
+					return;
+				}
+
+				// the ride of the panel (`css/sidebar.css`) with a frame to spare: the layout must not be
+				// dropped while the panel is still on screen
+				const LEAVE_HOLD_DURATION = 350;
+				clearTimeout(this.threadLeaveTimeout);
+				this.threadLeaveHeld = true;
+				this.threadLeaveHeldWide = this.threadExpanded;
+				this.threadLeaveTimeout = setTimeout(() => {
+					this.threadLeaveHeld = false;
+					this.threadLeaveHeldWide = false;
+				}, LEAVE_HOLD_DURATION);
+			},
+			/**
+			 * The hold belongs to the ride it was raised for, and a panel that arrives ends it: the column
+			 * is taken by that panel. Left standing, the flag outlives its ride and lays the trip of a
+			 * thread out over the next, ordinary leave - the container of the sidebar would then go from
+			 * `auto` to nothing in a single frame instead of the transition it was given.
+			 */
+			releaseThreadLeaveHold() {
+				clearTimeout(this.threadLeaveTimeout);
+				this.threadLeaveHeld = false;
+				this.threadLeaveHeldWide = false;
+			},
+			/**
+			 * The column of a thread opens once, at the moment the panel arrives into an empty sidebar: the
+			 * panel lies out of the flow and cannot widen anything, so the column unfolds by an animation of
+			 * its own. Read off the state of the panels instead, the flag went off and on again on every
+			 * change of that state - closing a panel of the second level over the thread replayed the
+			 * keyframes and collapsed the standing column to nothing before unfolding it again, dragging the
+			 * feed of the parent with it. A thread that comes over a panel already there needs no opening at
+			 * all: its column stands.
+			 */
+			updateThreadColumnOpening(newPanel, previousPanel) {
+				// the duration of the keyframes of the column (`css/sidebar.css`)
+				const COLUMN_OPEN_DURATION = 300;
+				clearTimeout(this.threadColumnOpenTimeout);
+				const threadArrives = newPanel === im_v2_const.SidebarDetailBlock.threadDetail && previousPanel.length === 0 && this.secondLevelPanelType.length === 0;
+				if (!threadArrives) {
+					this.threadOpensColumn = false;
+					return;
+				}
+				this.threadOpensColumn = true;
+				this.threadColumnOpenTimeout = setTimeout(() => {
+					this.threadOpensColumn = false;
+				}, COLUMN_OPEN_DURATION);
+			},
+			/**
+			 * A thread reached through the list of threads takes the place of that list, and the list has to
+			 * stay under it for the length of the ride: dropped in the frame the thread starts moving, it
+			 * leaves the thread arriving over the panel of the top level, which the user did not ask for and
+			 * which reads as the list disappearing from under them.
+			 *
+			 * The slot of the second level cannot carry that: both panels are one element with the component
+			 * swapped inside, so the transition of the slot never runs. It is the swap itself that is given a
+			 * transition (`components/sidebar-panel.js`), and the two panels then live side by side while it
+			 * lasts. Only the ride between a thread and the panel it came from is worth the movement - the
+			 * rest of the swaps stay instant, as they were.
+			 */
+			updateSecondLevelInnerTransition(newPanel, previousPanel) {
+				const swapInsideTheSlot = newPanel.length > 0 && previousPanel.length > 0;
+				const threadOnEitherSide = newPanel === im_v2_const.SidebarDetailBlock.threadDetail || previousPanel === im_v2_const.SidebarDetailBlock.threadDetail;
+				this.secondLevelInnerTransition = swapInsideTheSlot && threadOnEitherSide ? 'thread-layer' : '';
 			},
 			getEmitter() {
 				return this.$Bitrix.eventEmitter;
 			}
 		},
 		template: `
-		<div class="bx-im-sidebar__container" :class="{'--opened': sidebarOpened}">
+		<div
+			class="bx-im-sidebar__container"
+			:class="{
+				'--opened': sidebarOpened,
+				'--thread-panel': threadPanelLaidOut,
+				'--thread-opens-column': threadOpensColumn,
+				'--thread-owns-column': threadOwnsColumn,
+				'--thread-leaving': threadPanelLeaving,
+				'--thread-expanded': threadPanelWide,
+			}"
+		>
 			<Transition :name="topLevelTransitionName">
 				<SidebarPanel
 					v-if="topLevelPanelType"
 					:dialogId="topLevelPanelDialogId"
 					:panel="topLevelPanelType"
+					:entityId="topLevelPanelEntityId"
 				/>
 			</Transition>
 			<Transition :name="secondLevelTransitionName">
@@ -9880,6 +12970,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					:panel="secondLevelPanelType"
 					:entityId="secondLevelPanelEntityId"
 					:secondLevel="true"
+					:innerTransition="secondLevelInnerTransition"
 				/>
 			</Transition>
 		</div>
@@ -9890,5 +12981,5 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	exports.MainMenu = MainMenu;
 	exports.MembersMenu = MembersMenu;
 
-})(this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {}, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX, BX.Messenger.v2.Lib, BX.Messenger.v2.Application, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.UI.IconSet, BX.Messenger.v2.Component.EntitySelector, BX.Event, BX.UI, BX.UI.System, BX.Messenger.v2.Service, BX.UI.System, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Vue3.Directives, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX, BX.UI.Viewer, BX.Vue3.Directives, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.UI.Notification, BX.UI, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Main, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.UI.IconSet, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.UI, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.UI.Manual, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Service, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Lib);
+})(this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {}, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX, BX.Messenger.v2.Lib, BX.Messenger.v2.Application, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.UI.IconSet, BX.Messenger.v2.Component.EntitySelector, BX.Event, BX.UI, BX.UI.System, BX.Messenger.v2.Service, BX.UI.System, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Vue3.Directives, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, window, BX, BX.UI.Viewer, BX.Vue3.Directives, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.UI, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Main, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.UI.IconSet, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.UI, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.UI.Manual, BX.UI.System.Typography.Vue, BX.UI.System.Illustration.Vue, window, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.UI.Accessibility, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Css, BX.Messenger.v2.Css, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Vue3.Components, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Message, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Animation, BX.Messenger.v2.Service, BX.Messenger.v2.Component.Content, BX.Messenger.v2.Component, BX.Messenger.v2.Lib);
 //# sourceMappingURL=sidebar.bundle.js.map

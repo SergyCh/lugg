@@ -1,0 +1,21 @@
+<?php
+$MESS["BIZPROC_SRA_DISK_BLOCKED_WARNING"] = "L'espace de Drive est presque plein. Les données ont été lues, mais l'ajout et la modification d'enregistrements sont désormais impossibles. Libérez de l'espace pour continuer.";
+$MESS["BIZPROC_SRA_DISK_LOW_WARNING"] = "L'espace de Drive est presque plein. Les données restent consultables, mais vous ne pourrez bientôt plus ajouter ni modifier des enregistrements. Libérez de l'espace pour continuer.";
+$MESS["BIZPROC_SRA_EMPTY_FILTER_FIELDS"] = "Le champ \"Filtre de champ\" ne peut pas être vide.";
+$MESS["BIZPROC_SRA_EMPTY_RETURN_FIELDS"] = "Au moins un champ à retourner est requis.";
+$MESS["BIZPROC_SRA_EMPTY_STORAGE_ID_OR_CODE"] = "Espace de stockage non sélectionné ou code symbolique de l'espace de stockage non spécifié.";
+$MESS["BIZPROC_SRA_EMPTY_STORAGE_ID_OR_CODE_MSGVER_1"] = "Le champ \"Espace de stockage\" est obligatoire.";
+$MESS["BIZPROC_SRA_FIELD_RECORD_CODE"] = "Code symbolique";
+$MESS["BIZPROC_SRA_FIELD_RECORD_CODE_DESCRIPTION"] = "Code symbolique de l'espace de stockage";
+$MESS["BIZPROC_SRA_FIELD_RECORD_NAME"] = "Nom";
+$MESS["BIZPROC_SRA_FILTER_FIELDS_COLLAPSED_TEXT"] = "Filtre appliqué, cliquez sur Développer pour afficher.";
+$MESS["BIZPROC_SRA_FILTER_FIELDS_PROPERTY"] = "Filtre de champ";
+$MESS["BIZPROC_SRA_ITEM_NOT_FOUND"] = "Les filtres que vous avez sélectionnés ne correspondent à aucun élément de l'espace de stockage.";
+$MESS["BIZPROC_SRA_QUOTA_EXCEEDED"] = "Impossible de lire les données de stockage car votre Bitrix24 n'a plus d'espace disque disponible. Libérez de l'espace disque et réessayez.";
+$MESS["BIZPROC_SRA_RETURN_FIELDS_SELECTION"] = "Champs à retourner";
+$MESS["BIZPROC_SRA_RETURN_JSON_COLLECTION"] = "Collection JSON";
+$MESS["BIZPROC_SRA_RETURN_MODE_COLLECTION_PROPERTY"] = "Collection (JSON)";
+$MESS["BIZPROC_SRA_RETURN_MODE_PROPERTY"] = "Retourner les données en tant que";
+$MESS["BIZPROC_SRA_RETURN_MODE_SINGLE_PROPERTY"] = "Enregistrement unique";
+$MESS["BIZPROC_SRA_RETURN_MODE_WRONG"] = "Valeur du paramètre \"Retourner les données en tant que\" incorrecte.";
+$MESS["BIZPROC_SRA_STORAGE_ID_PROPERTY"] = "Sélectionner un espace de stockage";

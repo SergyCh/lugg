@@ -1,5 +1,6 @@
 <?php
 $MESS["INTRANET_USER_PROFILE_DELETE_ERROR"] = "Fehler beim Löschen";
+$MESS['INTRANET_USER_PROFILE_DEPARTMENT_ASSIGN_ERROR'] = 'Die ausgewählte Abteilung konnte nicht zugewiesen werden.';
 $MESS["INTRANET_USER_PROFILE_EMAIL_ERROR"] = "E-Mail-Format ist nicht korrekt";
 $MESS["INTRANET_USER_PROFILE_EMPTY_DEPARTMENT_ERROR"] = "Abteilung ist nicht ausgewählt";
 $MESS["INTRANET_USER_PROFILE_INTEGRATOR_COUNT_ERROR"] = "Die maximale Anzahl der Bitrix24 Partner ist überschritten.";

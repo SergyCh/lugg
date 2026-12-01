@@ -1,0 +1,5 @@
+<?php
+$MESS["LANDING_SEPARATOR_HEADER"] = "Мәтіндік тақырыпат";
+$MESS["LANDING_SEPARATOR_PAGE"] = "Форма беті";
+$MESS["LANDING_SEPARATOR_PANEL_TITLE"] = "Бөлгіштер";
+$MESS["LANDING_SEPARATOR_SOLID_LINE"] = "Сызық";

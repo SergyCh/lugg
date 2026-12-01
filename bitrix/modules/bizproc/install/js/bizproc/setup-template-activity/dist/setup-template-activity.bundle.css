@@ -681,6 +681,32 @@ body.--user-dragging .bizproc-setuptemplateactivity-draggable-wrapper:hover .ui-
 
 
 
+.bizproc-setuptemplateactivity-value-rule {
+	display: flex;
+	gap: var(--ui-space-inline-sm);
+}
+
+.bizproc-setuptemplateactivity-value-rule__field {
+	flex: 1 1 0%;
+	min-width: 0;
+}
+
+.bizproc-setuptemplateactivity-constant-value-datetime {
+	display: flex;
+	flex-direction: column;
+	gap: var(--ui-space-stack-xs);
+}
+
+.bizproc-setuptemplateactivity-constant-value-datetime__pickers {
+	display: flex;
+	gap: var(--ui-space-inline-xs);
+}
+
+.bizproc-setuptemplateactivity-constant-value-datetime__pickers > .ui-ctl {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
 .bizproc-setuptemplateactivity-preview-layout {
 	display: flex;
 	flex-direction: column;

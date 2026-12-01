@@ -2,6 +2,6 @@
 
 return [
 	'extensions' => [
-		'rest/run-action-executor',
+		'stafftrack:check-in-rollout',
 	],
 ];

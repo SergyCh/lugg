@@ -7,7 +7,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 
 	const GetParameterByChatType = {
 		[im_v2_const.ChatType.taskComments]: im_v2_const.GetParameter.openTaskComments,
-		[im_v2_const.ChatType.collab]: im_v2_const.GetParameter.openCollab
+		[im_v2_const.ChatType.collab]: im_v2_const.GetParameter.openCollab,
+		[im_v2_const.ChatType.lines]: im_v2_const.GetParameter.openLines
 	};
 	const GetParameterByMessageChatType = {
 		[im_v2_const.ChatType.taskComments]: im_v2_const.GetParameter.openTaskComments,

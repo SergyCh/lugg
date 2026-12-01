@@ -255,6 +255,7 @@ this.BX.Call = this.BX.Call || {};
 		#application = null;
 		#config;
 		#disabled = ui_vue3.ref(false);
+		#defaultHeight = ui_vue3.ref(0);
 		constructor(config) {
 			this.#config = {
 				container: config.container,
@@ -263,6 +264,7 @@ this.BX.Call = this.BX.Call || {};
 				defaultHeight: config.defaultHeight,
 				onVideoQualityChanged: config.onVideoQualityChanged
 			};
+			this.#defaultHeight.value = config.defaultHeight;
 			this.#disabled.value = Boolean(config.disabled);
 		}
 		init() {
@@ -277,7 +279,7 @@ this.BX.Call = this.BX.Call || {};
 				setup: () => ({
 					title: this.#config.title,
 					videoQualityList: this.#config.videoQualityList,
-					defaultHeight: this.#config.defaultHeight,
+					defaultHeight: this.#defaultHeight,
 					disabled: this.#disabled,
 					handleChange: value => {
 						this.#config.onVideoQualityChanged?.(value);
@@ -298,6 +300,9 @@ this.BX.Call = this.BX.Call || {};
 		}
 		setDisabled(value) {
 			this.#disabled.value = Boolean(value);
+		}
+		setDefaultHeight(value) {
+			this.#defaultHeight.value = value;
 		}
 		destroy() {
 			this.#application?.unmount();

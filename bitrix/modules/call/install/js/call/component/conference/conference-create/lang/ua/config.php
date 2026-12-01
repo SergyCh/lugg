@@ -19,5 +19,5 @@ $MESS["BX_IM_COMPONENT_CONFERENCE_CREATE_PLACEHOLDER_TITLE_2"] = "Відеоко
 $MESS["BX_IM_COMPONENT_CONFERENCE_CREATE_PRESENTERS"] = "Спікери";
 $MESS["BX_IM_COMPONENT_CONFERENCE_CREATE_PUSH_ERROR"] = "Для використання конференцій оновіть Push-сервер, який використовується на вашому порталі";
 $MESS["BX_IM_COMPONENT_CONFERENCE_CREATE_SUCCESS"] = "Конференція успішно створена!";
-$MESS["BX_IM_COMPONENT_CONFERENCE_CREATE_USERS_LOADING"] = "Завантаження…";
+$MESS["BX_IM_COMPONENT_CONFERENCE_CREATE_USERS_LOADING"] = "Завантаження...";
 $MESS["BX_IM_COMPONENT_CONFERENCE_CREATE_VOXIMPLANT_ERROR_WITH_LINK"] = "Для використання конференцій необхідно налаштувати оточення. <a onclick=\"top.BX.Helper.show('redirect=detail&code=11392174')\"> Детальніше</a>";

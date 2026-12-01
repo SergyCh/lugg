@@ -2,7 +2,7 @@
 $MESS["ACTIVATION_CODE_TYPE"] = "Белсендіру кодын енгізіңіз: ";
 $MESS["ACTIVATION_CODE_TYPE_PLEASE"] = "Өтініш, белсендіру кодын енгізіңіз!";
 $MESS["DATE"] = "Ай/жыл:";
-$MESS["FORWARD_TO_PAYROLL_FROM"] = "жалақы мен демалысты көруге өту";
+$MESS["FORWARD_TO_PAYROLL_FROM"] = "жалақы мен демалысты қарауға өту";
 $MESS["GET_ANOTHER_PIN"] = "пин алу";
 $MESS["GET_PIN"] = "ПИН алу";
 $MESS["GET_PIN_FORM_TITLE"] = "Белсендіру ";

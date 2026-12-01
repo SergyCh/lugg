@@ -21,11 +21,31 @@ jn.define('stafftrack/layout/check-in-v3/form', (require, exports, module) => {
 	const { PropTypes } = require('utils/validation');
 	const { Entry } = require('stafftrack/entry');
 	const { CheckInTypeEnum } = require('stafftrack/check-in-v3/enums');
+	const {
+		CheckInV3Analytics,
+		CheckinSentTypeEnum,
+		CheckinSentElementEnum,
+		DrawerOpenSectionEnum,
+		DrawerOpenElementEnum,
+	} = require('stafftrack/check-in-v3/analytics');
 	const { CheckInCacheStorage } = require('stafftrack/check-in-v3/cache');
+	const { resolveInitialChat } = require('stafftrack/layout/check-in-shared/initial-chat');
 	const { DisabledCheckInView } = require('stafftrack/layout/check-in-v3/disabled-view');
+	const {
+		getDescriptionStorageRemainder,
+		isDescriptionStorageLengthExceeded,
+	} = require('stafftrack/layout/check-in-v3/description-limit');
 	const { CheckInView } = require('stafftrack/layout/check-in-v3/form/src/ui/check-in-view');
 	const { LoadingView } = require('stafftrack/layout/check-in-v3/form/src/ui/loading-view');
 	const { loadCheckInForm } = require('stafftrack/layout/check-in-v3/form/src/api');
+	const { buildUploadedFiles } = require('stafftrack/layout/check-in-v3/uploaded-files');
+	const {
+		buildSuccessToast,
+		SUCCESS_TOAST_EVENT,
+		SUCCESS_TOAST_SHOWN_EVENT,
+		SUCCESS_TOAST_CONFIRMATION_DELAY,
+		SUCCESS_TOAST_CONFIRMATION_GRACE,
+	} = require('stafftrack/check-in-v3/success-toast');
 	const {
 		WORKTIME_COMMANDS,
 		computeIsExpiredFromRecord,
@@ -36,18 +56,27 @@ jn.define('stafftrack/layout/check-in-v3/form', (require, exports, module) => {
 	const { Feature } = require('stafftrack/feature');
 	const { RunActionExecutor } = require('rest/run-action-executor');
 	const { UnsupportedMapView } = require('stafftrack/layout/check-in-v3/unsupported-map-view');
+	const {
+		GeoUnavailableView,
+		GeoUnavailableReason,
+	} = require('stafftrack/layout/check-in-v3/geo-unavailable-view');
 
 	const BACKDROP_BASE_HEIGHT = 395;
 	const BACKDROP_DISABLED_HEIGHT = 500;
 	const TITLE_HEIGHT = 44;
-	const MAX_DESCRIPTION_LENGTH = 255;
 	const PULL_DEBOUNCE_DELAY = 500;
 	// long enough for the error toast to be read before the sheet goes away with it
 	const LOAD_FAILURE_CLOSE_DELAY = 3600;
 	const IOS_KEYBOARD_OFFSET = 350;
 	const IS_IOS = Application.getPlatform() === 'ios';
 
+	const ERROR_GEO_ENCRYPTION_UNAVAILABLE = 'STAFFTRACK_CHECK_IN_GEO_ENCRYPTION_UNAVAILABLE';
+
 	const CHAT_SELECTION_STORAGE_KEY = `stafftrack-check-in-v2:last-chat-selection:${env.userId}-${currentDomain}`;
+
+	const getRefusalMessage = (code) => (code === ERROR_GEO_ENCRYPTION_UNAVAILABLE
+		? Loc.getMessage(`M_STAFFTRACK_ADD_CHECK_IN_GEO_ENCRYPTION_ERROR_${env.isAdmin ? 'ADMIN' : 'EMPLOYEE'}`)
+		: Loc.getMessage('M_STAFFTRACK_ADD_CHECK_IN_ERROR'));
 
 	/**
 	 * @extends {LayoutComponent<CheckInFormProps, CheckInFormState>}
@@ -61,10 +90,11 @@ jn.define('stafftrack/layout/check-in-v3/form', (require, exports, module) => {
 
 		/**
 		 * @param {CheckInFormOpenOptions} [options]
+		 * @return {Promise<LayoutWidget|null>}
 		 */
 		static openInBottomSheet(options)
 		{
-			void new BottomSheet({
+			return new BottomSheet({
 				titleParams: {
 					type: 'dialog',
 					text: Loc.getMessage('M_STAFFTRACK_ADD_CHECK_IN_TITLE'),
@@ -74,6 +104,7 @@ jn.define('stafftrack/layout/check-in-v3/form', (require, exports, module) => {
 						layoutWidget,
 						dialogId: options?.dialogId,
 						dialogName: options?.dialogName,
+						analyticsElement: options?.analyticsElement,
 						onCheckInAdded: options?.onCheckInAdded,
 						shouldShowSuccessToast: options?.shouldShowSuccessToast,
 					});
@@ -103,6 +134,7 @@ jn.define('stafftrack/layout/check-in-v3/form', (require, exports, module) => {
 				isDisabled: true,
 				isSubmitting: false,
 				isUnavailable: false,
+				isPositionUnavailable: false,
 				snapshotUrl: null,
 				address: null,
 				files: [],
@@ -119,8 +151,9 @@ jn.define('stafftrack/layout/check-in-v3/form', (require, exports, module) => {
 			this.isWorkDayExpired = false;
 			this.isWorkDayOpened = false;
 			this.isNotWorkingDay = false;
-			this.isFirstManualCheckIn = false;
 			this.confirmStartWorkDayResult = null;
+			// resolved once, so the opening and the send that follows it carry one and the same source
+			this.sourceElement = DrawerOpenElementEnum.getBySource(props.source);
 
 			this.currentBaseHeight = BACKDROP_BASE_HEIGHT;
 
@@ -129,10 +162,12 @@ jn.define('stafftrack/layout/check-in-v3/form', (require, exports, module) => {
 			this.handlePreventDismiss = () => this.#showConfirmOnFormClosing();
 			this.handleKeyboardWillShow = this.#handleKeyboardWillShow.bind(this);
 			this.handleKeyboardWillHide = this.#handleKeyboardWillHide.bind(this);
+			this.handleKeyboardShown = this.#handleKeyboardShown.bind(this);
 		}
 
 		async componentDidMount()
 		{
+			this.#sendDrawerOpen();
 			this.#subscribeEvents();
 
 			if (!Feature.isCheckinMapSupported())
@@ -146,22 +181,41 @@ jn.define('stafftrack/layout/check-in-v3/form', (require, exports, module) => {
 				return;
 			}
 
-			const [geoResult, isCheckInToolEnabled] = await Promise.all([
-				new Geo().requestPosition(),
-				this.#loadIsCheckInToolEnabled(),
-			]);
+			this.#checkInToolEnabled = this.#loadIsCheckInToolEnabled();
+			await this.#requestPositionAndLoad();
+		}
 
-			if (isCheckInToolEnabled !== true)
+		#checkInToolEnabled = Promise.resolve(true);
+
+		async #requestPositionAndLoad()
+		{
+			const checkInToolEnabled = this.#checkInToolEnabled;
+			const geoResult = await new Geo().requestPosition();
+
+			if (await this.#isPositionUnavailable(geoResult))
 			{
-				BX.postComponentEvent('check-in-settings:disabled');
+				this.#resizeBackdropHeight(true);
+				this.setState({
+					isLoading: false,
+					isPositionUnavailable: true,
+				});
+
+				return;
 			}
 
 			if (geoResult.status !== GeoStatus.SUCCESS)
 			{
+				void checkInToolEnabled.then((isEnabled) => this.#notifyIfCheckInToolDisabled(isEnabled));
+				console.error(
+					`CheckInForm: the sheet is closed because the position is not available, geo status "${geoResult.status}"`,
+				);
 				this.#layoutWidget.close();
 
 				return;
 			}
+
+			const isCheckInToolEnabled = await checkInToolEnabled;
+			this.#notifyIfCheckInToolDisabled(isCheckInToolEnabled);
 
 			const initialState = await this.#getInitialState(geoResult, isCheckInToolEnabled);
 			if (initialState)
@@ -171,9 +225,45 @@ jn.define('stafftrack/layout/check-in-v3/form', (require, exports, module) => {
 			}
 		}
 
+		/**
+		 * @param {{ status: string }} geoResult
+		 * @returns {Promise<boolean>}
+		 */
+		async #isPositionUnavailable({ status })
+		{
+			return status === GeoStatus.UNAVAILABLE && !(await Geo.readLocationServiceDisabled());
+		}
+
+		#onPositionRetry = () => {
+			this.setState({
+				isLoading: true,
+				isPositionUnavailable: false,
+			});
+			void this.#requestPositionAndLoad();
+		};
+
 		componentWillUnmount()
 		{
 			this.#unsubscribeEvents();
+		}
+
+		// The sheet is open by the time it mounts, whatever the position and the check-in flag answer
+		// afterwards. The entries that predate the sources report their own opening, so an opening
+		// without a source is left to them and stays counted exactly once.
+		#sendDrawerOpen()
+		{
+			if (this.sourceElement)
+			{
+				CheckInV3Analytics.sendDrawerOpen(DrawerOpenSectionEnum.CHAT, this.sourceElement);
+			}
+		}
+
+		#notifyIfCheckInToolDisabled(isCheckInToolEnabled)
+		{
+			if (isCheckInToolEnabled !== true)
+			{
+				BX.postComponentEvent('check-in-settings:disabled');
+			}
 		}
 
 		// An unanswered request is not a disabled check-in: the disabled view states the tool is off and
@@ -204,6 +294,7 @@ jn.define('stafftrack/layout/check-in-v3/form', (require, exports, module) => {
 			{
 				Keyboard.on(Keyboard.Event.WillShow, this.handleKeyboardWillShow);
 				Keyboard.on(Keyboard.Event.WillHide, this.handleKeyboardWillHide);
+				Keyboard.on(Keyboard.Event.Shown, this.handleKeyboardShown);
 			}
 		}
 
@@ -216,6 +307,7 @@ jn.define('stafftrack/layout/check-in-v3/form', (require, exports, module) => {
 			{
 				Keyboard.off(Keyboard.Event.WillShow, this.handleKeyboardWillShow);
 				Keyboard.off(Keyboard.Event.WillHide, this.handleKeyboardWillHide);
+				Keyboard.off(Keyboard.Event.Shown, this.handleKeyboardShown);
 			}
 		}
 
@@ -229,6 +321,15 @@ jn.define('stafftrack/layout/check-in-v3/form', (require, exports, module) => {
 				adoptHeightByKeyboard: false,
 			});
 			this.#layoutWidget.setBottomSheetHeight(target);
+		}
+
+		// Shown and not WillShow: the scroll room appears only after the keyboard has squeezed
+		// the content, an earlier scrollToEnd has nowhere to go and does nothing.
+		#handleKeyboardShown()
+		{
+			// On a small screen the keyboard leaves the bottom of the sheet behind itself:
+			// the scroll brings the chips and the input back into sight.
+			this.#scrollViewRef?.scrollToEnd?.({ animated: true });
 		}
 
 		#handleKeyboardWillHide()
@@ -271,7 +372,6 @@ jn.define('stafftrack/layout/check-in-v3/form', (require, exports, module) => {
 				users,
 				dialogName,
 				dialogId,
-				isFirstManualCheckIn,
 			} = result;
 
 			this.latitude = latitude;
@@ -282,39 +382,32 @@ jn.define('stafftrack/layout/check-in-v3/form', (require, exports, module) => {
 			this.isWorkDayExpired = computeIsExpiredFromRecord(workDaySettings?.record);
 			this.isWorkDayOpened = computeIsOpenedFromRecord(workDaySettings?.record);
 			this.isNotWorkingDay = workDaySettings?.isNotWorkingDay ?? false;
-			this.isFirstManualCheckIn = isFirstManualCheckIn ?? false;
 
 			if (Type.isArrayFilled(users))
 			{
 				dispatch(usersUpserted(users));
 			}
 
-			const [initialDialogId, initialDialogName] = this.#resolveInitialChat(dialogId, dialogName);
+			const initialChat = this.#getInitialChat(dialogId, dialogName);
 
 			return {
 				isLoading: false,
 				isDisabled: isCheckInToolEnabled !== true,
 				snapshotUrl: snapshot?.imageUrl,
 				address: address?.address,
-				dialogId: initialDialogId,
-				dialogName: initialDialogName,
+				dialogId: initialChat.dialogId,
+				dialogName: initialChat.dialogName,
 			};
 		}
 
-		#resolveInitialChat(serverDialogId, serverDialogName)
+		#getInitialChat(serverDialogId, serverDialogName)
 		{
-			if (this.props.dialogId)
-			{
-				return [this.props.dialogId, this.props.dialogName];
-			}
-
-			const persisted = Application.storage.getObject(CHAT_SELECTION_STORAGE_KEY, null);
-			if (persisted)
-			{
-				return [persisted.dialogId ?? null, persisted.dialogName ?? null];
-			}
-
-			return [serverDialogId ?? null, serverDialogName ?? null];
+			return resolveInitialChat({
+				passedChat: { dialogId: this.props.dialogId, dialogName: this.props.dialogName },
+				chatExpected: this.props.chatExpected,
+				persistedChat: Application.storage.getObject(CHAT_SELECTION_STORAGE_KEY, null),
+				serverChat: { dialogId: serverDialogId, dialogName: serverDialogName },
+			});
 		}
 
 		async #getCheckInFormData(latitude, longitude)
@@ -432,9 +525,15 @@ jn.define('stafftrack/layout/check-in-v3/form', (require, exports, module) => {
 			this.viewRef = ref;
 		};
 
+		#scrollViewRef = null;
+
+		#bindScrollViewRef = (ref) => {
+			this.#scrollViewRef = ref;
+		};
+
 		render()
 		{
-			const { isLoading, isDisabled, isUnavailable } = this.state;
+			const { isLoading, isDisabled, isUnavailable, isPositionUnavailable } = this.state;
 
 			if (isLoading)
 			{
@@ -443,12 +542,21 @@ jn.define('stafftrack/layout/check-in-v3/form', (require, exports, module) => {
 					style: this.props.loadingViewStyle,
 					title: this.props.title,
 					onRef: this.#onViewRef,
+					scrollViewRef: this.#bindScrollViewRef,
 				});
 			}
 
 			if (isUnavailable)
 			{
 				return new UnsupportedMapView({ fromBackdrop: true });
+			}
+
+			if (isPositionUnavailable)
+			{
+				return new GeoUnavailableView({
+					reason: GeoUnavailableReason.POSITION_UNAVAILABLE,
+					onRetry: this.#onPositionRetry,
+				});
 			}
 
 			if (isDisabled)
@@ -472,12 +580,14 @@ jn.define('stafftrack/layout/check-in-v3/form', (require, exports, module) => {
 				onChangeDescription: this.#onChangeDescription,
 				canUploadFiles: this.#canUploadFiles,
 				onChangeFiles: this.#onChangeFiles,
+				onAddFile: this.#onAddFile,
 				fileFieldRef: this.#setFileFieldRef,
 				parentWidget: this.#layoutWidget,
 				onOpenChat: this.#openChatSelector,
 				onClearChat: this.#clearChat,
 				onSendCheckIn: this.#sendCheckIn,
 				onRef: this.#onViewRef,
+				scrollViewRef: this.#bindScrollViewRef,
 			});
 		}
 
@@ -488,18 +598,27 @@ jn.define('stafftrack/layout/check-in-v3/form', (require, exports, module) => {
 
 		get #hasInputError()
 		{
-			return this.latestDescription.length > MAX_DESCRIPTION_LENGTH;
+			return isDescriptionStorageLengthExceeded(this.latestDescription);
 		}
 
 		get #remainderCharacters()
 		{
-			return MAX_DESCRIPTION_LENGTH - this.latestDescription.length;
+			return getDescriptionStorageRemainder(this.latestDescription);
 		}
+
+		#hasSentMessageAddAnalytics = false;
 
 		#refreshDescription = debounce(() => this.setState({}), 300);
 
 		#onChangeDescription = (description) => {
 			this.latestDescription = description;
+
+			if (!this.#hasSentMessageAddAnalytics && description.trim().length > 0)
+			{
+				CheckInV3Analytics.sendMessageAdd();
+				this.#hasSentMessageAddAnalytics = true;
+			}
+
 			this.#refreshDescription();
 		};
 
@@ -534,13 +653,15 @@ jn.define('stafftrack/layout/check-in-v3/form', (require, exports, module) => {
 			this.setState({ files: validFiles });
 		};
 
+		#onAddFile = (preparedFiles) => {
+			preparedFiles.forEach(() => CheckInV3Analytics.sendFileAdd());
+		};
+
 		#prepareFilesForSubmit()
 		{
 			const { files } = this.state;
 
-			const uploadedFiles = files
-				.filter((file) => file.token)
-				.map((file) => file.token);
+			const uploadedFiles = buildUploadedFiles(files);
 
 			const fileIds = files
 				.filter((file) => file.isDiskFile && file.id)
@@ -550,31 +671,63 @@ jn.define('stafftrack/layout/check-in-v3/form', (require, exports, module) => {
 		}
 
 		#openChatSelector = async () => {
-			const { dialogId = null, dialogName = null } = await this.#selectChat();
+			const { status, items } = await this.#selectChat();
 
-			if (dialogId && dialogName)
+			if (status === 'selected' && items.length > 0)
 			{
+				const [{ dialogId, title: dialogName }] = items;
+
+				CheckInV3Analytics.sendChatAdd();
 				this.setState({ dialogId, dialogName });
 				this.#updateSelectedChatInCache(dialogId, dialogName);
+			}
+			else if (status === 'unselected')
+			{
+				this.#clearChat();
 			}
 		};
 
 		#selectChat = async () => {
-			const { DialogSelector } = await requireLazy('im:messenger/api/dialog-selector');
-			if (!DialogSelector)
+			const { EntitySelectorFactory } = await requireLazy('selector/widget/factory') ?? {};
+			if (!EntitySelectorFactory)
 			{
-				return {};
+				return { status: 'cancelled', items: [] };
 			}
 
-			const result = await new DialogSelector().show({
-				title: Loc.getMessage('M_STAFFTRACK_ADD_CHECK_IN_CHAT_SELECTOR_TITLE'),
-				layout: this.#layoutWidget,
-			});
+			const { dialogId } = this.state;
 
-			return {
-				dialogId: result?.dialogId,
-				dialogName: result?.name,
-			};
+			return new Promise((resolve) => {
+				const cancel = () => resolve({ status: 'cancelled', items: [] });
+
+				try
+				{
+					const selector = EntitySelectorFactory.createByType(EntitySelectorFactory.Type.CHAT, {
+						tabs: ['tasks', 'channels'],
+						allowMultipleSelection: false,
+						closeOnSelect: true,
+						selectedDialogIds: dialogId ? [dialogId] : [],
+						unselectOnRepeatTap: true,
+						context: 'mobile-stafftrack-check-in-chat',
+						events: {
+							onResult: resolve,
+						},
+					});
+
+					if (!selector)
+					{
+						cancel();
+
+						return;
+					}
+
+					Promise.resolve(selector.show({}, this.#layoutWidget)).catch(cancel);
+				}
+				catch (error)
+				{
+					console.error(error);
+					cancel();
+				}
+			});
 		};
 
 		#clearChat = () => {
@@ -644,13 +797,20 @@ jn.define('stafftrack/layout/check-in-v3/form', (require, exports, module) => {
 			if (result.meta.requestStatus === 'rejected')
 			{
 				showErrorToast(
-					{ message: Loc.getMessage('M_STAFFTRACK_ADD_CHECK_IN_ERROR') },
+					{ message: getRefusalMessage(result.payload?.code) },
 					this.#layoutWidget,
 				);
 				this.setState({ isSubmitting: false });
 
 				return;
 			}
+
+			CheckInV3Analytics.sendCheckInSent(CheckinSentTypeEnum.MANUAL, {
+				hasMessage: description.trim().length > 0,
+				hasChat: Boolean(dialogId),
+				hasFile: Type.isArrayFilled(files),
+				element: this.#resolveAnalyticsElement(),
+			});
 
 			BX.postComponentEvent('stafftrack_add_check-in', []);
 
@@ -662,19 +822,77 @@ jn.define('stafftrack/layout/check-in-v3/form', (require, exports, module) => {
 			}
 
 			const finalCoords = { latitude: this.latitude, longitude: this.longitude };
-			const isFirstToday = this.isFirstManualCheckIn === true;
 			const { shouldShowSuccessToast = true } = this.props;
+			const checkIn = result.payload?.checkIn;
 			this.#layoutWidget.close(() => {
 				if (shouldShowSuccessToast)
 				{
-					const message = isFirstToday
-						? Loc.getMessage('M_STAFFTRACK_ADD_CHECK_IN_SUCCESS_TOAST')
-						: Loc.getMessage('M_STAFFTRACK_ADD_CHECK_IN_SENT_TOAST');
-					showToast({ message });
+					this.#showSuccessToast(dialogId, checkIn);
 				}
 				this.props.onCheckInAdded?.(finalCoords);
 			});
 		};
+
+		#showSuccessToast(dialogId, checkIn)
+		{
+			const toast = buildSuccessToast(dialogId, checkIn);
+			const { successToastToken } = this.props;
+
+			if (successToastToken)
+			{
+				CheckInForm.#handSuccessToastToOpener(toast, successToastToken);
+
+				return;
+			}
+
+			Entry.showCheckInSuccessToast(toast);
+		}
+
+		static #handSuccessToastToOpener(toast, token)
+		{
+			let isSettled = false;
+			let unconfirmedTimeoutId = null;
+
+			const onShownByOpener = (confirmation) => {
+				if (isSettled || confirmation?.token !== token)
+				{
+					return;
+				}
+
+				isSettled = true;
+				clearTimeout(unconfirmedTimeoutId);
+				BX.removeCustomEvent(SUCCESS_TOAST_SHOWN_EVENT, onShownByOpener);
+			};
+
+			BX.addCustomEvent(SUCCESS_TOAST_SHOWN_EVENT, onShownByOpener);
+
+			unconfirmedTimeoutId = setTimeout(() => {
+				if (isSettled)
+				{
+					return;
+				}
+
+				isSettled = true;
+				BX.removeCustomEvent(SUCCESS_TOAST_SHOWN_EVENT, onShownByOpener);
+				Entry.showCheckInSuccessToast({ ...toast, button: null, action: null, params: null });
+			}, SUCCESS_TOAST_CONFIRMATION_DELAY + SUCCESS_TOAST_CONFIRMATION_GRACE);
+
+			BX.postComponentEvent(SUCCESS_TOAST_EVENT, [{ ...toast, token, requestedAt: Date.now() }]);
+		}
+
+		// The source of the opening travels between the modules as the plain analytics value, so the sheet
+		// is the one that reads it back into the vocabulary. A sheet opened by a source of SRC-01 names the
+		// chat itself: both paths of the attach menu are entries of the chat, and the vocabulary of the send
+		// knows every one of them by that single value - the paths are told apart by the opening event.
+		#resolveAnalyticsElement()
+		{
+			if (this.sourceElement)
+			{
+				return CheckinSentElementEnum.CHAT;
+			}
+
+			return CheckinSentElementEnum.fromValue(this.props.analyticsElement);
+		}
 
 		#showConfirmExpiredWorkDay()
 		{
@@ -726,9 +944,13 @@ jn.define('stafftrack/layout/check-in-v3/form', (require, exports, module) => {
 	CheckInForm.defaultProps = {
 		dialogId: null,
 		dialogName: null,
+		source: null,
+		chatExpected: false,
+		analyticsElement: null,
 		loadingViewStyle: {},
 		title: null,
 		onCheckInSent: null,
+		successToastToken: null,
 		onCheckInAdded: null,
 		shouldShowSuccessToast: true,
 	};
@@ -737,9 +959,13 @@ jn.define('stafftrack/layout/check-in-v3/form', (require, exports, module) => {
 		layoutWidget: PropTypes.object.isRequired,
 		dialogId: PropTypes.string,
 		dialogName: PropTypes.string,
+		source: PropTypes.string,
+		chatExpected: PropTypes.bool,
+		analyticsElement: PropTypes.string,
 		loadingViewStyle: PropTypes.object,
 		title: PropTypes.string,
 		onCheckInSent: PropTypes.func,
+		successToastToken: PropTypes.string,
 		onCheckInAdded: PropTypes.func,
 		shouldShowSuccessToast: PropTypes.bool,
 	};

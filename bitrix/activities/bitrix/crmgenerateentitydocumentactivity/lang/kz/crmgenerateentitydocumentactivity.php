@@ -1,7 +1,6 @@
 <?php
 $MESS["CRM_GEDA_EMPTY_TEMPLATE_ID"] = "Құжат үлгісі көрсетілмеген";
 $MESS["CRM_GEDA_MODULE_DOCGEN_ERROR"] = "\"Құжаттар генераторы\" модулі орнатылмаған";
-$MESS["CRM_GEDA_NAME_CREATE_ACTIVITY"] = "Істі қосу";
 $MESS["CRM_GEDA_NAME_DELETE"] = "Жою";
 $MESS["CRM_GEDA_NAME_MY_COMPANY_BANK_DETAIL_ID"] = "Менің компаниямның банктік деректемелері";
 $MESS["CRM_GEDA_NAME_MY_COMPANY_ID"] = "Менің компаниям";

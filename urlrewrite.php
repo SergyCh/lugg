@@ -760,6 +760,14 @@ $arUrlRewrite=array (
     'PATH' => '/call/index.php',
     'SORT' => 100,
   ),
+  210 => 
+  array (
+    'CONDITION' => '#^/extranet/docs/pub/s/#',
+    'RULE' => '',
+    'ID' => '',
+    'PATH' => '/bitrix/services/disk/short_public_link.php',
+    'SORT' => 100,
+  ),
   62 => 
   array (
     'CONDITION' => '#^/crm/reports/report/#',
@@ -1358,6 +1366,14 @@ $arUrlRewrite=array (
     'RULE' => '',
     'ID' => 'bitrix:biconnector.apachesuperset.workspace_analytic.controller',
     'PATH' => '/bi/dataset/index.php',
+    'SORT' => 100,
+  ),
+  211 => 
+  array (
+    'CONDITION' => '#^/docs/pub/s/#',
+    'RULE' => '',
+    'ID' => '',
+    'PATH' => '/bitrix/services/disk/short_public_link.php',
     'SORT' => 100,
   ),
   37 => 

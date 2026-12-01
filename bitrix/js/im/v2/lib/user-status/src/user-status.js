@@ -1,8 +1,9 @@
 import { Type } from 'main.core';
+import { EventEmitter } from 'main.core.events';
 
 import { Core } from 'im.v2.application.core';
+import { EventType } from 'im.v2.const';
 import { Utils } from 'im.v2.lib.utils';
-import { LegacyRecentService } from 'im.v2.provider.service.recent';
 
 import type { ImModelUser } from 'im.v2.model';
 
@@ -126,6 +127,15 @@ export class UserStatusManager
 		}
 	}
 
+	/**
+	 * Birthday marks belong to the day they were computed for. Which recent list is on screen the
+	 * status library does not know, so it announces the new day and the list reloads itself.
+	 */
+	#emitDayChanged()
+	{
+		EventEmitter.emit(EventType.recent.dayChanged);
+	}
+
 	#startBirthdayLoadInterval()
 	{
 		if (this.#birthdayLoadTimeout || this.#birthdayLoadInterval)
@@ -135,9 +145,9 @@ export class UserStatusManager
 
 		this.#birthdayLoadTimeout = setTimeout(() => {
 			this.#birthdayLoadTimeout = null;
-			void LegacyRecentService.getInstance().loadFirstPage();
+			this.#emitDayChanged();
 			this.#birthdayLoadInterval = setInterval(() => {
-				void LegacyRecentService.getInstance().loadFirstPage();
+				this.#emitDayChanged();
 			}, DAY);
 		}, Utils.date.getTimeToNextMidnight());
 	}

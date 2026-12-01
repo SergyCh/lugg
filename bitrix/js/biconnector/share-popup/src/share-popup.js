@@ -1,12 +1,37 @@
-import { Tag, Dom, Event, Loc, Type } from 'main.core';
+import { Tag, Dom, Event, Loc, Type, Text } from 'main.core';
 import { EventEmitter } from 'main.core.events';
+import { DateTimeFormat } from 'main.date';
+import { Popup } from 'main.popup';
+import { FocusTrap, FocusMonitor, FocusNavigator, InteractivityChecker, LiveAnnouncer } from 'ui.a11y';
 import { Dialog } from 'ui.system.dialog';
 import { Input, PasswordInput, InputSize, InputDesign } from 'ui.system.input';
-import { Button, ButtonSize, AirButtonStyle } from 'ui.buttons';
+import { Button, ButtonSize, ButtonState, AirButtonStyle } from 'ui.buttons';
 import { DatePicker, DatePickerEvent } from 'ui.date-picker';
-import { ApacheSupersetAnalytics } from 'biconnector.apache-superset-analytics';
+import { Center as NotificationCenter } from 'ui.notification';
 
+import { ApacheSupersetAnalytics } from 'biconnector.apache-superset-analytics';
+import { resolveErrorHtml } from 'biconnector.error-message';
+
+import { subscribeToAdminDisable, type ShareAdminDisable } from './share-admin-disable-pull';
 import './share-popup.css';
+
+const ERROR_SHARE_FORBIDDEN = 'share_forbidden';
+const ERROR_SHARE_DISABLED_BY_ADMIN = 'share_disabled_by_admin';
+
+// Calendar of the expiry date: a popup of its own outside the dialog, it must stay usable under the dialog trap.
+const DATE_PICKER_CLASS = 'biconnector-share-popup__date-picker';
+const OUTSIDE_EXCEPTION_SELECTORS = [`.${DATE_PICKER_CLASS}`];
+
+// Where the focus goes when the element that opened the dialog is gone or hidden by the time it closes.
+const FALLBACK_FOCUS_CONTAINERS = ['#workarea-content', '#dashboard'];
+
+export type ShareDisabledByAdmin = {
+	id: number,
+	name: string,
+	dateTimestamp: ?number,
+};
+
+type CopyState = 'ready' | 'unavailable' | 'saving';
 
 export type SharePopupOptions = {
 	dashboardId: number,
@@ -22,6 +47,7 @@ export type SharePopupOptions = {
 export class SharePopup
 {
 	#dialog: Dialog;
+	#announcer: ?LiveAnnouncer = null;
 	#dashboardId: number;
 	#isEnabled: boolean = false;
 	#shareData: ?Object = null;
@@ -33,14 +59,22 @@ export class SharePopup
 	#formNode: HTMLElement;
 	#hintNode: HTMLElement;
 	#footerNode: HTMLElement;
+	#adminStatusNode: HTMLElement;
+	#adminStatusTextNode: HTMLElement;
+	#enableButton: Button;
 	#iconWrapper: HTMLElement;
 	#iconNode: HTMLElement;
 
 	#dateInput: Input;
+	#dateInputNode: HTMLInputElement;
 	#datePicker: DatePicker;
 	#selectedDate: ?Date = null;
+	#focusSelectedDayOnShow: boolean = false;
 	#passwordInput: PasswordInput;
+	#passwordInputNode: HTMLInputElement;
 	#copyButton: Button;
+	#copyState: CopyState = 'ready';
+	#copyReasonIds: { [state: CopyState]: string } = {};
 	#savedPassword: string = '';
 	#initialDataApplied: boolean = false;
 
@@ -51,6 +85,15 @@ export class SharePopup
 	#type: string = '';
 	#analyticsElement: string = '';
 	#dashboardTitle: string = '';
+	#disabledByAdmin: ?ShareDisabledByAdmin = null;
+	#isBanned: boolean = false;
+	#unsubscribeAdminDisable: ?Function = null;
+
+	#rootNode: HTMLElement;
+	#titleNode: HTMLElement;
+	#popupContainer: ?HTMLElement = null;
+	#focusTrap: ?FocusTrap = null;
+	#returnFocusTarget: ?HTMLElement = null;
 
 	constructor(options: SharePopupOptions = {})
 	{
@@ -60,6 +103,8 @@ export class SharePopup
 		this.#embeddedLoader = options.embeddedLoader ?? null;
 		this.#urlParams = options.urlParams ?? null;
 		this.#shareData = options.initialShareData ?? null;
+		this.#disabledByAdmin = this.#shareData?.disabledByAdmin ?? null;
+		this.#isBanned = this.#shareData?.isBanned === true;
 		this.#type = options.type ?? '';
 		this.#analyticsElement = options.analyticsElement ?? '';
 	}
@@ -75,6 +120,8 @@ export class SharePopup
 
 	show(): void
 	{
+		this.#returnFocusTarget = this.#getFocusedElement();
+
 		this.#sendAnalytics('open_sharing_pop_up', {
 			c_element: this.#analyticsElement,
 			status: 'success',
@@ -90,6 +137,8 @@ export class SharePopup
 
 		this.#restoreState();
 
+		const hasPlatformTrap = Popup.shouldUseFocusTrapByDefault();
+
 		this.#dialog = new Dialog({
 			content,
 			width: 550,
@@ -100,24 +149,116 @@ export class SharePopup
 			hasVerticalPadding: false,
 			hasHorizontalPadding: false,
 			events: {
-				onHide: () => {
-					if (!this.#isEnabled)
+				onShow: () => this.#handleDialogShow(),
+				onAfterShow: () => {
+					// A modal window hides the rest of the page from a screen reader, so its live region lives inside it
+					this.#announcer = new LiveAnnouncer({ container: content });
+					if (!hasPlatformTrap)
 					{
-						this.#savedPassword = '';
-						this.#selectedDate = null;
-						this.#wasEverActivated = false;
-						this.#deleteOwnShare();
+						this.#activateFocusTrap();
 					}
-					else if (!this.#validatePassword())
-					{
-						this.#savedPassword = this.#passwordInput.getValue();
-					}
-					this.#dialog = null;
 				},
+				onHide: () => {
+					this.#savedPassword = this.#passwordInput.getValue();
+					this.#dialog = null;
+					this.#unsubscribeAdminDisable?.();
+					this.#unsubscribeAdminDisable = null;
+					this.#datePicker.hide();
+					this.#focusTrap?.destroy();
+					this.#focusTrap = null;
+					this.#announcer?.destroy();
+					this.#announcer = null;
+				},
+				onAfterHide: () => this.#returnFocus(),
 			},
 		});
 
 		this.#dialog.show();
+		this.#unsubscribeAdminDisable ??= subscribeToAdminDisable(
+			this.#dashboardId,
+			(disable) => this.#applyAdminDisable(disable),
+		);
+	}
+
+	#getFocusedElement(): ?HTMLElement
+	{
+		const activeElement = document.activeElement;
+		if (!Type.isElementNode(activeElement) || activeElement === document.body)
+		{
+			return null;
+		}
+
+		return activeElement;
+	}
+
+	#handleDialogShow(): void
+	{
+		this.#popupContainer = this.#rootNode.closest('[role="dialog"]');
+		Dom.attr(this.#popupContainer, 'aria-labelledby', this.#titleNode.id);
+	}
+
+	#activateFocusTrap(): void
+	{
+		if (!this.#popupContainer)
+		{
+			return;
+		}
+
+		this.#focusTrap = new FocusTrap(this.#popupContainer, {
+			initialFocus: ['[data-autofocus]', 'container'],
+			isolateOutside: true,
+			outsideExceptionSelectors: OUTSIDE_EXCEPTION_SELECTORS,
+			restoreFocus: false,
+		});
+
+		// A click on the overlay closes the dialog, so the overlay is kept out of the isolation
+		const overlay = document.getElementById(`popup-window-overlay-${this.#popupContainer.id}`);
+		if (overlay)
+		{
+			Dom.attr(overlay, 'data-focus-trap', this.#focusTrap.getId());
+		}
+
+		this.#focusTrap.activate();
+	}
+
+	#returnFocus(): void
+	{
+		const container = this.#popupContainer;
+		const target = this.#returnFocusTarget;
+		this.#popupContainer = null;
+		this.#returnFocusTarget = null;
+
+		const activeElement = this.#getFocusedElement();
+		const isFocusOutside = activeElement !== null
+			&& activeElement !== document.documentElement
+			&& !container?.contains(activeElement)
+			&& InteractivityChecker.isVisible(activeElement)
+		;
+		if (isFocusOutside)
+		{
+			return;
+		}
+
+		const focusTarget = target && InteractivityChecker.isFocusable(target)
+			? target
+			: this.#getFallbackFocusTarget()
+		;
+		focusTarget?.focus({ preventScroll: true });
+	}
+
+	#getFallbackFocusTarget(): ?HTMLElement
+	{
+		for (const selector of FALLBACK_FOCUS_CONTAINERS)
+		{
+			const node = document.querySelector(selector);
+			const first = node ? FocusNavigator.getFirst(node, { tabbableOnly: true }) : null;
+			if (first)
+			{
+				return first;
+			}
+		}
+
+		return FocusNavigator.getFirst(document.body, { tabbableOnly: true });
 	}
 
 	#applyShareData(): void
@@ -136,11 +277,9 @@ export class SharePopup
 
 		this.#isApplyingInitialData = true;
 
-		if (this.#shareData.isActive)
-		{
-			this.#isEnabled = true;
-			this.#wasEverActivated = true;
-		}
+		this.#isEnabled = this.#shareData.isActive === true;
+		// A stored link keeps its password and date, so switching it on again is a plain activation
+		this.#wasEverActivated = Type.isStringFilled(this.#shareData.password);
 
 		if (this.#shareData.password)
 		{
@@ -179,10 +318,13 @@ export class SharePopup
 
 		if (this.#selectedDate)
 		{
-			this.#datePicker.selectDates([this.#selectedDate]);
+			// The field keeps the text of the popup, the selection event recalculates the copy button
+			this.#datePicker.selectDates([this.#selectedDate], { updateInputs: false });
 			this.#dateInput.setValue(this.#formatDate(this.#selectedDate));
 		}
 
+		// The restored password comes without an input event
+		this.#refreshCopyState();
 		this.#isApplyingInitialData = false;
 	}
 
@@ -216,7 +358,10 @@ export class SharePopup
 		`;
 
 		this.#iconWrapper = Tag.render`
-			<div class="biconnector-share-popup__icon-wrapper biconnector-share-popup__icon-wrapper--disabled">
+			<div
+				class="biconnector-share-popup__icon-wrapper biconnector-share-popup__icon-wrapper--disabled"
+				aria-hidden="true"
+			>
 				<div class="biconnector-share-popup__icon biconnector-share-popup__icon--disabled"></div>
 			</div>
 		`;
@@ -236,15 +381,17 @@ export class SharePopup
 				${this.#copyButton.render()}
 			</div>
 		`;
+		this.#renderCopyReasons();
 
-		return Tag.render`
+		this.#rootNode = Tag.render`
 			<div class="biconnector-share-popup" style="
-				--share-popup-icon: url('${this.#getImagePath('link-icon.png')}');
+				--share-popup-icon: url('${this.#getImagePath('link-icon.webp')}');
 			">
 				${this.#renderHeader()}
 				<div class="biconnector-share-popup__card">
 					<div class="biconnector-share-popup__toggle-section">
 						${this.#renderToggleRow()}
+						${this.#renderAdminStatus()}
 					</div>
 					<div class="biconnector-share-popup__body">
 						<div class="biconnector-share-popup__content">
@@ -258,23 +405,103 @@ export class SharePopup
 				${this.#footerNode}
 			</div>
 		`;
+
+		return this.#rootNode;
+	}
+
+	#renderCopyReasons(): void
+	{
+		const icon = this.#copyButton.getContainer().querySelector('.ui-icon-set');
+		if (icon)
+		{
+			Dom.attr(icon, 'aria-hidden', 'true');
+		}
+
+		const reasons = {
+			unavailable: Loc.getMessage('BICONNECTOR_SHARE_POPUP_COPY_UNAVAILABLE_ARIA'),
+			saving: Loc.getMessage('BICONNECTOR_SHARE_POPUP_COPY_SAVING_ARIA'),
+		};
+		this.#copyReasonIds = {};
+		Object.entries(reasons).forEach(([state, text]) => {
+			const reasonNode = document.createElement('visually-hidden');
+			reasonNode.id = `biconnector-share-popup-copy-${state}-${Text.getRandom()}`;
+			// Read only as the description of the button, not on its own in the reading mode
+			reasonNode.hidden = true;
+			reasonNode.textContent = text;
+			Dom.append(reasonNode, this.#footerNode);
+			this.#copyReasonIds[state] = reasonNode.id;
+		});
+	}
+
+	/**
+	 * Unavailable and saving keep the button in the Tab order and its look; the reason is read from its description.
+	 */
+	#setCopyState(state: CopyState): void
+	{
+		this.#copyState = state;
+
+		const states = {
+			ready: null,
+			unavailable: ButtonState.DISABLED,
+			saving: ButtonState.WAITING,
+		};
+		this.#copyButton.setState(states[state]);
+
+		const reasonId = this.#copyReasonIds[state] ?? null;
+		Dom.attr(this.#copyButton.getContainer(), {
+			'aria-disabled': reasonId ? 'true' : null,
+			'aria-describedby': reasonId,
+		});
+	}
+
+	/**
+	 * The link is copied once it has a date and a valid password; a save in progress is left to finish.
+	 */
+	#refreshCopyState(isSaveFinished: boolean = false): void
+	{
+		if (this.#copyState === 'saving' && !isSaveFinished)
+		{
+			// The popup opened again during the save draws a new button: it shows the save as well
+			this.#setCopyState('saving');
+
+			return;
+		}
+
+		const isFilled = this.#selectedDate !== null && this.#validatePassword() === null;
+		this.#setCopyState(isFilled ? 'ready' : 'unavailable');
+	}
+
+	#lockCopyByDateError(): void
+	{
+		if (this.#copyState !== 'saving')
+		{
+			this.#setCopyState('unavailable');
+		}
 	}
 
 	#renderHeader(): HTMLElement
 	{
 		const closeBtn = Tag.render`
-			<div class="biconnector-share-popup__close ui-icon-set --cross-l"></div>
+			<button
+				type="button"
+				class="biconnector-share-popup__close"
+				aria-label="${Loc.getMessage('BICONNECTOR_SHARE_POPUP_CLOSE_ARIA')}"
+			>
+				<span class="ui-icon-set --cross-l" aria-hidden="true"></span>
+			</button>
 		`;
 
 		Event.bind(closeBtn, 'click', () => this.hide());
 
-		const titleNode = Tag.render`<div class="biconnector-share-popup__title"></div>`;
-		titleNode.textContent = Loc.getMessage('BICONNECTOR_SHARE_POPUP_TITLE')
+		this.#titleNode = Tag.render`
+			<div class="biconnector-share-popup__title" id="biconnector-share-popup-title-${Text.getRandom()}"></div>
+		`;
+		this.#titleNode.textContent = Loc.getMessage('BICONNECTOR_SHARE_POPUP_TITLE')
 			.replace('#NAME#', this.#dashboardTitle);
 
 		return Tag.render`
 			<div class="biconnector-share-popup__header">
-				${titleNode}
+				${this.#titleNode}
 				${closeBtn}
 			</div>
 		`;
@@ -283,9 +510,26 @@ export class SharePopup
 	#renderToggleRow(): HTMLElement
 	{
 		this.#toggleInput = Tag.render`
-			<input type="checkbox" class="biconnector-share-popup__toggle-input" ${this.#isEnabled ? 'checked' : ''}>
+			<input
+				type="checkbox"
+				role="switch"
+				class="biconnector-share-popup__toggle-input"
+				data-autofocus
+				${this.#isEnabled ? 'checked' : ''}
+			>
 		`;
 
+		const labelNode = Tag.render`
+			<span
+				class="biconnector-share-popup__toggle-label"
+				id="biconnector-share-popup-toggle-label-${Text.getRandom()}"
+			>
+				${Loc.getMessage('BICONNECTOR_SHARE_POPUP_PUBLIC_LINK')}
+			</span>
+		`;
+		Dom.attr(this.#toggleInput, 'aria-labelledby', labelNode.id);
+
+		Event.bind(this.#toggleInput, 'click', this.#handleToggleClick.bind(this));
 		Event.bind(this.#toggleInput, 'change', this.#handleToggleChange.bind(this));
 
 		return Tag.render`
@@ -294,46 +538,176 @@ export class SharePopup
 					${this.#toggleInput}
 					<span class="biconnector-share-popup__toggle-slider"></span>
 				</label>
-				<span class="biconnector-share-popup__toggle-label">
-					${Loc.getMessage('BICONNECTOR_SHARE_POPUP_PUBLIC_LINK')}
-				</span>
+				${labelNode}
 			</div>
 		`;
 	}
 
+	#renderAdminStatus(): HTMLElement
+	{
+		this.#adminStatusTextNode = Tag.render`
+			<div
+				class="biconnector-share-popup__admin-status-text"
+				id="biconnector-share-popup-admin-status-${Text.getRandom()}"
+			></div>
+		`;
+
+		this.#enableButton = new Button({
+			text: Loc.getMessage('BICONNECTOR_SHARE_POPUP_ENABLE'),
+			size: ButtonSize.SMALL,
+			style: AirButtonStyle.OUTLINE,
+			useAirDesign: true,
+			className: 'biconnector-share-popup__admin-status-enable',
+			onclick: () => this.#enableFromAdminStatus(),
+		});
+
+		this.#adminStatusNode = Tag.render`
+			<div class="biconnector-share-popup__admin-status --hidden">
+				${this.#adminStatusTextNode}
+				${this.#enableButton.render()}
+			</div>
+		`;
+
+		return this.#adminStatusNode;
+	}
+
+	#getAdminStatusText(): string
+	{
+		if (this.#isBanned)
+		{
+			return Loc.getMessage('BICONNECTOR_SHARE_POPUP_BANNED');
+		}
+
+		if (!this.#disabledByAdmin)
+		{
+			return '';
+		}
+
+		const { name, dateTimestamp } = this.#disabledByAdmin;
+		if (!dateTimestamp)
+		{
+			return Loc.getMessage('BICONNECTOR_SHARE_POPUP_DISABLED_BY_ADMIN_NO_DATE', { '#NAME#': name });
+		}
+
+		return Loc.getMessage('BICONNECTOR_SHARE_POPUP_DISABLED_BY_ADMIN', {
+			'#NAME#': name,
+			'#DATE#': DateTimeFormat.format(DateTimeFormat.getFormat('LONG_DATE_FORMAT'), dateTimestamp),
+		});
+	}
+
+	#enableFromAdminStatus(): void
+	{
+		this.#toggleInput.checked = true;
+		this.#handleToggleChange();
+	}
+
+	#onShareEnabled(): void
+	{
+		this.#disabledByAdmin = null;
+	}
+
+	#applyAdminDisable({ isBanned, disabledByAdmin }: ShareAdminDisable): void
+	{
+		if (this.#passwordDebounceTimer)
+		{
+			clearTimeout(this.#passwordDebounceTimer);
+			this.#passwordDebounceTimer = null;
+		}
+
+		const wasEnabled = this.#isEnabled;
+		this.#isEnabled = false;
+		this.#isBanned = this.#isBanned || isBanned;
+		this.#disabledByAdmin = disabledByAdmin ?? this.#disabledByAdmin;
+
+		if (this.#toggleInput)
+		{
+			this.#toggleInput.checked = false;
+			this.#updateState();
+		}
+
+		// The link switched off without the user is said by the status the window shows, once: a repeat over
+		// a switch already off is silent
+		if (wasEnabled && this.#dialog)
+		{
+			this.#announceText(this.#getAdminStatusText());
+		}
+
+		if (wasEnabled)
+		{
+			EventEmitter.emit('BIConnector.SharePopup:onShareDeactivated', {
+				dashboardId: this.#dashboardId,
+			});
+		}
+	}
+
+	/**
+	 * A save that met a link switched off by an administrator or a ban shows it as the pull event would.
+	 */
+	#applyAdminRejection(response: Object): boolean
+	{
+		const errors = Type.isArray(response?.errors) ? response.errors : [];
+		const disabledError = errors.find((error) => error?.code === ERROR_SHARE_DISABLED_BY_ADMIN);
+		if (disabledError)
+		{
+			this.#applyAdminDisable({
+				isBanned: false,
+				disabledByAdmin: disabledError.customData?.disabledByAdmin ?? null,
+			});
+
+			return true;
+		}
+
+		if (errors.some((error) => error?.code === ERROR_SHARE_FORBIDDEN))
+		{
+			this.#applyAdminDisable({ isBanned: true, disabledByAdmin: null });
+
+			return true;
+		}
+
+		return false;
+	}
+
 	#renderDateField(): HTMLElement
 	{
+		this.#datePicker?.destroy();
+
 		this.#dateInput = new Input({
 			label: Loc.getMessage('BICONNECTOR_SHARE_POPUP_DATE_LABEL'),
 			placeholder: Loc.getMessage('BICONNECTOR_SHARE_POPUP_DATE_PLACEHOLDER'),
 			size: InputSize.Md,
 			design: InputDesign.Grey,
 			icon: 'o-calendar-with-slots',
-			clickable: true,
-			onClick: this.#handleDateClick.bind(this),
+			readonly: true,
+			onClick: this.#handleDateFieldClick.bind(this),
+			onFocus: this.#handleDateFocus.bind(this),
 		});
+
+		const rendered = this.#dateInput.render();
+		this.#dateInputNode = rendered.querySelector('.ui-system-input-value');
+		// Before the calendar binds the field: it keeps the name source of the field out of its isolation
+		this.#describeRequiredField(rendered, 'date', Loc.getMessage('BICONNECTOR_SHARE_POPUP_DATE_DESC_ARIA'));
 
 		this.#datePicker = new DatePicker({
 			selectionMode: 'single',
 			enableTime: true,
 			timePickerStyle: 'wheel',
 			defaultTime: '23:59:00',
+			inputField: this.#dateInputNode,
+			targetNode: rendered.querySelector('.ui-system-input-container'),
+			popupOptions: { className: DATE_PICKER_CLASS },
+			events: {
+				onShow: () => this.#handleCalendarShow(),
+			},
 		});
 
 		this.#datePicker.subscribe(DatePickerEvent.SELECT, ({ data }) => {
 			this.#handleDateSelect(data.date);
 		});
 
-		const rendered = this.#dateInput.render();
-
-		const labelNode = rendered.querySelector('.ui-system-input-label');
-		if (labelNode)
-		{
-			Dom.addClass(labelNode, 'biconnector-share-popup__field-label--required');
-		}
+		Event.bind(this.#dateInputNode, 'keydown', this.#handleDateKeyDown.bind(this));
 
 		return Tag.render`
-			<div class="biconnector-share-popup__field">
+			<div class="biconnector-share-popup__field biconnector-share-popup__field--date">
 				${rendered}
 			</div>
 		`;
@@ -353,20 +727,17 @@ export class SharePopup
 		});
 
 		const rendered = this.#passwordInput.render();
-
-		const labelNode = rendered.querySelector('.ui-system-input-label');
-		if (labelNode)
-		{
-			Dom.addClass(labelNode, 'biconnector-share-popup__field-label--required');
-		}
+		this.#passwordInputNode = rendered.querySelector('.ui-system-input-value');
+		this.#describeRequiredField(rendered, 'password');
 
 		const generateBtn = Tag.render`
 			<button
 				type="button"
 				class="biconnector-share-popup__generate-btn"
 				title="${Loc.getMessage('BICONNECTOR_SHARE_POPUP_GENERATE_PASSWORD')}"
+				aria-label="${Loc.getMessage('BICONNECTOR_SHARE_POPUP_GENERATE_PASSWORD')}"
 			>
-				<span class="ui-icon-set --key"></span>
+				<span class="ui-icon-set --key" aria-hidden="true"></span>
 			</button>
 		`;
 
@@ -378,6 +749,75 @@ export class SharePopup
 				${generateBtn}
 			</div>
 		`;
+	}
+
+	/**
+	 * The field is named by its label and described by its hidden description, if any, and its error node; its icons
+	 * are decoration for a reader: the action buttons of the field carry names of their own.
+	 */
+	#describeRequiredField(rendered: HTMLElement, name: string, description: string = ''): void
+	{
+		const inputNode = rendered.querySelector('.ui-system-input-value');
+		const labelNode = rendered.querySelector('.ui-system-input-label:not(.--error)');
+		const errorNode = rendered.querySelector('.ui-system-input-label.--error');
+		const suffix = `${name}-${Text.getRandom()}`;
+
+		// The mark is only seen: aria-required tells a reader the field is required, the name stays the label
+		Dom.append(
+			Tag.render`<span class="biconnector-share-popup__field-required-mark" aria-hidden="true">${' *'}</span>`,
+			labelNode,
+		);
+		labelNode.id = `biconnector-share-popup-${suffix}-label`;
+		errorNode.id = `biconnector-share-popup-${suffix}-error`;
+
+		const describedBy = [errorNode.id];
+		if (Type.isStringFilled(description))
+		{
+			const descriptionNode = document.createElement('visually-hidden');
+			descriptionNode.id = `biconnector-share-popup-${suffix}-description`;
+			// Read only as the description of the field, not on its own in the reading mode; the view stays the same
+			descriptionNode.hidden = true;
+			descriptionNode.textContent = description;
+			Dom.append(descriptionNode, rendered);
+			describedBy.unshift(descriptionNode.id);
+		}
+
+		Dom.attr(inputNode, {
+			'aria-labelledby': labelNode.id,
+			'aria-describedby': describedBy.join(' '),
+			'aria-required': 'true',
+		});
+
+		this.#hideFieldIcons(rendered);
+		// The show password button draws a new icon on each click
+		rendered.querySelectorAll('.ui-system-input-action-btn').forEach((button) => {
+			Event.bind(button, 'click', () => this.#hideFieldIcons(rendered));
+		});
+	}
+
+	#hideFieldIcons(rendered: HTMLElement): void
+	{
+		rendered.querySelectorAll('.ui-system-input-container .ui-icon-set').forEach((icon) => {
+			Dom.attr(icon, 'aria-hidden', 'true');
+		});
+	}
+
+	/**
+	 * A new or changed error text is announced once; the same text set again is not.
+	 */
+	#setFieldError(input: Input | PasswordInput, message: string): void
+	{
+		const previous = input.getError();
+		input.setError(message);
+
+		const inputNode = input === this.#passwordInput ? this.#passwordInputNode : this.#dateInputNode;
+		Dom.attr(inputNode, 'aria-invalid', Type.isStringFilled(message) ? 'true' : null);
+
+		// The state restored on opening is shown in the field but not announced
+		if (Type.isStringFilled(message) && message !== previous && !this.#isApplyingInitialData)
+		{
+			this.#announceText(message);
+		}
 	}
 
 	#generatePassword(): void
@@ -394,10 +834,10 @@ export class SharePopup
 		}
 
 		this.#passwordInput.setValue(password);
-		this.#passwordInput.setError('');
-		this.#copyButton.setDisabled(false);
+		this.#setFieldError(this.#passwordInput, '');
+		this.#refreshCopyState();
 
-		BX.UI.Notification.Center.notify({
+		NotificationCenter.notify({
 			content: Loc.getMessage('BICONNECTOR_SHARE_POPUP_PASSWORD_GENERATED'),
 		});
 
@@ -408,6 +848,21 @@ export class SharePopup
 		else
 		{
 			this.#tryInitialCreate();
+		}
+	}
+
+	#isToggleLocked(): boolean
+	{
+		return this.#isBanned && !this.#isEnabled;
+	}
+
+	// A banned link stays in the Tab order, so the switch is locked by aria-disabled: the click is what the label,
+	// the mouse and Space all go through, and cancelling it leaves the checkbox as it was without a change event.
+	#handleToggleClick(event: MouseEvent): void
+	{
+		if (this.#isToggleLocked())
+		{
+			event.preventDefault();
 		}
 	}
 
@@ -423,6 +878,13 @@ export class SharePopup
 		this.#isEnabled = this.#toggleInput.checked;
 		this.#updateState();
 
+		// The result of a switch is said once the server has answered: a refusal is said by its notification alone.
+		// The first switching on asks the server nothing yet, it shows the fields the link is created from.
+		if (!wasEnabled && this.#isEnabled && !this.#wasEverActivated)
+		{
+			this.#announce('BICONNECTOR_SHARE_POPUP_LINK_FIRST_ON_ARIA');
+		}
+
 		if (wasEnabled && !this.#isEnabled)
 		{
 			this.#deactivateShare();
@@ -432,6 +894,26 @@ export class SharePopup
 			// Re-enabling previously activated share - save immediately
 			this.#activateShare();
 		}
+	}
+
+	#announce(code: string): void
+	{
+		if (this.#dialog)
+		{
+			this.#announceText(Loc.getMessage(code));
+		}
+	}
+
+	#announceText(text: string): void
+	{
+		if (this.#announcer)
+		{
+			this.#announcer.announce(text, 'polite');
+
+			return;
+		}
+
+		LiveAnnouncer.announce(text, 'polite');
 	}
 
 	#activateShare(): void
@@ -450,21 +932,29 @@ export class SharePopup
 			},
 		})
 			.then(() => {
+				this.#onShareEnabled();
+				this.#announce('BICONNECTOR_SHARE_POPUP_LINK_ON_ARIA');
 				this.#sendAnalytics('activate_public_link', { status: 'success' });
 				EventEmitter.emit('BIConnector.SharePopup:onShareActivated', {
 					dashboardId: this.#dashboardId,
 				});
 			})
-			.catch(() => {
+			.catch((response) => {
 				this.#sendAnalytics('activate_public_link', { status: 'error' });
+
+				// Before the rollback: the refusal is said by the status while the switch is still on
+				if (this.#applyAdminRejection(response))
+				{
+					return;
+				}
 
 				// Rollback toggle on error
 				this.#toggleInput.checked = false;
 				this.#isEnabled = false;
 				this.#updateState();
 
-				BX.UI.Notification.Center.notify({
-					content: Loc.getMessage('BICONNECTOR_SHARE_POPUP_ERROR_ACTIVATE'),
+				NotificationCenter.notify({
+					content: resolveErrorHtml(response, Loc.getMessage('BICONNECTOR_SHARE_POPUP_ERROR_ACTIVATE')),
 				});
 			});
 	}
@@ -477,12 +967,13 @@ export class SharePopup
 			},
 		})
 			.then(() => {
+				this.#announce('BICONNECTOR_SHARE_POPUP_LINK_OFF_ARIA');
 				this.#sendAnalytics('activate_public_link', { status: 'success' });
 				EventEmitter.emit('BIConnector.SharePopup:onShareDeactivated', {
 					dashboardId: this.#dashboardId,
 				});
 			})
-			.catch(() => {
+			.catch((response) => {
 				this.#sendAnalytics('activate_public_link', { status: 'error' });
 
 				// Rollback toggle on error
@@ -490,23 +981,32 @@ export class SharePopup
 				this.#isEnabled = true;
 				this.#updateState();
 
-				BX.UI.Notification.Center.notify({
-					content: Loc.getMessage('BICONNECTOR_SHARE_POPUP_ERROR_DEACTIVATE'),
+				NotificationCenter.notify({
+					content: resolveErrorHtml(response, Loc.getMessage('BICONNECTOR_SHARE_POPUP_ERROR_DEACTIVATE')),
 				});
 			});
 	}
 
-	#deleteOwnShare(): void
-	{
-		BX.ajax.runAction('biconnector.dashboard.deleteOwnShare', {
-			data: {
-				id: this.#dashboardId,
-			},
-		});
-	}
-
 	#updateState(): void
 	{
+		const focusedBefore = this.#getFocusInDialog();
+		if (!this.#isEnabled)
+		{
+			this.#datePicker.hide();
+		}
+
+		const showAdminStatus = !this.#isEnabled && (this.#disabledByAdmin !== null || this.#isBanned);
+		Dom.toggleClass(this.#adminStatusNode, '--hidden', !showAdminStatus);
+		this.#adminStatusTextNode.textContent = this.#getAdminStatusText();
+		Dom.toggleClass(this.#enableButton.getContainer(), '--hidden', this.#isBanned);
+
+		const isLocked = this.#isToggleLocked();
+		Dom.attr(this.#toggleInput, {
+			'aria-checked': this.#toggleInput.checked ? 'true' : 'false',
+			'aria-disabled': isLocked ? 'true' : null,
+			'aria-describedby': isLocked ? this.#adminStatusTextNode.id : null,
+		});
+
 		if (this.#isEnabled)
 		{
 			this.#descriptionNode.textContent = Loc.getMessage('BICONNECTOR_SHARE_POPUP_ENABLED_DESC')
@@ -521,9 +1021,7 @@ export class SharePopup
 			Dom.removeClass(this.#iconNode, 'biconnector-share-popup__icon--disabled');
 			Dom.addClass(this.#iconNode, 'biconnector-share-popup__icon--enabled');
 
-			const hasInvalidPassword = this.#validatePassword() !== null;
-			const hasNoDate = !this.#selectedDate;
-			this.#copyButton.setDisabled(hasInvalidPassword || hasNoDate);
+			this.#refreshCopyState();
 		}
 		else
 		{
@@ -538,13 +1036,124 @@ export class SharePopup
 			Dom.removeClass(this.#iconNode, 'biconnector-share-popup__icon--enabled');
 			Dom.addClass(this.#iconNode, 'biconnector-share-popup__icon--disabled');
 		}
+
+		if (focusedBefore)
+		{
+			this.#keepFocusInDialog();
+		}
 	}
 
-	#handleDateClick(): void
+	/**
+	 * The focused element when it belongs to the popup: its content or the open calendar of the expiry date.
+	 */
+	#getFocusInDialog(): ?HTMLElement
 	{
-		const inputContainer = this.#dateInput.render().querySelector('.ui-system-input-container');
-		this.#datePicker.getPopup().setBindElement(inputContainer);
+		const focused = this.#getFocusedElement();
+		if (focused === null)
+		{
+			return null;
+		}
+
+		return this.#rootNode.contains(focused) || this.#isInOpenCalendar(focused) ? focused : null;
+	}
+
+	#isInOpenCalendar(element: HTMLElement): boolean
+	{
+		return this.#datePicker.isOpen() && this.#datePicker.getPopup().getPopupContainer().contains(element);
+	}
+
+	/**
+	 * A state change hides or locks the focused element (the enable button, the form, the footer): the focus
+	 * goes onto the switch, which is always in the Tab order.
+	 */
+	#keepFocusInDialog(): void
+	{
+		const focused = this.#getFocusedElement();
+		if (focused !== null)
+		{
+			const isInCalendar = this.#isInOpenCalendar(focused);
+			const isReachable = this.#rootNode.contains(focused) && InteractivityChecker.isTabbable(focused);
+			if (isInCalendar || isReachable || focused === this.#toggleInput)
+			{
+				return;
+			}
+		}
+
+		this.#toggleInput.focus({ preventScroll: true });
+	}
+
+	/**
+	 * A click on the field, its box or its icon opens the calendar and leaves the focus in the field.
+	 */
+	#handleDateFieldClick(): void
+	{
+		if (!this.#datePicker.isOpen())
+		{
+			this.#datePicker.show();
+		}
+
+		this.#dateInputNode.focus({ preventScroll: true });
+	}
+
+	#handleDateKeyDown(event: KeyboardEvent): void
+	{
+		const isOpenKey = event.key === 'Enter' || event.key === 'ArrowDown';
+		if (!isOpenKey || event.ctrlKey || event.metaKey || event.shiftKey)
+		{
+			return;
+		}
+
+		// Left to the browser, the key would go on to press the day the focus moves onto
+		event.preventDefault();
+
+		if (this.#datePicker.isOpen())
+		{
+			this.#focusCalendarDay();
+
+			return;
+		}
+
+		this.#focusSelectedDayOnShow = true;
 		this.#datePicker.show();
+		this.#focusSelectedDayOnShow = false;
+	}
+
+	/**
+	 * The calendar reads its date back from the text of the field, which is written in a format of the popup,
+	 * so the accepted date is selected again, without events and without a rewrite of the field.
+	 */
+	#handleCalendarShow(): void
+	{
+		if (this.#selectedDate)
+		{
+			this.#datePicker.selectDate(this.#selectedDate, { emitEvents: false, updateInputs: false });
+		}
+
+		if (this.#focusSelectedDayOnShow)
+		{
+			this.#focusSelectedDayOnShow = false;
+			this.#focusCalendarDay();
+		}
+	}
+
+	#focusCalendarDay(): void
+	{
+		this.#datePicker.focus();
+		this.#datePicker.setFocusDate(
+			this.#selectedDate ?? this.#datePicker.getInitialFocusDate(),
+			{ inputModality: 'keyboard' },
+		);
+	}
+
+	/**
+	 * The frame of the field marks the keyboard focus only: a click or the calendar closed by the mouse leaves none.
+	 */
+	#handleDateFocus(): void
+	{
+		if (FocusMonitor.Instance.getLastInputModality() !== 'keyboard')
+		{
+			this.#dateInput.setFocused(false);
+		}
 	}
 
 	#handleDateSelect(date: Date): void
@@ -562,23 +1171,23 @@ export class SharePopup
 
 		if (date.getTime() < startOfTodayUtc)
 		{
-			this.#dateInput.setError(Loc.getMessage('BICONNECTOR_SHARE_POPUP_DATE_PAST'));
-			this.#copyButton.setDisabled(true);
+			this.#setFieldError(this.#dateInput, Loc.getMessage('BICONNECTOR_SHARE_POPUP_DATE_PAST'));
+			this.#lockCopyByDateError();
 
 			return;
 		}
 
 		if (date.getTime() < localNowUtc)
 		{
-			this.#dateInput.setError(Loc.getMessage('BICONNECTOR_SHARE_POPUP_TIME_PAST'));
-			this.#copyButton.setDisabled(true);
+			this.#setFieldError(this.#dateInput, Loc.getMessage('BICONNECTOR_SHARE_POPUP_TIME_PAST'));
+			this.#lockCopyByDateError();
 
 			return;
 		}
 
 		this.#selectedDate = date;
-		this.#dateInput.setError('');
-		this.#copyButton.setDisabled(this.#validatePassword() !== null);
+		this.#setFieldError(this.#dateInput, '');
+		this.#refreshCopyState();
 
 		if (this.#isEnabled && this.#wasEverActivated && !this.#isApplyingInitialData)
 		{
@@ -647,8 +1256,8 @@ export class SharePopup
 		}
 
 		const error = this.#validatePassword();
-		this.#passwordInput.setError(error ?? '');
-		this.#copyButton.setDisabled(!!error || !this.#selectedDate);
+		this.#setFieldError(this.#passwordInput, error ?? '');
+		this.#refreshCopyState();
 
 		if (this.#isEnabled && this.#wasEverActivated && !this.#isApplyingInitialData && !error)
 		{
@@ -701,15 +1310,22 @@ export class SharePopup
 		})
 			.then(() => {
 				this.#wasEverActivated = true;
+				this.#onShareEnabled();
+				this.#announce('BICONNECTOR_SHARE_POPUP_LINK_ON_ARIA');
 
 				this.#sendAnalytics('activate_public_link', { status: 'success' });
 				EventEmitter.emit('BIConnector.SharePopup:onShareActivated', {
 					dashboardId: this.#dashboardId,
 				});
 			})
-			.catch(() => {
-				BX.UI.Notification.Center.notify({
-					content: Loc.getMessage('BICONNECTOR_SHARE_POPUP_ERROR_ACTIVATE'),
+			.catch((response) => {
+				if (this.#applyAdminRejection(response))
+				{
+					return;
+				}
+
+				NotificationCenter.notify({
+					content: resolveErrorHtml(response, Loc.getMessage('BICONNECTOR_SHARE_POPUP_ERROR_ACTIVATE')),
 				});
 			});
 	}
@@ -719,7 +1335,7 @@ export class SharePopup
 		const password = this.#passwordInput.getValue();
 		const dateEnd = this.#selectedDate ? this.#formatDateForServer(this.#selectedDate) : '';
 
-		if (!password || this.#validatePassword() !== null)
+		if (!this.#isEnabled || !password || this.#validatePassword() !== null)
 		{
 			return;
 		}
@@ -731,39 +1347,31 @@ export class SharePopup
 				dateEnd,
 				externalFilterValuesJson: null,
 				urlParameterValues: this.#urlParams,
+				autoSave: 'Y',
 			},
 		})
 			.then(() => {})
-			.catch(() => {
-				BX.UI.Notification.Center.notify({
-					content: Loc.getMessage('BICONNECTOR_SHARE_POPUP_ERROR_SAVE'),
+			.catch((response) => {
+				if (this.#applyAdminRejection(response))
+				{
+					return;
+				}
+
+				NotificationCenter.notify({
+					content: resolveErrorHtml(response, Loc.getMessage('BICONNECTOR_SHARE_POPUP_ERROR_SAVE')),
 				});
 			});
 	}
 
 	async #handleCopyLink(): void
 	{
-		let hasError = false;
-
-		if (!this.#selectedDate)
-		{
-			this.#dateInput.setError(Loc.getMessage('BICONNECTOR_SHARE_POPUP_DATE_REQUIRED'));
-			hasError = true;
-		}
-
-		const passwordError = this.#validatePassword();
-		if (passwordError)
-		{
-			this.#passwordInput.setError(passwordError);
-			hasError = true;
-		}
-
-		if (hasError)
+		// An unavailable or saving button stays clickable: neither the mouse nor Enter does anything with it
+		if (this.#copyState !== 'ready')
 		{
 			return;
 		}
 
-		this.#copyButton.setWaiting(true);
+		this.#setCopyState('saving');
 
 		let externalFilterValues = null;
 		if (this.#embeddedLoader && Type.isFunction(this.#embeddedLoader.getExternalFilterValues))
@@ -786,16 +1394,26 @@ export class SharePopup
 				dateEnd: this.#selectedDate ? this.#formatDateForServer(this.#selectedDate) : '',
 				externalFilterValuesJson: externalFilterValues ? JSON.stringify(externalFilterValues) : null,
 				urlParameterValues: this.#urlParams,
+				// Copying a link already on is not a request to switch it on again.
+				autoSave: this.#wasEverActivated ? 'Y' : 'N',
 			},
 		})
 			.then((response) => {
-				this.#copyButton.setWaiting(false);
+				this.#refreshCopyState(true);
 
 				// Mark as activated after first successful save
 				this.#wasEverActivated = true;
+				this.#onShareEnabled();
 
 				const shareUrl = response.data.url;
-				this.#copyToClipboard(shareUrl);
+				const messageValues = {
+					'#REPORT_NAME#': this.#dashboardTitle,
+					'#URL#': shareUrl,
+					'#PASSWORD#': password,
+				};
+				const message = Loc.getMessage('BICONNECTOR_SHARE_POPUP_COPY_MESSAGE')
+					.replaceAll(/#REPORT_NAME#|#URL#|#PASSWORD#/g, (placeholder) => messageValues[placeholder]);
+				this.#copyToClipboard(message);
 
 				this.#sendAnalytics('copy_link', { status: 'success' });
 
@@ -805,13 +1423,18 @@ export class SharePopup
 					dashboardId: this.#dashboardId,
 				});
 			})
-			.catch(() => {
-				this.#copyButton.setWaiting(false);
+			.catch((response) => {
+				this.#refreshCopyState(true);
 
 				this.#sendAnalytics('copy_link', { status: 'error' });
 
-				BX.UI.Notification.Center.notify({
-					content: Loc.getMessage('BICONNECTOR_SHARE_POPUP_ERROR_ACTIVATE'),
+				if (this.#applyAdminRejection(response))
+				{
+					return;
+				}
+
+				NotificationCenter.notify({
+					content: resolveErrorHtml(response, Loc.getMessage('BICONNECTOR_SHARE_POPUP_ERROR_ACTIVATE')),
 				});
 			});
 	}
@@ -832,6 +1455,7 @@ export class SharePopup
 
 	#copyToClipboardFallback(text: string): void
 	{
+		const focusedBefore = this.#getFocusedElement();
 		const textArea = document.createElement('textarea');
 		textArea.value = text;
 		textArea.style.position = 'fixed';
@@ -853,16 +1477,21 @@ export class SharePopup
 		finally
 		{
 			document.body.removeChild(textArea);
+			// The selection of the text took the focus away: it goes back where it was, not onto the button
+			if (focusedBefore?.isConnected)
+			{
+				focusedBefore.focus({ preventScroll: true });
+			}
 		}
 
-		BX.UI.Notification.Center.notify({
+		NotificationCenter.notify({
 			content: Loc.getMessage('BICONNECTOR_SHARE_POPUP_ERROR'),
 		});
 	}
 
 	#showCopySuccess(): void
 	{
-		BX.UI.Notification.Center.notify({
+		NotificationCenter.notify({
 			content: Loc.getMessage('BICONNECTOR_SHARE_POPUP_LINK_COPIED'),
 		});
 	}

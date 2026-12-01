@@ -7,10 +7,21 @@ import type { SidebarDocument } from '../type';
 import { SidebarLoader } from './sidebar-loader';
 import { ExpandTransition } from './expand-transition';
 import { rowNameReserve } from '../utils/row-controls';
+import { KeyboardMove } from '../application/keyboard-move-service';
 
 // Geometry of a level, shared by the indent a row is drawn at and by the guides that run down through the
 // levels above it. Held here in one place because the two have to agree to the pixel: a guide is only in
 // true when it passes through the middle of the chevron of the row it hangs under.
+// The move the mouse does by dragging. Ctrl+Shift is what is left free here: plain arrows scroll the
+// panel, and Alt+Left is the browser going back.
+const MOVE_BY_KEY = Object.freeze({
+	ArrowUp: KeyboardMove.UP,
+	ArrowDown: KeyboardMove.DOWN,
+	ArrowRight: KeyboardMove.IN,
+	ArrowLeft: KeyboardMove.OUT,
+});
+const MOVE_SHORTCUTS = 'Control+Shift+ArrowUp Control+Shift+ArrowDown Control+Shift+ArrowRight Control+Shift+ArrowLeft';
+
 const INDENT_BASE = 12;
 const INDENT_STEP = 20;
 // What the chevron shows: 16px of glyph. `.tree-disclosure` carries a tap target the height of the row and
@@ -46,14 +57,14 @@ export const TreeNode = {
 		hasNextChildren: { type: Function, required: true },
 		canEditDocument: { type: Function, required: true },
 		canManageDocument: { type: Function, required: true },
-		// [TPL-02] The star of the row: state and toggle both belong to the store, the row only asks.
+		// The star of the row: state and toggle both belong to the store, the row only asks.
 		isDocumentFavorite: { type: Function, required: true },
 		toggleDocumentFavorite: { type: Function, required: true },
-		// [P4.T5] The bell of a row drawn inside the favorites block: its coverage state (DTO-02) and
-		// the one gesture it offers. Absent in the tree - the tree draws no bells at all (AC-048).
+		// The bell of a row drawn inside the favorites block: its coverage state and
+		// the one gesture it offers. Absent in the tree - the tree draws no bells at all.
 		notifyStateOf: { type: Function, default: null },
 		toggleNotify: { type: Function, default: null },
-		// [ERR-005] The failure of the branch THIS row opened, asked for in the block's own space. Absent
+		// The failure of the branch THIS row opened, asked for in the block's own space. Absent
 		// in the tree: there a branch that fails to arrive is reported by the section, not by the row.
 		branchErrorOf: { type: Function, default: null },
 		messages: { type: Object, required: true },
@@ -72,6 +83,13 @@ export const TreeNode = {
 	},
 	inject: {
 		noteScheduleTreeMetrics: { default: null },
+		// Hidden in the public circuit. The star of a row is the same personal list as the favorites block,
+		// and a visitor has no account to hold one. The permissions dictionary says nothing about it: the
+		// "create child" button next to it is shut by the dictionary, the star stays on screen.
+		isPublicMode: { default: false },
+		// The base of the addresses of the circuit the shell runs in; the combat one by
+		// default, so nothing changes where no base is provided.
+		noteRouterBase: { default: '/note/' },
 	},
 	data()
 	{
@@ -107,6 +125,7 @@ export const TreeNode = {
 		'file-drag-over',
 		'file-drop',
 		'retry-branch',
+		'move-by-keyboard',
 	],
 	computed: {
 		Outline: (): typeof Outline => Outline,
@@ -175,6 +194,10 @@ export const TreeNode = {
 		{
 			return this.rowContext === 'favorites';
 		},
+		showFavoriteToggle(): boolean
+		{
+			return !this.isPublicMode;
+		},
 		// The branch of a row is a drop target of the tree. In the block there is nothing to drop into
 		// it, and the listeners themselves have to go: they stop the drag events on their way up, and a
 		// drag over the block would stop being seen by the sidebar underneath.
@@ -200,6 +223,11 @@ export const TreeNode = {
 		canDragCurrentDocument(): boolean
 		{
 			return this.canManageCurrentDocument && !this.isRenaming && !this.isFavoritesContext;
+		},
+		// Told on the row itself: a shortcut nobody announces is a shortcut nobody has.
+		moveShortcuts(): string | null
+		{
+			return this.canDragCurrentDocument ? MOVE_SHORTCUTS : null;
 		},
 		canEditCurrentDocument(): boolean
 		{
@@ -244,7 +272,7 @@ export const TreeNode = {
 		{
 			return this.isDocumentFavorite(this.doc) === true;
 		},
-		// [DTO-02] Coverage of this document, as the block read it for the whole branch at once.
+		// Coverage of this document, as the block read it for the whole branch at once.
 		notifyState(): Object | null
 		{
 			if (!this.isFavoritesContext || typeof this.notifyStateOf !== 'function')
@@ -266,11 +294,13 @@ export const TreeNode = {
 		{
 			return this.notifyState?.muted === true && this.notifyState?.inherited === true;
 		},
-		// [AC-048] A bell appears where it has something to say: notifications reach this document,
-		// they are muted on it, or the document is in the list itself. Nowhere else.
+		// A bell appears wherever the block hands the row a subscription state - that is, wherever a
+		// subscription surface exists at all (the block asks that question once, in nestedNotifyState).
+		// Being in the favorites list is deliberately not a condition of it: since the split an article
+		// is followed on its own, so a branch row outside the list has to offer the same press.
 		hasNotifyBell(): boolean
 		{
-			return this.notifyState !== null && (this.isNotified || this.isMuteInEffect || this.isFavorite);
+			return this.notifyState !== null;
 		},
 		// Does the bell stay on screen with the pointer away. Only then does the title have to leave room
 		// for it: a bell that shows up on hover behaves like the "create child" button of the tree and is
@@ -332,7 +362,7 @@ export const TreeNode = {
 		{
 			const id = Number(this.doc?.id);
 
-			return Number.isFinite(id) && id > 0 ? `/note/document/${id}/` : '';
+			return Number.isFinite(id) && id > 0 ? `${this.noteRouterBase}document/${id}/` : '';
 		},
 	},
 	watch: {
@@ -435,6 +465,30 @@ export const TreeNode = {
 
 			this.$emit('start-drag', { doc: this.doc, nativeEvent: event });
 		},
+		onMoveKeyDown(event: KeyboardEvent): void
+		{
+			if (!this.canDragCurrentDocument || !event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey)
+			{
+				return;
+			}
+
+			const direction = MOVE_BY_KEY[event.key] ?? null;
+			if (direction === null)
+			{
+				return;
+			}
+
+			event.preventDefault();
+
+			// A held key would queue a move per repeat, and the row would keep travelling long after
+			// the hand let go.
+			if (event.repeat)
+			{
+				return;
+			}
+
+			this.$emit('move-by-keyboard', { doc: this.doc, direction });
+		},
 		onDragEnd(): void
 		{
 			this.$emit('end-drag');
@@ -493,8 +547,10 @@ export const TreeNode = {
 		{
 			event.target.blur();
 		},
-		onRenameKeyEscape(): void
+		onRenameKeyEscape(event: KeyboardEvent): void
 		{
+			// The mobile panel closes on an Escape nobody answered, and this one is answered here.
+			event?.preventDefault();
 			this.renameCancelled = true;
 			this.$refs.renameInput?.blur();
 		},
@@ -583,7 +639,7 @@ export const TreeNode = {
 						type="text"
 						:value="doc.title"
 						@keydown.enter="onRenameKeyEnter($event)"
-						@keydown.escape="onRenameKeyEscape"
+						@keydown.escape="onRenameKeyEscape($event)"
 						@blur="onRenameBlur($event)"
 						@click.stop
 						ref="renameInput"
@@ -593,13 +649,15 @@ export const TreeNode = {
 						class="tree-title tree-title-link"
 						:data-kb-name="nameReserve"
 						:href="docHref"
+						:aria-keyshortcuts="moveShortcuts"
 						draggable="false"
 						@click="onTitleClick"
+						@keydown="onMoveKeyDown"
 					>{{ doc.title }}</a>
 				</span>
 				<span v-if="!isRenaming" class="tree-actions-anchor">
 					<span class="tree-actions">
-						<!-- [P4.T5] The bell of a row of the block: filled where notifications arrive,
+						<!-- The bell of a row of the block: filled where notifications arrive,
 						     struck through where they are muted. A row with neither draws nothing and holds
 						     no room - exactly like the "create child" button of the tree, so a row of the
 						     block lays out identically to the same row in the tree. -->
@@ -627,6 +685,7 @@ export const TreeNode = {
 							<BIcon name="plus-l" :size="20" />
 						</button>
 						<button
+							v-if="showFavoriteToggle"
 							class="row-action-btn row-action-btn--favorite"
 							:class="{ 'is-on': isFavorite }"
 							type="button"
@@ -692,12 +751,13 @@ export const TreeNode = {
 					@file-drag-over="$emit('file-drag-over', $event)"
 					@file-drop="$emit('file-drop', $event)"
 					@retry-branch="$emit('retry-branch', $event)"
+					@move-by-keyboard="$emit('move-by-keyboard', $event)"
 				/>
 				</TransitionGroup>
 				<li v-if="isLoadingChildren(doc.collectionId, doc.id)" class="sidebar-muted">
 					<SidebarLoader :level="level + 1" />
 				</li>
-				<!-- [ERR-005] The failure of a nested branch stays in the row that opened it, with the same
+				<!-- The failure of a nested branch stays in the row that opened it, with the same
 				     second attempt a top-level row of the block offers. -->
 				<li
 					v-if="branchError !== null"

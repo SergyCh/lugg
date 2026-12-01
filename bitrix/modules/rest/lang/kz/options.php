@@ -1,8 +1,8 @@
 <?php
 $MESS["REST_OPT_ACCESS_POLICY"] = "Қолжетімділік";
 $MESS["REST_OPT_ACCESS_POLICY_ADD_USERS"] = "Пайдаланушыларды қосу";
-$MESS["REST_OPT_ACCESS_POLICY_INCOMING_WEBHOOK_CREATE_OWN"] = "Пайдаланушыларға өз кіріс веб-хуктарын қосуға рұқсат ету";
 $MESS["REST_OPT_ACCESS_POLICY_INCOMING_WEBHOOK_CREATE"] = "Пайдаланушыларға барлығы үшін кіріс веб-хуктарды қосуға рұқсат ету";
+$MESS["REST_OPT_ACCESS_POLICY_INCOMING_WEBHOOK_CREATE_OWN"] = "Пайдаланушыларға өз кіріс веб-хуктарын қосуға рұқсат ету";
 $MESS["REST_OPT_ACCESS_POLICY_LOCAL_APP"] = "Пайдаланушыларға барлығы үшін қосымшалар қосуға рұқсат ету";
 $MESS["REST_OPT_ACCESS_POLICY_PERSONAL_APP"] = "Пайдаланушыларға өз қосымшаларыңды қосуға рұқсат ету";
 $MESS["REST_OPT_ACTIVE"] = "Логтаудың белсенділігі";
@@ -13,6 +13,7 @@ $MESS["REST_OPT_CLEAR_DATA"] = "Бұған дейін жиналған дере�
 $MESS["REST_OPT_ENABLE_MOD_ZIP"] = "<a href=\"https://www.nginx.com/resources/wiki/modules/zip/\" target=\"_blank\">mod_zip</a> модулі қосылған және бапталған (экспорт үшін қажет)";
 $MESS["REST_OPT_INTERVAL_24_HOURS"] = "тәулікке";
 $MESS["REST_OPT_INTERVAL_600_SEC"] = "10 минутқа";
+$MESS['REST_OPT_ACCESS_POLICY_OWN_EMBEDDINGS'] = 'Өз қосымшаларындағы ендіру орындары';
 $MESS["REST_OPT_INTERVAL_3600_SEC"] = "1 сағатқа";
 $MESS["REST_OPT_INTERVAL_NO"] = "жоқ";
 $MESS["REST_OPT_LOG_FILTERS"] = "Сүзу баптаулары";
@@ -24,8 +25,16 @@ $MESS["REST_OPT_LOG_FILTER_USER_ID"] = "Пайдаланушы сәйкесте�
 $MESS["REST_OPT_LOG_RECS_COUNT"] = "Деректер жиналды";
 $MESS["REST_OPT_MAX_IMPORT_SIZE"] = "Импортталатын файлдың максималды мөлшері (МБ)";
 $MESS["REST_OPT_MINUTES"] = "#HOURS#:#MINUTES#:#SECONDS# (сағат:минут:секунд)";
+$MESS['REST_OPT_OWN_EMBEDDINGS_ACCESS_DENIED'] = '"Өз қосымшаларындағы ендіру орындары" баптауын сақтауға құқықтар жеткіліксіз';
+$MESS['REST_OPT_OWN_EMBEDDINGS_AUDIT_FAILED'] = 'Ендіру орындарына берілген құқықтар сақталды, бірақ өзгерісті Оқиғалар журналына жазу мүмкін болмады';
+$MESS['REST_OPT_OWN_EMBEDDINGS_INVALID_CODES'] = 'Ендіру орындарына берілген құқықтарды сақтау мүмкін болмады: пайдаланушылар, топтар мен бөлімдер тізімі қате';
+$MESS['REST_OPT_OWN_EMBEDDINGS_SAVE_FAILED'] = 'Ендіру орындарына берілген құқықтарды сақтау мүмкін болмады, қайталап көріңіз';
+$MESS['REST_OPT_QUERY_TIME_LIMIT_ACTIVE'] = 'Тым ұзақ сұрауларды тоқтату';
+$MESS['REST_OPT_QUERY_TIME_LIMIT_HEADER'] = 'Дерекқор сұрауларының уақыт шегі';
+$MESS['REST_OPT_QUERY_TIME_LIMIT_SECONDS'] = 'Бір сұраудың максималды уақыты, сек';
 $MESS["REST_OPT_SET_ACTIVE"] = "Логтауды қосу";
 $MESS["REST_OPT_SET_IN_ACTIVE"] = "Логтауды өшіру";
+$MESS["REST_OPT_TRUST_NATIONAL_CA"] = "Қосымша серверлеріне жүгінген кезде Минцифры сертификаттау орталығының сертификаттарына сену. Портал Минцифрының түбірлік сертификатын тек осындай жүгінулер үшін ғана сенімділер тізіміне қосады, сервердің жүйелік сертификаттар қоймасы өзгермейді";
 $MESS["REST_TAB_LOG"] = "Логтау";
 $MESS["REST_TAB_SET"] = "Баптаулар";
 $MESS["REST_TAB_TITLE_LOG"] = "Логтау баптаулары";

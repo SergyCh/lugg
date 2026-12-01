@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["STAT_ACTIVITY"] = "Activité";
 $MESS["STAT_ADV_PAGES"] = "Campagnes";
 $MESS["STAT_ATTENTIVENESS"] = "Attention";
@@ -15,8 +15,8 @@ $MESS["STAT_DYNAMICS_ADV"] = "Dynamique de la campagne de publicité";
 $MESS["STAT_EDIT"] = "Éditer";
 $MESS["STAT_EDIT_ADV"] = "Modifier campagne de publicité";
 $MESS["STAT_END"] = "Achèvement";
-$MESS["STAT_EVENTS_TOTAL"] = "Total des évènements";
-$MESS["STAT_EVENTS_TOTAL_TODAY"] = "Les évènements au total aujourd'hui";
+$MESS["STAT_EVENTS_TOTAL"] = "Total des événements";
+$MESS["STAT_EVENTS_TOTAL_TODAY"] = "Les événements au total aujourd'hui";
 $MESS["STAT_FIND"] = "Rechercher";
 $MESS["STAT_FIND_TITLE"] = "Veuillez saisir la phrase à rechercher";
 $MESS["STAT_F_ATTENTIVENESS"] = "Attention";
@@ -33,7 +33,7 @@ $MESS["STAT_F_ROI"] = "Retour sur investissement (ROI) (%) : ";
 $MESS["STAT_F_SESSIONS"] = "Sessions : ";
 $MESS["STAT_F_VISITORS_PER_DAY"] = "Visiteurs par jour : ";
 $MESS["STAT_GRAPH"] = "Abaques";
-$MESS["STAT_GRAPH_ADV"] = "Visites et évènements graphiques";
+$MESS["STAT_GRAPH_ADV"] = "Visites et événements graphiques";
 $MESS["STAT_GROUP"] = "Regroupement";
 $MESS["STAT_GROUPED"] = "Regroupés par";
 $MESS["STAT_GROUP_BY_REFERER1"] = "Groupe par referer1";
@@ -65,4 +65,3 @@ $MESS["STAT_SITE_PATH"] = "Chemins";
 $MESS["STAT_SITE_PATH_ALT"] = "Chemin de visiteurs du site de suivi pour cette campagne de publicité";
 $MESS["STAT_VISITORS_PER_DAY"] = "Visiteurs par jour";
 $MESS["STAT_VISITOR_COST"] = "Coût par visiteur";
-?>

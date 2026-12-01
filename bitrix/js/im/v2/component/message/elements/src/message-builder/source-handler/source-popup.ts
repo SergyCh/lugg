@@ -1,23 +1,16 @@
 import { type PopupOptions } from 'main.popup';
 import { defineComponent, type PropType } from 'ui.vue3';
 
+import { type SourceItem } from 'im.v2.const';
 import { MessengerPopup } from 'im.v2.component.elements.popup';
 import { Utils } from 'im.v2.lib.utils';
 
 import './source-popup.css';
 
-export type SourceItem = {
-	url: string;
-	metaData?: {
-		title: string;
-		description: string;
-	};
-};
-
 // @vue/component
 export const SourcePopup = defineComponent({
 	name: 'SourcePopup',
-	components: { MessengerPopup },
+	components: { MessengerPopup } as { MessengerPopup: typeof MessengerPopup },
 	props: {
 		id: {
 			type: String,

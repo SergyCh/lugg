@@ -1025,6 +1025,7 @@
 	`
 	};
 
+	// @vue/component
 	const UserForm = {
 		data() {
 			return {
@@ -1036,26 +1037,22 @@
 				return this.conference.common.conferenceStarted;
 			},
 			userHasRealName() {
-				if (this.user) {
-					return this.user.name !== this.localize['BX_IM_COMPONENT_CALL_DEFAULT_USER_NAME'];
+				if (!this.user) {
+					return false;
 				}
-				return false;
+				return this.user.externalAuthId !== 'call';
 			},
-			intranetAvatarStyle() {
-				if (this.user && !this.user.extranet && this.user.avatar) {
-					return {
-						backgroundImage: `url('${this.user.avatar}')`
-					};
+			guestCustomName() {
+				if (this.user && this.user.externalAuthId === 'call' && this.conference.user.hasCustomName === true) {
+					return this.user.name || '';
 				}
 				return '';
 			},
 			logoutLink() {
-				return `${this.publicLink}?logout=yes&sessid=${BX.bitrix_sessid()}`;
+				return `${this.publicLink}?logout=yes&sessid=${main_core.Loc.getMessage('bitrix_sessid')}`;
 			},
 			publicLink() {
-				if (this.dialog) {
-					return this.dialog.public.link;
-				}
+				return this.dialog ? this.dialog.public.link : '';
 			},
 			userId() {
 				return this.application.common.userId;
@@ -1092,6 +1089,16 @@
 				conference: state => state.conference
 			})
 		},
+		watch: {
+			guestCustomName: {
+				immediate: true,
+				handler(name) {
+					if (name && this.userNewName.length === 0) {
+						this.userNewName = name;
+					}
+				}
+			}
+		},
 		methods: {
 			startConference({
 				video
@@ -1108,18 +1115,18 @@
 					main_core_events.EventEmitter.emit(im_const.EventType.conference.waitForStart);
 					this.getApplication().setUserReadyToJoin();
 					this.getApplication().setJoinType(video);
+					return;
+				}
+				const viewerMode = this.isBroadcast && !this.isCurrentUserPresenter;
+				im_lib_logger.Logger.warn('ready to join call', video, viewerMode);
+				if (viewerMode) {
+					this.getApplication().joinCall(this.getApplication().preCall.id, this.getApplication().preCall.uuid, {
+						joinAsViewer: true
+					});
 				} else {
-					const viewerMode = this.isBroadcast && !this.isCurrentUserPresenter;
-					im_lib_logger.Logger.warn('ready to join call', video, viewerMode);
-					if (viewerMode) {
-						this.getApplication().joinCall(this.getApplication().preCall.id, this.getApplication().preCall.uuid, {
-							joinAsViewer: true
-						});
-					} else {
-						this.getApplication().joinCall(this.getApplication().preCall.id, this.getApplication().preCall.uuid, {
-							video
-						});
-					}
+					this.getApplication().joinCall(this.getApplication().preCall.id, this.getApplication().preCall.uuid, {
+						video
+					});
 				}
 			},
 			async setNewName() {

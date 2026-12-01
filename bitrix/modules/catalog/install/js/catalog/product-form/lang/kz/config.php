@@ -59,6 +59,7 @@ $MESS["CATALOG_FORM_QUANTITY"] = "Саны ";
 $MESS["CATALOG_FORM_RESULT"] = "Жалпы";
 $MESS["CATALOG_FORM_TAX_INCLUDED_LABEL"] = "Бағаға кіреді";
 $MESS["CATALOG_FORM_TAX_TITLE"] = "Салық";
+$MESS['CATALOG_FORM_TAX_WITHOUT_VAT'] = 'ҚҚС қоспағанда';
 $MESS["CATALOG_FORM_TOTAL_DISCOUNT"] = "Клиенттің пайдасы";
 $MESS["CATALOG_FORM_TOTAL_RESULT"] = "Төлемге";
 $MESS["CATALOG_FORM_TOTAL_SUM"] = "Сомасы";

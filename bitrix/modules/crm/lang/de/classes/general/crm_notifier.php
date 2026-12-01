@@ -1,4 +1,6 @@
 <?php
+$MESS['CRM_NOTIFY_PRODUCT_SOURCE_DESCRIPTION'] = 'Aufträge, Leads und Kundenaktivitäten.';
+$MESS['CRM_NOTIFY_PRODUCT_SOURCE_NAME'] = 'CRM';
 $MESS["CRM_NOTIFY_SCHEME_ACTIVITY_EMAIL_INCOMING"] = "Neue E-Mail erhalten";
 $MESS["CRM_NOTIFY_SCHEME_CALLBACK"] = "Rückruf erforderlich";
 $MESS["CRM_NOTIFY_SCHEME_ENTITY_ASSIGNED_BY"] = "Sie sind verantwortlich";

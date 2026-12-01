@@ -1,0 +1,27 @@
+<?php
+$MESS["BP_CRM_AUTOMATED_SOLUTION_FCT_DESCR_DESCR"] = "Si attiva quando il campo Soluzione automatizzata viene modificato.";
+$MESS["BP_CRM_AUTOMATED_SOLUTION_FCT_DESCR_NAME"] = "Campo della soluzione automatizzata aggiornato";
+$MESS["BP_CRM_AUTOMATED_SOLUTION_FCT_DESCR_NAME_MSGVER_1"] = "Soluzione automatizzata aggiornata";
+$MESS["BP_CRM_COMPANY_FCT_DESCR_DESCR"] = "Si attiva quando il campo Azienda viene modificato.";
+$MESS["BP_CRM_COMPANY_FCT_DESCR_NAME"] = "Campo dell'azienda aggiornato";
+$MESS["BP_CRM_COMPANY_FCT_DESCR_NAME_MSGVER_1"] = "Azienda aggiornata";
+$MESS["BP_CRM_CONTACT_FCT_DESCR_DESCR"] = "Si attiva quando il campo Contatto viene modificato.";
+$MESS["BP_CRM_CONTACT_FCT_DESCR_NAME"] = "Campo del contatto aggiornato";
+$MESS["BP_CRM_CONTACT_FCT_DESCR_NAME_MSGVER_1"] = "Contatto aggiornato";
+$MESS["BP_CRM_DEAL_FCT_DESCR_DESCR"] = "Si attiva quando il campo Affare viene modificato.";
+$MESS["BP_CRM_DEAL_FCT_DESCR_NAME"] = "Campo dell'affare aggiornato";
+$MESS["BP_CRM_DEAL_FCT_DESCR_NAME_MSGVER_1"] = "Affare aggiornato";
+$MESS["BP_CRM_DYNAMIC_FCT_DESCR_DESCR"] = "Si attiva quando il campo SPA viene modificato.";
+$MESS["BP_CRM_DYNAMIC_FCT_DESCR_NAME"] = "Campo di Automazione Smart Process aggiornato";
+$MESS["BP_CRM_DYNAMIC_FCT_DESCR_NAME_MSGVER_1"] = "Automazione Smart Process aggiornata";
+$MESS["BP_CRM_LEAD_FCT_DESCR_DESCR"] = "Si attiva quando il campo Lead viene modificato.";
+$MESS["BP_CRM_LEAD_FCT_DESCR_NAME"] = "Campo del lead aggiornato";
+$MESS["BP_CRM_LEAD_FCT_DESCR_NAME_MSGVER_1"] = "Lead aggiornato";
+$MESS["BP_CRM_ORDER_FCT_DESCR_NAME"] = "Campo dell'ordine aggiornato";
+$MESS["BP_CRM_ORDER_FCT_DESCR_NAME_MSGVER_1"] = "Ordine aggiornato";
+$MESS["BP_CRM_QUOTE_FCT_DESCR_DESCR"] = "Si attiva quando il campo Preventivo viene modificato.";
+$MESS["BP_CRM_QUOTE_FCT_DESCR_NAME"] = "Campo del preventivo aggiornato";
+$MESS["BP_CRM_QUOTE_FCT_DESCR_NAME_MSGVER_1"] = "Preventivo aggiornato";
+$MESS["BP_CRM_SMART_INVOICE_FCT_DESCR_DESCR"] = "Si attiva quando il campo Fattura viene modificato.";
+$MESS["BP_CRM_SMART_INVOICE_FCT_DESCR_NAME"] = "Campo della fattura aggiornato";
+$MESS["BP_CRM_SMART_INVOICE_FCT_DESCR_NAME_MSGVER_1"] = "Fattura aggiornata";

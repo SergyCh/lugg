@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["DELETE_ERROR"] = "Échec de suppression.";
 $MESS["MAIN_ADMIN_LIST_CHECKED"] = "Coché:";
 $MESS["MAIN_ADMIN_LIST_SELECTED"] = "Sélectionné:";
@@ -8,7 +8,7 @@ $MESS["VOTE_COUNTER"] = "Nombre des participants au vote";
 $MESS["VOTE_DATE_END"] = "Dernier";
 $MESS["VOTE_DATE_START"] = "Début";
 $MESS["VOTE_DELETE"] = "supprimer";
-$MESS["VOTE_EDIT_USER"] = "Evènements du profil utilisateur";
+$MESS["VOTE_EDIT_USER"] = "Évènements du profil utilisateur";
 $MESS["VOTE_EXACT_MATCH"] = "Rechercher une corrélation complète pendant le filtrage";
 $MESS["VOTE_FL_COUNTER"] = "Nombre des participants au vote";
 $MESS["VOTE_FL_DATE_LS"] = "Date du dernier sondage";
@@ -38,4 +38,3 @@ $MESS["VOTE_WRONG_END_FROM_TILL"] = "Le champ 'jusqu'à' la date doit être sup�
 $MESS["VOTE_WRONG_START_DATE_FROM"] = "S'il vous plaît entrez la bonne 'de' la date dans le filtre pour le champ 'Abord de sondage'";
 $MESS["VOTE_WRONG_START_DATE_TILL"] = "S'il vous plaît entrez la bonne 'jusqu'à' date dans le filtre pour le champ 'Abord de sondage'";
 $MESS["VOTE_WRONG_START_FROM_TILL"] = "Le champ 'jusqu'à' la date doit être supérieure à la date 'de' dans le filtre pour le 'premier sondage'";
-?>

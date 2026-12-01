@@ -18,10 +18,21 @@ export const CONSTANT_TYPES: Record<string, ConstantType> = Object.freeze({
 	SELECT: 'select',
 	ENTITY_SELECTOR: 'entityselector',
 	KNOWLEDGE_BASE: 'rag_knowledge_base',
+	BOOL: 'bool',
+	DATE: 'date',
+	DATETIME: 'datetime',
 });
 
 export const DELIMITER_TYPES: Record<string, DelimiterType> = Object.freeze({
 	LINE: 'line',
+});
+
+// Keys of the value rule inside the settings of a constant: bounds of an integer, length limit of a string.
+export const VALUE_RULE_KEYS: { [string]: string } = Object.freeze({
+	ROOT: 'ValueRule',
+	MIN: 'Min',
+	MAX: 'Max',
+	MAX_LENGTH: 'MaxLength',
 });
 
 export const EDITING_MODES = Object.freeze({
@@ -30,6 +41,12 @@ export const EDITING_MODES = Object.freeze({
 });
 
 export const CONSTANT_ID_PREFIX = 'SetupTemplateActivity_';
+export const SETUP_TEMPLATE_ACTIVITY_SOURCE = 'SetupTemplateActivity';
+
+// Container of the preview: the panel left of the settings, drawn by the editor, and the event the
+// editor is asked to open and to close it by.
+export const PREVIEW_PANEL_ID: string = 'preview-panel';
+export const PREVIEW_PANEL_EVENT: string = 'BX.Bizproc:setuptemplateactivity:preview';
 
 export const PRESET_TITLE_ICONS = {
 	IMAGE: 'o-image',

@@ -4,6 +4,7 @@ $MESS["MENU_BIZPROC_CRM"] = "Flussi di lavoro nel CRM";
 $MESS["MENU_BIZPROC_DISK"] = "Flussi di lavoro in Drive aziendale";
 $MESS["MENU_BIZPROC_TASKS"] = "I miei compiti";
 $MESS["MENU_BIZPROC_TASKS_1"] = "I miei compiti";
+$MESS["MENU_BIZPROC_TEMPLATE_PROCESSES"] = "Modelli di flusso di lavoro";
 $MESS["MENU_MY_PROCESS"] = "I miei flussi di lavoro";
 $MESS["MENU_MY_PROCESS_1"] = "I miei flussi di lavoro";
 $MESS["MENU_PROCESS_STREAM"] = "Flussi di lavoro nel Feed";

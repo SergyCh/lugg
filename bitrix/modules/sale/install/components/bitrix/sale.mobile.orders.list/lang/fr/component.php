@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["SMOL_ALLOWED"] = "Autorisé";
 $MESS["SMOL_BACK"] = "Précédent";
 $MESS["SMOL_DISALLOWED"] = "Non autorisée";
@@ -28,7 +28,7 @@ $MESS["SMOL_FN_REASON_MARKED"] = "Description du problème avec la commande";
 $MESS["SMOL_FN_REASON_UNDO_DEDUCTED"] = "Cause d'Annuler du déchargement";
 $MESS["SMOL_FN_STATUS_ID"] = "Statut";
 $MESS["SMOL_FN_SUM_PAID"] = "La facture est réglée";
-$MESS["SMOL_FN_TAX_VALUE"] = "Impôt";
+$MESS["SMOL_FN_TAX_VALUE"] = "Taxe";
 $MESS["SMOL_FN_USER_DESCRIPTION"] = "Commentaires de l'acheteur";
 $MESS["SMOL_FN_USER_EMAIL"] = "Adresse email de l'acheteur";
 $MESS["SMOL_FN_USER_ID"] = "Acheteur";
@@ -41,4 +41,3 @@ $MESS["SMOL_PAYED"] = "La facture est réglée";
 $MESS["SMOL_SALE_NOT_INSTALLED"] = "Le module 'Boutique en ligne' n'a pas été installé.";
 $MESS["SMOL_SAVE"] = "Enregistrer";
 $MESS["SMOL_YES"] = "Oui";
-?>

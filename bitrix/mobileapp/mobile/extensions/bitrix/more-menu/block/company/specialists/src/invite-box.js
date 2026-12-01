@@ -22,7 +22,7 @@ jn.define('more-menu/block/company/specialists/src/invite-box', (require, export
 
 	const SEND_INVITATION_ACTION = 'intranet.v2.Integrator.Invitation.send';
 
-	const BOX_HEIGHT = 270;
+	const BOX_HEIGHT = 290;
 
 	const NOT_PARTNER_ERROR_CODES = new Set([
 		'INTEGRATOR_ERROR_NOT_PARTNER',

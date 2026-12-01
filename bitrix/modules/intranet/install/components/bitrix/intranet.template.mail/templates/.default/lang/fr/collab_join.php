@@ -2,7 +2,7 @@
 $MESS["INTRANET_COLLAB_JOIN_APPLE_APP_LINK"] = "https://apps.apple.com/fr/app/bitrix24/id561683423?l=fr";
 $MESS["INTRANET_COLLAB_JOIN_CAMERA_QR"] = "Scannez le code QR avec votre appareil pour installer l'application mobile";
 $MESS["INTRANET_COLLAB_JOIN_FOOTER_LINK"] = "Automatisation";
-$MESS["INTRANET_COLLAB_JOIN_FOOTER_TITLE"] = "Bitrix24. Votre espace de travail en ligne";
+$MESS["INTRANET_COLLAB_JOIN_FOOTER_TITLE"] = "Bitrix24. Votre espace de travail idéal.";
 $MESS["INTRANET_COLLAB_JOIN_GOOGLEPLAY_APP_LINK"] = "https://play.google.com/store/apps/details?id=com.bitrix24.android&hl=fr&gl=FR";
 $MESS["INTRANET_COLLAB_JOIN_IMPORTANT"] = "Ne manquez jamais rien";
 $MESS["INTRANET_COLLAB_JOIN_JOINED_TO_COLLAB"] = "Vous avez rejoint la collab";

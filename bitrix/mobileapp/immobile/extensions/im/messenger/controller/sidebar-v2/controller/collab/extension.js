@@ -7,11 +7,12 @@ jn.define('im/messenger/controller/sidebar-v2/controller/collab', (require, expo
 	const { CollabSidebarPermissionManager } = require('im/messenger/controller/sidebar-v2/controller/collab/src/permission-manager');
 	const { SidebarParticipantsTab } = require('im/messenger/controller/sidebar-v2/tabs/participants');
 	const { SidebarMediaTab } = require('im/messenger/controller/sidebar-v2/tabs/media');
+	const { SidebarThreadTab } = require('im/messenger/controller/sidebar-v2/tabs/thread');
 	const { SidebarAudioTab } = require('im/messenger/controller/sidebar-v2/tabs/audio');
 	const { SidebarLinksTab } = require('im/messenger/controller/sidebar-v2/tabs/links');
 	const { Loc } = require('im/messenger/controller/sidebar-v2/loc');
 	const { onAddParticipants } = require('im/messenger/controller/sidebar-v2/user-actions/participants');
-	const { onDeleteChat, onClearHistoryChat } = require('im/messenger/controller/sidebar-v2/user-actions/chat');
+	const { onDeleteChat } = require('im/messenger/controller/sidebar-v2/user-actions/chat');
 	const { onLeaveChat } = require('im/messenger/controller/sidebar-v2/user-actions/user');
 	const {
 		SidebarContextMenuActionId,
@@ -24,7 +25,8 @@ jn.define('im/messenger/controller/sidebar-v2/controller/collab', (require, expo
 		createAutoDeleteButton,
 	} = require('im/messenger/controller/sidebar-v2/ui/primary-button/factory');
 	const { Notification } = require('im/messenger/lib/ui/notification');
-	const { CollabEntity } = require('im/messenger/const');
+	const { Analytics, CollabEntity, RestMethod, ErrorType } = require('im/messenger/const');
+	const { runAction } = require('im/messenger/lib/rest');
 	const { Type } = require('type');
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { Feature } = require('im/messenger/lib/feature');
@@ -32,9 +34,126 @@ jn.define('im/messenger/controller/sidebar-v2/controller/collab', (require, expo
 	const { Haptics } = require('haptics');
 	const { DialogTextHelper } = require('im/messenger/controller/dialog/lib/helper/text');
 	const { Color } = require('tokens');
+	const { PerfPoint } = require('debug/prism');
+
+	let projectInfoRequestSequence = 0;
+	const activeProjectInfoRequests = new Map();
+
+	const isProjectAccessDenied = (rejection) => {
+		if (!Array.isArray(rejection))
+		{
+			return false;
+		}
+
+		return rejection.some((error) => error?.code === ErrorType.project.accessDenied);
+	};
+
+	const createProjectInfoLoader = ({ dialogId, request, save, hasData = () => false, logger }) => {
+		let requestId = null;
+		let projectId = null;
+
+		return {
+			async load(nextProjectId)
+			{
+				if (!Type.isNumber(nextProjectId) || nextProjectId <= 0 || nextProjectId === projectId)
+				{
+					return;
+				}
+
+				projectId = nextProjectId;
+				// A repeated opening shows the stored fields at once, so the wait is only visible
+				// while nothing is stored yet: the two cases cannot share one sample.
+				const point = new PerfPoint(
+					'IM Project Sidebar Info Load',
+					`dialog ${dialogId} ${hasData() ? 'warm' : 'cold'}`,
+				).start();
+				const currentRequestId = ++projectInfoRequestSequence;
+				requestId = currentRequestId;
+				activeProjectInfoRequests.set(dialogId, currentRequestId);
+
+				let fields = null;
+				let failed = false;
+				let accessDenied = false;
+				point.startPoint('Server Fetch');
+				try
+				{
+					fields = await request(projectId);
+					point.endPoint('Server Fetch', { status: 'ok' });
+				}
+				catch (error)
+				{
+					point.endPoint('Server Fetch', { status: 'error' });
+					failed = true;
+					accessDenied = isProjectAccessDenied(error);
+					logger.error('loadProjectInfo', error);
+				}
+
+				if (activeProjectInfoRequests.get(dialogId) !== currentRequestId)
+				{
+					point.end();
+
+					return;
+				}
+
+				if (failed)
+				{
+					if (accessDenied || !hasData())
+					{
+						await save(null);
+					}
+
+					if (!accessDenied && activeProjectInfoRequests.get(dialogId) === currentRequestId)
+					{
+						projectId = null;
+					}
+
+					point.end();
+
+					return;
+				}
+
+				point.startPoint('Store Write');
+				await save(fields);
+				point.endPoint('Store Write', { tags: fields?.tags?.length ?? 0 });
+				point.end();
+			},
+			invalidate()
+			{
+				if (activeProjectInfoRequests.get(dialogId) === requestId)
+				{
+					activeProjectInfoRequests.delete(dialogId);
+				}
+			},
+		};
+	};
 
 	class CollabSidebarController extends SidebarBaseController
 	{
+		onWidgetReady()
+		{
+			this.projectInfoLoader = createProjectInfoLoader({
+				dialogId: this.dialogId,
+				request: (projectId) => runAction(RestMethod.mobileProjectGetViewInfo, {
+					json: { projectId },
+				}),
+				save: (fields) => this.store.dispatch('sidebarModel/sidebarProjectInfoModel/set', {
+					dialogId: this.dialogId,
+					fields,
+				}),
+				hasData: () => this.store.getters['sidebarModel/sidebarProjectInfoModel/hasByDialogId'](this.dialogId),
+				logger: this.logger,
+			});
+
+			super.onWidgetReady();
+		}
+
+		onWidgetClose()
+		{
+			this.projectInfoLoader?.invalidate();
+
+			super.onWidgetClose();
+		}
+
 		bindMethods()
 		{
 			super.bindMethods();
@@ -109,7 +228,10 @@ jn.define('im/messenger/controller/sidebar-v2/controller/collab', (require, expo
 
 		createView(defaultProps)
 		{
-			return new CollabSidebarView(defaultProps);
+			return new CollabSidebarView({
+				...defaultProps,
+				loadProjectInfo: () => this.projectInfoLoader.load(this.collabId),
+			});
 		}
 
 		createPermissionManager(defaultProps)
@@ -210,6 +332,8 @@ jn.define('im/messenger/controller/sidebar-v2/controller/collab', (require, expo
 				true,
 			);
 			Haptics.notifySuccess();
+
+			this.analyticsService.sendCopyChatLink(this.dialogId, Analytics.SubSection.contextMenu);
 		}
 
 		handleDeleteDialogAction()
@@ -226,16 +350,6 @@ jn.define('im/messenger/controller/sidebar-v2/controller/collab', (require, expo
 					});
 				},
 			});
-		}
-
-		handleClearHistoryForMeDialogAction()
-		{
-			onClearHistoryChat({ dialogId: this.dialogId, forAll: false });
-		}
-
-		handleClearHistoryForAllDialogAction()
-		{
-			onClearHistoryChat({ dialogId: this.dialogId, forAll: true });
 		}
 
 		async handleEditDialogAction()
@@ -317,6 +431,7 @@ jn.define('im/messenger/controller/sidebar-v2/controller/collab', (require, expo
 					onClick: (ref) => this.handleToggleAutoDeleteAction(ref),
 					selected: this.dialogHelper.isMessagesAutoDeleteDelayEnabled,
 				}),
+				this.getScheduledMessagesButton(),
 			];
 		}
 
@@ -333,7 +448,9 @@ jn.define('im/messenger/controller/sidebar-v2/controller/collab', (require, expo
 
 			if (Feature.isNestedChatAvailable)
 			{
-				return this.#openProjectDisk();
+				await this.#openProjectDisk();
+
+				return;
 			}
 
 			try
@@ -369,14 +486,15 @@ jn.define('im/messenger/controller/sidebar-v2/controller/collab', (require, expo
 				return;
 			}
 
-
-
 			try
 			{
 				if (Feature.isNestedChatAvailable)
 				{
-					return this.#openProjectCalendar();
+					await this.#openProjectCalendar();
+
+					return;
 				}
+
 				const { Entry } = await requireLazy('calendar:entry');
 
 				this.analyticsService.sendCollabEntityOpened({
@@ -411,7 +529,9 @@ jn.define('im/messenger/controller/sidebar-v2/controller/collab', (require, expo
 
 			if (Feature.isNestedChatAvailable)
 			{
-				return this.#openProjectTasks();
+				await this.#openProjectTasks();
+
+				return;
 			}
 
 			try
@@ -435,7 +555,16 @@ jn.define('im/messenger/controller/sidebar-v2/controller/collab', (require, expo
 
 		// endregion
 
-		// region tabs
+		// region tabs and initial data
+
+		/**
+		 * @protected
+		 * @return {SidebarDataProvider[]}
+		 */
+		getInitialDataProviders()
+		{
+			return [this.scheduledMessageService];
+		}
 
 		createTabs()
 		{
@@ -443,6 +572,7 @@ jn.define('im/messenger/controller/sidebar-v2/controller/collab', (require, expo
 
 			return [
 				new SidebarParticipantsTab(props),
+				...SidebarThreadTab.createForChat(props),
 				new SidebarMediaTab(props),
 				new SidebarLinksTab(props),
 				new SidebarAudioTab(props),
@@ -503,5 +633,6 @@ jn.define('im/messenger/controller/sidebar-v2/controller/collab', (require, expo
 	module.exports = {
 		CollabSidebarController,
 		ControllerClass: CollabSidebarController,
+		createProjectInfoLoader,
 	};
 });

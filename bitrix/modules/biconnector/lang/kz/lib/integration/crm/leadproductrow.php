@@ -1,4 +1,6 @@
 <?php
+$MESS['CRM_BIC_LEAD_PRODUCT_ROW_FIELD_CURRENCY_ID'] = 'Валюта';
+$MESS['CRM_BIC_LEAD_PRODUCT_ROW_FIELD_CURRENCY_ID_FULL'] = 'Тауар позициясының сомалары есептелетін лидтің валютасы';
 $MESS["CRM_BIC_LEAD_PRODUCT_ROW_FIELD_CUSTOMIZED"] = "Өзгертілді";
 $MESS["CRM_BIC_LEAD_PRODUCT_ROW_FIELD_CUSTOMIZED_FULL"] = "Тауар позициясы лидқа қосылғаннан кейін қолмен өзгертілді. Y-иә, N-жоқ";
 $MESS["CRM_BIC_LEAD_PRODUCT_ROW_FIELD_DISCOUNT_RATE"] = "Жеңілдік мөлшері";
@@ -26,8 +28,14 @@ $MESS["CRM_BIC_LEAD_PRODUCT_ROW_FIELD_PRODUCT_ID"] = "Тауардың иден�
 $MESS["CRM_BIC_LEAD_PRODUCT_ROW_FIELD_PRODUCT_NAME"] = "Тауар атауы";
 $MESS["CRM_BIC_LEAD_PRODUCT_ROW_FIELD_QUANTITY"] = "Саны ";
 $MESS["CRM_BIC_LEAD_PRODUCT_ROW_FIELD_SORT"] = "Сұрыптау тәртібі";
+$MESS['CRM_BIC_LEAD_PRODUCT_ROW_FIELD_SUM_EXCLUSIVE'] = 'Салықсыз, жеңілдікпен сома';
+$MESS['CRM_BIC_LEAD_PRODUCT_ROW_FIELD_SUM_EXCLUSIVE_FULL'] = 'Салықсыз, жеңілдікпен баға тауар санына көбейтіледі. Сома лидтің валюта пішімінде көрсетілген үтірден кейінгі таңбалар санына дейін дөңгелектенеді';
+$MESS['CRM_BIC_LEAD_PRODUCT_ROW_FIELD_SUM_NETTO'] = 'Жеңілдіксіз және салықсыз сома';
+$MESS['CRM_BIC_LEAD_PRODUCT_ROW_FIELD_SUM_NETTO_FULL'] = 'Жеңілдіксіз және салықсыз баға тауар санына көбейтіледі. Сома лидтің валюта пішімінде көрсетілген үтірден кейінгі таңбалар санына дейін дөңгелектенеді';
+$MESS['CRM_BIC_LEAD_PRODUCT_ROW_FIELD_SUM_TOTAL'] = 'Жеңілдікпен және салықпен сома';
+$MESS['CRM_BIC_LEAD_PRODUCT_ROW_FIELD_SUM_TOTAL_FULL'] = 'Тауар позициясының қорытынды сомасы. Салық бағаға енгізілген болса, баға тауар санына көбейтіледі. Әйтпесе салықсыз, жеңілдікпен баға тауар санына көбейтіліп, оған салық қосылады. Сома лидтің валюта пішімінде көрсетілген үтірден кейінгі таңбалар санына дейін дөңгелектенеді. Битрикс24-те орналасқан жерге байланысты салықтар қосылған болса, бұл сомаға салық кіреді, ал лид карточкасындағы тауарлар кестесінде салықсыз сома көрсетіледі';
 $MESS["CRM_BIC_LEAD_PRODUCT_ROW_FIELD_TAX_INCLUDED"] = "Салық бағаға енгізілген";
 $MESS["CRM_BIC_LEAD_PRODUCT_ROW_FIELD_TAX_INCLUDED_FULL"] = "Y - иә, N - жоқ";
 $MESS["CRM_BIC_LEAD_PRODUCT_ROW_FIELD_TAX_RATE"] = "Салық";
 $MESS["CRM_BIC_LEAD_PRODUCT_ROW_TABLE"] = "Лид: тауарлар";
-$MESS["CRM_BIC_LEAD_PRODUCT_ROW_TABLE_DESCRIPTION_FULL"] = "Жинақта тауарлар туралы мәліметтер бар.";
+$MESS["CRM_BIC_LEAD_PRODUCT_ROW_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "CRM лидтеріндегі тауарлар мен қызметтер туралы деректер: бағалары, саны, жеңілдіктері, салықтары және өлшем бірліктері.";

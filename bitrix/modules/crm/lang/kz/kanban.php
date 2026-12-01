@@ -1,4 +1,9 @@
 <?php
+
+$MESS['CRM_KANBAN_STAGE_DEFAULT_NAME'] = 'Жаңа саты';
+$MESS['CRM_KANBAN_STAGE_DELETE_HAS_ITEMS'] = 'Элементтері жоқ сатыны ғана жоюға болады';
+$MESS['CRM_KANBAN_STAGE_DELETE_BLOCKED'] = 'Сатыны жою мүмкін емес';
+$MESS['CRM_KANBAN_STAGE_EDITOR_EXTERNAL_UPDATE'] = 'Сатыны басқа қызметкер өзгертті. Деректерді жаңартыңыз';
 $MESS["CRM_EDITOR_FIELD_ALL_SECTIONS_DISABLED"] = "Өрістерді көрсету үшін элементті таңдаңыз";
 $MESS["CRM_EDITOR_FIELD_CLIENT"] = "Клиент";
 $MESS["CRM_EDITOR_FIELD_COMPANY"] = "Компания";
@@ -49,7 +54,7 @@ $MESS["CRM_KANBAN_MASS_CONVERT_DISABLE_MSGVER_1"] = "Бұл сатыға жап�
 $MESS["CRM_KANBAN_MASS_CONVERT_SOON"] = "Канбан үшін лидтердің жаппай  түрлендірілуі әзірше қолжетімсіз. Бірақ біз бұл міндетпен жұмыс істеп жатырмыз және ол жақын арада жүзеге асырылады.";
 $MESS["CRM_KANBAN_MOVE_ITEM_TO_COLUMN_BLOCKED_2"] = "Бұл сатыға өту мүмкін емес";
 $MESS["CRM_KANBAN_NOTIFY_BUTTON"] = "Мәлімдеме жіберу";
-$MESS["CRM_KANBAN_NOTIFY_DEAL_CHANGECATEGORY_LINK2"] = "Мәмілелер иірімге ауыстырылды: href=\"#categoryLink#\">#categoryName#</a>";
+$MESS["CRM_KANBAN_NOTIFY_DEAL_CHANGECATEGORY_LINK2"] = "Мәмілелер иірімге ауыстырылды: <a href=\"#categoryLink#\">#categoryName#</a>";
 $MESS["CRM_KANBAN_NOTIFY_DEAL_DELETE"] = "Мәмілелер жойылды";
 $MESS["CRM_KANBAN_NOTIFY_DEAL_IGNORE"] = "Мәмілелер тоқтатым-парағына қосылды";
 $MESS["CRM_KANBAN_NOTIFY_DEAL_SETASSIGNED"] = "Мәмілелер жауаптыға тағайындалды: #assignedName#";

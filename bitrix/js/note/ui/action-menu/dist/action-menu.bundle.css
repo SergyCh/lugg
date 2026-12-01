@@ -15,7 +15,8 @@
 }
 
 .note-action-menu-trigger:focus-visible {
-	outline: none;
+	outline: 2px solid var(--ui-color-accent-main-primary);
+	outline-offset: 2px;
 }
 
 .note-action-menu-trigger[disabled] {
@@ -49,6 +50,15 @@
 	cursor: pointer;
 	text-decoration: none;
 	transition: background 0.12s ease;
+}
+
+/* Section break. Inset to the same 10px as the items so the line ends where their hover
+   background does: a line running edge to edge reads as detached from the list. */
+.popup-window.note-action-menu .popup-window-delimiter {
+	display: block;
+	height: 1px;
+	margin: 6px 10px;
+	background: var(--ui-color-divider-default);
 }
 
 .popup-window.note-action-menu .menu-popup-item > .menu-popup-item-icon {
@@ -102,6 +112,22 @@
 .popup-window.note-action-menu .menu-popup-item:hover .note-action-menu-icon,
 .popup-window.note-action-menu .menu-popup-item.--focus .note-action-menu-icon {
 	--ui-icon-set__icon-color: var(--ui-color-base-1);
+}
+
+/* Toggle item: the slot is reserved in both states so the label does not shift when checked */
+.popup-window.note-action-menu .note-action-menu-check {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	flex-shrink: 0;
+	--ui-icon-set__icon-color: var(--ui-color-accent-main-primary);
+}
+
+.popup-window.note-action-menu .note-action-menu-check .ui-icon-set {
+	width: 24px;
+	height: 24px;
 }
 
 .popup-window.note-action-menu .note-action-menu-item--danger {

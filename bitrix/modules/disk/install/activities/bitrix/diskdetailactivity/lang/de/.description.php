@@ -8,3 +8,4 @@ $MESS["BPDD_DESCR_NAME2"] = "Details zu einer Datei oder einem Ordner des Drive 
 $MESS["BPDD_DESCR_SIZE_BYTES"] = "Größe, Bytes:";
 $MESS["BPDD_DESCR_SIZE_FORMATTED"] = "Größe (formatiert):";
 $MESS["BPDD_DESCR_TYPE"] = "Elementtyp";
+$MESS['BPDD_NODE_DESCRIPTION'] = 'Ruft Informationen zu einer Datei oder einem Ordner ab.';

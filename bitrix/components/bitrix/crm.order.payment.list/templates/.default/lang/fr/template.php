@@ -17,7 +17,7 @@ $MESS["CRM_ORDER_PAYMENT_LRP_DLG_BTN_CLOSE"] = "Fermer";
 $MESS["CRM_ORDER_PAYMENT_LRP_DLG_BTN_START"] = "Exécuter";
 $MESS["CRM_ORDER_PAYMENT_LRP_DLG_BTN_STOP"] = "Arrêter";
 $MESS["CRM_ORDER_PAYMENT_LRP_DLG_REQUEST_ERR"] = "Erreur lors du traitement de la requête.";
-$MESS["CRM_ORDER_PAYMENT_LRP_DLG_WAIT"] = "Veuillez patienter…";
+$MESS["CRM_ORDER_PAYMENT_LRP_DLG_WAIT"] = "Veuillez patienter...";
 $MESS["CRM_ORDER_PAYMENT_PAID"] = "Payée";
 $MESS["CRM_ORDER_PAYMENT_PAYMENT_SUMMARY"] = "Paiement ##ACCOUNT_NUMBER# du #DATE_BILL#";
 $MESS["CRM_ORDER_PAYMENT_REBUILD_ACCESS_ATTRS"] = "Les permissions d'accès actualisées nécessitent que vous mettiez à jour les attributs d'accès actuels en utilisant la <a id='#ID#' target='_blank' href='#URL#'> page de gestion des autorisations</a>.";

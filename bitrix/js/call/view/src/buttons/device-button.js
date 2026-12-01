@@ -3,6 +3,7 @@ import { Dom, Type } from 'main.core';
 import { createSVG } from '../svg';
 import { createCssTooltip } from './helpers/create-css-tooltip';
 import { guardedClick } from './helpers/guarded-click';
+import { releasePointerFocus } from './helpers/release-pointer-focus';
 import { panelTestId } from './helpers/test-id';
 
 export class DeviceButton
@@ -62,7 +63,7 @@ export class DeviceButton
 		}
 
 		const {
-			tooltipClass, tooltipStyle,
+			tooltipClass, tooltipStyle, tooltipText,
 		} = this.tooltip;
 
 		this.elements.arrow = this.buildArrow();
@@ -97,7 +98,7 @@ export class DeviceButton
 				}),
 				Dom.create('div', {
 					props: { className: 'bx-messenger-videocall-panel-text' },
-					text: this.text,
+					attrs: { 'data-testid': `${this.testId}-text` },
 					children: [
 						Dom.create('div', {
 							props: { className: 'bx-messenger-videocall-panel-text-content' },
@@ -107,7 +108,7 @@ export class DeviceButton
 				}),
 			],
 			events: {
-				click: this.callbacks.onClick,
+				click: (event) => this.#handleClick(event),
 			},
 		});
 
@@ -116,11 +117,13 @@ export class DeviceButton
 			props: {
 				id: `bx-messenger-videocall-panel-item-with-arrow-${
 					this.class}`,
-				className: `bx-messenger-videocall-panel-item-with-arrow ${tooltipClass}${
+				className: `bx-messenger-videocall-panel-item-with-arrow ${tooltipText ? tooltipClass : ''}${
 					this.blocked ? ' blocked' : ''}`,
 			},
 			attrs: {
 				style: tooltipStyle,
+				// the id above repeats across panels; the hook is the only locator unique per panel
+				'data-testid': `${this.testId}-container`,
 			},
 			children: [
 				this.elements.button,
@@ -166,6 +169,14 @@ export class DeviceButton
 		}
 
 		return this.elements.root;
+	}
+
+	// the focus goes back before the toggle acts, and it goes back from a blocked toggle as well:
+	// the click such a toggle swallows is still a press of a pointer
+	#handleClick(event)
+	{
+		releasePointerFocus(event, this.elements.button);
+		this.callbacks.onClick(event);
 	}
 
 	buildArrow()
@@ -319,13 +330,36 @@ export class DeviceButton
 			this.elements.levelMeter.setAttribute('y', Math.round((1 - this.level) * 20));
 		}
 
+		this.syncTooltip();
+	}
+
+	/**
+	 * The plate is drawn by the class and filled by the variable, so both follow the text: a tooltip
+	 * whose text depends on the state of the button says nothing in some of them, and an empty string
+	 * still hovers as a blank plate.
+	 */
+	syncTooltip()
+	{
 		const {
-			hasTooltip, getTooltipText, tooltipTextVarName,
+			hasTooltip, getTooltipText, tooltipTextVarName, tooltipClass,
 		} = this.tooltip;
 
-		if (hasTooltip)
+		if (!hasTooltip)
 		{
-			Dom.style(this.elements.root, tooltipTextVarName, `'${getTooltipText()}'`);
+			return;
+		}
+
+		const tooltipText = getTooltipText();
+
+		Dom.style(this.elements.root, tooltipTextVarName, `'${tooltipText}'`);
+
+		if (tooltipText)
+		{
+			Dom.addClass(this.elements.root, tooltipClass);
+		}
+		else
+		{
+			Dom.removeClass(this.elements.root, tooltipClass);
 		}
 	}
 

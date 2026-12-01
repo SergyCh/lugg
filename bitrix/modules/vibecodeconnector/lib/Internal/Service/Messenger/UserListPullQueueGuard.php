@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Bitrix\Vibecodeconnector\Internal\Service\Messenger;
 
 use Bitrix\Main\Application;
-use Bitrix\Main\Config\Option;
 use Bitrix\Main\Data\Storage\PersistentStorageInterface;
 use Bitrix\Main\Data\Storage\StorageInterface;
 use Bitrix\Main\DB\SqlExpression;
 use Bitrix\Main\DI\ServiceLocator;
+use Bitrix\Vibecodeconnector\Internal\Config\ModuleOptions;
 use Bitrix\Vibecodeconnector\Internal\Service\Messenger\Message\UserListPullMessage;
 use Bitrix\Vibecodeconnector\Internal\Service\Messenger\Storage\VibecodeMessengerMessageTable;
 use Bitrix\Vibecodeconnector\Internal\Service\User\UserEventsAvailability;
@@ -22,13 +22,13 @@ class UserListPullQueueGuard
 	private const LOCK_KEY = 'vibecodeconnector:user-list-pull-queue';
 	private const MODULE_ID = 'vibecodeconnector';
 	private const VERSION_OPTION_PREFIX = 'ulv_';
-	private const VERSION_OPTION_SITE_ID = '';
 
 	private readonly StorageInterface $storage;
 
 	public function __construct(
 		?StorageInterface $storage = null,
 		private readonly UserEventsAvailability $userEventsAvailability = new UserEventsAvailability(),
+		private readonly ModuleOptions $options = new ModuleOptions(),
 	)
 	{
 		$this->storage = $storage ?? ServiceLocator::getInstance()->get(PersistentStorageInterface::class);
@@ -346,40 +346,36 @@ class UserListPullQueueGuard
 		);
 	}
 
+	/**
+	 * The successful version never goes down: a lower version means the queue would pull a user list
+	 * older than the one already applied. The version is written by both the web request and the
+	 * queue consumer, so the request memory of the options component covers only its own process,
+	 * while the platform option cache of a neighbouring one may be stale. A process reading a stale
+	 * lower value would write it over the newer one and lower the version, so the read goes straight
+	 * to the options table. The write stays with the options component.
+	 */
 	private function getSuccessfulVersion(UserListPullMessage $message): ?int
 	{
-		$value = $this->getFreshOptionValue(
-			self::MODULE_ID,
-			$this->getVersionOptionName($message),
-			self::VERSION_OPTION_SITE_ID,
-		);
+		$value = $this->getFreshOptionValue($this->getVersionOptionName($message));
 
 		return is_string($value) && preg_match('/^-?\d+$/D', $value) === 1 ? (int)$value : null;
 	}
 
-	private function getFreshOptionValue(string $moduleId, string $name, string $siteId): ?string
+	/**
+	 * The option is global, so a single row of b_option answers it. The platform lowercases the
+	 * option name on writing, and this read has to match it.
+	 */
+	private function getFreshOptionValue(string $name): ?string
 	{
-		$sqlExpression = $siteId === ''
-			? new SqlExpression(
-				'SELECT ?# FROM ?# WHERE ?# = ?s AND ?# = ?s',
-				'VALUE',
-				'b_option',
-				'MODULE_ID',
-				$moduleId,
-				'NAME',
-				$name,
-			)
-			: new SqlExpression(
-				'SELECT ?# FROM ?# WHERE ?# = ?s AND ?# = ?s AND ?# = ?s',
-				'VALUE',
-				'b_option_site',
-				'MODULE_ID',
-				$moduleId,
-				'NAME',
-				$name,
-				'SITE_ID',
-				$siteId,
-			);
+		$sqlExpression = new SqlExpression(
+			'SELECT ?# FROM ?# WHERE ?# = ?s AND ?# = ?s',
+			'VALUE',
+			'b_option',
+			'MODULE_ID',
+			self::MODULE_ID,
+			'NAME',
+			mb_strtolower($name),
+		);
 		$value = Application::getConnection()->queryScalar($sqlExpression->compile());
 
 		return is_string($value) ? $value : null;
@@ -395,12 +391,7 @@ class UserListPullQueueGuard
 		$currentVersion = $this->getSuccessfulVersion($message);
 		if ($currentVersion === null || $message->version > $currentVersion)
 		{
-			Option::set(
-				self::MODULE_ID,
-				$this->getVersionOptionName($message),
-				(string)$message->version,
-				self::VERSION_OPTION_SITE_ID,
-			);
+			$this->options->set($this->getVersionOptionName($message), (string)$message->version);
 		}
 	}
 

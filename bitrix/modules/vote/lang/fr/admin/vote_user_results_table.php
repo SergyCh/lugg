@@ -1,9 +1,9 @@
-<?
+<?php
 $MESS["VOTE_ACTUALITY"] = "Pertinence : ";
 $MESS["VOTE_ANSWERS"] = "Réponses : ";
 $MESS["VOTE_CHANNEL"] = "Groupe : ";
 $MESS["VOTE_DATE"] = "Date : ";
-$MESS["VOTE_EDIT_USER"] = "Evènements du profil utilisateur";
+$MESS["VOTE_EDIT_USER"] = "Évènements du profil utilisateur";
 $MESS["VOTE_END_DATE"] = "Date de fin : ";
 $MESS["VOTE_ENLARGE"] = "Faire agrandir";
 $MESS["VOTE_F_IP"] = "Adresse IP : ";
@@ -20,4 +20,3 @@ $MESS["VOTE_VALID"] = "Valide : ";
 $MESS["VOTE_VOTE"] = "Interrogation : ";
 $MESS["VOTE_VOTE1"] = "Sondage";
 $MESS["VOTE_VOTES"] = "Total de votes : ";
-?>

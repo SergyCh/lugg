@@ -1,13 +1,17 @@
 import { ajax as Ajax, Runtime } from 'main.core';
 import { EventEmitter } from 'main.core.events';
 import { Popup, PopupManager } from 'main.popup';
+import { LiveAnnouncer } from 'ui.a11y';
 import { BIcon, Outline } from 'ui.icon-set.api.vue';
+import { Center as NotificationCenter } from 'ui.notification';
 import type { BitrixVueComponentProps } from 'ui.vue3';
+import { resolveErrorHtml } from 'biconnector.error-message';
 import { DashboardItem } from './components/dashboard-item';
 import { DashboardSelector } from './components/dashboard-selector';
 import { DeletionWarningPopup } from './components/deletion-warning-popup';
 import { GroupScopeSelector } from './components/group-scope-selector';
 import { TitleEditor } from './components/title-editor';
+import { GROUP_POPUP_ID } from './const';
 import type { Dashboard } from './type';
 
 export const App: BitrixVueComponentProps = {
@@ -25,6 +29,8 @@ export const App: BitrixVueComponentProps = {
 			deletionWarning: {
 				popupShown: false,
 				dashboardId: null,
+				source: null,
+				index: -1,
 			},
 		};
 	},
@@ -67,6 +73,7 @@ export const App: BitrixVueComponentProps = {
 		handleDeletionConfirmationRequest(event): void
 		{
 			this.deletionWarning.dashboardId = event.dashboardId;
+			this.deletionWarning.source = event.source;
 			this.deletionWarning.popupShown = true;
 		},
 		updateRight(): void
@@ -102,31 +109,80 @@ export const App: BitrixVueComponentProps = {
 				&& this.$store.getters.shouldShowDeleteWarning(dashboardId)
 			)
 			{
-				this.deletionWarning.dashboardId = dashboardId;
-				this.deletionWarning.popupShown = true;
+				this.handleDeletionConfirmationRequest({ dashboardId, source: 'row' });
 			}
 			else
 			{
+				const index = this.dashboards.findIndex((dashboard: Dashboard) => dashboard.id === dashboardId);
 				this.$store.commit('removeDashboard', dashboardId);
 				this.updateRight();
+				this.focusAfterRemoval(index);
 			}
+		},
+		focusAfterRemoval(index: number): void
+		{
+			this.$nextTick(() => {
+				// The selector of the reports keeps the focus while it is open.
+				if (this.$refs.dashboardSelector?.dialog?.isOpen())
+				{
+					return;
+				}
+
+				const removeButtons = this.$refs.dashboardList?.querySelectorAll('.group-dashboard-remove-icon') ?? [];
+				const target = (
+					removeButtons[index]
+					?? removeButtons[index - 1]
+					?? this.$refs.dashboardSelector?.$refs.addDashboardButton
+				);
+				target?.focus({ preventScroll: true });
+			});
 		},
 		confirmDashboardDeletion(): void
 		{
-			this.$store.commit('removeDashboard', this.deletionWarning.dashboardId);
-			this.$refs.dashboardSelector.deselect(this.deletionWarning.dashboardId);
-			this.deletionWarning.dashboardId = null;
-			this.deletionWarning.popupShown = false;
-			this.updateRight();
+			const { dashboardId, source } = this.deletionWarning;
+			// A tag is removed once the confirmation is closed: the selector then moves the focus off it.
+			if (source === 'tag')
+			{
+				return;
+			}
+
+			this.deletionWarning.index = this.dashboards.findIndex(
+				(dashboard: Dashboard) => dashboard.id === dashboardId,
+			);
+			this.removeConfirmedDashboard(dashboardId);
 		},
-		cancelDashboardDeletion(): void
+		onDeletionWarningClose({ confirmed }: { confirmed: boolean }): void
 		{
-			this.$refs.dashboardSelector.resetDialog();
+			const { dashboardId, source, index } = this.deletionWarning;
+			if (confirmed && source === 'tag')
+			{
+				this.removeConfirmedDashboard(dashboardId);
+			}
+
+			this.$refs.dashboardSelector?.resetDialog();
 			this.deletionWarning.dashboardId = null;
+			this.deletionWarning.source = null;
+			this.deletionWarning.index = -1;
 			this.deletionWarning.popupShown = false;
+
+			if (confirmed && source === 'row')
+			{
+				this.focusAfterRemoval(index);
+			}
+		},
+		removeConfirmedDashboard(dashboardId: number): void
+		{
+			this.$store.commit('removeDashboard', dashboardId);
+			this.$refs.dashboardSelector?.deselect(dashboardId);
+			this.updateRight();
 		},
 		saveGroup(): void
 		{
+			if (this.isLoading)
+			{
+				return;
+			}
+
 			this.ensureNewGroupName();
 			this.$store.commit('setIsLoading', true);
 			Ajax.runAction('biconnector.group.save', {
@@ -138,6 +194,7 @@ export const App: BitrixVueComponentProps = {
 				.then(() => {
 					this.$store.commit('setIsLoading', false);
 					this.closePopup();
+					LiveAnnouncer.announce(this.$Bitrix.Loc.getMessage('BI_GROUP_SAVED_ARIA'));
 					EventEmitter.emit('BIConnector.GroupPopup:onGroupSaved', {
 						group: Runtime.clone(this.$store.getters.groupData),
 						dashboards: Runtime.clone(this.$store.getters.dashboards),
@@ -147,8 +204,8 @@ export const App: BitrixVueComponentProps = {
 					});
 				})
 				.catch((response) => {
-					BX.UI.Notification.Center.notify({
-						content: response.errors[0]?.message,
+					NotificationCenter.notify({
+						content: resolveErrorHtml(response, this.$Bitrix.Loc.getMessage('BI_GROUP_SAVE_ERROR')),
 					});
 					this.$store.commit('setIsLoading', false);
 				})
@@ -163,7 +220,7 @@ export const App: BitrixVueComponentProps = {
 		},
 		closePopup(): void
 		{
-			const popup: Popup = PopupManager.getPopupById('biconnector-dashboard-group');
+			const popup: Popup = PopupManager.getPopupById(GROUP_POPUP_ID);
 			popup.close();
 		},
 		onGroupPopupClose(): void
@@ -188,13 +245,20 @@ export const App: BitrixVueComponentProps = {
 		<div class="group-header">
 			<TitleEditor @on-name-update="updateRight" :can-edit="!isSystemGroup"/>
 			<div class="group-header-controls">
-				<BIcon
-					:name="set.CROSS_L"
-					:size="20"
-					color="var(--ui-color-base-4)"
-					:class="'group-close'"
+				<button
+					type="button"
+					class="group-close"
+					data-testid="biconnector-dashboard-group-close"
+					:aria-label="$Bitrix.Loc.getMessage('BI_GROUP_CLOSE_ARIA')"
 					@click="closePopup"
-				></BIcon>
+				>
+					<BIcon
+						:name="set.CROSS_L"
+						:size="20"
+						color="var(--ui-color-base-4)"
+						aria-hidden="true"
+					></BIcon>
+				</button>
 			</div>
 		</div>
 		<div class="group-button-panel">
@@ -213,7 +277,12 @@ export const App: BitrixVueComponentProps = {
 			<div class="group-dashboard-empty-title">{{ $Bitrix.Loc.getMessage('BI_GROUP_EMPTY_TITLE') }}</div>
 			<div class="group-dashboard-empty-subtitle">{{ $Bitrix.Loc.getMessage('BI_GROUP_EMPTY_SUBTITLE') }}</div>
 		</div>
-		<div class="group-dashboard-list" :class="{'group-dashboard-list-scroll': isDashboardListScrollable}" v-else>
+		<div
+			class="group-dashboard-list"
+			:class="{'group-dashboard-list-scroll': isDashboardListScrollable}"
+			ref="dashboardList"
+			v-else
+		>
 			<DashboardItem
 				v-for="dashboard of dashboards"
 				:key="dashboard.id"
@@ -224,24 +293,29 @@ export const App: BitrixVueComponentProps = {
 			/>
 		</div>
 		<div class="group-footer" v-if="isSaveEnabled">
-			<div
-				:class="['ui-btn --air ui-btn-lg --style-filled ui-btn-no-caps', {'ui-btn-disabled ui-btn-wait': isLoading}]" 
+			<button
+				type="button"
+				:class="['ui-btn --air ui-btn-lg --style-filled ui-btn-no-caps', {'ui-btn-disabled ui-btn-wait': isLoading}]"
+				:aria-disabled="isLoading ? 'true' : null"
+				ref="saveButton"
 				@click="saveGroup"
 			>
 				{{ $Bitrix.Loc.getMessage('BI_GROUP_SAVE') }}
-			</div>
-			<div
+			</button>
+			<button
+				type="button"
 				class="ui-btn --air ui-btn-lg --style-plain ui-btn-no-caps"
 				@click="closePopup"
 			>
 				{{ $Bitrix.Loc.getMessage('BI_GROUP_SAVE_CANCEL_MSGVER_1') }}
-			</div>
+			</button>
 		</div>
 		<div class="group-loader" v-if="isLoading"></div>
-		<DeletionWarningPopup 
-			v-if="deletionWarning.popupShown" 
-			@confirm="confirmDashboardDeletion" 
-			@close="cancelDashboardDeletion"
+		<DeletionWarningPopup
+			v-if="deletionWarning.popupShown"
+			:restore-focus-on-confirm="deletionWarning.source === 'item'"
+			@confirm="confirmDashboardDeletion"
+			@close="onDeletionWarningClose"
 		/>
 	`,
 };

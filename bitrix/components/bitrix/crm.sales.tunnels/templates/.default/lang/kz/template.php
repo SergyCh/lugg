@@ -1,4 +1,5 @@
 <?php
+
 $MESS["CRM_MENU_RIGHTS_CATEGORY_ALL_FOR_ALL_MSGVER_1"] = "Барлық менеджерлерге қолжетімділікті ашу";
 $MESS["CRM_MENU_RIGHTS_CATEGORY_COPY_FROM_TUNNELS2"] = "Иірімнен қолжетімділік құқықтарын көшіру";
 $MESS["CRM_MENU_RIGHTS_CATEGORY_CUSTOM"] = "Құқықтарды жеке баптау";
@@ -41,3 +42,6 @@ $MESS["CRM_ST_TITLE_EDITOR_PLACEHOLDER2"] = "Жаңа иірім";
 $MESS["CRM_ST_TUNNEL_BUTTON_LABEL"] = "Туннель";
 $MESS["CRM_ST_TUNNEL_BUTTON_TITLE"] = "Туннельді баптау немесе жою";
 $MESS["CRM_ST_TUNNEL_EDIT_ACCESS_DENIED"] = "Туннель құру үшін құқықтар жеткіліксіз.";
+
+$MESS['CRM_ST_STAGE_OPERATION_ERROR'] = 'Сатымен әрекетті орындау мүмкін болмады. Қайталап көріңіз';
+$MESS['CRM_ST_STAGE_DELETE_BLOCKED'] = 'Сатыны жою мүмкін емес';

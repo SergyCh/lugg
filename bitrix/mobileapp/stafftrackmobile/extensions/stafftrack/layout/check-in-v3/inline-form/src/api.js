@@ -9,14 +9,15 @@ jn.define('stafftrack/layout/check-in-v3/inline-form/src/api', (require, exports
 	 * Called without coordinates on a geo cache hit, exactly as the full form does.
 	 * @param {number} [latitude]
 	 * @param {number} [longitude]
+	 * @param {?string} [dialogId]
 	 * @return {Promise<?InlineCheckInFormData>} null when the action failed
 	 */
-	function loadCheckInForm(latitude = 0, longitude = 0)
+	function loadCheckInForm(latitude = 0, longitude = 0, dialogId = null)
 	{
 		return new Promise((resolve) => {
 			void new RunActionExecutor(
 				'stafftrackmobile.v2.CheckIn.loadCheckInForm',
-				{ latitude, longitude },
+				{ latitude, longitude, dialogId: dialogId ?? '' },
 			)
 				.setHandler((response) => resolve(response?.status === 'success' ? response.data : null))
 				.call()

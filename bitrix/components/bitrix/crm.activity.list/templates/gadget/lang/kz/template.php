@@ -12,4 +12,4 @@ $MESS["CRM_ACTION_TYPE_CALL_OUTGOING"] = "Клиентке қоңырау шал
 $MESS["CRM_ACTION_TYPE_EMAIL_INCOMING"] = "Клиенттен хат";
 $MESS["CRM_ACTION_TYPE_EMAIL_OUTGOING"] = "Клиентке хат";
 $MESS["CRM_ACTION_TYPE_MEETING"] = "Клиентпен кездесу";
-$MESS["CRM_ACTION_TYPE_TASK"] = "Міндет";
+$MESS["CRM_ACTION_TYPE_TASK"] = "Тапсырма";

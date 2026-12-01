@@ -23,13 +23,14 @@ jn.define('stafftrack/check-in-v2/onboarding/api', (require, exports, module) =>
 				reject(new Error('shouldShowOnboarding: unexpected response'));
 			};
 
-			void new RunActionExecutor('stafftrackmobile.v2.CheckIn.Onboarding.shouldShow')
+			new RunActionExecutor('stafftrackmobile.v2.CheckIn.Onboarding.shouldShow')
 				.setCacheId(`stafftrack.checkInOnboarding.shouldShow_${currentDomain}_${env.userId}`)
 				.setCacheTtl(SHOULD_SHOW_CACHE_TTL)
 				.setSkipRequestIfCacheExists()
 				.setCacheHandler(handle)
 				.setHandler(handle)
-				.call(true);
+				.call(true)
+				.catch(reject);
 		});
 	}
 
@@ -38,8 +39,8 @@ jn.define('stafftrack/check-in-v2/onboarding/api', (require, exports, module) =>
 	 */
 	function enableCheckIn()
 	{
-		return new Promise((resolve) => {
-			void new RunActionExecutor('stafftrackmobile.v2.CheckIn.Onboarding.enableFeatures')
+		return new Promise((resolve, reject) => {
+			new RunActionExecutor('stafftrackmobile.v2.CheckIn.Onboarding.enableFeatures')
 				.setHandler((response) => {
 					const data = response?.status === 'success' ? response.data : null;
 					if (!data)
@@ -54,17 +55,22 @@ jn.define('stafftrack/check-in-v2/onboarding/api', (require, exports, module) =>
 						isCheckInRequiredOnWorkDayStart: data.isCheckInRequiredOnWorkDayStart === true,
 					});
 				})
-				.call();
+				.call()
+				.catch(reject);
 		});
 	}
 
 	/**
-	 * @returns {Promise<{ isPlanningServiceEnabled: boolean, canEnableFeatures: boolean }>}
+	 * @returns {Promise<{
+	 * isPlanningServiceEnabled: boolean,
+	 * canEnableFeatures: boolean,
+	 * isGeoFeaturesAvailableByRegion: boolean,
+	 * }>}
 	 */
 	function loadOnboardingConfig()
 	{
 		return new Promise((resolve, reject) => {
-			void new RunActionExecutor('stafftrackmobile.v2.CheckIn.Onboarding.getConfig')
+			new RunActionExecutor('stafftrackmobile.v2.CheckIn.Onboarding.getConfig')
 				.setHandler((response) => {
 					const data = response?.status === 'success' ? response.data : null;
 					if (data && typeof data === 'object')
@@ -72,6 +78,7 @@ jn.define('stafftrack/check-in-v2/onboarding/api', (require, exports, module) =>
 						resolve({
 							isPlanningServiceEnabled: data.isPlanningServiceEnabled === true,
 							canEnableFeatures: data.canEnableFeatures === true,
+							isGeoFeaturesAvailableByRegion: data.isGeoFeaturesAvailableByRegion === true,
 						});
 
 						return;
@@ -79,7 +86,8 @@ jn.define('stafftrack/check-in-v2/onboarding/api', (require, exports, module) =>
 
 					reject(new Error('loadOnboardingConfig: unexpected response'));
 				})
-				.call();
+				.call()
+				.catch(reject);
 		});
 	}
 

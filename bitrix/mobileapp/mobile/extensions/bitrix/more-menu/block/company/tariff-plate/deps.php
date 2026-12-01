@@ -2,16 +2,19 @@
 
 return [
 	'extensions' => [
+		'apptheme',
 		'asset-manager',
 		'loc',
+		'more-menu/block/company/card-border',
 		'more-menu/block/company/tariff-plate/demo/plate',
 		'more-menu/block/company/tariff-plate/subscription/plate',
+		'tariff-plan-table',
 		'tokens',
 		'ui-system/blocks/chips/chip-button',
-		'ui-system/blocks/link',
 		'ui-system/layout/card',
 		'ui-system/typography/text',
 		'utils/enums/base',
+		'utils/store',
 		'utils/test',
 		'utils/validation',
 	],

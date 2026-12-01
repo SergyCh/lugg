@@ -1,4 +1,5 @@
 <?php
+
 if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 {
 	die();
@@ -8,6 +9,7 @@ use \Bitrix\Landing\Block;
 use \Bitrix\Landing\Landing;
 use \Bitrix\Landing\Site;
 use \Bitrix\Landing\Rights;
+use \Bitrix\Landing\Transfer\AppConfiguration;
 use \Bitrix\Landing\Transfer\Import;
 use \Bitrix\Landing\Internals\BlockTable;
 use \Bitrix\Main\ModuleManager;
@@ -29,10 +31,11 @@ class LandingRestPendingComponent extends \CBitrixComponent
 	{
 		$res = \Bitrix\Rest\AppTable::getList([
 			'filter' => [
-				'=CODE' => $appCode
-			]
+				'=CODE' => $appCode,
+			],
 		]);
 		$return = $res->fetch();
+
 		return $return ? $return : null;
 	}
 
@@ -46,13 +49,13 @@ class LandingRestPendingComponent extends \CBitrixComponent
 	{
 		$res = \Bitrix\Landing\Repo::getList([
 			'select' => [
-				'ID', 'APP_CODE'
+				'ID', 'APP_CODE',
 			],
 			'filter' => [
 				'=APP_CODE' => $appCode,
-				'=XML_ID' => $xmlId
-			]
- 		]);
+				'=XML_ID' => $xmlId,
+			],
+		]);
 		if ($row = $res->fetch())
 		{
 			return $row;
@@ -85,6 +88,29 @@ class LandingRestPendingComponent extends \CBitrixComponent
 	}
 
 	/**
+	 * Returns landing context reused across pending blocks on the same page.
+	 * @param int $landingId Landing id.
+	 * @return Landing
+	 */
+	protected function getLandingInstance(int $landingId): Landing
+	{
+		static $landingCache = [];
+
+		if (!isset($landingCache[$landingId]))
+		{
+			$landingCache[$landingId] = Landing::createInstance(
+				$landingId,
+				[
+					'skip_blocks' => true,
+					'check_permissions' => false,
+				],
+			);
+		}
+
+		return $landingCache[$landingId];
+	}
+
+	/**
 	 * Save new data in the block.
 	 * @param int $blockId Block id.
 	 * @param int $repoId Repo id.
@@ -98,11 +124,11 @@ class LandingRestPendingComponent extends \CBitrixComponent
 		// get current block data
 		$blockData = BlockTable::getList([
 			'select' => [
-				'ID', 'PARENT_ID'
+				'ID', 'PARENT_ID',
 			],
 			'filter' => [
-				'ID' => $blockId
-			]
+				'ID' => $blockId,
+			],
 		])->fetch();
 		if (!$blockData)
 		{
@@ -112,7 +138,7 @@ class LandingRestPendingComponent extends \CBitrixComponent
 		$content = Block::getContentFromRepository($newCode);
 		$res = BlockTable::update($blockId, [
 			'CODE' => $newCode,
-			'CONTENT' => $content
+			'CONTENT' => $content,
 		]);
 		// and update by API block content
 		if ($res->isSuccess())
@@ -124,8 +150,8 @@ class LandingRestPendingComponent extends \CBitrixComponent
 			foreach (['landing', 'block'] as $key)
 			{
 				if (
-					isset($data['replace'][$key]) &&
-					is_array($data['replace'][$key])
+					isset($data['replace'][$key])
+					&& is_array($data['replace'][$key])
 				)
 				{
 					foreach ($data['replace'][$key] as $oldId => $newId)
@@ -140,25 +166,52 @@ class LandingRestPendingComponent extends \CBitrixComponent
 					str_replace(
 						array_keys($replace),
 						array_values($replace),
-						$blockInstance->getContent()
-					)
+						$blockInstance->getContent(),
+					),
 				);
 			}
 			// save
 			$blockInstance->save();
 			$this->updateSite(
-				$blockInstance->getSiteId()
+				$blockInstance->getSiteId(),
 			);
 			if ($view)
 			{
-				$blockInstance->view(Landing::getEditMode());
+				$landing = $this->getLandingInstance((int)$blockInstance->getLandingId());
+				$blockInstance->view(Landing::getEditMode(), $landing);
 			}
 			if ($blockData['PARENT_ID'])
 			{
 				return $this->updateBlock($blockData['PARENT_ID'], $repoId, $data, false);
 			}
 		}
+
 		return true;
+	}
+
+	/**
+	 * Tells whether the block is a stub holding this very call. The params come from the content of
+	 * a page and may be written by anyone who edits that page, while the rewrite runs for any visitor,
+	 * so the rights of the visitor say nothing here: the stored block itself has to confirm the call.
+	 * @param int $blockId Block id.
+	 * @param string $data Encoded param of the call.
+	 * @return bool
+	 */
+	protected function isPendingBlockOfCall(int $blockId, string $data): bool
+	{
+		$row = BlockTable::getList([
+			'select' => [
+				'CODE', 'CONTENT',
+			],
+			'filter' => [
+				'ID' => $blockId,
+			],
+		])->fetch();
+
+		return $row
+			&& $row['CODE'] === AppConfiguration::SYSTEM_BLOCK_REST_PENDING
+			&& str_contains((string)$row['CONTENT'], $data)
+		;
 	}
 
 	/**
@@ -168,8 +221,8 @@ class LandingRestPendingComponent extends \CBitrixComponent
 	public function executeComponent(): void
 	{
 		if (
-			!isset($this->arParams['~BLOCK_ID']) ||
-			$this->arParams['~BLOCK_ID'] <= 0
+			!isset($this->arParams['~BLOCK_ID'])
+			|| $this->arParams['~BLOCK_ID'] <= 0
 		)
 		{
 			return;
@@ -191,11 +244,14 @@ class LandingRestPendingComponent extends \CBitrixComponent
 			$replace = [];
 			$blockId = intval($this->arParams['~BLOCK_ID']);
 			$data = unserialize(base64_decode($this->arParams['~DATA']), ['allowed_classes' => false]);
-			if (isset($this->arParams['~REPLACE']))
+			if (
+				isset($this->arParams['~REPLACE'])
+				&& $this->isPendingBlockOfCall($blockId, (string)$this->arParams['~REPLACE'])
+			)
 			{
 				$replace = unserialize(
 					base64_decode($this->arParams['~REPLACE']),
-					['allowed_classes' => false]
+					['allowed_classes' => false],
 				);
 				if (!is_array($replace))
 				{
@@ -203,22 +259,22 @@ class LandingRestPendingComponent extends \CBitrixComponent
 				}
 			}
 			if (
-				is_array($data) &&
-				isset($data['repo_block']['app_code']) &&
-				isset($data['repo_block']['xml_id']) &&
-				is_string($data['repo_block']['app_code']) &&
-				is_string($data['repo_block']['xml_id'])
+				is_array($data)
+				&& isset($data['repo_block']['app_code'])
+				&& isset($data['repo_block']['xml_id'])
+				&& is_string($data['repo_block']['app_code'])
+				&& is_string($data['repo_block']['xml_id'])
 			)
 			{
 				$this->arResult['APP_CODE'] = $data['repo_block']['app_code'];
 				$this->arResult['APP_INFO'] = $this->getAppInfo(
-					$data['repo_block']['app_code']
+					$data['repo_block']['app_code'],
 				);
 				$repoRow = $this->getRepoId(
 					$data['repo_block']['app_code'],
-					$data['repo_block']['xml_id']
+					$data['repo_block']['xml_id'],
 				);
-				if ($repoRow)
+				if ($repoRow && $this->isPendingBlockOfCall($blockId, (string)$this->arParams['~DATA']))
 				{
 					$data['replace'] = $replace;
 					$this->updateBlock($blockId, $repoRow['ID'], $data);

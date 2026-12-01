@@ -21,3 +21,4 @@ $MESS["ROLE_LIBRARY_GRID_NOTIFICATION_SHOW_ROLE_USERS_ERROR"] = "Nutzerliste kon
 $MESS["ROLE_LIBRARY_GRID_TOUR_DESCRIPTION"] = "Erstellen Sie Rollen und geben Sie sie für Ihre Kollegen frei";
 $MESS["ROLE_LIBRARY_GRID_TOUR_TITLE"] = "Fügen Sie Ihre Rolle zu CoPilot hinzu";
 $MESS["ROLE_LIBRARY_GRID_TOUR_TITLE_MSGVER_1"] = "Fügen Sie eine Rolle für #COPILOT_NAME# hinzu";
+$MESS["ROLE_LIBRARY_GRID_ACTIVITY_NOT_AUTHOR"] = "Nur der Ersteller einer Rolle kann ihren Aktivitätsstatus ändern. Wählen Sie Rollen aus, die Sie erstellt haben.";

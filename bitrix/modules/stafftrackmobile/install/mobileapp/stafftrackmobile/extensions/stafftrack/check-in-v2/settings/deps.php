@@ -7,6 +7,7 @@ return [
 		'haptics',
 		'layout/pure-component',
 		'layout/ui/loading-screen',
+		'layout/ui/scroll-view',
 		'loc',
 		'rest', // @keep
 		'rest/run-action-executor',
@@ -20,6 +21,8 @@ return [
 		'ui-system/popups/aha-moment',
 		'utils/test',
 		'utils/validation',
+		'stafftrack:check-in-v2/location-permission-popup/const',
+		'stafftrack:geo-access',
 	],
 	'bundle' => [
 		'./src/api',

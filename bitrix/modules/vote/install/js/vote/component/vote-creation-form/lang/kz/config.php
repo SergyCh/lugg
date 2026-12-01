@@ -1,9 +1,22 @@
 <?php
 $MESS["VOTE_ADD_QUESTION"] = "Сұрақ қосу";
+$MESS["VOTE_PUBLISH_ERROR"] = "Сауалнаманы жариялау мүмкін болмады";
+$MESS["VOTE_PUBLISH_RETRY"] = "Қайталау";
 $MESS["VOTE_QUESTION_ADD_ANSWER"] = "Жауап қосу";
 $MESS["VOTE_QUESTION_ANSWER_OPTIONS"] = "Жауап нұсқалары";
+$MESS["VOTE_QUESTION_ERROR_ANSWERS_MIN_PLURAL_0"] = "Кемінде #COUNT# жауап нұсқасын қосыңыз";
+$MESS["VOTE_QUESTION_ERROR_ANSWERS_MIN_PLURAL_1"] = "Кемінде #COUNT# жауап нұсқасын қосыңыз";
+$MESS["VOTE_QUESTION_ERROR_ANSWERS_MIN_PLURAL_2"] = "Кемінде #COUNT# жауап нұсқасын қосыңыз";
+$MESS["VOTE_QUESTION_ERROR_EMPTY"] = "Сұрақты енгізіңіз";
 $MESS["VOTE_QUESTION_LABEL"] = "Сұрақ";
 $MESS["VOTE_QUESTION_MULTIPLE_ANSWERS"] = "Бірнеше жауапқа рұқсат етіңіз";
 $MESS["VOTE_SETTINGS_TITLE"] = "Баптаулар";
 $MESS["VOTE_SETTING_ALLOW_REVOTING"] = "Дауыс беруге рұқсат етіңіз";
 $MESS["VOTE_SETTING_ANONYMOUS"] = "Сауалнаманы анонимді ету";
+$MESS["VOTE_SETTING_ANONYMOUS_POLL"] = "Анонимді сауалнама";
+$MESS["VOTE_SETTING_CAN_REVOTE"] = "Қайта дауыс беруге болады";
+$MESS["VOTE_SETTING_MULTIPLE_ANSWERS"] = "Бірнеше жауап";
+$MESS["VOTE_SETTING_MULTIPLE_ANSWERS_HINT"] = "Қатысушылар бірнеше нұсқаны таңдай алады";
+$MESS["VOTE_SETTING_OWN_ANSWER"] = "Басқа нұсқа";
+$MESS["VOTE_SETTING_OWN_ANSWER_ANONYMOUS_WARNING"] = "Өз сөзімен берілген жауаптар нәтижелерде көрінеді — мәтін бойынша авторын анықтауға болады";
+$MESS["VOTE_SETTING_OWN_ANSWER_HINT"] = "Қатысушылар өз сөзімен жауап бере алады";

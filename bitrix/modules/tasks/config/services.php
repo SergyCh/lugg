@@ -22,6 +22,7 @@ use Bitrix\Tasks\Internals\UserOption\Service\AutoMuteService;
 use Bitrix\Tasks\Onboarding\Promo\Repository\Cache\CacheInviteToMobileRepository;
 use Bitrix\Tasks\Onboarding\Promo\Repository\InviteToMobileRepositoryInterface;
 use Bitrix\Tasks\Replication\Replicator\RegularTemplateTaskReplicator;
+use Bitrix\Tasks\Scrum\Service\EntityService;
 use Bitrix\Tasks\V2\Internal\Access\Factory\ControllerFactory;
 use Bitrix\Tasks\V2\Internal\Access\Factory\ControllerFactoryInterface;
 use Bitrix\Tasks\V2\Internal\DI\Container;
@@ -32,12 +33,14 @@ use Bitrix\Tasks\V2\Internal\Integration\Disk\Repository\InMemoryDiskFileReposit
 use Bitrix\Tasks\V2\Internal\Integration\HumanResources\Repository\StructureRepository;
 use Bitrix\Tasks\V2\Internal\Integration\HumanResources\Repository\StructureRepositoryInterface;
 use Bitrix\Tasks\V2\Internal\Integration\Intranet\Service\AbsenceService;
+use Bitrix\Tasks\V2\Internal\Integration\Intranet\Service\UserRoleChecker;
 use Bitrix\Tasks\V2\Internal\Integration\Im\ChatNotification;
 use Bitrix\Tasks\V2\Internal\Integration\Im\ChatNotificationInterface;
 use Bitrix\Tasks\V2\Internal\Integration\Im\MessageSender;
 use Bitrix\Tasks\V2\Internal\Integration\Im\MessageSenderInterface;
 use Bitrix\Tasks\V2\Internal\Integration\Im\Repository\MessageRepository;
 use Bitrix\Tasks\V2\Internal\Integration\Im\Repository\MessageRepositoryInterface;
+use Bitrix\Tasks\V2\Internal\Integration\Legacy\Repository\DuplicateCandidateRepository;
 use Bitrix\Tasks\V2\Internal\Integration\Rest\Repository\InMemoryPlacementRepository;
 use Bitrix\Tasks\V2\Internal\Integration\Rest\Repository\PlacementRepositoryInterface;
 use Bitrix\Tasks\V2\Internal\Integration\Mail\Repository\EmailRepository;
@@ -47,12 +50,17 @@ use Bitrix\Tasks\V2\Internal\LoggerInterface;
 use Bitrix\Tasks\V2\Internal\Repository\ChatRepositoryInterface;
 use Bitrix\Tasks\V2\Internal\Repository\CheckListRepository;
 use Bitrix\Tasks\V2\Internal\Repository\CheckListRepositoryInterface;
+use Bitrix\Tasks\V2\Internal\Repository\CheckListRevisionRepository;
+use Bitrix\Tasks\V2\Internal\Repository\CheckListRevisionRepositoryInterface;
 use Bitrix\Tasks\V2\Internal\Repository\CheckListUserOptionRepository;
 use Bitrix\Tasks\V2\Internal\Repository\CheckListUserOptionRepositoryInterface;
+use Bitrix\Tasks\V2\Internal\Repository\CheckListViewOptionRepository;
+use Bitrix\Tasks\V2\Internal\Repository\CheckListViewOptionRepositoryInterface;
 use Bitrix\Tasks\V2\Internal\Repository\CounterRepository;
 use Bitrix\Tasks\V2\Internal\Repository\CounterRepositoryInterface;
 use Bitrix\Tasks\V2\Internal\Repository\DeadlineChangeLogRepository;
 use Bitrix\Tasks\V2\Internal\Repository\DeadlineChangeLogRepositoryInterface;
+use Bitrix\Tasks\V2\Internal\Repository\DuplicateCandidateRepositoryInterface;
 use Bitrix\Tasks\V2\Internal\Repository\ElapsedTimeReadRepository;
 use Bitrix\Tasks\V2\Internal\Repository\ElapsedTimeReadRepositoryInterface;
 use Bitrix\Tasks\V2\Internal\Repository\ElapsedTimeRepository;
@@ -99,6 +107,8 @@ use Bitrix\Tasks\V2\Internal\Repository\ReminderReadRepository;
 use Bitrix\Tasks\V2\Internal\Repository\ReminderReadRepositoryInterface;
 use Bitrix\Tasks\V2\Internal\Repository\ReminderRepository;
 use Bitrix\Tasks\V2\Internal\Repository\ReminderRepositoryInterface;
+use Bitrix\Tasks\V2\Internal\Repository\Mapper\StageMapper;
+use Bitrix\Tasks\V2\Internal\Repository\StageRepository;
 use Bitrix\Tasks\V2\Internal\Repository\StageRepositoryInterface;
 use Bitrix\Tasks\V2\Internal\Repository\CheckListEntityRepositoryInterface;
 use Bitrix\Tasks\V2\Internal\Repository\SubTaskRepositoryInterface;
@@ -125,8 +135,11 @@ use Bitrix\Tasks\V2\Internal\Repository\TaskStageRepository;
 use Bitrix\Tasks\V2\Internal\Repository\TaskStageRepositoryInterface;
 use Bitrix\Tasks\V2\Internal\Repository\TaskTagRepositoryInterface;
 use Bitrix\Tasks\V2\Internal\Repository\TaskUserOptionRepositoryInterface;
+use Bitrix\Tasks\V2\Internal\Repository\Template\List\AccessCheckerFactory;
 use Bitrix\Tasks\V2\Internal\Repository\Template\ParentTemplateRepository;
 use Bitrix\Tasks\V2\Internal\Repository\Template\ParentTemplateRepositoryInterface;
+use Bitrix\Tasks\V2\Internal\Repository\Template\ReadableTemplateRepository;
+use Bitrix\Tasks\V2\Internal\Repository\Template\ReadableTemplateRepositoryInterface;
 use Bitrix\Tasks\V2\Internal\Repository\Template\RelatedTaskTemplateRepository;
 use Bitrix\Tasks\V2\Internal\Repository\Template\RelatedTaskTemplateRepositoryInterface;
 use Bitrix\Tasks\V2\Internal\Repository\Template\SubTemplateRepository;
@@ -135,6 +148,8 @@ use Bitrix\Tasks\V2\Internal\Repository\Template\TemplateParameterRepository;
 use Bitrix\Tasks\V2\Internal\Repository\Template\TemplateParameterRepositoryInterface;
 use Bitrix\Tasks\V2\Internal\Repository\Template\TemplatePermissionRepository;
 use Bitrix\Tasks\V2\Internal\Repository\Template\TemplatePermissionRepositoryInterface;
+use Bitrix\Tasks\V2\Internal\Repository\Template\TemplatePermissionCleanupRepository;
+use Bitrix\Tasks\V2\Internal\Repository\Template\TemplatePermissionCleanupRepositoryInterface;
 use Bitrix\Tasks\V2\Internal\Repository\Template\TemplateReadRepository;
 use Bitrix\Tasks\V2\Internal\Repository\Template\TemplateReadRepositoryInterface;
 use Bitrix\Tasks\V2\Internal\Repository\Template\TemplateRecentRepository;
@@ -150,17 +165,22 @@ use Bitrix\Tasks\V2\Internal\Repository\UserOptionRepositoryInterface;
 use Bitrix\Tasks\V2\Internal\Repository\UserRepositoryInterface;
 use Bitrix\Tasks\V2\Internal\Repository\ViewedAbsenceRepository;
 use Bitrix\Tasks\V2\Internal\Repository\ViewedAbsenceRepositoryInterface;
+use Bitrix\Tasks\V2\Internal\Repository\InteractionLogRepository;
+use Bitrix\Tasks\V2\Internal\Repository\InteractionLogRepositoryInterface;
 use Bitrix\Tasks\V2\Internal\Repository\ViewedUserRepository;
 use Bitrix\Tasks\V2\Internal\Repository\ViewedUserRepositoryInterface;
 use Bitrix\Tasks\V2\Internal\Repository\ViewRepository;
 use Bitrix\Tasks\V2\Internal\Repository\ViewRepositoryInterface;
 use Bitrix\Tasks\V2\Internal\Service\Consistency\ConfigConsistencyResolver;
 use Bitrix\Tasks\V2\Internal\Service\Consistency\ConsistencyResolverInterface;
+use Bitrix\Tasks\V2\Internal\Service\Task\Mutation\TaskMutationRegistry;
 use Bitrix\Tasks\V2\Internal\Service\Esg\EgressController;
 use Bitrix\Tasks\V2\Internal\Service\Esg\EgressInterface;
 use Bitrix\Tasks\V2\Internal\Service\Task\Action\Ping\ChatMessagePing;
 use Bitrix\Tasks\V2\Internal\Service\Task\Action\Ping\ForumCommentPing;
 use Bitrix\Tasks\V2\Internal\Service\Task\Action\Ping\PingActionInterface;
+use Bitrix\Tasks\V2\Internal\Service\Task\Stage\StageCompatibilityService;
+use Bitrix\Tasks\V2\Internal\Service\UserRoleCheckerInterface;
 
 return [
 	'value' => [
@@ -212,6 +232,9 @@ return [
 		],
 		// endregion
 		// region DI
+		TaskMutationRegistry::class => [
+			'className' => TaskMutationRegistry::class,
+		],
 		ControllerFactoryInterface::class => [
 			'constructor' => static fn(): ControllerFactoryInterface => ControllerFactory::getInstance(),
 		],
@@ -230,6 +253,12 @@ return [
 		StageRepositoryInterface::class => [
 			'className' => InMemoryStageRepository::class,
 		],
+		StageCompatibilityService::class => [
+			'constructor' => static fn (): StageCompatibilityService => new StageCompatibilityService(
+				new StageRepository(new StageMapper()),
+				new EntityService(),
+			),
+		],
 		TemplateRepositoryInterface::class => [
 			'className' => InMemoryTemplateRepository::class,
 		],
@@ -247,6 +276,9 @@ return [
 		],
 		CheckListRepositoryInterface::class => [
 			'className' => CheckListRepository::class,
+		],
+		CheckListRevisionRepositoryInterface::class => [
+			'className' => CheckListRevisionRepository::class,
 		],
 		CheckListUserOptionRepositoryInterface::class => [
 			'className' => CheckListUserOptionRepository::class,
@@ -292,6 +324,9 @@ return [
 		],
 		PlannerRepositoryInterface::class => [
 			'className' => PlannerRepository::class,
+		],
+		CheckListViewOptionRepositoryInterface::class => [
+			'className' => CheckListViewOptionRepository::class,
 		],
 		ElapsedTimeRepositoryInterface::class => [
 			'className' => ElapsedTimeRepository::class,
@@ -359,6 +394,9 @@ return [
 		MessageRepositoryInterface::class => [
 			'className' => MessageRepository::class,
 		],
+		DuplicateCandidateRepositoryInterface::class => [
+			'className' => DuplicateCandidateRepository::class,
+		],
 		CounterRepositoryInterface::class => [
 			'className' => CounterRepository::class,
 		],
@@ -380,17 +418,26 @@ return [
 		TemplateReadRepositoryInterface::class => [
 			'className' => TemplateReadRepository::class,
 		],
+		AccessCheckerFactory::class => [
+			'className' => AccessCheckerFactory::class,
+		],
 		TemplateTagRepositoryInterface::class => [
 			'className' => TemplateTagRepository::class,
 		],
 		TemplatePermissionRepositoryInterface::class => [
 			'className' => TemplatePermissionRepository::class,
 		],
+		TemplatePermissionCleanupRepositoryInterface::class => [
+			'className' => TemplatePermissionCleanupRepository::class,
+		],
 		TemplateRecentRepositoryInterface::class => [
 			'className' => TemplateRecentRepository::class,
 		],
 		SubTemplateRepositoryInterface::class => [
 			'className' => SubTemplateRepository::class,
+		],
+		ReadableTemplateRepositoryInterface::class => [
+			'className' => ReadableTemplateRepository::class,
 		],
 		AccessEntityRepositoryInterface::class => [
 			'className' => AccessEntityRepository::class,
@@ -425,8 +472,14 @@ return [
 		ViewedAbsenceRepositoryInterface::class => [
 			'className' => ViewedAbsenceRepository::class,
 		],
+		InteractionLogRepositoryInterface::class => [
+			'className' => InteractionLogRepository::class,
+		],
 		AbsenceService::class => [
 			'className' => AbsenceService::class,
+		],
+		UserRoleCheckerInterface::class => [
+			'className' => UserRoleChecker::class,
 		],
 		// endregion
 

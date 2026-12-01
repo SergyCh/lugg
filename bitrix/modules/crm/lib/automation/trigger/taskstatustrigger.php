@@ -15,6 +15,8 @@ Loc::loadMessages(__FILE__);
 
 class TaskStatusTrigger extends BaseTrigger
 {
+	protected const EVENT_DATE_TIME_ID = 'EventDateTime';
+
 	/**
 	 * @param int $entityTypeId Target entity id
 	 * @return bool
@@ -63,11 +65,20 @@ class TaskStatusTrigger extends BaseTrigger
 	public function setInputData($data)
 	{
 		$taskId = (int)($data['TASK']['ID'] ?? 0);
+		$taskStatus = (int)($data['TASK']['REAL_STATUS'] ?? 0);
 		if ($taskId > 0 && is_callable([$this, 'setReturnValues']))
 		{
-			$this->setReturnValues([
+			$returnValues = [
 				'TaskDocument' => Tasks\Integration\Bizproc\Document\Task::resolveDocumentId($taskId),
-			]);
+				'TaskId' => $taskId,
+			];
+
+			if ($taskStatus > 0)
+			{
+				$returnValues['TaskStatus'] = $taskStatus;
+			}
+
+			$this->setReturnValues($returnValues);
 		}
 
 		return parent::setInputData($data);
@@ -75,14 +86,40 @@ class TaskStatusTrigger extends BaseTrigger
 
 	public static function getReturnProperties(): array
 	{
-		return [
+		return array_merge(
 			[
-				'Id' => 'TaskDocument',
-				'Name' => Loc::getMessage('CRM_AUTOMATION_TRIGGER_TASK_STATUS_RETURN_TASK'),
-				'Type' => FieldType::DOCUMENT,
-				'Default' => ['tasks', Tasks\Integration\Bizproc\Document\Task::class, 'TASK'],
+				static::getEventDateTimeProperty(
+					Loc::getMessage('CRM_AUTOMATION_TRIGGER_TASK_STATUS_EVENT_DATE_TIME') ?? ''
+				),
 			],
-		];
+			[
+				[
+					'Id' => 'TaskDocument',
+					'Name' => Loc::getMessage('CRM_AUTOMATION_TRIGGER_TASK_STATUS_RETURN_TASK'),
+					'Type' => FieldType::DOCUMENT,
+					'Default' => ['tasks', Tasks\Integration\Bizproc\Document\Task::class, 'TASK'],
+				],
+				[
+					'Id' => 'TaskId',
+					'Name' => Loc::getMessage('CRM_AUTOMATION_TRIGGER_TASK_STATUS_RETURN_TASK_ID'),
+					'Type' => FieldType::INT,
+					'Default' => null,
+				],
+				[
+					'Id' => 'TaskStatus',
+					'Name' => Loc::getMessage('CRM_AUTOMATION_TRIGGER_TASK_STATUS_RETURN_TASK_STATUS'),
+					'Type' => FieldType::INT,
+					'Default' => null,
+				],
+			]
+		);
+	}
+
+	public function getReturnValues(): ?array
+	{
+		return array_merge(parent::getReturnValues() ?? [], [
+			static::EVENT_DATE_TIME_ID => static::buildEventDateTimeValue(),
+		]);
 	}
 
 	public function checkApplyRules(array $trigger)
@@ -110,6 +147,7 @@ class TaskStatusTrigger extends BaseTrigger
 			$conditionGroup = new ConditionGroup($trigger['APPLY_RULES']['taskCondition']);
 			$documentType = ['tasks', Tasks\Integration\Bizproc\Document\Task::class, 'TASK'];
 			$documentId = Tasks\Integration\Bizproc\Document\Task::resolveDocumentId($task['ID']);
+			$this->resolveCrmUserConditions($conditionGroup, $documentType);
 
 			return $conditionGroup->evaluateByDocument(
 				$documentType,
@@ -117,6 +155,51 @@ class TaskStatusTrigger extends BaseTrigger
 			);
 		}
 		return true;
+	}
+
+	private function resolveCrmUserConditions(ConditionGroup $conditionGroup, array $documentType): void
+	{
+		$documentService = \CBPRuntime::getRuntime(true)->getDocumentService();
+		$documentFields = $documentService->getDocumentFields($documentType);
+		$target = $this->getTarget();
+		$crmDocumentId = $target->getDocumentType();
+		$crmDocumentId[2] = $target->getDocumentId();
+
+		foreach ($conditionGroup->getItems() as [$condition])
+		{
+			$property = $documentFields[$condition->getField()] ?? null;
+			if (
+				!$property
+				|| $documentService->getFieldTypeObject($documentType, $property)?->getBaseType() !== FieldType::USER
+				|| in_array($condition->getOperator(), ['empty', '!empty'], true)
+			)
+			{
+				continue;
+			}
+
+			$values = [];
+			$resolved = false;
+			foreach ((array)$condition->getValue() as $value)
+			{
+				$expression = \CBPActivity::parseExpression($value);
+				if (($expression['object'] ?? null) === 'Document')
+				{
+					foreach (\CBPHelper::extractUsers($value, $crmDocumentId) as $userId)
+					{
+						$values[] = 'user_' . $userId;
+					}
+					$resolved = true;
+				}
+				else
+				{
+					$values[] = $value;
+				}
+			}
+			if ($resolved)
+			{
+				$condition->setValue($values);
+			}
+		}
 	}
 
 	protected static function getPropertiesMap(): array
@@ -143,6 +226,7 @@ class TaskStatusTrigger extends BaseTrigger
 			[
 				'Id' => 'taskCondition',
 				'Name' => Loc::getMessage('CRM_AUTOMATION_TRIGGER_TASK_STATUS_CONDITION'),
+				'ShowFieldLabel' => false,
 				'Type' => '@condition-group-selector',
 				'Settings' => [
 					'Fields' => array_values($taskFields),

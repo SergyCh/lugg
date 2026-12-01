@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["BT_CLOBAL_COND_GROUP_SELECT_ALL"] = "toutes conditions";
 $MESS["BT_CLOBAL_COND_GROUP_SELECT_ANY"] = "des conditions";
 $MESS["BT_CLOBAL_COND_GROUP_SELECT_DEF"] = "...";
@@ -26,7 +26,7 @@ $MESS["BT_MOD_SALE_COND_CMP_COMMON_CONTROLGROUP_LABEL"] = "Conditions générale
 $MESS["BT_MOD_SALE_COND_CMP_ORDER_CONTROLGROUP_LABEL"] = "Paramètres de la commande";
 $MESS["BT_MOD_SALE_COND_CMP_SALE_DELIVERY_LABEL"] = "Service de livraison";
 $MESS["BT_MOD_SALE_COND_CMP_SALE_DELIVERY_PREFIX"] = "Champ Service de livraison";
-$MESS["BT_MOD_SALE_COND_CMP_SALE_ORDER_SUMM_LABEL_EXT"] = "Montant total de la commande avec livraison et impôts";
+$MESS["BT_MOD_SALE_COND_CMP_SALE_ORDER_SUMM_LABEL_EXT"] = "Total de la commande incluant la livraison et les taxes";
 $MESS["BT_MOD_SALE_COND_CMP_SALE_ORDER_SUMM_PREFIX_EXT"] = "Champ Montant total de la commande";
 $MESS["BT_MOD_SALE_COND_CMP_SALE_PAY_SYSTEM_LABEL"] = "Mode de paiement";
 $MESS["BT_MOD_SALE_COND_CMP_SALE_PAY_SYSTEM_PREFIX"] = "Champ Système de paiement";
@@ -102,4 +102,3 @@ $MESS["BT_SALE_WEIGHT_LOGIC_EQ_LABEL"] = "égal à";
 $MESS["BT_SALE_WEIGHT_LOGIC_GR_LABEL"] = "plus";
 $MESS["BT_SALE_WEIGHT_LOGIC_LS_LABEL"] = "moins";
 $MESS["BT_SALE_WEIGHT_LOGIC_NOT_EQ_LABEL"] = "pas trouvé";
-?>

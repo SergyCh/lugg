@@ -1,15 +1,16 @@
 import { defineComponent } from 'ui.vue3';
 
+import { type SourceItem } from 'im.v2.const';
 import { Utils } from 'im.v2.lib.utils';
 
-import { SourcePopup, type SourceItem } from './source-popup';
+import { SourcePopup } from './source-popup';
 
 const HIDE_DELAY = 100;
 
 // @vue/component
 export const SourceHandler = defineComponent({
 	name: 'SourceHandler',
-	components: { SourcePopup },
+	components: { SourcePopup } as { SourcePopup: typeof SourcePopup },
 	props: {
 		block: {
 			type: Object,

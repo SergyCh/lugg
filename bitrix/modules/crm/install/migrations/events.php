@@ -56,6 +56,7 @@ $event
 	->registerCompatible('main', 'OnMailEventMailChangeStatus', '\Bitrix\Crm\Integration\Main\EventHandler', 'onMailEventMailChangeStatus')
 	->registerCompatible('main', 'OnMailEventMailChangeStatus', '\Bitrix\Crm\Integration\Main\EventHandler', 'onMailEventSendNotification')
 	->registerCompatible('main', 'OnBeforeUserTypeAdd', '\Bitrix\Crm\Service\EventHandler', 'OnBeforeUserTypeAdd')
+	->registerCompatible('main', 'OnBeforeUserTypeUpdate', '\Bitrix\Crm\Service\EventHandler', 'OnBeforeUserTypeUpdate')
 	->register('main', 'OnAfterSetOption_~crm_webform_max_activated', '\Bitrix\Crm\WebForm\Form', 'onAfterSetOptionCrmWebFormMaxActivated')
 	->register('mail', 'OnMessageObsolete', 'CCrmEMail', 'OnImapEmailMessageObsolete')
 	->register('crm', 'OnActivityModified', 'CCrmEMail', 'OnActivityModified')
@@ -121,6 +122,9 @@ $event
 	->register('im', 'OnChatUserAddEntityTypeCrm', '\Bitrix\Crm\Integration\Im\Chat', 'onAddChatUser')
 	->register('im', 'OnAfterMessagesAdd', '\Bitrix\Crm\Integration\Im\Chat', 'OnAfterMessagesAdd')
 	->register('im', 'OnAfterChatRead', '\Bitrix\Crm\Integration\Im\Chat', 'OnAfterChatRead')
+	->register('im', 'OnRegisterExternalChatTypes', \Bitrix\Crm\V2\Internal\Integration\Im\SyncChatType::class, 'onRegisterType')
+	->register('im', 'OnFilterUsersByAccessExternalChatCrmSync', \Bitrix\Crm\V2\Internal\Integration\Im\SyncChatType::class, 'onFilterUsersByAccess')
+	->register('im', 'OnBeforeUsersAddExternalChatCrmSync', \Bitrix\Crm\V2\Internal\Integration\Im\SyncChatType::class, 'onBeforeUsersAdd')
 	->register('main', 'OnUISelectorGetProviderByEntityType', '\Bitrix\Crm\Integration\Main\UISelector\Handler', 'OnUISelectorGetProviderByEntityType')
 	->register('main', 'OnUISelectorBeforeSave', '\Bitrix\Crm\Integration\Main\UISelector\Handler', 'OnUISelectorBeforeSave')
 	->register('main', 'OnUISelectorFillLastDestination', '\Bitrix\Crm\Integration\Main\UISelector\Handler', 'OnUISelectorFillLastDestination')
@@ -174,6 +178,12 @@ $event
 	->register('sale', 'onSalePsInitiatePayError', '\Bitrix\Crm\Order\EventsHandler\PaySystem', 'onSalePsInitiatePayError')
 	->register('intranet', 'onBuildBindingMenu', '\Bitrix\Crm\Integration\Intranet\BindingMenu', 'onBuildBindingMenu')
 	->register('intranet', 'onBuildBindingMap', '\Bitrix\Crm\Integration\Intranet\BindingMenu', 'onBuildBindingMap')
+	->register(
+		'intranet',
+		'onInitSummaryProviders',
+		\Bitrix\Crm\Integration\Intranet\AnnualSummary\EventHandler::class,
+		'onInitClosedDealsSummaryProvider',
+	)
 	->register('main', 'onGetUserFieldTypeFactory', '\Bitrix\Crm\Service\EventHandler', 'onGetUserFieldTypeFactory')
 	->register('messageservice', 'OnMessageSuccessfullySent', '\Bitrix\Crm\Activity\Provider\Sms', 'onMessageSent')
 	->register('messageservice', 'OnMessageSuccessfullySent', '\Bitrix\Crm\Activity\Provider\WhatsApp', 'onMessageSent')
@@ -210,6 +220,7 @@ $event
 	->register('sale', 'OnReservationSettingsBuild', '\Bitrix\Crm\Integration\Sale\Reservation\Event\ReservationSettingsBuildEventHandler', 'OnReservationSettingsBuild')
 	->register('catalog', 'onGetContractorsProvider', '\Bitrix\Crm\Integration\Catalog\EventHandler', 'onGetContractorsProviderEventHandler')
 	->register('catalog', 'onGetContractorsConverter', '\Bitrix\Crm\Integration\Catalog\EventHandler', 'onGetContractorsConverterEventHandler')
+	->registerCompatible('catalog', 'OnBeforeCatalogStoreDelete', '\Bitrix\Crm\Integration\Catalog\EventHandler', 'onBeforeCatalogStoreDelete')
 	->register('catalog', 'onAfterCatalogRolePermissionSave', '\CCrmSaleHelper', 'updateShopAccess')
 	->register('calendar', 'onSharedCrmActions', '\Bitrix\Crm\Integration\Calendar\CalendarSharingTimeline', 'onSharedCrmActions')
 	->register('ai', 'onQueueJobExecute', '\Bitrix\Crm\Integration\AI\EventHandler', 'onQueueJobExecute')
@@ -228,7 +239,9 @@ $event
 	->register('bizproc', 'onWorkflowAllCommentViewed', 'Bitrix\Crm\Integration\BizProc\EventHandler', 'onWorkflowAllCommentViewed')
 	->register('bizproc', 'onGetDocumentFieldTypes', 'Bitrix\Crm\Integration\BizProc\EventHandler', 'onGetDocumentFieldTypes')
 	->register('bizproc', 'onGetExternalNodesDirs', 'Bitrix\Crm\Integration\BizProc\EventHandler', 'onGetExternalNodesDirs')
+	->register('bizproc', 'onCollectStartableProcesses', 'Bitrix\Crm\Integration\BizProc\EventHandler', 'onCollectStartableProcesses')
 	->register('rest', 'OnUserFieldPlacementPrepareParams', '\Bitrix\Crm\Integration\Rest\EventHandler', 'onUserFieldPlacementPrepareParams')
+	->register('rest', 'onSubscriptionRenew', '\Bitrix\Crm\Integration\Rest\EventHandler', 'onSubscriptionRenew')
 	->register('booking', 'onBookingAdd', '\Bitrix\Crm\Integration\Booking\EventHandler', 'onBookingAdd')
 	->register('booking', 'onBookingUpdate', '\Bitrix\Crm\Integration\Booking\EventHandler', 'onBookingUpdate')
 	->register('booking', 'onBookingDelete', '\Bitrix\Crm\Integration\Booking\EventHandler', 'onBookingDelete')
@@ -239,6 +252,42 @@ $event
 	->register('booking', 'onBookingStatusUpdated', '\Bitrix\Crm\Integration\Booking\EventHandler', 'onBookingStatusUpdated')
 	->register('ui', 'onRichTextUserFieldGetCopilotOptions', '\Bitrix\Crm\Integration\UI\UserField\RichTextCopilotProvider', 'onGetCopilotOptions')
 	->register('intranet', 'onAfterUserFire', '\Bitrix\Crm\Copilot\CallAssessment\Summary\FiredRecipientHandler', 'onAfterUserFire')
+	->registerCompatible(
+		'crm',
+		'OnAfterCrmDealAdd',
+		\Bitrix\Crm\Ads\Pixel\ConversionEventTriggers\Vk\DealTrigger::class,
+		'onDealChangeStage',
+	)
+	->registerCompatible(
+		'crm',
+		'OnAfterCrmDealUpdate',
+		\Bitrix\Crm\Ads\Pixel\ConversionEventTriggers\Vk\DealTrigger::class,
+		'onDealChangeStage',
+	)
+	->registerCompatible(
+		'crm',
+		'OnAfterCrmLeadAdd',
+		\Bitrix\Crm\Ads\Pixel\ConversionEventTriggers\Vk\LeadTrigger::class,
+		'onLeadStageChange',
+	)
+	->registerCompatible(
+		'crm',
+		'OnAfterCrmLeadUpdate',
+		\Bitrix\Crm\Ads\Pixel\ConversionEventTriggers\Vk\LeadTrigger::class,
+		'onLeadStageChange',
+	)
+	->register(
+		'crm',
+		'onSiteFormFilled',
+		\Bitrix\Crm\Ads\Pixel\ConversionEventTriggers\Vk\WebFormFillHandler::class,
+		'handle',
+	)
+	->register(
+		'main',
+		'OnAfterUserTypeDelete',
+		\Bitrix\Crm\V2\Infrastructure\EventHandler\Ai\UserFieldLifecycleHandler::class,
+		'onAfterUserTypeDelete',
+	)
 ;
 
 $mode = $migration->context()->getDatabaseUpdateMode();

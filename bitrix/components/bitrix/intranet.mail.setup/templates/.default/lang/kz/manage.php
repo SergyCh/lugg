@@ -1,7 +1,7 @@
 <?php
 $MESS["INTR_MAIL_MANAGE_ADD_MAILBOX"] = "Пошта жәшігін қосу";
-$MESS["INTR_MAIL_MANAGE_CREATE_SUBFORM"] = "Жаңа жәшікті құру";
-$MESS["INTR_MAIL_MANAGE_CREATE_TITLE"] = "Пошта жәшігін өзгерту/құру";
+$MESS["INTR_MAIL_MANAGE_CREATE_SUBFORM"] = "Жаңа жәшікті жасау";
+$MESS["INTR_MAIL_MANAGE_CREATE_TITLE"] = "Пошта жәшігін өзгерту/жасау";
 $MESS["INTR_MAIL_MANAGE_DELETE"] = "Жою";
 $MESS["INTR_MAIL_MANAGE_DELETE_CONFIRM"] = "мен пошта жәшігінің жойылғанын растаймын";
 $MESS["INTR_MAIL_MANAGE_DELETE_TITLE"] = "Пошта жәшігін жою";
@@ -13,7 +13,7 @@ $MESS["INTR_MAIL_MANAGE_DOMAIN_EDIT2"] = "Баптау";
 $MESS["INTR_MAIL_MANAGE_ERR_AJAX"] = "Қате. Қайталап көріңіз.";
 $MESS["INTR_MAIL_MANAGE_GRID_EMAIL"] = "Ағымдағы мекенжай";
 $MESS["INTR_MAIL_MANAGE_GRID_NAME"] = "Пайдаланушылар";
-$MESS["INTR_MAIL_MANAGE_HINT"] = "Компанияңыздың әрбір қызметкеріне пошта жәшігін құрыңыз. Мұнда сіз барлық жәшіктерді басқара аласыз: бұрыннан бар жәшікті байланыстыру, құпиясөздерді өзгерту, қажетсіздерін жою, жаңа қызметкерлер үшін жәшіктер құру.";
+$MESS["INTR_MAIL_MANAGE_HINT"] = "Компанияңыздың әрбір қызметкеріне пошта жәшігін жасаңыз. Мұнда сіз барлық жәшіктерді басқара аласыз: бұрыннан бар жәшікті байланыстыру, құпиясөздерді өзгерту, қажетсіздерін жою, жаңа қызметкерлер үшін жәшіктер жасау.";
 $MESS["INTR_MAIL_MANAGE_INP_NEW_PASSWORD"] = "Жаңа құпиясөз";
 $MESS["INTR_MAIL_MANAGE_INP_PASSWORD"] = "Құпиясөзді ойлап табыңыз";
 $MESS["INTR_MAIL_MANAGE_INP_PASSWORD2"] = "Құпиясөзді қайталаңыз";

@@ -1,8 +1,9 @@
 // @flow
 
 // Pure helpers for the bare-video-URL block tokenizer. Kept free of `ui.video-service` so they can
-// be unit-tested in isolation; the URL->embed-src resolution lives in video-embed.js, which owns the
-// ui.video-service dependency - but the final say on which host may be framed is isAllowedEmbedSrc.
+// be unit-tested in isolation; the URL->embed-src resolution lives in video-embed-resolver.ts,
+// which owns the ui.video-service dependency - but the final say on which host may be framed is
+// isAllowedEmbedSrc.
 
 // Hosts of every embed URL ui.video-service can build: its per-service `*_EMBEDDED` replacement
 // constants plus the host Facebook.getEmbeddedUrl() concatenates.

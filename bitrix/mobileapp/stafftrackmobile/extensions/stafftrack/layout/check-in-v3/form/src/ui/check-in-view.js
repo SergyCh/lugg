@@ -36,6 +36,7 @@ jn.define('stafftrack/layout/check-in-v3/form/src/ui/check-in-view', (require, e
 			testId,
 			onChangeDescription,
 			onChangeFiles,
+			onAddFile,
 			fileFieldRef,
 			parentWidget,
 			onOpenChat,
@@ -44,6 +45,7 @@ jn.define('stafftrack/layout/check-in-v3/form/src/ui/check-in-view', (require, e
 			isSubmitting,
 			canUploadFiles,
 			onRef,
+			scrollViewRef,
 			title,
 		} = props;
 
@@ -95,22 +97,28 @@ jn.define('stafftrack/layout/check-in-v3/form/src/ui/check-in-view', (require, e
 		};
 
 		const renderDescriptionTextArea = () => {
-			return TextAreaInput({
-				testId: testId('add-check-in-description'),
-				height: 82,
-				showCharacterCount: false,
-				error: hasInputError,
-				errorText: hasInputError ? String(remainderCharacters) : '',
-				size: InputSize.L,
-				mode: InputMode.NAKED,
-				design: hasInputError ? InputDesign.PRIMARY : InputDesign.LIGHT_GREY,
-				onChange: onChangeDescription,
-				placeholder: Loc.getMessage('M_STAFFTRACK_ADD_CHECK_IN_DESCRIPTION_PLACEHOLDER'),
-				multiline: true,
-				style: {
-					marginVertical: Indent.XL3.toNumber(),
+			return View(
+				{
+					interactable: true,
 				},
-			});
+				TextAreaInput({
+					testId: testId('add-check-in-description'),
+					height: 82,
+					showCharacterCount: false,
+					error: hasInputError,
+					errorText: hasInputError ? String(remainderCharacters) : '',
+					size: InputSize.L,
+					mode: InputMode.NAKED,
+					design: hasInputError ? InputDesign.PRIMARY : InputDesign.LIGHT_GREY,
+					onChange: onChangeDescription,
+					placeholder: Loc.getMessage('M_STAFFTRACK_ADD_CHECK_IN_DESCRIPTION_PLACEHOLDER'),
+					multiline: true,
+					style: {
+						marginTop: Indent.XL3.toNumber(),
+						marginBottom: Indent.M.toNumber(),
+					},
+				}),
+			);
 		};
 
 		const renderFileChip = () => {
@@ -141,6 +149,7 @@ jn.define('stafftrack/layout/check-in-v3/form/src/ui/check-in-view', (require, e
 					config: {
 						textMultiple: Loc.getMessage('M_STAFFTRACK_ADD_CHECK_IN_FILES_BUTTON_MSGVER_1', { '#COUNT#': files?.length }),
 						parentWidget,
+						onAddFile,
 						uploadController: {
 							endpoint: 'stafftrack.Internal.Integration.Disk.CheckInUploadController',
 						},
@@ -219,12 +228,24 @@ jn.define('stafftrack/layout/check-in-v3/form/src/ui/check-in-view', (require, e
 			{
 				testId: testId('add-check-in-box'),
 				resizableByKeyboard: true,
-				withScroll: true,
+				// On Android an inner scroll container competes with the sheet for the vertical
+				// gesture and drags the sheet while the user scrolls the text (bug 254124), so the
+				// sheet must own the gesture alone. On iOS the two never fought, and the scroll
+				// stays: without it the chips fall off small screens when the keyboard is open.
+				withScroll: Application.getPlatform() === 'ios',
+				// The ref repeats the one bound in LoadingView: whichever Box mounts the
+				// ScrollView first wins, the other render is a no-op for the reconciler.
+				scrollProps: {
+					ref: scrollViewRef,
+				},
 				footer,
 				safeArea: {
 					bottom: true,
 				},
 				ref: onRef,
+				style: {
+					flexGrow: 1,
+				},
 			},
 			Type.isStringFilled(title) && H3({
 				style: {
@@ -241,13 +262,24 @@ jn.define('stafftrack/layout/check-in-v3/form/src/ui/check-in-view', (require, e
 					safeArea: {
 						bottom: false,
 					},
+					style: {
+						flexGrow: 1,
+					},
 				},
 				Area(
 					{
 						isFirst: true,
+						style: {
+							flexGrow: 1,
+						},
 					},
 					snapshotUrl && renderMap(),
 					renderDescriptionTextArea(),
+					View({
+						style: {
+							flexGrow: 1,
+						},
+					}),
 					renderChipsPanel(),
 				),
 			),

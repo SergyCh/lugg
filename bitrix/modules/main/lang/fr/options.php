@@ -1,14 +1,14 @@
 <?php
 $MESS["FILL_TO_MAIL_M"] = "Adresse email de la légende";
 $MESS["MAIN_ADMIN_DEFAULT_LANG"] = "Contrôle langue par défaut du panneau : ";
-$MESS["MAIN_AUDIT_OPTIONS"] = "Evènements à porter sur le journal";
+$MESS["MAIN_AUDIT_OPTIONS"] = "Événements à porter sur le journal";
 $MESS["MAIN_COMPRES_CSS_JS"] = "Créer une copie compressée des fichiers CSS et JS combinés : ";
 $MESS["MAIN_CONVERT_UNIX_NEWLINE_2_WINDOWS"] = "Autre Unix vers Windows CR CR + LF lors de l'envoi des e-mails";
 $MESS["MAIN_DISK_SPACE"] = "D'espace disque disponible (MB) : ";
 $MESS["MAIN_EMAIL"] = "Envoyez des copies de tous les e-mails sortants : ";
 $MESS["MAIN_EMAIL_FROM"] = "Administrateur du site Adresse e-mail (par défaut 'De' adresse) : ";
 $MESS["MAIN_ERROR_REPORTING"] = "Erreur mode de rapport : ";
-$MESS["MAIN_EVENT_LOG_CLEANUP_DAYS"] = "Combien de jours faut-il garder chaque évènement : ";
+$MESS["MAIN_EVENT_LOG_CLEANUP_DAYS"] = "Combien de jours faut-il garder chaque événement :";
 $MESS["MAIN_EVENT_LOG_FILE_ACCESS"] = "Enregistrer les changements de l'accès au fichier";
 $MESS["MAIN_EVENT_LOG_GROUP_POLICY"] = "Notez le changement de politique de sécurité dans le groupe";
 $MESS["MAIN_EVENT_LOG_LOGIN_FAIL"] = "Enregistrer les erreurs d'entrée";
@@ -102,7 +102,7 @@ $MESS["MAIN_OPTION_EMAIL_REQUIRED"] = "Le champ Adresse emailest obligatoire : "
 $MESS["MAIN_OPTION_ERROR1"] = "Seulement des erreurs";
 $MESS["MAIN_OPTION_ERROR2"] = "Erreurs et avertissements";
 $MESS["MAIN_OPTION_ERROR3"] = "Absent";
-$MESS["MAIN_OPTION_EVENT_LOG"] = "Réglage des paramètres du journal des évènements";
+$MESS["MAIN_OPTION_EVENT_LOG"] = "Réglage des paramètres du journal des événements";
 $MESS["MAIN_OPTION_FNAME_CAPTCHA"] = "Utiliser CAPTCHA";
 $MESS["MAIN_OPTION_FNAME_CAPTCHA_PASS"] = "CAPTCHA mot de passe : ";
 $MESS["MAIN_OPTION_FNAME_CONV_AUTO"] = "Remplacer automatiquement les symboles invalides dans les noms des fichiers chargés";
@@ -148,7 +148,7 @@ $MESS["MAIN_OPT_BX_FAST_DOWNLOAD_HINT"] = "<a href='http://bitrixsoft.com/learni
 $MESS["MAIN_OPT_CANCEL"] = "Annuler";
 $MESS["MAIN_OPT_CANCEL_TITLE"] = "Ne pas enregistrer les modifications et retourner";
 $MESS["MAIN_OPT_DIGEST_NOTE"] = "Attention ! L'autorisation HTTP Digest ne peut être appliquée que pour une autorisation incorporée.";
-$MESS["MAIN_OPT_EVENT_LOG_BLOCK"] = "Enregistrer l'évènement d'interdiction d'utilisateur :";
+$MESS["MAIN_OPT_EVENT_LOG_BLOCK"] = "Enregistrer l'événement d'interdiction d'utilisateur :";
 $MESS["MAIN_OPT_EXT_NOTE"] = "Pour soutenir l'authentification sécurisée, vous devez installer l'extension PHP <a href='http://www.php.net/manual/en/book.openssl.php'>OpenSSL</a>.";
 $MESS["MAIN_OPT_HISTORY_DAYS"] = "Combien de jours est conservé le journal :";
 $MESS["MAIN_OPT_HTTP_DIGEST"] = "Autoriser la connexion HTTP Digest : ";
@@ -198,8 +198,8 @@ $MESS["MAIN_TAB_3"] = "Effacer les fichiers de cache";
 $MESS["MAIN_TAB_4"] = "Partie publique";
 $MESS["MAIN_TAB_5"] = "Mise à jour de produit";
 $MESS["MAIN_TAB_6"] = "Autorisation";
-$MESS["MAIN_TAB_7"] = "Evènements";
-$MESS["MAIN_TAB_8"] = "evènements";
+$MESS["MAIN_TAB_7"] = "Événements";
+$MESS["MAIN_TAB_8"] = "événements";
 $MESS["MAIN_TOP_MENU_TYPE"] = "Type de menu à utiliser comme le plus haut niveau de plan du site : ";
 $MESS["MAIN_TRANSLATE_KEY_BING"] = "La clé de l'application Bing : ";
 $MESS["MAIN_TRANSLATE_KEY_BING_HINT"] = "Vous recevez la clé de l'application Bing après l'enregistrement dans le site <a href='http://www.bing.com/toolbox/bingdeveloper/' target='_blank'>Bing Developer</a>.";
@@ -217,7 +217,7 @@ $MESS["SUBORDINATE_GROUPS"] = "Les groupes d'utilisateurs dont les profils peuve
 $MESS["group_rights_add"] = "Ajouter le droit d'accès";
 $MESS["group_rights_select"] = "(sélectionner le groupe)";
 $MESS["main_option_mail_bulk"] = "Combien de mails seront-ils envoyés en un seul coup : ";
-$MESS["main_option_mail_period"] = "Nombre de jours de conservation des évènements e-mail : ";
+$MESS["main_option_mail_period"] = "Nombre de jours de conservation des événements e-mail :";
 $MESS["main_option_qrcode_auth"] = "Activer l'authentification par code QR :";
 $MESS["main_options_block_inactive"] = "Désactiver les comptes utilisateurs inactifs (non connectés) depuis (jours) :";
 $MESS["main_options_control_diplicates"] = "Surveiller les doublons de fichiers lors du téléchargement de fichiers :";

@@ -2,9 +2,10 @@
 $MESS["IMMOBILE_SIDEBAR_V2_PARTICIPANTS_BUTTON_ADD_NEW_ITEM"] = "Dodaj";
 $MESS["IMMOBILE_SIDEBAR_V2_PARTICIPANTS_BUTTON_SELECTOR_ADD"] = "Gotowe";
 $MESS["IMMOBILE_SIDEBAR_V2_PARTICIPANTS_CONFIRM_REMOVE_DESCRIPTION_PROJECT"] = "Czy na pewno chcesz usunąć tego członka z projektu? Utraci on dostęp do czatu projektu, plików, zadań i/lub wydarzeń kalendarzowych.";
+$MESS["IMMOBILE_SIDEBAR_V2_PARTICIPANTS_CONFIRM_REMOVE_GUEST_DESCRIPTION"] = "Gość zostanie usunięty z czatu. Będzie mógł dołączyć ponownie, dopóki link z zaproszeniem będzie ważny, czyli przez 24 godziny. Czy chcesz usunąć gościa?";
 $MESS["IMMOBILE_SIDEBAR_V2_PARTICIPANTS_CONFIRM_REMOVE_TITLE"] = "Czy na pewno chcesz usunąć tego użytkownika z czatu?";
 $MESS["IMMOBILE_SIDEBAR_V2_PARTICIPANTS_CONFIRM_REMOVE_TITLE_CHANNEL"] = "Czy na pewno chcesz usunąć tego subskrybenta kanału?";
-$MESS["IMMOBILE_SIDEBAR_V2_PARTICIPANTS_CONFIRM_REMOVE_TITLE_PROJECT"] = "Usuń członka";
+$MESS["IMMOBILE_SIDEBAR_V2_PARTICIPANTS_CONFIRM_REMOVE_TITLE_PROJECT"] = "Usuń członka projektu";
 $MESS["IMMOBILE_SIDEBAR_V2_PARTICIPANTS_CONFIRM_REMOVE_YES"] = "Usuń";
 $MESS["IMMOBILE_SIDEBAR_V2_PARTICIPANTS_EMPTY_SCREEN_TITLE"] = "Brak uczestników";
 $MESS["IMMOBILE_SIDEBAR_V2_PARTICIPANTS_IS_YOU"] = "(Ty)";

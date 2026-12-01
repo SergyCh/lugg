@@ -14,5 +14,5 @@ $MESS["AI_COPILOT_CHAT_STATUS_COPILOT_WRITING"] = "CoPilot está escribiendo..."
 $MESS["AI_COPILOT_CHAT_STATUS_COPILOT_WRITING_MSGVER_1"] = "#COPILOT_NAME# está escribiendo...";
 $MESS["AI_COPILOT_CHAT_WELCOME_LINK_SITE_WITH_AI"] = "Más información";
 $MESS["AI_COPILOT_CHAT_WELCOME_MESSAGE_SITE_WITH_AI_1"] = "Dime, ¿cómo te gustaría que fuera tu nuevo sitio web?<br/>Por ejemplo: Necesito un sitio web para una florería en tonos verdes.";
-$MESS["AI_COPILOT_CHAT_WELCOME_MESSAGE_SITE_WITH_AI_2"] = "Si es la primera vez que utilizas este recurso, puedes #LINK#hacer clic en este enlace#/LINK# para сrear un sitio de demostración para ver cómo funciona y lo que puedes esperar.";
+$MESS["AI_COPILOT_CHAT_WELCOME_MESSAGE_SITE_WITH_AI_2"] = "Si es la primera vez que utilizas este recurso, puedes #LINK#hacer clic en este enlace#/LINK# para crear un sitio de demostración para ver cómo funciona y lo que puedes esperar.";
 $MESS["AI_COPILOT_CHAT_WELCOME_MESSAGE_SITE_WITH_AI_TITLE"] = "¡Hola! Soy diseñador web.";

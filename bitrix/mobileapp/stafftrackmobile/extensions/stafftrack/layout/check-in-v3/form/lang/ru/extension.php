@@ -1,7 +1,6 @@
 <?php
 $MESS['M_STAFFTRACK_ADD_CHECK_IN_TITLE'] = 'Новый чекин';
 $MESS['M_STAFFTRACK_ADD_CHECK_IN_DESCRIPTION_PLACEHOLDER'] = 'Сообщение к чекину';
-$MESS['M_STAFFTRACK_ADD_CHECK_IN_CHAT_SELECTOR_TITLE'] = 'Выберите чат';
 $MESS['M_STAFFTRACK_ADD_CHECK_IN_BUTTON'] = 'Добавить';
 $MESS['M_STAFFTRACK_ADD_CHECK_IN_ERROR'] = 'Не удалось выполнить действие. Попробуйте ещё раз немного позже';
 $MESS['M_STAFFTRACK_ADD_CHECK_IN_MESSENGER_BUTTON_PLACEHOLDER'] = 'Чат';
@@ -27,5 +26,9 @@ $MESS['M_STAFFTRACK_ADD_CHECK_IN_TURN_OFF_ADMIN_BUTTON_TEXT'] = 'Включит�
 $MESS['M_STAFFTRACK_ADD_CHECK_IN_TURN_OFF_EMPLOYEE_DESCRIPTION'] = 'Обратитесь к руководителю или администратору вашего Битрикс24';
 $MESS['M_STAFFTRACK_ADD_CHECK_IN_TURN_OFF_EMPLOYEE_BUTTON_TEXT'] = 'Написать руководителю';
 
-$MESS['M_STAFFTRACK_ADD_CHECK_IN_SUCCESS_TOAST'] = 'Хорошего дня!';
+$MESS['M_STAFFTRACK_ADD_CHECK_IN_ADDED_TO_MAP_TOAST'] = 'Чекин добавлен на карту';
+$MESS['M_STAFFTRACK_ADD_CHECK_IN_GEO_ENCRYPTION_ERROR_ADMIN'] = 'Нет ключа шифрования. Восстановите его';
+$MESS['M_STAFFTRACK_ADD_CHECK_IN_GEO_ENCRYPTION_ERROR_EMPLOYEE'] = 'Нет ключа шифрования. Обратитесь к администратору';
 $MESS['M_STAFFTRACK_ADD_CHECK_IN_SENT_TOAST'] = 'Чекин отправлен';
+$MESS['M_STAFFTRACK_ADD_CHECK_IN_SENT_TO_CHAT_TOAST'] = 'Чекин отправлен в чат';
+$MESS['M_STAFFTRACK_ADD_CHECK_IN_VIEW_BUTTON'] = 'Посмотреть';

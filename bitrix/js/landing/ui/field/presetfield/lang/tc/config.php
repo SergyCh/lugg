@@ -1,0 +1,3 @@
+<?php
+$MESS["LANDING_PRESET_DEFAULT_CASE_TITLE"] = "您網站上的主表單";
+$MESS["LANDING_PRESET_FIELD_TITLE"] = "使用案例";

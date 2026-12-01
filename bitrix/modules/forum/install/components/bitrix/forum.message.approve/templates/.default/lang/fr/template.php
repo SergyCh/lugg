@@ -2,7 +2,7 @@
 $MESS["F_ANCHOR"] = "Rééférence à ce message";
 $MESS["F_ANCHOR_TITLE"] = "Copier l'adresse de référence à ce message dans la presse-papiers";
 $MESS["F_ATTACH_FILES"] = "Copies des billets";
-$MESS["F_AUTHOR_PROFILE"] = "Evènements du profil utilisateur";
+$MESS["F_AUTHOR_PROFILE"] = "Évènements du profil utilisateur";
 $MESS["F_DATE_REGISTER"] = "Enregistrement : ";
 $MESS["F_DELETE"] = "Supprimer";
 $MESS["F_DELETE_CONFIRM"] = "Le message sera supprimé sans possibilité de le réinitialiser. Supprimer ?";

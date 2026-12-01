@@ -20,6 +20,7 @@ jn.define('timeman/layout/workday-intent-box/src/intent-selection-slide', (requi
 	const { PropTypes } = require('utils/validation');
 	const { createTestIdGenerator } = require('utils/test');
 	const { WorkdayIntentId } = require('timeman/workday-intent/workday-intent-id');
+	const { StartDayPopupAnalytics } = require('timeman/workday-intent/analytics');
 	const { AutoupdatingDate } = require('timeman/layout/workday-intent-box/src/autoupdating-date');
 
 	const HEADER_HEIGHT = 44;
@@ -201,6 +202,7 @@ jn.define('timeman/layout/workday-intent-box/src/intent-selection-slide', (requi
 
 		#close()
 		{
+			StartDayPopupAnalytics.sendRemindLater();
 			Haptics.notifySuccess();
 			this.props.parentWidget.close();
 		}

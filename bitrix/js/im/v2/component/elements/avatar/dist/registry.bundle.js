@@ -398,7 +398,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				return !this.isSpecialType;
 			},
 			showSpecialTypeIcon() {
-				if (!this.withSpecialTypes || !this.withSpecialTypeIcon || this.isChannel) {
+				if (!this.withSpecialTypes || !this.withSpecialTypeIcon || this.isChannel || this.dialog.type === im_v2_const.ChatType.vibecodeApp) {
 					return false;
 				}
 				return this.isSpecialType;
@@ -1196,7 +1196,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	`
 	};
 
-	const COLLAB_EMPTY_AVATAR_URL = '/bitrix/js/im/v2/component/elements/avatar/src/components/base/css/images/camera.png';
+	const COLLAB_EMPTY_AVATAR_URL = '/bitrix/js/im/v2/component/elements/avatar/src/components/base/css/images/camera.webp';
 
 	// @vue/component
 	const EmptyAvatar = {
@@ -1269,6 +1269,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	};
 
 	exports.AvatarSize = AvatarSize;
+	exports.BaseUiAvatar = BaseUiAvatar;
 	exports.ChatAvatar = ChatAvatar;
 	exports.ChatAvatarType = ChatAvatarType;
 	exports.EmptyAvatar = EmptyAvatar;

@@ -15,6 +15,10 @@ class InvalidDataViewDefinitionException extends Exception
 	public const VIOLATION_FIELD_UNKNOWN = 'field_unknown';
 	public const VIOLATION_STAMP_INVALID = 'stamp_invalid';
 	public const VIOLATION_TEMPLATE_SOURCE_FOREIGN = 'template_source_foreign';
+	public const VIOLATION_FORMULA_INVALID = 'formula_invalid';
+	public const VIOLATION_FORMULA_REFERENCE = 'formula_reference';
+	public const VIOLATION_FORMULA_FUNCTION = 'formula_function';
+	public const VIOLATION_COLUMN_TYPE_CHANGED = 'column_type_changed';
 
 	public function __construct(
 		$message = '',

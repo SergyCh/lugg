@@ -7,5 +7,5 @@ $MESS["LANDING_TPL_DOMAIN_OWN_DOMAIN_ANY_INSTRUCT"] = "Indiquez les enregistreme
 $MESS["LANDING_TPL_DOMAIN_OWN_DOMAIN_DNS_1"] = "Hôte";
 $MESS["LANDING_TPL_DOMAIN_OWN_DOMAIN_DNS_2"] = "Type d’enregistrement";
 $MESS["LANDING_TPL_DOMAIN_OWN_DOMAIN_DNS_3"] = "Valeur de l'enregistrement";
-$MESS["LANDING_TPL_DOMAIN_OWN_DOMAIN_HELP"] = "Plus d'informations sur la connexion des domaines…";
+$MESS["LANDING_TPL_DOMAIN_OWN_DOMAIN_HELP"] = "Plus d'informations sur la connexion des domaines...";
 $MESS["LANDING_TPL_DOMAIN_POPUP"] = "Changer de domaine";

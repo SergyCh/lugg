@@ -1,4 +1,4 @@
-import { Dom, Event } from 'main.core';
+import { Event } from 'main.core';
 // eslint-disable-next-line @bitrix24/bitrix24-rules/need-alias
 import { CodeBlockLowlight } from '@tiptap/extension-code-block-lowlight';
 // eslint-disable-next-line @bitrix24/bitrix24-rules/need-alias
@@ -6,6 +6,7 @@ import { Plugin, NodeSelection } from '@tiptap/pm/state';
 
 import { lowlight, DEFAULT_LANGUAGE } from '../lowlight-languages';
 import { CodeBlockNodeView } from './node-view';
+import { isMobileLayout } from '../../utils/open-link';
 
 function mapDragOrigin(tr, origin, codeBlockType, newState)
 {
@@ -34,7 +35,7 @@ function getDragOrigin(view, event, codeBlockType)
 		|| event.metaKey
 		|| event.shiftKey
 		|| !view.editable
-		|| Dom.hasClass(document.documentElement, 'note-mobile'))
+		|| isMobileLayout())
 	{
 		return null;
 	}

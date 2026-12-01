@@ -8,4 +8,4 @@ $MESS["SONET_SAS_T_MODULE_NOT_INSTALLED"] = "Moduł Sieci Społecznościowej nie
 $MESS["SONET_SAS_T_NOT_ADMIN"] = "Obecny użytkownik nie posiada uprawnień administratora sieci społecznościowej";
 $MESS["SONET_SAS_T_NOT_ATHORIZED"] = "Nie jesteś zalogowany.";
 $MESS["SONET_SAS_T_SESSION_WRONG"] = "Twoja sesja wygasła. Prosimy spróbować ponownie.";
-$MESS["SONET_SAS_T_WAIT"] = "Proszę czekać…";
+$MESS["SONET_SAS_T_WAIT"] = "Proszę czekać...";

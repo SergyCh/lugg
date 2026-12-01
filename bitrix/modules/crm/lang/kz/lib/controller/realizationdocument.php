@@ -1,5 +1,6 @@
 <?php
 $MESS["CRM_CONTROLLER_REALIZATION_DOCUMENT_ACCESS_DENIED"] = "Әрекетті орындау үшін құқықтар жеткіліксіз";
+$MESS['CRM_CONTROLLER_REALIZATION_DOCUMENT_DELETED_STORE_ACCESS_DENIED'] = '"Сату ##ID#" құжатының қоймасы жойылды. Мұндай құжатты барлық қоймаларға қолжетімділігі бар қызметкер ғана өткізе, болдырмай немесе жоя алады';
 $MESS["CRM_CONTROLLER_REALIZATION_DOCUMENT_DELETE_DEDUCTED_ERROR"] = "Сіз \"Сату ##ID#\" құжатын жоя алмайсыз, себебі ол өткізілді";
 $MESS["CRM_CONTROLLER_REALIZATION_DOCUMENT_DELETE_ERROR"] = "«##ID# іске асыру\" құжатын жою үшін құқықтар жеткіліксіз";
 $MESS["CRM_CONTROLLER_REALIZATION_DOCUMENT_NOT_USED_INVENTORY_MANAGEMENT"] = "Құжатты өткізу үшін қойма есебін қосу қажет.";

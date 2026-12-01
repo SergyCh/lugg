@@ -1,6 +1,6 @@
 /* eslint-disable */
 this.BX = this.BX || {};
-(function (exports, main_core, main_popup, main_sidepanel, ui_buttons, ui_iconSet_api_core, ui_iconSet_outline, ui_system_typography, ui_analytics) {
+(function (exports, main_core, main_popup, main_sidepanel, ui_buttons, ui_iconSet_api_core, ui_iconSet_outline, ui_infoHelper, ui_system_typography, ui_analytics) {
 	'use strict';
 
 	class MarketDemoOnboardingAnalytics {
@@ -31,7 +31,7 @@ this.BX = this.BX || {};
 	}
 
 	const MARKET_COLLECTION_URL = '/market/collection/21378528/';
-	const AI_GUIDE_URL = '/market/';
+	const AI_GUIDE_SLIDER_CODE = 'bitrixgpt_guide';
 	const VARIANT_A = 'variant_a';
 	const VARIANT_B = 'variant_b';
 	function isMarketDemoOnboardingVariant(value) {
@@ -39,6 +39,7 @@ this.BX = this.BX || {};
 	}
 
 	const WHITE_ICON_COLOR = 'var(--ui-color-design-filled-content-icon)';
+	const AI_GUIDE_SLIDER_WIDTH = 1300;
 	class MarketDemoOnboardingPopup {
 		#settings;
 		#analytics;
@@ -75,7 +76,6 @@ this.BX = this.BX || {};
 					opacity: 40,
 					blur: '2px'
 				},
-				animation: 'fading',
 				autoHide: true,
 				cacheable: false,
 				closeByEsc: true,
@@ -121,13 +121,24 @@ this.BX = this.BX || {};
 			this.#isNavigationStarted = true;
 			this.#sendAnalytics('sendDownload');
 			try {
-				main_sidepanel.SidePanel.Instance.open(this.#getTargetUrl(), {
-					cacheable: false
-				});
+				this.#openTarget();
 			} finally {
 				this.#popup?.close();
 			}
 		};
+		#openTarget() {
+			if (this.#settings.variant === VARIANT_A) {
+				main_sidepanel.SidePanel.Instance.open(MARKET_COLLECTION_URL, {
+					cacheable: false
+				});
+				return;
+			}
+			ui_infoHelper.FeaturePromotersRegistry.getPromoter({
+				code: AI_GUIDE_SLIDER_CODE
+			}).show({
+				width: AI_GUIDE_SLIDER_WIDTH
+			});
+		}
 		#sendAnalytics(method) {
 			try {
 				this.#analytics[method]();
@@ -278,9 +289,6 @@ this.BX = this.BX || {};
 				'#COPILOT_NAME#': this.#settings.copilotName
 			}) ?? '';
 		}
-		#getTargetUrl() {
-			return this.#settings.variant === VARIANT_A ? MARKET_COLLECTION_URL : AI_GUIDE_URL;
-		}
 	}
 
 	function releaseOnce(callback) {
@@ -297,5 +305,5 @@ this.BX = this.BX || {};
 	exports.MarketDemoOnboardingPopup = MarketDemoOnboardingPopup;
 	exports.releaseOnce = releaseOnce;
 
-})(this.BX.Rest = this.BX.Rest || {}, BX, BX.Main, BX.SidePanel, BX.UI, BX.UI.IconSet, window, BX.UI.System.Typography, BX.UI.Analytics);
+})(this.BX.Rest = this.BX.Rest || {}, BX, BX.Main, BX.SidePanel, BX.UI, BX.UI.IconSet, window, BX.UI, BX.UI.System.Typography, BX.UI.Analytics);
 //# sourceMappingURL=market-demo-onboarding-popup.bundle.js.map

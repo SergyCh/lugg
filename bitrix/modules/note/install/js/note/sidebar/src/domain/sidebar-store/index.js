@@ -20,7 +20,7 @@ class SidebarStore
 	actions;
 	queries;
 
-	constructor(api, { messages = {}, notify = () => {} } = {})
+	constructor(api, { messages = {}, notify = () => {}, publicMode = false } = {})
 	{
 		const bind = (instance, methodName) => instance[methodName].bind(instance);
 
@@ -100,7 +100,7 @@ class SidebarStore
 			messages,
 			notify,
 			isFavorite: bind(queryService, 'isFavorite'),
-			// [ALG-02] The block owns the expansion flags, not the branches: both namespaces are read
+			// The block owns the expansion flags, not the branches: both namespaces are read
 			// through their existing loaders, so a branch is never fetched twice.
 			ensureChildrenLoaded,
 			ensureAccessibleChildrenLoaded: (collectionId, parentId) => (
@@ -108,13 +108,16 @@ class SidebarStore
 			),
 			isBranchLoaded: bind(queryService, 'isBranchLoaded'),
 			isAccessibleBranchLoaded: bind(accessibleTreeActions, 'isSharedBranchHydrated'),
-			// [API-06] Which documents an opened branch holds - the set whose coverage is asked for.
+			// Which documents an opened branch holds - the set whose coverage is asked for.
 			getBranchDocs: (collectionId, parentId, isShared) => (
 				isShared
 					? accessibleTreeActions.getSharedChildren(collectionId, parentId)
 					: queryService.getChildren(collectionId, parentId)
 			),
 			notifyStateOf: bind(queryService, 'favoriteNotify'),
+			// A visitor of a public link has no account and therefore no personal lists: the block is
+			// hidden by the shell, and the reads behind it are not made at all.
+			personalListsEnabled: !publicMode,
 		});
 		favoriteActionsRef = favoriteActions;
 
@@ -148,6 +151,28 @@ class SidebarStore
 		const applyCollectionDelete = alsoRefreshFavorites(bind(collectionActions, 'applyCollectionDelete'));
 		const applyCollectionArchive = alsoRefreshFavorites(bind(collectionActions, 'applyCollectionArchive'));
 		const applyCollectionRestore = alsoRefreshFavorites(bind(collectionActions, 'applyCollectionRestore'));
+		// Two payloads under one command: the global one names the base and puts it back in the list,
+		// the collection one names the documents that came back with it. The field that arrived says
+		// which, and the base alone is not enough - what was thrown away before it stays in the bin.
+		const applyCollectionRestoreFromBin = alsoRefreshFavorites((params) => {
+			if (params?.documentIds || params?.requestRefetch === true)
+			{
+				return documentActions.applyCollectionTreeRestore(params);
+			}
+
+			// Branches cached before the base went to the bin are worth nothing now: its documents
+			// left the tree and came back, and not all of them came back.
+			documentActions.invalidateCollectionTree(Number(params?.collectionId));
+
+			return collectionActions.applyCollectionRestoreFromBin(params);
+		});
+		// The base is gone for good: it leaves the list, its branches leave the cache, and the favorite
+		// rows pointing into it are deleted server-side at this moment.
+		const applyCollectionHardDelete = alsoRefreshFavorites((params) => {
+			documentActions.invalidateCollectionTree(Number(params?.collectionId));
+
+			return collectionActions.applyCollectionHardDelete(params);
+		});
 		const applyCollectionUpdate = bind(collectionActions, 'applyCollectionUpdate');
 		const applyCollectionMove = bind(collectionActions, 'applyCollectionMove');
 		const applyCollectionCapabilities = bind(collectionActions, 'applyCollectionCapabilities');
@@ -241,12 +266,23 @@ class SidebarStore
 			// Nothing left for the trees to do - the document left them when it went to the bin - but the
 			// favorite rows pointing at it are deleted for good at this moment, server-side.
 			[PullCommand.DOCUMENT_HARD_DELETE]: () => favoriteActions.invalidateComposition(),
+			[PullCommand.DOCUMENT_MENTION_TARGET_CHANGED]: () => {},
 			[PullCommand.COLLECTION_CREATE]: applyCollectionCreate,
 			[PullCommand.COLLECTION_UPDATE]: applyCollectionUpdate,
 			[PullCommand.COLLECTION_MOVE]: applyCollectionMove,
 			[PullCommand.COLLECTION_ARCHIVE]: routeByScope(applySharedRemoval, applyCollectionArchive),
 			[PullCommand.COLLECTION_RESTORE]: applyCollectionRestore,
 			[PullCommand.COLLECTION_DELETE]: routeByScope(applySharedRemoval, applyCollectionDelete),
+			[PullCommand.COLLECTION_RESTORE_FROM_BIN]: routeByScope(
+				bind(accessibleTreeActions, 'applySharedCollectionRestore'),
+				applyCollectionRestoreFromBin,
+			),
+			// No sharedScope twin: the push carries no ids, so both namespaces read the base alone.
+			[PullCommand.COLLECTION_HARD_DELETE]: (params) => {
+				accessibleTreeActions.applySharedCollectionDropped(params);
+
+				return applyCollectionHardDelete(params);
+			},
 			[PullCommand.COLLECTION_CAPABILITIES]: alsoRefreshFavorites(applyCollectionCapabilities),
 			[PullCommand.COLLECTION_LIST_INVALIDATED]: alsoRefreshFavorites(applyCollectionListInvalidated),
 			[PullCommand.DOCUMENT_ACCESS_CASCADE]: alsoRefreshFavorites(applyDocumentAccessCascade),
@@ -260,6 +296,7 @@ class SidebarStore
 		const pullActions = new SidebarPullActions({
 			state: internalState,
 			handlers,
+			publicMode,
 		});
 		pullActionsRef = pullActions;
 
@@ -284,11 +321,16 @@ class SidebarStore
 			favorites: internalState.favorites,
 			favoritesSectionExpanded: internalState.favoritesSectionExpanded,
 			favoritesLoading: internalState.favoritesLoading,
-			favoritesFilterReloading: internalState.favoritesFilterReloading,
 			favoritesHydrated: internalState.favoritesHydrated,
 			favoritesHasNextPage: internalState.favoritesHasNextPage,
-			favoritesOnlyNotified: internalState.favoritesOnlyNotified,
 			favoritesError: internalState.favoritesError,
+			favoritesMode: internalState.favoritesMode,
+			hasSubscriptions: internalState.hasSubscriptions,
+			subscriptions: internalState.subscriptions,
+			subscriptionsCursor: internalState.subscriptionsCursor,
+			subscriptionsLoading: internalState.subscriptionsLoading,
+			subscriptionsLoaded: internalState.subscriptionsLoaded,
+			subscriptionsError: internalState.subscriptionsError,
 			favoritesExpandedDocs: queryService.favoritesExpandedDocs,
 		};
 
@@ -352,7 +394,9 @@ class SidebarStore
 			loadFavoritesPage: bind(favoriteActions, 'loadFavoritesPage'),
 			reloadFavorites: bind(favoriteActions, 'reloadFavorites'),
 			retryFavorites: bind(favoriteActions, 'retryFavorites'),
-			setFavoritesFilter: bind(favoriteActions, 'setFavoritesFilter'),
+			setFavoritesMode: bind(favoriteActions, 'setFavoritesMode'),
+			loadSubscriptionsPage: bind(favoriteActions, 'loadSubscriptionsPage'),
+			hydrateHasSubscriptions: bind(favoriteActions, 'hydrateHasSubscriptions'),
 			setFavoritesSectionExpanded: bind(favoriteActions, 'setFavoritesSectionExpanded'),
 			toggleFavoritesSection: bind(favoriteActions, 'toggleFavoritesSection'),
 			toggleFavorite: bind(favoriteActions, 'toggleFavorite'),

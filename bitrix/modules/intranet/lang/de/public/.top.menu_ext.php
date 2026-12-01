@@ -38,6 +38,7 @@ $MESS["TOP_MENU_MARKETING2"] = "Marketing";
 $MESS["TOP_MENU_MARKETPLACE_2"] = "Anwendungen";
 $MESS["TOP_MENU_MARKETPLACE_3"] = "Market";
 $MESS["TOP_MENU_MARKETPLACE_3_MSGVER_1"] = "Market";
+$MESS['TOP_MENU_MCP_INTEGRATIONS'] = 'MCP-Verbindungen';
 $MESS["TOP_MENU_NOTE_BASE"] = "Wissensbasis 2.0";
 $MESS["TOP_MENU_ONEC"] = "1C + Bitrix24 CRM";
 $MESS["TOP_MENU_OPENLINES"] = "Kommunikationskanäle";

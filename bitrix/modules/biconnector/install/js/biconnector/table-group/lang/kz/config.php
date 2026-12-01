@@ -1,0 +1,21 @@
+<?php
+$MESS["BI_TABLE_GROUP_ADD_TABLE"] = 'Кестелерді қосу';
+$MESS["BI_TABLE_GROUP_CLOSE_ARIA"] = 'Жабу';
+$MESS["BI_TABLE_GROUP_EMPTY_SUBTITLE"] = 'Кестелер топ құрамына енген кезде осында пайда болады';
+$MESS["BI_TABLE_GROUP_EMPTY_TITLE"] = 'Топта әзірге кестелер жоқ';
+$MESS["BI_TABLE_GROUP_LAST_GROUP_BLOCKS_SAVE"] = '«#TABLE#» кестесі енді бірде-бір топқа кірмейді. Кесте кемінде бір топқа кірмейінше, өзгерістер сақталмайды';
+$MESS["BI_TABLE_GROUP_LAST_GROUP_WARNING"] = '«#TABLE#» кестесі енді бірде-бір топқа кірмейді. Кесте кемінде бір топқа кірмейінше, қолжетімділік құқықтары сақталмайды';
+$MESS["BI_TABLE_GROUP_NAME_EDIT_ARIA"] = 'Топтың атауын өзгерту';
+$MESS["BI_TABLE_GROUP_NAME_INPUT_ARIA"] = 'Атауы';
+$MESS["BI_TABLE_GROUP_NAME_NEW"] = 'Жаңа топ';
+$MESS["BI_TABLE_GROUP_POPUP_ARIA"] = 'Кесте тобы';
+$MESS["BI_TABLE_GROUP_SAVE"] = 'Сақтау';
+$MESS["BI_TABLE_GROUP_SAVED_ARIA"] = 'Топ сақталды';
+$MESS["BI_TABLE_GROUP_SAVE_BLOCKED_ARIA"] = 'Басқа ешбір топқа кірмейтін кестелерді топқа қайтарыңыз';
+$MESS["BI_TABLE_GROUP_SAVE_CANCEL"] = 'Болдырмау';
+$MESS["BI_TABLE_GROUP_SAVE_ERROR"] = 'Топты сақтау мүмкін болмады. Қайталап көріңіз';
+$MESS["BI_TABLE_GROUP_SUBTITLE_PLURAL_0"] = '#COUNT# кесте';
+$MESS["BI_TABLE_GROUP_SUBTITLE_PLURAL_1"] = '#COUNT# кесте';
+$MESS["BI_TABLE_GROUP_SUBTITLE_PLURAL_2"] = '#COUNT# кесте';
+$MESS["BI_TABLE_GROUP_SYSTEM_NAME_HINT"] = 'Жүйелік топтың атауын өзгерту мүмкін емес';
+$MESS["BI_TABLE_GROUP_TABLE_REMOVE_ARIA"] = '«#NAME#» кестесін топтан алып тастау';

@@ -91,6 +91,12 @@ export class DraftManager
 			return;
 		}
 
+		const hasNothingToRemember = !this.drafts[dialogId] && panelType === TextareaPanelType.none;
+		if (hasNothingToRemember)
+		{
+			return;
+		}
+
 		if (!this.drafts[dialogId])
 		{
 			this.drafts[dialogId] = {};

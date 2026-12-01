@@ -39,4 +39,4 @@ $MESS["FLOW_FIELD_PLANNED_COMPLETION_TIME_FULL"] = "Geplante Zeit für Aufgabe, 
 $MESS["FLOW_FIELD_TASKS_IDS"] = "IDs der Flow-Aufgaben";
 $MESS["FLOW_FIELD_TASKS_IDS_FULL"] = "Die IDs von allen Aufgaben, die zum Flow hinzugefügt wurde.";
 $MESS["FLOW_TABLE"] = "Flows";
-$MESS["FLOW_TABLE_DESCRIPTION_FULL"] = "Beinhaltet die Informationen über Aufgaben-Flows, bspw. Namen, Administratoren, Typ der Aufgabenverteilung sowie Verknüpfung mit Projekten.";
+$MESS["FLOW_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Daten zu Aufgabenflows: Namen, Ersteller und Administratoren, Einstellungen zur Aufgabenverteilung sowie verknüpfte Projekte und Aufgaben.";

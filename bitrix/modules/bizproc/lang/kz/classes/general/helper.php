@@ -46,4 +46,4 @@ $MESS["BPCGWTL_MODULE_DISK"] = "Диск";
 $MESS["BPCGWTL_MODULE_IBLOCK"] = "Ақпараттық блоктар";
 $MESS["BPCGWTL_MODULE_LISTS"] = "Процестер";
 $MESS["BPCGWTL_MODULE_RPA"] = "RPA";
-$MESS["BPCGWTL_MODULE_TASKS"] = "Міндеттер мен Жобалар";
+$MESS["BPCGWTL_MODULE_TASKS"] = "Тапсырмалар мен Жобалар";

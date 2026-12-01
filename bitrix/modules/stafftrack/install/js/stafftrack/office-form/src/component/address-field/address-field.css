@@ -1,0 +1,46 @@
+.stafftrack-office-form-address-field
+{
+	display: flex;
+	flex-direction: column;
+	gap: var(--ui-space-stack-xs);
+}
+
+.stafftrack-office-form-address-field__control
+{
+	position: relative;
+}
+
+.stafftrack-office-form-address-field__list
+{
+	position: absolute;
+	top: 100%;
+	right: 0;
+	left: 0;
+	z-index: 1;
+	max-height: 240px;
+	margin: var(--ui-space-stack-2xs) 0 0;
+	padding: var(--ui-space-inset-2xs) 0;
+	overflow-y: auto;
+	list-style: none;
+	border-radius: var(--ui-border-radius-md);
+	background: var(--ui-color-bg-popup-primary);
+	box-shadow: var(--ui-shadow-bottom-m);
+}
+
+.stafftrack-office-form-address-field__option
+{
+	padding: var(--ui-space-inset-xs) var(--ui-space-inset-sm);
+	color: var(--ui-color-base-1);
+	cursor: pointer;
+	transition: background-color 200ms ease;
+}
+
+.stafftrack-office-form-address-field__option.--active
+{
+	background: var(--ui-color-bg-state-hover-default);
+}
+
+.stafftrack-office-form-address-field__hint
+{
+	color: var(--ui-color-base-2);
+}

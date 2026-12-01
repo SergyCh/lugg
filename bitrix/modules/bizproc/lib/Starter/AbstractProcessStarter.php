@@ -46,21 +46,27 @@ abstract class AbstractProcessStarter extends BaseTypeStarter
 
 	protected function runRestScenario(): bool
 	{
-		$startParameters = [
-			\CBPDocument::PARAM_TAGRET_USER => $this->getTargetUserForStartParameters(),
-		];
+		$startParameters = array_merge(
+			[
+				\CBPDocument::PARAM_TAGRET_USER => $this->getTargetUserForStartParameters(),
+			],
+			$this->getManualStartSurfaceForStartParameters($this->userId),
+		);
 
 		return $this->runMultiWorkflows($startParameters);
 	}
 
 	protected function runManualScenario(): bool
 	{
-		$startParameters = [
-			\CBPDocument::PARAM_DOCUMENT_EVENT_TYPE => \CBPDocumentEventType::Manual,
-			\CBPDocument::PARAM_TAGRET_USER => $this->getTargetUserForStartParameters(),
-			\CBPDocument::PARAM_MODIFIED_DOCUMENT_FIELDS => false,
-			\CBPDocument::PARAM_DOCUMENT_TYPE => $this->getDocumentTypeForStartParameters(),
-		];
+		$startParameters = array_merge(
+			[
+				\CBPDocument::PARAM_DOCUMENT_EVENT_TYPE => \CBPDocumentEventType::Manual,
+				\CBPDocument::PARAM_TAGRET_USER => $this->getTargetUserForStartParameters(),
+				\CBPDocument::PARAM_MODIFIED_DOCUMENT_FIELDS => false,
+				\CBPDocument::PARAM_DOCUMENT_TYPE => $this->getDocumentTypeForStartParameters(),
+			],
+			$this->getManualStartSurfaceForStartParameters($this->userId),
+		);
 
 		return $this->runMultiWorkflows($startParameters);
 	}
@@ -102,13 +108,18 @@ abstract class AbstractProcessStarter extends BaseTypeStarter
 
 		foreach ($this->events as $event)
 		{
-			$startParameters = [
-				\CBPDocument::PARAM_DOCUMENT_EVENT_TYPE => $event->getEventType(),
-				\CBPDocument::PARAM_TAGRET_USER => $event->getUserId() > 0 ? 'user_' . $event->getUserId() : null,
-				\CBPDocument::PARAM_MODIFIED_DOCUMENT_FIELDS => false,
-				\CBPDocument::PARAM_DOCUMENT_TYPE => $event->getDocument()?->complexType ?: null,
-				\CBPDocument::PARAM_TRIGGER_EVENT_DATA => $event->getParameters() ?? [],
-			];
+			$startParameters = array_merge(
+				[
+					\CBPDocument::PARAM_DOCUMENT_EVENT_TYPE => $event->getEventType(),
+					\CBPDocument::PARAM_TAGRET_USER => $event->getUserId() > 0 ? 'user_'. $event->getUserId() : null,
+					\CBPDocument::PARAM_MODIFIED_DOCUMENT_FIELDS => false,
+					\CBPDocument::PARAM_DOCUMENT_TYPE => $event->getDocument()?->complexType ?: null,
+					\CBPDocument::PARAM_TRIGGER_EVENT_DATA => $event->getParameters() ?? [],
+				],
+				// the manual start by a trigger button of the scheme runs this very event scenario, so
+				// the mark and not the event type is what tells it from an automatic trigger
+				$this->getManualStartSurfaceForStartParameters($event->getUserId()),
+			);
 
 			if (!$this->runEvent($event, $startParameters))
 			{
@@ -117,6 +128,29 @@ abstract class AbstractProcessStarter extends BaseTypeStarter
 		}
 
 		return $result;
+	}
+
+	/**
+	 * The mark of a manual start, taken from the surface the caller named: the starter itself does not
+	 * know where the start came from, and the entry point does. An automatic scenario never names a
+	 * surface, so it never carries the mark and keeps running the common version of the template.
+	 *
+	 * A start with no employee behind it carries no mark either: the mark exists to choose the version
+	 * for a concrete employee, and there is nobody to choose it for.
+	 *
+	 * @return array<string, string> the parameter to merge into the start parameters, empty when there
+	 *     is nothing to mark
+	 */
+	private function getManualStartSurfaceForStartParameters(int $initiatorId): array
+	{
+		$surface = $this->context?->manualStartSurface;
+
+		if ($surface === null || $initiatorId <= 0)
+		{
+			return [];
+		}
+
+		return [\CBPDocument::PARAM_MANUAL_START_SURFACE => $surface->value];
 	}
 
 	private function checkConstraints(): bool

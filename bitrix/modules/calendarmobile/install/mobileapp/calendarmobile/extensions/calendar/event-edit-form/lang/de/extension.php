@@ -83,3 +83,4 @@ $MESS["M_CALENDAR_EVENT_EDIT_FORM_TITLE"] = "Neuer Termin";
 $MESS["M_CALENDAR_EVENT_EDIT_FORM_TOAST_GO_TO"] = "Öffnen";
 $MESS["M_CALENDAR_EVENT_EDIT_FORM_TODAY"] = "heute";
 $MESS["M_CALENDAR_EVENT_EDIT_SELECT"] = "Auswählen";
+$MESS['M_CALENDAR_EVENT_EDIT_FORM_GUEST_LINK_HINT'] = 'Der Link für den Gast wird nach dem Speichern des Termins angezeigt.';

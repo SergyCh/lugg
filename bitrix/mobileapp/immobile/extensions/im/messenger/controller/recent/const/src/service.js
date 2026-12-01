@@ -15,8 +15,9 @@ jn.define('im/messenger/controller/recent/const/src/service', (require, exports,
 		vuex: 'vuex',
 		action: 'action',
 		select: 'select',
-		external: 'external',
+		itemButton: 'item-button',
 		inviteBanner: 'invite-banner',
+		activeCall: 'active-call',
 	};
 
 	module.exports = { RecentServiceName };

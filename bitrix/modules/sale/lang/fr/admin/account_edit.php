@@ -32,4 +32,4 @@ $MESS["SAE_TO_LIST"] = "Liste de rapports";
 $MESS["SAE_UNLOCK"] = "Dégeler :";
 $MESS["SAE_UPDATING"] = "Modifier le compte";
 $MESS["SAE_USER1"] = "Utilisateur : ";
-$MESS["SAE_USER_PROFILE"] = "Evènements du profil utilisateur";
+$MESS["SAE_USER_PROFILE"] = "Évènements du profil utilisateur";

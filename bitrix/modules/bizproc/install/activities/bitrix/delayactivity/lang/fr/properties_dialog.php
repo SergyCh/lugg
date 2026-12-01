@@ -1,5 +1,5 @@
 <?php
-$MESS["CPAD_DP_TIME"] = "Autonomie en veille";
+$MESS["CPAD_DP_TIME"] = "Durée de la pause";
 $MESS["CPAD_DP_TIME1"] = "Date";
 $MESS["CPAD_DP_TIME_D"] = "jours";
 $MESS["CPAD_DP_TIME_H"] = "heures";

@@ -55,6 +55,7 @@ $MESS["CRM_ENTITY_PRODUCT_LIST_SETTING_DISCOUNTS_DESC"] = "Descripción del desc
 $MESS["CRM_ENTITY_PRODUCT_LIST_SETTING_DISCOUNTS_TITLE"] = "Mostrar el descuento";
 $MESS["CRM_ENTITY_PRODUCT_LIST_SETTING_NEW_ROW_POSITION_TITLE"] = "Agregar nuevos artículos a la parte superior";
 $MESS["CRM_ENTITY_PRODUCT_LIST_SETTING_SHOW_PRODUCT_IMAGES_TITLE"] = "Mostrar imágenes del producto";
+$MESS["CRM_ENTITY_PRODUCT_LIST_SETTING_SHOW_TAX_NAME_TITLE"] = "Mostrar el nombre del impuesto";
 $MESS["CRM_ENTITY_PRODUCT_LIST_SETTING_TAXES_DESC"] = "Descripción del impuesto";
 $MESS["CRM_ENTITY_PRODUCT_LIST_SETTING_TAXES_TITLE"] = "Mostrar los impuestos";
 $MESS["HINT_CRM_ENTITY_PRODUCT_LIST_HEADER_SECTION_PRODUCT"] = "Tipos de campo para los productos personalizados compatibles: Cadena, Lista, Fecha/Hora, Sí/No, Número, Diccionario, HTML/Texto";

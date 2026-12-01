@@ -1,7 +1,5 @@
 <?php
-$MESS["CALL_LIST_RECENT_ACTIVE_CALL_ANOTHER_DEVICE"] = "Połączenie odbywa się na innym urządzeniu";
-$MESS["CALL_LIST_RECENT_ACTIVE_CALL_HANGUP"] = "Rozłącz";
-$MESS["CALL_LIST_RECENT_ACTIVE_CALL_JOIN"] = "Dołącz";
-$MESS["CALL_LIST_RECENT_ACTIVE_CALL_JOIN_AUDIO"] = "Tylko dźwięk";
-$MESS["CALL_LIST_RECENT_ACTIVE_CALL_JOIN_VIDEO"] = "Z wideo";
-$MESS["CALL_LIST_RECENT_ACTIVE_CALL_RETURN"] = "Wróć do połączenia";
+$MESS["CALL_MULTI_DEVICE_DIALOG_CANCEL"] = "Anuluj";
+$MESS["CALL_MULTI_DEVICE_DIALOG_CONFIRM"] = "Tak";
+$MESS["CALL_MULTI_DEVICE_DIALOG_MESSAGE"] = "Połączenie jest już w toku na innym urządzeniu. Dołączenie do niego na tym zakończy je na tamtym urządzeniu. Czy chcesz połączyć ponownie?";
+$MESS["CALL_MULTI_DEVICE_DIALOG_TITLE"] = "Połączenie jest w toku";

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bitrix\Landing\Copilot\Services\HtmlBlock;
 
 use Bitrix\Landing\Copilot\Services\Manifest\NodeCollector;
+use Bitrix\Landing\Html\DocumentFactory;
 use Bitrix\Main\Web\DOM;
 
 /**
@@ -47,7 +48,7 @@ final class CoverageRepairer
 
 		try
 		{
-			$doc = new DOM\Document();
+			$doc = DocumentFactory::createForUserHtml();
 			$doc->loadHTML('<div id="' . self::ROOT_NODE_ID . '">' . $html . '</div>');
 
 			$root = $doc->querySelector('#' . self::ROOT_NODE_ID);
@@ -183,6 +184,18 @@ final class CoverageRepairer
 	private function collectTextNodes(DOM\Node $node): array
 	{
 		$result = [];
+		$this->appendTextNodes($node, $result);
+
+		return $result;
+	}
+
+	/**
+	 * Appends text nodes in document order into one shared accumulator.
+	 *
+	 * @param DOM\Node[] $result
+	 */
+	private function appendTextNodes(DOM\Node $node, array &$result): void
+	{
 		foreach ($node->getChildNodesArray() as $child)
 		{
 			if ($child->getNodeType() === DOM\Node::TEXT_NODE)
@@ -194,11 +207,9 @@ final class CoverageRepairer
 
 			if ($child instanceof DOM\Element)
 			{
-				$result = array_merge($result, $this->collectTextNodes($child));
+				$this->appendTextNodes($child, $result);
 			}
 		}
-
-		return $result;
 	}
 
 	/**

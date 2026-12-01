@@ -77,7 +77,7 @@ export const CollabNavigation = {
 						:isSelected="currentSection === type"
 						:counter="getSectionCounter(type)"
 						:data-testid="'im-navigation-section-' + type"
-						@click="onSelectSection(type)"
+						@activate="onSelectSection(type)"
 					/>
 				</div>
 			</div>

@@ -1,0 +1,27 @@
+<?php
+$MESS["MORE_MENU_COMPANY_SPECIALISTS_INVITE"] = "Einladen";
+$MESS["MORE_MENU_COMPANY_SPECIALISTS_INVITE_BUTTON"] = "Einladen";
+$MESS["MORE_MENU_COMPANY_SPECIALISTS_INVITE_EMAIL_LABEL"] = "E-Mail des Bitrix24 Partners";
+$MESS["MORE_MENU_COMPANY_SPECIALISTS_INVITE_EMAIL_LABEL_RENAMED"] = "E-Mail des Bitrix24 Partners";
+$MESS["MORE_MENU_COMPANY_SPECIALISTS_INVITE_HINT"] = "Ihr Bitrix24 kann vertrauliche Informationen enthalten, bspw. persönliche Daten von Mitarbeitern und/oder Kunden, Finanzunterlagen oder juristische Dokumente. Sie sollten immer nur offizielle Bitrix24 Partner kontaktieren.";
+$MESS["MORE_MENU_COMPANY_SPECIALISTS_INVITE_SUCCESS"] = "Einladung wurde gesendet.";
+$MESS["MORE_MENU_COMPANY_SPECIALISTS_INVITE_TITLE"] = "Bitrix24 Partner einladen";
+$MESS["MORE_MENU_COMPANY_SPECIALISTS_INVITE_TITLE_RENAMED"] = "Bitrix24 Partner einladen";
+$MESS["MORE_MENU_COMPANY_SPECIALISTS_LIST_ACTION_CANCEL_INVITE"] = "Einladung zurücknehmen";
+$MESS["MORE_MENU_COMPANY_SPECIALISTS_LIST_ACTION_REINVITE"] = "Erneut einladen";
+$MESS["MORE_MENU_COMPANY_SPECIALISTS_LIST_CANCEL_INVITE_CONFIRM_DESCRIPTION"] = "Möchten Sie die Einladung wirklich zurücknehmen? Sie können den Partner jederzeit später einladen.";
+$MESS["MORE_MENU_COMPANY_SPECIALISTS_LIST_CANCEL_INVITE_CONFIRM_DESTRUCT"] = "Ja";
+$MESS["MORE_MENU_COMPANY_SPECIALISTS_LIST_CANCEL_INVITE_CONFIRM_TITLE"] = "Einladung zurücknehmen";
+$MESS["MORE_MENU_COMPANY_SPECIALISTS_LIST_CANCEL_INVITE_ERROR"] = "Einladung konnte nicht zurückgenommen werden.";
+$MESS["MORE_MENU_COMPANY_SPECIALISTS_LIST_CANCEL_INVITE_SUCCESS"] = "Einladung wurde zurückgenommen.";
+$MESS["MORE_MENU_COMPANY_SPECIALISTS_LIST_LOAD_ERROR"] = "Liste konnte nicht geladen werden.";
+$MESS["MORE_MENU_COMPANY_SPECIALISTS_LIST_REINVITE_ERROR"] = "Einladung konnte nicht gesendet werden.";
+$MESS["MORE_MENU_COMPANY_SPECIALISTS_LIST_REINVITE_SUCCESS"] = "Einladung gesendet";
+$MESS["MORE_MENU_COMPANY_SPECIALISTS_LIST_STATUS_CANCELLED"] = "Einladung zurückgenommen";
+$MESS["MORE_MENU_COMPANY_SPECIALISTS_LIST_STATUS_INVITED"] = "Einladung erneut gesendet";
+$MESS["MORE_MENU_COMPANY_SPECIALISTS_LIST_STATUS_INVITE_NOT_ACCEPTED"] = "Einladung anstehend";
+$MESS["MORE_MENU_COMPANY_SPECIALISTS_PROMO_SUBTITLE"] = "Laden Sie einen Partner ein, damit er Ihr Bitrix24 wie gewünscht einstellt.";
+$MESS["MORE_MENU_COMPANY_SPECIALISTS_PROMO_TITLE"] = "Bitrix24 Partner einladen";
+$MESS["MORE_MENU_COMPANY_SPECIALISTS_PROMO_TITLE_RENAMED"] = "Bitrix24 Partner einladen";
+$MESS["MORE_MENU_COMPANY_SPECIALISTS_TITLE"] = "Bitrix24 Partner";
+$MESS["MORE_MENU_COMPANY_SPECIALISTS_TITLE_RENAMED"] = "Bitrix24 Partner";

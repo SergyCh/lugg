@@ -47,6 +47,7 @@ $MESS["SONET_UG_INVITE_CONFIRM_TEXT"] = "Invitation au groupe '#GROUP_NAME#' : '
 $MESS["SONET_UG_INVITE_CONFIRM_TEXT_EMPTY"] = "Invitation au groupe '#GROUP_NAME#'";
 $MESS["SONET_UG_INVITE_REJECT"] = "Annuler";
 $MESS["SONET_UG_MEMBER2MOD_MESSAGE"] = "Vous êtes inclus dans l'équipe de modérateurs du groupe '#NAME#'";
+$MESS["SONET_UG_MEMBER2MOD_MESSAGE_PROJECT"] = "Vous avez été désigné(e) comme modérateur du projet \"#NAME#\".";
 $MESS["SONET_UG_MEMBER2OWNER_MESSAGE"] = "Vous êtes désigné propriétaire du groupe '#NAME#'";
 $MESS["SONET_UG_MEMBER2OWNER_MESSAGE_COLLAB"] = "Vous avez été désigné(e) comme propriétaire de la collab \"#NAME#\".";
 $MESS["SONET_UG_MOD2MEMBER_MESSAGE"] = "Vous êtes exclus des modérateurs du groupe '#NAME#'";

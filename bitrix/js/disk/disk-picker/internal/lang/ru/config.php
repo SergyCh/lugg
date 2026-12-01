@@ -56,7 +56,6 @@ $MESS['DISK_PICKER_SIZE_UNIT_TB'] = 'ТБ';
 
 $MESS['DISK_PICKER_CANCEL'] = 'Отмена';
 $MESS['DISK_PICKER_CONFIRM'] = 'Выбрано';
-$MESS['DISK_PICKER_CONFIRM_EMPTY'] = 'Выбрать';
 
 $MESS['DISK_PICKER_NOTIFY_FOLDER_NOT_REFRESHED'] = 'Не удалось обновить папку. Показано содержимое с прошлого раза';
 $MESS['DISK_PICKER_NOTIFY_SELECT_LIMIT'] = 'Можно выбрать не более #COUNT# файлов';
@@ -71,5 +70,28 @@ $MESS['DISK_PICKER_NOTIFY_PREVIEW_UNAVAILABLE'] = 'Не удалось откр�
 $MESS['DISK_PICKER_PREVIEW_OPEN'] = 'Предпросмотр';
 $MESS['DISK_PICKER_PREVIEW_PROP_CHANGED'] = 'Изменён';
 $MESS['DISK_PICKER_PREVIEW_PROP_SOURCE'] = 'Источник';
+$MESS['DISK_PICKER_SEARCH_CLEAR'] = 'Очистить поиск';
 $MESS['DISK_PICKER_RESET_SELECTION'] = 'Сбросить выбор';
+$MESS['DISK_PICKER_RESET_SELECTION_LABEL'] = 'Выбрано #COUNT#, сбросить выбор';
+$MESS['DISK_PICKER_CONFIRM_ATTACH'] = 'Прикрепить';
 $MESS['DISK_PICKER_RESET_SELECTION_DONE'] = 'Выбор сброшен';
+
+$MESS['DISK_PICKER_COLLECTION_SEARCH_RESULTS'] = 'Результаты поиска';
+$MESS['DISK_PICKER_COLLECTION_DEFAULT'] = 'Файлы';
+$MESS['DISK_PICKER_PREVIEW_REGION_EMPTY'] = 'Предпросмотр пуст';
+$MESS['DISK_PICKER_PREVIEW_REGION_FILE'] = 'Предпросмотр: файл #NAME#';
+$MESS['DISK_PICKER_PREVIEW_REGION_MULTI'] = 'Предпросмотр: выбранные файлы (#COUNT#)';
+
+$MESS['DISK_PICKER_SOURCE_GROUP_CLOUD'] = 'Внешние диски';
+$MESS['DISK_PICKER_CLOUD_AUTH_TEXT'] = 'Чтобы выбрать файлы, войдите в #NAME#';
+$MESS['DISK_PICKER_CLOUD_AUTH_BUTTON'] = 'Войти';
+$MESS['DISK_PICKER_CLOUD_AUTH_BUTTON_ARIA'] = 'Войти в #NAME#';
+$MESS['DISK_PICKER_ERROR_CLOUD_SERVICE'] = 'Не удалось загрузить файлы внешнего диска. Повторите попытку';
+$MESS['DISK_PICKER_ERROR_CLOUD_ACCESS_DENIED'] = 'Нет доступа к файлам внешнего диска';
+$MESS['DISK_PICKER_CLOUD_EMPTY'] = 'В этой папке пусто';
+$MESS['DISK_PICKER_CLOUD_LIST_ARIA'] = 'Файлы и папки: #NAME#';
+$MESS['DISK_PICKER_CLOUD_PATH_ARIA'] = 'Путь к папке';
+$MESS['DISK_PICKER_CLOUD_AUTH_ANNOUNCE_ARIA'] = 'Вход в #NAME# не выполнен';
+$MESS['DISK_PICKER_CLOUD_ERROR_ANNOUNCE_ARIA'] = 'Файлы внешнего диска не загрузились';
+$MESS['DISK_PICKER_CLOUD_NOT_CONFIGURED'] = 'Внешний диск #NAME# не подключён в вашем Битрикс24. Обратитесь к администратору';
+$MESS['DISK_PICKER_CLOUD_NOT_CONFIGURED_ANNOUNCE_ARIA'] = 'Внешний диск #NAME# не подключён в вашем Битрикс24';

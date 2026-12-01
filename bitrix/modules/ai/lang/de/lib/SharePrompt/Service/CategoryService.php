@@ -1,4 +1,5 @@
 <?php
+$MESS['AI_SERVICE_CATEGORY_BIZPROCDESIGNER'] = 'Workflows';
 $MESS["AI_SERVICE_CATEGORY_CALENDAR"] = "Kalendertermine";
 $MESS["AI_SERVICE_CATEGORY_CALENDAR_COMMENTS"] = "Kommentare in Kalenderterminen";
 $MESS["AI_SERVICE_CATEGORY_CRM_ACTIVITY"] = "Aktivitäten im CRM";

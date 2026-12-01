@@ -3,7 +3,7 @@ this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
-(function (exports, main_core, main_core_events, ui_vue3, im_v2_lib_analytics, im_v2_component_list_items_folder, im_v2_component_list_container_recent, im_v2_component_search, im_v2_const, im_v2_lib_logger) {
+(function (exports, main_core, main_core_events, ui_vue3, im_v2_lib_analytics, im_v2_component_list_items_folder, im_v2_component_list_container_recent, im_v2_component_search, im_v2_component_searchResults, im_v2_const, im_v2_lib_logger) {
 	'use strict';
 
 	// @vue/component
@@ -12,7 +12,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		components: {
 			FolderChatList: im_v2_component_list_items_folder.FolderChatList,
 			ChatSearchInput: im_v2_component_search.ChatSearchInput,
-			RecentSearch: im_v2_component_search.RecentSearch,
+			SearchResults: im_v2_component_searchResults.SearchResults,
 			CreateChatMenu: im_v2_component_list_container_recent.CreateChatMenu
 		},
 		provide() {
@@ -29,6 +29,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		emits: ['selectChat'],
 		data() {
 			return {
+				searchAreaId: main_core.Text.getRandom(),
 				searchMode: false,
 				searchQuery: '',
 				isSearchLoading: false
@@ -83,8 +84,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				this.searchQuery = query;
 			},
 			onDocumentClick(event) {
-				const clickOnRecentContainer = event.composedPath().includes(this.$refs['folder-container']);
-				if (this.searchMode && !clickOnRecentContainer) {
+				if (this.searchMode && im_v2_component_search.isSearchClosingClick(event, this.$refs['folder-container'])) {
 					this.onCloseSearch();
 					im_v2_lib_analytics.Analytics.getInstance().recentSearch.onClose(this.layoutName);
 				}
@@ -100,13 +100,19 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		template: `
-		<div v-if="isFolderLayout" class="bx-im-list-container-folder__container" ref="folder-container">
+		<div
+			v-if="isFolderLayout"
+			class="bx-im-list-container-folder__container"
+			data-testid="im-list-folder"
+			ref="folder-container"
+		>
 			<div class="bx-im-list-container-folder__header_container">
 				<div class="bx-im-list-container-folder__search-input_container">
 					<ChatSearchInput
 						:searchMode="searchMode"
 						:isLoading="searchMode && isSearchLoading"
 						:activateOnEnter="true"
+						:searchAreaId="searchAreaId"
 						@openSearch="onOpenSearch"
 						@closeSearch="onCloseRecentSearch"
 						@updateSearch="onUpdateSearch"
@@ -116,10 +122,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			</div>
 			<div class="bx-im-list-container-folder__elements_container">
 				<div class="bx-im-list-container-folder__elements">
-					<RecentSearch
+					<SearchResults
 						v-show="searchMode"
 						:searchMode="searchMode"
 						:query="searchQuery"
+						:withKeyboardNavigation="true"
+						:searchAreaId="searchAreaId"
 						@loading="onSearchLoading"
 						@openItem="onOpenSearchItem"
 						@closeSearch="onCloseSearch"
@@ -138,5 +146,5 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 
 	exports.FolderListContainer = FolderListContainer;
 
-})(this.BX.Messenger.v2.Component.List = this.BX.Messenger.v2.Component.List || {}, BX, BX.Event, BX.Vue3, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component, BX.Messenger.v2.Const, BX.Messenger.v2.Lib);
+})(this.BX.Messenger.v2.Component.List = this.BX.Messenger.v2.Component.List || {}, BX, BX.Event, BX.Vue3, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component.List, BX.Messenger.v2.Component, BX.Messenger.v2.Component, BX.Messenger.v2.Const, BX.Messenger.v2.Lib);
 //# sourceMappingURL=folder-container.bundle.js.map

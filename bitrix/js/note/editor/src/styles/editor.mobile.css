@@ -44,6 +44,18 @@ html.note-mobile .ProseMirror.note-editor-prose video {
 	height: auto;
 }
 
+/* The block of nested documents keeps the fields of the text above it. It lives outside the
+   editor, so the gutter does not reach it by inheritance — the mobile width is repeated here. */
+html.note-mobile .note-editor-children-block {
+	padding: 0 12px 48px var(--note-heading-gutter, 40px);
+}
+
+/* Same story for the warning of a deleted node: outside the editor, so the mobile fields
+   are repeated here. */
+html.note-mobile .note-editor-document-notice {
+	margin: 12px 12px 12px var(--note-heading-gutter, 40px);
+}
+
 /* Wide code blocks scroll horizontally within their box with touch inertia.
  * No-wrap (white-space:pre) and base overflow-x live in editor.css; this only
  * adds touch inertia and caps the box to the viewport. */

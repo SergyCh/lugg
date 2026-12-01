@@ -1,0 +1,22 @@
+<?php
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_AUTOMATION_MARK"] = "Envoyé via les outils d'automatisation";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_AUTHOR_NOT_ALLOWED"] = "Seul un employé actif de l'entreprise peut publier.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_AUTHOR_NOT_FOUND"] = "L'auteur de la publication est introuvable.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_CHANNEL_NOT_FOUND"] = "La chaîne est introuvable ou le chat sélectionné n'est pas une chaîne.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_EMPTY_CONTENT"] = "Saisissez le texte de la publication ou joignez des fichiers.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_EMPTY_PROPERTY"] = "Renseignez le champ « #PROPERTY# ».";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_FILES_PARTIALLY_ATTACHED"] = "Tous les fichiers n'ont pas pu être joints à la publication.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_FILE_UPLOAD_FAILED"] = "Impossible de charger les fichiers dans la chaîne.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_HR_UNAVAILABLE"] = "Impossible de vérifier l'auteur de la publication : le module Structure de l'entreprise n'est pas disponible sur le portail.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_NO_SEND_RIGHT"] = "L'auteur de la publication n'a pas le droit de publier dans cette chaîne.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_RESULT_ENCODE_FAILED"] = "La publication a été publiée, mais le résultat n'a pas pu être transmis aux étapes suivantes du flux de travail.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_SEND_FAILED"] = "Impossible de publier le post dans la chaîne.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_TEXT_TOO_LONG"] = "Le texte de la publication ne doit pas dépasser #LIMIT# caractères.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_TOO_MANY_FILES"] = "Vous pouvez joindre jusqu'à #LIMIT# fichiers à la publication.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_ERROR_TOO_MANY_PARTS"] = "Le texte de la publication ne peut pas être divisé en plus de #LIMIT# parties.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_FIELD_AUTHOR"] = "Auteur de la publication";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_FIELD_CHANNEL"] = "Chaîne";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_FIELD_FILES"] = "Fichiers";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_FIELD_TEXT"] = "Texte de la publication";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_STATUS_PARTIAL"] = "Le post a été partiellement publié. Parties publiées : #COUNT#.";
+$MESS["IM_ACTIVITIES_SEND_CHANNEL_POST_STATUS_SUCCESS"] = "Le post a été publié dans la chaîne. Nombre de parties : #COUNT#.";

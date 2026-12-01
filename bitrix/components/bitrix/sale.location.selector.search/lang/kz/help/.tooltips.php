@@ -6,4 +6,4 @@ window.locationUpdated = function(id)<br />
 &nbsp;console.log(this.getNodeByLocationId(id));<br />
 }";
 $MESS["JS_CONTROL_GLOBAL_ID_TIP"] = "Жол идентификаторы, ол сырттан window.BX.locationSelectors объектісін пайдалана отырып, javascript-объект селекторына тікелей жүгінуге мүмкіндік береді.";
-$MESS["PROVIDE_LINK_BY_TIP"] = "Орналасу таңдалған кезде нысандағы мақсатты input-қа не берілетінін параметр анықтайды: CODE немесе ID.";
+$MESS["PROVIDE_LINK_BY_TIP"] = "Орналасу таңдалған кезде формадағы мақсатты input-қа не берілетінін параметр анықтайды: CODE немесе ID.";

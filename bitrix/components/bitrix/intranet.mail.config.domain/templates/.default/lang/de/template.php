@@ -84,4 +84,3 @@ $MESS["INTR_MAIL_DOMAIN_NAME_FREE"] = "der Name ist verfügbar";
 $MESS["INTR_MAIL_DOMAIN_REG_CONFIRM_TITLE"] = "Stellen Sie bitte sicher, dass Sie den Namen der Domain korrekt eingegeben haben.";
 $MESS["INTR_MAIL_DOMAIN_REG_CONFIRM_TEXT"] = "Wenn einmal verbunden, können Sie den Namen der Domain nicht mehr ändern<br>oder einen anderen Namen beantragen, weil Sie<br>nur eine Domain für Ihr Bitrix24 registrieren können.<br><br>Wenn Sie feststellen, dass der Name <b>#DOMAIN#</b>korrekt ist, bestätigen Sie Ihre neue Domain.";
 $MESS["INTR_MAIL_DOMAIN_SETUP_HINT"] = "Die Bestätigung des Domainnamens kann von 1 Stunde bis hin zu einigen Tagen Zeit in Anspruch nehmen.";
-?>

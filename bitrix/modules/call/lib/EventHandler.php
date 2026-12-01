@@ -2,6 +2,7 @@
 
 namespace Bitrix\Call;
 
+use Bitrix\Call\Background\JobDispatcher;
 use Bitrix\Main\Application;
 use Bitrix\Main\Event;
 use Bitrix\Main\EventManager;
@@ -11,7 +12,9 @@ use Bitrix\Im\V2\Chat;
 use Bitrix\Im\V2\Chat\Event\Dto\ChatDto;
 use Bitrix\Call\Model\CallUserTable;
 use Bitrix\Call\Model\CallUserLogTable;
+use Bitrix\Call\Service\CallLogDirectionResolver;
 use Bitrix\Call\Service\CallLogService;
+use Bitrix\Call\Logger\Logger;
 use Bitrix\Call\Integration\EntityType;
 
 /**
@@ -19,6 +22,21 @@ use Bitrix\Call\Integration\EntityType;
  */
 class EventHandler
 {
+	/**
+	 * The call log service the running batch job lends to the handlers of the events it sends.
+	 *
+	 * The event manager carries no service of its own, so a handler builds one per event - and with it a
+	 * participants repository with an empty memory. One finished group call replays an event per person who
+	 * never answered, and every one of them would read the roster of that same call again.
+	 *
+	 * Held for the length of one job and handed back to whoever held it before, so a job nested in another
+	 * leaves the outer one the service it was running with. A service living as long as the process would
+	 * instead hand a roster read at the beginning of the hit to a client at the end of it.
+	 *
+	 * @see self::dispatchUserStateChangeEventsBatch()
+	 */
+	private static ?CallLogService $batchCallLogService = null;
+
 	/**
 	 * @event 'im:OnChatUserDelete'
 	 * @see \Bitrix\Im\V2\Chat::sendEventUserDelete
@@ -67,9 +85,67 @@ class EventHandler
 					Recent::updateUserActiveCallsCache($userId);
 				}
 			}
+
+			self::refreshGuestCallLogCounters($userIds);
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Publishes the missed-calls counter of the guests whose chat membership has just changed.
+	 *
+	 * A guest sees the journal through their chat membership, so gaining or losing a chat changes their
+	 * badge while not a single journal row moves. Nothing else would notice: the counter is published by
+	 * journal writes, and this is not one - the number would stay as it was until the cache expired a
+	 * day later, disagreeing with the journal in either direction. Membership is already written by the
+	 * time these events are sent (@see \Bitrix\Im\V2\Chat::deleteUser, @see \Bitrix\Im\V2\Chat::addUsers),
+	 * so the recount reads the new one.
+	 *
+	 * @param int[] $userIds
+	 * @return void
+	 */
+	private static function refreshGuestCallLogCounters(array $userIds): void
+	{
+		// The membership change is already written and the recount is optional, so no branch of it -
+		// guest detection included - may turn a completed change into an error of the calling API.
+		try
+		{
+			$service = new CallLogService();
+			$service->preloadGuestFlags($userIds);
+
+			foreach ($userIds as $userId)
+			{
+				$userId = (int)$userId;
+				if ($userId <= 0)
+				{
+					continue;
+				}
+
+				// Guarded per user as well: one failing badge must not cancel the rest of the batch.
+				try
+				{
+					if (!$service->isGuestUser($userId))
+					{
+						continue;
+					}
+
+					$service->publishCounter($userId);
+				}
+				catch (\Throwable $exception)
+				{
+					Logger::getInstance()->error(
+						"Failed to refresh call log counter for guest {$userId}: {$exception->getMessage()}"
+					);
+				}
+			}
+		}
+		catch (\Throwable $exception)
+		{
+			Logger::getInstance()->error(
+				"Failed to refresh guest call log counters after a chat membership change: {$exception->getMessage()}"
+			);
+		}
 	}
 
 	/**
@@ -158,13 +234,47 @@ class EventHandler
 			return;
 		}
 
-		Recent::updateCallCache($call->getId());
-		Recent::terminateAllCallsInChat($call->getChatId(), $call->getId());
+		// Runs synchronously after the FINISHED state is committed (call:onCallFinished is sent
+		// inline from Call::finishSideEffects). The active-calls cache rebuild is O(N) over
+		// participants (and storm-coalesced), so it stays deferred off-clock; the sibling teardown
+		// is cheap (bounded by the chat's other calls, not by participant count) and runs inline
+		// before the response, so it is not lost if the worker dies after the finish commits.
+		// terminateAllCallsInChat is the single owner of the sibling teardown (the finish
+		// controllers no longer call it directly).
+		Recent::scheduleUpdateCallCache($call->getId());
+
+		// Skip while a chat teardown is already in progress: terminateAllCallsInChat finishes each
+		// sibling synchronously and every finish() re-enters this handler via the inline
+		// call:onCallFinished event — without this guard a chat with K siblings would fan out into
+		// nested teardowns (O(K^2)). terminateAllCallsInChat raises the flag around its loop and
+		// restores it after.
+		$chatId = (int)$call->getChatId();
+		if ($chatId > 0 && !Recent::isTearingDownChat($chatId))
+		{
+			Recent::terminateAllCallsInChat($chatId, (int)$call->getId());
+		}
+
+		// By now Call::finish() has fixed user states and the missed-call counter,
+		// so the pushes collected in Chat::onStateChange() go out with a correct badge.
+		$entity = $call->getAssociatedEntity();
+		if ($entity instanceof Integration\Chat)
+		{
+			$entity->sendPendingMissedCallPushes();
+		}
 
 		$userIds = array_keys($call->getCallUsers());
 		if ($userIds !== [])
 		{
-			Application::getInstance()->addBackgroundJob(
+			// A push to every participant, and this handler is reached from the hourly cleanup
+			// agent as well {@see Recent::finishOldCallsAgent()}: in a process without an epilogue
+			// the queue of the core never runs, so the final journal of the call would not just be
+			// late - it would be lost, and no repeat of the finish would replay it.
+			//
+			// It replays rows it does not write, so the batch that writes them has to have run
+			// first {@see \Bitrix\Call\Call::finishSideEffects()}. Both go through the dispatcher
+			// for that reason, and LOW is what keeps this one behind the batch on a hit: the queue
+			// of the core takes NORMAL first.
+			JobDispatcher::getInstance()->enqueue(
 				[self::class, 'broadcastCallLogFinish'],
 				[$call->getId(), $userIds],
 				Application::JOB_PRIORITY_LOW
@@ -178,8 +288,9 @@ class EventHandler
 	 * Status is reused from the existing b_call_userlog row, matching what
 	 * CallLog.list would return on a fresh fetch.
 	 *
-	 * Runs as a background job via Application::addBackgroundJob — must stay
-	 * public static and accept primitives only (no Call instance).
+	 * Handed to {@see \Bitrix\Call\Background\JobDispatcher} — must stay public static and accept
+	 * primitives only (no Call instance): on a hit it still travels through the background queue
+	 * of the core, which is emptied after the response is sent.
 	 */
 	public static function broadcastCallLogFinish(int $callId, array $userIds): void
 	{
@@ -198,14 +309,24 @@ class EventHandler
 		}
 
 		$service = new CallLogService();
+		// One batch instead of a cold user load per participant: every replayed row asks whether its user is
+		// a guest, and a large room replays as many rows as it had participants.
+		$service->preloadGuestFlags(array_column($existing, 'USER_ID'));
+		// The roster goes out to the members of the chat alone: their membership is read once for the whole
+		// broadcast rather than once per participant it replays.
+		$service->preloadChatMembership([$callId], array_column($existing, 'USER_ID'));
+
+		$directionResolver = new CallLogDirectionResolver();
 		foreach ($existing as $row)
 		{
+			$userId = (int)$row['USER_ID'];
 			$service->addOrUpdateEvent(
 				CallUserLogTable::SOURCE_TYPE_CALL,
 				$callId,
-				(int)$row['USER_ID'],
+				$userId,
 				$row['STATUS'],
-				$row['STATUS_TIME']
+				$row['STATUS_TIME'],
+				direction: $directionResolver->forCallParticipant($callId, $userId, (string)$row['STATUS']),
 			);
 		}
 	}
@@ -249,6 +370,8 @@ class EventHandler
 			{
 				self::inviteUsersToCall($call, $newUsers);
 			}
+
+			self::refreshGuestCallLogCounters($newUsers);
 		}
 
 		return $result;
@@ -281,44 +404,64 @@ class EventHandler
 			}
 		}
 
-		if (!empty($usersToInvite))
+		if (empty($usersToInvite))
 		{
-			$signaling = $call->getSignaling();
-			$initiatorId = $call->getInitiatorId();
-
-			foreach ($usersToInvite as $userId)
-			{
-				if ($call->getScheme() === Call::SCHEME_JWT)
-				{
-					$signaling->sendCallInviteToUser(
-						senderId: $initiatorId,
-						toUserId: $userId,
-						isLegacyMobile: false,
-						video: true,
-						sendPush: true,
-					);
-				}
-				else
-				{
-					$signaling->sendInviteToUser(
-						senderId: $initiatorId,
-						toUserId: $userId,
-						invitedUsers: $usersToInvite,
-						isLegacyMobile: false,
-						video: true,
-						sendPush: true
-					);
-				}
-				Recent::updateUserActiveCallsCache($userId);
-			}
-
-			if (count($usersToInvite) > 0)
-			{
-				$signaling->sendUsersInvited($initiatorId, $usersToInvite, $call->getUsers(), true);
-			}
-
-			Recent::updateCallCache($call->getId());
+			return;
 		}
+
+		$signaling = $call->getSignaling();
+		$initiatorId = $call->getInitiatorId();
+
+		// Manual add to a running conference (BUGS #230232, Q-5): adding a user to the
+		// conference chat is a direct human invitation -- it RINGS and shows the recent
+		// card, even when the conference started long ago. The `manualInvite` flag lets
+		// the ring survive the client's stale gate (server_time_ago > 30), and the
+		// conference TTL widens the pull expiry so a slow answer still lands. The silent
+		// card-only path is reserved for the automatic start reconcile
+		// (see Controller\Call::reconcileConferenceParticipants()). Type is the
+		// discriminator -- 1:1 (PROVIDER_PLAIN) never reaches this handler (see the
+		// onChatUserAdd provider filter), and TYPE_INSTANT groups keep the plain ring.
+		$conferenceInvite = $call->getType() === Call::TYPE_PERMANENT;
+		$conferenceTtl = $conferenceInvite ? Settings::getConferenceInviteTtl() : null;
+
+		foreach ($usersToInvite as $userId)
+		{
+			if ($call->getScheme() === Call::SCHEME_JWT)
+			{
+				$signaling->sendCallInviteToUser(
+					senderId: $initiatorId,
+					toUserId: $userId,
+					isLegacyMobile: false,
+					video: true,
+					sendPush: true,
+					ttl: $conferenceTtl,
+					manualInvite: $conferenceInvite,
+					// im:OnChatUserAdd carries no actor, so $initiatorId stands in as the push
+					// author only. Reporting the creator as the one who rang would suppress the
+					// incoming card for a creator who was removed from the chat and added back
+					// while the call is still running.
+					inviteSenderId: Signaling::INVITE_SENDER_UNKNOWN,
+				);
+			}
+			else
+			{
+				$signaling->sendInviteToUser(
+					senderId: $initiatorId,
+					toUserId: $userId,
+					invitedUsers: $usersToInvite,
+					isLegacyMobile: false,
+					video: true,
+					sendPush: true,
+					ttl: $conferenceTtl,
+					manualInvite: $conferenceInvite,
+				);
+			}
+			Recent::updateUserActiveCallsCache($userId);
+		}
+
+		$signaling->sendUsersInvited($initiatorId, $usersToInvite, $call->getUsers(), true);
+
+		Recent::updateCallCache($call->getId());
 	}
 
 	/**
@@ -366,8 +509,17 @@ class EventHandler
 			return $result;
 		}
 
-		$service = new CallLogService();
-		$service->addOrUpdateEvent('call', $callId, $userId, $status);
+		$callId = (int)$callId;
+		$userId = (int)$userId;
+
+		$service = self::$batchCallLogService ?? new CallLogService();
+		$service->addOrUpdateEvent(
+			CallUserLogTable::SOURCE_TYPE_CALL,
+			$callId,
+			$userId,
+			$status,
+			direction: (new CallLogDirectionResolver())->forCallParticipant($callId, $userId, $status),
+		);
 
 		return $result;
 	}
@@ -462,7 +614,7 @@ class EventHandler
 			{
 				$result->addError(new EntityError($error->getMessage(), $error->getCode()));
 			}
- 		}
+		}
 
 		return $result;
 	}
@@ -538,32 +690,58 @@ class EventHandler
 		}
 
 		$eventManager = EventManager::getInstance();
-		foreach ($changes as $change)
+		// One service for the whole replay, the way broadcastCallLogFinish() runs the other job of the same
+		// finish: the events below read the roster of the calls they name, and each of those is worth reading
+		// once rather than once per event. What stood here before is put back at the end instead of a null,
+		// so a job running inside another leaves the outer one the service it started with.
+		$outerCallLogService = self::$batchCallLogService;
+		self::$batchCallLogService = new CallLogService();
+
+		try
 		{
-			$callId = (int)($change['callId'] ?? 0);
-			$userId = (int)($change['userId'] ?? 0);
-			$newState = (string)($change['newState'] ?? '');
+			// The roster goes out to the members of the chat alone: their membership is read once for the whole
+			// replay rather than once per person it replays.
+			self::$batchCallLogService->preloadChatMembership(array_keys($affected), array_keys($allUserIds));
 
-			if (($currentStates[$callId][$userId] ?? null) !== $newState)
+			foreach ($changes as $change)
 			{
-				continue;
-			}
+				$callId = (int)($change['callId'] ?? 0);
+				$userId = (int)($change['userId'] ?? 0);
+				$newState = (string)($change['newState'] ?? '');
 
-			try
-			{
-				$eventManager->send(new Event(
-					'im',
-					'OnCallUserStateChange',
-					[
-						'callId' => $callId,
-						'userId' => $userId,
-						'oldState' => (string)($change['oldState'] ?? ''),
-						'newState' => $newState,
-					],
-				));
+				if (($currentStates[$callId][$userId] ?? null) !== $newState)
+				{
+					continue;
+				}
+
+				try
+				{
+					$eventManager->send(new Event(
+						'im',
+						'OnCallUserStateChange',
+						[
+							'callId' => $callId,
+							'userId' => $userId,
+							'oldState' => (string)($change['oldState'] ?? ''),
+							'newState' => $newState,
+						],
+					));
+				}
+				catch (\Throwable $exception)
+				{
+					// Swallowed on purpose: the replay is a side effect of a call that has already finished,
+					// and one event nobody could take must not cost the rest of the batch. Written down all
+					// the same - an event lost without a trace here is an event nobody can reproduce later.
+					Logger::getInstance()->error(
+						"Failed to send the state change of user {$userId} in call {$callId}: "
+						. $exception->getMessage()
+					);
+				}
 			}
-			catch (\Throwable $e)
-			{}
+		}
+		finally
+		{
+			self::$batchCallLogService = $outerCallLogService;
 		}
 	}
 }

@@ -1,4 +1,8 @@
 <?php
+
+$MESS['CRM_ITEM_DETAIL_STAGEFLOW_FINAL_STAGE_NAME_QUOTE'] = 'Ұсынысты өңдеуді аяқтау';
+$MESS['CRM_ITEM_DETAIL_STAGEFLOW_FINAL_STAGE_NAME_SMART_INVOICE'] = 'Шотты өңдеуді аяқтау';
+$MESS['CRM_ITEM_DETAIL_STAGEFLOW_FINAL_STAGE_NAME_DYNAMIC'] = 'Өңдеуді аяқтау';
 $MESS["CRM_ITEM_DETAIL_CREATE_RECURRING_ITEM_ERROR"] = "Тұрақты ақылды-процесті құру мүмкін болмады. Сәл кейінірек қайталап көріңіз";
 $MESS["CRM_ITEM_DETAIL_CREATE_RECURRING_ITEM_NOT_SUPPORTED"] = "Тұрақты элементтерді жасау мүмкін емес";
 $MESS["CRM_ITEM_DETAIL_STAGEFLOW_FINAL_STAGE_NAME"] = "Аяқтау";

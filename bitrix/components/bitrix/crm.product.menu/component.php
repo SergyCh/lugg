@@ -14,6 +14,7 @@ use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Catalog;
 use Bitrix\Crm;
+use Bitrix\Main\Web\Uri;
 
 if (!Loader::includeModule('crm'))
 {
@@ -173,13 +174,10 @@ else
 		$arResult['BUTTONS'][] = array(
 			'TEXT' => GetMessage('CRM_PRODUCT_ADD'),
 			'TITLE' => GetMessage('CRM_PRODUCT_ADD_TITLE'),
-			'LINK' => CHTTP::urlAddParams(
-				CComponentEngine::MakePathFromTemplate(
+			'LINK' => (string)(new Uri(CComponentEngine::MakePathFromTemplate(
 					$arParams['PATH_TO_PRODUCT_EDIT'],
 					array('product_id' => 0)
-				),
-				array('list_section_id' => isset($arResult['LIST_SECTION_ID']) ? intval($arResult['LIST_SECTION_ID']) : 0)
-			),
+				)))->addParams(array('list_section_id' => isset($arResult['LIST_SECTION_ID']) ? intval($arResult['LIST_SECTION_ID']) : 0)),
 			'ICON' => 'btn-new'
 		);
 	}
@@ -189,13 +187,10 @@ else
 		$arResult['BUTTONS'][] = array(
 			'TEXT' => GetMessage('CRM_PRODUCT_EDIT'),
 			'TITLE' => GetMessage('CRM_PRODUCT_EDIT_TITLE'),
-			'LINK' => CHTTP::urlAddParams(
-				CComponentEngine::MakePathFromTemplate(
+			'LINK' => (string)(new Uri(CComponentEngine::MakePathFromTemplate(
 					$arParams['PATH_TO_PRODUCT_EDIT'],
 					array('product_id' => $productID)
-				),
-				array('list_section_id' => isset($arResult['LIST_SECTION_ID']) ? intval($arResult['LIST_SECTION_ID']) : 0)
-			),
+				)))->addParams(array('list_section_id' => isset($arResult['LIST_SECTION_ID']) ? intval($arResult['LIST_SECTION_ID']) : 0)),
 			'ICON' => 'btn-edit'
 		);
 	}
@@ -205,13 +200,10 @@ else
 		$arResult['BUTTONS'][] = array(
 			'TEXT' => GetMessage('CRM_PRODUCT_SHOW'),
 			'TITLE' => GetMessage('CRM_PRODUCT_SHOW_TITLE'),
-			'LINK' => CHTTP::urlAddParams(
-				CComponentEngine::MakePathFromTemplate(
+			'LINK' => (string)(new Uri(CComponentEngine::MakePathFromTemplate(
 					$arParams['PATH_TO_PRODUCT_SHOW'],
 					array('product_id' => $productID)
-				),
-				array('list_section_id' => isset($arResult['LIST_SECTION_ID']) ? intval($arResult['LIST_SECTION_ID']) : 0)
-			),
+				)))->addParams(array('list_section_id' => isset($arResult['LIST_SECTION_ID']) ? intval($arResult['LIST_SECTION_ID']) : 0)),
 			'ICON' => 'btn-view'
 		);
 	}
@@ -221,16 +213,13 @@ else
 		$arResult['BUTTONS'][] = array(
 			'TEXT' => GetMessage('CRM_PRODUCT_COPY'),
 			'TITLE' => GetMessage('CRM_PRODUCT_COPY_TITLE'),
-			'LINK' => CHTTP::urlAddParams(
-				CComponentEngine::MakePathFromTemplate(
+			'LINK' => (string)(new Uri(CComponentEngine::MakePathFromTemplate(
 					$arParams['PATH_TO_PRODUCT_EDIT'],
 					array('product_id' => $productID)
-				),
-				array(
+				)))->addParams(array(
 					'list_section_id' => isset($arResult['LIST_SECTION_ID']) ? intval($arResult['LIST_SECTION_ID']) : 0,
 					'copy' => 1
-				)
-			),
+				)),
 			'ICON' => 'btn-copy'
 		);
 	}
@@ -243,20 +232,17 @@ else
 			'LINK' => "javascript:product_delete('".GetMessage('CRM_PRODUCT_DELETE_DLG_TITLE')."', '".
 				GetMessage('CRM_PRODUCT_DELETE_DLG_MESSAGE')."', '".
 				GetMessage('CRM_PRODUCT_DELETE_DLG_BTNTITLE')."', '".
-				CHTTP::urlAddParams(
-					CComponentEngine::MakePathFromTemplate(
+				(string)(new Uri(CComponentEngine::MakePathFromTemplate(
 						$arParams['PATH_TO_PRODUCT_EDIT'],
 						array(
 							'product_id' => $productID
 						)
-					),
-					array(
+					)))->addParams(array(
 						'delete' => '',
 						'list_section_id' =>
 							isset($arResult['LIST_SECTION_ID']) ? intval($arResult['LIST_SECTION_ID']) : 0,
 						'sessid' => bitrix_sessid()
-					)
-				)."')",
+					))."')",
 			'ICON' => 'btn-delete'
 		);
 	}
@@ -291,12 +277,9 @@ else
 		$arResult['BUTTONS'][] = array(
 			'TEXT' => GetMessage('CRM_PRODUCT_IMPORT'),
 			'TITLE' => GetMessage('CRM_PRODUCT_IMPORT_TITLE'),
-			'LINK' => CHTTP::urlAddParams(
-				CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_PRODUCT_IMPORT'], array()),
-				array(
+			'LINK' => (string)(new Uri(CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_PRODUCT_IMPORT'], array())))->addParams(array(
 					'list_section_id' => isset($arResult['LIST_SECTION_ID']) ? intval($arResult['LIST_SECTION_ID']) : 0
-				)
-			),
+				)),
 			'ICON' => 'btn-crm-product-import'
 		);
 	}
@@ -311,6 +294,17 @@ else
 		$entityType = 'PRODUCT';
 		$stExportId = 'EXPORT_'.$entityType;
 		$componentName = 'bitrix:crm.product.list';
+		$componentParams = [
+			'CATALOG_ID' => $arParams['CATALOG_ID'],
+			'SECTION_ID' => $arParams['SECTION_ID'],
+			'PRODUCT_COUNT' => $arParams['PRODUCT_COUNT'],
+			'PATH_TO_INDEX' => $arParams['PATH_TO_INDEX'],
+			'PATH_TO_PRODUCT_LIST' => $arParams['PATH_TO_PRODUCT_LIST'],
+			'PATH_TO_PRODUCT_SHOW' => $arParams['PATH_TO_PRODUCT_SHOW'],
+			'PATH_TO_PRODUCT_EDIT' => $arParams['PATH_TO_PRODUCT_EDIT'],
+			'PATH_TO_PRODUCT_FILE' => $arParams['PATH_TO_PRODUCT_FILE'],
+			'PATH_TO_SECTION_LIST' => $arParams['PATH_TO_SECTION_LIST']
+		];
 
 		$arResult['EXPORT_CSV_PARAMS'] = [
 			'id' => $stExportId. '_CSV',
@@ -325,20 +319,9 @@ else
 				'ENTITY_TYPE' => $entityType,
 				'EXPORT_TYPE' => 'csv',
 				'COMPONENT_NAME' => $componentName,
-				'signedParameters' => \Bitrix\Main\Component\ParameterSigner::signParameters(
-					$componentName,
-					array(
-						'CATALOG_ID' => $arParams['CATALOG_ID'],
-						'SECTION_ID' => $arParams['SECTION_ID'],
-						'PRODUCT_COUNT' => $arParams['PRODUCT_COUNT'],
-						'PATH_TO_INDEX' => $arParams['PATH_TO_INDEX'],
-						'PATH_TO_PRODUCT_LIST' => $arParams['PATH_TO_PRODUCT_LIST'],
-						'PATH_TO_PRODUCT_SHOW' => $arParams['PATH_TO_PRODUCT_SHOW'],
-						'PATH_TO_PRODUCT_EDIT' => $arParams['PATH_TO_PRODUCT_EDIT'],
-						'PATH_TO_PRODUCT_FILE' => $arParams['PATH_TO_PRODUCT_FILE'],
-						'PATH_TO_SECTION_LIST' => $arParams['PATH_TO_SECTION_LIST']
-					)
-				),
+				'signedParameters' => method_exists(\Bitrix\Crm\Controller\Export::class, 'signExportParameters')
+					? \Bitrix\Crm\Controller\Export::signExportParameters($componentName, $componentParams)
+					: \Bitrix\Main\Component\ParameterSigner::signParameters($componentName, $componentParams),
 			],
 			'optionsFields' => array(
 				'EXPORT_ALL_FIELDS' => array(

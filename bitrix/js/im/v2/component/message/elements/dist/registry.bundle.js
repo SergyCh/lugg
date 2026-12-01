@@ -3,7 +3,7 @@ this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
-(function (exports, ui_vue3, im_v2_application_core, im_v2_const, im_v2_lib_dateFormatter, im_v2_component_elements_attach, im_v2_component_elements_keyboard, main_core_events, ui_reaction_item, im_v2_lib_channel, im_v2_lib_permission, im_v2_lib_logger, im_v2_lib_rest, ui_reaction_item_vue, im_v2_component_elements_avatar, im_v2_component_elements_userListPopup, im_v2_lib_utils, im_v2_provider_service_user, ui_reaction_picker, main_core, im_v2_lib_parser, im_v2_component_elements_chatTitle, ui_system_menu, im_v2_lib_menu, im_v2_provider_service_message, im_v2_provider_service_sending, im_v2_provider_service_uploading, ui_iconSet_api_vue, im_v2_lib_copilot, im_v2_component_animation, im_v2_provider_service_comments, im_v2_lib_feature, main_sidepanel, ui_system_chip_vue, ui_sidepanel_layout, ui_lottie, ui_vue3_components_button, ui_system_checkbox, ui_system_radiobutton, ui_system_input_vue, ui_system_menu_vue, im_v2_component_elements_mediaGallery, im_v2_component_elements_popup, im_v2_component_elements_player, im_v2_component_elements_progressbar) {
+(function (exports, ui_vue3, im_v2_application_core, im_v2_const, im_v2_lib_dateFormatter, im_v2_lib_message, ui_iconSet_api_vue, ui_iconSet_outline, im_v2_lib_channel, im_v2_lib_messageComponent, main_core, im_v2_component_animation, im_v2_component_elements_avatar, im_v2_lib_analytics, im_v2_lib_permission, im_v2_provider_service_comments, ui_a11y, im_v2_component_elements_attach, im_v2_component_elements_keyboard, pull_client, im_v2_lib_localStorage, im_v2_lib_notifier, im_v2_provider_service_settings, ui_reaction_item, main_core_events, im_v2_lib_reaction, ui_reaction_item_vue, im_v2_component_elements_userListPopup, im_v2_lib_utils, im_v2_provider_service_user, ui_reaction_picker, im_v2_component_elements_popup, im_v2_lib_promo, im_v2_lib_feature, im_v2_lib_parser, im_v2_component_elements_chatTitle, im_v2_lib_copilot, ui_system_menu, im_v2_lib_menu, im_v2_lib_uploading, im_v2_provider_service_message, im_v2_provider_service_sending, im_v2_provider_service_uploading, im_v2_lib_router, ui_system_chip_vue, main_sidepanel, ui_sidepanel_layout, ui_lottie, ui_vue3_components_button, im_v2_lib_rest, im_v2_component_elements_player, im_v2_component_elements_progressbar, im_v2_lib_confirm, ui_icons_disk, ui_system_checkbox, ui_system_radiobutton, ui_system_input_vue, ui_system_menu_vue, im_v2_component_elements_mediaGallery) {
 	'use strict';
 
 	const TextContent = ui_vue3.defineComponent({
@@ -15,7 +15,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		template: `
-		<div class="bx-im-message-text-content__container">
+		<div class="bx-im-message-text-content__container" data-testid="im-message-text-content">
 			<slot>
 				<span v-html="text"></span>
 			</slot>
@@ -23,8 +23,269 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	`
 	});
 
+	const CommentsPanel = ui_vue3.defineComponent({
+		name: 'CommentsPanel',
+		components: {
+			ChatAvatar: im_v2_component_elements_avatar.ChatAvatar,
+			FadeAnimation: im_v2_component_animation.FadeAnimation
+		},
+		props: {
+			item: {
+				type: Object,
+				required: true
+			},
+			dialogId: {
+				type: String,
+				required: true
+			},
+			popCountOnMount: {
+				type: Boolean,
+				default: false
+			}
+		},
+		data() {
+			return {
+				countChanged: this.popCountOnMount
+			};
+		},
+		computed: {
+			AvatarSize: () => im_v2_component_elements_avatar.AvatarSize,
+			dialog() {
+				return this.$store.getters['chats/get'](this.dialogId);
+			},
+			message() {
+				return this.item;
+			},
+			commentInfo() {
+				return this.$store.getters['messages/comments/getByMessageId'](this.message.id);
+			},
+			commentsChatId() {
+				return this.commentInfo.chatId;
+			},
+			isThreadEntry() {
+				return im_v2_lib_channel.ThreadManager.areThreadsAvailable(this.dialogId);
+			},
+			discussionCount() {
+				return this.commentInfo.replyCount;
+			},
+			discussionCountText() {
+				const phraseCode = this.isThreadEntry ? 'IM_MESSAGE_COMMENTS_PANEL_REPLY_COUNT' : 'IM_MESSAGE_COMMENTS_PANEL_COMMENT_COUNT';
+				return main_core.Loc.getMessagePlural(phraseCode, this.discussionCount, {
+					'#COUNT#': String(this.discussionCount)
+				}) ?? '';
+			},
+			emptyText() {
+				return this.isThreadEntry ? this.loc('IM_MESSAGE_COMMENTS_PANEL_THREAD_EMPTY_TEXT') : this.loc('IM_MESSAGE_COMMENTS_PANEL_EMPTY_TEXT');
+			},
+			noComments() {
+				return this.discussionCount === 0;
+			},
+			showEntry() {
+				if (!this.isThreadEntry || !this.noComments) {
+					return true;
+				}
+				return im_v2_lib_channel.ThreadManager.canCreateThread(this.dialogId);
+			},
+			lastUsers() {
+				return [...this.commentInfo.lastUserIds].map(userId => {
+					return this.$store.getters['users/get'](userId);
+				}).reverse();
+			},
+			unreadCounter() {
+				return this.$store.getters['counters/getCounterByChatId'](this.commentsChatId) ?? 0;
+			},
+			unreadCount() {
+				if (!this.unreadCounter) {
+					return '';
+				}
+				return `+${this.unreadCounter}`;
+			},
+			plateLabel() {
+				const text = this.noComments ? this.emptyText : this.discussionCountText;
+				if (this.unreadCounter === 0) {
+					return text;
+				}
+				return main_core.Loc.getMessage('IM_MESSAGE_COMMENTS_PANEL_UNREAD_ARIA', {
+					'#TEXT#': text,
+					'#COUNT#': String(this.unreadCounter)
+				}) ?? text;
+			},
+			isSubscribed() {
+				return this.$store.getters['messages/comments/isUserSubscribed'](this.message.id);
+			},
+			showSubscribeIcon() {
+				return im_v2_lib_channel.ThreadManager.canSubscribe(this.dialogId);
+			},
+			subscribeIconTitle() {
+				if (this.isThreadEntry) {
+					return this.isSubscribed ? this.loc('IM_MESSAGE_COMMENTS_PANEL_THREAD_ICON_UNSUBSCRIBE') : this.loc('IM_MESSAGE_COMMENTS_PANEL_THREAD_ICON_SUBSCRIBE');
+				}
+				return this.isSubscribed ? this.loc('IM_MESSAGE_COMMENTS_PANEL_ICON_UNSUBSCRIBE') : this.loc('IM_MESSAGE_COMMENTS_PANEL_ICON_SUBSCRIBE');
+			},
+			isRealMessage() {
+				return this.$store.getters['messages/isRealMessage'](this.message.id);
+			}
+		},
+		watch: {
+			discussionCount() {
+				this.countChanged = true;
+			}
+		},
+		methods: {
+			onCommentsClick() {
+				if (!this.isRealMessage) {
+					return;
+				}
+				const permissionManager = im_v2_lib_permission.PermissionManager.getInstance();
+				if (!permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.openComments, this.dialogId)) {
+					return;
+				}
+				if (this.isThreadEntry) {
+					im_v2_lib_analytics.Analytics.getInstance().thread.onOpenFromMessagePlate();
+					this.getEmitter().emit(im_v2_const.EventType.sidebar.open, {
+						panel: im_v2_const.SidebarDetailBlock.threadDetail,
+						dialogId: this.dialogId,
+						entityId: String(this.message.id)
+					});
+					return;
+				}
+				this.getEmitter().emit(im_v2_const.EventType.dialog.openComments, {
+					messageId: this.message.id
+				});
+			},
+			onSubscribeIconClick() {
+				const source = this.isThreadEntry ? im_v2_provider_service_comments.CommentSubscriptionSource.messagePlate : null;
+				if (this.isSubscribed) {
+					im_v2_provider_service_comments.CommentsService.unsubscribe(this.message.id, source);
+					return;
+				}
+				im_v2_provider_service_comments.CommentsService.subscribe(this.message.id, source);
+			},
+			getEmitter() {
+				return this.$Bitrix.eventEmitter;
+			},
+			loc(phraseCode) {
+				return this.$Bitrix.Loc.getMessage(phraseCode);
+			}
+		},
+		template: `
+		<slot v-if="showEntry" :totalCount="discussionCount" :unreadCount="unreadCount" :label="plateLabel" :onCommentsClick="onCommentsClick">
+			<div
+				class="bx-im-message-comments-panel__container"
+				data-testid="im-message-comments-panel"
+				@click="onCommentsClick"
+			>
+				<button
+					type="button"
+					class="bx-im-message-comments-panel__left"
+					:aria-label="plateLabel"
+					data-testid="im-message-comments-panel-open-btn"
+					@click.stop="onCommentsClick"
+				>
+					<span v-if="noComments" class="bx-im-message-comments-panel__empty_container">
+						<span class="bx-im-message-comments-panel__empty_icon"></span>
+						<span class="bx-im-message-comments-panel__text">{{ emptyText }}</span>
+					</span>
+					<span v-else class="bx-im-message-comments-panel__meta_container">
+						<span class="bx-im-message-comments-panel__user_container">
+							<TransitionGroup name="bx-im-message-comments-panel__user_animation">
+								<span v-for="(user, index) in lastUsers" :key="user.id" class="bx-im-message-comments-panel__user_avatar" :class="'--image-' + (index + 1)">
+									<ChatAvatar
+										:avatarDialogId="user.id"
+										:contextDialogId="dialogId"
+										:size="AvatarSize.S"
+										:withTooltip="false"
+									/>
+								</span>
+							</TransitionGroup>
+						</span>
+						<span :key="discussionCount" class="bx-im-message-comments-panel__text" :class="{'--count': countChanged}">{{ discussionCountText }}</span>
+						<FadeAnimation :duration="200">
+							<span v-if="unreadCount" class="bx-im-message-comments-panel__unread-counter">{{ unreadCount }}</span>
+						</FadeAnimation>
+					</span>
+				</button>
+				<div v-if="showSubscribeIcon" :title="subscribeIconTitle" class="bx-im-message-comments-panel__right">
+					<button
+						type="button"
+						class="bx-im-message-comments-panel__subscribe-icon"
+						:class="{'--active': isSubscribed}"
+						:aria-label="subscribeIconTitle"
+						data-testid="im-message-comments-panel-subscribe-btn"
+						@click.stop="onSubscribeIconClick"
+					></button>
+				</div>
+			</div>
+		</slot>
+	`
+	});
+
+	const ICON_SIZE$1 = 16;
+	const canDrawThreadEntry = (message, dialogId) => {
+		if (dialogId === '' || !im_v2_lib_messageComponent.canHaveThreadEntry(message)) {
+			return false;
+		}
+		const {
+			replyCount
+		} = im_v2_application_core.Core.getStore().getters['messages/comments/getByMessageId'](message.id);
+		return im_v2_lib_channel.ThreadManager.canCreateThread(dialogId) && replyCount === 0;
+	};
+	const ThreadEntry = ui_vue3.defineComponent({
+		name: 'ThreadEntry',
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon,
+			CommentsPanel
+		},
+		props: {
+			item: {
+				type: Object,
+				required: true
+			},
+			dialogId: {
+				type: String,
+				required: true
+			}
+		},
+		setup() {
+			return {
+				Outline: ui_iconSet_api_vue.Outline,
+				ICON_SIZE: ICON_SIZE$1
+			};
+		},
+		computed: {
+			message() {
+				return this.item;
+			},
+			showEntry() {
+				return canDrawThreadEntry(this.message, this.dialogId);
+			}
+		},
+		template: `
+		<CommentsPanel
+			v-if="showEntry"
+			v-slot="{ onCommentsClick, label }"
+			:item="item"
+			:dialogId="dialogId"
+		>
+			<button
+				type="button"
+				class="bx-im-message-thread-entry"
+				:aria-label="label"
+				:title="label"
+				data-testid="im-message-thread-entry-btn"
+				@click.stop="onCommentsClick"
+			>
+				<BIcon :name="Outline.THREAD_SINGLE" :size="ICON_SIZE" />
+			</button>
+		</CommentsPanel>
+	`
+	});
+
 	const MessageStatus = ui_vue3.defineComponent({
 		name: 'MessageStatus',
+		components: {
+			ThreadEntry
+		},
 		props: {
 			item: {
 				type: Object,
@@ -33,6 +294,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			isOverlay: {
 				type: Boolean,
 				default: false
+			},
+			dialogId: {
+				type: String,
+				default: ''
 			}
 		},
 		computed: {
@@ -45,8 +310,14 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			isSelfMessage() {
 				return this.message.authorId === im_v2_application_core.Core.getUserId();
 			},
+			showThreadEntry() {
+				return canDrawThreadEntry(this.message, this.dialogId);
+			},
+			isNotDelivered() {
+				return this.message.notDelivered === true && !this.message.error;
+			},
 			messageStatus() {
-				if (this.message.error) {
+				if (im_v2_lib_message.messageHasError(this.message)) {
 					return im_v2_const.OwnMessageStatus.error;
 				}
 				if (this.message.sending) {
@@ -64,15 +335,367 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		template: `
-		<div class="bx-im-message-status__container" :class="{'--overlay': isOverlay}">
+		<div
+			class="bx-im-message-status__container"
+			:class="{'--overlay': isOverlay, '--with-thread-entry': showThreadEntry}"
+		>
+			<ThreadEntry v-if="showThreadEntry" :item="item" :dialogId="dialogId" />
 			<div v-if="message.isEdited && !message.isDeleted" class="bx-im-message-status__edit-mark">
 				{{ loc('IM_MESSENGER_MESSAGE_EDITED') }}
 			</div>
-			<div class="bx-im-message-status__date" :class="{'--overlay': isOverlay}">
+			<div
+				v-if="isNotDelivered"
+				class="bx-im-message-status__date --not-delivered"
+				:class="{'--overlay': isOverlay}"
+				:title="formattedDate"
+				data-testid="im-message-not-delivered-label"
+			>
+				{{ loc('IM_MESSENGER_MESSAGE_NOT_DELIVERED') }}
+			</div>
+			<div v-else class="bx-im-message-status__date" :class="{'--overlay': isOverlay}">
 				{{ formattedDate }}
 			</div>
-			<div v-if="isSelfMessage" :class="'--' + messageStatus" class="bx-im-message-status__icon"></div>
+			<div v-if="isSelfMessage" :class="'--' + messageStatus" class="bx-im-message-status__icon" data-testid="im-message-status-icon"></div>
 		</div>
+	`
+	});
+
+	const AiTaskIndicationLayout = Object.freeze({
+		bubble: 'bubble',
+		media: 'media',
+		round: 'round',
+		mediaCaption: 'media-caption'
+	});
+	function isAiTaskStatusInTimeRow(layout) {
+		return layout === AiTaskIndicationLayout.bubble || layout === AiTaskIndicationLayout.mediaCaption;
+	}
+	const AiTaskIndicationLayoutKey = 'imAiTaskIndicationLayout';
+	const Tone = Object.freeze({
+		ai: 'ai',
+		warning: 'warning',
+		alert: 'alert'
+	});
+	const CREATING_STATUSES = new Set([im_v2_const.AiTaskStatus.taskCreationStarted, im_v2_const.AiTaskStatus.resultCreationStarted]);
+	const FRAMES = Object.freeze([{
+		name: 'preparing',
+		matches: operation => operation.status === null,
+		labelKey: 'IM_MESSAGE_AI_TASK_PREPARING',
+		icon: ui_iconSet_api_vue.Outline.AI_STARS,
+		tone: Tone.ai,
+		isTerminal: false,
+		extinguishesDecor: false,
+		politeness: 'polite'
+	}, {
+		name: 'analyzing',
+		matches: operation => operation.status === im_v2_const.AiTaskStatus.search,
+		labelKey: 'IM_MESSAGE_AI_TASK_ANALYZING',
+		icon: ui_iconSet_api_vue.Outline.AI_STARS,
+		tone: Tone.ai,
+		isTerminal: false,
+		extinguishesDecor: false,
+		politeness: 'polite'
+	}, {
+		name: 'creating',
+		matches: operation => CREATING_STATUSES.has(operation.status),
+		labelKey: 'IM_MESSAGE_AI_TASK_CREATING',
+		icon: ui_iconSet_api_vue.Outline.AI_STARS,
+		tone: Tone.ai,
+		isTerminal: false,
+		extinguishesDecor: false,
+		politeness: 'polite'
+	}, {
+		name: 'created',
+		matches: operation => {
+			return operation.status === im_v2_const.AiTaskStatus.taskCreationCompleted && !operation.isPartial;
+		},
+		labelKey: 'IM_MESSAGE_AI_TASK_CREATED',
+		icon: ui_iconSet_api_vue.Outline.AI_STARS,
+		tone: Tone.ai,
+		isTerminal: true,
+		extinguishesDecor: false,
+		politeness: 'polite'
+	}, {
+		name: 'partial',
+		matches: operation => {
+			return operation.status === im_v2_const.AiTaskStatus.taskCreationCompleted;
+		},
+		labelKey: 'IM_MESSAGE_AI_TASK_CREATED_PARTIAL',
+		icon: ui_iconSet_api_vue.Outline.EXCLAMATION_CIRCLE,
+		tone: Tone.warning,
+		isTerminal: true,
+		extinguishesDecor: false,
+		politeness: 'polite'
+	}, {
+		name: 'result-added',
+		matches: operation => {
+			return operation.status === im_v2_const.AiTaskStatus.resultCreationCompleted;
+		},
+		labelKey: 'IM_MESSAGE_AI_TASK_RESULT_ADDED',
+		icon: ui_iconSet_api_vue.Outline.AI_STARS,
+		tone: Tone.ai,
+		isTerminal: true,
+		extinguishesDecor: false,
+		politeness: 'polite'
+	}, {
+		name: 'error',
+		matches: operation => operation.status === im_v2_const.AiTaskStatus.notFound,
+		labelKey: 'IM_MESSAGE_AI_TASK_ERROR',
+		icon: ui_iconSet_api_vue.Outline.ALERT,
+		tone: Tone.alert,
+		isTerminal: true,
+		extinguishesDecor: true,
+		politeness: 'assertive'
+	}]);
+	const PROGRESSIVE_FRAMES = FRAMES.filter(frame => !frame.isTerminal);
+	function findAiTaskFrame(operation) {
+		if (!operation) {
+			return null;
+		}
+		return FRAMES.find(frame => frame.matches(operation)) ?? null;
+	}
+	function getAiTaskOperation(store, message) {
+		const operation = store.getters['aiTask/getForChat'](message.chatId);
+		if (!operation) {
+			return null;
+		}
+		const indicatedIds = operation.indicatedMessageIds;
+		return indicatedIds.includes(message.id) ? operation : null;
+	}
+	function hasAiTaskIndication(store, message) {
+		return getAiTaskOperation(store, message) !== null;
+	}
+	function isAiTaskCaptionPlace(operation, message) {
+		return operation?.captionMessageId === message.id;
+	}
+
+	const AiTaskStatusRow = ui_vue3.defineComponent({
+		name: 'AiTaskStatusRow',
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon
+		},
+		props: {
+			message: {
+				type: Object,
+				required: true
+			},
+			layout: {
+				type: String,
+				default: AiTaskIndicationLayout.bubble
+			}
+		},
+		computed: {
+			stages: () => PROGRESSIVE_FRAMES,
+			operation() {
+				return getAiTaskOperation(this.$store, this.message);
+			},
+			isCaptionPlace() {
+				return isAiTaskCaptionPlace(this.operation, this.message);
+			},
+			frame() {
+				return this.isCaptionPlace ? findAiTaskFrame(this.operation) : null;
+			},
+			layoutModifier() {
+				return `--${this.layout}`;
+			}
+		},
+		methods: {
+			isCurrentStage(stage) {
+				return this.frame?.name === stage.name;
+			},
+			loc(phraseCode) {
+				return this.$Bitrix.Loc.getMessage(phraseCode);
+			}
+		},
+		template: `
+		<div
+			v-if="frame"
+			class="bx-im-message-ai-task__status"
+			:class="[layoutModifier, '--' + frame.tone]"
+			data-testid="im-message-ai-task-status"
+		>
+			<BIcon class="bx-im-message-ai-task__icon" :name="frame.icon" aria-hidden="true" />
+			<span class="bx-im-message-ai-task__stack">
+				<span
+					v-for="stage in stages"
+					:key="stage.name"
+					class="bx-im-message-ai-task__label"
+					:class="{ '--current': isCurrentStage(stage) }"
+					:aria-hidden="!isCurrentStage(stage)"
+				>{{ loc(stage.labelKey) }}</span>
+				<span
+					v-if="frame.isTerminal"
+					:key="frame.name"
+					class="bx-im-message-ai-task__label --current --terminal"
+					:data-testid="'im-message-ai-task-outcome-' + frame.name"
+				>{{ loc(frame.labelKey) }}</span>
+			</span>
+			<span
+				v-if="!frame.isTerminal"
+				class="bx-im-message-ai-task__dots"
+				aria-hidden="true"
+				data-testid="im-message-ai-task-progress"
+			>
+				<i class="bx-im-message-ai-task__dot"></i>
+				<i class="bx-im-message-ai-task__dot"></i>
+				<i class="bx-im-message-ai-task__dot"></i>
+			</span>
+		</div>
+	`
+	});
+
+	const ENTRY_ANNOUNCEMENT_KEY = 'IM_MESSAGE_AI_TASK_PREPARING';
+	const ENTRY_ANNOUNCEMENT_MULTIPLE_KEY = 'IM_MESSAGE_AI_TASK_PREPARING_MULTIPLE';
+	const SOURCE_MARK_KEY = 'IM_MESSAGE_AI_TASK_SOURCE';
+	const AiTaskIndication = ui_vue3.defineComponent({
+		name: 'AiTaskIndication',
+		components: {
+			AiTaskStatusRow
+		},
+		compilerOptions: {
+			isCustomElement: tag => tag === 'visually-hidden'
+		},
+		props: {
+			message: {
+				type: Object,
+				required: true
+			},
+			layout: {
+				type: String,
+				default: AiTaskIndicationLayout.bubble
+			}
+		},
+		data() {
+			return {
+				isOffscreen: false
+			};
+		},
+		computed: {
+			operation() {
+				return getAiTaskOperation(this.$store, this.message);
+			},
+			frame() {
+				return findAiTaskFrame(this.operation);
+			},
+			frameName() {
+				return this.frame?.name ?? null;
+			},
+			isCaptionPlace() {
+				return isAiTaskCaptionPlace(this.operation, this.message);
+			},
+			withStatusPlate() {
+				return !isAiTaskStatusInTimeRow(this.layout);
+			},
+			sourceCount() {
+				return this.operation?.messageIds.length ?? 0;
+			},
+			entryAnnouncement() {
+				if (this.sourceCount < 2) {
+					return this.loc(ENTRY_ANNOUNCEMENT_KEY);
+				}
+				return main_core.Loc.getMessagePlural(ENTRY_ANNOUNCEMENT_MULTIPLE_KEY, this.sourceCount, {
+					'#COUNT#': String(this.sourceCount)
+				}) ?? '';
+			},
+			sourceMark() {
+				return this.loc(SOURCE_MARK_KEY);
+			},
+			decorClasses() {
+				const classes = [`--${this.layout}`];
+				if (this.frame?.extinguishesDecor) {
+					classes.push('--extinguished');
+				}
+				if (this.isOffscreen) {
+					classes.push('--offscreen');
+				}
+				if (this.isCaptionPlace && this.withStatusPlate) {
+					classes.push('--with-status');
+				}
+				return classes;
+			}
+		},
+		watch: {
+			frameName: {
+				immediate: true,
+				handler(name, previousName) {
+					this.announceFrame(previousName ?? null);
+				}
+			}
+		},
+		mounted() {
+			this.$Bitrix.eventEmitter.subscribe(im_v2_const.EventType.dialog.onMessageIsVisible, this.onMessageIsVisible);
+			this.$Bitrix.eventEmitter.subscribe(im_v2_const.EventType.dialog.onMessageIsNotVisible, this.onMessageIsNotVisible);
+		},
+		beforeUnmount() {
+			this.$Bitrix.eventEmitter.unsubscribe(im_v2_const.EventType.dialog.onMessageIsVisible, this.onMessageIsVisible);
+			this.$Bitrix.eventEmitter.unsubscribe(im_v2_const.EventType.dialog.onMessageIsNotVisible, this.onMessageIsNotVisible);
+			this.reportAnchorVisibility(false);
+		},
+		methods: {
+			onMessageIsVisible(event) {
+				this.handleVisibilityEvent(event, true);
+			},
+			onMessageIsNotVisible(event) {
+				this.handleVisibilityEvent(event, false);
+			},
+			handleVisibilityEvent(event, visible) {
+				const messageId = event.getData()?.messageId;
+				if (messageId !== this.message.id) {
+					return;
+				}
+				this.isOffscreen = !visible;
+				this.reportAnchorVisibility(visible);
+			},
+			reportAnchorVisibility(visible) {
+				if (!this.isCaptionPlace) {
+					return;
+				}
+				if (this.operation?.anchorVisible === visible) {
+					return;
+				}
+				void this.$store.dispatch('aiTask/setAnchorVisibility', {
+					chatId: this.message.chatId,
+					messageId: this.message.id,
+					visible
+				});
+			},
+			announceFrame(previousName) {
+				const frame = this.frame;
+				if (!frame || !this.isCaptionPlace) {
+					return;
+				}
+				if (frame.isTerminal) {
+					ui_a11y.LiveAnnouncer.announce(this.loc(frame.labelKey), frame.politeness);
+					return;
+				}
+				if (previousName) {
+					return;
+				}
+				ui_a11y.LiveAnnouncer.announce(this.entryAnnouncement, frame.politeness);
+			},
+			loc(phraseCode) {
+				return this.$Bitrix.Loc.getMessage(phraseCode);
+			}
+		},
+		template: `
+		<template v-if="frame">
+			<div
+				class="bx-im-message-ai-task__decor"
+				:class="decorClasses"
+				aria-hidden="true"
+				data-testid="im-message-ai-task-indication"
+			>
+				<div class="bx-im-message-ai-task__wash">
+					<div class="bx-im-message-ai-task__wash-core"></div>
+				</div>
+				<div class="bx-im-message-ai-task__ring">
+					<div class="bx-im-message-ai-task__ring-blur">
+						<div class="bx-im-message-ai-task__ring-band"></div>
+					</div>
+				</div>
+			</div>
+			<visually-hidden>{{ sourceMark }}</visually-hidden>
+			<AiTaskStatusRow v-if="withStatusPlate" :message="message" :layout="layout" />
+		</template>
 	`
 	});
 
@@ -151,40 +774,289 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	`
 	});
 
-	class ReactionService {
-		setReaction(messageId, reaction) {
-			im_v2_lib_logger.Logger.warn('ReactionService: setReaction', messageId, reaction);
-			const payload = {
-				data: {
-					messageId,
-					reaction
+	const singleFlight = task => {
+		let inFlight = null;
+		let rerunRequested = false;
+		const run = () => {
+			if (inFlight) {
+				rerunRequested = true;
+				return;
+			}
+			inFlight = (async () => {
+				try {
+					await task();
+				} finally {
+					inFlight = null;
+					if (rerunRequested) {
+						rerunRequested = false;
+						run();
+					}
 				}
-			};
-			void im_v2_application_core.Core.getStore().dispatch('messages/reactions/setReaction', {
-				messageId,
-				reaction,
-				userId: im_v2_application_core.Core.getUserId()
-			});
-			im_v2_lib_rest.runAction(im_v2_const.RestMethod.imV2ChatMessageReactionAdd, payload).catch(([error]) => {
-				console.error('ReactionService: error setting reaction', error);
+			})();
+		};
+		return run;
+	};
+
+	const ChangeStatus = {
+		confirmed: 'confirmed',
+		pending: 'pending',
+		superseded: 'superseded'
+	};
+	const isKnownReaction = value => main_core.Type.isStringFilled(value) && Object.values(ui_reaction_item.ReactionName).includes(value);
+	const isValidPendingChange = value => main_core.Type.isPlainObject(value) && main_core.Type.isStringFilled(value.id) && isKnownReaction(value.value) && isKnownReaction(value.baseValue);
+	class MessageDefaultReactionManager {
+		static #instance;
+		#settingsService = new im_v2_provider_service_settings.SettingsService();
+		#operationWaiters = new Map();
+		#pendingOperation = null;
+		#unsubscribePullStatus = () => {};
+		#unsubscribeSettingsUpdate = () => {};
+		#inFlightRequest = null;
+		#isInitialized = false;
+		#generation = 0;
+		#serverAlignQueued = false;
+		#alignWithServer = singleFlight(() => this.#pullServerValue());
+		static getInstance() {
+			MessageDefaultReactionManager.#instance ??= new MessageDefaultReactionManager();
+			return MessageDefaultReactionManager.#instance;
+		}
+		init() {
+			if (this.#isInitialized) {
+				return;
+			}
+			this.#isInitialized = true;
+			this.#pendingOperation = this.#getPendingOperation();
+			if (this.#pendingOperation) {
+				this.#applyToStore(this.#pendingOperation.value);
+				void this.#sync();
+			}
+			this.#subscribeToPullClient();
+		}
+		destroy() {
+			this.#unsubscribeSettingsUpdate();
+			this.#unsubscribeSettingsUpdate = () => {};
+			this.#unsubscribePullStatus();
+			this.#unsubscribePullStatus = () => {};
+			this.#isInitialized = false;
+		}
+		changeDefaultReaction(reaction) {
+			this.init();
+			this.#generation += 1;
+			const baseValue = this.#supersedePreviousChange();
+			const pendingChange = this.#stagePendingChange(reaction, baseValue);
+			const result = this.#registerWaiter(pendingChange.id);
+			this.#applyToStore(reaction);
+			if (im_v2_application_core.Core.isOnline()) {
+				void this.#sync();
+			} else {
+				this.#resolveWaiter(pendingChange.id, {
+					status: ChangeStatus.pending
+				});
+			}
+			return result;
+		}
+		#applyToStore(reaction) {
+			void im_v2_application_core.Core.getStore().dispatch('application/settings/set', {
+				[im_v2_const.Settings.message.defaultReaction]: reaction
 			});
 		}
-		removeReaction(messageId, reaction) {
-			im_v2_lib_logger.Logger.warn('ReactionService: removeReaction', messageId, reaction);
-			const payload = {
-				data: {
-					messageId,
-					reaction
-				}
+		#supersedePreviousChange() {
+			const previous = this.#pendingOperation;
+			if (previous) {
+				this.#resolveWaiter(previous.id, {
+					status: ChangeStatus.superseded
+				});
+			}
+			return previous?.baseValue ?? im_v2_application_core.Core.getStore().getters['application/settings/get'](im_v2_const.Settings.message.defaultReaction);
+		}
+		#stagePendingChange(reaction, baseValue) {
+			const pendingChange = {
+				id: main_core.Text.getRandom(16),
+				value: reaction,
+				baseValue
 			};
-			void im_v2_application_core.Core.getStore().dispatch('messages/reactions/removeReaction', {
-				messageId,
-				reaction,
-				userId: im_v2_application_core.Core.getUserId()
+			this.#pendingOperation = pendingChange;
+			this.#savePendingOperation();
+			return pendingChange;
+		}
+		#registerWaiter(id) {
+			return new Promise((resolve, reject) => {
+				this.#operationWaiters.set(id, {
+					resolve,
+					reject
+				});
 			});
-			im_v2_lib_rest.runAction(im_v2_const.RestMethod.imV2ChatMessageReactionDelete, payload).catch(([error]) => {
-				console.error('ReactionService: error removing reaction', error);
+		}
+		onDefaultReactionPull(reaction) {
+			this.init();
+			if (this.#pendingOperation || this.#inFlightRequest) {
+				this.#serverAlignQueued = true;
+				if (this.#pendingOperation) {
+					this.#applyToStore(this.#pendingOperation.value);
+				}
+				return;
+			}
+			this.#generation += 1;
+			this.#serverAlignQueued = false;
+			this.#applyToStore(reaction);
+		}
+		onOnline() {
+			void this.#sync();
+		}
+		#getPendingOperation() {
+			let pending = null;
+			try {
+				pending = im_v2_lib_localStorage.LocalStorageManager.getInstance().get(im_v2_const.LocalStorageKey.defaultReactionPending);
+			} catch {
+				return null;
+			}
+			if (!isValidPendingChange(pending)) {
+				im_v2_lib_localStorage.LocalStorageManager.getInstance().remove(im_v2_const.LocalStorageKey.defaultReactionPending);
+				return null;
+			}
+			return pending;
+		}
+		#subscribeToPullClient() {
+			const pullClient = im_v2_application_core.Core.getPullClient();
+			if (!pullClient) {
+				return;
+			}
+			this.#unsubscribePullStatus();
+			this.#unsubscribeSettingsUpdate();
+			this.#unsubscribePullStatus = pullClient.subscribe({
+				type: pull_client.PullClient.SubscriptionType.Status,
+				callback: ({
+					status
+				}) => {
+					if (status === pull_client.PullClient.PullStatus.Online) {
+						this.onOnline();
+					}
+				}
 			});
+			this.#unsubscribeSettingsUpdate = pullClient.subscribe({
+				type: pull_client.PullClient.SubscriptionType.Server,
+				moduleId: 'im',
+				command: 'settingsUpdate',
+				callback: params => {
+					if (!main_core.Type.isPlainObject(params)) {
+						return;
+					}
+					const reaction = params[im_v2_const.Settings.message.defaultReaction];
+					if (!isKnownReaction(reaction)) {
+						return;
+					}
+					this.onDefaultReactionPull(reaction);
+				}
+			});
+		}
+		async #pullServerValue() {
+			if (this.#pendingOperation || this.#inFlightRequest) {
+				return;
+			}
+			const generation = ++this.#generation;
+			let defaultReaction = '';
+			try {
+				defaultReaction = await this.#settingsService.getDefaultReaction();
+			} catch {
+				return;
+			}
+			if (generation !== this.#generation || this.#pendingOperation || this.#inFlightRequest) {
+				return;
+			}
+			void im_v2_application_core.Core.getStore().dispatch('application/settings/set', {
+				[im_v2_const.Settings.message.defaultReaction]: defaultReaction
+			});
+		}
+		#savePendingOperation() {
+			im_v2_lib_localStorage.LocalStorageManager.getInstance().set(im_v2_const.LocalStorageKey.defaultReactionPending, this.#pendingOperation);
+		}
+		#resolveWaiter(operationId, result) {
+			const waiter = this.#operationWaiters.get(operationId);
+			if (!waiter) {
+				return;
+			}
+			this.#operationWaiters.delete(operationId);
+			waiter.resolve(result);
+		}
+		#rejectWaiter(operationId, error) {
+			const waiter = this.#operationWaiters.get(operationId);
+			if (!waiter) {
+				return false;
+			}
+			this.#operationWaiters.delete(operationId);
+			waiter.reject(error);
+			return true;
+		}
+		async #sync() {
+			if (!this.#pendingOperation || this.#inFlightRequest) {
+				return;
+			}
+			if (!im_v2_application_core.Core.isOnline()) {
+				this.#resolveWaiter(this.#pendingOperation.id, {
+					status: ChangeStatus.pending
+				});
+				return;
+			}
+			const operation = this.#pendingOperation;
+			this.#inFlightRequest = this.#settingsService.updateDefaultReaction(operation.value);
+			try {
+				await this.#inFlightRequest;
+				this.#handleSuccess(operation);
+			} catch (error) {
+				if (!im_v2_application_core.Core.isOnline()) {
+					this.#resolveWaiter(operation.id, {
+						status: ChangeStatus.pending
+					});
+					return;
+				}
+				await this.#finalizeFailure(operation, error);
+			} finally {
+				this.#inFlightRequest = null;
+				if (this.#pendingOperation && this.#pendingOperation.id !== operation.id) {
+					void this.#sync();
+				} else if (!this.#pendingOperation && this.#serverAlignQueued) {
+					this.#serverAlignQueued = false;
+					this.#alignWithServer();
+				}
+			}
+		}
+		#handleSuccess(operation) {
+			if (!this.#pendingOperation) {
+				return;
+			}
+			if (this.#pendingOperation?.id !== operation.id) {
+				this.#pendingOperation.baseValue = operation.value;
+				im_v2_lib_localStorage.LocalStorageManager.getInstance().set(im_v2_const.LocalStorageKey.defaultReactionPending, this.#pendingOperation);
+				return;
+			}
+			this.#pendingOperation = null;
+			this.#resolveWaiter(operation.id, {
+				status: ChangeStatus.confirmed
+			});
+			im_v2_lib_localStorage.LocalStorageManager.getInstance().remove(im_v2_const.LocalStorageKey.defaultReactionPending);
+		}
+		async #finalizeFailure(operation, error) {
+			if (operation.id !== this.#pendingOperation?.id) {
+				return;
+			}
+			const generation = ++this.#generation;
+			let confirmedReaction = operation.baseValue;
+			try {
+				confirmedReaction = await this.#settingsService.getDefaultReaction();
+			} catch {
+				confirmedReaction = operation.baseValue;
+			}
+			if (operation.id !== this.#pendingOperation?.id || generation !== this.#generation) {
+				return;
+			}
+			this.#pendingOperation = null;
+			im_v2_lib_localStorage.LocalStorageManager.getInstance().remove(im_v2_const.LocalStorageKey.defaultReactionPending);
+			void im_v2_application_core.Core.getStore().dispatch('application/settings/set', {
+				[im_v2_const.Settings.message.defaultReaction]: confirmedReaction
+			});
+			if (!this.#rejectWaiter(operation.id, error)) {
+				im_v2_lib_notifier.Notifier.onDefaultError();
+			}
 		}
 	}
 
@@ -475,11 +1347,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				required: true
 			}
 		},
-		setup() {
-			return {
-				reactionService: null
-			};
-		},
 		data() {
 			return {
 				reactionsToAnimate: new Set()
@@ -500,6 +1367,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			ownReactions() {
 				return this.reactionsData?.ownReactions ?? new Set();
+			},
+			ownReactionsList() {
+				return [...this.ownReactions];
 			},
 			reactionListToShow() {
 				return Object.keys(ui_reaction_item.ReactionName).filter(reaction => {
@@ -526,6 +1396,13 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					}
 				}
 			},
+			ownReactionsList(newReactions, oldReactions) {
+				for (const reaction of newReactions) {
+					if (!oldReactions.includes(reaction)) {
+						this.reactionsToAnimate.add(reaction);
+					}
+				}
+			},
 			needToShowReactionsContainer(newValue, oldValue) {
 				if (!oldValue && newValue) {
 					main_core_events.EventEmitter.emit(im_v2_const.EventType.dialog.scrollToBottom, {
@@ -536,36 +1413,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				}
 			}
 		},
-		mounted() {
-			const MAX_LISTENERS = 500;
-			this.getEmitter().setMaxListeners(im_v2_const.EventType.reaction.onReactionSelected, MAX_LISTENERS);
-			this.getEmitter().subscribe(im_v2_const.EventType.reaction.onReactionSelected, this.onPickerReactionSelected);
-		},
-		beforeUnmount() {
-			this.getEmitter().unsubscribe(im_v2_const.EventType.reaction.onReactionSelected, this.onPickerReactionSelected);
-		},
 		methods: {
 			onReactionClick(reaction) {
-				const permissionManager = im_v2_lib_permission.PermissionManager.getInstance();
-				if (!permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.setReaction, this.dialog.dialogId)) {
-					return;
+				if (!this.ownReactions.has(reaction) && im_v2_lib_reaction.ReactionManager.canSetReactions(this.messageId)) {
+					this.reactionsToAnimate.add(reaction);
 				}
-				if (this.ownReactions.has(reaction)) {
-					this.getReactionService().removeReaction(this.messageId, reaction);
-					return;
-				}
-				this.reactionsToAnimate.add(reaction);
-				this.getReactionService().setReaction(this.messageId, reaction);
-			},
-			async onPickerReactionSelected(event) {
-				const {
-					messageId,
-					reaction
-				} = event.getData();
-				if (this.messageId !== messageId) {
-					return;
-				}
-				this.onReactionClick(reaction);
+				im_v2_lib_reaction.ReactionManager.toggleReaction(this.messageId, reaction);
 			},
 			getReactionUsers(reaction) {
 				const users = this.reactionsData.reactionUsers[reaction];
@@ -573,15 +1426,6 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					return [];
 				}
 				return [...users];
-			},
-			getReactionService() {
-				if (!this.reactionService) {
-					this.reactionService = new ReactionService();
-				}
-				return this.reactionService;
-			},
-			getEmitter() {
-				return this.$Bitrix.eventEmitter;
 			}
 		},
 		template: `
@@ -603,10 +1447,151 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	`
 	});
 
+	const POPUP_OFFSET_LEFT = 40;
+	const MainReactionOnboarding = ui_vue3.defineComponent({
+		name: 'MainReactionOnboarding',
+		components: {
+			MessengerPopup: im_v2_component_elements_popup.MessengerPopup,
+			BIcon: ui_iconSet_api_vue.BIcon
+		},
+		props: {
+			geometry: {
+				type: Object,
+				default: null
+			},
+			messageId: {
+				type: [String, Number],
+				required: true
+			}
+		},
+		emits: ['mouseEnter', 'mouseLeave'],
+		data() {
+			return {
+				isClosed: false,
+				isDisplayConfirmed: false
+			};
+		},
+		computed: {
+			closeIcon() {
+				return ui_iconSet_api_vue.Outline.CROSS_M;
+			},
+			isVisible() {
+				return this.geometry !== null && !this.isClosed && (this.isDisplayConfirmed || im_v2_lib_promo.PromoManager.getInstance().needToShow(im_v2_const.PromoId.mainReactionOnboarding));
+			},
+			popupId() {
+				return `im-main-reaction-onboarding-popup-${this.messageId}`;
+			},
+			position() {
+				const {
+					popoverRect,
+					selectorRect
+				} = this.geometry;
+				return popoverRect.bottom <= selectorRect.top ? 'top' : 'bottom';
+			},
+			width() {
+				return this.geometry.popoverRect.width;
+			},
+			config() {
+				return {
+					bindElement: this.geometry.popoverRect,
+					bindOptions: {
+						position: this.position
+					},
+					width: this.width,
+					...(this.position === 'top' ? {
+						offsetTop: 0
+					} : {}),
+					offsetLeft: POPUP_OFFSET_LEFT,
+					angle: true,
+					autoHide: true,
+					className: 'bx-im-main-reaction-onboarding-popup'
+				};
+			}
+		},
+		watch: {
+			isVisible(isVisible) {
+				if (isVisible && !this.isDisplayConfirmed) {
+					void this.confirmDisplay();
+				}
+			},
+			geometry(newGeometry) {
+				if (newGeometry) {
+					this.isClosed = false;
+					this.isDisplayConfirmed = false;
+				}
+			}
+		},
+		methods: {
+			async confirmDisplay() {
+				await ui_vue3.nextTick();
+				await new Promise(resolve => {
+					requestAnimationFrame(resolve);
+				});
+				const content = this.$refs.content;
+				if (!this.isVisible || !content?.isConnected) {
+					return;
+				}
+				this.isDisplayConfirmed = im_v2_lib_promo.PromoManager.getInstance().confirmShown(im_v2_const.PromoId.mainReactionOnboarding);
+				if (!this.isDisplayConfirmed) {
+					this.isClosed = true;
+				}
+			},
+			close() {
+				this.isClosed = true;
+			},
+			complete() {
+				this.isClosed = true;
+			},
+			loc(phraseCode) {
+				return this.$Bitrix.Loc.getMessage(phraseCode);
+			}
+		},
+		template: `
+		<MessengerPopup
+			v-if="isVisible"
+			:id="popupId"
+			:config="config"
+			@close="close"
+		>
+			<div
+				ref="content"
+				class="bx-im-main-reaction-onboarding-popup__container --ui-context-content-light"
+				data-testid="im-message-main-reaction-onboarding"
+				@mouseenter="$emit('mouseEnter')"
+				@mouseleave="$emit('mouseLeave')"
+			>
+				<div class="bx-im-main-reaction-onboarding-popup__content">
+					<div class="bx-im-main-reaction-onboarding-popup__content-title">
+						{{ loc('IM_MESSENGER_MESSAGE_REACTION_SELECTOR_MAIN_REACTION_ONBOARDING-PART1') }}
+					</div>
+					<div class="bx-im-main-reaction-onboarding-popup__content-description">
+						{{ loc('IM_MESSENGER_MESSAGE_REACTION_SELECTOR_MAIN_REACTION_ONBOARDING-PART2') }}
+					</div>
+				</div>
+				<button
+					type="button"
+					class="bx-im-main-reaction-onboarding-popup__close"
+					data-testid="im-message-main-reaction-onboarding-close"
+					@click="complete"
+				>
+					<BIcon
+						:name="closeIcon"
+						color="var(--ui-color-accent-main-primary-alt-2)"
+					/>
+				</button>
+			</div>
+		</MessengerPopup>
+	`
+	});
+
 	const SHOW_DELAY = 250;
 	const HIDE_DELAY$1 = 500;
 	const ReactionSelector = ui_vue3.defineComponent({
 		name: 'ReactionSelector',
+		components: {
+			MainReactionOnboarding,
+			Reaction: ui_reaction_item_vue.Reaction
+		},
 		props: {
 			messageId: {
 				type: [String, Number],
@@ -620,6 +1605,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				hideTimeout: 0
 			};
 		},
+		data() {
+			return {
+				mainReactionOnboardingGeometry: null
+			};
+		},
 		computed: {
 			message() {
 				return this.$store.getters['messages/getById'](this.messageId);
@@ -627,14 +1617,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			dialog() {
 				return this.$store.getters['chats/getByChatId'](this.message.chatId);
 			},
-			reactionsData() {
-				return this.$store.getters['messages/reactions/getByMessageId'](this.messageId);
-			},
-			ownReactions() {
-				return this.reactionsData?.ownReactions ?? new Set();
-			},
-			ownPlainLikeSet() {
-				return this.ownReactions.has(ui_reaction_item.ReactionName.like);
+			currentReaction() {
+				const mainReaction = this.$store.getters['application/settings/get'](im_v2_const.Settings.message.defaultReaction);
+				if (main_core.Type.isStringFilled(mainReaction)) {
+					return mainReaction;
+				}
+				return ui_reaction_item.ReactionName.like;
 			},
 			isChatWithBot() {
 				const user = this.$store.getters['users/get'](this.dialog.dialogId);
@@ -667,7 +1655,26 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				return permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.setReaction, this.dialog.dialogId);
 			}
 		},
+		created() {
+			MessageDefaultReactionManager.getInstance().init();
+		},
+		mounted() {
+			this.getEmitter().subscribe(im_v2_const.EventType.dialog.onClickMessageContextMenu, this.hideReactionSelector);
+		},
+		beforeUnmount() {
+			this.getEmitter().unsubscribe(im_v2_const.EventType.dialog.onClickMessageContextMenu, this.hideReactionSelector);
+			clearTimeout(this.showTimeout);
+			this.clearHideTimer();
+			this.picker?.hide();
+		},
 		methods: {
+			loc(phraseCode) {
+				return this.$Bitrix.Loc.getMessage(phraseCode);
+			},
+			hideReactionSelector() {
+				clearTimeout(this.showTimeout);
+				this.picker?.hide();
+			},
 			startShowTimer() {
 				this.clearHideTimer();
 				if (this.picker?.isShown()) {
@@ -679,34 +1686,64 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			clearShowTimer() {
 				clearTimeout(this.showTimeout);
+				if (!this.picker?.isShown()) {
+					this.mainReactionOnboardingGeometry = null;
+				}
 				this.startHideTimer();
 			},
 			showSelector() {
 				this.picker = new ui_reaction_picker.ReactionPicker({
-					target: this.$refs.selector
+					target: this.$refs.selector,
+					priorityReaction: this.currentReaction,
+					contextAction: {
+						title: this.loc('IM_MESSENGER_MESSAGE_REACTION_SELECTOR_MAIN_REACTION'),
+						onClick: reaction => this.setMainReaction(reaction)
+					}
 				});
 				this.subscribeToSelectorEvents();
 				this.picker.show();
 			},
+			async setMainReaction(reaction) {
+				const isMainReactionChanged = reaction !== this.currentReaction;
+				try {
+					const result = await MessageDefaultReactionManager.getInstance().changeDefaultReaction(reaction);
+					const isSavedOrPending = result.status === ChangeStatus.confirmed || result.status === ChangeStatus.pending;
+					if (isMainReactionChanged && isSavedOrPending) {
+						im_v2_lib_notifier.Notifier.message.onSelectMainReaction();
+					}
+				} catch {
+					im_v2_lib_notifier.Notifier.onDefaultError();
+				}
+			},
 			subscribeToSelectorEvents() {
-				this.picker.subscribe('select', selectEvent => {
-					const {
-						reaction
-					} = selectEvent.getData();
-					this.getEmitter().emit(im_v2_const.EventType.reaction.onReactionSelected, {
-						messageId: this.messageId,
-						reaction
-					});
-					this.picker?.hide();
-				});
+				this.picker.subscribe('select', this.onSelectorSelect);
 				this.picker.subscribe('mouseleave', this.startHideTimer);
-				this.picker.subscribe('mouseenter', () => {
-					clearTimeout(this.hideTimeout);
-				});
-				this.picker.subscribe('hide', () => {
-					clearTimeout(this.hideTimeout);
-					this.picker = null;
-				});
+				this.picker.subscribe('mouseenter', this.clearHideTimer);
+				this.picker.subscribe('expand', this.onSelectorExpand);
+				this.picker.subscribe('hide', this.onSelectorHide);
+			},
+			onSelectorSelect(selectEvent) {
+				const {
+					reaction
+				} = selectEvent.getData();
+				im_v2_lib_reaction.ReactionManager.toggleReaction(this.messageId, reaction);
+				this.picker?.hide();
+			},
+			onSelectorExpand() {
+				const popoverRect = this.picker?.getPopoverRect();
+				if (!popoverRect) {
+					return;
+				}
+				const selectorRect = main_core.Dom.getPosition(this.$refs.selector);
+				this.mainReactionOnboardingGeometry = {
+					popoverRect,
+					selectorRect
+				};
+			},
+			onSelectorHide() {
+				clearTimeout(this.hideTimeout);
+				this.mainReactionOnboardingGeometry = null;
+				this.picker = null;
 			},
 			startHideTimer() {
 				this.hideTimeout = setTimeout(() => {
@@ -718,35 +1755,50 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			onIconClick() {
 				this.clearShowTimer();
-				this.getEmitter().emit(im_v2_const.EventType.reaction.onReactionSelected, {
-					messageId: this.messageId,
-					reaction: ui_reaction_item.ReactionName.like
-				});
+				im_v2_lib_reaction.ReactionManager.toggleReaction(this.messageId, this.currentReaction);
 			},
 			getEmitter() {
 				return this.$Bitrix.eventEmitter;
 			}
 		},
 		template: `
-		<div v-if="canSetReactions" class="bx-im-reaction-selector__container">
+		<div
+			v-if="canSetReactions"
+			class="bx-im-reaction-selector__container"
+			data-testid="im-message-reaction-selector"
+		>
 			<div
 				@click="onIconClick"
 				@mouseenter="startShowTimer"
 				@mouseleave="clearShowTimer"
 				class="bx-im-reaction-selector__selector"
 				ref="selector"
+				data-testid="im-message-reaction-selector-trigger"
 			>
-				<div class="bx-im-reaction-selector__icon" :class="{'--active': ownPlainLikeSet}"></div>
+				<Reaction
+					class="bx-im-reaction-selector__icon"
+					:key="currentReaction"
+					:name="currentReaction"
+				>
+				</Reaction>
 			</div>
+			<MainReactionOnboarding
+				:geometry="mainReactionOnboardingGeometry"
+				:message-id="messageId"
+				@mouseEnter="clearHideTimer"
+				@mouseLeave="startHideTimer"
+			/>
 		</div>
 	`
 	});
 
 	const NO_CONTEXT_TAG = 'none';
-	const NAME_MAX_LENGTH = 40;
 	const GALLERY_STACK_MAX = 3;
 	const Reply = ui_vue3.defineComponent({
 		name: 'ReplyComponent',
+		components: {
+			BaseUiAvatar: im_v2_component_elements_avatar.BaseUiAvatar
+		},
 		props: {
 			dialogId: {
 				type: String,
@@ -761,6 +1813,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				default: false
 			}
 		},
+		setup() {
+			return {
+				resizeObserver: null,
+				containerWidth: 0
+			};
+		},
 		data() {
 			return {
 				isExpanded: false,
@@ -768,6 +1826,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			};
 		},
 		computed: {
+			AvatarSize: () => im_v2_component_elements_avatar.AvatarSize,
 			dialog() {
 				return this.$store.getters['chats/get'](this.dialogId, true);
 			},
@@ -790,7 +1849,19 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				return this.$store.getters['messages/getMessageFiles'](this.replyMessage.id);
 			},
 			messageFile() {
+				if (this.isContactMessage) {
+					return this.messageFiles.find(file => file.type === im_v2_const.FileType.image) ?? null;
+				}
 				return this.messageFiles[0] ?? null;
+			},
+			contactAvatarTitle() {
+				const params = this.replyMessage?.componentParams ?? {};
+				const name = [params.lastName, params.firstName].filter(Boolean).join(' ').trim();
+				const phone = params.phones?.[0] ?? '';
+				return name || phone;
+			},
+			contactAvatarUrl() {
+				return this.messageFile?.mediaUrl?.preview?.[250] || this.messageFile?.urlPreview || this.messageFile?.urlShow || '';
 			},
 			isImage() {
 				return Boolean(this.messageFile && this.messageFile.type === im_v2_const.FileType.image);
@@ -834,7 +1905,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				return `--count-${this.galleryThumbnails.length}`;
 			},
 			isGallery() {
-				return (this.isImage || this.isVideo) && this.galleryCount > 1 && !this.isDeleted;
+				return !this.isContactMessage && (this.isImage || this.isVideo) && this.galleryCount > 1 && !this.isDeleted;
 			},
 			showGalleryStack() {
 				return this.isGallery && !this.showIcon;
@@ -845,16 +1916,16 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				}) ?? '';
 			},
 			showIcon() {
+				if (this.isContactMessage) {
+					return false;
+				}
 				if (!this.messageFile) {
 					return false;
 				}
 				return !this.messageFile.urlPreview;
 			},
-			truncatedFileName() {
-				if (!this.messageFile?.name) {
-					return '';
-				}
-				return im_v2_lib_utils.Utils.file.getShortFileName(this.messageFile.name, NAME_MAX_LENGTH);
+			fileNameParts() {
+				return im_v2_lib_utils.Utils.file.getFileNameParts(this.messageFile?.name ?? '');
 			},
 			iconClass() {
 				if (!this.messageFile?.name) {
@@ -875,6 +1946,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			replyText() {
 				if (!this.replyMessage) {
 					return '';
+				}
+				if (this.isContactMessage) {
+					const contactText = im_v2_lib_parser.Parser.getContactPreviewText(this.replyMessage, true);
+					if (contactText !== null) {
+						return im_v2_lib_parser.Parser.decodeText(contactText);
+					}
 				}
 				let text = im_v2_lib_parser.Parser.prepareQuote(this.replyMessage);
 				text = im_v2_lib_parser.Parser.decodeText(text);
@@ -902,7 +1979,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				return {
 					'--expanded': this.isExpanded,
 					'--collapsed': !this.isExpanded,
-					'--clickable': this.isActiveQuote || this.isExpandable
+					'--clickable': this.isActiveQuote || this.isExpandable,
+					'--contact-message': this.useCompactContactLayout
 				};
 			},
 			toggleLabel() {
@@ -918,10 +1996,22 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				return !main_core.Type.isNil(this.replyMessage) && this.isMessageDeleted;
 			},
 			showMediaPreview() {
-				return this.hasOriginal && Boolean(this.messageFile || this.isSticker);
+				return this.hasOriginal && Boolean(this.isContactMessage || this.messageFile || this.isSticker);
+			},
+			useCompactContactLayout() {
+				return this.isContactMessage;
+			},
+			isContactMessage() {
+				return this.replyMessage?.componentId === im_v2_const.MessageComponent.contactMessage;
+			},
+			showVideoNoteTypeLabel() {
+				return this.isVideoNote && im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isVideoNoteCaptionAvailable);
 			},
 			previewText() {
-				if ((this.isImage || this.isVideo) && !this.showIcon) {
+				if (this.isContactMessage) {
+					return this.replyText;
+				}
+				if (!this.showVideoNoteTypeLabel && (this.isImage || this.isVideo) && !this.showIcon) {
 					const caption = im_v2_lib_parser.Parser.purify({
 						text: this.replyMessage?.text ?? ''
 					});
@@ -941,30 +2031,61 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		watch: {
 			replyText() {
-				void this.updateToggleAvailability();
+				void this.updateToggleAvailability(true);
 			}
 		},
 		mounted() {
+			this.initResizeObserver();
 			void this.updateToggleAvailability();
 		},
+		beforeUnmount() {
+			this.resizeObserver?.disconnect();
+		},
 		methods: {
+			initResizeObserver() {
+				this.containerWidth = this.$el.clientWidth;
+				this.resizeObserver = new ResizeObserver(([entry]) => {
+					if (!entry || entry.contentRect.width === this.containerWidth) {
+						return;
+					}
+					this.containerWidth = entry.contentRect.width;
+					void this.updateToggleAvailability();
+				});
+				this.resizeObserver.observe(this.$el);
+			},
 			toggleExpanded() {
 				if (!this.isExpandable) {
 					return;
 				}
 				this.isExpanded = !this.isExpanded;
+				if (!this.isExpanded) {
+					void this.updateToggleAvailability();
+				}
 			},
-			async updateToggleAvailability() {
+			async updateToggleAvailability(force = false) {
 				await this.$nextTick();
+				if (this.isExpanded && !force) {
+					return;
+				}
 				const textNode = this.$refs.text;
 				if (!textNode) {
 					return;
 				}
+				const wasExpanded = this.isExpanded;
+				const quoteNode = this.$el;
+				if (wasExpanded) {
+					main_core.Dom.removeClass(quoteNode, '--expanded');
+					main_core.Dom.addClass(quoteNode, '--collapsed');
+				}
 				const isOverflowing = textNode.scrollHeight > textNode.clientHeight + 1;
-				this.isExpandable = isOverflowing;
+				if (wasExpanded && isOverflowing) {
+					main_core.Dom.removeClass(quoteNode, '--collapsed');
+					main_core.Dom.addClass(quoteNode, '--expanded');
+				}
 				if (!isOverflowing) {
 					this.isExpanded = false;
 				}
+				this.isExpandable = isOverflowing;
 			},
 			hasSelectedText() {
 				const selection = window.getSelection().toString().trim();
@@ -1044,12 +2165,36 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 							data-testid="im-message-reply-preview"
 						>
 						<!-- File: file-type icon + name + size chip -->
-						<template v-if="isFile">
+						<template v-if="isContactMessage">
+							<div class="bx-im-message-quote__contact-avatar" data-testid="im-message-reply-contact-avatar">
+								<BaseUiAvatar
+									type="default"
+									:size="AvatarSize.L"
+									:url="contactAvatarUrl"
+									:title="contactAvatarTitle"
+									:withDefaultUserpic="false"
+								/>
+							</div>
+						</template>
+
+						<!-- File: file-type icon + name + size chip -->
+						<template v-else-if="isFile">
 							<div class="bx-im-message-quote__file-icon" data-testid="im-message-reply-file-icon">
 								<div :class="iconClass" class="ui-icon" aria-hidden="true"><i></i></div>
 							</div>
 							<div class="bx-im-message-quote__file-caption">
-								<span class="bx-im-message-quote__file-name" data-testid="im-message-reply-file-name">{{ truncatedFileName }}</span>
+								<span
+									class="bx-im-message-quote__file-name"
+									:title="messageFile.name"
+									data-testid="im-message-reply-file-name"
+								>
+									<span class="bx-im-message-quote__file-name-base" data-testid="im-message-reply-file-name-base">{{ fileNameParts.base }}</span>
+									<span
+										v-if="fileNameParts.extension"
+										class="bx-im-message-quote__file-name-ext"
+										data-testid="im-message-reply-file-name-ext"
+									>{{ fileNameParts.extension }}</span>
+								</span>
 								<span
 									v-if="fileSize"
 									class="bx-im-message-quote__file-size"
@@ -1086,7 +2231,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 							</div>
 						</template>
 
-						<!-- Video note (round video message): round thumbnail (poster) only, no type caption (round shape conveys the type; alt keeps the IM_PARSER_ICON_TYPE_VIDEO_NOTE a11y label) -->
+						<!-- Video note (round video message): round thumbnail (poster) only; the type label goes to the text row below (alt keeps the IM_PARSER_ICON_TYPE_VIDEO_NOTE a11y label) -->
 						<template v-else-if="isVideoNote && !showIcon">
 							<div class="bx-im-message-quote__preview-video-note" data-testid="im-message-reply-preview-video-note">
 								<img
@@ -1213,18 +2358,29 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			isCopilot() {
 				const authorId = Number.parseInt(this.authorDialogId, 10);
 				return this.$store.getters['users/bots/isCopilot'](authorId);
+			},
+			canMentionByClick() {
+				if (!this.isCopilot) {
+					return false;
+				}
+				return new im_v2_lib_copilot.CopilotManager().isMentionByClickAvailable(this.dialog.dialogId, this.authorDialogId);
 			}
 		},
 		methods: {
 			onAuthorNameClick() {
 				const authorId = Number.parseInt(this.authorDialogId, 10);
-				if (!authorId || authorId === im_v2_application_core.Core.getUserId() || this.isCopilot) {
+				if (!authorId || authorId === im_v2_application_core.Core.getUserId()) {
+					return;
+				}
+				if (this.isCopilot && !this.canMentionByClick) {
 					return;
 				}
 				this.getEmitter().emit(im_v2_const.EventType.textarea.insertMention, {
 					mentionText: this.user.name,
 					mentionReplacement: im_v2_lib_utils.Utils.text.getMentionBbCode(this.user.id, this.user.name),
-					dialogId: this.dialog.dialogId
+					mentionedUserId: this.user.id,
+					dialogId: this.dialog.dialogId,
+					isMentionSymbol: false
 				});
 			},
 			getEmitter() {
@@ -1236,7 +2392,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			v-if="showTitle" 
 			@click="onAuthorNameClick" 
 			class="bx-im-message-author-title__container" 
-			:class="{'--clickable': !isCopilot}"
+			:class="{'--clickable': !isCopilot || canMentionByClick}"
+			data-testid="im-message-author-title"
 		>
 			<MessageAuthorTitle
 				:dialogId="authorDialogId"
@@ -1274,11 +2431,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			messageItem() {
 				return this.message;
 			},
-			messageHasError() {
-				return this.messageItem.error;
-			},
 			canShowContextMenu() {
-				return this.showContextMenu && !this.messageHasError;
+				return this.showContextMenu && !im_v2_lib_message.messageHasError(this.messageItem);
 			},
 			isBulkActionsMode() {
 				return this.$store.getters['messages/select/isBulkActionsModeActive'](this.dialogId);
@@ -1339,12 +2493,21 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			return {
 				title: main_core.Loc.getMessage('IM_MESSENGER_MESSAGE_CONTEXT_MENU_DELETE') ?? '',
 				design: ui_system_menu.MenuItemDesign.Alert,
-				onClick: () => {
+				onClick: async () => {
+					this.menuInstance.close();
+					const batchId = this.#getBatchId();
+					if (batchId) {
+						const discarded = await im_v2_provider_service_uploading.UploadingService.getInstance().discardFailedSendBatch(batchId);
+						if (!discarded) {
+							im_v2_lib_notifier.Notifier.onDefaultError();
+							return;
+						}
+					}
+					this.#moveFocusToDialog();
 					const messageService = new im_v2_provider_service_message.MessageService({
 						chatId: this.context.chatId
 					});
 					messageService.deleteMessages([this.context.id]);
-					this.menuInstance.close();
 				}
 			};
 		}
@@ -1360,11 +2523,36 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		#retrySend() {
 			if (this.#hasFiles()) {
 				const uploadingService = im_v2_provider_service_uploading.UploadingService.getInstance();
+				const batchId = this.#getBatchId();
+				if (batchId) {
+					uploadingService.retryBatch(batchId, async params => {
+						return RetryContextMenuDependencies.upload(params);
+					}).catch(() => im_v2_lib_notifier.Notifier.onDefaultError());
+					return;
+				}
 				const uploaderId = uploadingService.getUploaderIdByFileId(this.context.files[0]);
-				uploadingService.retry(uploaderId);
+				Promise.resolve(uploadingService.retry(uploaderId)).catch(() => im_v2_lib_notifier.Notifier.onDefaultError());
 				return;
 			}
 			this.#retrySendMessage();
+		}
+		#getBatchId() {
+			const componentParams = this.context.componentParams;
+			const batchId = componentParams?.batchId;
+			return main_core.Type.isStringFilled(batchId) ? batchId : null;
+		}
+		#moveFocusToDialog() {
+			const messageContainer = this.target?.closest('.bx-im-message-base__wrap');
+			const activeElement = ui_a11y.FocusNavigator.getActiveElement(this.target);
+			if (!main_core.Type.isElementNode(messageContainer) || !main_core.Type.isElementNode(activeElement) || activeElement !== this.target && !messageContainer.contains(activeElement)) {
+				return;
+			}
+			const dialogContainer = this.target?.closest('.bx-im-dialog-chat__scroll-container');
+			if (main_core.Type.isElementNode(dialogContainer)) {
+				ui_a11y.FocusNavigator.focusContainer(dialogContainer, {
+					preventScroll: true
+				});
+			}
 		}
 		#retrySendMessage() {
 			void new im_v2_provider_service_sending.SendingService().retrySendMessage({
@@ -1373,6 +2561,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			});
 		}
 	}
+	const RetryContextMenuDependencies = {
+		upload: params => new im_v2_lib_uploading.UploadManager().upload(params)
+	};
 
 	const RetryButton = ui_vue3.defineComponent({
 		name: 'RetryButton',
@@ -1427,7 +2618,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		name: 'MessageHeader',
 		components: {
 			AuthorTitle,
-			BIcon: ui_iconSet_api_vue.BIcon
+			BIcon: ui_iconSet_api_vue.BIcon,
+			ChatAvatar: im_v2_component_elements_avatar.ChatAvatar
 		},
 		props: {
 			item: {
@@ -1448,6 +2640,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				return ui_iconSet_api_vue.Outline;
 			},
 			Color: () => im_v2_const.Color,
+			AvatarSize: () => im_v2_component_elements_avatar.AvatarSize,
 			FORWARD_ICON_SIZE: () => FORWARD_ICON_SIZE,
 			message() {
 				return this.item;
@@ -1463,6 +2656,35 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			isChannelForward() {
 				return im_v2_lib_channel.ChannelManager.channelTypes.has(this.message.forward.chatType);
+			},
+			isDiscussionForward() {
+				return main_core.Text.toNumber(this.message.forward.parentChatId) > 0;
+			},
+			isCommentsForwardParent() {
+				return im_v2_lib_channel.ChannelManager.channelTypes.has(this.message.forward.parentChatType);
+			},
+			isThreadForward() {
+				const {
+					parentChatType,
+					parentMessageId
+				} = this.message.forward;
+				return this.isDiscussionForward && main_core.Type.isStringFilled(parentChatType) && !this.isCommentsForwardParent && main_core.Text.toNumber(parentMessageId) > 0;
+			},
+			threadLinkParams() {
+				const {
+					parentChatId,
+					parentMessageId,
+					parentChatType
+				} = this.message.forward;
+				const parentParameter = parentChatType === im_v2_const.ChatType.taskComments ? im_v2_const.GetParameter.openTaskComments : im_v2_const.GetParameter.openChat;
+				return new URLSearchParams({
+					[parentParameter]: im_v2_lib_utils.Utils.dialog.buildChatDialogId(main_core.Text.toNumber(parentChatId)),
+					[im_v2_const.GetParameter.openMessage]: main_core.Text.toNumber(parentMessageId).toString(),
+					[im_v2_const.GetParameter.openThread]: im_v2_const.ThreadLinkFlag
+				});
+			},
+			forwardParentName() {
+				return main_core.Type.isStringFilled(this.message.forward.chatTitle) ? this.message.forward.chatTitle : null;
 			},
 			forwardAuthorName() {
 				const copilotManager = new im_v2_lib_copilot.CopilotManager();
@@ -1484,11 +2706,43 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			shouldShowAuthorTitle() {
 				return this.withTitle && !this.isSystemAuthor && !this.isForwarded;
 			},
+			shouldShowForwardAvatar() {
+				return this.isThreadForward && !this.isSystemMessage;
+			},
 			forwardAuthorTitle() {
 				return main_core.Loc.getMessage('IM_MESSENGER_MESSAGE_HEADER_FORWARDED_FROM_CHAT', {
 					'[user_name]': '<span class="bx-im-message-header__author-name">',
 					'#USER_NAME#': main_core.Text.encode(this.forwardAuthorName),
 					'[/user_name]': '</span>'
+				}) ?? '';
+			},
+			forwardDiscussionNoNamePhraseCode() {
+				if (!main_core.Type.isStringFilled(this.message.forward.parentChatType)) {
+					return 'IM_MESSENGER_MESSAGE_HEADER_FORWARDED_FROM_DISCUSSION';
+				}
+				return this.isCommentsForwardParent ? 'IM_MESSENGER_MESSAGE_HEADER_FORWARDED_FROM_COMMENTS_NO_NAME' : 'IM_MESSENGER_MESSAGE_HEADER_FORWARDED_FROM_THREAD_NO_NAME';
+			},
+			forwardDiscussionTitle() {
+				const authorMarkers = {
+					'[user_name]': '<span class="bx-im-message-header__author-name">',
+					'[/user_name]': '</span>'
+				};
+				const authorName = {
+					'#USER_NAME#': main_core.Text.encode(this.forwardAuthorName)
+				};
+				if (this.forwardParentName === null) {
+					return main_core.Loc.getMessage(this.forwardDiscussionNoNamePhraseCode, {
+						...authorMarkers,
+						...authorName
+					}) ?? '';
+				}
+				const phraseCode = this.isCommentsForwardParent ? 'IM_MESSENGER_MESSAGE_HEADER_FORWARDED_FROM_COMMENTS' : 'IM_MESSENGER_MESSAGE_HEADER_FORWARDED_FROM_THREAD';
+				return main_core.Loc.getMessage(phraseCode, {
+					...authorMarkers,
+					'[chat_name]': '<span class="bx-im-message-header__author-name">',
+					'[/chat_name]': '</span>',
+					...authorName,
+					'#CHAT_NAME#': main_core.Text.encode(this.forwardParentName)
 				}) ?? '';
 			},
 			forwardChannelTitle() {
@@ -1507,6 +2761,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		methods: {
 			onForwardClick() {
+				if (this.isThreadForward) {
+					im_v2_lib_analytics.Analytics.getInstance().thread.onOpenFromForwardedMessage();
+					void im_v2_lib_router.Router.openThreadLink(this.threadLinkParams);
+					return;
+				}
 				const contextCode = im_v2_lib_parser.Parser.getContextCodeFromForwardId(this.forwardContextId);
 				if (contextCode.length === 0) {
 					return;
@@ -1528,10 +2787,23 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		<div 
 			v-if="isForwarded" 
 			:class="{'--overlay': isOverlay}"
-			class="bx-im-message-header__container" 
+			class="bx-im-message-header__container"
+			data-testid="im-message-header-forward-root"
 			@click="onForwardClick"
 		>
+			<span
+				v-if="shouldShowForwardAvatar"
+				class="bx-im-message-header__forward-avatar"
+				data-testid="im-message-header-forward-avatar"
+			>
+				<ChatAvatar
+					:avatarDialogId="forwardAuthorId"
+					:size="AvatarSize.XS"
+					:withTooltip="false"
+				/>
+			</span>
 			<BIcon
+				v-else
 				:name="OutlineIcons.FORWARD"
 				:color="iconColor"
 				:size="FORWARD_ICON_SIZE"
@@ -1539,6 +2811,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			<span v-if="isSystemMessage" class="--ellipsis">
 				{{ loc('IM_MESSENGER_MESSAGE_HEADER_FORWARDED_FROM_SYSTEM')}}
 			</span>
+			<span
+				v-else-if="isDiscussionForward"
+				v-html="forwardDiscussionTitle"
+				class="--ellipsis"
+				data-testid="im-message-header-forward-discussion"
+			></span>
 			<span v-else-if="isChannelForward" v-html="forwardChannelTitle" class="--ellipsis"></span>
 			<span v-else v-html="forwardAuthorTitle" class="--ellipsis"></span>
 		</div>
@@ -1546,145 +2824,18 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	`
 	});
 
-	const CommentsPanel = ui_vue3.defineComponent({
-		name: 'CommentsPanel',
-		components: {
-			ChatAvatar: im_v2_component_elements_avatar.ChatAvatar,
-			FadeAnimation: im_v2_component_animation.FadeAnimation
-		},
-		props: {
-			item: {
-				type: Object,
-				required: true
-			},
-			dialogId: {
-				type: String,
-				required: true
-			}
-		},
-		computed: {
-			AvatarSize: () => im_v2_component_elements_avatar.AvatarSize,
-			dialog() {
-				return this.$store.getters['chats/get'](this.dialogId);
-			},
-			message() {
-				return this.item;
-			},
-			commentInfo() {
-				return this.$store.getters['messages/comments/getByMessageId'](this.message.id);
-			},
-			commentsChatId() {
-				return this.commentInfo.chatId;
-			},
-			commentsCount() {
-				if (this.commentInfo.messageCount > 0) {
-					return this.commentInfo.messageCount - 1;
-				}
-				return this.commentInfo.messageCount;
-			},
-			commentsCountText() {
-				return main_core.Loc.getMessagePlural('IM_MESSAGE_COMMENTS_PANEL_COMMENT_COUNT', this.commentsCount, {
-					'#COUNT#': String(this.commentsCount)
-				}) ?? '';
-			},
-			noComments() {
-				return this.commentsCount === 0;
-			},
-			lastUsers() {
-				return [...this.commentInfo.lastUserIds].map(userId => {
-					return this.$store.getters['users/get'](userId);
-				}).reverse();
-			},
-			unreadCount() {
-				const counter = this.$store.getters['counters/getCounterByChatId'](this.commentsChatId);
-				if (!counter) {
-					return '';
-				}
-				return `+${counter}`;
-			},
-			isSubscribed() {
-				return this.$store.getters['messages/comments/isUserSubscribed'](this.message.id);
-			},
-			showSubscribeIcon() {
-				const permissionManager = im_v2_lib_permission.PermissionManager.getInstance();
-				return permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.subscribeToComments, this.dialogId);
-			},
-			subscribeIconTitle() {
-				if (this.isSubscribed) {
-					return this.loc('IM_MESSAGE_COMMENTS_PANEL_ICON_UNSUBSCRIBE');
-				}
-				return this.loc('IM_MESSAGE_COMMENTS_PANEL_ICON_SUBSCRIBE');
-			},
-			isRealMessage() {
-				return this.$store.getters['messages/isRealMessage'](this.message.id);
-			}
-		},
-		methods: {
-			onCommentsClick() {
-				if (!this.isRealMessage) {
-					return;
-				}
-				const permissionManager = im_v2_lib_permission.PermissionManager.getInstance();
-				if (!permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.openComments, this.dialogId)) {
-					return;
-				}
-				this.getEmitter().emit(im_v2_const.EventType.dialog.openComments, {
-					messageId: this.message.id
-				});
-			},
-			onSubscribeIconClick() {
-				if (this.isSubscribed) {
-					im_v2_provider_service_comments.CommentsService.unsubscribe(this.message.id);
-					return;
-				}
-				im_v2_provider_service_comments.CommentsService.subscribe(this.message.id);
-			},
-			getEmitter() {
-				return this.$Bitrix.eventEmitter;
-			},
-			loc(phraseCode) {
-				return this.$Bitrix.Loc.getMessage(phraseCode);
-			}
-		},
-		template: `
-		<slot :totalCount="commentsCount" :unreadCount="unreadCount" :onCommentsClick="onCommentsClick">
-			<div class="bx-im-message-comments-panel__container" @click="onCommentsClick">
-				<div class="bx-im-message-comments-panel__left">
-					<div v-if="noComments" class="bx-im-message-comments-panel__empty_container">
-						<div class="bx-im-message-comments-panel__empty_icon"></div>
-						<div class="bx-im-message-comments-panel__text">{{ loc('IM_MESSAGE_COMMENTS_PANEL_EMPTY_TEXT') }}</div>
-					</div>
-					<div v-else class="bx-im-message-comments-panel__meta_container">
-						<div class="bx-im-message-comments-panel__user_container">
-							<TransitionGroup name="bx-im-message-comments-panel__user_animation">
-								<div v-for="(user, index) in lastUsers" :key="user.id" class="bx-im-message-comments-panel__user_avatar" :class="'--image-' + (index + 1)">
-									<ChatAvatar
-										:avatarDialogId="user.id"
-										:contextDialogId="dialogId"
-										:size="AvatarSize.S"
-										:withTooltip="false"
-									/>
-								</div>
-							</TransitionGroup>
-						</div>
-						<div class="bx-im-message-comments-panel__text">{{ commentsCountText }}</div>
-						<FadeAnimation :duration="200">
-							<div v-if="unreadCount" class="bx-im-message-comments-panel__unread-counter">{{ unreadCount }}</div>
-						</FadeAnimation>
-					</div>
-				</div>
-				<div v-if="showSubscribeIcon" :title="subscribeIconTitle" class="bx-im-message-comments-panel__right">
-					<div
-						@click.stop="onSubscribeIconClick"
-						class="bx-im-message-comments-panel__subscribe-icon"
-						:class="{'--active': isSubscribed}"
-					></div>
-				</div>
-			</div>
-		</slot>
-	`
-	});
-
+	const shouldShowCommentsPanel = (dialogId, message) => {
+		if (!im_v2_lib_channel.ThreadManager.hasDiscussions(dialogId) || !im_v2_lib_messageComponent.canHaveThreadEntry(message)) {
+			return false;
+		}
+		if (!im_v2_lib_channel.ThreadManager.areThreadsAvailable(dialogId)) {
+			return true;
+		}
+		const {
+			replyCount
+		} = im_v2_application_core.Core.getStore().getters['messages/comments/getByMessageId'](message.id);
+		return replyCount > 0;
+	};
 	const MessageFooter = ui_vue3.defineComponent({
 		name: 'MessageFooter',
 		components: {
@@ -1701,7 +2852,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		data() {
-			return {};
+			return {
+				plateAppearedLater: false
+			};
 		},
 		computed: {
 			dialog() {
@@ -1710,28 +2863,54 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			message() {
 				return this.item;
 			},
-			isChannelPost() {
-				return im_v2_lib_channel.ChannelManager.isChannel(this.dialogId);
-			},
-			isSystemMessage() {
-				return this.message.authorId === 0;
-			},
 			showCommentsPanel() {
-				return this.isChannelPost && !this.isSystemMessage;
+				return shouldShowCommentsPanel(this.dialogId, this.message);
 			}
 		},
+		created() {
+			this.plateAppearedLater = !this.showCommentsPanel;
+		},
 		template: `
-		<CommentsPanel v-if="showCommentsPanel" :dialogId="dialogId" :item="item" />
+		<CommentsPanel
+			v-if="showCommentsPanel"
+			:dialogId="dialogId"
+			:item="item"
+			:popCountOnMount="plateAppearedLater"
+		/>
 	`
 	});
 
 	const SLIDER_ID_PREFIX = 'im:source-list-slider';
 	const SLIDER_WIDTH = 546;
-	const buildSliderId = messageId => `${SLIDER_ID_PREFIX}:${messageId}`;
+	const buildSliderId = messageId => {
+		return `${SLIDER_ID_PREFIX}:${messageId}`;
+	};
+	const toSourceEntries = sources => {
+		return Object.values(sources ?? {}).map(source => ({
+			url: source.url ?? '',
+			title: source.metaData?.title ?? '',
+			description: source.metaData?.description ?? ''
+		}));
+	};
+	let openSliderId = null;
+	const takeSourceSliderPlace = sliderId => {
+		if (openSliderId !== null && openSliderId !== sliderId) {
+			closeSourceSlider(openSliderId);
+		}
+		openSliderId = sliderId;
+	};
+	const releaseSourceSliderPlace = sliderId => {
+		if (openSliderId === sliderId) {
+			openSliderId = null;
+		}
+	};
+	const closeSourceSlider = sliderId => {
+		main_sidepanel.SidePanel.Instance.getSlider(sliderId)?.close();
+	};
 	const SourceListSlider = ui_vue3.defineComponent({
 		name: 'SourceListSlider',
 		props: {
-			messageBlocks: {
+			sources: {
 				type: Array,
 				required: true
 			},
@@ -1748,18 +2927,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			};
 		},
 		computed: {
-			blocks() {
-				return this.messageBlocks;
-			},
 			title() {
 				return this.loc('IM_MESSAGE_BUILDER_SOURCES_SLIDER_TITLE');
-			},
-			allSources() {
-				return this.blocks.filter(block => block.sources).flatMap(block => Object.values(block.sources)).map(source => ({
-					url: source.url ?? '',
-					title: source.metaData?.title ?? '',
-					description: source.metaData?.description ?? ''
-				}));
 			}
 		},
 		created() {
@@ -1816,9 +2985,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		template: `
 		<Teleport :to="contentContainer">
-			<div class="bx-im-message-source-list-slider__container bx-im-messenger__scope">
+			<div
+				class="bx-im-message-source-list-slider__container bx-im-messenger__scope"
+				data-testid="im-message-source-list-slider"
+			>
 				<div
-					v-for="(source, index) in allSources"
+					v-for="(source, index) in sources"
 					:key="index"
 					class="bx-im-message-source-list-slider__item"
 				>
@@ -1831,7 +3003,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					>
 						{{ source.description }}
 					</div>
-					<a :href="source.url" target="_blank" class="bx-im-message-source-list-slider__item-link --ellipsis">
+					<a
+						:href="source.url"
+						target="_blank"
+						class="bx-im-message-source-list-slider__item-link --ellipsis"
+						data-testid="im-message-source-list-slider-item-link"
+					>
 						{{ source.url }}
 					</a>
 				</div>
@@ -1840,18 +3017,16 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	`
 	});
 
-	let openMessageId = null;
-	const SourceListButton = ui_vue3.defineComponent({
-		name: 'SourceListButton',
+	const SourceChip = ui_vue3.defineComponent({
+		name: 'SourceChip',
 		components: {
 			Chip: ui_system_chip_vue.Chip,
-			SourceListSlider,
-			BIcon: ui_iconSet_api_vue.BIcon
+			SourceListSlider
 		},
 		props: {
-			messageBlocks: {
+			sources: {
 				type: Array,
-				required: true
+				default: () => []
 			},
 			messageId: {
 				type: [Number, String],
@@ -1864,55 +3039,97 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			};
 		},
 		computed: {
-			ChipSize: () => ui_system_chip_vue.ChipSize,
-			ChipDesign: () => ui_system_chip_vue.ChipDesign,
-			OutlineIcons() {
-				return ui_iconSet_api_vue.Outline;
-			},
+			chipIcon: () => ui_iconSet_api_vue.Outline.EARTH,
+			chipDesign: () => ui_system_chip_vue.ChipDesign.FilledNoAccent,
+			chipSize: () => ui_system_chip_vue.ChipSize.Sm,
 			hasSources() {
-				return this.messageBlocks.some(block => {
-					return block.sources && Object.keys(block.sources).length > 0;
-				});
+				return this.sources.length > 0;
+			},
+			sliderId() {
+				return buildSliderId(this.messageId);
+			},
+			title() {
+				return this.loc('IM_MESSAGE_BUILDER_SOURCES_BUTTON');
 			}
 		},
 		beforeUnmount() {
-			if (openMessageId === this.messageId) {
-				openMessageId = null;
-			}
+			releaseSourceSliderPlace(this.sliderId);
 		},
 		methods: {
-			handleButtonClick() {
+			handleChipClick() {
 				if (this.showSlider) {
-					main_sidepanel.SidePanel.Instance.getSlider(buildSliderId(this.messageId))?.close();
+					closeSourceSlider(this.sliderId);
 					return;
 				}
-				if (openMessageId !== null && openMessageId !== this.messageId) {
-					main_sidepanel.SidePanel.Instance.getSlider(buildSliderId(openMessageId))?.close();
-				}
-				openMessageId = this.messageId;
+				takeSourceSliderPlace(this.sliderId);
 				this.showSlider = true;
 			},
 			handleSliderClose() {
 				this.showSlider = false;
-				if (openMessageId === this.messageId) {
-					openMessageId = null;
-				}
+				releaseSourceSliderPlace(this.sliderId);
 			},
 			loc(phraseCode) {
 				return this.$Bitrix.Loc.getMessage(phraseCode);
 			}
 		},
 		template: `
+		<template v-if="hasSources">
+			<Chip
+				class="bx-im-message-source-chip"
+				:text="title"
+				:icon="chipIcon"
+				:design="chipDesign"
+				:size="chipSize"
+				:title="title"
+				rounded
+				trimmable
+				role="button"
+				aria-haspopup="dialog"
+				data-testid="im-message-source-chip"
+				@click="handleChipClick"
+				@keydown.space.prevent="handleChipClick"
+			/>
+			<SourceListSlider
+				v-if="showSlider"
+				:sources="sources"
+				:messageId="messageId"
+				@close="handleSliderClose"
+			/>
+		</template>
+	`
+	});
+
+	const SourceListButton = ui_vue3.defineComponent({
+		name: 'SourceListButton',
+		components: {
+			SourceChip
+		},
+		props: {
+			messageBlocks: {
+				type: Array,
+				required: true
+			},
+			messageId: {
+				type: [Number, String],
+				required: true
+			}
+		},
+		computed: {
+			sources() {
+				return this.messageBlocks.flatMap(block => toSourceEntries(block.sources));
+			},
+			hasSources() {
+				return this.sources.length > 0;
+			}
+		},
+		template: `
 		<span
 			v-if="hasSources"
-			:title="loc('IM_MESSAGE_BUILDER_SOURCES_BUTTON')"
-			class="bx-im-message-source-list-button__container --ui-hoverable"
-			@click="handleButtonClick"
+			class="bx-im-message-source-list-button__container"
+			data-testid="im-message-source-list-button"
 		>
-			<BIcon :name="OutlineIcons.EARTH" />
-			<span class="--ellipsis">{{ loc('IM_MESSAGE_BUILDER_SOURCES_BUTTON') }}</span>
+			<SourceChip :sources="sources" :messageId="messageId" />
 		</span>
-		<SourceListSlider v-if="showSlider" :messageBlocks="messageBlocks" :messageId="messageId" @close="handleSliderClose"/>
 	`
 	});
 
@@ -4560,8 +5777,427 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		meta: meta
 	};
 
+	const MIN_VALUE = 0;
+	const MAX_VALUE = 100;
+	const DEFAULT_COLOR_TOKEN = im_v2_const.MessageBuilderGradientColorToken['ai-assistant'];
+	const FALLBACK_COLOR_TOKEN = im_v2_const.MessageBuilderPlainColorToken.base;
+	const resolveColorToken = colorToken => {
+		if (!colorToken) {
+			return DEFAULT_COLOR_TOKEN;
+		}
+		const plainKey = colorToken;
+		const gradientKey = colorToken;
+		if (!im_v2_const.MessageBuilderPlainColorToken[plainKey] && !im_v2_const.MessageBuilderGradientColorToken[gradientKey]) {
+			return FALLBACK_COLOR_TOKEN;
+		}
+		return colorToken;
+	};
+	const AiAssistantSearchProgressBar = ui_vue3.defineComponent({
+		name: 'AiAssistantSearchProgressBar',
+		props: {
+			progress: {
+				type: Object,
+				required: true
+			},
+			label: {
+				type: String,
+				required: true
+			}
+		},
+		setup() {
+			return {
+				MIN_VALUE,
+				MAX_VALUE
+			};
+		},
+		computed: {
+			value() {
+				if (!main_core.Type.isNumber(this.progress.value)) {
+					return MIN_VALUE;
+				}
+				return Math.min(MAX_VALUE, Math.max(MIN_VALUE, this.progress.value));
+			},
+			colorClass() {
+				return `--color-${resolveColorToken(this.progress.colorToken)}`;
+			},
+			isComplete() {
+				return this.value >= MAX_VALUE;
+			},
+			fillStyle() {
+				return {
+					width: `${this.value}%`
+				};
+			}
+		},
+		template: `
+		<div
+			class="bx-im-message-block-ai-assistant-search-progress__container"
+			role="progressbar"
+			:aria-label="label"
+			:aria-valuenow="value"
+			:aria-valuemin="MIN_VALUE"
+			:aria-valuemax="MAX_VALUE"
+			data-testid="im-message-block-ai-assistant-search-progress"
+		>
+			<div
+				class="bx-im-message-block-ai-assistant-search-progress__fill"
+				:class="colorClass"
+				:style="fillStyle"
+			>
+				<div
+					v-if="!isComplete"
+					class="bx-im-message-block-ai-assistant-search-progress__glance"
+				></div>
+			</div>
+		</div>
+	`
+	});
+
+	const FooterIconMap = {
+		stop: ui_iconSet_api_vue.Outline.STOP_M,
+		refresh: ui_iconSet_api_vue.Outline.REFRESH,
+		copy: ui_iconSet_api_vue.Outline.COPY,
+		like: ui_iconSet_api_vue.Outline.LIKE,
+		dislike: ui_iconSet_api_vue.Outline.DISLIKE,
+		link: ui_iconSet_api_vue.Outline.LINK,
+		share: ui_iconSet_api_vue.Outline.SHARE,
+		edit: ui_iconSet_api_vue.Outline.EDIT_M,
+		ai_stars: ui_iconSet_api_vue.Outline.AI_STARS,
+		play: ui_iconSet_api_vue.Outline.PLAY_M
+	};
+
+	const chipDesigns = new Set(Object.values(ui_system_chip_vue.ChipDesign));
+	const chipSizes = {
+		s: ui_system_chip_vue.ChipSize.Sm,
+		m: ui_system_chip_vue.ChipSize.Md
+	};
+	const FooterElement = ui_vue3.defineComponent({
+		name: 'FooterElement',
+		components: {
+			Chip: ui_system_chip_vue.Chip,
+			UiButton: ui_vue3_components_button.Button
+		},
+		inheritAttrs: false,
+		props: {
+			element: {
+				type: Object,
+				required: true
+			},
+			pending: {
+				type: Boolean,
+				default: false
+			}
+		},
+		emits: ['click'],
+		computed: {
+			ButtonSize: () => ui_vue3_components_button.ButtonSize,
+			isChip() {
+				return this.element.kind === im_v2_const.FooterElementKind.chip;
+			},
+			buttonStyle() {
+				return ui_vue3_components_button.AirButtonStyle[this.element.design] ?? ui_vue3_components_button.AirButtonStyle.FILLED;
+			},
+			chipDesign() {
+				const design = (this.element.design ?? '').toLowerCase().replaceAll('_', '-');
+				return chipDesigns.has(design) ? design : ui_system_chip_vue.ChipDesign.Filled;
+			},
+			chipSize() {
+				const size = this.element.size;
+				return Object.hasOwn(chipSizes, size) ? chipSizes[size] : ui_system_chip_vue.ChipSize.Sm;
+			},
+			iconName() {
+				const icon = this.element.icon;
+				return Object.hasOwn(FooterIconMap, icon) ? FooterIconMap[icon] : null;
+			},
+			titleHidden() {
+				return this.element.showTitle === false && this.iconName !== null;
+			},
+			elementText() {
+				return this.titleHidden ? '' : this.element.title;
+			},
+			accessibleName() {
+				return this.titleHidden ? this.element.title : null;
+			}
+		},
+		async mounted() {
+			await this.writeAttributesOnNode();
+		},
+		async updated() {
+			await this.writeAttributesOnNode();
+		},
+		methods: {
+			onClick() {
+				this.$emit('click');
+			},
+			async writeAttributesOnNode() {
+				await this.$nextTick();
+				this.announceButtonWaiting();
+				this.nameButtonWithoutTitle();
+			},
+			getButtonNode() {
+				return this.$el?.querySelector('button') ?? null;
+			},
+			announceButtonWaiting() {
+				const button = this.getButtonNode();
+				if (!button) {
+					return;
+				}
+				main_core.Dom.attr(button, 'aria-busy', this.pending ? 'true' : null);
+			},
+			nameButtonWithoutTitle() {
+				const button = this.getButtonNode();
+				if (!button) {
+					return;
+				}
+				main_core.Dom.attr(button, 'aria-label', this.accessibleName);
+			}
+		},
+		template: `
+		<div
+			class="bx-im-message-block-footer__element"
+			:class="{ '--pending': pending }"
+			:title="element.title"
+			:data-testid="'im-message-block-footer-element-' + element.id"
+		>
+			<Chip
+				v-if="isChip"
+				:text="elementText"
+				:icon="iconName"
+				:design="chipDesign"
+				:size="chipSize"
+				:aria-label="accessibleName"
+				:aria-busy="pending ? 'true' : null"
+				role="button"
+				trimmable
+				@click="onClick"
+				@keydown.space.prevent="onClick"
+			/>
+			<UiButton
+				v-else
+				:text="elementText"
+				:left-icon="iconName"
+				:style="buttonStyle"
+				:size="ButtonSize.MEDIUM"
+				@click="onClick"
+			/>
+		</div>
+	`
+	});
+
+	const handlerRegistry = {
+	};
+
+	const ButtonTypeHandler = {
+		eventButton: eventButtonHandler,
+		linkButton: linkButtonHandler,
+		requestButton: requestButtonHandler
+	};
+	const handleClick = params => {
+		const {
+			button: {
+				type
+			}
+		} = params;
+		if (!ButtonTypeHandler[type]) {
+			return;
+		}
+		ButtonTypeHandler[type](params);
+	};
+	function eventButtonHandler(params) {
+		const {
+			button,
+			message,
+			dialogId
+		} = params;
+		const {
+			actionId,
+			actionParams
+		} = button;
+		const handler = handlerRegistry[actionId];
+		if (handler) {
+			handler({
+				actionId,
+				actionParams,
+				message,
+				dialogId
+			});
+		}
+	}
+	function requestButtonHandler() {
+	}
+	function linkButtonHandler(params) {
+		openUrl(params.button.url);
+	}
+	const openUrl = url => {
+		const isUrl = im_v2_lib_utils.Utils.text.checkUrl(url);
+		if (!isUrl) {
+			return;
+		}
+		const a = main_core.Dom.create({
+			tag: 'a',
+			style: {
+				display: 'none'
+			},
+			attrs: {
+				href: url
+			}
+		});
+		main_core.Dom.append(a, document.body);
+		a.click();
+		main_core.Dom.remove(a);
+	};
+
+	const runBlockAction = async params => {
+		const {
+			messageId,
+			blockId,
+			buttonId,
+			values = {}
+		} = params;
+		await im_v2_lib_rest.runAction(im_v2_const.RestMethod.imV2ChatMessageBlockActionRun, {
+			data: {
+				messageId,
+				blockId,
+				buttonId,
+				values
+			}
+		});
+	};
+	const handleFooterElementClick = async params => {
+		const {
+			element,
+			messageId,
+			blockId
+		} = params;
+		if (element.type === im_v2_const.FooterElementBehavior.linkButton) {
+			openUrl(element.url);
+			return;
+		}
+		try {
+			await runBlockAction({
+				messageId,
+				blockId,
+				buttonId: element.id
+			});
+		} catch (errors) {
+			logBlockActionErrors('BlockFooter: click error', errors);
+		}
+	};
+	const logBlockActionErrors = (prefix, errors) => {
+		const list = Array.isArray(errors) ? errors : [errors];
+		list.forEach(error => {
+			console.error(`${prefix}: code: ${error?.code} message: ${error?.message}`);
+		});
+	};
+
+	const supportedBehaviors = new Set(Object.values(im_v2_const.FooterElementBehavior));
+	const isAddressedToCurrentUser = element => {
+		return element.forUsers === undefined || element.forUsers.includes(im_v2_application_core.Core.getUserId());
+	};
+	const supportedRows = footer => {
+		return (footer ?? []).map(row => {
+			return row.filter(element => {
+				return supportedBehaviors.has(element.type) && isAddressedToCurrentUser(element);
+			});
+		}).filter(row => row.length > 0);
+	};
+
+	const spacingSteps = new Set(Object.values(im_v2_const.FooterSpacing));
+	const BlockFooter = ui_vue3.defineComponent({
+		name: 'BlockFooter',
+		components: {
+			FooterElement
+		},
+		props: {
+			footer: {
+				type: Array,
+				default: () => []
+			},
+			messageId: {
+				type: Number,
+				required: true
+			},
+			blockId: {
+				type: String,
+				required: true
+			},
+			spacing: {
+				type: String,
+				default: null
+			}
+		},
+		emits: ['elementClick'],
+		data() {
+			return {
+				pendingElementIds: []
+			};
+		},
+		computed: {
+			rows() {
+				return supportedRows(this.footer);
+			},
+			hasFooter() {
+				return this.rows.length > 0;
+			},
+			spacingClass() {
+				const step = spacingSteps.has(this.spacing ?? '') ? this.spacing : im_v2_const.FooterSpacing.sm;
+				return `--spacing-${step}`;
+			}
+		},
+		methods: {
+			isPending(element) {
+				return this.pendingElementIds.includes(element.id);
+			},
+			async onElementClick(element) {
+				if (this.isPending(element)) {
+					return;
+				}
+				this.$emit('elementClick', {
+					blockId: this.blockId,
+					elementId: element.id,
+					type: element.type
+				});
+				this.pendingElementIds.push(element.id);
+				try {
+					await handleFooterElementClick({
+						element,
+						messageId: this.messageId,
+						blockId: this.blockId
+					});
+				} finally {
+					this.pendingElementIds = this.pendingElementIds.filter(id => id !== element.id);
+				}
+			}
+		},
+		template: `
+		<div
+			v-if="hasFooter"
+			class="bx-im-message-block-footer"
+			:class="spacingClass"
+			data-testid="im-message-block-footer"
+		>
+			<div
+				v-for="(row, rowIndex) in rows"
+				:key="rowIndex"
+				class="bx-im-message-block-footer__row"
+			>
+				<FooterElement
+					v-for="element in row"
+					:key="element.id"
+					:element="element"
+					:pending="isPending(element)"
+					@click="onElementClick(element)"
+				/>
+			</div>
+		</div>
+	`
+	});
+
 	const BaseBlock = ui_vue3.defineComponent({
 		name: 'BaseBlock',
+		components: {
+			BlockFooter
+		},
 		props: {
 			message: {
 				type: Object,
@@ -4576,9 +6212,30 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				required: true
 			}
 		},
+		computed: {
+			footer() {
+				return this.block.footer ?? [];
+			},
+			hasFooter() {
+				return this.footer.length > 0;
+			},
+			blockId() {
+				return String(this.block.id);
+			},
+			footerSpacing() {
+				return this.block.footerSpacing ?? null;
+			}
+		},
 		template: `
-		<div class="bx-im-message-block-base__container">
+		<div class="bx-im-message-block-base__container" data-testid="im-message-block-base">
 			<slot></slot>
+			<BlockFooter
+				v-if="hasFooter"
+				:footer="footer"
+				:spacing="footerSpacing"
+				:messageId="message.id"
+				:blockId="blockId"
+			/>
 		</div>
 	`
 	});
@@ -4587,7 +6244,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		name: 'AiAssistantSearch',
 		components: {
 			BaseBlock,
-			BIcon: ui_iconSet_api_vue.BIcon
+			BIcon: ui_iconSet_api_vue.BIcon,
+			AiAssistantSearchProgressBar
 		},
 		props: {
 			message: {
@@ -4623,6 +6281,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			chevronIcon() {
 				return this.isExpanded ? ui_iconSet_api_vue.Outline.CHEVRON_TOP_L : ui_iconSet_api_vue.Outline.CHEVRON_DOWN_L;
+			},
+			hasProgress() {
+				return Boolean(this.aiAssistantSearchBlock.progress);
 			},
 			chevronLabel() {
 				return this.isExpanded ? this.loc('IM_MESSAGE_BUILDER_AI_ASSISTANT_SEARCH_COLLAPSE') : this.loc('IM_MESSAGE_BUILDER_AI_ASSISTANT_SEARCH_EXPAND');
@@ -4700,11 +6361,17 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 						{{ aiAssistantSearchBlock.title }}
 					</div>
 				</div>
+				<AiAssistantSearchProgressBar
+					v-if="hasProgress"
+					:progress="aiAssistantSearchBlock.progress"
+					:label="aiAssistantSearchBlock.title"
+				/>
 				<div class="bx-im-message-block-ai-assistant-search__text-container">
 					<div
 						ref="text"
 						:title="aiAssistantSearchBlock.text"
 						:class="textClasses"
+						data-testid="im-message-block-ai-assistant-search-text"
 					>
 						{{ aiAssistantSearchBlock.text }}
 					</div>
@@ -4714,7 +6381,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 						class="bx-im-message-block-ai-assistant-search__chevron"
 						:aria-label="chevronLabel"
 						:aria-expanded="isExpanded"
-						data-testid="ai-assistant-search-expand-btn"
+						data-testid="im-message-block-ai-assistant-search-expand-btn"
 						@click.stop="toggleExpanded"
 					>
 						<BIcon
@@ -4728,68 +6395,105 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	`
 	});
 
-	const handlerRegistry = {
-	};
-
-	const ButtonTypeHandler = {
-		eventButton: eventButtonHandler,
-		linkButton: linkButtonHandler,
-		requestButton: requestButtonHandler
-	};
-	const handleClick = params => {
-		const {
-			button: {
-				type
-			}
-		} = params;
-		if (!ButtonTypeHandler[type]) {
-			return;
-		}
-		ButtonTypeHandler[type](params);
-	};
-	function eventButtonHandler(params) {
-		const {
-			button,
-			message,
-			dialogId
-		} = params;
-		const {
-			actionId,
-			actionParams
-		} = button;
-		const handler = handlerRegistry[actionId];
-		if (handler) {
-			handler({
-				actionId,
-				actionParams,
-				message,
-				dialogId
-			});
-		}
-	}
-	function requestButtonHandler() {
-	}
-	function linkButtonHandler(params) {
-		const {
-			url
-		} = params.button;
-		const isUrl = im_v2_lib_utils.Utils.text.checkUrl(url);
-		if (!isUrl) {
-			return;
-		}
-		const a = main_core.Dom.create({
-			tag: 'a',
-			style: {
-				display: 'none'
+	const AudioItem = ui_vue3.defineComponent({
+		name: 'AudioItem',
+		components: {
+			AudioPlayer: im_v2_component_elements_player.AudioPlayer,
+			ProgressBar: im_v2_component_elements_progressbar.ProgressBar
+		},
+		props: {
+			item: {
+				type: Object,
+				required: true
 			},
-			attrs: {
-				href: url
+			messageId: {
+				type: [String, Number],
+				required: true
+			},
+			withTranscription: {
+				type: Boolean,
+				default: true
 			}
-		});
-		main_core.Dom.append(a, document.body);
-		a.click();
-		main_core.Dom.remove(a);
-	}
+		},
+		emits: ['cancelClick'],
+		computed: {
+			ProgressBarSize: () => im_v2_component_elements_progressbar.ProgressBarSize,
+			file() {
+				return this.item;
+			}
+		},
+		methods: {
+			onCancelClick(event) {
+				this.$emit('cancelClick', event);
+			}
+		},
+		template: `
+		<div class="bx-im-media-audio__container" data-testid="im-message-audio">
+			<ProgressBar 
+				:item="file"
+				:size="ProgressBarSize.S"
+				@cancelClick="onCancelClick"
+			/>
+			<AudioPlayer
+				:messageId="messageId"
+				:src="file.urlDownload"
+				:file="file"
+				:authorId="file.authorId"
+				:withContextMenu="false"
+				:withAvatar="false"
+				:withTranscription="withTranscription"
+				withPlaybackRateControl
+			/>
+		</div>
+	`
+	});
+
+	const AudioBlock = ui_vue3.defineComponent({
+		name: 'AudioBlock',
+		components: {
+			BaseBlock,
+			AudioItem
+		},
+		props: {
+			message: {
+				type: Object,
+				required: true
+			},
+			block: {
+				type: Object,
+				required: true
+			},
+			dialogId: {
+				type: String,
+				required: true
+			}
+		},
+		computed: {
+			audioBlock() {
+				return this.block;
+			},
+			file() {
+				return this.$store.getters['files/get'](this.audioBlock.fileId);
+			}
+		},
+		template: `
+		<BaseBlock
+			v-if="file"
+			:message="message"
+			:block="audioBlock"
+			:dialogId="dialogId"
+		>
+			<div class="bx-im-message-block-audio__container" data-testid="im-message-block-audio">
+				<AudioItem
+					:item="file"
+					:messageId="message.id"
+					:withTranscription="false"
+					data-testid="im-message-block-audio-item"
+				/>
+			</div>
+		</BaseBlock>
+	`
+	});
 
 	const ButtonBlock = ui_vue3.defineComponent({
 		name: 'ButtonBlock',
@@ -4961,6 +6665,234 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 						</div>
 					</div>
 				</div>
+			</div>
+		</BaseBlock>
+	`
+	});
+
+	const BaseFileItem = ui_vue3.defineComponent({
+		name: 'BaseFileItem',
+		components: {
+			ProgressBar: im_v2_component_elements_progressbar.ProgressBar,
+			BIcon: ui_iconSet_api_vue.BIcon
+		},
+		props: {
+			id: {
+				type: [String, Number],
+				required: true
+			},
+			messageId: {
+				type: [String, Number],
+				required: true
+			}
+		},
+		emits: ['cancelClick', 'openContextMenu'],
+		computed: {
+			ProgressBarSize: () => im_v2_component_elements_progressbar.ProgressBarSize,
+			OutlineIcons() {
+				return ui_iconSet_api_vue.Outline;
+			},
+			file() {
+				return this.$store.getters['files/get'](this.id, true);
+			},
+			fileNameParts() {
+				return im_v2_lib_utils.Utils.file.getFileNameParts(this.file.name);
+			},
+			fileSize() {
+				return im_v2_lib_utils.Utils.file.formatFileSize(this.file.size);
+			},
+			iconClass() {
+				const iconType = im_v2_lib_utils.Utils.file.getIconTypeByFilename(this.file.name);
+				return `ui-icon-file-${iconType}`;
+			},
+			canBeOpenedWithViewer() {
+				return Boolean(this.file.viewerAttrs && BX.UI?.Viewer);
+			},
+			viewerAttributes() {
+				return im_v2_lib_utils.Utils.file.getViewerDataAttributes({
+					viewerAttributes: this.file.viewerAttrs,
+					previewImageSrc: this.file.urlPreview,
+					context: im_v2_const.FileViewerContext.dialog
+				});
+			},
+			isLoaded() {
+				return this.file.progress === 100;
+			},
+			imageStyles() {
+				return {
+					backgroundImage: `url(${this.file.urlPreview})`
+				};
+			},
+			hasPreview() {
+				return main_core.Type.isStringFilled(this.file.urlPreview);
+			}
+		},
+		methods: {
+			download() {
+				if (this.file.progress !== 100 || this.canBeOpenedWithViewer) {
+					return;
+				}
+				window.open(this.file.urlDownload, '_blank');
+			},
+			loc(phraseCode, replacements = {}) {
+				return this.$Bitrix.Loc.getMessage(phraseCode, replacements);
+			},
+			openContextMenu(event) {
+				this.$emit('openContextMenu', {
+					event,
+					fileId: this.id
+				});
+			},
+			onCancelClick(event) {
+				this.$emit('cancelClick', event);
+			}
+		},
+		template: `
+		<div class="bx-im-base-file-item__container" data-testid="im-message-file-item">
+			<div class="bx-im-base-file-item__viewer-container" v-bind="viewerAttributes" @click="download">
+				<div class="bx-im-base-file-item__icon-container" ref="loader-icon">
+					<ProgressBar 
+						v-if="!isLoaded" 
+						:item="file"
+						:size="ProgressBarSize.S"
+						@cancelClick="onCancelClick"
+					/>
+				<div v-if="hasPreview" :style="imageStyles" class="bx-im-base-file-item__image"></div>
+					<div v-else :class="iconClass" class="bx-im-base-file-item__type-icon ui-icon"><i></i></div>
+				</div>
+				<div class="bx-im-base-file-item__content">
+					<span :title="file.name" class="bx-im-base-file-item__title" data-testid="im-message-file-name">
+						<span class="bx-im-base-file-item__title-base" data-testid="im-message-file-name-base">{{ fileNameParts.base }}</span>
+						<span
+							v-if="fileNameParts.extension"
+							class="bx-im-base-file-item__title-ext"
+							data-testid="im-message-file-name-ext"
+						>{{ fileNameParts.extension }}</span>
+					</span>
+					<div class="bx-im-base-file-item__size">{{ fileSize }}</div>
+				</div>
+			</div>
+			<BIcon
+				:name="OutlineIcons.DOWNLOAD"
+				:class="{'--not-active': !isLoaded}"
+				:hoverable="isLoaded"
+				class="bx-im-base-file-item__download-icon"
+				data-testid="im-message-file-download-btn"
+				@click.stop="openContextMenu"
+			/>
+		</div>
+	`
+	});
+
+	const FileBlock = ui_vue3.defineComponent({
+		name: 'FileBlock',
+		components: {
+			BaseBlock,
+			BaseFileItem
+		},
+		props: {
+			message: {
+				type: Object,
+				required: true
+			},
+			block: {
+				type: Object,
+				required: true
+			},
+			dialogId: {
+				type: String,
+				required: true
+			}
+		},
+		setup() {
+			return {
+				contextMenu: null
+			};
+		},
+		computed: {
+			fileBlock() {
+				return this.block;
+			},
+			files() {
+				const fileIds = main_core.Type.isArrayFilled(this.fileBlock.fileIds) ? this.fileBlock.fileIds : [];
+				return fileIds.map(fileId => {
+					return this.$store.getters['files/get'](fileId);
+				}).filter(file => {
+					return file !== null;
+				});
+			},
+			hasFiles() {
+				return this.files.length > 0;
+			},
+			hasDownloadAllLink() {
+				return this.files.length > 1 && this.downloadAllText !== '';
+			},
+			downloadAllText() {
+				const totalSize = this.files.reduce((size, file) => size + file.size, 0);
+				return main_core.Loc.getMessagePlural('IM_MESSAGE_BUILDER_FILE_DOWNLOAD_ALL', this.files.length, {
+					'#COUNT#': String(this.files.length),
+					'#SIZE#': im_v2_lib_utils.Utils.file.formatFileSize(totalSize)
+				}) ?? '';
+			}
+		},
+		created() {
+			this.contextMenu = new im_v2_lib_menu.BaseFileContextMenu();
+		},
+		beforeUnmount() {
+			this.contextMenu?.destroy();
+		},
+		methods: {
+			onOpenContextMenu({
+				event,
+				fileId
+			}) {
+				const file = this.files.find(item => item.id === fileId);
+				if (!file) {
+					return;
+				}
+				const context = {
+					dialogId: this.dialogId,
+					fileId,
+					files: [fileId]
+				};
+				this.contextMenu?.openMenu(context, event.target);
+			},
+			async onDownloadAllClick() {
+				im_v2_lib_utils.Utils.file.downloadFiles(this.files);
+				const promoManager = im_v2_lib_promo.PromoManager.getInstance();
+				const needToShowPopup = promoManager.needToShow(im_v2_const.PromoId.downloadSeveralFiles);
+				if (!needToShowPopup || !im_v2_lib_utils.Utils.browser.isChrome() || im_v2_lib_utils.Utils.platform.isBitrixDesktop()) {
+					return;
+				}
+				await im_v2_lib_confirm.showDownloadAllFilesConfirm();
+				void promoManager.markAsWatched(im_v2_const.PromoId.downloadSeveralFiles);
+			}
+		},
+		template: `
+		<BaseBlock
+			v-if="hasFiles"
+			:message="message"
+			:block="fileBlock"
+			:dialogId="dialogId"
+		>
+			<div class="bx-im-message-block-file__container" data-testid="im-message-block-file">
+				<BaseFileItem
+					v-for="file in files"
+					:key="file.id"
+					:id="file.id"
+					:messageId="message.id"
+					data-testid="im-message-block-file-item"
+					@openContextMenu="onOpenContextMenu"
+				/>
+				<template v-if="hasDownloadAllLink">
+					<div class="bx-im-message-block-file__divider"></div>
+					<button
+						type="button"
+						class="bx-im-message-block-file__download-all"
+						data-testid="im-message-block-file-download-all"
+						@click="onDownloadAllClick"
+					>{{ downloadAllText }}</button>
+				</template>
 			</div>
 		</BaseBlock>
 	`
@@ -5324,15 +7256,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 						values[field.id] = value;
 					}
 				}
-				const payload = {
-					messageId: this.message.id,
-					blockId: this.block.id,
-					buttonId: button.id,
-					values
-				};
 				try {
-					await im_v2_lib_rest.runAction(im_v2_const.RestMethod.imV2ChatMessageBlockFormSubmit, {
-						data: payload
+					await runBlockAction({
+						messageId: this.message.id,
+						blockId: String(this.block.id),
+						buttonId: String(button.id),
+						values
 					});
 					this.isSubmitting = false;
 				} catch (errors) {
@@ -5342,10 +7271,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				}
 			},
 			logSubmitErrors(errors) {
-				const list = Array.isArray(errors) ? errors : [errors];
-				list.forEach(error => {
-					console.error(`FormBlock: submit error: code: ${error?.code} message: ${error?.message}`);
-				});
+				logBlockActionErrors('FormBlock: submit error', errors);
 			},
 			loc(phraseCode) {
 				return this.$Bitrix.Loc.getMessage(phraseCode);
@@ -5761,7 +7687,17 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		idea_lamp: ui_iconSet_api_vue.Outline.IDEA_LAMP,
 		gift: ui_iconSet_api_vue.Outline.GIFT,
 		cloud: ui_iconSet_api_vue.Outline.CLOUD,
-		notification: ui_iconSet_api_vue.Outline.NOTIFICATION
+		notification: ui_iconSet_api_vue.Outline.NOTIFICATION,
+		stop: ui_iconSet_api_vue.Outline.STOP_L,
+		refresh: ui_iconSet_api_vue.Outline.REFRESH,
+		copy: ui_iconSet_api_vue.Outline.COPY,
+		like: ui_iconSet_api_vue.Outline.LIKE,
+		dislike: ui_iconSet_api_vue.Outline.DISLIKE,
+		link: ui_iconSet_api_vue.Outline.LINK,
+		share: ui_iconSet_api_vue.Outline.SHARE,
+		edit: ui_iconSet_api_vue.Outline.EDIT_L,
+		ai_stars: ui_iconSet_api_vue.Outline.AI_STARS,
+		play: ui_iconSet_api_vue.Outline.PLAY_L
 	};
 
 	const DEFAULT_ICON = 'bullet';
@@ -6038,6 +7974,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					return '';
 				}
 				return this.mapBlock.imageUrl;
+			},
+			hasMarker() {
+				return !this.hasStatus && main_core.Type.isStringFilled(this.imageSource);
 			}
 		},
 		template: `
@@ -6056,6 +7995,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					>
 						{{ mapBlock.status }}
 					</div>
+					<div v-if="hasMarker" class="bx-im-message-block-map__marker" data-testid="im-message-block-map-marker" />
 				</div>
 				<div v-if="hasText" class="bx-im-message-block-map__location">
 					<BIcon :name="OutlineIcons.LOCATION" class="bx-im-message-block-map__location-icon" />
@@ -6326,6 +8266,20 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		card: CardBlock,
 		gallery: GalleryBlock
 	};
+	const GATED_BLOCK_COMPONENT_MAP = {
+		form: {
+			feature: im_v2_lib_feature.Feature.isMessageFormBlockAvailable,
+			component: FormBlock
+		},
+		file: {
+			feature: im_v2_lib_feature.Feature.isMessageFileAudioBlockAvailable,
+			component: FileBlock
+		},
+		audio: {
+			feature: im_v2_lib_feature.Feature.isMessageFileAudioBlockAvailable,
+			component: AudioBlock
+		}
+	};
 	const BuilderContent = ui_vue3.defineComponent({
 		name: 'BuilderContent',
 		components: {
@@ -6363,18 +8317,23 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		methods: {
 			getComponentNameByType(type) {
-				if (type === 'form') {
-					return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isMessageFormBlockAvailable) ? FormBlock : UNKNOWN_BLOCK_TYPE;
+				const gatedBlock = GATED_BLOCK_COMPONENT_MAP[type];
+				if (gatedBlock) {
+					const {
+						feature,
+						component
+					} = gatedBlock;
+					return component && im_v2_lib_feature.FeatureManager.isFeatureAvailable(feature) ? component : UNKNOWN_BLOCK_TYPE;
 				}
 				return BLOCK_COMPONENT_MAP[type] || UNKNOWN_BLOCK_TYPE;
 			}
 		},
 		template: `
-		<div v-if="hasBlocks" :style="maxWidthStyles">
+		<div v-if="hasBlocks" :style="maxWidthStyles" data-testid="im-message-builder-content">
 			<component
-				v-for="(block, index) in messageBlocks"
+				v-for="block in messageBlocks"
 				:is="getComponentNameByType(block.type)"
-				:key="index"
+				:key="block.id"
 				:message="message"
 				:block="block"
 				:dialogId="dialogId"
@@ -6387,12 +8346,19 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	const DefaultMessageContent = ui_vue3.defineComponent({
 		name: 'DefaultMessageContent',
 		components: {
+			AiTaskStatusRow,
 			MessageStatus,
 			MessageAttach,
 			ReactionList,
 			Reply,
 			TextContent,
 			BuilderContent
+		},
+		inject: {
+			aiTaskLayout: {
+				from: AiTaskIndicationLayoutKey,
+				default: null
+			}
 		},
 		props: {
 			item: {
@@ -6422,6 +8388,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			withBuilder: {
 				type: Boolean,
 				default: false
+			},
+			withReactions: {
+				type: Boolean,
+				default: true
 			}
 		},
 		computed: {
@@ -6445,6 +8415,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					return false;
 				}
 				return this.$store.getters['messages/builder/hasBlocks'](this.message.id);
+			},
+			aiTaskStatusLayout() {
+				const layout = this.aiTaskLayout;
+				return isAiTaskStatusInTimeRow(layout) ? layout : null;
 			}
 		},
 		template: `
@@ -6456,22 +8430,25 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				<MessageAttach :item="message" :dialogId="dialogId" />
 			</div>
 			<div class="bx-im-message-default-content__bottom-panel">
-				<ReactionList 
-					v-if="canSetReactions" 
-					:messageId="message.id" 
-					class="bx-im-message-default-content__reaction-list" 
+				<ReactionList
+					v-if="withReactions && canSetReactions"
+					:messageId="message.id"
+					class="bx-im-message-default-content__reaction-list"
 				/>
+				<AiTaskStatusRow v-if="aiTaskStatusLayout" :message="message" :layout="aiTaskStatusLayout" />
 				<div v-if="withMessageStatus" class="bx-im-message-default-content__status-container">
-					<MessageStatus :item="message" />
+					<MessageStatus :item="message" :dialogId="dialogId" />
 				</div>
 			</div>
 		</div>
 	`
 	});
 
+	const ICON_SIZE = 20;
 	const CompactCommentsPanel = ui_vue3.defineComponent({
 		name: 'CompactCommentsPanel',
 		components: {
+			BIcon: ui_iconSet_api_vue.BIcon,
 			CommentsPanel
 		},
 		props: {
@@ -6484,6 +8461,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				required: true
 			}
 		},
+		setup() {
+			return {
+				Outline: ui_iconSet_api_vue.Outline,
+				ICON_SIZE
+			};
+		},
 		computed: {
 			dialog() {
 				return this.$store.getters['chats/get'](this.dialogId);
@@ -6491,14 +8474,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			message() {
 				return this.item;
 			},
-			isChannelPost() {
-				return im_v2_lib_channel.ChannelManager.isChannel(this.dialogId);
-			},
-			isSystemMessage() {
-				return this.message.authorId === 0;
+			hasDiscussions() {
+				return im_v2_lib_channel.ThreadManager.hasDiscussions(this.dialogId);
 			},
 			showCommentsPanel() {
-				return this.isChannelPost && !this.isSystemMessage;
+				return this.hasDiscussions && im_v2_lib_messageComponent.canHaveThreadEntry(this.message);
 			}
 		},
 		methods: {
@@ -6510,184 +8490,35 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		template: `
-		<CommentsPanel 
+		<CommentsPanel
 			v-if="showCommentsPanel"
-			v-slot="{ onCommentsClick, totalCount, unreadCount }"
+			v-slot="{ onCommentsClick, totalCount, unreadCount, label }"
 			:item="item"
 			:dialogId="dialogId"
 		>
-			<div 
+			<button
+				type="button"
 				:class="{'--has-comments': hasComments(totalCount)}"
 				class="bx-im-message-compact-comments-panel__container"
+				:aria-label="label"
+				data-testid="im-message-compact-comments-panel-open-btn"
 				@click="onCommentsClick"
 			>
-				<div class="bx-im-message-compact-comments-panel__icon"></div>
-				<div v-if="hasComments(totalCount)" class="bx-im-message-compact-comments-panel__counter-container">
-					<div class="bx-im-message-compact-comments-panel__total-counter">
+				<BIcon
+					class="bx-im-message-compact-comments-panel__icon"
+					:name="hasComments(totalCount) ? Outline.THREADS : Outline.THREAD_SINGLE"
+					:size="ICON_SIZE"
+				/>
+				<span v-if="hasComments(totalCount)" class="bx-im-message-compact-comments-panel__counter-container">
+					<span class="bx-im-message-compact-comments-panel__total-counter">
 						{{ totalCount }}
-					</div>
-					<div v-if="hasUnreadComments(unreadCount)" class="bx-im-message-compact-comments-panel__unread-counter">
-						{{ unreadCount }}
-					</div>
-				</div>
-			</div>
-		</CommentsPanel>
-	`
-	});
-
-	const AudioItem = ui_vue3.defineComponent({
-		name: 'AudioItem',
-		components: {
-			AudioPlayer: im_v2_component_elements_player.AudioPlayer,
-			ProgressBar: im_v2_component_elements_progressbar.ProgressBar
-		},
-		props: {
-			item: {
-				type: Object,
-				required: true
-			},
-			messageId: {
-				type: [String, Number],
-				required: true
-			}
-		},
-		emits: ['cancelClick'],
-		computed: {
-			ProgressBarSize: () => im_v2_component_elements_progressbar.ProgressBarSize,
-			file() {
-				return this.item;
-			}
-		},
-		methods: {
-			onCancelClick(event) {
-				this.$emit('cancelClick', event);
-			}
-		},
-		template: `
-		<div class="bx-im-media-audio__container">
-			<ProgressBar 
-				:item="file"
-				:size="ProgressBarSize.S"
-				@cancelClick="onCancelClick"
-			/>
-			<AudioPlayer
-				:messageId="messageId"
-				:src="file.urlDownload"
-				:file="file"
-				:authorId="file.authorId"
-				:withContextMenu="false"
-				:withAvatar="false"
-			/>
-		</div>
-	`
-	});
-
-	const BaseFileItem = ui_vue3.defineComponent({
-		name: 'BaseFileItem',
-		components: {
-			ProgressBar: im_v2_component_elements_progressbar.ProgressBar,
-			BIcon: ui_iconSet_api_vue.BIcon
-		},
-		props: {
-			id: {
-				type: [String, Number],
-				required: true
-			},
-			messageId: {
-				type: [String, Number],
-				required: true
-			}
-		},
-		emits: ['cancelClick', 'openContextMenu'],
-		computed: {
-			ProgressBarSize: () => im_v2_component_elements_progressbar.ProgressBarSize,
-			OutlineIcons() {
-				return ui_iconSet_api_vue.Outline;
-			},
-			file() {
-				return this.$store.getters['files/get'](this.id, true);
-			},
-			fileShortName() {
-				const NAME_MAX_LENGTH = 20;
-				return im_v2_lib_utils.Utils.file.getShortFileName(this.file.name, NAME_MAX_LENGTH);
-			},
-			fileSize() {
-				return im_v2_lib_utils.Utils.file.formatFileSize(this.file.size);
-			},
-			iconClass() {
-				const iconType = im_v2_lib_utils.Utils.file.getIconTypeByFilename(this.file.name);
-				return `ui-icon-file-${iconType}`;
-			},
-			canBeOpenedWithViewer() {
-				return Boolean(this.file.viewerAttrs && BX.UI?.Viewer);
-			},
-			viewerAttributes() {
-				return im_v2_lib_utils.Utils.file.getViewerDataAttributes({
-					viewerAttributes: this.file.viewerAttrs,
-					previewImageSrc: this.file.urlPreview,
-					context: im_v2_const.FileViewerContext.dialog
-				});
-			},
-			isLoaded() {
-				return this.file.progress === 100;
-			},
-			imageStyles() {
-				return {
-					backgroundImage: `url(${this.file.urlPreview})`
-				};
-			},
-			hasPreview() {
-				return main_core.Type.isStringFilled(this.file.urlPreview);
-			}
-		},
-		methods: {
-			download() {
-				if (this.file.progress !== 100 || this.canBeOpenedWithViewer) {
-					return;
-				}
-				window.open(this.file.urlDownload, '_blank');
-			},
-			loc(phraseCode, replacements = {}) {
-				return this.$Bitrix.Loc.getMessage(phraseCode, replacements);
-			},
-			openContextMenu(event) {
-				this.$emit('openContextMenu', {
-					event,
-					fileId: this.id
-				});
-			},
-			onCancelClick(event) {
-				this.$emit('cancelClick', event);
-			}
-		},
-		template: `
-		<div class="bx-im-base-file-item__container">
-			<div class="bx-im-base-file-item__viewer-container" v-bind="viewerAttributes" @click="download">
-				<div class="bx-im-base-file-item__icon-container" ref="loader-icon">
-					<ProgressBar 
-						v-if="!isLoaded" 
-						:item="file"
-						:size="ProgressBarSize.S"
-						@cancelClick="onCancelClick"
-					/>
-				<div v-if="hasPreview" :style="imageStyles" class="bx-im-base-file-item__image"></div>
-					<div v-else :class="iconClass" class="bx-im-base-file-item__type-icon ui-icon"><i></i></div>
-				</div>
-				<div class="bx-im-base-file-item__content">
-					<span :title="file.name" class="bx-im-base-file-item__title">
-						{{ fileShortName }}
 					</span>
-					<div class="bx-im-base-file-item__size">{{ fileSize }}</div>
-				</div>
-			</div>
-			<BIcon
-				:name="OutlineIcons.DOWNLOAD"
-				:class="{'--not-active': !isLoaded}"
-				:hoverable="isLoaded"
-				class="bx-im-base-file-item__download-icon"
-				@click.stop="openContextMenu"
-			/>
-		</div>
+					<span v-if="hasUnreadComments(unreadCount)" class="bx-im-message-compact-comments-panel__unread-counter">
+						{{ unreadCount }}
+					</span>
+				</span>
+			</button>
+		</CommentsPanel>
 	`
 	});
 
@@ -6820,15 +8651,21 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	`
 	});
 
+	exports.AiTaskIndication = AiTaskIndication;
+	exports.AiTaskIndicationLayout = AiTaskIndicationLayout;
+	exports.AiTaskIndicationLayoutKey = AiTaskIndicationLayoutKey;
+	exports.AiTaskStatusRow = AiTaskStatusRow;
 	exports.AudioItem = AudioItem;
 	exports.AuthorTitle = AuthorTitle;
 	exports.BaseFileItem = BaseFileItem;
 	exports.BuilderContent = BuilderContent;
 	exports.BuilderTextContent = BuilderTextContent;
+	exports.ChangeStatus = ChangeStatus;
 	exports.CompactCommentsPanel = CompactCommentsPanel;
 	exports.ContextMenu = ContextMenu;
 	exports.DefaultMessageContent = DefaultMessageContent;
 	exports.MessageAttach = MessageAttach;
+	exports.MessageDefaultReactionManager = MessageDefaultReactionManager;
 	exports.MessageFooter = MessageFooter;
 	exports.MessageHeader = MessageHeader;
 	exports.MessageKeyboard = MessageKeyboard;
@@ -6841,6 +8678,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	exports.SourceListButton = SourceListButton;
 	exports.TextContent = TextContent;
 	exports.VideoItem = VideoItem;
+	exports.hasAiTaskIndication = hasAiTaskIndication;
+	exports.shouldShowCommentsPanel = shouldShowCommentsPanel;
 
-})(this.BX.Messenger.v2.Component.Message = this.BX.Messenger.v2.Component.Message || {}, BX.Vue3, BX.Messenger.v2.Application, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Event, BX.UI.Reaction.Item, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.UI.Reaction.Item.Vue, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.UI.Reaction.Picker, BX, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.UI.System, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Service, BX.Messenger.v2.Service, BX.UI.IconSet, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Animation, BX.Messenger.v2.Service, BX.Messenger.v2.Lib, BX.SidePanel, BX.UI.System.Chip.Vue, BX.UI.SidePanel, BX.UI, BX.Vue3.Components, BX.UI.System.Checkbox, BX.UI.System.RadioButton, BX.UI.System.Input.Vue, BX.UI.System.Menu, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements);
+})(this.BX.Messenger.v2.Component.Message = this.BX.Messenger.v2.Component.Message || {}, BX.Vue3, BX.Messenger.v2.Application, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.UI.IconSet, window, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX, BX.Messenger.v2.Component.Animation, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.UI.Accessibility, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.UI.Reaction.Item, BX.Event, BX.Messenger.v2.Lib, BX.UI.Reaction.Item.Vue, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.UI.Reaction.Picker, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX.UI.System, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.Messenger.v2.Service, BX.Messenger.v2.Service, BX.Messenger.v2.Lib, BX.UI.System.Chip.Vue, BX.SidePanel, BX.UI.SidePanel, BX.UI, BX.Vue3.Components, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Lib, BX, BX.UI.System.Checkbox, BX.UI.System.RadioButton, BX.UI.System.Input.Vue, BX.UI.System.Menu, BX.Messenger.v2.Component.Elements);
 //# sourceMappingURL=registry.bundle.js.map

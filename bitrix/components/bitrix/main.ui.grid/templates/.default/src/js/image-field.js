@@ -38,16 +38,26 @@
 					},
 					events: {
 						change: function(event) {
+							const file = event.target.files[0];
+
+							// Dismissing the OS file dialog fires change with an empty list: there is
+							// nothing to preview, and the field has to stay as the user left it.
+							if (!file)
+							{
+								return;
+							}
+
 							const reader = new FileReader();
 							reader.onload = function(event) {
 								this.getPreview().src = event.currentTarget.result;
 							}.bind(this);
 
-							reader.readAsDataURL(event.target.files[0]);
+							reader.readAsDataURL(file);
 
 							BX.Dom.remove(this.getFakeField());
 							BX.Dom.append(this.getFileInput(), this.getLayout());
 							BX.Dom.removeClass(this.getRemoveButton(), 'ui-btn-disabled');
+							this.getRemoveButton().disabled = false;
 							BX.Dom.style(this.getPreview(), null);
 						}.bind(this),
 					},
@@ -86,6 +96,9 @@
 							BX.Dom.append(this.getFakeField(), this.getLayout());
 							BX.Dom.remove(this.getFileInput());
 							BX.Dom.addClass(this.getRemoveButton(), 'ui-btn-disabled');
+							// The class only greys the button out: without the attribute it keeps
+							// its tab stop and still fires on Enter.
+							this.getRemoveButton().disabled = true;
 							BX.Dom.style(this.getPreview(), {
 								opacity: 0.4,
 							});

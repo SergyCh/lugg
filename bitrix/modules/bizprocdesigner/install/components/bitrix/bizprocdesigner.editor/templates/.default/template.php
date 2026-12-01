@@ -51,6 +51,9 @@ $loadActivityCss = static function (ActivityDescription $activity, string $fileN
 Extension::load([
 	'bizprocdesigner.editor.chart',
 	'ui.design-tokens',
+	// style.css of this template takes a color from the air tokens, so the page states that
+	// source instead of leaning on whichever extension happens to pull it in.
+	'ui.design-tokens.air',
 	'ui.fonts.opensans',
 	'ui.buttons',
 	'ui.icons',
@@ -108,6 +111,18 @@ foreach ($allActivities as $description)
 	$loadActivityCss($description, 'renderer');
 }
 
+/** @var \Bitrix\Bizproc\Runtime\ActivitySearcher\Activities $nodeActions */
+$nodeActions = $arResult['NODE_ACTIONS'] ?? [];
+
+// Node actions are absent from the list above, and a custom control of a node action is drawn by the
+// renderer of its own activity — so the renderers of node actions are loaded separately here.
+/** @var ActivityDescription $description */
+foreach ($nodeActions as $description)
+{
+	$loadActivityJs($description, 'renderer');
+	$loadActivityCss($description, 'renderer');
+}
+
 ?>
 
 <div data-id="<?= $containerId ?>-wrapper" class="<?= $containerId ?>-wrapper">
@@ -117,17 +132,16 @@ foreach ($allActivities as $description)
 </div>
 <body>
 <script>
-	if (!!<?=$isLegacyPropertiesDialog?>)
-	{
-		BPDesignerUseJson = true;
-		arAllActivities = <?= Json::encode($allActivities) ?>;
-		arWorkflowTemplate = {};
-		arAllId = {};
-		rootActivity = CreateActivity('NodeWorkflowActivity');
-		workflowTemplateName = '';
-		workflowTemplateDescription = '';
-		workflowTemplateAutostart = 0;
-	}
+<?php if ($isLegacyPropertiesDialog): ?>
+	BPDesignerUseJson = true;
+	arAllActivities = <?= Json::encode($allActivities) ?>;
+	arWorkflowTemplate = {};
+	arAllId = {};
+	rootActivity = CreateActivity('NodeWorkflowActivity');
+	workflowTemplateName = '';
+	workflowTemplateDescription = '';
+	workflowTemplateAutostart = 0;
+<?php endif; ?>
 
 	(() => {
 		BX.message(<?= Json::encode(Loc::loadLanguageFile(__FILE__)) ?>);
@@ -139,6 +153,11 @@ foreach ($allActivities as $description)
 			initTemplateId: <?= Json::encode($arResult['templateId'] ?? null) ?>,
 			initDocumentType: <?= Json::encode($arResult['documentType'] ?? null) ?>,
 			initStartTrigger: <?= Json::encode($arResult['startTrigger'] ?? null) ?>,
+			initCanPublish: <?= Json::encode((bool)($arResult['canPublish'] ?? false)) ?>,
+			initCopilotOptions: <?= Json::encode($arResult['initCopilotOptions'] ?? null) ?>,
+			initHotkeys: <?= Json::encode($arResult['initHotkeys'] ?? null) ?>,
+			initNoteId: <?= Json::encode($arResult['noteId'] ?? null) ?>,
+			initMode: <?= Json::encode($arResult['mode'] ?? 'edit') ?>,
 		};
 
 		App.mount('bizprocdesigner-editor', rootProps);

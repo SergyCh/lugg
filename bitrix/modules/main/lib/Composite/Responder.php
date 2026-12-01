@@ -840,7 +840,7 @@ final class FileResponse extends AbstractResponse
 		{
 			$this->contents = file_get_contents($this->cacheFile);
 			if ($this->contents !== false &&
-				(mb_strlen($this->contents) < 2500 || !preg_match("/^[a-f0-9]{32}$/", mb_substr($this->contents, -35, 32)))
+				(mb_strlen($this->contents) < 2500 || Helper::extractContentChecksum($this->contents) === false)
 			)
 			{
 				$this->contents = false;

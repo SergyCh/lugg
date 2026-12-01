@@ -58,7 +58,7 @@ $MESS["CRM_ORDER_LRP_DLG_BTN_CLOSE"] = "Fermer";
 $MESS["CRM_ORDER_LRP_DLG_BTN_START"] = "Exécuter";
 $MESS["CRM_ORDER_LRP_DLG_BTN_STOP"] = "Arrêter";
 $MESS["CRM_ORDER_LRP_DLG_REQUEST_ERR"] = "Erreur lors du traitement de la requête.";
-$MESS["CRM_ORDER_LRP_DLG_WAIT"] = "Veuillez patienter…";
+$MESS["CRM_ORDER_LRP_DLG_WAIT"] = "Veuillez patienter...";
 $MESS["CRM_ORDER_REBUILD_ACCESS_ATTRS"] = "Les permissions d'accès actualisées nécessitent que vous mettiez à jour les attributs d'accès actuels en utilisant la <a id='#ID#' target='_blank' href='#URL#'> page de gestion des autorisations</a>.";
 $MESS["CRM_ORDER_REBUILD_SEARCH_CONTENT_DLG_TITLE"] = "Reconstruire l'index de recherche des commandes";
 $MESS["CRM_ORDER_REBUILD_SEMANTICS"] = "Les rapports vous demandent de <a id=\"#ID#\" href=\"#URL#\">mettre à jour</a> les champs des services des transactions pour fonctionner correctement (ceci n'affectera aucune donnée d'utilisateur).";

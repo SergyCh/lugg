@@ -16,4 +16,5 @@ $MESS["TSF_TEAM_SPEED_DIAGRAM"] = "Міндеттердің жану диагр�
 $MESS["TSF_TEAM_SPEED_LABEL"] = "Жақында";
 $MESS["TSF_TUTORIAL_TEXT"] = "Тегін оқу курсы";
 $MESS["TSF_TUTORIAL_TITLE"] = "Скрам бойынша қалай жұмыс істеу керек";
+$MESS["TSM_ACCESSIBLE_TITLE"] = "Скрам элементтері";
 $MESS["TSM_ERROR_POPUP_TITLE"] = "Қате орын алды";

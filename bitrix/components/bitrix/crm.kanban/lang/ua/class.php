@@ -1,6 +1,6 @@
 <?php
 $MESS["CRM_ACCESS_NOTIFY_MESSAGE"] = "Прошу вас <a href=\"#URL#\">налаштувати стадії</a> для роботи в канбане CRM або делегувати право керування налаштуваннями мені.";
-$MESS["CRM_ACCESS_NOTIFY_MESSAGE_PLAIN_TEXT"] = "Налаштуйте стадії або доручіть це іншому співробітнику.";
+$MESS["CRM_ACCESS_NOTIFY_MESSAGE_PLAIN_TEXT"] = "Налаштуйте стадії або делегуйте це іншому співробітнику.";
 $MESS["CRM_ACCESS_NOTIFY_MESSAGE_SUBJECT"] = "#AUTHOR# просить <a href=\"#URL#\">налаштувати стадії</a> для роботи в канбані CRM.";
 $MESS["CRM_KANBAN_AUTOMATED_SOLUTION_STUB_DESCRIPTION"] = "Створіть першу картку, щоб розпочати роботу.";
 $MESS["CRM_KANBAN_AUTOMATED_SOLUTION_STUB_TITLE"] = "Тут з'явиться ваш робочий процес.";
@@ -30,6 +30,7 @@ $MESS["CRM_KANBAN_ERROR_STAGE_IS_SYSTEM"] = "Системну стадію не 
 $MESS["CRM_KANBAN_ERROR_STAGE_IS_WIN"] = "Фінальну стадію не можна видалити.";
 $MESS["CRM_KANBAN_FIELD"] = "Спостерігачі";
 $MESS["CRM_KANBAN_HEADER_OTHER_FIELDS"] = "Інше";
+$MESS["CRM_KANBAN_MODE_NOT_AVAILABLE"] = "Режим «Справи» було вимкнено адміністратором.";
 $MESS["CRM_KANBAN_NOT_SUPPORTED"] = "Тип суті не підтримує відображення в канбані";
 $MESS["CRM_KANBAN_OPEN_ITEM"] = "Відкрити";
 $MESS["CRM_KANBAN_ORDER_TITLE"] = "Замовлення № #ACCOUNT_NUMBER#";

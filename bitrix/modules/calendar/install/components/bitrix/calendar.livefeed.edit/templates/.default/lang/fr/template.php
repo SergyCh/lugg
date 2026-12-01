@@ -1,11 +1,11 @@
-<?
+<?php
 $MESS["ECLF_DESTINATION"] = "Participants";
 $MESS["ECLF_EVENT_ALL_DAY"] = "Toute la journée";
 $MESS["ECLF_EVENT_DESCRIPTION"] = "Description";
 $MESS["ECLF_EVENT_FROM"] = "Date de début";
 $MESS["ECLF_EVENT_FROM_DATE_TIME"] = "Date et heure du début";
 $MESS["ECLF_EVENT_LOCATION"] = "Lieu de tenue";
-$MESS["ECLF_EVENT_NAME"] = "Le nom de l'évènement";
+$MESS["ECLF_EVENT_NAME"] = "Le nom de l'événement";
 $MESS["ECLF_EVENT_REMIND"] = "Me rappeler";
 $MESS["ECLF_EVENT_REMIND_FOR"] = "Me rappeler";
 $MESS["ECLF_EVENT_TO"] = "Date de fin";
@@ -25,6 +25,5 @@ $MESS["ECLF_SHOW_ADD_SECT"] = "En supplément";
 $MESS["ECLF_TIME_FROM"] = "Choix du temps de début";
 $MESS["ECLF_TIME_TO"] = "Sélection du temps d'achèvement";
 $MESS["ECL_T_ACCESS_DENIED"] = "Accès refusé";
-$MESS["ECL_T_INACTIVE_FEATURE"] = "Le calendrier des évènements de l'utilisateur n'est pas disponible.";
-$MESS["ECL_T_NO_ITEMS"] = "Il n'y a pas d'évènements dans un calendrier pour des jours prochains.";
-?>
+$MESS["ECL_T_INACTIVE_FEATURE"] = "Le calendrier des événements de l'utilisateur n'est pas disponible.";
+$MESS["ECL_T_NO_ITEMS"] = "Il n'y a pas d'événements dans un calendrier pour des jours prochains.";

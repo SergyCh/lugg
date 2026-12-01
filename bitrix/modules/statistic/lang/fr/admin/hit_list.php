@@ -1,9 +1,9 @@
-<?
+<?php
 $MESS["STAT_CITY"] = "Ville";
 $MESS["STAT_COUNTRY"] = "Pays";
 $MESS["STAT_DATE"] = "Date";
 $MESS["STAT_DETAIL"] = "détails";
-$MESS["STAT_EDIT_USER"] = "Evènements du profil utilisateur";
+$MESS["STAT_EDIT_USER"] = "Évènements du profil utilisateur";
 $MESS["STAT_F_AUTH"] = "Enregistré";
 $MESS["STAT_F_CITY"] = "Ville";
 $MESS["STAT_F_COOKIE"] = "Cookie";
@@ -34,4 +34,3 @@ $MESS["STAT_SESSION"] = "Session";
 $MESS["STAT_SITE"] = "Site";
 $MESS["STAT_USER"] = "visiteur";
 $MESS["STAT_VIEW_SESSION_LIST"] = "Visiteur liste des sessions";
-?>

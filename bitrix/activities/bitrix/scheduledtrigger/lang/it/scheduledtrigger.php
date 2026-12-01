@@ -1,0 +1,20 @@
+<?php
+$MESS["BPSCT_INTERVAL"] = "Attesa tra istanze (intervalli di tempo)";
+$MESS["BPSCT_INTERVAL_INVALID"] = "Il valore di \"Attesa tra istanze\" deve essere compreso tra 1 e 12.";
+$MESS["BPSCT_MONTH_DAY"] = "Giorno del mese";
+$MESS["BPSCT_MONTH_DAY_INVALID"] = "Il giorno del mese non è corretto (puoi inserire valori da 1 a 31).";
+$MESS["BPSCT_RUN_AT"] = "Orario di inizio";
+$MESS["BPSCT_RUN_AT_EMPTY"] = "Il campo \"Orario di inizio\" è obbligatorio.";
+$MESS["BPSCT_SCHEDULE_TYPE"] = "Intervallo di tempo della pianificazione";
+$MESS["BPSCT_SCHEDULE_TYPE_DAILY"] = "Giorno";
+$MESS["BPSCT_SCHEDULE_TYPE_EMPTY"] = "L'intervallo di tempo della pianificazione non è specificato.";
+$MESS["BPSCT_SCHEDULE_TYPE_HOURLY"] = "Ora";
+$MESS["BPSCT_SCHEDULE_TYPE_MONTHLY"] = "Mese";
+$MESS["BPSCT_SCHEDULE_TYPE_WEEKLY"] = "Settimana";
+$MESS["BPSCT_SCHEDULE_TYPE_YEARLY"] = "Anno";
+$MESS["BPSCT_WEEK_DAYS"] = "Giorni della settimana";
+$MESS["BPSCT_WEEK_DAYS_EMPTY"] = "Seleziona almeno un giorno della settimana.";
+$MESS["BPSCT_YEAR_MONTH"] = "Mese";
+$MESS["BPSCT_YEAR_MONTH_DAY"] = "Giorno del mese";
+$MESS["BPSCT_YEAR_MONTH_DAY_INVALID"] = "Il giorno del mese non è corretto (puoi inserire valori da 1 a 31).";
+$MESS["BPSCT_YEAR_MONTH_INVALID"] = "Il mese non è corretto (puoi inserire valori da 1 a 12).";

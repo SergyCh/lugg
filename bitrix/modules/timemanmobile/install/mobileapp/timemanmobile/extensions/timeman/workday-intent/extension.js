@@ -8,11 +8,47 @@ jn.define('timeman/workday-intent', (require, exports, module) => {
 	const { StorageCache } = require('storage-cache');
 	const { RunActionExecutor } = require('rest/run-action-executor');
 	const { DialogOpener } = require('im/messenger/api/dialog-opener');
+	const { CheckLog } = require('timeman/workday-intent/src/check-log');
 
-	const COMPONENT_NAME = 'timeman:workday-intent-box';
+	/** @type {?typeof import('stafftrack/feature').Feature} */
+	let Feature = null;
+	try
+	{
+		Feature = require('stafftrack/feature').Feature;
+	}
+	catch (error)
+	{
+		console.error(error);
+	}
+
+	// Two box families coexist; the check-in rollout flag picks one before every show. The name of the
+	// component is the whole answer of that flag: nothing downstream is told it a second time.
+	const BOX_FAMILY = {
+		BASE: {
+			componentName: 'timeman:workday-intent-box',
+			layoutExtension: 'timeman:layout/workday-intent-box',
+			variant: 'base',
+		},
+		V3: {
+			componentName: 'timeman:workday-intent-box-v3',
+			layoutExtension: 'timeman:layout/workday-intent-box-v3',
+			variant: 'v3',
+		},
+	};
+
+	const BOX_FAMILY_BY_ROLLOUT_VERDICT = {
+		enabled: BOX_FAMILY.V3,
+		disabled: BOX_FAMILY.BASE,
+	};
+
+	// Each of the navigation triggers would otherwise ask the data and the flag again while the flag
+	// stays unknown; a minute keeps the popup responsive without asking on every navigation event.
+	const UNKNOWN_ROLLOUT_RETRY_DELAY_MS = 60 * 1000;
 
 	class WorkdayIntent
 	{
+		#checkLog = null;
+
 		constructor()
 		{
 			this.storage = new StorageCache('timeman', 'workdayIntent');
@@ -24,11 +60,19 @@ jn.define('timeman/workday-intent', (require, exports, module) => {
 			this.isComponentOpen = false;
 			this.isComponentTryingToOpen = false;
 			this.sessionHasTargetAction = false;
+			this.unknownRolloutRetryAt = 0;
+			this.isLastRolloutUnknown = false;
+
+			this.#checkLog = new CheckLog({
+				// The timer of another account counts as due, as in the check by time.
+				getTimerAt: () => (this.#isReadyToOpenByTime() ? 0 : this.storage.get().timestampToOpenAt),
+				getPauseUntil: () => this.unknownRolloutRetryAt,
+			});
 
 			this.#subscribeToBoxEvents();
 			this.#subscribeToOpenEvents();
 
-			void this.#tryToOpenComponent(true);
+			void this.#tryToOpenComponent(true, CheckLog.TRIGGER.LAUNCH);
 		}
 
 		#subscribeToBoxEvents()
@@ -81,7 +125,7 @@ jn.define('timeman/workday-intent', (require, exports, module) => {
 			];
 			// Wrapper ignores the event payload so it is not passed as the `force` argument.
 			const handler = () => {
-				void this.#tryToOpenComponent(false);
+				void this.#tryToOpenComponent(false, CheckLog.TRIGGER.NAVIGATION);
 			};
 
 			events.forEach((event) => BX.addCustomEvent(event, handler));
@@ -89,7 +133,7 @@ jn.define('timeman/workday-intent', (require, exports, module) => {
 			// App returning to foreground is an authoritative trigger: ask the backend
 			// bypassing the local timer, which may be stuck in the future.
 			BX.addCustomEvent('onAppActive', () => {
-				void this.#tryToOpenComponent(true);
+				void this.#tryToOpenComponent(true, CheckLog.TRIGGER.FOREGROUND);
 			});
 
 			BX.addCustomEvent('Comments.UploadQueue::setItem', (data) => {
@@ -107,10 +151,23 @@ jn.define('timeman/workday-intent', (require, exports, module) => {
 			;
 		}
 
-		async #tryToOpenComponent(force = false)
+		/**
+		 * The early exits of a navigation are not checks and write nothing; a check ends in one record.
+		 *
+		 * @param {boolean} force past the timer: true for every trigger but the navigation
+		 * @param {string} trigger CheckLog.TRIGGER
+		 */
+		async #tryToOpenComponent(force, trigger)
 		{
 			if (this.isComponentTryingToOpen && !force)
 			{
+				return;
+			}
+
+			if (Date.now() < this.unknownRolloutRetryAt)
+			{
+				this.#checkLog.recordRolloutPause(trigger);
+
 				return;
 			}
 
@@ -123,7 +180,23 @@ jn.define('timeman/workday-intent', (require, exports, module) => {
 				return;
 			}
 
-			const data = await this.#getWorkdayIntentBoxData();
+			const check = this.#checkLog.startCheck(trigger);
+
+			// After an unknown rollout the flag goes first, so the server does not build the data of a box
+			// that would be skipped again.
+			let family = null;
+			if (this.isLastRolloutUnknown)
+			{
+				family = await this.#resolveBoxFamily();
+				if (!family)
+				{
+					this.#skipShowOnUnknownRollout(check);
+
+					return;
+				}
+			}
+
+			const { data, errors } = await this.#requestWorkdayIntentBoxData();
 			if (data?.canOpen)
 			{
 				// Only #openComponent (the real show) and #registerShow (backend reschedule) advance the timer.
@@ -131,59 +204,128 @@ jn.define('timeman/workday-intent', (require, exports, module) => {
 				// timestampToOpenAt stays "ready" and the retry happens on the next trigger.
 				this.#rememberSchedule(data.schedule);
 
-				// Defensive (Android lifecycle): a previously scheduled open can latch BackgroundUIManager
-				// (currentComponent set, openCallback never fired because JS timers were suspended while the
-				// app was backgrounded during the debounce). A latched slot with an equal priority blocks every
-				// new open. Release our own stuck slot before retrying; guarded so we never cancel another
-				// feature's pending component.
-				if (
-					!this.isComponentOpen
-					&& BackgroundUIManager.currentComponent?.componentName === COMPONENT_NAME
-					&& !BackgroundUIManager.isComponentOpened
-				)
+				if (!family)
 				{
-					BackgroundUIManager.onCloseActiveComponent();
+					family = await this.#resolveBoxFamily();
 				}
 
-				BackgroundUIManager.openComponent(COMPONENT_NAME, this.#openComponent.bind(this, data), 10000);
-				setTimeout(() => {
-					this.isComponentTryingToOpen = false;
-				}, 3000);
+				if (!family)
+				{
+					this.#skipShowOnUnknownRollout(check);
+
+					return;
+				}
+
+				this.#requestSlot(data, family, check);
 
 				return;
 			}
 
+			this.#skipOnAnswer(check, data, errors);
+		}
+
+		// Unknown rollout: skip this show. The timer stays ready, and any trigger after the pause asks again.
+		#skipShowOnUnknownRollout(check)
+		{
+			this.unknownRolloutRetryAt = Date.now() + UNKNOWN_ROLLOUT_RETRY_DELAY_MS;
+			this.isComponentTryingToOpen = false;
+			this.#checkLog.recordRolloutUnknown(check);
+		}
+
+		/**
+		 * The answer does not open the box: the server refused it, or the request failed.
+		 *
+		 * @param {WorkdayIntentCheck} check
+		 * @param {?WorkdayIntentBoxData} data
+		 * @param {Array<{ code?: string|number }>} errors
+		 */
+		#skipOnAnswer(check, data, errors)
+		{
 			if (data)
 			{
 				this.#planNextAttempt(data.schedule);
+				this.#checkLog.recordServerSkip(check, data);
 			}
 			else
 			{
-				this.#planNextAttempt(undefined);
+				this.#planNextAttempt();
+				this.#checkLog.recordRequestFailed(check, errors);
 			}
 
 			this.isComponentTryingToOpen = false;
 		}
 
-		async #openComponent(data)
+		#requestSlot(data, family, check)
 		{
+			// Defensive (Android lifecycle): a previously scheduled open can latch BackgroundUIManager
+			// (currentComponent set, openCallback never fired because JS timers were suspended while the
+			// app was backgrounded during the debounce). A latched slot with an equal priority blocks every
+			// new open. Release our own stuck slot before retrying; guarded so we never cancel another
+			// feature's pending component.
+			if (
+				!this.isComponentOpen
+				&& this.#isOwnComponent(BackgroundUIManager.currentComponent?.componentName)
+				&& !BackgroundUIManager.isComponentOpened
+			)
+			{
+				BackgroundUIManager.onCloseActiveComponent();
+			}
+
+			const openCallback = this.#openComponent.bind(this, data, family, check);
+			BackgroundUIManager.openComponent(family.componentName, openCallback, 10000);
+			this.#checkLog.watchSlot(check, openCallback);
+			setTimeout(() => {
+				this.isComponentTryingToOpen = false;
+			}, 3000);
+		}
+
+		/**
+		 * @return {Promise<?object>} null when the rollout is unknown
+		 */
+		async #resolveBoxFamily()
+		{
+			// Older stafftrackmobile has no verdict, only a boolean.
+			if (Feature?.getCheckInRolloutVerdict)
+			{
+				const verdict = await Feature.getCheckInRolloutVerdict();
+				const family = BOX_FAMILY_BY_ROLLOUT_VERDICT[verdict] ?? null;
+				this.isLastRolloutUnknown = family === null;
+
+				return family;
+			}
+
+			const isCheckInRolloutEnabled = (await Feature?.isCheckInRolloutEnabled()) === true;
+
+			return isCheckInRolloutEnabled ? BOX_FAMILY.V3 : BOX_FAMILY.BASE;
+		}
+
+		#isOwnComponent(componentName)
+		{
+			return Object.values(BOX_FAMILY).some((family) => family.componentName === componentName);
+		}
+
+		async #openComponent(data, requestedFamily, check)
+		{
+			this.#checkLog.markOpenStarted(check);
+
 			if (this.isComponentOpen)
 			{
 				this.#setToOpenInMinutes(this.lastRetryIntervalSeconds / 60);
+				this.#checkLog.recordAlreadyOpen(check);
 
 				return;
 			}
 
-			const { WorkdayIntentBox } = await requireLazy(
-				'timeman:layout/workday-intent-box',
-				false,
-			);
-			if (!WorkdayIntentBox)
+			const loaded = await this.#loadBoxFamily(requestedFamily);
+			if (!loaded)
 			{
 				this.#setToOpenInMinutes(10);
+				this.#checkLog.recordLayoutNotLoaded(check);
 
 				return;
 			}
+
+			const { WorkdayIntentBox, family } = loaded;
 
 			this.#setToOpenInMinutes(this.lastRetryIntervalSeconds / 60);
 
@@ -192,7 +334,7 @@ jn.define('timeman/workday-intent', (require, exports, module) => {
 
 			ComponentHelper.openLayout(
 				{
-					name: COMPONENT_NAME,
+					name: family.componentName,
 					object: 'layout',
 					canOpenInDefault: true,
 					componentParams: {
@@ -202,12 +344,46 @@ jn.define('timeman/workday-intent', (require, exports, module) => {
 						chatIdWithAiAdvice: data.chatIdWithAiAdvice,
 						isDayStartCheckInEnabled: data.isDayStartCheckInEnabled,
 					},
-					widgetParams: WorkdayIntentBox.getWidgetParams(),
+					widgetParams: WorkdayIntentBox.getWidgetParams(data),
 				},
 				PageManager,
 			);
 
+			this.#checkLog.recordShown(check, family, requestedFamily);
 			void this.#registerShow();
+		}
+
+		/**
+		 * The rollout flag belongs to another module than the V3 family, and that family requires
+		 * extensions of that module statically: a portal with the flag already on may still run a
+		 * version of it without them, and there the family never resolves. One step back to the base
+		 * family keeps the start of the day reachable instead of leaving the employee with no box at
+		 * all. The step is a decision of this attempt alone - the flag is read anew before every
+		 * show, so a family that becomes loadable after an update is taken on the next one.
+		 *
+		 * The slot of the show stays registered under the name the flag asked for: the guard of a
+		 * latched slot counts both names as its own, and either family publishes the same event of
+		 * the closing, so the slot is released the same way.
+		 * @param {object} family descriptor the flag picked
+		 * @return {Promise<?object>} the box and the descriptor it belongs to, null when neither
+		 *   family resolves
+		 */
+		async #loadBoxFamily(family)
+		{
+			const { WorkdayIntentBox } = await requireLazy(family.layoutExtension, false) ?? {};
+			if (WorkdayIntentBox)
+			{
+				return { WorkdayIntentBox, family };
+			}
+
+			if (family === BOX_FAMILY.BASE)
+			{
+				return null;
+			}
+
+			const { WorkdayIntentBox: baseBox } = await requireLazy(BOX_FAMILY.BASE.layoutExtension, false) ?? {};
+
+			return baseBox ? { WorkdayIntentBox: baseBox, family: BOX_FAMILY.BASE } : null;
 		}
 
 		async #registerShow()
@@ -286,16 +462,13 @@ jn.define('timeman/workday-intent', (require, exports, module) => {
 			const now = Date.now();
 			const nowSec = Math.floor(now / 1000);
 
-			let openAtMs;
-			if (schedule === undefined)
-			{
-				openAtMs = now + 10 * 60 * 1000;
-			}
-			else if (schedule === null)
+			// An undefined schedule repeats the attempt in ten minutes.
+			let openAtMs = now + 10 * 60 * 1000;
+			if (schedule === null)
 			{
 				openAtMs = this.#startOfNextLocalDayMs();
 			}
-			else
+			else if (schedule !== undefined)
 			{
 				const s = schedule;
 
@@ -344,15 +517,16 @@ jn.define('timeman/workday-intent', (require, exports, module) => {
 
 		#setTimestampToOpenAt(timestampMs)
 		{
-			this.storage.set({ timestampToOpenAt: timestampMs, userId: env.userId });
+			this.storage.set({ timestampToOpenAt: timestampMs, userId: env.userId, portal: currentDomain });
 		}
 
 		#isReadyToOpenByTime()
 		{
-			const { timestampToOpenAt, userId } = this.storage.get();
+			const { timestampToOpenAt, userId, portal } = this.storage.get();
 			// The stored timer belongs to another account (storage is not per-user on all platforms),
-			// so treat it as ready and let a fresh getData decide.
-			if (String(userId) !== String(env.userId))
+			// so treat it as ready and let a fresh getData decide. The same user ID on another portal is
+			// another account, and so is a timer saved without the portal.
+			if (String(userId) !== String(env.userId) || portal !== currentDomain)
 			{
 				return true;
 			}
@@ -360,13 +534,38 @@ jn.define('timeman/workday-intent', (require, exports, module) => {
 			return timestampToOpenAt <= Date.now();
 		}
 
-		#getWorkdayIntentBoxData()
+		async #getWorkdayIntentBoxData()
+		{
+			const { data } = await this.#requestWorkdayIntentBoxData();
+
+			return data;
+		}
+
+		/**
+		 * A request that never reached the server calls no handler and rejects the call instead:
+		 * it ends as a failed answer without errors.
+		 *
+		 * @return {Promise<{ data: ?WorkdayIntentBoxData, errors: Array<{ code?: string|number }> }>}
+		 */
+		#requestWorkdayIntentBoxData()
 		{
 			return new Promise((resolve) => {
 				void new RunActionExecutor('timemanmobile.WorkdayIntent.getWorkdayIntentBoxData')
-					.setHandler((response) => (response?.status === 'success' ? resolve(response.data) : resolve(null)))
+					.setHandler((response) => {
+						if (response?.status === 'success')
+						{
+							resolve({ data: response.data, errors: [] });
+
+							return;
+						}
+
+						resolve({ data: null, errors: response?.errors ?? [] });
+					})
 					.call()
-					.catch(console.error)
+					.catch((error) => {
+						console.error(error);
+						resolve({ data: null, errors: [] });
+					})
 				;
 			});
 		}

@@ -1,5 +1,8 @@
 <?php
 $MESS["TST_ERROR_POPUP_TITLE"] = "Es gab einen Fehler";
+$MESS["TST_PARENT_CHECKLIST_COMPLETE_SUBTITLE"] = "Alle Teilaufgaben wurden abgeschlossen, aber es gibt Checklistenpunkte, die noch nicht erledigt sind. Prüfen Sie, ob alles fertig ist.";
+$MESS["TST_PARENT_CHECKLIST_COMPLETE_TITLE"] = "Übergeordnete Aufgabe «[titleLink]#name#[/titleLink]» abschließen";
+$MESS["TST_PARENT_CHECKLIST_CONTINUE_BUTTON"] = "Noch nicht";
 $MESS["TST_PARENT_COMPLETE_CANCEL_CAPTION"] = "Abbrechen";
 $MESS["TST_PARENT_COMPLETE_MESSAGE"] = "Alle Teilaufgaben der übergeordneten Aufgabe \"<b>#name#</b>\" wurden abgeschlossen.<br><br>Möchten Sie die übergeordnete Aufgabe \"<b>#name#</b>\" abschließen oder weiterhin damit arbeiten?";
 $MESS["TST_PARENT_COMPLETE_NOTIFY"] = "Übergeordnete Aufgabe wurde erfolgreich fertiggestellt.";

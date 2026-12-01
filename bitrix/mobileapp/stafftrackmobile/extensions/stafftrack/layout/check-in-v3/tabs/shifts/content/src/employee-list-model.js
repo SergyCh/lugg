@@ -2,7 +2,7 @@
  * @module stafftrack/layout/check-in-v3/tabs/shifts/content/src/employee-list-model
  */
 jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/employee-list-model', (require, exports, module) => {
-	const { MarkerType } = require('stafftrack/layout/check-in-v3/tabs/shifts/content/src/marker-type');
+	const { MarkerType } = require('stafftrack/layout/check-in-v3/marker-type');
 	const { MarkerKind } = require('stafftrack/check-in-v3/enums');
 	const { withCurrentDomain } = require('utils/url');
 	const { DateHelper } = require('stafftrack/date-helper');
@@ -55,6 +55,11 @@ jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/employee-list-m
 		if (lastCheckIn.dateCreateTs >= (existing.lastCheckIn?.dateCreateTs ?? 0))
 		{
 			existing.lastCheckIn = lastCheckIn;
+			// A check-in is the later word on where the employee is: it arrived after every technical
+			// point already applied. Which of the two is fresher cannot be asked of their timestamps -
+			// a point is dated in epoch seconds, a check-in by a local calendar - so the order the
+			// pushes arrive in is what decides between them.
+			existing.livePosition = null;
 		}
 
 		if (Number.isFinite(cnt))
@@ -63,6 +68,43 @@ jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/employee-list-m
 		}
 
 		return existing;
+	};
+
+	/**
+	 * Puts a technical track point of an employee on their list marker as a live position. Such a point
+	 * is not a check-in: it produced no marker on the server, it is counted in no daily total and the
+	 * timeline never shows it - so it is kept out of lastCheckIn, which owns the address, the time and
+	 * the type of the employee's card, and moves the marker alone.
+	 *
+	 * Nobody is materialised out of a technical point: an employee the list does not hold yet joins it
+	 * on a check-in, the same rule the team map applies to a newcomer. A point older than the one
+	 * already held is dropped - both are dated in epoch seconds, so here the two can be compared.
+	 *
+	 * @param {Array<object>} employees
+	 * @param {{ userId: number, point: ?{ lat: number, lon: number, time: number } }} push
+	 * @returns {?object} the employee that moved, or null when nothing did
+	 */
+	const applyLivePoint = (employees, { userId, point }) => {
+		if (!point)
+		{
+			return null;
+		}
+
+		const employee = employees.find((item) => item.id === userId);
+		if (!employee)
+		{
+			return null;
+		}
+
+		const timeSec = Number.isFinite(point.time) ? point.time : 0;
+		if (timeSec < (employee.livePosition?.timeSec ?? 0))
+		{
+			return null;
+		}
+
+		employee.livePosition = { coords: [point.lat, point.lon], timeSec };
+
+		return employee;
 	};
 
 	/**
@@ -159,6 +201,7 @@ jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/employee-list-m
 
 	module.exports = {
 		upsertEmployeeInList,
+		applyLivePoint,
 		lastRoutePosition,
 		pickLatestSelfCheckIn,
 		nextSelfCheckIn,

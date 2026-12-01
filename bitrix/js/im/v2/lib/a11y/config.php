@@ -7,9 +7,9 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 return [
     'js' => './dist/a11y.bundle.js',
     'rel' => [
-		'main.polyfill.core',
+		'main.core',
 		'main.popup',
 		'ui.a11y',
 	],
-    'skip_core' => true,
+    'skip_core' => false,
 ];

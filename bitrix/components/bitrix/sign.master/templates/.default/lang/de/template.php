@@ -34,7 +34,6 @@ $MESS["SIGN_CMP_MASTER_TPL_STEP_PARTNER_LOADING"] = "Wird geladen";
 $MESS["SIGN_CMP_MASTER_TPL_STEP_PARTNER_LOCK_BTN_WHILE_LOADING_DOCUMENT_PREVIEW"] = "Das Dokument wird geladen, Sie können bald fortfahren";
 $MESS["SIGN_CMP_MASTER_TPL_STEP_SEND_ADDED_BLOCKS"] = "Hinzugefügte Blöcke: #CNT#";
 $MESS["SIGN_CMP_MASTER_TPL_STEP_SEND_ADDED_BLOCKS_FILL"] = "Hinzugefügte editierbare Felder: #CNT#";
-$MESS["SIGN_CMP_MASTER_TPL_STEP_SEND_BAN_SYMBOLS"] = "Der Name darf folgende Zeichen nicht enthalten: #, $, %, ^, @";
 $MESS["SIGN_CMP_MASTER_TPL_STEP_SEND_DOCUMENT"] = "Dokument ##NUM#";
 $MESS["SIGN_CMP_MASTER_TPL_STEP_SEND_DOCUMENT_TITLE"] = "Wird gesendet";
 $MESS["SIGN_CMP_MASTER_TPL_STEP_SEND_HEADER"] = "Dokument senden";

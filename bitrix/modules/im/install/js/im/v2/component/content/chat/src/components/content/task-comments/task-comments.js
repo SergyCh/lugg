@@ -14,8 +14,10 @@ import { type ImModelChat } from 'im.v2.model';
 import { Feature, FeatureManager } from 'im.v2.lib.feature';
 import { TaskResultButtonController } from 'im.v2.lib.task-result-button';
 
+import { AddToTaskPopupManager } from './classes/add-to-task-popup-manager';
 import { TaskCommentsCard } from './components/card';
 import { TaskCommentsHeader } from './components/header';
+import { AddToTaskPopup } from './components/add-to-task-popup/add-to-task-popup';
 
 const TASK_CARD_WIDTH = 567;
 const MIN_CONTENT_WIDTH_FOR_TASK_CARD = 966;
@@ -23,7 +25,14 @@ const MIN_CONTENT_WIDTH_FOR_TASK_CARD = 966;
 // @vue/component
 export const TaskCommentsContent = {
 	name: 'TaskCommentsContent',
-	components: { BaseChatContent, TaskCommentsCard, TaskCommentsHeader, SidebarAnimation, ChatTextarea },
+	components: {
+		BaseChatContent,
+		TaskCommentsCard,
+		TaskCommentsHeader,
+		SidebarAnimation,
+		ChatTextarea,
+		AddToTaskPopup,
+	},
 	props: {
 		dialogId: {
 			type: String,
@@ -35,6 +44,8 @@ export const TaskCommentsContent = {
 		return {
 			isTaskCardOpened: false,
 			withEmbeddedTaskCard: false,
+			addToTaskUserId: null,
+			textareaInputElement: null,
 		};
 	},
 	computed: {
@@ -57,6 +68,7 @@ export const TaskCommentsContent = {
 		{
 			this.destroyTaskResultMenu();
 			void this.initTaskResultMenu();
+			this.addToTaskPopupManager.setDialogId(this.dialogId);
 
 			this.destroyResultButton();
 			this.initResultButton();
@@ -65,6 +77,14 @@ export const TaskCommentsContent = {
 	created()
 	{
 		this.resultMenuRegistration = null;
+
+		this.addToTaskPopupManager = new AddToTaskPopupManager({
+			dialogId: this.dialogId,
+			emitter: this.getEmitter(),
+			onCandidateChange: (userId: ?string) => {
+				this.addToTaskUserId = userId;
+			},
+		});
 	},
 	mounted()
 	{
@@ -79,6 +99,7 @@ export const TaskCommentsContent = {
 		this.destroyTaskResultMenu();
 		this.destroyResultButton();
 		EventEmitter.unsubscribe(EventType.task.openCardFromMessage, this.openCardFromMessage);
+		this.addToTaskPopupManager.destroy();
 	},
 	methods: {
 		initResultButton(): void
@@ -198,6 +219,25 @@ export const TaskCommentsContent = {
 			Analytics.getInstance().taskComments.onCloseSideCard(this.taskId);
 			this.toggleTaskCard();
 		},
+		getEmitter(): EventEmitter
+		{
+			return this.$Bitrix.eventEmitter;
+		},
+		captureTextareaElement()
+		{
+			this.textareaInputElement = this.$refs.chatTextarea?.getInputElement() ?? null;
+		},
+		onTextareaTextChange(text: string)
+		{
+			this.addToTaskPopupManager.handleTextChange({
+				text,
+				isAddingUser: this.$refs['add-to-task-popup']?.isLoading ?? false,
+			});
+		},
+		closeAddToTaskPopup()
+		{
+			this.addToTaskPopupManager.reset();
+		},
 	},
 	template: `
 		<BaseChatContent :dialogId="dialogId" ref="content">
@@ -209,16 +249,29 @@ export const TaskCommentsContent = {
 					@toggleTaskCard="handleTaskCardToggle"
 				/>
 			</template>
-			<template #textarea="{ onTextareaMount }">
+			<template #textarea>
 				<ChatTextarea
 					:dialogId="dialogId"
+					:withKeyboardNavigation="true"
+					:withScheduledMessages="true"
 					:key="dialogId"
-					@mounted="onTextareaMount"
+					ref="chatTextarea"
+					@mounted="() => { captureTextareaElement(); }"
+					@textChange="onTextareaTextChange"
 				>
 					<template #bottom-panel-buttons>
 						<div ref="result-button-container"></div>
 					</template>
 				</ChatTextarea>
+				<AddToTaskPopup
+					v-if="addToTaskUserId && textareaInputElement"
+					ref="add-to-task-popup"
+					:bindElement="textareaInputElement"
+					:userId="addToTaskUserId"
+					:dialogId="dialogId"
+					:chatId="dialog.chatId"
+					@close="closeAddToTaskPopup"
+				/>
 			</template>
 			<template #extra-panel>
 				<SidebarAnimation :width="TASK_CARD_WIDTH">

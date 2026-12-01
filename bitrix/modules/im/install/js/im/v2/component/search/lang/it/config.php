@@ -1,4 +1,5 @@
 <?php
+$MESS["IM_LIST_RECENT_CHAT_SELF_SUBTITLE"] = "Visibile solo a te";
 $MESS["IM_SEARCH_INPUT_PLACEHOLDER_V2"] = "Trova dipendente o chat";
 $MESS["IM_SEARCH_ITEM_CHAT_TYPE_GROUP_V2"] = "Chat di gruppo";
 $MESS["IM_SEARCH_ITEM_COLLAB_TYPE"] = "Collab";
@@ -13,6 +14,7 @@ $MESS["IM_SEARCH_ITEM_USER_TYPE_GROUP_V2"] = "Utente";
 $MESS["IM_SEARCH_MY_NOTES"] = "Note";
 $MESS["IM_SEARCH_RESULT_NOT_FOUND"] = "Nessuna voce è stata trovata.";
 $MESS["IM_SEARCH_RESULT_NOT_FOUND_DESCRIPTION"] = "Prova una frase di ricerca diversa.";
+$MESS["IM_SEARCH_RESULT_NO_RECENT"] = "La cronologia di ricerca è vuota.";
 $MESS["IM_SEARCH_SECTION_RECENT"] = "Ricerca recente";
 $MESS["IM_SEARCH_SECTION_RECENT_CHATS"] = "Chat recenti";
 $MESS["IM_SEARCH_SECTION_USERS_AND_CHATS"] = "Chat";

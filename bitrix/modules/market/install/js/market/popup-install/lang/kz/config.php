@@ -12,6 +12,7 @@ $MESS["MARKET_POPUP_INSTALL_JS_APP_WILL_OPEN_AUTO_AFTER"] = "Қосымша ав
 $MESS["MARKET_POPUP_INSTALL_JS_APP_WORKS_AUTOMATICALLY"] = "Қосымша автоматты режимде жұмыс істейді. Қосымшаны \"Орнатылған қосымшалар\" қойындысынан жоюға болады";
 $MESS["MARKET_POPUP_INSTALL_JS_AVAILABLE_IN_SUBSCRIPTION"] = "Жазылымда қолжетімді";
 $MESS["MARKET_POPUP_INSTALL_JS_CANCEL"] = "Болдырмау";
+$MESS['MARKET_POPUP_INSTALL_JS_CREATE_SYSTEM_USER'] = 'Жүйелік пайдаланушыны жасау';
 $MESS["MARKET_POPUP_INSTALL_JS_IMAGE_ESTABLISHED"] = "/bitrix/js/market/images/market-app-established-img. jpg";
 $MESS["MARKET_POPUP_INSTALL_JS_IMAGE_ESTABLISHED_INTERFACE"] = "/bitrix/js/market/images/market-app-established-interface-img.jpg";
 $MESS["MARKET_POPUP_INSTALL_JS_INSTALLED_APP_LOCATED_APP_TAB"] = "Барлық орнатылған қосымшалар Битрикс24 бас мәзіріндегі \"Қосымшалар\" қойындысында орналасқан";

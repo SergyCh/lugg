@@ -16,6 +16,13 @@ jn.define('biconnector/dashboard-detail', (require, exports, module) => {
 	const { RunActionExecutor } = require('rest/run-action-executor');
 	const { PerfPoint } = require('debug/prism');
 
+	const { Alert, ButtonType } = require('alert');
+	const { showErrorToast, showOfflineToast } = require('toast');
+	const { isOffline } = require('device/connection');
+
+	const UNPIN_ACTION = 'biconnectormobile.Dashboard.unpin';
+	const NO_ACCESS_REASON = 'no_access';
+
 	const EMBEDDED_PAGE_PATH = '/mobile/biconnector/dashboard-embedded.php';
 
 	const STATE_ACTION = 'biconnectormobile.Dashboard.getViewState';
@@ -74,6 +81,7 @@ jn.define('biconnector/dashboard-detail', (require, exports, module) => {
 	// Wire value of SupersetDashboardTable::DASHBOARD_TYPE_CUSTOM: a report of the user's own is created
 	// rather than opened, and the web says so.
 	const CUSTOM_DASHBOARD_TYPE = 'CUSTOM';
+	const NOT_INSTALLED_DASHBOARD_STATUS = 'N';
 
 	const ERROR_VIEW_BY_REASON = {
 		superset_unavailable: {
@@ -144,11 +152,17 @@ jn.define('biconnector/dashboard-detail', (require, exports, module) => {
 	 *
 	 * @param {object} params
 	 * @param {?string} [params.dashboardType]
+	 * @param {?string} [params.dashboardStatus]
 	 * @param {boolean} [params.isFirstStartup]
 	 * @param {boolean} [params.isLongWait]
 	 * @returns {{ titleId: string, descId: ?string }}
 	 */
-	const resolveWaitingView = ({ dashboardType, isFirstStartup = false, isLongWait = false } = {}) => {
+	const resolveWaitingView = ({
+		dashboardType,
+		dashboardStatus,
+		isFirstStartup = false,
+		isLongWait = false,
+	} = {}) => {
 		if (isLongWait)
 		{
 			return {
@@ -162,14 +176,15 @@ jn.define('biconnector/dashboard-detail', (require, exports, module) => {
 			};
 		}
 
-		const isCustom = dashboardType === CUSTOM_DASHBOARD_TYPE;
+		const isCreating = dashboardType === CUSTOM_DASHBOARD_TYPE
+			&& dashboardStatus === NOT_INSTALLED_DASHBOARD_STATUS;
 
 		return {
-			titleId: isCustom
+			titleId: isCreating
 				? 'M_BIC_DASHBOARD_DETAIL_CREATING_TITLE'
 				: 'M_BIC_DASHBOARD_DETAIL_OPENING_TITLE',
 			descId: isFirstStartup
-				? (isCustom ? 'M_BIC_DASHBOARD_DETAIL_CREATING_DESC' : 'M_BIC_DASHBOARD_DETAIL_OPENING_DESC')
+				? (isCreating ? 'M_BIC_DASHBOARD_DETAIL_CREATING_DESC' : 'M_BIC_DASHBOARD_DETAIL_OPENING_DESC')
 				: null,
 		};
 	};
@@ -264,11 +279,14 @@ jn.define('biconnector/dashboard-detail', (require, exports, module) => {
 				viewState: ViewState.LOADING,
 				errorReason: null,
 				dashboardType: null,
+				dashboardStatus: null,
 				isFirstStartup: false,
 				isLongWait: false,
 				frameReady: false,
 				reloadToken: 0,
 				description: '',
+				isUnpinning: false,
+				isPinningEnabled: false,
 			};
 
 			this.openDescription = this.openDescription.bind(this);
@@ -277,6 +295,7 @@ jn.define('biconnector/dashboard-detail', (require, exports, module) => {
 			this.bindWebViewRef = this.bindWebViewRef.bind(this);
 			this.loadState = this.loadState.bind(this);
 			this.retry = this.retry.bind(this);
+			this.confirmUnpin = this.confirmUnpin.bind(this);
 		}
 
 		componentDidMount()
@@ -348,6 +367,10 @@ jn.define('biconnector/dashboard-detail', (require, exports, module) => {
 		{
 			const state = serverState || {};
 
+			this.setState({
+				isPinningEnabled: state.isPinningEnabled === true,
+			});
+
 			if (state.state === ViewState.READY)
 			{
 				this.showFrame(state);
@@ -376,6 +399,7 @@ jn.define('biconnector/dashboard-detail', (require, exports, module) => {
 				viewState: ViewState.PREPARING,
 				errorReason: null,
 				dashboardType: serverState.dashboardType || null,
+				dashboardStatus: serverState.dashboardStatus || null,
 				isFirstStartup: serverState.isFirstStartup === true,
 				frameReady: false,
 			});
@@ -415,6 +439,7 @@ jn.define('biconnector/dashboard-detail', (require, exports, module) => {
 					viewState: ViewState.READY,
 					errorReason: null,
 					dashboardType: serverState.dashboardType || null,
+					dashboardStatus: serverState.dashboardStatus || null,
 					isFirstStartup: false,
 					isLongWait: false,
 					frameReady: false,
@@ -460,6 +485,102 @@ jn.define('biconnector/dashboard-detail', (require, exports, module) => {
 				},
 				this.loadState,
 			);
+		}
+
+		confirmUnpin()
+		{
+			if (!this.state.isPinningEnabled)
+			{
+				return;
+			}
+
+			if (this.state.isUnpinning || this.props.isPinned !== true)
+			{
+				return;
+			}
+
+			Alert.confirm(
+				Loc.getMessage('M_BIC_DASHBOARD_DETAIL_UNPIN_CONFIRM_TITLE'),
+				Loc.getMessage('M_BIC_DASHBOARD_DETAIL_UNPIN_CONFIRM_DESC'),
+				[
+					{
+						text: Loc.getMessage('M_BIC_DASHBOARD_DETAIL_UNPIN_CANCEL'),
+						type: ButtonType.CANCEL,
+					},
+					{
+						text: Loc.getMessage('M_BIC_DASHBOARD_DETAIL_UNPIN_CONFIRM'),
+						type: ButtonType.DESTRUCTIVE,
+						onPress: () => {
+							void this.unpinUnavailableDashboard();
+						},
+					},
+				],
+			);
+		}
+
+		async unpinUnavailableDashboard()
+		{
+			if (!this.state.isPinningEnabled)
+			{
+				return;
+			}
+
+			if (this.state.isUnpinning)
+			{
+				return;
+			}
+
+			if (isOffline())
+			{
+				showOfflineToast({}, this.props.layout);
+
+				return;
+			}
+
+			this.setState({ isUnpinning: true });
+
+			try
+			{
+				const response = await new RunActionExecutor(
+					UNPIN_ACTION,
+					{
+						dashboardId: this.props.dashboardId,
+						filter: {},
+					},
+				).call(false);
+
+				if (isFailedResponse(response))
+				{
+					const message = response?.errors?.[0]?.message;
+
+					showErrorToast(
+						message ? { message } : {},
+						this.props.layout,
+					);
+
+					return;
+				}
+
+				this.props.layout?.back?.();
+			}
+			catch (error)
+			{
+				if (isOffline())
+				{
+					showOfflineToast({}, this.props.layout);
+				}
+				else
+				{
+					showErrorToast({}, this.props.layout);
+				}
+			}
+			finally
+			{
+				if (!this.isUnmounted)
+				{
+					this.setState({ isUnpinning: false });
+				}
+			}
 		}
 
 		// endregion
@@ -839,6 +960,7 @@ jn.define('biconnector/dashboard-detail', (require, exports, module) => {
 		{
 			const view = resolveWaitingView({
 				dashboardType: this.state.dashboardType,
+				dashboardStatus: this.state.dashboardStatus,
 				isFirstStartup: this.state.isFirstStartup,
 				isLongWait: this.state.isLongWait,
 			});
@@ -862,16 +984,39 @@ jn.define('biconnector/dashboard-detail', (require, exports, module) => {
 				testId: 'bic-dashboard-detail-error',
 				title: Loc.getMessage(errorView.titleId),
 				description: Loc.getMessage(errorView.descId),
-				buttons: [
-					Button({
-						testId: 'bic-dashboard-detail-retry',
-						text: Loc.getMessage('M_BIC_DASHBOARD_DETAIL_RETRY'),
-						design: ButtonDesign.OUTLINE,
-						size: ButtonSize.M,
-						onClick: this.retry,
-					}),
-				],
+				buttons: this.buildErrorButtons(),
 			});
+		}
+
+		buildErrorButtons()
+		{
+			const buttons = [];
+
+			if (this.state.errorReason !== NO_ACCESS_REASON)
+			{
+				buttons.push(Button({
+					testId: 'bic-dashboard-detail-retry',
+					text: Loc.getMessage('M_BIC_DASHBOARD_DETAIL_RETRY'),
+					design: ButtonDesign.OUTLINE,
+					size: ButtonSize.M,
+					onClick: this.retry,
+				}));
+			}
+
+			if (this.state.isPinningEnabled && this.props.isPinned === true)
+			{
+				buttons.push(Button({
+					testId: 'bic-dashboard-detail-unpin-unavailable',
+					text: Loc.getMessage('M_BIC_DASHBOARD_DETAIL_UNPIN'),
+					design: ButtonDesign.OUTLINE,
+					size: ButtonSize.M,
+					loading: this.state.isUnpinning,
+					disabled: this.state.isUnpinning,
+					onClick: this.confirmUnpin,
+				}));
+			}
+
+			return buttons;
 		}
 	}
 

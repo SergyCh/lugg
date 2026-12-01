@@ -1,5 +1,5 @@
 <?php
-$MESS["CRM_COMPLEX_ACTIVITY_SMART_INVOICE_DESCRIPTION"] = "Шотды жасайды және өзгертеді, жауапкершілікті тағайындайды, кезеңдерді өзгертеді және шоттарда көп нәрсе жасайды";
+$MESS['CRM_COMPLEX_ACTIVITY_SMART_INVOICE_DESCRIPTION_1'] = 'CRM-де шотпен орындалатын әрекетті таңдауға көмектеседі: шотты жасау немесе деректерді өзгерту';
 $MESS["CRM_COMPLEX_ACTIVITY_SMART_INVOICE_DESCRIPTION_NODE_ACTION_CHANGE"] = "Шотты өзгерту";
 $MESS["CRM_COMPLEX_ACTIVITY_SMART_INVOICE_DESCRIPTION_NODE_ACTION_DELETE"] = "Шотты жою";
 $MESS["CRM_COMPLEX_ACTIVITY_SMART_INVOICE_DESCRIPTION_NODE_ACTION_SET_COMPANY"] = "Байланысты компанияны өзгерту";

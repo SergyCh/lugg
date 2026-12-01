@@ -8,8 +8,10 @@ use Bitrix\BIConnector\Integration\Superset\Repository\DashboardGroupRepository;
 use Bitrix\Main\HttpRequest;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Result;
+use Bitrix\BIConnector\Superset\Grid\Row\Action\FormatMenuAction;
 
-final class ShowGroupDetailPopupAction extends BaseDashboardAction
+
+final class ShowGroupDetailPopupAction extends FormatMenuAction
 {
 
 	public static function getId(): ?string
@@ -34,7 +36,7 @@ final class ShowGroupDetailPopupAction extends BaseDashboardAction
 			return null;
 		}
 
-		if (!AccessController::getCurrent()->check(ActionDictionary::ACTION_BIC_SETTINGS_EDIT_RIGHTS))
+		if (!AccessController::getCurrent()->check(ActionDictionary::ACTION_BIC_SECTION_EDIT_DASHBOARD_RIGHTS))
 		{
 			return null;
 		}

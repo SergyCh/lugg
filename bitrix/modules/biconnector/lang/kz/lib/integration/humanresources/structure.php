@@ -14,4 +14,4 @@ $MESS["HR_BIC_STRUCTURE_FIELD_PARENT_ID_FULL"] = "Компания құрылы�
 $MESS["HR_BIC_STRUCTURE_FIELD_TYPE"] = "Компания түйінінің түрі";
 $MESS["HR_BIC_STRUCTURE_FIELD_TYPE_FULL"] = "DEPARTMENT - бөлім, COMPANY - компания, TEAM - функционалдық топ ";
 $MESS["HR_BIC_STRUCTURE_TABLE"] = "Компанияның құрылымы";
-$MESS["HR_BIC_STRUCTURE_TABLE_DESCRIPTION_FULL"] = "Жинақта компанияның бөлімшелері туралы ақпарат бар: олардың атаулары, түрлері, мәртебелері.";
+$MESS["HR_BIC_STRUCTURE_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Компания құрылымының элементтері туралы деректер: бөлімдер, компания және функционалдық топтар, олардың белсенділігі, басшылары және жоғары тұрған бөлімдермен байланысы.";

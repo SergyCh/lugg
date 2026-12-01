@@ -19,6 +19,7 @@ jn.define('stafftrack/check-in-v3/aha-moments/src/steps-config', (require, expor
 		{
 			id: AhaStepId.ADD_CHECK_IN,
 			testId: 'stafftrack-check-in-v3-aha-add-check-in',
+			requiresGeo: true,
 			getTargetRef: (content) => content.addCheckInButtonRef,
 			get title() { return Loc.getMessage('M_STAFFTRACK_AHA_ADD_CHECK_IN_TITLE'); },
 			get description() { return Loc.getMessage('M_STAFFTRACK_AHA_ADD_CHECK_IN_DESCRIPTION'); },

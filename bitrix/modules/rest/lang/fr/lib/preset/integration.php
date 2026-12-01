@@ -1,5 +1,5 @@
 <?php
-$MESS["INTEGRATION_ENTITY_APPLICATION_EVENTS_FIELD"] = "Évènements d'application";
+$MESS["INTEGRATION_ENTITY_APPLICATION_EVENTS_FIELD"] = "Événements d'application";
 $MESS["INTEGRATION_ENTITY_APPLICATION_NEEDED_FIELD"] = "Application requise";
 $MESS["INTEGRATION_ENTITY_APPLICATION_ONLY_API_FIELD"] = "L'application n'a pas d'interface utilisateur";
 $MESS["INTEGRATION_ENTITY_APPLICATION_PLACEMENTS_FIELD"] = "Zones d'intégration de l'application";

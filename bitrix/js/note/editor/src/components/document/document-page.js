@@ -15,16 +15,22 @@ import 'ui.icon-set.outline';
 import 'ui.notification';
 import { markRaw } from 'ui.vue3';
 import { NoteAnalytics } from 'note.analytics';
+import { notify, notifyError } from 'note.ui.notify';
 import { copyTextToClipboard } from '../../utils/clipboard';
 import { openLinkNative } from '../../utils/open-link';
 import { CollaborationStatus } from '../../collaboration/collaboration-status';
-import { extractErrorMessage } from '../../utils/error-message';
 import { showErrorToast } from '../../utils/show-error-toast';
 import { ImportMdErrorCode } from '../../feature/import/import-md-service';
 import { FileUploadService } from '../../services/file-upload-service';
+import { NativeFileService } from '../../services/native-file-service';
+import { buildInternalDocumentUrl } from '../../utils/internal-link';
+import { TeleportTargetMixin } from '../../utils/teleport-target';
+
+const HISTORY_PANEL_LAYER = 'document-history';
 
 export const NoteDocumentPageComponent = {
 	name: 'NoteDocumentPage',
+	mixins: [TeleportTargetMixin],
 	components: {
 		DocumentHeaderComponent,
 		DocumentContentComponent,
@@ -54,6 +60,12 @@ export const NoteDocumentPageComponent = {
 			type: Boolean,
 			default: false,
 		},
+		// Reads the level of the open document. Called when its block is opened for the first time:
+		// the page itself does not ask for a list that comes up collapsed.
+		loadChildren: {
+			type: Function,
+			default: () => {},
+		},
 		loadMoreChildren: {
 			type: Function,
 			default: () => {},
@@ -64,17 +76,42 @@ export const NoteDocumentPageComponent = {
 		},
 	},
 	// One inject block per component: a second one silently replaces the first (plain object
-	// literal semantics), which is exactly how markdownIoEnabled stopped being injected and
-	// the download/upload .md items disappeared from the menu even with the flag on.
+	// literal semantics).
 	inject: {
 		sidebarState: {
 			from: 'noteSidebarState',
 			default: () => ({}),
 		},
-		// Feature flag (provided by note.app): gates the download/upload .md menu items.
-		markdownIoEnabled: { default: false },
-		// Gates every way to reach the shortcuts help: button, `?`/`Cmd+/` listener, panel.
-		hotkeysEnabled: { default: false },
+		// Personal "documents at full width" preference (provided by note.app): `{ state, toggle }`.
+		// Absent when the page renders outside the app shell - the menu item is then dropped.
+		documentWidthActions: {
+			from: 'noteDocumentWidthActions',
+			default: null,
+		},
+		// Gates the Disk source of the editor's file button. Injected here, in note.app's own app, and
+		// handed to the editor as a prop below: the editor lives in a separate app where this provide
+		// does not reach.
+		diskAttachmentsEnabled: { default: false },
+		// Gates the three ways to turn a video link into a player: the toolbar item, the paste of a
+		// bare link and the source panel of a standing player. Reaches the editor the same way as the
+		// flag above — injected here, handed over as a prop.
+		videoEmbedLinkEnabled: { default: false },
+		// ALG-02, provided by note.app: the registry of layers a back press of the native shell takes
+		// off instead of stepping through the history. Null outside that app.
+		navigationState: { from: 'noteNavigationState', default: null },
+		// DTO-01: the server's verdict on AI in the editor, plus the region-aware product name and the
+		// prompt categories. Handed to the editor app as props the same way diskAttachmentsEnabled is.
+		aiEditorEnabled: { default: false },
+		aiEditorImageEnabled: { default: false },
+		aiEditorName: { default: '' },
+		aiEditorCategory: { default: '' },
+		aiEditorReadonlyCategory: { default: '' },
+		// Hidden in the public circuit: the copy-link item of the mobile more-menu, the phone counterpart of the
+		// header button hidden by DocumentHeaderComponent.
+		isPublicMode: { default: false },
+		// The base of the addresses of the circuit; handed to the editor as a prop below for
+		// the same reason as the flag - note.app's provide() stops at the editor's own app.
+		noteRouterBase: { default: '/note/' },
 	},
 	data()
 	{
@@ -82,13 +119,16 @@ export const NoteDocumentPageComponent = {
 			state: createDocumentState(),
 			feature: null,
 			actionMenuService: null,
+			// AC-015: the "More" trigger in the header tells assistive technology whether its menu
+			// is open; the menu itself lives here, so the flag does too.
+			moreMenuOpen: false,
 			Outline,
-			// [P1.T5] History sidebar open/closed — purely local UI state, not persisted.
+			// History sidebar open/closed - purely local UI state, not persisted.
 			historyOpen: false,
 			// Hotkeys help panel open/closed. Mutually exclusive with the history sidebar — both are
 			// the single right-hand rail (see openHotkeys / openHistory). Purely local UI state.
 			hotkeysOpen: false,
-			// [EVENT-02] Last seen occupant of the right rail, including our own announcements. Two
+			// Last seen occupant of the right rail, including our own announcements. Two
 			// jobs: deciding whether an `owner: null` of ours would clobber someone else's claim, and
 			// driving the shift of the floating hotkeys button.
 			railOwner: null,
@@ -121,16 +161,29 @@ export const NoteDocumentPageComponent = {
 			onOpenInternalLink: (payload) => this.handleOpenInternalLink(payload),
 			onHardDelete: ({ mode }) => this.handleRemoteHardDelete(mode),
 			onAccessRevoked: () => this.handleAccessRevoked(),
-			// [P1.T5 relocation] The activity line's chip now lives inside the editor's own
+			// The activity line's chip now lives inside the editor's own
 			// Vue app (see note-editor.js) — bridge its click back to this component's local
 			// historyOpen state, same as it did when ActivityLineComponent was mounted here.
 			// [#3] A repeat click toggles the sidebar closed instead of always (re-)opening it.
 			onOpenHistory: () => this.toggleHistory(),
-			// [P8.T2/T3] Bootstrap UI flags threaded to the isolated editor app (chip + bell).
-			historyEnabled: Boolean(this.sidebarState?.historyEnabled),
+			// Bootstrap UI flag threaded to the isolated editor app for the subscription bell.
 			notificationsEnabled: Boolean(this.sidebarState?.notificationsEnabled),
+			diskAttachmentsEnabled: Boolean(this.diskAttachmentsEnabled),
+			videoEmbedLinkEnabled: Boolean(this.videoEmbedLinkEnabled),
+			// DTO-01: same channel again, for the AI entry point in the toolbar.
+			aiEditorEnabled: Boolean(this.aiEditorEnabled),
+			aiEditorImageEnabled: Boolean(this.aiEditorImageEnabled),
+			aiEditorName: String(this.aiEditorName ?? ''),
+			aiEditorCategory: String(this.aiEditorCategory ?? ''),
+			aiEditorReadonlyCategory: String(this.aiEditorReadonlyCategory ?? ''),
+			isPublicMode: Boolean(this.isPublicMode),
+			routerBase: String(this.noteRouterBase || '/note/'),
 		});
 		this.actionMenuService = markRaw(new DocumentActionMenuService(this.feature?.messages ?? {}));
+		// Not an immediate watcher: that one fires before created(), while the feature does not exist
+		// yet. A page opened by a link from outside a document gets its route context already ready
+		// and never changing afterwards, so a skipped first sync would leave the loader up for good.
+		void this.syncRouteDocumentContext();
 	},
 	computed: {
 		routeContextSyncKey(): Object
@@ -181,16 +234,15 @@ export const NoteDocumentPageComponent = {
 		{
 			return Boolean(this.sidebarState?.isMobile);
 		},
-		// [P8.T2] history_enabled bootstrap flag (from the injected sidebar root state). Gates the
-		// version-timeline panel and the chip's history-open path.
-		historyEnabled(): boolean
-		{
-			return Boolean(this.sidebarState?.historyEnabled);
-		},
-		// [P8.T3] notifications_enabled bootstrap flag — gates the subscription bell.
+		// notifications_enabled bootstrap flag - gates the subscription bell.
 		notificationsEnabled(): boolean
 		{
 			return Boolean(this.sidebarState?.notificationsEnabled);
+		},
+		// Which optional features the shortcuts panel may advertise (see its `features` prop).
+		enabledHotkeyFeatures(): Array<string>
+		{
+			return this.diskAttachmentsEnabled ? ['diskAttachments'] : [];
 		},
 		canEditCollection(): boolean
 		{
@@ -203,6 +255,12 @@ export const NoteDocumentPageComponent = {
 		collectionId(): number
 		{
 			return Number(this.state.collectionId || 0);
+		},
+		// The state of the base, not of the document: a live base is opened from the path even when
+		// the document lying in it is archived or deleted.
+		collectionState(): string
+		{
+			return String(this.state.collectionState || 'live');
 		},
 		sharedAccess(): boolean
 		{
@@ -238,7 +296,28 @@ export const NoteDocumentPageComponent = {
 		},
 		collectionLabel(): string
 		{
+			// The public answer of a document names no knowledge base (the only one it can be is the base
+			// of the link), so its name is read from the panel, which knows the base of the scope. In the
+			// combat circuit the answer carries the name and the panel is not asked.
+			if (this.isPublicMode)
+			{
+				return this.publicCollectionLabel;
+			}
+
 			return this.feature?.collectionLabel?.() ?? '';
+		},
+		publicCollectionLabel(): string
+		{
+			const collections = this.sidebarState?.collections;
+			if (!Array.isArray(collections) || collections.length === 0)
+			{
+				return '';
+			}
+
+			const collectionId = Number(this.state.collectionId) || 0;
+			const collection = collections.find((item) => Number(item?.id) === collectionId) ?? collections[0];
+
+			return String(collection?.name ?? '');
 		},
 		ancestors(): Array
 		{
@@ -286,41 +365,67 @@ export const NoteDocumentPageComponent = {
 				...remote,
 			];
 		},
+		// Whether the page holds the block at all - the same answer the block gives itself. It is
+		// known before any level is read, from the counter of the open context: the text stops
+		// stretching to the bottom of the screen right away, and the block does not jump up from
+		// the footer once the list arrives.
 		hasChildrenBlock(): boolean
 		{
-			return this.children.length > 0;
+			return this.childCount > 0 || this.children.length > 0;
+		},
+		// The state the nested documents are looked for in: a deleted node holds deleted documents,
+		// an archived one archived.
+		documentState(): string
+		{
+			if (this.isTrashed)
+			{
+				return 'trashed';
+			}
+
+			return this.isArchived ? 'archived' : 'live';
+		},
+		childCount(): number
+		{
+			return Number(this.state.childCount) || 0;
+		},
+		trashExpiresAt(): string | null
+		{
+			return this.state.trashExpiresAt ?? null;
+		},
+		trashedWithCollection(): boolean
+		{
+			return Boolean(this.state.trashedWithCollection);
 		},
 		hotkeysButtonLabel(): string
 		{
 			return Loc.getMessage('NOTE_HOTKEYS_ACTION_HELP_OPEN') || '';
 		},
+		// A panel of keyboard shortcuts has nothing to offer a phone, and mounting it there costs
+		// the page its height: the panel keeps itself collapsed with height:100% + overflow:hidden,
+		// and the mobile layout is built on min-height, so the percentage never resolves and the
+		// closed panel contributes its full intrinsic height below the document.
+		hotkeysAvailable(): boolean
+		{
+			return !this.isMobile;
+		},
 	},
 	watch: {
-		routeContextSyncKey: {
-			async handler()
+		routeContextSyncKey(): void
+		{
+			void this.syncRouteDocumentContext();
+		},
+		// The panel is set and unset from half a dozen places (the chip, the X, a rival for the rail,
+		// the two-screen swap on mobile), so the registry is reported to from the field itself.
+		historyOpen(isOpen)
+		{
+			if (isOpen)
 			{
-				if (!this.feature)
-				{
-					return;
-				}
+				this.navigationState?.openLayer(HISTORY_PANEL_LAYER, () => this.closeHistory());
 
-				// [#11 rework] This component instance persists across document-to-document
-				// navigation (the router reuses it for the same route, only `documentId` changes)
-				// — local preview state from the PREVIOUS document must not leak into the next
-				// one. The editor's own preview state is destroyed for free (applyRouteDocumentContext
-				// unmounts/remounts EditorMount), but this page's own bookkeeping needs an explicit reset.
-				this.previewVersionId = 0;
-				this.previewRestoring = false;
-				this.previewBaseMarkdown = '';
+				return;
+			}
 
-				await this.feature.applyRouteDocumentContext(this.routeDocumentContext);
-
-				if (String(this.routeDocumentContext?.status || '') === 'ready' && this.$route?.hash)
-				{
-					void this.feature.scrollToAnchor(this.$route.hash);
-				}
-			},
-			immediate: true,
+			this.navigationState?.closeLayer(HISTORY_PANEL_LAYER);
 		},
 		'$route.hash'(nextHash)
 		{
@@ -335,12 +440,12 @@ export const NoteDocumentPageComponent = {
 		// Global hotkey listener lives with the panel's owning component (the panel is editor-only),
 		// so it binds/unbinds with the document page. Capture phase mirrors the toolbar's own combo
 		// handling and lets the input/popup guard run before the editor consumes the key.
-		if (this.hotkeysEnabled)
+		if (this.hotkeysAvailable)
 		{
 			document.addEventListener('keydown', this.handleHelpKeydown, true);
 		}
 
-		// [EVENT-02] The event only carries CHANGES, and the chat can already be open before this page
+		// The event only carries CHANGES, and the chat can already be open before this page
 		// exists: opened on the workspace root, then a document is opened from the tree. Without this
 		// initial read the floating button would come up unshifted, right on top of the open panel.
 		this.railOwner = this.sidebarState?.aiChatOpen === true ? NoteRailOwner.AI_CHAT : null;
@@ -349,6 +454,9 @@ export const NoteDocumentPageComponent = {
 	},
 	beforeUnmount()
 	{
+		// The page leaves with the panel still open when the route changes: the entry of the registry
+		// has to go with it, or the back press would be spent closing a layer that is no longer there.
+		this.navigationState?.closeLayer(HISTORY_PANEL_LAYER);
 		document.removeEventListener('keydown', this.handleHelpKeydown, true);
 		if (this.onRailOccupancyChanged)
 		{
@@ -360,6 +468,29 @@ export const NoteDocumentPageComponent = {
 		this.feature?.destroy?.();
 	},
 	methods: {
+		async syncRouteDocumentContext(): Promise<void>
+		{
+			if (!this.feature)
+			{
+				return;
+			}
+
+			// [#11 rework] This component instance persists across document-to-document
+			// navigation (the router reuses it for the same route, only `documentId` changes)
+			// — local preview state from the PREVIOUS document must not leak into the next
+			// one. The editor's own preview state is destroyed for free (applyRouteDocumentContext
+			// unmounts/remounts EditorMount), but this page's own bookkeeping needs an explicit reset.
+			this.previewVersionId = 0;
+			this.previewRestoring = false;
+			this.previewBaseMarkdown = '';
+
+			await this.feature.applyRouteDocumentContext(this.routeDocumentContext);
+
+			if (String(this.routeDocumentContext?.status || '') === 'ready' && this.$route?.hash)
+			{
+				void this.feature.scrollToAnchor(this.$route.hash);
+			}
+		},
 		enterEditMode(): void
 		{
 			if (this.feature)
@@ -378,7 +509,7 @@ export const NoteDocumentPageComponent = {
 		{
 			this.feature?.scrollToParticipant?.(userId);
 		},
-		// [EVENT-02] Claim the rail for one of our two panels.
+		// Claim the rail for one of our two panels.
 		announceRail(owner: string): void
 		{
 			EventEmitter.emit(NoteEvent.RAIL_OCCUPANCY_CHANGED, new BaseEvent({ data: { owner } }));
@@ -421,17 +552,11 @@ export const NoteDocumentPageComponent = {
 		},
 		openHistory(): void
 		{
-			// [P8.T2] history_enabled off — the timeline entry point is closed; keep it a no-op.
-			if (!this.historyEnabled)
-			{
-				return;
-			}
-
 			// The history sidebar and the hotkeys panel share the single right-hand rail — opening
 			// one closes the other.
 			this.hotkeysOpen = false;
 			this.historyOpen = true;
-			// [EVENT-02] Claim the rail: the chat, the third resident, collapses on this.
+			// Claim the rail: the chat, the third resident, collapses on this.
 			this.announceRail(NoteRailOwner.HISTORY);
 		},
 		// Reuses the mention-chip navigation contract (open-link.js): native user card in the
@@ -456,12 +581,6 @@ export const NoteDocumentPageComponent = {
 		// [#3] The chip's own toggle: open when closed, close (same as the X button) when already open.
 		toggleHistory(): void
 		{
-			// [P8.T2] history_enabled off — no timeline at all.
-			if (!this.historyEnabled)
-			{
-				return;
-			}
-
 			if (this.historyOpen)
 			{
 				this.closeHistory();
@@ -477,7 +596,7 @@ export const NoteDocumentPageComponent = {
 			this.historyOpen = false;
 			this.exitPreview();
 			this.hotkeysOpen = true;
-			// [EVENT-02] The hotkeys panel is a rail resident too — without this claim it and the chat
+			// The hotkeys panel is a rail resident too - without this claim it and the chat
 			// could be expanded at the same time, squeezing the document with two columns.
 			this.announceRail(NoteRailOwner.HOTKEYS);
 			// Remember where focus came from: the global shortcut can fire from anywhere on the page, and
@@ -503,11 +622,17 @@ export const NoteDocumentPageComponent = {
 			const origin = this.hotkeysFocusOrigin;
 			this.hotkeysFocusOrigin = null;
 			this.$nextTick(() => {
+				// An origin that the history panel took with it when it closed sits in an inert
+				// subtree, and focus() on it is silently ignored - so ask the document where the
+				// focus actually landed before settling for it.
 				if (origin?.isConnected && Type.isFunction(origin.focus))
 				{
 					origin.focus();
 
-					return;
+					if (this.$el?.ownerDocument?.activeElement === origin)
+					{
+						return;
+					}
 				}
 
 				this.$refs.hotkeysFab?.focus?.();
@@ -524,7 +649,7 @@ export const NoteDocumentPageComponent = {
 
 			this.openHotkeys();
 		},
-		// ALG-01: open the hotkeys panel on ?/Cmd+/ (Ctrl+/ off macOS), and close it (or the history
+		// Open the hotkeys panel on ?/Cmd+/ (Ctrl+/ off macOS), and close it (or the history
 		// sidebar) on Escape. Skip while typing (input/textarea/contenteditable) or inside an open
 		// popup so the combo never swallows a form/editor keystroke.
 		handleHelpKeydown(event: KeyboardEvent): void
@@ -609,7 +734,7 @@ export const NoteDocumentPageComponent = {
 
 			try
 			{
-				const response = await HistoryApi.getVersion({ documentId: this.documentId, versionId: id });
+				const version = await HistoryApi.getVersion({ documentId: this.documentId, versionId: id });
 				// Stale-response guard: the user may have exited or switched to another version
 				// while this request was in flight.
 				if (this.previewVersionId !== id)
@@ -617,14 +742,15 @@ export const NoteDocumentPageComponent = {
 					return;
 				}
 
-				const markdown = String(response?.data?.markdown ?? '');
+				const markdown = String(version?.markdown ?? '');
 				// N-1 snapshot for the diff base, delivered with the version body.
-				this.previewBaseMarkdown = String(response?.data?.previousMarkdown ?? '');
+				this.previewBaseMarkdown = String(version?.previousMarkdown ?? '');
 				this.feature?.showVersionPreview({
 					loading: false,
 					markdown,
 					highlight: this.highlightChanges,
 					baseMarkdown: this.previewBaseMarkdown,
+					files: Type.isPlainObject(version?.files) ? version.files : null,
 				});
 			}
 			catch (error)
@@ -635,7 +761,7 @@ export const NoteDocumentPageComponent = {
 				}
 
 				this.feature?.showVersionPreview({ loading: false, error: true });
-				showErrorToast(extractErrorMessage(error, this.historyMessages.historyPreviewLoadError));
+				showErrorToast(error?.message || this.historyMessages.historyPreviewLoadError);
 			}
 		},
 		// [mobile two-screen swap] The X on the mobile preview screen is a BACK action: return to
@@ -684,7 +810,7 @@ export const NoteDocumentPageComponent = {
 				baseMarkdown: this.previewBaseMarkdown,
 			});
 		},
-		// [P1.T2 client flow, SDD 455-468] Relocated from VersionTimelineComponent (see that
+		// Relocated from VersionTimelineComponent (see that
 		// extension's history — this used to live in the sidebar's own restore button). Always
 		// compact the pending patch window before restoring; a 409 NOTE_RESTORE_DIRTY_WINDOW means
 		// a patch landed in the gap, so compact once more and retry exactly once.
@@ -745,7 +871,7 @@ export const NoteDocumentPageComponent = {
 				// No push is coming, so the claim has to go - left behind it would let the next rewrite
 				// from outside overwrite an open edit session's text.
 				this.feature?.cancelExpectedContentOverwrite?.();
-				showErrorToast(extractErrorMessage(error, this.historyMessages.historyRestoreError));
+				showErrorToast(error?.message || this.historyMessages.historyRestoreError);
 			}
 			finally
 			{
@@ -800,7 +926,7 @@ export const NoteDocumentPageComponent = {
 		{
 			this.$router.replace({ name: 'home' });
 		},
-		handleOpenInternalLink(payload: Object): void
+		handleOpenInternalLink(payload: Object): mixed
 		{
 			if (!payload)
 			{
@@ -855,7 +981,8 @@ export const NoteDocumentPageComponent = {
 				return;
 			}
 
-			const hash = String(payload.hash || '').trim();
+			const rawHash = String(payload.hash || '').trim();
+			const hash = rawHash.startsWith('#') ? rawHash.slice(1) : rawHash;
 
 			if (Number(this.documentId) === id)
 			{
@@ -872,16 +999,16 @@ export const NoteDocumentPageComponent = {
 				return;
 			}
 
-			const target = { name: 'document', params: { id } };
-			if (hash !== '')
+			if (!Type.isFunction(this.documentActions?.openInternalDocument))
 			{
-				target.hash = `#${hash}`;
+				return 'rejected';
 			}
 
-			// Navigation to another document via internal link / mention.
-			NoteAnalytics.documentViewed('document');
-
-			this.$router.push(target);
+			return this.documentActions.openInternalDocument({
+				id,
+				hash,
+				origin: payload.origin === 'keyboard' ? 'keyboard' : 'pointer',
+			});
 		},
 		buildDocumentLink(): string
 		{
@@ -891,9 +1018,7 @@ export const NoteDocumentPageComponent = {
 				return '';
 			}
 
-			const { origin } = window.location;
-
-			return `${origin}/note/document/${id}/`;
+			return buildInternalDocumentUrl(id, { absolute: true, base: String(this.noteRouterBase || '/note/') });
 		},
 		async copyDocumentLink(): Promise<void>
 		{
@@ -907,7 +1032,7 @@ export const NoteDocumentPageComponent = {
 			NoteAnalytics.documentLinkCopied(Boolean(success));
 			if (success)
 			{
-				BX.UI.Notification.Center.notify({
+				notify({
 					content: this.messages.copyLinkDone,
 					position: 'top-right',
 				});
@@ -918,7 +1043,7 @@ export const NoteDocumentPageComponent = {
 			const markdown = this.feature?.getEditorMarkdown?.();
 			if (!Type.isStringFilled(markdown))
 			{
-				BX.UI.Notification.Center.notify({
+				notifyError({
 					content: this.messages.unavailable,
 					position: 'top-right',
 				});
@@ -928,7 +1053,7 @@ export const NoteDocumentPageComponent = {
 
 			if (await copyTextToClipboard(markdown))
 			{
-				BX.UI.Notification.Center.notify({
+				notify({
 					content: this.messages.copyMarkdownDone,
 					position: 'top-right',
 				});
@@ -955,7 +1080,7 @@ export const NoteDocumentPageComponent = {
 			// destroy the very text the open session exists to let the user copy out.
 			if (this.saveBlockedReason)
 			{
-				BX.UI.Notification.Center.notify({
+				notifyError({
 					content: this.saveBlockedReason,
 					position: 'top-right',
 				});
@@ -963,7 +1088,25 @@ export const NoteDocumentPageComponent = {
 				return;
 			}
 
-			const file = await FileUploadService.pickFile({ accept: '.md' });
+			// Inside the shell the field of a file of a page opens nothing: the app has a picker of its
+			// own and the choice comes back as the body of the file, already read.
+			let file = null;
+			try
+			{
+				file = NativeFileService.isDeclared()
+					? await NativeFileService.requestTextFile({ type: 'text/markdown' })
+					: await FileUploadService.pickFile({ accept: '.md' });
+			}
+			catch (error)
+			{
+				notifyError({
+					content: this.resolveImportMarkdownErrorMessage(error),
+					position: 'top-right',
+				});
+
+				return;
+			}
+
 			if (!file)
 			{
 				return;
@@ -974,7 +1117,7 @@ export const NoteDocumentPageComponent = {
 				const { degraded } = await this.feature.importMarkdown(file);
 				if (degraded)
 				{
-					BX.UI.Notification.Center.notify({
+					notifyError({
 						content: this.messages.importMdDegraded,
 						position: 'top-right',
 					});
@@ -982,10 +1125,34 @@ export const NoteDocumentPageComponent = {
 			}
 			catch (error)
 			{
-				BX.UI.Notification.Center.notify({
+				notifyError({
 					content: this.resolveImportMarkdownErrorMessage(error),
 					position: 'top-right',
 				});
+			}
+		},
+		// The one way back for a deleted or archived document: the header carries it, where the edit
+		// button stands on an ordinary one, and the menu behind the dots keeps only what destroys.
+		restoreDocument(): void
+		{
+			const actions = this.documentActions ?? {};
+			if (this.isTrashed)
+			{
+				// The editor owns the freshest recycleBinId and isOrphan - they are synced through
+				// getMyAccess after a push flips the mode, while the app-level handler shares no state
+				// with it. So the values are handed over at click time instead of being read there
+				// from a stale route context.
+				actions.restoreFromTrash?.(this.documentId, {
+					recycleBinId: Number(this.state.recycleBinId) || 0,
+					isOrphan: this.isOrphan,
+				});
+
+				return;
+			}
+
+			if (this.isArchived)
+			{
+				actions.restore?.(this.documentId);
 			}
 		},
 		openMoreMenu(target: HTMLElement): void
@@ -1006,52 +1173,50 @@ export const NoteDocumentPageComponent = {
 				canEditCollection: this.canEditCollection,
 				canManagePermissions: this.canManagePermissions,
 				canEdit: this.canEdit,
-				documentTitle: this.headerDocumentTitle,
 				// On mobile the standalone copy-link icon is dropped from the header row;
 				// surface it inside the more menu instead. Desktop keeps its own button.
-				onCopyLink: this.isMobile ? () => this.copyDocumentLink() : null,
+				onCopyLink: this.isMobile && !this.isPublicMode ? () => this.copyDocumentLink() : null,
 				onCopyMarkdown: () => this.copyDocumentMarkdown(),
-				// Download / upload .md are behind the markdown_io_enabled feature flag; passing null
-				// keeps the menu item out of the list entirely (see DocumentActionMenuService).
-				onDownload: this.markdownIoEnabled
-					? () => {
-						void DownloadService.download({
-							feature: this.feature,
-							documentId: this.documentId,
-							documentTitle: this.headerDocumentTitle,
-						});
-					}
+				onDownload: () => {
+					void DownloadService.download({
+						feature: this.feature,
+						documentId: this.documentId,
+						documentTitle: this.headerDocumentTitle,
+						isPublicMode: Boolean(this.isPublicMode),
+					});
+				},
+				onImportMarkdown: () => this.importDocumentMarkdown(),
+				// Mobile has no width to spare, so the preference is desktop-only.
+				isFullWidth: Boolean(this.documentWidthActions?.state?.fullWidth),
+				onToggleFullWidth: (!this.isMobile && typeof this.documentWidthActions?.toggle === 'function')
+					? () => this.documentWidthActions.toggle()
 					: null,
-				onImportMarkdown: this.markdownIoEnabled ? () => this.importDocumentMarkdown() : null,
 				onArchive: typeof actions.archive === 'function' ? () => actions.archive(this.documentId) : null,
-				onRestore: typeof actions.restore === 'function' ? () => actions.restore(this.documentId) : null,
 				onDelete: typeof actions.delete === 'function' ? () => actions.delete(this.documentId) : null,
-				// Editor owns the freshest recycleBinId/isOrphan (synced via getMyAccess after
-				// a push-driven mode flip). The app-level handler doesn't share state with the
-				// editor, so we hand the values over at click time instead of having it read
-				// from a stale routeDocumentContext.document.
-				onRestoreFromTrash: typeof actions.restoreFromTrash === 'function'
-					? () => actions.restoreFromTrash(this.documentId, {
-						recycleBinId: Number(this.state.recycleBinId) || 0,
-						isOrphan: this.isOrphan,
-					})
-					: null,
 				onHardDelete: typeof actions.hardDelete === 'function'
 					? () => actions.hardDelete(this.documentId, {
 						recycleBinId: Number(this.state.recycleBinId) || 0,
 					})
 					: null,
+				onClose: () => {
+					this.moreMenuOpen = false;
+				},
 			});
+
+			// The same press can just as well have closed an open menu, so the flag is taken from
+			// the menu that is there now, not from the intent of the click.
+			this.moreMenuOpen = this.actionMenuService.isOpen();
 		},
 	},
 	// language=Vue
 	template: `
 		<div class="note-editor-document-shell">
-			<div class="note-editor-document-main">
-				<teleport to="#note-page-header-slot">
+			<div class="note-editor-document-main" data-testid="note-document-main">
+				<teleport v-if="hasTeleportTarget('#note-page-header-slot')" to="#note-page-header-slot">
 					<DocumentHeaderComponent
 						:collection-label="collectionLabel"
 						:collection-id="collectionId"
+						:collection-state="collectionState"
 						:ancestors="ancestors"
 						:header-document-title="headerDocumentTitle"
 						:is-loading="state.isLoading"
@@ -1061,6 +1226,8 @@ export const NoteDocumentPageComponent = {
 						:is-previewing="isPreviewing"
 						:is-restoring-version="previewRestoring"
 						:can-edit="canEdit"
+						:can-restore="canRestore"
+						:can-edit-collection="canEditCollection"
 						:save-blocked-reason="saveBlockedReason"
 						:is-saving="state.isSaving"
 						:is-mobile="isMobile"
@@ -1075,9 +1242,11 @@ export const NoteDocumentPageComponent = {
 						@enter-edit-mode="enterEditMode"
 						@finish-edit="finishEdit"
 						@copy-link="copyDocumentLink"
+						:more-menu-open="moreMenuOpen"
 						@open-more="openMoreMenu"
 						@scroll-to-participant="scrollToParticipant"
 						@restore-version="restorePreviewedVersion"
+						@restore-document="restoreDocument"
 						@exit-preview="handleExitPreview"
 					/>
 				</teleport>
@@ -1091,6 +1260,8 @@ export const NoteDocumentPageComponent = {
 					:is-archived="isArchived"
 					:is-trashed="isTrashed"
 					:trashed-at="trashedAt"
+					:trash-expires-at="trashExpiresAt"
+					:trashed-with-collection="trashedWithCollection"
 					:is-orphan="isOrphan"
 					:can-restore="canRestore"
 					:is-saving="state.isSaving"
@@ -1101,14 +1272,20 @@ export const NoteDocumentPageComponent = {
 						:children="children"
 						:children-loading="childrenLoading"
 						:children-has-more="childrenHasMore"
+						:load-children="loadChildren"
 						:load-more-children="loadMoreChildren"
 						:documents-label="messages.documents"
+						:collection-id="collectionId"
+						:document-id="documentId"
+						:document-state="documentState"
+						:child-count="childCount"
+						:shared-access="sharedAccess"
 						@open-child="openChildDocument"
 					/>
 				</DocumentContentComponent>
 			</div>
 			<button
-				v-if="!isMobile && hotkeysEnabled"
+				v-if="hotkeysAvailable"
 				ref="hotkeysFab"
 				type="button"
 				class="note-hotkeys-fab"
@@ -1120,9 +1297,8 @@ export const NoteDocumentPageComponent = {
 			>
 				<BIcon class="note-hotkeys-fab__icon" :name="Outline.KEYBOARD" :size="24" />
 			</button>
-			<teleport to="#note-page-history-slot">
+			<teleport v-if="hasTeleportTarget('#note-page-history-slot')" to="#note-page-history-slot">
 				<VersionTimelineComponent
-					v-if="historyEnabled"
 					:open="historyOpen"
 					:document-id="documentId"
 					:preview-version-id="previewVersionId"
@@ -1134,8 +1310,9 @@ export const NoteDocumentPageComponent = {
 					@toggle-diff="handleToggleDiff"
 				/>
 				<HotkeysPanelComponent
-					v-if="hotkeysEnabled"
+					v-if="hotkeysAvailable"
 					:open="hotkeysOpen"
+					:features="enabledHotkeyFeatures"
 					@close="closeHotkeys"
 				/>
 			</teleport>

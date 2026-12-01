@@ -1,0 +1,2 @@
+<?php
+$MESS['STAFFTRACK_OFFICES_MENU_ITEM_TITLE'] = 'Offices';

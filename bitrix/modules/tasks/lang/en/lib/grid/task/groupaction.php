@@ -1,4 +1,5 @@
 <?php
+
 $MESS["TASKS_LIST_CHOOSE_ACTION"] = "Select action";
 $MESS["TASKS_LIST_GROUP_ACTION_ADD_ACCOMPLICE"] = "Add participant";
 $MESS["TASKS_LIST_GROUP_ACTION_ADD_AUDITOR"] = "Add observer";

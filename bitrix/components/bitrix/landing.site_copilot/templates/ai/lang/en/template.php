@@ -1,7 +1,7 @@
 <?php
 $MESS["LANDING_COPILOT_AI_CHAT_TOGGLE_CLOSE"] = "Close chat";
 $MESS["LANDING_COPILOT_AI_CHAT_TOGGLE_OPEN"] = "Open chat";
-$MESS["LANDING_COPILOT_AI_SITE_A11Y_GENERATION_FAILED"] = "Could not create site.";
+$MESS["LANDING_COPILOT_AI_SITE_A11Y_GENERATION_FAILED"] = 'Could not create site. Please try again.';
 $MESS["LANDING_COPILOT_AI_SITE_A11Y_GENERATION_FINISHED"] = "Your site is ready. It will open in the site builder.";
 $MESS["LANDING_COPILOT_AI_SITE_A11Y_GENERATION_STARTED"] = "Creating the site...";
 $MESS["LANDING_COPILOT_AI_SITE_INITIAL_PLACEHOLDER"] = "Create your site with #COPILOT_NAME#.";

@@ -15,6 +15,7 @@ declare namespace BX.VisualEditor.Integration.BitrixGpt {
 		setEditor(editor: unknown): void;
 		onSelection: (_payload: unknown) => void;
 		onRequest: (payload: unknown) => Promise<void>;
+		openChat(): Promise<number | null>;
 		destroy: () => Promise<void>;
 	}
 }

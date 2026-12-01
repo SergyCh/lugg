@@ -15,8 +15,24 @@ use Bitrix\Main\Web\Json;
 
 class Sender extends MicroService\BaseSender
 {
-	private const API_VERSION = 2;
+	public const ERROR_MALFORMED_RESPONSE = 'MALFORMED_RESPONSE';
+	public const ERROR_HTTPS_REQUIRED = 'HTTPS_REQUIRED';
+
+	public const FIELD_OPERATION_ID = 'operationId';
+	public const FIELD_GENERATION = 'generation';
+	public const FIELD_PARAMS_HASH = 'paramsHash';
+
+	private const API_VERSION = 3;
+
+	private const INTENT_PROTOCOL_FIELDS = [
+		self::FIELD_OPERATION_ID,
+		self::FIELD_GENERATION,
+		self::FIELD_PARAMS_HASH,
+	];
+
 	private array $singleUseHttpClientParams = [];
+	private bool $secureRequest = false;
+	private bool $requestDispatched = false;
 
 	protected function getServiceUrl(): string
 	{
@@ -29,11 +45,57 @@ class Sender extends MicroService\BaseSender
 	}
 
 	/**
+	 * @throws RequestNotSentException when the request failed before it was handed over to the transport.
+	 */
+	public function performSecureRequest($action, #[\SensitiveParameter] array $parameters = []): Result
+	{
+		$this->secureRequest = true;
+		$this->requestDispatched = false;
+		$this->singleUseHttpClientParams = array_merge($this->singleUseHttpClientParams, [
+			'disableSslVerification' => false,
+			'redirect' => false,
+		]);
+		try
+		{
+			return $this->performRequest($action, $parameters);
+		}
+		catch (\Throwable $exception)
+		{
+			if ($this->requestDispatched)
+			{
+				throw $exception;
+			}
+
+			throw new RequestNotSentException($exception);
+		}
+		finally
+		{
+			$this->secureRequest = false;
+			$this->requestDispatched = false;
+			$this->singleUseHttpClientParams = [];
+		}
+	}
+
+	/**
 	 * @inheritDoc
 	 */
 	public function performRequest($action, array $parameters = [], ?Dto\User $user = null): Result
 	{
-		$url = $this->getServiceUrl() . $this->getProxyPath() . $action;
+		$serviceUrl = $this->getServiceUrl();
+		if ($this->secureRequest)
+		{
+			$scheme = parse_url($serviceUrl, PHP_URL_SCHEME);
+			$host = parse_url($serviceUrl, PHP_URL_HOST);
+			if (!is_string($scheme) || strcasecmp($scheme, 'https') !== 0 || !is_string($host) || $host === '')
+			{
+				$result = new Result();
+				$result->setData(['status' => 426, 'data' => null]);
+				$result->addError(new Error('Proxy URL must use HTTPS', self::ERROR_HTTPS_REQUIRED));
+
+				return $result;
+			}
+		}
+		$url = $serviceUrl . $this->getProxyPath() . $action;
 
 		/*
 		 * `trim($val, '=')` is used to bypass the proactive filter of the proxy server.
@@ -61,12 +123,34 @@ class Sender extends MicroService\BaseSender
 		{
 			$request['BX_PORTAL_ID'] = $portalId;
 		}
+
+		foreach (self::collectIntentProtocolFields($parameters) as $field => $value)
+		{
+			$request[$field] = $value;
+		}
+
 		$request['BX_HASH'] = Client::signRequest($request);
 
 		$httpClient = $this->buildHttpClient();
+		$this->requestDispatched = true;
 		$result = $httpClient->query(HttpClient::HTTP_POST, $url, $request);
 
 		return $this->buildResult($httpClient, $result);
+	}
+
+	private static function collectIntentProtocolFields(array $parameters): array
+	{
+		$fields = [];
+		foreach (self::INTENT_PROTOCOL_FIELDS as $field)
+		{
+			$value = $parameters[$field] ?? null;
+			if (is_scalar($value))
+			{
+				$fields[$field] = (string)$value;
+			}
+		}
+
+		return $fields;
 	}
 
 	public function performMultipartRequest($action, array $parameters = [], ?Dto\User $user = null): Result
@@ -151,7 +235,8 @@ class Sender extends MicroService\BaseSender
 
 		if ($response !==  "")
 		{
-			$parseResult = self::parseJsonResponse($response);
+			$parseResult = self::tryBuildResponseResult($response) ?? self::createMalformedResponseResult();
+
 			$result->addErrors($parseResult->getErrors());
 
 			$data = $parseResult->getData();
@@ -162,31 +247,60 @@ class Sender extends MicroService\BaseSender
 		return $result;
 	}
 
-	protected static function parseJsonResponse(string $jsonResponse): Result
+	private static function tryBuildResponseResult(string $response): ?Result
 	{
-		$result = new Result();
 		try
 		{
-			$parsedResponse = Json::decode($jsonResponse);
+			$parsedResponse = Json::decode($response);
 		}
-		catch (\Exception $e)
+		catch (\Exception)
 		{
-			$result->addError(new Error("Could not parse server response. Raw response: " . $jsonResponse));
-			return $result;
+			return null;
 		}
 
-		if (($parsedResponse["status"] ?? null) === "error")
+		$result = ($parsedResponse["status"] ?? null) === "error"
+			? self::buildServiceErrorResult($parsedResponse["errors"] ?? null)
+			: new Result()
+		;
+
+		if ($result === null)
 		{
-			foreach ($parsedResponse["errors"] as $error)
-			{
-				$result->addError(new Error($error["message"], $error["code"], $error["customData"] ?? null));
-			}
+			return null;
 		}
 
 		if (is_array($parsedResponse["data"] ?? null))
 		{
 			$result->setData($parsedResponse["data"]);
 		}
+
+		return $result;
+	}
+
+	private static function buildServiceErrorResult(mixed $serviceErrors): ?Result
+	{
+		$result = new Result();
+
+		foreach (is_array($serviceErrors) ? $serviceErrors : [] as $serviceError)
+		{
+			if (!is_array($serviceError) || !isset($serviceError["message"]))
+			{
+				continue;
+			}
+
+			$result->addError(new Error(
+				$serviceError["message"],
+				$serviceError["code"] ?? 0,
+				$serviceError["customData"] ?? null,
+			));
+		}
+
+		return $result->isSuccess() ? null : $result;
+	}
+
+	private static function createMalformedResponseResult(): Result
+	{
+		$result = new Result();
+		$result->addError(new Error('Could not parse server response', self::ERROR_MALFORMED_RESPONSE));
 
 		return $result;
 	}

@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["STAT_ADDITIONAL"] = "Paramètres avancés";
 $MESS["STAT_BASE"] = "base";
 $MESS["STAT_COST"] = "Frais : ";
@@ -8,7 +8,7 @@ $MESS["STAT_DELETE_ADV_CONFIRM"] = "tes-vous sûr de vouloir supprimer cette cam
 $MESS["STAT_DESCRIPTION"] = "Description";
 $MESS["STAT_EDIT_RECORD"] = "Campagne de publicité # #ID#";
 $MESS["STAT_ERROR"] = "Erreur !";
-$MESS["STAT_EVENTS_VIEW"] = "Mode d'affichage de l'évènement : ";
+$MESS["STAT_EVENTS_VIEW"] = "Mode d'affichage de l'événement :";
 $MESS["STAT_FINANCES"] = "Finances";
 $MESS["STAT_FORGOT_REFERER"] = "S'il vous plaît entrer referer1, referer2";
 $MESS["STAT_IDENTIFIERS"] = "Identifiants de campagne publicitaire";
@@ -31,4 +31,3 @@ $MESS["STAT_REVENUE"] = "Recettes : ";
 $MESS["STAT_SEARCHERS"] = "Moteurs de recherche : ";
 $MESS["STAT_SELECT_WHAT_YOU_NEED"] = "(sélectionner souhaité)";
 $MESS["STAT_WRONG_REFERER"] = "Le referer1 fourni et referer2 sont déjà en cours d'utilisation";
-?>

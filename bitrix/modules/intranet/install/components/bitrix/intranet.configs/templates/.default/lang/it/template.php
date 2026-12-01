@@ -151,7 +151,7 @@ $MESS["CONFIG_OTP_SECURITY_SWITCH_OFF_INFO"] = "Nota che deselezionando questa o
 <br/><br/>Dovranno comunque utilizzare l'OTP all'accesso a Bitrix24.
 <br/><br/>Puoi disattivare l'autenticazione in due passaggi nel rispettivo profilo utente.";
 $MESS["CONFIG_PHONE_NUMBER_DEFAULT_COUNTRY"] = "Formato numero di telefono: Paese predefinito";
-$MESS["CONFIG_PHONE_NUMBER_DEFAULT_COUNTRY_MSGVER_1"] = "Formato numero di telefono: Paese/Regione predefinito";
+$MESS["CONFIG_PHONE_NUMBER_DEFAULT_COUNTRY_MSGVER_1"] = "Formato numero di telefono: Paese/Territorio predefinito";
 $MESS["CONFIG_SAVE"] = "Salva";
 $MESS["CONFIG_SAVE_SUCCESSFULLY"] = "Le impostazioni sono state aggiornate correttamente";
 $MESS["CONFIG_SEND_OTP_PUSH"] = "Invia chat e notifiche push sul tentativo di autenticazione, <br>includi anche il codice di accesso (solo per OTP basata sul tempo)";

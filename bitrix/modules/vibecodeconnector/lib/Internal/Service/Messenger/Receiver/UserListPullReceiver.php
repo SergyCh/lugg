@@ -10,13 +10,13 @@ use Bitrix\Main\Messenger\Internals\Exception\Receiver\RecoverableMessageExcepti
 use Bitrix\Main\Messenger\Internals\Exception\Receiver\UnprocessableMessageException;
 use Bitrix\Main\Messenger\Internals\Exception\Receiver\UnrecoverableMessageException;
 use Bitrix\Main\Messenger\Receiver\AbstractReceiver;
-use Bitrix\Vibecodeconnector\Internal\Entity\Pairing\Pairing;
-use Bitrix\Vibecodeconnector\Internal\Repository\Pairing\PairingRepository;
+use Bitrix\Vibecodeconnector\Internal\Entity\User\UserEventTarget;
 use Bitrix\Vibecodeconnector\Internal\Service\Messenger\Message\UserListPullMessage;
 use Bitrix\Vibecodeconnector\Internal\Service\Messenger\UserListPullQueueGuard;
+use Bitrix\Vibecodeconnector\Internal\Service\User\UserEventTargetProvider;
+use Bitrix\Vibecodeconnector\Internal\Service\User\UserEventsAvailability;
 use Bitrix\Vibecodeconnector\Internal\Service\User\UserListRetryPolicy;
 use Bitrix\Vibecodeconnector\Internal\Service\User\UserListSyncService;
-use Bitrix\Vibecodeconnector\Internal\Service\User\UserEventsAvailability;
 use Bitrix\Vibecodeconnector\Internal\Service\User\Vibecode\UserListClient;
 
 class UserListPullReceiver extends AbstractReceiver
@@ -31,7 +31,7 @@ class UserListPullReceiver extends AbstractReceiver
 	];
 
 	public function __construct(
-		private readonly PairingRepository $pairingRepository = new PairingRepository(),
+		private readonly UserEventTargetProvider $targetProvider = new UserEventTargetProvider(),
 		private readonly UserListSyncService $syncService = new UserListSyncService(),
 		private readonly UserListRetryPolicy $retryPolicy = new UserListRetryPolicy(),
 		private readonly UserListPullQueueGuard $queueGuard = new UserListPullQueueGuard(),
@@ -66,8 +66,8 @@ class UserListPullReceiver extends AbstractReceiver
 
 		try
 		{
-			$pairing = $this->findPairing($message->pairingIss);
-			if ($pairing === null || $pairing->endpointUrl !== $message->endpointUrl)
+			$target = $this->resolveTarget($message->pairingIss);
+			if ($target === null || $target->endpointUrl !== $message->endpointUrl)
 			{
 				$this->queueGuard->release($message);
 
@@ -141,9 +141,9 @@ class UserListPullReceiver extends AbstractReceiver
 		return new UserListClient($endpointUrl);
 	}
 
-	protected function findPairing(string $iss): ?Pairing
+	protected function resolveTarget(string $iss): ?UserEventTarget
 	{
-		return $this->pairingRepository->findByIss($iss);
+		return $this->targetProvider->resolve($iss);
 	}
 
 	protected function acquireLock(string $lockName): bool

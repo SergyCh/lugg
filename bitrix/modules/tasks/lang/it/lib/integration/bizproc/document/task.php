@@ -1,5 +1,6 @@
 <?php
 $MESS["TASKS_BP_DOCUMENT_ACCOMPLICES"] = "Partecipanti";
+$MESS["TASKS_BP_DOCUMENT_ACTIVITY_DATE"] = "Attivo";
 $MESS["TASKS_BP_DOCUMENT_ADD_IN_REPORT"] = "Aggiunto al rapporto";
 $MESS["TASKS_BP_DOCUMENT_ALLOW_CHANGE_DEADLINE"] = "Consenti modifica scadenza";
 $MESS["TASKS_BP_DOCUMENT_ALLOW_TIME_TRACKING"] = "Attiva gestione orario di lavoro";

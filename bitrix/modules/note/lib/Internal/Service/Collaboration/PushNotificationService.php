@@ -46,7 +46,7 @@ class PushNotificationService
 			$params['cursor'] = $cursor;
 		}
 
-		// [EVENT-01] Patch continuity. The id alone cannot express it: b_note_document_updates.ID is a
+		// Patch continuity. The id alone cannot express it: b_note_document_updates.ID is a
 		// table-wide auto-increment, so the patches of one document are numbered with gaps whenever
 		// other documents are edited at the same time. prevPatchId names the previous patch OF THIS
 		// DOCUMENT, so a receiver knows it missed nothing exactly when prevPatchId equals its own
@@ -61,7 +61,7 @@ class PushNotificationService
 			$params['prevPatchId'] = $prevPatchId;
 		}
 
-		// [EVENT-01] Journal waterline: the id below which this document has no journal rows left. A zero
+		// Journal waterline: the id below which this document has no journal rows left. A zero
 		// prevPatchId alone says only "nothing precedes me in the journal", which reads the same whether
 		// the journal was cut below what the receiver had applied or below what it never received; taken
 		// for the former, the receiver advances its cursor over a hole and later persists that gap as the
@@ -233,6 +233,8 @@ class PushNotificationService
 	 * @param array<string, mixed> $collectionPayloadExtra  Extra fields merged into the payload (next to collectionId / documentIds / requestRefetch).
 	 * @param string|null $globalCommand  Optional NOTE_GLOBAL broadcast (e.g. collection lifecycle).
 	 * @param array<string, mixed> $globalPayload  Payload for the global broadcast.
+	 * @param array<string, mixed> $granteePayloadExtra  Extra fields for the personal fan-out; only what a
+	 *                                                   document-level grantee is allowed to learn.
 	 */
 	public function emitDocumentCascade(
 		int $collectionId,
@@ -242,6 +244,7 @@ class PushNotificationService
 		?int $initiatorUserId = null,
 		?string $globalCommand = null,
 		array $globalPayload = [],
+		array $granteePayloadExtra = [],
 		int $threshold = self::REALTIME_BATCH_THRESHOLD,
 	): void
 	{
@@ -266,12 +269,12 @@ class PushNotificationService
 		// The payload is rebuilt from the ids alone, NOT forwarded: collectionPayloadExtra can carry
 		// collection-wide data (recycleBinMap on collectionDelete) about documents a grantee never
 		// had access to. The ids they do not hold are ignored client-side; anything else is theirs
-		// to not receive.
+		// to not receive - granteePayloadExtra is the opt-in for fields safe to share.
 		if ($collectionCommand !== self::COMMAND_ACCESS_CASCADE)
 		{
-			$granteePayload = $requestRefetch
+			$granteePayload = $granteePayloadExtra + ($requestRefetch
 				? ['requestRefetch' => true]
-				: ['documentIds' => $normalizedIds]
+				: ['documentIds' => $normalizedIds])
 			;
 			$this->notifyDocumentGrantees(
 				$collectionId,

@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["MAIN_ACTION"] = "Action";
 $MESS["MAIN_ADD"] = "Ajouter";
 $MESS["MAIN_ALL"] = "(partout)";
@@ -26,7 +26,7 @@ $MESS["MAIN_TILL"] = "jusqu'à";
 $MESS["MAIN_TIMESTAMP_X"] = "Changé:";
 $MESS["MAIN_TOTAL"] = "Au total : ";
 $MESS["MAIN_URL"] = "URL : ";
-$MESS["MAIN_USER_PROFILE"] = "Evènements du profil utilisateur";
+$MESS["MAIN_USER_PROFILE"] = "Évènements du profil utilisateur";
 $MESS["MAIN_YES"] = "oui";
 $MESS["fav_edit_access_error"] = "Erreur d'accès";
 $MESS["fav_edit_access_error_mess"] = "Vous ne pouvez pas éditer ce signet.";
@@ -47,4 +47,3 @@ $MESS["fav_edit_success"] = "L'enregistrement a été bien sauvegardé";
 $MESS["fav_edit_tab"] = "FAVORIS";
 $MESS["fav_edit_tab_title"] = "Paramètres du lien";
 $MESS["fav_edit_user"] = "Possédé par l'utilisateur : ";
-?>

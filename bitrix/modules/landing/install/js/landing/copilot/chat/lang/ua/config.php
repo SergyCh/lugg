@@ -1,0 +1,5 @@
+<?php
+$MESS["LANDING_COPILOT_CHAT_BOT_TITLE_MSGVER_2"] = "#COPILOT_NAME# (вебдизайнер)";
+$MESS["LANDING_COPILOT_CHAT_INPUT_PLACEHOLDER"] = "Напишіть свої побажання";
+$MESS["LANDING_COPILOT_CHAT_SUBTITLE"] = "Створюйте сайт за лічені хвилини";
+$MESS["LANDING_COPILOT_CHAT_TITLE_MSGVER_2"] = "Сайт із #COPILOT_NAME#";

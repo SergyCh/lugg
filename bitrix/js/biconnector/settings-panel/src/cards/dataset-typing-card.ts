@@ -1,11 +1,14 @@
 import { Dom, Tag, Loc } from 'main.core';
 import { Switcher, SwitcherSize } from 'ui.switcher';
+import { resolveErrorHtml } from 'biconnector.error-message';
 import { CollapsibleCard } from '../card/collapsible-card';
 import { CardHint } from '../card/card-hint';
 import { SettingsApi } from '../api/settings-api';
 import { type DatasetTypingData, type CardConstructorOptions } from '../types';
 
 declare const BX: any;
+
+const LABEL_ID = 'biconnector-settings-dataset-typing-label';
 
 export class DatasetTypingCard
 {
@@ -47,7 +50,10 @@ export class DatasetTypingCard
 		Dom.append(hint.getLayout(), content);
 
 		const switcherNode: HTMLElement = Tag.render`
-			<div class="biconnector-settings-card__switcher-control"></div>
+			<div
+				class="biconnector-settings-card__switcher-control"
+				data-testid="biconnector-settings-dataset-typing-switcher"
+			></div>
 		`;
 
 		this.#switcher = new Switcher({
@@ -56,6 +62,8 @@ export class DatasetTypingCard
 			useAirDesign: true,
 			checked: this.#enabled,
 			disabled: this.#data.locked,
+			accessible: true,
+			ariaLabelledBy: LABEL_ID,
 			handlers: {
 				toggled: () => {
 					if (this.#data.locked)
@@ -72,7 +80,7 @@ export class DatasetTypingCard
 		const optionRow: HTMLElement = Tag.render`
 			<div class="biconnector-settings-card__option-row">
 				${switcherNode}
-				<span class="biconnector-settings-card__option-label">
+				<span class="biconnector-settings-card__option-label" id="${LABEL_ID}">
 					${Loc.getMessage('BICONNECTOR_SETTINGS_PANEL_DATASET_TYPING_TOGGLE') ?? ''}
 				</span>
 			</div>
@@ -93,11 +101,10 @@ export class DatasetTypingCard
 				this.#enabled,
 			);
 		}
-		catch
+		catch (response)
 		{
 			BX.UI.Notification.Center.notify({
-				content: Loc.getMessage('BICONNECTOR_SETTINGS_PANEL_SAVE_ERROR'),
-				autoHideDelay: 2000,
+				content: resolveErrorHtml(response, Loc.getMessage('BICONNECTOR_SETTINGS_PANEL_SAVE_ERROR')),
 			});
 			this.#enabled = !this.#enabled;
 			this.#switcher?.check(this.#enabled, false);

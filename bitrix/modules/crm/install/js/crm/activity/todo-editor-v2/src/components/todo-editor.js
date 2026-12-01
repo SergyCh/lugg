@@ -3,6 +3,7 @@ import { Runtime, Type } from 'main.core';
 import type { BaseEvent } from 'main.core.events';
 import { EventEmitter } from 'main.core.events';
 import { DateTimeFormat } from 'main.date';
+import { UI } from 'ui.notification';
 import { TextEditor, TextEditorComponent } from 'ui.text-editor';
 import { ElementIds, EventIds } from '../analytics';
 import type { BlockSettings } from '../todo-editor';
@@ -22,6 +23,9 @@ import { TodoEditorResponsibleUserSelector } from './todo-editor-responsible-use
 const ADD_MODE = 'add';
 
 export { Events };
+
+// The deadline pill has to change its format, not just its size: see the reflow region in todo-editor.css.
+const NARROW_LAYOUT_QUERY = '(max-width: 768px)';
 
 const CALENDAR_BLOCK_ID = TodoEditorBlocksCalendar.methods.getId();
 
@@ -73,6 +77,7 @@ export const TodoEditor = {
 			required: false,
 		},
 		textEditor: TextEditor,
+		onEditStart: Function,
 	},
 
 	data(): Object
@@ -99,16 +104,29 @@ export const TodoEditor = {
 			blocksData,
 			modeData: this.mode,
 			currentUserData: this.currentUser,
+			isActionsPopupShown: false,
+			isNarrowLayout: window.matchMedia(NARROW_LAYOUT_QUERY).matches,
+			canChangeDeadline: true,
+			isEdit: this.mode !== ADD_MODE,
 		};
 	},
 
 	computed: {
+		deadlineTabIndex(): number
+		{
+			return this.isEdit ? 0 : -1;
+		},
 		deadlineFormatted(): string
 		{
 			let converter = new DatetimeConverter(this.currentDeadline);
 
 			let deadlineFormatted = converter.toDatetimeString({
-				withDayOfWeek: true,
+				// Measured at a card width of 241px: the full form ("Ср, 26 августа, 19:00") needs 185px
+				// of the 118px its container has and runs past the card edge, while the short one
+				// ("26 авг, 19:00") takes 111px. The day of the week goes first because it is the part
+				// the date itself already carries.
+				withDayOfWeek: !this.isNarrowLayout,
+				withFullMonth: !this.isNarrowLayout,
 				delimiter: ', ',
 			});
 
@@ -146,6 +164,11 @@ export const TodoEditor = {
 	},
 
 	methods: {
+		onNarrowLayoutChange(event: MediaQueryListEvent): void
+		{
+			this.isNarrowLayout = event.matches;
+		},
+
 		/* @internal */
 		prepareBlockDataWithEditorParams(blocksData: BlockSettings, { currentDeadline }): void
 		{
@@ -174,12 +197,13 @@ export const TodoEditor = {
 			}
 		},
 
-		setData({ title, description, deadline, id, colorId, currentUser, pingOffsets }): void
+		setData({ title, description, deadline, id, colorId, currentUser, pingOffsets, canChangeDeadline }): void
 		{
 			this.title = title;
 			this.textEditor.setText(description);
 			this.currentDeadline = new Date(deadline);
 			this.currentActivityId = id;
+			this.canChangeDeadline = canChangeDeadline ?? true;
 
 			this.currentUserData = currentUser;
 			this.responsibleUserId = currentUser.userId;
@@ -197,6 +221,7 @@ export const TodoEditor = {
 		setMode(mode: string): void
 		{
 			this.modeData = mode;
+			this.isEdit = mode !== ADD_MODE;
 		},
 
 		resetCurrentActivityId(): void
@@ -237,6 +262,16 @@ export const TodoEditor = {
 
 		onDeadlineClick(): void
 		{
+			if (!this.canChangeDeadline)
+			{
+				UI.Notification.Center.notify({
+					content: this.$Bitrix.Loc.getMessage('CRM_ACTIVITY_TODO_EDITOR_V2_CALENDAR_EVENT_ACCESS_DENIED'),
+					autoHideDelay: 5000,
+				});
+
+				return;
+			}
+
 			// eslint-disable-next-line @bitrix24/bitrix24-rules/no-bx
 			BX.calendar({
 				node: this.$refs.deadline,
@@ -246,6 +281,15 @@ export const TodoEditor = {
 				value: DateTimeFormat.format(DatetimeConverter.getSiteDateTimeFormat(), this.currentDeadline),
 				callback: this.onSetDeadlineByCalendar.bind(this),
 			});
+		},
+
+		onDeadlineKeydown(event: KeyboardEvent): void
+		{
+			if (event.key === 'Enter' || event.key === ' ')
+			{
+				event.preventDefault();
+				this.onDeadlineClick();
+			}
 		},
 
 		onSetDeadlineByCalendar(deadline: Date): void
@@ -435,6 +479,7 @@ export const TodoEditor = {
 
 		handleTextEditorFocus(event): void
 		{
+			this.isEdit = true;
 			this.descriptionBeforeFocus = this.textEditor.getText();
 		},
 
@@ -462,6 +507,10 @@ export const TodoEditor = {
 			});
 
 			const block = this.getBlockDataById(actionId);
+			if (!Type.isObject(block))
+			{
+				return;
+			}
 
 			if (Type.isPlainObject(componentParams))
 			{
@@ -486,6 +535,12 @@ export const TodoEditor = {
 			block.focused = true;
 			block.sort = this.getNextBlockSortValue();
 
+			if (Type.isFunction(this.onEditStart))
+			{
+				this.onEditStart();
+			}
+
+			this.isEdit = true;
 			this.textEditor.focus();
 
 			if (!this.addBlockSended)
@@ -493,6 +548,16 @@ export const TodoEditor = {
 				this.addBlockSended = true;
 				this.sendAnalytics(EventIds.activityView, ElementIds.addBlock);
 			}
+		},
+
+		onActionsPopupShow(): void
+		{
+			this.isActionsPopupShown = true;
+		},
+
+		onActionsPopupClose(): void
+		{
+			this.isActionsPopupShown = false;
 		},
 
 		getNextBlockSortValue(): number
@@ -523,6 +588,7 @@ export const TodoEditor = {
 
 		closeBlocks(): void
 		{
+			this.isEdit = false;
 			this.blocksData.forEach((block: BlockSettings) => {
 				this.resetBlock(block);
 			});
@@ -537,9 +603,13 @@ export const TodoEditor = {
 			// eslint-disable-next-line no-param-reassign
 			block.sort = 0;
 
-			if (Type.isFunction(this.$refs[block.id]?.reset))
+			const blockRef = Type.isArray(this.$refs[block.id])
+				? this.$refs[block.id][0]
+				: this.$refs[block.id]
+			;
+			if (Type.isFunction(blockRef?.reset))
 			{
-				this.$refs[block.id].reset();
+				blockRef.reset();
 			}
 
 			const blockData = this.getBlockDataById(block.id);
@@ -551,15 +621,18 @@ export const TodoEditor = {
 
 		getExecutedBlocksData(): Object[]
 		{
-			const data = [];
-			this.blocksData.filter((block) => block.active).forEach((block: BlockSettings) => {
-				data.push({
+			return this.blocksData.map((block: BlockSettings) => {
+				if (!block.active)
+				{
+					return { id: block.id, active: false };
+				}
+
+				return {
 					...this.$refs[block.id][0].getExecutedData(),
 					id: block.id,
-				});
+					active: true,
+				};
 			});
-
-			return data;
 		},
 
 		getBlockComponentName(blockId: string): string
@@ -594,6 +667,11 @@ export const TodoEditor = {
 		this.$Bitrix.eventEmitter.subscribe(Events.EVENT_CALENDAR_CHANGE, this.onCalendarChange);
 
 		EventEmitter.subscribe(this.actionsPopup, Events.EVENT_ACTIONS_POPUP_ITEM_CLICK, this.onActionsPopupItemClick);
+		EventEmitter.subscribe(this.actionsPopup, Events.EVENT_ACTIONS_POPUP_SHOW, this.onActionsPopupShow);
+		EventEmitter.subscribe(this.actionsPopup, Events.EVENT_ACTIONS_POPUP_CLOSE, this.onActionsPopupClose);
+
+		this.narrowLayoutQuery = window.matchMedia(NARROW_LAYOUT_QUERY);
+		this.narrowLayoutQuery.addEventListener('change', this.onNarrowLayoutChange);
 	},
 
 	beforeUnmount()
@@ -602,6 +680,10 @@ export const TodoEditor = {
 		this.$Bitrix.eventEmitter.unsubscribe(Events.EVENT_CALENDAR_CHANGE, this.onCalendarChange);
 
 		EventEmitter.unsubscribe(this.actionsPopup, Events.EVENT_ACTIONS_POPUP_ITEM_CLICK, this.onActionsPopupItemClick);
+		EventEmitter.unsubscribe(this.actionsPopup, Events.EVENT_ACTIONS_POPUP_SHOW, this.onActionsPopupShow);
+		EventEmitter.unsubscribe(this.actionsPopup, Events.EVENT_ACTIONS_POPUP_CLOSE, this.onActionsPopupClose);
+
+		this.narrowLayoutQuery?.removeEventListener('change', this.onNarrowLayoutChange);
 	},
 
 	template: `
@@ -610,6 +692,8 @@ export const TodoEditor = {
 				<button
 					class="crm-activity__todo-show-actions-popup-button ui-btn ui-btn-sm ui-btn-base-light"
 					@click="showActionsPopup"
+					aria-haspopup="menu"
+					:aria-expanded="isActionsPopupShown ? 'true' : 'false'"
 				>
 					{{ popupMenuButtonTitle }}
 					<span class="crm-activity__todo-show-actions-popup-button-arrow"></span>
@@ -648,7 +732,10 @@ export const TodoEditor = {
 							<div class="crm-activity__todo-editor-v2_left_tools">
 								<div
 									ref="deadline"
+									role="button"
+									:tabindex="deadlineTabIndex"
 									@click="onDeadlineClick"
+									@keydown="onDeadlineKeydown"
 									class="crm-activity__todo-editor-v2_deadline"
 								>
 								<span class="crm-activity__todo-editor-v2_deadline-pill">
@@ -673,12 +760,13 @@ export const TodoEditor = {
 			<div
 				class="crm-activity__todo-editor-v2_block-wrapper"
 				v-for="block in orderedBlocksData"
-				key="block.id"
+				:key="block.id"
 				v-show="block?.active"
 			>
 				<component
 					v-if="block?.active"
 					v-bind:is="getBlockComponentName(block.id)"
+					:key="block.id + '-' + block.sort"
 					:ref="block.id"
 					@close="onBlockCloseClick"
 					:id="getBlockDataById(block.id).id"

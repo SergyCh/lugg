@@ -1,0 +1,4 @@
+<?php
+$MESS['STAFFTRACK_GEO_ENCRYPTION_UNAVAILABLE_DESCRIPTION_ADMIN'] = 'No encryption key. Restore it.';
+$MESS['STAFFTRACK_GEO_ENCRYPTION_UNAVAILABLE_DESCRIPTION_EMPLOYEE'] = 'No encryption key. Contact your administrator.';
+$MESS['STAFFTRACK_GEO_ENCRYPTION_UNAVAILABLE_TITLE'] = 'Check-in map is unavailable';

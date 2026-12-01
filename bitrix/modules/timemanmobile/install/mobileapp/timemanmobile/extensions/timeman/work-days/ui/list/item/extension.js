@@ -142,16 +142,19 @@ jn.define('timeman/work-days/ui/list/item', (require, exports, module) => {
 								alignItems: 'flex-end',
 							},
 						},
-						(report?.reportPlain || report?.reportExtended) ? this.#renderReportChip(report) : null,
+						(report?.reportPlain || report?.reportExtended)
+							? this.#renderReportChip(report, record?.startTime)
+							: null,
 					),
 				),
 			);
 		}
 
-		#renderReportChip(report)
+		#renderReportChip(report, dayTimestamp)
 		{
 			const recordType = RecordReportTypeEnum.fromValue(report?.type, RecordReportTypeEnum.REPORT);
-			const { hasGpt } = getReportCardFlags(recordType);
+			const reportFlags = getReportCardFlags(recordType);
+			const { hasGpt } = reportFlags;
 
 			return ChipButton({
 				testId: this.getTestId(`report-chip-${report.recordId}`),
@@ -159,11 +162,22 @@ jn.define('timeman/work-days/ui/list/item', (require, exports, module) => {
 				mode: hasGpt ? ChipButtonMode.SOLID : ChipButtonMode.OUTLINE,
 				size: ChipButtonSize.S,
 				text: Loc.getMessage('M_TIMEMAN_WORK_DAYS_REPORT'),
-				onClick: () => this.#openReport(report.recordId),
+				onClick: () => this.#openReport(report.recordId, reportFlags, dayTimestamp),
 			});
 		}
 
-		#openReport(recordId)
+		/**
+		 * The sheet is opened before the report is asked for, so it is sized by the cards this row
+		 * already knows the report carries.
+		 *
+		 * The day comes from the record of this row and not from the moment the report was sent: a report
+		 * sent after midnight would otherwise count the check-ins of the day after the one it is about.
+		 *
+		 * @param {number} recordId
+		 * @param {RecordReportPresentationFlags} reportFlags
+		 * @param {number} [dayTimestamp] unix seconds of the working day of this row
+		 */
+		#openReport(recordId, reportFlags, dayTimestamp)
 		{
 			const { parentWidget, userId } = this.props;
 
@@ -171,6 +185,8 @@ jn.define('timeman/work-days/ui/list/item', (require, exports, module) => {
 				parentWidget,
 				userId,
 				recordId,
+				dayTimestamp,
+				reportFlags,
 				viewOptions: {
 					readOnly: true,
 				},

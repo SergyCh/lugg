@@ -1,3 +1,7 @@
+.intranet-push-otp-connect-popup__view-connect-logo-text {
+	text-align: center;
+}
+
 .intranet-push-otp-connect-popup__view-connect-container.--device {
 	width: min(100%, 340px);
 	min-height: 358px;

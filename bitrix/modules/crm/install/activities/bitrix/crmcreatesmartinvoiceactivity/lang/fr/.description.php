@@ -1,0 +1,5 @@
+<?php
+$MESS["CRM_ACTIVITY_CREATE_SMART_INVOICE_DESCRIPTION"] = "Crée une facture.";
+$MESS["CRM_ACTIVITY_CREATE_SMART_INVOICE_ERROR_MESSAGE"] = "Texte d'erreur de création de facture";
+$MESS["CRM_ACTIVITY_CREATE_SMART_INVOICE_ITEM_ID"] = "ID de la facture";
+$MESS["CRM_ACTIVITY_CREATE_SMART_INVOICE_NAME"] = "Créer une facture";

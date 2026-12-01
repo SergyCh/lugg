@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["CRM_CONTACT_CREATE_TITLE"] = "Création d'un contact";
 $MESS["CRM_CONTACT_EDIT_DUP_CTRL_BANK_DETAIL_SUMMARY_TITLE"] = "par les coordonnées bancaires";
 $MESS["CRM_CONTACT_EDIT_DUP_CTRL_EMAIL_SUMMARY_TITLE"] = "par e-mail";
@@ -14,8 +14,7 @@ $MESS["CRM_CONTACT_EDIT_TITLE"] = "Contactez ID ##ID# &mdash; #NAME#";
 $MESS["CRM_IMPORT_SNS"] = "Vous pouvez également utiliser vCard pour ajouter des contacts <br>Ouverts 'Contacts' dans <b>MS Outlook</b> et sélectionner les contacts nécessaires. puis sélectionnez '<b>Actions %ARROW% Envoyer comme carte de visite</b>' sur la barre du haut et l'envoyer à <b>% EMAIL%</b>";
 $MESS["CRM_TAB_1"] = "Contact";
 $MESS["CRM_TAB_1_TITLE"] = "Propriétés du contact";
-$MESS["CRM_TAB_2"] = "evènements";
-$MESS["CRM_TAB_2_TITLE"] = "Evènements du contact";
+$MESS["CRM_TAB_2"] = "évènements";
+$MESS["CRM_TAB_2_TITLE"] = "Évènements du contact";
 $MESS["CRM_TAB_3"] = "De processus d'entreprise";
 $MESS["CRM_TAB_3_TITLE"] = "Processus d'entreprise de la transaction";
-?>

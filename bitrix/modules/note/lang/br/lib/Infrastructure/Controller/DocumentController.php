@@ -1,0 +1,19 @@
+<?php
+$MESS["NOTE_ACCESS_DENIED"] = "Acesso negado. Por favor, entre em contato com o seu administrador do Bitrix24.";
+$MESS["NOTE_BULK_EMPTY_SELECTION"] = "Nenhum artigo selecionado.";
+$MESS["NOTE_BULK_ERROR"] = "Não é possível concluir a ação de grupo. Tente novamente mais tarde.";
+$MESS["NOTE_BULK_INVALID_SECTION"] = "Seção inválida para ação de grupo.";
+$MESS["NOTE_BULK_LIMIT_EXCEEDED"] = "Selecione menos artigos e tente novamente.";
+$MESS["NOTE_COLLECTION_NOT_FOUND"] = "O espaço não foi encontrado.";
+$MESS["NOTE_DOCUMENT_ARCHIVED"] = "Este artigo está arquivado. Restaure-o para continuar editando.";
+$MESS["NOTE_DOCUMENT_ARCHIVE_ERROR"] = "Não foi possível arquivar o artigo.";
+$MESS["NOTE_DOCUMENT_CREATE_ERROR"] = "Não foi possível criar o artigo.";
+$MESS["NOTE_DOCUMENT_DELETE_ALL_ARCHIVED_ERROR"] = "Não foi possível excluir os artigos arquivados.";
+$MESS["NOTE_DOCUMENT_MARKDOWN_TOO_LARGE"] = "Tamanho máximo do artigo excedido.";
+$MESS["NOTE_DOCUMENT_MOVE_ACCESS_ESCALATION"] = "Não é possível mover aqui porque o ramo ganhará acesso aos artigos secundários. É necessária permissão de moderador da base de conhecimento.";
+$MESS["NOTE_DOCUMENT_MOVE_ERROR"] = "Não foi possível mover o artigo.";
+$MESS["NOTE_DOCUMENT_RESTORE_ALL_ERROR"] = "Não foi possível restaurar os artigos.";
+$MESS["NOTE_DOCUMENT_RESTORE_ERROR"] = "Não foi possível restaurar o artigo.";
+$MESS["NOTE_DOCUMENT_TRASHED"] = "O artigo está na Lixeira. Restaure-o antes de editar.";
+$MESS["NOTE_DOCUMENT_UPDATE_ERROR"] = "Não foi possível salvar o artigo.";
+$MESS["NOTE_INVALID_TARGET"] = "Não é possível mover artigos para a seção selecionada.";

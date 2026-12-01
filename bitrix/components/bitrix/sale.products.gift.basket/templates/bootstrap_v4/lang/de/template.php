@@ -24,5 +24,9 @@ $MESS["CT_SPGB_CATALOG_BTN_MESSAGE_LAZY_LOAD_WAITER"] = "Geladen";
 $MESS["CT_SPGB_CATALOG_SHOW_MAX_QUANTITY"] = "Am Lager";
 $MESS["CT_SPGB_CATALOG_RELATIVE_QUANTITY_MANY"] = "Am Lager verfügbar";
 $MESS["CT_SPGB_CATALOG_RELATIVE_QUANTITY_FEW"] = "nur noch wenige";
+$MESS['CT_SPGB_TPL_BTN_CHOOSE_ARIA_MSGVER_1'] = '#BUTTON#: #NAME#';
+$MESS['CT_SPGB_TPL_GIFTS_EMPTY_ARIA'] = 'Keine Geschenke mehr zur Auswahl';
+$MESS['CT_SPGB_TPL_GIFTS_LIST_ARIA'] = 'Geschenke zur Auswahl: #COUNT#';
+$MESS['CT_SPGB_TPL_GIFTS_UPDATED_ARIA'] = 'Geschenkliste aktualisiert. Geschenke zur Auswahl: #COUNT#';
 $MESS["CT_SPGB_TPL_TEXT_LABEL_GIFT_DEFAULT"] = "Geschenk";
 ?>

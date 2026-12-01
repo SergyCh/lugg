@@ -1,4 +1,9 @@
 <?php
+$MESS['HCMLINK_EXCLUSION_CONFIRM_TITLE'] = 'Қызметкерді ерекшеліктерге қосу';
+$MESS['HCMLINK_MAPPER_EXCLUDED_NO_DATA'] = 'Деректер толтырылмаған';
+$MESS['HCMLINK_MAPPER_EXCLUDED_STATUS'] = 'Ерекшеліктерде';
+$MESS['HCMLINK_MAPPER_EXCLUDE_ACTION'] = 'Салыстырудан шығару';
+$MESS['HCMLINK_MAPPER_EXCLUDE_WARNING'] = 'Қызметкер тек осы құжатта ғана емес, компанияның барлық құжаттарында 1С-пен салыстыруға қатыспайтын болады. Оның деректері қол қою кезінде қолмен толтырылады';
 $MESS["HUMANRESOURCES_HCMLINK_MAPPER_ADD_BUTTON_TITLE"] = "Қосу";
 $MESS["HUMANRESOURCES_HCMLINK_MAPPER_ALERT_INFO"] = "1С-тен қызметкерлердің деректері құжаттарды автоматты түрде толтыру үшін пайдаланылатын болады. 1С және қызметкердің Битрикс24 профиліндегі ақпараты өзгермейді.";
 $MESS["HUMANRESOURCES_HCMLINK_MAPPER_BUTTON_SAVE_AND_CLOSE"] = "Сақтау және жабу";

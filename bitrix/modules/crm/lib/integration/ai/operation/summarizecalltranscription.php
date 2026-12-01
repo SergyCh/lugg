@@ -6,6 +6,7 @@ use Bitrix\AI\Context;
 use Bitrix\AI\Engine;
 use Bitrix\AI\Quality;
 use Bitrix\Crm\Activity\Provider\Call;
+use Bitrix\Crm\Activity\Provider\Email;
 use Bitrix\Crm\Activity\Provider\OpenLine;
 use Bitrix\Crm\Badge;
 use Bitrix\Crm\Copilot\AiCallSummary\Controller\AiCallSummaryController;
@@ -38,6 +39,7 @@ final class SummarizeCallTranscription extends AbstractOperation
 	public const SUPPORTED_ACTIVITY_PROVIDER_IDS = [
 		Call::ACTIVITY_PROVIDER_ID,
 		OpenLine::ACTIVITY_PROVIDER_ID,
+		Email::ACTIVITY_PROVIDER_ID,
 	];
 
 	protected const PAYLOAD_CLASS = SummarizeCallTranscriptionPayload::class;
@@ -76,9 +78,22 @@ final class SummarizeCallTranscription extends AbstractOperation
 
 	public static function shouldRelaunch(Result $existingResult, StepContext $context): bool
 	{
+		if ($context->getActivityId() <= 0)
+		{
+			return false;
+		}
+
+		if ($context->getActivityProvider() === Email::getId())
+		{
+			$ownerTypeId = (int)$context->getExtra('targetOwnerTypeId');
+			$ownerId = (int)$context->getExtra('targetOwnerId');
+
+			return $ownerTypeId > 0 && $ownerId > 0
+				&& Email::isCopilotRepeatProcessingAvailable($context->getActivityId(), $ownerTypeId, $ownerId);
+		}
+
 		if (
-			$context->getActivityId() <= 0
-			|| !$context->isManualLaunch()
+			!$context->isManualLaunch()
 			|| $context->getActivityProvider() !== OpenLine::getId()
 		)
 		{
@@ -95,9 +110,19 @@ final class SummarizeCallTranscription extends AbstractOperation
 			return mb_strlen($messages, 'UTF-8') >= (int)$lastMessagesVolume + OpenLine::CHAT_MESSAGE_COPILOT_PROCESSING_LIMIT;
 		}
 
+		// The summary feeds FillFields, so gate its relaunch on the same per-entity baseline as the fill
+		// button (keyed by the fill target). Otherwise Analyze/Summarize advancing the chat-global baseline
+		// would suppress the relaunch and fill would run on a stale summary. See fill-fields-any-entity.
+		$fillTarget = in_array($context->getScenarioName(), [Scenario::FILL_FIELDS_SCENARIO, Scenario::FULL_SCENARIO], true)
+			? $context->resolveFillTarget(new TargetResolver())
+			: null
+		;
+
 		return OpenLine::isCopilotProcessingAvailable(
 			$context->getActivityId(),
 			is_string($messages) ? $messages : '',
+			true,
+			$fillTarget,
 		);
 	}
 
@@ -122,12 +147,13 @@ final class SummarizeCallTranscription extends AbstractOperation
 	protected static function checkPreviousJobs(ItemIdentifier $target, int $parentId): Main\Result
 	{
 		$activity = Container::getInstance()->getActivityBroker()->getById($target->getEntityId());
-		if (($activity['PROVIDER_ID'] ?? null) !== OpenLine::getId())
+		$providerId = $activity['PROVIDER_ID'] ?? null;
+		if ($providerId === OpenLine::getId() || $providerId === Email::getId())
 		{
-			return parent::checkPreviousJobs($target, $parentId);
+			return parent::checkPreviousJobsAllowingSuccessfulRelaunch($target, $parentId);
 		}
 
-		return parent::checkPreviousJobsAllowingSuccessfulRelaunch($target, $parentId);
+		return parent::checkPreviousJobs($target, $parentId);
 	}
 
 	protected function getAIPayload(): Main\Result
@@ -160,7 +186,11 @@ final class SummarizeCallTranscription extends AbstractOperation
 		$nextTarget = (new TargetResolver())->findTarget($activityId);
 		if ($nextTarget)
 		{
-			OpenLine::saveLastMessagesVolumeForCopilot($activityId);
+			$activity = Container::getInstance()->getActivityBroker()->getById($activityId);
+			if (($activity['PROVIDER_ID'] ?? null) !== Email::getId())
+			{
+				OpenLine::saveLastMessagesVolumeForCopilot($activityId);
+			}
 			self::notifyTimelinesAboutActivityUpdate($activityId, true);
 		}
 	}
@@ -170,17 +200,21 @@ final class SummarizeCallTranscription extends AbstractOperation
 	protected static function notifyAboutJobError(
 		Result $result,
 		bool $withSyncBadges = true,
-		bool $withSendAnalytics = true
+		bool $withSendAnalytics = true,
+		?ItemIdentifier $target = null
 	): void
 	{
 		$activityId = $result->getTarget()?->getEntityId();
-		$nextTarget = (new TargetResolver())->findTarget($activityId);
-		if ($nextTarget)
+		// Prefer the clicked entity carried across the async boundary (ERR-002/AC-030). The auto path and
+		// legacy single-target callers pass no target and keep resolving the priority Deal/Lead via findTarget.
+		// Gating on the resolved target (not findTarget alone) lets a contact-only manual launch get the badge.
+		$badgeTarget = $target ?? (new TargetResolver())->findTarget($activityId);
+		if ($badgeTarget)
 		{
 			if ($withSyncBadges)
 			{
 				Controller::getInstance()->onLaunchError(
-					$nextTarget,
+					$badgeTarget,
 					$activityId,
 					[
 						'OPERATION_TYPE_ID' => self::TYPE_ID,
@@ -190,7 +224,7 @@ final class SummarizeCallTranscription extends AbstractOperation
 					$result->getUserId(),
 				);
 
-				self::syncBadges($activityId, Badge\Type\AiCallFieldsFillingResult::ERROR_PROCESS_VALUE);
+				self::syncBadges($activityId, Badge\Type\AiCallFieldsFillingResult::ERROR_PROCESS_VALUE, $badgeTarget);
 			}
 
 			self::notifyTimelinesAboutActivityUpdate($activityId);
@@ -213,9 +247,20 @@ final class SummarizeCallTranscription extends AbstractOperation
 			return;
 		}
 
+		$activity = Container::getInstance()->getActivityBroker()->getById($activityId);
+		$isEmailActivity = (($activity['PROVIDER_ID'] ?? null) === Email::getId());
+		if ($isEmailActivity)
+		{
+			$additionalInfo = $context?->getParameters()['additionalInfo'] ?? [];
+			$targetOwnerTypeId = is_array($additionalInfo) ? (int)($additionalInfo['targetOwnerTypeId'] ?? 0) : 0;
+			$targetOwnerId = is_array($additionalInfo) ? (int)($additionalInfo['targetOwnerId'] ?? 0) : 0;
+
+			Email::saveCopilotContentFingerprint($activityId, $targetOwnerTypeId, $targetOwnerId);
+		}
+
 		self::notifyTimelinesAboutActivityUpdate($activityId);
 
-		if (!$result->isSuccess())
+		if (!$result->isSuccess() || $isEmailActivity)
 		{
 			return;
 		}

@@ -55,7 +55,8 @@ this.BX.Tasks = this.BX.Tasks || {};
 			complete: 'complete',
 			renew: 'renew',
 			proceed: 'proceed',
-			skip: 'skip'
+			skip: 'skip',
+			alreadyCompleted: 'alreadyCompleted'
 		};
 		constructor(state) {
 			this.setState(state);
@@ -67,6 +68,7 @@ this.BX.Tasks = this.BX.Tasks || {};
 			this.groupId = main_core.Type.isUndefined(state.groupId) ? 0 : parseInt(state.groupId, 10);
 			this.parentTaskId = main_core.Type.isUndefined(state.parentTaskId) ? 0 : parseInt(state.parentTaskId, 10);
 			this.performActionOnParentTask = main_core.Type.isUndefined(state.performActionOnParentTask) ? false : state.performActionOnParentTask;
+			this.completeWithChecklist = state.completeWithChecklist === true;
 		}
 		updateState() {
 			return this.requestSender.getData({
@@ -79,7 +81,8 @@ this.BX.Tasks = this.BX.Tasks || {};
 						parentTaskId: this.parentTaskId,
 						performActionOnParentTask: this.performActionOnParentTask
 					},
-					...response.data
+					...response.data,
+					completeWithChecklist: this.completeWithChecklist
 				});
 			});
 		}
@@ -89,10 +92,14 @@ this.BX.Tasks = this.BX.Tasks || {};
 				action: this.action
 			}).then(response => response.data === true).then(needUpdate => {
 				if (needUpdate) {
-					return this.requestSender.getTasks({
+					const request = {
 						groupId: this.groupId,
 						taskIds: [this.parentTaskId, this.taskId]
-					}).then(response => {
+					};
+					if (this.action === TaskStatus.actions.complete) {
+						request.checkListTaskId = this.parentTaskId;
+					}
+					return this.requestSender.getTasks(request).then(response => {
 						const tasks = response.data;
 						return this.showMessage(tasks[this.parentTaskId], tasks[this.taskId]);
 					});
@@ -100,15 +107,29 @@ this.BX.Tasks = this.BX.Tasks || {};
 					return TaskStatus.actions.skip;
 				}
 			}).then(response => {
+				if (response === TaskStatus.actions.alreadyCompleted) {
+					if (this.performActionOnParentTask) {
+						ui_notification.UI.Notification.Center.notify({
+							content: main_core.Loc.getMessage('TST_PARENT_COMPLETE_NOTIFY')
+						});
+					}
+					return TaskStatus.actions.complete;
+				}
+				if (response === TaskStatus.actions.complete) {
+					return this.completeParentTask(this.parentTaskId).then(isCompleted => {
+						if (!isCompleted) {
+							return TaskStatus.actions.skip;
+						}
+						if (this.performActionOnParentTask) {
+							ui_notification.UI.Notification.Center.notify({
+								content: main_core.Loc.getMessage('TST_PARENT_COMPLETE_NOTIFY')
+							});
+						}
+						return response;
+					});
+				}
 				if (this.performActionOnParentTask) {
 					switch (response) {
-						case TaskStatus.actions.complete:
-							return this.completeTask(this.parentTaskId).then(() => {
-								ui_notification.UI.Notification.Center.notify({
-									content: main_core.Loc.getMessage('TST_PARENT_COMPLETE_NOTIFY')
-								});
-								return response;
-							});
 						case TaskStatus.actions.renew:
 							return this.renewTask(this.parentTaskId).then(() => {
 								ui_notification.UI.Notification.Center.notify({
@@ -140,6 +161,14 @@ this.BX.Tasks = this.BX.Tasks || {};
 			}).then(response => response.data === true);
 		}
 		showMessage(parentTask, task) {
+			const isCompleteAction = this.action === TaskStatus.actions.complete;
+			const hasCheckListCompletionSnapshot = !main_core.Type.isUndefined(parentTask.checkListCompletionSnapshot) && parentTask.checkListCompletionSnapshot !== null;
+			if (isCompleteAction && hasCheckListCompletionSnapshot) {
+				return this.showCheckListCompletionPrompt(parentTask);
+			}
+			return this.showConfirmMessage(parentTask, task);
+		}
+		showConfirmMessage(parentTask, task) {
 			return new Promise((resolve, reject) => {
 				const isCompleteAction = this.action === TaskStatus.actions.complete;
 				new ui_dialogs_messagebox.MessageBox({
@@ -150,11 +179,16 @@ this.BX.Tasks = this.BX.Tasks || {};
 					cancelCaption: isCompleteAction ? main_core.Loc.getMessage('TST_PARENT_PROCEED_CAPTION') : main_core.Loc.getMessage('TST_PARENT_RENEW_CANCEL_CAPTION'),
 					onOk: messageBox => {
 						if (isCompleteAction) {
-							this.showDod(this.parentTaskId).then(() => {
+							this.showDodConfirmation(this.parentTaskId).then(confirmed => {
+								if (!confirmed) {
+									messageBox.getOkButton().setDisabled(false);
+									return;
+								}
 								messageBox.close();
 								resolve(TaskStatus.actions.complete);
-							}).catch(() => {
-								messageBox.getOkButton().setDisabled(false);
+							}).catch(error => {
+								messageBox.close();
+								reject(error);
 							});
 						} else {
 							messageBox.close();
@@ -166,6 +200,8 @@ this.BX.Tasks = this.BX.Tasks || {};
 						if (isCompleteAction) {
 							this.proceedParentTask(this.parentTaskId).then(() => {
 								resolve(TaskStatus.actions.proceed);
+							}).catch(error => {
+								reject(error);
 							});
 						} else {
 							resolve(TaskStatus.actions.skip);
@@ -174,11 +210,66 @@ this.BX.Tasks = this.BX.Tasks || {};
 				}).show();
 			});
 		}
+		async showCheckListCompletionPrompt(parentTask) {
+			const {
+				checkListCompletionPromptRunner,
+				CompletionStates
+			} = await main_core.Runtime.loadExtension('tasks.v2.lib.check-list-completion-prompt');
+			const complete = () => this.completeTask(this.parentTaskId, true).then(response => response.data === true ? null : response);
+			const completeAsIs = () => this.completeTask(this.parentTaskId, false).then(response => response.data === true ? null : response);
+			const result = await checkListCompletionPromptRunner.run(parentTask.checkListCompletionSnapshot, {
+				complete,
+				completeWithChecklist: complete,
+				completeAsIs
+			}, {
+				presentation: {
+					title: main_core.Loc.getMessage('TST_PARENT_CHECKLIST_COMPLETE_TITLE', {
+						'#name#': parentTask.name
+					}),
+					titleLink: {
+						text: parentTask.name,
+						onClick: () => {
+							void this.openTaskCard(this.parentTaskId);
+						}
+					},
+					subtitle: main_core.Loc.getMessage('TST_PARENT_CHECKLIST_COMPLETE_SUBTITLE'),
+					returnButtonText: main_core.Loc.getMessage('TST_PARENT_CHECKLIST_CONTINUE_BUTTON')
+				},
+				beforeComplete: () => this.showDodConfirmation(this.parentTaskId)
+			});
+			if (result.state === CompletionStates.Failed) {
+				throw result.error;
+			}
+			if (result.state === CompletionStates.Cancelled || result.state === CompletionStates.Returned) {
+				return TaskStatus.actions.skip;
+			}
+			return TaskStatus.actions.alreadyCompleted;
+		}
+		async openTaskCard(taskId) {
+			const {
+				TaskCard
+			} = await main_core.Runtime.loadExtension('tasks.v2.application.task-card');
+			TaskCard.showFullCard({
+				taskId
+			});
+		}
 		showDod(taskId) {
+			return this.showDodDialog(taskId);
+		}
+		showDodConfirmation(taskId) {
+			return this.showDodDialog(taskId, true).then(() => true, error => {
+				if (main_core.Type.isUndefined(error)) {
+					return false;
+				}
+				throw error;
+			});
+		}
+		showDodDialog(taskId, skipErrorAlert = false) {
 			return new Promise((resolve, reject) => {
 				const dod = new tasks_scrum_dod.Dod({
 					taskId,
-					groupId: this.groupId
+					groupId: this.groupId,
+					skipErrorAlert
 				});
 				dod.subscribe('resolve', () => resolve());
 				dod.subscribe('reject', () => reject());
@@ -188,14 +279,23 @@ this.BX.Tasks = this.BX.Tasks || {};
 					} else {
 						resolve();
 					}
-				});
+				}).catch(reject);
 			});
 		}
-		completeTask(taskId) {
-			return this.requestSender.completeTask({
+		async completeParentTask(taskId) {
+			const response = await this.completeTask(taskId, true);
+			return response.data === true;
+		}
+		completeTask(taskId, completeWithChecklist = false) {
+			const data = {
 				groupId: this.groupId,
-				taskId: taskId
-			});
+				taskId
+			};
+			// The request is form-encoded: a false flag would arrive as the string "false" and read as true.
+			if (completeWithChecklist) {
+				data.completeWithChecklist = true;
+			}
+			return this.requestSender.completeTask(data);
 		}
 		renewTask(taskId) {
 			return this.requestSender.renewTask({

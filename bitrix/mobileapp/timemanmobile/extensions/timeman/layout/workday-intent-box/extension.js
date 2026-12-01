@@ -8,6 +8,7 @@ jn.define('timeman/layout/workday-intent-box', (require, exports, module) => {
 	const { Loc } = require('loc');
 	const { Geo } = require('utils/geo');
 	const { WorkdayIntentId } = require('timeman/workday-intent/workday-intent-id');
+	const { StartDayPopupAnalytics } = require('timeman/workday-intent/analytics');
 	const { SuccessScreen } = require('timeman/layout/workday-intent-box/src/success-screen');
 	const { IntentScreen } = require('timeman/layout/workday-intent-box/src/intent-screen');
 
@@ -78,6 +79,11 @@ jn.define('timeman/layout/workday-intent-box', (require, exports, module) => {
 				makeLibraryImagePath('confetti.svg', 'graphic'),
 				...Object.values(WorkdayIntentId).map((intentId) => makeIntentImagePath(intentId)),
 			]);
+		}
+
+		componentDidMount()
+		{
+			StartDayPopupAnalytics.sendPopupOpen();
 		}
 
 		render()

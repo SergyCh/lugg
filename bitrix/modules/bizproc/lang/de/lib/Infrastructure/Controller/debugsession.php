@@ -1,3 +1,0 @@
-<?php
-$MESS["BIZPROC_INFRASTRUCTURE_CONTROLLER_DEBUG_SESSION_ERROR"] = "Fehler der Debugging-Sitzung.";
-$MESS["BIZPROC_INFRASTRUCTURE_CONTROLLER_DEBUG_SESSION_NOT_FOUND"] = "Debugging-Sitzung wurde nicht gefunden.";

@@ -10,4 +10,4 @@ $MESS["MENU_ITEM_NAME_SCHEDULE"] = "Кесте";
 $MESS["MENU_ITEM_NAME_SECURITY"] = "Қауіпсіздік";
 $MESS["MENU_ITEM_NAME_TOOLS"] = "Құралдар";
 $MESS["SETTINGS_ACCESS_DENIED"] = "Қолжетімділікке тыйым салынған";
-$MESS["SETTINGS_ERROR_CREATE_LANDING"] = "Сайт-визиткасын құру қатесі";
+$MESS["SETTINGS_ERROR_CREATE_LANDING"] = "Сайт-визиткасын жасау қатесі";

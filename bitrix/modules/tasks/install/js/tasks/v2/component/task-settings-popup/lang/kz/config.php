@@ -19,5 +19,5 @@ $MESS["TASKS_V2_TASK_SETTINGS_POPUP_DEADLINE_REASON_HINT"] = "Мерзім өз�
 $MESS["TASKS_V2_TASK_SETTINGS_POPUP_DEADLINE_REASON_LABEL"] = "Себебін сұрау";
 $MESS["TASKS_V2_TASK_SETTINGS_POPUP_TITLE"] = "Міндет баптаулары";
 $MESS["TASKS_V2_TASK_SETTINGS_POPUP_TITLE_HINT"] = "Сіз жасаған барлық міндеттерге қолданылады";
-$MESS["TASKS_V2_TASK_SETTINGS_POPUP_WORK_TIME_HINT"] = "Егер міндетті орындау мерзімі демалыс немесе мереке күндеріне сәйкес келсе, орындалу ұзақтығы автоматты түрде артады, бұл міндетті орындаудың нақты мерзімдерін жоспарлауға мүмкіндік береді.";
+$MESS["TASKS_V2_TASK_SETTINGS_POPUP_WORK_TIME_HINT"] = 'Міндетке арналған уақыт тек жұмыс сағаттарына бөлінеді: соңғы мерзім мен жоспарланған күндер жұмыс уақытына сәйкес есептеледі, демалыс және мереке күндері есепке алынбайды';
 $MESS["TASKS_V2_TASK_SETTINGS_POPUP_WORK_TIME_LABEL"] = "Демалыс күндерін өткізіп жіберу";

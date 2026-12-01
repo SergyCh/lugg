@@ -72,3 +72,23 @@
 	margin-left: 12px;
 	cursor: pointer;
 }
+
+.ui-access-rights-v2-section-read-only-lock {
+	--ui-icon-set__icon-size: 16px;
+	--ui-icon-set__icon-color: var(--ui-color-base-4);
+	margin-left: 12px;
+	flex-shrink: 0;
+}
+
+.ui-access-rights-v2-section-read-only {
+	margin-left: 4px;
+	color: var(--ui-color-base-4);
+	font-size: var(--ui-font-size-sm);
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	min-width: 0;
+	/* Zero basis keeps the caption out of shrinking: it takes free space only, so the title keeps its width */
+	flex: 1 1 0;
+	max-width: max-content;
+}

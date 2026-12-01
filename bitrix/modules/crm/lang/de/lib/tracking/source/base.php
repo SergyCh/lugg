@@ -2,6 +2,7 @@
 $MESS["CRM_TRACKING_SOURCE_BASE_ADS_DESC"] = "Werbequelle %name%";
 $MESS["CRM_TRACKING_SOURCE_BASE_DESC_OTHER"] = "Sonstiger Traffic, der alle Kunden enthält, die zu keiner der existierenden Quellen in der Geschaftsanalytik gehören.";
 $MESS["CRM_TRACKING_SOURCE_BASE_NAME_1C"] = "1C";
+$MESS['CRM_TRACKING_SOURCE_BASE_NAME_AVITO'] = 'Avito';
 $MESS["CRM_TRACKING_SOURCE_BASE_NAME_FB"] = "Facebook";
 $MESS["CRM_TRACKING_SOURCE_BASE_NAME_GOOGLE_MSGVER_1"] = "Google Ads";
 $MESS["CRM_TRACKING_SOURCE_BASE_NAME_INSTAGRAM"] = "Instagram";

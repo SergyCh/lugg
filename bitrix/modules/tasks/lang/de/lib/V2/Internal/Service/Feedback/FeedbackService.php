@@ -1,2 +1,3 @@
 <?php
-$MESS["TASKS_V2_FEEDBACK_TITLE"] = "Feedback senden";
+$MESS["TASKS_V2_FEEDBACK_SLIDER_TITLE"] = "Beratung";
+$MESS["TASKS_V2_FEEDBACK_TITLE"] = "Beratung";

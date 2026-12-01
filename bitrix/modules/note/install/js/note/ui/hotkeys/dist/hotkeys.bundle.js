@@ -15,6 +15,10 @@ this.BX.Note = this.BX.Note || {};
 			aliases: [],
 			command: null,
 			editorScoped: true,
+			// Name of the feature the entry belongs to, NULL for one that is always there. A consumer that
+			// knows which features are on (the help panel) hides the rest: a shortcut listed for a feature
+			// the portal has switched off would be a promise nothing keeps.
+			feature: null,
 			...record
 		});
 	}
@@ -144,6 +148,16 @@ this.BX.Note = this.BX.Note || {};
 		command: 'toggleCallout:info',
 		labelKey: 'NOTE_HOTKEYS_ACTION_CALLOUT'
 	}),
+	// The only keyboard way into the table menu: its right-click invocation is unreachable from the
+	// keyboard on macOS and in Safari everywhere.
+	entry({
+		id: 'tableMenu',
+		group: 'blocks',
+		combo: 'Mod-Alt-t',
+		binding: 'new',
+		command: 'openTableMenu',
+		labelKey: 'NOTE_HOTKEYS_ACTION_TABLE_MENU'
+	}),
 	// Group: align — all note-added.
 	entry({
 		id: 'alignLeft',
@@ -189,6 +203,21 @@ this.BX.Note = this.BX.Note || {};
 		binding: 'new',
 		command: 'insertFileNode',
 		labelKey: 'NOTE_HOTKEYS_ACTION_ATTACHMENTS'
+	}), entry({
+		id: 'diskAttachment',
+		group: 'insert',
+		combo: 'Mod-Shift-d',
+		binding: 'new',
+		command: 'pickDiskFile',
+		labelKey: 'NOTE_HOTKEYS_ACTION_DISK_ATTACHMENT',
+		feature: 'diskAttachments'
+	}), entry({
+		id: 'date',
+		group: 'insert',
+		combo: 'Mod-;',
+		binding: 'new',
+		command: 'toggleDate',
+		labelKey: 'NOTE_HOTKEYS_ACTION_DATE'
 	}),
 	// Group: history — from the TipTap history package.
 	entry({
@@ -204,6 +233,38 @@ this.BX.Note = this.BX.Note || {};
 		aliases: ['Ctrl-y'],
 		binding: 'builtin',
 		labelKey: 'NOTE_HOTKEYS_ACTION_REDO'
+	}),
+	// Group: sidebar — bound by the rows of the panel themselves, not by the editor. Listed here
+	// because a shortcut only the row knows about is a shortcut only a screen reader finds: the row
+	// says it through aria-keyshortcuts, and this panel is the one place a sighted hand can read it.
+	entry({
+		id: 'sidebarMoveUp',
+		group: 'sidebar',
+		combo: 'Ctrl-Shift-ArrowUp',
+		binding: 'app',
+		editorScoped: false,
+		labelKey: 'NOTE_HOTKEYS_ACTION_SIDEBAR_MOVE_UP'
+	}), entry({
+		id: 'sidebarMoveDown',
+		group: 'sidebar',
+		combo: 'Ctrl-Shift-ArrowDown',
+		binding: 'app',
+		editorScoped: false,
+		labelKey: 'NOTE_HOTKEYS_ACTION_SIDEBAR_MOVE_DOWN'
+	}), entry({
+		id: 'sidebarMoveIn',
+		group: 'sidebar',
+		combo: 'Ctrl-Shift-ArrowRight',
+		binding: 'app',
+		editorScoped: false,
+		labelKey: 'NOTE_HOTKEYS_ACTION_SIDEBAR_MOVE_IN'
+	}), entry({
+		id: 'sidebarMoveOut',
+		group: 'sidebar',
+		combo: 'Ctrl-Shift-ArrowLeft',
+		binding: 'app',
+		editorScoped: false,
+		labelKey: 'NOTE_HOTKEYS_ACTION_SIDEBAR_MOVE_OUT'
 	}),
 	// Group: global — the help popup itself; bound outside the editor by an app listener (phase 3).
 	entry({
@@ -244,6 +305,14 @@ this.BX.Note = this.BX.Note || {};
 		}
 	};
 
+	// An arrow reads as an arrow in every language, and "ArrowUp" spelled out reads as nothing.
+	const KEYS = {
+		ArrowUp: '↑',
+		ArrowDown: '↓',
+		ArrowLeft: '←',
+		ArrowRight: '→'
+	};
+
 	/**
 	 * Render a TipTap mod-notation combo for the current OS.
 	 * macOS packs symbols with no separator (⌘⇧L); other platforms join with "+" (Ctrl+Shift+L).
@@ -259,6 +328,9 @@ this.BX.Note = this.BX.Note || {};
 			if (modifier) {
 				return isMac ? modifier.mac : modifier.other;
 			}
+			if (KEYS[token]) {
+				return KEYS[token];
+			}
 
 			// Single-letter keys are shown uppercase; symbols and digits are left untouched.
 			return token.length === 1 ? token.toUpperCase() : token;
@@ -269,8 +341,8 @@ this.BX.Note = this.BX.Note || {};
 	// Markdown reference shown as a dedicated section in the help panel. Unlike the hotkey
 	// descriptor (which maps keyboard combos to editor actions), this documents the plain-text
 	// markdown you can type to produce a block AND how note's own entities (callouts, attachments,
-	// mentions) are serialised in the document markdown. Syntax strings are literal — never
-	// localised — only the human labels come from lang.
+	// mentions) are serialised in the document markdown. Syntax tokens stay literal;
+	// examples containing human-readable text come from lang.
 
 	// Two kinds of markdown live here, and the panel keeps them visually apart:
 	//   - "typed" rows (blocks, inline) convert live as you type — standard TipTap input rules plus
@@ -279,7 +351,7 @@ this.BX.Note = this.BX.Note || {};
 	//     round-trip through the markdown parser (paste / import / REST), never live input. That group
 	//     carries `hintKey` — the panel renders a ui.hint "?" spelling this out.
 	// Token shapes mirror the editor tokenizers: note-asset-tokenizer.js → [[image|video|file fileId=N]],
-	// mention-type-registry.js → @{user|document|collection|task:id}.
+	// mention-type-registry.js → @{user|document|collection|task|diskfolder:id}.
 	const MARKDOWN_GROUPS = Object.freeze([Object.freeze({
 		titleKey: 'NOTE_HOTKEYS_MD_GROUP_BLOCKS',
 		rows: Object.freeze([Object.freeze({
@@ -311,22 +383,22 @@ this.BX.Note = this.BX.Note || {};
 		titleKey: 'NOTE_HOTKEYS_MD_GROUP_INLINE',
 		rows: Object.freeze([Object.freeze({
 			labelKey: 'NOTE_HOTKEYS_ACTION_BOLD',
-			syntax: '**текст**'
+			syntaxKey: 'NOTE_HOTKEYS_MD_EXAMPLE_BOLD'
 		}), Object.freeze({
 			labelKey: 'NOTE_HOTKEYS_ACTION_ITALIC',
-			syntax: '*текст*'
+			syntaxKey: 'NOTE_HOTKEYS_MD_EXAMPLE_ITALIC'
 		}), Object.freeze({
 			labelKey: 'NOTE_HOTKEYS_ACTION_STRIKE',
-			syntax: '~~текст~~'
+			syntaxKey: 'NOTE_HOTKEYS_MD_EXAMPLE_STRIKE'
 		}), Object.freeze({
 			labelKey: 'NOTE_HOTKEYS_ACTION_INLINE_CODE',
-			syntax: '`код`'
+			syntaxKey: 'NOTE_HOTKEYS_MD_EXAMPLE_CODE'
 		}), Object.freeze({
 			labelKey: 'NOTE_HOTKEYS_ACTION_LINK',
-			syntax: '[текст](url)'
+			syntaxKey: 'NOTE_HOTKEYS_MD_EXAMPLE_LINK'
 		})])
 	}), Object.freeze({
-		titleKey: 'NOTE_HOTKEYS_MD_GROUP_ENTITIES',
+		titleKey: 'NOTE_HOTKEYS_MD_GROUP_INSERTS',
 		hintKey: 'NOTE_HOTKEYS_MD_ENTITIES_HINT',
 		rows: Object.freeze([Object.freeze({
 			labelKey: 'NOTE_HOTKEYS_MD_IMAGE',
@@ -349,15 +421,27 @@ this.BX.Note = this.BX.Note || {};
 		}), Object.freeze({
 			labelKey: 'NOTE_HOTKEYS_MD_MENTION_TASK',
 			syntax: '@{task:id}'
+		}), Object.freeze({
+			labelKey: 'NOTE_HOTKEYS_MD_MENTION_DISKFOLDER',
+			syntax: '@{diskfolder:id}'
+		}), Object.freeze({
+			labelKey: 'NOTE_HOTKEYS_MD_DATE',
+			syntax: '[[date 2026-09-03]]'
 		})])
 	})]);
 	function getMarkdownReference() {
-		return MARKDOWN_GROUPS;
+		return MARKDOWN_GROUPS.map(group => ({
+			...group,
+			rows: group.rows.map(row => row.syntaxKey ? {
+				labelKey: row.labelKey,
+				syntax: main_core.Loc.getMessage(row.syntaxKey) || ''
+			} : row)
+		}));
 	}
 
-	// Presentation order of hotkey groups (AC-010). A group present in the descriptor but missing
+	// Presentation order of hotkey groups. A group present in the descriptor but missing
 	// here simply isn't rendered — keep in sync with the descriptor's `group` values.
-	const GROUP_ORDER = ['format', 'headings', 'lists', 'blocks', 'align', 'insert', 'history', 'global'];
+	const GROUP_ORDER = ['format', 'headings', 'lists', 'blocks', 'align', 'insert', 'history', 'sidebar', 'global'];
 	const GROUP_TITLE_KEY = {
 		format: 'NOTE_HOTKEYS_GROUP_FORMAT',
 		headings: 'NOTE_HOTKEYS_GROUP_HEADINGS',
@@ -366,6 +450,7 @@ this.BX.Note = this.BX.Note || {};
 		align: 'NOTE_HOTKEYS_GROUP_ALIGN',
 		insert: 'NOTE_HOTKEYS_GROUP_INSERT',
 		history: 'NOTE_HOTKEYS_GROUP_HISTORY',
+		sidebar: 'NOTE_HOTKEYS_GROUP_SIDEBAR',
 		global: 'NOTE_HOTKEYS_GROUP_GLOBAL'
 	};
 
@@ -381,12 +466,20 @@ this.BX.Note = this.BX.Note || {};
 			open: {
 				type: Boolean,
 				default: false
+			},
+			// Features the portal has switched on. A shortcut tied to a feature outside this list is left
+			// out: the panel is a promise that the combo does something, and for a feature that is off it
+			// would not.
+			features: {
+				type: Array,
+				default: () => []
 			}
 		},
 		emits: ['close'],
 		data() {
 			return {
-				Outline: ui_iconSet_api_vue.Outline
+				Outline: ui_iconSet_api_vue.Outline,
+				titleId: `note-hotkeys-panel-title-${main_core.Text.getRandom()}`
 			};
 		},
 		computed: {
@@ -401,7 +494,7 @@ this.BX.Note = this.BX.Note || {};
 			},
 			// Hotkey groups in presentation order; each carries its localized title and rendered rows.
 			comboGroups() {
-				const descriptor = getHotkeyDescriptor();
+				const descriptor = getHotkeyDescriptor().filter(item => item.feature === null || this.features.includes(item.feature));
 				return GROUP_ORDER.map(group => {
 					const items = descriptor.filter(item => item.group === group);
 					if (items.length === 0) {
@@ -463,10 +556,15 @@ this.BX.Note = this.BX.Note || {};
 		},
 		// language=Vue
 		template: `
-		<aside class="note-hotkeys-panel" :class="{ '--open': open }" :inert="!open">
+		<aside
+			class="note-hotkeys-panel"
+			:class="{ '--open': open }"
+			:inert="!open"
+			:aria-labelledby="titleId"
+		>
 			<div class="note-hotkeys-panel__inner">
 				<div class="note-hotkeys-panel__head">
-					<h3 class="note-hotkeys-panel__title">{{ panelTitle }}</h3>
+					<h2 class="note-hotkeys-panel__title" :id="titleId">{{ panelTitle }}</h2>
 					<button
 						type="button"
 						class="note-hotkeys-panel__close"
@@ -477,13 +575,18 @@ this.BX.Note = this.BX.Note || {};
 						<BIcon :name="Outline.CROSS_L" class="note-hotkeys-panel__icon" aria-hidden="true" />
 					</button>
 				</div>
-				<div class="note-hotkeys-panel__body">
+				<div
+					class="note-hotkeys-panel__body"
+					tabindex="0"
+					role="group"
+					:aria-labelledby="titleId"
+				>
 					<section
 						v-for="group in comboGroups"
 						:key="group.key"
 						class="note-hotkeys-panel__group"
 					>
-						<h4 class="note-hotkeys-panel__group-title">{{ group.title }}</h4>
+						<h3 class="note-hotkeys-panel__group-title">{{ group.title }}</h3>
 						<div class="note-hotkeys-panel__rows">
 							<div
 								v-for="row in group.rows"
@@ -496,20 +599,20 @@ this.BX.Note = this.BX.Note || {};
 						</div>
 					</section>
 					<section class="note-hotkeys-panel__md">
-						<h4 class="note-hotkeys-panel__section-title">{{ markdownTitle }}</h4>
+						<h3 class="note-hotkeys-panel__section-title">{{ markdownTitle }}</h3>
 						<div
 							v-for="group in markdownGroups"
 							:key="group.key"
 							class="note-hotkeys-panel__group"
 						>
-							<h5 class="note-hotkeys-panel__group-title">
+							<h4 class="note-hotkeys-panel__group-title">
 								<span>{{ group.title }}</span>
 								<span
 									v-if="group.hint"
 									class="note-hotkeys-panel__group-hint"
 									:data-hotkeys-hint="group.hint"
 								></span>
-							</h5>
+							</h4>
 							<div class="note-hotkeys-panel__rows">
 								<div
 									v-for="row in group.rows"

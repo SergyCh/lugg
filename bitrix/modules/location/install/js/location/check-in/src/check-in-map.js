@@ -19,7 +19,13 @@ import {
 	CI_OFFICE_PIN,
 	PLATE_MIN_ZOOM,
 } from './checkin-tokens';
-import { collectCollapsePins, collectCollapsePoints, shouldCollapseRoute } from './route-collapse';
+import {
+	collapseThreshold,
+	collectCollapseAvatars,
+	collectCollapsePins,
+	collectCollapsePoints,
+	shouldCollapseAt,
+} from './route-collapse';
 
 const MAP_CONTAINER_SELECTOR = '#check-in-map';
 
@@ -53,6 +59,18 @@ const USER_CAMERA_COMMANDS = new Set([
 	CheckinMapCommandType.ZOOM_OUT,
 	CheckinMapCommandType.FIT_TO_LAYERS,
 ]);
+
+// The hold choreography by the names the host sends it over the bridge (CommandType of layout/ui/map in
+// mobile). The page ships apart from location.core and may run with a core that predates these commands:
+// its enum has no keys for them then, and a missed MARKERS_DROP would leave the day hidden until the
+// hold's own fallback. The core's name is followed whenever it has one.
+const HOLD_COMMAND_WIRE_NAMES = {
+	INTRO_REVEAL: 'introReveal',
+	MARKERS_HOLD: 'markersHold',
+	MARKERS_DROP: 'markersDrop',
+};
+
+const holdCommandName = (key) => CheckinMapCommandType[key] ?? HOLD_COMMAND_WIRE_NAMES[key];
 
 /**
  * Where the touches sit and how widely they are spread. A drag moves the centre; a pinch changes the
@@ -127,9 +145,16 @@ class CheckInMap
 		// ends on instead - kept the same way and for the same reason: the collapse hands the day over to
 		// one of them, so whether there is one to hand it to is a part of the decision (see applyZoomState).
 		this.collapsePinIds = new Set();
-		// The camera the collapse was last judged at, so a change to the MARKERS re-judges it without
+		// The you-are-here avatars by id: a live day collapses only once they touch its figures.
+		this.collapseAvatarsById = new Map();
+		// Recomputed on every change to the markers and only compared against on a zoom.
+		this.collapseThreshold = null;
+		// The zoom the camera last stopped at, so a change to the MARKERS re-judges the collapse without
 		// waiting for the next zoom event.
 		this.lastZoom = null;
+		// The zoom of the latest frame of a zoom still in progress, null once it ends: until then a change
+		// to the markers is judged at it, not at lastZoom (see refreshZoomState).
+		this.frameZoom = null;
 		// The two states the heading arrows are held down by, kept as facts rather than as container
 		// classes: the arrows are a layer of the engine now, and no stylesheet reaches a layer.
 		this.routePointsCollapsed = false;
@@ -242,18 +267,66 @@ class CheckInMap
 			return;
 		}
 
-		this.introHold = startIntroHold({ container, mode: INTRO_REVEAL_MODE.SCATTER });
+		this.introHold = startIntroHold({
+			container,
+			mode: INTRO_REVEAL_MODE.SCATTER,
+			onReveal: () => {
+				this.introHold = null;
+				if (this.mapService)
+				{
+					this.setPageBackground();
+				}
+			},
+		});
 	}
 
 	trackCollapsePoints(markers)
 	{
 		collectCollapsePoints(markers).forEach((place, id) => this.collapsePointsById.set(id, place));
 		collectCollapsePins(markers).forEach((id) => this.collapsePinIds.add(id));
+		// An id re-sent as another marker is no avatar any more.
+		const avatars = collectCollapseAvatars(markers);
+		(Array.isArray(markers) ? markers : []).forEach((marker) => {
+			const id = String(marker?.id);
+			if (!avatars.has(id))
+			{
+				this.collapseAvatarsById.delete(id);
+			}
+		});
+		avatars.forEach((coords, id) => this.collapseAvatarsById.set(id, coords));
+		this.refreshCollapseThreshold();
 		this.refreshZoomState();
 	}
 
+	refreshCollapseThreshold()
+	{
+		this.collapseThreshold = collapseThreshold(
+			[...this.collapsePointsById.values()],
+			[...this.collapseAvatarsById.values()],
+		);
+	}
+
+	/**
+	 * Collapsing is a trade, so a day with no marker to be handed to is never collapsed (see
+	 * applyZoomState).
+	 * @param {number} zoom
+	 * @returns {boolean}
+	 */
+	isCollapsedAt(zoom)
+	{
+		return this.collapsePinIds.size > 0 && shouldCollapseAt(zoom, this.collapseThreshold);
+	}
+
+	// In the course of a zoom only the collapse is judged, at its latest frame: the rest waits for the end.
 	refreshZoomState()
 	{
+		if (Number.isFinite(this.frameZoom))
+		{
+			this.applyCollapseFrame(this.frameZoom);
+
+			return;
+		}
+
 		if (Number.isFinite(this.lastZoom))
 		{
 			this.applyZoomState(this.lastZoom);
@@ -315,6 +388,9 @@ class CheckInMap
 			this.notifyCameraChanged(zoom);
 		};
 
+		// Optional: an engine that reports no frames leaves the collapse to the end of the zoom.
+		mapService.onZoomFrame = (zoom) => this.applyCollapseFrame(zoom);
+
 		// The end of a turn or a tilt picks the arrows again and does nothing else: the zoom is as it was, so
 		// there are no points to collapse and nothing to report to the host, which regroups by the zoom. On a
 		// tilted camera the pass picks them without the crossing rule, the stretch rule and the overlap of arrows,
@@ -323,9 +399,29 @@ class CheckInMap
 			this.applyHeadingState();
 		};
 		mapService.init(preparedProps);
+		if (!this.introHold)
+		{
+			this.setPageBackground();
+		}
 		// INIT itself may carry the first markers of the new map. What the previous one had was let go of
 		// before this one was built (see forgetPreviousMap).
 		this.trackCollapsePoints(props?.markers);
+	}
+
+	setPageBackground()
+	{
+		const container = document.querySelector(MAP_CONTAINER_SELECTOR);
+		if (!container)
+		{
+			return;
+		}
+
+		const backgroundColor = getComputedStyle(container).backgroundColor;
+		// The full-page paint stays behind the map and its native intro cover.
+		// eslint-disable-next-line @bitrix24/bitrix24-rules/no-style
+		document.documentElement.style.backgroundColor = backgroundColor;
+		// eslint-disable-next-line @bitrix24/bitrix24-rules/no-style
+		document.body.style.backgroundColor = backgroundColor;
 	}
 
 	/**
@@ -349,8 +445,11 @@ class CheckInMap
 	{
 		this.collapsePointsById.clear();
 		this.collapsePinIds.clear();
+		this.collapseAvatarsById.clear();
+		this.refreshCollapseThreshold();
 
 		this.lastZoom = null;
+		this.frameZoom = null;
 		this.routePointsCollapsed = false;
 		this.toggleContainerClass(ZOOM_FAR_CLASS, false);
 		this.toggleContainerClass(ZOOM_COLLAPSED_CLASS, false);
@@ -556,6 +655,7 @@ class CheckInMap
 		// off the map altogether and hands the day's count to the marker it is left standing on. Markers are
 		// dom nodes, so the class is enough for them - nothing is added or removed from the map on a zoom.
 		this.lastZoom = zoom;
+		this.frameZoom = null;
 		// Not a zoom threshold: the points come off when their own spacing stops being readable - when the
 		// median figure of the day begins to TOUCH its nearest neighbour, each pair measured by the boxes
 		// the two are drawn in. A packed day collapses close in, a spread-out day stays readable far out,
@@ -569,8 +669,7 @@ class CheckInMap
 		// against nothing, the collapse is not a collapse but an erasure: line, points and arrows all go
 		// and the map is left blank where a day was. A crowded day still reads as a day; an empty map does
 		// not.
-		const isCollapsed = this.collapsePinIds.size > 0
-			&& shouldCollapseRoute(zoom, [...this.collapsePointsById.values()]);
+		const isCollapsed = this.isCollapsedAt(zoom);
 		this.toggleContainerClass(ZOOM_COLLAPSED_CLASS, isCollapsed);
 		this.routePointsCollapsed = isCollapsed;
 		// The route's lines are style layers and no stylesheet reaches them, so they are toggled through
@@ -581,6 +680,32 @@ class CheckInMap
 		// them through the engine as well. This is also where the arrows are picked again for a new zoom,
 		// and for a change to the MARKERS, which re-judges the collapse with no camera move at all.
 		this.applyHeadingState();
+	}
+
+	/**
+	 * The collapse on a frame of a zoom still in progress, so the markers and the lines go and come back while
+	 * the hand is on the glass. The arrows go with them - their layer is no collapsible line - but come back and
+	 * are picked again only at the end of the zoom, as the far class, lastZoom and the report to the host are
+	 * (applyZoomState). The frame's zoom is kept for the markers that change until then. A frame is compared
+	 * against the cached threshold and does nothing unless the verdict turns.
+	 * @param {number} zoom
+	 */
+	applyCollapseFrame(zoom)
+	{
+		this.frameZoom = zoom;
+		const isCollapsed = this.isCollapsedAt(zoom);
+		if (isCollapsed === this.routePointsCollapsed)
+		{
+			return;
+		}
+
+		this.toggleContainerClass(ZOOM_COLLAPSED_CLASS, isCollapsed);
+		this.routePointsCollapsed = isCollapsed;
+		this.mapService?.setRouteLinesCollapsed?.(isCollapsed);
+		if (isCollapsed)
+		{
+			this.mapService?.setHeadingLayerVisible?.(false);
+		}
 	}
 
 	/**
@@ -764,7 +889,7 @@ class CheckInMap
 		const { eventType, data = {} } = event;
 		// The reveal is about the page's own classes, not the map service - it must land even if the
 		// engine never came up, or the day would sit hidden behind the hold until its fallback.
-		if (eventType === CheckinMapCommandType.INTRO_REVEAL)
+		if (eventType === holdCommandName('INTRO_REVEAL'))
 		{
 			this.introHold?.reveal();
 
@@ -774,7 +899,7 @@ class CheckInMap
 		// The route-appear choreography: hold what is about to be added, drop it all at once. Handled
 		// before the service guard for the same reason INTRO_REVEAL is - these are about the page's own
 		// classes, not the engine.
-		if (eventType === CheckinMapCommandType.MARKERS_HOLD)
+		if (eventType === holdCommandName('MARKERS_HOLD'))
 		{
 			const container = document.querySelector(MAP_CONTAINER_SELECTOR);
 			if (container)
@@ -790,7 +915,7 @@ class CheckInMap
 			return;
 		}
 
-		if (eventType === CheckinMapCommandType.MARKERS_DROP)
+		if (eventType === holdCommandName('MARKERS_DROP'))
 		{
 			this.routeHold?.reveal();
 			this.routeHold = null;
@@ -829,17 +954,23 @@ class CheckInMap
 				(Array.isArray(data.ids) ? data.ids : []).forEach((id) => {
 					this.collapsePointsById.delete(String(id));
 					this.collapsePinIds.delete(String(id));
+					this.collapseAvatarsById.delete(String(id));
 				});
+				this.refreshCollapseThreshold();
 				this.refreshZoomState();
 				break;
 			case CheckinMapCommandType.CLEAR_MARKERS:
 				this.mapService.clearMarkers();
 				this.collapsePointsById.clear();
 				this.collapsePinIds.clear();
+				this.collapseAvatarsById.clear();
+				this.refreshCollapseThreshold();
 				this.refreshZoomState();
 				break;
 			case CheckinMapCommandType.ADD_LAYERS:
 				this.mapService.addLayers(data.layers);
+				// A collapsible layer that arrives on a collapsed day is born hidden, with any engine.
+				this.mapService?.setRouteLinesCollapsed?.(this.routePointsCollapsed);
 				this.holdHeadingsWhileSettling();
 				break;
 			case CheckinMapCommandType.REMOVE_LAYERS:

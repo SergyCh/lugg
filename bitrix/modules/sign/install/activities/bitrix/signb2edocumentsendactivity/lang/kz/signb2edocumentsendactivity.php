@@ -1,0 +1,24 @@
+<?php
+$MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_DOCUMENT_ID"] = 'Қол қойылатын құжаттың ID-і';
+$MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_DOCUMENT_ID_HINT"] = 'Баптау қадамындағы құжаттың ID-і. ID-ді алу үшін роботтар дизайнерінде іске қосу кезегін "Алдыңғы роботтан кейін" деп таңдаңыз';
+$MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_DOMAIN_B2E_RESTRICTED_ON_TARIFF"] = 'Қызметкерлермен құжаттарға қол қою қазіргі тарифте қолжетімсіз';
+$MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_DOMAIN_DOCUMENT_FINISHED"] = 'Құжат аяқталған';
+$MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_DOMAIN_DOCUMENT_STATUS_CHANGED"] = 'Жіберу кезінде құжат мәртебесі өзгерді';
+$MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_DOMAIN_SIGNING_PERIOD_TOO_LONG"] = 'Қол қою мерзімі рұқсат етілгеннен ұзақ. Баптау қадамында мерзімді өзгертіңіз';
+$MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_DOMAIN_SIGNING_PERIOD_TOO_SHORT"] = 'Қол қою мерзімі өткен немесе рұқсат етілгеннен қысқа. Баптау қадамында мерзімді өзгертіңіз';
+$MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_DOCUMENT_FINISHED"] = 'Құжат аяқталған, оны қол қоюға жіберу мүмкін емес';
+$MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_DOCUMENT_NOT_UPLOADED"] = 'Құжат жіберуге дайын емес: құжат файлы жүктелмеген';
+$MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_DOCUMENT_UNAVAILABLE"] = 'Қол қойылатын құжат табылмады немесе қолжетімсіз';
+$MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_EMPTY_DOCUMENT_ID"] = 'Қол қойылатын құжаттың ID-і көрсетілмеген';
+$MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_INITIATED_BY_EMPLOYEE"] = 'Құжатты қызметкер жібереді. Робот құжаттарды тек компаниядан қызметкерлерге жіберуге арналған';
+$MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_MODULE_UNAVAILABLE"] = 'Қол қоюға арналған құжатты жіберу мүмкін болмады: роботқа қажетті Битрикс24 құралдары қолжетімсіз';
+$MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_NOT_B2E_DOCUMENT"] = 'Бұл құжат қызметкерлермен қол қоюға арналмаған';
+$MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_NO_MEMBERS"] = 'Құжатқа қатысушылар қосылмаған. Алдымен қол қоюшыларды баптаңыз';
+$MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_START_FAILED"] = 'Қол қоюға арналған құжатты жіберу мүмкін болмады';
+$MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_START_FAILED_WITH_REASON"] = 'Қол қоюға арналған құжатты жіберу мүмкін болмады: #ERRORS#';
+$MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_TEMPLATE_WITHOUT_AUTHOR"] = 'Құжатқа қолжетімділік құқықтарын тексеру мүмкін болмады: схема авторы анықталмаған';
+$MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_UNAVAILABLE"] = 'Бұл Битрикс24-те қол қоюға арналған құжаттарды жіберу қолжетімсіз';
+$MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_WAIT_EXHAUSTED"] = 'Күту уақытында құжат қол қоюға дайын болмады, сондықтан жіберілмеді';
+$MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ERROR_WAIT_NOT_POSSIBLE"] = 'Құжат дайын болғанша роботты іске қосуды кейінге қалдыру мүмкін болмады. Құжат жіберілмеді';
+$MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_LOG_WAIT_STARTED"] = 'Құжат жіберуге әлі дайын емес. Дайындығы қайта тексеріледі. Күту уақытында дайын болмаса, құжат жіберілмейді';
+$MESS["SIGN_ACTIVITIES_SIGN_B2E_DOCUMENT_SEND_ROBOT_TITLE"] = 'Жасалған құжатты қол қоюға жіберу';

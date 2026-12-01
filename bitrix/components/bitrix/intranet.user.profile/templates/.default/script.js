@@ -57,6 +57,7 @@
 			});
 
 			BX.ready(() => {
+				this.loadRegistrationData();
 				this.tagsManagerInstance = new namespace.Tags({
 					managerInstance: this,
 					inputNode: document.getElementById('intranet-user-profile-tags-input'),
@@ -96,10 +97,10 @@
 				}
 
 				const managerMoreButton = BX('intranet-user-profile-manages-more');
-				if (BX.type.isDomNode(subordinateMoreButton))
+				if (BX.type.isDomNode(managerMoreButton))
 				{
 					BX.bind(managerMoreButton, 'click', () => {
-						this.loadMoreUsers(managerMoreButton);
+						this.loadMoreUsers(managerMoreButton, true);
 					});
 				}
 
@@ -117,6 +118,40 @@
 				BX.addCustomEvent('BX.UI.EntityEditorAjax:onSubmit', BX.proxy((fields) => {
 					this.userFullName = fields.FULL_NAME;
 				}, this));
+			});
+		},
+
+		loadRegistrationData()
+		{
+			const container = BX('intranet-user-profile-registration-content');
+			const loaderNode = BX('intranet-user-profile-registration-loader');
+			const emailNode = BX('intranet-user-profile-registration-email');
+			const phoneNode = BX('intranet-user-profile-registration-phone');
+			if (!container || !loaderNode || !emailNode || !phoneNode)
+			{
+				return;
+			}
+
+			const loader = this.showLoader({ node: loaderNode, loader: null });
+			BX.ajax.runComponentAction(this.componentName, 'getRegistrationData', {
+				signedParameters: this.signedParameters,
+				mode: 'class',
+			}).then((response) => {
+				this.hideLoader({ loader });
+				if (BX.Type.isString(response.data?.email) && response.data.email.trim() !== '')
+				{
+					emailNode.textContent = response.data.email;
+				}
+				if (BX.Type.isString(response.data?.phone) && response.data.phone.trim() !== '')
+				{
+					phoneNode.textContent = response.data.phone;
+				}
+				BX.Dom.removeClass(container, '--registration-loading');
+				BX.Dom.attr(container, 'aria-busy', 'false');
+			}).catch(() => {
+				this.hideLoader({ loader });
+				BX.Dom.removeClass(container, '--registration-loading');
+				BX.Dom.attr(container, 'aria-busy', 'false');
 			});
 		},
 
@@ -273,7 +308,10 @@
 				});
 			}
 
-			if (this.userStatus === 'admin' && this.canEditProfile && !this.isOwnProfile)
+			const canTakeAdminRights = this.userStatus === 'admin'
+				|| (this.userStatus === 'integrator' && this.isUserFirstAdmin);
+
+			if (canTakeAdminRights && this.canEditProfile && !this.isOwnProfile)
 			{
 				menuItems.push({
 					text: BX.message('INTRANET_USER_PROFILE_REMOVE_ADMIN_RIGHTS'),
@@ -823,7 +861,7 @@
 			}).show();
 		},
 
-		loadMoreUsers(button)
+		loadMoreUsers(button, revealAll = false)
 		{
 			if (!BX.type.isDomNode(button))
 			{
@@ -834,19 +872,21 @@
 
 			const items = block.querySelectorAll("[data-role='user-profile-item']");
 			const itemsLength = items.length;
-			for (let i = 0; i < 4 && i < itemsLength; i++)
+			const itemsToReveal = revealAll ? itemsLength : Math.min(4, itemsLength);
+			for (let i = 0; i < itemsToReveal; i++)
 			{
 				items[i].style.display = 'inline-block';
 				items[i].setAttribute('data-role', '');
 			}
 
-			if (itemsLength - 4 <= 0)
+			const hiddenItemsLength = itemsLength - itemsToReveal;
+			if (hiddenItemsLength <= 0)
 			{
 				button.style.display = 'none';
 			}
 			else
 			{
-				BX.findChild(button).innerHTML = itemsLength - 4;
+				BX.findChild(button).innerHTML = hiddenItemsLength;
 			}
 		},
 

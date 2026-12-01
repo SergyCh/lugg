@@ -18,6 +18,7 @@ $MESS["CRM_TYPE_DETAIL_DELETE_CONFIRM"] = "Czy na pewno chcesz usunąć tę Inte
 $MESS["CRM_TYPE_DETAIL_FIELDS_SECTION_TITLE"] = "Pola SPA";
 $MESS["CRM_TYPE_DETAIL_FIELD_CLIENT"] = "\"Klient\"";
 $MESS["CRM_TYPE_DETAIL_FIELD_DATES"] = "\"Data rozpoczęcia\" \"Data zakończenia\"";
+$MESS["CRM_TYPE_DETAIL_FIELD_DAYS_BEFORE_CLOSE"] = "Planowana długość cyklu elementu SPA, dni";
 $MESS["CRM_TYPE_DETAIL_FIELD_MY_COMPANY"] = "\"Szczegóły firmy\"";
 $MESS["CRM_TYPE_DETAIL_FIELD_OBSERVERS"] = "\"Obserwatorzy\"";
 $MESS["CRM_TYPE_DETAIL_FIELD_RECURRING"] = "„Element cykliczny”";

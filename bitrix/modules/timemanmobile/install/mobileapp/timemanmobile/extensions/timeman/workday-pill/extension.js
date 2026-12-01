@@ -9,8 +9,10 @@ jn.define('timeman/workday-pill', (require, exports, module) => {
 	const { inAppUrl } = require('in-app-url');
 	const { Loc } = require('loc');
 	const { connect } = require('statemanager/redux/connect');
-	const { checkFeatureFlag, FeatureFlagType } = require('feature-flag');
+	const { getFeatureFlags, FeatureFlagType } = require('feature-flag');
+	const { showErrorToast } = require('toast');
 	const { WorkdayState } = require('timeman/const');
+	const { WorkdayAnalytics } = require('timeman/analytics/workday-analytics');
 	const {
 		selectWorkdayState,
 		selectRecord,
@@ -60,6 +62,13 @@ jn.define('timeman/workday-pill', (require, exports, module) => {
 		return duration ?? 0;
 	}
 
+	const NEXT_STATE_BY_ACTION = new Map([
+		[startWorkday, WorkdayState.OPENED],
+		[pauseWorkday, WorkdayState.PAUSED],
+		[continueWorkday, WorkdayState.OPENED],
+		[stopWorkday, WorkdayState.CLOSED],
+	]);
+
 	const MENU_ACTIONS_BY_STATE = {
 		[WorkdayState.NOT_STARTED]: ({ onDispatch }) => [
 			{
@@ -80,7 +89,7 @@ jn.define('timeman/workday-pill', (require, exports, module) => {
 				id: 'stop',
 				title: Loc.getMessage('M_TIMEMAN_WORK_DAY_ACTION_STOP'),
 				icon: Icon.POWER,
-				onItemSelected: onStop,
+				onItemSelected: () => onStop(),
 			},
 		],
 		[WorkdayState.PAUSED]: ({ onDispatch, onStop }) => [
@@ -94,7 +103,7 @@ jn.define('timeman/workday-pill', (require, exports, module) => {
 				id: 'stop',
 				title: Loc.getMessage('M_TIMEMAN_WORK_DAY_ACTION_STOP'),
 				icon: Icon.POWER,
-				onItemSelected: onStop,
+				onItemSelected: () => onStop(),
 			},
 		],
 		[WorkdayState.CLOSED]: ({ onDispatch }) => [
@@ -129,11 +138,22 @@ jn.define('timeman/workday-pill', (require, exports, module) => {
 
 		componentDidMount()
 		{
-			checkFeatureFlag(FeatureFlagType.WORK_REPORTS)
-				.then((enabled) => {
-					this.#enabledDailyReportBox = DailyReportBox && enabled;
+			this.props.onStateChanged?.(this.props.workdayState);
+
+			getFeatureFlags()
+				.then(({ data }) => {
+					const isEnabled = data[FeatureFlagType.WORK_REPORTS] && data[FeatureFlagType.WORK_REPORTS_WITH_AI];
+					this.#enabledDailyReportBox = Boolean(DailyReportBox && isEnabled);
 				})
 				.catch(console.error);
+		}
+
+		componentWillReceiveProps(nextProps)
+		{
+			if (nextProps.workdayState !== this.props.workdayState)
+			{
+				nextProps.onStateChanged?.(nextProps.workdayState);
+			}
 		}
 
 		componentWillUnmount()
@@ -188,13 +208,35 @@ jn.define('timeman/workday-pill', (require, exports, module) => {
 			}
 		};
 
-		#dispatchAction(thunk)
+		async #dispatchAction(thunk)
 		{
 			this.#setActionLoading(true);
-			this.props.dispatch(thunk())
-				.then(() => this.props.dispatch(fetchCurrentRecord()))
-				.then(() => this.#setActionLoading(false))
-				.catch(() => this.#setActionLoading(false));
+			const prevState = this.props.workdayState;
+			try
+			{
+				await this.props.dispatch(thunk()).unwrap();
+				this.#sendStateChangeAnalytics(prevState, NEXT_STATE_BY_ACTION.get(thunk));
+			}
+			catch (error)
+			{
+				console.error(error);
+			}
+			finally
+			{
+				await this.props.dispatch(fetchCurrentRecord());
+				this.#setActionLoading(false);
+			}
+		}
+
+		#sendStateChangeAnalytics(prevState, newState)
+		{
+			const { section, element } = this.props.analytics ?? {};
+			if (!section)
+			{
+				return;
+			}
+
+			WorkdayAnalytics.handleStateChange(prevState, newState, section, element);
 		}
 
 		async #stopWorkday()
@@ -208,11 +250,15 @@ jn.define('timeman/workday-pill', (require, exports, module) => {
 
 			this.#setActionLoading(true);
 			const closedRecordId = this.props.recordId;
+			const prevState = this.props.workdayState;
+			const { section } = this.props.analytics ?? {};
 			try
 			{
 				await DailyReportBox.open({
+					...(section ? { analytics: { section, element: 'day_summary' } } : {}),
 					prepareRequest: async () => {
-						await this.props.dispatch(stopWorkday());
+						await this.props.dispatch(stopWorkday()).unwrap();
+						this.#sendStateChangeAnalytics(prevState, WorkdayState.CLOSED);
 						const { payload } = await this.props.dispatch(fetchCurrentRecord());
 						const record = payload?.record;
 
@@ -232,9 +278,20 @@ jn.define('timeman/workday-pill', (require, exports, module) => {
 			}
 			catch (error)
 			{
-				console.error('DailyReportBox failed', error);
+				if (error?.code === 'ERROR_FOR_USER' && error.message)
+				{
+					showErrorToast({ message: error.message });
+				}
+				else
+				{
+					showErrorToast();
+					console.error('DailyReportBox failed', error);
+				}
 			}
-			this.#setActionLoading(false);
+			finally
+			{
+				this.#setActionLoading(false);
+			}
 		}
 
 		render()

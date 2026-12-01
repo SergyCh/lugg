@@ -18,7 +18,7 @@ jn.define('timeman/layout/workday-panel', (require, exports, module) => {
 	const { getState, subscribe } = require('statemanager/redux/store');
 	const { isEqual } = require('utils/object');
 
-	const { checkFeatureFlag, FeatureFlagType } = require('feature-flag');
+	const { getFeatureFlags, FeatureFlagType } = require('feature-flag');
 	const { showErrorToast } = require('toast');
 
 	const { createTestIdGenerator } = require('utils/test');
@@ -97,9 +97,10 @@ jn.define('timeman/layout/workday-panel', (require, exports, module) => {
 
 			this.updateLiveTimer();
 
-			checkFeatureFlag(FeatureFlagType.WORK_REPORTS)
-				.then((enabled) => {
-					this.enabledDailyReportBox = enabled;
+			getFeatureFlags()
+				.then(({ data }) => {
+					const isEnabled = data[FeatureFlagType.WORK_REPORTS] && data[FeatureFlagType.WORK_REPORTS_WITH_AI];
+					this.enabledDailyReportBox = Boolean(isEnabled);
 				})
 				.catch(console.error);
 

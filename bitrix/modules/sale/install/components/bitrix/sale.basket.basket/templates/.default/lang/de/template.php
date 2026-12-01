@@ -13,7 +13,6 @@ $MESS["SBB_BASKET_ITEM_SIMILAR_P1"] = "Sie haben schon";
 $MESS["SBB_BASKET_ITEM_SIMILAR_P2"] = "dieses Produkt in Ihrem Warenkorb. Menge:";
 $MESS["SBB_BASKET_ITEM_SIMILAR_P3"] = "Produkte in einer Position vereinen, Menge:";
 $MESS["SBB_BASKET_ITEM_WARNING"] = "In Ihrem Warenkorb <a href=\"javascript:void(0)\" data-entity=\"basket-items-warning-count\"></a> mit einem Fehler.";
-$MESS["SBB_COUPON"] = "Gutschein";
 $MESS["SBB_COUPON_ENTER_MSGVER_1"] = "Geben Sie Ihren Gutscheincode ein:";
 $MESS["SBB_DELAYED_ITEM"] = "reserviert";
 $MESS["SBB_DELAYED_ITEMS"] = "reserviert";

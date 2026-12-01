@@ -1,5 +1,6 @@
 import { type MenuItemOptions } from 'ui.system.menu';
 
+import { CheckListBbCode } from 'tasks.v2.lib.check-list-bb-code';
 import { type CheckListModel } from 'tasks.v2.model.check-list';
 
 type CreateNewMenuItem = {
@@ -33,7 +34,7 @@ export function buildCheckListPickerMenuItems(params: BuildCheckListPickerMenuIt
 	const existingItems = checkLists
 		.filter((checkList: CheckListModel) => checkList.id !== excludedCheckListId)
 		.map((checkList: CheckListModel) => ({
-			title: checkList.title,
+			title: CheckListBbCode.toPlainText(checkList.title),
 			dataset: {
 				id: `${existingItemIdPrefix}-${checkList.id}`,
 			},

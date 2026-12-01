@@ -83,6 +83,11 @@ type DisabledState = {
 	reason: string;
 };
 
+type HubDescriptionEdit = {
+	value: string;
+	caret: number;
+};
+
 type BaseButtonOptions = unknown;
 
 type ButtonCounterOptions = unknown;
@@ -922,6 +927,10 @@ declare namespace BX.Crm.SettingsHub {
 			type: BooleanConstructor;
 			default: boolean;
 		};
+		limitDescription: {
+			type: BooleanConstructor;
+			default: boolean;
+		};
 	}>, Object, {
 		isEditing: boolean;
 	}, {
@@ -936,6 +945,8 @@ declare namespace BX.Crm.SettingsHub {
 		handleTitleInput(event: Event): void;
 		handleTitlePaste(event: ClipboardEvent): void;
 		handleDescriptionInput(value: string): void;
+		resolveDescriptionField(): HTMLTextAreaElement | null;
+		writeBackDescription(edit: HubDescriptionEdit): void;
 		handleEditKeydown(event: KeyboardEvent): void;
 		handleDescriptionKeydown(event: KeyboardEvent): void;
 	}, {
@@ -981,19 +992,24 @@ declare namespace BX.Crm.SettingsHub {
 			type: BooleanConstructor;
 			default: boolean;
 		};
+		limitDescription: {
+			type: BooleanConstructor;
+			default: boolean;
+		};
 	}>> & Readonly<{
 		"onUpdate:title"?: ((...args: any[]) => any) | undefined;
 		"onUpdate:description"?: ((...args: any[]) => any) | undefined;
 	}>, {
 		title: string;
+		icon: string;
 		description: string;
 		readOnly: boolean;
-		icon: string;
 		titleLabel: string;
 		descriptionPlaceholder: string;
 		locationTitle: string;
 		locationIcon: string;
 		descriptionReadOnly: boolean;
+		limitDescription: boolean;
 	}, {}, {
 		BIcon: {
 			props: {
@@ -2176,13 +2192,13 @@ declare namespace BX.Crm.SettingsHub {
 		onUpdate?: ((...args: any[]) => any) | undefined;
 	}>, {
 		title: string;
+		icon: string;
 		disabled: boolean;
 		checked: boolean;
 		reason: string;
 		description: string;
 		titleText: string;
 		descriptionText: string;
-		icon: string;
 	}, {}, {
 		BIcon: {
 			props: {
@@ -3756,4 +3772,14 @@ declare namespace BX.Crm.SettingsHub {
 		Text: "text";
 		Navigation: "navigation";
 	}>;
+
+	const HUB_DESCRIPTION_MAX_LENGTH = 1000;
+
+	function normalizeHubDescription(value: unknown): string;
+
+	function countHubDescriptionChars(value: string): number;
+
+	function limitHubDescriptionInput(value: string): string;
+
+	function limitHubDescriptionEdit(previous: string, value: string, caret?: number): HubDescriptionEdit;
 }

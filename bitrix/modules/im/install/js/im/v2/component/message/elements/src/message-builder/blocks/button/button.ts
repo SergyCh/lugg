@@ -9,7 +9,7 @@ import { handleClick } from './helpers/handle-click';
 // @vue/component
 export const ButtonBlock = defineComponent({
 	name: 'ButtonBlock',
-	components: { UiButton },
+	components: { UiButton } as { UiButton: typeof UiButton },
 	inheritAttrs: false, // workaround for the :style prop in UiButton
 	props: {
 		message: {

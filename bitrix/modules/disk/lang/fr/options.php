@@ -2,7 +2,7 @@
 $MESS["DISK_ALLOW_AUTOCONNECT_SHARED_OBJECTS"] = "Connexion automatique au Drive de groupe<br/>quand un utilisateur rejoint le groupe";
 $MESS["DISK_ALLOW_CREATE_FILE_BY_CLOUD"] = "Activer l'édition de document via services externes (Google Docs, MS Office Online, etc.)";
 $MESS["DISK_ALLOW_DOCUMENT_TRANSFORMATION"] = "Générer automatiquement des fichiers PDF et JPG pour documents";
-$MESS["DISK_ALLOW_EDIT_OBJECT_IN_UF"] = "Tous les utilisateurs impliqués peuvent éditer les documents attachés aux discussions, tâches, <br/>commentaires et autres évènements. Ce comportement par défaut peut être changé <br/>individuellement dans n'importe quel évènement";
+$MESS["DISK_ALLOW_EDIT_OBJECT_IN_UF"] = "Tous les utilisateurs impliqués peuvent éditer les documents attachés aux discussions, tâches, <br/>commentaires et autres événements. Ce comportement par défaut peut être changé <br/>individuellement dans n'importe quel événement";
 $MESS["DISK_ALLOW_INDEX_FILES"] = "Ajouter les documents à l'index du module \"Recherche\"";
 $MESS["DISK_ALLOW_USE_EXTERNAL_LINK"] = "Autoriser les liens publics";
 $MESS["DISK_ALLOW_VIDEO_TRANSFORMATION"] = "Générer automatiquement des fichiers MP4 et JPG pour le média vidéo";

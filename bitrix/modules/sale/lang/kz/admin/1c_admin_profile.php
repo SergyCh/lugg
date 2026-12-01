@@ -1,5 +1,5 @@
 <?php
-$MESS["SO_1C_COMMENT"] = "Деректердің мекен-жай бойынша жүктелуін қаласаңыз, толық мекен-жайды көрсетуді ұмытпаңыз.";
+$MESS["SO_1C_COMMENT"] = "Деректердің мекенжай бойынша жүктелуін қаласаңыз, толық мекенжайды көрсетуді ұмытпаңыз.";
 $MESS["SO_CHOOSE_1C_PERSON_TYPE"] = "\"1С:Кәсіпорын\" үшін төлеуші түрін таңдаңыз:";
 $MESS["SO_PERSON_TYPE_FIZ"] = "Жеке тұлға";
 $MESS["SO_PERSON_TYPE_UR"] = "Заңды тұлға";
@@ -32,7 +32,7 @@ $MESS["SPS_ORDER_USER_ID"] = "Сатып алушының коды";
 $MESS["SPS_USER_ADDRESS"] = "Мекенжай";
 $MESS["SPS_USER_CITY"] = "Қала";
 $MESS["SPS_USER_COMPANY"] = "Компания";
-$MESS["SPS_USER_COM_ADDRESS"] = "Компания мекен-жайы";
+$MESS["SPS_USER_COM_ADDRESS"] = "Компания мекенжайы";
 $MESS["SPS_USER_COM_CITY"] = "Компания орналасқан қала";
 $MESS["SPS_USER_COM_COUNTRY"] = "Компания орналасқан ел";
 $MESS["SPS_USER_COM_FAX"] = "Жұмыс факсы";

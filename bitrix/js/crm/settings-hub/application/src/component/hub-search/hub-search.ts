@@ -37,7 +37,7 @@ export const CrmSettingsHubHubSearch = defineComponent({
 				:size="InputSize.Lg"
 				:design="InputDesign.Grey"
 				:with-search="true"
-				:with-clear="true"
+				:with-clear="modelValue !== ''"
 				:stretched="true"
 				@update:model-value="$emit('update:modelValue', $event)"
 				@clear="$emit('clear')"

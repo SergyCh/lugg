@@ -7,6 +7,7 @@ $MESS["CT_BSP_CORRECT_AND_CONTINUE"] = "Correggi la frase di ricerca e riprova."
 $MESS["CT_BSP_DESCRIPTION"] = "Descrizione";
 $MESS["CT_BSP_ERROR"] = "Errore nella frase di ricerca:";
 $MESS["CT_BSP_FOUND"] = "Trovato";
+$MESS["CT_BSP_FOUND_COUNT"] = "Trovato";
 $MESS["CT_BSP_GO"] = "Ricerca";
 $MESS["CT_BSP_KEYBOARD_WARNING"] = "Lingua di input della query modificata per \"#query#\".";
 $MESS["CT_BSP_LOGIC"] = "Operatori logici:";

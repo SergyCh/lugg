@@ -1,3 +1,2 @@
-<?
-$MESS["BPIEBA_CONDITION"] = "Modelo de Condição";
-?>
+<?php
+$MESS["BPIEBA_CONDITION"] = "Tipo de condição";

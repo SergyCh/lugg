@@ -5,40 +5,75 @@ declare(strict_types=1);
 namespace Bitrix\Vibecodeconnector\Infrastructure\Controller;
 
 use Bitrix\Main\AccessDeniedException;
+use Bitrix\Main\Application;
 use Bitrix\Main\ArgumentException;
+use Bitrix\Main\Context;
+use Bitrix\Main\Config\Ini;
+use Bitrix\Main\DB\TransactionException;
 use Bitrix\Main\DI\ServiceLocator;
+use Bitrix\Main\Engine\Action;
 use Bitrix\Main\Engine\ActionFilter;
 use Bitrix\Main\Engine\Controller;
 use Bitrix\Main\Engine\CurrentUser;
 use Bitrix\Main\Engine\Response\AjaxJson;
+use Bitrix\Main\Error;
 use Bitrix\Main\HttpResponse;
+use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Result;
 use Bitrix\Main\Type\DateTime;
 use Bitrix\Main\UI\PageNavigation;
+use Bitrix\Vibecodeconnector\Infrastructure\Controller\ActionFilter\CheckCatalogAvailability;
 use Bitrix\Vibecodeconnector\Infrastructure\Dto\CatalogItemDtoMapper;
+use Bitrix\Vibecodeconnector\Infrastructure\Dto\LaunchAppTargetDto;
 use Bitrix\Vibecodeconnector\Infrastructure\Integration\Main\CatalogOnboardingSpotlight;
 use Bitrix\Vibecodeconnector\Infrastructure\Service\Catalog\OpenApp\OpenAppLayoutService;
 use Bitrix\Vibecodeconnector\Internal\Entity\Catalog\CatalogItem;
+use Bitrix\Vibecodeconnector\Internal\Entity\Catalog\CatalogItemType;
 use Bitrix\Vibecodeconnector\Internal\Entity\Catalog\CatalogListState;
 use Bitrix\Vibecodeconnector\Internal\Exception\CatalogItemNotFoundException;
+use Bitrix\Vibecodeconnector\Internal\Exception\CatalogSyncFailedException;
 use Bitrix\Vibecodeconnector\Internal\Integration\Main\AccessCodes;
+use Bitrix\Vibecodeconnector\Internal\Integration\Main\IconStorageService;
+use Bitrix\Vibecodeconnector\Internal\Integration\Rest\CatalogItemEmbeddingAccessSynchronizer;
 use Bitrix\Vibecodeconnector\Internal\Repository\Catalog\AccessRepository;
 use Bitrix\Vibecodeconnector\Internal\Repository\Catalog\CatalogItemFilter;
 use Bitrix\Vibecodeconnector\Internal\Repository\Catalog\CatalogItemRepository;
 use Bitrix\Vibecodeconnector\Internal\Repository\Catalog\LastOpenedRepository;
 use Bitrix\Vibecodeconnector\Internal\Repository\Catalog\PinRepository;
 use Bitrix\Vibecodeconnector\Internal\Repository\Catalog\ViewedRepository;
+use Bitrix\Vibecodeconnector\Internal\Service\Catalog\Access\AccessChangeHandler;
+use Bitrix\Vibecodeconnector\Internal\Service\Catalog\Access\AccessWriter;
 use Bitrix\Vibecodeconnector\Internal\Service\Catalog\Access\HiddenAccessCleaner;
+use Bitrix\Vibecodeconnector\Internal\Service\Catalog\AppChat\AppChatOnDemandService;
+use Bitrix\Vibecodeconnector\Internal\Service\Catalog\AppChat\AppChatWriteAccessService;
+use Bitrix\Vibecodeconnector\Internal\Service\Catalog\Item\CatalogItemSettings;
+use Bitrix\Vibecodeconnector\Internal\Service\Catalog\Launch\LaunchService;
+use Bitrix\Vibecodeconnector\Internal\Service\Catalog\NewApps\NewAppsCountInvalidator;
+use Bitrix\Vibecodeconnector\Internal\Service\Catalog\Icon\IconUpdateIntent;
+use Bitrix\Vibecodeconnector\Internal\Service\Catalog\Icon\UploadedIconProcessor;
 use Bitrix\Vibecodeconnector\Internal\Service\Catalog\Sharing\CatalogSharingService;
+use Bitrix\Vibecodeconnector\Internal\Service\Catalog\Vibecode\CatalogItemSender;
+use Bitrix\Vibecodeconnector\Internal\Service\Catalog\Vibecode\CatalogItemUpdateSender;
 use Bitrix\Vibecodeconnector\Public\Dto\CatalogItemCollection;
+use Bitrix\Vibecodeconnector\Public\Service\AvailabilityService;
+use Bitrix\Vibecodeconnector\Public\Command\Catalog\Item\Favorite\FavoriteCatalogItemCommand;
+use Bitrix\Vibecodeconnector\Public\Command\Catalog\Item\Favorite\FavoriteCatalogItemCommandHandler;
+use Bitrix\Vibecodeconnector\Public\Command\Catalog\Item\Favorite\UnfavoriteCatalogItemCommand;
+use Bitrix\Vibecodeconnector\Public\Command\Catalog\Item\Favorite\UnfavoriteCatalogItemCommandHandler;
 use Bitrix\Vibecodeconnector\Public\Command\Catalog\Item\Hide\HideCatalogItemCommand;
 use Bitrix\Vibecodeconnector\Public\Command\Catalog\Item\Hide\HideCatalogItemCommandHandler;
 use Bitrix\Vibecodeconnector\Public\Command\Catalog\Item\Hide\UnhideCatalogItemCommand;
 use Bitrix\Vibecodeconnector\Public\Command\Catalog\Item\Hide\UnhideCatalogItemCommandHandler;
+use Bitrix\Vibecodeconnector\Public\Command\Catalog\Item\UpdateCatalogItemCommand;
 use Bitrix\Vibecodeconnector\Public\Provider\CatalogProvider;
+
+Loc::loadMessages(__FILE__);
 
 final class Catalog extends Controller
 {
+	private const TITLE_MIN_LENGTH = 2;
+	private const TITLE_MAX_LENGTH = 100;
+	private const DESCRIPTION_MAX_LENGTH = 500;
 	private const VIEW_SESSION_MAX_AGE = 86400;
 
 	private CatalogProvider $catalog;
@@ -48,10 +83,19 @@ final class Catalog extends Controller
 	private LastOpenedRepository $lastOpenedRepository;
 	private ViewedRepository $viewedRepository;
 	private AccessRepository $accessRepository;
+	private AccessWriter $accessWriter;
 	private AccessCodes $accessCodes;
 	private HiddenAccessCleaner $hiddenAccessCleaner;
+	private AccessChangeHandler $accessChangeHandler;
+	private NewAppsCountInvalidator $newAppsCountInvalidator;
+	private CatalogItemEmbeddingAccessSynchronizer $embeddingAccessSynchronizer;
+	private LaunchService $launchService;
 	private OpenAppLayoutService $openAppLayoutService;
+	private CatalogItemUpdateSender $catalogItemSender;
+	private IconStorageService $iconStorage;
+	private UploadedIconProcessor $uploadedIconProcessor;
 	private CatalogSharingService $sharingService;
+	private AppChatOnDemandService $appChatOnDemandService;
 
 	public function init(): void
 	{
@@ -63,10 +107,55 @@ final class Catalog extends Controller
 		$this->lastOpenedRepository = new LastOpenedRepository();
 		$this->viewedRepository = new ViewedRepository();
 		$this->accessRepository = new AccessRepository();
+		$this->accessWriter = new AccessWriter($this->accessRepository, $this->itemRepository);
 		$this->accessCodes = new AccessCodes();
 		$this->hiddenAccessCleaner = new HiddenAccessCleaner();
+		$this->accessChangeHandler = ServiceLocator::getInstance()->get(AccessChangeHandler::class);
+		$this->newAppsCountInvalidator = new NewAppsCountInvalidator();
+		$this->embeddingAccessSynchronizer = new CatalogItemEmbeddingAccessSynchronizer();
+		$this->launchService = ServiceLocator::getInstance()->get(LaunchService::class);
 		$this->openAppLayoutService = ServiceLocator::getInstance()->get(OpenAppLayoutService::class);
+		$this->catalogItemSender = ServiceLocator::getInstance()->get(CatalogItemSender::class);
+		$this->iconStorage = new IconStorageService();
+		$this->uploadedIconProcessor = new UploadedIconProcessor($this->iconStorage);
 		$this->sharingService = ServiceLocator::getInstance()->get(CatalogSharingService::class);
+		$this->appChatOnDemandService = ServiceLocator::getInstance()->get(AppChatOnDemandService::class);
+	}
+
+	protected function processBeforeAction(Action $action)
+	{
+		if (
+			$action->getName() === 'update'
+			&& $this->getRequest()->isPost()
+			&& $this->getRequest()->getPost('catalogItemId') === null
+		)
+		{
+			$contentLength = (int)($this->getRequest()->getServer()->get('CONTENT_LENGTH') ?? 0);
+			$postMaxSize = Ini::getInt('post_max_size');
+			if ($postMaxSize > 0 && $contentLength > $postMaxSize)
+			{
+				$this->addError(new Error(
+					(string)Loc::getMessage('VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_TOO_LARGE'),
+					UploadedIconProcessor::ERROR_SIZE,
+				));
+
+				return false;
+			}
+		}
+
+		return parent::processBeforeAction($action);
+	}
+
+	protected function getDefaultPreFilters(): array
+	{
+		return [
+			...parent::getDefaultPreFilters(),
+			// from the container, like the client extensions: the registration stays the
+			// single place the availability service is assembled in
+			new CheckCatalogAvailability(
+				ServiceLocator::getInstance()->get(AvailabilityService::class),
+			),
+		];
 	}
 
 	public function configureActions(): array
@@ -78,6 +167,18 @@ final class Catalog extends Controller
 			],
 			'+prefilters' => [
 				new ActionFilter\HttpMethod([ActionFilter\HttpMethod::METHOD_POST]),
+				// recordOpen fires in parallel with the open-app page request: holding
+				// the session write lock here delays the first byte of that page
+				new ActionFilter\CloseSession(),
+			],
+		];
+		$configureActions['update'] = [
+			'-prefilters' => [
+				ActionFilter\HttpMethod::class,
+			],
+			'+prefilters' => [
+				new ActionFilter\HttpMethod([ActionFilter\HttpMethod::METHOD_POST]),
+				new ActionFilter\CloseSession(),
 			],
 		];
 		$configureActions['markCatalogShown'] = [
@@ -98,7 +199,7 @@ final class Catalog extends Controller
 				new ActionFilter\Csrf(false),
 			],
 		];
-		foreach (['getShare', 'setShare', 'getLink', 'setLink'] as $action)
+		foreach (['launch', 'getShare', 'setShare', 'getLink', 'setLink'] as $action)
 		{
 			$configureActions[$action] = [
 				'-prefilters' => [
@@ -107,6 +208,17 @@ final class Catalog extends Controller
 				'+prefilters' => [
 					new ActionFilter\HttpMethod([ActionFilter\HttpMethod::METHOD_POST]),
 					new ActionFilter\CloseSession(),
+				],
+			];
+		}
+		foreach (['favorite', 'unfavorite', 'openChat', 'setChatWriting', 'createChat'] as $action)
+		{
+			$configureActions[$action] = [
+				'-prefilters' => [
+					ActionFilter\HttpMethod::class,
+				],
+				'+prefilters' => [
+					new ActionFilter\HttpMethod([ActionFilter\HttpMethod::METHOD_POST]),
 				],
 			];
 		}
@@ -161,7 +273,7 @@ final class Catalog extends Controller
 
 		if ($userId > 0)
 		{
-			$count = $this->catalog->countNewAppsForUser($userId, useCache: false);
+			$count = $this->catalog->countNewAppsForUser($userId);
 		}
 
 		return ['count' => $count];
@@ -219,6 +331,7 @@ final class Catalog extends Controller
 		}
 
 		$response = [
+			'itemClickOpensChat' => (new CatalogItemSettings())->isClickOpensChatEnabled(),
 			'items' => $this->mapper->toArrayList($collection, $currentUser->isAdmin()),
 			'pagination' => [
 				'offset' => $offset,
@@ -392,12 +505,10 @@ final class Catalog extends Controller
 		int $catalogItemId,
 	): array
 	{
-		return [
-			'html' => $this->openAppLayoutService->render(
-				$catalogItemId,
-				(int)$currentUser->getId(),
-			),
-		];
+		return $this->openAppLayoutService->renderLayout(
+			$catalogItemId,
+			(int)$currentUser->getId(),
+		)->toArray();
 	}
 
 	public function openAppPageAction(
@@ -405,10 +516,48 @@ final class Catalog extends Controller
 		int $catalogItemId,
 	): HttpResponse
 	{
+		$queryList = $this->getRequest()->getQueryList();
+		$query = $queryList->toArrayRaw() ?? $queryList->toArray();
+		$placementFields = array_intersect_key($query, array_flip([
+			'PLACEMENT',
+			'PLACEMENT_ID',
+			'PLACEMENT_OPTIONS',
+		]));
+
 		return $this->openAppLayoutService->renderPageResponse(
 			$catalogItemId,
 			(int)$currentUser->getId(),
+			$placementFields,
 		);
+	}
+
+	public function launchAction(CurrentUser $currentUser, int $catalogItemId): AjaxJson
+	{
+		try
+		{
+			$result = $this->launchService->launch($catalogItemId, (int)$currentUser->getId());
+		}
+		catch (CatalogItemNotFoundException)
+		{
+			Context::getCurrent()->getResponse()->setStatus(404);
+			$this->addError(new Error('Catalog item not found', 'CATALOG_ITEM_NOT_FOUND'));
+
+			return AjaxJson::createError($this->errorCollection);
+		}
+		catch (AccessDeniedException)
+		{
+			Context::getCurrent()->getResponse()->setStatus(403);
+			$this->addError(new Error('Access denied', 'ACCESS_DENIED'));
+
+			return AjaxJson::createError($this->errorCollection);
+		}
+		$payload = ['kind' => $result->kind, 'launched' => true];
+		if ($result->app !== null)
+		{
+			$payload += LaunchAppTargetDto::fromLaunchTarget($result->app)->toArray();
+		}
+
+		return AjaxJson::createSuccess($payload);
 	}
 
 	private function resolveListUserId(CurrentUser $currentUser, ?int $previewUserId): int
@@ -427,6 +576,76 @@ final class Catalog extends Controller
 		return $previewUserId;
 	}
 
+	public function createChatAction(
+		CurrentUser $currentUser,
+		int $catalogItemId,
+	): array
+	{
+		$userId = (int)$currentUser->getId();
+		$item = $this->mustGetItem($catalogItemId);
+
+		if ($item->getOwnerId() !== $userId)
+		{
+			throw new AccessDeniedException('Only the owner of the application may create its chat');
+		}
+
+		$chatId = $this->appChatOnDemandService->createChatForOwner($catalogItemId, $userId);
+
+		return ['ok' => $chatId > 0, 'chatId' => $chatId];
+	}
+
+	public function openChatAction(
+		CurrentUser $currentUser,
+		int $catalogItemId,
+	): array
+	{
+		$userId = (int)$currentUser->getId();
+		$this->mustGetItem($catalogItemId);
+
+		if (!$this->itemRepository->isAccessibleToUser(
+			$catalogItemId,
+			$userId,
+			$this->accessCodes->getUserCodesForItems($userId, [$catalogItemId]),
+		))
+		{
+			throw new AccessDeniedException('User has no access to this catalog item');
+		}
+
+		$chatId = $this->appChatOnDemandService->ensureUserChatBestEffort($catalogItemId, $userId);
+
+		return ['ok' => $chatId > 0, 'chatId' => $chatId];
+	}
+
+	public function setChatWritingAction(
+		CurrentUser $currentUser,
+		int $catalogItemId,
+		string $allowed,
+	): array
+	{
+		$userId = (int)$currentUser->getId();
+		$item = $this->mustGetItem($catalogItemId);
+
+		if ($item->getOwnerId() !== $userId)
+		{
+			throw new AccessDeniedException('Only the owner of the application may change this');
+		}
+
+		$writingAllowed = $this->parseYesNo($allowed);
+		$applied = (new AppChatWriteAccessService())->setWritingAllowed($item, $writingAllowed);
+
+		return ['ok' => $applied, 'allowed' => $writingAllowed];
+	}
+
+	private function parseYesNo(string $value): bool
+	{
+		return match (mb_strtoupper($value))
+		{
+			'Y' => true,
+			'N' => false,
+			default => throw new ArgumentException('Expected Y or N', 'allowed'),
+		};
+	}
+
 	public function pinAction(
 		CurrentUser $currentUser,
 		int $catalogItemId,
@@ -439,7 +658,7 @@ final class Catalog extends Controller
 		if (!$this->itemRepository->isAccessibleToUser(
 			$catalogItemId,
 			$userId,
-			$this->accessCodes->getUserCodes($userId),
+			$this->accessCodes->getUserCodesForItems($userId, [$catalogItemId]),
 		))
 		{
 			throw new AccessDeniedException('User has no access to this catalog item');
@@ -462,7 +681,7 @@ final class Catalog extends Controller
 		if (!$this->itemRepository->isAccessibleToUser(
 			$catalogItemId,
 			$userId,
-			$this->accessCodes->getUserCodes($userId),
+			$this->accessCodes->getUserCodesForItems($userId, [$catalogItemId]),
 		))
 		{
 			throw new AccessDeniedException('User has no access to this catalog item');
@@ -499,13 +718,37 @@ final class Catalog extends Controller
 		return ['ok' => true];
 	}
 
+	public function favoriteAction(
+		CurrentUser $currentUser,
+		int $catalogItemId,
+	): array
+	{
+		$userId = (int)$currentUser->getId();
+
+		(new FavoriteCatalogItemCommandHandler())(new FavoriteCatalogItemCommand($userId, $catalogItemId));
+
+		return ['ok' => true];
+	}
+
+	public function unfavoriteAction(
+		CurrentUser $currentUser,
+		int $catalogItemId,
+	): array
+	{
+		$userId = (int)$currentUser->getId();
+
+		(new UnfavoriteCatalogItemCommandHandler())(new UnfavoriteCatalogItemCommand($userId, $catalogItemId));
+
+		return ['ok' => true];
+	}
+
 	public function recordOpenAction(
 		CurrentUser $currentUser,
 		int $catalogItemId,
 	): AjaxJson
 	{
 		$userId = (int)$currentUser->getId();
-		$userCodes = $this->accessCodes->getUserCodes($userId);
+		$userCodes = $this->accessCodes->getUserCodesForItems($userId, [$catalogItemId]);
 
 		if (!$this->itemRepository->isAccessibleToUser(
 			$catalogItemId,
@@ -519,6 +762,12 @@ final class Catalog extends Controller
 			}
 
 			throw new AccessDeniedException('User has no access to this catalog item');
+		}
+
+		$item = $this->itemRepository->getById($catalogItemId);
+		if ($item !== null)
+		{
+			$this->appChatOnDemandService->ensureUserChatBestEffort((int)$item->getId(), $userId);
 		}
 
 		$this->lastOpenedRepository->recordOpen($userId, $catalogItemId);
@@ -548,7 +797,13 @@ final class Catalog extends Controller
 		$userId = (int)$currentUser->getId();
 		$item = $this->mustGetItem($catalogItemId);
 		$this->mustOwnItem($item, $userId);
-		$this->accessRepository->grant($catalogItemId, $accessCode);
+		$changed = $this->accessWriter->grant($catalogItemId, $accessCode);
+		if ($changed)
+		{
+			$this->newAppsCountInvalidator->forgetAllFor($item);
+			$this->accessChangeHandler->handle($item);
+			$this->embeddingAccessSynchronizer->syncForItem($catalogItemId);
+		}
 
 		return ['ok' => true];
 	}
@@ -562,11 +817,280 @@ final class Catalog extends Controller
 		$userId = (int)$currentUser->getId();
 		$item = $this->mustGetItem($catalogItemId);
 		$this->mustOwnItem($item, $userId);
-		$this->accessRepository->revoke($catalogItemId, $accessCode);
+		$changed = $this->accessWriter->revoke($catalogItemId, $accessCode);
 
 		$this->hiddenAccessCleaner->cleanupLostAccess($catalogItemId);
+		if ($changed)
+		{
+			$this->newAppsCountInvalidator->forgetAllFor($item);
+			$this->accessChangeHandler->handle($item);
+			$this->embeddingAccessSynchronizer->syncForItem($catalogItemId);
+		}
 
 		return ['ok' => true];
+	}
+
+	public function updateAction(
+		CurrentUser $currentUser,
+		int $catalogItemId,
+		?string $title = null,
+		?string $description = null,
+		?string $iconAction = null,
+	): array
+	{
+		$userId = (int)$currentUser->getId();
+		$iconIntent = $this->resolveIconIntent($iconAction);
+		$item = $this->mustGetItem($catalogItemId);
+		$this->mustOwnItem($item, $userId);
+
+		if ($item->getType() !== CatalogItemType::Application)
+		{
+			throw new ArgumentException(
+				Loc::getMessage('VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_TYPE'),
+				'catalogItemId',
+			);
+		}
+
+		$fields = [];
+
+		if ($title !== null)
+		{
+			$fields['title'] = $this->validateTitle($title, $item->getTitle());
+		}
+
+		if ($description !== null)
+		{
+			$description = trim($this->validateDescription($description, $item->getDescription()) ?? '');
+			$fields['description'] = $description === '' ? null : $description;
+		}
+
+		if (
+			$iconIntent === IconUpdateIntent::Keep
+			&& ($fields['title'] ?? $item->getTitle()) === $item->getTitle()
+			&& (array_key_exists('description', $fields) ? $fields['description'] : $item->getDescription())
+				=== $item->getDescription()
+		)
+		{
+			return ['ok' => true];
+		}
+
+		$preparedIcon = $iconIntent === IconUpdateIntent::Replace ? $this->storeUploadedIcon() : null;
+		$newIconFileId = $preparedIcon['fileId'] ?? null;
+
+		if ($iconIntent !== IconUpdateIntent::Keep)
+		{
+			$fields['iconFileId'] = $newIconFileId;
+		}
+
+		$displacedIconFileId = null;
+		$connection = Application::getConnection();
+		try
+		{
+			$connection->startTransaction();
+
+			$commandResult = (new UpdateCatalogItemCommand($userId, $catalogItemId, $fields))->run();
+			$displacedIconFileId = $commandResult->getData()['displacedIconFileId'] ?? null;
+
+			$item = $commandResult->getData()['item'];
+			$this->catalogItemSender->updateItem($item, $userId, $iconIntent, $preparedIcon);
+
+			$connection->commitTransaction();
+		}
+		catch (\Throwable $e)
+		{
+			try
+			{
+				$connection->rollbackTransaction();
+			}
+			catch (TransactionException)
+			{
+			}
+
+			if ($newIconFileId !== null)
+			{
+				$this->iconStorage->delete($newIconFileId);
+			}
+
+			Application::getInstance()->getExceptionHandler()->writeToLog($e);
+
+			if ($e instanceof CatalogSyncFailedException)
+			{
+				throw new ArgumentException(
+					Loc::getMessage('VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_SYNC'),
+					'catalogItemId',
+					$e,
+				);
+			}
+
+			throw new ArgumentException(
+				Loc::getMessage('VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_COMMON'),
+				'catalogItemId',
+				$e,
+			);
+		}
+
+		if ($displacedIconFileId !== null)
+		{
+			$this->iconStorage->delete($displacedIconFileId);
+		}
+
+		$iconFileId = $item->getIconFileId();
+
+		return [
+			'ok' => true,
+			'item' => [
+				'id' => $catalogItemId,
+				'title' => $item->getTitle(),
+				'description' => $this->catalog->resolveDisplayDescription($item->getType(), $item->getDescription()),
+				'isDescriptionDefault' => $item->getDescription() === null || $item->getDescription() === '',
+				'iconUrl' => $iconFileId !== null ? $this->iconStorage->getPublicUrl($iconFileId) : null,
+			],
+		];
+	}
+
+	/**
+	 * @return array{fileId: int, content: string, format: string}
+	 */
+	private function storeUploadedIcon(): array
+	{
+		$iconFile = $this->getRequest()->getFile('icon');
+		if (!is_array($iconFile))
+		{
+			throw new ArgumentException(
+				Loc::getMessage('VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_ICON_REQUIRED'),
+				'icon',
+			);
+		}
+
+		$result = $this->uploadedIconProcessor->process($iconFile);
+		if (!$result->isSuccess())
+		{
+			throw new ArgumentException($this->resolveIconErrorMessage($result), 'icon');
+		}
+
+		return $result->getData();
+	}
+
+	private function resolveIconErrorMessage(Result $result): string
+	{
+		$code = (string)($result->getErrors()[0]?->getCode() ?? '');
+		$phraseId = match ($code)
+		{
+			UploadedIconProcessor::ERROR_SIZE => 'VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_ICON_SIZE',
+			UploadedIconProcessor::ERROR_PIXELS => 'VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_ICON_PIXELS',
+			UploadedIconProcessor::ERROR_FORMAT => 'VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_ICON_FORMAT',
+			UploadedIconProcessor::ERROR_UPLOAD => 'VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_ICON_UPLOAD',
+			default => 'VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_ICON_SAVE',
+		};
+
+		return (string)Loc::getMessage($phraseId);
+	}
+
+	private function validateTitle(string $title, string $currentTitle): string
+	{
+		$title = trim($title);
+
+		if (!mb_check_encoding($title, 'UTF-8'))
+		{
+			throw new ArgumentException(
+				Loc::getMessage('VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_TITLE_ENCODING'),
+				'title',
+			);
+		}
+
+		if ($title === $currentTitle)
+		{
+			return $title;
+		}
+
+		$length = mb_strlen($title);
+		if ($length < self::TITLE_MIN_LENGTH)
+		{
+			throw new ArgumentException(
+				Loc::getMessagePlural(
+					'VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_TITLE_MIN',
+					self::TITLE_MIN_LENGTH,
+					['#MIN#' => self::TITLE_MIN_LENGTH],
+				),
+				'title',
+			);
+		}
+
+		if ($length > self::TITLE_MAX_LENGTH)
+		{
+			throw new ArgumentException(
+				Loc::getMessagePlural(
+					'VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_TITLE_MAX',
+					self::TITLE_MAX_LENGTH,
+					['#MAX#' => self::TITLE_MAX_LENGTH],
+				),
+				'title',
+			);
+		}
+
+		if (preg_match('/[\x00-\x1F\x7F]/u', $title) !== 0)
+		{
+			throw new ArgumentException(
+				Loc::getMessage('VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_TITLE_CONTROL'),
+				'title',
+			);
+		}
+
+		return $title;
+	}
+
+	private function validateDescription(?string $description, ?string $currentDescription): ?string
+	{
+		if ($description === null)
+		{
+			return null;
+		}
+
+		if (!mb_check_encoding($description, 'UTF-8'))
+		{
+			throw new ArgumentException(
+				Loc::getMessage('VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_DESCRIPTION_ENCODING'),
+				'description',
+			);
+		}
+
+		if (trim($description) === $currentDescription)
+		{
+			return $description;
+		}
+
+		if (mb_strlen($description) > self::DESCRIPTION_MAX_LENGTH)
+		{
+			throw new ArgumentException(
+				Loc::getMessagePlural(
+					'VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_DESCRIPTION_LENGTH',
+					self::DESCRIPTION_MAX_LENGTH,
+					['#MAX#' => self::DESCRIPTION_MAX_LENGTH],
+				),
+				'description',
+			);
+		}
+
+		if (preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', $description) !== 0)
+		{
+			throw new ArgumentException(
+				Loc::getMessage('VIBECODECONNECTOR_CATALOG_UPDATE_ERROR_DESCRIPTION_CONTROL'),
+				'description',
+			);
+		}
+
+		return $description;
+	}
+
+	private function resolveIconIntent(?string $iconAction): IconUpdateIntent
+	{
+		if ($iconAction === null || $iconAction === '')
+		{
+			return IconUpdateIntent::Keep;
+		}
+
+		return IconUpdateIntent::tryFrom($iconAction)
+			?? throw new ArgumentException('Unsupported iconAction value', 'iconAction');
 	}
 
 	private function mustGetItem(int $catalogItemId): CatalogItem

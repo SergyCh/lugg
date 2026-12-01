@@ -1,19 +1,50 @@
-# Подключение visualeditor
+# Интеграция visualeditor
 
-`visualeditor` предоставляет HTML-редактор. Документы и права доступа остаются
-в модуле-потребителе.
+1. **Сервер.** Реализуйте [`EditorAdapterInterface`][adapter]. `list` возвращает `paths` и `truncated`,
+   `read` возвращает исходный HTML в `content`, `save` принимает `changeSet` с `path` и итоговым `content`.
+   Методы возвращают `Bitrix\Main\Result`. Адаптер проверяет доступ и отвечает за запись.
+   Зарегистрируйте его по ID через `registry.register` в событии `visualeditor:onRegisterEditorAdapters`.
+2. **Клиент.** В `mount(container, options)` из [`visualeditor.editor`][client] передайте `adapterId`, `context`
+   для адаптера и `editorOptions` с абсолютным `siteUrl` (с завершающим `/`) и стартовым файлом `entry`.
+   Дождитесь `editor.ready`, при закрытии вызовите `editor.destroy()`.
+3. **BitrixGPT (опционально).** Создайте `BitrixGptIntegration`, передайте её `onRequest` в `editorOptions.onRequest`
+   и свяжите её с редактором через `setEditor`. Интеграция открывает чат и готовит контекст перед отправкой.
+   После подтверждения записи вызовите `editor.ai.finish(cycleId)`. При завершении без записи используйте
+   `editor.ai.cancel(cycleId, { finished: true })`. [Контракт BitrixGPT][gpt]
 
-1. На фронте подключите экстеншн `visualeditor.editor` и вызовите публичный
-   `VisualEditor.mount()`.
-2. На бэке реализуйте адаптер по интерфейсу
-   `Bitrix\VisualEditor\Public\Adapter\EditorAdapterInterface`.
-3. Зарегистрируйте адаптер через событие `visualeditor:onRegisterEditorAdapters`
-   в публичном `Bitrix\VisualEditor\Public\Adapter\AdapterRegistry`.
+[`EditorUploadInterface`][upload] добавляет загрузку изображения и возвращает `ok`, `src` и `path`.
+[`EditorCapabilitiesInterface`][capabilities] позволяет задать политику сохранения для документа.
 
-Рекомендуемый ID адаптера — `<module>.<resource>`, например `example.documents`.
-Используйте один и тот же ID при регистрации и монтировании редактора.
+## Флаги Ретуши
 
-Перед внедрением изучите публичные контракты и код текущей версии `visualeditor`:
-этот документ описывает только общую схему подключения.
+Передаются в `editorOptions.features`. `false` выключает флаг, отсутствие значения оставляет умолчание SDK.
+Для включения `preview` нужен `true`. Фактические значения доступны в `features` результата `editor.getState()`.
 
-Подключение BitrixGPT описано в [README экстеншна](../install/js/visualeditor/integration/bitrixgpt/README.md).
+| Флаг | Что меняет |
+| --- | --- |
+| `aiChat` | Кнопка «Спросить ИИ». Требует `selection`. |
+| `slideNavigation` | Переход между слайдами. |
+| `slideActions` | Копирование, удаление и порядок слайдов. Требует `slideNavigation` и `editorOptions.sourceGuard: true` при поддержке проверки исходника у хоста. |
+| `selection` | Выделение элементов. |
+| `about` | Сведения о Ретуши. Требует `chrome`. |
+| `preview` | Предпросмотр. По умолчанию выключен. |
+| `previewControls` | Кнопки предпросмотра. Требует `preview`. |
+| `discoverFiles` | Список файлов через адаптер. При выключении передайте `editorOptions.pages`. |
+| `filePicker` | Выбор файла. Требует `chrome`. |
+| `history` | Отмена и повтор правок. |
+| `chrome` | Панель инструментов и статус редактора. |
+
+## Настройки visualeditor
+
+- **Клиент.** `features.uploadMode` — `inline` (по умолчанию) или `file` (через адаптер).
+  `ai.features.selectionContext` передаёт выделение (по умолчанию включён).
+  `ai.features.requestTimeout` включает уведомление по таймауту (по умолчанию выключен),
+  требует `ai.requestTimeoutMs` и `ai.onTimeout`. `ai.initialAdmission` откладывает доступ к документам до готовности хоста.
+- **Сервер.** `verifyBaseVersion` включает сверку версий исходника и результата (по умолчанию `true`).
+  `maxOps` ограничивает число операций за сохранение (целое от 1 до 500, по умолчанию 500).
+
+[adapter]: ../lib/Public/Adapter/EditorAdapterInterface.php
+[upload]: ../lib/Public/Adapter/EditorUploadInterface.php
+[capabilities]: ../lib/Public/Adapter/EditorCapabilitiesInterface.php
+[client]: ../install/js/visualeditor/editor/src/index.ts
+[gpt]: ../install/js/visualeditor/integration/bitrixgpt/README.md

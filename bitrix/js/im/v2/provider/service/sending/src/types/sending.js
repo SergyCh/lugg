@@ -16,6 +16,7 @@ export type PlainMessageParams = BaseMessageParams & {
 
 export type CopilotModeParams = {
 	reasoning?: string,
+	research?: string,
 	forceSearch?: string,
 	agentMode?: string,
 	mcpAuthId?: number,
@@ -28,9 +29,34 @@ export type CopilotPromptParams = {
 
 export type CopilotPromptMessageParams = BaseMessageParams & { copilot: CopilotPromptParams };
 
+// Пометка происхождения запроса: какая запись библиотеки сценариев его породила. Вид записи —
+// строка стороны AI, ключ тоже строка: схема идентификаторов у каталога своя.
+export type AiRequestTemplate = {
+	id: string,
+	type: string,
+	version: number,
+	// раздел библиотеки, из которого человек запустил сценарий; умолчания у него нет
+	section?: string,
+};
+
+export type AiRequestTemplateMessageParams = BaseMessageParams & { template: AiRequestTemplate };
+
 export type FileMessageParams = BaseMessageParams & {
 	fileIds: string[],
 	replyId?: number,
+};
+
+export type ForwardSource = {
+	chatType: string,
+	chatTitle: string | null,
+	parentChatId: number,
+	parentMessageId: number,
+	parentChatType: string | null,
+};
+
+export type ForwardBlock = ForwardSource & {
+	id: string,
+	userId: number,
 };
 
 export type PreparedMessage = {
@@ -39,7 +65,7 @@ export type PreparedMessage = {
 	dialogId: string,
 	authorId: number,
 	replyId: number,
-	forward: {userId: number, id: string},
+	forward: ForwardBlock,
 	forwardIds: {[string]: number},
 	text: string,
 	params: JsonObject,

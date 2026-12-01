@@ -1,4 +1,8 @@
-<?if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) die();
+<?php
+
+if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) die();
+
+use Bitrix\Main\Web\Uri;
 
 if (!CModule::IncludeModule('crm'))
 {
@@ -34,6 +38,15 @@ $arResult['TAX_FORM_ID'] = isset($arParams['TAX_FORM_ID']) ? $arParams['TAX_FORM
 
 $arResult['TAB_ID'] = isset($arParams['TAB_ID']) ? $arParams['TAB_ID'] : '';
 $arResult['TAX_ID'] = isset($arParams['TAX_ID']) ? $arParams['TAX_ID'] : 0;
+
+$isSettingsHub = ($arParams['IS_SETTINGS_HUB'] ?? false) === true;
+if ($isSettingsHub)
+{
+	$redirectUri = new Uri($arParams['PATH_TO_TAXRATE_LIST']);
+	$redirectUri->addParams([
+		$arResult['TAX_FORM_ID'] . '_active_tab' => 'tab_rateslist',
+	]);
+}
 
 $arResult['HEADERS'] = array(
 	array('id' => 'ID', 'name' => GetMessage('CRM_COLUMN_ID'), 'sort' => 'ID', 'default' => false, 'editable' => false),
@@ -110,7 +123,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && check_bitrix_sessid() && isset($_PO
 
 	if(!isset($_POST['AJAX_CALL']))
 	{
-		LocalRedirect($APPLICATION->GetCurPage());
+		LocalRedirect($isSettingsHub ? $redirectUri->getUri() : $APPLICATION->GetCurPage());
 	}
 }
 elseif ($_SERVER['REQUEST_METHOD'] == 'GET' && check_bitrix_sessid() && isset($_GET['action_'.$arResult['GRID_ID']]))
@@ -127,7 +140,13 @@ elseif ($_SERVER['REQUEST_METHOD'] == 'GET' && check_bitrix_sessid() && isset($_
 	}
 
 	if (!isset($_GET['AJAX_CALL']))
-		LocalRedirect($bInternal ? '?'.$arParams['TAX_FORM_ID'].'_active_tab=tab_props' : '');
+	{
+		LocalRedirect(
+			$isSettingsHub
+				? $redirectUri->getUri()
+				: ($bInternal ? '?' . $arParams['TAX_FORM_ID'] . '_active_tab=tab_props' : ''),
+		);
+	}
 }
 
 $gridOptions = new CCrmGridOptions($arResult['GRID_ID']);
@@ -220,18 +239,15 @@ foreach($arRates as $k => $v)
 		);
 
 	$rate['PATH_TO_TAXRATE_DELETE'] =
-		CHTTP::urlAddParams(
-			CComponentEngine::MakePathFromTemplate(
+		(string)(new Uri(CComponentEngine::MakePathFromTemplate(
 				$arParams['PATH_TO_TAXRATE_LIST'],
 				array( 'taxrate_id' => $k)
-			),
-			array(
+			)))->addParams(array(
 				'action_'.$arResult['GRID_ID'] => 'delete',
 				'ID' => $k,
 				'sessid' => bitrix_sessid(),
 				$arResult['TAX_FORM_ID'].'_active_tab' => 'tab_rateslist'
-				)
-		);
+				));
 
 	$rate['~VALUE'] = $v['VALUE'];
 	$rate['~APPLY_ORDER'] = $v['APPLY_ORDER'];

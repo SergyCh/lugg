@@ -5,11 +5,13 @@ namespace Bitrix\Crm\Service\Timeline\Item\Activity;
 use Bitrix\Calendar\Rooms\Manager;
 use Bitrix\Calendar\Rooms\Util;
 use Bitrix\Crm\Activity\Analytics\Dictionary;
+use Bitrix\Crm\Activity\CalendarEventEditPermissionChecker;
 use Bitrix\Crm\Activity\Provider;
 use Bitrix\Crm\Activity\ToDo\ColorSettings\ColorSettingsProvider;
 use Bitrix\Crm\Activity\TodoPingSettingsProvider;
 use Bitrix\Crm\Format\TextHelper;
 use Bitrix\Crm\Integration\AI\AIManager;
+use Bitrix\Crm\Integration\AI\CopilotFeatureCode;
 use Bitrix\Crm\Integration\AI\EventHandler;
 use Bitrix\Crm\Integration\Calendar;
 use Bitrix\Crm\ItemIdentifier;
@@ -401,17 +403,40 @@ class ToDo extends Activity
 			}
 		}
 
+		$editable = $this->isScheduled() && $this->hasUpdatePermission();
+
 		return (new EditableDate())
-			->setReadonly(!$this->isScheduled() || !$this->hasUpdatePermission())
+			->setReadonly(!$editable)
 			->setStyle(EditableDate::STYLE_PILL)
 			->setDate($deadline)
 			->setDuration($this->getDeadlineEditableDateDuration())
 			->setAction($updateDeadlineAction)
+			->setCanChangeDeadline($editable ? $this->canChangeCalendarEventDeadline() : true)
 			->setBackgroundColor(
 				$this->isScheduled() ?
 					EditableDate::BACKGROUND_COLOR_WARNING
 					: null
 			)
+		;
+	}
+
+	private ?bool $canChangeCalendarEventDeadline = null;
+
+	private function canChangeCalendarEventDeadline(): bool
+	{
+		if ($this->canChangeCalendarEventDeadline !== null)
+		{
+			return $this->canChangeCalendarEventDeadline;
+		}
+
+		$calendarEventId = $this->getCalendarEventId();
+		if (!$calendarEventId)
+		{
+			return $this->canChangeCalendarEventDeadline = true;
+		}
+
+		return $this->canChangeCalendarEventDeadline = (new CalendarEventEditPermissionChecker())
+			->canChangeDeadline($this->getContext()->getUserId(), $calendarEventId)
 		;
 	}
 
@@ -693,6 +718,7 @@ class ToDo extends Activity
 				$editableDescriptionBlock->setCopilotSettings([
 					'moduleId' => 'crm',
 					'contextId' => 'crm_timeline_todo_editor_update_item_' . $this->getActivityId(),
+					'feature' => CopilotFeatureCode::TIMELINE_TODO_EDITOR_UPDATE_ITEM,
 					'category' => 'crm_activity',
 					'autoHide' => true,
 				]);
@@ -936,18 +962,33 @@ class ToDo extends Activity
 	}
 	// endregion
 
+	protected function getCompleteButton(): ?Layout\Header\ChangeStreamButton
+	{
+		if (!$this->isScheduled())
+		{
+			return null;
+		}
+
+		return (new Layout\Header\ChangeStreamButton())
+			->setTypeComplete()
+			->setDisableIfReadonly()
+			->setAction($this->createCompleteAction(Dictionary::CHECKBOX_ELEMENT))
+		;
+	}
+
 	protected function getCompleteAction(): Layout\Action\RunAjaxAction
 	{
-		$action = parent::getCompleteAction();
+		return $this->createCompleteAction(Dictionary::COMPLETE_BUTTON_ELEMENT);
+	}
 
+	private function createCompleteAction(string $element): Layout\Action\RunAjaxAction
+	{
 		$analytics = $this->createGeneralAnalytics()
 			?->setEvent(Dictionary::COMPLETE_EVENT)
-			->setElement(Dictionary::COMPLETE_BUTTON_ELEMENT)
+			->setElement($element)
 		;
 
-		$action->setAnalytics($analytics);
-
-		return $action;
+		return parent::getCompleteAction()->setAnalytics($analytics);
 	}
 
 	// region Internal utils

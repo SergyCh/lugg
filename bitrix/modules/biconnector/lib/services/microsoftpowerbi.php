@@ -1,6 +1,7 @@
 <?php
 namespace Bitrix\BIConnector\Services;
 
+use Bitrix\BIConnector\DataSourceConnector\Rls\RlsLogFilter;
 use Bitrix\BIConnector\LimitManager;
 use Bitrix\BIConnector\Manager;
 use Bitrix\BIConnector\Service;
@@ -71,7 +72,11 @@ class MicrosoftPowerBI extends Service
 		$data = $connector->getFormattedData($parameters, static::$dateFormats);
 
 		$databaseConnection = $manager->getDatabaseConnection();
-		$databaseConnection->lock('biconnector_data', -1);
+		$isDataLocked = $connector->requiresPortalDataLock();
+		if ($isDataLocked)
+		{
+			$databaseConnection->lock('biconnector_data', -1);
+		}
 
 		$getIdFunction = function ($x)
 		{
@@ -79,11 +84,18 @@ class MicrosoftPowerBI extends Service
 		};
 
 		$schema = $data['schema'] ?? [];
+		// A delegated aggregation describes its answer with protocol aliases, so the usage log takes the
+		// field names the query touched; on the raw path the schema names them already.
+		$statFields = $data['usageStatFields'] ?? [];
+		if (!$statFields)
+		{
+			$statFields = array_map($getIdFunction, $schema);
+		}
 
 		$logId = $manager->startQuery(
 			$tableName,
-			implode(', ', array_map($getIdFunction, $schema)),
-			Json::encode($data['where'], JSON_UNESCAPED_UNICODE),
+			implode(', ', $statFields),
+			$this->encodeLogFilters($data),
 			Json::encode($parameters, JSON_UNESCAPED_UNICODE),
 			$requestMethod,
 			preg_replace('/(?:^|\\?|&)token=(.+?)(?:$|&)/', 'token=hide-the-key-from-the-log', $requestUri),
@@ -99,6 +111,7 @@ class MicrosoftPowerBI extends Service
 		$size = 0;
 		$countColumns = count($fields);
 		$firstLinePrinted = false;
+		$convertRow = $this->getOutputRowConverter($tableName, $fields);
 
 		$connector->sendAnalytic();
 
@@ -145,6 +158,11 @@ class MicrosoftPowerBI extends Service
 						$row += array_fill($rowCount, $countColumns - $rowCount, null);
 					}
 
+					if ($convertRow)
+					{
+						$row = $convertRow($row);
+					}
+
 					$output = ',' . Json::encode($row, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_IGNORE) . "\n";
 					echo $output;
 					$size += strlen($output);
@@ -155,9 +173,15 @@ class MicrosoftPowerBI extends Service
 		}
 
 		$queryReturnResult = $queryResult->getReturn();
+		$queryReturnData = $queryReturnResult instanceof Result ? $queryReturnResult->getData() : [];
 		if ($queryReturnResult instanceof Result && !$queryReturnResult->isSuccess())
 		{
 			$result->addErrors($queryReturnResult->getErrors());
+
+			if ($firstLinePrinted)
+			{
+				$size += $this->printStreamedError($result, $queryReturnResult);
+			}
 		}
 		elseif (!$connector->isFulfilledOutput())
 		{
@@ -194,15 +218,91 @@ class MicrosoftPowerBI extends Service
 			echo $output;
 			$size += strlen($output);
 		}
+		elseif ($queryReturnData['aggregationApplied'] ?? false)
+		{
+			// A delegated aggregation is printed as the application framed it, so the row count comes from
+			// the gate that verified the answer. The raw path leaves no such data and keeps the count at
+			// zero. The limit is soft for these queries: the excess is recorded, the answer is not cut.
+			$count = (int)($queryReturnData['count'] ?? 0);
+			$isOverLimit = $licenseLimit > 0 && $count > $licenseLimit;
+		}
 
 		$limitManager->fixLimit($count);
-		$manager->endQuery($logId, $count, $size, $isOverLimit);
+		$manager->endQuery($logId, $count, $size, $isOverLimit, $connector->getLastScanStatistics());
 
-		$databaseConnection->unlock('biconnector_data');
+		if ($isDataLocked)
+		{
+			$databaseConnection->unlock('biconnector_data');
+		}
 
 		// Served row count, consumed by QueryResultCache on a cache hit for fixLimit().
-		$result->setData(['count' => $count]);
+		$resultData = $result->getData();
+		$resultData['count'] = $count;
+		$result->setData($resultData);
 
 		return $result;
+	}
+
+	/**
+	 * The filter of the query journal: the filter of the client with the applied condition on the rows next to it.
+	 *
+	 * @param array $data Prepared answer of the connector.
+	 */
+	protected function encodeLogFilters(array $data): string
+	{
+		if (!is_array($data['where'] ?? null))
+		{
+			return Json::encode($data['where'] ?? null, JSON_UNESCAPED_UNICODE);
+		}
+
+		return RlsLogFilter::encodeFilters($data['where'], $data['rlsLogFilter'] ?? null);
+	}
+
+	protected function printStreamedError(Result $result, Result $queryResult): int
+	{
+		$errorRow = $this->buildErrorRow($queryResult);
+		$output = ',' . Json::encode($errorRow, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_IGNORE) . "\n]";
+		echo $output;
+
+		$this->markErrorStreamed($result);
+
+		return strlen($output);
+	}
+
+	protected function buildErrorRow(Result $result): array
+	{
+		$errorsMsg = [];
+		$errorsDescMsg = [];
+		foreach ($result->getErrorCollection() as $error)
+		{
+			$errorsMsg[] = $error->getMessage();
+			if (!empty($error->getCustomData()['description']))
+			{
+				$errorsDescMsg[] = $error->getCustomData()['description'];
+			}
+		}
+
+		$errorRow = [
+			'error' => implode('; ', $errorsMsg),
+		];
+		if (!empty($errorsDescMsg))
+		{
+			$errorRow['errorMessage'] = implode('; ', $errorsDescMsg);
+		}
+
+		return $errorRow;
+	}
+
+	/**
+	 * Returns a converter applied to every data row right before it is encoded, or null to print rows as they are.
+	 *
+	 * @param string $tableName Requested table.
+	 * @param string[] $fields Column IDs in output order.
+	 *
+	 * @return \Closure|null
+	 */
+	protected function getOutputRowConverter(string $tableName, array $fields): ?\Closure
+	{
+		return null;
 	}
 }

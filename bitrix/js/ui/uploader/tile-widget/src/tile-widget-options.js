@@ -16,4 +16,6 @@ export type TileWidgetOptions = {
 	readonly: boolean,
 	removeFromServer?: boolean,
 	forceDisableSelection?: boolean,
+	// The visible label of the field without the required mark; it goes into the name of the file list as text.
+	fieldLabel?: string,
 };

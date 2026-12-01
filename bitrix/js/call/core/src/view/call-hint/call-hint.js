@@ -328,6 +328,7 @@ export class CallHint
 		const message = buildHintMessage({
 			title: this.title,
 			isDesktop: Util.isDesktop(),
+			isPushToTalkAvailable: Util.isPushToTalkAvailable(),
 			isMac: Browser.isMac(),
 			callFolded: this.callFolded,
 			showSpaceHint: this.showSpaceHint,

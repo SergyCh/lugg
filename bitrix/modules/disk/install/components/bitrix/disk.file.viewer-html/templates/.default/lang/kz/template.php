@@ -12,4 +12,4 @@ $MESS["DISK_FILE_VIEWER_HTML_PRESENTATION_EXITED"] = "Презентация р�
 $MESS["DISK_FILE_VIEWER_HTML_SHARING"] = "Сілтеме арқылы қолжетімділік";
 $MESS["DISK_FILE_VIEWER_HTML_SHARING_ERROR"] = "Қолжетімділік баптауларын ашу мүмкін болмады";
 $MESS["DISK_FILE_VIEWER_HTML_UNAVAILABLE"] = "Құжатты ашу мүмкін болмады";
-$MESS["DISK_FILE_VIEWER_HTML_WARNING"] = "Құжатты қазір басқа пайдаланушы қарап отыр. Құпиясөз, растау коды және басқа жеке деректерді енгізбеңіз";
+$MESS["DISK_FILE_VIEWER_HTML_WARNING"] = "Бұл файлды басқа біреу жүктеп салған. Ол қауіптерге тексерілмей ашылады. Құпиясөз, растау коды және басқа жеке немесе құпия деректерді енгізбеңіз";

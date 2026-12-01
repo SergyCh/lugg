@@ -1,5 +1,6 @@
 <?php
 $MESS["DASHBOARD_CREATE_FORM_DEFAULT_TITLE"] = "Novo painel";
+$MESS["DASHBOARD_CREATE_FORM_DEFAULT_TITLE_NUMBER"] = "Novo painel (#NUMBER#)";
 $MESS["DASHBOARD_CREATE_FORM_EMPTY_TITLE_ERROR"] = "O nome do painel é obrigatório.";
 $MESS["DASHBOARD_CREATE_FORM_ERROR"] = "Não é possível criar painel. Tente novamente.";
 $MESS["DASHBOARD_CREATE_FORM_OPEN_ACCESS_ERROR"] = "Permissão insuficiente para criar painel.";

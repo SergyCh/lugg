@@ -1,10 +1,13 @@
 import { type JsonObject } from 'main.core';
 import { type EventEmitter } from 'main.core.events';
+import { markRaw } from 'ui.vue3';
 
-import { BaseRecentList, ItemContextMenuMixin } from 'im.v2.component.list.items.base';
+import { BaseRecentList } from 'im.v2.component.list.items.base';
+import { ActiveCallList } from 'im.v2.component.list.items.elements.active-call-list';
 import { RecentType } from 'im.v2.const';
 import { DraftManager } from 'im.v2.lib.draft';
 import { CollabManager } from 'im.v2.lib.collab';
+import { RecentManager } from 'im.v2.lib.recent';
 import { type ImModelRecentItem } from 'im.v2.model';
 import { RecentEmptyState } from 'im.v2.component.list.items.elements.empty-state';
 
@@ -16,8 +19,16 @@ export { CollabUnreadList } from './unread/list';
 // @vue/component
 export const CollabList = {
 	name: 'CollabList',
-	components: { BaseRecentList, RecentEmptyState },
-	mixins: [ItemContextMenuMixin],
+	components: { ActiveCallList, BaseRecentList, RecentEmptyState },
+	props: {
+		// The folder of the tab, resolved by the container. Optional here, unlike in the lists that
+		// serve a folder and nothing else: the container renders this tab with no folder as well, and
+		// then the list keeps the behaviour it had before folders - the plain tail and the row flags.
+		folderId: {
+			type: Number,
+			default: null,
+		},
+	},
 	emits: ['selectChat'],
 	data(): JsonObject
 	{
@@ -25,13 +36,18 @@ export const CollabList = {
 			isLoading: false,
 			isLoadingNextPage: false,
 			firstPageLoaded: false,
+			listIsScrolled: false,
 		};
 	},
 	computed: {
 		RecentType: () => RecentType,
 		collection(): ImModelRecentItem[]
 		{
-			return this.$store.getters['recent/getSortedCollection']({ type: RecentType.collab });
+			return this.getRecentService().getCollection();
+		},
+		pinnedIds(): Set<string>
+		{
+			return RecentManager.getPinnedIds(this.collection, this.folderId);
 		},
 		emptyStateTitle(): string
 		{
@@ -44,7 +60,7 @@ export const CollabList = {
 	},
 	async created()
 	{
-		this.contextMenuManager = new CollabRecentMenu({ emitter: this.getEmitter() });
+		this.contextMenuManager = markRaw(new CollabRecentMenu({ emitter: this.getEmitter() }));
 
 		await this.loadInitialItems();
 
@@ -66,6 +82,10 @@ export const CollabList = {
 			await this.getRecentService().loadFirstPage();
 			this.firstPageLoaded = true;
 			this.isLoading = false;
+		},
+		onListScroll(isScrolled: boolean)
+		{
+			this.listIsScrolled = isScrolled;
 		},
 		async onLoadNextPage()
 		{
@@ -90,6 +110,7 @@ export const CollabList = {
 			const context = {
 				dialogId: item.dialogId,
 				recentItem: item,
+				folderId: this.folderId,
 			};
 
 			this.contextMenuManager.openMenu(context, {
@@ -101,11 +122,15 @@ export const CollabList = {
 		{
 			this.contextMenuManager.close();
 		},
+		onCallClick({ item })
+		{
+			this.onSelectChat(item.dialogId);
+		},
 		getRecentService(): CollabService
 		{
 			if (!this.service)
 			{
-				this.service = new CollabService();
+				this.service = new CollabService({ folderId: this.folderId });
 			}
 
 			return this.service;
@@ -118,14 +143,20 @@ export const CollabList = {
 	template: `
 		<BaseRecentList
 			:collection="collection"
+			:pinnedIds="pinnedIds"
+			:folderId="folderId"
 			:showMainLoader="isLoading && !firstPageLoaded"
 			:showBottomLoader="isLoadingNextPage"
+			:contextMenuManager="contextMenuManager"
+			@listScroll="onListScroll"
 			@selectChat="onSelectChat"
 			@itemRightClick="onItemRightClick"
-			@itemContextMenu="onItemContextMenu"
 			@closeMenu="onCloseMenu"
 			@loadNextPage="onLoadNextPage"
 		>
+			<template #before-scroll>
+				<ActiveCallList :listIsScrolled="listIsScrolled" @onCallClick="onCallClick" />
+			</template>
 			<template #empty-state>
 				<RecentEmptyState 
 					:title="emptyStateTitle"

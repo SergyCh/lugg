@@ -30,8 +30,14 @@ export type WhatsNewCarouselArticle = {
 export type WhatsNewButtonProps = {
 	testId?: string,
 	counter?: number,
+	/** The time of the last check of the news, in milliseconds. */
+	lastNewsCheckTime?: number,
 	onCounterChange?: (counter?: number) => void,
 	hubDesign?: boolean,
+	/** The card was tapped, its header or a row of its carousel; only the section listens to this. */
+	onCardClick?: () => void,
+	/** The screen the card is drawn in; left out, its own events stay with the menu that owns it. */
+	analyticsSection?: string,
 	articles: WhatsNewArticle[],
 	categories: WhatsNewCategory[],
 	isIdle: boolean,
@@ -48,7 +54,7 @@ export type WhatsNewButtonProps = {
 	updateReadNewsThunk: (params: { newsIds: Array<string | number> }) => Promise<unknown> & {
 		unwrap?: () => Promise<unknown>,
 	},
-	updateLocalWhatsNewsParamsThunk: (params: Record<string, never>) => Promise<unknown> & {
+	updateLocalWhatsNewsParamsThunk: (params: { lastChecked?: number }) => Promise<unknown> & {
 		unwrap?: () => Promise<unknown>,
 	},
 	statusReset: () => void,

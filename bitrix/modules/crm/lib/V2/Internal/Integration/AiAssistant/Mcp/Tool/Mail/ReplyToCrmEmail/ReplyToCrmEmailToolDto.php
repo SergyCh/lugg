@@ -10,6 +10,7 @@ use Bitrix\Crm\Dto\Validator\NotEmptyField;
 use Bitrix\Crm\Dto\Validator\RequiredField;
 use Bitrix\Crm\Dto\Validator\ScalarCollectionField;
 use Bitrix\Crm\Dto\Validator\StringField;
+use Bitrix\Crm\Integration\Mail\RecipientLimitProvider;
 use Bitrix\Crm\V2\Internal\Integration\AiAssistant\Mcp\Tool\AbstractToolDto;
 
 final class ReplyToCrmEmailToolDto extends AbstractToolDto
@@ -31,6 +32,8 @@ final class ReplyToCrmEmailToolDto extends AbstractToolDto
 
 	protected function getValidators(array $fields): array
 	{
+		$recipientsLimit = RecipientLimitProvider::getTotal();
+
 		return [
 			new RequiredField($this, 'activityId'),
 			new IntegerField($this, 'activityId'),
@@ -39,8 +42,8 @@ final class ReplyToCrmEmailToolDto extends AbstractToolDto
 			new StringField($this, 'body'),
 			new NotEmptyField($this, 'body'),
 
-			new ScalarCollectionField($this, 'cc', maxCount: 10, onlyNotEmptyValues: true),
-			new ScalarCollectionField($this, 'bcc', maxCount: 10, onlyNotEmptyValues: true),
+			new ScalarCollectionField($this, 'cc', maxCount: $recipientsLimit, onlyNotEmptyValues: true),
+			new ScalarCollectionField($this, 'bcc', maxCount: $recipientsLimit, onlyNotEmptyValues: true),
 
 			new StringField($this, 'from'),
 		];

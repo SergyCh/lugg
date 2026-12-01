@@ -32,4 +32,4 @@ $MESS["BP_BIC_WF_STATE_MODULE_LISTS"] = "Listen";
 $MESS["BP_BIC_WF_STATE_MODULE_RPA"] = "RPA";
 $MESS["BP_BIC_WF_STATE_MODULE_TASKS"] = "Aufgaben und Projekte";
 $MESS["BP_BIC_WF_STATE_TABLE"] = "Workflow";
-$MESS["BP_BIC_WF_STATE_TABLE_DESCRIPTION_FULL"] = "Beinhaltet folgende Informationen über aktive Workflows: Status, Ausführungszeiten sowie Details über die Nutzer, die Workflows gestartet oder bearbeitet haben.";
+$MESS["BP_BIC_WF_STATE_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Daten zu laufenden Business Processes: Abschlussstatus, Datum und Uhrzeit, Vorlagen, Elementtypen und Benutzer.";

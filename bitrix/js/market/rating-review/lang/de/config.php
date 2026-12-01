@@ -9,3 +9,5 @@ $MESS["MARKET_RATING_JS_ADD_REVIEW_POSTING_GUIDELINES"] = "Indem Sie Ihre Bewert
 ";
 $MESS["MARKET_RATING_JS_ADD_REVIEW_TITLE"] = "Bewerten Sie die App <br /><span>#APP_NAME#</span>";
 $MESS["MARKET_RATING_JS_ADD_REVIEW_FEEDBACK_TEXT"] = "Sagen Sie uns Ihre Meinung über diese App. Das hilft uns, die App zu verbessern.";
+$MESS['MARKET_RATING_JS_ADD_REVIEW_STARS_ARIA'] = 'Bewertung';
+$MESS['MARKET_RATING_JS_ADD_REVIEW_STAR_ARIA'] = '#VALUE# von #TOTAL#';

@@ -2,6 +2,7 @@
 $MESS["INTRANET_CONTROLLER_INVITE_DELETE_FAILED"] = "Шақыруды жою кезіндегі қате";
 $MESS["INTRANET_CONTROLLER_INVITE_ERROR_INVALID_RESPONSE"] = "Шақыру жіберілмеді, қайталап көріңіз";
 $MESS["INTRANET_CONTROLLER_INVITE_ERROR_INVITE_LIMIT"] = "Тәулігіне жіберілетін шақырулардың ең көп саны жіберілді";
+$MESS['INTRANET_CONTROLLER_INVITE_ERROR_SMS_REINVITE_TIMEOUT'] = 'SMS арқылы шақыруды кейінірек қайта жіберіп көріңіз';
 $MESS["INTRANET_CONTROLLER_INVITE_ERROR_UNKNOWN"] = "Белгісіз қате";
 $MESS["INTRANET_CONTROLLER_INVITE_ERROR_USER_ALREADY_CONFIRMED"] = "Қызметкер сіздің Битрикс24-ке қосылды";
 $MESS["INTRANET_CONTROLLER_INVITE_ERROR_USER_IS_NOT_EMPLOYEE"] = "Бұл қызметкерге шақыру жібере алмаймыз";

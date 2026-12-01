@@ -1,6 +1,8 @@
 <?php
 $MESS["DISK_FOLDER_MODEL_ERROR_COULD_NOT_DELETE_WITH_CODE"] = "Der Ordner mit dem Code #CODE# konnte nicht gelöscht werden.";
 $MESS["DISK_FOLDER_MODEL_ERROR_COULD_NOT_SAVE_FILE"] = "Die Datei konnte nicht gespeichert werden.";
+$MESS['DISK_FOLDER_MODEL_ERROR_FORMAT_NOT_VERIFIED'] = 'Der Inhalt einiger Dateien im Ordner konnte nicht überprüft werden. Bitte versuchen Sie es später erneut.';
+$MESS['DISK_FOLDER_MODEL_ERROR_FORMAT_NOT_VERIFIED_LEFT_IN_TRASH'] = 'Einige Dateien sind im Papierkorb geblieben, weil ihr Inhalt nicht überprüft werden konnte. Bitte versuchen Sie später erneut, sie wiederherzustellen.';
 $MESS["DISK_FOLDER_MODEL_ERROR_NON_UNIQUE_NAME"] = "Name des Elements ist nicht einmalig.";
 $MESS["DISK_FOLDER_MODEL_IM_NEW_FILE"] = "Eine neue Datei #TITLE# wurde in die Gruppe #group_name# geladen.";
 $MESS["DISK_FOLDER_MODEL_IM_NEW_FILE2"] = "Es wurden neue #LINK_FOLDER_START#Dateien#LINK_END# in der Gruppe #group_name# hochgeladen.";

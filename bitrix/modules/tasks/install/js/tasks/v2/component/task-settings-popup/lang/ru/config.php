@@ -19,5 +19,5 @@ $MESS['TASKS_V2_TASK_SETTINGS_POPUP_DEADLINE_LIMIT_BY_COUNT'] = 'по колич
 $MESS['TASKS_V2_TASK_SETTINGS_POPUP_DEADLINE_BEFORE'] = 'до [date/]';
 $MESS['TASKS_V2_TASK_SETTINGS_POPUP_DEADLINE_NOT_GREATER_THAN'] = 'не более [count/] раз';
 $MESS['TASKS_V2_TASK_SETTINGS_POPUP_WORK_TIME_LABEL'] = 'Пропускать выходные дни';
-$MESS['TASKS_V2_TASK_SETTINGS_POPUP_WORK_TIME_HINT'] = 'Крайний срок автоматически передвинется, если выпадет на выходной или праздничный день';
+$MESS['TASKS_V2_TASK_SETTINGS_POPUP_WORK_TIME_HINT'] = 'Время на задачу распределяется только по рабочим часам: крайний срок и плановые даты рассчитываются так, чтобы работа приходилась на рабочее время, а выходные и праздники пропускаются';
 $MESS['TASKS_V2_TASK_SETTINGS_POPUP_AUTO_COMPLETE_SUBTASKS_LABEL'] = 'Автоматически завершать задачу при завершении подзадач и наоборот';

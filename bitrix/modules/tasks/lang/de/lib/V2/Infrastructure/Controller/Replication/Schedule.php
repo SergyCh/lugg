@@ -1,0 +1,2 @@
+<?php
+$MESS['TASKS_V2_REPLICATION_SCHEDULE_TEMPLATE_LIMIT_EXCEEDED'] = 'Pro Anfrage kann der Zeitplan für höchstens #LIMIT# Aufgaben mit Wiederholung abgerufen werden. Aktualisieren Sie die Seite und versuchen Sie es erneut.';

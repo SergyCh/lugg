@@ -29,6 +29,18 @@ export function getServerErrorHtml(response: unknown): string | null
 		.find((html) => html !== null) ?? null;
 }
 
+export function isNetworkError(response: unknown): boolean
+{
+	const errors = (response as ServerErrorResponse | null | undefined)?.errors;
+
+	if (!Type.isArray(errors))
+	{
+		return false;
+	}
+
+	return errors.some((error) => Type.isObjectLike(error) && (error as ServerError).code === 'NETWORK_ERROR');
+}
+
 export function getUserFacingErrorHtml(error: unknown): string | null
 {
 	if (!Type.isObjectLike(error))

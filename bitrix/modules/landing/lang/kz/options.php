@@ -1,11 +1,11 @@
 <?php
-$MESS["LANDING_OPT_ALLOW_SVG_CONTENT"] = "Парақша контентінде SVG жүктеуге рұқсат ету";
+$MESS["LANDING_OPT_ALLOW_SVG_CONTENT"] = "Бет контентінде SVG жүктеуге рұқсат ету";
 $MESS["LANDING_OPT_DELETED_LIFETIME_DAYS"] = "Жойылған элементтерді қанша күн сақтау керек";
 $MESS["LANDING_OPT_GOOGLE_IMAGES_KEY"] = "Google Images үшін API кілті";
-$MESS["LANDING_OPT_HISTORY_LIFETIME"] = "Редакциялау тарихын қанша күн сақтау керек";
+$MESS["LANDING_OPT_HISTORY_LIFETIME"] = "Өңдеу тарихын қанша күн сақтау керек";
 $MESS["LANDING_OPT_OTHER"] = "Басқа баптаулар";
 $MESS["LANDING_OPT_PORTAL_URL"] = "Жариялауға арналған портал мекенжайы";
-$MESS["LANDING_OPT_PUBLIC_HOOK_ON_SAVE"] = "Өзгертілген баптауларды сақтаған кезде сайттар мен парақшаларды автоматты түрде қайта жариялау";
+$MESS["LANDING_OPT_PUBLIC_HOOK_ON_SAVE"] = "Өзгертілген баптауларды сақтаған кезде сайттар мен беттерді автоматты түрде қайта жариялау";
 $MESS["LANDING_OPT_PUB_PATH"] = "Жариялым жолы";
 $MESS["LANDING_OPT_PUB_PATH_HEADER"] = "Сайттың түбіріне қатысты жариялау жолдары";
 $MESS["LANDING_OPT_PUB_PATH_HELP"] = "Көрсетілген жолда файл болмауы керек екенін ескеріңіз. Жүйе оны бірінші рет жариялаған кезде өзі жасайды және өңдеу ережелерін реттейді.";

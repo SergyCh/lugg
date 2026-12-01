@@ -5,20 +5,26 @@ declare(strict_types=1);
 namespace Bitrix\Vibecodeconnector\Internal\Service\Catalog\Vibecode;
 
 use Bitrix\Main\Application;
+use Bitrix\Main\Error;
 use Bitrix\Main\Result;
+use Bitrix\Main\Web\Json;
 use Bitrix\Main\Service\MicroService\BaseSender;
+use Bitrix\Vibecodeconnector\Internal\Dto\Catalog\Sharing\CatalogShareState;
 use Bitrix\Vibecodeconnector\Internal\Entity\Catalog\CatalogItem;
 use Bitrix\Vibecodeconnector\Internal\Entity\Embedding\EmbeddingUrl;
+use Bitrix\Vibecodeconnector\Internal\Exception\CatalogSyncFailedException;
 use Bitrix\Vibecodeconnector\Internal\Exception\RegistrationFailedException;
 use Bitrix\Vibecodeconnector\Internal\Integration\Socialservices\NetworkService;
 use Bitrix\Vibecodeconnector\Internal\Repository\Pairing\PairingRepository;
+use Bitrix\Vibecodeconnector\Internal\Service\Catalog\Icon\IconUpdateIntent;
 use Bitrix\Vibecodeconnector\Internal\Service\Endpoint\BaseEndpointProvider;
 use Bitrix\Vibecodeconnector\Internal\Service\Endpoint\EndpointResolver;
 use Bitrix\Vibecodeconnector\Internal\Service\Catalog\Sharing\CatalogSharingResponseMapper;
 
-class CatalogItemSender extends BaseSender
+class CatalogItemSender extends BaseSender implements CatalogItemUpdateSender
 {
 	private const ACTION_ISSUE_EMBEDDING_URL = 'issueItemEmbeddingUrl';
+	private const ACTION_UPDATE_CATALOG_ITEM = 'updateCatalogItem';
 	private const ACTION_GET_SHARE = 'catalog.share.get';
 	private const ACTION_SET_SHARE = 'catalog.share.set';
 	private const ACTION_GET_LINK = 'catalog.link.get';
@@ -53,13 +59,84 @@ class CatalogItemSender extends BaseSender
 		return $this->dispatch(self::ACTION_ISSUE_EMBEDDING_URL, $params);
 	}
 
+	public function updateItem(
+		CatalogItem $item,
+		int $userId,
+		IconUpdateIntent $iconIntent = IconUpdateIntent::Keep,
+		?array $preparedIcon = null,
+	): void
+	{
+		$this->currentEndpointUrl = $this->resolveEndpointUrl($item->getPairingIss());
+
+		$params = $this->baseParams($userId) + [
+			'catalog_item_id' => $item->getId(),
+			'title' => $item->getTitle(),
+			'description' => $item->getDescription(),
+		] + $this->iconParams($iconIntent, $preparedIcon);
+
+		$result = $this->performRequest(self::ACTION_UPDATE_CATALOG_ITEM, $params);
+		if (!$result->isSuccess())
+		{
+			$errors = $result->getErrors();
+			$first = $errors[0] ?? null;
+
+			throw new CatalogSyncFailedException(
+				'Vibecode updateCatalogItem request failed: ' . implode('; ', $result->getErrorMessages()),
+				$first?->getCode() !== null ? (string)$first->getCode() : null,
+			);
+		}
+
+		$confirmedItemId = $result->getData()['catalog_item_id'] ?? null;
+		if ((int)$confirmedItemId !== (int)$item->getId())
+		{
+			throw new CatalogSyncFailedException(
+				'Vibecode updateCatalogItem response does not confirm the item',
+				'UNCONFIRMED_RESPONSE',
+			);
+		}
+	}
+
+	/**
+	 * @param array{content: string, format: string}|null $preparedIcon
+	 * @return array<string, string>
+	 */
+	private function iconParams(IconUpdateIntent $iconIntent, ?array $preparedIcon): array
+	{
+		if ($iconIntent === IconUpdateIntent::Keep)
+		{
+			return [];
+		}
+
+		if ($iconIntent === IconUpdateIntent::Delete)
+		{
+			return ['icon_action' => $iconIntent->value];
+		}
+
+		if ($preparedIcon === null)
+		{
+			throw new CatalogSyncFailedException(
+				'Prepared icon content is missing',
+				'ICON_NOT_READABLE',
+			);
+		}
+
+		return [
+			'icon_action' => $iconIntent->value,
+			'icon_content' => base64_encode($preparedIcon['content']),
+			'icon_format' => $preparedIcon['format'],
+		];
+	}
+
 	public function getShare(CatalogItem $item): Result
 	{
 		$this->selectEndpoint($item);
 
 		return $this->sharingResponseMapper->mapShare($this->request(
 			self::ACTION_GET_SHARE,
-			['b24_catalog_item_id' => (int)$item->getId()],
+			[
+				'b24_catalog_item_id' => (int)$item->getId(),
+				'department_format' => CatalogShareState::DEPARTMENT_FORMAT_ACCESS_CODE,
+			],
 		));
 	}
 
@@ -86,15 +163,18 @@ class CatalogItemSender extends BaseSender
 	): Result {
 		$this->selectEndpoint($item);
 
+		$params = [
+			'b24_catalog_item_id' => (int)$item->getId(),
+			'acting_user_id' => (string)$actingUserId,
+			'audience' => $audience,
+			'users' => $users,
+			'departments' => $departments,
+			'department_format' => CatalogShareState::DEPARTMENT_FORMAT_ACCESS_CODE,
+		];
+
 		return $this->sharingResponseMapper->mapShare($this->request(
 			self::ACTION_SET_SHARE,
-			[
-				'b24_catalog_item_id' => (int)$item->getId(),
-				'acting_user_id' => (string)$actingUserId,
-				'audience' => $audience,
-				'users' => $users,
-				'departments' => $departments,
-			],
+			$params,
 		));
 	}
 
@@ -122,6 +202,38 @@ class CatalogItemSender extends BaseSender
 			self::ACTION_SET_LINK,
 			$params,
 		));
+	}
+
+	public function getHttpClientParameters(): array
+	{
+		return array_replace(parent::getHttpClientParameters(), [
+			'disableSslVerification' => false,
+		]);
+	}
+
+	protected function createAnswerForJsonResponse($queryResult, $response, $errors, $status): Result
+	{
+		$result = parent::createAnswerForJsonResponse($queryResult, $response, $errors, $status);
+		if (!$result->isSuccess() || !is_string($response) || $response === '')
+		{
+			return $result;
+		}
+
+		try
+		{
+			$payload = Json::decode($response);
+		}
+		catch (\Throwable)
+		{
+			return (new Result())->addError(new Error('Malformed Vibecode response', 'PROTOCOL_ERROR'));
+		}
+
+		if (!is_array($payload) || ($payload['status'] ?? null) !== 'success')
+		{
+			return (new Result())->addError(new Error('Vibecode response is not a success envelope', 'PROTOCOL_ERROR'));
+		}
+
+		return $result;
 	}
 
 	protected function getServiceUrl(): string

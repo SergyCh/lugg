@@ -16,10 +16,9 @@ jn.define('demo-activation/description', (require, exports, module) => {
 	const { checkFeatureFlag, FeatureFlagType } = require('feature-flag');
 	const { activateDemo } = require('demo-activation/api');
 	const { DemoActivationSuccess } = require('demo-activation/success');
+	const { openTariffPlanTable } = require('tariff-plan-table');
 	const { createTestIdGenerator } = require('utils/test');
 	const { PropTypes } = require('utils/validation');
-
-	const DEMO_DESCRIPTION_HEIGHT = 720;
 
 	/**
 	 * @extends {LayoutComponent<DemoActivationDescriptionProps, DemoActivationDescriptionState>}
@@ -37,7 +36,9 @@ jn.define('demo-activation/description', (require, exports, module) => {
 				component: (layout) => new DemoActivationDescription({ layout, parentWidget, ...options }),
 			})
 				.setParentWidget(parentWidget)
-				.setMediumPositionHeight(DEMO_DESCRIPTION_HEIGHT)
+				// the content is a full page of its own: a fixed height of the medium position left
+				// the list of the features cut off on a small screen
+				.showOnTop()
 				.setNavigationBarColor(Color.bgContentPrimary.toHex())
 				.open()
 			;
@@ -65,6 +66,9 @@ jn.define('demo-activation/description', (require, exports, module) => {
 			return Box(
 				{
 					testId: this.getTestId(),
+					// the box hands its background over to the footer as well: without it the footer
+					// stays transparent and the scrolled content shows through under the footnote
+					backgroundColor: Color.bgSecondary,
 					withScroll: true,
 					footer: BoxFooter(
 						{
@@ -192,7 +196,11 @@ jn.define('demo-activation/description', (require, exports, module) => {
 
 		#onChooseTariffClick()
 		{
-			// TODO: navigate to tariff purchase (behind the CTA flag, separate task)
+			const { layout, parentWidget } = this.props;
+
+			// the sheet steps aside the way it does after the demo has been activated: the table is a
+			// page of its own and opens from the widget this sheet was opened over
+			layout.close?.(() => openTariffPlanTable({ parentWidget }));
 		}
 	}
 

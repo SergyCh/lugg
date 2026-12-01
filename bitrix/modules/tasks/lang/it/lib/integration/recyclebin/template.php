@@ -4,3 +4,4 @@ $MESS["TASKS_TEMPLATE_RECYCLEBIN_REMOVE_CONFIRM"] = "The template will be delete
 $MESS["TASKS_TEMPLATE_RECYCLEBIN_REMOVE_MESSAGE"] = "Il modello è stato eliminato";
 $MESS["TASKS_TEMPLATE_RECYCLEBIN_RESTORE_CONFIRM"] = "Do you want to recover the selected template and move it back to the list?";
 $MESS["TASKS_TEMPLATE_RECYCLEBIN_RESTORE_MESSAGE"] = "Il modello è stato recuperato";
+$MESS["TASKS_TEMPLATE_RECYCLEBIN_RESTORE_RESTRICTED"] = "Il recupero dei modelli non è disponibile nel tuo piano.";

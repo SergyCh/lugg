@@ -52,15 +52,28 @@ Bitrix\Main\UI\Extension::load(
 	]
 );
 
+//region Client tab
+$clientTab = isset($arResult['CLIENT_TAB']) && is_array($arResult['CLIENT_TAB']) ? $arResult['CLIENT_TAB'] : null;
+$isClientTab = $clientTab !== null;
+$clientTabCanUpdateOwner = $isClientTab && ($clientTab['CAN_UPDATE_OWNER'] ?? false) === true;
+$clientTabSupportsPrimary = $isClientTab && ($clientTab['SUPPORTS_PRIMARY'] ?? false) === true;
+$clientTabPrimaryId = $clientTabSupportsPrimary ? (int)($arResult['CLIENT_TAB_PRIMARY_ID'] ?? 0) : 0;
+$clientTabHiddenIds = $isClientTab ? array_map('intval', $arResult['CLIENT_TAB_HIDDEN_IDS'] ?? []) : [];
+$clientTabManagerJs = "BX.Crm.ClientTab?.Manager?.getByGridId('" . CUtil::JSEscape($arResult['GRID_ID']) . "')";
+if ($isClientTab)
+{
+	Bitrix\Main\UI\Extension::load(['ui.label', 'crm.client-tab']);
+}
+//endregion
+
 Bitrix\Main\Page\Asset::getInstance()->addJs('/bitrix/js/crm/activity.js');
 Bitrix\Main\Page\Asset::getInstance()->addJs('/bitrix/js/crm/interface_grid.js');
 \Bitrix\Main\UI\Extension::load('crm.dialog');
 
-?><div id="crm-company-list-progress-bar-container"></div><div id="batchDeletionWrapper"></div><?
+?><div id="batchDeletionWrapper"></div><?
 
 echo (\Bitrix\Crm\Tour\NumberOfClients::getInstance())->build();
 
-echo \Bitrix\Crm\Tour\Grid\GridGroupWhatsAppMessage::getInstance()->build();
 if($arResult['NEED_TO_CONVERT_ADDRESSES']):
 	?><div id="convertCompanyAddressesWrapper"></div><?
 endif;
@@ -117,6 +130,7 @@ if($arResult['NEED_FOR_TRANSFER_REQUISITES']):
 endif;
 
 $isInternal = $arResult['INTERNAL'];
+$enableGroupActions = !empty($arResult['ENABLE_GROUP_ACTIONS']);
 $callListUpdateMode = $arResult['CALL_LIST_UPDATE_MODE'] ?? false;
 $allowWrite = $arResult['PERMS']['WRITE'] && !$callListUpdateMode;
 $allowDelete = $arResult['PERMS']['DELETE'] && !$callListUpdateMode;
@@ -164,14 +178,19 @@ foreach ($arResult['HEADERS'] as $arHead)
 
 $now = time() + CTimeZone::GetOffset();
 
+// hidden rows of the client tab carry nothing but the ID, nothing is selected for them
+$readableCompanies = array_diff_key($arResult['COMPANY'], array_flip($clientTabHiddenIds));
+
 $fieldContentTypeMap = \Bitrix\Crm\Model\FieldContentTypeTable::loadForMultipleItems(
 	\CCrmOwnerType::Company,
-	array_keys($arResult['COMPANY']),
+	array_keys($readableCompanies),
 );
 
 if ($arResult['NEED_ADD_ACTIVITY_BLOCK'] ?? false)
 {
-	$arResult['COMPANY'] = (new \Bitrix\Crm\Component\EntityList\NearestActivity\Manager(CCrmOwnerType::Company))->appendNearestActivityBlock($arResult['COMPANY']);
+	$readableCompanies = (new \Bitrix\Crm\Component\EntityList\NearestActivity\Manager(CCrmOwnerType::Company))
+		->appendNearestActivityBlock($readableCompanies, false, $arParams['ANALYTICS'] ?? []);
+	$arResult['COMPANY'] = array_replace($arResult['COMPANY'], $readableCompanies);
 }
 
 $toolsManager = Container::getInstance()->getIntranetToolsManager();
@@ -180,14 +199,37 @@ $isQuoteAvailable = $toolsManager->checkEntityTypeAvailability(\CCrmOwnerType::Q
 $isInvoiceAvailable = $toolsManager->checkEntityTypeAvailability(\CCrmOwnerType::Invoice);
 
 $userIds = array_merge(
-	array_column($arResult['COMPANY'], 'ASSIGNED_BY_ID'),
-	array_column($arResult['COMPANY'], 'MODIFY_BY'),
-	array_column($arResult['COMPANY'], 'CREATED_BY'),
+	array_column($readableCompanies, 'ASSIGNED_BY_ID'),
+	array_column($readableCompanies, 'MODIFY_BY'),
+	array_column($readableCompanies, 'CREATED_BY'),
 );
+unset($readableCompanies);
 $userRender = \Bitrix\Crm\Grid\Render\User\ClickableUser::createByUserIds($userIds);
+
+$clientTabUnbindAction = static fn(int $companyId): array => [
+	'TITLE' => Loc::getMessage('CRM_COMPANY_LIST_CLIENT_TAB_UNBIND'),
+	'TEXT' => Loc::getMessage('CRM_COMPANY_LIST_CLIENT_TAB_UNBIND'),
+	'ONCLICK' => $clientTabManagerJs . '?.unbind([' . $companyId . ']);',
+];
 
 foreach($arResult['COMPANY'] as $sKey =>  $arCompany)
 {
+	if ($isClientTab && in_array((int)$arCompany['ID'], $clientTabHiddenIds, true))
+	{
+		// a company the user cannot read: no data and no link, it can only be selected and unbound
+		$arResult['GRID_DATA'][] = [
+			'id' => (int)$arCompany['ID'],
+			'actions' => $clientTabCanUpdateOwner ? [$clientTabUnbindAction((int)$arCompany['ID'])] : [],
+			'data' => ['ID' => (int)$arCompany['ID']],
+			'editable' => $arColumns,
+			'columns' => [
+				'COMPANY_SUMMARY' => htmlspecialcharsbx((string)Loc::getMessage('CRM_CLIENT_SUMMARY_HIDDEN_COMPANY')),
+			],
+		];
+
+		continue;
+	}
+
 	$arEntitySubMenuItems = [];
 	$arActivityMenuItems = [];
 	$arActivitySubMenuItems = [];
@@ -227,15 +269,26 @@ foreach($arResult['COMPANY'] as $sKey =>  $arCompany)
 		);
 	}
 
+	if ($clientTabCanUpdateOwner)
+	{
+		$arActions[] = ['SEPARATOR' => true];
+		$arActions[] = $clientTabUnbindAction((int)$arCompany['ID']);
+		if ($clientTabSupportsPrimary && (int)$arCompany['ID'] !== $clientTabPrimaryId)
+		{
+			$arActions[] = [
+				'TITLE' => Loc::getMessage('CRM_COMPANY_LIST_CLIENT_TAB_SET_PRIMARY'),
+				'TEXT' => Loc::getMessage('CRM_COMPANY_LIST_CLIENT_TAB_SET_PRIMARY'),
+				'ONCLICK' => $clientTabManagerJs . '?.setPrimary(' . (int)$arCompany['ID'] . ');',
+			];
+		}
+	}
+
 	if($isMyCompanyMode)
 	{
 		if(!(isset($arCompany['IS_DEF_MYCOMPANY']) && $arCompany['IS_DEF_MYCOMPANY'] === 'Y'))
 		{
 			$arActions[] = array('SEPARATOR' => true);
-			$companySetDefMyCompany = CHTTP::urlAddParams(
-				$arParams['PATH_TO_COMPANY_LIST'],
-				array('action_'.$arResult['GRID_ID'] => 'set_def_mycompany', 'ID' => $sKey, 'sessid' => bitrix_sessid())
-			);
+			$companySetDefMyCompany = (string)(new Uri($arParams['PATH_TO_COMPANY_LIST']))->addParams(array('action_'.$arResult['GRID_ID'] => 'set_def_mycompany', 'ID' => $sKey, 'sessid' => bitrix_sessid()));
 			$arActions[] = array(
 				'TEXT' => Loc::getMessage('CRM_COMPANY_LIST_ACTION_MENU_SET_DEF_MYCOMPANY'),
 				'ONCLICK' => 'jsUtils.Redirect([], \''.CUtil::JSEscape($companySetDefMyCompany).'\');'
@@ -575,6 +628,15 @@ foreach($arResult['COMPANY'] as $sKey =>  $arCompany)
 		$employees = $arResult['EMPLOYEES_LIST'][$arCompany['EMPLOYEES']] ?? $arCompany['EMPLOYEES'];
 	}
 
+	// under the name and the description, in the column of the text: the photo keeps its own column
+	$clientTabPrimaryLabel =
+		$clientTabSupportsPrimary && (int)$arCompany['ID'] === $clientTabPrimaryId
+			? '<div class="crm-client-tab-primary-label"><span class="ui-label ui-label-light ui-label-fill"><span class="ui-label-inner">'
+				. htmlspecialcharsbx((string)Loc::getMessage('CRM_COMPANY_LIST_CLIENT_TAB_PRIMARY_LABEL'))
+				. '</span></span></div>'
+			: ''
+	;
+
 	$resultItem = array(
 		'id' => $arCompany['ID'],
 		'actions' => $arActions,
@@ -587,6 +649,7 @@ foreach($arResult['COMPANY'] as $sKey =>  $arCompany)
 				->withDescription((string)$arCompany['COMPANY_TYPE_NAME'])
 				->withTracking(true)
 				->withPhoto((int)$arCompany['~LOGO'])
+				->withInfoAppendix($clientTabPrimaryLabel)
 				->render()
 			,
 			'ASSIGNED_BY' => $arCompany['~ASSIGNED_BY_ID'] > 0
@@ -607,6 +670,7 @@ foreach($arResult['COMPANY'] as $sKey =>  $arCompany)
 			'WEBFORM_ID' => $webformId,
 			'INDUSTRY' => $industry,
 			'EMPLOYEES' => $employees,
+			'OPENED' => ($arCompany['OPENED'] ?? null) === 'Y' ? GetMessage('MAIN_YES') : GetMessage('MAIN_NO'),
 			'CREATED_BY' => isset($arCompany['~CREATED_BY']) && $arCompany['~CREATED_BY'] > 0
 				? $userRender->render(
 					$arCompany['~CREATED_BY'],
@@ -670,7 +734,112 @@ foreach($arResult['COMPANY'] as $sKey =>  $arCompany)
 	unset($resultItem);
 }
 
-if ($arResult['ENABLE_TOOLBAR'] && !\Bitrix\Main\Grid\Context::isInternalRequest())
+$filterLazyLoadUrl = '/bitrix/components/bitrix/crm.company.list/filter.ajax.php?' . bitrix_sessid_get();
+$filterLazyLoadParams = [
+	'filter_id' => urlencode($arResult['GRID_ID']),
+	'category_id' => $arResult['CATEGORY_ID'] ?? null,
+	'siteID' => SITE_ID,
+];
+$uri = new Uri($filterLazyLoadUrl);
+
+$isEmbeddedListLayout = $arResult['ENABLE_TOOLBAR'] && !\Bitrix\Main\Grid\Context::isInternalRequest();
+
+//region Client tab actions: toolbar and empty list
+$clientTabButtons = [];
+$clientTabStub = null;
+if ($isClientTab)
+{
+	$clientTabBindButtonId = 'client-tab-bind-' . mb_strtolower($arResult['GRID_ID']);
+	$clientTabCreateButtonId = 'client-tab-create-' . mb_strtolower($arResult['GRID_ID']);
+	if (($clientTab['CAN_BIND'] ?? false) === true)
+	{
+		$button = new \Bitrix\UI\Buttons\Button([
+			'text' => Loc::getMessage('CRM_COMPANY_LIST_CLIENT_TAB_BIND'),
+			'air' => true,
+			// the main action of the tab, as "Add" of the other list tabs of a card
+			'style' => AirButtonStyle::FILLED,
+			'icon' => Icon::ADD,
+			'onclick' => new JsCode($clientTabManagerJs . "?.openBindDialog('" . CUtil::JSEscape($clientTabBindButtonId) . "');"),
+		]);
+		$button->addAttribute('id', $clientTabBindButtonId);
+		// the tab grid is inside its ajax form: a button without the type would submit it
+		$button->addAttribute('type', 'button');
+		$clientTabButtons[] = $button;
+	}
+	if (($clientTab['CAN_CREATE'] ?? false) === true)
+	{
+		$button = new \Bitrix\UI\Buttons\Button([
+			'text' => Loc::getMessage('CRM_COMPANY_LIST_CLIENT_TAB_CREATE'),
+			'air' => true,
+			'style' => AirButtonStyle::OUTLINE,
+			'onclick' => new JsCode($clientTabManagerJs . '?.openCreateSlider();'),
+		]);
+		$button->addAttribute('id', $clientTabCreateButtonId);
+		$button->addAttribute('type', 'button');
+		$clientTabButtons[] = $button;
+	}
+	unset($button);
+
+	if (empty($arResult['GRID_DATA']))
+	{
+		// plain text, the same with any rights: the actions are in the toolbar only (AC-187);
+		// the component framework escapes the text of an array stub once, main.ui.grid prints it as it is
+		$clientTabStub = [
+			'title' => (string)Loc::getMessage('CRM_COMPANY_LIST_CLIENT_TAB_STUB_TITLE'),
+			'description' => (string)Loc::getMessage('CRM_COMPANY_LIST_CLIENT_TAB_STUB_DESCRIPTION'),
+		];
+	}
+}
+//endregion
+
+if ($isEmbeddedListLayout && $isClientTab)
+{
+	// the filter of the tab: the grid puts its own filter into the page toolbar, which the card tab does not show
+	$toolbarId = mb_strtolower($arResult['GRID_ID']) . '_toolbar';
+	$toolbar = \Bitrix\UI\Toolbar\Manager::getInstance()->createToolbar($toolbarId, []);
+	foreach ($clientTabButtons as $clientTabButton)
+	{
+		$toolbar->addButton($clientTabButton, \Bitrix\UI\Toolbar\ButtonLocation::AFTER_TITLE);
+	}
+	$toolbar->addFilter([
+		'GRID_ID' => $arResult['GRID_ID'],
+		'FILTER_ID' => $arResult['GRID_ID'],
+		'FILTER' => $arResult['FILTER'],
+		'FILTER_PRESETS' => $arResult['FILTER_PRESETS'],
+		'ENABLE_FIELDS_SEARCH' => 'Y',
+		'ENABLE_LABEL' => true,
+		'HEADERS_SECTIONS' => $arResult['HEADERS_SECTIONS'],
+		'HEADERS' => $arResult['HEADERS'],
+		'LAZY_LOAD' => [
+			'GET_LIST' => $uri->addParams(array_merge($filterLazyLoadParams, ['action' => 'list']))->getUri(),
+			'GET_FIELD' => $uri->addParams(array_merge($filterLazyLoadParams, ['action' => 'field']))->getUri(),
+			'GET_FIELDS' => $uri->addParams(array_merge($filterLazyLoadParams, ['action' => 'fields']))->getUri(),
+		],
+		'CONFIG' => [
+			'popupColumnsCount' => 4,
+			'popupWidth' => 800,
+			'showPopupInCenter' => true,
+		],
+		'THEME' => \Bitrix\Main\UI\Filter\Theme::MUTED,
+		'RESTRICTED_FIELDS' => $arResult['RESTRICTED_FIELDS'] ?? [],
+		'USE_CHECKBOX_LIST_FOR_SETTINGS_POPUP' => true,
+	]);
+	$toolbar->hideTitle();
+	?>
+	<div class="crm-list-top-toolbar">
+		<?php
+		$GLOBALS["APPLICATION"]->IncludeComponent(
+			'bitrix:ui.toolbar',
+			'',
+			[
+				'TOOLBAR_ID' => $toolbarId,
+			],
+		);
+		?>
+	</div>
+	<?php
+}
+elseif ($isEmbeddedListLayout)
 {
 	$relationCode = (int)$arParams['PARENT_ENTITY_TYPE_ID'] . '-' . (int)$arParams['PARENT_ENTITY_ID'] . '-' . \CCrmOwnerType::Company;
 	$targetId = 'relation-button-' . $relationCode;
@@ -715,6 +884,13 @@ if ($arResult['ENABLE_TOOLBAR'] && !\Bitrix\Main\Grid\Context::isInternalRequest
 	<?php
 }
 
+if ($isEmbeddedListLayout)
+{
+	echo '<div class="crm-list-embedded-grid-block">';
+}
+
+echo '<div id="crm-company-list-progress-bar-container"></div>';
+
 $APPLICATION->IncludeComponent(
 	'bitrix:crm.newentity.counter.panel',
 	'',
@@ -726,14 +902,6 @@ $APPLICATION->IncludeComponent(
 	$component
 );
 
-$filterLazyLoadUrl = '/bitrix/components/bitrix/crm.company.list/filter.ajax.php?' . bitrix_sessid_get();
-$filterLazyLoadParams = [
-	'filter_id' => urlencode($arResult['GRID_ID']),
-	'category_id' => $arResult['CATEGORY_ID'] ?? null,
-	'siteID' => SITE_ID,
-];
-$uri = new Uri($filterLazyLoadUrl);
-
 $navigationBar = (new NavigationBarPanel(CCrmOwnerType::Company))
 	->setBinding($arResult['NAVIGATION_CONTEXT_ID'])
 ;
@@ -743,6 +911,15 @@ if ($isDefaultCategory)
 	$navigationBar->setItems([
 		NavigationBarPanel::ID_REPEAT_SALE,
 	]);
+}
+
+$actionPanelItems = ($isInternal && !$enableGroupActions)
+	? []
+	: ($arResult['PANEL']?->getControls() ?? []);
+
+if ($isInternal && $enableGroupActions)
+{
+	$actionPanelItems = \Bitrix\Crm\Component\EntityList\Grid\Panel\ActionPanelItems::withoutForAllCheckbox($actionPanelItems);
 }
 
 $APPLICATION->IncludeComponent(
@@ -788,12 +965,14 @@ $APPLICATION->IncludeComponent(
 		'ACTION_PANEL' => [
 			'GROUPS' => [
 				[
-					'ITEMS' => $isInternal ? [] : $arResult['PANEL']?->getControls(),
+					'ITEMS' => $actionPanelItems,
 				],
 			],
 		],
 		'PAGINATION' => isset($arResult['PAGINATION']) && is_array($arResult['PAGINATION']) ? $arResult['PAGINATION'] : [],
-		'ENABLE_ROW_COUNT_LOADER' => true,
+		// without the right to read companies the count is not asked: the grid shows the tab rows only
+		'ENABLE_ROW_COUNT_LOADER' => !$isClientTab || ($clientTab['CAN_READ_CHILD_TYPE'] ?? false) === true,
+		'STUB' => $clientTabStub,
 		'PRESERVE_HISTORY' => $arResult['PRESERVE_HISTORY'],
 		'COUNTER_PANEL' => $isMyCompanyMode ? null : [
 			'ENTITY_TYPE_NAME' => CCrmOwnerType::CompanyName,
@@ -825,6 +1004,12 @@ $APPLICATION->IncludeComponent(
 	$component
 );
 
+if ($isEmbeddedListLayout)
+{
+	echo '</div>';
+}
+
+
 ?><script>
 	BX.ready(
 		function()
@@ -843,7 +1028,7 @@ $APPLICATION->IncludeComponent(
 				};
 			}
 
-			<?php if (isset($arParams['PARENT_ENTITY_TYPE_ID'])):?>
+			<?php if (isset($arParams['PARENT_ENTITY_TYPE_ID']) && !$isClientTab):?>
 			BX.Crm.Binder.Manager.Instance.initializeBinder(
 				<?=$arParams['PARENT_ENTITY_TYPE_ID']?>,
 				<?=$arParams['PARENT_ENTITY_ID']?>,
@@ -923,6 +1108,28 @@ if(!$isInternal): ?>
 		}
 	);
 </script>
+<?php if ($isClientTab):
+	$clientTabOwner = $clientTab['OWNER'];
+	$clientTabSettings = [
+		'gridId' => $arResult['GRID_ID'],
+		'ownerEntityTypeId' => $clientTabOwner->getEntityTypeId(),
+		'ownerEntityId' => $clientTabOwner->getEntityId(),
+		'childEntityTypeId' => \CCrmOwnerType::Company,
+		'canUpdateOwner' => $clientTabCanUpdateOwner,
+		'clientFieldName' => (string)($clientTab['CLIENT_FIELD_NAME'] ?? ''),
+		'createUrl' => (string)Container::getInstance()->getRouter()->getItemDetailUrl(\CCrmOwnerType::Company),
+		'supportsPrimary' => $clientTabSupportsPrimary,
+		'hiddenIds' => $clientTabHiddenIds,
+		'canBind' => ($clientTab['CAN_BIND'] ?? false) === true,
+		'canCreate' => ($clientTab['CAN_CREATE'] ?? false) === true,
+	];
+?>
+<script>
+	BX.ready(function() {
+		BX.Crm.ClientTab?.Manager?.init(<?= \Bitrix\Main\Web\Json::encode($clientTabSettings) ?>);
+	});
+</script>
+<?php endif; ?>
 
 <?if($arResult['NEED_FOR_REBUILD_DUP_INDEX']):?>
 <script>
@@ -1319,25 +1526,3 @@ if (!empty($arResult['RESTRICTED_FIELDS_ENGINE']))
 
 	echo $arResult['RESTRICTED_FIELDS_ENGINE'];
 }
-
-if (\Bitrix\Crm\Settings\Crm::isWhatsAppScenarioEnabled()):
-/**
- * @see \Bitrix\Crm\Tour\GridGroupWhatsAppMessage select row event proxy
- */
-?>
-	<script>
-		BX.ready(function () {
-			BX.Event.EventEmitter.subscribeOnce('Grid::selectRow', function (event) {
-				BX.Event.EventEmitter.emit(
-					'BX.Crm.Tour.Grid.GridGroupWhatsAppMessage::selectRow',
-					{
-						stepId: 'grid-group-whatsapp-message',
-						target: document.getElementById('whatsapp-message_control'),
-						delay: 500
-					}
-				);
-			});
-		})
-	</script>
-<?php
-endif;

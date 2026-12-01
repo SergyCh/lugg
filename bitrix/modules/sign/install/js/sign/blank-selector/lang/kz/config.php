@@ -1,5 +1,5 @@
 <?php
-$MESS["SIGN_BLANK_SELECTOR_EDIT_BUTTON_TITLE"] = "Үлгіні редакциялау";
+$MESS["SIGN_BLANK_SELECTOR_EDIT_BUTTON_TITLE"] = "Үлгіні өңдеу";
 $MESS["SIGN_BLANK_SELECTOR_FIELD_ADD_BUTTON_LABEL"] = "Құжат үлгісін таңдау";
 $MESS["SIGN_BLANK_SELECTOR_LAST_BLANKS_TITLE"] = "Соңғы қолданылған үлгілер";
 $MESS["SIGN_BLANK_SELECTOR_LOAD_MORE_BUTTON_ALL_LOADED_LABEL"] = "Барлық үлгілер жүктелді";

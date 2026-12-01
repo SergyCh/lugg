@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["CRM_MODULE_NOT_INSTALLED"] = "Das Modul CRM ist nicht installiert.";
 $MESS["CRM_PERMISSION_DENIED"] = "Zugriff verweigert";
 $MESS["CRM_COLUMN_ID"] = "ID";
@@ -11,5 +11,6 @@ $MESS["CRM_CURRENCY_UPDATE_GENERAL_ERROR"] = "Beim Aktualisieren der Währung is
 $MESS["CRM_COLUMN_INVOICE_DEF"] = "Standardwährung für Rechnungen";
 $MESS["CRM_COLUMN_AMOUNT_CNT"] = "Nominalwert";
 $MESS["CRM_COLUMN_CURRENCY_LIST_BASE"] = "Basis";
-$MESS["CRM_CURRENCY_MARK_AS_BASE_GENERAL_ERROR"] = "Einstellung der Basiswährung ist fehlgeschlagen.";
-?>
+$MESS["CRM_CURRENCY_MARK_AS_BASE_GENERAL_ERROR"] = "Die Währung konnte nicht als Basiswährung festgelegt werden. Bitte versuchen Sie es erneut.";
+$MESS["CRM_CURRENCY_ACTION_SET_BASE"] = "Als Basiswährung festlegen";
+$MESS["CRM_CURRENCY_LIST_ADD"] = "Hinzufügen";

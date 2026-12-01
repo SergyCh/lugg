@@ -36,3 +36,19 @@ export function getMaxParallelLoads<T>(chunks: Array<Array<T>>): number
 {
 	return Math.floor(MAX_PARALLEL_LOADS / chunks.length);
 }
+
+/**
+ * Part of the portion that still fits the batch limit.
+ * The limit is platform-wide and applies on top of a per-chat policy;
+ * default chats have no policy at all, so it is the only count limit there.
+ */
+export function takeWithinBatchLimit<T>(
+	files: Array<T>,
+	existingCount: number,
+	maxFilesCount: number = MAX_FILES_COUNT,
+): Array<T>
+{
+	const capacity = Math.max(0, maxFilesCount - existingCount);
+
+	return files.slice(0, capacity);
+}

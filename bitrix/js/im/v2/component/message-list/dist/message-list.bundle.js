@@ -2,7 +2,7 @@
 this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
-(function (exports, im_v2_component_animation, im_v2_const, im_v2_lib_feature, im_v2_lib_menu, im_v2_lib_messageComponent, im_v2_lib_permission, im_v2_lib_quote, im_v2_lib_utils, im_v2_application_core, im_v2_lib_dateFormatter, main_polyfill_intersectionobserver, im_v2_component_elements_avatar, im_v2_lib_copilot, main_core, im_v2_lib_notifier, ui_lottie, im_v2_lib_inputAction, im_v2_component_elements_userListPopup, im_v2_provider_service_user, ui_vue3_components_richLoc, im_v2_lib_analytics, im_v2_component_message_file, im_v2_component_message_default, im_v2_component_message_error, im_v2_component_message_callInvite, im_v2_component_message_deleted, im_v2_component_message_unsupported, im_v2_component_message_smile, im_v2_component_message_sticker, im_v2_component_message_creation_chat, im_v2_component_message_copilot_creation, im_v2_component_message_copilot_answer, im_v2_component_message_copilot_addedUsers, im_v2_component_message_support_vote, im_v2_component_message_support_sessionNumber, im_v2_component_message_support_chatCreation, im_v2_component_message_creation_conference, im_v2_component_message_supervisor_updateFeature, im_v2_component_message_supervisor_enableFeature, im_v2_component_message_sign, im_v2_component_message_admin, im_v2_component_message_checkIn, im_v2_component_message_creation_ownChat, im_v2_component_message_zoomInvite, im_v2_component_message_creation_generalChat, im_v2_component_message_creation_generalChannel, im_v2_component_message_creation_channel, imopenlines_v2_component_message_startDialog, imopenlines_v2_component_message_hidden, imopenlines_v2_component_message_feedbackForm, im_v2_component_message_call, im_v2_component_message_vote, im_v2_component_message_creation_taskChat, im_v2_component_message_collab_convert, im_v2_component_message_creation_collab, im_v2_component_message_aiAssistant_answer, im_v2_component_message_aiBizproc) {
+(function (exports, im_v2_lib_messageMenuAudience, im_v2_component_animation, im_v2_const, im_v2_lib_feature, im_v2_lib_menu, im_v2_lib_messageComponent, im_v2_lib_permission, im_v2_lib_quote, im_v2_lib_utils, im_v2_application_core, im_v2_lib_dateFormatter, main_polyfill_intersectionobserver, im_v2_component_elements_avatar, im_v2_lib_copilot, main_core, im_v2_lib_notifier, ui_lottie, im_v2_lib_inputAction, im_v2_component_elements_userListPopup, im_v2_provider_service_user, ui_vue3_components_richLoc, im_v2_lib_analytics, ui_vue3, imopenlines_v2_component_message_feedbackForm, imopenlines_v2_component_message_hidden, imopenlines_v2_component_message_multidialogError, imopenlines_v2_component_message_networkSticker, imopenlines_v2_component_message_startDialog, im_v2_component_message_admin, im_v2_component_message_aiAssistant_answer, im_v2_component_message_aiBizproc, im_v2_component_message_call, im_v2_component_message_callInvite, im_v2_component_message_checkIn, im_v2_component_message_collab_convert, im_v2_component_message_copilot_addedUsers, im_v2_component_message_copilot_answer, im_v2_component_message_copilot_creation, im_v2_component_message_creation_channel, im_v2_component_message_creation_chat, im_v2_component_message_creation_collab, im_v2_component_message_creation_conference, im_v2_component_message_creation_generalChannel, im_v2_component_message_creation_generalChat, im_v2_component_message_creation_ownChat, im_v2_component_message_creation_taskChat, im_v2_component_message_default, im_v2_component_message_deleted, im_v2_component_message_error, im_v2_component_message_file, im_v2_component_message_sign, im_v2_component_message_smile, im_v2_component_message_sticker, im_v2_component_message_supervisor_enableFeature, im_v2_component_message_supervisor_updateFeature, im_v2_component_message_support_chatCreation, im_v2_component_message_support_sessionNumber, im_v2_component_message_support_vote, im_v2_component_message_unsupported, im_v2_component_message_vote, im_v2_component_message_contact, im_v2_component_message_zoomInvite) {
 	'use strict';
 
 	class AvatarMenu extends im_v2_lib_menu.UserMenu {
@@ -93,11 +93,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		hasDateTitle(dateTitle) {
 			return this.#currentDateTitles.has(dateTitle);
 		}
-		addDateGroup(dateTitle) {
+		addDateGroup(dateTitle, date) {
 			this.#currentDateTitles.add(dateTitle);
 			this.#lastDateItems = [];
 			this.#collection.push({
 				dateTitle,
+				date,
 				items: this.#lastDateItems
 			});
 			this.#clearLastAuthor();
@@ -136,20 +137,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	class DateManager {
 		cachedDateGroups = {};
 		getDateTitle(date) {
-			const shortDate = this.#getLocalShortDate(date);
-			if (this.cachedDateGroups[shortDate]) {
-				return this.cachedDateGroups[shortDate];
+			const day = im_v2_lib_dateFormatter.DateFormatter.formatDay(date);
+			if (this.cachedDateGroups[day]) {
+				return this.cachedDateGroups[day];
 			}
-			this.cachedDateGroups[shortDate] = im_v2_lib_dateFormatter.DateFormatter.formatByTemplate(date, im_v2_lib_dateFormatter.DateTemplate.dateGroup);
-			return this.cachedDateGroups[shortDate];
-		}
-		#getLocalShortDate(date) {
-			const timestampWithTimezoneOffset = date.getTime() - date.getTimezoneOffset() * 60000;
-			const localDateInJSON = new Date(timestampWithTimezoneOffset).toJSON();
-
-			// 2022-10-25T14:58:44.000Z => 2022-10-25
-			const INDEX_BETWEEN_DATE_AND_TIME = 10;
-			return localDateInJSON.slice(0, INDEX_BETWEEN_DATE_AND_TIME);
+			this.cachedDateGroups[day] = im_v2_lib_dateFormatter.DateFormatter.formatByTemplate(date, im_v2_lib_dateFormatter.DateTemplate.dateGroup);
+			return this.cachedDateGroups[day];
 		}
 	}
 
@@ -164,15 +157,16 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return;
 			}
 			const {
-				markedId
+				localMarkedId
 			} = this.#getDialog();
-			this.lastReadMessageId = this.#getLastReadMessageId();
-			this.markedMessageId = markedId;
+			this.markedMessageId = this.#getMarkedMessageId();
+			// the mark of a chat without a recent row is the only plate of its feed and survives reopening:
+			// the gesture that set it rolled the read boundary back on the server, and that boundary would
+			// draw a second plate right next to this one
+			this.lastReadMessageId = localMarkedId > 0 ? null : this.#getLastReadMessageId();
 		}
 		#handleMarkedMessageId() {
-			const {
-				markedId
-			} = this.#getDialog();
+			const markedId = this.#getMarkedMessageId();
 			if (markedId === this.markedMessageId || markedId === 0) {
 				return;
 			}
@@ -180,6 +174,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			// if mark was set after chat load - remember marked message and remove "new messages" block
 			this.markedMessageId = markedId;
 			this.lastReadMessageId = null;
+		}
+		#getMarkedMessageId() {
+			const {
+				markedId,
+				localMarkedId
+			} = this.#getDialog();
+			return localMarkedId > 0 ? localMarkedId : markedId;
 		}
 		formatMessageCollection(messageCollection) {
 			/*
@@ -197,7 +198,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			messageCollection.forEach((message, index) => {
 				const dateTitle = this.dateManager.getDateTitle(message.date);
 				if (!collection.hasDateTitle(dateTitle)) {
-					collection.addDateGroup(dateTitle);
+					collection.addDateGroup(dateTitle, im_v2_lib_dateFormatter.DateFormatter.formatDay(message.date));
 				}
 				if (message.id === this.markedMessageId) {
 					collection.addMarkedIndicator();
@@ -261,6 +262,15 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 		unobserveMessage(messageElement) {
 			this.#observer.unobserve(messageElement);
+
+			// the browser sends no last "not visible" for an element taken off the watch
+			// (im/.ai/knowledge-base/notes/chat-open-scroll-position.md)
+			// an entry queued before unobserve may still bring the message back as visible; not guarded until reproduced
+			const messageId = this.#getMessageIdFromElement(messageElement);
+			if (!messageId) {
+				return;
+			}
+			this.#sendNotVisibleEvent(messageId);
 		}
 		#initObserver() {
 			this.#observer = new IntersectionObserver(entries => {
@@ -313,7 +323,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		}
 	}
 
-	const forwardMessageComponents = new Set([im_v2_const.MessageComponent.default, im_v2_const.MessageComponent.copilotMessage, im_v2_const.MessageComponent.checkIn, im_v2_const.MessageComponent.FeedbackFormMessage, im_v2_const.MessageComponent.ImOpenLinesMessage, im_v2_const.MessageComponent.ImOpenLinesForm, im_v2_const.MessageComponent.sticker]);
+	const forwardMessageComponents = new Set([im_v2_const.MessageComponent.default, im_v2_const.MessageComponent.copilotMessage, im_v2_const.MessageComponent.checkIn, im_v2_const.MessageComponent.FeedbackFormMessage, im_v2_const.MessageComponent.ImOpenLinesMessage, im_v2_const.MessageComponent.ImOpenLinesForm, im_v2_const.MessageComponent.sticker, im_v2_const.MessageComponent.contactMessage]);
 
 	// @vue/component
 	const MessageSelectButton = {
@@ -456,10 +466,16 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				const permissionManager = im_v2_lib_permission.PermissionManager.getInstance();
 				return permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.openAvatarMenu, this.contextDialogId);
 			},
+			canMentionByClick() {
+				return new im_v2_lib_copilot.CopilotManager().isMentionByClickAvailable(this.contextDialogId, this.authorDialogId);
+			},
 			containerClasses() {
 				const classes = [`--${this.authorGroup.messageType}`];
 				if (!this.avatarMenuAvailable) {
 					classes.push('--no-menu');
+				}
+				if (this.canMentionByClick) {
+					classes.push('--mention-clickable');
 				}
 				if (this.isBulkActionsMode) {
 					classes.push('--is-bulk-actions-mode');
@@ -476,12 +492,26 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return this.authorGroup.avatar.isNeeded && index === lastIndexMessageInGroup;
 			},
 			onAvatarClick(event) {
+				if (this.canMentionByClick) {
+					const botUser = this.$store.getters['users/get'](this.authorDialogId, true);
+					this.insertMention(botUser);
+					return;
+				}
 				if (!this.avatarMenuAvailable) {
 					return;
 				}
 				this.$emit('avatarClick', {
 					dialogId: this.authorGroup.avatar.avatarId,
 					$event: event
+				});
+			},
+			insertMention(user) {
+				this.$Bitrix.eventEmitter.emit(im_v2_const.EventType.textarea.insertMention, {
+					mentionText: user.name,
+					mentionReplacement: im_v2_lib_utils.Utils.text.getMentionBbCode(user.id, user.name),
+					mentionedUserId: user.id,
+					dialogId: this.contextDialogId,
+					isMentionSymbol: false
 				});
 			},
 			loc(phraseCode) {
@@ -494,7 +524,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				<Transition name="bx-im-select-button-transition">
 					<MessageSelectButton v-if="isBulkActionsMode" :contextDialogId="contextDialogId" :message="message" />
 				</Transition>
-				<div v-if="isAvatarNeeded(index)" class="bx-im-message-list-author-group__avatar">
+				<div v-if="isAvatarNeeded(index)" class="bx-im-message-list-author-group__avatar" data-testid="im-message-list-author-avatar">
 					<MessageAvatar
 						:contextDialogId="contextDialogId"
 						:messageId="firstMessageIdInAuthorGroup"
@@ -511,18 +541,64 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 
 	// @vue/component
 	const DateGroupTitle = {
+		name: 'DateGroupTitle',
 		props: {
 			title: {
 				type: String,
 				required: true
+			},
+			date: {
+				type: String,
+				default: ''
 			}
 		},
+		emits: ['dateNavigationClick'],
 		data() {
 			return {};
 		},
+		computed: {
+			isDateNavigationAvailable() {
+				return this.date.length > 0 && im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isMessageDateNavigationAvailable);
+			},
+			// The day of the group is published on the sticky element of the divider: it is the element
+			// whose position tells which group the user sees now, and the calendar opens on its month
+			// Nothing to open the calendar from - nothing to publish.
+			navigationDate() {
+				return this.isDateNavigationAvailable ? this.date : null;
+			},
+			// The accessible name keeps the date the divider shows: without it the screen reader would
+			// name every divider the same, and WCAG 2.5.3 asks the name to contain the visible label.
+			dateNavigationTitle() {
+				return this.$Bitrix.Loc.getMessage('IM_MESSAGE_LIST_DATE_GROUP_DATE_NAVIGATION_TITLE', {
+					'#DATE#': this.title
+				});
+			}
+		},
+		methods: {
+			onClick() {
+				this.$emit('dateNavigationClick', {
+					date: this.date
+				});
+			}
+		},
+		// The clickable element is the whole pill, and it is a native button, so Enter and
+		// Space activate it without a key handler of our own.
 		template: `
-		<div class="bx-im-message-list-date-group-title__container">
-			<div class="bx-im-message-list-date-group-title__text">{{ title }}</div>
+		<div class="bx-im-message-list-date-group-title__container" :data-date="navigationDate">
+			<button
+				v-if="isDateNavigationAvailable"
+				type="button"
+				class="bx-im-message-list-date-group-title__text --interactive"
+				:aria-label="dateNavigationTitle"
+				aria-haspopup="dialog"
+				data-testid="im-message-list-date-group-title"
+				@click="onClick"
+			>{{ title }}</button>
+			<div
+				v-else
+				class="bx-im-message-list-date-group-title__text"
+				data-testid="im-message-list-date-group-title"
+			>{{ title }}</div>
 		</div>
 	`
 	};
@@ -539,6 +615,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				required: true
 			}
 		},
+		emits: ['dateNavigationClick'],
 		data() {
 			return {};
 		},
@@ -549,8 +626,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 		},
 		template: `
-		<div class="bx-im-message-list-date-group__container">
-			<DateGroupTitle :title="dateGroup.dateTitle" />
+		<div class="bx-im-message-list-date-group__container" data-testid="im-message-list-date-group">
+			<DateGroupTitle
+				:title="dateGroup.dateTitle"
+				:date="dateGroup.date"
+				@dateNavigationClick="$emit('dateNavigationClick', $event)"
+			/>
 			<template v-for="dateGroupItem in dateGroup.items" >
 				<slot
 					name="dateGroupItem"
@@ -32071,7 +32152,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					date
 				} = this.dialog.lastMessageViews.firstViewer;
 				return this.loc('IM_MESSAGE_LIST_STATUS_READ_USER_MSGVER_1', {
-					'#DATE#': im_v2_lib_dateFormatter.DateFormatter.formatByTemplate(date, im_v2_lib_dateFormatter.DateTemplate.messageReadStatus)
+					'#DATE#': im_v2_lib_dateFormatter.DateFormatter.formatReadDate(date)
 				});
 			}
 		},
@@ -32388,12 +32469,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	`
 	};
 
+	const UploadLimitErrorMessage = ui_vue3.BitrixVue.defineAsyncComponent('im.v2.component.message.upload-limit-error', 'UploadLimitErrorMessage');
 	const MessageComponents = {
 		DefaultMessage: im_v2_component_message_default.DefaultMessage,
 		FileMessage: im_v2_component_message_file.FileMessage,
 		SmileMessage: im_v2_component_message_smile.SmileMessage,
 		StickerMessage: im_v2_component_message_sticker.StickerMessage,
 		ErrorMessage: im_v2_component_message_error.ErrorMessage,
+		UploadLimitErrorMessage,
 		CallInviteMessage: im_v2_component_message_callInvite.CallInviteMessage,
 		DeletedMessage: im_v2_component_message_deleted.DeletedMessage,
 		UnsupportedMessage: im_v2_component_message_unsupported.UnsupportedMessage,
@@ -32419,13 +32502,23 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		CallMessage: im_v2_component_message_call.CallMessage,
 		StartDialogMessage: imopenlines_v2_component_message_startDialog.StartDialogMessage,
 		FeedbackFormMessage: imopenlines_v2_component_message_feedbackForm.FeedbackFormMessage,
+		NetworkStickerMessage: imopenlines_v2_component_message_networkSticker.NetworkStickerMessage,
+		MultiDialogErrorMessage: imopenlines_v2_component_message_multidialogError.MultiDialogErrorMessage,
 		HiddenMessage: imopenlines_v2_component_message_hidden.HiddenMessage,
 		VoteMessage: im_v2_component_message_vote.VoteMessage,
+		ContactMessage: im_v2_component_message_contact.ContactMessage,
 		TaskChatCreationMessage: im_v2_component_message_creation_taskChat.TaskChatCreationMessage,
 		ConvertToCollabMessage: im_v2_component_message_collab_convert.ConvertToCollabMessage,
 		CollabCreationMessage: im_v2_component_message_creation_collab.CollabCreationMessage,
 		AiBizprocMessage: im_v2_component_message_aiBizproc.AiBizprocMessage
 	};
+
+	// the divider is the only element of the list carrying a day
+	const getDateGroupTitleElement = (container, date) => {
+		return container.querySelector(`[data-date="${im_v2_lib_dateFormatter.DateFormatter.formatDay(date)}"]`);
+	};
+
+	/* global $Values */
 
 	// @vue/component
 	const MessageList = {
@@ -32460,8 +32553,29 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			containerHeight: {
 				type: [Number, null],
 				default: null
+			},
+			scrollPinEnabled: {
+				type: Boolean,
+				default: false
+			},
+			spacerHeight: {
+				type: Number,
+				default: 0
+			},
+			spacerAnimated: {
+				type: Boolean,
+				default: false
+			},
+			// external inline styles for individual messages, keyed by message id.
+			// Keys are object keys and so always strings: a pending message addressed by its
+			// send-time temporaryId (a uuid) and one addressed by a numeric server id match alike
+			messageStyles: {
+				/** @type {{ [messageId: string]: Object }} */
+				type: Object,
+				default: () => ({})
 			}
 		},
+		emits: ['spacerRiseEnd'],
 		data() {
 			return {
 				windowFocused: false
@@ -32496,6 +32610,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				return !im_v2_lib_feature.TariffManager.chatHistory.isAvailable() && this.dialog.tariffRestrictions.isHistoryLimitExceeded;
 			},
 			showDialogStatus() {
+				// DialogStatus renders inside the scroll content below the spacer; its height and
+				// late appearance disturb scroll-pin geometry (jerk the pinned question), so it is
+				// hidden in pin chats (ERR-007).
+				if (this.scrollPinEnabled) {
+					return false;
+				}
 				return this.messageCollection.some(message => {
 					return message.id === this.dialog.lastMessageId;
 				});
@@ -32513,6 +32633,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		},
 		beforeUnmount() {
 			this.unsubscribeFromEvents();
+			// the manager is a singleton and would keep the menu opened here bound to the DOM of the list
+			im_v2_lib_menu.MessageMenuManager.getInstance().destroyMenuInstance();
 		},
 		methods: {
 			subscribeToEvents() {
@@ -32520,6 +32642,13 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			},
 			unsubscribeFromEvents() {
 				this.getEmitter().unsubscribe(im_v2_const.EventType.dialog.onClickMessageContextMenu, this.onMessageContextMenuClick);
+			},
+			// the list reports the day and nothing more: the panel to open for it is the business of the sidebar
+			onDateNavigationClick(payload) {
+				this.getEmitter().emit(im_v2_const.EventType.sidebar.openDateNavigation, {
+					dialogId: this.dialogId,
+					date: payload.date
+				});
 			},
 			insertTextQuote(message) {
 				this.getEmitter().emit(im_v2_const.EventType.textarea.insertText, {
@@ -32533,7 +32662,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				this.getEmitter().emit(im_v2_const.EventType.textarea.insertMention, {
 					mentionText: user.name,
 					mentionReplacement: im_v2_lib_utils.Utils.text.getMentionBbCode(user.id, user.name),
-					dialogId: this.dialogId
+					mentionedUserId: user.id,
+					dialogId: this.dialogId,
+					isMentionSymbol: false
 				});
 			},
 			openReplyPanel(messageId) {
@@ -32574,7 +32705,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				if (!permissionManager.canPerformActionByRole(im_v2_const.ActionByRole.openMessageMenu, this.dialogId)) {
 					return;
 				}
-				if (im_v2_lib_utils.Utils.key.isCombination(event, ['Alt+Ctrl'])) {
+				if (im_v2_lib_utils.Utils.key.isCombination(event, im_v2_const.HotkeyCombination.messageMenu.quote)) {
 					this.insertTextQuote(message);
 					return;
 				}
@@ -32621,6 +32752,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			},
 			getEmitter() {
 				return this.$Bitrix.eventEmitter;
+			},
+			getMessageStyle(message) {
+				return this.messageStyles[message.id] ?? null;
+			},
+			onSpacerTransitionEnd(event) {
+				if (event.propertyName === 'height') {
+					this.$emit('spacerRiseEnd');
+				}
 			}
 		},
 		template: `
@@ -32628,11 +32767,16 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			<DialogLoader />
 		</slot>
 		<FadeAnimation :duration="200">
-			<div v-if="dialogInited" class="bx-im-message-list__container">
+			<div v-if="dialogInited" class="bx-im-message-list__container" data-testid="im-message-list">
 				<EmptyState v-if="showEmptyState" :dialogId="dialogId" />
 				<slot name="before-messages" :getMessageComponentName="getMessageComponentName"></slot>
 				<HistoryLimitBanner v-if="isHistoryLimitExceeded" :dialogId="dialogId" :noMessages="noMessages" />
-				<DateGroup v-for="dateGroup in formattedCollection" :key="dateGroup.dateTitle" :item="dateGroup">
+				<DateGroup
+					v-for="dateGroup in formattedCollection"
+					:key="dateGroup.dateTitle"
+					:item="dateGroup"
+					@dateNavigationClick="onDateNavigationClick"
+				>
 					<!-- Slot for every date group item -->
 					<template #dateGroupItem="{ dateGroupItem, isMarkedBlock, isNewMessagesBlock, isAuthorBlock }">
 						<MarkedMessagesBlock v-if="isMarkedBlock" data-id="newMessages" />
@@ -32654,12 +32798,22 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 									:key="message.id"
 									:data-viewed="message.viewed"
 									:containerHeight="containerHeight"
+									:style="getMessageStyle(message)"
 								>
 								</component>
 							</template>
 						</AuthorGroup>
 					</template>
 				</DateGroup>
+				<div
+					v-if="scrollPinEnabled"
+					class="bx-im-dialog-chat__scroll-pin-spacer"
+					:class="{ '--rising': spacerAnimated }"
+					:style="{ height: spacerHeight + 'px' }"
+					data-testid="im-dialog-scroll-pin-spacer"
+					aria-hidden="true"
+					@transitionend="onSpacerTransitionEnd"
+				></div>
 				<DialogStatus v-if="showDialogStatus" :dialogId="dialogId" />
 			</div>
 		</FadeAnimation>
@@ -32671,5 +32825,6 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	exports.CollectionManager = CollectionManager;
 	exports.MessageComponents = MessageComponents;
 	exports.MessageList = MessageList;
-})(this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {}, BX?.Messenger?.v2?.Component?.Animation??{}, BX?.Messenger?.v2?.Const??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Application??{}, BX?.Messenger?.v2?.Lib??{}, BX??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Lib??{}, BX??{}, BX?.Messenger?.v2?.Lib??{}, BX?.UI??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Service??{}, BX?.UI?.Vue3?.Components??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.IM?.V2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.OpenLines?.v2?.Component?.Message??{}, BX?.OpenLines?.v2?.Component?.Message??{}, BX?.OpenLines?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.IM?.V2?.Component?.Message?.Collab??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{});;
+	exports.getDateGroupTitleElement = getDateGroupTitleElement;
+})(this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Component?.Animation??{}, BX?.Messenger?.v2?.Const??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Application??{}, BX?.Messenger?.v2?.Lib??{}, BX??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Lib??{}, BX??{}, BX?.Messenger?.v2?.Lib??{}, BX?.UI??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Service??{}, BX?.UI?.Vue3?.Components??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Vue3??{}, BX?.OpenLines?.v2?.Component?.Message??{}, BX?.OpenLines?.v2?.Component?.Message??{}, BX?.OpenLines?.v2?.Component?.Message??{}, BX?.OpenLines?.v2?.Component?.Message??{}, BX?.OpenLines?.v2?.Component?.Message??{}, BX?.IM?.V2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.IM?.V2?.Component?.Message?.Collab??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{}, BX?.Messenger?.v2?.Component?.Message??{});;
 //# sourceMappingURL=message-list.bundle.js.map

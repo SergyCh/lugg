@@ -25,6 +25,16 @@ return [
 			'skipContent' => true,
 			'group' => 'phone',
 		],
+		'bitrix:sale.basket.basket.line' => [
+			'type' => 'component',
+			'extra' => [
+				'showIf' => 'showCart',
+			],
+		],
+	],
+	'envelopes' => [
+		'basket-inline' => 'showCart',
+		'basket-float' => 'showCartOutsideOrder',
 	],
 	'style' => [
 		'block' => [
@@ -38,7 +48,7 @@ return [
 		],
 	],
 	'assets' => [
-		'ext' => ['landing_header'],
+		'ext' => ['landing_header', 'ui.a11y', 'ui.design-tokens.air'],
 	],
 	'groups' => [
 		'phone' => Loc::getMessage('LNDBLCK_STOREMENUV3_3_PHONE'),

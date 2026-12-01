@@ -74,11 +74,15 @@ final class ErrorHandler
 			'MEMBER_INVALID_PHONE' => Loc::getMessage('SIGN_SERVICE_ERROR_MEMBER_INVALID_PHONE', ['#PHONE#' => $customData['phone'] ?? '']),
 			'MEMBER_PHONE_UNSUPPORTED_COUNTRY_CODE' => Loc::getMessage('SIGN_SERVICE_ERROR_MEMBER_PHONE_UNSUPPORTED_COUNTRY_CODE', ['#PHONE#' => $customData['phone'] ?? '']),
 			'DOCUMENT_SIGNING_EXPIRED' => Loc::getMessage('SIGN_SERVICE_ERROR_DOCUMENT_SIGNING_EXPIRED'),
+			'DOCUMENT_RESEND_WINDOW_EXPIRED' => Loc::getMessage('SIGN_SERVICE_ERROR_DOCUMENT_RESEND_WINDOW_EXPIRED'),
 			'SMS_LIMIT_EXCEEDED' => Loc::getMessage('SIGN_SERVICE_ERROR_SMS_LIMIT_EXCEEDED'),
 			'MEMBERS_NOT_READY_FOR_RESEND' => Loc::getMessage('SIGN_SERVICE_ERROR_MEMBERS_NOT_READY_FOR_RESEND'),
 			'INCORRECT_TAX_ID', 'B2E_COMPANY_NAME_NOT_FOUND' => Loc::getMessage('SIGN_SERVICE_ERROR_INCORRECT_TAX_ID'),
 			// the service has no such route yet: its version is older than the portal one
 			'unknown_action' => Loc::getMessage('SIGN_SERVICE_ERROR_UNKNOWN_ACTION'),
+			// a refusal of the build the service calls terminal: the same document meets it again, so
+			// the message must not send the reader off to wait for a repeat
+			'FILLED_FILE_BUILD_FAILED' => Loc::getMessage('SIGN_SERVICE_ERROR_FILLED_FILE_BUILD_FAILED'),
 			'PROVIDER_ERROR' => $message, //bypass for rest
 			default => $this->getDefaultError($code),
 		};
@@ -90,6 +94,16 @@ final class ErrorHandler
 		{
 			'MEMBER_INVALID_PHONE', 'MEMBER_PHONE_UNSUPPORTED_COUNTRY_CODE' => ['phone' => $customData['phone'] ?? ''],
 			'PROVIDER_ERROR' => $customData, //bypass for rest
+			// The state the service reports (DTO-01), by which the sending tells a race with the
+			// background blank assembly from a real divergence. Only these two fields are let
+			// through; an older service sends none of them and keeps the empty result.
+			'DOCUMENT_INCORRECT_STATE' => isset($customData['has'])
+				? [
+					'has' => (string)$customData['has'],
+					'expected' => array_map(strval(...), array_values((array)($customData['expected'] ?? []))),
+				]
+				: []
+			,
 			default => [], // $customData
 		};
 	}

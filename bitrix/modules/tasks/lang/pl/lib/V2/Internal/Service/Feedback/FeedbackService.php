@@ -1,2 +1,3 @@
 <?php
-$MESS["TASKS_V2_FEEDBACK_TITLE"] = "Wyślij opinię";
+$MESS["TASKS_V2_FEEDBACK_SLIDER_TITLE"] = "Wsparcie";
+$MESS["TASKS_V2_FEEDBACK_TITLE"] = "Wsparcie";

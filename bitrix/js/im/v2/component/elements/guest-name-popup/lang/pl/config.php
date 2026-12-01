@@ -1,0 +1,6 @@
+<?php
+$MESS["IM_ELEMENTS_GUEST_NAME_MODAL_CONTINUE"] = "Dalej";
+$MESS["IM_ELEMENTS_GUEST_NAME_MODAL_NAME_PLACEHOLDER"] = "Wprowadź swoją nazwę";
+$MESS["IM_ELEMENTS_GUEST_NAME_MODAL_SKIP"] = "Pomiń";
+$MESS["IM_ELEMENTS_GUEST_NAME_MODAL_TITLE"] = "Witaj na czacie!";
+$MESS["IM_ELEMENTS_GUEST_NAME_MODAL_TOS"] = "Kontynuując, akceptujesz [url]Terms of Use[/url].";

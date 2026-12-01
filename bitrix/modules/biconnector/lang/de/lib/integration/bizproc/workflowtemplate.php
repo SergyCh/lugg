@@ -32,4 +32,4 @@ $MESS["WORKFLOW_TEMPLATE_FIELD_USER_NAME_FULL"] = "Der Name des Nutzers, der die
 $MESS["WORKFLOW_TEMPLATE_FIELD_WORKFLOW_TEMPLATE"] = "ID und Name";
 $MESS["WORKFLOW_TEMPLATE_FIELD_WORKFLOW_TEMPLATE_FULL"] = "ID und Name der Workflow-Vorlage.";
 $MESS["WORKFLOW_TEMPLATE_TABLE"] = "Workflow-Vorlagen";
-$MESS["WORKFLOW_TEMPLATE_TABLE_DESCRIPTION_FULL"] = "Beinhaltet folgende Informationen über Workflow-Vorlagen: Namen, Status, Typen, Datum der letzten Aktualisierung sowie Details über die Nutzer, die sie erstellt haben.";
+$MESS["WORKFLOW_TEMPLATE_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Daten zu Business-Process-Vorlagen: Namen, Typen, Status, verknüpfte Elemente, Änderungsdatum und Ersteller.";

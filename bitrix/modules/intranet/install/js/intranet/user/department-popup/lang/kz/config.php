@@ -1,7 +1,7 @@
 <?php
 $MESS["INTRANET_USER_DEPARTMENT_POPUP_CANCEL"] = "Болдырмау";
 $MESS["INTRANET_USER_DEPARTMENT_POPUP_COLLABA_TITLE"] = "Қонақты компанияға ауыстыру";
-$MESS["INTRANET_USER_DEPARTMENT_POPUP_DEPARTMENT_DESCRIPTION"] = "Қызметкер тиісті қолжетімділік құқығымен қажетті бөлімге қосылады";
+$MESS["INTRANET_USER_DEPARTMENT_POPUP_DEPARTMENT_DESCRIPTION"] = "Қызметкер тиісті қолжетімділік құқықтарымен қажетті бөлімге қосылады";
 $MESS["INTRANET_USER_DEPARTMENT_POPUP_DEPARTMENT_DESCRIPTION_EMPLOYEE"] = "Қызметкер Битрикс24-ке қолжетімділік алады, компания құрылымында пайда болады және таңдалған бөлімге қосылады";
 $MESS["INTRANET_USER_DEPARTMENT_POPUP_EMPLOYEE_TITLE"] = "Қызметкерді жұмысқа қабылдау";
 $MESS["INTRANET_USER_DEPARTMENT_POPUP_HIRE"] = "Жұмысқа қабылдау";

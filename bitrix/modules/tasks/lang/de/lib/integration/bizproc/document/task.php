@@ -15,9 +15,11 @@ $MESS["TASKS_BP_DOCUMENT_COMMENT_RESULT"] = "Zusammenfassung des Aufgabenstatus"
 $MESS["TASKS_BP_DOCUMENT_COMMENT_RESULT_LAST"] = "Zusammenfassung des Aufgabenstatus (zuletzt)";
 $MESS["TASKS_BP_DOCUMENT_CREATED_BY"] = "Erstellt von";
 $MESS["TASKS_BP_DOCUMENT_CREATED_DATE"] = "Erstellt am";
+$MESS['TASKS_BP_DOCUMENT_CRM_ITEMS'] = 'CRM-Elemente';
 $MESS["TASKS_BP_DOCUMENT_DATE_START"] = "Anfangsdatum";
 $MESS["TASKS_BP_DOCUMENT_DEADLINE"] = "Frist";
 $MESS["TASKS_BP_DOCUMENT_DECLINE_REASON"] = "Grund für Stornierung";
+$MESS['TASKS_BP_DOCUMENT_DEPENDS_ON'] = 'Vorherige Aufgaben';
 $MESS["TASKS_BP_DOCUMENT_DESCRIPTION"] = "Beschreibung";
 $MESS["TASKS_BP_DOCUMENT_DURATION_FACT"] = "Aktuelle Dauer";
 $MESS["TASKS_BP_DOCUMENT_DURATION_PLAN"] = "Geplante Dauer";
@@ -56,5 +58,6 @@ $MESS["TASKS_BP_DOCUMENT_TAGS"] = "Tags";
 $MESS["TASKS_BP_DOCUMENT_TASK_CONTROL"] = "Akzeptieren, wenn abgeschlossen";
 $MESS["TASKS_BP_DOCUMENT_TIME_ESTIMATE"] = "Geplante zeit für Aufgabe";
 $MESS["TASKS_BP_DOCUMENT_TITLE"] = "Name";
+$MESS['TASKS_BP_DOCUMENT_UPDATE_ERROR'] = 'Die Aufgabe konnte nicht geändert werden.';
 $MESS["TASKS_FLOW_NOTIFICATION_MESSAGE_HALF_TIME_BEFORE_EXPIRE_MESSAGE"] = "Die Hälfte der Zeit, die für die Aufgabe [url=#TASK_URL#][#{taskId}] #TASK_TITLE#[/url] vorgesehen ist, ist verstrichen. Stellen Sie sicher, dass Sie diese Aufgabe fristgerecht erledigen.";
 $MESS["TASKS_FLOW_NOTIFICATION_MESSAGE_HIMSELF_ADMIN_TASK_NOT_TAKEN_MESSAGE"] = "Niemand hat diese Aufgabe im Flow [url=#FLOW_URL#][#{flowId}] #FLOW_TITLE#[/url] angenommen. Bitte wählen Sie eine verantwortliche Person für diese Aufgabe aus.";

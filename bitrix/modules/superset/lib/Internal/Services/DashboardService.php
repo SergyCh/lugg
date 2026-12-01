@@ -11,6 +11,7 @@ use Bitrix\Superset\Internal\Api\Dataset;
 use Bitrix\Superset\Internal\Api\Security\GuestToken;
 use Bitrix\Superset\Internal\Connector\SupersetInstance;
 use Bitrix\Superset\Internal\HttpStatus;
+use Bitrix\Superset\Internal\Entities\LegacyLoginMigrationOutcome;
 use Bitrix\Superset\Internal\Entities\OwnedEntityIds;
 use Bitrix\Superset\Internal\Dto;
 use Bitrix\Superset\Internal\Support\AbstractSupersetContext;
@@ -22,6 +23,8 @@ final class DashboardService extends AbstractSupersetContext
 {
 	private const SUPERSET_USER_ID = 1;
 	private const EXTENDED_STREAM_TIMEOUT = 90;
+	private const MAX_CHARTS = 1000;
+	private const MAX_CHART_SOURCE_BYTES = 1048576;
 
 	public function get(int $dashboardId): Main\Result
 	{
@@ -45,7 +48,66 @@ final class DashboardService extends AbstractSupersetContext
 		return $result;
 	}
 
-	public function list(array $ids = [], array $neqIds = []): Main\Result
+	public function getChartIds(int $dashboardId): Main\Result
+	{
+		$requestResult = $this->getDashboardApi()->getDashboardCharts($dashboardId);
+		$answer = $requestResult->getAnswer();
+		if (strlen($answer) > self::MAX_CHART_SOURCE_BYTES)
+		{
+			return $this->createErrorResult('Dashboard chart response exceeds the size limit');
+		}
+
+		if (!$requestResult->isSuccess() || $requestResult->getHttpStatus() !== HttpStatus::OK)
+		{
+			return $this->createErrorResult('Getting dashboard charts failed', $requestResult);
+		}
+
+		try
+		{
+			$decoded = json_decode($answer, false, 512, JSON_THROW_ON_ERROR);
+		}
+		catch (\JsonException)
+		{
+			return $this->createErrorResult('Invalid dashboard chart response');
+		}
+
+		if (
+			!($decoded instanceof \stdClass)
+			|| property_exists($decoded, 'errors')
+			|| property_exists($decoded, 'error')
+			|| !is_array($decoded->result ?? null)
+			|| !array_is_list($decoded->result)
+			|| count($decoded->result) > self::MAX_CHARTS
+		)
+		{
+			return $this->createErrorResult('Invalid dashboard chart response');
+		}
+
+		$chartIds = [];
+		$seenIds = [];
+		foreach ($decoded->result as $chart)
+		{
+			if (!($chart instanceof \stdClass) || !is_int($chart->id ?? null) || $chart->id <= 0)
+			{
+				return $this->createErrorResult('Invalid dashboard chart id');
+			}
+
+			if (isset($seenIds[$chart->id]))
+			{
+				return $this->createErrorResult('Duplicate dashboard chart id');
+			}
+
+			$seenIds[$chart->id] = true;
+			$chartIds[] = $chart->id;
+		}
+
+		$result = new Main\Result();
+		$result->setData(['chartIds' => $chartIds]);
+
+		return $result;
+	}
+
+	public function list(array $ids = [], array $neqIds = [], ?int $ownerId = null): Main\Result
 	{
 		$filter = [];
 		if (!empty($ids))
@@ -68,6 +130,20 @@ final class DashboardService extends AbstractSupersetContext
 			}
 		}
 
+		if ($ownerId !== null)
+		{
+			if ($ownerId <= 0)
+			{
+				return $this->createErrorResult('Dashboard list was requested for an unresolved owner');
+			}
+
+			$filter[] = [
+				'col' => 'owners',
+				'opr' => 'rel_m_m',
+				'value' => $ownerId,
+			];
+		}
+
 		$preparedDashboards = [];
 		$page = 0;
 		$dashboardApi = $this->getDashboardApi();
@@ -88,10 +164,18 @@ final class DashboardService extends AbstractSupersetContext
 
 			foreach (($decoded['result'] ?? []) as $dashboard)
 			{
-				if (is_array($dashboard))
+				if (!is_array($dashboard))
 				{
-					$preparedDashboards[] = $this->prepareResultDashboard($dashboard);
+					continue;
 				}
+
+				// Superset silently drops the rel_m_m filter for an unknown owner id.
+				if ($ownerId !== null && !$this->isOwnedBy($dashboard, $ownerId))
+				{
+					continue;
+				}
+
+				$preparedDashboards[] = $this->prepareResultDashboard($dashboard);
 			}
 
 			$isRepeatRequest = count($decoded['result'] ?? []) === 100;
@@ -143,7 +227,16 @@ final class DashboardService extends AbstractSupersetContext
 		return $result;
 	}
 
-	public function getGuestToken(int $dashboardId, array $supersetUserData, array $rlsRules = [], int $expSeconds = 0): Main\Result
+	public function getGuestToken(
+		int $dashboardId,
+		array $supersetUserData,
+		array $rlsRules = [],
+		int $expSeconds = 0,
+		?bool $dataExport = null,
+		?array $exportContext = null,
+		bool $companyStructureFullAccess = false,
+		?array $exportRights = null,
+	): Main\Result
 	{
 		if (empty($supersetUserData['username']))
 		{
@@ -152,6 +245,21 @@ final class DashboardService extends AbstractSupersetContext
 				null,
 				HttpStatus::BAD_REQUEST
 			);
+		}
+
+		// Only an account under another login is moved: an account of the current login asks nothing more,
+		// and a local record that lags behind Superset is completed on the sign-in to the editor
+		$migration = null;
+		if (
+			$this->isEmployeeContext($exportContext)
+			&& $exportContext['login'] !== $supersetUserData['username']
+		)
+		{
+			$migration = $this->getLegacyLoginMigrationService()->migrate(
+				$supersetUserData,
+				$exportContext['login'],
+			);
+			$supersetUserData = $migration->account ?? $supersetUserData;
 		}
 
 		$requestFields = [
@@ -169,22 +277,55 @@ final class DashboardService extends AbstractSupersetContext
 			],
 		];
 
+		if ($companyStructureFullAccess)
+		{
+			$requestFields['user']['bx_company_structure_full_access'] = true;
+		}
+
 		if ($expSeconds > 0)
 		{
 			$requestFields['exp_seconds'] = $expSeconds;
 		}
 
+		// The export is optional: a context or rights that do not pass are left out of the token,
+		// so the dashboard still opens, only without the export. An account of the old login format that
+		// could not be moved to the derived login above is one of them.
+		if ($exportContext !== null)
+		{
+			$isPublic = $exportContext === ['kind' => 'public'];
+			$isEmployee = $this->isEmployeeContext($exportContext)
+				&& preg_match('/^[0-9a-f]{16}$/D', $exportContext['login'])
+				&& $exportContext['login'] === $supersetUserData['username'];
+			if ($isPublic || $isEmployee)
+			{
+				$requestFields['bx_export_context'] = $exportContext;
+			}
+		}
+
+		if ($exportRights !== null)
+		{
+			// Superset takes the rights only next to the identity of an employee
+			$rights = ExportRightsNormalizer::normalize($exportRights);
+			if ($rights !== null && ($requestFields['bx_export_context']['kind'] ?? null) === 'employee')
+			{
+				$requestFields['bx_export_rights'] = $rights;
+			}
+		}
+
 		$guestTokenResult = $this->getGuestTokenApi()->createGuestToken($requestFields);
 		if ($guestTokenResult->getHttpStatus() !== HttpStatus::OK)
 		{
-			return $this->createRequestErrorResult($guestTokenResult, 'Getting guest token');
+			return $this->withMigration(
+				$this->createRequestErrorResult($guestTokenResult, 'Getting guest token'),
+				$migration,
+			);
 		}
 
 		$guestToken = $this->decode($guestTokenResult->getAnswer());
 		$embeddedResult = $this->getEmbedded($dashboardId);
 		if (!$embeddedResult->isSuccess())
 		{
-			return $embeddedResult;
+			return $this->withMigration($embeddedResult, $migration);
 		}
 
 		$embedded = $embeddedResult->getData()['embedded'];
@@ -195,6 +336,19 @@ final class DashboardService extends AbstractSupersetContext
 			'uuid' => $embedded['uuid'] ?? '',
 			'domain' => $this->server->getHost(),
 		]);
+
+		return $this->withMigration($result, $migration);
+	}
+
+	/**
+	 * The account may be renamed even when the token is not issued, so the outcome goes with any result.
+	 */
+	private function withMigration(Main\Result $result, ?LegacyLoginMigrationOutcome $migration): Main\Result
+	{
+		if ($migration?->isReportable())
+		{
+			$result->setData($result->getData() + ['legacyLoginMigration' => $migration->toArray()]);
+		}
 
 		return $result;
 	}
@@ -878,15 +1032,36 @@ final class DashboardService extends AbstractSupersetContext
 		array $sort = [],
 		?int $limit = null,
 		int $offset = 0,
+		?string $actAsLogin = null,
+		bool $companyStructureFullAccess = false,
 	): Main\Result
 	{
+		if ($actAsLogin === '')
+		{
+			return $this->createInvalidActAsLoginResult();
+		}
+
 		$requestResult = $this
-			->getDashboardApi($streamTimeout)
-			->getDashboardOverview($dashboardId, $appliedFilters, $urlParams, $chartIds, $sort, $limit, $offset)
+			->getDashboardApi($streamTimeout, $actAsLogin)
+			->getDashboardOverview(
+				$dashboardId,
+				$appliedFilters,
+				$urlParams,
+				$chartIds,
+				$sort,
+				$limit,
+				$offset,
+				$companyStructureFullAccess,
+			)
 		;
 		if ($requestResult->getHttpStatus() !== HttpStatus::OK)
 		{
 			return $this->createRequestErrorResult($requestResult, 'Getting dashboard overview for AI');
+		}
+		$notApplied = $this->checkActAsApplied($requestResult, $actAsLogin);
+		if ($notApplied !== null)
+		{
+			return $notApplied;
 		}
 
 		$decoded = $this->decode($requestResult->getAnswer());
@@ -909,15 +1084,35 @@ final class DashboardService extends AbstractSupersetContext
 		?string $search = null,
 		?int $limit = null,
 		int $streamTimeout = 60,
+		?string $actAsLogin = null,
+		bool $companyStructureFullAccess = false,
 	): Main\Result
 	{
+		if ($actAsLogin === '')
+		{
+			return $this->createInvalidActAsLoginResult();
+		}
+
 		$requestResult = $this
-			->getDashboardApi($streamTimeout)
-			->getFilterValues($dashboardId, $filterColumn, $appliedFilters, $urlParams, $search, $limit)
+			->getDashboardApi($streamTimeout, $actAsLogin)
+			->getFilterValues(
+				$dashboardId,
+				$filterColumn,
+				$appliedFilters,
+				$urlParams,
+				$search,
+				$limit,
+				$companyStructureFullAccess,
+			)
 		;
 		if ($requestResult->getHttpStatus() !== HttpStatus::OK)
 		{
 			return $this->createRequestErrorResult($requestResult, 'Getting dashboard filter values for AI');
+		}
+		$notApplied = $this->checkActAsApplied($requestResult, $actAsLogin);
+		if ($notApplied !== null)
+		{
+			return $notApplied;
 		}
 
 		$decoded = $this->decode($requestResult->getAnswer());
@@ -930,6 +1125,14 @@ final class DashboardService extends AbstractSupersetContext
 		$result->setData($decoded['result'] ?? []);
 
 		return $result;
+	}
+
+	private function isOwnedBy(array $supersetDashboard, int $ownerId): bool
+	{
+		$owners = is_array($supersetDashboard['owners'] ?? null) ? $supersetDashboard['owners'] : [];
+		$ownerIds = array_map('intval', array_column($owners, 'id'));
+
+		return in_array($ownerId, $ownerIds, true);
 	}
 
 	private function prepareResultDashboard(array $supersetDashboard): array
@@ -1370,7 +1573,7 @@ final class DashboardService extends AbstractSupersetContext
 		;
 	}
 
-	private function getDashboardApi(?int $streamTimeout = null): Dashboard
+	private function getDashboardApi(?int $streamTimeout = null, ?string $actAsLogin = null): Dashboard
 	{
 		if ($streamTimeout !== null)
 		{
@@ -1378,10 +1581,27 @@ final class DashboardService extends AbstractSupersetContext
 				'streamTimeout' => $streamTimeout,
 			]);
 
-			return new Dashboard($connector);
+			return new Dashboard($actAsLogin === null ? $connector : $connector->withActAs($actAsLogin));
 		}
 
-		return new Dashboard($this->connector);
+		return new Dashboard($this->getConnectorFor($actAsLogin));
+	}
+
+	/**
+	 * The context of an employee holds exactly the kind and the login.
+	 */
+	private function isEmployeeContext(?array $exportContext): bool
+	{
+		return $exportContext !== null
+			&& count($exportContext) === 2
+			&& ($exportContext['kind'] ?? null) === 'employee'
+			&& is_string($exportContext['login'] ?? null)
+		;
+	}
+
+	private function getLegacyLoginMigrationService(): LegacyLoginMigrationService
+	{
+		return new LegacyLoginMigrationService($this->server, $this->connector);
 	}
 
 	private function getGuestTokenApi(): GuestToken

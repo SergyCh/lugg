@@ -1,17 +1,19 @@
-import { Dom, Runtime } from 'main.core';
+import { Dom, Loc, Runtime } from 'main.core';
 
-import { EntitySelectorEntity, TaskField } from 'tasks.v2.const';
+import { EntitySelectorEntity, RelationKind, TaskField } from 'tasks.v2.const';
 import { EntitySelectorDialog, type ItemId } from 'tasks.v2.lib.entity-selector-dialog';
 import { relationError } from 'tasks.v2.lib.relation-error';
 import { idUtils, type TaskId } from 'tasks.v2.lib.id-utils';
 import { subTasksService } from 'tasks.v2.provider.service.relation-service';
 import { taskService } from 'tasks.v2.provider.service.task-service';
 
+import emptyStateImageUrl from './images/empty-state.webp';
+
 type Params = {
 	targetNode: HTMLElement,
 	taskId: TaskId,
 	withTemplates: boolean,
-	onUpdate: Function,
+	onClose: Function,
 };
 
 const dialogs: { [taskId: TaskId]: EntitySelectorDialog } = {};
@@ -20,14 +22,14 @@ export const parentTaskDialog = new class
 {
 	#taskId: TaskId;
 	#withTemplates: boolean;
-	#onUpdate: Function;
+	#onClose: Function;
 	#templateEntity: Object;
 
 	show(params: Params): void
 	{
 		this.#taskId = params.taskId;
 		this.#withTemplates = params.withTemplates ?? true;
-		this.#onUpdate = params.onClose;
+		this.#onClose = params.onClose;
 
 		this.#dialog.selectItemsByIds(this.#items);
 		this.#dialog.showTo(params.targetNode);
@@ -57,6 +59,9 @@ export const parentTaskDialog = new class
 					id: EntitySelectorEntity.Task,
 					options: {
 						withTab: true,
+						groupId: taskService.getStoreTask(this.#taskId)?.groupId,
+						excludeIds: [this.#taskId],
+						selectorKind: RelationKind.Parent,
 					},
 				},
 				this.#isTemplate && {
@@ -68,10 +73,25 @@ export const parentTaskDialog = new class
 				},
 			].filter((it) => it),
 			preselectedItems: this.#items,
+			recentTabOptions: {
+				stubOptions: {
+					title: Loc.getMessage('TASKS_V2_PARENT_TASK_DIALOG_EMPTY_TITLE'),
+					subtitle: Loc.getMessage('TASKS_V2_PARENT_TASK_DIALOG_EMPTY_SUBTITLE'),
+					icon: emptyStateImageUrl,
+					iconOpacity: 100,
+				},
+			},
 			events: {
 				onLoad: this.#updateTemplatesVisibility,
 				'Item:onSelect': onItemChange,
 				'Item:onDeselect': onItemChange,
+			},
+			popupOptions: {
+				events: {
+					onClose: (): void => {
+						this.#onClose?.();
+					},
+				},
 			},
 		});
 	}
@@ -87,11 +107,7 @@ export const parentTaskDialog = new class
 		if (error)
 		{
 			void relationError.setTaskId(this.#taskId).showError(error, TaskField.Parent);
-
-			return;
 		}
-
-		this.#onUpdate?.();
 	}
 
 	#updateTemplatesVisibility = (): void => {

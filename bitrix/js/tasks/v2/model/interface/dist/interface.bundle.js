@@ -17,7 +17,12 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 				taskUserFieldScheme: params.taskUserFieldScheme,
 				templateUserFieldScheme: params.templateUserFieldScheme,
 				fullCardWidth: params.userOptions.fullCard?.cardWidth,
-				taskListOptions: params.userOptions.fullCard?.taskListOptions ? JSON.parse(params.userOptions.fullCard.taskListOptions) : undefined
+				taskListOptions: params.userOptions.fullCard?.taskListOptions ? JSON.parse(params.userOptions.fullCard.taskListOptions) : undefined,
+				filesViewMode: params.userOptions.filesViewMode || 'tile',
+				hideCompleted: {
+					task: params.userOptions.hideCompleted?.task ?? false,
+					template: params.userOptions.hideCompleted?.template ?? false
+				}
 			});
 		}
 		getName() {
@@ -57,6 +62,11 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 					showCompletedGantt: true,
 					showSubTasks: true,
 					showSubTemplates: true
+				}),
+				filesViewMode: this.getVariable('filesViewMode', 'tile'),
+				hideCompleted: this.getVariable('hideCompleted', {
+					task: false,
+					template: false
 				})
 			};
 		}
@@ -105,7 +115,11 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 				/** @function interface/taskWithActiveTimer */
 				taskWithActiveTimer: state => state.taskWithActiveTimer,
 				/** @function interface/taskListOptions */
-				taskListOptions: state => state.taskListOptions
+				taskListOptions: state => state.taskListOptions,
+				/** @function interface/filesViewMode */
+				filesViewMode: state => state.filesViewMode,
+				/** @function interface/hideCompleted */
+				hideCompleted: state => state.hideCompleted
 			};
 		}
 		getActions() {
@@ -176,6 +190,20 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 				/** @function interface/updateTaskListOptions */
 				updateTaskListOptions: (store, taskListOptions) => {
 					store.commit('setTaskListOptions', taskListOptions);
+				},
+				/** @function interface/updateFilesViewMode */
+				updateFilesViewMode: (store, filesViewMode) => {
+					store.commit('setFilesViewMode', filesViewMode);
+				},
+				/** @function interface/setHideCompleted */
+				setHideCompleted: (store, {
+					entityType,
+					hide
+				}) => {
+					store.commit('setHideCompleted', {
+						entityType,
+						hide
+					});
 				}
 			};
 		}
@@ -242,12 +270,25 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 				},
 				setTaskListOptions: (state, taskListOptions) => {
 					state.taskListOptions = taskListOptions;
+				},
+				setFilesViewMode: (state, filesViewMode) => {
+					state.filesViewMode = filesViewMode;
+				},
+				setHideCompleted: (state, {
+					entityType,
+					hide
+				}) => {
+					state.hideCompleted = {
+						...state.hideCompleted,
+						[entityType]: hide
+					};
 				}
 			};
 		}
 	}
 	const updateSkeleton = width => {
-		const style = width ? `style="width: ${width}px;"` : '';
+		const widthStyle = width ? `width: ${width}px; ` : '';
+		const style = `style="${widthStyle}min-width: 0; max-width: 100%;"`;
 		main_core.localStorage.set('tasks-skeleton-width', style, 315_360_000);
 	};
 

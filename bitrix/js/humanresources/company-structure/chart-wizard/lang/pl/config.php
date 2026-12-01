@@ -39,6 +39,13 @@ $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_SELECT_COLLAB_DESCRIPTIO
 $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_SELECT_COLLAB_REMOVE_CHECKBOX_LABEL"] = "Collab działu zostanie utworzony.";
 $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_SELECT_COLLAB_REMOVE_CHECKBOX_LABEL_NOT_INSIDE"] = "Collab działu zostanie utworzony. Musisz dodać się do tego działu, aby był dla Ciebie widoczna.";
 $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_SELECT_COLLAB_TITLE"] = "Collaby";
+$MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_SELECT_PROJECT_ADD_CHECKBOX_HINT"] = "Wszyscy pracownicy działu zostaną dodani do nowego projektu. Członkowie projektu będą automatycznie aktualizowani przy każdej zmianie personelu działu.";
+$MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_SELECT_PROJECT_ADD_CHECKBOX_LABEL"] = "<span>+</span> Utwórz projekt działu";
+$MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_SELECT_PROJECT_ADD_CHECKBOX_WARNING"] = "Aby utworzyć projekt działu, wróć do poprzedniego kroku i dodaj kierownika działu. Zostanie on właścicielem projektu.";
+$MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_SELECT_PROJECT_DESCRIPTION"] = "Dodaj pracowników działu do tych projektów:";
+$MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_SELECT_PROJECT_REMOVE_CHECKBOX_LABEL"] = "Projekt działu zostanie utworzony.";
+$MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_SELECT_PROJECT_REMOVE_CHECKBOX_LABEL_NOT_INSIDE"] = "Projekt działu zostanie utworzony. Aby był dla Ciebie widoczny, dodaj się do tego działu.";
+$MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_SELECT_PROJECT_TITLE"] = "Projekty";
 $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_HINT_1"] = "Twórz czaty i kanały, które będą zawierały wszystkich członków zespołu.";
 $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_HINT_1_W_COLLABS"] = "Utwórz Collaby, czaty i kanały dla wszystkich członków zespołu.";
 $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_HINT_2_MSGVER_1"] = "Nie trać czasu na przypominanie sobie Collabu, czatu lub kanału, do którego należy zaprosić nowego członka zespołu.";
@@ -64,6 +71,12 @@ $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_SELECT_COLLAB_ADD_C
 $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_SELECT_COLLAB_DESCRIPTION"] = "Dodaj członków zespołu do tych Collabów:";
 $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_SELECT_COLLAB_REMOVE_CHECKBOX_LABEL"] = "Zostanie utworzony Collab zespołu.";
 $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_SELECT_COLLAB_REMOVE_CHECKBOX_LABEL_NOT_INSIDE"] = "Zostanie utworzony Collab zespołu. Musisz dodać się do tego zespołu, aby był dla Ciebie widoczny.";
+$MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_SELECT_PROJECT_ADD_CHECKBOX_HINT"] = "Wszyscy członkowie zespołu zostaną dodani do nowego projektu. Członkowie projektu będą automatycznie aktualizowani przy każdej zmianie w zespole.";
+$MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_SELECT_PROJECT_ADD_CHECKBOX_LABEL"] = "<span>+</span> Utwórz projekt zespołu";
+$MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_SELECT_PROJECT_ADD_CHECKBOX_WARNING"] = "Aby utworzyć projekt zespołu, wróć do poprzedniego kroku i dodaj lidera zespołu. Zostanie on właścicielem projektu.";
+$MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_SELECT_PROJECT_DESCRIPTION"] = "Dodaj członków zespołu do tych projektów:";
+$MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_SELECT_PROJECT_REMOVE_CHECKBOX_LABEL"] = "Projekt zespołu zostanie utworzony.";
+$MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_SELECT_PROJECT_REMOVE_CHECKBOX_LABEL_NOT_INSIDE"] = "Projekt zespołu zostanie utworzony. Aby był dla Ciebie widoczny, dodaj się do tego zespołu.";
 $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_TITLE"] = "Czaty i kanały zespołu";
 $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_TITLE_BREADCRUMBS"] = "Czaty i kanały";
 $MESS["HUMANRESOURCES_COMPANY_STRUCTURE_WIZARD_BINDCHAT_TEAM_TITLE_BREADCRUMBS_W_COLLABS"] = "Komunikacja";

@@ -1,0 +1,8 @@
+<?php
+$MESS["CRM_COMPLEX_ACTIVITY_QUOTE_DESCRIPTION"] = "Tworzy lub modyfikuje oferty, przypisuje osobę odpowiedzialną, zmienia etap i wykonuje inne działania związane z ofertami.";
+$MESS["CRM_COMPLEX_ACTIVITY_QUOTE_DESCRIPTION_NODE_ACTION_ADD_COMMENT"] = "Dodaj komentarz";
+$MESS["CRM_COMPLEX_ACTIVITY_QUOTE_DESCRIPTION_NODE_ACTION_CHANGE"] = "Modyfikuj ofertę";
+$MESS["CRM_COMPLEX_ACTIVITY_QUOTE_DESCRIPTION_NODE_ACTION_DELETE"] = "Usuń ofertę";
+$MESS["CRM_COMPLEX_ACTIVITY_QUOTE_DESCRIPTION_NODE_ACTION_SET_COMPANY"] = "Zmień powiązaną firmę";
+$MESS["CRM_COMPLEX_ACTIVITY_QUOTE_DESCRIPTION_NODE_ACTION_SET_CONTACT"] = "Zmień powiązany kontakt";
+$MESS["CRM_COMPLEX_ACTIVITY_QUOTE_NAME"] = "Oferta";

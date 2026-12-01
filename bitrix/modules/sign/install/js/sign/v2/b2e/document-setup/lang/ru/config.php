@@ -26,3 +26,7 @@ $MESS['SIGN_DOCUMENT_SETUP_ADD_DOCUMENT_HINT'] = 'Вы редактируете 
 $MESS['SIGN_V2_B2E_DOCUMENT_SETUP_EDITOR_APPLY_ERROR'] = 'Не удалось применить изменения из редактора';
 $MESS['SIGN_V2_B2E_DOCUMENT_SETUP_BLOCK_EDITOR_UNAVAILABLE_HINT'] = 'Выберите провайдер и другие настройки подписания на следующих шагах, чтобы открыть редактор с блоками полей';
 $MESS['SIGN_DOCUMENT_SETUP_COMBINED_IMAGE_DOCUMENT'] = 'Объединённый документ';
+$MESS['SIGN_V2_B2E_DOCUMENT_SETUP_BATCH_COMMIT_ERROR'] = 'Не удалось добавить документы. Попробуйте ещё раз';
+$MESS['SIGN_V2_B2E_DOCUMENT_SETUP_REPLACE_STATE_ERROR'] = 'Файл заменён, но не удалось открыть новый документ. Попробуйте ещё раз';
+$MESS['SIGN_V2_B2E_DOCUMENT_SETUP_REPLACE_STATE_RETRY'] = 'Открыть документ ещё раз';
+$MESS['SIGN_V2_B2E_DOCUMENT_SETUP_STEP_BUSY'] = 'Документ обрабатывается, настройки шага пока недоступны';

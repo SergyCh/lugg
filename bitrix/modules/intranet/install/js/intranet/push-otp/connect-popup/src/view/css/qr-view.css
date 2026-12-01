@@ -66,6 +66,19 @@
 	color: #FF5752;
 }
 
+.intranet-push-otp-connect-popup__skip-device-connect-error {
+	flex-basis: 100%;
+	text-align: right;
+}
+
+.intranet-push-otp-connect-popup__skip-device-connect-error:empty {
+	display: none;
+}
+
+.intranet-push-otp-connect-popup__skip-device-connect-error .intranet-push-otp-connect-popup-alert-text {
+	margin-left: 0;
+}
+
 .intranet-push-otp-connect-popup-ol-list-item {
 	position: relative;
 	padding-left: 24px;

@@ -7,68 +7,78 @@
 }
 
 #biconnector-dashboard-group {
-	display: -webkit-box;
-	display: -ms-flexbox;
 	display: flex;
 }
 
+/* The width and the height are set inline; on a narrow or zoomed screen the window keeps inside it. */
+.biconnector-dashboard-group-popup {
+	max-width: calc(100vw - 32px);
+	max-height: calc(100vh - 32px);
+}
+
+/* The list takes what is left, so the header, the buttons and the footer stay seen in a low window. */
+.biconnector-dashboard-group-popup .group-header,
+.biconnector-dashboard-group-popup .group-button-panel,
+.biconnector-dashboard-group-popup .group-footer {
+	flex-shrink: 0;
+}
+
+.biconnector-dashboard-group-popup .group-dashboard-list,
+.biconnector-dashboard-group-popup .group-dashboard-empty {
+	min-height: 0;
+}
+
+.biconnector-dashboard-group-popup .group-dashboard-empty {
+	overflow: auto;
+	justify-content: safe center;
+}
+
+/* The confirmation of a removal and the selector of the reports keep inside a narrow screen too. */
+.biconnector-dashboard-group-confirm-popup {
+	/* main.popup keeps 20px (bordersWidth) off the right edge, so a centered window narrower by 40px stays centered. */
+	max-width: calc(100vw - 40px);
+}
+
+.biconnector-dashboard-group-selector-dialog .ui-selector-dialog,
+.biconnector-dashboard-group-scope-dialog .ui-selector-dialog {
+	max-width: calc(100vw - 32px);
+}
+
+@media (max-width: 700px) {
+	.biconnector-dashboard-group-popup .group-button-panel {
+		flex-wrap: wrap;
+		row-gap: 8px;
+	}
+}
+
 .popup-window-content {
-	display: -webkit-box;
-	display: -ms-flexbox;
 	display: flex;
-	-webkit-box-orient: vertical;
-	-webkit-box-direction: normal;
-	    -ms-flex-direction: column;
-	        flex-direction: column;
+	flex-direction: column;
 	height: 100%;
 }
 
 #app {
 	padding-top: 21px;
-	display: -webkit-box;
-	display: -ms-flexbox;
 	display: flex;
-	-webkit-box-orient: vertical;
-	-webkit-box-direction: normal;
-	    -ms-flex-direction: column;
-	        flex-direction: column;
-	-webkit-box-flex: 1;
-	    -ms-flex: 1;
-	        flex: 1;
+	flex-direction: column;
+	flex: 1;
 	overflow: auto;
-	-webkit-box-shadow: 0 8px 17px 0 #00000021;
-	        box-shadow: 0 8px 17px 0 #00000021;
+	box-shadow: 0 8px 17px 0 #00000021;
 }
 
 .group-header {
-	display: -webkit-box;
-	display: -ms-flexbox;
 	display: flex;
-	-webkit-box-orient: horizontal;
-	-webkit-box-direction: normal;
-	    -ms-flex-direction: row;
-	        flex-direction: row;
-	-webkit-box-align: center;
-	    -ms-flex-align: center;
-	        align-items: center;
-	-webkit-box-pack: justify;
-	    -ms-flex-pack: justify;
-	        justify-content: space-between;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
 	margin-bottom: 17px;
 	padding: 0 24px;
 }
 
 .group-header-title {
-	display: -webkit-box;
-	display: -ms-flexbox;
 	display: flex;
-	-webkit-box-orient: horizontal;
-	-webkit-box-direction: normal;
-	    -ms-flex-direction: row;
-	        flex-direction: row;
-	-webkit-box-align: center;
-	    -ms-flex-align: center;
-	        align-items: center;
+	flex-direction: row;
+	align-items: center;
 	max-width: 80%;
 	height: 30px;
 	color: var(--ui-color-base-1);
@@ -78,15 +88,20 @@
 	font-weight: var(--ui-font-weight-semi-bold);
 	font-size: var(--ui-font-size-3xl);
 	overflow: hidden;
-	-o-text-overflow: ellipsis;
-	   text-overflow: ellipsis;
+	text-overflow: ellipsis;
 	white-space: nowrap;
 	padding-left: 2px;
 }
 
 .group-name-edit-icon {
+	display: flex;
+	flex-shrink: 0;
+	margin: 0 0 0 4px;
+	padding: 0;
+	border: none;
+	border-radius: 4px;
+	background: none;
 	cursor: pointer;
-	margin-left: 4px;
 }
 
 .group-name-input {
@@ -98,125 +113,127 @@
 	width: 100%;
 }
 
-.group-name-input::-webkit-input-placeholder {
-	color: var(--ui-color-gray-50);
-}
-
-.group-name-input::-moz-placeholder {
-	color: var(--ui-color-gray-50);
-}
-
-.group-name-input:-ms-input-placeholder {
-	color: var(--ui-color-gray-50);
-}
-
-.group-name-input::-ms-input-placeholder {
-	color: var(--ui-color-gray-50);
-}
-
 .group-name-input::placeholder {
-	color: var(--ui-color-gray-50);
+	color: var(--ui-color-gray-80);
 }
 
 .group-header-controls {
-	display: -webkit-box;
-	display: -ms-flexbox;
 	display: flex;
-	-webkit-box-orient: horizontal;
-	-webkit-box-direction: normal;
-	    -ms-flex-direction: row;
-	        flex-direction: row;
+	flex-direction: row;
 }
 
 .group-close {
+	display: flex;
+	margin: 0;
+	padding: 0;
+	border: none;
+	border-radius: 4px;
+	background: none;
 	cursor: pointer;
 }
 
+.group-close:focus-visible,
+.group-name-edit-icon:focus-visible,
+.group-dashboard-remove-icon:focus-visible,
+.group-button-wrapper .ui-btn:focus-visible,
+.group-footer .ui-btn:focus-visible,
+.group-warn-popup-close:focus-visible,
+.group-warn-popup-buttons .ui-btn:focus-visible,
+.scope-list.scope-list-group:focus-visible,
+.scope-list.scope-list-dashboard:focus-visible,
+.scope-list-empty:focus-visible,
+.scope-list-system:focus-visible,
+.group-scope-list-hint:focus-visible {
+	outline: var(--ui-focus-outline-width) solid var(--ui-color-accent-main-link);
+	outline-offset: var(--ui-focus-outline-offset);
+}
+
+/* The link lives in the dark hint (#0154C8): a blue ring would not be seen on it. */
+.scope-hint-link:focus-visible {
+	outline: var(--ui-focus-outline-width) solid var(--ui-color-base-white-fixed);
+	outline-offset: var(--ui-focus-outline-offset);
+}
+
 .group-scope-list-hint {
-	display: -webkit-box;
-	display: -ms-flexbox;
 	display: flex;
-	-webkit-box-align: center;
-	    -ms-flex-align: center;
-	        align-items: center;
-	margin-left: 9px;
-	padding-bottom: 2px;
-	-ms-flex-negative: 0;
-	    flex-shrink: 0;
+	align-items: center;
+	margin: 0 0 0 9px;
+	padding: 0 0 2px;
+	border: none;
+	border-radius: 4px;
+	background: none;
+	flex-shrink: 0;
+}
+
+/* The scopes are buttons that look like the links they were. */
+button.scope-list.scope-list-group,
+button.scope-list.scope-list-dashboard,
+button.scope-list-empty,
+button.scope-hint-link {
+	margin: 0;
+	padding: 0;
+	border: none;
+	border-radius: 2px;
+	background: none;
+	font: inherit;
+	line-height: inherit;
+	text-align: inherit;
+}
+
+/* A button is as wide as its content, so the scopes of a row keep to the right edge by the margin. */
+button.scope-list.scope-list-dashboard {
+	margin-left: auto;
+}
+
+.group-scope-selector > .group-scope-title {
+	margin-right: 4px;
+	white-space: nowrap;
 }
 
 .group-button-panel {
-	display: -webkit-box;
-	display: -ms-flexbox;
 	display: flex;
-	-webkit-box-orient: horizontal;
-	-webkit-box-direction: normal;
-	    -ms-flex-direction: row;
-	        flex-direction: row;
-	-webkit-box-align: center;
-	    -ms-flex-align: center;
-	        align-items: center;
-	-webkit-box-pack: justify;
-	    -ms-flex-pack: justify;
-	        justify-content: space-between;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
 	border-bottom: 1px solid var(--ui-color-divider-default);
 	padding: 0 27px 16px 24px;
 }
 
 .group-button-wrapper {
-	-webkit-box-flex: 1;
-	    -ms-flex: 1 1 auto;
-	        flex: 1 1 auto;
+	flex: 1 1 auto;
 	margin-right: 15px;
 }
 
 .group-scope-selector {
-	display: -webkit-box;
-	display: -ms-flexbox;
 	display: flex;
-	-webkit-box-orient: horizontal;
-	-webkit-box-direction: normal;
-	    -ms-flex-direction: row;
-	        flex-direction: row;
-	-webkit-box-align: center;
-	    -ms-flex-align: center;
-	        align-items: center;
+	flex-direction: row;
+	align-items: center;
 	font-size: var(--ui-font-size-md);
 	color: var(--ui-color-palette-gray-90);
 	min-width: 0;
 }
 
 .group-scope-selector .scope-list.scope-list-group {
-	display: -webkit-inline-box;
-	display: -ms-inline-flexbox;
 	display: inline-flex;
-	-webkit-box-align: center;
-	    -ms-flex-align: center;
-	        align-items: center;
+	align-items: center;
 	gap: 4px;
-	-webkit-box-flex: 1;
-	    -ms-flex: 1 1 auto;
-	        flex: 1 1 auto;
+	flex: 1 1 auto;
 	min-width: 0;
 	white-space: nowrap;
 }
 
 .scope-name {
-	-webkit-box-flex: 0;
-	    -ms-flex: 0 1 auto;
-	        flex: 0 1 auto;
+	flex: 0 1 auto;
 	min-width: 0;
 	overflow: hidden;
-	-o-text-overflow: ellipsis;
-	   text-overflow: ellipsis;
+	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
 .group-scope-title {
 	color: var(--ui-color-palette-gray-90);
 	cursor: default;
-	-ms-flex-negative: 0;
-	    flex-shrink: 0;
+	flex-shrink: 0;
 }
 
 .scope-list.scope-list-dashboard,
@@ -226,26 +243,21 @@
 	cursor: pointer;
 }
 
+
 .scope-list-dashboard {
-	display: -webkit-box;
-	display: -ms-flexbox;
 	display: flex;
-	-ms-flex-wrap: wrap;
-	    flex-wrap: wrap;
+	flex-wrap: wrap;
 	gap: 4px;
-	-webkit-box-pack: end;
-	    -ms-flex-pack: end;
-	        justify-content: flex-end;
+	justify-content: flex-end;
 }
 
 .scope-list.scope-list-more,
 .scope-list-system {
 	display: inline-block;
-	color: var(--ui-color-palette-gray-50);
+	color: var(--ui-color-gray-80);
 	cursor: default;
 	margin: 0;
-	-ms-flex-negative: 0;
-	    flex-shrink: 0;
+	flex-shrink: 0;
 }
 
 .scope-hint-link {
@@ -260,11 +272,11 @@
 }
 
 .group-dashboard-list {
-	-webkit-box-flex: 1;
-	    -ms-flex: 1;
-	        flex: 1;
+	flex: 1;
 	overflow: auto;
 	padding: 0 24px;
+	/* A row that Tab scrolls in keeps room for the focus ring at the edge of the list. */
+	scroll-padding-block: 8px;
 }
 
 .group-dashboard-list-scroll {
@@ -286,29 +298,18 @@
 }
 
 .group-dashboard-empty {
-	display: -webkit-box;
-	display: -ms-flexbox;
 	display: flex;
-	-webkit-box-orient: vertical;
-	-webkit-box-direction: normal;
-	    -ms-flex-direction: column;
-	        flex-direction: column;
-	-webkit-box-pack: center;
-	    -ms-flex-pack: center;
-	        justify-content: center;
-	-webkit-box-align: center;
-	    -ms-flex-align: center;
-	        align-items: center;
-	-webkit-box-flex: 1;
-	    -ms-flex: 1;
-	        flex: 1;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	flex: 1;
 }
 
 .group-dashboard-empty-image {
 	width: 120px;
 	height: 110px;
 	margin-bottom: 20px;
-	background: url('images/empty-state.png') center/contain no-repeat;
+	background: url("images/empty-state.webp") center/contain no-repeat;
 }
 
 .group-dashboard-empty-title {
@@ -326,16 +327,9 @@
 }
 
 .group-dashboard {
-	display: -webkit-box;
-	display: -ms-flexbox;
 	display: flex;
-	-webkit-box-orient: horizontal;
-	-webkit-box-direction: normal;
-	    -ms-flex-direction: row;
-	        flex-direction: row;
-	-webkit-box-align: center;
-	    -ms-flex-align: center;
-	        align-items: center;
+	flex-direction: row;
+	align-items: center;
 	border-bottom: 1px solid var(--ui-color-divider-default);
 	padding: 12px 3px 12px 0;
 }
@@ -349,12 +343,17 @@
 	font-size: var(--ui-font-size-lg);
 	overflow: hidden;
 	white-space: nowrap;
-	-o-text-overflow: ellipsis;
-	   text-overflow: ellipsis;
+	text-overflow: ellipsis;
 }
 
 .group-dashboard-remove-icon {
-	margin-left: 10px;
+	display: flex;
+	flex-shrink: 0;
+	margin: 0 0 0 10px;
+	padding: 0;
+	border: none;
+	border-radius: 4px;
+	background: none;
 	cursor: pointer;
 }
 
@@ -367,46 +366,24 @@
 }
 
 .group-footer {
-	display: -webkit-box;
-	display: -ms-flexbox;
 	display: flex;
-	-webkit-box-orient: horizontal;
-	-webkit-box-direction: normal;
-	    -ms-flex-direction: row;
-	        flex-direction: row;
-	-webkit-box-align: center;
-	    -ms-flex-align: center;
-	        align-items: center;
-	-webkit-box-pack: center;
-	    -ms-flex-pack: center;
-	        justify-content: center;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
 	gap: 12px;
 	margin: 24px 0;
 }
 
 .group-warn-popup {
-	display: -webkit-box;
-	display: -ms-flexbox;
 	display: flex;
-	-webkit-box-orient: vertical;
-	-webkit-box-direction: normal;
-	    -ms-flex-direction: column;
-	        flex-direction: column;
-	-webkit-box-align: center;
-	    -ms-flex-align: center;
-	        align-items: center;
+	flex-direction: column;
+	align-items: center;
 }
 
 .group-warn-popup-title-block {
-	display: -webkit-box;
-	display: -ms-flexbox;
 	display: flex;
-	-webkit-box-align: center;
-	    -ms-flex-align: center;
-	        align-items: center;
-	-webkit-box-pack: justify;
-	    -ms-flex-pack: justify;
-	        justify-content: space-between;
+	align-items: center;
+	justify-content: space-between;
 }
 
 .group-warn-popup-title {
@@ -416,8 +393,13 @@
 }
 
 .group-warn-popup-close {
+	display: flex;
 	cursor: pointer;
-	margin-right: 8px;
+	margin: 0 8px 0 0;
+	padding: 0;
+	border: none;
+	border-radius: 4px;
+	background: none;
 }
 
 .group-warn-popup-box {
@@ -431,20 +413,13 @@
 .group-warn-popup-box-link,
 .group-warn-popup-box-link:hover {
 	font-size: var(--ui-font-size-md);
-	color: var(--ui-color-palette-gray-70);
+	color: var(--ui-color-gray-80);
 }
 
 .group-warn-popup-checkbox {
-	display: -webkit-box;
-	display: -ms-flexbox;
 	display: flex;
-	-webkit-box-orient: horizontal;
-	-webkit-box-direction: normal;
-	    -ms-flex-direction: row;
-	        flex-direction: row;
-	-webkit-box-align: center;
-	    -ms-flex-align: center;
-	        align-items: center;
+	flex-direction: row;
+	align-items: center;
 	margin-top: 20px;
 }
 
@@ -463,16 +438,9 @@
 }
 
 .group-warn-popup-buttons {
-	display: -webkit-box;
-	display: -ms-flexbox;
 	display: flex;
-	-webkit-box-orient: horizontal;
-	-webkit-box-direction: normal;
-	    -ms-flex-direction: row;
-	        flex-direction: row;
-	-webkit-box-pack: center;
-	    -ms-flex-pack: center;
-	        justify-content: center;
+	flex-direction: row;
+	justify-content: center;
 	margin: 12px 0;
 	gap: 12px;
 }
@@ -483,4 +451,28 @@
 
 .ui-hint-content ul {
 	opacity: 1;
+}
+
+.biconnector-dashboard-group-popup [data-bic-initial-focus]:focus {
+	outline: var(--ui-focus-outline-width) solid var(--ui-color-accent-main-link);
+	outline-offset: var(--ui-focus-outline-offset);
+}
+
+@media (forced-colors: active) {
+	.group-close:focus-visible,
+	.group-name-edit-icon:focus-visible,
+	.group-dashboard-remove-icon:focus-visible,
+	.group-button-wrapper .ui-btn:focus-visible,
+	.group-footer .ui-btn:focus-visible,
+	.group-warn-popup-close:focus-visible,
+	.group-warn-popup-buttons .ui-btn:focus-visible,
+	.scope-list.scope-list-group:focus-visible,
+	.scope-list.scope-list-dashboard:focus-visible,
+	.scope-list-empty:focus-visible,
+	.scope-list-system:focus-visible,
+	.group-scope-list-hint:focus-visible,
+	.scope-hint-link:focus-visible,
+	.biconnector-dashboard-group-popup [data-bic-initial-focus]:focus {
+		outline-color: Highlight;
+	}
 }

@@ -14,6 +14,7 @@ jn.define('stafftrack/check-in-v2/settings/src/api', (require, exports, module) 
 			void new RunActionExecutor(actionName, data)
 				.setHandler((response) => resolve(response?.status === 'success'))
 				.call()
+				.catch(console.error)
 			;
 		});
 	}
@@ -27,6 +28,7 @@ jn.define('stafftrack/check-in-v2/settings/src/api', (require, exports, module) 
 			void new RunActionExecutor('stafftrackmobile.v2.CheckIn.Settings.getSettings')
 				.setHandler((response) => resolve(response?.status === 'success' ? response.data : null))
 				.call()
+				.catch(console.error)
 			;
 		});
 	}

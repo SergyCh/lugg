@@ -3,7 +3,7 @@
  */
 jn.define('bizproc/task/buttons', (require, exports, module) => {
 	const AppTheme = require('apptheme');
-	const { Alert } = require('alert');
+	const { ajaxPublicErrorHandler } = require('error');
 	const { EventEmitter } = require('event-emitter');
 	const { Haptics } = require('haptics');
 	const { Loc } = require('loc');
@@ -293,10 +293,10 @@ jn.define('bizproc/task/buttons', (require, exports, module) => {
 				}
 			};
 
-			const onErrors = ({ errors }) => {
+			const onErrors = async ({ errors }) => {
 				if (isFunction(this.props.onFail))
 				{
-					this.props.onFail(errors);
+					await this.props.onFail(errors);
 				}
 				else
 				{
@@ -305,7 +305,7 @@ jn.define('bizproc/task/buttons', (require, exports, module) => {
 						return;
 					}
 
-					Alert.alert(errors.pop().message);
+					await ajaxPublicErrorHandler({ errors });
 				}
 			};
 

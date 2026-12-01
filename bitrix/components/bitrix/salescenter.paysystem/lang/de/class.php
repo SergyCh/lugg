@@ -6,6 +6,7 @@ $MESS["SALESCENTER_SP_CASHBOX_EMAIL_HINT"] = "Eine Nachricht wird an diese E-Mai
 $MESS["SALESCENTER_SP_CASHBOX_ERROR_NO_HANDLER_EXIST"] = "Kassenapparat-Handler ist nicht korrekt";
 $MESS["SALESCENTER_SP_CASHBOX_MARK_ATTENTION"] = "Codierung des QR-Codes ist durch den Online-Kassenapparat bestimmt. Die häufigste Codierung ist base64.";
 $MESS["SALESCENTER_SP_CASHBOX_MARK_HINT"] = "QR-Code ist auf dem Kassenbon gedruckt.";
+$MESS['SALESCENTER_SP_CASHBOX_MEASURE_ATTENTION'] = 'Lassen Sie die Einstellung aktiviert, wenn Ihr Online-Kassenapparat mit FFD 1.2 arbeitet. Wenn der Kassenapparat mit FFD 1.05 arbeitet, deaktivieren Sie die Einstellung, sonst wird der Kassenbon abgelehnt.';
 $MESS["SALESCENTER_SP_CASHBOX_MEASURE_HINT"] = "Maßeinheit ist auf dem Kassenbon zur Referenz gedruckt.";
 $MESS["SALESCENTER_SP_CASHBOX_OFD_OPTION_OTHER"] = "Sonstige";
 $MESS["SALESCENTER_SP_CASHBOX_OFD_SETTINGS"] = "OFD-Einstellungen";

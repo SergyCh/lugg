@@ -1,0 +1,5 @@
+<?php
+$MESS['IM_LIST_CONTAINER_FILTER_ROW_ALL'] = 'Барлығы';
+$MESS['IM_LIST_CONTAINER_FILTER_ROW_ARIA'] = 'Чаттар тізімінің сүзгілері';
+$MESS['IM_LIST_CONTAINER_FILTER_ROW_UNREAD'] = 'Оқылмаған';
+$MESS['IM_LIST_CONTAINER_FILTER_ROW_UNREAD_ARIA'] = 'Оқылмаған: #COUNT#';

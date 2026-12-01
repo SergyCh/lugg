@@ -23,6 +23,7 @@ use Bitrix\Sale\Helpers\Order\Builder;
 use Bitrix\Sale\PaySystem;
 use Bitrix\Sale\Services;
 use Bitrix\Salescenter;
+use Bitrix\Main\Web\Uri;
 
 if (!Main\Loader::includeModule('crm'))
 {
@@ -1658,13 +1659,11 @@ class CCrmOrderDetailsComponent extends Crm\Component\EntityDetails\BaseComponen
 
 	protected function getVoucherUrl($type, $paymentId)
 	{
-		return CHTTP::urlAddParams('/bitrix/components/bitrix/crm.order.payment.voucher/slider.ajax.php?'.bitrix_sessid_get(),
-			array(
+		return (string)(new Uri('/bitrix/components/bitrix/crm.order.payment.voucher/slider.ajax.php?'.bitrix_sessid_get()))->addParams(array(
 				'siteID' => SITE_ID,
 				'paymentId' => $paymentId,
 				'paymentType' => (int)$type,
-			)
-		);
+			));
 	}
 
 	protected function getShipmentEntityData()
@@ -1737,7 +1736,7 @@ class CCrmOrderDetailsComponent extends Crm\Component\EntityDetails\BaseComponen
 			}
 
 			$deliveryServiceName = $shipment->getDeliveryName();
-			$logoPath = $this->getPath().'/images/delivery_logo.png';
+			$logoPath = $this->getPath().'/images/delivery_logo.webp';
 
 			$delivery = $shipment->getDelivery();
 			if($delivery)
@@ -1757,7 +1756,7 @@ class CCrmOrderDetailsComponent extends Crm\Component\EntityDetails\BaseComponen
 
 				if(empty($logoPath))
 				{
-					$logoPath = $this->getPath().'/images/delivery_logo.png';
+					$logoPath = $this->getPath().'/images/delivery_logo.webp';
 				}
 			}
 
@@ -1988,7 +1987,7 @@ class CCrmOrderDetailsComponent extends Crm\Component\EntityDetails\BaseComponen
 
 		if(empty($paySystemLogoPath))
 		{
-			$paySystemLogoPath = $this->getPath().'/images/pay_system_logo.png';
+			$paySystemLogoPath = $this->getPath().'/images/pay_system_logo.webp';
 		}
 
 		return $paySystemLogoPath;

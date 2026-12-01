@@ -37,6 +37,7 @@ $MESS["LANDING_TPL_ERROR_DOMAIN_EXIST"] = "Diese Domain existiert bereits";
 $MESS["LANDING_TPL_ERROR_DOMAIN_EXIST_DELETED"] = "Diese Domain existiert bereits, sie wurde mit einer Website verbunden, die im Papierkorb ist. Trennen Sie diese Verbindung, dann versuchen Sie erneut.";
 $MESS["LANDING_TPL_ERROR_DOMAIN_INCORRECT"] = "Der von Ihnen angegebene Domainname ist nicht korrekt.";
 // TEMPORARY: pending translator review
+$MESS['LANDING_TPL_ERROR_DOMAIN_NOT_ASCII'] = 'Die Subdomain darf nur lateinische Buchstaben, Ziffern und Bindestriche enthalten.';
 $MESS["LANDING_TPL_ERROR_DOMAIN_PROCESSING"] = "Adresse konnte nicht geprüft werden. Bitte versuchen Sie es später erneut";
 $MESS["LANDING_TPL_ERROR_DOMAIN_WRONG_DOMAIN_LEVEL"] = "Domainname muss mindestens zwei Teile haben, getrennt durch einen Punkt.";
 $MESS["LANDING_TPL_ERROR_DOMAIN_WRONG_LENGTH"] = "Domainname ist zu lang";

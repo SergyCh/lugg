@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["FORM_ACCESS_DENIED"] = "Insuffisance de droits d'accès au formulaire web.";
 $MESS["FORM_APPLY"] = "Appliquer";
 $MESS["FORM_CHANGE_TO"] = "changer en";
@@ -7,7 +7,7 @@ $MESS["FORM_DATA_SAVED"] = "Les données sauvegardées avec succès.";
 $MESS["FORM_DATE_CREATE"] = "Créé:";
 $MESS["FORM_DOWNLOAD"] = "Télécharger";
 $MESS["FORM_DOWNLOAD_FILE"] = "Télécharger le fichier #FILE_NAME#";
-$MESS["FORM_EDIT_USER"] = "Evènements du profil utilisateur";
+$MESS["FORM_EDIT_USER"] = "Évènements du profil utilisateur";
 $MESS["FORM_ENLARGE"] = "Faire agrandir";
 $MESS["FORM_FORM_NAME"] = "Formulaire : ";
 $MESS["FORM_GUEST"] = "Visiteur : ";
@@ -25,4 +25,3 @@ $MESS["FORM_TIMESTAMP"] = "Changé:";
 $MESS["FORM_USER"] = "Utilisateur : ";
 $MESS["FORM_VIEW"] = "Affichage";
 $MESS["FORM_VIEW_FILE"] = "Accéder au fichier";
-?>

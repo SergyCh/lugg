@@ -21,6 +21,7 @@ jn.define('timeman/work-days/settings', (require, exports, module) => {
 		enableWorkShiftOption,
 		disableWorkShiftOption,
 	} = require('timeman/work-days/settings/src/api');
+	const { WorkDaysAnalytics } = require('timeman/work-days/analytics');
 
 	const BACKDROP_HEIGHT = 250;
 
@@ -155,7 +156,11 @@ jn.define('timeman/work-days/settings', (require, exports, module) => {
 				? await enableWorkShiftOption()
 				: await disableWorkShiftOption();
 
-			if (!success)
+			if (success)
+			{
+				WorkDaysAnalytics.sendWorkShiftsToggle(checked);
+			}
+			else
 			{
 				this.#showErrorToast();
 				this.setState({ isWorkShiftOptionEnabledInSettings: !checked });

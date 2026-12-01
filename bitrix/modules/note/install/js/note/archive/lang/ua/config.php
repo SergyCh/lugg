@@ -1,0 +1,19 @@
+<?php
+$MESS["NOTE_ARCHIVE_BREADCRUMB_ROOT"] = "Архів";
+$MESS["NOTE_ARCHIVE_BULK_CANCEL"] = "Скасувати";
+$MESS["NOTE_ARCHIVE_BULK_DELETE_ACTION"] = "Видалити";
+$MESS["NOTE_ARCHIVE_BULK_DELETE_TITLE"] = "Видалити документи?";
+$MESS["NOTE_ARCHIVE_PAGE_CONFIRM_CANCEL"] = "Скасувати";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL"] = "Видалити все";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL_ACTION"] = "Видалити все";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL_CONFIRM_MESSAGE"] = "Документи буде переміщено до кошика та автоматично видалено через 30 днів";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL_CONFIRM_TITLE"] = "Видалити документи?";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL_NOTHING"] = "Немає документів, які можна видалити.";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL_SUCCESS"] = "Видалено документів: #COUNT#";
+$MESS["NOTE_ARCHIVE_PAGE_EMPTY_HINT"] = "В архіві поки немає документів.";
+$MESS["NOTE_ARCHIVE_PAGE_ERROR_GENERIC"] = "Не вдалося виконати дію, спробуйте ще раз трохи пізніше.";
+$MESS["NOTE_ARCHIVE_PAGE_MORE_LABEL"] = "Дії";
+$MESS["NOTE_ARCHIVE_PAGE_RESTORE_ALL"] = "Відновити все";
+$MESS["NOTE_ARCHIVE_PAGE_RESTORE_ALL_SUCCESS"] = "Відновлено документів: #COUNT#";
+$MESS["NOTE_ARCHIVE_PAGE_SUBTITLE"] = "Документи з архіву можна відновити будь-коли.";
+$MESS["NOTE_ARCHIVE_PAGE_TITLE"] = "Архів";

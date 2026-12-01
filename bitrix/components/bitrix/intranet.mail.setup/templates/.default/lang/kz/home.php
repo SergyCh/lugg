@@ -2,7 +2,7 @@
 $MESS["INTR_MAIL_ADMIN_DOMAIN"] = "Порталға <b>#DOMAIN#</b> домен қосулы";
 $MESS["INTR_MAIL_ADMIN_DOMAIN_WAIT"] = "<b>#DOMAIN#</b> домен қосылымын орнату аяқталады деп күтілуде";
 $MESS["INTR_MAIL_AJAX_ERROR"] = "Сұрауды орындау кезіндегі қате";
-$MESS["INTR_MAIL_B24_DESCR_CRM"] = "@#DOMAIN# доменінде тегін пошта жәшігін құрыңыз.<br/><br/>Бірнеше рет басу: атауды, құпиясөзді &mdash ойлап табыңыз; болды, пошта жұмысқа дайын!<br/><br/>Сіздің клиенттермен хат алмасуыңыз CRM-де көрінбей сақталуы үшін Email-трекерді қосыңыз.";
+$MESS["INTR_MAIL_B24_DESCR_CRM"] = "@#DOMAIN# доменінде тегін пошта жәшігін жасаңыз.<br/><br/>Бірнеше рет басу: атауды, құпиясөзді &mdash ойлап табыңыз; болды, пошта жұмысқа дайын!<br/><br/>Сіздің клиенттермен хат алмасуыңыз CRM-де көрінбей сақталуы үшін Email-трекерді қосыңыз.";
 $MESS["INTR_MAIL_B24_DESCR_MAILBOX"] = "Сізде <b>#EMAIL#</b> жәшігі қосулы.";
 $MESS["INTR_MAIL_B24_HELP_CRM"] = "Болашақ пошта жәшігіңіздің атауын \"Жәшік атауы\" өрісіне енгізіп, құпиясөзді ойлап табыңыз.<br/><br/>Битрикс24-те клиенттермен барлық хат алмасуды сақтау үшін пошта жәшігін CRM-ге қосыңыз.";
 $MESS["INTR_MAIL_B24_TITLE_MSGVER_1"] = "Битрикс24 Пошта";
@@ -38,8 +38,8 @@ $MESS["INTR_MAIL_CRM_PRECONNECT"] = "Пошта жәшігін CRM-ге қосу
 $MESS["INTR_MAIL_CRM_SYNC_AGE_3"] = "3 күн";
 $MESS["INTR_MAIL_CRM_SYNC_AGE_I"] = "барлық уақыт";
 $MESS["INTR_MAIL_CRM_SYNC_OLD"] = "Деректерді алу";
-$MESS["INTR_MAIL_DESCR_B24_CRM"] = "Сіздің компанияңызға арналған орналасуы бойынша шектеусіз, антивируспен және антиспаммен тегін дайын пошта сервері. Корпоративтік поштаңызды Битрикс24-ке көшіріңіз! @#DOMAIN# пошта жәшіктерін құрыңыз, компанияның жеке доменімен басқа пошта қызметтерін қосыңыз, пошта жәшігіңізді CRM-мен байланыстырыңыз.";
-$MESS["INTR_MAIL_DESCR_BOX_CRM"] = "Сіздің компанияңызға арналған орналасуы бойынша шектеусіз, антивируспен және антиспаммен тегін дайын пошта сервері. Компанияның жеке доменімен пошта жәшіктерін құрыңыз, басқа пошта қызметтерін қосыңыз, пошта жәшігіңізді CRM-мен байланыстырыңыз.";
+$MESS["INTR_MAIL_DESCR_B24_CRM"] = "Сіздің компанияңызға арналған орналасуы бойынша шектеусіз, антивируспен және антиспаммен тегін дайын пошта сервері. Корпоративтік поштаңызды Битрикс24-ке көшіріңіз! @#DOMAIN# пошта жәшіктерін жасаңыз, компанияның жеке доменімен басқа пошта қызметтерін қосыңыз, пошта жәшігіңізді CRM-мен байланыстырыңыз.";
+$MESS["INTR_MAIL_DESCR_BOX_CRM"] = "Сіздің компанияңызға арналған орналасуы бойынша шектеусіз, антивируспен және антиспаммен тегін дайын пошта сервері. Компанияның жеке доменімен пошта жәшіктерін жасаңыз, басқа пошта қызметтерін қосыңыз, пошта жәшігіңізді CRM-мен байланыстырыңыз.";
 $MESS["INTR_MAIL_DISABLE_CRM_CONFIRM"] = "Пошта жәшігін CRM-нен өшіру керек пе?";
 $MESS["INTR_MAIL_DISABLE_CRM_CONFIRM_TEXT"] = "Сіз шынымен пошта жәшігін CRM-нен өшіргіңіз келе ме?";
 $MESS["INTR_MAIL_DOMAIN_CONNECT"] = "Менің доменім Яндекс.Поштаға қосылған, оны Битрикс24-ке қосу";
@@ -58,7 +58,7 @@ $MESS["INTR_MAIL_DOMAIN_HELP"] = "Егер сіздің доменіңіз до�
 - <a href=\"https://passport.yandex.ru/registration/\" target=\"_blank\">Яндекс.Поштада аккаунт құрыңыз</a> немесе бұрыннан барын пайдаланыңыз<br/>
 - <a href=\"https://pdd.yandex.ru/domains_add/\" target=\"_blank\">Домен үшін Яндекс.Пошта</a> қосыңыз <sup>(<a href=\"http://help.yandex.ru/pdd/add-domain/add-exist.xml\" target=\"_blank\" title=\"Қалай қосу керек?\">?</a>)</sup><br/>
 - Доменге иелікті растаңыз <sup>(<a href=\"http://help.yandex.ru/pdd/confirm-domain.xml\" target=\"_blank\" title=\"Қалай растау керек?\">?</a>)</sup><br/>
-- MX-жазбаларын баптаңыз <sup>(<a href=\"http://help.yandex.ru/pdd/records.xml#mx\" target=\"_blank\" title=\"MX-жазбаларын қалай баптауға болады?\">?</a>)</sup> немесе доменіңізді Яндекске табыстаңыз<sup>(<a href=\"http://help.yandex.ru/pdd/hosting.xml#delegate\" target=\"_blank\" title=\"Яндекске доменді қалай табыстауға болады?\">?</a>)</sup>
+- MX-жазбаларын баптаңыз <sup>(<a href=\"http://help.yandex.ru/pdd/records.xml#mx\" target=\"_blank\" title=\"MX-жазбаларын қалай баптауға болады?\">?</a>)</sup> немесе доменіңізді Яндекске тапсырыңыз<sup>(<a href=\"http://help.yandex.ru/pdd/hosting.xml#delegate\" target=\"_blank\" title=\"Яндекске доменді қалай тапсыруға болады?\">?</a>)</sup>
 <br/><br/>
 Доменге арналған Яндекс.Пошта жағындағы барлық баптаулар орындалғаннан кейін, доменді порталыңызға қосыңыз:
 <br/><br/>
@@ -98,8 +98,8 @@ $MESS["INTR_MAIL_INP_CLEAR"] = "Тазарту";
 $MESS["INTR_MAIL_INP_CRM"] = "CRM-мен байланыстыру";
 $MESS["INTR_MAIL_INP_CRM_LEAD_SOURCE"] = "Лид дереккөзі";
 $MESS["INTR_MAIL_INP_CRM_NEW_CONTACT"] = "VCard пішіміндегі тіркемелерден байланыстар жасау";
-$MESS["INTR_MAIL_INP_CRM_NEW_LEAD"] = "Жаңа email-мекенжайы үшін лид құру";
-$MESS["INTR_MAIL_INP_CRM_NEW_LEAD_STATUS"] = "Жаңа email-мекенжайы үшін лид құру";
+$MESS["INTR_MAIL_INP_CRM_NEW_LEAD"] = "Жаңа email-мекенжайы үшін лид жасау";
+$MESS["INTR_MAIL_INP_CRM_NEW_LEAD_STATUS"] = "Жаңа email-мекенжайы үшін лид жасау";
 $MESS["INTR_MAIL_INP_DOMAIN_ADD"] = "Доменді қосу";
 $MESS["INTR_MAIL_INP_DOMAIN_EDIT"] = "Доменді баптау";
 $MESS["INTR_MAIL_INP_EDIT_SAVE"] = "Сақтау";
@@ -154,7 +154,7 @@ $MESS["INTR_MAIL_MAILBOX_PASSWORD_MANAGE"] = "Пошта жәшігінің құ
 $MESS["INTR_MAIL_MAILBOX_PASSWORD_SAVE"] = "Құпиясөзді ауыстыру";
 $MESS["INTR_MAIL_MAILBOX_PASSWORD_SAVE_IMAP"] = "Құпиясөзді сақтау";
 $MESS["INTR_MAIL_MAILBOX_PASSWORD_SUCCESS"] = "Жаңа құпиясөз сәтті сақталды";
-$MESS["INTR_MAIL_MAILBOX_SETTINGS_GO"] = "Редакциялау";
+$MESS["INTR_MAIL_MAILBOX_SETTINGS_GO"] = "Өңдеу";
 $MESS["INTR_MAIL_MAILBOX_SETTINGS_MANAGE"] = "Қосылу баптауларын өзгерту";
 $MESS["INTR_MAIL_MAILBOX_STATUS"] = "Пошта жәшігінің мәртебесі";
 $MESS["INTR_MAIL_NODOMAIN_USER_INFO"] = "Компанияның доменін қосу үшін портал әкімшісіне жүгіну қажет.";

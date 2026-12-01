@@ -53,6 +53,7 @@ final class LegacyCountersAdapter
 				'COLLAB' => 0,
 				'MESSENGER' => 0,
 				'TASKS_TASK' => 0,
+				'VIBECODE_APP' => 0,
 			],
 			'CHAT' => [],
 			'DIALOG' => [],
@@ -63,10 +64,12 @@ final class LegacyCountersAdapter
 			'COLLAB_UNREAD' => [],
 			'COPILOT_UNREAD' => [],
 			'TASKS_TASK_UNREAD' => [],
+			'VIBECODE_APP_UNREAD' => [],
 			'LINES' => [],
 			'COPILOT' => [],
 			'CHANNEL_COMMENT' => [],
 			'TASKS_TASK' => [],
+			'VIBECODE_APP' => [],
 		];
 	}
 
@@ -184,12 +187,14 @@ final class LegacyCountersAdapter
 	private function processRegularChatCounter(ChatCounter $counter, array &$result): void
 	{
 		$chatId = $counter->chatId;
+		$displayCounter = $counter->counter > 0 ? $counter->counter : ($counter->isNonAnswered ? 1 : 0);
 
 		$inChat = false;
 		$inCopilot = false;
 		$inCollab = false;
 		$inLines = false;
 		$inTasksTask = false;
+		$inVibecodeApp = false;
 
 		foreach ($counter->recentSections as $section)
 		{
@@ -197,6 +202,10 @@ final class LegacyCountersAdapter
 			{
 				case 'default':
 				case 'openChannel':
+				// The meeting chat has a section of its own since "Meetings", but for the legacy format
+				// it stays an ordinary chat: that is the bucket its unread was counted in before the
+				// folder, and the counter type its pushes carry is still 'chat'.
+				case 'calendar':
 					$inChat = true;
 					break;
 
@@ -216,6 +225,10 @@ final class LegacyCountersAdapter
 
 				case 'tasksTask':
 					$inTasksTask = true;
+					break;
+
+				case 'vibecodeApp':
+					$inVibecodeApp = true;
 					break;
 			}
 		}
@@ -238,6 +251,10 @@ final class LegacyCountersAdapter
 			{
 				$result['TASKS_TASK_UNREAD'][$chatId] = $chatId;
 			}
+			if ($inVibecodeApp)
+			{
+				$result['VIBECODE_APP_UNREAD'][$chatId] = $chatId;
+			}
 		}
 
 		if ($counter->isMuted)
@@ -246,42 +263,50 @@ final class LegacyCountersAdapter
 			{
 				$result['CHAT_MUTED'][$chatId] = $counter->counter;
 			}
-			return;
+			if (!$counter->isNonAnswered)
+			{
+				return;
+			}
+
+			$displayCounter = 1;
 		}
 
-		if ($counter->counter > 0)
+		if ($displayCounter > 0)
 		{
-			$count = $counter->counter;
-
 			if ($inChat)
 			{
-				$result['CHAT'][$chatId] = $count;
-				$result['TYPE']['CHAT'] += $count;
+				$result['CHAT'][$chatId] = $displayCounter;
+				$result['TYPE']['CHAT'] += $displayCounter;
 			}
 			if ($inCopilot)
 			{
-				$result['COPILOT'][$chatId] = $count;
-				$result['TYPE']['COPILOT'] += $count;
+				$result['COPILOT'][$chatId] = $displayCounter;
+				$result['TYPE']['COPILOT'] += $displayCounter;
 			}
 			if ($inCollab)
 			{
-				$result['COLLAB'][$chatId] = $count;
-				$result['TYPE']['COLLAB'] += $count;
+				$result['COLLAB'][$chatId] = $displayCounter;
+				$result['TYPE']['COLLAB'] += $displayCounter;
 			}
 			if ($inLines)
 			{
-				$result['LINES'][$chatId] = $count;
-				$result['TYPE']['LINES'] += $count;
+				$result['LINES'][$chatId] = $displayCounter;
+				$result['TYPE']['LINES'] += $displayCounter;
 			}
 			if ($inTasksTask)
 			{
-				$result['TASKS_TASK'][$chatId] = $count;
-				$result['TYPE']['TASKS_TASK'] += $count;
+				$result['TASKS_TASK'][$chatId] = $displayCounter;
+				$result['TYPE']['TASKS_TASK'] += $displayCounter;
+			}
+			if ($inVibecodeApp)
+			{
+				$result['VIBECODE_APP'][$chatId] = $displayCounter;
+				$result['TYPE']['VIBECODE_APP'] += $displayCounter;
 			}
 
 			if ($inChat || $inLines || $inTasksTask)
 			{
-				$result['TYPE']['MESSENGER'] += $count;
+				$result['TYPE']['MESSENGER'] += $displayCounter;
 			}
 
 			return;
@@ -311,6 +336,11 @@ final class LegacyCountersAdapter
 				$result['TYPE']['TASKS_TASK']++;
 				$countsInTypes = true;
 			}
+			if ($inVibecodeApp)
+			{
+				$result['TYPE']['VIBECODE_APP']++;
+				$countsInTypes = true;
+			}
 
 			if ($countsInTypes && ($inChat || $inTasksTask))
 			{
@@ -328,5 +358,6 @@ final class LegacyCountersAdapter
 		$result['COPILOT_UNREAD'] = array_values($result['COPILOT_UNREAD']);
 		$result['COLLAB_UNREAD'] = array_values($result['COLLAB_UNREAD']);
 		$result['TASKS_TASK_UNREAD'] = array_values($result['TASKS_TASK_UNREAD']);
+		$result['VIBECODE_APP_UNREAD'] = array_values($result['VIBECODE_APP_UNREAD']);
 	}
 }

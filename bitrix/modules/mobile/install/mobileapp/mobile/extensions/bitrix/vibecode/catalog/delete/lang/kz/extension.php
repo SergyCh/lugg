@@ -1,0 +1,19 @@
+<?php
+$MESS["MOBILE_VIBECODE_CATALOG_DELETE_CANCEL"] = 'Болдырмау';
+$MESS["MOBILE_VIBECODE_CATALOG_DELETE_CONFIRM"] = 'Жою';
+$MESS["MOBILE_VIBECODE_CATALOG_DELETE_CONFIRM_HINT"] = 'Жою үшін қолданба атауын енгізіңіз';
+$MESS["MOBILE_VIBECODE_CATALOG_DELETE_COPY_ARIA"] = 'Қолданба атауын көшіру';
+$MESS["MOBILE_VIBECODE_CATALOG_DELETE_COPY_ERROR"] = 'Атауды көшіру мүмкін болмады. Оны қолмен енгізіңіз';
+$MESS["MOBILE_VIBECODE_CATALOG_DELETE_COPY_SUCCESS"] = 'Қосымша атауы көшірілді';
+$MESS["MOBILE_VIBECODE_CATALOG_DELETE_INPUT_ARIA"] = 'Жойылатын қосымшаның атауы';
+$MESS["MOBILE_VIBECODE_CATALOG_DELETE_INPUT_PLACEHOLDER"] = 'Қосымша атауы';
+$MESS["MOBILE_VIBECODE_CATALOG_DELETE_OPEN_PLATFORM"] = 'Вайбкодқа өту';
+$MESS["MOBILE_VIBECODE_CATALOG_DELETE_RESULT_ACCESS_DENIED"] = 'Бұл қолданбаны жою үшін қол жеткізу құқықтары жеткіліксіз';
+$MESS["MOBILE_VIBECODE_CATALOG_DELETE_RESULT_ALREADY_DELETED"] = 'Қосымша бұрын жойылған, карточкасы каталогтан алынды';
+$MESS["MOBILE_VIBECODE_CATALOG_DELETE_RESULT_COMPLETE"] = 'Қолданба жойылды';
+$MESS["MOBILE_VIBECODE_CATALOG_DELETE_RESULT_FAILED"] = 'Қолданбаны жою мүмкін болмады';
+$MESS["MOBILE_VIBECODE_CATALOG_DELETE_RESULT_PARTIAL"] = 'Қосымша толық жойылмады';
+$MESS["MOBILE_VIBECODE_CATALOG_DELETE_RESULT_TEMPORARY"] = 'Қазір жою мүмкін емес. Кейінірек қайталап көріңіз';
+$MESS["MOBILE_VIBECODE_CATALOG_DELETE_RESULT_UNKNOWN"] = 'Жою нәтижесі расталмады, деректердің бір бөлігі жойылған болуы мүмкін. Жоюды қауіпсіз қайталауға болады';
+$MESS["MOBILE_VIBECODE_CATALOG_DELETE_TITLE"] = 'Қолданбаны жою';
+$MESS["MOBILE_VIBECODE_CATALOG_DELETE_WARNING"] = 'Қолданба мен оған байланысты Битрикс24 Вайбкод платформасындағы сервер жойылады, ал қолданба кілттері кері қайтарып алынады. Жоюды болдырмау мүмкін болмайды';

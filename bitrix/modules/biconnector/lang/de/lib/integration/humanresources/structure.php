@@ -14,4 +14,4 @@ $MESS["HR_BIC_STRUCTURE_FIELD_PARENT_ID_FULL"] = "ID der übergeordnete Abteilun
 $MESS["HR_BIC_STRUCTURE_FIELD_TYPE"] = "Typ";
 $MESS["HR_BIC_STRUCTURE_FIELD_TYPE_FULL"] = "DEPARTMENT - Abteilung; COMPANY - Unternehmen; TEAM - Team";
 $MESS["HR_BIC_STRUCTURE_TABLE"] = "Unternehmensstruktur";
-$MESS["HR_BIC_STRUCTURE_TABLE_DESCRIPTION_FULL"] = "Beinhaltet die Informationen über Unternehmensabteilungen, bspw. Namen, Typen, Status und Verknüpfungen mit anderen Abteilungen.";
+$MESS["HR_BIC_STRUCTURE_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Daten zu Elementen der Unternehmensstruktur: Abteilungen, Unternehmen und Funktionsgruppen, deren Aktivitätsstatus, Leiter und Verknüpfung zu übergeordneten Abteilungen.";

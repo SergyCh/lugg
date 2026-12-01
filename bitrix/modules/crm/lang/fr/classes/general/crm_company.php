@@ -1,5 +1,5 @@
 <?php
-$MESS["CRM_COMPANY_CREATION_CANCELED"] = "La création de entreprise a été annulé par le gestionnaire d'évènement : '#NAME#'";
+$MESS["CRM_COMPANY_CREATION_CANCELED"] = "La création de entreprise a été annulé par le gestionnaire d'événement : '#NAME#'";
 $MESS["CRM_COMPANY_EVENT_ADD"] = "Entreprise créée";
 $MESS["CRM_COMPANY_EVENT_UPDATE_ASSIGNED_BY"] = "Responsable est changé";
 $MESS["CRM_COMPANY_EVENT_UPDATE_TITLE"] = "Dénomination modifiée";
@@ -59,7 +59,7 @@ $MESS["CRM_COMPANY_NOT_RESPONSIBLE_IM_NOTIFY"] = "Vous n'êtes plus responsable 
 $MESS["CRM_COMPANY_PROVIDER"] = "Entreprise";
 $MESS["CRM_COMPANY_RESPONSIBLE_IM_NOTIFY"] = "Vous êtes désigné responsable de l'entreprise '#title#'";
 $MESS["CRM_COMPANY_UNTITLED"] = "Sans titre";
-$MESS["CRM_COMPANY_UPDATE_CANCELED"] = "Le renouvellement de la entreprise est annulé par le gestionnaire de l'évènement : '#NAME#'";
+$MESS["CRM_COMPANY_UPDATE_CANCELED"] = "Le renouvellement de la entreprise est annulé par le gestionnaire de l'événement : '#NAME#'";
 $MESS["CRM_COMPANY_USER_TYPE_ACCOUNTANT_SIGN_TITLE"] = "Signature du chef comptable";
 $MESS["CRM_COMPANY_USER_TYPE_DIRECTOR_SIGN_TITLE"] = "Signature du PDG";
 $MESS["CRM_COMPANY_USER_TYPE_DOCGEN_LOGO_TITLE"] = "Logo";

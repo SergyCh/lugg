@@ -4,7 +4,9 @@ declare(strict_types=1);
 namespace Bitrix\Bizproc\Internal\Integration\Rag\Service;
 
 use Bitrix\Bizproc\Error;
+use Bitrix\Bizproc\Public\Feature\Rag\KnowledgeBaseFlag;
 use Bitrix\Bizproc\Result;
+use Bitrix\Main\Config\Feature;
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Loader;
@@ -71,6 +73,6 @@ class RagService
 
 	private function isFeatureAvailable(): bool
 	{
-		return Option::get('bizproc', 'is_rag_available', 'N') === 'Y';
+		return Feature::isEnabled(KnowledgeBaseFlag::class);
 	}
 }

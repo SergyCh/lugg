@@ -1,16 +1,24 @@
-/* Group card per mockup 935:82875 (node 935:37221): white rounded card with secondary shadow */
+/* Group card per mockup page-node-settings: white rounded card with secondary shadow.
+   Body inset 0/18/18: the top inset belongs to the fixed-height header row below;
+   the outer rhythm comes from the rules-layout content gap, not from own margins */
 .editor-chart-node-settings-rule-card {
-	margin: 18px 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--ui-space-stack-md2);
 	background: var(--ui-color-bg-content-primary);
 	border-radius: var(--ui-border-radius-lg);
-	padding: 12px 18px 18px 18px;
+	padding: 0 var(--ui-space-inset-md2) var(--ui-space-inset-md2);
 	box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.13); /* box-shadow-area-secondary (Figma); no ready-made --ui-shadow variable */
 }
 
+/* 44px header row per mockup page-node-settings, off the token scale;
+   min-height instead of height: the title and the rename input keep their room when scaled up */
 .editor-chart-node-settings-rule-card__top {
+	flex: none;
 	display: flex;
 	align-items: center;
-	gap: 10px;
+	gap: var(--ui-space-inline-xs);
+	min-height: 44px;
 }
 
 .editor-chart-node-settings-rule-card__top_title {
@@ -27,11 +35,15 @@
 	cursor: grabbing;
 }
 
+/* Type section per mockup page-node-settings: radius 12, 18px inset and the same 18px
+   gap between its rows - the constructions rely on this gap, they carry no own margin */
 .editor-chart-node-settings-rule-card__group {
-	padding: 18px;
+	display: flex;
+	flex-direction: column;
+	gap: var(--ui-space-stack-md2);
+	padding: var(--ui-space-inset-md2);
 	border: 1px solid;
-	border-radius: 10px;
-	margin-top: 12px;
+	border-radius: var(--ui-border-radius-lg);
 }
 
 .editor-chart-node-settings-rule-card__group.--conditions {
@@ -47,19 +59,6 @@
 .editor-chart-node-settings-rule-card__group.--outputs {
 	border: 1px solid var(--ui-color-designer-bp-rules-grey-stroke);
 	background: var(--ui-color-designer-bp-rules-grey-bg);
-}
-
-.editor-chart-node-settings-rule-card__group.--filters {
-	border: 1px solid var(--ui-color-designer-bp-rules-orange-stroke);
-	background: var(--ui-color-designer-bp-rules-orange-bg);
-}
-
-/* base-settings group: the construction draws its own green frame (mockup 935:29630),
-   so the group wrapper must not add a second border/padding around it */
-.editor-chart-node-settings-rule-card__group.--base-settings {
-	border: none;
-	background: none;
-	padding: 0;
 }
 
 /* Native-button reset: rename trigger and group add-button are <button> for a11y,
@@ -92,6 +91,14 @@
 
 .editor-chart-node-settings-rule-card__group_add-construction-btn:hover {
 	opacity: 0.7;
+}
+
+/* Pending addition (the base settings an action inherits are being resolved): the button stays
+   focusable (aria-disabled, not disabled) so focus is not thrown to the body mid-interaction. */
+.editor-chart-node-settings-rule-card__group_add-construction-btn.--pending {
+	cursor: default;
+	opacity: 0.4;
+	pointer-events: none;
 }
 
 .editor-chart-node-settings-rule-card__group.--conditions .editor-chart-node-settings-rule-card__group_add-construction-btn {

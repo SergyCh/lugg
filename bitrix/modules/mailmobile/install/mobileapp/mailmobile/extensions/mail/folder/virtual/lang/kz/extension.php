@@ -1,2 +1,3 @@
 <?php
 $MESS["MAIL_FOLDER_VIRTUAL_ALL_MESSAGES_NAME"] = "Барлық пошта";
+$MESS["MAIL_FOLDER_VIRTUAL_FAVORITES_NAME"] = "Таңдаулылар";

@@ -288,7 +288,7 @@ jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/route-projectio
 
 	/**
 	 * Nearest point on the track polyline to `point`, by great-circle distance (argmin over segments).
-	 * Unlike the arrow's projectArrivalOntoTrack this is NOT time-aware: a plain significant marker has no
+	 * This is NOT time-aware: a plain significant marker has no
 	 * approach direction to disambiguate a double pass, so the spatially closest solid segment wins.
 	 * Segments longer than gapMeters are dashed bridges (GPS jumps), not drawn line, so they are skipped:
 	 * a marker lands on the nearest SOLID segment, never on a gap bridge. Returns null when the track has

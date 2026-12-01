@@ -58,6 +58,7 @@ $MESS["MENU_SITES"] = "Websites";
 $MESS["MENU_SITES_AND_STORES"] = "Websites und Onlineshops";
 $MESS["MENU_STORE_ACCOUNTING_SECTION"] = "Bestandsverwaltung";
 $MESS["MENU_SYNC"] = "Anrufe";
+$MESS["MENU_SYNC_CALLS"] = "Anrufe";
 $MESS["MENU_TARIFF"] = "Abonnement";
 $MESS["MENU_TASKS"] = "Aufgaben und Projekte";
 $MESS["MENU_TASKS_NEW"] = "Aufgaben";

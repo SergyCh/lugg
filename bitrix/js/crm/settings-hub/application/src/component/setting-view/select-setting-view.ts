@@ -4,7 +4,6 @@ import { Popup } from 'ui.vue3.components.popup';
 import { BIcon, Outline } from 'ui.icon-set.api.vue';
 
 import { CrmSettingsHubSettingField } from '../setting-field/setting-field';
-import { CrmSettingsHubSettingMeta, type SettingBadge } from '../setting-meta/setting-meta';
 import { CrmSettingsHubSettingRow } from '../setting-row/setting-row';
 import {
 	type RuntimeSettingState,
@@ -24,7 +23,6 @@ export const CrmSettingsHubSelectSettingView = defineComponent({
 	components: {
 		BIcon,
 		CrmSettingsHubSettingField,
-		CrmSettingsHubSettingMeta,
 		CrmSettingsHubSettingRow,
 		Popup,
 	},
@@ -42,13 +40,13 @@ export const CrmSettingsHubSelectSettingView = defineComponent({
 			type: String,
 			default: '',
 		},
-		metaText: {
+		showSelectedOptionHint: {
+			type: Boolean,
+			default: false,
+		},
+		unavailableNote: {
 			type: String,
 			default: '',
-		},
-		badge: {
-			type: Object as PropType<SettingBadge | null>,
-			default: null,
 		},
 	},
 	setup(): SelectSettingViewSetup
@@ -66,11 +64,11 @@ export const CrmSettingsHubSelectSettingView = defineComponent({
 		},
 		displayTitle(): string
 		{
-			return this.state.title ?? this.title;
+			return this.state.title ?? '';
 		},
 		displayDescription(): string
 		{
-			return this.state.hint === undefined ? this.description : (this.state.hint ?? '');
+			return this.state.description || this.state.note || this.state.optionKey || '';
 		},
 		displayValue(): string
 		{
@@ -84,6 +82,17 @@ export const CrmSettingsHubSelectSettingView = defineComponent({
 		{
 			return `crm-settings-hub-application-setting-${this.settingId}-title`;
 		},
+		ariaDescribedBy(): string | null
+		{
+			const ids = [
+				this.state.editable === false && this.state.disabledReason?.trim()
+					? `${this.titleId}-disabled-reason` : null,
+				this.selectedOptionHint ? `${this.titleId}-example` : null,
+				this.showUnavailableNote ? `${this.titleId}-unavailable-note` : null,
+			].filter(Boolean);
+
+			return ids.length > 0 ? ids.join(' ') : null;
+		},
 		popupId(): string
 		{
 			return `crm-settings-hub-application-setting-${this.settingId}-select-popup`;
@@ -92,9 +101,19 @@ export const CrmSettingsHubSelectSettingView = defineComponent({
 		{
 			return this.state.schema?.type === 'select' ? this.state.schema.options : [];
 		},
+		selectedOptionHint(): string
+		{
+			return this.showSelectedOptionHint
+				? this.options.find((option) => option.value === this.state.raw)?.description ?? ''
+				: '';
+		},
+		showUnavailableNote(): boolean
+		{
+			return this.state.editable === false && this.unavailableNote !== '';
+		},
 		isDisabled(): boolean
 		{
-			return this.state.canEdit !== true || this.settingsStateContext.isPending(this.settingId);
+			return this.state.editable !== true || this.settingsStateContext.isPending(this.settingId);
 		},
 		selectedOptionIndex(): number
 		{
@@ -198,6 +217,8 @@ export const CrmSettingsHubSelectSettingView = defineComponent({
 				:title="displayTitle"
 				:title-id="titleId"
 				:description="displayDescription"
+				:unavailable="state.editable === false"
+				:disabled-reason="state.disabledReason ?? null"
 			>
 				<template #value>
 					<div
@@ -215,6 +236,7 @@ export const CrmSettingsHubSelectSettingView = defineComponent({
 								:data-testid="'crm-settings-hub-application-setting-' + settingId + '-select'"
 								:aria-expanded="open"
 								:aria-labelledby="titleId"
+								:aria-describedby="ariaDescribedBy"
 								:aria-controls="popupId"
 								aria-haspopup="listbox"
 								:disabled="isDisabled"
@@ -231,6 +253,16 @@ export const CrmSettingsHubSelectSettingView = defineComponent({
 								<BIcon class="ui-system-input-dropdown" :name="Outline.CHEVRON_DOWN_L"/>
 							</button>
 						</div>
+						<div
+							v-if="selectedOptionHint"
+							:id="titleId + '-example'"
+							class="crm-settings-hub-application__select-example"
+						>{{ selectedOptionHint }}</div>
+						<div
+							v-if="showUnavailableNote"
+							:id="titleId + '-unavailable-note'"
+							class="crm-settings-hub-application__select-unavailable-note"
+						>{{ unavailableNote }}</div>
 						<Popup
 							v-if="open"
 							:id="popupId"
@@ -256,14 +288,11 @@ export const CrmSettingsHubSelectSettingView = defineComponent({
 									@keydown="handleOptionKeydown($event, index)"
 								>
 									<span class="crm-settings-hub-application__select-option-title">{{ option.title }}</span>
-									<span v-if="option.hint" class="crm-settings-hub-application__select-option-hint">{{ option.hint }}</span>
+									<span v-if="option.description" class="crm-settings-hub-application__select-option-hint">{{ option.description }}</span>
 								</button>
 							</div>
 						</Popup>
 					</div>
-				</template>
-				<template #meta>
-					<CrmSettingsHubSettingMeta :text="metaText" :badge="badge"/>
 				</template>
 			</CrmSettingsHubSettingField>
 		</CrmSettingsHubSettingRow>

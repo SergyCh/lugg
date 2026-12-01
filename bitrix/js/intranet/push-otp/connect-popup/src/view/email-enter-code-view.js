@@ -5,6 +5,7 @@ import { BaseView, MOBILE_POPUP_WIDTH } from './base-view';
 import { CodeInput } from '../code-input';
 import './css/enter-code.css';
 import { Analytics } from '../analytics';
+import { createSwitchChannelButton } from './switch-channel-button';
 
 export class EmailEnterCodeView extends BaseView
 {
@@ -21,6 +22,11 @@ export class EmailEnterCodeView extends BaseView
 	#signedData: string = '';
 	#backButton: Button;
 	#isMobile: boolean;
+	#onContactConfirmed: (flowId: ?string) => Promise;
+	#flowIdProvider: () => ?string;
+	#isContactConfirmed: boolean = false;
+	#canSwitchChannelProvider: () => boolean;
+	#switchChannelButton: Button;
 
 	constructor(options)
 	{
@@ -29,6 +35,14 @@ export class EmailEnterCodeView extends BaseView
 		this.#email = options.email || '';
 		this.#signedData = options.signedData || '';
 		this.#isMobile = Browser.isMobile();
+		this.#onContactConfirmed = Type.isFunction(options.onContactConfirmed)
+			? options.onContactConfirmed
+			: () => Promise.resolve();
+		this.#flowIdProvider = Type.isFunction(options.flowIdProvider) ? options.flowIdProvider : () => null;
+		this.#canSwitchChannelProvider = Type.isFunction(options.canSwitchChannelProvider)
+			? options.canSwitchChannelProvider
+			: () => false;
+		this.#switchChannelButton = createSwitchChannelButton(this, 'phone');
 		this.#backButton = this.#createBackBtn();
 		this.#input = new CodeInput({
 			codeLength: 6,
@@ -77,6 +91,7 @@ export class EmailEnterCodeView extends BaseView
 						${this.#timerContainer}
 					</div>
 					<div class="intranet-push-otp-connect-popup__view-button-container">
+						${this.#renderSwitchChannelButton()}
 						${this.#backButton.render()}
 						${this.#button.render()}
 					</div>
@@ -109,11 +124,17 @@ export class EmailEnterCodeView extends BaseView
 					${this.#timerContainer}
 				</div>
 				<div class="intranet-push-otp-connect-popup__view-button-container --mobile">
+					${this.#renderSwitchChannelButton()}
 					${this.#backButton.render()}
 					${this.#button.render()}
 				</div>
 			</div>
 		`;
+	}
+
+	#renderSwitchChannelButton(): string | HTMLElement
+	{
+		return this.#canSwitchChannelProvider() ? this.#switchChannelButton.render() : '';
 	}
 
 	beforeShow(option: Object): void
@@ -155,6 +176,7 @@ export class EmailEnterCodeView extends BaseView
 		Dom.clean(this.#errorContainer);
 		Dom.clean(this.#timerContainer);
 		this.#cooldown = 0;
+		this.#isContactConfirmed = false;
 		clearInterval(this.#cooldownInterval);
 		this.#input.clear();
 	}
@@ -174,6 +196,8 @@ export class EmailEnterCodeView extends BaseView
 			method: 'POST',
 			data: {
 				email: this.#email,
+				flowId: this.#flowIdProvider(),
+				signedUserId: this.#signedUserId,
 			},
 		}).then((response) => {
 			if (response.status === 'success')
@@ -293,7 +317,7 @@ export class EmailEnterCodeView extends BaseView
 		})}</span>`;
 	}
 
-	#confirmCode(): void
+	async #confirmCode(): void
 	{
 		if (this.#button.isWaiting())
 		{
@@ -302,33 +326,54 @@ export class EmailEnterCodeView extends BaseView
 
 		this.#cleanError();
 		this.#button.setWaiting(true);
-		BX.ajax.runAction('intranet.v2.Otp.confirmationEmail', {
-			method: 'POST',
-			data: {
-				code: this.#input.getValue(),
-				signedData: this.#signedData,
-			},
-		}).then((response) => {
-			this.#button.setWaiting(false);
-			if (response.status === 'success')
+
+		try
+		{
+			const flowId = this.#flowIdProvider();
+			let response = { status: 'success' };
+			if (!this.#isContactConfirmed)
+			{
+				response = await BX.ajax.runAction('intranet.v2.Otp.confirmationEmail', {
+					method: 'POST',
+					data: {
+						code: this.#input.getValue(),
+						signedData: this.#signedData,
+						flowId,
+						signedUserId: this.#signedUserId,
+					},
+				});
+				if (response.status !== 'success')
+				{
+					return;
+				}
+
+				this.#isContactConfirmed = true;
+			}
+
+			response = await this.#onContactConfirmed(flowId) ?? response;
+			if (response?.status === 'success')
 			{
 				this.emit(
 					'onNextView',
 					{
-						viewCode: null,
+						viewCode: response.skipDeviceConnectCompleted === true
+							? (response.nextViewCode ?? 'success')
+							: null,
 						options: {
 							closeIfLast: true,
 						},
 					},
 				);
 			}
-		}, (response) => {
-			this.#setError(response.errors);
-			this.#button.setWaiting(false);
-		}).catch((response) => {
+		}
+		catch (response)
+		{
 			this.#setError(response?.errors ?? []);
+		}
+		finally
+		{
 			this.#button.setWaiting(false);
-		});
+		}
 	}
 
 	#setError(errors: Array): void

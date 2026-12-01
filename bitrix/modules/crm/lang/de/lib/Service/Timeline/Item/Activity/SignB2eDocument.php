@@ -1,4 +1,6 @@
 <?php
+$MESS["CRM_SIGN_B2E_ACTIVITY_ANNUL"] = "Dokument annullieren";
+$MESS['CRM_SIGN_B2E_ACTIVITY_COPY_UID'] = 'Dokument-UID kopieren';
 $MESS["CRM_SIGN_B2E_ACTIVITY_DOCUMENT_NUMBER"] = "Dokument Nr.";
 $MESS["CRM_SIGN_B2E_ACTIVITY_DOCUMENT_SIGN_UNTIL"] = "Frist";
 $MESS["CRM_SIGN_B2E_ACTIVITY_DOCUMENT_TITLE"] = "Dokumentname";
@@ -20,6 +22,7 @@ $MESS["CRM_SIGN_B2E_ACTIVITY_STATUS_SIGNING"] = "Unterzeichnung";
 $MESS["CRM_SIGN_B2E_ACTIVITY_STATUS_STOPPED"] = "Abgebrochen";
 $MESS["CRM_SIGN_B2E_ACTIVITY_TITLE_DONE"] = "Dokument unterschrieben";
 $MESS["CRM_SIGN_B2E_ACTIVITY_TITLE_STOPPED"] = "Unterzeichnung abgebrochen";
+$MESS["CRM_SIGN_B2E_ACTIVITY_UNANNUL"] = "Annullierung aufheben";
 $MESS["CRM_TIMELINE_ACTIVITY_CREATE_CHAT"] = "Chat öffnen";
 $MESS["CRM_TIMELINE_ACTIVITY_DOWNLOAD"] = "Archiv herunterladen";
 $MESS["CRM_TIMELINE_ACTIVITY_SIGN_DOCUMENT"] = "Dokument unterschreiben";

@@ -1,5 +1,5 @@
 <?php
-$MESS["SALE_CSM_WIZARD_DATAINSTALLSTEP_CLOSE_CONFIRMATION"] = "Шебердің жұмысы әлі аяқталған жоқ. Бұл парақшадан шыққыңыз келетініне сенімдісіз бе?";
+$MESS["SALE_CSM_WIZARD_DATAINSTALLSTEP_CLOSE_CONFIRMATION"] = "Шебердің жұмысы әлі аяқталған жоқ. Бұл беттен шыққыңыз келетініне сенімдісіз бе?";
 $MESS["SALE_CSM_WIZARD_DATAINSTALLSTEP_DEPARTMENT_NAME"] = "Менің компаниям";
 $MESS["SALE_CSM_WIZARD_DATAINSTALLSTEP_DESCR"] = "Біз кейбір қосымша баптауларды жасаймыз...";
 $MESS["SALE_CSM_WIZARD_DATAINSTALLSTEP_RETRY_BUTTON"] = "Қадамды қайталау";

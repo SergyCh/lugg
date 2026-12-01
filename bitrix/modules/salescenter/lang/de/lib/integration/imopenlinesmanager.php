@@ -8,6 +8,7 @@ $MESS["SALESCENTER_IMOPMANAGER_ORDER_ADD_MESSAGE_TOP"] = "Ihre Bestellung für #
 $MESS["SALESCENTER_IMOPMANAGER_PAYMENT_ADD_MESSAGE_BOTTOM_2"] = "Schreiben Sie uns an, wenn Sie Fragen haben.";
 $MESS["SALESCENTER_IMOPMANAGER_PAYMENT_ADD_MESSAGE_TOP_2"] = "Nutzen Sie bitte diesen Link, um für Ihre Bestellung zu zahlen.";
 $MESS["SALESCENTER_IMOPMANAGER_PAYMENT_MESSAGE_PREVIEW_2"] = "Nutzen Sie bitte diesen Link, um für Ihre Bestellung zu zahlen. Schreiben Sie uns an, wenn Sie Fragen haben. #LINK#";
+$MESS['SALESCENTER_IMOPMANAGER_SESSION_ACCESS_DENIED'] = 'Sie haben nicht genügend Rechte, um auf diesen Dialog im Kommunikationskanal zuzugreifen.';
 $MESS["SALESCENTER_IMOPMANAGER_SYSTEM_CLIENT_MAKE_ORDER"] = "Kunde hat keine Bestellung gemacht.";
 $MESS["SALESCENTER_IMOPMANAGER_SYSTEM_DEAL_ADD_LINK"] = "Auftrag ##DEAL_ID# vom #DEAL_DATE#";
 $MESS["SALESCENTER_IMOPMANAGER_SYSTEM_DEAL_ADD_TEXT"] = "Auftrag für #SUM# erstellt";

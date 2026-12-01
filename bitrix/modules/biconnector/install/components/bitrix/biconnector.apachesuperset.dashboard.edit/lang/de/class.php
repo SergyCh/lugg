@@ -8,7 +8,6 @@ $MESS["DASHBOARD_EDIT_FORM_EMPTY_TITLE_ERROR"] = "Dashboard-Name ist erforderlic
 $MESS["DASHBOARD_EDIT_FORM_ERROR"] = "Dashboard kann nicht erstellt werden. Versuchen Sie es erneut.";
 $MESS["DASHBOARD_EDIT_FORM_HELP"] = "Hilfe";
 $MESS["DASHBOARD_EDIT_FORM_INVALID_IMAGE_ERROR"] = "Das Dashboard beinhaltet ungültige Bilder. Bitte aktualisieren Sie die Seite und versuchen Sie es erneut.";
-$MESS["DASHBOARD_EDIT_FORM_INVALID_RANGE_ERROR"] = "Der Zeitraum ist nicht korrekt.";
 $MESS["DASHBOARD_EDIT_FORM_ONLY_CUSTOM_EDIT_ERROR"] = "Nur benutzerdefinierte Dashboards können bearbeitet werden.";
 $MESS["DASHBOARD_EDIT_FORM_OPEN_ACCESS_ERROR"] = "Sie haben nicht genügend Rechte, um Dashboard zu erstellen.";
 $MESS["DASHBOARD_EDIT_FORM_OPEN_BIC_ACCESS_ERROR"] = "Sie haben nicht genügend Rechte, um BI-Builder zu nutzen.";

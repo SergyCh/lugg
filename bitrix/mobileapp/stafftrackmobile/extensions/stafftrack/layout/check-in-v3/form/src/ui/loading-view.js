@@ -21,7 +21,7 @@ jn.define('stafftrack/layout/check-in-v3/form/src/ui/loading-view', (require, ex
 	 * @param {LoadingViewProps} [props]
 	 */
 	const LoadingView = (props = {}) => {
-		const { testId, onRef, style = {}, title } = props;
+		const { testId, onRef, style = {}, title, scrollViewRef } = props;
 
 		const submitButtonBase = {
 			leftIcon: Icon.LOCATION_PLUS,
@@ -51,6 +51,11 @@ jn.define('stafftrack/layout/check-in-v3/form/src/ui/loading-view', (require, ex
 				testId: testId?.('add-check-in-box'),
 				resizableByKeyboard: false,
 				withScroll: true,
+				// The JN reconciler reuses this ScrollView for the loaded form and never calls
+				// the ref given on a later render, so the form's ref must be bound here (bug 254124).
+				scrollProps: {
+					ref: scrollViewRef,
+				},
 				footer,
 				safeArea: {
 					bottom: true,

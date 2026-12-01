@@ -9,6 +9,7 @@ use Bitrix\Crm\Service\Container;
 use Bitrix\Crm\Tracking;
 use Bitrix\Crm\WebForm\Manager as WebFormManager;
 use Bitrix\Main;
+use Bitrix\Main\Web\Uri;
 
 if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 {
@@ -158,6 +159,9 @@ $arResult['TAB_ID'] = isset($arParams['TAB_ID']) ? $arParams['TAB_ID'] : '';
 if (!empty($arParams['INTERNAL_FILTER']) || $isInGadgetMode)
 	$bInternal = true;
 $arResult['INTERNAL'] = $bInternal;
+
+$arResult['ENABLE_GROUP_ACTIONS'] = (($arParams['ENABLE_GROUP_ACTIONS'] ?? 'N') === 'Y');
+
 if (!empty($arParams['INTERNAL_FILTER']) && is_array($arParams['INTERNAL_FILTER']))
 {
 	if(empty($arParams['GRID_ID_SUFFIX']))
@@ -292,7 +296,7 @@ $factory = Crm\Service\Container::getInstance()->getFactory(\CCrmOwnerType::Quot
 //region Headers initialization
 $arResult['HEADERS'] = 	array(
 	// default fields
-	array('id' => 'QUOTE_SUMMARY', 'name' => GetMessage('CRM_COLUMN_QUOTE_MSGVER_1'), 'sort' => 'quote_summary', 'width' => 200, 'default' => true, 'editable' => false),
+	array('id' => 'QUOTE_SUMMARY', 'name' => GetMessage('CRM_COLUMN_QUOTE_MSGVER_1'), 'sort' => 'quote_summary', 'width' => 200, 'default' => true, 'prevent_default' => false, 'editable' => false),
 	array('id' => 'STATUS_ID', 'name' => GetMessage('CRM_COLUMN_STATUS_ID_MSGVER_2'), 'sort' => 'status_sort', 'width' => 200, 'default' => true, 'prevent_default' => false, 'editable' => array('items' => $arResult['STATUS_LIST_WRITE']), 'type' => 'list'),
 	array('id' => 'SUM', 'name' => GetMessage('CRM_COLUMN_SUM'), 'sort' => 'opportunity_account', 'first_order' => 'desc', 'default' => true, 'editable' => false, 'align' => 'right'),
 	array('id' => 'ENTITIES_LINKS', 'name' => GetMessage('CRM_COLUMN_ENTITIES_LINKS'), 'default' => true, 'editable' => false),
@@ -312,6 +316,12 @@ $arResult['HEADERS'] = 	array(
 	array('id' => 'DEAL_ID', 'name' => GetMessage('CRM_COLUMN_DEAL_ID'), 'sort' => 'deal_id', 'editable' => false),
 	array('id' => 'MYCOMPANY_ID', 'name' => GetMessage('CRM_COLUMN_MYCOMPANY_ID1'), 'sort' => 'mycompany_id', 'editable' => false),
 	array('id' => 'CLOSED', 'name' => GetMessage('CRM_COLUMN_CLOSED'), 'sort' => 'closed', 'align' => 'center', 'editable' => array('items' => array('' => '', 'Y' => GetMessage('MAIN_YES'), 'N' => GetMessage('MAIN_NO'))), 'type' => 'list'),
+	[
+		'id' => 'OPENED',
+		'name' => $factory->getFieldCaption('OPENED'),
+		'sort' => false,
+		'default' => false,
+	],
 	array('id' => 'DATE_CREATE', 'name' => $factory->getFieldCaption('DATE_CREATE'), 'sort' => 'date_create', 'first_order' => 'desc', 'default' => true,),
 	array('id' => 'CREATED_BY', 'name' => GetMessage('CRM_COLUMN_CREATED_BY'), 'sort' => 'created_by', 'editable' => false),
 	array('id' => 'DATE_MODIFY', 'name' => GetMessage('CRM_COLUMN_DATE_MODIFY'), 'sort' => 'date_modify', 'first_order' => 'desc'),
@@ -678,21 +688,18 @@ if ($CCrmUserType->NormalizeFields($arSelect))
 $arResult['ENABLE_TASK'] = IsModuleInstalled('tasks');
 if($arResult['ENABLE_TASK'])
 {
-	$arResult['TASK_CREATE_URL'] = CHTTP::urlAddParams(
-		CComponentEngine::MakePathFromTemplate(
+	$arResult['TASK_CREATE_URL'] = str_replace('__ENTITY_KEYS__', '#ENTITY_KEYS#', (string)(new Uri(CComponentEngine::MakePathFromTemplate(
 			COption::GetOptionString('tasks', 'paths_task_user_edit', ''),
 			array(
 				'task_id' => 0,
 				'user_id' => $userID
 			)
-		),
-		array(
-			'UF_CRM_TASK' => '#ENTITY_KEYS#',
-			'TITLE' => urlencode(GetMessage('CRM_TASK_TITLE_PREFIX')),
-			'TAGS' => urlencode(GetMessage('CRM_TASK_TAG')),
-			'back_url' => urlencode($arParams['PATH_TO_QUOTE_LIST'])
-		)
-	);
+		)))->addParams(array(
+			'UF_CRM_TASK' => '__ENTITY_KEYS__',
+			'TITLE' => GetMessage('CRM_TASK_TITLE_PREFIX'),
+			'TAGS' => GetMessage('CRM_TASK_TAG'),
+			'back_url' => $arParams['PATH_TO_QUOTE_LIST'],
+		)));
 }
 
 // Export all fields
@@ -1177,14 +1184,11 @@ if (!$preFetchWasEmpty)
 				])
 				->getUri()
 		;
-		$arQuote['PATH_TO_QUOTE_DELETE'] =  CHTTP::urlAddParams(
-			$bInternal ? $APPLICATION->GetCurPage() : $arParams['PATH_TO_QUOTE_LIST'],
-			[
+		$arQuote['PATH_TO_QUOTE_DELETE'] =  (string)(new Uri($bInternal ? $APPLICATION->GetCurPage() : $arParams['PATH_TO_QUOTE_LIST']))->addParams([
 				'action_' . $arResult['GRID_ID'] => 'delete',
 				'ID' => $entityID,
 				'sessid' => bitrix_sessid(),
-			]
-		);
+			]);
 		//region Contact
 		$contactID = isset($arQuote['~CONTACT_ID']) ? (int)$arQuote['~CONTACT_ID'] : 0;
 		$arQuote['PATH_TO_CONTACT_SHOW'] = $contactID <= 0
@@ -1447,29 +1451,24 @@ if (!$preFetchWasEmpty)
 
 		if ($arResult['ENABLE_TASK'])
 		{
-			$arQuote['PATH_TO_TASK_EDIT'] = CHTTP::urlAddParams(
-				CComponentEngine::MakePathFromTemplate(COption::GetOptionString('tasks', 'paths_task_user_edit', ''),
+			$arQuote['PATH_TO_TASK_EDIT'] = (string)(new Uri(CComponentEngine::MakePathFromTemplate(COption::GetOptionString('tasks', 'paths_task_user_edit', ''),
 					array(
 						'task_id' => 0,
 						'user_id' => $userID
 					)
-				),
-				array(
+				)))->addParams(array(
 					'UF_CRM_TASK' => 'D_'.$entityID,
-					'TITLE' => urlencode(GetMessage('CRM_TASK_TITLE_PREFIX').' '),
-					'TAGS' => urlencode(GetMessage('CRM_TASK_TAG')),
-					'back_url' => urlencode($arParams['PATH_TO_QUOTE_LIST'])
-				)
-			);
+					'TITLE' => GetMessage('CRM_TASK_TITLE_PREFIX').' ',
+					'TAGS' => GetMessage('CRM_TASK_TAG'),
+					'back_url' => $arParams['PATH_TO_QUOTE_LIST'],
+				));
 		}
 
 		if (IsModuleInstalled('sale'))
 		{
 			$arQuote['PATH_TO_INVOICE_ADD'] =
-				CHTTP::urlAddParams(CComponentEngine::makePathFromTemplate(
-					$arParams['PATH_TO_INVOICE_EDIT'], array('invoice_id' => 0)),
-					array('quote' => $entityID)
-				);
+				(string)(new Uri(CComponentEngine::makePathFromTemplate(
+					$arParams['PATH_TO_INVOICE_EDIT'], array('invoice_id' => 0))))->addParams(array('quote' => $entityID));
 		}
 
 		$arQuote['ASSIGNED_BY_ID'] = $arQuote['~ASSIGNED_BY_ID'] = intval($arQuote['ASSIGNED_BY']);
@@ -1639,10 +1638,7 @@ if($arResult['ENABLE_TOOLBAR'])
 
 	if(!empty($addParams))
 	{
-		$arResult['PATH_TO_QUOTE_ADD'] = CHTTP::urlAddParams(
-			$arResult['PATH_TO_QUOTE_ADD'],
-			$addParams
-		);
+		$arResult['PATH_TO_QUOTE_ADD'] = (string)(new Uri($arResult['PATH_TO_QUOTE_ADD']))->addParams($addParams);
 	}
 }
 
@@ -1668,9 +1664,11 @@ if (isset($arResult['QUOTE_ID']) && !empty($arResult['QUOTE_ID']))
 
 	// checkig access for operation
 	$userPermissionsService->item()->preloadPermissionAttributes(CCrmOwnerType::Quote, $arResult['QUOTE_ID']);
+	$canAddQuote = $userPermissionsService->entityType()->canAddItems(CCrmOwnerType::Quote);
 	foreach ($arResult['QUOTE_ID'] as $iQuoteId)
 	{
 		$arResult['QUOTE'][$iQuoteId]['EDIT'] = $userPermissionsService->item()->canUpdate(CCrmOwnerType::Quote, $iQuoteId);
+		$arResult['QUOTE'][$iQuoteId]['COPY'] = $arResult['QUOTE'][$iQuoteId]['EDIT'] && $canAddQuote;
 		$arResult['QUOTE'][$iQuoteId]['DELETE'] = $userPermissionsService->item()->canDelete(CCrmOwnerType::Quote, $iQuoteId);
 	}
 

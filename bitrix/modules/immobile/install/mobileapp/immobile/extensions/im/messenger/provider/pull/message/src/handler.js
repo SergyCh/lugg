@@ -16,6 +16,7 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 	const { ChatTitle } = require('im/messenger/lib/element/chat-title');
 	const { ChatAvatar } = require('im/messenger/lib/element/chat-avatar');
 	const { Notifier } = require('im/messenger/lib/notifier');
+	const { MuteManager } = require('im/messenger/lib/mute');
 	const { DialogHelper } = require('im/messenger/lib/helper');
 	const { getLoggerWithContext } = require('im/messenger/lib/logger');
 	const { parser } = require('im/messenger/lib/parser');
@@ -33,9 +34,12 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 
 	const AUTO_TASK_STATUS_NOT_FOUND_CLEAR_DELAY = 3000;
 
-	// autoTaskStatus pull `type` that drives the chat-level panel track (text messages,
-	// single or multiselect). Voice/video notes use the per-bubble visual state instead.
-	const AUTO_TASK_TYPE_MESSAGE = 'message';
+	// An auto-task status gets a window of its own instead of the 30 seconds every other event of the
+	// messenger is held to (`BasePullHandler.interceptEvent`): the operation regularly runs longer than
+	// that, and a terminal status dropped as stale leaves the indication to the watchdog instead of the
+	// outcome. Mirrors STALE_THRESHOLD_SECONDS of the web (`im.v2.provider.pull/base/handlers/ai`) and
+	// the watchdog of the indication manager, which has to be the same window.
+	const AI_TASK_STATUS_STALE_THRESHOLD_SECONDS = 90;
 
 	/**
 	 * @class MessagePullHandler
@@ -114,7 +118,28 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 
 			this.logger.info('handleMessageUpdate:', params);
 
+			// #updateMessage checks this as well, but the check has to happen before #setFiles:
+			// it preloads previews into the native cache, useless work for a message we do not have
+			const message = this.getMessage(params.id);
+			if (!message)
+			{
+				return;
+			}
+
+			// the composition the update is applied over: after #updateMessage it is lost
+			const previousFileIdList = message.files;
+
+			// ORDER INVARIANT: file entities must reach the model strictly BEFORE the message update.
+			// The dialog is subscribed to the message model and not to the file model, so a file
+			// arriving after its message never triggers a redraw. Do not reorder these calls.
+			if (params.files)
+			{
+				await this.#setFiles(params);
+			}
+
 			await this.#updateMessage(params);
+
+			await this.#deleteDroppedFiles(params, previousFileIdList);
 		}
 
 		/**
@@ -143,6 +168,10 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 					messageCount: params.params.CHAT_MESSAGE,
 				});
 			}
+
+			// The plan of a BitrixGPT placeholder comes and goes through the params of the message, so
+			// the manager reads it from the model itself.
+			this.#getCopilotReasoningManager(params.chatId)?.syncMessage(params.id);
 		}
 
 		/**
@@ -157,6 +186,9 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 			}
 
 			this.logger.info('handleMessageDeleteV2:', params, extra);
+
+			const reasoningManager = this.#getCopilotReasoningManager(params.chatId);
+			params.messages.forEach((message) => reasoningManager?.stopMessage(message.id));
 
 			const fullDeletedMessageList = params.messages.filter((message) => message.completelyDeleted);
 			const updateMessageList = params.messages.filter((message) => !message.completelyDeleted);
@@ -176,6 +208,34 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 			{
 				await this.#updateMessageListBySoftDelete(updateMessageList);
 			}
+
+			await this.#updateReplyCount(params);
+		}
+
+		/**
+		 * The number travels only with the events of a discussion chat, so its presence tells the
+		 * event apart: the deletion of the root post itself carries no number at all.
+		 *
+		 * @param {MessagePullHandlerMessageDeleteV2Params} params
+		 * @return {Promise<void>}
+		 */
+		async #updateReplyCount(params)
+		{
+			if (!Type.isNumber(params.replyCount))
+			{
+				return;
+			}
+
+			const commentInfo = this.store.getters['commentModel/getCommentInfoByCommentChatId'](params.chatId);
+			if (!commentInfo)
+			{
+				return;
+			}
+
+			await this.store.dispatch('commentModel/updateComment', {
+				messageId: commentInfo.messageId,
+				replyCount: params.replyCount,
+			});
 		}
 
 		/**
@@ -510,38 +570,135 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 		}
 
 		/**
-		 * @param {MessagePullHandleAutoTaskStatus} params
+		 * The event is addressed to the owner of the mark alone (CONTRACT-EVENT-01), so it lands in the
+		 * personal set only: the shared collection stays untouched and nobody is scrolled to the message.
+		 *
+		 * @param {MessagePullHandlerPersonalPinAddParams} params
 		 * @param {PullExtraParams} extra
 		 */
-		async handleAutoTaskStatus(params, extra)
+		handlePersonalPinAdd(params, extra)
 		{
 			if (this.interceptEvent(extra))
 			{
 				return;
 			}
 
+			// boundary of the personal pin switch (CONTRACT-FEAT-01): with the flag down the event does
+			// not reach the personal set
+			if (!Feature.isPersonalPinAvailable)
+			{
+				return;
+			}
+
+			this.logger.info('handlePersonalPinAdd:', params);
+
+			this.#setUsers(params)
+				.catch((error) => {
+					this.logger.error('handlePersonalPinAdd set users error', error);
+				})
+			;
+			this.#setFiles(params)
+				.catch((error) => {
+					this.logger.error('handlePersonalPinAdd set files error', error);
+				})
+			;
+
+			this.store.dispatch('messagesModel/personalPinModel/set', {
+				pin: params.personalPin,
+				messages: params.additionalMessages,
+			})
+				.catch((error) => {
+					this.logger.error('handlePersonalPinAdd set personal pin error', error);
+				})
+			;
+		}
+
+		/**
+		 * The event comes for two reasons - the owner dropping the mark and the cascade of a deleted
+		 * message - and both leave the same way: by the message of the mark, so the row of the local
+		 * base goes along with the record of the model.
+		 *
+		 * @param {MessagePullHandlerPersonalPinDeleteParams} params
+		 * @param {PullExtraParams} extra
+		 */
+		handlePersonalPinDelete(params, extra)
+		{
+			if (this.interceptEvent(extra))
+			{
+				return;
+			}
+
+			// boundary of the personal pin switch (CONTRACT-FEAT-01)
+			if (!Feature.isPersonalPinAvailable)
+			{
+				return;
+			}
+
+			this.logger.info('handlePersonalPinDelete:', params);
+
+			this.store.dispatch('messagesModel/personalPinModel/delete', {
+				chatId: params.chatId,
+				messageId: params.messageId,
+			})
+				.catch((error) => {
+					this.logger.error('handlePersonalPinDelete delete personal pin error', error);
+				})
+			;
+		}
+
+		/**
+		 * @param {MessagePullHandleAutoTaskStatus} params
+		 * @param {PullExtraParams} extra
+		 */
+		async handleAutoTaskStatus(params, extra)
+		{
+			if (this.#isAutoTaskStatusStale(extra))
+			{
+				return;
+			}
+
+			// The staleness of this event has just been judged by its own window, so the base check is
+			// asked for the sync interception alone.
+			if (this.interceptEvent(extra, { ignoreServerTimeAgoCheck: true }))
+			{
+				return;
+			}
+
 			this.logger.info('handleAutoTaskStatus:', params);
 
-			const dialogHelper = DialogHelper.createByChatId(params.chatId);
-			if (dialogHelper?.isChannel)
+			// The channel cut-off needs a chat to look at, and the event may carry none: chatId is null
+			// exactly on the terminal refusal, when the source message was hard-deleted before the model
+			// answered. Dropping such an event would hand the indication over to the watchdog instead of
+			// the refusal frame, so an event without a chat goes on to the anchor correlation below.
+			if (params.chatId)
 			{
-				this.logger.warn('handleAutoTaskStatus skipped by message from channel:', params);
+				const dialogHelper = DialogHelper.createByChatId(params.chatId);
+				if (dialogHelper?.isChannel)
+				{
+					this.logger.warn('handleAutoTaskStatus skipped by message from channel:', params);
+
+					return;
+				}
+			}
+
+			// The operation of the per-message track is correlated by the anchor before any chat check:
+			// the manager lives in the locator of its own dialog and its active anchor is unique, while
+			// the event that carries the outcome may have no chat to compare at all.
+			if (this.#handleAutoTaskIndicationStatus(params))
+			{
+				return;
+			}
+
+			if (!params.chatId)
+			{
+				this.logger.log('handleAutoTaskStatus skipped: chatless event outside a tracked operation', params);
 
 				return;
 			}
 
-			// Voice/video notes go to the chat-level panel track only when both the native panel
-			// support and the server feature of AI tasks from messages are enabled; with the feature
-			// disabled the legacy per-bubble visual state below keeps working. Text messages always
-			// use the panel track: they only originate from the new feature-gated entry points.
-			const isPanelTrackEnabled = Feature.isAiTaskPanelSupported && Feature.isAiTaskCreationFromMessagesAvailable;
-			if (isPanelTrackEnabled || params.type === AUTO_TASK_TYPE_MESSAGE)
-			{
-				this.#handleAutoTaskPanelStatus(params);
-
-				return;
-			}
-
+			// The legacy per-bubble visual state serves every event the indication manager did not take:
+			// a build without the message-level indication, or a dialog of the event that is not open.
+			// It is the track that draws the automatic task made out of a voice or a video note.
 			try
 			{
 				const payloadParams = {
@@ -579,30 +736,117 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 		}
 
 		/**
-		 * @desc Chat-level panel track for text-message AI tasks (single and multiselect).
-		 * Delegates the status transition to the AiTaskPanelManager of the currently open dialog.
-		 * The manager gates the transition by the operation anchor (params.messageId).
-		 * @param {MessagePullHandleAutoTaskStatus} params
+		 * @desc Whether the status arrived too late for its outcome to be worth drawing. The window is
+		 * the one of the AI task and not the shared one, so the age is judged here.
+		 * @param {PullExtraParams} extra
+		 * @return {boolean}
 		 */
-		#handleAutoTaskPanelStatus(params)
+		#isAutoTaskStatusStale(extra)
 		{
-			const dialog = serviceLocator.get('dialog-manager')?.getLastOpenDialog();
-			if (!dialog || dialog.getChatId() !== params.chatId)
-			{
-				this.logger.log('#handleAutoTaskPanelStatus: no matching open dialog', params);
+			return (
+				Type.isNumber(extra?.server_time_ago)
+				&& extra.server_time_ago > AI_TASK_STATUS_STALE_THRESHOLD_SECONDS
+			);
+		}
 
-				return;
+		/**
+		 * @desc Per-message indication track: the frame of the operation is drawn around the source
+		 * messages themselves. Once the dialog of the event has a manager, the event is served by it and
+		 * by nothing else - whether the manager applies the status, adopts it as an operation of its own
+		 * (the automatic task of a voice or a video note is announced by pull alone) or drops it as an
+		 * event it has nowhere to put. A dropped event goes no further either: the legacy visual state
+		 * would otherwise light the message the manager has just refused to draw a frame around.
+		 * @param {MessagePullHandleAutoTaskStatus} params
+		 * @return {boolean} whether the event belongs to the indication track
+		 */
+		#handleAutoTaskIndicationStatus(params)
+		{
+			const aiTaskIndicationManager = this.#getAiTaskIndicationManager(params.chatId, params.messageId);
+			if (!aiTaskIndicationManager)
+			{
+				return false;
 			}
 
-			const aiTaskPanelManager = dialog.locator?.get('ai-task-panel-manager');
-			if (!aiTaskPanelManager)
-			{
-				this.logger.log('#handleAutoTaskPanelStatus: ai-task-panel-manager is not available', params);
+			// The flag comes with the completion status only; every other status has no such key at all,
+			// and its absence means an ordinary outcome - hence the strict comparison instead of a cast.
+			const isApplied = aiTaskIndicationManager.applyStatus(
+				params.status,
+				params.messageId,
+				params.isPartial === true,
+			);
 
-				return;
+			this.logger.log('#handleAutoTaskIndicationStatus:', params, { isApplied });
+
+			return true;
+		}
+
+		/**
+		 * @desc Indication manager that owns the event. Several dialogs may be open at once - comments, a
+		 * nested chat, a chat by link - so the stack is walked instead of taking the topmost dialog: an
+		 * addressed event goes to the manager of its own chat, while the terminal refusal carries no chat
+		 * at all and the anchor of the tracked operation stays the only handle. Absent on builds without
+		 * the native indication capability, where the legacy visual state stays the only track.
+		 * @param {?number} chatId
+		 * @param {number} anchor
+		 * @return {?AiTaskIndicationManager}
+		 */
+		#getAiTaskIndicationManager(chatId, anchor)
+		{
+			const dialogManager = serviceLocator.get('dialog-manager');
+			if (!dialogManager)
+			{
+				return null;
 			}
 
-			aiTaskPanelManager.applyStatus(params.status, params.messageId);
+			let index = 0;
+			let dialog = dialogManager.getOpenDialogByIndex(index);
+			while (dialog)
+			{
+				const manager = dialog.locator?.get('ai-task-indication-manager') ?? null;
+				const isManagerOfEvent = chatId
+					? Number(dialog.getChatId()) === Number(chatId)
+					: manager?.isActive(anchor) === true;
+
+				if (isManagerOfEvent)
+				{
+					return manager;
+				}
+
+				index += 1;
+				dialog = dialogManager.getOpenDialogByIndex(index);
+			}
+
+			return null;
+		}
+
+		/**
+		 * @desc Several dialogs may be open at once - comments, a nested chat, a chat by link - so the
+		 * fact goes to the manager of this chat and not to the manager of the topmost dialog.
+		 * @param {number} chatId
+		 * @return {?CopilotReasoningManager}
+		 */
+		#getCopilotReasoningManager(chatId)
+		{
+			const dialogManager = serviceLocator.get('dialog-manager');
+			if (!dialogManager)
+			{
+				return null;
+			}
+
+			let index = 0;
+			let dialog = dialogManager.getOpenDialogByIndex(index);
+			while (dialog)
+			{
+				if (Number(dialog.getChatId()) === Number(chatId))
+				{
+					return dialog.locator?.get('copilot-reasoning-manager') ?? null;
+				}
+
+				index += 1;
+				dialog = dialogManager.getOpenDialogByIndex(index);
+			}
+
+			return null;
 		}
 
 		/**
@@ -698,6 +942,32 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 		}
 
 		/**
+		 * An event never carries the name of the discussion a fragment was forwarded from: the server
+		 * resolves that name only when the feed is read. Blanking the name belongs to a feed read alone,
+		 * so an event arriving without it keeps the name the client already has.
+		 *
+		 * @param {MessageId} storedMessageId
+		 * @param {RawMessage} message
+		 * @return {RawMessage}
+		 */
+		withKnownForwardTitle(storedMessageId, message)
+		{
+			if (!Type.isPlainObject(message.forward) || Type.isStringFilled(message.forward.chatTitle))
+			{
+				return message;
+			}
+
+			const storedMessage = this.store.getters['messagesModel/getById'](storedMessageId);
+			const knownTitle = storedMessage?.forward?.chatTitle;
+			if (!Type.isStringFilled(knownTitle))
+			{
+				return message;
+			}
+
+			return { ...message, forward: { ...message.forward, chatTitle: knownTitle } };
+		}
+
+		/**
 		 * @param {MessageId} messageId
 		 * @return {MessagesModelState|null}
 		 */
@@ -747,7 +1017,15 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 		 */
 		async #updateMessageViewedByOthers(params)
 		{
-			return this.store.dispatch('messagesModel/setViewedByOthers', { messageIds: params.viewedMessages });
+			await this.store.dispatch('messagesModel/setViewedByOthers', { messageIds: params.viewedMessages });
+
+			// The model raises the flag once, so the second and every next viewer of the message
+			// change nothing and leave the subscribers of the store without a single mutation.
+			// Whoever counts every viewer - the audience row of an open message menu - reads this fact.
+			MessengerEmitter.emit(EventType.message.viewedByOthers, {
+				dialogId: params.dialogId,
+				messageIds: params.viewedMessages,
+			});
 		}
 
 		/**
@@ -1120,7 +1398,7 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 				return;
 			}
 
-			if (params.chat[params.chatId]?.type === DialogType.comment)
+			if (params.chat?.[params.chatId]?.type === DialogType.comment)
 			{
 				return;
 			}
@@ -1131,7 +1409,7 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 
 			if (extra && extra.server_time_ago <= 5
 				&& senderId !== currentUserId
-				&& dialogStateModel && !dialogStateModel.muteList.includes(currentUserId)
+				&& dialogStateModel && !MuteManager.isMuted(dialogId)
 			)
 			{
 				const title = ChatTitle.createFromDialogId(dialogId).getTitle();
@@ -1235,7 +1513,7 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 		}
 
 		/**
-		 * @param {MessageAddParams|MessagePullHandlerPinAddParams} params
+		 * @param {MessageAddParams|MessagePullHandlerPinAddParams|MessagePullHandlerUpdateParams} params
 		 * @return {Promise<any>}
 		 */
 		async #setFiles(params)
@@ -1430,7 +1708,7 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 				{
 					await this.store.dispatch('messagesModel/update', {
 						id,
-						fields: params.message,
+						fields: this.withKnownForwardTitle(id, params.message),
 					});
 				}
 				catch (error)
@@ -1452,7 +1730,7 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 				{
 					await this.store.dispatch('messagesModel/updateWithId', {
 						id: templateId,
-						fields: params.message,
+						fields: this.withKnownForwardTitle(templateId, params.message),
 					});
 				}
 				catch (error)
@@ -1503,7 +1781,7 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 		{
 			const messageManager = this.getNewMessageManager(params);
 			if (
-				messageManager.isChannelChat()
+				messageManager.hostsDiscussions()
 				&& messageManager.getMessage().senderId === MessengerParams.getUserId()
 			) // use only handleMessageChat
 			{
@@ -1527,13 +1805,31 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 				return;
 			}
 
+			// The whole binding of the discussion to its parent post lives in the chat block:
+			// without it there is nothing to attach the plate to, so nothing is written at all.
 			const chat = params.chat?.[params.chatId];
+			if (!chat)
+			{
+				// identifiers only: the payload of the event carries the text of the message, its
+				// author and the list of users, and the error level is enabled by default
+				this.logger.error('#setCommentInfo: no chat data for chatId', {
+					chatId: params.chatId,
+					dialogId: params.dialogId,
+					chatKeys: Object.keys(params.chat ?? {}),
+				});
+
+				return;
+			}
+
 			const parentChatId = chat.parent_chat_id;
 
 			await this.store.dispatch('commentModel/setComment', {
 				messageId: chat.parent_message_id,
 				chatId: params.chatId,
 				messageCount: chat.message_count,
+				// the aggregate of the replies themselves: message_count stays beside it and keeps
+				// counting the replies already deleted, so the plate must not be built from it
+				replyCount: chat.replyCount,
 				dialogId: params.dialogId,
 				newUserId: params.message.senderId,
 			});
@@ -1654,7 +1950,95 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 					params,
 					block,
 				},
+				// the event carries the text of the server in full, so an empty one is a removed text of any
+				// message and not a partial update; a text absent altogether is still dropped by the validator
+				allowEmptyText: true,
 			});
+		}
+
+		/**
+		 * A file dropped from the composition stays in the model and in the local database on its own:
+		 * the delete router of FileWriter is empty, so the repository is asked for the cleanup and the
+		 * model drops only what the local database no longer keeps for any other message.
+		 *
+		 * @param {MessagePullHandlerUpdateParams} params
+		 * @param {Array<number|string>} previousFileIdList
+		 */
+		async #deleteDroppedFiles(params, previousFileIdList)
+		{
+			// no row of such a chat reaches the local database, so the reference check would report the
+			// file unused for lack of data and drop the entity of a file another message still shows
+			if (!DialogHelper.createByChatId(params.chatId)?.isLocalStorageSupported)
+			{
+				return;
+			}
+
+			const droppedIdList = this.#getDroppedFileIdList(previousFileIdList, params.params?.FILE_ID);
+			if (!Type.isArrayFilled(droppedIdList))
+			{
+				return;
+			}
+
+			// two updates of one message interleave here: the row of the local database is written by a
+			// writer of its own and lags behind, which is why the reference check skips the row of this
+			// very message - and with it the composition a newer update has already brought back. The
+			// model is written synchronously, so what it holds right now is what tells the two apart
+			const restoredIdSet = this.#getCompositionOfTheModel(params.id);
+			const idListToCleanUp = droppedIdList.filter((fileId) => !restoredIdSet.has(fileId));
+			if (!Type.isArrayFilled(idListToCleanUp))
+			{
+				return;
+			}
+
+			const deletedIdList = await serviceLocator.get('core').getRepository().file
+				.deleteUnusedByIdList(idListToCleanUp, params.id)
+			;
+
+			await Promise.all(
+				deletedIdList.map((fileId) => this.store.dispatch('filesModel/delete', { id: fileId })),
+			);
+		}
+
+		/**
+		 * An update without a composition is not an empty composition: the whole list has to be known
+		 * to tell what was dropped from it.
+		 *
+		 * @param {Array<number|string>} previousFileIdList
+		 * @param {Array<number|string>} [currentFileIdList]
+		 * @return {Array<number>}
+		 */
+		#getDroppedFileIdList(previousFileIdList, currentFileIdList)
+		{
+			if (!Type.isArrayFilled(previousFileIdList) || !Type.isArray(currentFileIdList))
+			{
+				return [];
+			}
+
+			const currentIdSet = new Set(currentFileIdList.map((fileId) => Number.parseInt(fileId, 10)));
+
+			return previousFileIdList
+				.map((fileId) => Number.parseInt(fileId, 10))
+				.filter((fileId) => !Number.isNaN(fileId) && !currentIdSet.has(fileId))
+			;
+		}
+
+		/**
+		 * Composition the model holds at this very moment. The model keeps the identifiers of the files
+		 * as they came - the update by pull writes strings, the local database gives numbers back - so
+		 * the set is built of numbers, as the list of the dropped ones is.
+		 *
+		 * @param {MessageId} messageId
+		 * @return {Set<number>}
+		 */
+		#getCompositionOfTheModel(messageId)
+		{
+			const fileIdList = this.getMessage(messageId)?.files ?? [];
+
+			return new Set(
+				fileIdList
+					.map((fileId) => Number.parseInt(fileId, 10))
+					.filter((fileId) => !Number.isNaN(fileId)),
+			);
 		}
 
 		/**
@@ -1835,6 +2219,25 @@ jn.define('im/messenger/provider/pull/message/handler', (require, exports, modul
 			)
 			{
 				this.logger.log('#checkMessageParams: this message is trigger ai task final');
+
+				// The card ends the whole operation, not the anchor alone: in multiselect a per-message wipe
+				// would leave the rest of the set lit with nothing to take it down, and the set is known to
+				// the manager only. The card does not always arrive, so this is a shortcut of the terminal
+				// frame timeout of the manager, never a replacement for it.
+				const aiTaskIndicationManager = this.#getAiTaskIndicationManager(
+					message.chatId,
+					autoTaskTriggerMessageId,
+				);
+				if (aiTaskIndicationManager?.isActive(autoTaskTriggerMessageId))
+				{
+					// The manager writes the switch-off frame itself and wipes the subfields a moment later, so
+					// the legacy clear below must not run over it: committed in the same tick it would be the
+					// state the redraw reads, and the native side would never receive the frame that stops the
+					// animation. The clear stays for the old track, where nothing else takes the state down.
+					aiTaskIndicationManager.finish();
+
+					return;
+				}
 
 				const payloadParams = {
 					id: autoTaskTriggerMessageId,

@@ -1,2 +1,24 @@
 <?php
+$MESS["AI_PROCESSING_ACTIVITY_CONTENT_BLOCK_EMPTY"] = "Provider IA non selezionato";
+$MESS["AI_PROCESSING_ACTIVITY_DISABLED"] = "Numero massimo di richieste superato. Riprova più tardi.";
+$MESS["AI_PROCESSING_ACTIVITY_EMPTY_ENGINE"] = "Il provider IA non è selezionato.";
+$MESS["AI_PROCESSING_ACTIVITY_EMPTY_PROMPT"] = "Il prompt IA non è specificato.";
+$MESS["AI_PROCESSING_ACTIVITY_EMPTY_RETURN_TYPE"] = "Formato della risposta non corretto.";
+$MESS["AI_PROCESSING_ACTIVITY_ENGINE_NOT_FOUND"] = "Il provider IA selezionato non è disponibile.";
 $MESS["AI_PROCESSING_ACTIVITY_EXECUTION_TIMEOUT_ERROR"] = "Tempo scaduto per la risposta dell'agente IA. Riprova più tardi.";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_ENGINE_NAME"] = "Provider IA";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_JSON_SCHEMA_DESC"] = "Descrivi la struttura JSON prevista. Questo campo è obbligatorio se hai selezionato il formato di risposta \"Schema JSON rigido\".";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_JSON_SCHEMA_NAME"] = "Risultato dello schema JSON";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_PROMPT_NAME"] = "Prompt";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_RETURN_TYPE"] = "Formato della risposta";
+$MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_INVALID"] = "Schema JSON non corretto (errore di sintassi o formato non supportato).";
+$MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_REQUIRED"] = "Schema JSON non specificato per il formato di risposta selezionato.";
+$MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_TEMPLATE_BTN"] = "Applica modello";
+$MESS["AI_PROCESSING_ACTIVITY_MODULE_NOT_INSTALLED"] = "Il modulo \"Integrazione IA\" non è installato.";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_ERROR"] = "Impossibile accodare l'incarico. Errore: #ERROR#.";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_FAIL"] = "Impossibile elaborare l'incarico accodato: #MESSAGE# (#CODE#).";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_RESULT"] = "Il prompt IA è stato elaborato. Risultato: #RESULT#.";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_UNEXPECTED_FAIL"] = "Impossibile elaborare l'incarico accodato. Qualcosa è andato storto.";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_UNEXPECTED_RESULT"] = "Impossibile visualizzare il risultato dell'elaborazione del prompt IA nel formato richiesto.";
+$MESS["AI_PROCESSING_ACTIVITY_RETURN_TYPE_JSON"] = "Schema JSON rigido";
+$MESS["AI_PROCESSING_ACTIVITY_RETURN_TYPE_STRING"] = "Testo";

@@ -68,6 +68,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		computed: {
 			contentSelector() {
 				return `#${CONTENT_ID_PREFIX}${this.id}`;
+			},
+			testAnchor() {
+				return this.testId || this.id;
 			}
 		},
 		watch: {
@@ -82,6 +85,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			this.dialog.show();
 			this.pinPopupToViewport();
 			this.setAccessibleNames();
+			this.markTestAnchors();
 		},
 		mounted() {
 			this.adjustPopupPosition();
@@ -98,7 +102,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			createContentContainer() {
 				const classes = [MESSENGER_SCOPE_CLASS, this.className].filter(Boolean).join(' ');
 				const contentId = `${CONTENT_ID_PREFIX}${this.id}`;
-				const contentTestId = `${this.testId || this.id}-content`;
+				const contentTestId = `${this.testAnchor}-content`;
 				return main_core.Tag.render`<div id="${contentId}" class="${classes}" data-testid="${contentTestId}"></div>`;
 			},
 			getDialogOptions(content) {
@@ -149,6 +153,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				if (!titleNode) {
 					this.dialog?.setTitle(this.title);
 					this.setAccessibleNames();
+					this.markTestAnchors();
 					return;
 				}
 				titleNode.textContent = this.title;
@@ -180,6 +185,10 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				}
 				titleNode.id = `${TITLE_ID_PREFIX}${this.id}`;
 				popupContainer.setAttribute('aria-labelledby', titleNode.id);
+			},
+			markTestAnchors() {
+				this.getTitleNode()?.setAttribute('data-testid', `${this.testAnchor}-title`);
+				this.getCloseButtonNode()?.setAttribute('data-testid', `${this.testAnchor}-close-btn`);
 			},
 			getCloseButtonNode() {
 				const contentWrapper = this.contentContainer?.closest(CONTENT_WRAPPER_SELECTOR);

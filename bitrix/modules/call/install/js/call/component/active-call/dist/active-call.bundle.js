@@ -1,7 +1,7 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.Call = this.BX.Call || {};
-(function (exports, main_core, main_core_events, call_application_conferenceChannel, call_lib_callManager, call_lib_analytics, im_public, im_v2_const, im_v2_component_elements_chatTitle, im_v2_component_elements_button, im_v2_component_elements_avatar) {
+(function (exports, main_core, main_core_events, ui_dialogs_messagebox, im_public, im_v2_component_elements_avatar, im_v2_component_elements_button, im_v2_component_elements_chatTitle, im_v2_const, call_application_conferenceChannel, call_lib_analytics, call_lib_callManager) {
 	'use strict';
 
 	// @vue/component
@@ -52,6 +52,16 @@ this.BX.Call = this.BX.Call || {};
 				return this.activeCall.state === im_v2_const.RecentCallStatus.joined;
 			}
 		},
+		created() {
+			if (this.hasJoined) {
+				return;
+			}
+			if (this.isConference) {
+				void this.getCallManager().syncActiveConferenceState(this.activeCall.dialogId, this.activeCall.call.uuid, this.dialog.public.code);
+				return;
+			}
+			void this.getCallManager().syncActiveCallState(this.activeCall.dialogId, this.activeCall.call.uuid);
+		},
 		methods: {
 			async onJoinClick() {
 				main_core_events.EventEmitter.emit(im_v2_const.EventType.call.onJoinFromRecentItem);
@@ -63,23 +73,51 @@ this.BX.Call = this.BX.Call || {};
 					if (hasThisActiveConference.some(call => call)) {
 						return;
 					}
-					im_public.Messenger.openConference({
+
+					// A conference is opened by the messenger, bypassing the call controller, so the slot has to be
+					// released here: otherwise a ringing invitation stays in it and keeps ringing on the server.
+					this.getCallManager().releaseRingingCallSlot();
+					void im_public.Messenger.openConference({
 						code: this.dialog.public.code
 					});
 					return;
 				}
 				const hasThisActiveCall = await this.getCallManager().sendBroadcastRequest(this.activeCall.call.uuid);
-				if (hasThisActiveCall.some(call => call)) {
+				if (hasThisActiveCall) {
 					return;
 				}
 				this.getCallManager().joinCall(this.activeCall.call.id, this.activeCall.call.uuid, this.activeCall.dialogId);
 			},
-			onBackToCallClick() {
+			async onBackToCallClick() {
 				if (this.isConference) {
-					call_application_conferenceChannel.ConferenceChannel.getInstance().sendRequest(this.dialog.public.code);
+					const hasThisActiveConference = await call_application_conferenceChannel.ConferenceChannel.getInstance().sendRequest(this.dialog.public.code);
+					if (hasThisActiveConference.some(call => call)) {
+						return;
+					}
+					void im_public.Messenger.openConference({
+						code: this.dialog.public.code
+					});
 					return;
 				}
-				this.getCallManager().sendBroadcastRequest(this.activeCall.call.uuid);
+				const hasThisActiveCall = await this.getCallManager().sendBroadcastRequest(this.activeCall.call.uuid);
+				if (hasThisActiveCall) {
+					return;
+				}
+				if (this.dialog.type === im_v2_const.ChatType.user) {
+					new ui_dialogs_messagebox.MessageBox({
+						title: this.loc('CALL_MULTI_DEVICE_DIALOG_TITLE'),
+						message: this.loc('CALL_MULTI_DEVICE_DIALOG_MESSAGE'),
+						buttons: ui_dialogs_messagebox.MessageBoxButtons.OK_CANCEL,
+						okCaption: this.loc('CALL_MULTI_DEVICE_DIALOG_CONFIRM'),
+						cancelCaption: this.loc('CALL_MULTI_DEVICE_DIALOG_CANCEL'),
+						onOk: async messageBox => {
+							await this.getCallManager().takeOverCall(this.activeCall.dialogId, this.activeCall.call.uuid);
+							messageBox.close();
+						}
+					}).show();
+					return;
+				}
+				this.getCallManager().joinCall(this.activeCall.call.id, this.activeCall.call.uuid, this.activeCall.dialogId);
 			},
 			onLeaveCallClick() {
 				this.getCallManager().leaveCurrentCall();
@@ -95,7 +133,7 @@ this.BX.Call = this.BX.Call || {};
 				});
 			},
 			returnToCall() {
-				if (this.activeCall.state !== im_v2_const.RecentCallStatus.joined) {
+				if (!this.hasJoined) {
 					return;
 				}
 				this.getCallManager().unfoldCurrentCall();
@@ -145,5 +183,5 @@ this.BX.Call = this.BX.Call || {};
 
 	exports.ActiveCall = ActiveCall;
 
-})(this.BX.Call.Component = this.BX.Call.Component || {}, BX, BX.Event, BX.Messenger.Application, BX.Call.Lib, BX.Call.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Const, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements);
+})(this.BX.Call.Component = this.BX.Call.Component || {}, BX, BX.Event, BX.UI.Dialogs, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Component.Elements, BX.Messenger.v2.Const, BX.Messenger.Application, BX.Call.Lib, BX.Call.Lib);
 //# sourceMappingURL=active-call.bundle.js.map

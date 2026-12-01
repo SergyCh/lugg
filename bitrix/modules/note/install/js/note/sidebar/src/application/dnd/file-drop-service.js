@@ -1,4 +1,5 @@
 import 'ui.notification';
+import { notify } from 'note.ui.notify';
 
 import type { Collection, SidebarDocument } from '../../type';
 
@@ -277,6 +278,6 @@ export class FileDropService
 
 	#notify(content: string): void
 	{
-		BX.UI.Notification.Center.notify({ content, position: 'top-right' });
+		notify({ content, position: 'top-right' });
 	}
 }

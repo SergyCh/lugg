@@ -328,18 +328,29 @@ export class DocumentDndService
 			return;
 		}
 
-		if (target.targetId === dragItem.id)
+		try
+		{
+			await this.moveDocument(dragItem, target);
+		}
+		finally
 		{
 			this.clearDrag();
+		}
+	}
 
-			return;
+	// The move itself, told apart from the gesture that asks for it: the mouse comes here with the
+	// row it dragged, the keyboard with the row the focus stands on, and both get the same checks,
+	// the same request and the same repair of the state.
+	async moveDocument(dragItem: Object, target: DocDragTarget): Promise<boolean>
+	{
+		if (target.targetId === dragItem.id)
+		{
+			return false;
 		}
 
 		if (this.#isInvalidDocMoveTarget(dragItem, target))
 		{
-			this.clearDrag();
-
-			return;
+			return false;
 		}
 
 		// Read while the row still stands where it was picked up, before anything is awaited: the move is a
@@ -407,11 +418,11 @@ export class DocumentDndService
 		catch (error)
 		{
 			this.#onFail(error);
+
+			return false;
 		}
-		finally
-		{
-			this.clearDrag();
-		}
+
+		return true;
 	}
 
 	#resolveDocumentPosition(dragItem: Object, target: DocDragTarget): number | null

@@ -1,7 +1,7 @@
 <?php
 $MESS["JS_CORE_CL"] = "Veuillez choisir l'heure";
 $MESS["JS_CORE_EMPTYTPL"] = "(modèle vide)";
-$MESS["JS_CORE_HINT_EVENTS"] = "Evènement prochain";
+$MESS["JS_CORE_HINT_EVENTS"] = "Événement prochain";
 $MESS["JS_CORE_HINT_STATE"] = "Heure actuelle et durée de la journée de travail en cours";
 $MESS["JS_CORE_HINT_TASKS"] = "Nombre de tâches non résolues, marquées pour aujourd'hui";
 $MESS["JS_CORE_HOST"] = "(propriétaire)";
@@ -86,8 +86,8 @@ $MESS["JS_CORE_TM_CONFIRM"] = "Accepter";
 $MESS["JS_CORE_TM_CONFIRM_TO_DELETE"] = "Supprimez le fichier du rapport ?";
 $MESS["JS_CORE_TM_DEP"] = "Fin";
 $MESS["JS_CORE_TM_ERROR"] = "<b>Attention !</b> Une erreur s'est produite dans le module de gestion du temps de travail.";
-$MESS["JS_CORE_TM_EVENTS"] = "Evénements";
-$MESS["JS_CORE_TM_EVENTS_ADD"] = "ajouter un évènement";
+$MESS["JS_CORE_TM_EVENTS"] = "Événements";
+$MESS["JS_CORE_TM_EVENTS_ADD"] = "ajouter un événement";
 $MESS["JS_CORE_TM_EVENT_ABSENT"] = "Absent dans le bureau";
 $MESS["JS_CORE_TM_EVENT_SET"] = "Choisir";
 $MESS["JS_CORE_TM_FILES"] = "Fichiers";

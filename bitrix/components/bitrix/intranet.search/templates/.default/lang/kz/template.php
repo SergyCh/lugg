@@ -1,6 +1,6 @@
 <?php
 $MESS["INTR_COMP_IS_TPL_BANNER_OUTLOOK"] = "Қызметкерлер тізімін Microsoft Outlook байланыстары ретінде экспорттауға болады";
-$MESS["INTR_COMP_IS_TPL_BANNER_OUTLOOK_BUTTON"] = "Экспортты орындау";
+$MESS["INTR_COMP_IS_TPL_BANNER_OUTLOOK_BUTTON"] = "Экспорттауды орындау";
 $MESS["INTR_COMP_IS_TPL_FILTER_ADV"] = "Кеңейтілген іздеу";
 $MESS["INTR_COMP_IS_TPL_FILTER_ALPH"] = "Әліпби бойынша іздеу";
 $MESS["INTR_COMP_IS_TPL_FILTER_AZ"] = "А-Я";

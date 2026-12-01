@@ -8,4 +8,5 @@ $MESS["CRM_CLL2_DELETE_CONFIRM"] = "Möchten Sie '%s' wirklich löschen?";
 $MESS["CRM_CLL2_ALL"] = "Gesamt";
 $MESS["CRM_CLL2_VIEW_SUBTREE_TITLE"] = "Zur Liste untergeordneter Standorte wechseln";
 $MESS["CRM_CLL2_VIEW_SUBTREE"] = "Zu untergeordneten Standorten wechseln";
-?>
+$MESS['CRM_CLL2_ADD'] = 'Hinzufügen';
+$MESS['CRM_CLL2_IMPORT'] = 'Standorte importieren';

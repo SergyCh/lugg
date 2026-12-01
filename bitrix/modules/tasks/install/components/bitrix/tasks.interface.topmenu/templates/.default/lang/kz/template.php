@@ -1,4 +1,5 @@
 <?php
+$MESS["TASKS_PANEL_NAV_ARIA_LABEL"] = "Міндеттер бөлімдері";
 $MESS["TASKS_PANEL_TAB_ALL"] = "Барлығы";
 $MESS["TASKS_PANEL_TAB_APPLICATIONS_MSGVER_1"] = "Маркетплейс";
 $MESS["TASKS_PANEL_TAB_CONFIG_PERMISSIONS"] = "Қолжетімділік құқығы";
@@ -9,6 +10,7 @@ $MESS["TASKS_PANEL_TAB_KANBAN"] = "Канбан";
 $MESS["TASKS_PANEL_TAB_MANAGE"] = "Басқарамын";
 $MESS["TASKS_PANEL_TAB_PROJECTS"] = "Жобалар";
 $MESS["TASKS_PANEL_TAB_RECYCLEBIN"] = "Себет";
+$MESS["TASKS_PANEL_TAB_REGULAR_TASKS"] = 'Тұрақты міндеттер';
 $MESS["TASKS_PANEL_TAB_REPORTBOARD"] = "Есептер тақтасы";
 $MESS["TASKS_PANEL_TAB_REPORTS"] = "Есептер";
 $MESS["TASKS_PANEL_TAB_SCRUM"] = "Скрам";

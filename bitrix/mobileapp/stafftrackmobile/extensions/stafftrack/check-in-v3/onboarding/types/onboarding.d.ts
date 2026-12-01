@@ -13,3 +13,5 @@ declare type OnboardingProps = {
 declare type OnboardingState = {
 	showSuccess: boolean,
 };
+
+declare type OnboardingRunResultValue = 'queued' | 'not_needed' | 'unknown';

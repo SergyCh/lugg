@@ -1,4 +1,5 @@
-import { ajax, Type } from 'main.core';
+import { Type } from 'main.core';
+import { getNoteClient } from 'note.client';
 import { Loader } from 'note.ui.loader';
 import { createDocumentState } from '../../feature/create-document-state';
 import { createDocumentFeature } from '../../feature/create-document-feature';
@@ -39,6 +40,16 @@ export const NoteDocumentEmbedComponent = {
 			type: Object,
 			default: null,
 		},
+	},
+	inject: {
+		// Gates the Disk file button, exactly as on the document page: this is the same editor, so the
+		// description of a knowledge base takes files from Disk the same way a document does. Injected
+		// from note.app's own app (where the provide lives) and handed to the editor as a prop by
+		// createDocumentFeature — the editor is a separate app root the provide does not reach.
+		diskAttachmentsEnabled: { default: false },
+		// Same story for the video link entry points: the description of a knowledge base gets them
+		// exactly when a document does.
+		videoEmbedLinkEnabled: { default: false },
 	},
 	emits: ['ready', 'state-change', 'load-error', 'open-internal-link'],
 	data()
@@ -119,6 +130,8 @@ export const NoteDocumentEmbedComponent = {
 			onContentChange: (isEmpty) => this.handleContentEmptyChange(isEmpty),
 			// The description is not a document page: no activity chip, views counter or bell.
 			showActivityLine: false,
+			diskAttachmentsEnabled: Boolean(this.diskAttachmentsEnabled),
+			videoEmbedLinkEnabled: Boolean(this.videoEmbedLinkEnabled),
 		});
 		void this.reload();
 	},
@@ -153,16 +166,14 @@ export const NoteDocumentEmbedComponent = {
 			{
 				if (document === null)
 				{
-					const response = await ajax.runAction(ACTION_GET_DOCUMENT, {
-						data: { id: documentId },
-					});
+					const payload = await getNoteClient().run(ACTION_GET_DOCUMENT, { id: documentId });
 
 					if (currentRequestId !== this.requestId)
 					{
 						return;
 					}
 
-					document = response?.data ?? null;
+					document = payload ?? null;
 				}
 
 				if (!Type.isPlainObject(document))

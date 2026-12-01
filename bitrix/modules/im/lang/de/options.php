@@ -46,3 +46,5 @@ $MESS["IM_TAB_TITLE_PATH"] = "Parameter der Pfadvorlagen für IM-Komponenten";
 $MESS["IM_TAB_TITLE_SETTINGS"] = "Moduleinstellungen";
 $MESS["IM_VIEW_GROUP"] = "Nutzergruppen ausblenden";
 $MESS["IM_VIEW_OFFLINE"] = "Abwesende Nutzer ausblenden";
+$MESS['IM_VOICE_MESSAGE_RECORDING_AVAILABLE'] = 'Sprachnachrichtenaufnahme aktivieren';
+$MESS['IM_VOICE_MESSAGE_RECORDING_HTTPS_REQUIRED'] = 'Diese Einstellung wird nicht wirksam: Der Browser erlaubt den Mikrofonzugriff nur über eine sichere Verbindung (https).';

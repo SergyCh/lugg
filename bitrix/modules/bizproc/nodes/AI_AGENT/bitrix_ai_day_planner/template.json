@@ -11,7 +11,8 @@
             "Required": 1,
             "Multiple": 0,
             "Options": null,
-            "Default": "###BIZPROC_NODES_BITRIX_AI_DAY_PLANNER_CONST_BOT_NAME_DEFAULT###"
+            "Default": "###BIZPROC_NODES_BITRIX_AI_DAY_PLANNER_CONST_BOT_NAME_DEFAULT###",
+            "Source": "SetupTemplateActivity"
         },
         "BotAvatar": {
             "Name": "###BIZPROC_NODES_BITRIX_AI_DAY_PLANNER_CONST_BOT_AVATAR###",
@@ -20,7 +21,8 @@
             "Required": 0,
             "Multiple": 0,
             "Options": null,
-            "Default": ""
+            "Default": "",
+            "Source": "SetupTemplateActivity"
         },
         "ScheduleType": {
             "Name": "###BIZPROC_NODES_BITRIX_AI_DAY_PLANNER_CONST_SCHEDULE_TYPE###",
@@ -59,7 +61,8 @@
             "Required": 1,
             "Multiple": 0,
             "Options": null,
-            "Default": "###BIZPROC_NODES_BITRIX_AI_DAY_PLANNER_CONST_BOSS_BOT_NAME_DEFAULT###"
+            "Default": "###BIZPROC_NODES_BITRIX_AI_DAY_PLANNER_CONST_BOSS_BOT_NAME_DEFAULT###",
+            "Source": "SetupTemplateActivity"
         },
         "BossBotAvatar": {
             "Name": "###BIZPROC_NODES_BITRIX_AI_DAY_PLANNER_CONST_BOSS_BOT_AVATAR###",
@@ -68,7 +71,8 @@
             "Required": 0,
             "Multiple": 0,
             "Options": null,
-            "Default": ""
+            "Default": "",
+            "Source": "SetupTemplateActivity"
         }
     },
     "TEMPLATE": [

@@ -1,6 +1,6 @@
 <?
 $MESS["MAIN_UI_SELECTOR_HIDDEN_TITLE"] = "Ukryte";
-$MESS["MAIN_UI_SELECTOR_PLEASE_WAIT"] = "Ładowanie… Proszę czekać";
+$MESS["MAIN_UI_SELECTOR_PLEASE_WAIT"] = "Ładowanie... Proszę czekać";
 $MESS["MAIN_UI_SELECTOR_SEARCH_TAB_TITLE"] = "Szukaj";
 $MESS["MAIN_UI_SELECTOR_SELECT_FLAT_TEXT"] = "Wszystkie elementy w grupie";
 $MESS["MAIN_UI_SELECTOR_SELECT_TEXT"] = "Wszystkie elementy w grupie i podgrupach";

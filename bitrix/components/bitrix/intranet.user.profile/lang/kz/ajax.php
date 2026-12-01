@@ -1,5 +1,6 @@
 <?php
 $MESS["INTRANET_USER_PROFILE_DELETE_ERROR"] = "Жою қатесі";
+$MESS['INTRANET_USER_PROFILE_DEPARTMENT_ASSIGN_ERROR'] = 'Таңдалған бөлімшені тағайындау мүмкін болмады';
 $MESS["INTRANET_USER_PROFILE_EMAIL_ERROR"] = "Қате email пішімі";
 $MESS["INTRANET_USER_PROFILE_EMPTY_DEPARTMENT_ERROR"] = "Бөлімше таңдалмаған";
 $MESS["INTRANET_USER_PROFILE_INTEGRATOR_COUNT_ERROR"] = "Интеграторлардың максималды санынан асып кетті";

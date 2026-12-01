@@ -23,6 +23,17 @@
 	flex-shrink: 0;
 }
 
+/*
+ * The last fallback of ALG-01: the header root is focused programmatically when the control that held
+ * the focus is gone and no neighbour can take it. It is not an ordinary stop (tabindex="-1"), so it
+ * carries no shared --focus-visible class - and the bar is full-bleed, so the ring is drawn inside
+ * to stay whole without moving the layout.
+ */
+.bx-im-messenger__scope .bx-im-chat-header__container:focus-visible {
+	outline: var(--ui-focus-outline-width) solid var(--ui-color-focus-outline);
+	outline-offset: var(--ui-focus-outline-offset-inset);
+}
+
 .bx-im-chat-header__left {
 	display: flex;
 	align-items: center;
@@ -41,6 +52,17 @@
 	display: flex;
 	align-items: center;
 	flex-shrink: 0;
+}
+
+/*
+ * The place of the external call widget in the walk. It keeps the box the widget root took as a flex item
+ * of the header, so the look does not change, and it is programmatically focusable (tabindex="-1") only as
+ * the fallback target of ALG-01 - the stop of the walk stays the button inside the widget.
+ */
+.bx-im-chat-header__call-position {
+	display: flex;
+	align-items: center;
+	border-radius: var(--ui-border-radius-pill);
 }
 
 .bx-im-chat-header__avatar {
@@ -119,7 +141,7 @@
 }
 
 /* Keep the entity link (e.g. "Open meeting") from collapsing when it shares the subtitle row with the user/guest counter; the counter truncates instead. */
-.bx-im-chat-header__subtitle_container .bx-im-chat-header-entity-button__container {
+.bx-im-chat-header__subtitle_container .bx-im-entity-button {
 	flex-shrink: 0;
 }
 

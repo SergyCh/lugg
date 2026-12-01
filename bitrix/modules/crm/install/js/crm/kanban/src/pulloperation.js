@@ -1,5 +1,8 @@
-import { Sorter } from 'crm.kanban.sort';
 import { Type } from 'main.core';
+
+import { Sorter } from 'crm.kanban.sort';
+
+import { getStageTargetColumn, normalizeStageRealSorts } from './stage-editor-placement';
 import { ViewMode } from './viewmode';
 
 export default class PullOperation
@@ -59,24 +62,38 @@ export default class PullOperation
 		return this.actionParams;
 	}
 
-	execute(): void
+	execute(): boolean
 	{
 		const action = this.getAction();
 
 		if (action === 'updateItem')
 		{
-			this.updateItem();
-
-			return;
+			return this.updateItem();
 		}
 
 		if (action === 'addItem')
 		{
 			this.addItem();
+
+			return true;
 		}
+
+		if (action === 'addStage')
+		{
+			this.addStage();
+
+			return true;
+		}
+
+		if (action === 'updateStage')
+		{
+			this.updateStage();
+		}
+
+		return true;
 	}
 
-	updateItem(): void
+	updateItem(): boolean
 	{
 		const params = this.getActionParams();
 		const item = this.grid.getItem(params.item.id);
@@ -84,7 +101,24 @@ export default class PullOperation
 
 		if (!item)
 		{
-			return;
+			return true;
+		}
+
+		// The undo has just taken the card out of this very stage, so the event may be the echo of
+		// the move it cancelled: the queue of the pull held it back for seconds and it arrived
+		// already stale. Do not apply this ambiguous payload, but leave it in the queue so loadNew()
+		// can distinguish the stale echo from a real outside move using the current server state.
+		if (String(paramsItem.data.columnId) === item.getRestoredFromDropZoneStage())
+		{
+			return true;
+		}
+
+		// The card is still on its way to another column (Grid.movePromisedItem): a second move now
+		// would race the first one and its totals would follow the column the card is leaving. The
+		// reload of the queue waits for the card and applies the server state (Grid.loadNew).
+		if (item.movePromise)
+		{
+			return true;
 		}
 
 		const { viewMode } = this.grid.getData();
@@ -94,7 +128,7 @@ export default class PullOperation
 
 			this.grid.insertItem(item);
 
-			return;
+			return true;
 		}
 
 		const insertItemParams = {};
@@ -106,6 +140,12 @@ export default class PullOperation
 
 		const oldPrice = parseFloat(item.data.price);
 		const oldColumnId = item.columnId;
+		// a hidden card can be held by a drop zone capture of this client: it is out of the counter
+		// and out of the total of its column until the capture ends
+		const isHidden = !item.isVisible();
+		const capturedStages = item.getCapturedStages();
+		const isSettling = item.isSettlingFromDropZone();
+		const settlingStage = item.getSettlingFromDropZoneStage();
 
 		for (const key in paramsItem.data)
 		{
@@ -126,6 +166,25 @@ export default class PullOperation
 
 		this.grid.resetMultiSelectMode();
 
+		if (isHidden || isSettling)
+		{
+			// The card keeps its place until the capture ends. Handing it over to the column of the
+			// reported stage would take it away from the capture and, since Column.addItem unhides
+			// an invisible card, would even show it: with a counter but without a price, because
+			// the price was given back to the source column when the card was hidden. The new data
+			// is already copied; an own move is finished by the capture, while an outside move and a
+			// card hidden for another reason still go through the reload of the pull queue.
+			if (isSettling && String(newColumnId) !== settlingStage)
+			{
+				item.deferReloadAfterSettlingFromDropZone();
+			}
+
+			return (
+				!isSettling
+				&& (!capturedStages || item.isStageChangedOutsideCapture())
+			);
+		}
+
 		const newColumn = this.grid.getColumn(newColumnId);
 		const newPrice = parseFloat(price);
 
@@ -136,7 +195,7 @@ export default class PullOperation
 
 		if (!this.grid.getTypeInfoParam('showTotalPrice'))
 		{
-			return;
+			return true;
 		}
 
 		if (oldColumnId === newColumnId)
@@ -152,13 +211,12 @@ export default class PullOperation
 				newColumn.renderSubTitle();
 			}
 
-			return;
+			return true;
 		}
 
-		const groupIds = this.grid.itemMoving?.dropEvent?.groupIds ?? [];
-		if (!groupIds.includes(item.id))
+		const oldColumn = this.grid.getColumn(oldColumnId);
+		if (oldColumn)
 		{
-			const oldColumn = this.grid.getColumn(oldColumnId);
 			oldColumn.decPrice(oldPrice);
 			oldColumn.renderSubTitle();
 		}
@@ -168,6 +226,8 @@ export default class PullOperation
 			newColumn.incPrice(newPrice);
 			newColumn.renderSubTitle();
 		}
+
+		return true;
 	}
 
 	addItem(): void
@@ -194,5 +254,77 @@ export default class PullOperation
 		}
 
 		this.grid.addItem(params.item);
+	}
+
+	addStage(): void
+	{
+		const params = this.getActionParams();
+		const stage = params.stage;
+		if (!Type.isPlainObject(stage) || this.grid.getColumn(stage.id))
+		{
+			return;
+		}
+
+		const targetColumn = getStageTargetColumn(stage, this.grid.getColumns());
+		this.grid.addColumn({
+			...this.#getStageColumnOptions(stage),
+			targetId: targetColumn?.getId(),
+		});
+		normalizeStageRealSorts(this.grid.getColumns());
+	}
+
+	updateStage(): void
+	{
+		const params = this.getActionParams();
+		const stage = params.stage;
+		if (!Type.isPlainObject(stage))
+		{
+			return;
+		}
+
+		const column = this.grid.getColumn(stage.id);
+		if (!column)
+		{
+			return;
+		}
+
+		if (Type.isFunction(column.closeStageDescriptionTooltip))
+		{
+			column.closeStageDescriptionTooltip();
+		}
+
+		const stageOptions = this.#getStageColumnOptions(stage, column.getData());
+		this.grid.updateColumn(column, stageOptions);
+		BX.onCustomEvent('Crm.Stage.DescriptionChanged', [{
+			entityType: this.grid.getData().entityType,
+			categoryId: this.grid.getData().params?.CATEGORY_ID ?? 0,
+			stageId: stage.id,
+			description: stageOptions.data.description,
+		}]);
+		this.grid.moveColumn(
+			column,
+			getStageTargetColumn(stage, this.grid.getColumns(), column),
+		);
+		normalizeStageRealSorts(this.grid.getColumns());
+	}
+
+	#getStageColumnOptions(stage: Object, currentData: Object = {}): Object
+	{
+		const description = Type.isString(stage.description)
+			? stage.description
+			: Type.isString(currentData.description) ? currentData.description : ''
+		;
+
+		return {
+			id: stage.id,
+			name: stage.name,
+			color: stage.color,
+			data: {
+				...stage,
+				description,
+				type: stage.type ?? stage.TYPE,
+				sort: parseInt(stage.sort, 10),
+			},
+		};
 	}
 }

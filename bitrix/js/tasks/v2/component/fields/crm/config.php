@@ -1,5 +1,6 @@
 <?php
 
+use Bitrix\Main\Loader;
 use Bitrix\Tasks\V2\Internal\Entity\UF\UserField;
 
 if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
@@ -7,11 +8,15 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 	die();
 }
 
-$ufManager = $GLOBALS['USER_FIELD_MANAGER'];
-$crmIntegration = [
-	'task' => $ufManager->getUserFields(UserField::TASK)[UserField::TASK_CRM]['SETTINGS'] ?? null,
-	'template' => $ufManager->getUserFields(UserField::TEMPLATE)[UserField::TASK_CRM]['SETTINGS'] ?? null,
-];
+$crmIntegration = null;
+if (Loader::includeModule('tasks'))
+{
+	$ufManager = $GLOBALS['USER_FIELD_MANAGER'];
+	$crmIntegration = [
+		'task' => $ufManager->getUserFields(UserField::TASK)[UserField::TASK_CRM]['SETTINGS'] ?? null,
+		'template' => $ufManager->getUserFields(UserField::TEMPLATE)[UserField::TASK_CRM]['SETTINGS'] ?? null,
+	];
+}
 
 return [
 	'css' => 'dist/crm.bundle.css',

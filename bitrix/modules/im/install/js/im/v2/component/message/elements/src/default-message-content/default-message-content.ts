@@ -5,6 +5,12 @@ import { Parser } from 'im.v2.lib.parser';
 import { type ImModelMessage } from 'im.v2.model';
 
 import { Reply } from '../reply/reply';
+import {
+	AiTaskIndicationLayoutKey,
+	isAiTaskStatusInTimeRow,
+	type AiTaskIndicationLayoutValue,
+} from '../ai-task-indication/ai-task-frames';
+import { AiTaskStatusRow } from '../ai-task-indication/ai-task-status-row';
 import { MessageAttach } from '../attach/attach';
 import { MessageStatus } from '../message-status/message-status';
 import { ReactionList } from '../reaction/list';
@@ -16,13 +22,18 @@ import './default-message-content.css';
 // @vue/component
 export const DefaultMessageContent = defineComponent({
 	name: 'DefaultMessageContent',
-	components: {
-		MessageStatus,
-		MessageAttach,
-		ReactionList,
-		Reply,
-		TextContent,
-		BuilderContent,
+	components: { AiTaskStatusRow, MessageStatus, MessageAttach, ReactionList, Reply, TextContent, BuilderContent } as {
+		AiTaskStatusRow: typeof AiTaskStatusRow,
+		MessageStatus: typeof MessageStatus,
+		MessageAttach: typeof MessageAttach,
+		ReactionList: typeof ReactionList,
+		Reply: typeof Reply,
+		TextContent: typeof TextContent,
+		BuilderContent: typeof BuilderContent,
+	},
+	// the host of the message answers whether an AI task is running on it and in which layout
+	inject: {
+		aiTaskLayout: { from: AiTaskIndicationLayoutKey, default: null },
 	},
 	props: {
 		item: {
@@ -52,6 +63,10 @@ export const DefaultMessageContent = defineComponent({
 		withBuilder: {
 			type: Boolean,
 			default: false,
+		},
+		withReactions: {
+			type: Boolean,
+			default: true,
 		},
 	},
 	computed: {
@@ -84,6 +99,17 @@ export const DefaultMessageContent = defineComponent({
 
 			return this.$store.getters['messages/builder/hasBlocks'](this.message.id);
 		},
+		/**
+		 * The caption of a running AI task, when the host says it belongs in the time row of this
+		 * message (map §3.2). The row itself decides whether this very message is the one to carry
+		 * it: the operation marks a whole set of sources, and only its caption message gets one.
+		 */
+		aiTaskStatusLayout(): AiTaskIndicationLayoutValue | null
+		{
+			const layout = this.aiTaskLayout as AiTaskIndicationLayoutValue | null;
+
+			return isAiTaskStatusInTimeRow(layout) ? layout : null;
+		},
 	},
 	template: `
 		<div class="bx-im-message-default-content__container" :class="{'--no-text': !withText || hasBuilderBlocks}">
@@ -94,13 +120,14 @@ export const DefaultMessageContent = defineComponent({
 				<MessageAttach :item="message" :dialogId="dialogId" />
 			</div>
 			<div class="bx-im-message-default-content__bottom-panel">
-				<ReactionList 
-					v-if="canSetReactions" 
-					:messageId="message.id" 
-					class="bx-im-message-default-content__reaction-list" 
+				<ReactionList
+					v-if="withReactions && canSetReactions"
+					:messageId="message.id"
+					class="bx-im-message-default-content__reaction-list"
 				/>
+				<AiTaskStatusRow v-if="aiTaskStatusLayout" :message="message" :layout="aiTaskStatusLayout" />
 				<div v-if="withMessageStatus" class="bx-im-message-default-content__status-container">
-					<MessageStatus :item="message" />
+					<MessageStatus :item="message" :dialogId="dialogId" />
 				</div>
 			</div>
 		</div>

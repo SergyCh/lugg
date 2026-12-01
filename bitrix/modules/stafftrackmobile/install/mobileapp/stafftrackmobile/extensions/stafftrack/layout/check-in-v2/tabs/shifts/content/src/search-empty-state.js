@@ -6,7 +6,7 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content/src/search-empty-st
 	const { Color } = require('tokens');
 	const { Loc } = require('loc');
 	const { makeLibraryImagePath } = require('asset-manager');
-
+	/** @return {ReturnType<typeof View>} */
 	function SearchEmptyState()
 	{
 		return View(
@@ -41,20 +41,31 @@ jn.define('stafftrack/layout/check-in-v2/tabs/shifts/content/src/search-empty-st
 					},
 				}),
 			),
-			StatusBlock({
-				image: Image({
+			View(
+				{
 					style: {
-						width: 207,
-						height: 207,
+						position: 'absolute',
+						top: 0,
+						right: 0,
+						bottom: 0,
+						left: 0,
 					},
-					uri: makeLibraryImagePath('search-empty.png', 'graphic', 'stafftrack'),
+				},
+				StatusBlock({
+					image: Image({
+						style: {
+							width: 207,
+							height: 207,
+						},
+						uri: makeLibraryImagePath('search-empty.png', 'graphic', 'stafftrack'),
+					}),
+					title: Loc.getMessage('M_STAFFTRACK_CHECK_IN_SEARCH_EMPTY_STATE_TITLE'),
+					description: Loc.getMessage('M_STAFFTRACK_CHECK_IN_SEARCH_EMPTY_STATE_DESCRIPTION'),
+					titleColor: Color.baseWhiteFixed,
+					descriptionColor: Color.baseWhiteFixed,
+					testId: 'search-empty-state',
 				}),
-				title: Loc.getMessage('M_STAFFTRACK_CHECK_IN_SEARCH_EMPTY_STATE_TITLE'),
-				description: Loc.getMessage('M_STAFFTRACK_CHECK_IN_SEARCH_EMPTY_STATE_DESCRIPTION'),
-				titleColor: Color.baseWhiteFixed,
-				descriptionColor: Color.baseWhiteFixed,
-				testId: 'search-empty-state',
-			}),
+			),
 		);
 	}
 

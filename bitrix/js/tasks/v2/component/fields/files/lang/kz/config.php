@@ -1,11 +1,21 @@
 <?php
 $MESS["TASKS_V2_FILES_ADD"] = "Қосу";
+$MESS["TASKS_V2_FILES_ARIA_LABEL"] = "Файлдарды жүктеу";
 $MESS["TASKS_V2_FILES_CLEAR"] = "Барлығын жою";
+$MESS["TASKS_V2_FILES_CLOSE"] = "Жабу";
+$MESS["TASKS_V2_FILES_COLLAPSE"] = "Орау";
 $MESS["TASKS_V2_FILES_COUNT"] = "Файлдар: #COUNT#";
+$MESS["TASKS_V2_FILES_COUNT_ARIA_LABEL"] = "Файлдарды жүктеу: #COUNT#";
 $MESS["TASKS_V2_FILES_DOWNLOAD_ARCHIVE"] = "Барлығын жүктеп алу (#FILES_SIZE#)";
+$MESS["TASKS_V2_FILES_EXPAND"] = "Ашу";
 $MESS["TASKS_V2_FILES_LOADING"] = "Файлдар жүктеліп жатыр";
 $MESS["TASKS_V2_FILES_MORE"] = "тағы";
 $MESS["TASKS_V2_FILES_MY_DRIVE"] = "Менің дискім";
 $MESS["TASKS_V2_FILES_TITLE"] = "Файлдар";
 $MESS["TASKS_V2_FILES_UPLOAD"] = "Файлдарды жүктеу";
 $MESS["TASKS_V2_FILES_UPLOAD_BUTTON"] = "Жүктеу";
+$MESS["TASKS_V2_FILES_VIEW_LIST"] = "Тізім";
+$MESS["TASKS_V2_FILES_VIEW_ONBOARDING_TEXT"] = "Енді файлдардың көрінімін баптауға болады :шағын тізім немесе көрнекі плитка";
+$MESS["TASKS_V2_FILES_VIEW_ONBOARDING_TITLE"] = "Ыңғайлы файл көрінісін таңдаңыз";
+$MESS["TASKS_V2_FILES_VIEW_SWITCHER_TITLE"] = "Файлдарды қалай көрсету керек";
+$MESS["TASKS_V2_FILES_VIEW_TILE"] = "Плитка";

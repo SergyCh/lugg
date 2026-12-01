@@ -36,9 +36,11 @@ class Site extends \Bitrix\Landing\Internals\BaseTable
 	 */
 	public static function ping(int $id, bool $deleted = false): bool
 	{
-		if (array_key_exists($id, self::$pings))
+		$deletedKey = (int)$deleted;
+
+		if (array_key_exists($deletedKey, self::$pings[$id] ?? []))
 		{
-			return self::$pings[$id];
+			return self::$pings[$id][$deletedKey];
 		}
 
 		$filter = [
@@ -55,9 +57,9 @@ class Site extends \Bitrix\Landing\Internals\BaseTable
 			],
 			'filter' => $filter
 		]);
-		self::$pings[$id] = (boolean) $check->fetch();
+		self::$pings[$id][$deletedKey] = (boolean)$check->fetch();
 
-		return self::$pings[$id];
+		return self::$pings[$id][$deletedKey];
 	}
 
 	/**
@@ -71,6 +73,19 @@ class Site extends \Bitrix\Landing\Internals\BaseTable
 		{
 			unset(self::$pings[$id]);
 		}
+	}
+
+	/**
+	 * Host of a site with its own domain. The row of the domain may be gone while the site still refers to it.
+	 */
+	private static function buildDomainHost(?string $protocol, ?string $domainName, string $hostUrl): string
+	{
+		if (!$domainName)
+		{
+			return $hostUrl;
+		}
+
+		return $protocol . '://' . Domain::toUnicode($domainName);
 	}
 
 	/**
@@ -100,7 +115,8 @@ class Site extends \Bitrix\Landing\Internals\BaseTable
 				'TYPE',
 				'ACTIVE',
 				'DELETED',
-				'ID'
+				'ID',
+				'LANDING_ID_INDEX'
 			),
 			'filter' => array(
 				'ID' => $id,
@@ -140,26 +156,38 @@ class Site extends \Bitrix\Landing\Internals\BaseTable
 
 			$previewRequested = $previewForNotActive && ($row['ACTIVE'] === 'N' || $row['DELETED'] === 'Y');
 
+			// in the cloud the preview link is the route of the section to the index page: no domain
+			// of the site and no signed tail, hence the check ahead of the branching by the domain
+			if ($previewRequested && Site\PortalPreview::isCloud($isB24localVar, $disableCloud, $row['TYPE']))
+			{
+				$paths[$row['ID']] = $row['LANDING_ID_INDEX']
+					? Site\PortalPreview::buildUrl((int)$row['ID'], (int)$row['LANDING_ID_INDEX'], $hostInclude)
+					: '';
+
+				continue;
+			}
+
 			if ($row['DOMAIN_ID'])
 			{
-				if (Site\PreviewUrl::isCloudPreview($isB24localVar, (bool)$row['DOMAIN_ID'], $disableCloud, $previewRequested))
+				$paths[$row['ID']] = (
+					$hostInclude
+						? (
+							$disableCloud
+								? $hostUrl
+								: self::buildDomainHost($row['DOMAIN_PROTOCOL'], $row['DOMAIN_NAME'], $hostUrl)
+						)
+						: ''
+					)
+					. $pubPath;
+				if ($full)
 				{
-					// preview link of a cloud site lives on the portal host, see Site\PreviewUrl
-					$paths[$row['ID']] = Site\PreviewUrl::buildSiteBase($row['ID'], $hostInclude);
-				}
-				else
-				{
-					$paths[$row['ID']] = ($hostInclude ? ($disableCloud ? $hostUrl : $row['DOMAIN_PROTOCOL'] . '://' . $row['DOMAIN_NAME']) : '') . $pubPath;
-					if ($full)
+					if ($disableCloud && $isB24localVar)
 					{
-						if ($disableCloud && $isB24localVar)
-						{
-							$paths[$row['ID']] .= $row['CODE'];
-						}
-						else if (!$isB24localVar)
-						{
-							$paths[$row['ID']] .= '/';
-						}
+						$paths[$row['ID']] .= $row['CODE'];
+					}
+					else if (!$isB24localVar)
+					{
+						$paths[$row['ID']] .= '/';
 					}
 				}
 			}
@@ -1560,15 +1588,22 @@ class Site extends \Bitrix\Landing\Internals\BaseTable
 			return [];
 		}
 
+		// The caller's filter is nested so that its LOGIC cannot override the site scope.
+		$scopedFilter = [
+			'SITE_ID' => $siteId,
+		];
 		if (!isset($filter['DELETED']) && !isset($filter['=DELETED']))
 		{
-			$filter['=DELETED'] = 'N';
+			$scopedFilter['=DELETED'] = 'N';
+		}
+		if ($filter)
+		{
+			$scopedFilter[] = $filter;
 		}
 
 		$folders = [];
-		$filter['SITE_ID'] = $siteId;
 		$res = Folder::getList([
-			'filter' => $filter,
+			'filter' => $scopedFilter,
 			'order' => [
 				'DATE_MODIFY' => 'desc'
 			]

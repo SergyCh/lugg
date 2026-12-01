@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["CRM_MODULE_NOT_INSTALLED"] = "Il modulo CRM non è installato.";
 $MESS["CRM_PERMISSION_DENIED"] = "Accesso negato";
 $MESS["INVOICE_ADD"] = "Crea fattura";
@@ -44,5 +44,5 @@ $MESS["INVOICE_PAYMENT_PUBLIC_LINK_TITLE"] = "Link fattura";
 $MESS["INVOICE_SHOW"] = "Visualizzazione";
 $MESS["INVOICE_SHOW_TITLE"] = "Visualizza fattura";
 $MESS["INVOICE_STEXPORT_OPTION_EXPORT_ALL_FIELDS"] = "Esporta tutti i campi della fattura";
+$MESS["INVOICE_STEXPORT_OPTION_EXPORT_PRODUCT_FIELDS"] = "Esporta i dettagli per ogni prodotto";
 $MESS["INVOICE_STEXPORT_SUMMARY"] = "In questo modo si creerà un file di esportazione della fattura. L'esportazione di una notevole quantità di dati potrebbe richiedere del tempo.";
-?>

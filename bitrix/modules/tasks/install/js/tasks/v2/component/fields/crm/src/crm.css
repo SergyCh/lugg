@@ -1,3 +1,24 @@
+.tasks-field-crm-value {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: start;
+}
+
+.tasks-field-crm-value > .tasks-field-crm {
+	grid-row: 1;
+	grid-column: 1;
+}
+
+.tasks-field-crm-value > .b24-field-hover-button {
+	grid-row: 1;
+	grid-column: 2;
+}
+
+.tasks-field-crm-value > .tasks-field-crm-anchor {
+	grid-row: 2;
+	grid-column: 1 / -1;
+}
+
 .tasks-field-crm {
 	display: flex;
 	flex-direction: column;
@@ -15,6 +36,10 @@
 	padding: var(--ui-space-stack-3xs) 0;
 }
 
+.tasks-field-crm-item-text .tasks-field-crm-item-text__link {
+	color: var(--ui-color-accent-main-link);
+}
+
 .tasks-field-crm-skeleton {
 	display: flex;
 	flex-direction: column;
@@ -28,8 +53,29 @@
 	left: 0;
 }
 
+/* button reset */
+.tasks-field-crm-expand {
+	appearance: none;
+	font: inherit;
+	background-color: transparent;
+	padding: 0;
+	border: none;
+	text-align: inherit;
+}
+/* button reset end */
+
 .tasks-field-crm-expand {
 	z-index: 1;
 	color: var(--ui-color-base-4);
 	cursor: pointer;
+}
+
+.tasks-field-crm-expand:focus-visible {
+	outline: 1px solid var(--ui-color-accent-main-link);
+	outline-offset: 2px;
+	border-radius: 4px;
+}
+
+.ui-chip[data-task-chip-id="crmItemIds"]:focus-visible {
+	outline-color: var(--ui-color-accent-main-link);
 }

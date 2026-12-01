@@ -1,8 +1,8 @@
-<?
+<?php
 $MESS["DISK_UF_FORUM_MESSAGE_CONNECTOR_MESSAGE01"] = "Publication du forum";
 $MESS["DISK_UF_FORUM_MESSAGE_CONNECTOR_MESSAGE02"] = "Commentaire";
 $MESS["DISK_UF_FORUM_MESSAGE_CONNECTOR_MESSAGE03"] = "Commentaire sur la tâche";
-$MESS["DISK_UF_FORUM_MESSAGE_CONNECTOR_MESSAGE04"] = "Commentaire sur un évènement du calendrier";
+$MESS["DISK_UF_FORUM_MESSAGE_CONNECTOR_MESSAGE04"] = "Commentaire sur un événement du calendrier";
 $MESS["DISK_UF_FORUM_MESSAGE_CONNECTOR_MESSAGE05"] = "Commentaire sur le document";
 $MESS["DISK_UF_FORUM_MESSAGE_CONNECTOR_MESSAGE06"] = "Commentaire sur le CRM";
 $MESS["DISK_UF_FORUM_MESSAGE_CONNECTOR_MESSAGE07"] = "Commentaire sur un document de l'utilisateur";
@@ -15,4 +15,3 @@ $MESS["DISK_UF_FORUM_MESSAGE_CONNECTOR_MESSAGE13"] = "Commentaire sur le rapport
 $MESS["DISK_UF_FORUM_MESSAGE_CONNECTOR_MESSAGE14"] = "Commentaire sur l'enregistrement du temp de travail";
 $MESS["DISK_UF_FORUM_MESSAGE_CONNECTOR_MESSAGE15"] = "Commentaire sur un élément du bloc d'information";
 $MESS["DISK_UF_FORUM_MESSAGE_CONNECTOR_MESSAGE16"] = "Commentaire sur la réunion";
-?>

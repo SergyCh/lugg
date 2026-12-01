@@ -18,7 +18,7 @@ return new class extends NodesInstaller
 
 	public function getModifiedTime(): int
 	{
-		return /*mtime*/1785226571/*mtime*/;
+		return /*mtime*/1786526835/*mtime*/;
 	}
 
 	public function getMessageReplacements(): array

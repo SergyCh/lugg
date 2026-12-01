@@ -7,4 +7,4 @@ $MESS["BLOG_MOBILE_AJAX_USER_NOT_AUTHORIZED_ERROR"] = "Пайдаланушы а
 $MESS["BLOG_MOBILE_BLOG_ERROR"] = "Блогты алу мүмкін емес";
 $MESS["BLOG_MOBILE_BLOG_POST_ERROR"] = "Блог постын алу мүмкін емес";
 $MESS["BLOG_MOBILE_DELETE_ERROR"] = "Хабарламаны жою кезіндегі қате";
-$MESS["BLOG_MOBILE_DELETE_PERMISSION_ERROR"] = "Хабарламаны жою үшін құқықтар жеткіліксіз";
+$MESS["BLOG_MOBILE_DELETE_PERMISSION_ERROR"] = "Хабарламаны жоюға құқықтар жеткіліксіз";

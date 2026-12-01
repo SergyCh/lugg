@@ -21,6 +21,14 @@ Loc::loadMessages(__FILE__);
 class Landing extends \Bitrix\Landing\Internals\BaseTable
 {
 	/**
+	 * Error code: the custom markup page does not accept blocks.
+	 */
+	public const ERROR_MARKUP_PAGE_LOCKED = 'LANDING_MARKUP_PAGE_LOCKED';
+	// Not localized on purpose: AI sites and ordinary sites are kept apart, so the refusal is
+	// expected only from API calls that mix them.
+	private const MARKUP_PAGE_LOCKED_TEXT = 'Could not add block. A page built in chat can only be edited in chat.';
+
+	/**
 	 * Keys for get meta data from landing data
 	 */
 	protected const META_KEYS = [
@@ -36,6 +44,11 @@ class Landing extends \Bitrix\Landing\Internals\BaseTable
 	protected const META_KEYS_MODIFIABLE = [
 		'DATE_MODIFY', 'DATE_PUBLIC', 'ACTIVE', 'PUBLIC',
 	];
+
+	/**
+	 * Error code: the block type does not allow the site type of the target page.
+	 */
+	public const ERROR_BLOCK_INCOMPATIBLE_SITE_TYPE = 'BLOCK_INCOMPATIBLE_SITE_TYPE';
 
 	/**
 	 * Internal class.
@@ -171,6 +184,12 @@ class Landing extends \Bitrix\Landing\Internals\BaseTable
 	 * @var string
 	 */
 	protected string $siteTypeCode = '';
+
+	/**
+	 * The last changeParentOfBlock() call was refused by the site type check.
+	 * @var bool
+	 */
+	private bool $pasteRejectedBySiteType = false;
 
 	/**
 	 * Domain id.
@@ -329,7 +348,7 @@ class Landing extends \Bitrix\Landing\Internals\BaseTable
 				'TPL_ID' => $landing['SITE_TPL_ID'],
 				'LANDING_ID_INDEX' => $landing['SITE_LANDING_ID_INDEX'],
 			];
-			$siteTplId = max($landing['SITE_TPL_ID'], 0);
+			$siteTplId = max((int)$landing['SITE_TPL_ID'], 0);
 			$this->tplId = (int)$landing['TPL_ID'] > 0
 				? (int)$landing['TPL_ID']
 				: $siteTplId
@@ -680,6 +699,7 @@ class Landing extends \Bitrix\Landing\Internals\BaseTable
 	 */
 	public static function delete($id, bool $forceDeleted = false): \Bitrix\Main\Result
 	{
+		$id = (int)$id;
 		$result = new \Bitrix\Main\Entity\DeleteResult();
 		$params = [];
 
@@ -697,6 +717,17 @@ class Landing extends \Bitrix\Landing\Internals\BaseTable
 				$landing = self::createInstance($id, $params);
 				if ($landing->exist())
 				{
+					if (!$landing->canDelete())
+					{
+						$result->addError(
+							new \Bitrix\Main\Error(
+								Loc::getMessage('LANDING_DELETE_ACCESS_DENIED'),
+								'ACCESS_DENIED'
+							)
+						);
+
+						return $result;
+					}
 					foreach ($landing->getBlocks() as $block)
 					{
 						if ($block->getAccess() < $block::ACCESS_X)
@@ -724,6 +755,18 @@ class Landing extends \Bitrix\Landing\Internals\BaseTable
 					return $result;
 				}
 			}
+		}
+
+		if (Lock::isLandingDeleteLocked($id))
+		{
+			$result->addError(
+				new \Bitrix\Main\Error(
+					Loc::getMessage('LANDING_TABLE_ERROR_LD_IS_LOCK'),
+					'LANDING_IS_LOCK'
+				)
+			);
+
+			return $result;
 		}
 
 		// delete blocks
@@ -1075,9 +1118,12 @@ class Landing extends \Bitrix\Landing\Internals\BaseTable
 			// the signed preview tail unlocks the draft of a site, so it is put only on the urls of
 			// the site of this landing: a link to a page of any other site stays its plain public url
 			$rowPreviewMode = $previewMode && $this->isPreviewSite((int)$row['SITE_ID_ORIG']);
+			// in the cloud the preview link is the route of the section, built from ids alone
+			$cloudPreview = $rowPreviewMode
+				&& Site\PortalPreview::isCloud($bitrix24, $disableCloud, $row['SITE_TYPE']);
 			$publicHash = '';
 			$siteKey = null;
-			if ($rowPreviewMode)
+			if ($rowPreviewMode && !$cloudPreview)
 			{
 				if ($siteKeyCode == 'CODE')
 				{
@@ -1093,7 +1139,36 @@ class Landing extends \Bitrix\Landing\Internals\BaseTable
 			{
 				$row['CODE'] .= '/';
 			}
-			if ($disableCloud)
+			// isCloud() carries the "cloud enabled" flag, so the branches below keep their former order
+			if (
+				$bitrix24
+				&& $row['SITE_TYPE'] === Site\Type::SCOPE_CODE_VIBE
+				&& (int)$row['ID'] !== (int)$row['SITE_ID_INDEX']
+			)
+			{
+				$lastFolderItem = [];
+				$folderPath = $row['FOLDER_ID']
+					? ltrim(Folder::getFullPath($row['FOLDER_ID'], $row['SITE_ID_ORIG'], $lastFolderItem), '/')
+					: '';
+				$siteDir = defined('SITE_DIR') ? SITE_DIR : '/';
+				$fullUrl[$row['ID']] = ($absolute ? $hostUrl : '') . $siteDir
+					. 'pub/site/vibe/' . $row['SITE_ID_ORIG'] . '/' . $folderPath;
+				$data[$row['ID']] = $fullUrl[$row['ID']] . ($row['RULE'] ? '' : $row['CODE']);
+				if (!$row['RULE'])
+				{
+					$fullUrl[$row['ID']] .= $row['CODE'];
+				}
+			}
+			elseif ($cloudPreview)
+			{
+				$fullUrl[$row['ID']] = Site\PortalPreview::buildUrl(
+					(int)$row['SITE_ID_ORIG'],
+					(int)$row['ID'],
+					$absolute
+				);
+				$data[$row['ID']] = $fullUrl[$row['ID']];
+			}
+			elseif ($disableCloud)
 			{
 				$lastFolderItem = [];
 				$fullUrl[$row['ID']] = ($absolute ? $hostUrl : '') .
@@ -1118,27 +1193,25 @@ class Landing extends \Bitrix\Landing\Internals\BaseTable
 			else
 			{
 				$lastFolderItem = [];
-				$cloudPreview = $rowPreviewMode && Site\PreviewUrl::isCloudTarget($bitrix24, !$domainReplace, $disableCloud);
 				$fullUrl[$row['ID']] = (
-									$cloudPreview
-										? Site\PreviewUrl::buildPreviewBase($siteKey, $publicHash, $absolute)
-										: (
-											(
-												$absolute
-													? (
-														$row['SITE_PROTOCOL'] . '://' .
-														$row['SITE_DOMAIN']
-													)
-													: ''
-											) .
-											(($domainReplace || !$bitrix24) ? $pubPath : '') .
-											(($rowPreviewMode && !$bitrix24) ? '/preview/' . $publicHash : '') .
-											(($domainReplace && $bitrix24) ? $row['SITE_ID'] : '/') .
-											(($rowPreviewMode && $bitrix24) ? 'preview/' . $publicHash . '/' : '')
-										)
+										$absolute
+											? (
+												$row['SITE_PROTOCOL'] . '://' .
+												Domain::toUnicode($row['SITE_DOMAIN'])
+											)
+											: ''
 									) .
+									(($domainReplace || !$bitrix24) ? $pubPath : '') .
+									(($rowPreviewMode && !$bitrix24) ? '/preview/' . $publicHash : '') .
+									(($domainReplace && $bitrix24) ? $row['SITE_ID'] : '/') .
+									(($rowPreviewMode && $bitrix24) ? 'preview/' . $publicHash . '/' : '') .
 									($row['FOLDER_ID'] ? ltrim(Folder::getFullPath($row['FOLDER_ID'], $row['SITE_ID_ORIG'], $lastFolderItem), '/') : '');
-				$folderIndex = $row['ID'] == $lastFolderItem['INDEX_ID'] || !$lastFolderItem['INDEX_ID'] && trim($row['CODE'], '/') === $lastFolderItem['CODE'];
+				$folderIndex = $row['ID'] == ($lastFolderItem['INDEX_ID'] ?? null)
+												||
+											!($lastFolderItem['INDEX_ID'] ?? null)
+											&& isset($lastFolderItem['CODE'])
+											&& trim((string)($row['CODE'] ?? ''), '/') === $lastFolderItem['CODE']
+				;
 				$data[$row['ID']] = $fullUrl[$row['ID']] .
 									(($row['ID'] == $row['SITE_ID_INDEX'] || $folderIndex || $row['RULE']) ? '' : $row['CODE']);
 				if (!$row['RULE'])
@@ -1168,7 +1241,30 @@ class Landing extends \Bitrix\Landing\Internals\BaseTable
 	 */
 	public static function resolveIdByPublicUrl(string $landingUrl, int $siteId): ?int
 	{
-		if (Manager::isB24() && !Manager::isCloudDisable() && Site\Type::isPublicScope())
+		$vibePath = null;
+		$siteType = self::getSiteType();
+		$siteDir = defined('SITE_DIR') ? SITE_DIR : '/';
+		$urlPath = parse_url($landingUrl, PHP_URL_PATH);
+		$vibePrefix = $siteDir . 'pub/site/vibe/';
+		if (Manager::isB24() && is_string($urlPath) && str_starts_with($urlPath, $vibePrefix))
+		{
+			$parts = explode('/', substr($urlPath, strlen($vibePrefix)), 2);
+			if (($parts[0] ?? '') !== (string)$siteId || empty($parts[1]))
+			{
+				return null;
+			}
+			$site = Site::getList([
+				'select' => ['ID', 'TYPE'],
+				'filter' => ['ID' => $siteId, '=TYPE' => Site\Type::SCOPE_CODE_VIBE, 'CHECK_PERMISSIONS' => 'N'],
+			])->fetch();
+			if (!$site || $site['TYPE'] !== Site\Type::SCOPE_CODE_VIBE)
+			{
+				return null;
+			}
+			$vibePath = $siteId . '/' . $parts[1];
+			$siteType = Site\Type::SCOPE_CODE_VIBE;
+		}
+		elseif (Manager::isB24() && !Manager::isCloudDisable() && Site\Type::isPublicScope())
 		{
 			$landingUrl = rtrim(Manager::getPublicationPath($siteId), '/') . '/' . ltrim($landingUrl, '/');
 		}
@@ -1178,10 +1274,10 @@ class Landing extends \Bitrix\Landing\Internals\BaseTable
 		$demoCmp = new $className;
 		$demoCmp->initComponent($componentName);
 		$demoCmp->arParams = [
-			'PATH' => mb_substr($landingUrl, mb_strlen($publicationPath)),
+			'PATH' => $vibePath ?? mb_substr($landingUrl, mb_strlen($publicationPath)),
 			'DRAFT_MODE' => 'Y',
 			'SITE_ID' => $siteId,
-			'SITE_TYPE' => self::getSiteType(),
+			'SITE_TYPE' => $siteType,
 			'CHECK_PERMISSIONS' => 'N',
 			'NOT_CHECK_DOMAIN' => 'Y',
 			'NOT_SEND_HTTP_STATUS' => 'Y',
@@ -2400,6 +2496,16 @@ class Landing extends \Bitrix\Landing\Internals\BaseTable
 			$data['PUBLIC'] = $this::$editMode ? 'N' : 'Y';
 		}
 
+		if (!$this->canPutBlockOnPage(0, $data['PUBLIC'] === 'Y' ? 'Y' : 'N'))
+		{
+			if ($saveInLastUsed)
+			{
+				$this->sendAddBlockErrorMetrika(self::ERROR_MARKUP_PAGE_LOCKED);
+			}
+
+			return false;
+		}
+
 		$block = Block::createFromRepository($this, $code, $data);
 
 		if ($block)
@@ -2523,6 +2629,10 @@ class Landing extends \Bitrix\Landing\Internals\BaseTable
 	public function markDeletedBlock($id, $mark)
 	{
 		$id = intval($id);
+		if (!$mark && !$this->canRestoreBlockOnPage($id))
+		{
+			return false;
+		}
 		if (!isset($this->blocks[$id]))
 		{
 			$this->blocks[$id] = new Block($id);
@@ -2858,7 +2968,7 @@ class Landing extends \Bitrix\Landing\Internals\BaseTable
 	}
 
 	/**
-	 * Dectivate the block on the landing.
+	 * Deactivate the block on the landing.
 	 * @param int $id Block id.
 	 * @return boolean
 	 */
@@ -2875,7 +2985,17 @@ class Landing extends \Bitrix\Landing\Internals\BaseTable
 	 */
 	public function favoriteBlock(int $id, array $meta = []): ?int
 	{
-		$bewBlockId = $this->copyBlock($id, $id);
+		if (!$this->canEdit())
+		{
+			$this->error->addError(
+				'ACCESS_DENIED',
+				Loc::getMessage('LANDING_BLOCK_ACCESS_DENIED')
+			);
+
+			return null;
+		}
+
+		$bewBlockId = $this->pasteBlock($id, $id, false, false);
 		if ((int)$bewBlockId > 0)
 		{
 			if (
@@ -2955,7 +3075,12 @@ class Landing extends \Bitrix\Landing\Internals\BaseTable
 		$block = intval($block);
 		$move = isset($params['MOVE']) && $params['MOVE'];
 		$afterId = isset($params['AFTER_ID']) ? (int)$params['AFTER_ID'] : 0;
-		$fromLandingRow = Block::getRowByBlockId($block, ['ID', 'LID', 'SITE_TYPE' => 'LANDING.SITE.TYPE']);
+		$fromLandingRow = Block::getRowByBlockId(
+			$block,
+			['ID', 'LID', 'CODE', 'SITE_TYPE' => 'LANDING.SITE.TYPE']
+		);
+		$this->pasteRejectedBySiteType = false;
+		$blockCode = $fromLandingRow['CODE'] ?? null;
 		$fromLandingId = $fromLandingRow['LID'] ?? null;
 		$currentScopeId = Site\Type::getCurrentScopeId();
 		$same = $this->id == $fromLandingId;
@@ -2973,6 +3098,38 @@ class Landing extends \Bitrix\Landing\Internals\BaseTable
 		else
 		{
 			$fromLanding = self::createInstance($fromLandingId);
+		}
+
+		// checked only for a block of a page available to the caller: the refusal must not reveal others
+		if (
+			($params['CHECK_SITE_TYPE'] ?? true) !== false
+			&& $this->exist()
+			&& $fromLanding->exist()
+			&& is_string($blockCode)
+			&& $blockCode !== ''
+			&& !self::isBlockTypeAllowedForSite(
+				$blockCode,
+				self::getBlockTypeByCode($blockCode),
+				$this->getSiteTypeCode()
+			)
+		)
+		{
+			if ($currentScopeId === null)
+			{
+				// setScope() ignores an empty scope, so it cannot give back "no scope"
+				Site\Type::clearScope();
+			}
+			elseif ($currentScopeId !== $fromLandingRow['SITE_TYPE'])
+			{
+				Site\Type::setScope($currentScopeId);
+			}
+			$this->pasteRejectedBySiteType = true;
+			$this->error->addError(
+				self::ERROR_BLOCK_INCOMPATIBLE_SITE_TYPE,
+				Loc::getMessage('LANDING_BLOCK_INCOMPATIBLE_SITE_TYPE')
+			);
+
+			return null;
 		}
 
 		// if landing exist and available, get it blocks
@@ -3015,10 +3172,24 @@ class Landing extends \Bitrix\Landing\Internals\BaseTable
 					// copy files
 					if ($newBlock)
 					{
-						File::copyBlockFiles(
-							$srcBlock->getId(),
-							$newBlock->getId()
-						);
+						// a markup package block takes only the files of its current version
+						// from the manifest: the draft also holds historical version files
+						// which the copy must not inherit
+						$packageManifest = $this->copyMarkupManifest($srcBlock, $newBlock);
+						if ($packageManifest)
+						{
+							File::addToBlock(
+								$newBlock->getId(),
+								Markup\FileStore::filterPackageFileIds($packageManifest->getFileIds())
+							);
+						}
+						else
+						{
+							File::copyBlockFiles(
+								$srcBlock->getId(),
+								$newBlock->getId()
+							);
+						}
 					}
 				}
 			}
@@ -3069,18 +3240,123 @@ class Landing extends \Bitrix\Landing\Internals\BaseTable
 	}
 
 	/**
-	 * Copy other block to this landing.
-	 * @param int $id Block id (from another landing).
+	 * A custom markup page is edited through the chat only: no block may be added, copied,
+	 * moved or restored onto it, and its carrier block never leaves the page alone.
+	 * The carrier itself is created by the markup intake while the page is still blank.
+	 * The lock belongs to the edition the block goes to: a blank draft of a published markup page is ordinary.
+	 * @param int $incomingBlockId Block id copied or moved to this landing.
+	 * @param string $public Edition the block goes to: 'N' - the draft, 'Y' - the published one.
+	 * @return bool
+	 */
+	protected function canPutBlockOnPage(int $incomingBlockId = 0, string $public = 'N'): bool
+	{
+		if (
+			Markup\MarkupPage::isMarkupLanding((int)$this->id, $public)
+			|| ($incomingBlockId > 0 && Markup\MarkupPage::isCarrierBlock($incomingBlockId))
+		)
+		{
+			$this->addMarkupPageLockedError();
+
+			return false;
+		}
+
+		return true;
+	}
+
+	/**
+	 * A removed block comes back only onto a page that is not custom, and a removed carrier
+	 * comes back only while no ordinary block has taken its page.
+	 * @param int $blockId Restored block id.
+	 * @return bool
+	 */
+	protected function canRestoreBlockOnPage(int $blockId): bool
+	{
+		$block = BlockTable::query()
+			->setSelect(['PUBLIC'])
+			->where('ID', $blockId)
+			->fetch()
+		;
+		if (!$this->canPutBlockOnPage(0, ($block['PUBLIC'] ?? 'N') === 'Y' ? 'Y' : 'N'))
+		{
+			return false;
+		}
+
+		if (
+			Markup\MarkupPage::isCarrierBlock($blockId)
+			&& Markup\MarkupPage::hasOrdinaryBlocksBeside((int)$this->id, $blockId)
+		)
+		{
+			$this->addMarkupPageLockedError();
+
+			return false;
+		}
+
+		return true;
+	}
+
+	private function addMarkupPageLockedError(): void
+	{
+		$this->error->addError(
+			self::ERROR_MARKUP_PAGE_LOCKED,
+			self::MARKUP_PAGE_LOCKED_TEXT
+		);
+	}
+
+	/**
+	 * Raw `block.type` of the block manifest: of the repo record for repo blocks, of the file otherwise.
+	 * @param string $code Block code.
+	 * @return string|array Empty array if the manifest is not found.
+	 */
+	private static function getBlockTypeByCode(string $code): string|array
+	{
+		if (preg_match(Block::REPO_MASK, $code, $matches))
+		{
+			return Repo::getBlock((int)$matches[1])['block']['type'] ?? [];
+		}
+
+		return Block::getManifestFile($code)['block']['type'] ?? [];
+	}
+
+	/**
+	 * Whether the block type allows the block to be placed on a page of the site type.
+	 * @param string $code Block code.
+	 * @param string|array $type Raw `block.type` of the manifest.
+	 * @param string $siteType Site type of the target page.
+	 * @return bool
+	 */
+	private static function isBlockTypeAllowedForSite(string $code, string|array $type, string $siteType): bool
+	{
+		$types = BlockRepo::normalizeTypes($type);
+		// repo blocks of the `ai` type are available on any site
+		if (preg_match(Block::REPO_MASK, $code) && in_array('AI', $types ?? [], true))
+		{
+			return true;
+		}
+
+		return BlockRepo::isSiteTypeAllowed($types, $siteType);
+	}
+
+	/**
+	 * Common way of copyBlock / moveBlock / favoriteBlock.
+	 * @param int $id Block id.
 	 * @param int $afterId Put after this block id (in this landing).
+	 * @param bool $move Move the block instead of copying.
+	 * @param bool $checkSiteType Refuse the block incompatible with the site type of this landing.
 	 * @return int|null New Block id.
 	 */
-	public function copyBlock(int $id, int $afterId): ?int
+	private function pasteBlock(int $id, int $afterId, bool $move, bool $checkSiteType): ?int
 	{
+		if (!$this->canPutBlockOnPage($id))
+		{
+			return null;
+		}
+
 		$blockId = $this->changeParentOfBlock($id, [
-			'MOVE' => false,
+			'MOVE' => $move,
 			'AFTER_ID' => $afterId,
+			'CHECK_SITE_TYPE' => $checkSiteType,
 		]);
-		if (!$blockId)
+		if (!$blockId && !$this->pasteRejectedBySiteType)
 		{
 			$this->error->addError(
 				'BLOCK_NOT_FOUND',
@@ -3089,6 +3365,32 @@ class Landing extends \Bitrix\Landing\Internals\BaseTable
 		}
 
 		return $blockId;
+	}
+
+	/**
+	 * Carries the markup package manifest of an existing block over to its copy.
+	 * @return Markup\Manifest|null The manifest of the copy, null for an ordinary block.
+	 */
+	private function copyMarkupManifest(Block $from, Block $to): ?Markup\Manifest
+	{
+		$manifestJson = $from->getMarkupManifest();
+		if ($manifestJson === null || !$to->saveMarkupManifest($manifestJson))
+		{
+			return null;
+		}
+
+		return Markup\Manifest::fromJson($manifestJson);
+	}
+
+	/**
+	 * Copy other block to this landing.
+	 * @param int $id Block id (from another landing).
+	 * @param int $afterId Put after this block id (in this landing).
+	 * @return int|null New Block id.
+	 */
+	public function copyBlock(int $id, int $afterId): ?int
+	{
+		return $this->pasteBlock($id, $afterId, false, true);
 	}
 
 	/**
@@ -3125,6 +3427,16 @@ class Landing extends \Bitrix\Landing\Internals\BaseTable
 					$oldNew[$block->getId()] = $newBlock;
 					$references[$block->getId()] = $newBlock->getId();
 					$this->addBlockToCollection($newBlock);
+					// a markup package block binds the files of its current version from the
+					// manifest: the wrapper content carries no data-fileid to scan below
+					$packageManifest = $this->copyMarkupManifest($block, $newBlock);
+					if ($packageManifest)
+					{
+						File::addToBlock(
+							$newBlock->getId(),
+							Markup\FileStore::filterPackageFileIds($packageManifest->getFileIds())
+						);
+					}
 				}
 			}
 			// replace old id of blocks to the new one and clone files
@@ -3382,7 +3694,7 @@ class Landing extends \Bitrix\Landing\Internals\BaseTable
 				'FOLDER_ID' => $folderId,
 				'RULE' => '',
 			]);
-			// landing allready create, just copy the blocks
+			// landing already create, just copy the blocks
 			if ($res->isSuccess())
 			{
 				Landing::setEditMode();
@@ -3435,19 +3747,7 @@ class Landing extends \Bitrix\Landing\Internals\BaseTable
 	 */
 	public function moveBlock(int $id, int $afterId): ?int
 	{
-		$blockId = $this->changeParentOfBlock($id, [
-			'MOVE' => true,
-			'AFTER_ID' => $afterId,
-		]);
-		if (!$blockId)
-		{
-			$this->error->addError(
-				'BLOCK_NOT_FOUND',
-				Loc::getMessage('LANDING_BLOCK_NOT_FOUND')
-			);
-		}
-
-		return $blockId;
+		return $this->pasteBlock($id, $afterId, true, true);
 	}
 
 	/**

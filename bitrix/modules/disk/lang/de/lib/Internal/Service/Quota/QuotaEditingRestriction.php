@@ -1,0 +1,3 @@
+<?php
+$MESS['DISK_QUOTA_EDITING_RESTRICTION_HINT'] = 'Das Speicherlimit Ihres persönlichen Drives ist überschritten. Bereinigen Sie Speicher und öffnen Sie das Dokument erneut, um die Bearbeitung fortzusetzen. Löschen Sie nicht benötigte Dateien oder alte Versionen und leeren Sie den Papierkorb. Wenn das nicht möglich ist, wenden Sie sich bitte an Ihren Bitrix24 Administrator.';
+$MESS['DISK_QUOTA_EDITING_RESTRICTION_HINT_FOREIGN'] = 'Das Speicherlimit auf dem persönlichen Drive des Dokumentbesitzers ist überschritten. Bitte wenden Sie sich an den Besitzer oder an Ihren Bitrix24 Administrator.';

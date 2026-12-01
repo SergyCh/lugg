@@ -1,0 +1,5 @@
+<?php
+$MESS["AI_ACTIVITY_PROCESSING_AI_RESULT"] = "Wynik przetwarzania AI";
+$MESS["AI_ACTIVITY_PROCESSING_DESC"] = "Uruchamia prompt AI.";
+$MESS["AI_ACTIVITY_PROCESSING_NAME_MSGVER_2"] = "Wykonaj prompt AI";
+$MESS["AI_ACTIVITY_PROCESSING_RETURN_ERROR_MESSAGE"] = "Błąd podczas przetwarzania AI";

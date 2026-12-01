@@ -1,7 +1,7 @@
 import BaseCommandHandler from "./base-command-handler";
-import type {DocumentSavedMessage} from "./types";
+import type {DocumentSavedMessage, IntermediateSaveMessage} from "./types";
 import {ContentUpdatedMessage} from "./types";
-import {ajax as Ajax, Loc, Tag, Text} from "main.core";
+import {ajax as Ajax, Loc, Tag, Text, Type} from "main.core";
 
 const ALLOWED_ATTEMPTS_TO_GET_USER_INFO = 3;
 
@@ -16,6 +16,7 @@ export default class ServerCommandHandler extends BaseCommandHandler
 	{
 		return {
 			onlyoffice: this.filterCurrentObject(this.handleSavedDocument.bind(this)),
+			onlyofficeIntermediateSave: this.filterCurrentObject(this.handleIntermediateSave.bind(this)),
 			contentUpdated: this.filterCurrentObject(this.handleContentUpdated.bind(this)),
 		};
 	}
@@ -23,6 +24,13 @@ export default class ServerCommandHandler extends BaseCommandHandler
 	handleSavedDocument(data: DocumentSavedMessage): void
 	{
 		console.log('handleSavedDocument', data);
+
+		// the same command carries the signal to the participants of the document, and that one speaks of
+		// the document alone: it has no report of a session and so no outcome to tell the header about
+		if (!Type.isPlainObject(data.documentSessionInfo))
+		{
+			return;
+		}
 
 		// the channel speaks on the end of the session, whatever it ended with, so the message is asked
 		// what became of the document: a save is confirmed only by the write to Disk, and the saves
@@ -49,8 +57,42 @@ export default class ServerCommandHandler extends BaseCommandHandler
 			&& this.isCurrentDocumentSession(data.documentSession?.hash)
 		)
 		{
-			this.onlyOffice.getSaveAdapter().handleSaveRejected();
+			this.onlyOffice.getSaveAdapter().handleSaveRejected(
+				data.documentSessionInfo.failureCategory ?? null,
+				data.documentSessionInfo.contentStatus ?? null,
+			);
 		}
+	}
+
+	/**
+	 * The outcome of a save asked for inside the session, the Ctrl+S of the editor. The session goes on,
+	 * so a refusal is told as it is, and a written version only as the evidence it is: the editor claims
+	 * the saves of a living session itself, and the adapter takes the write for a page which was told
+	 * its session had ended without one.
+	 */
+	handleIntermediateSave(data: IntermediateSaveMessage): void
+	{
+		if (!this.isCurrentDocumentSession(data.documentSession?.hash))
+		{
+			return;
+		}
+
+		if (data.saveInfo?.wasWritten === true)
+		{
+			this.onlyOffice.getSaveAdapter().handleIntermediateWrite();
+
+			return;
+		}
+
+		if (data.saveInfo?.wasWritten !== false)
+		{
+			return;
+		}
+
+		this.onlyOffice.getSaveAdapter().handleSaveRejected(
+			data.saveInfo.failureCategory ?? null,
+			data.saveInfo.contentStatus ?? null,
+		);
 	}
 
 	handleContentUpdated(data: ContentUpdatedMessage): void

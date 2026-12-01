@@ -1,8 +1,8 @@
-<?
+<?php
 $MESS["BX_FD_ACCESS_DENIED"] = "Accès interdit";
 $MESS["BX_FD_BAD_RETURN"] = "Les paramètres pour le retour du fichier choisi sont spécifiés de manière incorrecte";
 $MESS["BX_FD_ERROR"] = "Erreur du dialogue de fichier";
-$MESS["BX_FD_NO_EVENT"] = "L'évènement qui entraîne le dialogue de choix du fichier est pas indiqué";
+$MESS["BX_FD_NO_EVENT"] = "L'événement qui entraîne le dialogue de choix du fichier est pas indiqué";
 $MESS["BX_FD_NO_FILEMAN"] = "Erreur: le module 'Gestion de la structure' n'a pas été installé";
 $MESS["BX_FD_NO_PERMS"] = "Vous n'êtes pas autorisé à utiliser le sélecteur de fichier";
 $MESS["BX_FD_NO_RETURN_FNC"] = "Fonction pour renvoyer le fichier sélectionné contient pas de véritable";
@@ -87,4 +87,3 @@ $MESS["FD_UPLOAD_AND_OPEN"] = "Ouvrir le fichier après chargement";
 $MESS["FD_VIEW_DETAIL"] = "Détails";
 $MESS["FD_VIEW_LIST"] = "Liste";
 $MESS["FD_VIEW_PREVIEW"] = "Aperçu";
-?>

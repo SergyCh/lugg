@@ -8,6 +8,7 @@ $MESS["CRM_ACTIVITY_EMAIL_CREATION_LIMITED"] = "Ви досягли ліміту
 $MESS["CRM_ACTIVITY_EMAIL_CUSTOM_LIMITED"] = "Ви досягли ліміту на надсилання листів на добу. Змініть ліміт у налаштуваннях відправника. %link_start%Докладніше%link_end%.";
 $MESS["CRM_ACTIVITY_EMAIL_EMPTY_FROM_FIELD"] = "Будь ласка, вкажіть відправника в поле «Від кого».";
 $MESS["CRM_ACTIVITY_EMAIL_EMPTY_TO_FIELD"] = "Будь ласка, вкажіть одержувача в полі «Кому».";
+$MESS["CRM_ACTIVITY_EMAIL_LARGE_ATTACHMENT_SEND_ERROR"] = "Не вдалося перевірити посилання на файли. Спробуйте надіслати лист ще раз.";
 $MESS["CRM_ACTIVITY_EMAIL_MAX_SIZE_EXCEED"] = "Перевищено максимальний розмір вкладень (#SIZE#)";
 $MESS["CRM_ACTIVITY_EMAIL_MESSAGE_TO_MANY_RECIPIENTS"] = "Одержувачів не може бути більше 10";
 $MESS["CRM_ACTIVITY_INVALID_EMAIL"] = "#VALUE#' не є правильною e-mail адресою.";

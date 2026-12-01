@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["ACTION"] = "Actions";
 $MESS["ACTIVE"] = "Actif(ve)";
 $MESS["ADD_TEMPL"] = "Ajouter un modèle";
@@ -10,7 +10,7 @@ $MESS["CONFIRM_DEL_MESSAGE"] = "tes-vous sûr de vouloir supprimer le modèle ?"
 $MESS["DELETE"] = "Supprimer";
 $MESS["DELETE_ALT"] = "Supprimer";
 $MESS["DELETE_ERROR"] = "Erreur de suppression du modèle. Il est probablement lié avec d'autres objets.";
-$MESS["EVENT_TYPE"] = "Type d'évènement";
+$MESS["EVENT_TYPE"] = "Type d'événement";
 $MESS["F_ACTIVE"] = "Actif(ve) : ";
 $MESS["F_BCC"] = "BCC";
 $MESS["F_BODY_TYPE"] = "Date de votre message";
@@ -29,7 +29,7 @@ $MESS["F_SUBJECT"] = "Sujet : ";
 $MESS["F_SUBMIT"] = "Filtre";
 $MESS["F_THEME"] = "En-tête";
 $MESS["F_TO"] = "Dans";
-$MESS["F_TYPE"] = "Email type d'évènement";
+$MESS["F_TYPE"] = "Email type d'événement";
 $MESS["LANG"] = "Site";
 $MESS["MAIN_ADMIN_ADD_COPY"] = "Ajouter une copie";
 $MESS["MAIN_ADMIN_LIST_ACTIVATE"] = "activer";
@@ -42,7 +42,7 @@ $MESS["MAIN_EDIT_ERROR"] = "Erreur mise à jour de l'enregistrement";
 $MESS["MAIN_FROM_TILL_TIMESTAMP"] = "La date de modification 'au' doit être supérieure à la date 'du'";
 $MESS["MAIN_F_BCC"] = "BCC : ";
 $MESS["MAIN_F_BODY_TYPE"] = "Le type de l'organisme : ";
-$MESS["MAIN_F_EVENT_TYPE"] = "Type de l'évènement : ";
+$MESS["MAIN_F_EVENT_TYPE"] = "Type de l'événement :";
 $MESS["MAIN_F_FROM"] = "De la part de : ";
 $MESS["MAIN_F_ID"] = "ID : ";
 $MESS["MAIN_F_LID"] = "Site : ";
@@ -66,4 +66,3 @@ $MESS["YES"] = "oui";
 $MESS["main_mess_admin_lang"] = "Langue";
 $MESS["main_mess_admin_lang1"] = "Langue";
 $MESS["main_mess_admin_lang2"] = "Langue : ";
-?>

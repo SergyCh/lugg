@@ -50,10 +50,12 @@ declare type InlineCheckInDraft = {
 	hasUploadingFiles: boolean,
 	dialogId: string | null,
 	dialogName: string | null,
+	dialogAvatar?: string | null,
 };
 
 declare type InlineCheckInFile = {
 	token?: string,
+	posterToken?: string,
 	isDiskFile?: boolean,
 	id?: string | number,
 	isUploading?: boolean,
@@ -63,6 +65,8 @@ declare type InlineCheckInFile = {
 declare type InlineViewProps = {
 	state: InlineFormStateValue,
 	stubReason?: InlineFormStubReasonValue | null,
+	/** Whether the skeleton covers the automatic repeat: meaningful in the loading state alone. */
+	isRetryingPosition?: boolean,
 	testId: (suffix?: string) => string,
 	snapshotUrl?: string,
 	address?: string,
@@ -71,6 +75,19 @@ declare type InlineViewProps = {
 	onRequestGeoAccess: () => void,
 	onDescriptionClick: () => void,
 	onPreviewHeightChange?: ((height: number) => void) | null,
+	dialogName?: string | null,
+	chatAvatarUri?: string | null,
+	onChatClick?: (() => void) | null,
+	filesButton?: object | null,
+};
+
+declare type InlinePreviewActionProps = {
+	testId: string,
+	icon: object,
+	isActive: boolean,
+	onClick?: (() => void) | null,
+	counter?: number | null,
+	avatarUri?: string | null,
 };
 
 declare type InlineCheckInAddress = {
@@ -105,6 +122,7 @@ declare type InlineCheckInFormData = {
 	users?: InlineCheckInUser[],
 	dialogId?: string | null,
 	dialogName?: string | null,
+	dialogAvatar?: string | null,
 };
 
 declare type InlineCheckInPayloadParams = {
@@ -119,7 +137,7 @@ declare type InlineCheckInPayload = {
 	address?: string,
 	description: string,
 	files: InlineCheckInFile[],
-	uploadedFiles: string[],
+	uploadedFiles: CheckInUploadedFile[],
 	fileIds: Array<string | number>,
 	dialogIds: Array<string | null>,
 	snapshotUrl?: string,
@@ -130,20 +148,32 @@ declare type InlineCheckInPayload = {
 
 /**
  * Input of the pure transition of the state machine. Mount events carry the whole precondition,
- * and the timeout of the watchdog carries the phase it gave up in.
+ * and the timeout of the watchdog carries the phase it gave up in. The flags of the location
+ * service and of the refused permission take no part in the transition itself: they only pick
+ * what the stub says. `canRetryPosition` is the one exception - a refusal carrying it keeps the
+ * block under the skeleton instead of taking it to the stub.
  */
 declare type InlineFormTransitionEvent = {
 	type: string,
 	isMapSupported?: boolean,
 	isDayStartCheckInEnabled?: boolean,
 	isPermissionGranted?: boolean,
+	isLocationServiceDisabled?: boolean,
+	isPermissionDenied?: boolean,
 	hasPosition?: boolean,
+	/** Whether the refused request is one the run may still repeat; the controller counts the repeats. */
+	canRetryPosition?: boolean,
 };
 
-/** Success of a position request: anything without finite coordinates counts as a refusal. */
-declare type InlineFormPosition = {
-	latitude: number,
-	longitude: number,
+/**
+ * Outcome of a position request. The coordinates are there on success alone, and anything without
+ * finite ones counts as a refusal; `isPermissionDenied` is raised only where the device refused
+ * the permission itself, so an unknown refusal stays about the position.
+ */
+declare type InlineFormPositionResult = {
+	latitude?: number,
+	longitude?: number,
+	isPermissionDenied?: boolean,
 };
 
 declare type InlineFormGeoStatus = {
@@ -155,8 +185,10 @@ declare type InlineFormGeoStatus = {
 declare type InlineFormGeoPort = {
 	getLocationStatus: () => Promise<InlineFormGeoStatus | null>,
 	isLocationPermissionGranted: (status: InlineFormGeoStatus | null) => boolean,
-	getPositionSilently: () => Promise<InlineFormPosition | null>,
-	requestPositionWithAlert: () => Promise<InlineFormPosition | null>,
+	/** Reads the status itself: the unknown state is answered with `false` before the machine sees it. */
+	isLocationServiceDisabled: () => Promise<boolean>,
+	getPositionSilently: () => Promise<InlineFormPositionResult | null>,
+	requestPositionWithAlert: () => Promise<InlineFormPositionResult | null>,
 };
 
 declare type InlineFormGeoCacheEntry = {

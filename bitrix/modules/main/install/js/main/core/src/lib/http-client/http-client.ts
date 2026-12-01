@@ -16,24 +16,27 @@ import { withCrossTabLock } from './cross-tab-lock';
 import { InterceptorChain } from './interceptor-chain';
 import { mergeConfig } from './merge-config';
 import { normalizeRetryPolicy } from './retry/policy';
-import { runWithRetry } from './retry/run-with-retry';
+import { isRetryableMethod, runWithRetry } from './retry/run-with-retry';
 import { getBodyContentType, prepareBody, serializeQuery } from './serialize';
-import type {
-	ActionOptions,
-	AjaxEnvelope,
-	BodylessRequestConfig,
-	BodyRequestConfig,
-	ClientConfig,
-	EffectiveRequestConfig,
-	HttpClientInterceptors,
-	HttpMethod,
-	HttpResponse,
-	HttpResponseType,
-	QueryParams,
-	RequestBody,
-	RequestConfig,
-	RetryConfig,
+import {
+	type ActionOptions,
+	type AjaxEnvelope,
+	type BodylessRequestConfig,
+	type BodyRequestConfig,
+	type ClientConfig,
+	type EffectiveRequestConfig,
+	type HttpClientInterceptors,
+	type HttpMethod,
+	type HttpResponse,
+	type HttpResponseType,
+	type QueryParams,
+	type RequestBody,
+	type RequestConfig,
+	type RetryConfig,
 } from './types';
+
+// the largest delay `setTimeout` honors: a longer one overflows and fires at once
+const maxTimerDelay = 2 ** 31 - 1;
 
 type TimeoutController = {
 	signal: AbortSignal;
@@ -149,6 +152,45 @@ function mergeHeaders(...inits: Array<HeadersInit | undefined>): Headers
 	});
 
 	return result;
+}
+
+/**
+ * The bound of the cross-tab wait when the caller set none. The leader holds the
+ * lock for its whole retry series, so a waiting tab bounded by a single attempt
+ * would give up on a leader that is still retrying. A request that runs no series
+ * keeps the bound of one attempt, and a request without a timeout keeps the guard
+ * off: nothing bounds its attempts, and the mechanism adds no deadline of its own.
+ *
+ * The estimate relies on the built-in backoff, whose every pause is capped by
+ * `maxDelay`; an own `calculateDelay` is not bounded by it, and such a caller
+ * caps the wait with an explicit `crossTabLockTimeout`.
+ */
+function getCrossTabGuardTimeout(config: EffectiveRequestConfig): number
+{
+	if (!Type.isNil(config.crossTabLockTimeout))
+	{
+		return config.crossTabLockTimeout;
+	}
+
+	const timeout = config.timeout ?? 0;
+	if (timeout <= 0 || Type.isNil(config.retry))
+	{
+		return timeout;
+	}
+
+	const policy = normalizeRetryPolicy(config.retry);
+	const method = (config.method ?? 'GET').toUpperCase() as HttpMethod;
+	if (policy.retries <= 0 || !isRetryableMethod(method, policy))
+	{
+		return timeout;
+	}
+
+	const series = (policy.retries + 1) * timeout + policy.retries * policy.maxDelay;
+	// the budget only decides whether the next attempt starts, so the last one may
+	// still run its full timeout past it
+	const bound = policy.totalTimeout > 0 ? Math.min(series, policy.totalTimeout + timeout) : series;
+
+	return Math.min(bound, maxTimerDelay);
 }
 
 /**
@@ -276,11 +318,10 @@ export class HttpClient
 			// tabs waiting on its result
 			.then((finalConfig) => withCrossTabLock<T>(
 				{
-					key: finalConfig.crossTabLockKey,
-					// without an explicit value the guard follows the request timeout and
-					// stays off when the caller set none: the mechanism adds no deadline
-					// of its own
-					guardTimeout: finalConfig.crossTabLockTimeout ?? finalConfig.timeout ?? 0,
+					// the bypass is read after the chain: an interceptor keying every request
+					// must not put the own request of a waiting tab back under the lock
+					key: finalConfig.skipCrossTabLock ? '' : finalConfig.crossTabLockKey,
+					guardTimeout: getCrossTabGuardTimeout(finalConfig),
 					responseType: finalConfig.responseType,
 				},
 				() => this.#runRequest<T>(finalConfig),
@@ -535,7 +576,6 @@ export class HttpClient
 					// the successful counterpart of the counter the loop stamps on an
 					// error: without it the action path cannot tell how much of the
 					// budget a send that ended with an `invalid_csrf` envelope spent
-					// eslint-disable-next-line no-param-reassign
 					result.retryCount = retryCount;
 				},
 			},

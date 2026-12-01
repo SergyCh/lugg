@@ -64,11 +64,11 @@ export function createEnabledLinkPayload(
 
 export type CatalogShareViewStateValue =
 	| 'loading'
-	| 'loadError'
 	| 'audience'
 	| 'memberDraft'
 	| 'savingShare'
 	| 'refreshingLink'
+	| 'linkMissing'
 	| 'generatingDefaultLink'
 	| 'linkSettings'
 	| 'confirmAnonymousLink'
@@ -79,11 +79,11 @@ export type CatalogShareViewStateValue =
 
 export const CatalogShareViewState = Object.freeze({
 	Loading: 'loading',
-	LoadError: 'loadError',
 	Audience: 'audience',
 	MemberDraft: 'memberDraft',
 	SavingShare: 'savingShare',
 	RefreshingLink: 'refreshingLink',
+	LinkMissing: 'linkMissing',
 	GeneratingDefaultLink: 'generatingDefaultLink',
 	LinkSettings: 'linkSettings',
 	ConfirmAnonymousLink: 'confirmAnonymousLink',
@@ -98,11 +98,25 @@ export type CatalogShareSnapshot = {
 	linkState: CatalogLinkState | null,
 	draftShare: CatalogShareState | null,
 	errorCode: string | null,
+	shareErrorCode: string | null,
+	linkErrorCode: string | null,
+	isShareLoading: boolean,
+	isLinkLoading: boolean,
 	pendingAudience: AudienceValue | null,
+	pendingAudienceAddsCompanyToChat: boolean,
+	pendingAudienceRevokesLink: boolean,
 	ownerOnlyConfirmationRequired: boolean,
 	linkDraft: CatalogLinkDraft | null,
 	isShareDraftDirty: boolean,
 	isLinkDraftDirty: boolean,
+	isShareSaveBlockedByUnknownLink: boolean,
+};
+
+export type CatalogShareLoadResult = {
+	share: CatalogShareState | null,
+	shareErrorCode: string | null,
+	linkState: CatalogLinkState | null,
+	linkErrorCode: string | null,
 };
 
 export type CatalogLinkDraft = {
@@ -112,6 +126,13 @@ export type CatalogLinkDraft = {
 };
 
 const GLOBAL_AUDIENCES = new Set([
+	Audience.Authenticated,
+	Audience.Public,
+]);
+
+// Audiences for which the backend adds every company employee to the app chat
+const COMPANY_AUDIENCES = new Set([
+	Audience.Portal,
 	Audience.Authenticated,
 	Audience.Public,
 ]);
@@ -172,7 +193,14 @@ export class CatalogShareStateMachine
 	};
 
 	#errorCode: string | null = null;
+	#shareErrorCode: string | null = null;
+	#linkErrorCode: string | null = null;
+	#shareLoading: boolean = true;
+	#linkLoading: boolean = true;
 	#pendingAudience: AudienceValue | null = null;
+	#confirmedRevokeAudience: AudienceValue | null = null;
+	#pendingAudienceAddsCompanyToChat: boolean = false;
+	#pendingAudienceRevokesLink: boolean = false;
 	#ownerOnlyConfirmationRequired: boolean = false;
 	#previousEditableState: CatalogShareViewStateValue | null = null;
 	#linkSettingsReturnState: CatalogShareViewStateValue | null = null;
@@ -186,7 +214,13 @@ export class CatalogShareStateMachine
 			linkState: this.#linkState,
 			draftShare: this.#draftShare === null ? null : cloneShare(this.#draftShare),
 			errorCode: this.#errorCode,
+			shareErrorCode: this.#shareErrorCode,
+			linkErrorCode: this.#linkErrorCode,
+			isShareLoading: this.#shareLoading,
+			isLinkLoading: this.#linkLoading,
 			pendingAudience: this.#pendingAudience,
+			pendingAudienceAddsCompanyToChat: this.#pendingAudienceAddsCompanyToChat,
+			pendingAudienceRevokesLink: this.#pendingAudienceRevokesLink,
 			ownerOnlyConfirmationRequired: this.#ownerOnlyConfirmationRequired,
 			linkDraft: this.#linkDraft === null ? null : {
 				expiryEnabled: this.#linkDraft.expiryEnabled,
@@ -195,6 +229,7 @@ export class CatalogShareStateMachine
 			},
 			isShareDraftDirty: this.#isShareDraftDirty(),
 			isLinkDraftDirty: this.#isLinkDraftDirty(),
+			isShareSaveBlockedByUnknownLink: this.#isShareSaveBlockedByUnknownLink(),
 		};
 	}
 
@@ -214,49 +249,160 @@ export class CatalogShareStateMachine
 
 		this.#status = CatalogShareViewState.Loading;
 		this.#errorCode = null;
+		this.#shareLoading = true;
+		this.#linkLoading = true;
+		this.#shareErrorCode = null;
+		this.#linkErrorCode = null;
 
 		return true;
 	}
 
-	completeLoading(share: CatalogShareState, linkState: CatalogLinkState): boolean
+	settleLoading(result: CatalogShareLoadResult): boolean
 	{
 		if (this.#status !== CatalogShareViewState.Loading)
 		{
 			return false;
 		}
 
-		this.#replaceCanonicalShare(share);
-		this.#linkState = linkState;
-		this.#status = share.audience === Audience.SpecificMembers
-			? CatalogShareViewState.MemberDraft
-			: CatalogShareViewState.Audience;
+		this.#shareLoading = false;
+		this.#linkLoading = false;
 		this.#errorCode = null;
+		this.#applyShareLoadResult(result.share, result.shareErrorCode);
+		this.#applyLinkLoadResult(result.linkState, result.linkErrorCode);
 
 		return true;
 	}
 
-	failLoading(errorCode: string): boolean
+	settlePublicLinkLoading(
+		linkState: CatalogLinkState | null,
+		linkErrorCode: string | null,
+		now: Date = new Date(),
+	): boolean
 	{
 		if (this.#status !== CatalogShareViewState.Loading)
 		{
 			return false;
 		}
 
-		this.#status = CatalogShareViewState.LoadError;
-		this.#errorCode = errorCode;
+		this.#shareLoading = false;
+		this.#linkLoading = false;
+		this.#errorCode = null;
+		this.#applyLinkLoadResult(linkState, linkErrorCode);
+		this.#linkSettingsReturnState = null;
+		this.#linkDraft = null;
+		this.#status = CatalogShareViewState.LinkSettings;
+
+		if (this.#linkState?.availability !== LinkAvailability.Available)
+		{
+			return true;
+		}
+
+		if (this.#linkState.link === null)
+		{
+			this.#status = CatalogShareViewState.LinkMissing;
+
+			return true;
+		}
+
+		this.#linkDraft = this.#createLinkDraft(now);
 
 		return true;
 	}
 
-	retryLoading(): boolean
+	beginShareReload(): boolean
 	{
-		if (this.#status !== CatalogShareViewState.LoadError)
+		if (this.#shareLoading || !this.#isEditorVisible())
 		{
 			return false;
 		}
 
-		this.#status = CatalogShareViewState.Loading;
-		this.#errorCode = null;
+		this.#shareLoading = true;
+		this.#shareErrorCode = null;
+
+		return true;
+	}
+
+	completeShareReload(share: CatalogShareState): boolean
+	{
+		if (!this.#shareLoading)
+		{
+			return false;
+		}
+
+		this.#shareLoading = false;
+
+		if (!this.#isEditorVisible())
+		{
+			return false;
+		}
+
+		this.#applyShareLoadResult(share, null);
+
+		return true;
+	}
+
+	failShareReload(errorCode: string): boolean
+	{
+		if (!this.#shareLoading)
+		{
+			return false;
+		}
+
+		this.#shareLoading = false;
+
+		if (!this.#isEditorVisible())
+		{
+			return false;
+		}
+
+		this.#applyShareLoadResult(null, errorCode);
+
+		return true;
+	}
+
+	beginLinkReload(): boolean
+	{
+		if (this.#linkLoading || !this.#isEditorVisible())
+		{
+			return false;
+		}
+
+		this.#linkLoading = true;
+		this.#linkErrorCode = null;
+
+		return true;
+	}
+
+	completeLinkReload(linkState: CatalogLinkState): boolean
+	{
+		if (!this.#linkLoading)
+		{
+			return false;
+		}
+
+		this.#linkLoading = false;
+		this.#applyLinkLoadResult(linkState, null);
+
+		if (this.#isUnconfirmedLinkRevoke() && this.#isAudienceEditable())
+		{
+			this.#pendingAudience = this.#draftShare.audience;
+			this.#pendingAudienceAddsCompanyToChat = !COMPANY_AUDIENCES.has(this.#share.audience);
+			this.#pendingAudienceRevokesLink = true;
+			this.#applyAudience(this.#share.audience);
+		}
+
+		return true;
+	}
+
+	failLinkReload(errorCode: string): boolean
+	{
+		if (!this.#linkLoading)
+		{
+			return false;
+		}
+
+		this.#linkLoading = false;
+		this.#applyLinkLoadResult(null, errorCode);
 
 		return true;
 	}
@@ -268,9 +414,15 @@ export class CatalogShareStateMachine
 			return false;
 		}
 
-		if (GLOBAL_AUDIENCES.has(audience) && this.#hasActiveLink())
+		const revokesLink = GLOBAL_AUDIENCES.has(audience) && this.#hasActiveLink();
+		const addsCompanyToChat = COMPANY_AUDIENCES.has(audience)
+			&& this.#share !== null
+			&& !COMPANY_AUDIENCES.has(this.#share.audience);
+		if (revokesLink || addsCompanyToChat)
 		{
 			this.#pendingAudience = audience;
+			this.#pendingAudienceAddsCompanyToChat = addsCompanyToChat;
+			this.#pendingAudienceRevokesLink = revokesLink;
 
 			return false;
 		}
@@ -288,8 +440,13 @@ export class CatalogShareStateMachine
 		}
 
 		const audience = this.#pendingAudience;
-		this.#pendingAudience = null;
+		const revokesLink = this.#pendingAudienceRevokesLink;
+		this.#clearPendingAudience();
 		this.#applyAudience(audience);
+		if (revokesLink)
+		{
+			this.#confirmedRevokeAudience = audience;
+		}
 
 		return true;
 	}
@@ -301,7 +458,7 @@ export class CatalogShareStateMachine
 			return false;
 		}
 
-		this.#pendingAudience = null;
+		this.#clearPendingAudience();
 
 		return true;
 	}
@@ -375,6 +532,16 @@ export class CatalogShareStateMachine
 			throw new Error('EMPTY_PARTICIPANTS');
 		}
 
+		if (this.#isShareSaveBlockedByUnknownLink())
+		{
+			throw new Error('LINK_STATE_UNKNOWN');
+		}
+
+		if (this.#isUnconfirmedLinkRevoke())
+		{
+			throw new Error('LINK_REVOKE_NOT_CONFIRMED');
+		}
+
 		this.#previousEditableState = this.#status;
 		this.#status = CatalogShareViewState.SavingShare;
 		this.#errorCode = null;
@@ -403,6 +570,7 @@ export class CatalogShareStateMachine
 		}
 
 		this.#linkState = linkState;
+		this.#linkErrorCode = null;
 		this.#status = this.#draftShare?.audience === Audience.SpecificMembers
 			? CatalogShareViewState.MemberDraft
 			: CatalogShareViewState.Audience;
@@ -422,23 +590,33 @@ export class CatalogShareStateMachine
 		}
 
 		this.#linkSettingsReturnState = this.#status;
-		this.#linkDraft = this.#createLinkDraft(now);
-		this.#status = this.#linkState.link === null
-			? CatalogShareViewState.GeneratingDefaultLink
-			: CatalogShareViewState.LinkSettings;
 		this.#errorCode = null;
+		if (this.#linkState.link === null)
+		{
+			this.#linkDraft = null;
+			this.#status = CatalogShareViewState.LinkMissing;
+
+			return true;
+		}
+
+		this.#linkDraft = this.#createLinkDraft(now);
+		this.#status = CatalogShareViewState.LinkSettings;
 
 		return true;
 	}
 
-	prepareDefaultLinkGeneration(now: Date = new Date()): SetCatalogLinkPayload
+	beginDefaultLinkGeneration(now: Date = new Date()): SetCatalogLinkPayload
 	{
-		if (this.#status !== CatalogShareViewState.GeneratingDefaultLink)
+		if (this.#status !== CatalogShareViewState.LinkMissing)
 		{
-			throw new Error('LINK_GENERATION_NOT_ACTIVE');
+			throw new Error('LINK_GENERATION_NOT_AVAILABLE');
 		}
 
-		return createEnabledLinkPayload(createDefaultLinkExpiry(now), true, now);
+		const payload = createEnabledLinkPayload(createDefaultLinkExpiry(now), true, now);
+		this.#status = CatalogShareViewState.GeneratingDefaultLink;
+		this.#errorCode = null;
+
+		return payload;
 	}
 
 	completeDefaultLinkGeneration(linkState: CatalogLinkState, now: Date = new Date()): boolean
@@ -463,7 +641,8 @@ export class CatalogShareStateMachine
 			return false;
 		}
 
-		this.#status = CatalogShareViewState.LinkSettings;
+		this.#status = CatalogShareViewState.LinkMissing;
+		this.#linkDraft = null;
 		this.#errorCode = errorCode;
 
 		return true;
@@ -473,6 +652,7 @@ export class CatalogShareStateMachine
 	{
 		if (
 			this.#status !== CatalogShareViewState.LinkSettings
+			&& this.#status !== CatalogShareViewState.LinkMissing
 			&& this.#status !== CatalogShareViewState.ConfirmAnonymousLink
 			&& this.#status !== CatalogShareViewState.ConfirmPortalLinkRevoke
 		)
@@ -649,6 +829,16 @@ export class CatalogShareStateMachine
 		}
 
 		this.#linkState = linkState;
+		this.#linkErrorCode = null;
+		this.#previousEditableState = null;
+		if (linkState.availability === LinkAvailability.Available && linkState.link === null)
+		{
+			this.#status = CatalogShareViewState.LinkMissing;
+			this.#linkDraft = null;
+
+			return true;
+		}
+
 		this.#status = CatalogShareViewState.LinkSettings;
 		if (linkState.link !== null)
 		{
@@ -661,7 +851,6 @@ export class CatalogShareStateMachine
 				requireB24Auth: linkState.link.requireB24Auth,
 			};
 		}
-		this.#previousEditableState = null;
 
 		return true;
 	}
@@ -687,7 +876,7 @@ export class CatalogShareStateMachine
 	close(): void
 	{
 		this.#status = CatalogShareViewState.Closed;
-		this.#pendingAudience = null;
+		this.#clearPendingAudience();
 		this.#ownerOnlyConfirmationRequired = false;
 		this.#linkSettingsReturnState = null;
 		this.#linkDraft = null;
@@ -695,15 +884,23 @@ export class CatalogShareStateMachine
 
 	#replaceCanonicalShare(share: CatalogShareState): void
 	{
-		this.#share = share;
+		this.#share = cloneShare(share);
 		this.#draftShare = cloneShare(share);
 		this.#specificMembersDraft = {
 			audience: Audience.SpecificMembers,
 			users: share.audience === Audience.SpecificMembers ? cloneParticipants(share.users) : [],
 			departments: share.audience === Audience.SpecificMembers ? cloneParticipants(share.departments) : [],
 		};
-		this.#pendingAudience = null;
+		this.#clearPendingAudience();
+		this.#confirmedRevokeAudience = null;
 		this.#ownerOnlyConfirmationRequired = false;
+	}
+
+	#clearPendingAudience(): void
+	{
+		this.#pendingAudience = null;
+		this.#pendingAudienceAddsCompanyToChat = false;
+		this.#pendingAudienceRevokesLink = false;
 	}
 
 	#applyAudience(audience: AudienceValue): void
@@ -724,9 +921,54 @@ export class CatalogShareStateMachine
 		this.#ownerOnlyConfirmationRequired = false;
 	}
 
-	#isAudienceEditable(): boolean
+	#isEditorVisible(): boolean
 	{
 		return this.#status === CatalogShareViewState.Audience || this.#status === CatalogShareViewState.MemberDraft;
+	}
+
+	#isAudienceEditable(): boolean
+	{
+		return this.#isEditorVisible() && this.#share !== null && this.#draftShare !== null;
+	}
+
+	#applyShareLoadResult(share: CatalogShareState | null, errorCode: string | null): void
+	{
+		if (share === null)
+		{
+			this.#share = null;
+			this.#draftShare = null;
+			this.#specificMembersDraft = {
+				audience: Audience.SpecificMembers,
+				users: [],
+				departments: [],
+			};
+			this.#clearPendingAudience();
+			this.#ownerOnlyConfirmationRequired = false;
+			this.#status = CatalogShareViewState.Audience;
+			this.#shareErrorCode = errorCode ?? 'UNKNOWN_ERROR';
+
+			return;
+		}
+
+		this.#replaceCanonicalShare(share);
+		this.#status = share.audience === Audience.SpecificMembers
+			? CatalogShareViewState.MemberDraft
+			: CatalogShareViewState.Audience;
+		this.#shareErrorCode = null;
+	}
+
+	#applyLinkLoadResult(linkState: CatalogLinkState | null, errorCode: string | null): void
+	{
+		if (linkState === null)
+		{
+			this.#linkState = null;
+			this.#linkErrorCode = errorCode ?? 'UNKNOWN_ERROR';
+
+			return;
+		}
+
+		this.#linkState = linkState;
+		this.#linkErrorCode = null;
 	}
 
 	#isShareDraftDirty(): boolean
@@ -748,6 +990,23 @@ export class CatalogShareStateMachine
 
 		return !haveSameParticipantIds(this.#share.users, this.#draftShare.users)
 			|| !haveSameParticipantIds(this.#share.departments, this.#draftShare.departments);
+	}
+
+	#isUnconfirmedLinkRevoke(): boolean
+	{
+		return this.#hasActiveLink()
+			&& this.#draftShare !== null
+			&& GLOBAL_AUDIENCES.has(this.#draftShare.audience)
+			&& !GLOBAL_AUDIENCES.has(this.#share?.audience)
+			&& this.#confirmedRevokeAudience !== this.#draftShare.audience;
+	}
+
+	#isShareSaveBlockedByUnknownLink(): boolean
+	{
+		return this.#linkState === null
+			&& this.#draftShare !== null
+			&& GLOBAL_AUDIENCES.has(this.#draftShare.audience)
+			&& !GLOBAL_AUDIENCES.has(this.#share?.audience);
 	}
 
 	#hasActiveLink(): boolean

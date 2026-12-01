@@ -3,6 +3,7 @@
 namespace Bitrix\Crm\Integration\AI\Operation;
 
 use Bitrix\Crm\Activity\Provider\Call;
+use Bitrix\Crm\Activity\Provider\Email;
 use Bitrix\Crm\Activity\Provider\OpenLine;
 use Bitrix\Crm\Copilot\Pipeline\ScenarioRegistry;
 use Bitrix\Crm\Integration\AI\AIManager;
@@ -30,6 +31,7 @@ final class Scenario
 	public const REPEAT_SALE_SCREENING_SCENARIO = 'repeat_sale_screening';
 	public const CONFIRM_FIELDS_SCENARIO = 'confirm_fields';
 	public const ANALYZE_COMMUNICATION_SCENARIO = 'analyze_communication';
+	public const CLIENT_SUMMARY_SCENARIO = 'client_summary';
 
 	// slider codes
 	public const FULL_OFF_SLIDER_CODE = 'limit_copilot_off';
@@ -100,7 +102,7 @@ final class Scenario
 				GlobalSetting::AnalyzeCommunication,
 				GlobalSetting::Summarize,
 			],
-			OpenLine::ACTIVITY_PROVIDER_ID => [
+			OpenLine::ACTIVITY_PROVIDER_ID, Email::getId() => [
 				GlobalSetting::FillItemFromCall,
 				GlobalSetting::AnalyzeCommunication,
 				GlobalSetting::Summarize,

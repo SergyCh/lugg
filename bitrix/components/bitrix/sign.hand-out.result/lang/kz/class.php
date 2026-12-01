@@ -1,0 +1,20 @@
+<?php
+$MESS['SIGN_HAND_OUT_RESULT_ACCESS_DENIED'] = 'Құжаттарды беру нәтижелері қолжетімсіз';
+$MESS['SIGN_HAND_OUT_RESULT_COLUMN_DATE_ISSUED'] = 'Берілген күні';
+$MESS['SIGN_HAND_OUT_RESULT_COLUMN_DOWNLOAD'] = 'Құжаттар';
+$MESS['SIGN_HAND_OUT_RESULT_COLUMN_EMPLOYEE'] = 'Қызметкер';
+$MESS['SIGN_HAND_OUT_RESULT_COLUMN_FAILURE_REASON'] = 'Себеп';
+$MESS['SIGN_HAND_OUT_RESULT_COLUMN_RESULT'] = 'Нәтиже';
+$MESS['SIGN_HAND_OUT_RESULT_DOWNLOAD'] = 'Жүктеп алу';
+$MESS['SIGN_HAND_OUT_RESULT_DOWNLOAD_ARCHIVE'] = 'Мұрағатты жүктеп алу';
+$MESS['SIGN_HAND_OUT_RESULT_DOWNLOAD_DISABLED_HINT'] = 'Тек дайын файлдары бар құжаттарды таңдаңыз';
+$MESS['SIGN_HAND_OUT_RESULT_FAILURE_BUILD_FAILED'] = 'Құжаттарды дайындау мүмкін болмады';
+$MESS['SIGN_HAND_OUT_RESULT_FAILURE_EXPIRED'] = 'Құжаттарды беру уақыты аяқталды';
+$MESS['SIGN_HAND_OUT_RESULT_FAILURE_INCOMPLETE_PROFILE'] = 'Міндетті деректер толтырылмаған';
+$MESS['SIGN_HAND_OUT_RESULT_FAILURE_USER_INACTIVE'] = 'Қызметкер белсенді емес';
+$MESS['SIGN_HAND_OUT_RESULT_STATUS_FAILED'] = 'Қате';
+$MESS['SIGN_HAND_OUT_RESULT_STATUS_ISSUED'] = 'Берілді';
+$MESS['SIGN_HAND_OUT_RESULT_STATUS_SKIPPED'] = 'Берілмеді';
+$MESS['SIGN_HAND_OUT_RESULT_STATUS_WAITING'] = 'Кезекте';
+$MESS['SIGN_HAND_OUT_RESULT_SUMMARY'] = 'Берілген күні: #DATE#. Алушылар: #COUNT#';
+$MESS['SIGN_HAND_OUT_RESULT_TITLE'] = 'Құжаттарды беру нәтижелері';

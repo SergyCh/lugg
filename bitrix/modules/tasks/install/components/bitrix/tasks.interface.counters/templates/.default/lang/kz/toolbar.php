@@ -1,5 +1,8 @@
 <?php
 $MESS["TASKS_COUNTERS_CHAT_BUTTON"] = "Міндеттер чаты";
+$MESS["TASKS_COUNTERS_CHAT_BUTTON_UNREAD_PLURAL_0"] = "#COUNT# жаңа хабарлама";
+$MESS["TASKS_COUNTERS_CHAT_BUTTON_UNREAD_PLURAL_1"] = "#COUNT# жаңа хабарлама";
+$MESS["TASKS_COUNTERS_CHAT_BUTTON_UNREAD_PLURAL_2"] = "#COUNT# жаңа хабарлама";
 $MESS["TASKS_COUNTER_EXPIRED"] = "Мерзімі өтіп кеткен";
 $MESS["TASKS_COUNTER_MORE"] = "Тағы";
 $MESS["TASKS_COUNTER_MY"] = "Менің:";

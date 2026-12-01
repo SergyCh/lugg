@@ -1,4 +1,4 @@
-import {Dom, Type} from 'main.core';
+import {Dom, Event, Loc, Type} from 'main.core';
 import {BaseEvent, EventEmitter} from 'main.core.events';
 import {Loader} from 'main.loader';
 
@@ -12,6 +12,13 @@ import {StoryPointsStorage} from '../utility/story.points.storage';
 
 import type {Views} from '../view/view';
 
+const CARD_SELECTOR = '.tasks-scrum__item';
+const SUB_TASKS_SELECTOR = '.tasks-scrum__item-sub-tasks';
+const LINKED_MODE_SELECTOR = '.--linked-mode';
+const CURRENT_LINKED_MODE_SELECTOR = '.--linked-mode-current';
+const INERT_SELECTOR = '[inert]';
+const LOADER_SELECTOR = '.tasks-scrum-entity-items-loader';
+
 type EntityParams = {
 	id: number,
 	views?: Views,
@@ -23,6 +30,50 @@ type EntityParams = {
 	isShortView: 'Y' | 'N',
 	mandatoryExists: 'Y' | 'N'
 };
+
+class DroppedFocusWatcher
+{
+	static #nodeFocusWasDroppedFrom: ?HTMLElement = null;
+	static #watching: boolean = false;
+
+	static startWatching()
+	{
+		if (this.#watching)
+		{
+			return;
+		}
+
+		this.#watching = true;
+
+		Event.bind(document, 'focusout', (event: FocusEvent) => {
+			const leavingNode = event.target;
+
+			this.#nodeFocusWasDroppedFrom = (
+				Type.isElementNode(leavingNode) && this.#isDrop(leavingNode, event.relatedTarget)
+					? leavingNode
+					: null
+			);
+		});
+	}
+
+	static #isDrop(leavingNode: HTMLElement, receivingNode: ?EventTarget): boolean
+	{
+		const focusWentNowhere = !Type.isElementNode(receivingNode);
+		const focusFellToAncestor = !focusWentNowhere && receivingNode.contains(leavingNode);
+
+		return focusWentNowhere || focusFellToAncestor;
+	}
+
+	static getNodeFocusWasDroppedFrom(): ?HTMLElement
+	{
+		return this.#nodeFocusWasDroppedFrom;
+	}
+
+	static forgetDroppedFocus()
+	{
+		this.#nodeFocusWasDroppedFrom = null;
+	}
+}
 
 export class Entity extends EventEmitter
 {
@@ -42,6 +93,7 @@ export class Entity extends EventEmitter
 		this.setEntityParams(params);
 
 		this.observerLoadItems = null;
+		this.insertLoadedItemsBySort = false;
 
 		this.node = null;
 		this.listItems = null;
@@ -54,7 +106,13 @@ export class Entity extends EventEmitter
 		this.dropzone = null;
 		this.emptySearchStub = null;
 
+		this.hadItems = false;
+
+		this.focusMovedByFade = null;
+
 		this.hideCont = false;
+
+		DroppedFocusWatcher.startWatching();
 	}
 
 	setEntityParams(params: EntityParams)
@@ -74,6 +132,10 @@ export class Entity extends EventEmitter
 	setListItems(entity: Entity)
 	{
 		this.listItems = new ListItems(entity);
+
+		this.listItems.subscribe('a11yAnnounce', (baseEvent: BaseEvent) => {
+			this.emit('a11yAnnounce', baseEvent.getData());
+		});
 	}
 
 	getListItems(): ?ListItems
@@ -181,6 +243,11 @@ export class Entity extends EventEmitter
 		return this.items.size;
 	}
 
+	getNumberRootItems(): number
+	{
+		return [...this.items.values()].filter((item: Item) => !item.isSubTask()).length;
+	}
+
 	getItems(): Map
 	{
 		return this.items;
@@ -221,15 +288,28 @@ export class Entity extends EventEmitter
 		this.pageNumberItems--;
 	}
 
+	rewindPageNumberItems(numberPages: number)
+	{
+		this.pageNumberItems = Math.max(0, this.pageNumberItems - numberPages);
+	}
+
+	setInsertLoadedItemsBySort(value: boolean)
+	{
+		this.insertLoadedItemsBySort = value;
+	}
+
+	shouldInsertLoadedItemsBySort(): boolean
+	{
+		return this.insertLoadedItemsBySort;
+	}
+
 	setItem(newItem: Item)
 	{
 		this.items.set(newItem.getId(), newItem);
 
 		this.subscribeToItem(newItem);
 
-		[...this.items.values()].map((item) => {
-			this.setItemMoveActivity(item);
-		});
+		this.updateItemsMoveActivity();
 
 		newItem.setEntityType(this.getEntityType());
 		newItem.setShortView(this.getShortView());
@@ -239,36 +319,81 @@ export class Entity extends EventEmitter
 		this.hideEmptySearchStub();
 
 		this.adjustListItemsWidth();
+
+		this.hadItems = true;
 	}
 
 	setItemMoveActivity(item: Item)
 	{
-		item.setMoveActivity(this.items.size > 2);
+		item.setMoveActivity(this.getNumberTasks() > 1);
+	}
+
+	updateItemsMoveActivity()
+	{
+		this.items.forEach((item: Item) => {
+			this.setItemMoveActivity(item);
+		});
 	}
 
 	removeItem(item: Item)
 	{
-		if (this.items.has(item.getId()))
-		{
-			this.items.delete(item.getId());
+		this.removeItems([item]);
+	}
 
-			item.unsubscribeAll();
+	beforeRemoveItems(items: Array<Item>)
+	{
+		// Subclasses can cancel work associated with the removed models.
+	}
 
-			[...this.items.values()].map((item) => {
-				this.setItemMoveActivity(item);
-			});
-
-			if (item.isParentTask())
+	removeItems(items: Array<Item>, removeNodes: boolean = false): number
+	{
+		const itemsToRemove = new Map();
+		const rootsToRemove = [];
+		const collect = (item: Item) => {
+			if (!this.items.has(item.getId()) || itemsToRemove.has(item.getId()))
 			{
-				item.getSubTasks().getList().forEach((item: Item) => {
-					this.removeItem(item);
-				});
+				return;
 			}
 
-			this.pageNumberItems = 1;
+			itemsToRemove.set(item.getId(), item);
+			if (item.isParentTask())
+			{
+				item.getSubTasks().getList().forEach(collect);
+			}
+		};
 
-			this.adjustListItemsWidth();
+		items.forEach((item: Item) => {
+			if (this.items.has(item.getId()) && !itemsToRemove.has(item.getId()))
+			{
+				rootsToRemove.push(item);
+				collect(item);
+			}
+		});
+
+		if (itemsToRemove.size === 0)
+		{
+			return 0;
 		}
+
+		this.beforeRemoveItems([...itemsToRemove.values()]);
+		const removedRootCount = [...itemsToRemove.values()].filter((item: Item) => !item.isSubTask()).length;
+
+		itemsToRemove.forEach((item: Item) => {
+			this.items.delete(item.getId());
+			item.unsubscribeAll();
+		});
+
+		if (removeNodes)
+		{
+			rootsToRemove.forEach((item: Item) => item.removeYourself());
+			this.setNumberTasks(Math.max(0, this.numberTasks - removedRootCount));
+		}
+		this.items.forEach((item: Item) => this.setItemMoveActivity(item));
+
+		this.pageNumberItems = 1;
+		this.adjustListItemsWidth();
+
+		return itemsToRemove.size;
 	}
 
 	appendItemToList(item: Item)
@@ -278,19 +403,90 @@ export class Entity extends EventEmitter
 		this.adjustListItemsWidth();
 	}
 
+	appendItems(items: Array<Item>)
+	{
+		if (items.length === 0)
+		{
+			return;
+		}
+
+		const fragment = document.createDocumentFragment();
+
+		items.forEach((item: Item) => {
+			item.setEntityType(this.getEntityType());
+			item.setShortView(this.getShortView());
+			fragment.append(item.render());
+		});
+
+		this.getListItemsNode().insertBefore(fragment, this.getListItemsNode().lastElementChild);
+
+		items.forEach((item: Item) => {
+			this.items.set(item.getId(), item);
+			this.subscribeToItem(item);
+		});
+
+		this.updateItemsMoveActivity();
+		this.hideBlank();
+		this.hideDropzone();
+		this.hideEmptySearchStub();
+		this.adjustListItemsWidth();
+	}
+
+	insertItemToListBySort(item: Item)
+	{
+		const itemId = parseInt(item.getId(), 10);
+		const itemSort = item.getSort();
+		const itemNodes = [...this.getListItemsNode().children]
+			.filter((node: HTMLElement) => node.matches('.tasks-scrum__item[data-sort]'))
+		;
+		const bindNode = itemNodes.find((node: HTMLElement) => {
+			const bindId = parseInt(node.dataset.id, 10);
+			const bindSort = parseFloat(node.dataset.sort) || 0;
+
+			return bindSort > itemSort || (bindSort === itemSort && bindId < itemId);
+		});
+
+		if (bindNode)
+		{
+			Dom.insertBefore(item.render(), bindNode);
+		}
+		else if (this.getLoaderNode())
+		{
+			Dom.insertBefore(item.render(), this.getLoaderNode());
+		}
+		else
+		{
+			Dom.append(item.render(), this.getListItemsNode());
+		}
+
+		this.adjustListItemsWidth();
+	}
+
 	isNodeCreated(): boolean
 	{
 		return !Type.isNull(this.node);
 	}
 
-	setNumberTasks(numberTasks: number)
+	setNumberTasks(numberTasks: ?number)
 	{
-		this.numberTasks = (Type.isInteger(numberTasks) ? parseInt(numberTasks, 10) : 0);
+		this.numberTasks = (Type.isInteger(numberTasks) ? parseInt(numberTasks, 10) : null);
+
+		this.updateItemsMoveActivity();
 	}
 
 	getNumberTasks(): number
 	{
-		return (this.numberTasks ? this.numberTasks : this.getItems().size);
+		return (Type.isInteger(this.numberTasks) ? this.numberTasks : this.getItems().size);
+	}
+
+	adjustNumberTasks(delta: number)
+	{
+		if (!Type.isInteger(delta))
+		{
+			return;
+		}
+
+		this.setNumberTasks(Math.max(0, this.getNumberTasks() + delta));
 	}
 
 	setExactSearchApplied(value: 'Y' | 'N')
@@ -314,14 +510,19 @@ export class Entity extends EventEmitter
 
 		if (!this.isCompleted())
 		{
-			this.itemsLoaderNode = this.getNode().querySelector('.tasks-scrum-entity-items-loader');
-			if (this.getNumberItems() >= this.pageSize)
+			this.itemsLoaderNode = this.getNode().querySelector(LOADER_SELECTOR);
+			if (this.getNumberRootItems() >= this.pageSize)
 			{
 				this.bindItemsLoader();
 			}
 		}
 
 		this.adjustListItemsWidth();
+
+		if (this.getListItems())
+		{
+			this.getListItems().activateFocusZone();
+		}
 	}
 
 	subscribeToItem(item: Item)
@@ -453,14 +654,209 @@ export class Entity extends EventEmitter
 		return this.itemsLoaderNode ? this.itemsLoaderNode : null;
 	}
 
+	getFocusFallbackNode(): ?HTMLElement
+	{
+		return this.getNode();
+	}
+
+	focusProgrammatically(node: HTMLElement)
+	{
+		DroppedFocusWatcher.forgetDroppedFocus();
+
+		Dom.attr(node, 'tabindex', '-1');
+
+		Event.bindOnce(node, 'blur', () => Dom.attr(node, 'tabindex', null));
+
+		node.focus();
+	}
+
+	hasFocusInside(node: ?HTMLElement): boolean
+	{
+		return Boolean(this.#getFocusedNodeInside(node));
+	}
+
+	#getFocusedNodeInside(node: ?HTMLElement): ?HTMLElement
+	{
+		if (!node)
+		{
+			return null;
+		}
+
+		const activeElement = document.activeElement;
+
+		if (Type.isElementNode(activeElement) && node.contains(activeElement))
+		{
+			return activeElement;
+		}
+
+		if (!this.#isFocusLostOutOf(node))
+		{
+			return null;
+		}
+
+		const droppedNode = DroppedFocusWatcher.getNodeFocusWasDroppedFrom();
+
+		return (droppedNode?.isConnected && node.contains(droppedNode) ? droppedNode : null);
+	}
+
+	#isFocusLostOutOf(node: HTMLElement): boolean
+	{
+		const activeElement = document.activeElement;
+
+		if (!Type.isElementNode(activeElement) || activeElement === document.body)
+		{
+			return true;
+		}
+
+		return activeElement.contains(node);
+	}
+
+	moveFocusOutOf(node: ?HTMLElement, excludedCards: HTMLElement[] = [])
+	{
+		const focusedNode = this.#getFocusedNodeInside(node);
+
+		if (!focusedNode)
+		{
+			return;
+		}
+
+		const focusedCard = focusedNode.closest(CARD_SELECTOR);
+
+		if (focusedCard && node.contains(focusedCard))
+		{
+			const siblingCard = this.#findReachableSiblingCard(focusedCard, node, excludedCards);
+
+			if (siblingCard)
+			{
+				DroppedFocusWatcher.forgetDroppedFocus();
+
+				siblingCard.focus();
+
+				return;
+			}
+		}
+
+		const fallbackNode = this.getFocusFallbackNode();
+
+		if (fallbackNode)
+		{
+			this.focusProgrammatically(fallbackNode);
+		}
+	}
+
+	#findReachableSiblingCard(
+		card: HTMLElement,
+		leavingNode: HTMLElement,
+		excludedCards: HTMLElement[]
+	): ?HTMLElement
+	{
+		const cards = this.#getListCards();
+		const cardIndex = cards.indexOf(card);
+
+		if (cardIndex === -1)
+		{
+			return null;
+		}
+
+		const isReachable = (candidate: HTMLElement) => {
+			return !leavingNode.contains(candidate)
+				&& !excludedCards.includes(candidate)
+				&& !candidate.closest(INERT_SELECTOR)
+				&& candidate.getClientRects().length > 0
+			;
+		};
+
+		const nextCard = cards.slice(cardIndex + 1).find(isReachable);
+
+		return nextCard || cards.slice(0, cardIndex).reverse().find(isReachable) || null;
+	}
+
+	#getListCards(): HTMLElement[]
+	{
+		const listItemsNode = this.getListItemsNode();
+
+		return (listItemsNode ? [...listItemsNode.querySelectorAll(CARD_SELECTOR)] : []);
+	}
+
+	#getFadedCards(): HTMLElement[]
+	{
+		return this.#getListCards().filter((card: HTMLElement) => {
+			return !card.matches(LINKED_MODE_SELECTOR)
+				&& !card.matches(CURRENT_LINKED_MODE_SELECTOR)
+				&& !card.closest(`${LINKED_MODE_SELECTOR} + ${SUB_TASKS_SELECTOR}`)
+			;
+		});
+	}
+
+	#findLoaderNode(): ?HTMLElement
+	{
+		const listItemsNode = this.getListItemsNode();
+
+		return listItemsNode ? listItemsNode.querySelector(LOADER_SELECTOR) : null;
+	}
+
 	fadeOut()
 	{
 		Dom.addClass(this.getListItemsNode(), 'tasks-scrum__entity-items-faded');
+
+		const fadedCards = this.#getFadedCards();
+		const focusedCard = fadedCards.find((card: HTMLElement) => this.hasFocusInside(card));
+
+		if (focusedCard)
+		{
+			const nodeBeforeMove = this.#getFocusedNodeInside(focusedCard);
+
+			this.moveFocusOutOf(focusedCard, fadedCards);
+
+			this.#rememberFocusMovedByFade(nodeBeforeMove);
+		}
+
+		this.#getListCards().forEach((card: HTMLElement) => {
+			Dom.attr(card, 'inert', fadedCards.includes(card) ? '' : null);
+		});
+
+		this.getListItems()?.refreshFocusZone();
 	}
 
 	fadeIn()
 	{
 		Dom.removeClass(this.getListItemsNode(), 'tasks-scrum__entity-items-faded');
+
+		this.#getListCards().forEach((card: HTMLElement) => Dom.attr(card, 'inert', null));
+
+		this.getListItems()?.refreshFocusZone();
+
+		this.#restoreFocusMovedByFade();
+	}
+
+	#rememberFocusMovedByFade(nodeBeforeMove: HTMLElement)
+	{
+		if (document.activeElement === nodeBeforeMove)
+		{
+			return;
+		}
+
+		this.focusMovedByFade = {
+			from: nodeBeforeMove,
+			to: document.activeElement,
+		};
+	}
+
+	#restoreFocusMovedByFade()
+	{
+		const movedFocus = this.focusMovedByFade;
+
+		this.focusMovedByFade = null;
+
+		if (!movedFocus || document.activeElement !== movedFocus.to)
+		{
+			return;
+		}
+
+		if (!movedFocus.from.closest(INERT_SELECTOR) && movedFocus.from.getClientRects().length > 0)
+		{
+			movedFocus.from.focus();
+		}
 	}
 
 	activateGroupMode()
@@ -470,6 +866,8 @@ export class Entity extends EventEmitter
 		this.getItems().forEach((item: Item) => {
 			item.activateGroupMode();
 		});
+
+		this.getListItems()?.refreshFocusZone();
 	}
 
 	deactivateGroupMode()
@@ -484,6 +882,8 @@ export class Entity extends EventEmitter
 			item.removeItemFromGroupMode();
 		});
 		this.groupModeItems.clear();
+
+		this.getListItems()?.refreshFocusZone();
 
 		this.emit('deactivateGroupMode');
 	}
@@ -650,7 +1050,7 @@ export class Entity extends EventEmitter
 			}
 		});
 
-		if (this.getNumberItems() >= this.pageSize)
+		if (this.getNumberRootItems() >= this.pageSize)
 		{
 			this.itemLoader.show();
 		}
@@ -674,6 +1074,23 @@ export class Entity extends EventEmitter
 		{
 			Dom.addClass(this.blank.getNode(), '--open');
 		}
+
+		this.#announceEmptyBacklog();
+	}
+
+	#announceEmptyBacklog()
+	{
+		if (!this.isBacklog() || !this.hadItems)
+		{
+			return;
+		}
+
+		this.hadItems = false;
+
+		this.emit('a11yAnnounce', {
+			message: Loc.getMessage('TASKS_SCRUM_A11Y_BACKLOG_EMPTY_ANNOUNCE'),
+			politeness: 'polite',
+		});
 	}
 
 	hideBlank()
@@ -690,6 +1107,8 @@ export class Entity extends EventEmitter
 		{
 			Dom.addClass(this.dropzone.getNode(), '--open');
 		}
+
+		this.#announceEmptyBacklog();
 	}
 
 	hideDropzone()
@@ -702,18 +1121,78 @@ export class Entity extends EventEmitter
 
 	showEmptySearchStub()
 	{
-		if (this.emptySearchStub)
+		const emptySearchStubNode = this.emptySearchStub?.getNode();
+		if (!emptySearchStubNode)
 		{
-			Dom.addClass(this.emptySearchStub.getNode(), '--open');
+			return;
 		}
+
+		Dom.addClass(emptySearchStubNode, '--open');
+
+		this.#addEmptySearchStubDescription();
 	}
 
 	hideEmptySearchStub()
 	{
-		if (this.emptySearchStub)
+		if (!this.emptySearchStub)
 		{
-			Dom.removeClass(this.emptySearchStub.getNode(), '--open');
+			return;
 		}
+
+		const emptySearchStubNode = this.emptySearchStub.getNode();
+		if (emptySearchStubNode)
+		{
+			Dom.removeClass(emptySearchStubNode, '--open');
+		}
+
+		this.#removeEmptySearchStubDescription();
+	}
+
+	#addEmptySearchStubDescription(): void
+	{
+		const listNode = this.getListItemsNode();
+		if (!listNode)
+		{
+			return;
+		}
+
+		const descriptionId = this.emptySearchStub.getId();
+		const descriptionIds = this.#getDescriptionIds(listNode);
+		if (!descriptionIds.includes(descriptionId))
+		{
+			descriptionIds.push(descriptionId);
+		}
+
+		Dom.attr(listNode, 'aria-describedby', descriptionIds.join(' '));
+	}
+
+	#removeEmptySearchStubDescription(): void
+	{
+		const listNode = this.getListItemsNode();
+		if (!listNode)
+		{
+			return;
+		}
+
+		const descriptionId = this.emptySearchStub.getId();
+		const descriptionIds = this.#getDescriptionIds(listNode)
+			.filter((id) => id !== descriptionId);
+
+		if (descriptionIds.length === 0)
+		{
+			listNode.removeAttribute('aria-describedby');
+
+			return;
+		}
+
+		Dom.attr(listNode, 'aria-describedby', descriptionIds.join(' '));
+	}
+
+	#getDescriptionIds(node: HTMLElement): Array<string>
+	{
+		return (node.getAttribute('aria-describedby') ?? '')
+			.split(/\s+/)
+			.filter((id) => id.length > 0);
 	}
 
 	getDropzone(): ?HTMLElement
@@ -729,9 +1208,11 @@ export class Entity extends EventEmitter
 		}
 		else
 		{
-			if (this.getLoaderNode())
+			const loaderNode = this.#findLoaderNode();
+
+			if (loaderNode)
 			{
-				Dom.append(newItemNode, this.getLoaderNode());
+				Dom.insertBefore(newItemNode, loaderNode);
 			}
 			else
 			{

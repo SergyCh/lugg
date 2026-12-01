@@ -15,5 +15,6 @@ $MESS ['BMNP_PREVIEW_HEIGHT'] = "Höhe des Vorschaubildes";
 $MESS ['BMNP_PREVIEW_WIDTH'] = "Breite des Vorschaubildes";
 $MESS ['BMNP_PATH_TO_POST'] = "Pfadvorlage zur Seite mit der Blognachricht";
 $MESS ['BMNP_PATH_TO_USER'] = "Pfadvorlage zum Profil des Blognutzers";
+$MESS['BMNP_PERIOD_DAYS'] = 'Anzeigezeitraum für Nachrichten, Tage';
 $MESS ['BMNP_USE_SOCNET'] = "Wird im sozialen Netzwerk verwendet";
 $MESS ['B_VARIABLE_ALIASES'] = "Variablennamen";

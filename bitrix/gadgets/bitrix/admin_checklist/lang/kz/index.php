@@ -17,5 +17,5 @@ $MESS["CL_TEST_REQUIRE"] = "Міндетті";
 $MESS["CL_TEST_SKIP_REQUIRE"] = "Өткізіліп жіберілген міндеттілер";
 $MESS["CL_TEST_TOTAL"] = "Барлық тесттер";
 $MESS["CL_TEST_WAITING"] = "Күтуде";
-$MESS["CL_TO_CHECKLIST_PAGE"] = "Жобаны тапсыру процесін бастау үшін <a href=\"/bitrix/admin/checklist.php?lang=#LANG#\">\"Сапа мониторы\"</a> бетіне өтіңіз.";
-$MESS["CL_TO_CHECKLIST_PAGE2"] = "Тесттер ағашын көру үшін <a href=\"/bitrix/admin/checklist.php?lang=#LANG#\">\"Сапа мониторы\"</a> бетіне өтіңіз";
+$MESS["CL_TO_CHECKLIST_PAGE"] = "Жобаны тапсыру процесін бастау үшін <a href=\"/bitrix/admin/checklist.php?lang=#LANG#\">\"Сапа мониторы\"</a> парақшасына өтіңіз.";
+$MESS["CL_TO_CHECKLIST_PAGE2"] = "Тесттер ағашын көру үшін <a href=\"/bitrix/admin/checklist.php?lang=#LANG#\">\"Сапа мониторы\"</a> парақшасына өтіңіз";

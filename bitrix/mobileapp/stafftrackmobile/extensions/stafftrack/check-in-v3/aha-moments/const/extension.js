@@ -20,8 +20,14 @@ jn.define('stafftrack/check-in-v3/aha-moments/const', (require, exports, module)
 
 	const AhaRunResult = Object.freeze({
 		STARTED: 'started',
+		STARTED_GEO_PENDING: 'started_geo_pending',
 		NOT_APPLICABLE: 'not_applicable',
 		ABORTED: 'aborted',
+	});
+
+	const AhaRunMode = Object.freeze({
+		FULL: 'full',
+		NO_GEO: 'no_geo',
 	});
 
 	module.exports = {
@@ -29,5 +35,6 @@ jn.define('stafftrack/check-in-v3/aha-moments/const', (require, exports, module)
 		AhaStepId,
 		AhaTabSpotlightId,
 		AhaRunResult,
+		AhaRunMode,
 	};
 });

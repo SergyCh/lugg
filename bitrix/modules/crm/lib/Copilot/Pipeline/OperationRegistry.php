@@ -10,7 +10,10 @@ use Bitrix\Crm\Integration\AI\Operation\ExtractScoringCriteria;
 use Bitrix\Crm\Integration\AI\Operation\FillItemFieldsFromCallTranscription;
 use Bitrix\Crm\Integration\AI\Operation\FillRepeatSaleTips;
 use Bitrix\Crm\Integration\AI\Operation\GenerateCallCriteria;
+use Bitrix\Crm\Integration\AI\Operation\GenerateCallScriptDescription;
 use Bitrix\Crm\Integration\AI\Operation\GenerateCallScriptFromDialog;
+use Bitrix\Crm\Integration\AI\Operation\GenerateClientSummary;
+use Bitrix\Crm\Integration\AI\Operation\GenerateManagerSummary;
 use Bitrix\Crm\Integration\AI\Operation\GroupSuspiciousCalls;
 use Bitrix\Crm\Integration\AI\Operation\Sandbox;
 use Bitrix\Crm\Integration\AI\Operation\ScoreCall;
@@ -37,11 +40,14 @@ final class OperationRegistry
 			ExtractScoringCriteria::TYPE_ID => ExtractScoringCriteria::class,
 			GenerateCallCriteria::TYPE_ID => GenerateCallCriteria::class,
 			GenerateCallScriptFromDialog::TYPE_ID => GenerateCallScriptFromDialog::class,
+			GenerateCallScriptDescription::TYPE_ID => GenerateCallScriptDescription::class,
 			GroupSuspiciousCalls::TYPE_ID => GroupSuspiciousCalls::class,
+			GenerateManagerSummary::TYPE_ID => GenerateManagerSummary::class,
 			FillRepeatSaleTips::TYPE_ID => FillRepeatSaleTips::class,
 			ScreeningRepeatSaleItem::TYPE_ID => ScreeningRepeatSaleItem::class,
 			Sandbox\FillRepeatSaleTips::TYPE_ID => Sandbox\FillRepeatSaleTips::class,
 			AnalyzeCommunication::TYPE_ID => AnalyzeCommunication::class,
+			GenerateClientSummary::TYPE_ID => GenerateClientSummary::class,
 		];
 	}
 

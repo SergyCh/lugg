@@ -49,6 +49,7 @@ $MESS["IMOL_CHAT_NOTIFY_RATING_VALUE_4"] = "4";
 $MESS["IMOL_CHAT_NOTIFY_RATING_VALUE_5"] = "5";
 $MESS["IMOL_CHAT_NOTIFY_RATING_VALUE_DISLIKE"] = "погано";
 $MESS["IMOL_CHAT_NOTIFY_RATING_VALUE_LIKE"] = "добре";
+$MESS["IMOL_CHAT_NOTIFY_SCHEMA_GROUP"] = "Відкриті лінії";
 $MESS["IMOL_CHAT_NOTIFY_SCHEMA_RATING_CLIENT_new"] = "Сповіщення про оцінку якості від клієнта";
 $MESS["IMOL_CHAT_NOTIFY_SCHEMA_RATING_HEAD"] = "Сповіщення про оцінку якості від керівника";
 $MESS["IMOL_CHAT_NO_OPERATOR_AVAILABLE_IN_QUEUE_NEW"] = "Звернення повернене в чергу. Немає доступних операторів";

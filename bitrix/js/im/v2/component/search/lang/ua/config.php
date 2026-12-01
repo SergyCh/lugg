@@ -1,4 +1,5 @@
 <?php
+$MESS["IM_LIST_RECENT_CHAT_SELF_SUBTITLE"] = "Видимі лише вам";
 $MESS["IM_SEARCH_INPUT_PLACEHOLDER_V2"] = "Знайти співробітника або чат";
 $MESS["IM_SEARCH_ITEM_CHAT_TYPE_GROUP_V2"] = "Груповий чат";
 $MESS["IM_SEARCH_ITEM_COLLAB_TYPE"] = "Колаба";
@@ -13,6 +14,7 @@ $MESS["IM_SEARCH_ITEM_USER_TYPE_GROUP_V2"] = "Користувач";
 $MESS["IM_SEARCH_MY_NOTES"] = "Нотатки";
 $MESS["IM_SEARCH_RESULT_NOT_FOUND"] = "Нічого не знайдено";
 $MESS["IM_SEARCH_RESULT_NOT_FOUND_DESCRIPTION"] = "Спробуйте змінити пошукову фразу.";
+$MESS["IM_SEARCH_RESULT_NO_RECENT"] = "Тут буде ваша історія пошуку.";
 $MESS["IM_SEARCH_SECTION_RECENT"] = "Нещодавній пошук";
 $MESS["IM_SEARCH_SECTION_RECENT_CHATS"] = "Останні чати";
 $MESS["IM_SEARCH_SECTION_USERS_AND_CHATS"] = "Чати";

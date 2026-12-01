@@ -17,4 +17,4 @@ $MESS["SONET_UFE_T_NO_FRIENDS"] = "Il n'y a pas d'amis.";
 $MESS["SONET_UFE_T_NO_PERMS"] = "Vous n'aves pas le droit de gérer la liste d'amis de cet utilisateur.";
 $MESS["SONET_UFE_T_SESSION_WRONG"] = "Votre session a expiré, s'il vous plaît essayer à nouveau.";
 $MESS["SONET_UFE_T_USER_ID_NOT_DEFINED"] = "L'utilisateur n'est pas trouvé.";
-$MESS["SONET_UFE_T_WAIT"] = "Attendez, s'il vous plaît…";
+$MESS["SONET_UFE_T_WAIT"] = "Attendez, s'il vous plaît...";

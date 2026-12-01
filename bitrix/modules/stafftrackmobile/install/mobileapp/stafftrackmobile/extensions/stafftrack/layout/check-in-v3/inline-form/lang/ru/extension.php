@@ -1,0 +1,5 @@
+<?php
+
+$MESS['M_STAFFTRACK_INLINE_CHECK_IN_DESCRIPTION_PLACEHOLDER'] = 'Сообщение к чекину';
+$MESS['M_STAFFTRACK_INLINE_CHECK_IN_AUTO_CHECK_IN_BADGE'] = 'Авточекин включён';
+$MESS['M_STAFFTRACK_INLINE_CHECK_IN_POSITION_RETRY'] = 'Местоположение определяется';

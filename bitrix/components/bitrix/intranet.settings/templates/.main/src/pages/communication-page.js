@@ -1,5 +1,5 @@
-import {TextInputInline, Checker, Selector, UserSelector, FieldFactory} from 'ui.form-elements.view';
-import {Loc, Event, Tag, Type} from 'main.core';
+import {TextInput, TextInputInline, Checker, Selector, UserSelector, FieldFactory} from 'ui.form-elements.view';
+import {Loc, Event, Tag, Type, Text} from 'main.core';
 import { EventEmitter } from 'main.core.events';
 import 'ui.icon-set.main';
 import 'ui.icon-set.actions';
@@ -38,6 +38,11 @@ export class CommunicationPage extends BaseSettingsPage
 
 		let diskSection = this.#buildDiskSection();
 		diskSection.renderTo(contentNode);
+
+		if (BX.UI.Hint)
+		{
+			BX.UI.Hint.init(contentNode);
+		}
 	}
 
 	#buildNewsFeedSection(): SettingsSection
@@ -195,6 +200,12 @@ export class CommunicationPage extends BaseSettingsPage
 		{
 			let chatWithGuestsField = new Checker(this.getValue('chat_with_guests_available'));
 			CommunicationPage.addToSectionHelper(chatWithGuestsField, settingsSection);
+		}
+
+		if (this.hasValue('video_note_download_available'))
+		{
+			let videoNoteDownloadField = new Checker(this.getValue('video_note_download_available'));
+			CommunicationPage.addToSectionHelper(videoNoteDownloadField, settingsSection);
 		}
 
 		if (this.hasValue('general_chat_message_admin_rights'))
@@ -401,6 +412,39 @@ export class CommunicationPage extends BaseSettingsPage
 			}
 
 			CommunicationPage.addToSectionHelper(fileLimitField, settingsSection, fileLimitRow);
+		}
+
+		if (this.hasValue('DISK_SECONDS_TO_JOIN_VERSION'))
+		{
+			const versionJoinOptions = this.getValue('DISK_SECONDS_TO_JOIN_VERSION');
+			const versionJoinLabel = versionJoinOptions.label
+				?? Loc.getMessage('INTRANET_SETTINGS_FIELD_LABEL_SECONDS_TO_JOIN_VERSION');
+			const versionJoinHint = versionJoinOptions.hintTitle;
+			const versionJoinField = new TextInput({
+				inputName: versionJoinOptions.inputName,
+				label: versionJoinHint
+					? `${versionJoinLabel} <span data-hint="${Text.encode(versionJoinHint)}" class="intranet-settings__ui-hint"></span>`
+					: versionJoinLabel,
+				value: versionJoinOptions.value,
+				type: 'number',
+			});
+			const versionJoinInput = versionJoinField.getInputNode();
+			versionJoinInput.setAttribute('min', '0');
+			Event.bind(versionJoinInput, 'keydown', (event) => {
+				if (event.key === '-' && !event.ctrlKey && !event.metaKey)
+				{
+					event.preventDefault();
+				}
+			});
+			Event.bind(versionJoinInput, 'paste', (event) => {
+				const pastedValue = event.clipboardData?.getData('text/plain') ?? '';
+				if (pastedValue.trim().startsWith('-'))
+				{
+					event.preventDefault();
+				}
+			});
+
+			CommunicationPage.addToSectionHelper(versionJoinField, settingsSection);
 		}
 
 		new SettingsRow({

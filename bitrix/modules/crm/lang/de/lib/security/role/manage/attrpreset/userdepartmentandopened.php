@@ -1,11 +1,19 @@
 <?php
 $MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_"] = "Zugriff verweigern";
 $MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_A"] = "Elemente des Nutzers";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_A_MSGVER_1"] = "Nur eigene Elemente";
 $MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_D"] = "Elemente der Abteilung des Nutzers";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_D_MSGVER_1"] = "Elemente ihrer Abteilung";
 $MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_F"] = "Auch Elemente der Unterabteilungen";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_F_MSGVER_1"] = "Elemente ihrer Unterabteilungen";
 $MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_INHERIT"] = "Erben";
 $MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_INHERIT_MSGVER_1"] = "Erben";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_INHERIT_TAB_DESCRIPTION"] = "Die Phase erbt die Zugriffsrechte aus den Einstellungen des Bereichs und der Pipeline:";
 $MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_O"] = "Alle Elemente, die als \"Verfügbar für alle\" markiert sind";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_O_MSGVER_1"] = "Für alle verfügbare Elemente";
 $MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_ST"] = "Auch Elemente der Unterteams";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_ST_MSGVER_1"] = "Elemente ihrer Teams und Unterteams";
 $MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_T"] = "Elemente des Teams des Nutzers";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_T_MSGVER_1"] = "Elemente ihrer Teams";
 $MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_X_MSGVER_1"] = "Alle Elemente";
+$MESS["CRM_SECURITY_ROLE_PERMS_TYPE_MULTI_X_MSGVER_2"] = "Alle Elemente aller Mitarbeiter";

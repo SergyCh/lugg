@@ -25,3 +25,9 @@ $MESS['M_BIC_DASHBOARD_DETAIL_ERROR_TIMEOUT_DESC'] = 'Отчёт загружа�
 
 $MESS['M_BIC_DASHBOARD_DETAIL_ERROR_COMMON_TITLE'] = 'Что-то пошло не так';
 $MESS['M_BIC_DASHBOARD_DETAIL_ERROR_COMMON_DESC'] = 'Не удалось открыть отчёт. Повторите попытку';
+
+$MESS['M_BIC_DASHBOARD_DETAIL_UNPIN'] = 'Открепить';
+$MESS['M_BIC_DASHBOARD_DETAIL_UNPIN_CONFIRM_TITLE'] = 'Открепить отчёт?';
+$MESS['M_BIC_DASHBOARD_DETAIL_UNPIN_CONFIRM_DESC'] = 'Отчёт исчезнет с верхнего уровня, но доступ к нему не изменится';
+$MESS['M_BIC_DASHBOARD_DETAIL_UNPIN_CANCEL'] = 'Отмена';
+$MESS['M_BIC_DASHBOARD_DETAIL_UNPIN_CONFIRM'] = 'Открепить';

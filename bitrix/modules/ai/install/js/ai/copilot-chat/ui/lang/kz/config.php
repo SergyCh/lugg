@@ -11,5 +11,5 @@ $MESS["AI_COPILOT_CHAT_RETRY_MESSAGE"] = "Қайталау";
 $MESS["AI_COPILOT_CHAT_STATUS_COPILOT_WRITING_MSGVER_1"] = "#COPILOT_NAME# жазып жатыр...";
 $MESS["AI_COPILOT_CHAT_WELCOME_LINK_SITE_WITH_AI"] = "Толығырақ";
 $MESS["AI_COPILOT_CHAT_WELCOME_MESSAGE_SITE_WITH_AI_1"] = "Веб-сайтыңыздың қалай болғанын қалайсыз? Мысалы: мен жасыл түстегі гүлдер дүкеніне арналған веб-сайтты қалаймын, тұрақтылыққа баса назар аударамын.";
-$MESS["AI_COPILOT_CHAT_WELCOME_MESSAGE_SITE_WITH_AI_2"] = "Егер сіз оның қалай жұмыс істейтінін көргіңіз келсе, #LINK#Демо-сайтын құру#/LINK# батырмасын басыңыз. Мен веб-сайтты өз қалауым бойынша жасаймын.";
+$MESS["AI_COPILOT_CHAT_WELCOME_MESSAGE_SITE_WITH_AI_2"] = "Егер сіз оның қалай жұмыс істейтінін көргіңіз келсе, #LINK#Демо-сайтын жасау#/LINK# батырмасын басыңыз. Мен веб-сайтты өз қалауым бойынша жасаймын.";
 $MESS["AI_COPILOT_CHAT_WELCOME_MESSAGE_SITE_WITH_AI_TITLE"] = "Сәлем! Мен Веб-дизайнермін";

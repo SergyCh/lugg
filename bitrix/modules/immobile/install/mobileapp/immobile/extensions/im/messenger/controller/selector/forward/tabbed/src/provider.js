@@ -43,7 +43,7 @@ jn.define('im/messenger/controller/selector/forward/tabbed/src/provider', (requi
 
 	/**
 	 * Tabs that pin the "Notes" (favorite) item on top when withFavorite is enabled.
-	 * "Все" mirrors web parity; "Чаты" keeps its existing behavior.
+	 * ForwardTab.all mirrors web parity; ForwardTab.chats keeps its existing behavior.
 	 */
 	const FAVORITE_TABS = new Set([
 		ForwardTab.all,
@@ -59,6 +59,7 @@ jn.define('im/messenger/controller/selector/forward/tabbed/src/provider', (requi
 		 * @param {string} context
 		 * @param {Object} options
 		 * @param {boolean} [options.withFavorite=false]
+		 * @param {boolean} [options.allowMultipleSelection=false]
 		 */
 		constructor(context, options = {})
 		{
@@ -72,6 +73,10 @@ jn.define('im/messenger/controller/selector/forward/tabbed/src/provider', (requi
 			 */
 			this.renderedItems = [];
 			this.withFavorite = options.withFavorite ?? false;
+			// iOS forbids selecting a row that carries a type: BXContactSourceView reports
+			// onItemSelected instead of adding the row to the selection and hides the checkbox,
+			// so rows must leave type empty whenever several recipients may be picked.
+			this.isMultipleSelection = options.allowMultipleSelection ?? false;
 
 			this.store = serviceLocator.get('core').getMessengerStore();
 			this.activeTab = ForwardTab.all;
@@ -194,6 +199,7 @@ jn.define('im/messenger/controller/selector/forward/tabbed/src/provider', (requi
 			const chatTitle = ChatTitle.createFromDialogId(item.dialogId);
 
 			const title = chatTitle.getTitle({ useNotes: false }) ?? item.name;
+			const avatar = chatAvatar.getListItemAvatarProps();
 
 			return {
 				id: item.dialogId,
@@ -201,8 +207,9 @@ jn.define('im/messenger/controller/selector/forward/tabbed/src/provider', (requi
 				subtitle: chatTitle.getDescription(),
 				useLetterImage: false,
 				sectionCode: 'common',
-				avatar: chatAvatar.getListItemAvatarProps(),
-				type: 'info',
+				avatar,
+				imageUrl: avatar.uri,
+				type: this.isMultipleSelection ? null : 'info',
 				params: {
 					id: item.dialogId,
 					title,
@@ -321,15 +328,24 @@ jn.define('im/messenger/controller/selector/forward/tabbed/src/provider', (requi
 		 */
 		getFavoriteItem()
 		{
+			const title = Loc.getMessage('IMMOBILE_MESSENGER_FORWARD_SELECTOR_FAVORITE_ITEM');
+			const uri = withCurrentDomain(`${ASSET_PATH}favorite_avatar.png`);
+
 			return {
 				id: env.userId,
-				title: Loc.getMessage('IMMOBILE_MESSENGER_FORWARD_SELECTOR_FAVORITE_ITEM'),
+				title,
 				useLetterImage: false,
 				avatar: {
 					hideOutline: true,
-					uri: withCurrentDomain(`${ASSET_PATH}favorite_avatar.png`),
+					uri,
 				},
-				type: 'info',
+				imageUrl: uri,
+				type: this.isMultipleSelection ? null : 'info',
+				params: {
+					id: env.userId,
+					title,
+					type: 'dialog',
+				},
 			};
 		}
 
@@ -441,6 +457,11 @@ jn.define('im/messenger/controller/selector/forward/tabbed/src/provider', (requi
 		#filterAvailableDialogs(dialogs, filter)
 		{
 			return dialogs.filter((dialog) => {
+				if (dialog.type === DialogType.videoconf || dialog.entityType === 'VIDEOCONF')
+				{
+					return false;
+				}
+
 				if (filter.dialogTypes && !filter.dialogTypes.includes(dialog.type))
 				{
 					return false;

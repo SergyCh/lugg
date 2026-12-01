@@ -5,6 +5,7 @@ import {
 	CONSTANT_TYPES,
 	DELIMITER_TYPES,
 	ITEM_TYPES,
+	SETUP_TEMPLATE_ACTIVITY_SOURCE,
 } from './constants';
 import type {
 	ConstantItem,
@@ -98,6 +99,7 @@ export function convertConstants(constant: ConstantItem): ConstantConvertedData
 		Options: Type.isObject(constant.options) ? constant.options : null,
 		Default: constant.default,
 		Settings: constant.settings,
+		Source: SETUP_TEMPLATE_ACTIVITY_SOURCE,
 	};
 }
 

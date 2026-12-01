@@ -1,7 +1,7 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.Landing = this.BX.Landing || {};
-(function (exports, main_core, landing_node_base, landing_node_tableeditor) {
+(function (exports, main_core, landing_node_base, landing_node_tableeditor, landing_ui_panel_base) {
 	'use strict';
 
 	const escapeText = BX.Landing.Utils.escapeText;
@@ -108,10 +108,15 @@ this.BX.Landing = this.BX.Landing || {};
 
 		/**
 		 * Handles escape press event
+		 * @param {KeyboardEvent} [event]
 		 */
-		onEscapePress() {
+		onEscapePress(event) {
 			// Hide editor by press on Escape button
 			if (this.isEditable()) {
+				// a popup or a hint above takes this Escape, editing goes on
+				if (event && landing_ui_panel_base.EscapeCoordinator.isEscapeTakenAbove(event)) {
+					return;
+				}
 				if (this === this.currentNode) {
 					if (BX.Landing.Env.getInstance().isBlockControlsEnabled()) {
 						BX.Landing.UI.Panel.EditorPanel.getInstance().hide();
@@ -518,9 +523,10 @@ this.BX.Landing = this.BX.Landing || {};
 					BX.Landing.UI.Panel.EditorPanel.getInstance().hide();
 				}
 			}
-			if (BX.Dom.hasClass(srcElement, 'landing-table-td') || srcElement.closest('.landing-table-td') !== null) {
-				setTd.push(srcElement);
-				neededButtons = [3, 2, 1, 0];
+			const cell = srcElement.closest('.landing-table-td');
+			if (cell) {
+				setTd.push(cell);
+				neededButtons = [3, 2, 1, 0, 5];
 				neededButtons.forEach(neededButton => {
 					tableButtons[neededButton].options.target = 'cell';
 					tableButtons[neededButton].options.setTd = setTd;
@@ -704,6 +710,20 @@ this.BX.Landing = this.BX.Landing || {};
 					BX.Dom.removeClass(element, className);
 				});
 			});
+
+			// hints of the table editor (see TableEditor.addTitles) must not get to the published page
+			const setClassesWithEditorTitle = ['landing-table-th-select-all', 'landing-table-div-col-dnd', 'landing-table-col-resize', 'landing-table-col-add', 'landing-table-row-dnd', 'landing-table-row-add'];
+			setClassesWithEditorTitle.forEach(className => {
+				node.querySelectorAll(`.${className}`).forEach(element => {
+					element.removeAttribute('title');
+				});
+			});
+			node.querySelectorAll('[title-added]').forEach(element => {
+				element.removeAttribute('title-added');
+				if (element.getAttribute('title') === '') {
+					element.removeAttribute('title');
+				}
+			});
 			return node;
 		}
 		onBackspaceDown(event) {
@@ -745,11 +765,12 @@ this.BX.Landing = this.BX.Landing || {};
 			return Boolean(reg.test(text));
 		}
 		prepareToLink(text) {
-			return `<a class='g-bg-transparent' href='${text}' target='_blank'> ${text} </a>`;
+			// Zero-width space after the link moves the caret out of it, so further typing is not part of the link
+			return `<a class='g-bg-transparent' href='${text}' target='_blank'>${text}</a>&#8203;`;
 		}
 	}
 
 	exports.Text = Text;
 
-})(this.BX.Landing.Node = this.BX.Landing.Node || {}, BX, BX.Landing.Node, BX.Landing.Node.TableEditor);
+})(this.BX.Landing.Node = this.BX.Landing.Node || {}, BX, BX.Landing.Node, BX.Landing.Node.TableEditor, BX.Landing.UI.Panel);
 //# sourceMappingURL=text.bundle.js.map

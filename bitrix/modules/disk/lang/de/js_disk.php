@@ -5,6 +5,7 @@ $MESS["DISK_JS_BTN_DOWNLOAD"] = "Herunterladen";
 $MESS["DISK_JS_BTN_OPEN"] = "Öffnen";
 $MESS["DISK_JS_BTN_SAVE"] = "Speichern";
 $MESS["DISK_JS_DOCUMENT_ONLYOFFICE_SAVED"] = "Dokument #name# wurde aktualisiert";
+$MESS['DISK_JS_DOCUMENT_ONLYOFFICE_SAVE_FAILED'] = 'Das Dokument #name# konnte nicht gespeichert werden. Öffnen Sie es erneut, dann werden die letzten Änderungen wiederhergestellt.';
 $MESS["DISK_JS_DOCUMENT_ONLYOFFICE_SAVE_PROCESS"] = "Dokument #name# wird gespeichert";
 $MESS["DISK_JS_HELP_WITH_BDISK"] = "Erfahren Sie mehr über die Arbeit mit Dokumenten";
 $MESS["DISK_JS_PLAYER_ERROR_MESSAGE"] = "Diese Datei kann in Ihrem Browser leider nicht wiedergegeben werden.<br />Sie können <span class=\"disk-player-download\">sie herunterladen</span> und auf Ihrem Computer wiedergeben.";

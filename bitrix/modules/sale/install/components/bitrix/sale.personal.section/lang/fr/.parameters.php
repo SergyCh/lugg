@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["SPS_ACCEPT_USER_AMOUNT"] = "Permettre à l'utilisateur de préciser le montant payable";
 $MESS["SPS_ACTIVE_DATE_FORMAT"] = "Format de la date";
 $MESS["SPS_ALLOW_INNER"] = "Activer le paiement en utilisant le compte interne";
@@ -38,7 +38,7 @@ $MESS["SPS_PATH_TO_CONTACT"] = "Page d'informations de contact";
 $MESS["SPS_PATH_TO_CUSTOM_PAGE"] = "Chemin d'accès à la page personnalisée";
 $MESS["SPS_PATH_TO_PAYMENT"] = "Chemin d'accès vers la page de paiement";
 $MESS["SPS_PRIVATE_CHECK_RIGHTS"] = "Vérifier les permissions d'accès";
-$MESS["SPS_PRIVATE_SEND_INFO"] = "Générer un évènement d'e-mail";
+$MESS["SPS_PRIVATE_SEND_INFO"] = "Générer un événement d'e-mail";
 $MESS["SPS_PRIVATE_USER_PROPERTY"] = "Afficher les propriétés supplémentaires";
 $MESS["SPS_PROFILES_PER_PAGE"] = "Profils par page";
 $MESS["SPS_PROPS_NOT_SHOW"] = "Masquer les propriétés par type de payeur";
@@ -67,4 +67,3 @@ $MESS["SPS_USER_INFO_EMAIL"] = "Adresse e-mail";
 $MESS["SPS_USER_INFO_LOGIN"] = "Identifiant";
 $MESS["SPS_USER_INFO_PERSON_TYPE_NAME"] = "Type de payeur";
 $MESS["SPS_USE_AJAX_LOCATIONS"] = "Utiliser le sélectionneur de localisation étendu";
-?>

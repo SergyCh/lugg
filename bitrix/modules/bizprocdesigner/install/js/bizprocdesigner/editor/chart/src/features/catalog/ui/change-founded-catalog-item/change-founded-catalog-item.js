@@ -22,7 +22,12 @@ export const ChangeFoundedCatalogItem = {
 			type: Object,
 			required: true,
 		},
+		dragDisabled: {
+			type: Boolean,
+			default: false,
+		},
 	},
+	emits: ['addNode'],
 	setup(): Record<string, GetDragItemSlotName>
 	{
 		return {
@@ -45,7 +50,9 @@ export const ChangeFoundedCatalogItem = {
 	template: `
 		<CatalogItem
 			:item="item"
+			:dragDisabled="dragDisabled"
 			@dblclick="onChangeItem"
+			@keydown.enter.stop.prevent="$emit('addNode', item)"
 		>
 			<template #[getDragItemSlotName(item.type)]="{ item }">
 				<slot

@@ -1,12 +1,13 @@
 import { type AnalyticsOptions } from 'ui.analytics';
 
 import { Core } from 'im.v2.application.core';
-import { ChatType } from 'im.v2.const';
 import { type ImModelChat } from 'im.v2.model';
 
-import { getCollabId } from '../helpers/get-collab-id.js';
 import { AnalyticsTool, AnalyticsEvent } from '../const';
-import { getCategoryByChatType } from '../helpers/get-category-by-chat-type';
+import { getCategoryByChat } from '../helpers/get-category-by-chat-type';
+import { getChatIdParam } from '../helpers/get-chat-id-param';
+import { getChatType } from '../helpers/get-chat-type';
+import { getProjectP4 } from '../helpers/get-project-p4';
 import { getUserType } from '../helpers/get-user-type';
 
 export class Vote
@@ -21,29 +22,29 @@ export class Vote
 		return queryParams.join('&');
 	}
 
+	/**
+	 * The options the three poll events share - getSerializedParams hands them to the slider, which
+	 * carries them into publish_poll and finish_poll (ARD section 2.3).
+	 *
+	 * A poll created inside a discussion says so: p1 stays `chatType_comment` and the parent it hangs
+	 * on is named by p5, the axis the whole `chatType_comment` group moved its parent id to.
+	 */
 	getAnalyticsOptions(dialogId: string): Partial<AnalyticsOptions>
 	{
 		const chat: ImModelChat = Core.getStore().getters['chats/get'](dialogId, true);
-		const chatType = chat.type;
 		const options = {
 			tool: AnalyticsTool.im,
 			event: AnalyticsEvent.clickCreatePoll,
-			category: getCategoryByChatType(chatType),
-			p1: `chatType_${chatType}`,
+			category: getCategoryByChat(chat),
+			p1: `chatType_${getChatType(chat)}`,
 			p2: getUserType(),
-			p5: `chatId_${chat.chatId}`,
+			p5: getChatIdParam(chat),
 		};
 
-		if (chatType === ChatType.comment)
+		const projectId = getProjectP4(chat);
+		if (projectId)
 		{
-			const parentChat = Core.getStore().getters['chats/getByChatId'](chat.parentChatId);
-			options.p1 = `chatType_${parentChat.type}`;
-			options.p4 = `parentChatId_${chat.parentChatId}`;
-		}
-
-		if (chatType === ChatType.collab)
-		{
-			options.p4 = getCollabId(chat.chatId);
+			options.p4 = projectId;
 		}
 
 		return options;

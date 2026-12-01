@@ -9,6 +9,7 @@ use Bitrix\Crm\RepeatSale\Logger;
 use Bitrix\Crm\RepeatSale\Queue\Controller\RepeatSaleQueueController;
 use Bitrix\Crm\RepeatSale\Segment\Entity\RepeatSaleSegment;
 use Bitrix\Crm\RepeatSale\Segment\Entity\RepeatSaleSegmentTable;
+use Bitrix\Crm\RepeatSale\Segment\Field;
 use Bitrix\Crm\RepeatSale\Segment\SegmentAssignmentUserItem;
 use Bitrix\Crm\RepeatSale\Segment\SegmentItem;
 use Bitrix\Crm\RepeatSale\Service\Handler\Result;
@@ -39,6 +40,8 @@ final class RepeatSaleSegmentController
 		{
 			return $result;
 		}
+
+		Field::clearPreparedDataForFilter();
 
 		$jobItem = JobItem::createFromArray([
 			'segmentId' => $result->getId(),
@@ -71,6 +74,8 @@ final class RepeatSaleSegmentController
 			return $result;
 		}
 
+		Field::clearPreparedDataForFilter();
+
 		$updateUsersResult = $this->updateAssignmentUsers($id, $segmentItem);
 		if (!$updateUsersResult->isSuccess())
 		{
@@ -94,6 +99,7 @@ final class RepeatSaleSegmentController
 			'TITLE' => $segmentItem->getTitle(),
 			'PROMPT' => $segmentItem->getPrompt(),
 			'IS_ENABLED' => $segmentItem->isEnabled(),
+			'IS_AUTO_DISABLED' => $segmentItem->isAutoDisabled(),
 			'IS_SYSTEM' => $segmentItem->isSystem(),
 			'CODE' => $segmentItem->getCode(),
 			'BASE_SEGMENT_CODE' => $segmentItem->getBaseSegmentCode(),
@@ -162,6 +168,19 @@ final class RepeatSaleSegmentController
 		return $this->getItem('ID', $id, $loadAssignmentUsers);
 	}
 
+	public function getFoundClientsCount(): int
+	{
+		$segment = RepeatSaleSegmentTable::query()
+			->setSelect(['CLIENT_FOUND'])
+			->where('CLIENT_FOUND', '>', 0)
+			->setOrder(['ID' => 'ASC'])
+			->setLimit(1)
+			->fetch()
+		;
+
+		return (int)($segment['CLIENT_FOUND'] ?? 0);
+	}
+
 	public function getByCode(string $code, bool $loadAssignmentUsers = false): ?RepeatSaleSegment
 	{
 		return $this->getItem('CODE', $code, $loadAssignmentUsers);
@@ -182,7 +201,6 @@ final class RepeatSaleSegmentController
 		;
 	}
 
-
 	public function getTotalCount(array $filter = []): int
 	{
 		return (int)(RepeatSaleSegmentTable::query()->setFilter($filter)->queryCountTotal() ?? 0);
@@ -191,6 +209,8 @@ final class RepeatSaleSegmentController
 	public function delete(int $id): DeleteResult
 	{
 		$result = RepeatSaleSegmentTable::delete($id);
+
+		Field::clearPreparedDataForFilter();
 
 		RepeatSaleSegmentAssignmentUserController::getInstance()->deleteBySegmentId($id);
 

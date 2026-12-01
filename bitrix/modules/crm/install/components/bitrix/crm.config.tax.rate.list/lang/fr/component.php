@@ -12,5 +12,5 @@ $MESS["CRM_CONTACT_PT"] = "Contact";
 $MESS["CRM_MODULE_NOT_INSTALLED"] = "Le module CRM n'est pas installé.";
 $MESS["CRM_PERMISSION_DENIED"] = "Accès refusé";
 $MESS["CRM_SALE_MODULE_NOT_INSTALLED"] = "Le module Boutique en ligne n'est pas installé.";
-$MESS["CRM_TAXRATE_DELETION_GENERAL_ERROR"] = "Erreur survenue au cours de la suppression du taux de l'impôt.";
-$MESS["CRM_TAXRATE_UPDATE_GENERAL_ERROR"] = "Erreur au cours du rafraîchissement du taux de l'impôt.";
+$MESS["CRM_TAXRATE_DELETION_GENERAL_ERROR"] = "Erreur lors de la suppression du taux de taxe.";
+$MESS["CRM_TAXRATE_UPDATE_GENERAL_ERROR"] = "Erreur au cours du rafraîchissement du taux de la taxe.";

@@ -1,4 +1,7 @@
 <?php
+
+$MESS['CRM_STATUS_FIELD_DESCRIPTION'] = 'Beschreibung';
+$MESS['CRM_STATUS_ERR_DESCRIPTION_MAX_LENGTH_EXCEEDED'] = 'Die maximale Beschreibungslänge beträgt #MAX_LENGTH# Zeichen.';
 $MESS["CRM_CALL_LIST_IN_WORK"] = "Geplant";
 $MESS["CRM_CALL_LIST_STOP_CALLING"] = "Nicht anrufen";
 $MESS["CRM_CALL_LIST_SUCCESS"] = "Erfolgreich";

@@ -1,6 +1,5 @@
 import { Loc, Type, Tag, Reflection, Dom, Text, Event, Runtime, clone } from 'main.core';
-import { MenuManager } from 'main.popup';
-import { DateTimeFormat } from 'main.date';
+import { MenuManager, PopupManager } from 'main.popup';
 import { DashboardManager } from 'biconnector.apache-superset-dashboard-manager';
 import { EventEmitter } from 'main.core.events';
 import { ApacheSupersetAnalytics, PermissionsAnalytics, PermissionsAnalyticsSource } from 'biconnector.apache-superset-analytics';
@@ -14,13 +13,25 @@ import 'ui.alerts';
 import 'ui.forms';
 import { Dialog as SystemDialog } from 'ui.system.dialog';
 import { MessageBox, MessageBoxButtons } from 'ui.dialogs.messagebox';
+import { DialogA11y } from 'biconnector.dialog-a11y';
 import { AhaMoment } from 'biconnector.aha-moment';
 import { SharePopup } from 'biconnector.share-popup';
+import { resolveErrorHtml, getUserFacingErrorHtml } from 'biconnector.error-message';
+import { FocusMonitor, LiveAnnouncer, RESTORE_FOCUS_EVENT } from 'ui.a11y';
+import { FocusKeeper, ROLE_ACTIONS, ROLE_TAG_ADD, TAG_ADD_SELECTOR, isFocusLost } from 'biconnector.focus-keeper';
+import { FocusHint } from 'biconnector.focus-hint';
+import { labelTagAddButtons } from './src/tag-add';
+import { paintShareLinkState } from './src/share-link-cell';
+import { bindMenuFocusReturn } from './src/focus-hints';
+import { createDashboardStatusController, markDashboardRow, StatusAnnouncer } from './src/status-announcer';
+import type { DashboardStatusController } from './src/status-announcer';
 
 type SelfHostedLicensePopup = {
 	title: string,
 	text: string,
 	termKey: string,
+	actionText: ?string,
+	actionUrl: ?string,
 };
 
 type Props = {
@@ -28,11 +39,18 @@ type Props = {
 	isNeedShowDraftGuide: boolean,
 	selfHostedLicensePopup: ?SelfHostedLicensePopup,
 	publishAhaMoment: ?Object,
+	constructorButtonHint: ?Object,
 	isAvailableDashboardCreation: boolean,
 	isAvailableGroupCreation: boolean,
 	isMarketExists: boolean,
 	marketUrl: string,
 	supersetStatus: string,
+	constructorButton: ?ConstructorButtonProps,
+};
+
+type ConstructorButtonProps = {
+	id: string,
+	unavailableReasons: { [status: string]: string },
 };
 
 type LoginPopupParams = {
@@ -41,6 +59,14 @@ type LoginPopupParams = {
 	editUrl: string,
 	appId: string,
 };
+
+// The grid stays visibility:hidden for the first 10ms of its load animation.
+const CONSTRUCTOR_HINT_VISIBILITY_FRAMES = 5;
+
+const HINT_CARRIER_SELECTOR = '[data-hint][tabindex="0"]';
+const GROUP_ROW_TYPE = 'G';
+const DASHBOARD_ROW_TYPE = 'D';
+const GROUP_POPUP_ID = 'biconnector-dashboard-group';
 
 /**
  * @namespace BX.BIConnector
@@ -53,24 +79,48 @@ class SupersetDashboardGridManager
 	#tagSelectorDialog: ?Dialog;
 	#lastPinnedRowId: ?number;
 	#publishAhaMoment: ?AhaMoment;
+	#constructorButtonHint: ?AhaMoment;
+	#constructorHintRowNode: ?HTMLElement = null;
+	#constructorHintFrameId: ?number = null;
 	#properties: Props;
 	#sharePopups: Map<number, SharePopup> = new Map();
-	#isDashboardListChanged: boolean = false;
-	#dashboardListReloadTimeout: ?number = null;
-	#isDashboardListUpdatingLocally: boolean = false;
-	#dashboardListChangesDuringLocalUpdate: number = 0;
-	#lastDashboardListReloadScheduleAt: number = Date.now();
+	#focusKeeper: FocusKeeper;
+	#statusController: DashboardStatusController;
+	#supersetStatus: string;
+	#isConstructorOpening: boolean = false;
 	constructor(props: Props)
 	{
 		this.#dashboardManager = new DashboardManager();
 		this.#properties = props;
+		this.#supersetStatus = props.supersetStatus;
+		this.#syncConstructorButton();
 
 		this.#grid = BX.Main.gridManager.getById(props.gridId)?.instance;
 		this.#filter = BX.Main.filterManager.getById(props.gridId);
+		this.#focusKeeper = new FocusKeeper({
+			grid: this.#grid,
+			getFilterSearch: () => this.#filter?.getSearch?.()?.getInput?.() ?? null,
+			restoreFocusEvent: RESTORE_FOCUS_EVENT,
+		});
+		this.#statusController = createDashboardStatusController({
+			grid: this.#grid,
+			dashboardManager: this.#dashboardManager,
+			focusKeeper: this.#focusKeeper,
+			isFocusLost: () => isFocusLost(),
+			announcer: new StatusAnnouncer({
+				announce: (message: string) => LiveAnnouncer.announce(message, 'polite'),
+			}),
+			getSupersetStatus: () => this.#properties.supersetStatus,
+		});
 		this.#subscribeToEvents();
+		this.#focusKeeper.attach();
+		// The settings of a report open from the menu of its row by a handler of the server, past this list.
+		this.#focusKeeper.watchRowMenuSliders();
 
+		this.#labelTagAddButtons();
 		this.#colorPinnedRows();
 		this.#initHints();
+		this.#showConstructorButtonHint();
 		this.#showSelfHostedLicensePopup();
 
 		this.#replaceHistoryState();
@@ -78,15 +128,6 @@ class SupersetDashboardGridManager
 
 	#subscribeToEvents()
 	{
-		Event.bind(
-			document.getElementById('biconnector-dataset-typing-warning-details'),
-			'click',
-			(event) => {
-				event.preventDefault();
-				this.openDatasetTypingSettings();
-			},
-		);
-
 		Event.bind(
 			window,
 			'popstate',
@@ -99,8 +140,8 @@ class SupersetDashboardGridManager
 				}
 
 				const filterApi = this.getFilter().getApi();
+				this.#focusKeeper.snapshot('filter');
 				filterApi.extendFilter(filterState);
-				filterApi.apply();
 			},
 		);
 
@@ -129,6 +170,7 @@ class SupersetDashboardGridManager
 				const filterTagValues = this.getFilter().getFilterFieldsValues();
 				if (Type.isUndefined(filterTagValues['TAGS.ID']) || filterTagValues['TAGS.ID'].length === 0)
 				{
+					this.#focusKeeper.snapshot();
 					this.getGrid().reload();
 
 					return;
@@ -150,12 +192,11 @@ class SupersetDashboardGridManager
 				}
 
 				const filterApi = this.getFilter().getApi();
+				this.#focusKeeper.snapshot('filter');
 				filterApi.extendFilter({
 					'TAGS.ID': currentFilteredTags,
 					'TAGS.ID_label': currentFilteredTagLabels,
 				});
-
-				filterApi.apply();
 			}
 		});
 
@@ -187,48 +228,45 @@ class SupersetDashboardGridManager
 			}
 		});
 
-		Event.bind(document, 'visibilitychange', () => {
-			this.#reloadChangedDashboardList();
-		});
-
-		Event.bind(window, 'focus', () => {
-			this.#reloadChangedDashboardList();
-		});
-
 		EventEmitter.subscribe('BX.Rest.Configuration.Install:onFinish', () => {
+			this.#focusKeeper.snapshot();
 			this.#grid.reload();
 		});
 
-		EventEmitter.subscribe('Grid::updated', () => {
+		EventEmitter.subscribe('Grid::updated', (event) => {
+			this.#labelTagAddButtons();
 			this.#initHints();
 			this.#colorPinnedRows();
 
 			this.#replaceHistoryState();
+
+			if (event.getData()?.[0]?.getId() === this.#grid?.getId())
+			{
+				this.#statusController.onGridUpdated();
+				this.#clearConstructorHintRow();
+				this.#showConstructorButtonHint();
+			}
 		});
 
 		EventEmitter.subscribe('BIConnector.ExportMaster:onDashboardDataLoaded', () => {
 			this.#grid.tableUnfade();
 		});
 
-		EventEmitter.subscribe('BX.BIConnector.Settings:onAfterSave', (event) => {
-			const data = event.getData();
-			if (data?.datasetTypingEnabled === true)
-			{
-				const warning = document.getElementById('biconnector-dataset-typing-warning');
-				if (warning)
-				{
-					warning.remove();
-				}
-			}
-
+		// The slider of the settings or of the form closes after its save: the focus waits for it.
+		EventEmitter.subscribe('BX.BIConnector.Settings:onAfterSave', () => {
+			this.#focusKeeper.snapshot();
 			this.#grid.reload();
+			this.#focusKeeper.restoreAfterSlider();
 		});
 
 		EventEmitter.subscribe('BIConnector.CreateForm:onDashboardCreated', () => {
+			this.#focusKeeper.snapshot();
 			this.#grid.reload();
+			this.#focusKeeper.restoreAfterSlider();
 		});
 
 		EventEmitter.subscribe('BIConnector.AccessRights:onRightsSaved', () => {
+			this.#focusKeeper.snapshot();
 			this.#grid.reload();
 		});
 
@@ -249,6 +287,7 @@ class SupersetDashboardGridManager
 				);
 			}
 
+			this.#focusKeeper.snapshot();
 			this.#grid.reload();
 		});
 
@@ -310,125 +349,79 @@ class SupersetDashboardGridManager
 		EventEmitter.subscribe('BIConnector.SharePopup:onShareDeactivated', (event) => {
 			this.#updateShareLinkCell(event.getData().dashboardId, false);
 		});
+
+		// The settings slider emits into the top window.
+		const topEventBus = window.top?.BX?.Event?.EventEmitter ?? EventEmitter;
+		topEventBus.subscribe('BIConnector.ShareSetting:onChange', (event: BaseEvent) => {
+			const dashboardId = Text.toInteger(event.getData().dashboardId);
+
+			// A cached popup keeps the link state from before the change.
+			this.#sharePopups.get(dashboardId)?.hide();
+			this.#sharePopups.delete(dashboardId);
+			this.#focusKeeper.snapshot();
+			this.getGrid().reload();
+		});
+
+		// The group window says it closes while its content is still in place; the global close is the fallback.
+		EventEmitter.subscribe('BIConnector.Internal.GroupPopup:onPopupClose', () => {
+			this.#restoreFocusAfterGroupPopup();
+		});
+		EventEmitter.subscribe('BX.Main.Popup:onAfterClose', (event: BaseEvent) => {
+			const [popup] = event.getCompatData();
+			if (popup?.getId?.() === GROUP_POPUP_ID)
+			{
+				this.#restoreFocusAfterGroupPopup(popup);
+			}
+		});
+	}
+
+	#restoreFocusAfterGroupPopup(popup: ?BX.Main.Popup = null): void
+	{
+		const groupPopup = popup ?? PopupManager.getPopupById(GROUP_POPUP_ID);
+		this.#focusKeeper.restore('dialog', groupPopup?.getPopupContainer() ?? null);
+	}
+
+	#setRowActionsTarget(rowId: number | string, groupId: string = DASHBOARD_ROW_TYPE): void
+	{
+		this.#focusKeeper.setTarget({ rowId: String(rowId), groupId, role: ROLE_ACTIONS });
+	}
+
+	/**
+	 * Where the focus goes after a window whose opener is gone: the «...» of the row, else the search of the filter.
+	 */
+	#getRowRestoreTarget(rowId: number | string, groupId: string = DASHBOARD_ROW_TYPE): () => ?HTMLElement
+	{
+		return () => {
+			const row = this.#grid.getContainer()
+				?.querySelector(`tr.main-grid-row-body[data-id="${rowId}"][data-group-id="${groupId}"]`)
+			;
+
+			return row?.querySelector('.main-grid-row-action-button') ?? this.#filter?.getSearch?.()?.getInput?.() ?? null;
+		};
 	}
 
 	#initHints(): void
 	{
-		const manager = BX.UI.Hint.createInstance({
+		// The grid keeps its container on a redraw: the hints of the new rows come from the same manager.
+		FocusHint.bind(this.#grid.getContainer(), {
+			selector: HINT_CARRIER_SELECTOR,
 			popupParameters: {
 				autoHide: true,
 			},
 		});
-		manager.init(this.#grid.getContainer());
 	}
 
 	#onSupersetStatusChange(status: string): void
 	{
-		if (status === 'READY')
-		{
-			this.getGrid().reload();
-		}
-
-		if (
-			status !== 'LOAD'
-			&& status !== 'ERROR'
-			&& status !== 'LIMIT_EXCEEDED'
-		)
-		{
-			return;
-		}
-
-		const statusMap = {
-			LOAD: DashboardManager.DASHBOARD_STATUS_LOAD,
-			ERROR: DashboardManager.DASHBOARD_STATUS_COMPUTED_NOT_LOAD,
-			LIMIT_EXCEEDED: DashboardManager.DASHBOARD_STATUS_COMPUTED_NOT_LOAD,
-		};
-
-		const grid = this.getGrid();
-		const rows = grid.getRows().getBodyChild();
-		for (const row: BX.Grid.Row of rows)
-		{
-			const dashboardId = row.getId();
-			const dashboardStatus = statusMap[status];
-			if (dashboardStatus)
-			{
-				this.updateDashboardStatus(dashboardId, dashboardStatus);
-			}
-		}
+		this.#supersetStatus = status;
+		this.#syncConstructorButton();
+		this.#statusController.onSupersetStatusChange(status);
 	}
 
 	#onDashboardListChanged(): void
 	{
+		this.#focusKeeper.snapshot();
 		this.getGrid().reload();
-	}
-
-	#reloadChangedDashboardList(): void
-	{
-		if (!this.#isDashboardListChanged || document.hidden)
-		{
-			return;
-		}
-
-		this.#scheduleDashboardListReload();
-	}
-
-	#scheduleDashboardListReload(): void
-	{
-		if (this.#dashboardListReloadTimeout !== null)
-		{
-			return;
-		}
-
-		const delay = Math.max(0, this.#lastDashboardListReloadScheduleAt + 1000 - Date.now());
-		this.#lastDashboardListReloadScheduleAt = Date.now() + delay;
-		this.#dashboardListReloadTimeout = setTimeout(() => {
-			this.#dashboardListReloadTimeout = null;
-			if (!this.#isDashboardListChanged || document.hidden)
-			{
-				return;
-			}
-
-			if (
-				this.#isDashboardListUpdatingLocally
-				|| this.#hasActiveDashboardListInteraction()
-			)
-			{
-				this.#scheduleDashboardListReload();
-
-				return;
-			}
-
-			this.#isDashboardListChanged = false;
-			this.getGrid().reload();
-		}, delay);
-	}
-
-	#skipOwnDashboardListChange(): void
-	{
-		if (this.#dashboardListChangesDuringLocalUpdate > 0)
-		{
-			this.#dashboardListChangesDuringLocalUpdate--;
-
-			return;
-		}
-
-	}
-
-	#hasActiveDashboardListInteraction(): boolean
-	{
-		const gridContainer = this.getGrid().getContainer();
-		const activeElement = document.activeElement;
-
-		return (
-			gridContainer.querySelector('.main-grid-editor') !== null
-			|| (
-				Type.isDomNode(activeElement)
-				&& (
-					gridContainer.contains(activeElement)
-					|| activeElement.closest('.menu-popup') !== null
-				)
-			)
-		);
 	}
 
 	/**
@@ -445,10 +438,20 @@ class SupersetDashboardGridManager
 		}
 
 		this.#properties.selfHostedLicensePopup = null;
+		const rememberTerm = () => {
+			BX.userOptions.save(
+				'biconnector',
+				'selfhost_license_expiry_popup',
+				popup.termKey,
+				true,
+			);
+		};
+
 		MessageBox.create({
 			title: popup.title,
 			message: popup.text,
-			buttons: MessageBoxButtons.OK,
+			// Without an address there is nothing to offer, and the window keeps its plain confirmation button.
+			buttons: popup.actionUrl ? [this.#getLicenseRenewalButton(popup, rememberTerm)] : MessageBoxButtons.OK,
 			onOk: (messageBox) => messageBox.close(),
 			popupOptions: {
 				// Named so that a test can find the window: the texts of the popup come from the server and change
@@ -457,17 +460,29 @@ class SupersetDashboardGridManager
 				events: {
 					// Written on any way out of the popup, the cross included: the term has been seen, and the next
 					// opening of the grid must not warn about it again.
-					onPopupClose: () => {
-						BX.userOptions.save(
-							'biconnector',
-							'selfhost_license_expiry_popup',
-							popup.termKey,
-							true,
-						);
-					},
+					onPopupClose: rememberTerm,
 				},
 			},
 		}).show();
+	}
+
+	/**
+	 * The call to action is an anchor and not a handler: the address is resolved by the server, and a click on it
+	 * leaves for another tab without closing the window. `onPopupClose` therefore does not fire on that click, so
+	 * the term is written down right here; a later close writes the same value again, which costs one request and
+	 * changes nothing.
+	 */
+	#getLicenseRenewalButton(popup: SelfHostedLicensePopup, rememberTerm: () => void): Button
+	{
+		return new Button({
+			text: popup.actionText,
+			// The size and the colour of the buttons the message box builds for itself once it has a title.
+			size: ButtonSize.MEDIUM,
+			color: Button.Color.PRIMARY,
+			link: popup.actionUrl,
+			props: { target: '_blank', rel: 'noopener' },
+			onclick: rememberTerm,
+		});
 	}
 
 	#showDraftGuide(node: HTMLElement): void
@@ -552,6 +567,130 @@ class SupersetDashboardGridManager
 		this.#publishAhaMoment.show();
 	}
 
+	#showConstructorButtonHint(): void
+	{
+		if (this.#constructorHintFrameId !== null)
+		{
+			cancelAnimationFrame(this.#constructorHintFrameId);
+			this.#constructorHintFrameId = null;
+		}
+
+		// BX.SpotLight caches the target rect before its own visibility check and never retries,
+		// so the target must already be visible when the hint is shown.
+		let framesLeft = CONSTRUCTOR_HINT_VISIBILITY_FRAMES;
+		const showWhenTargetIsVisible = () => {
+			this.#constructorHintFrameId = null;
+
+			const icon = this.#findConstructorButtonIcon();
+			if (icon && framesLeft > 0 && Dom.style(icon, 'visibility') === 'hidden')
+			{
+				framesLeft--;
+				this.#constructorHintFrameId = requestAnimationFrame(showWhenTargetIsVisible);
+
+				return;
+			}
+
+			this.#showConstructorButtonHintNow();
+		};
+
+		showWhenTargetIsVisible();
+	}
+
+	#showConstructorButtonHintNow(): void
+	{
+		const hintOptions = this.#properties.constructorButtonHint;
+		if (!Type.isPlainObject(hintOptions) || hintOptions.canShow !== true)
+		{
+			return;
+		}
+
+		// The hint is a one-shot: AhaMoment drops its own canShow as soon as the user has closed it.
+		if (this.#constructorButtonHint && !this.#constructorButtonHint.canShow)
+		{
+			return;
+		}
+
+		// Our own popup counts as shown, so the guard must not fire while the hint is still up.
+		if (!this.#constructorButtonHint?.isShown && PopupManager.isAnyPopupShown())
+		{
+			return;
+		}
+
+		const bindElement = this.#findConstructorButtonIcon();
+		const rowNode = bindElement?.closest('.main-grid-row');
+		if (!rowNode)
+		{
+			return;
+		}
+
+		if (this.#constructorButtonHint)
+		{
+			this.#constructorButtonHint.setBindElement(bindElement);
+		}
+		else
+		{
+			this.#constructorButtonHint = new AhaMoment({
+				...hintOptions,
+				bindElement,
+			});
+		}
+
+		const wasShown = this.#constructorButtonHint.isShown;
+
+		this.#clearConstructorHintRow();
+		Dom.addClass(rowNode, 'biconnector-constructor-hint-row');
+		this.#constructorHintRowNode = rowNode;
+
+		this.#constructorButtonHint.show();
+
+		if (!this.#constructorButtonHint.isShown)
+		{
+			this.#clearConstructorHintRow();
+
+			return;
+		}
+
+		if (!wasShown)
+		{
+			// AhaMoment exposes no lifecycle callbacks; its popup is the only place that reports a close.
+			this.#constructorButtonHint.popup?.subscribeOnce('onClose', () => {
+				this.#clearConstructorHintRow();
+			});
+		}
+	}
+
+	#findConstructorButtonIcon(): ?HTMLElement
+	{
+		for (const row: BX.Grid.Row of this.#grid.getRows().getBodyChild())
+		{
+			const icon = row.getNode().querySelector('.dashboard-title-constructor-button i');
+			if (icon)
+			{
+				return icon;
+			}
+		}
+
+		return null;
+	}
+
+	#clearConstructorHintRow(): void
+	{
+		if (this.#constructorHintRowNode)
+		{
+			Dom.removeClass(this.#constructorHintRowNode, 'biconnector-constructor-hint-row');
+			this.#constructorHintRowNode = null;
+		}
+	}
+
+	#labelTagAddButtons(): void
+	{
+		const container = this.#grid?.getContainer?.();
+		if (Type.isDomNode(container))
+		{
+			labelTagAddButtons(container, TAG_ADD_SELECTOR);
+		}
+	}
+
 	#colorPinnedRows(): void
 	{
 		this.#lastPinnedRowId = 0;
@@ -613,6 +752,10 @@ class SupersetDashboardGridManager
 				id: params.dashboardId,
 				type: params.type,
 				editLink: params.editUrl,
+				// The button leads to the constructor, so the copy opens ready for editing,
+				// the same way a custom report does.
+				openInEditMode: true,
+				restoreTarget: this.#getRowRestoreTarget(params.dashboardId),
 			},
 			() => {
 				grid.tableUnfade();
@@ -642,6 +785,11 @@ class SupersetDashboardGridManager
 
 	showSharePopup(element: HTMLElement): void
 	{
+		if (element.dataset.banned === 'Y')
+		{
+			return;
+		}
+
 		const dashboardId = parseInt(element.dataset.dashboardId, 10);
 		const shareDataRaw = element.dataset.share;
 		let initialShareData = null;
@@ -685,23 +833,12 @@ class SupersetDashboardGridManager
 		}
 
 		const link = cell.querySelector('.dashboard-share-link');
-		if (!link)
+		if (!link || link.dataset.banned === 'Y')
 		{
 			return;
 		}
 
-		if (isActive)
-		{
-			Dom.removeClass(link, 'dashboard-share-link--inactive');
-			Dom.addClass(link, 'dashboard-share-link--active');
-			link.textContent = Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_SHARE_LINK_ACTIVE');
-		}
-		else
-		{
-			Dom.removeClass(link, 'dashboard-share-link--active');
-			Dom.addClass(link, 'dashboard-share-link--inactive');
-			link.textContent = Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_SHARE_LINK_INACTIVE');
-		}
+		paintShareLinkState(link, isActive);
 	}
 
 	#isActiveGroupIdFilter(): boolean
@@ -726,6 +863,22 @@ class SupersetDashboardGridManager
 		}
 
 		const items = [];
+		// The menu part renders no id of its own: it is the button whose onclick runs this handler.
+		const menuPartNode = Type.isDomNode(event?.currentTarget)
+			? event.currentTarget
+			: event?.target?.closest?.('.ui-btn-menu') ?? null
+		;
+		const getMenuPart = (): ?HTMLElement => menuPartNode;
+		let isItemChosen = false;
+		// The window opened from the menu takes the focus, and brings it back to the menu part when it closes.
+		const setMenuPartTarget = (): void => {
+			isItemChosen = true;
+			const menuPart = getMenuPart();
+			if (menuPart)
+			{
+				this.#focusKeeper.setTarget({ element: menuPart });
+			}
+		};
 
 		if (this.#properties.isAvailableDashboardCreation)
 		{
@@ -733,6 +886,7 @@ class SupersetDashboardGridManager
 				{
 					text: Loc.getMessage('BICONNECTOR_APACHE_SUPERSET_DASHBOARD_LIST_MENU_ITEM_NEW_DASHBOARD'),
 					onclick: () => {
+						setMenuPartTarget();
 						this.openCreationSlider();
 						creationMenu.close();
 					},
@@ -746,6 +900,7 @@ class SupersetDashboardGridManager
 				{
 					text: Loc.getMessage('BICONNECTOR_APACHE_SUPERSET_DASHBOARD_LIST_MENU_ITEM_NEW_GROUP'),
 					onclick: () => {
+						setMenuPartTarget();
 						this.showCreationGroupPopup();
 						creationMenu.close();
 					},
@@ -758,6 +913,7 @@ class SupersetDashboardGridManager
 			{
 				text: Loc.getMessage('BICONNECTOR_APACHE_SUPERSET_DASHBOARD_LIST_MENU_ITEM_CREATE_DASHBOARD'),
 				onclick: () => {
+					setMenuPartTarget();
 					this.showMarketSlider(this.#properties.isMarketExists, this.#properties.marketUrl);
 					creationMenu.close();
 				},
@@ -765,6 +921,7 @@ class SupersetDashboardGridManager
 			{
 				text: Loc.getMessage('BICONNECTOR_APACHE_SUPERSET_DASHBOARD_LIST_MENU_ITEM_ORDER_DASHBOARD'),
 				onclick: () => {
+					setMenuPartTarget();
 					BX.BIConnector.ApacheSupersetFeedbackForm.requestIntegrationFormOpen();
 					creationMenu.close();
 				},
@@ -773,7 +930,13 @@ class SupersetDashboardGridManager
 
 		const creationMenu = MenuManager.create({
 			id: 'biconnector-creation-menu',
-			closeByEsc: false,
+			closeByEsc: true,
+			// Set explicitly: by default main.popup traps the focus only where ui.a11y enables it, and without
+			// the trap the keyboard does not enter the menu and the arrows do not move in it.
+			focusTrap: { initialFocus: 'container' },
+			// While a popup fades in, main.popup keeps its trap idle, so a key pressed in that moment is lost.
+			// The fading is set back before the show for the mouse only.
+			animation: false,
 			closeIcon: false,
 			cacheable: false,
 			angle: true,
@@ -783,141 +946,78 @@ class SupersetDashboardGridManager
 			bindElement: event.target,
 		});
 
+		const creationPopup = creationMenu.getPopupWindow();
+		creationPopup.subscribe('onShow', () => {
+			Dom.attr(menuPartNode, 'aria-expanded', 'true');
+		});
+		creationPopup.subscribe('onClose', () => {
+			Dom.attr(menuPartNode, 'aria-expanded', 'false');
+		});
+
+		bindMenuFocusReturn(creationMenu.getPopupWindow(), () => (isItemChosen ? null : getMenuPart()), isFocusLost);
+		const isKeyboard = FocusMonitor.Instance.getLastInputModality() === 'keyboard';
+		creationPopup.setAnimation(isKeyboard ? false : 'fading');
 		creationMenu.show();
 	}
 
 	restartDashboardLoad(dashboardId: number): void
 	{
-		const row = this.#grid.getRows().getById(dashboardId);
-		if (row)
-		{
-			const btn = row.node.querySelector('#restart-dashboard-load-btn');
-			if (Type.isDomNode(btn))
-			{
-				const isDisabled = btn.getAttribute('disabled');
-				if (isDisabled)
-				{
-					return;
-				}
-
-				btn.setAttribute('disabled', 'true');
-				Dom.addClass(btn, 'dashboard-status-label-error-btn__loading');
-			}
-		}
-
-		this.#dashboardManager
-			.restartDashboardImport(dashboardId)
-			.then(
-				(response) => {
-					const dashboardIds = response?.data?.restartedDashboardIds;
-					if (!dashboardIds)
-					{
-						return;
-					}
-
-					for (const restartedDashboardId of dashboardIds)
-					{
-						this.updateDashboardStatus(restartedDashboardId, DashboardManager.DASHBOARD_STATUS_LOAD);
-					}
-				},
-			)
-			.catch()
-		;
+		// noinspection JSIgnoredPromiseFromCall
+		this.#statusController.restartDashboardLoad(dashboardId);
 	}
 
-	updateDashboardStatus(dashboardId: number, status: string): void
+	updateDashboardStatus(dashboardId: number, status: string, row: ?BX.Grid.Row = null): void
 	{
-		const row = this.#grid.getRows().getById(dashboardId);
-		if (row)
-		{
-			const labelWrapper = row.node.querySelector('.dashboard-status-label-wrapper');
-			const label = labelWrapper.querySelector('.dashboard-status-label');
-			const reloadBtn = labelWrapper.querySelector('#restart-dashboard-load-btn');
-
-			let labelClass = '';
-			let labelTitle = '';
-
-			switch (status)
-			{
-				case DashboardManager.DASHBOARD_STATUS_READY:
-					setTimeout(() => this.#grid.updateRow(dashboardId), 500);
-
-					return;
-				case DashboardManager.DASHBOARD_STATUS_DRAFT:
-					labelClass = 'ui-label-default';
-					labelTitle = Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_STATUS_DRAFT');
-					break;
-				case DashboardManager.DASHBOARD_STATUS_LOAD:
-					labelClass = 'ui-label-primary';
-					labelTitle = Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_STATUS_LOAD');
-					break;
-				case DashboardManager.DASHBOARD_STATUS_FAILED:
-					labelClass = 'ui-label-danger';
-					labelTitle = Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_STATUS_FAILED');
-					break;
-				case DashboardManager.DASHBOARD_STATUS_COMPUTED_NOT_LOAD:
-					labelClass = 'ui-label-danger';
-					labelTitle = Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_STATUS_NOT_LOAD');
-					break;
-			}
-
-			if (this.#properties.supersetStatus === 'LIMIT_EXCEEDED')
-			{
-				labelClass = 'ui-label-danger';
-				labelTitle = Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_STATUS_NOT_LOAD');
-			}
-
-			if (labelClass === '')
-			{
-				return;
-			}
-
-			if (reloadBtn)
-			{
-				reloadBtn.remove();
-			}
-
-			if (status === DashboardManager.DASHBOARD_STATUS_FAILED)
-			{
-				const createdReloadBtn = this.createReloadBtn(dashboardId);
-				Dom.append(createdReloadBtn, labelWrapper);
-			}
-
-			const labelStatuses = [
-				'ui-label-lightgreen',
-				'ui-label-default',
-				'ui-label-primary',
-				'ui-label-danger',
-			];
-			Dom.addClass(label, labelClass);
-			labelStatuses.forEach((uiStatus: string) => {
-				if (uiStatus !== labelClass)
-				{
-					Dom.removeClass(label, uiStatus);
-				}
-			});
-
-			label.querySelector('span').innerText = labelTitle;
-		}
+		this.#statusController.updateDashboardStatus(dashboardId, status, row);
 	}
 
-	createReloadBtn(dashboardId: number): HTMLElement
+	createReloadBtn(dashboardId: number, title: string = ''): HTMLElement
 	{
-		return Tag.render`
-			<div id="restart-dashboard-load-btn" onclick="BX.BIConnector.SupersetDashboardGridManager.Instance.restartDashboardLoad(${dashboardId})" class="dashboard-status-label-error-btn">
-				<div class="ui-icon-set --refresh-5 dashboard-status-label-error-icon"></div>
-			</div>
-		`;
+		return this.#statusController.createReloadBtn(dashboardId, title);
 	}
 
 	duplicateDashboard(dashboardId: number, analyticInfo: DashboardAnalyticInfo = null): void
 	{
+		this.#setRowActionsTarget(dashboardId);
 		const grid = this.getGrid();
 		grid.tableFade();
-		this.#isDashboardListUpdatingLocally = true;
+		let copyFinished = false;
+		const finishCopy = () => {
+			if (copyFinished)
+			{
+				return;
+			}
+
+			copyFinished = true;
+			try
+			{
+				grid.tableUnfade();
+			}
+			catch (cleanupError)
+			{
+				console.error(cleanupError);
+			}
+		};
+
+		const runResultBranch = (branch: () => void) => {
+			try
+			{
+				branch();
+			}
+			catch (handlerError)
+			{
+				setTimeout(() => {
+					throw handlerError;
+				}, 0);
+			}
+			finally
+			{
+				finishCopy();
+			}
+		};
 
 		return this.#dashboardManager.duplicateDashboard(dashboardId)
-			.then((response) => {
+			.then((response) => runResultBranch(() => {
 				const gridRealtime: BX.Grid.Realtime = grid.getRealtime();
 				const newDashboard = response.data.dashboard;
 
@@ -942,9 +1042,10 @@ class SupersetDashboardGridManager
 				}
 
 				gridRealtime.addRow(newRow);
-				this.#skipOwnDashboardListChange();
 				const newRowNode = this.#grid.getRows().getById(newDashboard.id).node;
-				newRowNode.setAttribute('data-group-id', 'D');
+				markDashboardRow(newRowNode, newDashboard.title);
+				this.#labelTagAddButtons();
+				this.#focusKeeper.restore('redraw');
 
 				const editableData = grid.getParam('EDITABLE_DATA');
 				if (BX.type.isPlainObject(editableData))
@@ -952,7 +1053,6 @@ class SupersetDashboardGridManager
 					editableData[newDashboard.id] = { TITLE: newDashboard.title };
 				}
 
-				grid.tableUnfade();
 				const counterTotalTextContainer = grid.getCounterTotal().querySelector('.main-grid-panel-content-text');
 				counterTotalTextContainer.textContent++;
 
@@ -971,13 +1071,11 @@ class SupersetDashboardGridManager
 						c_element: analyticInfo.from,
 					});
 				}
-			})
-			.catch((response) => {
-				grid.tableUnfade();
-				if (response.errors)
-				{
-					this.#notifyErrors(response.errors);
-				}
+			}), (response) => runResultBranch(() => {
+				this.#notifyError(
+					response,
+					Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_COPY_NOTIFICATION_ERROR'),
+				);
 
 				if (analyticInfo !== null)
 				{
@@ -989,36 +1087,28 @@ class SupersetDashboardGridManager
 						c_element: analyticInfo.from,
 					});
 				}
-			})
-			.finally(() => {
-				this.#isDashboardListUpdatingLocally = false;
-				if (this.#dashboardListChangesDuringLocalUpdate > 0)
-				{
-					this.#dashboardListChangesDuringLocalUpdate = 0;
-					this.#isDashboardListChanged = true;
-				}
-
-				this.#reloadChangedDashboardList();
-			})
+			}))
 		;
 	}
 
-	#notifyErrors(errors: Array): void
+	#notifyError(response: Object, fallbackMessage: string): void
 	{
-		if (errors[0] && errors[0].message)
-		{
-			BX.UI.Notification.Center.notify({
-				content: Text.encode(errors[0].message),
-			});
-		}
+		BX.UI.Notification.Center.notify({
+			content: resolveErrorHtml(response, fallbackMessage),
+		});
 	}
 
 	exportDashboard(dashboardId: number): void
 	{
 		const grid = this.getGrid();
 		grid.tableFade();
+		this.#setRowActionsTarget(dashboardId);
 
-		return this.#dashboardManager.exportDashboard(dashboardId, 'grid_menu');
+		// The item of the row menu is gone by the time the window shows: the window returns to «...» of the row.
+		return this.#dashboardManager.exportDashboard(dashboardId, 'grid_menu', {
+			opener: this.#statusController.findDashboardRow(dashboardId)?.getActionsButton() ?? null,
+			restoreTarget: this.#getRowRestoreTarget(dashboardId),
+		});
 	}
 
 	publish(dashboardId: number, options: ?Object = null): void
@@ -1026,9 +1116,12 @@ class SupersetDashboardGridManager
 		const publishOptions = Type.isPlainObject(options) ? options : {};
 		const dashboardType = publishOptions.type ?? 'CUSTOM';
 
+		this.#setRowActionsTarget(dashboardId);
 		this.#dashboardManager.toggleDraft(dashboardId, true)
 			.then(() => {
+				this.#focusKeeper.snapshot();
 				this.#grid.updateRow(dashboardId, null, null, () => {
+					this.#focusKeeper.restore('redraw');
 					this.#showPublishAhaMoment(dashboardId, dashboardType);
 				});
 			})
@@ -1042,11 +1135,14 @@ class SupersetDashboardGridManager
 
 	setDraft(dashboardId: number): void
 	{
+		this.#setRowActionsTarget(dashboardId);
 		this.#dashboardManager.toggleDraft(dashboardId, false)
 			.then(() => {
 				this.#sharePopups.delete(dashboardId);
 				this.updateDashboardStatus(dashboardId, DashboardManager.DASHBOARD_STATUS_DRAFT);
+				this.#focusKeeper.snapshot();
 				this.#grid.updateRow(dashboardId, null, null, (result) => {
+					this.#focusKeeper.restore('redraw');
 					this.#showDraftGuide(this.#grid.getRows().getById(dashboardId).node);
 				});
 			})
@@ -1060,13 +1156,17 @@ class SupersetDashboardGridManager
 
 	deleteDashboard(dashboardId: number, dashboardType: string): void
 	{
+		this.#setRowActionsTarget(dashboardId);
 		this.#dashboardManager.showDeleteDashboardDialog({
 			dashboardId,
 			dashboardType,
+			opener: this.#statusController.findDashboardRow(dashboardId)?.getActionsButton() ?? null,
+			restoreTarget: this.#getRowRestoreTarget(dashboardId),
 		})
 			.then((result) => {
 				if (result.status === 'deleted')
 				{
+					this.#focusKeeper.snapshot();
 					this.getGrid().reload();
 				}
 			})
@@ -1076,6 +1176,17 @@ class SupersetDashboardGridManager
 
 	deleteGroup(groupId: number): void
 	{
+		this.#setRowActionsTarget(groupId, GROUP_ROW_TYPE);
+
+		// The deletion cannot be undone, so the dialog opens with the focus on the safe answer.
+		const cancelButton = new CancelButton({
+			text: Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_DELETE_GROUP_POPUP_CAPTION_NO'),
+			size: ButtonSize.LARGE,
+			useAirDesign: true,
+			style: AirButtonStyle.PLAIN,
+			onclick: () => deletePopup.hide(),
+		});
+
 		const deletePopup = new SystemDialog({
 			title: Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_DELETE_GROUP_POPUP_TITLE_MSGVER_1'),
 			subtitle: Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_DELETE_GROUP_POPUP_DESC'),
@@ -1094,29 +1205,109 @@ class SupersetDashboardGridManager
 						button.setWaiting();
 						this.#dashboardManager.deleteGroup(groupId)
 							.then(() => {
+								this.#focusKeeper.snapshot();
 								this.getGrid().reload();
 								deletePopup.hide();
 							})
 							.catch((response) => {
 								deletePopup.hide();
-								if (response.errors)
-								{
-									this.#notifyErrors(response.errors);
-								}
+								this.#notifyError(
+									response,
+									Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_DELETE_GROUP_ERROR'),
+								);
 							});
 					},
 				}),
-				new CancelButton({
-					text: Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_DELETE_GROUP_POPUP_CAPTION_NO'),
-					size: ButtonSize.LARGE,
-					useAirDesign: true,
-					style: AirButtonStyle.PLAIN,
-					onclick: (button) => deletePopup.hide(),
-				}),
+				cancelButton,
 			],
+			events: {
+				onAfterHide: () => {
+					this.#focusKeeper.restore('dialog', cancelButton.getContainer());
+				},
+			},
+		});
+
+		// The window has a subtitle and no content: any node inside the window binds it. The keeper returns
+		// the focus first, so the window only names itself, traps Tab and starts on the safe answer.
+		DialogA11y.bind(deletePopup, cancelButton.getContainer(), {
+			initialFocus: () => cancelButton.getContainer(),
+			restoreTarget: this.#getRowRestoreTarget(groupId, GROUP_ROW_TYPE),
+			narrow: true,
 		});
 
 		deletePopup.show();
+	}
+
+	#getConstructorUnavailableReason(): ?string
+	{
+		return this.#properties.constructorButton?.unavailableReasons?.[this.#supersetStatus] ?? null;
+	}
+
+	#syncConstructorButton(): void
+	{
+		const buttonId = this.#properties.constructorButton?.id;
+		const button = buttonId ? document.querySelector(`[data-btn-uniqid="${buttonId}"]`) : null;
+		if (!button)
+		{
+			return;
+		}
+
+		const isUnavailable = this.#getConstructorUnavailableReason() !== null;
+		Dom.toggleClass(button, 'ui-btn-disabled', isUnavailable);
+		// ButtonManager turns the disabled class into the native attribute, which swallows the explaining click.
+		Dom.attr(button, {
+			disabled: null,
+			tabindex: '0',
+			'aria-disabled': isUnavailable ? 'true' : null,
+		});
+	}
+
+	async openConstructorWorkspace(): Promise<void>
+	{
+		const unavailableReason = this.#getConstructorUnavailableReason();
+		if (unavailableReason)
+		{
+			BX.UI.Notification.Center.notify({
+				content: Text.encode(unavailableReason),
+			});
+
+			return;
+		}
+
+		if (this.#isConstructorOpening)
+		{
+			return;
+		}
+
+		this.#isConstructorOpening = true;
+		try
+		{
+			await this.#dashboardManager.openConstructorWorkspace();
+
+			ApacheSupersetAnalytics.sendAnalytics(
+				'edit',
+				'constructor_open',
+				{
+					c_element: 'grid_toolbar',
+					status: 'success',
+				},
+			);
+		}
+		catch
+		{
+			ApacheSupersetAnalytics.sendAnalytics(
+				'edit',
+				'constructor_open',
+				{
+					c_element: 'grid_toolbar',
+					status: 'error',
+				},
+			);
+		}
+		finally
+		{
+			this.#isConstructorOpening = false;
+		}
 	}
 
 	openCreationSlider(): void
@@ -1132,21 +1323,6 @@ class SupersetDashboardGridManager
 		BX.UI.Notification.Center.notify({
 			content: Loc.getMessage('BICONNECTOR_APACHE_SUPERSET_DASHBOARD_LIST_ERROR_OPEN_CREATE_DASHBOARD'),
 		});
-	}
-
-	openDatasetTypingSettings(): void
-	{
-		BX.SidePanel.Instance.open(
-			'/bitrix/components/bitrix/biconnector.apachesuperset.setting/slider.php',
-			{
-				width: 600,
-				allowChangeHistory: false,
-				cacheable: false,
-				data: {
-					focusSection: 'DATASET_SETTINGS_SECTION',
-				},
-			},
-		);
 	}
 
 	showMarketSlider(isMarketExists: boolean, marketUrl: string): void
@@ -1169,112 +1345,11 @@ class SupersetDashboardGridManager
 		);
 	}
 
-	#buildDashboardTitleEditor(
-		id: number,
-		title: string,
-		onCancel: () => void,
-		onSave: (innerTitle: string) => void,
-	): HTMLElement
+	#getTitleNameLink(dashboardId: number): ?HTMLElement
 	{
-		const input = Tag.render`
-			<input class="main-grid-editor main-grid-editor-text" type="text">
-		`;
-		input.value = title;
+		const titleCell = this.getGrid().getRows().getById(dashboardId)?.getCellById('TITLE');
 
-		const saveInputValue = () => {
-			const value = input.value;
-			Dom.removeClass(input, 'dashboard-title-input-danger');
-			if (value.trim() === '')
-			{
-				BX.UI.Notification.Center.notify({
-					content: Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_CHANGE_TITLE_ERROR_EMPTY'),
-				});
-
-				Dom.addClass(input, 'dashboard-title-input-danger');
-
-				return;
-			}
-			Dom.style(buttons, 'display', 'none');
-			Dom.attr(input, 'disabled', true);
-			onSave(input.value);
-		};
-
-		Event.bind(input, 'keydown', (event) => {
-			if (event.keyCode === 13)
-			{
-				saveInputValue();
-				event.preventDefault();
-			}
-			else if (event.keyCode === 27)
-			{
-				onCancel();
-				event.preventDefault();
-			}
-		});
-
-		const applyButton = Tag.render`
-			<a>
-				<i
-					class="ui-icon-set --check"
-					style="--ui-icon-set__icon-size: 21px; --ui-icon-set__icon-color: var(--ui-color-palette-gray-40);"
-				></i>
-			</a>
-		`;
-
-		const cancelButton = Tag.render`
-			<a>
-				<i
-					class="ui-icon-set --cross-60"
-					style="--ui-icon-set__icon-size: 21px; --ui-icon-set__icon-color: var(--ui-color-palette-gray-40);"
-				></i>
-			</a>
-		`;
-
-		const buttons = Tag.render`
-			<div class="dashboard-title-wrapper__buttons">
-				${applyButton}
-				${cancelButton}
-			</div>
-		`;
-
-		Event.bind(cancelButton, 'click', () => {
-			onCancel();
-		});
-
-		Event.bind(applyButton, 'click', saveInputValue);
-
-		return Tag.render`
-			<div class="dashboard-title-wrapper__item dashboard-title-edit">
-				${input}
-				<div class="dashboard-title-wrapper__buttons-wrapper">
-					${buttons}
-				</div>
-			</div>
-		`;
-	}
-
-	#getTitlePreview(dashboardId: number): ?HTMLElement
-	{
-		const grid = this.getGrid();
-		const row = grid.getRows().getById(dashboardId);
-		if (!row)
-		{
-			return null;
-		}
-
-		const wrapper = row.getCellById('TITLE')?.querySelector('.dashboard-title-wrapper');
-		if (!wrapper)
-		{
-			return null;
-		}
-
-		const previewSection = wrapper.querySelector('.dashboard-title-preview');
-		if (previewSection)
-		{
-			return previewSection;
-		}
-
-		return null;
+		return titleCell?.querySelector('.biconnector-grid-title a');
 	}
 
 	showGroupSettingsPopup(groupId: number): void
@@ -1284,6 +1359,7 @@ class SupersetDashboardGridManager
 			false,
 		);
 
+		this.#setRowActionsTarget(String(groupId).replace(/^G/, ''), GROUP_ROW_TYPE);
 		this.#grid.tableFade();
 		this.#dashboardManager.showGroupSettingsPopup(groupId)
 			.then(() => {
@@ -1295,153 +1371,17 @@ class SupersetDashboardGridManager
 		;
 	}
 
-	renameDashboard(dashboardId: number): void
-	{
-		const grid = this.getGrid();
-		const row = grid.getRows().getById(dashboardId);
-		if (!row)
-		{
-			return;
-		}
-
-		const rowNode = row.getNode();
-		Dom.removeClass(rowNode, 'dashboard-title-edited');
-
-		const wrapper = row.getCellById('TITLE')?.querySelector('.dashboard-title-wrapper');
-		if (!wrapper)
-		{
-			return;
-		}
-
-		const editor = this.#buildDashboardTitleEditor(
-			dashboardId,
-			row.getEditData().TITLE,
-			() => {
-				this.cancelRenameDashboard(dashboardId);
-			},
-			(innerTitle) => {
-				const oldTitle = this.#getTitlePreview(dashboardId).querySelector('a').innerText;
-				this.#getTitlePreview(dashboardId).querySelector('a').innerText = innerTitle;
-
-				const rowEditData = row.getEditData();
-				rowEditData.TITLE = innerTitle;
-				const editableData = grid.getParam('EDITABLE_DATA');
-				if (BX.type.isPlainObject(editableData))
-				{
-					editableData[row.getId()] = rowEditData;
-				}
-
-				Dom.addClass(rowNode, 'dashboard-title-edited');
-				const msg = Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_CHANGE_TITLE_SUCCESS', {
-					'#NEW_TITLE#': Text.encode(innerTitle),
-				});
-
-				BX.UI.Notification.Center.notify({
-					content: msg,
-				});
-
-				this.cancelRenameDashboard(dashboardId);
-				this.#setDateModifyNow(dashboardId);
-
-				this.#dashboardManager.renameDashboard(dashboardId, innerTitle)
-					.catch((response) => {
-						if (response.errors)
-						{
-							this.#notifyErrors(response.errors);
-						}
-						this.#getTitlePreview(dashboardId).querySelector('a').innerText = oldTitle;
-						rowEditData.TITLE = oldTitle;
-					});
-			},
-		);
-
-		const preview = wrapper.querySelector('.dashboard-title-preview');
-		if (preview)
-		{
-			Dom.style(preview, 'display', 'none');
-		}
-		Dom.append(editor, wrapper);
-
-		const editBtn = row.getCellById('EDIT_URL')?.querySelector('a');
-
-		const actionsClickHandler = () => {
-			Event.unbind(row.getActionsButton(), 'click', actionsClickHandler);
-			if (editBtn)
-			{
-				Event.unbind(editBtn, 'click', actionsClickHandler);
-			}
-			this.cancelRenameDashboard(dashboardId);
-		};
-		Event.bind(row.getActionsButton(), 'click', actionsClickHandler);
-		if (editBtn)
-		{
-			Event.bind(editBtn, 'click', actionsClickHandler);
-		}
-	}
-
-	cancelRenameDashboard(dashboardId): void
-	{
-		const row = this.getGrid().getRows().getById(dashboardId);
-		if (!row)
-		{
-			return;
-		}
-
-		const editSection = row.getCellById('TITLE')?.querySelector('.dashboard-title-edit');
-		const previewSection = row.getCellById('TITLE')?.querySelector('.dashboard-title-preview');
-
-		if (editSection)
-		{
-			Dom.remove(editSection);
-		}
-
-		if (previewSection)
-		{
-			Dom.style(previewSection, 'display', 'flex');
-		}
-	}
-
-	#setDateModifyNow(dashboardId: number)
-	{
-		const dateModifyCell = this.#grid.getRows().getById(dashboardId)?.getCellById('DATE_MODIFY');
-		if (!dateModifyCell)
-		{
-			return;
-		}
-		const cellContent = dateModifyCell.querySelector('.main-grid-cell-content span');
-
-		const date = DateTimeFormat.format(
-			DateTimeFormat.getFormat('FORMAT_DATETIME'),
-			Math.floor(Date.now() / 1000),
-		);
-		const readableDate = Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_DATE_MODIFY_NOW');
-		const newCellContent = Tag.render`
-			<span data-hint="${date}" data-hint-no-icon data-hint-interactivity>${readableDate}</span>
-		`;
-
-		Dom.replace(cellContent, newCellContent);
-		this.#initHints();
-	}
-
 	handleGroupTitleClick(groupJson: Object): void
 	{
-		const filterFieldsValues = this.getFilter().getFilterFieldsValues();
-		const currentFilteredGroups = filterFieldsValues['GROUPS.ID'] ?? [];
-		const isAlreadyFilteredByGroup = currentFilteredGroups.length > 0;
-		if (isAlreadyFilteredByGroup)
-		{
-			const filterApi = this.getFilter().getApi();
-			filterApi.extendFilter({
-				'GROUPS.ID': [],
-				'GROUPS.ID_label': [],
-			});
-		}
-
 		this.#pushHistoryState();
 
-		this.handleFilterChange({
-			fieldId: 'GROUPS.ID',
-			...groupJson,
+		// A group replaces the groups already in the filter instead of joining them, and a click on the group
+		// the list is filtered by takes the condition off. One extendFilter() applies the filter once.
+		const isFiltered = Boolean(groupJson.IS_FILTERED);
+		this.#focusKeeper.snapshot('filter');
+		this.getFilter().getApi().extendFilter({
+			'GROUPS.ID': isFiltered ? [] : [String(groupJson.ID)],
+			'GROUPS.ID_label': isFiltered ? [] : [groupJson.TITLE],
 		});
 	}
 
@@ -1462,6 +1402,7 @@ class SupersetDashboardGridManager
 				.setDashboardTags(dashboardId, tags)
 				.then(
 					() => {
+						this.#focusKeeper.snapshot();
 						this.getGrid().updateRow(dashboardId, null, null, () => {
 							const anchor = this.getGrid()
 								.getRows()
@@ -1489,10 +1430,10 @@ class SupersetDashboardGridManager
 					},
 				)
 				.catch((response) => {
-					if (response.errors)
-					{
-						this.#notifyErrors(response.errors);
-					}
+					this.#notifyError(
+						response,
+						Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_SET_TAGS_ERROR'),
+					);
 				})
 			;
 		};
@@ -1500,6 +1441,7 @@ class SupersetDashboardGridManager
 
 		const preselectedItems = [];
 		JSON.parse(preselectedIds).forEach((id) => preselectedItems.push([entityId, id]));
+		this.#focusKeeper.setTarget({ rowId: String(dashboardId), groupId: DASHBOARD_ROW_TYPE, role: ROLE_TAG_ADD });
 		this.#tagSelectorDialog = new Dialog({
 			id: 'biconnector-superset-tag-widget',
 			targetNode: event.getData().button,
@@ -1525,6 +1467,11 @@ class SupersetDashboardGridManager
 			},
 			footer: TagFooter,
 			events: {
+				// destroy() sends no close event: then the redraw of the grid brings the focus back.
+				onHide: (event: BaseEvent) => {
+					const container = event.getTarget().getPopup?.()?.getPopupContainer?.() ?? null;
+					this.#focusKeeper.restore('dialog', container);
+				},
 				onSearch: (event: BaseEvent) => {
 					const query = event.getData().query;
 
@@ -1563,28 +1510,44 @@ class SupersetDashboardGridManager
 								resolve();
 							})
 							.catch((result) => {
-								const errors = result.errors;
-								errors.forEach((error) => {
-									const alert = Tag.render`
-										<div class="dashboard-tag-already-exists-alert">
-											<div class='ui-alert ui-alert-xs ui-alert-danger'> 
-												<span class='ui-alert-message'>
-													${error.message}
-												</span> 
-											</div>
-										</div>
-									`;
-
-									Dom.prepend(alert, this.#tagSelectorDialog.getFooterContainer());
-									setTimeout(
-										() => {
-											Dom.remove(alert);
-										},
-										3000,
+								const errors = Type.isArray(result?.errors) ? result.errors : [];
+								const messages = errors
+									.map((error) => getUserFacingErrorHtml(error))
+									.filter((message) => message !== null)
+								;
+								if (messages.length === 0)
+								{
+									messages.push(
+										Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_CREATE_TAG_ERROR'),
 									);
+								}
 
-									reject();
-								});
+								const alert = Tag.render`
+									<div class="dashboard-tag-already-exists-alert" role="alert">
+										<div class='ui-alert ui-alert-xs ui-alert-danger'>
+											<span class='ui-alert-message'>
+												${messages.join('<br>')}
+											</span>
+										</div>
+									</div>
+								`;
+
+								const footerContainer = this.#tagSelectorDialog.getFooterContainer();
+								const previousAlert = footerContainer.querySelector('.dashboard-tag-already-exists-alert');
+								if (previousAlert)
+								{
+									Dom.remove(previousAlert);
+								}
+
+								Dom.prepend(alert, footerContainer);
+								setTimeout(
+									() => {
+										Dom.remove(alert);
+									},
+									8000,
+								);
+
+								reject();
 							})
 						;
 					});
@@ -1613,8 +1576,16 @@ class SupersetDashboardGridManager
 
 		if (fieldData.IS_FILTERED)
 		{
-			currentFilteredField = currentFilteredField.filter((value) => parseInt(value, 10) !== fieldData.ID);
-			currentFilteredFieldLabel = currentFilteredFieldLabel.filter((value) => value !== fieldData.TITLE);
+			const isKept = (value) => parseInt(value, 10) !== fieldData.ID;
+			// Values and labels are parallel arrays, so the label goes by the value position:
+			// a label saved before an update may differ from the current title.
+			if (currentFilteredFieldLabel.length === currentFilteredField.length)
+			{
+				currentFilteredFieldLabel = currentFilteredFieldLabel.filter(
+					(label, index) => isKept(currentFilteredField[index]),
+				);
+			}
+			currentFilteredField = currentFilteredField.filter((value) => isKept(value));
 		}
 		else if (!currentFilteredField.includes(fieldData.ID))
 		{
@@ -1627,8 +1598,8 @@ class SupersetDashboardGridManager
 		filterToExtend[fieldData.fieldId] = currentFilteredField;
 		filterToExtend[`${fieldData.fieldId}_label`] = currentFilteredFieldLabel;
 
+		this.#focusKeeper.snapshot('filter');
 		filterApi.extendFilter(filterToExtend);
-		filterApi.apply();
 	}
 
 	addToTopMenu(dashboardId: number, url: string, restrictionCode: ?string = null): Promise
@@ -1636,13 +1607,16 @@ class SupersetDashboardGridManager
 		BX.UI.Notification.Center.notify({
 			content: Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_ADD_TO_TOP_MENU_SUCCESS'),
 		});
+		this.#setRowActionsTarget(dashboardId);
 		this.#switchTopMenuAction(dashboardId, true, url, restrictionCode);
 
 		return this.#dashboardManager.addToTopMenu(dashboardId)
 			.then((response) => {
+				this.#focusKeeper.snapshot();
 				this.#grid.updateRow(dashboardId);
 			})
 			.catch((response) => {
+				this.#focusKeeper.snapshot();
 				this.#grid.updateRow(dashboardId);
 				BX.UI.Notification.Center.notify({
 					content: Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_ADD_TO_TOP_MENU_ERROR'),
@@ -1656,13 +1630,16 @@ class SupersetDashboardGridManager
 		BX.UI.Notification.Center.notify({
 			content: Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_DELETE_FROM_TOP_MENU_SUCCESS'),
 		});
+		this.#setRowActionsTarget(dashboardId);
 		this.#switchTopMenuAction(dashboardId, false, url, restrictionCode);
 
 		return this.#dashboardManager.deleteFromTopMenu(dashboardId)
 			.then((response) => {
+				this.#focusKeeper.snapshot();
 				this.#grid.updateRow(dashboardId);
 			})
 			.catch((response) => {
+				this.#focusKeeper.snapshot();
 				this.#grid.updateRow(dashboardId);
 				BX.UI.Notification.Center.notify({
 					content: Loc.getMessage('BICONNECTOR_SUPERSET_DASHBOARD_GRID_DELETE_FROM_TOP_MENU_ERROR'),
@@ -1692,13 +1669,7 @@ class SupersetDashboardGridManager
 		}
 		row.setActions(rowActions);
 
-		const titleCell = row?.getCellById('TITLE');
-		let dashboardTitle = '';
-		if (titleCell)
-		{
-			const titleWrapper = titleCell.querySelector('.dashboard-title-wrapper__item');
-			dashboardTitle = titleWrapper.querySelector('a').innerText;
-		}
+		const dashboardTitle = this.#getTitleNameLink(dashboardId)?.innerText ?? row.getEditData().TITLE ?? '';
 
 		const onClick = restrictionCode
 			? `top.BX.UI.InfoHelper.show('${restrictionCode}');`
@@ -1736,6 +1707,7 @@ class SupersetDashboardGridManager
 	{
 		return this.#dashboardManager.pin(dashboardId)
 			.then(() => {
+				this.#focusKeeper.snapshot();
 				this.#grid.reload();
 			})
 			.catch(() => {})
@@ -1746,6 +1718,7 @@ class SupersetDashboardGridManager
 	{
 		return this.#dashboardManager.unpin(dashboardId)
 			.then(() => {
+				this.#focusKeeper.snapshot();
 				this.#grid.reload();
 			})
 			.catch(() => {})
@@ -1788,6 +1761,52 @@ class SupersetDashboardGridManager
 		const filter = this.getFilter();
 		const filterState = clone(filter.getFilterFieldsValues());
 		history.pushState({ ...state, filter: filterState }, '', window.location.href);
+	}
+
+	openDashboardInConstructor(params: LoginPopupParams): void
+	{
+		// System and market reports cannot be edited in place: the shared flow offers a copy
+		// and opens the copy instead.
+		if (params.type !== 'CUSTOM')
+		{
+			this.showLoginPopup(params, 'grid_row');
+
+			return;
+		}
+
+		if (!Type.isNumber(params.dashboardId) || !Type.isStringFilled(params.editUrl))
+		{
+			return;
+		}
+
+		const grid = this.getGrid();
+		grid.tableFade();
+
+		const sendAnalytics = (status: string) => {
+			ApacheSupersetAnalytics.sendAnalytics('edit', 'report_edit', {
+				c_sub_section: 'popup_login',
+				c_element: 'grid_row',
+				type: params.type.toLowerCase(),
+				p1: ApacheSupersetAnalytics.buildAppIdForAnalyticRequest(params.appId),
+				p2: params.dashboardId,
+				status,
+			});
+		};
+
+		this.#dashboardManager.openDashboardInConstructor({
+			id: params.dashboardId,
+			type: params.type,
+			editLink: params.editUrl,
+		})
+			.then(() => {
+				sendAnalytics('success');
+			})
+			.catch(() => {
+				sendAnalytics('error');
+			})
+			.finally(() => {
+				grid.tableUnfade();
+			});
 	}
 }
 

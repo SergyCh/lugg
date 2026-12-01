@@ -14,6 +14,7 @@ use Bitrix\Bizproc\Activity\Enum\ActivityType;
 use Bitrix\Bizproc\FieldType;
 use Bitrix\Crm\Copilot\CallAssessment\Enum\CallType;
 use Bitrix\Crm\Copilot\CallAssessment\Enum\ClientType;
+use Bitrix\Crm\Integration\AI\AIManager;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Ui\Public\Enum\IconSet\Outline;
@@ -32,8 +33,14 @@ $instance = new ActivityDescription(
 	[ActivityType::TRIGGER->value],
 );
 
-CBPRuntime::getRuntime()->includeActivityFile('CrmCallAssessmentTrigger');
-$callAssessments = \CBPCrmCallAssessmentTrigger::getCallAssessmentOptions();
+$isCallScoringV2Enabled = AIManager::isCallScoringV2Enabled();
+
+$callAssessments = [];
+if ($isCallScoringV2Enabled)
+{
+	CBPRuntime::getRuntime()->includeActivityFile('CrmCallAssessmentTrigger');
+	$callAssessments = \CBPCrmCallAssessmentTrigger::getCallAssessmentOptions();
+}
 
 $entityTypes = [
 	CCrmOwnerType::Lead => CCrmOwnerType::GetDescription(CCrmOwnerType::Lead),
@@ -51,6 +58,7 @@ $arActivityDescription = $instance
 		'OWN_ID' => 'crm',
 		'OWN_NAME'=> 'CRM',
 	])
+	->setExcluded(!$isCallScoringV2Enabled)
 	->setGroups([ActivityGroup::STARTER->value]) // @todo
 	->setColorIndex(ActivityColorIndex::ORANGE->value) // @todo
 	->setIcon(Outline::HANDSHAKE->name) // @todo
@@ -67,6 +75,10 @@ $arActivityDescription = $instance
 		'UserId' => [
 			'NAME' => Loc::getMessage('BP_CRM_CAT_RETURN_USER_ID'),
 			'TYPE' => FieldType::INT,
+		],
+		'EventDateTime' => [
+			'NAME' => Loc::getMessage('BP_CRM_CALL_ASSESSMENT_TRIGGER_RETURN_EVENT_DATE_TIME'),
+			'TYPE' => FieldType::DATETIME,
 		],
 		'Transcription' => [
 			'NAME' => Loc::getMessage('BP_CRM_CAT_RETURN_TRANSCRIPTION'),

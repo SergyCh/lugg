@@ -2,7 +2,7 @@
 $MESS["MAIN_ADMIN_MENU_DELETE"] = "Жою";
 $MESS["MAIN_ADMIN_MENU_DELETE_CONF"] = "Бұл шеберді жойғыңыз келетініне сенімдісіз бе?";
 $MESS["MAIN_WIZARD_ADMIN_DESC"] = "Сипаттама";
-$MESS["MAIN_WIZARD_ADMIN_DOWNLOAD"] = "Жүктеу";
+$MESS["MAIN_WIZARD_ADMIN_DOWNLOAD"] = "Жүктеп алу";
 $MESS["MAIN_WIZARD_ADMIN_INSTALL"] = "Орнату";
 $MESS["MAIN_WIZARD_ADMIN_LOAD"] = "Шеберді жүктеу";
 $MESS["MAIN_WIZARD_ADMIN_LOAD_TITLE"] = "Үлгіден шеберді импорттау";

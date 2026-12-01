@@ -4,4 +4,5 @@ $MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_DESCRIPTION"] = "Змінює стаді�
 $MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_NAME"] = "Вхідне повідомлення у Відкриту лінію";
 $MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_NAME1"] = "Перше повідомлення від клієнта в чат";
 $MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_NAME_2"] = "Відстежити перше повідомлення від клієнта в чат";
+$MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_NODE_DESCRIPTION"] = "Запускає процес після першого звернення клієнта.";
 $MESS["CRM_AUTOMATION_TRIGGER_OPENLINE_PROPERTY_CONFIG"] = "Виберіть відкриту лінію";

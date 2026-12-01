@@ -89,6 +89,8 @@ final class ReplyService
 			cc: $request->cc,
 			bcc: $request->bcc,
 			rawFrom: $request->rawFrom,
+			senderId: $request->senderId,
+			mailboxId: $request->mailboxId,
 		));
 
 		if ($result->isSuccess())

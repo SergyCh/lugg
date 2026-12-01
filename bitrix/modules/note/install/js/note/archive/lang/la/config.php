@@ -1,0 +1,19 @@
+<?php
+$MESS["NOTE_ARCHIVE_BREADCRUMB_ROOT"] = "Archivo";
+$MESS["NOTE_ARCHIVE_BULK_CANCEL"] = "Cancelar";
+$MESS["NOTE_ARCHIVE_BULK_DELETE_ACTION"] = "Eliminar";
+$MESS["NOTE_ARCHIVE_BULK_DELETE_TITLE"] = "Eliminar los artículos permanentemente";
+$MESS["NOTE_ARCHIVE_PAGE_CONFIRM_CANCEL"] = "Cancelar";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL"] = "Eliminar todo";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL_ACTION"] = "Eliminar todo";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL_CONFIRM_MESSAGE"] = "Los artículos se moverán a la Papelera de reciclaje. Si no se restauran en un lapso de 30 días, se eliminarán de forma permanente. ¿Desea continuar?";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL_CONFIRM_TITLE"] = "Eliminar todo";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL_NOTHING"] = "No hay artículos que se puedan eliminar.";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL_SUCCESS"] = "Artículos movidos a la Papelera de reciclaje: #COUNT#";
+$MESS["NOTE_ARCHIVE_PAGE_EMPTY_HINT"] = "No hay artículos archivados.";
+$MESS["NOTE_ARCHIVE_PAGE_ERROR_GENERIC"] = "No se puede completar la acción.";
+$MESS["NOTE_ARCHIVE_PAGE_MORE_LABEL"] = "Acciones";
+$MESS["NOTE_ARCHIVE_PAGE_RESTORE_ALL"] = "Restaurar todo";
+$MESS["NOTE_ARCHIVE_PAGE_RESTORE_ALL_SUCCESS"] = "Artículos restaurados: #COUNT#";
+$MESS["NOTE_ARCHIVE_PAGE_SUBTITLE"] = "Los artículos archivados se pueden restaurar en cualquier momento.";
+$MESS["NOTE_ARCHIVE_PAGE_TITLE"] = "Archivo";

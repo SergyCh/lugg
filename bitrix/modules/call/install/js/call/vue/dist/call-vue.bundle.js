@@ -830,10 +830,13 @@ this.BX.Call = this.BX.Call || {};
 				counter
 			});
 		}
-		blockButtons(buttons) {
+
+		// The announcement option of the port is taken and dropped by every blocking call below: this
+		// view has no picture-in-picture window, and nothing else in it speaks a blocking out loud.
+		blockButtons(buttons, options) {
 			this.#getCallStore().blockButtons(buttons);
 		}
-		unblockButtons(buttons) {
+		unblockButtons(buttons, options) {
 			this.#getCallStore().unblockButtons(buttons);
 		}
 		blockAddUser() {
@@ -842,16 +845,16 @@ this.BX.Call = this.BX.Call || {};
 		unblockAddUser() {
 			this.#getCallStore().unblockButtons(['addUser']);
 		}
-		blockSwitchCamera() {
+		blockSwitchCamera(options) {
 			this.#getCallStore().blockButtons(['camera']);
 		}
-		unblockSwitchCamera() {
+		unblockSwitchCamera(options) {
 			this.#getCallStore().unblockButtons(['camera']);
 		}
-		blockSwitchMicrophone() {
+		blockSwitchMicrophone(options) {
 			this.#getCallStore().blockButtons(['microphone']);
 		}
-		unblockSwitchMicrophone() {
+		unblockSwitchMicrophone(options) {
 			this.#getCallStore().unblockButtons(['microphone']);
 		}
 		blockScreenSharing() {
@@ -894,6 +897,20 @@ this.BX.Call = this.BX.Call || {};
 		}
 		setTitle(title) {
 			this.#getCallStore().setCallTitle(title);
+		}
+		setAccessibleName() {
+			// no-op: call.vue has no accessible-name channel yet, setCallTitle drives the folded header,
+			// not the window name. Kept so the contract holds while the Vue layer is behind its flag.
+		}
+		focusWindow(options) {
+			// no-op: focus handling for the Vue window is not implemented yet
+		}
+		releaseFocusBeforeHide() {
+			// no-op: the Vue window never takes the focus, so the caller has nothing to restore
+			return false;
+		}
+		restoreFocusAfterHide() {
+			// no-op: focus handling for the Vue window is not implemented yet
 		}
 		setMaxWidth(maxWidth) {
 			this.#getCallStore().setMaxWidth(maxWidth);
@@ -1067,7 +1084,7 @@ this.BX.Call = this.BX.Call || {};
 		showCopilotErrorNotify(errorType) {
 			// stub
 		}
-		showCopilotNotify(callId, errorCode) {
+		showCopilotNotify(callId, errorCode, notifyText) {
 			// stub
 		}
 		showCopilotResultNotify() {

@@ -1,2 +1,2 @@
 <?php
-$MESS["CRM_ACTIVITY_TASK_COUNT"] = "Парақшадағы міндеттер саны";
+$MESS["CRM_ACTIVITY_TASK_COUNT"] = "Парақшадағы тапсырмалар саны";

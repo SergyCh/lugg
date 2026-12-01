@@ -1,4 +1,4 @@
-import { DEFAULT_ORDER, ErrorCode, PageSize, StageType } from '../../const/picker';
+import { ErrorCode, PageSize, StageType } from '../../const/picker';
 import {
 	listChildren as requestListChildren,
 	pickerErrorCode,
@@ -26,7 +26,14 @@ export type FeedDeps = {
 type SessionStore = ReturnType<typeof useSessionStore>;
 type ItemStore = ReturnType<typeof useItemStore>;
 
-const DEFAULT_ORDER_INPUT = DEFAULT_ORDER as OrderInput;
+// A plain copy of the order the folder feed is requested in: the table order in the folder
+// table, name ascending everywhere else.
+function requestOrder(session: SessionStore): OrderInput
+{
+	const order = session.effectiveOrder;
+
+	return { field: order.field, direction: order.direction };
+}
 
 export const FOLDER_NOT_REFRESHED_MESSAGE = 'DISK_PICKER_NOTIFY_FOLDER_NOT_REFRESHED';
 
@@ -57,7 +64,7 @@ function firstPageRequest(session: SessionStore, feed: PickerFeed): ListChildren
 		folderId: feed.folderId as number,
 		filters: session.filters,
 		allowedFileTypes: session.constraints.allowedFileTypes,
-		order: DEFAULT_ORDER_INPUT,
+		order: requestOrder(session),
 		page: 1,
 		pageSize: PageSize.Default,
 		signedConfig: session.constraints.signedConfig,
@@ -238,7 +245,7 @@ export async function reloadCurrentFeed(deps: FeedDeps): Promise<void>
 			folderId: feed.folderId,
 			filters: session.filters,
 			allowedFileTypes: session.constraints.allowedFileTypes,
-			order: DEFAULT_ORDER_INPUT,
+			order: requestOrder(session),
 			page: 1,
 			pageSize: PageSize.Default,
 			signedConfig: session.constraints.signedConfig,
@@ -318,4 +325,25 @@ export function openBreadcrumb(breadcrumb: DisplayBreadcrumb, deps: FeedDeps): P
 		deps,
 		optimisticBreadcrumbs,
 	);
+}
+
+// Backspace: up to the parent of a nested folder; a root, the recent feed, a blocking
+// load and a running confirmation are no-ops. Returns the id of the folder being left.
+export function openParentFolder(deps: FeedDeps): number | null
+{
+	const session = useSessionStore();
+	const parent = session.breadcrumbs.length > 1
+		? session.breadcrumbs[session.breadcrumbs.length - 2]
+		: null;
+	const blocked = session.contentLoading || session.navigationPending || session.confirming;
+
+	if (session.stageType !== StageType.Folder || parent === null || blocked || session.folderId === null)
+	{
+		return null;
+	}
+
+	const leavingFolderId = session.folderId;
+	void openBreadcrumb(parent, deps);
+
+	return leavingFolderId;
 }

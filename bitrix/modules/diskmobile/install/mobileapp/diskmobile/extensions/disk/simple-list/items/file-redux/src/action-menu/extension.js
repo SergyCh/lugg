@@ -9,6 +9,8 @@ jn.define('disk/simple-list/items/file-redux/action-menu', (require, exports, mo
 	const { Filesystem, utils } = require('native/filesystem');
 	const { withCurrentDomain } = require('utils/url');
 	const { isEmpty } = require('utils/object');
+	const { showErrorToast } = require('toast');
+	const { requireLazy } = require('require-lazy');
 
 	const { FolderCode } = require('disk/enum');
 	const { RenameDialog } = require('disk/dialogs/rename');
@@ -19,6 +21,7 @@ jn.define('disk/simple-list/items/file-redux/action-menu', (require, exports, mo
 	const { openFolder } = require('disk/opener/folder');
 
 	const { selectById } = require('disk/statemanager/redux/slices/files/selector');
+	const { selectDestinationPickerEnabled } = require('disk/statemanager/redux/slices/settings');
 
 	const store = require('statemanager/redux/store');
 
@@ -43,7 +46,7 @@ jn.define('disk/simple-list/items/file-redux/action-menu', (require, exports, mo
 	 * @class ActionMenu
 	 * @param {number} objectId
 	 * @param {Order} order
-	 * @param {{ storageId: number }} context
+	 * @param {FolderScreenContext} context
 	 * @param {number|null} relativeFolderId
 	 * @param {object} parentWidget
 	 */
@@ -68,7 +71,67 @@ jn.define('disk/simple-list/items/file-redux/action-menu', (require, exports, mo
 		 */
 		get rights()
 		{
+			if (this.isUnifiedLinkMode)
+			{
+				return this.context?.rights ?? {};
+			}
+
 			return this.object?.rights ?? {};
+		}
+
+		/**
+		 * @type {boolean}
+		 */
+		get isUnifiedLinkMode()
+		{
+			return Boolean(this.context?.uniqueCode);
+		}
+
+		/**
+		 * @type {string|null}
+		 */
+		get unifiedLinkOperationCode()
+		{
+			return this.isUnifiedLinkMode ? (this.object?.uniqueCode ?? null) : null;
+		}
+
+		/**
+		 * @type {boolean}
+		 */
+		get isUnifiedLinkWritable()
+		{
+			return !this.isUnifiedLinkMode || this.rights.canAdd === true;
+		}
+
+		/**
+		 * @type {boolean}
+		 */
+		get isObjectAddressable()
+		{
+			return !this.isUnifiedLinkMode || Boolean(this.unifiedLinkOperationCode);
+		}
+
+		/**
+		 * A link code in the context always leads to the released path: the picker belongs to the portal
+		 * option, and the option is asked about only once the row turned out not to be a unified link.
+		 *
+		 * @type {boolean}
+		 */
+		get isDestinationPickerMode()
+		{
+			return !this.isUnifiedLinkMode && selectDestinationPickerEnabled(store.getState());
+		}
+
+		/**
+		 * The source gate of the move item: there is no separate right to move an object, the source has to be
+		 * removable. Copying in the picker mode does not ask for it: the server wants only the source to be
+		 * readable and the destination to accept new objects.
+		 *
+		 * @type {boolean}
+		 */
+		get canChangeObjectPlace()
+		{
+			return Boolean(this.rights.canMarkDeleted) && this.isObjectAddressable;
 		}
 
 		get actions()
@@ -128,7 +191,7 @@ jn.define('disk/simple-list/items/file-redux/action-menu', (require, exports, mo
 				);
 			}
 
-			if (this.rights.canRename)
+			if (this.rights.canRename && this.isObjectAddressable)
 			{
 				actions.push(
 					{
@@ -139,13 +202,14 @@ jn.define('disk/simple-list/items/file-redux/action-menu', (require, exports, mo
 						onItemSelected: () => {
 							RenameDialog.open({
 								objectId: this.objectId,
+								uniqueCode: this.unifiedLinkOperationCode,
 							});
 						},
 					},
 				);
 			}
 
-			if (this.rights.canMarkDeleted)
+			if (this.canChangeObjectPlace)
 			{
 				actions.push(
 					{
@@ -154,44 +218,71 @@ jn.define('disk/simple-list/items/file-redux/action-menu', (require, exports, mo
 						sectionCode: Sections.SHARING,
 						iconName: Icon.FOLDER_SUCCESS,
 						onItemSelected: () => {
-							moveObject(this.objectId, this.order, this.context, this.parentWidget);
+							if (this.isDestinationPickerMode)
+							{
+								void this.pickDestination('move');
+
+								return;
+							}
+
+							void moveObject(this.objectId, this.order, this.context, this.parentWidget);
 						},
 						sort: 300,
 					},
 				);
 			}
 
-			actions.push({
-				id: 'shareLink',
-				title: Loc.getMessage('M_DISK_FILE_ACTIONS_SHARE_LINK'),
-				sectionCode: Sections.SHARING,
-				iconName: Icon.LINK,
-				onItemSelected: () => {
-					ExternalLinkDialog.open({
-						objectId: this.objectId,
-						onSave: () => {},
-					}, this.parentWidget);
-				},
-				sort: 350,
-			});
+			if (!this.isUnifiedLinkMode)
+			{
+				actions.push({
+					id: 'shareLink',
+					title: Loc.getMessage('M_DISK_FILE_ACTIONS_SHARE_LINK'),
+					sectionCode: Sections.SHARING,
+					iconName: Icon.LINK,
+					onItemSelected: () => {
+						ExternalLinkDialog.open({
+							objectId: this.objectId,
+							onSave: () => {},
+						}, this.parentWidget);
+					},
+					sort: 350,
+				});
+			}
 
-			if (this.object.id === this.object.realObjectId)
+			const isCopyAllowed = this.isDestinationPickerMode
+				? this.isObjectAddressable
+				: this.isObjectAddressable && this.isUnifiedLinkWritable;
+
+			if (this.object.id === this.object.realObjectId && isCopyAllowed)
 			{
 				actions.push(
 					{
 						id: 'copy',
-						title: Loc.getMessage('M_DISK_FILE_ACTIONS_COPY'),
+						title: Loc.getMessage(
+							this.isDestinationPickerMode ? 'M_DISK_FILE_ACTIONS_MOVE_COPY' : 'M_DISK_FILE_ACTIONS_COPY',
+						),
 						sectionCode: Sections.SHARING,
 						iconName: Icon.COPY,
 						onItemSelected: () => {
-							copyObject(this.objectId, this.order, this.context, this.parentWidget);
+							if (this.isDestinationPickerMode)
+							{
+								void this.pickDestination('copy');
+
+								return;
+							}
+
+							void copyObject(this.objectId, this.order, this.context, this.parentWidget);
 						},
 						sort: 400,
 					},
 				);
 			}
 
-			if (this.object.parentId && this.relativeFolderId !== this.object.parentId)
+			if (
+				this.object.parentId
+				&& this.relativeFolderId !== this.object.parentId
+				&& !this.isUnifiedLinkMode
+			)
 			{
 				actions.push(
 					{
@@ -207,7 +298,11 @@ jn.define('disk/simple-list/items/file-redux/action-menu', (require, exports, mo
 				);
 			}
 
-			if (this.rights.canMarkDeleted && this.object.code !== FolderCode.FOR_UPLOADED_FILES)
+			if (
+				this.rights.canMarkDeleted
+				&& this.object.code !== FolderCode.FOR_UPLOADED_FILES
+				&& this.isObjectAddressable
+			)
 			{
 				actions.push(
 					{
@@ -229,6 +324,7 @@ jn.define('disk/simple-list/items/file-redux/action-menu', (require, exports, mo
 									removeObject(this.objectId, {
 										relativeFolderId: this.relativeFolderId,
 										parentWidget: this.parentWidget,
+										uniqueCode: this.unifiedLinkOperationCode,
 									});
 								},
 							});
@@ -249,9 +345,33 @@ jn.define('disk/simple-list/items/file-redux/action-menu', (require, exports, mo
 		// 	sort: 200,
 		// },
 
+		/**
+		 * @param {DestinationOperation} operation
+		 * @return {Promise<void>}
+		 */
+		async pickDestination(operation)
+		{
+			// requireLazy resolves to undefined instead of rejecting when the extension fails to load
+			const { openDestinationPicker } = await requireLazy('disk:destination-picker', false) ?? {};
+			if (!openDestinationPicker)
+			{
+				showErrorToast({}, this.parentWidget);
+
+				return;
+			}
+
+			openDestinationPicker({
+				objectId: this.objectId,
+				operation,
+				order: this.order,
+				context: this.context,
+				parentWidget: this.parentWidget,
+			});
+		}
+
 		async show(target)
 		{
-			if (isEmpty(this.rights))
+			if (isEmpty(this.rights) && !this.isUnifiedLinkMode)
 			{
 				this.object = await fetchObjectWithRights(this.objectId);
 			}

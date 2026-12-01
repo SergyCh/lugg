@@ -20,4 +20,14 @@ export class Settings
 			c_section: AnalyticsSection.settings,
 		});
 	}
+
+	onOpenFromFolderMenu(): void
+	{
+		sendData({
+			tool: AnalyticsTool.im,
+			category: AnalyticsCategory.messenger,
+			event: AnalyticsEvent.openSettings,
+			c_section: AnalyticsSection.folderMenu,
+		});
+	}
 }

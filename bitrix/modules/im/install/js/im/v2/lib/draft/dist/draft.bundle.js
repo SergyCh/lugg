@@ -97,6 +97,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			if (!this.#isValidDialogId(dialogId)) {
 				return;
 			}
+			const hasNothingToRemember = !this.drafts[dialogId] && panelType === im_v2_const.TextareaPanelType.none;
+			if (hasNothingToRemember) {
+				return;
+			}
 			if (!this.drafts[dialogId]) {
 				this.drafts[dialogId] = {};
 			}

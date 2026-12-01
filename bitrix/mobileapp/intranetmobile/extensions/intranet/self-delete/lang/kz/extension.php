@@ -1,0 +1,25 @@
+<?php
+$MESS['M_INTRANET_SELF_DELETE_BTN_CANCEL'] = 'Болдырмау';
+$MESS['M_INTRANET_SELF_DELETE_ERROR_DESCRIPTION'] = 'Деректерді алу мүмкін болмады. Интернет қосылымын тексеріп, қайталап көріңіз';
+$MESS['M_INTRANET_SELF_DELETE_ERROR_RETRY'] = 'Қайталап көру';
+$MESS['M_INTRANET_SELF_DELETE_ERROR_TITLE'] = 'Желі қатесі';
+$MESS['M_INTRANET_SELF_DELETE_GO_TO_WEB_TITLE'] = 'Битрикс24 баптаулары';
+$MESS['M_INTRANET_SELF_DELETE_PAID_LICENSE_BTN_HELP'] = 'Құқықтарды қалай беруге болады';
+$MESS['M_INTRANET_SELF_DELETE_PAID_LICENSE_DESC_1'] = 'Қазір осы Битрикс24-те сіз жалғыз әкімшісіз';
+$MESS['M_INTRANET_SELF_DELETE_PAID_LICENSE_DESC_WITH_EMAIL'] = 'Профильді жоймас бұрын әкімші құқықтарын басқа қызметкерге беріңіз немесе #EMAIL# мекенжайына хабарласыңыз';
+$MESS['M_INTRANET_SELF_DELETE_PAID_LICENSE_HEADING'] = 'Әкімші құқықтарын беріңіз';
+$MESS['M_INTRANET_SELF_DELETE_PORTAL_DELETE_BTN_SETTINGS'] = 'Битрикс24 баптауларын ашу';
+$MESS['M_INTRANET_SELF_DELETE_PORTAL_DELETE_DESC_1'] = 'Қазір осы Битрикс24-те сіз жалғыз қызметкерсіз';
+$MESS['M_INTRANET_SELF_DELETE_PORTAL_DELETE_DESC_2'] = 'Профильмен бірге бүкіл Битрикс24 жойылады, оны қалпына келтіру мүмкін болмайды';
+$MESS['M_INTRANET_SELF_DELETE_REQUEST_CHAT_BTN_CREATE'] = 'Чат құру';
+$MESS['M_INTRANET_SELF_DELETE_REQUEST_CHAT_DESC_1'] = 'Профильді тек Битрикс24 әкімшісі жоя алады';
+$MESS['M_INTRANET_SELF_DELETE_REQUEST_CHAT_DESC_2'] = 'Сұраныс жіберу үшін әкімшімен чат құрыңыз. Жұмыстан шығаруды келісу қажет болса, жетекшіні қосыңыз';
+$MESS['M_INTRANET_SELF_DELETE_REQUEST_CHAT_ERROR_DESCRIPTION'] = 'Чат құру мүмкін болмады. Интернет қосылымын тексеріп, қайталап көріңіз';
+$MESS['M_INTRANET_SELF_DELETE_REQUEST_CHAT_HEADING'] = 'Профильді жою';
+$MESS['M_INTRANET_SELF_DELETE_REQUEST_CHAT_SELECTOR_TITLE'] = 'Қатысушыларды таңдау';
+$MESS['M_INTRANET_SELF_DELETE_SCREEN_TITLE'] = 'Профильді жою';
+$MESS['M_INTRANET_SELF_DELETE_TRANSFER_RIGHTS_FREE_BTN_HELP'] = 'Құқықтарды қалай беруге болады';
+$MESS['M_INTRANET_SELF_DELETE_TRANSFER_RIGHTS_FREE_BTN_SETTINGS'] = 'Профильді жою';
+$MESS['M_INTRANET_SELF_DELETE_TRANSFER_RIGHTS_FREE_DESC_1'] = 'Қазір осы Битрикс24-те сіз жалғыз әкімшісіз';
+$MESS['M_INTRANET_SELF_DELETE_TRANSFER_RIGHTS_FREE_DESC_2'] = 'Профильді жоймас бұрын әкімші құқықтарын басқа қызметкерге беріңіз. Құқықтарды беруге ешкім болмаса, профильді бүкіл Битрикс24-пен бірге ғана жоюға болады';
+$MESS['M_INTRANET_SELF_DELETE_TRANSFER_RIGHTS_FREE_HEADING'] = 'Профильді жою мүмкін емес';

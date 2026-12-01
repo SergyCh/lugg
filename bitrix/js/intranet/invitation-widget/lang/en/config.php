@@ -1,6 +1,6 @@
 <?php
 $MESS["INTRANET_INVITATION_WIDGET_COLLAB"] = "Invite to collabs";
-$MESS["INTRANET_INVITATION_WIDGET_COLLAB_CREATE"] = "Create a collab";
+$MESS["INTRANET_INVITATION_WIDGET_COLLAB_CREATE"] = "Create a project";
 $MESS["INTRANET_INVITATION_WIDGET_COLLAB_DESC"] = "what's this?";
 $MESS["INTRANET_INVITATION_WIDGET_DESC"] = "why invite?";
 $MESS["INTRANET_INVITATION_WIDGET_DISABLED_TEXT"] = "Only your Bitrix24 administrator can invite new users to your Bitrix24. Please contact them to invite a person or get invite permission so you could do it on your own.";
@@ -14,6 +14,8 @@ $MESS["INTRANET_INVITATION_WIDGET_EXTRANET_DESC"] = "what's extranet?";
 $MESS["INTRANET_INVITATION_WIDGET_INVITE"] = "Invite";
 $MESS["INTRANET_INVITATION_WIDGET_INVITE_EMPLOYEE"] = "Invite users";
 $MESS["INTRANET_INVITATION_WIDGET_PROJECT"] = "Projects";
+$MESS["INTRANET_INVITATION_WIDGET_PROJECT_DESC"] = "Collaborate with coworkers and guests.";
 $MESS["INTRANET_INVITATION_WIDGET_SETTING_ADMIN_INVITE"] = "Only administrators can invite";
 $MESS["INTRANET_INVITATION_WIDGET_SETTING_ALL_INVITE"] = "Everyone can invite";
+$MESS["INTRANET_INVITATION_WIDGET_SETTING_BUTTON_LABEL"] = "Edit invitation permissions";
 $MESS["INTRANET_INVITATION_WIDGET_STRUCTURE"] = "Structure";

@@ -1,6 +1,9 @@
 <?php
-$MESS["CRM_COMPLEX_ACTIVITY_LEAD_DESCRIPTION"] = "Erstellt und ändert Leads, legt verantwortliche Personen fest, ändert Phase und führt andere Lead-bezogene Aktionen aus.";
+$MESS['CRM_COMPLEX_ACTIVITY_LEAD_DESCRIPTION_1'] = 'Ermöglicht es, eine Aktion für einen Lead im CRM auszuwählen: Lead erstellen oder Daten bearbeiten';
+$MESS["CRM_COMPLEX_ACTIVITY_LEAD_DESCRIPTION_NODE_ACTION_ADD_COMMENT"] = "Einen Kommentar hinzufügen";
 $MESS["CRM_COMPLEX_ACTIVITY_LEAD_DESCRIPTION_NODE_ACTION_CHANGE"] = "Lead ändern";
 $MESS["CRM_COMPLEX_ACTIVITY_LEAD_DESCRIPTION_NODE_ACTION_CREATE"] = "Lead erstellen";
 $MESS["CRM_COMPLEX_ACTIVITY_LEAD_DESCRIPTION_NODE_ACTION_DELETE"] = "Lead löschen";
+$MESS["CRM_COMPLEX_ACTIVITY_LEAD_DESCRIPTION_NODE_ACTION_SET_COMPANY"] = "Verknüpftes Unternehmen ändern";
+$MESS["CRM_COMPLEX_ACTIVITY_LEAD_DESCRIPTION_NODE_ACTION_SET_CONTACT"] = "Verknüpften Kontakt ändern";
 $MESS["CRM_COMPLEX_ACTIVITY_LEAD_NAME"] = "Lead";

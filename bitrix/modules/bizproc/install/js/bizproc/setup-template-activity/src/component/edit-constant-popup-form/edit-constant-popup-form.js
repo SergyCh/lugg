@@ -9,9 +9,10 @@ import { BIcon, Outline } from 'ui.icon-set.api.vue';
 import { TextXs } from 'ui.system.typography.vue';
 import { CONSTANT_TYPES } from '../../constants';
 import { normalizeUserValue } from '../../lib/user-value';
+import { toSingleDefaultValue } from '../../lib/constant-default';
 import './edit-constant-popup-form.css';
 // eslint-disable-next-line no-unused-vars
-import type { ConstantItem, ConstantConfiguration } from '../../types';
+import type { ConstantItem, ConstantConfiguration, ConstantSettings } from '../../types';
 
 type OptionModel = {
 	value: string,
@@ -19,10 +20,25 @@ type OptionModel = {
 };
 
 import { EntitySelectorConstantSettings } from '../constant-settings/entity-selector/entity-selector';
+import { ValueRuleIntConstantSettings } from '../constant-settings/value-rule/value-rule-int';
+import { ValueRuleLengthConstantSettings } from '../constant-settings/value-rule/value-rule-length';
 import { ConstantValueUser } from '../constant-value/user';
+import { ConstantValueBool } from '../constant-value/bool';
+import { ConstantValueDate } from '../constant-value/date';
+import { ConstantValueDateTime } from '../constant-value/datetime';
 
 const CONSTANT_SETTINGS_COMPONENT = Object.freeze({
 	[CONSTANT_TYPES.ENTITY_SELECTOR]: EntitySelectorConstantSettings,
+	[CONSTANT_TYPES.INT]: ValueRuleIntConstantSettings,
+	[CONSTANT_TYPES.STRING]: ValueRuleLengthConstantSettings,
+	[CONSTANT_TYPES.TEXT]: ValueRuleLengthConstantSettings,
+});
+
+// Types whose default value is edited by a dedicated control instead of the plain text input.
+const CONSTANT_VALUE_COMPONENT = Object.freeze({
+	[CONSTANT_TYPES.BOOL]: ConstantValueBool,
+	[CONSTANT_TYPES.DATE]: ConstantValueDate,
+	[CONSTANT_TYPES.DATETIME]: ConstantValueDateTime,
 });
 
 type EditConstantPopupFormData = {
@@ -38,8 +54,18 @@ type EditConstantPopupFormData = {
 	description: string;
 	defaultValue: string;
 	options: Array<OptionModel>;
+	settings: ConstantSettings;
 	required: boolean;
 };
+
+/**
+ * Settings as a map: a supplied constant may carry none, and the server encodes an empty settings
+ * map as a JSON array.
+ */
+function normalizeSettings(settings: mixed): ConstantSettings
+{
+	return Type.isPlainObject(settings) ? settings : {};
+}
 
 // @vue/component
 export const EditConstantPopupForm = {
@@ -79,6 +105,7 @@ export const EditConstantPopupForm = {
 	data(): EditConstantPopupFormData
 	{
 		const options = this.convertMapToOptionsModelArray(this.item.options);
+		const settings = normalizeSettings(this.item.settings);
 
 		return {
 			id: this.item.id,
@@ -88,12 +115,15 @@ export const EditConstantPopupForm = {
 			description: this.item.description,
 			defaultValue: this.item.default,
 			options,
-			settings: this.item.settings,
+			settings,
 			required: this.item.required,
 			initialOptionsSnapshot: JSON.stringify(options),
+			initialSettingsSnapshot: JSON.stringify(settings),
+			isDateMissing: false,
 			errors: {
 				id: '',
 				name: '',
+				value: '',
 				options: options.map(() => ''),
 			},
 		};
@@ -133,7 +163,8 @@ export const EditConstantPopupForm = {
 							!== JSON.stringify(normalizeUserValue(this.item.default, this.item.multiple))
 						: this.defaultValue !== this.item.default
 				)
-				|| JSON.stringify(this.options) !== this.initialOptionsSnapshot;
+				|| JSON.stringify(this.options) !== this.initialOptionsSnapshot
+				|| JSON.stringify(this.settings) !== this.initialSettingsSnapshot;
 		},
 		errorMessages(): string
 		{
@@ -142,7 +173,27 @@ export const EditConstantPopupForm = {
 				idFormat: this.$Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_ERROR_ID_FORMAT'),
 				idUnique: this.$Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_ERROR_ID_UNIQUE'),
 				optionUnique: this.$Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_ERROR_OPTION_UNIQUE'),
+				dateRequired: this.$Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_ERROR_DATE_REQUIRED'),
 			};
+		},
+		constantValueComponent(): ?BitrixVueComponentProps
+		{
+			return CONSTANT_VALUE_COMPONENT[this.constantType] ?? null;
+		},
+		/**
+		 * The controls above edit a single value, so an array default of a multiple constant is shown
+		 * by its first element instead of leaving the control blank; editing replaces the whole
+		 * default, the way the plain text input of any other type does.
+		 */
+		scalarDefaultValue: {
+			get(): string
+			{
+				return toSingleDefaultValue(this.defaultValue);
+			},
+			set(value: string): void
+			{
+				this.defaultValue = value;
+			},
 		},
 		constantSettingsComponent(): ?BitrixVueComponentProps
 		{
@@ -166,6 +217,12 @@ export const EditConstantPopupForm = {
 		{
 			this.options = [];
 			this.defaultValue = '';
+			// the value rule of the previous type is not allowed on the new one and the server refuses to
+			// save a template carrying it, while the new type offers no control to clear it - so the
+			// settings are dropped as a whole
+			this.settings = {};
+			this.isDateMissing = false;
+			this.errors.value = '';
 		},
 		multiple(value: boolean): void
 		{
@@ -297,8 +354,36 @@ export const EditConstantPopupForm = {
 			this.errors = {
 				id: '',
 				name: '',
+				value: '',
 				options: [],
 			};
+		},
+		onDateMissingChange(isDateMissing: boolean): void
+		{
+			this.isDateMissing = isDateMissing;
+
+			if (!isDateMissing)
+			{
+				this.errors.value = '';
+			}
+		},
+		/**
+		 * A time picked with no date is not a value: the control publishes an empty default, so the
+		 * constant would be saved without the time the form still shows. The date is asked for whether
+		 * or not the constant is required — the same rule the launch form follows.
+		 */
+		validateDefaultValue(): boolean
+		{
+			this.errors.value = '';
+
+			if (this.isDateMissing)
+			{
+				this.errors.value = this.errorMessages.dateRequired;
+
+				return false;
+			}
+
+			return true;
 		},
 		onSave(): void
 		{
@@ -306,6 +391,7 @@ export const EditConstantPopupForm = {
 				this.validateId(),
 				this.validateName(),
 				this.validateOptions(),
+				this.validateDefaultValue(),
 			])
 				.every((value: boolean) => value);
 
@@ -416,6 +502,7 @@ export const EditConstantPopupForm = {
 								:class="{ '--error': errors.id !== '' }"
 								type="text"
 								:disabled="!isCreation"
+								data-testid="bizproc-setup-template-constant-edit-id-input"
 								@blur="validateId"
 							/>
 						</div>
@@ -437,6 +524,7 @@ export const EditConstantPopupForm = {
 							<select
 								v-model="constantType"
 								class="ui-ctl-element"
+								data-testid="bizproc-setup-template-constant-edit-type-select"
 							>
 								<option
 									v-for="constantConfiguration in constantConfigurationList"
@@ -461,6 +549,7 @@ export const EditConstantPopupForm = {
 								v-model="multiple"
 								type="checkbox"
 								class="ui-ctl-element"
+								data-testid="bizproc-setup-template-constant-edit-multiple-checkbox"
 							/>
 							{{ $Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_MULTIPLE_LABEL') }}
 						</label>
@@ -469,22 +558,42 @@ export const EditConstantPopupForm = {
 								v-model="required"
 								type="checkbox"
 								class="ui-ctl-element"
+								data-testid="bizproc-setup-template-constant-edit-required-checkbox"
 							/>
 							{{ $Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_REQUIRED_LABEL') }}
 						</label>
 					</div>
-					<div class="ui-ctl-container" v-if="!isEntitySelector && !isUserType">
+					<div
+						class="ui-ctl-container"
+						v-if="!isEntitySelector && !isUserType"
+						:data-testid="constantValueComponent ? 'bizproc-setup-template-constant-edit-value-control' : null"
+					>
 						<div class="ui-ctl-top">
 							<label class="ui-ctl-title">
 								{{ $Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_VALUE') }}
 							</label>
 						</div>
-						<div class="ui-ctl ui-ctl-w100 ui-ctl-sm">
+						<component
+							:is="constantValueComponent"
+							v-if="constantValueComponent"
+							v-model="scalarDefaultValue"
+							@dateMissingChange="onDateMissingChange"
+						/>
+						<div v-else class="ui-ctl ui-ctl-w100 ui-ctl-sm">
 							<input
 								v-model="defaultValue"
 								class="ui-ctl-element"
 								type="text"
+								data-testid="bizproc-setup-template-constant-edit-value-input"
 							/>
+						</div>
+						<div
+							v-if="errors.value"
+							class="ui-ctl-label-text-error"
+							role="alert"
+							data-testid="bizproc-setup-template-constant-edit-value-error"
+						>
+							{{ errors.value }}
 						</div>
 					</div>
 
@@ -597,6 +706,7 @@ export const EditConstantPopupForm = {
 								v-model="description"
 								class="ui-ctl-element"
 								type="text"
+								data-testid="bizproc-setup-template-constant-edit-description-input"
 							/>
 						</div>
 					</div>
@@ -606,11 +716,13 @@ export const EditConstantPopupForm = {
 						:text="$Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_CANCEL')"
 						:style="AirButtonStyle.OUTLINE"
 						:size="ButtonSize.MEDIUM"
+						:dataset="{ testid: 'bizproc-setup-template-constant-edit-cancel-btn' }"
 						@click="onCancel"
 					/>
 					<UiButton
 						:text="submitButtonText"
 						:size="ButtonSize.MEDIUM"
+						:dataset="{ testid: 'bizproc-setup-template-constant-edit-save-btn' }"
 						@click="onSave"
 					/>
 				</div>

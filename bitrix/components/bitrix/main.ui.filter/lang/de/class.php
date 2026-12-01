@@ -1,6 +1,6 @@
 <?
 $MESS["MAIN_UI_FILTER__AFTER"] = "Nach dem";
-$MESS["MAIN_UI_FILTER__AND_MORE"] = "und #N# weitere";
+$MESS["MAIN_UI_FILTER__AND_MORE"] = "#N# weitere";
 $MESS["MAIN_UI_FILTER__BEFORE"] = "Vor dem";
 $MESS["MAIN_UI_FILTER__CONFIRM_APPLY_FOR_ALL"] = "Für alle anwenden";
 $MESS["MAIN_UI_FILTER__CONFIRM_MESSAGE_FOR_ALL"] = "Mit dieser Aktion werden Filtereinstellungen für alle Nutzer aktualisiert. <br>Bereits existierende gespeicherte Filter und Felder werden auch geändert.";

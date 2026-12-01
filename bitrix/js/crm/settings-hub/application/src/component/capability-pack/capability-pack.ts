@@ -16,6 +16,14 @@ import { Type } from 'main.core';
 import { CrmSettingsHubCapabilityCard } from '../capability-card/capability-card';
 import { type SettingRowAction } from '../setting-row/setting-row';
 import { CrmSettingsHubSettingsBlock } from '../settings-block/settings-block';
+import {
+	type NavigationContext,
+	useNavigationContext,
+} from '../../context/navigation';
+import {
+	type RuntimeSettingsStateContext,
+	useSettingsStateContext,
+} from '../../context/settings-state';
 import { HubFilter } from '../../model/hub-filter';
 import {
 	type BlockRegistration,
@@ -24,6 +32,7 @@ import {
 	type SettingsSectionRegistration,
 } from '../../model/types';
 import { settingsSectionRegistry } from '../../registry/settings-section-registry';
+import { settingRegistry } from '../../registry/setting-registry';
 
 export type CapabilityPackContentSection = Readonly<{
 	id: string,
@@ -180,23 +189,84 @@ function registerSlotNodes(nodes: readonly VNode[]): readonly RegisteredNode[]
 	});
 }
 
-function getVisibleSections(nodes: readonly RegisteredNode[], query: string): readonly VisibleSection[]
+function filterNavigationNodes(
+	nodes: readonly RegisteredNode[],
+	navigationContext: NavigationContext,
+): readonly RegisteredNode[]
+{
+	return nodes.filter(({ location: { setting } }) => (
+		setting.navigationId === undefined
+		|| navigationContext.get(setting.navigationId) !== null
+	));
+}
+
+function filterScopedNodes(
+	nodes: readonly RegisteredNode[],
+	capability: Capability,
+	settingsStateContext: RuntimeSettingsStateContext,
+): readonly RegisteredNode[]
+{
+	const relatedIds = new Set(capability.relatedSettingIds);
+	const availableIds = new Set(nodes.map(({ location }) => location.setting.id));
+	const visibleIds = new Set(nodes
+		.filter(({ location: { setting } }) => (
+			setting.navigationId !== undefined || settingsStateContext.isVisible(setting.id)
+		))
+		.map(({ location }) => location.setting.id));
+
+	return nodes.filter(({ location: { setting } }) => {
+		if (!visibleIds.has(setting.id))
+		{
+			return false;
+		}
+
+		if (relatedIds.has(setting.id))
+		{
+			const parentId = setting.parentId;
+
+			return parentId === undefined || (availableIds.has(parentId) && visibleIds.has(parentId));
+		}
+
+		return nodes.some(({ location: { setting: child } }) => (
+			child.parentId === setting.id && relatedIds.has(child.id) && visibleIds.has(child.id)
+		));
+	});
+}
+
+function getVisibleSections(
+	nodes: readonly RegisteredNode[],
+	query: string,
+	settingsStateContext: RuntimeSettingsStateContext,
+): readonly VisibleSection[]
 {
 	const filter = new HubFilter();
 	filter.setQuery(query);
 
 	return settingsSectionRegistry.flatMap((section) => {
 		const blocks = section.blocks.flatMap((block) => {
+			const blockNodes = nodes.filter(({ location }) => (
+				location.section === section && location.block === block
+			));
 			const visibleSettingIds = new Set(
-				filter.filterBlock(block.title, block.settings).map((setting) => setting.id),
+				filter
+					.filterBlock(block.title, blockNodes.map(({ location }) => ({
+						...location.setting,
+						searchText: location.setting.navigationId === undefined
+							? settingsStateContext.getSearchText(location.setting.id)
+							: location.setting.searchText ?? '',
+					})))
+					.map((setting) => setting.id),
 			);
-			const visibleNodes = nodes
-				.filter(({ location }) => (
-					location.section === section
-					&& location.block === block
-					&& visibleSettingIds.has(location.setting.id)
+			const visibleNodes = blockNodes
+				.filter(({ location }) => visibleSettingIds.has(location.setting.id))
+				.filter(({ location }) => location.setting.parentId === undefined)
+				.map(({ vnode, location }) => (
+					location.setting.id === 'activity_enable_unconnected_recipients'
+						? cloneVNode(vnode, {
+							showDependent: visibleSettingIds.has('activity_outgoing_email_owner_type'),
+						})
+						: vnode
 				))
-				.map(({ vnode }) => vnode)
 			;
 
 			return visibleNodes.length === 0 ? [] : [{ registration: block, nodes: visibleNodes }];
@@ -224,6 +294,16 @@ export const CrmSettingsHubCapabilityPack = defineComponent({
 	name: 'CrmSettingsHubCapabilityPack',
 	props: capabilityPackProps,
 	emits: capabilityPackEmits,
+	setup(): {
+		navigationContext: NavigationContext,
+		settingsStateContext: RuntimeSettingsStateContext,
+		}
+	{
+		return {
+			navigationContext: useNavigationContext(),
+			settingsStateContext: useSettingsStateContext(),
+		};
+	},
 	beforeUnmount(): void
 	{
 		this.invalidateSectionsChange();
@@ -276,9 +356,25 @@ export const CrmSettingsHubCapabilityPack = defineComponent({
 	},
 	render(): VNode | null
 	{
+		if (this.activeCapabilityId !== null && this.activeCapabilityId !== this.capability.id)
+		{
+			this.invalidateSectionsChange();
+
+			return null;
+		}
+
+		const slotNodes = this.$slots.default?.() ?? [];
+		const registeredNodes = filterScopedNodes(filterNavigationNodes(
+			registerSlotNodes(flattenSlotChildren(slotNodes)),
+			this.navigationContext,
+		), this.capability, this.settingsStateContext);
 		if (this.activeCapabilityId === null)
 		{
 			this.invalidateSectionsChange();
+			if (registeredNodes.length === 0)
+			{
+				return null;
+			}
 
 			return h(CrmSettingsHubCapabilityCard, {
 				capability: this.capability,
@@ -287,16 +383,7 @@ export const CrmSettingsHubCapabilityPack = defineComponent({
 			});
 		}
 
-		if (this.activeCapabilityId !== this.capability.id)
-		{
-			this.invalidateSectionsChange();
-
-			return null;
-		}
-
-		const slotNodes = this.$slots.default?.() ?? [];
-		const registeredNodes = registerSlotNodes(flattenSlotChildren(slotNodes));
-		const visibleSections = getVisibleSections(registeredNodes, this.query);
+		const visibleSections = getVisibleSections(registeredNodes, this.query, this.settingsStateContext);
 		this.scheduleSectionsChange(getContentSections(visibleSections));
 
 		const selectedSection = visibleSections.find(({ registration }) => (

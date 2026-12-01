@@ -1,0 +1,3 @@
+<?php
+$MESS["VIBECODECONNECTOR_APP_CHAT_OPEN_APP_BUTTON"] = "Die App öffnen";
+$MESS["VIBECODECONNECTOR_APP_CHAT_WELCOME_MESSAGE"] = "App wurde veröffentlicht.";

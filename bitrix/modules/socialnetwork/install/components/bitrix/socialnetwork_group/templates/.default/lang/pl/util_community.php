@@ -6,4 +6,4 @@ $MESS["SONET_SGM_T_NOTIFY_TITLE_OFF"] = "Powiadomienia wyłączone";
 $MESS["SONET_SGM_T_NOTIFY_TITLE_ON"] = "Powiadomienia włączone";
 $MESS["SONET_SGM_T_NOT_ATHORIZED"] = "Nie jesteś zalogowany.";
 $MESS["SONET_SGM_T_SESSION_WRONG"] = "Twoja sesja wygasła. Prosimy spróbować ponownie.";
-$MESS["SONET_SGM_T_WAIT"] = "Proszę czekać…";
+$MESS["SONET_SGM_T_WAIT"] = "Proszę czekać...";

@@ -1,3 +1,2 @@
-<?
-$MESS["GD_CALENDAR_ALL"] = "Parcourir tous les évènements";
-?>
+<?php
+$MESS["GD_CALENDAR_ALL"] = "Parcourir tous les événements";

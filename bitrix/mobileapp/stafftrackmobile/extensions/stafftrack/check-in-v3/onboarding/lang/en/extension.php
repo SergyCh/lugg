@@ -1,4 +1,15 @@
 <?php
+$MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_EMPLOYEE_SLIDE_1_DESCRIPTION"] = "Clock in for your working day and send check-ins from the places where you work. Your check-in history is saved so you can revisit it anytime.";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_EMPLOYEE_SLIDE_1_TITLE"] = "Check-in";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_EMPLOYEE_SLIDE_2_DESCRIPTION"] = "Each check-in includes your location — it's detected automatically.";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_EMPLOYEE_SLIDE_2_TITLE"] = "Map location";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_EMPLOYEE_SLIDE_3_DESCRIPTION"] = "All shifts, days off, and absences are gathered here, making it easier to keep track of your schedule.";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_EMPLOYEE_SLIDE_3_TITLE"] = "Work schedule";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_EMPLOYEE_SLIDE_4_DESCRIPTION"] = "All check-ins are gathered into a route. It shows where you were and what you did at each location.";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_EMPLOYEE_SLIDE_4_TITLE"] = "Route";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_EMPLOYEE_SLIDE_5_DESCRIPTION"] = "The report is generated automatically — you can update it from your phone if needed.";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_EMPLOYEE_SLIDE_5_TITLE"] = "Work reports";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_EMPLOYEE_SLIDE_BUTTON"] = "View";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_SLIDE_1_DESCRIPTION"] = "Check-in is a comprehensive tool to view and analyze employee routes.";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_SLIDE_1_TITLE"] = "Check-in";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_SLIDE_2_DESCRIPTION"] = "View the employee's check-ins of the day on a single map.";

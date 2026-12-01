@@ -1,0 +1,20 @@
+<?php
+$MESS['IM_CONTENT_THREAD_BACK_TO_LIST'] = 'Zurück';
+$MESS['IM_CONTENT_THREAD_CLOSE'] = 'Schließen';
+$MESS['IM_CONTENT_THREAD_CLOSED_ANNOUNCEMENT'] = 'Thread geschlossen';
+$MESS['IM_CONTENT_THREAD_DISABLED_PANEL_HINT'] = 'Threads sind in diesem Chat deaktiviert. Sie können nicht mehr antworten.';
+$MESS['IM_CONTENT_THREAD_FOLLOW_CHIP_FOLLOWING'] = 'Verfolge';
+$MESS['IM_CONTENT_THREAD_FOLLOW_CHIP_NOT_FOLLOWING'] = 'Verfolge nicht';
+$MESS['IM_CONTENT_THREAD_FOLLOW_TOGGLE_TEXT'] = 'Verfolgen';
+$MESS['IM_CONTENT_THREAD_FULL_SCREEN_COLLAPSE'] = 'In die Seitenleiste minimieren';
+$MESS['IM_CONTENT_THREAD_FULL_SCREEN_EXPAND'] = 'Im Chat maximieren';
+$MESS['IM_CONTENT_THREAD_HEADER_REPLY_COUNT_PLURAL_0'] = '#COUNT# Antwort';
+$MESS['IM_CONTENT_THREAD_HEADER_REPLY_COUNT_PLURAL_1'] = '#COUNT# Antworten';
+$MESS['IM_CONTENT_THREAD_HEADER_REPLY_COUNT_PLURAL_2'] = '#COUNT# Antworten';
+$MESS['IM_CONTENT_THREAD_HEADER_TITLE'] = 'Thread';
+$MESS['IM_CONTENT_THREAD_MENU'] = 'Thread-Menü öffnen';
+$MESS['IM_CONTENT_THREAD_PARTICIPANTS'] = 'Thread-Abonnenten';
+$MESS['IM_CONTENT_THREAD_PARTICIPANTS_COUNT'] = 'Thread-Abonnenten: #COUNT#';
+$MESS['IM_CONTENT_THREAD_SUBSCRIBE_PANEL_BUTTON'] = 'Beitreten';
+$MESS['IM_CONTENT_THREAD_SUBSCRIBE_PANEL_HINT'] = 'Treten Sie der Diskussion bei, um in diesem Thread zu antworten.';
+$MESS['IM_CONTENT_THREAD_SUBSCRIBE_PANEL_HINT_READ_ONLY'] = 'Sie haben nicht genügend Rechte, um in diesem Thread zu antworten.';

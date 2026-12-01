@@ -1,6 +1,6 @@
 <?php
 $MESS["VVE_ALLOW_TO_CHANGE_MIND"] = "Пікірді өзгертуге рұқсат ету";
-$MESS["VVE_ALLOW_TO_VIEW_RESULTS"] = "Дауыс беру алдында нәтижелерді көруге рұқсат ету";
+$MESS["VVE_ALLOW_TO_VIEW_RESULTS"] = "Дауыс беру алдында нәтижелерді қарауға рұқсат ету";
 $MESS["VVE_ANS"] = "Жауап ";
 $MESS["VVE_ANS_DEL"] = "Жауапты жою";
 $MESS["VVE_ANS_DELETE"] = "Жауапты жою керек пе?";

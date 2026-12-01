@@ -655,6 +655,66 @@ this.BX.Crm = this.BX.Crm || {};
 		selection.addRange(range);
 	}
 
+	const HUB_DESCRIPTION_MAX_LENGTH = 1000;
+	const HIGH_SURROGATE_PATTERN = /^[\uD800-\uDBFF]$/;
+	const EDGE_WHITESPACE_PATTERN = /^[\t-\r \u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]+|([^\t-\r \u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF])[\t-\r \u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]+$/g;
+	function normalizeHubDescription(value) {
+		if (value === null || value === undefined) {
+			return '';
+		}
+		return String(value).replaceAll(/\r\n?/g, '\n').replaceAll(EDGE_WHITESPACE_PATTERN, '$1');
+	}
+	function countHubDescriptionChars(value) {
+		return [...value].length;
+	}
+	function limitHubDescriptionEdit(previous, value, caret = value.length) {
+		if (fitsHubDescriptionLimit(value)) {
+			return {
+				value,
+				caret
+			};
+		}
+		const end = Math.min(Math.max(caret, 0), value.length);
+		const suffix = value.slice(end);
+		let start = Math.min(commonPrefixLength(previous, value), end, Math.max(previous.length - suffix.length, 0));
+		if (start > 0 && HIGH_SURROGATE_PATTERN.test(value[start - 1])) {
+			start--;
+		}
+		const prefix = value.slice(0, start);
+		const fragment = value.slice(start, end);
+		const inserted = [...fragment];
+		const compose = count => prefix + inserted.slice(0, count).join('') + suffix;
+		let kept = 0;
+		let over = inserted.length;
+		while (over - kept > 1) {
+			const middle = Math.floor((kept + over) / 2);
+			if (fitsHubDescriptionLimit(compose(middle))) {
+				kept = middle;
+			} else {
+				over = middle;
+			}
+		}
+		const head = prefix + inserted.slice(0, kept).join('');
+		return {
+			value: head + suffix,
+			caret: head.length
+		};
+	}
+	function limitHubDescriptionInput(value) {
+		return limitHubDescriptionEdit('', value).value;
+	}
+	function fitsHubDescriptionLimit(value) {
+		return countHubDescriptionChars(normalizeHubDescription(value)) <= HUB_DESCRIPTION_MAX_LENGTH;
+	}
+	function commonPrefixLength(left, right) {
+		const limit = Math.min(left.length, right.length);
+		let length = 0;
+		while (length < limit && left[length] === right[length]) {
+			length++;
+		}
+		return length;
+	}
+
 	function shouldEndEditing(content, focused) {
 		if (!content || !focused) {
 			return true;
@@ -706,6 +766,10 @@ this.BX.Crm = this.BX.Crm || {};
 				default: false
 			},
 			descriptionReadOnly: {
+				type: Boolean,
+				default: false
+			},
+			limitDescription: {
 				type: Boolean,
 				default: false
 			}
@@ -781,7 +845,28 @@ this.BX.Crm = this.BX.Crm || {};
 				element?.ownerDocument?.execCommand?.('insertText', false, text);
 			},
 			handleDescriptionInput(value) {
-				this.$emit('update:description', value);
+				if (!this.limitDescription) {
+					this.$emit('update:description', value);
+					return;
+				}
+				const field = this.resolveDescriptionField();
+				const limited = limitHubDescriptionEdit(this.description, value, field?.selectionEnd ?? value.length);
+				if (limited.value !== value) {
+					this.writeBackDescription(limited);
+				}
+				this.$emit('update:description', limited.value);
+			},
+			resolveDescriptionField() {
+				const host = resolveEditableElement(this.$refs.descriptionInput);
+				return host?.querySelector('textarea') ?? null;
+			},
+			writeBackDescription(edit) {
+				const field = this.resolveDescriptionField();
+				if (!field) {
+					return;
+				}
+				field.value = edit.value;
+				field.setSelectionRange(edit.caret, edit.caret);
 			},
 			handleEditKeydown(event) {
 				if (['Enter', 'Escape'].includes(event.key)) {
@@ -1453,7 +1538,12 @@ this.BX.Crm = this.BX.Crm || {};
 	exports.CrmHubTextControl = CrmHubTextControl;
 	exports.CrmHubToggleControl = CrmHubToggleControl;
 	exports.DefaultControlType = DefaultControlType;
+	exports.HUB_DESCRIPTION_MAX_LENGTH = HUB_DESCRIPTION_MAX_LENGTH;
 	exports.SUPPLY_STEP = SUPPLY_STEP;
+	exports.countHubDescriptionChars = countHubDescriptionChars;
+	exports.limitHubDescriptionEdit = limitHubDescriptionEdit;
+	exports.limitHubDescriptionInput = limitHubDescriptionInput;
+	exports.normalizeHubDescription = normalizeHubDescription;
 
 })(this.BX.Crm.SettingsHub = this.BX.Crm.SettingsHub || {}, BX.Vue3, BX.Vue3.Mixins, BX.UI.System.Typography.Vue, BX.UI.Vue3.Components, BX.UI.System.Input.Vue, BX.Vue3.Components, BX.UI.IconSet, window, BX, BX.UI);
 //# sourceMappingURL=settings-hub.bundle.js.map

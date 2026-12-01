@@ -1,8 +1,8 @@
-<?
+<?php
 $MESS["ACTIVE"] = "Actif(ve)";
 $MESS["ADD_TYPE"] = "Ajouter Type";
 $MESS["CONFIRM_DEL_ALL_MESSAGE"] = "tes-vous sûr de vouloir effacer le type de courant y compris les modèles ?";
-$MESS["DELETE_ERROR"] = "Erreur type d'évènement de suppression";
+$MESS["DELETE_ERROR"] = "Erreur type d'événement de suppression";
 $MESS["DELETE_LANG"] = "Annuler";
 $MESS["EVENT_DESCRIPTION"] = "Description";
 $MESS["EVENT_NAME"] = "Dénomination";
@@ -18,7 +18,6 @@ $MESS["F_TMPL"] = "modèle";
 $MESS["LANG"] = "Langue";
 $MESS["MAIN_ADMIN_MENU_DELETE"] = "Supprimer";
 $MESS["MAIN_ADMIN_MENU_EDIT"] = "Éditer";
-$MESS["PAGES"] = "Les types d'évènements";
-$MESS["SAVE_ERROR"] = "Modification de l'erreur type d'évènement #";
+$MESS["PAGES"] = "Les types d'événements";
+$MESS["SAVE_ERROR"] = "Modification de l'erreur type d'événement #";
 $MESS["SORT"] = "Classification";
-?>

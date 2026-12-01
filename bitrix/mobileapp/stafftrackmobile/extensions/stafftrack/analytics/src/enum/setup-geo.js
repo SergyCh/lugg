@@ -1,7 +1,7 @@
 /**
- * @module stafftrack/analytics/enum/setup-geo
+ * @module stafftrack/analytics/src/enum/setup-geo
  */
-jn.define('stafftrack/analytics/enum/setup-geo', (require, exports, module) => {
+jn.define('stafftrack/analytics/src/enum/setup-geo', (require, exports, module) => {
 	const { BaseEnum } = require('utils/enums/base');
 
 	/**
@@ -9,9 +9,7 @@ jn.define('stafftrack/analytics/enum/setup-geo', (require, exports, module) => {
 	 */
 	class SetupGeoEnum extends BaseEnum
 	{
-		// eslint-disable-next-line @bitrix24/bitrix24-janative/no-static-variable-in-class
 		static TURN_ON = new SetupGeoEnum('TURN_ON', 'turn_on');
-		// eslint-disable-next-line @bitrix24/bitrix24-janative/no-static-variable-in-class
 		static TURN_OFF = new SetupGeoEnum('TURN_OFF', 'turn_off');
 	}
 

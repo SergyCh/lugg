@@ -1,4 +1,4 @@
-import { Loc, Text } from 'main.core';
+import { Loc, Text, Type } from 'main.core';
 import { FocusKeys, FocusNavigator, FocusZone } from 'ui.a11y';
 
 import { TileItem } from './tile-item';
@@ -62,6 +62,14 @@ export const TileList: BitrixVueComponentProps = {
 		ariaLabel: {
 			type: String,
 			default: undefined,
+		},
+		/**
+		 * The visible label of the field the list belongs to. It goes into the default name of the list
+		 * as text, so that the lists of several fields differ by name; an explicit `ariaLabel` wins.
+		 */
+		fieldLabel: {
+			type: String,
+			default: '',
 		},
 	},
 	data: (): Object => ({
@@ -173,7 +181,32 @@ export const TileList: BitrixVueComponentProps = {
 		},
 		listLabel(): ?string
 		{
-			return this.ariaLabel === undefined ? Loc.getMessage('TILE_UPLOADER_FILE_LIST_LABEL') : this.ariaLabel;
+			if (this.ariaLabel !== undefined)
+			{
+				return this.ariaLabel;
+			}
+
+			const defaultLabel: string = Loc.getMessage('TILE_UPLOADER_FILE_LIST_LABEL');
+			if (!Type.isStringFilled(this.fieldLabel) || this.fieldLabel.trim() === '')
+			{
+				return defaultLabel;
+			}
+
+			const phraseId: string = (
+				this.readonly
+					? 'TILE_UPLOADER_FILE_LIST_FIELD_READONLY_LABEL'
+					: 'TILE_UPLOADER_FILE_LIST_FIELD_LABEL'
+			);
+
+			// a language without the phrase yet keeps the former name rather than an empty one
+			if (!Loc.hasMessage(phraseId))
+			{
+				return defaultLabel;
+			}
+
+			const label: ?string = Loc.getMessage(phraseId, { '#FIELD_LABEL#': this.fieldLabel });
+
+			return Type.isStringFilled(label) ? label : defaultLabel;
 		},
 	},
 	methods: {

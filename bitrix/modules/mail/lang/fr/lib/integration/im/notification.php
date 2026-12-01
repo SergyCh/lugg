@@ -11,8 +11,8 @@ $MESS["MAIL_MASS_CONNECTING_MAILBOX_NOTIFICATION_NOTIFY_MESSAGE_F"] = "a connect
 $MESS["MAIL_MASS_CONNECTING_MAILBOX_NOTIFICATION_NOTIFY_MESSAGE_M"] = "a connecté une boîte de réception #EMAIL# pour vous.";
 $MESS["MAIL_MASS_CONNECTING_MAILBOX_NOTIFICATION_SUBJECT_F"] = "#AUTHOR# a connecté une boîte de réception [URL=#LINK#]#EMAIL#[/URL] pour vous.";
 $MESS["MAIL_MASS_CONNECTING_MAILBOX_NOTIFICATION_SUBJECT_M"] = "#AUTHOR# a connecté une boîte de réception [URL=#LINK#]#EMAIL#[/URL] pour vous.";
-$MESS["MAIL_NOTIFY_ACCESS_GRANTED_MESSAGE_F"] = "vous a accordé l'accès à #EMAIL#. Vous pouvez lire et envoyer des e-mails en utilisant cette boîte de réception.";
-$MESS["MAIL_NOTIFY_ACCESS_GRANTED_MESSAGE_M"] = "vous a accordé l'accès à #EMAIL#. Vous pouvez lire et envoyer des e-mails en utilisant cette boîte de réception.";
+$MESS["MAIL_NOTIFY_ACCESS_GRANTED_MESSAGE_F"] = "vous a accordé l'accès à #EMAIL#. Vous pouvez lire et envoyer des e-mails en utilisant cette boîte de réception.<br/><br/><a target=\"_blank\" href=\"#VIEW_URL#\">En savoir plus</a>";
+$MESS["MAIL_NOTIFY_ACCESS_GRANTED_MESSAGE_M"] = "vous a accordé l'accès à #EMAIL#. Vous pouvez lire et envoyer des e-mails en utilisant cette boîte de réception.<br/><br/><a target=\"_blank\" href=\"#VIEW_URL#\">En savoir plus</a>";
 $MESS["MAIL_NOTIFY_ACCESS_GRANTED_SUBJECT_F"] = "#AUTHOR# vous a accordé l'accès à #EMAIL#. Vous pouvez lire et envoyer des e-mails en utilisant cette boîte de réception.";
 $MESS["MAIL_NOTIFY_ACCESS_GRANTED_SUBJECT_M"] = "#AUTHOR# vous a accordé l'accès à #EMAIL#. Vous pouvez lire et envoyer des e-mails en utilisant cette boîte de réception.";
 $MESS["MAIL_NOTIFY_ACCESS_REVOKED_MESSAGE_F"] = "a révoqué votre accès à #EMAIL#. Vous ne pouvez plus lire ou envoyer des e-mails en utilisant cette boîte de réception.";

@@ -1,9 +1,13 @@
 <?php
+$MESS['EXTERNAL_CONNECTION_ACCESS_CONFIGURE'] = 'Қолжетімділікті баптау';
 $MESS["EXTERNAL_CONNECTION_CHECK_BUTTON"] = "Қосылымды тексеру";
-$MESS["EXTERNAL_CONNECTION_CHECK_FAILED"] = "Қосылу қатесі";
+$MESS["EXTERNAL_CONNECTION_CHECK_FAILED_MSGVER_1"] = 'Қосылу мүмкін болмады. Хост мекенжайын, портты, пайдаланушыны, құпиясөзді және дерекқорды тексеріңіз';
 $MESS["EXTERNAL_CONNECTION_CHECK_SUCCESS"] = "Қосылым тексерілді";
 $MESS["EXTERNAL_CONNECTION_CLOSE"] = "Жабу";
-$MESS["EXTERNAL_CONNECTION_CREATE_DATASET_MSGVER_1"] = "Кесте құру";
+$MESS["EXTERNAL_CONNECTION_CREATE_DATASET_MSGVER_1"] = "Кесте жасау";
+$MESS['EXTERNAL_CONNECTION_CREATOR_ROLES_NOTICE_MANY'] = '#ROLES# рөлдерінің барлық мүшелері жаңа қосылымды басқара алады: баптауларын өзгерту, қосылымды жою және қолжетімділікті баптау';
+$MESS['EXTERNAL_CONNECTION_CREATOR_ROLES_NOTICE_ONE'] = '#ROLES# рөлінің барлық қатысушылары жаңа қосылымды басқара алады: баптауларды өзгерту, қосылымды жою және қолжетімділікті баптау';
+$MESS['EXTERNAL_CONNECTION_CREATOR_ROLES_NOTICE_ROLE_NAME'] = '"#ROLE_NAME#"';
 $MESS["EXTERNAL_CONNECTION_EDIT_SUCCESS"] = "#CONNECTION_TITLE# қосылымы өзгертілді";
 $MESS["EXTERNAL_CONNECTION_FIELD_NAME"] = "Атауы";
 $MESS["EXTERNAL_CONNECTION_FIELD_NAME_PLACEHOLDER"] = "Жаңа қосылым";
@@ -13,3 +17,4 @@ $MESS["EXTERNAL_CONNECTION_NEW"] = "Жаңа қосылым";
 $MESS["EXTERNAL_CONNECTION_SAVE"] = "Жасау";
 $MESS["EXTERNAL_CONNECTION_SAVE_ERROR"] = "Қосылымды сақтау мүмкін болмады Енгізілген өрістерді тексеріп, қайталап көріңіз.";
 $MESS["EXTERNAL_CONNECTION_SAVE_SUCCESS"] = "#CONNECTION_TITLE# қосылымы орнатылды";
+$MESS['EXTERNAL_CONNECTION_VISIBLE_TO_ADMINS_ONLY'] = 'Қосылымға қолжетімділік әзірге ешбір рөлге берілмеген. Қызметкерлер қосылымды пайдалана алуы үшін құқықтарды баптаңыз';

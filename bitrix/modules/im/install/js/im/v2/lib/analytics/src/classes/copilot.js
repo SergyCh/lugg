@@ -19,6 +19,8 @@ import {
 import { getCategoryByChatType } from '../helpers/get-category-by-chat-type';
 import { getChatType } from '../helpers/get-chat-type';
 import { getCopilotContext } from '../helpers/get-copilot-context';
+import { getFolderSection } from '../helpers/get-folder-section';
+import { getLayoutName } from '../helpers/get-layout-name';
 import { getUserType } from '../helpers/get-user-type';
 
 const CopilotEntryPoint = Object.freeze({
@@ -30,6 +32,7 @@ export class Copilot
 {
 	#isBitrixGptV2Available = FeatureManager.isFeatureAvailable(Feature.isBitrixGptV2Available);
 	#shownSuggestsMessageIds: Set<number> = new Set();
+	#shownRegenerateMessageIds: Set<number | string> = new Set();
 
 	onCreateChat(dialogId: string): void
 	{
@@ -38,7 +41,7 @@ export class Copilot
 			return;
 		}
 
-		const currentLayout = Core.getStore().getters['application/getLayout'].name;
+		const currentLayout = getLayoutName(Core.getStore().getters['application/getLayout'].name);
 
 		this.#sendCreateChatData({
 			dialogId,
@@ -73,7 +76,7 @@ export class Copilot
 	{
 		const dialog = Core.getStore().getters['chats/get'](dialogId);
 		const copilotChatType = dialog.userCounter <= 2 ? CopilotChatType.private : CopilotChatType.multiuser;
-		const currentLayout = Core.getStore().getters['application/getLayout'].name;
+		const currentLayout = getLayoutName(Core.getStore().getters['application/getLayout'].name);
 
 		sendData({
 			event: AnalyticsEvent.openChat,
@@ -108,7 +111,7 @@ export class Copilot
 			return;
 		}
 
-		const currentLayout = Core.getStore().getters['application/getLayout'].name;
+		const currentLayout = getLayoutName(Core.getStore().getters['application/getLayout'].name);
 		const role = Core.getStore().getters['copilot/chats/getRole'](dialogId);
 		const aiModel = Core.getStore().getters['copilot/chats/getAIModel'](dialogId);
 		const aiModelName = aiModel.name ?? aiModel;
@@ -138,7 +141,7 @@ export class Copilot
 		const event = isReasoningEnabled ? AnalyticsEvent.modeOn : AnalyticsEvent.modeOff;
 
 		const chat = Core.getStore().getters['chats/get'](dialogId);
-		const currentLayout = Core.getStore().getters['application/getLayout'].name;
+		const currentLayout = getLayoutName(Core.getStore().getters['application/getLayout'].name);
 		const role = Core.getStore().getters['copilot/chats/getRole'](dialogId);
 		const aiModel = Core.getStore().getters['copilot/chats/getAIModel'](dialogId);
 		const aiModelName = aiModel.name ?? aiModel;
@@ -344,6 +347,45 @@ export class Copilot
 		});
 	}
 
+	// Fired once per message for the lifetime of the application instance: reopening the chat
+	// re-renders the panel, and a second event for the same answer would inflate the show count.
+	onShowRegenerate(dialogId: string, messageId: number | string): void
+	{
+		if (this.#shownRegenerateMessageIds.has(messageId))
+		{
+			return;
+		}
+		this.#shownRegenerateMessageIds.add(messageId);
+
+		this.#sendRegenerateData(AnalyticsEvent.regenerateShow, dialogId, messageId);
+	}
+
+	onClickRegenerate(dialogId: string, messageId: number | string): void
+	{
+		this.#sendRegenerateData(AnalyticsEvent.clickRegenerate, dialogId, messageId);
+	}
+
+	// The answer text never leaves the client: the event carries identifiers only.
+	#sendRegenerateData(event: string, dialogId: string, messageId: number | string): void
+	{
+		const chat = Core.getStore().getters['chats/get'](dialogId);
+		if (!chat)
+		{
+			return;
+		}
+
+		sendData({
+			tool: AnalyticsTool.im,
+			category: getCategoryByChatType(chat.type),
+			event,
+			c_section: AnalyticsSection.chat,
+			p1: `chatType_${getChatType(chat)}`,
+			p2: getUserType(),
+			p4: `messageId_${messageId}`,
+			p5: `chatId_${chat.chatId}`,
+		});
+	}
+
 	#getModuleSection(): { c_section: string } | {}
 	{
 		const module = PageContext.getModule();
@@ -353,6 +395,13 @@ export class Copilot
 
 	#sendCreateChatData({ dialogId, context }: { dialogId: string, context: string }): void
 	{
+		// Under BitrixGPT v2 the backend emits create_new_chat for every client, so sending it
+		// here too would count the same chat twice in web scenarios.
+		if (this.#isBitrixGptV2Available)
+		{
+			return;
+		}
+
 		const dialog = Core.getStore().getters['chats/get'](dialogId);
 
 		sendData({
@@ -368,13 +417,13 @@ export class Copilot
 
 	#sendDataForCopilotCreation(params: { c_sub_section: string }): void
 	{
-		const currentLayout = Core.getStore().getters['application/getLayout'].name;
+		const currentLayout = getLayoutName(Core.getStore().getters['application/getLayout'].name);
 
 		sendData({
 			event: AnalyticsEvent.clickCreateNew,
 			tool: AnalyticsTool.im,
 			category: AnalyticsCategory.copilot,
-			c_section: `${currentLayout}_tab`,
+			c_section: getFolderSection(currentLayout),
 			type: AnalyticsType.copilot,
 			...params,
 		});

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Bitrix\Vibecodeconnector\Internal\Service\User;
 
 use Bitrix\Vibecodeconnector\Internal\Entity\User\UserEventChange;
-use Bitrix\Vibecodeconnector\Internal\Repository\Pairing\PairingRepository;
+use Bitrix\Vibecodeconnector\Internal\Entity\User\UserEventTarget;
 use Bitrix\Vibecodeconnector\Internal\Repository\User\UserAttributesRepository;
 use Bitrix\Vibecodeconnector\Internal\Repository\User\UserRepository;
 use Bitrix\Vibecodeconnector\Internal\Service\Messenger\Message\UserEventMessage;
@@ -15,7 +15,7 @@ class UserEventPublisher
 {
 	public function __construct(
 		private readonly UserRepository $userRepository = new UserRepository(),
-		private readonly PairingRepository $pairingRepository = new PairingRepository(),
+		private readonly UserEventTargetProvider $targetProvider = new UserEventTargetProvider(),
 		private readonly UserEventQueueCapacityGuard $capacityGuard = new UserEventQueueCapacityGuard(),
 		private readonly UserAttributesRepository $userAttributesRepository = new UserAttributesRepository(),
 		private readonly UserEventsAvailability $userEventsAvailability = new UserEventsAvailability(),
@@ -35,10 +35,10 @@ class UserEventPublisher
 		}
 
 		$now = $this->getCurrentTime();
-		$this->enqueueToAllPairings($bitrixUserId, $change, $now, $now);
+		$this->enqueueToAllTargets($bitrixUserId, $change, $now, $now);
 	}
 
-	public function publishGroupsChanged(int $userId, bool $isAdmin): void
+	public function publishGroupsChanged(int $userId, bool $isAdmin, bool $isIntegrator): void
 	{
 		if (!$this->hasUser($userId))
 		{
@@ -47,12 +47,13 @@ class UserEventPublisher
 
 		$groupEventSequence = $this->userAttributesRepository->incrementGroupEventSequence($userId);
 		$now = $this->getCurrentTime();
-		$this->enqueueToAllPairings(
+		$this->enqueueToAllTargets(
 			$userId,
 			UserEventChange::GroupsChanged,
 			$now,
 			$now,
 			$isAdmin,
+			$isIntegrator,
 			$groupEventSequence,
 		);
 	}
@@ -61,8 +62,7 @@ class UserEventPublisher
 	{
 		return $this->userEventsAvailability->isEnabled()
 			&& $bitrixUserId > 0
-			&& $this->userRepository->contains($bitrixUserId)
-		;
+			&& $this->userRepository->contains($bitrixUserId);
 	}
 
 	protected function getCurrentTime(): int
@@ -70,26 +70,36 @@ class UserEventPublisher
 		return time();
 	}
 
-	private function enqueueToAllPairings(
+	/**
+	 * @return list<UserEventTarget>
+	 */
+	protected function listTargets(): array
+	{
+		return $this->targetProvider->listAll();
+	}
+
+	private function enqueueToAllTargets(
 		int $bitrixUserId,
 		UserEventChange $change,
 		int $occurredAt,
 		int $enqueuedAt,
 		?bool $isAdmin = null,
+		?bool $isIntegrator = null,
 		?int $groupEventSequence = null,
 	): void {
 		$failedCount = 0;
 		$firstFailure = null;
 
-		foreach ($this->pairingRepository->listAll() as $pairing)
+		foreach ($this->listTargets() as $target)
 		{
 			$message = new UserEventMessage(
-				pairingIss: $pairing->iss,
+				pairingIss: $target->iss,
 				bitrixUserId: $bitrixUserId,
 				change: $change,
 				occurredAt: $occurredAt,
 				enqueuedAt: $enqueuedAt,
 				isAdmin: $isAdmin,
+				isIntegrator: $isIntegrator,
 				groupEventSequence: $groupEventSequence,
 			);
 

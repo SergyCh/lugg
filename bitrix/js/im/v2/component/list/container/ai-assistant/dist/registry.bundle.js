@@ -3,7 +3,7 @@ this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
-(function (exports, im_public, im_v2_component_list_items_copilot, im_v2_const, im_v2_lib_analytics, im_v2_lib_copilot, im_v2_lib_feature, im_v2_lib_logger, im_v2_lib_permission, im_v2_provider_service_copilot, ui_iconSet_api_vue, im_v2_component_elements_loader) {
+(function (exports, ui_vue3, im_public, im_v2_component_list_items_copilot, im_v2_const, im_v2_lib_analytics, im_v2_lib_copilot, im_v2_lib_feature, im_v2_lib_logger, im_v2_lib_permission, im_v2_provider_service_copilot, ui_iconSet_api_vue, im_v2_component_elements_loader) {
 	'use strict';
 
 	// @vue/component
@@ -79,6 +79,17 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			CopilotList: im_v2_component_list_items_copilot.CopilotList,
 			AiAssistantCreateChatButton
 		},
+		provide() {
+			return {
+				avatarsOnly: ui_vue3.computed(() => this.avatarsOnly)
+			};
+		},
+		props: {
+			avatarsOnly: {
+				type: Boolean,
+				default: false
+			}
+		},
 		emits: ['selectChat'],
 		data() {
 			return {
@@ -93,6 +104,16 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				return this.loc('IM_LIST_CONTAINER_COPILOT_HEADER_MSGVER_1', {
 					'#COPILOT_NAME#': this.copilotManager.getName()
 				});
+			},
+			folder() {
+				// This container serves exactly one system folder, so its identity comes from the folder
+				// registry and not from the layout the user happens to be on.
+				return this.$store.getters['recent/folders/getByCode'](im_v2_const.SystemFolderCode.copilot);
+			},
+			// No folder in the registry - the gate is off or the layout is not built yet. The tab then works
+			// as it did before folders: this is the single place the branch lives.
+			folderId() {
+				return this.folder ? this.folder.id : null;
 			}
 		},
 		created() {
@@ -138,7 +159,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}
 		},
 		template: `
-		<div class="bx-im-list-container-copilot__scope bx-im-list-container-copilot__container">
+		<div class="bx-im-list-container-copilot__scope bx-im-list-container-copilot__container" data-testid="im-list-ai-assistant">
 			<div class="bx-im-list-container-copilot__header_container">
 				<div class="bx-im-list-container-copilot__header_title">{{ headerTitle }}</div>
 				<AiAssistantCreateChatButton
@@ -149,7 +170,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			</div>
 			<div class="bx-im-list-container-copilot__elements_container">
 				<div class="bx-im-list-container-copilot__elements">
-					<CopilotList @selectChat="onSelectChat" />
+					<CopilotList :folderId="folderId" @selectChat="onSelectChat" />
 				</div>
 			</div>
 		</div>
@@ -159,5 +180,5 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	exports.AiAssistantCreateChatButton = AiAssistantCreateChatButton;
 	exports.AiAssistantListContainer = AiAssistantListContainer;
 
-})(this.BX.Messenger.v2.Component.List = this.BX.Messenger.v2.Component.List || {}, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.List, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.UI.IconSet, BX.Messenger.v2.Component.Elements);
+})(this.BX.Messenger.v2.Component.List = this.BX.Messenger.v2.Component.List || {}, BX.Vue3, BX.Messenger.v2.Lib, BX.Messenger.v2.Component.List, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Service, BX.UI.IconSet, BX.Messenger.v2.Component.Elements);
 //# sourceMappingURL=registry.bundle.js.map

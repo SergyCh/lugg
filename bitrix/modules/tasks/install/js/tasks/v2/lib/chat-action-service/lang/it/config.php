@@ -1,4 +1,10 @@
 <?php
+$MESS["TASKS_V2_CHAT_ACTION_ADD_OBSERVER_ALREADY_OBSERVER"] = "L'utente ha già il ruolo di osservatore.";
+$MESS["TASKS_V2_CHAT_ACTION_ADD_OBSERVER_ERROR"] = "Impossibile aggiungere l'osservatore. Riprova.";
+$MESS["TASKS_V2_CHAT_ACTION_ADD_OBSERVER_NOT_ALLOWED"] = "Impossibile assegnare all'utente il ruolo di osservatore.";
+$MESS["TASKS_V2_CHAT_ACTION_ADD_OBSERVER_NO_PERMISSION"] = "Autorizzazioni insufficienti.";
+$MESS["TASKS_V2_CHAT_ACTION_ADD_OBSERVER_NO_REQUEST"] = "Questa richiesta è scaduta.";
+$MESS["TASKS_V2_CHAT_ACTION_ADD_OBSERVER_USER_INACTIVE"] = "L'utente è stato rimosso.";
 $MESS["TASKS_V2_CHAT_ACTION_CHANGE_DEADLINE_EXCEEDED"] = "Il proprietario dell'incarico ha limitato il numero massimo di modifiche della scadenza.<br><br>La scadenza non può più essere modificata.";
 $MESS["TASKS_V2_CHAT_ACTION_CHANGE_DEADLINE_NO_PERMISSION"] = "La modifica della scadenza è vietata dal proprietario dell'incarico.";
 $MESS["TASKS_V2_CHAT_ACTION_CHECK_LIST_ITEMS_REMOVED_HINT"] = "Elementi eliminati o spostati.";

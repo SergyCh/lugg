@@ -1,12 +1,12 @@
 <?php
-$MESS["LANDING_BLOCK_FORM_33.1_NODE_BGIMG"] = "Фон суреті";
+$MESS["LANDING_BLOCK_FORM_33.1_NODE_BGIMG"] = "Фондағы сурет";
 $MESS["LANDING_BLOCK_FORM_33.1_NODE_CARD_CONTACT"] = "Байланыс";
 $MESS["LANDING_BLOCK_FORM_33.1_NODE_CONTACT_ICON"] = "Белгіше";
 $MESS["LANDING_BLOCK_FORM_33.1_NODE_CONTACT_LINK"] = "Сілтеме";
 $MESS["LANDING_BLOCK_FORM_33.1_NODE_CONTACT_TEXT"] = "Мәтін";
-$MESS["LANDING_BLOCK_FORM_33.1_NODE_FORM"] = "Нысан";
+$MESS["LANDING_BLOCK_FORM_33.1_NODE_FORM"] = "Форма";
 $MESS["LANDING_BLOCK_FORM_33.1_NODE_SUBTITLE"] = "Тақырыпша";
 $MESS["LANDING_BLOCK_FORM_33.1_NODE_TEXT"] = "Мәтін";
 $MESS["LANDING_BLOCK_FORM_33.1_NODE_TITLE"] = "Тақырыпаты";
-$MESS["LANDING_BLOCK_FORM_33_1"] = "Күңгірт фонды суреті және сол жақтағы мәтіні бар нысан";
+$MESS["LANDING_BLOCK_FORM_33_1"] = "Күңгірт фондағы сурет және сол жақтағы мәтіні бар форма";
 $MESS["LANDING_BLOCK_FORM_33_1_NODE_BLOCK"] = "Блок";

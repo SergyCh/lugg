@@ -15,6 +15,7 @@ $MESS['VIBECODECONNECTOR_DIAG_STEP1_NOTE'] = 'После нажатия «Про
 $MESS['VIBECODECONNECTOR_DIAG_NO_TARGETS'] = 'Не настроено ни одного канала связи с Битрикс24 Вайбкод. Зарегистрируйте портал на <a href="#URL#">странице настроек модуля</a>.';
 
 $MESS['VIBECODECONNECTOR_DIAG_TARGET_CLOUD_SHARED'] = 'Cloud-shared (общий ключ Битрикс24 Вайбкод)';
+$MESS['VIBECODECONNECTOR_DIAG_TARGET_CLOUD_SHARED_NO_KEY'] = 'ключа нет — портал заберёт его при проверке';
 $MESS['VIBECODECONNECTOR_DIAG_TARGET_PAIRING'] = 'Pairing: #ISS#';
 $MESS['VIBECODECONNECTOR_DIAG_PAIRING_EXPIRED'] = 'просрочен';
 $MESS['VIBECODECONNECTOR_DIAG_PAIRING_EXPIRES_AT'] = 'действует до: #TIME#';
@@ -27,7 +28,8 @@ $MESS['VIBECODECONNECTOR_DIAG_RESULT_EXPIRES_AT'] = 'URL действует до
 
 $MESS['VIBECODECONNECTOR_DIAG_BADGE_CLOUD_SHARED_LABEL'] = 'Cloud-shared';
 $MESS['VIBECODECONNECTOR_DIAG_BADGE_CLOUD_SHARED_OK'] = 'настроен';
-$MESS['VIBECODECONNECTOR_DIAG_BADGE_CLOUD_SHARED_OFF'] = 'не настроен';
+$MESS['VIBECODECONNECTOR_DIAG_BADGE_CLOUD_SHARED_NO_KEY'] = 'активен, ключа пока нет';
+$MESS['VIBECODECONNECTOR_DIAG_BADGE_CLOUD_SHARED_OFF'] = 'не применяется';
 $MESS['VIBECODECONNECTOR_DIAG_BADGE_PAIRINGS_LABEL'] = 'Pairings';
 $MESS['VIBECODECONNECTOR_DIAG_BADGE_PAIRINGS'] = 'зарегистрировано: #COUNT#';
 
@@ -37,6 +39,7 @@ $MESS['VIBECODECONNECTOR_DIAG_COL_ENDPOINT'] = 'Endpoint';
 $MESS['VIBECODECONNECTOR_DIAG_COL_EXPIRES_AT'] = 'Действует до';
 
 $MESS['VIBECODECONNECTOR_DIAG_LINK_INCOMING_LOG'] = 'Журнал входящих JWT';
+$MESS['VIBECODECONNECTOR_DIAG_LINK_CLOUD_SHARED_KEY_LOG'] = 'Журнал получения ключа';
 $MESS['VIBECODECONNECTOR_DIAG_LINK_DEVELOPER_KEYS'] = 'Ключи разработчика';
 $MESS['VIBECODECONNECTOR_DIAG_LINK_SETTINGS'] = 'Настройки модуля';
 
@@ -45,7 +48,7 @@ $MESS['VIBECODECONNECTOR_DIAG_ERR_TARGET_REQUIRED_MSG'] = 'не выбран н�
 $MESS['VIBECODECONNECTOR_DIAG_ERR_PAIRING_NOT_FOUND'] = 'Pairing не найден: #MESSAGE#';
 $MESS['VIBECODECONNECTOR_DIAG_ERR_PAIRING_NOT_FOUND_MSG'] = 'выбранная привязка отсутствует в базе. Возможно, она была удалена в другой вкладке.';
 $MESS['VIBECODECONNECTOR_DIAG_ERR_CLOUD_SHARED_NOT_CONFIGURED'] = 'Cloud-shared канал не настроен: #MESSAGE#';
-$MESS['VIBECODECONNECTOR_DIAG_ERR_CLOUD_SHARED_NOT_CONFIGURED_MSG'] = 'ключ cloud-shared не доставлен на этот портал.';
+$MESS['VIBECODECONNECTOR_DIAG_ERR_CLOUD_SHARED_NOT_APPLICABLE_MSG'] = 'портал не облачный либо не заполнен сетевой идентификатор.';
 
 $MESS['VIBECODECONNECTOR_DIAG_ERR_CONNECTION_CHECK_FAILED'] = 'Битрикс24 Вайбкод не смог проверить нашу подпись (#MESSAGE#). Скорее всего, ключ pairing устарел или удалён на стороне портала. Попробуйте обновить ключ в настройках модуля.';
 $MESS['VIBECODECONNECTOR_DIAG_ERR_LICENSE'] = 'Проблема с лицензией коробки: #MESSAGE#';

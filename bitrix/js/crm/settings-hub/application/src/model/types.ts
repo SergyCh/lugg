@@ -5,7 +5,7 @@ export type SettingId = string;
 export type SettingValuePath = 'format' | 'urlTemplate' | 'clickHandler' | 'normalizeNumber';
 
 export type SettingBinding =
-	| Readonly<{ kind: 'v2', code: string, valuePath?: SettingValuePath }>
+	| Readonly<{ kind: 'v2', id: string, valuePath?: SettingValuePath, mutationGroup?: string }>
 	| Readonly<{ kind: 'navigation' }>
 	| Readonly<{ kind: 'unsupported' }>;
 
@@ -34,13 +34,11 @@ export type SettingsStateContext = Readonly<{
 	get: (id: SettingId) => SettingState,
 }>;
 
-export type CapabilityState = 'on' | 'partial' | 'off' | 'neutral';
-
 export type Capability = Readonly<{
 	id: string,
 	title: string,
 	task: string,
-	state: CapabilityState,
+	relatedSettingIds: readonly SettingId[],
 	component: Component,
 	icon?: string,
 }>;
@@ -57,8 +55,9 @@ export type CapabilityCatalog = Readonly<{
 
 export type SettingRegistration = Readonly<{
 	id: SettingId,
+	navigationId?: string,
 	component: Component,
-	searchText: readonly string[],
+	searchText?: string,
 	parentId?: SettingId,
 }>;
 

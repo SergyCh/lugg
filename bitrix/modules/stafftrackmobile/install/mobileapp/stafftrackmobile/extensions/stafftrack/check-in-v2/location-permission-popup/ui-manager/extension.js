@@ -13,13 +13,24 @@ jn.define('stafftrack/check-in-v2/location-permission-popup/ui-manager', (requir
 		LOCATION_PERMISSION_GRANTED_REMEMBERED,
 		LOCATION_PERMISSION_GRANTED_TEST,
 	} = require('stafftrack/check-in-v2/location-permission-popup/const');
-	const { getLocationPermissionPopupState } = require('stafftrack/check-in-v2/location-permission-popup/api');
+	const {
+		getLocationPermissionPopupState,
+		getLiveLocationPermissionPopupState,
+	} = require('stafftrack/check-in-v2/location-permission-popup/api');
 	const {
 		openLocationPermissionPopupComponent,
 	} = require('stafftrack/check-in-v2/location-permission-popup/component-opener');
+	// Taken from the next generation on purpose: the bounded wait carries no logic of a generation, and
+	// a copy of it here would be a second race to keep in step with the first.
+	const { NO_RESULT, createCancellationToken, withDeadline } = require('stafftrack/check-in-v3/deadline');
 
 	const COMPONENT_PRIORITY = 500;
 	const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+	// The bound every request-shaped wait of the subsystem carries: the answer is back within
+	// milliseconds or not back at all. A lapse keeps the popup out, and it costs little: nothing marks
+	// the popup as shown then, so the next start of the application asks again.
+	const LIVE_STATE_TIMEOUT_MS = 5000;
 
 	/**
 	 * @typedef {{
@@ -62,6 +73,37 @@ jn.define('stafftrack/check-in-v2/location-permission-popup/ui-manager', (requir
 		}
 
 		/**
+		 * The limit of postponements is counted on the server, and a cached state may predate the last of
+		 * them - made on this device or on another device of the same employee. So a cached state can only
+		 * keep the popup out, and only a live answer can let it through: an answer that did not come in time
+		 * or came without the state keeps the popup out as well. The live answer replaces the cached record
+		 * on its own, so nothing is written here.
+		 *
+		 * @public
+		 * @param {{ isPostponementLimitReached?: boolean }|null} [cachedState=null]
+		 * @return {Promise<boolean>}
+		 */
+		static async isBlockedByPostponementLimit(cachedState = null)
+		{
+			if (cachedState?.isPostponementLimitReached === true)
+			{
+				return true;
+			}
+
+			const live = await withDeadline(
+				getLiveLocationPermissionPopupState(),
+				LIVE_STATE_TIMEOUT_MS,
+				createCancellationToken(),
+			);
+			if (live === NO_RESULT || live.isLoaded !== true)
+			{
+				return true;
+			}
+
+			return live.isPostponementLimitReached === true;
+		}
+
+		/**
 		 * @public
 		 * @return {Promise<void>}
 		 */
@@ -85,10 +127,11 @@ jn.define('stafftrack/check-in-v2/location-permission-popup/ui-manager', (requir
 				return;
 			}
 
+			const state = await getLocationPermissionPopupState();
 			const {
 				isAutoCheckInEnabledInSettings,
 				isCheckInRequiredOnWorkDayStart,
-			} = await getLocationPermissionPopupState();
+			} = state;
 			if (!isAutoCheckInEnabledInSettings && !isCheckInRequiredOnWorkDayStart)
 			{
 				return;
@@ -105,6 +148,14 @@ jn.define('stafftrack/check-in-v2/location-permission-popup/ui-manager', (requir
 				}
 			}
 			else if (!Tourist.firstTime(LOCATION_PERMISSION_POPUP_TIMEMAN_SHOWN))
+			{
+				return;
+			}
+
+			// The last of the conditions and the only one that costs a request: it is asked only once every
+			// local condition - the interval of a day and the single show of the variant about the start of
+			// the day among them - has already let the popup through.
+			if (await LocationPermissionPopupUIManager.isBlockedByPostponementLimit(state))
 			{
 				return;
 			}

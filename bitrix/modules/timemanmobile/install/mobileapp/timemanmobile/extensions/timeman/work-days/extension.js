@@ -33,10 +33,12 @@ jn.define('timeman/work-days', (require, exports, module) => {
 			super(props);
 
 			const currentUserId = Number(props.userId || env.userId);
+			const currentMonthTimestamp = getCurrentMonthTime();
 
 			this.state = {
 				loaded: false,
-				timestamp: getCurrentMonthTime(),
+				timestamp: currentMonthTimestamp,
+				selectedTimestamp: currentMonthTimestamp,
 				userId: currentUserId,
 				user: null,
 				absences: [],
@@ -47,6 +49,8 @@ jn.define('timeman/work-days', (require, exports, module) => {
 			this.getTestId = createTestIdGenerator({ prefix: 'work-days', context: this });
 			this.listRef = null;
 			this.loadId = 0;
+			this.pendingScrollTimestamp = null;
+			this.pendingMonthTimestamp = null;
 		}
 
 		componentDidMount()
@@ -151,7 +155,14 @@ jn.define('timeman/work-days', (require, exports, module) => {
 			const { start: gridStart, end: gridEnd } = getCalendarGridRange(moment.startOfMonth.date);
 			const registerDate = user?.dateRegister ? new Date(user.dateRegister * 1000) : null;
 
-			const monthDayMap = buildDayMap(moment.startOfMonth.date, moment.endOfMonth.date, records, absences, reports, registerDate);
+			const monthDayMap = buildDayMap(
+				moment.startOfMonth.date,
+				moment.endOfMonth.date,
+				records,
+				absences,
+				reports,
+				registerDate,
+			);
 			const calendarDayMap = buildDayMap(gridStart, gridEnd, records, absences, reports, registerDate);
 
 			return { monthDayMap, calendarDayMap };
@@ -159,11 +170,12 @@ jn.define('timeman/work-days', (require, exports, module) => {
 
 		#renderCalendar(dayMap)
 		{
-			const { timestamp } = this.state;
+			const { timestamp, selectedTimestamp } = this.state;
 
 			return new WorkDayCalendar({
 				testId: this.getTestId('calendar'),
 				timestamp,
+				selectedTimestamp,
 				dayMap,
 				onMonthSwitched: this.#handleMonthSelected,
 				onDateSelected: this.#handleDateSelected,
@@ -209,6 +221,8 @@ jn.define('timeman/work-days', (require, exports, module) => {
 				dayMap,
 				userId,
 				layout: this.parentWidget,
+				scrollToTimestamp: this.pendingScrollTimestamp,
+				onDateScrolled: this.#handleListDateScrolled,
 			});
 		}
 
@@ -228,6 +242,13 @@ jn.define('timeman/work-days', (require, exports, module) => {
 					absences: data.absences || [],
 					reports: data.reports || [],
 					user: data.user || null,
+				}, () => {
+					if (this.pendingMonthTimestamp === this.state.timestamp)
+					{
+						this.pendingMonthTimestamp = null;
+					}
+
+					this.#scrollToPendingDate();
 				});
 			};
 
@@ -267,6 +288,11 @@ jn.define('timeman/work-days', (require, exports, module) => {
 		#reload(stateUpdate)
 		{
 			const userChanged = stateUpdate.userId && stateUpdate.userId !== this.state.userId;
+			const timestampChanged = stateUpdate.timestamp && stateUpdate.timestamp !== this.state.timestamp;
+			if (timestampChanged)
+			{
+				this.pendingMonthTimestamp = stateUpdate.timestamp;
+			}
 
 			this.setState({
 				...stateUpdate,
@@ -293,25 +319,72 @@ jn.define('timeman/work-days', (require, exports, module) => {
 			}
 
 			const timestamp = new Moment().startOfMonth.date.getTime();
-			this.#reload({ userId, timestamp });
+			this.pendingScrollTimestamp = null;
+			this.#reload({ userId, timestamp, selectedTimestamp: timestamp });
 		};
 
 		#handleDateSelected = (timestamp) => {
-			if (this.listRef)
+			const monthTime = new Moment(timestamp).startOfMonth.date.getTime();
+			this.pendingScrollTimestamp = timestamp;
+
+			if (monthTime !== this.state.timestamp)
 			{
-				this.listRef.scrollToDate(timestamp);
+				if (monthTime !== this.pendingMonthTimestamp)
+				{
+					this.#reload({ timestamp: monthTime, selectedTimestamp: timestamp });
+				}
+				else
+				{
+					this.setState({ selectedTimestamp: timestamp });
+				}
+
+				return;
+			}
+
+			this.setState({ selectedTimestamp: timestamp }, () => {
+				this.#scrollToPendingDate();
+			});
+		};
+
+		#scrollToPendingDate()
+		{
+			if (!this.pendingScrollTimestamp || !this.listRef)
+			{
+				return;
+			}
+
+			const scrolled = this.listRef.scrollToDate(this.pendingScrollTimestamp);
+			if (scrolled)
+			{
+				this.pendingScrollTimestamp = null;
+			}
+		}
+
+		#handleListDateScrolled = (timestamp) => {
+			if (this.pendingScrollTimestamp === timestamp)
+			{
+				this.pendingScrollTimestamp = null;
 			}
 		};
 
 		#handleMonthSelected = (timestamp) => {
 			const monthTime = new Moment(timestamp).startOfMonth.date.getTime();
 
-			if (monthTime === this.state.timestamp)
+			if (monthTime === this.state.timestamp || monthTime === this.pendingMonthTimestamp)
 			{
 				return;
 			}
 
-			this.#reload({ timestamp: monthTime });
+			const pendingScrollMonthTime = this.pendingScrollTimestamp
+				? new Moment(this.pendingScrollTimestamp).startOfMonth.date.getTime()
+				: null;
+
+			if (pendingScrollMonthTime !== monthTime)
+			{
+				this.pendingScrollTimestamp = null;
+			}
+
+			this.#reload({ timestamp: monthTime, selectedTimestamp: this.pendingScrollTimestamp || monthTime });
 		};
 	}
 

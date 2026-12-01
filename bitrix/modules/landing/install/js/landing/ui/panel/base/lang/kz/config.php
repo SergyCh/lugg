@@ -1,2 +1,2 @@
 <?php
-$MESS['LANDING_UI_PANEL_BASE_DIALOG_LABEL'] = 'Редактор панелі';
+$MESS["LANDING_UI_PANEL_BASE_DIALOG_LABEL"] = "Редактор тақтасы";

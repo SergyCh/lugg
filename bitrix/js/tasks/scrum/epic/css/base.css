@@ -17,6 +17,7 @@
 	-webkit-box-align: stretch;
 	-ms-flex-align: stretch;
 	align-items: stretch;
+	flex-wrap: wrap;
 }
 
 .tasks-scrum-epic-form-header-title {
@@ -24,6 +25,7 @@
 	-webkit-box-flex: 1;
 	-ms-flex: 1;
 	flex: 1;
+	min-width: 160px;
 	padding-bottom: 12px;
 	font: 18px/20px var(--ui-font-family-primary, var(--ui-font-family-helvetica));
 	color: #333;
@@ -31,6 +33,7 @@
 
 .tasks-scrum-epic-form-header-title-control {
 	width: 100%;
+	box-sizing: border-box;
 	border-color: transparent;
 	font: 18px/20px var(--ui-font-family-primary, var(--ui-font-family-helvetica));
 	color: #333;
@@ -38,8 +41,6 @@
 
 .tasks-scrum-epic-form-header-separate {
 	width: 22px;
-	max-width: 22px;
-	min-width: 22px;
 }
 
 .tasks-scrum-epic-form-description {
@@ -52,13 +53,27 @@
 
 .tasks-scrum-epic-header-color {
 	width: 64px;
-	max-width: 64px;
-	min-width: 64px;
 	align-items: center;
 	box-sizing: border-box;
 	border-bottom: 1px solid rgba(82, 92, 105, 0.2);
 	padding: 0 13px;
 	display: flex;
+}
+
+button.tasks-scrum-epic-header-color {
+	border-top: 0;
+	border-right: 0;
+	border-left: 0;
+	background: none;
+	font: inherit;
+	cursor: pointer;
+}
+
+.tasks-scrum-epic-form-header-title-control:focus-visible,
+button.tasks-scrum-epic-header-color:focus-visible {
+	outline: 2px solid var(--ui-color-accent-main-link, #0154c8);
+	outline-offset: 2px;
+	border-radius: var(--ui-border-radius-2xs, 4px);
 }
 
 .tasks-scrum-epic-header-color-current {
@@ -175,6 +190,14 @@
 .tasks-scrum-epic-color-popup .main-color-picker-preview {
 	width: 28px;
 	height: 28px;
+}
+
+@media (max-width: 375px) {
+	.tasks-scrum-epic-color-popup .main-color-picker-box,
+	.tasks-scrum-epic-color-popup .main-color-picker-preview {
+		width: 19px;
+		height: 19px;
+	}
 }
 
 .tasks-scrum-epic-toolbar {

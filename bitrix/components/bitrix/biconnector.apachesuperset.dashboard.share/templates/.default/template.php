@@ -33,6 +33,7 @@ Extension::load([
 	'ui.buttons',
 	'ui.lottie',
 	'ui.icon-set.outline',
+	'ui.a11y',
 	'main.core',
 ]);
 
@@ -60,24 +61,38 @@ $APPLICATION->SetTitle($pageTitle);
 
 <style>
 	.biconnector-share__popup-character {
-		background-image: url('<?= $templateFolder ?>/images/password-popup-character.png');
+		background-image: url('<?= $templateFolder ?>/images/password-popup-character.webp');
+		background-image: -webkit-image-set(url('<?= $templateFolder ?>/images/password-popup-character.webp') 1x, url('<?= $templateFolder ?>/images/password-popup-character@2x.webp') 2x);
+		background-image: image-set(url('<?= $templateFolder ?>/images/password-popup-character.webp') 1x, url('<?= $templateFolder ?>/images/password-popup-character@2x.webp') 2x);
 	}
 	.biconnector-share__not-found-icon {
-		background-image: url('<?= $templateFolder ?>/images/icon_not_found.png');
+		background-image: url('<?= $templateFolder ?>/images/icon_not_found.webp');
+		background-image: -webkit-image-set(url('<?= $templateFolder ?>/images/icon_not_found.webp') 1x, url('<?= $templateFolder ?>/images/icon_not_found@2x.webp') 2x);
+		background-image: image-set(url('<?= $templateFolder ?>/images/icon_not_found.webp') 1x, url('<?= $templateFolder ?>/images/icon_not_found@2x.webp') 2x);
 	}
 	.biconnector-share__error-icon {
-		background-image: url('<?= $templateFolder ?>/images/icon_lock.png');
+		background-image: url('<?= $templateFolder ?>/images/icon_lock.webp');
+		background-image: -webkit-image-set(url('<?= $templateFolder ?>/images/icon_lock.webp') 1x, url('<?= $templateFolder ?>/images/icon_lock@2x.webp') 2x);
+		background-image: image-set(url('<?= $templateFolder ?>/images/icon_lock.webp') 1x, url('<?= $templateFolder ?>/images/icon_lock@2x.webp') 2x);
 	}
 </style>
 
-<div id="dashboard">
+<div id="dashboard" role="main">
 	<div class="dashboard-header">
 		<div class="dashboard-header-title-section">
 			<div class="dashboard-header-logo">
 				<img src="<?= $portalLogo ?>" alt="">
 				<img src="<?= $biBuilderLogo ?>" alt="">
 			</div>
-			<div class="dashboard-header-selector-text" title="<?= $dashboardTitle ?>"><?= $dashboardTitle ?></div>
+			<?php if ($dashboardTitle !== ''): ?>
+				<h1
+					class="dashboard-header-selector-text"
+					tabindex="-1"
+					title="<?= $dashboardTitle ?>"
+				><?= $dashboardTitle ?></h1>
+			<?php else: ?>
+				<div class="dashboard-header-selector-text" title=""></div>
+			<?php endif; ?>
 		</div>
 	</div>
 	<div class="biconnector-dashboard__loader"></div>
@@ -89,6 +104,7 @@ $APPLICATION->SetTitle($pageTitle);
 		new BX.BIConnector.ApacheSuperset.Dashboard.Share(
 			<?= Json::encode([
 				'status' => $arResult['STATUS'],
+				'state' => $arResult['STATE'] ?? null,
 				'token' => $arResult['TOKEN'],
 				'dashboardTitle' => $arResult['DASHBOARD_TITLE'] ?? '',
 				'embeddedParams' => $arResult['EMBEDDED_PARAMS'] ?? null,

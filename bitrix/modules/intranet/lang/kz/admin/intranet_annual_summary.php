@@ -1,0 +1,31 @@
+<?php
+
+$MESS['INTRANET_AS_ADMIN_FILTER_FIND'] = 'Пайдаланушы ID-і немесе аты';
+$MESS['INTRANET_AS_ADMIN_FILTER_LESS_THAN_FIVE'] = '5-тен аз метрика есептелген';
+$MESS['INTRANET_AS_ADMIN_GRID_ELIGIBILITY'] = 'Тізімде тек 2026 жылғы 1 қазанға дейін тіркелген нақты белсенді пайдаланушылар көрсетілген.';
+$MESS['INTRANET_AS_ADMIN_GRID_ID'] = 'ID';
+$MESS['INTRANET_AS_ADMIN_GRID_METRIC_CODES'] = 'Метрика кодтары';
+$MESS['INTRANET_AS_ADMIN_GRID_METRIC_COUNT'] = 'Метрикалар саны';
+$MESS['INTRANET_AS_ADMIN_GRID_NAME'] = 'Пайдаланушы';
+$MESS['INTRANET_AS_ADMIN_INTRO'] = 'Жыл қорытындысымен жұмыс істеуге арналған бөлім';
+$MESS['INTRANET_AS_ADMIN_NEXT_EXEC'] = 'Келесі есептеу: #DATE#';
+$MESS['INTRANET_AS_ADMIN_PROVIDERS_CLEAR_ALL'] = 'Барлық таңдауды алып тастау';
+$MESS['INTRANET_AS_ADMIN_PROVIDERS_INVALID'] = 'Провайдер баптауларын сақтау мүмкін болмады. Бетті жаңартып, қайталап көріңіз';
+$MESS['INTRANET_AS_ADMIN_PROVIDERS_SAVE'] = 'Баптауларды сақтау';
+$MESS['INTRANET_AS_ADMIN_PROVIDERS_SELECT_ALL'] = 'Барлығын таңдау';
+$MESS['INTRANET_AS_ADMIN_PROVIDERS_TITLE'] = 'Деректер провайдерлері';
+$MESS['INTRANET_AS_ADMIN_PROVIDER_ENABLED'] = 'Қосылған';
+$MESS['INTRANET_AS_ADMIN_PROVIDER_ID'] = 'Провайдер ID';
+$MESS['INTRANET_AS_ADMIN_PROVIDER_NO'] = 'Жоқ';
+$MESS['INTRANET_AS_ADMIN_PROVIDER_YES'] = 'Иә';
+$MESS['INTRANET_AS_ADMIN_SCHEDULE'] = 'Есептеуді жоспарлау';
+$MESS['INTRANET_AS_ADMIN_SHOW_USER_SUMMARY'] = 'Қорытындыларды көрсету';
+$MESS['INTRANET_AS_ADMIN_START'] = 'Есептеуді бастау';
+$MESS['INTRANET_AS_ADMIN_START_AT'] = 'Басталу күні мен уақыты';
+$MESS['INTRANET_AS_ADMIN_START_AT_INVALID'] = 'Болашақ күн мен уақытты көрсетіңіз';
+$MESS['INTRANET_AS_ADMIN_START_FAILED'] = 'Есептеуді бастау мүмкін болмады';
+$MESS['INTRANET_AS_ADMIN_STOP'] = 'Есептеуді тоқтату';
+$MESS['INTRANET_AS_ADMIN_STOP_FAILED'] = 'Есептеуді тоқтату мүмкін болмады';
+$MESS['INTRANET_AS_ADMIN_TAB_PROVIDERS'] = 'Провайдерлер';
+$MESS['INTRANET_AS_ADMIN_TAB_USERS'] = 'Пайдаланушылар';
+$MESS['INTRANET_AS_ADMIN_TITLE'] = 'Жыл қорытындысы';

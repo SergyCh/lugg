@@ -25,6 +25,7 @@ $MESS["BPCGHLP_PROP_INTERNALSELECT_1"] = "Lier aux listes d'éléments";
 $MESS["BPCGHLP_PROP_SELECT"] = "Liste";
 $MESS["BPCGHLP_PROP_STRING"] = "Chaîne";
 $MESS["BPCGHLP_PROP_TEXT"] = "Texte";
+$MESS["BPCGHLP_PROP_TIME"] = "Heure";
 $MESS["BPCGHLP_PROP_USER"] = "Utilisateur";
 $MESS["BPCGHLP_SEC1"] = "deuxième";
 $MESS["BPCGHLP_SEC2"] = "secondes";

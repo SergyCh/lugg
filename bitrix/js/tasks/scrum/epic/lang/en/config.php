@@ -2,9 +2,15 @@
 $MESS["TASKS_SCRUM_ADD_EPIC_FORM_TITLE"] = "New epic";
 $MESS["TASKS_SCRUM_ADD_EPIC_NOTIFY"] = "Epic has been created";
 $MESS["TASKS_SCRUM_EDIT_EPIC_FORM_TITLE"] = "Edit epic";
+$MESS["TASKS_SCRUM_EDIT_EPIC_NOTIFY"] = "Epic has been updated";
 $MESS["TASKS_SCRUM_EPICS_EMPTY_FIRST_TITLE"] = "This view will show your epics";
 $MESS["TASKS_SCRUM_EPICS_EMPTY_SECOND_TITLE"] = "Create a first epic";
+$MESS["TASKS_SCRUM_EPIC_COLOR_BUTTON_LABEL"] = "Choose epic color";
+$MESS["TASKS_SCRUM_EPIC_COLOR_DIALOG_LABEL"] = "Epic color";
+$MESS["TASKS_SCRUM_EPIC_DESCRIPTION_LABEL"] = "Epic description";
 $MESS["TASKS_SCRUM_EPIC_EDIT_BUTTON"] = "Edit";
+$MESS["TASKS_SCRUM_EPIC_NAME_LABEL"] = "Epic name";
+$MESS["TASKS_SCRUM_EPIC_SAVE_EDITOR_ERROR"] = "Could not save the epic: the description editor did not load. Close the form and open it again.";
 $MESS["TASKS_SCRUM_SPRINT_ADD_EPIC_COMPLETED_TASKS_LIST_TITLE"] = "Completed tasks";
 $MESS["TASKS_SCRUM_SPRINT_ADD_EPIC_LIST_TITLE"] = "Epics";
 $MESS["TASKS_SCRUM_SPRINT_ADD_EPIC_LIST_TOOLBAR_BUTTON"] = "Create epic";

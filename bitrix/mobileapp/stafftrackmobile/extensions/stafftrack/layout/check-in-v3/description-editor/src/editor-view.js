@@ -14,13 +14,11 @@ jn.define('stafftrack/layout/check-in-v3/description-editor/src/editor-view', (r
 	} = require('stafftrack/layout/check-in-v3/description-editor/src/description-input');
 	const {
 		CheckInDescriptionFileField,
+		buildCheckInFileFieldConfig,
 	} = require('stafftrack/layout/check-in-v3/description-editor/src/file-field');
 
 	const CHIP_GAP = Indent.M.toNumber();
 	const SAVE_BUTTON_CORNER = Component.elementSCorner.toNumber();
-
-	const UPLOAD_ENDPOINT = 'stafftrack.Internal.Integration.Disk.CheckInUploadController';
-	const DISK_ATTACH_PATH = `/mobile/?mobile_action=disk_folder_list&type=user&path=%2F&entityId=${env.userId}`;
 
 	/**
 	 * @param {CheckInDescriptionEditorViewProps} props
@@ -55,15 +53,7 @@ jn.define('stafftrack/layout/check-in-v3/description-editor/src/editor-view', (r
 						'M_STAFFTRACK_CHECK_IN_DESCRIPTION_EDITOR_FILES_BUTTON_COUNT',
 						{ '#COUNT#': files?.length },
 					),
-					parentWidget,
-					uploadController: {
-						endpoint: UPLOAD_ENDPOINT,
-					},
-					disk: {
-						isDiskModuleInstalled: true,
-						isWebDavModuleInstalled: true,
-						fileAttachPath: DISK_ATTACH_PATH,
-					},
+					...buildCheckInFileFieldConfig(parentWidget),
 				},
 			}),
 		);
@@ -72,14 +62,12 @@ jn.define('stafftrack/layout/check-in-v3/description-editor/src/editor-view', (r
 	/**
 	 * @param {CheckInDescriptionEditorViewProps} props
 	 */
-	const renderChatChip = ({ testId, dialogName, onOpenChat, onClearChat }) => ChipButton({
+	const renderChatChip = ({ testId, dialogName, onOpenChat }) => ChipButton({
 		testId: testId(`chat-${dialogName ? 'selected' : 'empty'}`),
 		mode: ChipButtonMode.OUTLINE,
 		design: dialogName ? ChipButtonDesign.PRIMARY : ChipButtonDesign.GREY,
 		text: dialogName ?? Loc.getMessage('M_STAFFTRACK_CHECK_IN_DESCRIPTION_EDITOR_CHAT_BUTTON'),
 		icon: Icon.MESSAGES,
-		clearable: Boolean(dialogName),
-		onClear: onClearChat,
 		onClick: onOpenChat,
 		compact: false,
 		rounded: false,

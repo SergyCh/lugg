@@ -3,7 +3,7 @@ $MESS["CRM_CONFIG_PERMS_LRP_DLG_BTN_CLOSE"] = "Zamknij";
 $MESS["CRM_CONFIG_PERMS_LRP_DLG_BTN_START"] = "Wykonaj";
 $MESS["CRM_CONFIG_PERMS_LRP_DLG_BTN_STOP"] = "zatrzymaj";
 $MESS["CRM_CONFIG_PERMS_LRP_DLG_REQUEST_ERR"] = "Błąd przetwarzania żądania.";
-$MESS["CRM_CONFIG_PERMS_LRP_DLG_WAIT"] = "Proszę czekać…";
+$MESS["CRM_CONFIG_PERMS_LRP_DLG_WAIT"] = "Proszę czekać...";
 $MESS["CRM_CONFIG_PERMS_REBUILD_COMPANY_ATTRS"] = "Proszę <a id=\"#ID#\" href=\"#URL#\">aktualizuj</a> atrybuty dostępu dla istniejących firm przed użyciem zaawansowanych uprawnień dostępu.";
 $MESS["CRM_CONFIG_PERMS_REBUILD_COMPANY_ATTR_DLG_SUMMARY"] = "Atrybuty dostępu firmy są obecnie odtwarzane. Ta operacja może zająć trochę czasu.";
 $MESS["CRM_CONFIG_PERMS_REBUILD_COMPANY_ATTR_DLG_TITLE"] = "Aktualizuj atrybuty dostępu firmy";

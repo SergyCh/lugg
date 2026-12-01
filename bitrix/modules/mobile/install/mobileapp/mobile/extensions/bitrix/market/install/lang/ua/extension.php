@@ -1,0 +1,28 @@
+<?php
+$MESS["MOBILE_MARKET_INSTALL_ACCESS_ADD_EMPLOYEES"] = "Додати співробітників";
+$MESS["MOBILE_MARKET_INSTALL_ACCESS_ALL"] = "Доступно всім співробітникам";
+$MESS["MOBILE_MARKET_INSTALL_ACCESS_EMPLOYEES_TITLE"] = "Співробітники";
+$MESS["MOBILE_MARKET_INSTALL_ACCESS_HEADER_TITLE"] = "Доступ співробітникам";
+$MESS["MOBILE_MARKET_INSTALL_ACCESS_PROMO_TEXT"] = "Налаштування доступу можна змінити на сторінці застосунку після встановлення.";
+$MESS["MOBILE_MARKET_INSTALL_ACTION_INSTALL"] = "Установити";
+$MESS["MOBILE_MARKET_INSTALL_ACTION_NEXT_ACCESS"] = "Продовжити";
+$MESS["MOBILE_MARKET_INSTALL_ACTION_NEXT_PERMISSIONS"] = "Дозволити й продовжити";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENTS_EMPTY"] = "Немає додаткових угод для підтвердження.";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENTS_HEADER_TITLE"] = "Угоди";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENTS_PROMO_TEXT"] = "Ознайомтеся й погодьтеся з правилами використання застосунку.";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENT_EULA"] = "Ліцензійною угодою";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENT_PRIVACY"] = "Privacy Policy";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENT_TEMPLATE"] = "Я прочитав(-ла) і погоджуюся з [COLOR=#LINK_COLOR#]#LINK#[/COLOR]";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENT_TERMS_OF_SERVICE"] = "Правилами використання каталогу рішень";
+$MESS["MOBILE_MARKET_INSTALL_APP_PERMISSIONS_EMPTY"] = "Додаткові доступи не потрібні.";
+$MESS["MOBILE_MARKET_INSTALL_EMPLOYEE_SELECTOR_SEND_BUTTON"] = "Вибрати";
+$MESS["MOBILE_MARKET_INSTALL_EMPLOYEE_SELECTOR_TITLE"] = "Вибір співробітників";
+$MESS["MOBILE_MARKET_INSTALL_ERROR"] = "Не вдалося встановити застосунок.";
+$MESS["MOBILE_MARKET_INSTALL_PERMISSIONS_HEADER_TITLE"] = "Доступ застосунку";
+$MESS["MOBILE_MARKET_INSTALL_PERMISSIONS_PROMO_TEXT"] = "Налаштування доступу можна змінити на сторінці застосунку після встановлення.";
+$MESS["MOBILE_MARKET_INSTALL_PERMISSIONS_SECTION_TITLE"] = "Доступи для застосунку";
+$MESS["MOBILE_MARKET_INSTALL_RETRY"] = "Повторити";
+$MESS["MOBILE_MARKET_INSTALL_RIGHTS_ERROR"] = "Застосунок установлено, але не вдалося зберегти доступ для співробітників.";
+$MESS["MOBILE_MARKET_INSTALL_TITLE"] = "Установлення застосунку";
+$MESS["MOBILE_MARKET_INSTALL_UNAVAILABLE_DESCRIPTION"] = "Не вдалося отримати дані застосунку для встановлення.";
+$MESS["MOBILE_MARKET_INSTALL_UNAVAILABLE_TITLE"] = "Установлення недоступне";

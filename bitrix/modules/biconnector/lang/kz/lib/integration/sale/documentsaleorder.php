@@ -1,6 +1,6 @@
 <?php
 $MESS["SALE_DOCUMENT_SALEORDER_FIELD_CURRENCY"] = "Құжат валютасы";
-$MESS["SALE_DOCUMENT_SALEORDER_FIELD_DATE_CREATE"] = "Құрылған күні";
+$MESS["SALE_DOCUMENT_SALEORDER_FIELD_DATE_CREATE"] = "Жасалған күні";
 $MESS["SALE_DOCUMENT_SALEORDER_FIELD_DATE_DEDUCTED"] = "Жөнелту күні";
 $MESS["SALE_DOCUMENT_SALEORDER_FIELD_DATE_UPDATE"] = "Соңғы жаңарту күні";
 $MESS["SALE_DOCUMENT_SALEORDER_FIELD_DEDUCTED"] = "Жеткізу жалауы";
@@ -14,4 +14,4 @@ $MESS["SALE_DOCUMENT_SALEORDER_FIELD_RESPONSIBLE_NAME"] = "Жауаптының 
 $MESS["SALE_DOCUMENT_SALEORDER_FIELD_WAS_CANCELLED"] = "Құжат жойылды";
 $MESS["SALE_DOCUMENT_SALEORDER_FIELD_WAS_CANCELLED_FULL"] = "Құжат жойылды ма: Y-иә, N-жоқ";
 $MESS["SALE_DOCUMENT_SALEORDER_TABLE"] = "Іске асыру құжаттары";
-$MESS["SALE_DOCUMENT_SALEORDER_TABLE_DESCRIPTION_FULL"] = "Жинақта іске асыру құжаттары туралы деректер бар.";
+$MESS["SALE_DOCUMENT_SALEORDER_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Іске асыру құжаттары туралы деректер: жасалған және өзгертілген күндері, жеткізу, тиеп-жөнелту, валютасы және жауаптылары.";

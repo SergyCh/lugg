@@ -1,4 +1,9 @@
 <?php
+$MESS['HCMLINK_EXCLUSION_CONFIRM_TITLE'] = 'Mitarbeiter ausschließen';
+$MESS['HCMLINK_MAPPER_EXCLUDED_NO_DATA'] = 'Daten nicht ausgefüllt';
+$MESS['HCMLINK_MAPPER_EXCLUDED_STATUS'] = 'Ausgeschlossen';
+$MESS['HCMLINK_MAPPER_EXCLUDE_ACTION'] = 'Vom Abgleich ausschließen';
+$MESS['HCMLINK_MAPPER_EXCLUDE_WARNING'] = 'Der Mitarbeiter wird in allen Unternehmensdokumenten von der 1C-Synchronisierung ausgeschlossen, nicht nur in diesem Dokument. Seine Daten müssen bei der Unterzeichnung manuell eingegeben werden.';
 $MESS["HUMANRESOURCES_HCMLINK_MAPPER_ADD_BUTTON_TITLE"] = "Hinzufügen";
 $MESS["HUMANRESOURCES_HCMLINK_MAPPER_ALERT_INFO"] = "Die 1C-Mitarbeiterdaten werden für das Ausfüllen von Dokumenten verwendet. Dadurch werden die Nutzerinformationen in 1C oder Bitrix24 nicht geändert.";
 $MESS["HUMANRESOURCES_HCMLINK_MAPPER_BUTTON_SAVE_AND_CLOSE"] = "Speichern und schließen";

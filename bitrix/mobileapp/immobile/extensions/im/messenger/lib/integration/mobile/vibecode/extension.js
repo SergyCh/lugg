@@ -1,24 +1,11 @@
 /**
  * @module im/messenger/lib/integration/mobile/vibecode
- *
- * Integration point for the vibecodeconnector (cloud) team.
- *
- * This file is the isolated area for free modification. immobile only renders
- * the button and invokes onClick. Badge value is delivered to the native badge
- * registry by code (`vibecode`) via Application.setBadges. All click handling,
- * popup opening, navigation, instrumentation, etc. is supposed to live here.
- *
- * Contract:
- * - onClick(): invoked when the user taps the button.
- * - recount(): fetches the actual number of new apps and pushes it to the
- *   native badge registry when it changed (see ALG-01). Triggered on messenger
- *   activation (app active) and when the catalog view is shown again after an
- *   app opened over it.
  */
 jn.define('im/messenger/lib/integration/mobile/vibecode', (require, exports, module) => {
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { Feature } = require('im/messenger/lib/feature');
-	const { EventType } = require('im/messenger/const/event-type');
+	const { ChatEntityType, EventType } = require('im/messenger/const');
+	const { Loc } = require('im/messenger/loc');
 	const { getLogger } = require('im/messenger/lib/logger');
 	const { requireLazy } = require('require-lazy');
 	const { showErrorToast } = require('toast/error');
@@ -28,11 +15,152 @@ jn.define('im/messenger/lib/integration/mobile/vibecode', (require, exports, mod
 
 	const BadgeCode = 'vibecode';
 	const GET_NEW_APPS_COUNT_ACTION = 'vibecodeconnector.Catalog.getNewAppsCount';
+	const RECOUNT_MIN_INTERVAL_MS = 60000;
+
+	/**
+	 * Single-flight guard for the recent item button: catalog item IDs whose open is
+	 * already running. Row selection is throttled by the select service, the button tap
+	 * is not, so without this a double tap opens the app twice and records two opens.
+	 * @type {Set<number>}
+	 */
+	const openingCatalogItemIds = new Set();
+
+	/**
+	 * @param {*} value
+	 * @return {?number}
+	 */
+	function normalizePositiveInteger(value)
+	{
+		const normalizedValue = Number(value);
+
+		return Number.isFinite(normalizedValue) && Number.isInteger(normalizedValue) && normalizedValue > 0
+			? normalizedValue
+			: null
+		;
+	}
+
+	/**
+	 * @param {string} itemId
+	 * @return {?RecentWidgetItemButton}
+	 */
+	function getRecentItemButton(itemId)
+	{
+		if (
+			!Feature.isRecentItemButtonAvailable
+			|| !Feature.isVibecodeButtonAvailable
+			|| !Feature.isVibecodeRecentActionAvailable
+		)
+		{
+			return null;
+		}
+
+		const store = serviceLocator.get('core')?.getStore();
+		const dialog = store?.getters?.['dialoguesModel/getById']?.(itemId);
+		if (!dialog || dialog.entityType !== ChatEntityType.vibecodeApp)
+		{
+			return null;
+		}
+
+		if (normalizePositiveInteger(dialog.entityId) === null)
+		{
+			return null;
+		}
+
+		return createRecentItemButton();
+	}
+
+	/**
+	 * @param {string} itemId
+	 * @param {function(): Promise<{VibeCodeAppOpener: Object}>} [loadAppOpener]
+	 * @return {Promise<void>}
+	 */
+	async function handleRecentItemButtonTap(
+		itemId,
+		loadAppOpener = () => requireLazy('vibecode/app-opener'),
+	)
+	{
+		if (
+			!Feature.isRecentItemButtonAvailable
+			|| !Feature.isVibecodeButtonAvailable
+			|| !Feature.isVibecodeRecentActionAvailable
+		)
+		{
+			return;
+		}
+
+		if (typeof itemId !== 'string' || itemId.length === 0)
+		{
+			logger.error('handleRecentItemButtonTap: invalid itemId', itemId);
+
+			return;
+		}
+
+		const store = serviceLocator.get('core')?.getStore();
+		const dialog = store?.getters?.['dialoguesModel/getById']?.(itemId);
+		if (!dialog || dialog.entityType !== ChatEntityType.vibecodeApp)
+		{
+			logger.error('handleRecentItemButtonTap: invalid dialog', itemId);
+
+			return;
+		}
+
+		const catalogItemId = normalizePositiveInteger(dialog.entityId);
+		if (catalogItemId === null)
+		{
+			logger.error('handleRecentItemButtonTap: invalid catalog item ID', dialog.entityId);
+
+			return;
+		}
+
+		if (openingCatalogItemIds.has(catalogItemId))
+		{
+			logger.log('handleRecentItemButtonTap: open is already in flight', catalogItemId);
+
+			return;
+		}
+
+		openingCatalogItemIds.add(catalogItemId);
+		try
+		{
+			const { VibeCodeAppOpener } = await loadAppOpener();
+			const outcome = await VibeCodeAppOpener.open({ catalogItemId });
+			if (outcome?.isSuccess === true)
+			{
+				void recount({ bypassInterval: true });
+			}
+		}
+		catch (error)
+		{
+			logger.error('handleRecentItemButtonTap: failed to open vibecode app', error);
+		}
+		finally
+		{
+			openingCatalogItemIds.delete(catalogItemId);
+		}
+	}
+
+	/**
+	 * @return {RecentWidgetItemButton}
+	 */
+	function createRecentItemButton()
+	{
+		return Object.freeze({
+			id: 'open',
+			text: Loc.getMessage('IMMOBILE_ELEMENT_RECENT_VIBECODE_OPEN'),
+			size: 'm',
+			design: 'primary',
+			mode: 'solid',
+			rounded: true,
+			viewId: 'chat_recent_open_app_button',
+		});
+	}
 
 	/** @type {number|null} */
 	let newAppsCount = null;
 	let recountInFlight = false;
 	let recountPending = false;
+	/** @type {number|null} */
+	let lastRecountStartedAt = null;
 
 	/**
 	 * Button tap handler.
@@ -55,14 +183,11 @@ jn.define('im/messenger/lib/integration/mobile/vibecode', (require, exports, mod
 				return;
 			}
 
-			// Returning from an app opened over the catalog fires neither app-active nor
-			// a reliable view.show, so recount on view.close (catalog dismissed) to refresh
-			// the messenger badge; view.show still covers other re-show cases.
 			widget.on?.(EventType.view.show, () => {
 				void recount();
 			});
 			widget.on?.(EventType.view.close, () => {
-				void recount();
+				void recount({ bypassInterval: true });
 			});
 		}
 		catch (error)
@@ -89,12 +214,12 @@ jn.define('im/messenger/lib/integration/mobile/vibecode', (require, exports, mod
 	}
 
 	/**
-	 * Fetches the actual new apps count, bypassing cache.
 	 * @return {Promise<number>}
 	 */
 	async function fetchNewAppsCount()
 	{
-		const response = await (new RunActionExecutor(GET_NEW_APPS_COUNT_ACTION, {})).call(false);
+		const executor = (new RunActionExecutor(GET_NEW_APPS_COUNT_ACTION, {})).setSkipDuplicateRequests();
+		const response = await executor.call(false);
 		const errors = Array.isArray(response?.errors) ? response.errors : [];
 		if (errors.length > 0)
 		{
@@ -107,22 +232,60 @@ jn.define('im/messenger/lib/integration/mobile/vibecode', (require, exports, mod
 	}
 
 	/**
-	 * ALG-01: recount and push to the native badge registry if the value changed.
+	 * @param {?number} lastRecountStartedAtMs
+	 * @param {number} now
+	 * @param {number} [minIntervalMs]
+	 * @return {boolean}
+	 */
+	function canRecountNow(lastRecountStartedAtMs, now, minIntervalMs = RECOUNT_MIN_INTERVAL_MS)
+	{
+		if (typeof lastRecountStartedAtMs !== 'number')
+		{
+			return true;
+		}
+
+		return now < lastRecountStartedAtMs || now - lastRecountStartedAtMs >= minIntervalMs;
+	}
+
+	/**
+	 * The badge lives only on a shown button and only while the connector lets the button carry
+	 * the counter: with the app chats on, the messenger folder announces the new apps itself.
+	 * @return {boolean}
+	 */
+	function isBadgeAvailable()
+	{
+		return Feature.isVibecodeButtonAvailable && Feature.isVibecodeNewAppsBadgeAvailable;
+	}
+
+	/**
+	 * @param {object} [options]
+	 * @param {boolean} [options.bypassInterval]
 	 * @return {Promise<void>}
 	 */
-	async function recount()
+	async function recount({ bypassInterval = false } = {})
 	{
+		if (!isBadgeAvailable())
+		{
+			return;
+		}
+
 		if (recountInFlight)
 		{
-			// A recount is running with a value read before the latest event; defer one
-			// more pass so the last trigger is reflected instead of being dropped.
-			recountPending = true;
+			if (bypassInterval)
+			{
+				recountPending = true;
+			}
 
 			return;
 		}
 
+		if (!bypassInterval && !canRecountNow(lastRecountStartedAt, Date.now()))
+		{
+			return;
+		}
+
 		recountInFlight = true;
-		recountPending = false;
+		lastRecountStartedAt = Date.now();
 		try
 		{
 			const count = await fetchNewAppsCount();
@@ -139,24 +302,17 @@ jn.define('im/messenger/lib/integration/mobile/vibecode', (require, exports, mod
 		}
 		finally
 		{
-			// Re-run when an event arrived mid-flight, including after a failed request,
-			// so the latest trigger is not dropped.
-			const shouldRecount = recountPending;
 			recountInFlight = false;
-			recountPending = false;
-
-			if (shouldRecount)
+			if (recountPending)
 			{
-				void recount();
+				recountPending = false;
+				void recount({ bypassInterval: true });
 			}
 		}
 	}
 
-	if (Feature.isVibecodeButtonAvailable)
+	if (isBadgeAvailable())
 	{
-		BX.addCustomEvent(EventType.app.active, () => {
-			void recount();
-		});
 		// Pull-to-refresh (and resume/reconnect refreshes) complete with this event,
 		// so recount to keep the messenger badge in sync with the catalog.
 		BX.addCustomEvent(EventType.messenger.afterRefreshSuccess, () => {
@@ -166,8 +322,12 @@ jn.define('im/messenger/lib/integration/mobile/vibecode', (require, exports, mod
 	}
 
 	module.exports = {
+		normalizePositiveInteger,
+		getRecentItemButton,
+		handleRecentItemButtonTap,
 		onClick,
 		recount,
+		canRecountNow,
 		resolveBadgeUpdate,
 	};
 });

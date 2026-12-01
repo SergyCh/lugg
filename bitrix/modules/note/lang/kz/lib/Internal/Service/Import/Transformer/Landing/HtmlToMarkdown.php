@@ -1,2 +1,2 @@
 <?php
-$MESS['NOTE_IMPORT_LANDING_FORM_LINK'] = 'Форманы ашу';
+$MESS['NOTE_IMPORT_LANDING_FORM_LINK'] = 'Нысанды ашу';

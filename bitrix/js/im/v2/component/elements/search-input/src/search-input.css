@@ -68,6 +68,22 @@
 	flex-shrink: 0;
 }
 
+/* The clear control keeps the icon box above and only drops the UA button chrome. background-color,
+   not background: the shorthand would reset the icon set by the rule above. The circle shape lives
+   here, on the focusable variant: outline follows border-radius, and the glyph is a circle. */
+button.bx-im-search-input__close-icon {
+	padding: 0;
+	border: none;
+	border-radius: var(--ui-border-radius-circle);
+	background-color: transparent;
+	appearance: none;
+}
+
+.bx-im-search-input__close-icon:focus-visible {
+	outline: var(--ui-focus-outline-width) solid var(--ui-color-focus-outline);
+	outline-offset: var(--ui-focus-outline-offset);
+}
+
 .bx-im-search-input__loader {
 	width: 24px;
 	height: 24px;

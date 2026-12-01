@@ -1,18 +1,20 @@
 import { ajax, Type } from 'main.core';
+import { AjaxControllerClient } from 'note.client';
 import { nextTick, reactive, watch } from 'ui.vue3';
+import { notifyError } from 'note.ui.notify';
 
 import { createSidebarActions } from '../application/create-sidebar-actions';
 import { CollectionDndService } from '../application/dnd/collection-dnd-service';
 import { DocumentDndService } from '../application/dnd/document-dnd-service';
 import { FavoriteDndService } from '../application/dnd/favorite-dnd-service';
 import { FileDropService } from '../application/dnd/file-drop-service';
+import { KeyboardMoveService } from '../application/keyboard-move-service';
 import { SidebarRouteSyncService } from '../application/route/sidebar-route-sync-service';
 import { CollectionUseCases } from '../application/use-cases/collection-use-cases';
 import { DocumentUseCases } from '../application/use-cases/document-use-cases';
 import { createSidebarStore } from '../domain/sidebar-store';
 import { buildSidebarMessages } from './messages';
 import { createSidebarRootState } from './create-sidebar-root-state';
-import { AjaxControllerClient } from '../services/ajax-controller-client';
 import { DialogService } from '../services/dialog-service';
 import { SidebarApi } from '../services/sidebar-api';
 
@@ -82,29 +84,22 @@ function createUiState(
 	sidebarWidth: number = SIDEBAR_DEFAULT_WIDTH,
 	sidebarCollapsed: boolean = false,
 	isMobile: boolean = false,
-	historyEnabled: boolean = false,
 	notificationsEnabled: boolean = false,
-	sharedTreeEnabled: boolean = false,
 	collectionsSectionExpanded: boolean = true,
 ): Object
 {
 	return reactive({
 		expandedCollections: {},
 		collectionsSectionExpanded: normalizeSidebarSection(collectionsSectionExpanded),
-		// [P2] Backend-owned flag: when on, the flat note.shared page/button is replaced by the
-		// collapsible "Shared with me" sidebar section. Default off = safe rollback.
-		sharedTreeEnabled: Boolean(sharedTreeEnabled),
 		sidebarMinWidth: SIDEBAR_MIN_WIDTH,
 		sidebarWidth: normalizeSidebarWidth(sidebarWidth, SIDEBAR_MIN_WIDTH),
 		sidebarCollapsed: normalizeSidebarCollapsed(sidebarCollapsed),
 		isMobile: Boolean(isMobile),
-		// Bootstrap-level UI feature flags — surfaced on the sidebar root state so the pages that
-		// inject it (document / workspace) can gate their history + notifications affordances.
-		historyEnabled: Boolean(historyEnabled),
+		// Bootstrap-level UI feature flag used by document and workspace notification affordances.
 		notificationsEnabled: Boolean(notificationsEnabled),
 		renamingDocId: null,
 		renamingCollectionId: null,
-		// [ALG-01] Whether the BitrixGPT rail panel is expanded. Owned by the shell, never by the
+		// Whether the BitrixGPT rail panel is expanded. Owned by the shell, never by the
 		// panel: the panel is mounted once and only its geometry collapses.
 		aiChatOpen: false,
 	});
@@ -161,10 +156,31 @@ function createNotifier(): (content: string) => void
 			return;
 		}
 
-		BX.UI.Notification.Center.notify({ content, position: 'top-right' });
+		notifyError({ content, position: 'top-right' });
 	};
 }
 
+function scrollerOf(node: HTMLElement): HTMLElement | null
+{
+	let current = node.parentElement;
+	while (current)
+	{
+		const overflow = getComputedStyle(current).overflowY;
+		if ((overflow === 'auto' || overflow === 'scroll' || overflow === 'overlay')
+			&& current.scrollHeight > current.clientHeight)
+		{
+			return current;
+		}
+
+		current = current.parentElement;
+	}
+
+	return null;
+}
+
+// The panel is scrolled by hand rather than by `scrollIntoView`: the browser moves the starting
+// point of the keyboard walk to the element that method scrolls to, and the first Tab of the page
+// then lands in the middle of the tree instead of on the link that skips the panel.
 async function scrollSelectedDocIntoView(docId: mixed): Promise<void>
 {
 	const normalizedId = Number(docId);
@@ -175,10 +191,17 @@ async function scrollSelectedDocIntoView(docId: mixed): Promise<void>
 
 	await nextTick();
 	const node = document.querySelector(`[data-doc-id="${normalizedId}"]`);
-	if (node && Type.isFunction(node.scrollIntoView))
+	const scroller = node ? scrollerOf(node) : null;
+	if (!scroller)
 	{
-		node.scrollIntoView({ block: 'center', behavior: 'smooth' });
+		return;
 	}
+
+	const row = node.getBoundingClientRect();
+	const view = scroller.getBoundingClientRect();
+	const centered = scroller.scrollTop + (row.top - view.top) - (view.height - row.height) / 2;
+
+	scroller.scrollTo({ top: Math.max(0, centered), behavior: 'smooth' });
 }
 
 function createHydrateFromInitialContext(store: Object, uiState: Object): (context: mixed) => boolean
@@ -209,11 +232,58 @@ function createHydrationApi(store: Object, uiState: Object): Object
 	};
 }
 
+// The panel of the mobile layout is a drawer, and a drawer that opens collapsed shows nothing. So the
+// layout switch expands it and remembers what the desktop had, to give it back when the window widens
+// again. Only through setSidebarCollapsed: saveSidebarState would write "expanded" into CUserOptions
+// and there would be no desktop preference left to return to. Mirrors the server-side decision of
+// note.editor/class.php, where a stored collapsed=Y is ignored on a mobile entry.
+export function createMobileLayoutSetter(sidebarUiState: Object, setSidebarCollapsed: (boolean) => boolean): Function
+{
+	const uiState = sidebarUiState;
+	let collapsedBeforeMobileLayout = null;
+	if (uiState.isMobile)
+	{
+		collapsedBeforeMobileLayout = uiState.sidebarCollapsed;
+		setSidebarCollapsed(false);
+	}
+
+	return (isMobileLayout: boolean): boolean => {
+		const nextIsMobile = Boolean(isMobileLayout);
+		if (nextIsMobile === Boolean(uiState.isMobile))
+		{
+			return nextIsMobile;
+		}
+
+		uiState.isMobile = nextIsMobile;
+
+		if (nextIsMobile)
+		{
+			collapsedBeforeMobileLayout = uiState.sidebarCollapsed;
+			setSidebarCollapsed(false);
+		}
+		else if (collapsedBeforeMobileLayout !== null)
+		{
+			setSidebarCollapsed(collapsedBeforeMobileLayout);
+			collapsedBeforeMobileLayout = null;
+		}
+
+		return nextIsMobile;
+	};
+}
+
 // `isFavoritesSectionExpanded` is asked of the store rather than kept here: that flag lives there, because
 // the rail of the collapsed panel opens the block its entry leads to. Everything the option holds is
 // written on every save - CUserOptions replaces the whole value, so a save carrying only what changed
 // would take the rest of the panel's state with it.
-function createSidebarPersistenceHandlers(uiState: Object, isFavoritesSectionExpanded: () => boolean): Object
+// `persistState` is how the public circuit keeps the same panel state without the portal settings: a
+// visitor has no account to write CUserOptions against, so the application root hands in a writer
+// backed by browser storage. Absent - the combat circuit - the state goes to CUserOptions exactly as
+// before. Whichever writer takes it, the record is always whole.
+function createSidebarPersistenceHandlers(
+	uiState: Object,
+	isFavoritesSectionExpanded: () => boolean,
+	persistState: Function | null = null,
+): Object
 {
 	const sidebarUiState = uiState;
 	let pendingWrite = 0;
@@ -224,6 +294,20 @@ function createSidebarPersistenceHandlers(uiState: Object, isFavoritesSectionExp
 	const flushWrite = () => {
 		pendingWrite = 0;
 
+		const state = {
+			width: sidebarUiState.sidebarWidth,
+			collapsed: sidebarUiState.sidebarCollapsed,
+			favoritesOpen: isFavoritesSectionExpanded(),
+			collectionsOpen: Boolean(sidebarUiState.collectionsSectionExpanded),
+		};
+
+		if (Type.isFunction(persistState))
+		{
+			persistState(state);
+
+			return;
+		}
+
 		void ajax.runAction('main.userOption.saveOptions', {
 			json: {
 				newValues: [
@@ -231,10 +315,10 @@ function createSidebarPersistenceHandlers(uiState: Object, isFavoritesSectionExp
 						c: 'note',
 						n: 'sidebar',
 						v: {
-							width: sidebarUiState.sidebarWidth,
-							collapsed: sidebarUiState.sidebarCollapsed ? 'Y' : 'N',
-							favoritesOpen: isFavoritesSectionExpanded() ? 'Y' : 'N',
-							collectionsOpen: sidebarUiState.collectionsSectionExpanded ? 'Y' : 'N',
+							width: state.width,
+							collapsed: state.collapsed ? 'Y' : 'N',
+							favoritesOpen: state.favoritesOpen ? 'Y' : 'N',
+							collectionsOpen: state.collectionsOpen ? 'Y' : 'N',
 						},
 					},
 				],
@@ -297,6 +381,8 @@ function createSidebarPersistenceHandlers(uiState: Object, isFavoritesSectionExp
 		return sidebarUiState.sidebarCollapsed;
 	};
 
+	const setSidebarMobile = createMobileLayoutSetter(sidebarUiState, setSidebarCollapsed);
+
 	// Not persisted, unlike its neighbours: the panel always starts collapsed on a fresh page.
 	const setAiChatOpen = (open) => {
 		sidebarUiState.aiChatOpen = Boolean(open);
@@ -311,6 +397,7 @@ function createSidebarPersistenceHandlers(uiState: Object, isFavoritesSectionExp
 		setSidebarMinWidth,
 		setSidebarCollapsed,
 		toggleSidebarCollapsed,
+		setSidebarMobile,
 		setAiChatOpen,
 	};
 }
@@ -318,6 +405,10 @@ function createSidebarPersistenceHandlers(uiState: Object, isFavoritesSectionExp
 function createStoreProxy(store: Object): Object
 {
 	return {
+		// The tree is re-read by the owner of the transition - the application root - after the
+		// public link password is confirmed: until then the mount data carry no names and no titles, so
+		// the skeleton has nothing to unfold. No new store action appears, only a published one.
+		loadCollections: () => store.actions.loadCollections(false),
 		ensureChildrenLoaded: (collectionId, parentId) => store.actions.ensureChildrenLoaded(collectionId, parentId),
 		findCollection: (collectionId) => store.queries.findCollection(collectionId),
 		findLoadedDocument: (collectionId, docId) => store.queries.findLoadedDocument(collectionId, docId),
@@ -341,15 +432,15 @@ function createStoreProxy(store: Object): Object
 		setRecycleBinView: (active) => store.actions.setRecycleBinView(active),
 		insertCollectionLocal: (collection) => store.actions.insertCollectionLocal(collection),
 		updateCollectionLocal: (collectionId, patch) => store.actions.updateCollectionLocal(Number(collectionId), patch),
-		removeCollectionLocal: (collectionId) => store.actions.removeCollectionLocal(Number(collectionId)),
+		removeArchivedCollectionLocal: (collectionId) => store.actions.removeCollectionLocal(Number(collectionId)),
 		isCollectionSelected: (collectionId) => (
 			Number(store.state.selectedCollectionId.value) === Number(collectionId)
 		),
 		clearCollectionSelection: () => store.actions.clearSelection(),
-		// [P4.T6] The page of a knowledge base re-reads the block when the server turns a subscription
+		// The page of a knowledge base re-reads the block when the server turns a subscription
 		// down for an object that is not in the list any more.
 		reloadFavorites: () => store.actions.reloadFavorites(),
-		// [TPL-01] Star of the knowledge base page: one implementation of the gesture for every star.
+		// Star of the knowledge base page: one implementation of the gesture for every star.
 		toggleFavorite: (target, hint) => store.actions.toggleFavorite(target, hint),
 	};
 }
@@ -378,6 +469,8 @@ function createSidebarRuntime({
 	messages,
 	onFail,
 	initialFavorites,
+	hasSubscriptions,
+	persistSidebarState,
 }: Object): Object
 {
 	const isDragging = () => Boolean(dragState.docItem || dragState.collectionItem);
@@ -427,6 +520,7 @@ function createSidebarRuntime({
 	const persistenceHandlers = createSidebarPersistenceHandlers(
 		uiState,
 		() => store.state.favoritesSectionExpanded.value,
+		persistSidebarState,
 	);
 	const collectionUseCases = new CollectionUseCases({
 		api,
@@ -473,6 +567,11 @@ function createSidebarRuntime({
 		dragState,
 		store,
 	});
+	const keyboardMoveService = new KeyboardMoveService({
+		store,
+		documentDndService,
+		collectionDndService,
+	});
 	const fileDropService = new FileDropService({
 		dragState,
 		store,
@@ -486,6 +585,7 @@ function createSidebarRuntime({
 		collectionDndService,
 		documentDndService,
 		favoriteDndService,
+		keyboardMoveService,
 		fileDropService,
 		messages,
 		router,
@@ -505,12 +605,13 @@ function createSidebarRuntime({
 			loadFavoritesPage: () => store.actions.loadFavoritesPage(),
 			reloadFavorites: () => store.actions.reloadFavorites(),
 			retryFavorites: () => store.actions.retryFavorites(),
-			setFavoritesFilter: (onlyNotified) => store.actions.setFavoritesFilter(onlyNotified),
+			setFavoritesMode: (mode) => store.actions.setFavoritesMode(mode),
+			loadSubscriptionsPage: () => store.actions.loadSubscriptionsPage(),
 			// Both of these are how the block is opened and closed, so both are where the state is
 			// remembered - by the same route the width and the collapsed panel take.
 			setFavoritesSectionExpanded: (expanded) => {
-				// The filter forces the block open on every press, and most of those presses find it open
-				// already: only a state that changed is worth a write.
+				// The mode switch forces the block open on every press, and most of those presses find it
+				// open already: only a state that changed is worth a write.
 				const wasExpanded = store.state.favoritesSectionExpanded.value;
 				store.actions.setFavoritesSectionExpanded(expanded);
 				if (store.state.favoritesSectionExpanded.value !== wasExpanded)
@@ -533,9 +634,13 @@ function createSidebarRuntime({
 	const state = createSidebarState(store, uiState, dragState, routeSyncService);
 	const storeProxy = createStoreProxy(store);
 
-	// The block is painted with the rest of the sidebar, and hiding an empty one (AC-027) needs a
+	// Whether the user follows anything (DTO-02). Travels with the first page and for the same reason:
+	// with nothing starred it is what keeps the section - and the notifications mode - on screen.
+	store.actions.hydrateHasSubscriptions(hasSubscriptions);
+
+	// The block is painted with the rest of the sidebar, and hiding an empty one needs a
 	// confirmed empty page - so its first page is there from the start: taken from the page when the
-	// server rendered it in (TPL-02), read up front otherwise.
+	// server rendered it in, read up front otherwise.
 	if (!store.actions.hydrateFavorites(initialFavorites))
 	{
 		void store.actions.loadFavoritesPage();
@@ -550,6 +655,9 @@ function createSidebarRuntime({
 		syncFromRouteContext: async (withCollectionFallback = false, options = {}) => (
 			routeSyncService.syncFromRouteContext(withCollectionFallback, options)
 		),
+		// Driven by the application root, which owns the layout predicate; the panel itself never
+		// decides it is mobile.
+		setSidebarMobile: persistenceHandlers.setSidebarMobile,
 		hydrateInitialCollections: hydrationApi.hydrateInitialCollections,
 		hydrateFromInitialContext: hydrationApi.hydrateFromInitialContext,
 		...storeProxy,
@@ -571,13 +679,16 @@ export function createSidebarFeature({
 	routeNames = { home: 'home', document: 'document', search: 'search', shared: 'shared', archive: 'archive', recyclebin: 'recyclebin' },
 	sidebarOptions = null,
 	isMobile = false,
-	historyEnabled = false,
 	notificationsEnabled = false,
-	sharedTreeEnabled = false,
 	initialFavorites = null,
+	hasSubscriptions = false,
+	// Public circuit only: a writer of the panel state backed by browser storage instead of
+	// CUserOptions (see createSidebarPersistenceHandlers).
+	persistSidebarState = null,
+	publicMode = false,
 }: Object): Object
 {
-	const api = new SidebarApi(new AjaxControllerClient());
+	const api = new SidebarApi(new AjaxControllerClient(), { publicMode });
 	const dialog = new DialogService();
 	const dragState = createDragState();
 	const initialSidebarWidth = normalizeSidebarWidth(
@@ -596,15 +707,17 @@ export function createSidebarFeature({
 		initialSidebarWidth,
 		initialSidebarCollapsed,
 		Boolean(isMobile),
-		Boolean(historyEnabled),
 		Boolean(notificationsEnabled),
-		Boolean(sharedTreeEnabled),
 		normalizeSidebarSection(
 			Type.isPlainObject(sidebarOptions) ? sidebarOptions.collectionsOpen : undefined,
 		),
 	);
 	const messages = buildSidebarMessages();
-	const store = createSidebarStore(api, { messages, notify: createNotifier() });
+	const store = createSidebarStore(api, {
+		messages,
+		notify: createNotifier(),
+		publicMode,
+	});
 	// Straight onto the state the block is drawn from, before anything renders: the block belongs to the
 	// store (the rail reaches it from outside the component), so this is where its saved state lands.
 	store.actions.setFavoritesSectionExpanded(initialFavoritesOpen);
@@ -634,5 +747,7 @@ export function createSidebarFeature({
 		messages,
 		onFail,
 		initialFavorites,
+		hasSubscriptions: Boolean(hasSubscriptions),
+		persistSidebarState,
 	});
 }

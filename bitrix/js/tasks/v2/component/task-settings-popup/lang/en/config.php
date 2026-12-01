@@ -19,5 +19,5 @@ $MESS["TASKS_V2_TASK_SETTINGS_POPUP_DEADLINE_REASON_HINT"] = "The assignee will 
 $MESS["TASKS_V2_TASK_SETTINGS_POPUP_DEADLINE_REASON_LABEL"] = "Ask for a reason for change";
 $MESS["TASKS_V2_TASK_SETTINGS_POPUP_TITLE"] = "Task preferences";
 $MESS["TASKS_V2_TASK_SETTINGS_POPUP_TITLE_HINT"] = "Applied to all tasks you create.";
-$MESS["TASKS_V2_TASK_SETTINGS_POPUP_WORK_TIME_HINT"] = "Task deadline will be extended if it falls on a weekend or holiday.";
+$MESS["TASKS_V2_TASK_SETTINGS_POPUP_WORK_TIME_HINT"] = 'Task time is counted in working hours only: the deadline and planned dates are calculated so that the work falls within working hours, and weekends and holidays are skipped.';
 $MESS["TASKS_V2_TASK_SETTINGS_POPUP_WORK_TIME_LABEL"] = "Skip weekends";

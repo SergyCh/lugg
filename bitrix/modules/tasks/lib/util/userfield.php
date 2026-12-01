@@ -10,6 +10,8 @@
 
 namespace Bitrix\Tasks\Util;
 
+use Bitrix\Main\Diag\EventLogger;
+use Bitrix\Main\Diag\LoggerFactory;
 use Bitrix\Tasks\Util;
 use Bitrix\Tasks\Integration\CRM;
 use Bitrix\Tasks\Integration\Disk;
@@ -526,6 +528,110 @@ abstract class UserField // todo: extends Dictionary, to iterate over user field
 	public static function OnAfterUserTypeDelete(array $field, $id)
 	{
 		static::onUserTypeSchemeChange($field, $id);
+
+		$sourceEntityId = (string)($field['ENTITY_ID'] ?? '');
+		$pairedEntityId = match ($sourceEntityId)
+		{
+			'TASKS_TASK' => 'TASKS_TASK_TEMPLATE',
+			'TASKS_TASK_TEMPLATE' => 'TASKS_TASK',
+			default => null,
+		};
+		if ($pairedEntityId === null)
+		{
+			return;
+		}
+
+		$fieldName = (string)($field['FIELD_NAME'] ?? '');
+		if ($fieldName === '')
+		{
+			return;
+		}
+
+		$pairedField = \CUserTypeEntity::GetList(
+			[],
+			[
+				'ENTITY_ID' => $pairedEntityId,
+				'FIELD_NAME' => $fieldName,
+			],
+		)->Fetch();
+		if (!$pairedField)
+		{
+			return;
+		}
+
+		global $APPLICATION;
+
+		$previousApplicationException = $APPLICATION->GetException();
+		$errorCodes = [];
+		$exceptionClass = null;
+		try
+		{
+			$isDeleted = (new \CUserTypeEntity())->Delete((int)$pairedField['ID']);
+			if ($isDeleted !== false)
+			{
+				return;
+			}
+
+			$applicationException = $APPLICATION->GetException();
+			$exceptionClass = $applicationException ? $applicationException::class : null;
+			$errorCodes = ['DELETE_REJECTED'];
+		}
+		catch (\Throwable $throwable)
+		{
+			$exceptionClass = $throwable::class;
+			$errorCodes = ['UNEXPECTED_EXCEPTION'];
+		}
+
+		if ($previousApplicationException === false)
+		{
+			$APPLICATION->ResetException();
+		}
+		elseif ($APPLICATION->GetException() !== $previousApplicationException)
+		{
+			$APPLICATION->ThrowException($previousApplicationException);
+		}
+
+		$context = [
+			'sourceEntityId' => $sourceEntityId,
+			'sourceFieldId' => (int)$id,
+			'pairedEntityId' => $pairedEntityId,
+			'pairedFieldId' => (int)$pairedField['ID'],
+			'fieldName' => $fieldName,
+			'errorCodes' => $errorCodes,
+		];
+		if ($exceptionClass !== null)
+		{
+			$context['exceptionClass'] = $exceptionClass;
+		}
+
+		try
+		{
+			$logger = (new LoggerFactory(alwaysReturnLogger: false))->createById(
+				'tasks.user_field.delete_pair',
+				isCheckEnabledFromRegistry: false,
+				returnDefaultLoggerIfNotExists: false,
+			);
+			$logger ??= new EventLogger(
+				'tasks',
+				'TASKS_USER_FIELD_DELETE_PAIR',
+				static function (array $context, string $message): array {
+					unset($context['level']);
+
+					return [
+						'ITEM_ID' => (string)$context['sourceFieldId'],
+						'DESCRIPTION' => [
+							'message' => $message,
+							'context' => $context,
+						],
+					];
+				},
+			);
+			$logger->error('Failed to delete paired task user field', $context)
+			;
+		}
+		catch (\Throwable)
+		{
+		}
 	}
 
 	public static function getFreeFieldName()

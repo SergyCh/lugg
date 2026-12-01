@@ -1,6 +1,6 @@
 /* eslint-disable */
 this.BX = this.BX || {};
-(function (exports, ui_entitySelector, main_core, main_core_events, ui_notification, ui_icons_service, main_popup) {
+(function (exports, main_core, main_core_events, ui_notification, ui_icons_service, main_popup) {
 	'use strict';
 
 	(function () {
@@ -1065,6 +1065,10 @@ this.BX = this.BX || {};
 		getFilterField() {
 			return this.filter.getField(this.id);
 		}
+		isControlFromThisFilter(control) {
+			const field = this.getFilterField();
+			return !!(field && field.node && field.node.contains(control.getField()));
+		}
 		getFilterFieldInputWrapper() {
 			const field = this.getFilterField();
 			if (!field) {
@@ -1120,10 +1124,10 @@ this.BX = this.BX || {};
 			}
 		}
 		initDialog() {
-			return EntitySelector.initDialogExtension().then(exports$1 => {
+			return EntitySelector.initDialogExtension().then(exports => {
 				const {
 					Dialog
-				} = exports$1;
+				} = exports;
 				this.dialog = new Dialog({
 					...this.dialogOptions,
 					id: this.getDialogId(),
@@ -1192,7 +1196,7 @@ this.BX = this.BX || {};
 		}
 		onCustomEntityFocus(event) {
 			const [control] = event.getData();
-			if (this.id !== control.getId()) {
+			if (this.id !== control.getId() || !this.isControlFromThisFilter(control)) {
 				return;
 			}
 			this.setControl(control);
@@ -1200,7 +1204,7 @@ this.BX = this.BX || {};
 		}
 		onCustomEntityBlur(event) {
 			const [control] = event.getData();
-			if (this.id !== control.getId()) {
+			if (this.control !== control) {
 				return;
 			}
 			this.close();
@@ -1229,7 +1233,7 @@ this.BX = this.BX || {};
 		}
 		onCustomEntityRemove(event) {
 			const [control] = event.getData();
-			if (this.id !== control.getId()) {
+			if (this.id !== control.getId() || !this.isControlFromThisFilter(control)) {
 				return;
 			}
 			if (this.dialog) {
@@ -1281,14 +1285,15 @@ this.BX = this.BX || {};
 			return EntitySelector.initExtensionPromise;
 		}
 		static create(id, settings) {
-			if (main_core.Type.isObject(this.items[id])) {
+			const key = JSON.stringify([settings.filter.getParam('FILTER_ID'), id]);
+			if (main_core.Type.isObject(this.items[key])) {
 				if (main_core.Type.isObject(settings.filter)) {
-					this.items[id].filter = settings.filter;
+					this.items[key].filter = settings.filter;
 				}
-				return this.items[id];
+				return this.items[key];
 			}
 			const self = new EntitySelector(id, settings);
-			this.items[id] = self;
+			this.items[key] = self;
 			return self;
 		}
 	}
@@ -6535,7 +6540,7 @@ this.BX = this.BX || {};
 				}
 				this.saveRestoreFilter();
 				this.disableAddPreset();
-				this.disableEdit();
+				this.disableEditWithoutApply();
 				if (!applyPresetId) {
 					applyPresetId = "default_filter";
 				}
@@ -6953,6 +6958,14 @@ this.BX = this.BX || {};
 			 * Disables edit mode
 			 */
 			disableEdit: function () {
+				this.disableEditWithoutApply();
+				this.applyFilter(null, true);
+			},
+			/**
+			 * Leaves edit mode without reloading the grid. Callers that follow up with their own
+			 * reload use it: a second one races the first and leaves the grid half updated.
+			 */
+			disableEditWithoutApply: function () {
 				var Preset = this.getPreset();
 				var presets = Preset.getPresets();
 				if (BX.type.isArray(presets) && presets.length) {
@@ -6971,7 +6984,6 @@ this.BX = this.BX || {};
 				BX.removeClass(this.getSidebarControlsContainer(), this.settings.classDisabled);
 				this.editablePresets = null;
 				this.isEditEnabledState = false;
-				this.applyFilter(null, true);
 			},
 			/**
 			 * Get preset buttons container
@@ -8745,5 +8757,5 @@ this.BX = this.BX || {};
 	exports.Fields = Fields;
 	exports.Presets = Presets;
 
-})(this.BX.Filter = this.BX.Filter || {}, BX.UI.EntitySelector, BX, BX.Event, BX.UI.Notification, BX, BX.Main);
+})(this.BX.Filter = this.BX.Filter || {}, BX, BX.Event, BX.UI.Notification, BX, BX.Main);
 //# sourceMappingURL=script.js.map

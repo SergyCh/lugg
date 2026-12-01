@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["STAT_ADD_TO_STOPLIST_TITLE"] = "Ajouter IP à la liste d'exclusion ";
 $MESS["STAT_ADV"] = "Publicité&nbsp;la campagne : ";
 $MESS["STAT_ADV_BACK"] = "retour sur la campagne de publicité";
@@ -8,7 +8,7 @@ $MESS["STAT_COOKIE"] = "Cookie : ";
 $MESS["STAT_COUNTRY"] = "Pays";
 $MESS["STAT_CURRENT_GUEST"] = "Ce nombre de visiteurs est le vôtre";
 $MESS["STAT_DATE"] = "Date : ";
-$MESS["STAT_EDIT_USER"] = "Evènements du profil utilisateur";
+$MESS["STAT_EDIT_USER"] = "Évènements du profil utilisateur";
 $MESS["STAT_EVENTS"] = "vénements : ";
 $MESS["STAT_FIRST_ENTER"] = "Première visite";
 $MESS["STAT_FROM"] = "De la part de : ";
@@ -34,10 +34,9 @@ $MESS["STAT_TITLE"] = "Détails des visiteurs";
 $MESS["STAT_TO"] = "A qui : ";
 $MESS["STAT_USER"] = "Utilisateur : ";
 $MESS["STAT_USER_AGENT"] = "UserAgent : ";
-$MESS["STAT_VIEW_EVENTS_LIST"] = "Liste des évènements pour ce numéro de visiteur";
+$MESS["STAT_VIEW_EVENTS_LIST"] = "Liste des événements pour ce numéro de visiteur";
 $MESS["STAT_VIEW_HITS_LIST"] = "Hit liste pour ce numéro de visiteur";
 $MESS["STAT_VIEW_SESSIONS_LIST"] = "Liste de session pour ce numéro de visiteur";
 $MESS["STAT_VIEW_SESSIONS_LIST_BY_REF_1"] = "Liste de session pour cette referer1";
 $MESS["STAT_VIEW_SESSIONS_LIST_BY_REF_2"] = "Liste de session pour cette referer2";
 $MESS["STAT_VIEW_SESSIONS_LIST_BY_REF_3"] = "Liste de session pour cette referer3";
-?>

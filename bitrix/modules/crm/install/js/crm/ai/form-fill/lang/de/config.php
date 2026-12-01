@@ -4,6 +4,7 @@ $MESS["CRM_AI_FORM_FILL_MERGER_CANCEL_CONFIRM_CANCEL"] = "Abbrechen";
 $MESS["CRM_AI_FORM_FILL_MERGER_CANCEL_CONFIRM_CLOSE"] = "Schließen";
 $MESS["CRM_AI_FORM_FILL_MERGER_CANCEL_CONFIRM_TEXT"] = "Die Änderungen wurden nicht gespeichert. Möchten Sie die Seite wirklich schließen?";
 $MESS["CRM_AI_FORM_FILL_MERGER_CANCEL_CONFIRM_TITLE"] = "Nicht gespeicherte Änderungen";
+$MESS["CRM_AI_FORM_FILL_MERGER_LOAD_ERROR"] = "Felder konnten nicht geladen werden.";
 $MESS["CRM_AI_FORM_FILL_MERGER_REPLACE_BTN_BACK"] = "Wiederherstellen";
 $MESS["CRM_AI_FORM_FILL_MERGER_REPLACE_BTN_FORTH"] = "Ersetzen";
 $MESS["CRM_AI_FORM_FILL_MERGER_RESUME"] = "Zusammenfassung";

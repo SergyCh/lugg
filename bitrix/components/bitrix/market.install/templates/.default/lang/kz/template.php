@@ -3,6 +3,7 @@ $MESS["MARKET_INSTALL_APP_AUTHOR"] = "Әзірлеуші:";
 $MESS["MARKET_INSTALL_APP_VERSION"] = "Нұсқа";
 $MESS["MARKET_INSTALL_BTN_CANCEL"] = "Болдырмау";
 $MESS["MARKET_INSTALL_BTN_INSTALL"] = "Орнату";
+$MESS['MARKET_INSTALL_CREATE_SYSTEM_USER'] = 'Жүйелік пайдаланушыны жасау';
 $MESS["MARKET_INSTALL_ERROR"] = "Қосымша орнатылмаған";
 $MESS["MARKET_INSTALL_EULA_LINK"] = "https://www.1c-bitrix.ru/license.php?module=#CODE#&TYPE=mp24";
 $MESS["MARKET_INSTALL_EULA_TEXT"] = "Мен <a href=\"#LINK#\" target=\"_blank\">лицензиялық келісіммен</a> таныстым және келісемін";

@@ -1,0 +1,19 @@
+<?php
+$MESS["NOTE_ARCHIVE_BREADCRUMB_ROOT"] = "Archiwum";
+$MESS["NOTE_ARCHIVE_BULK_CANCEL"] = "Anuluj";
+$MESS["NOTE_ARCHIVE_BULK_DELETE_ACTION"] = "Usuń";
+$MESS["NOTE_ARCHIVE_BULK_DELETE_TITLE"] = "Usuń artykuły bezpowrotnie";
+$MESS["NOTE_ARCHIVE_PAGE_CONFIRM_CANCEL"] = "Anuluj";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL"] = "Usuń wszystkie";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL_ACTION"] = "Usuń wszystkie";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL_CONFIRM_MESSAGE"] = "Artykuły te trafią do kosza. Jeżeli od teraz przez 30 dni nie zostaną odzyskane, całkowicie znikną z bazy. Kontynuować?";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL_CONFIRM_TITLE"] = "Usuń wszystkie";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL_NOTHING"] = "Nie ma artykułów, które można usunąć.";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL_SUCCESS"] = "Artykuły przeniesione do kosza: #COUNT#";
+$MESS["NOTE_ARCHIVE_PAGE_EMPTY_HINT"] = "Brak zarchiwizowanych artykułów.";
+$MESS["NOTE_ARCHIVE_PAGE_ERROR_GENERIC"] = "Nie można zakończyć działania.";
+$MESS["NOTE_ARCHIVE_PAGE_MORE_LABEL"] = "Działania";
+$MESS["NOTE_ARCHIVE_PAGE_RESTORE_ALL"] = "Przywróć wszystkie";
+$MESS["NOTE_ARCHIVE_PAGE_RESTORE_ALL_SUCCESS"] = "Przywrócone artykuły: #COUNT#";
+$MESS["NOTE_ARCHIVE_PAGE_SUBTITLE"] = "Zarchiwizowane artykuły można przywrócić w dowolnym momencie.";
+$MESS["NOTE_ARCHIVE_PAGE_TITLE"] = "Archiwum";

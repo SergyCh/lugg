@@ -139,7 +139,12 @@ $arResult['FILTER_PRESETS'] = array(
 
 if (isset($gridOptions['filters']['filter_user']))
 {
-	foreach($gridOptions['filters']['filter_user']['fields'] as $field => $value)
+	Loader::includeModule('mobile');
+	$userPresetFields = \Bitrix\Mobile\Crm\LegacyFilterPreset::sanitize(
+		$gridOptions['filters']['filter_user']['fields'] ?? null,
+		CCrmMobileHelper::getProductFilterFields()
+	);
+	foreach ($userPresetFields as $field => $value)
 	{
 		if ($value !== "")
 			$arResult['FILTER_PRESETS']['filter_user']['fields'][$field] = $value;
@@ -388,7 +393,7 @@ foreach ($arProducts as &$item)
 			: '<span class="mobile-grid-field-title-icon"><img src="'.$this->getPath().'/images/icon-product.png" srcset="'.$this->getPath().'/images/icon-product.png 2x" alt=""></span>'
 		),
 		"ONCLICK" => $arResult['LIST_MODE'] == "SELECTOR"
-			? 'BX.Mobile.Crm.ProductList.onSelectItem(\''.htmlspecialcharsbx(CUtil::JSEscape($arParams["ON_PRODUCT_SELECT_EVENT_NAME"])).'\', '.CUtil::PhpToJSObject($itemData).', \''.CUtil::JSEscape($arParams["PAGEID_PRODUCT_SELECTOR_BACK"]).'\')'
+			? 'BX.Mobile.Crm.ProductList.onSelectItem(\''.htmlspecialcharsbx(CUtil::JSEscape($arParams["ON_PRODUCT_SELECT_EVENT_NAME"])).'\', '.CUtil::PhpToJSObject($itemData).', \''.htmlspecialcharsbx(CUtil::JSEscape($arParams["PAGEID_PRODUCT_SELECTOR_BACK"])).'\')'
 			: "BX.Mobile.Crm.loadPageBlank('/mobile/crm/product/?page=view&product_id=".$item["ID"]."');",
 		"DATA_ID" => "mobile-grid-item-".$item["ID"]
 	);

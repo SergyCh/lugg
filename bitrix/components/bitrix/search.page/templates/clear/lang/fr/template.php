@@ -14,6 +14,7 @@ $MESS["CT_BSP_DESCRIPTION"] = "Description";
 $MESS["CT_BSP_ERROR"] = "Erreur dans la phrase de recherche :";
 $MESS["CT_BSP_EVERYWHERE"] = "tous";
 $MESS["CT_BSP_FOUND"] = "Retrouvé";
+$MESS["CT_BSP_FOUND_COUNT"] = "Retrouvé";
 $MESS["CT_BSP_GO"] = "Rechercher";
 $MESS["CT_BSP_ITEM_TAGS"] = "Tags";
 $MESS["CT_BSP_KEYBOARD_WARNING"] = "La langue d'entrée de la requête a été modifiée pour \"#query#\".";

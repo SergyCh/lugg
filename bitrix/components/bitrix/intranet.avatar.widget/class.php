@@ -22,7 +22,8 @@ class IntranetAvatarWidget extends \CBitrixComponent
 		$this->arResult['userId'] = $user->getId();
 		$this->arResult['signDocumentsCounter'] = Content\Tool\MyDocuments::getCount();
 		$this->arResult['signDocumentsPullEventName'] = Content\Tool\MyDocuments::getCounterEventName();
-		$this->arResult['verifyPhoneCounter'] = Content\Tool\Security::hasCounter();
+		$this->arResult['verifyPhoneCounter'] = Content\Tool\Security::hasPhoneConfirmationCounter();
+		$this->arResult['hasLostDevice'] = Content\Tool\Security::hasLostDevice();
 		$this->arResult['verifyPhonePullEventName'] = Content\Tool\Security::getPullEventName();
 		$this->arResult['workTimeData'] = $this->getWorkTimeData($user->getId());
 
@@ -34,7 +35,7 @@ class IntranetAvatarWidget extends \CBitrixComponent
 		$cache = new \CPHPCache;
 
 		$cacheTtl = 3500;
-		$cacheId = 'timeman-work-time-data-v2-' . $currentUserId;
+		$cacheId = 'timeman-work-time-data-v3-' . $currentUserId;
 		$cacheDir = '/timeman/work-time-data/' . $currentUserId;
 
 		if ($cache->initCache($cacheTtl, $cacheId, $cacheDir))

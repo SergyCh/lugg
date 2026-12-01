@@ -6,6 +6,7 @@ import { EventType } from 'im.v2.const';
 import { Analytics } from 'im.v2.lib.analytics';
 import { InputActionListener } from 'im.v2.lib.input-action';
 import { Notifier } from 'im.v2.lib.notifier';
+import { PlaybackQueue, PlaybackService } from 'im.v2.lib.playback';
 
 import {
 	type MessageDeletePreparedParams,
@@ -36,16 +37,18 @@ export class MessageDeleteManager
 				replyId: 0,
 			},
 		});
+
+		this.#stopPlayback(params.id);
 	}
 
 	deleteMessageComplete(params: MessageDeleteCompletePreparedParams)
 	{
 		this.#stopWriting(params.dialogId, params.senderId);
 
-		const areChannelCommentsOpened = this.#store.getters['messages/comments/areOpenedForChannelPost'](params.id);
-		if (areChannelCommentsOpened)
+		const areCommentsOpenedForPost = this.#store.getters['messages/comments/areOpenedForChannelPost'](params.id);
+		if (areCommentsOpenedForPost)
 		{
-			this.#closeChannelComments(params);
+			this.#closeOpenedComments(params);
 		}
 
 		void this.#store.dispatch('messages/delete', {
@@ -58,6 +61,8 @@ export class MessageDeleteManager
 			dialogId: params.dialogId,
 			fields: dialogUpdateFields,
 		});
+
+		this.#stopPlayback(params.id);
 	}
 
 	#stopWriting(dialogId: number, userId: number)
@@ -65,9 +70,23 @@ export class MessageDeleteManager
 		InputActionListener.getInstance().stopAction({ dialogId, userId });
 	}
 
-	#closeChannelComments(params: MessageDeleteCompletePreparedParams)
+	#stopPlayback(messageId: number)
 	{
-		EventEmitter.emit(EventType.dialog.closeComments);
+		PlaybackService.getInstanceIfCreated()?.handleMessageDeleted(messageId);
+		PlaybackQueue.getInstanceIfCreated()?.handleMessageDeleted(messageId);
+	}
+
+	#closeOpenedComments(params: MessageDeleteCompletePreparedParams)
+	{
+		if (this.#store.getters['messages/comments/isThreadPanelOpened'])
+		{
+			void this.#store.dispatch('messages/comments/setThreadPanelClosed');
+		}
+		else
+		{
+			EventEmitter.emit(EventType.dialog.closeComments);
+		}
+
 		Analytics.getInstance().messageDelete.onDeletedPostNotification({
 			dialogId: params.dialogId,
 		});

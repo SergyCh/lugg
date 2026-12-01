@@ -434,24 +434,24 @@ class Call extends AIActivity
 	{
 		if ($this->isAIScope() && $this->getAIService()->isFieldsFillingWrong())
 		{
-			return [
+			return $this->limitScenariosForExtendedEntityTypes([
 				Scenario::CONFIRM_FIELDS_SCENARIO,
 				Scenario::TRANSCRIBE_RECORD_SCENARIO, // in menu only
 				Scenario::SUMMARIZE_SCENARIO, // in menu only
 				Scenario::CALL_SCORING_SCENARIO,
 				Scenario::ANALYZE_COMMUNICATION_SCENARIO, // in menu only
 				Scenario::FULL_SCENARIO, // in menu only
-			];
+			]);
 		}
 
-		return [
+		return $this->limitScenariosForExtendedEntityTypes([
 			Scenario::TRANSCRIBE_RECORD_SCENARIO, // in menu only
 			Scenario::SUMMARIZE_SCENARIO, // in menu only
 			Scenario::FILL_FIELDS_SCENARIO,
 			Scenario::CALL_SCORING_SCENARIO,
 			Scenario::ANALYZE_COMMUNICATION_SCENARIO, // in menu only
 			Scenario::FULL_SCENARIO, // in menu only
-		];
+		]);
 	}
 
 	final protected function canShowAIActions(): bool

@@ -1,11 +1,19 @@
 <?php
 $MESS["TASKS_V2_FILES_ADD"] = "Agregar";
 $MESS["TASKS_V2_FILES_CLEAR"] = "Eliminar todo";
+$MESS["TASKS_V2_FILES_CLOSE"] = "Cerrar";
+$MESS["TASKS_V2_FILES_COLLAPSE"] = "Mostrar menos";
 $MESS["TASKS_V2_FILES_COUNT"] = "Archivos: #COUNT#";
 $MESS["TASKS_V2_FILES_DOWNLOAD_ARCHIVE"] = "Descargar todo (#FILES_SIZE#)";
+$MESS["TASKS_V2_FILES_EXPAND"] = "Mostrar más";
 $MESS["TASKS_V2_FILES_LOADING"] = "Cargando los archivos";
 $MESS["TASKS_V2_FILES_MORE"] = "más";
 $MESS["TASKS_V2_FILES_MY_DRIVE"] = "Mi Drive";
 $MESS["TASKS_V2_FILES_TITLE"] = "Archivos";
 $MESS["TASKS_V2_FILES_UPLOAD"] = "Cargar archivos";
 $MESS["TASKS_V2_FILES_UPLOAD_BUTTON"] = "Cargar";
+$MESS["TASKS_V2_FILES_VIEW_LIST"] = "Lista";
+$MESS["TASKS_V2_FILES_VIEW_ONBOARDING_TEXT"] = "Seleccione el modo de vista de archivos preferido: lista o mosaico.";
+$MESS["TASKS_V2_FILES_VIEW_ONBOARDING_TITLE"] = "Configurar el modo de vista de archivos";
+$MESS["TASKS_V2_FILES_VIEW_SWITCHER_TITLE"] = "Modo de vista";
+$MESS["TASKS_V2_FILES_VIEW_TILE"] = "Mosaico";

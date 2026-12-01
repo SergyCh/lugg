@@ -1441,7 +1441,18 @@ if(typeof(BX.CrmMultiFieldViewer) === "undefined")
 	};
 	BX.CrmMultiFieldViewer.ensureCreated = function(id, settings)
 	{
-		return this.items[id] ? this.items[id] : this.create(id, settings);
+		if(this.items[id])
+		{
+			// the grid re-renders a row with fresh items under the same id
+			if(settings)
+			{
+				this.items[id].initialize(id, settings);
+			}
+
+			return this.items[id];
+		}
+
+		return this.create(id, settings);
 	};
 	BX.CrmMultiFieldViewer.dialogs = {};
 }
@@ -4856,6 +4867,9 @@ if(typeof(BX.CrmDupCtrlField) === "undefined")
 		},
 		release: function()
 		{
+			// A pending delay must not outlive the field: it would search on a detached element.
+			this._clearElementTimeout();
+
 			BX.unbind(this._element, "keyup", this._elementKeyUpHandler);
 			BX.unbind(this._element, "focus", this._elementFocusHandler);
 			BX.unbind(this._element, "blur", this._elementBlurHandler);
@@ -4891,7 +4905,7 @@ if(typeof(BX.CrmDupCtrlField) === "undefined")
 		},
 		getValue: function()
 		{
-			return this._element.value;
+			return this._element ? this._element.value : "";
 		},
 		isSingleMode: function()
 		{
@@ -5307,6 +5321,21 @@ if(typeof(BX.CrmDupCtrlSingleField) === "undefined")
 		}
 		return this._field;
 	};
+	BX.CrmDupCtrlSingleField.prototype.removeField = function(field)
+	{
+		BX.CrmDupCtrlSingleField.superclass.removeField.apply(this, [field]);
+
+		if(this._field === field)
+		{
+			this._field = null;
+		}
+	};
+	BX.CrmDupCtrlSingleField.prototype.clearFields = function()
+	{
+		BX.CrmDupCtrlSingleField.superclass.clearFields.apply(this);
+
+		this._field = null;
+	};
 	BX.CrmDupCtrlSingleField.prototype.getValue = function()
 	{
 		return this._field ? BX.util.trim(this._field.getValue()) : "";
@@ -5422,6 +5451,32 @@ if(typeof(BX.CrmDupCtrlFullName) === "undefined")
 		}
 
 		return field;
+	};
+	BX.CrmDupCtrlFullName.prototype.removeField = function(field)
+	{
+		BX.CrmDupCtrlFullName.superclass.removeField.apply(this, [field]);
+
+		var fieldId = field.getId();
+		if(fieldId === "NAME")
+		{
+			this._nameField = null;
+		}
+		else if(fieldId === "SECOND_NAME")
+		{
+			this._secondNameField = null;
+		}
+		else if(fieldId === "LAST_NAME")
+		{
+			this._lastNameField = null;
+		}
+	};
+	BX.CrmDupCtrlFullName.prototype.clearFields = function()
+	{
+		BX.CrmDupCtrlFullName.superclass.clearFields.apply(this);
+
+		this._nameField = null;
+		this._secondNameField = null;
+		this._lastNameField = null;
 	};
 	BX.CrmDupCtrlFullName.prototype.getName = function()
 	{
@@ -12116,6 +12171,32 @@ if(typeof(BX.CrmEntityManager) === "undefined")
 					""
 				);
 			},
+			/**
+			 * An item of a smart process may be created by its CRM form instead of the large card. The
+			 * decision comes from the server with the page, and where the employee started from - the
+			 * parent item and the funnel - goes with it: a form cannot be prefilled, so the context
+			 * reaches the created item only after the form is submitted.
+			 */
+			openCreateByForm: function(entityType, urlParams) {
+				const createByForm = BX.prop.getObject(BX.CrmEntityManager.entityCreateByForm, entityType, null);
+				if (!createByForm || !BX.type.isFunction(BX.Crm.StartCatalog?.open))
+				{
+					return false;
+				}
+
+				const context = {};
+				['parentTypeId', 'parentId', 'categoryId'].forEach((key) => {
+					const value = BX.prop.getInteger(urlParams || {}, key, 0);
+					if (value > 0)
+					{
+						context[key] = value;
+					}
+				});
+
+				BX.Crm.StartCatalog.open(BX.prop.getInteger(createByForm, 'entityTypeId', 0), null, context);
+
+				return true;
+			},
 			innerCreateEntity: function(entityType, options) {
 				// start region -  exclude for convert smart invoice in deal, quote
 				const urlParams = BX.prop.getObject(options, 'urlParams', null);
@@ -12132,6 +12213,11 @@ if(typeof(BX.CrmEntityManager) === "undefined")
 					return;
 				}
 				// end region
+
+				if (this.openCreateByForm(entityType, urlParams))
+				{
+					return;
+				}
 
 				let url = this.getEntityCreateUrl(entityType);
 
@@ -12227,6 +12313,7 @@ if(typeof(BX.CrmEntityManager) === "undefined")
 		};
 
 	BX.CrmEntityManager.entityCreateUrls = {};
+	BX.CrmEntityManager.entityCreateByForm = {};
 	BX.CrmEntityManager.current = null;
 
 	BX.CrmEntityManager.getCurrent = function()
@@ -13957,6 +14044,7 @@ if(typeof(BX.CrmLeadMode) === "undefined")
 		dealPath: "",
 		isLeadEnabled: true,
 		existActiveLeads: false,
+		isConversionEventsBound: false,
 
 		manager: null,
 
@@ -14056,12 +14144,30 @@ if(typeof(BX.CrmLeadMode) === "undefined")
 			this.manager.setFilter({ "=STATUS_SEMANTIC_ID": "P" });
 			this.manager.enableConfigCheck(false);
 			this.manager.enableUserFieldCheck(false);
-			BX.addCustomEvent(window, "BX.Crm.BatchConversionManager:onProcessComplete", function(){
-				this.sendAjax("convertCompleted");
-			}.bind(this));
-			BX.addCustomEvent(window, "BX.Crm.BatchConversionManager:onStop", function(){
-				BX.PopupWindowManager.getCurrentPopup().destroy();
-			}.bind(this));
+			if (!this.isConversionEventsBound)
+			{
+				// The events are global: the batch conversion of the lead grid fires them too
+				BX.addCustomEvent(window, 'BX.Crm.BatchConversionManager:onProcessComplete', (manager) => {
+					if (manager.getId() === 'simpleCrmConvert')
+					{
+						this.sendAjax('convertCompleted');
+					}
+				});
+				BX.addCustomEvent(window, 'BX.Crm.BatchConversionManager:onStop', (manager) => {
+					if (manager !== this.manager)
+					{
+						return;
+					}
+
+					this.manager = null;
+					const popup = BX.PopupWindowManager.getPopupById('confirmLeadConvert');
+					if (popup)
+					{
+						popup.destroy();
+					}
+				});
+				this.isConversionEventsBound = true;
+			}
 			this.manager.execute();
 		},
 
@@ -14097,8 +14203,12 @@ if(typeof(BX.CrmLeadMode) === "undefined")
 										resolve
 									)
 								})
-							]).then(() => this.convertLead());
-
+							]).then(() => {
+								if (!convertButton.getContext().isDestroyed())
+								{
+									this.convertLead();
+								}
+							});
 						}.bind(this)}
 					}),
 					new BX.UI.Button({
@@ -14112,7 +14222,7 @@ if(typeof(BX.CrmLeadMode) === "undefined")
 									this.manager = null;
 								}
 
-								cancelButton.getContext().close();
+								cancelButton.getContext().destroy();
 							},
 						},
 					})

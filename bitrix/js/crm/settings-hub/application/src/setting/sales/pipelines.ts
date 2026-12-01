@@ -2,7 +2,7 @@ import { Loc } from 'main.core';
 import { defineComponent } from 'ui.vue3';
 
 import { CrmSettingsHubSidePanelLink } from '../../component/side-panel-link/side-panel-link';
-import { buildPortalUrl } from '../../lib/portal-url';
+import { composeNavigationSearchText } from '../../model/hub-filter';
 import { type SettingRegistration } from '../../model/types';
 
 function getMessage(key: string): string
@@ -11,28 +11,15 @@ function getMessage(key: string): string
 }
 
 const settingId = 'pipelines';
+const navigationId = 'pipelines';
 const title = getMessage(
 	'CRM_SETTINGS_HUB_SETTING_PIPELINES_TITLE',
 );
 const why = getMessage(
 	'CRM_SETTINGS_HUB_SETTING_PIPELINES_WHY',
 );
-const note = getMessage(
-	'CRM_SETTINGS_HUB_SETTING_PIPELINES_NOTE',
-);
 const optionKey = '';
-const description = why || note || optionKey;
-const metaText = [
-	why !== '' && note !== '' ? note : '',
-	optionKey === description ? '' : optionKey,
-].filter((text) => text !== '').join(' - ');
-const badge = null;
-const url = buildPortalUrl('crm/configs/deal_category/');
-const options = {
-	cacheable: false,
-	customLeftBoundary: 40,
-	allowChangeHistory: false,
-};
+const description = why || optionKey;
 
 export const CrmSettingsHubPipelinesLink = defineComponent({
 	name: 'CrmSettingsHubPipelinesSetting',
@@ -41,17 +28,14 @@ export const CrmSettingsHubPipelinesLink = defineComponent({
 	},
 	setup(): Object
 	{
-		return { badge, description, metaText, options, settingId, title, url };
+		return { description, navigationId, settingId, title };
 	},
 	template: `
 		<CrmSettingsHubSidePanelLink
 			:setting-id="settingId"
-			:badge="badge"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:options="options"
 			:title="title"
-			:url="url"
 		/>
 	`,
 });
@@ -60,10 +44,7 @@ export const CrmSettingsHubPipelinesSetting = CrmSettingsHubPipelinesLink;
 
 export const registration: SettingRegistration = {
 	id: settingId,
+	navigationId,
 	component: CrmSettingsHubPipelinesLink,
-	searchText: [
-		title,
-		why,
-		note,
-	],
+	searchText: composeNavigationSearchText(title, optionKey, '', why),
 };

@@ -1,5 +1,5 @@
 <?php
-$MESS["LANDING_BLOCK_0.MENU_1_NAME_NEW"] = "Menu modèle Évènements avec logo à gauche, élément du menu à droite et fond translucide statique";
+$MESS["LANDING_BLOCK_0.MENU_1_NAME_NEW"] = "Menu modèle Événements avec logo à gauche, élément du menu à droite et fond translucide statique";
 $MESS["LANDING_BLOCK_0.MENU_1_NODES_LANDINGBLOCKNODEMENULIST"] = "Menu";
 $MESS["LANDING_BLOCK_0.MENU_1_NODES_LANDINGBLOCKNODEMENULISTITEMLINK"] = "Élément du menu";
 $MESS["LANDING_BLOCK_0.MENU_1_NODES_LANDINGBLOCKNODEMENULOGO"] = "Logo";

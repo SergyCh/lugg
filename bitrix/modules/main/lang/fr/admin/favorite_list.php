@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["MAIN_ALL"] = "(partout)";
 $MESS["MAIN_CHANGE_FAVORITE"] = "Modifier les préférences de signets";
 $MESS["MAIN_CONFIRM"] = "tes-vous sûr de vouloir supprimer le signet ?";
@@ -17,7 +17,7 @@ $MESS["MAIN_RECORDS_LIST"] = "Liste les liens favoris";
 $MESS["MAIN_SORT"] = "Classification";
 $MESS["MAIN_TIMESTAMP_X"] = "Modifié";
 $MESS["MAIN_TITLE"] = "Titre";
-$MESS["MAIN_USER_PROFILE"] = "Evènements du profil utilisateur";
+$MESS["MAIN_USER_PROFILE"] = "Évènements du profil utilisateur";
 $MESS["MAIN_WRONG_DATE_FROM"] = "S'il vous plaît fournir le bon 'de' la date dans le filtre";
 $MESS["MAIN_WRONG_DATE_TILL"] = "S'il vous plaît fournir la bonne 'jusqu'à' date dans le filtre";
 $MESS["fav_list_add"] = "Ajouter";
@@ -60,4 +60,3 @@ $MESS["fav_list_head_user"] = "Organisateur";
 $MESS["fav_list_nav"] = "FAVORIS";
 $MESS["fav_list_no"] = "Non";
 $MESS["fav_list_yes"] = "Oui";
-?>

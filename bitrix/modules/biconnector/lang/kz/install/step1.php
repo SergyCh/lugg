@@ -2,7 +2,7 @@
 $MESS["BICONNECTOR_CONNECTION_NOTE"] = "
 <p>bitrix/.settings.php файлында модульмен үйлесімді дерекқор қосылымдары табылған жоқ.</p>
 <p>Әдепкі қосылым пайдаланылатын болады, бұл өнімділік тұрғысынан тиімді болмауы мүмкін.<p>
-<p>Оңтайлы баптау үшін bitrix/.settings.php: файлын редакциялаңыз:</p>
+<p>Оңтайлы баптау үшін bitrix/.settings.php: файлын өңдеңіз:</p>
 <ul>
 <li>'connections' кілтінен 'default' кілтін жаңа атпен кілтке көшіріңіз (мысалы: 'biconnector');
 <li>'className' кілт мәнін '\Bitrix\BIConnector\DB\MysqliConnection' ауыстырыңыз;

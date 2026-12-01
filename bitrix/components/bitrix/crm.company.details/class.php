@@ -9,6 +9,7 @@ use Bitrix\Crm\Activity\LastCommunication\LastCommunicationTimeFormatter;
 use Bitrix\Crm\Attribute\FieldAttributeManager;
 use Bitrix\Crm\Category\EditorHelper;
 use Bitrix\Crm\CompanyAddress;
+use Bitrix\Crm\Component\EntityDetails\ClientTab\ClientTabBuilder;
 use Bitrix\Crm\Component\EntityDetails\Traits;
 use Bitrix\Crm\Conversion\LeadConversionWizard;
 use Bitrix\Crm\EntityAddressType;
@@ -366,6 +367,7 @@ class CCrmCompanyDetailsComponent
 									'PRESERVE_HISTORY' => true,
 									'ADD_EVENT_NAME' => 'CrmCreateQuoteFromCompany',
 									'EXTENDED_INTERNAL_MODE' => true,
+									'ENABLE_GROUP_ACTIONS' => 'Y',
 									'ANALYTICS' => [
 										// we dont know where from this component was opened from - it could be anywhere on portal
 										'c_section' => \Bitrix\Crm\Integration\Analytics\Dictionary::SECTION_COMPANY,
@@ -652,6 +654,21 @@ class CCrmCompanyDetailsComponent
 						'enabled' => false
 					);
 				}
+			}
+		}
+
+		// my company is not a client and has no client tabs;
+		// a company in a category has no client tab, like the other relation tabs
+		if (!$this->isMyCompany() && !$this->arResult['CATEGORY_ID'])
+		{
+			$clientTab = (new ClientTabBuilder())->build(
+				CCrmOwnerType::Company,
+				$this->entityID,
+				$this->entityID <= 0 || $this->isCopyMode,
+			);
+			if ($clientTab !== null)
+			{
+				$this->arResult['TABS'] = ClientTabBuilder::insert($this->arResult['TABS'], $clientTab);
 			}
 		}
 		//endregion
@@ -1223,7 +1240,7 @@ class CCrmCompanyDetailsComponent
 
 	public function prepareEntityFieldAttributeConfigs()
 	{
-		if (!$this->entityFieldAttributeConfig)
+		if ($this->entityFieldAttributeConfig === null)
 		{
 			$this->entityFieldAttributeConfig = FieldAttributeManager::getEntityConfigurations(
 				CCrmOwnerType::Company,
@@ -1249,6 +1266,10 @@ class CCrmCompanyDetailsComponent
 		$enumerationFields = [];
 
 		$visibilityConfig = $this->prepareEntityFieldvisibilityConfigs(CCrmOwnerType::Company);
+		$aiFillPolicyConfigs = Crm\Service\EditorAdapter::prepareEntityFieldAiFillPolicyConfigs(
+			CCrmOwnerType::Company,
+			$userFields
+		);
 
 		foreach($userFields as $userField)
 		{
@@ -1311,6 +1332,11 @@ class CCrmCompanyDetailsComponent
 			if (isset($visibilityConfig[$fieldName]))
 			{
 				$data['visibilityConfigs'] = $visibilityConfig[$fieldName];
+			}
+
+			if (isset($aiFillPolicyConfigs[$fieldName]))
+			{
+				$data['aiFillPolicy'] = $aiFillPolicyConfigs[$fieldName];
 			}
 
 			$this->userFieldInfos[$fieldName] = array(

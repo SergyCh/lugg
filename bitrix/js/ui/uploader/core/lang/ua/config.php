@@ -1,4 +1,5 @@
 <?php
+$MESS["UPLOADER_CLOUD_ERROR"] = "Помилка завантаження файлу в хмару (#CODE#).";
 $MESS["UPLOADER_FILE_LOAD_ABORTED"] = "Завантаження даних файлу було перервано.";
 $MESS["UPLOADER_FILE_SIZE_POSTFIXES"] = " Б| КБ| МБ| ГБ| TБ";
 $MESS["UPLOADER_FILE_UPLOAD_ABORTED"] = "Завантаження файлу на сервер було перервано.";

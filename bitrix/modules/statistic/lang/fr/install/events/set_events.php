@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["STATISTIC_ACTIVITY_EXCEEDING_DESC"] = "#ACTIVITY_TIME_LIMIT# - intervalle de test (sec.)
 #ACTIVITY_HITS# - nombre de 'hits' pour un intervalle de test
 #ACTIVITY_HITS_LIMIT# - nombre maximum de 'hits' pour un intervalle de temps test (limite d'activité)
@@ -38,9 +38,9 @@ $MESS["STATISTIC_ACTIVITY_EXCEEDING_SUBJECT"] = "#SERVER_NAME# : Limite d'activi
 $MESS["STATISTIC_DAILY_REPORT_DESC"] = "#EMAIL_TO# - Adresse email de l'administrateur du site
 #SERVER_TIME# -    heure d'envoi du rapport sur le serveur
 #HTML_HEADER# - ouverture du tag HTML + CSS styles 
-#HTML_COMMON# - tableau de fréquentation du site (hits, sessions, hébergeur, visiteurs, évènements) (HTML)
+#HTML_COMMON# - tableau de fréquentation du site (hits, sessions, hébergeur, visiteurs, événements) (HTML)
 #HTML_ADV# - tableau des campagnes publicitaires (TOP 10) (HTML)
-#HTML_EVENTS# - tableau des types d'évènements (TOP 10) (HTML)
+#HTML_EVENTS# - tableau des types d'événements (TOP 10) (HTML)
 #HTML_REFERERS# - tableau des sites de référence (TOP 10) (HTML)
 #HTML_PHRASES# - tableau des phrases de recherche (TOP 10) (HTML)
 #HTML_SEARCHERS# - tableau de l'indexation du site (TOP 10) (HTML)
@@ -69,4 +69,3 @@ Les données sur <font color='#0D716F'>#SERVER_TIME#</font></font>
 #HTML_FOOTER#";
 $MESS["STATISTIC_DAILY_REPORT_NAME"] = "Statistiques du site de rapport quotidien";
 $MESS["STATISTIC_DAILY_REPORT_SUBJECT"] = "#SERVER_NAME# : Statistiques du site (#SERVER_TIME#)";
-?>

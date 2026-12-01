@@ -30,3 +30,6 @@ $MESS["CPSL_TITLE_PAGE_WHEN_ACCESSING"] = "Жазылымдарды көруге
 $MESS["CPSL_TPL_MESS_BTN_DETAIL"] = "Толығырақ";
 $MESS["CPSL_TPL_MESS_BTN_SUBSCRIBE_DELETE"] = "Жою";
 $MESS["CPSL_TPL_MESS_BTN_UNSUBSCRIBE"] = "Жазылымнан бас тарту";
+$MESS['CPSL_TPL_SCU_GROUP_ARIA'] = '#PROPERTY#';
+$MESS['CPSL_TPL_SCU_NEXT_ARIA'] = '«#PROPERTY#» қасиетінің келесі нұсқаларын көрсету';
+$MESS['CPSL_TPL_SCU_PREV_ARIA'] = '«#PROPERTY#» қасиетінің алдыңғы нұсқаларын көрсету';

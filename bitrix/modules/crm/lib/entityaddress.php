@@ -3,12 +3,11 @@ namespace Bitrix\Crm;
 
 use Bitrix\Crm\Integrity\DuplicateVolatileCriterion;
 use Bitrix\Crm\Integrity\Volatile\FieldCategory;
+use Bitrix\Location\Entity\Address;
 use Bitrix\Location\Entity\Address\AddressLinkCollection;
 use Bitrix\Location\Service\AddressService;
 use Bitrix\Main;
-use Bitrix\Main\Text\Encoding;
-use \Bitrix\Sale;
-use Bitrix\Location\Entity\Address;
+use Bitrix\Sale;
 use CCrmEntitySelectorHelper;
 use CCrmOwnerType;
 
@@ -43,6 +42,16 @@ class EntityAddress
 	const First = 1;
 	/** @deprecated  Use constants of EntityAddressType */
 	const Last = 11;
+
+	private const FILTER_JOIN_FIELDS = [
+		'ADDRESS_1',
+		'ADDRESS_2',
+		'CITY',
+		'POSTAL_CODE',
+		'REGION',
+		'PROVINCE',
+		'COUNTRY',
+	];
 
 	private static $messagesLoaded = false;
 
@@ -1082,6 +1091,9 @@ class EntityAddress
 					'IS_DEF' => 1
 				],
 				'select' => ['ENTITY_ID'],
+				// Ordered, so that the requisite is the same one on every write when the owner has more
+				// than one default row of the type.
+				'order' => ['ENTITY_ID' => 'ASC'],
 				'limit' => 1
 			]
 		);
@@ -1283,6 +1295,9 @@ class EntityAddress
 						'=ANCHOR_ID' => $entityID,
 						'=IS_DEF' => 1
 					],
+					// Ordered, so that the previous row is the same one on every write when the owner
+					// has more than one default row of the type.
+					'order' => ['ENTITY_ID' => 'ASC'],
 					'limit' => 1
 				]
 			);
@@ -2126,17 +2141,34 @@ class EntityAddress
 
 	public static function prepareFilterJoinSql($entityTypeID, $typeID, array $filter, $tableAlias)
 	{
+		// An unusable address type must not narrow the selection, so no JOIN is built for it.
+		if (!is_int($typeID) || $typeID <= 0)
+		{
+			return '';
+		}
+
+		$entityTypeID = (int)$entityTypeID;
 		$connection = Main\Application::getConnection();
 		$helper = $connection->getSqlHelper();
 		$conditions = array();
 		foreach($filter as $fieldName => $value)
 		{
+			if (!in_array($fieldName, self::FILTER_JOIN_FIELDS, true))
+			{
+				continue;
+			}
+
 			$value = trim($value);
 			if($value !== '')
 			{
 				$value = $helper->forSql(mb_strtoupper($value));
 				$conditions[] = "{$fieldName} LIKE '{$value}'";
 			}
+		}
+
+		if (empty($conditions))
+		{
+			return '';
 		}
 
 		$addrAlias = "{$tableAlias}_ADDR{$typeID}";
@@ -2265,10 +2297,10 @@ class EntityAddress
 			{
 				$r = EntityRequisite::getOwnerEntityById($entityID);
 				$entityTypeID = intval($r['ENTITY_TYPE_ID']);
+				$entityID = intval($r['ENTITY_ID']);
 			}
 
-			$entityType = CCrmOwnerType::ResolveName($entityTypeID);
-			return \CCrmAuthorizationHelper::CheckCreatePermission($entityType);
+			return Security\EntityAuthorization::checkUpdatePermission($entityTypeID, $entityID);
 		}
 
 		return false;

@@ -180,6 +180,34 @@ export class EntityStorage
 		return null;
 	}
 
+	findRootItemIdsBySourceIds(sourceIds: Set<string>): Array<number | string>
+	{
+		if (sourceIds.size === 0)
+		{
+			return [];
+		}
+
+		const itemIds = new Set();
+		const collect = (entity) => {
+			entity.getItems().forEach((item: Item) => {
+				if (!item.isSubTask() && sourceIds.has(String(item.getSourceId())))
+				{
+					itemIds.add(item.getId());
+				}
+			});
+		};
+
+		collect(this.backlog);
+		this.sprints.forEach((sprint) => {
+			if (!sprint.isCompleted())
+			{
+				collect(sprint);
+			}
+		});
+
+		return [...itemIds];
+	}
+
 	findItemBySourceId(sourceId: number): ?Item
 	{
 		sourceId = parseInt(sourceId, 10);

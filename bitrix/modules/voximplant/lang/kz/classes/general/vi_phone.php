@@ -72,6 +72,7 @@ $MESS["VI_PHONE_CODE_HR"] = "Хорватия";
 $MESS["VI_PHONE_CODE_HU"] = "Венгрия";
 $MESS["VI_PHONE_CODE_IE"] = "Ирландия";
 $MESS["VI_PHONE_CODE_IL"] = "Израиль";
+$MESS["VI_PHONE_CODE_IN"] = "Үндістан";
 $MESS["VI_PHONE_CODE_IT"] = "Италия";
 $MESS["VI_PHONE_CODE_JP"] = "Жапония";
 $MESS["VI_PHONE_CODE_KR"] = "Корей Республикасы";

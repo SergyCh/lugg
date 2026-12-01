@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["SAT2_AFFILIATE"] = "Affiliale";
 $MESS["SAT2_AFFILIATE1"] = "Affiliation : ";
 $MESS["SAT2_AFFILIATE_CLEAR"] = "Effacer (fonds transférés)";
@@ -20,7 +20,6 @@ $MESS["SAT2_TRANSACT_DATE"] = "Date de la transaction";
 $MESS["SAT2_TYPE"] = "Entité";
 $MESS["SAT2_USER"] = "Utilisateur";
 $MESS["SAT2_USER1"] = "Utilisateur : ";
-$MESS["SAT2_USER_PROFILE"] = "Evènements du profil utilisateur";
+$MESS["SAT2_USER_PROFILE"] = "Évènements du profil utilisateur";
 $MESS["SAT2_WAIT"] = "attendre";
 $MESS["STA_NAV"] = "Transactions";
-?>

@@ -1,0 +1,4 @@
+<?php
+$MESS['STAFFTRACK_OFFICE_SELECTOR_ACCESS_ERROR'] = 'Кеңсені таңдау қолжетімсіз';
+$MESS['STAFFTRACK_OFFICE_SELECTOR_EMPTY'] = 'Кеңселер табылмады';
+$MESS['STAFFTRACK_OFFICE_SELECTOR_TITLE'] = 'Кеңселер';

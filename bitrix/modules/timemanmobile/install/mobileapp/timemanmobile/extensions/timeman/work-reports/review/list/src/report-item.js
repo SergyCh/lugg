@@ -23,6 +23,10 @@ jn.define('timeman/work-reports/review/list/src/report-item', (require, exports,
 				prefix: `work-report-row-${props.item.id}`,
 				context: this,
 			});
+
+			// The icon of the row reports its ref once, at mount, while ApproveButton is rebuilt on every
+			// rerender of the row: the holder keeps the target the menu stands at.
+			this.markMenuTarget = { current: null };
 		}
 
 		renderItemContent()
@@ -30,7 +34,7 @@ jn.define('timeman/work-reports/review/list/src/report-item', (require, exports,
 			const { item } = this.props;
 			const report = this.#getReport();
 			const showBorder = Boolean(item.showBorder);
-			const isApproved = MarkEnum.isLiked(report?.mark);
+			const markState = MarkEnum.toState(report?.mark);
 
 			return View(
 				{
@@ -61,10 +65,11 @@ jn.define('timeman/work-reports/review/list/src/report-item', (require, exports,
 						},
 					}),
 					ApproveButton({
-						isApproved,
+						state: markState,
 						testId: this.getTestId('approve-button'),
 						userId: report?.userId,
-						onClick: () => item.onApproveChange?.(item.id),
+						onChange: (nextState) => item.onMarkChange?.(item.id, nextState),
+						markMenuTarget: this.markMenuTarget,
 					}),
 				),
 				showBorder && View({

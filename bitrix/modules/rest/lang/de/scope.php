@@ -1,11 +1,12 @@
 <?php
 $MESS["REST_SCOPE_AI_ADMIN"] = "#COPILOT_NAME#";
-$MESS["REST_SCOPE_AI_ADMIN_MSGVER_1"] = "#COPILOT_NAME#";
 $MESS["REST_SCOPE_AI_ADMIN_DESCRIPTION"] = "voller Zugriff: AI-Anbieter hinzufügen und löschen; eine Liste der bestehenden Anbieter abrufen";
+$MESS["REST_SCOPE_AI_ADMIN_MSGVER_1"] = "#COPILOT_NAME#";
 $MESS["REST_SCOPE_BICONNECTOR"] = "Connector der BI-Analytik";
 $MESS["REST_SCOPE_BICONNECTOR_DESCRIPTION"] = "BI-Dashboards hinzufügen";
 $MESS["REST_SCOPE_BIZPROC"] = "Workflows";
 $MESS["REST_SCOPE_BIZPROC_DESCRIPTION"] = "voller Zugriff: Anzeigen, Erstellen, Bearbeiten und Löschen von Workflow-Aktionen, Automatisierungsregeln und Trigger; Anzeigen von Aufgabenlisten; Starten von Workflows";
+$MESS["REST_SCOPE_BOOKING"] = "Ressourcen und Terminbuchung";
 $MESS["REST_SCOPE_CALENDAR"] = "Kalender";
 $MESS["REST_SCOPE_CALENDARMOBILE"] = "Mobiler Katalog";
 $MESS["REST_SCOPE_CALENDAR_DESCRIPTION"] = "voller Zugriff: Anzeigen, Erstellen, Bearbeiten und Löschen von Kalendern, Terminen, Besprechungen, Ressource-Buchungen";
@@ -79,6 +80,7 @@ $MESS["REST_SCOPE_SALESCENTER"] = "Vertrieb in Chats";
 $MESS["REST_SCOPE_SALESCENTER_DESCRIPTION"] = "für künftige Nutzung reserviert";
 $MESS["REST_SCOPE_SALE_DESCRIPTION"] = "voller Zugriff: Anzeigen, Erstellen, Bearbeiten und Löschen von Bestellungen, Bestelleigenschaften; Status der Bestellungen, Auslieferungen und Zahlungen; Anzeigen, Erstellen, Bearbeiten und Löschen von Warenkorbelementen etc. ";
 $MESS["REST_SCOPE_SIGN.B2E"] = "Elektronische Unterschrift für HR";
+$MESS["REST_SCOPE_SIGN.B2E_DESCRIPTION"] = "HR-Dokumente senden und empfangen, Status und Ereignisse anzeigen, unterzeichnete Dokumente herunterladen und Signaturanbieter verwalten";
 $MESS["REST_SCOPE_SMILE"] = "Emoticons";
 $MESS["REST_SCOPE_SMILE_DESCRIPTION"] = "wird in den Anwendungen nicht genutzt";
 $MESS["REST_SCOPE_SOCIALNETWORK"] = "Soziales Netzwerk";
@@ -107,4 +109,3 @@ $MESS["REST_SCOPE_USER_BASIC_DESCRIPTION"] = "Nutzerliste und Kontaktinformation
 $MESS["REST_SCOPE_USER_BRIEF"] = "Nutzer (minimal)";
 $MESS["REST_SCOPE_USER_BRIEF_DESCRIPTION"] = "Nutzerliste und Namen lesen, ohne Kontaktinformationen";
 $MESS["REST_SCOPE_USER_DESCRIPTION"] = "voller Zugriff: Anzeigen, Erstellen, Bearbeiten und Löschen von Nutzern";
-$MESS["REST_SCOPE_BOOKING"] = "Ressourcen und Terminbuchung";

@@ -16,7 +16,7 @@ $MESS["SONET_GROUP_NOT_EXISTS"] = "Grupa nie istnieje.";
 $MESS["SONET_GROUP_PREFIX"] = "Grupa:";
 $MESS["SONET_IBLOCK_ID_EMPTY"] = "Blok informacji nie jest określony.";
 $MESS["SONET_IB_MODULE_IS_NOT_INSTALLED"] = "Moduł Bloków Informacji nie jest zainstalowany.";
-$MESS["SONET_LOADING"] = "Ładowanie…";
+$MESS["SONET_LOADING"] = "Ładowanie...";
 $MESS["SONET_LOG_GUEST"] = "Gość";
 $MESS["SONET_LOG_TEMPLATE_AUTHOR"] = "Autor: <a href=\"#URL#\">#TITLE#</a>.";
 $MESS["SONET_LOG_TEMPLATE_AUTHOR_MAIL"] = "Autor: #AUTHOR_NAME# (#AUTHOR_URL#).";

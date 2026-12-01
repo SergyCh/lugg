@@ -54,6 +54,7 @@ declare namespace BX.Messenger.v2.Component.Elements {
 		};
 	}>, {}, AirPopupData, {
 		contentSelector(): string;
+		testAnchor(): string;
 	}, {
 		createContentContainer(): HTMLElement;
 		getDialogOptions(content: HTMLElement): AirDialogOptions;
@@ -67,6 +68,7 @@ declare namespace BX.Messenger.v2.Component.Elements {
 		setAccessibleNames(): void;
 		nameCloseButton(): void;
 		nameDialog(): void;
+		markTestAnchors(): void;
 		getCloseButtonNode(): HTMLButtonElement | null;
 	}, BX.Vue3.ComponentOptionsMixin, BX.Vue3.ComponentOptionsMixin, "close"[], "close", BX.Vue3.PublicProps, Readonly<BX.Vue3.ExtractPropTypes<{
 		id: {

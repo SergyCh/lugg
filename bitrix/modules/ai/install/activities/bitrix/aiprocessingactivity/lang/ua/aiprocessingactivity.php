@@ -1,2 +1,24 @@
 <?php
-$MESS["AI_PROCESSING_ACTIVITY_EXECUTION_TIMEOUT_ERROR"] = "Час очікування відповіді від AI-агента перевищено. Спробуйте пізніше.";
+$MESS["AI_PROCESSING_ACTIVITY_CONTENT_BLOCK_EMPTY"] = "Модель не вибрано";
+$MESS["AI_PROCESSING_ACTIVITY_DISABLED"] = "Ліміт запитів для цього процесу перевищено. Спробуйте пізніше.";
+$MESS["AI_PROCESSING_ACTIVITY_EMPTY_ENGINE"] = "Модель AI не вибрано.";
+$MESS["AI_PROCESSING_ACTIVITY_EMPTY_PROMPT"] = "Не задано промпт для AI-обробки.";
+$MESS["AI_PROCESSING_ACTIVITY_EMPTY_RETURN_TYPE"] = "Не вказано формат відповіді.";
+$MESS["AI_PROCESSING_ACTIVITY_ENGINE_NOT_FOUND"] = "Вибрана модель AI недоступна.";
+$MESS["AI_PROCESSING_ACTIVITY_EXECUTION_TIMEOUT_ERROR"] = "Перевищено час очікування відповіді від AI-агента. Спробуйте пізніше.";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_ENGINE_NAME"] = "Модель AI";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_JSON_SCHEMA_DESC"] = "Опишіть очікувану структуру JSON. Поле обов'язкове, якщо вибрано формат відповіді «Строга схема JSON».";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_JSON_SCHEMA_NAME"] = "JSON-схема результату";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_PROMPT_NAME"] = "Промпт";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_RETURN_TYPE"] = "Формат відповіді";
+$MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_INVALID"] = "Некоректна JSON-схема (помилка синтаксису або непідтримуваний формат).";
+$MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_REQUIRED"] = "Не вказано JSON-схему для вибраного формату відповіді.";
+$MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_TEMPLATE_BTN"] = "Застосувати шаблон";
+$MESS["AI_PROCESSING_ACTIVITY_MODULE_NOT_INSTALLED"] = "Модуль AI не встановлено.";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_ERROR"] = "Не вдалося надіслати завдання в чергу: #ERROR#.";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_FAIL"] = "Не вдалося обробити завдання в черзі: #MESSAGE# (#CODE#).";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_RESULT"] = "Результат AI-обробки готовий: #RESULT#.";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_UNEXPECTED_FAIL"] = "Не вдалося обробити завдання в черзі. Щось пішло не так.";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_UNEXPECTED_RESULT"] = "Не вдалося показати результат AI-обробки в потрібному форматі.";
+$MESS["AI_PROCESSING_ACTIVITY_RETURN_TYPE_JSON"] = "Строга схема JSON";
+$MESS["AI_PROCESSING_ACTIVITY_RETURN_TYPE_STRING"] = "Текст";

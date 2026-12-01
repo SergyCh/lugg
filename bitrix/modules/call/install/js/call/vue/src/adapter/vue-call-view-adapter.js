@@ -2,7 +2,7 @@
 
 import { Event, Dom } from 'main.core';
 import { MediaStreamRegistry } from 'call.lib.media-registry';
-import { type CallView } from 'call.lib.view-contract';
+import { type BlockButtonsOptions, type CallView } from 'call.lib.view-contract';
 import { useCallStore } from 'call.store';
 import { toControllerAction } from 'call.mapping';
 import { CallVueApplication } from '../application/call-vue-application';
@@ -488,12 +488,14 @@ export class VueCallViewAdapter implements CallView
 		this.#getCallStore().setButtonState(buttonName, { counter });
 	}
 
-	blockButtons(buttons: string[]): void
+	// The announcement option of the port is taken and dropped by every blocking call below: this
+	// view has no picture-in-picture window, and nothing else in it speaks a blocking out loud.
+	blockButtons(buttons: string[], options?: BlockButtonsOptions): void
 	{
 		this.#getCallStore().blockButtons(buttons);
 	}
 
-	unblockButtons(buttons: string[]): void
+	unblockButtons(buttons: string[], options?: BlockButtonsOptions): void
 	{
 		this.#getCallStore().unblockButtons(buttons);
 	}
@@ -508,22 +510,22 @@ export class VueCallViewAdapter implements CallView
 		this.#getCallStore().unblockButtons(['addUser']);
 	}
 
-	blockSwitchCamera(): void
+	blockSwitchCamera(options?: BlockButtonsOptions): void
 	{
 		this.#getCallStore().blockButtons(['camera']);
 	}
 
-	unblockSwitchCamera(): void
+	unblockSwitchCamera(options?: BlockButtonsOptions): void
 	{
 		this.#getCallStore().unblockButtons(['camera']);
 	}
 
-	blockSwitchMicrophone(): void
+	blockSwitchMicrophone(options?: BlockButtonsOptions): void
 	{
 		this.#getCallStore().blockButtons(['microphone']);
 	}
 
-	unblockSwitchMicrophone(): void
+	unblockSwitchMicrophone(options?: BlockButtonsOptions): void
 	{
 		this.#getCallStore().unblockButtons(['microphone']);
 	}
@@ -590,6 +592,28 @@ export class VueCallViewAdapter implements CallView
 	setTitle(title: string): void
 	{
 		this.#getCallStore().setCallTitle(title);
+	}
+
+	setAccessibleName(): void
+	{
+		// no-op: call.vue has no accessible-name channel yet, setCallTitle drives the folded header,
+		// not the window name. Kept so the contract holds while the Vue layer is behind its flag.
+	}
+
+	focusWindow(options?: {force?: boolean}): void
+	{
+		// no-op: focus handling for the Vue window is not implemented yet
+	}
+
+	releaseFocusBeforeHide(): boolean
+	{
+		// no-op: the Vue window never takes the focus, so the caller has nothing to restore
+		return false;
+	}
+
+	restoreFocusAfterHide(): void
+	{
+		// no-op: focus handling for the Vue window is not implemented yet
 	}
 
 	setMaxWidth(maxWidth: number | null): void
@@ -808,7 +832,7 @@ export class VueCallViewAdapter implements CallView
 		// stub
 	}
 
-	showCopilotNotify(callId?: number, errorCode?: string): void
+	showCopilotNotify(callId?: number, errorCode?: string, notifyText?: string | null): void
 	{
 		// stub
 	}

@@ -1,0 +1,19 @@
+<?php
+$MESS["NOTE_ARCHIVE_BREADCRUMB_ROOT"] = "Archivio";
+$MESS["NOTE_ARCHIVE_BULK_CANCEL"] = "Annulla";
+$MESS["NOTE_ARCHIVE_BULK_DELETE_ACTION"] = "Elimina";
+$MESS["NOTE_ARCHIVE_BULK_DELETE_TITLE"] = "Elimina articoli definitivamente";
+$MESS["NOTE_ARCHIVE_PAGE_CONFIRM_CANCEL"] = "Annulla";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL"] = "Elimina tutto";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL_ACTION"] = "Elimina tutto";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL_CONFIRM_MESSAGE"] = "Gli articoli verranno spostati nel Cestino. Se non vengono ripristinati entro 30 giorni, saranno eliminati definitivamente. Procedere?";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL_CONFIRM_TITLE"] = "Elimina tutto";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL_NOTHING"] = "Non ci sono articoli eliminabili.";
+$MESS["NOTE_ARCHIVE_PAGE_DELETE_ALL_SUCCESS"] = "Articoli spostati nel Cestino: #COUNT#";
+$MESS["NOTE_ARCHIVE_PAGE_EMPTY_HINT"] = "Non ci sono articoli archiviati.";
+$MESS["NOTE_ARCHIVE_PAGE_ERROR_GENERIC"] = "Impossibile completare l'operazione.";
+$MESS["NOTE_ARCHIVE_PAGE_MORE_LABEL"] = "Azioni";
+$MESS["NOTE_ARCHIVE_PAGE_RESTORE_ALL"] = "Ripristina tutto";
+$MESS["NOTE_ARCHIVE_PAGE_RESTORE_ALL_SUCCESS"] = "Articoli ripristinati: #COUNT#";
+$MESS["NOTE_ARCHIVE_PAGE_SUBTITLE"] = "Gli articoli archiviati possono essere ripristinati in qualsiasi momento.";
+$MESS["NOTE_ARCHIVE_PAGE_TITLE"] = "Archivio";

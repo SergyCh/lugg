@@ -25,7 +25,7 @@ export const ItemRowSkeleton = defineComponent({
 	},
 	template: `
 		<div class="disk-picker-item-row-skeleton --ui-context-edge-dark" aria-hidden="true">
-			<BLine :width="32" :height="32" :radius="8"/>
+			<BLine :width="24" :height="24" :radius="6"/>
 			<BLine :width="width" :height="10" :radius="4"/>
 		</div>
 	`,

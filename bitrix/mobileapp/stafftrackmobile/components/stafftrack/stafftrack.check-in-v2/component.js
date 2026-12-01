@@ -6,6 +6,8 @@
 	BX.onViewLoaded(() => {
 		const dialogId = BX.componentParameters.get('DIALOG_ID', null);
 		const dialogName = BX.componentParameters.get('DIALOG_NAME', null);
+		const source = BX.componentParameters.get('SOURCE', null);
+		const chatExpected = BX.componentParameters.get('CHAT_EXPECTED', false);
 
 		layout.preventBottomSheetDismiss(true);
 		layout.showComponent(
@@ -13,6 +15,8 @@
 				layoutWidget: layout,
 				dialogId,
 				dialogName,
+				source,
+				chatExpected,
 			}),
 		);
 	});

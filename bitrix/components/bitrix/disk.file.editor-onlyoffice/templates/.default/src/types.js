@@ -1,11 +1,14 @@
 import type OnlyOffice from "./onlyoffice";
 import type { PresenceConfig } from 'disk.document-header';
+import type { EditorWarning, FailureEvent } from './save-adapter';
 
 export type WaitingOptions = {
 	targetNode: HTMLElement,
 	documentSession: DocumentSession,
 	object: BaseObject,
 	unifiedLinkMode: boolean,
+	// the continuation of a short opening posted to its address; absent for any other opening
+	shortLinkContinuation?: ?{ url: string, fields: { [string]: string } },
 };
 
 export type CommonWarningOptions = {
@@ -15,7 +18,9 @@ export type CommonWarningOptions = {
 	fileName: string,
 	description: string,
 	linkToDownload: string,
-	downloadSizeValue: string;
+	downloadSizeValue: string,
+	// the warning is shown over the opened editor as a modal dialog which can be closed
+	overlay?: boolean,
 };
 
 export type EditorOptions = {
@@ -28,6 +33,8 @@ export type EditorOptions = {
 	editorWrapper: HTMLElement,
 	documentSession: DocumentSession,
 	linkToEdit: string,
+	// the short public address the opening stays on; absent for any other opening
+	shortLink?: ?{ url: string, code: string, editOperation?: 'modeTransition' | 'continue', sessid: string },
 	linkToView: string,
 	linkToDownload: string,
 	object: BaseObject,
@@ -52,6 +59,16 @@ export type SessionBoostOptions = {
 	},
 };
 
+export type EditorWarningEvent = {
+	data: ?EditorWarning,
+}
+
+/**
+ * The warning of the editor the adapter reads, the failure of saving it tells the page about and the
+ * moment the editor takes that failure back.
+ */
+export type { EditorWarning, FailureEvent };
+
 export type Context = {
 	currentUser: User,
 	documentSession: DocumentSession,
@@ -67,6 +84,15 @@ export type DocumentSession = {
 export type DocumentSessionInfo = {
 	contentStatus: ?number,
 	wasFinallySaved: boolean,
+	// `Save\FailureCategory` of the module: what went wrong on the portal side, `null` on a write
+	failureCategory: ?string,
+}
+
+/** EVENT-02: the outcome of a save asked for inside the session, Ctrl+S of the editor. */
+export type IntermediateSaveInfo = {
+	contentStatus: ?number,
+	wasWritten: boolean,
+	failureCategory: ?string,
 }
 
 export type BaseObject = {
@@ -97,8 +123,15 @@ export type User = {
 
 export type DocumentSavedMessage = {
 	documentSession: DocumentSession,
-	documentSessionInfo: DocumentSessionInfo,
+	// the signal to the participants of the document comes by the same command and carries no report
+	documentSessionInfo: ?DocumentSessionInfo,
 	event: string,
+}
+
+export type IntermediateSaveMessage = {
+	object: BaseObject,
+	documentSession: DocumentSession,
+	saveInfo: IntermediateSaveInfo,
 }
 
 export type ContentUpdatedMessage = {

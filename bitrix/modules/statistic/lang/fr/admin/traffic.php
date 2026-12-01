@@ -1,6 +1,6 @@
-<?
+<?php
 $MESS["STAT_DATE"] = "Date";
-$MESS["STAT_EVENTS"] = "Evénements";
+$MESS["STAT_EVENTS"] = "Événements";
 $MESS["STAT_EVENTS_2"] = "vénements";
 $MESS["STAT_GRAPH_BY_DATES"] = "dates";
 $MESS["STAT_GRAPH_BY_HOURS"] = "heures";
@@ -36,4 +36,3 @@ $MESS["STAT_TRAFFIC_MONTH_TABLE_TITLE"] = "Site table de trafic par mois";
 $MESS["STAT_TRAFFIC_WEEKDAY_GRAPH_TITLE"] = "Graphique de la circulation par semaine";
 $MESS["STAT_TRAFFIC_WEEKDAY_TABLE_TITLE"] = "Site table de trafic par semaine";
 $MESS["STAT_WEEKDAY"] = "Jour de la semaine";
-?>

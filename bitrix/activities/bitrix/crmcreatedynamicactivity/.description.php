@@ -30,7 +30,23 @@ $arActivityDescription = [
 			'DESCRIPTION' => Loc::getMessage('CRM_CDA_ROBOT_DESCRIPTION_DIGITAL_WORKPLACE'),
 			'PROPERTIES' => [
 				'OnlyDynamicEntities' => 'Y',
-			]
+			],
+		],
+		[
+			'ID' => 'dynamicCrm',
+			'TYPE' => ActivityType::NODE_ACTION->value,
+			'PROPERTIES' => [
+				'OnlyDynamicEntities' => 'Y',
+				'DynamicTypeScope' => 'crm',
+			],
+		],
+		[
+			'ID' => 'dynamicAutomatedSolution',
+			'TYPE' => ActivityType::NODE_ACTION->value,
+			'PROPERTIES' => [
+				'OnlyDynamicEntities' => 'Y',
+				'DynamicTypeScope' => 'automatedSolution',
+			],
 		],
 	],
 	'FILTER' => [
@@ -43,6 +59,10 @@ $arActivityDescription = [
 		'ItemId' => [
 			'NAME' => Loc::getMessage('CRM_CDA_RETURN_ITEM_ID_1'),
 			'TYPE' => 'int',
+		],
+		'ItemIdentifier' => [
+			'NAME' => Loc::getMessage('CRM_CDA_RETURN_ITEM_IDENTIFIER'),
+			'TYPE' => 'crm',
 		],
 		'ErrorMessage' => [
 			'NAME' => Loc::getMessage('CRM_CDA_RETURN_ERROR_MESSAGE'),
@@ -62,4 +82,13 @@ $arActivityDescription = [
 		],
 		'SORT' => 3100,
 	],
+	'NODE_ACTION_SETTINGS' => [
+		'CREATES_DOCUMENT' => true,
+	],
+];
+
+$arActivityDescription['SIDE_EFFECT'] = [
+	'targets' => [],
+	'safeValues' => [],
+	'defaultMode' => 'skip',
 ];

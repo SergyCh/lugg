@@ -1,4 +1,5 @@
 <?php
+$MESS['LANDING_TABLE_ERROR_FOLDER_ACCESS_DENIED'] = 'Unzureichende Rechte, um den Ordner auf eine andere Website zu verschieben.';
 $MESS["LANDING_TABLE_ERROR_FOLDER_INDEX_OUT_OF_SITE"] = "Indexseite gehört nicht zur Website des Ordners";
 $MESS["LANDING_TABLE_ERROR_FOLDER_IS_NOT_UNIQUE"] = "Ordner mit diesem Namen existiert bereits";
 $MESS["LANDING_TABLE_ERROR_FOLDER_SLASH_IS_NOT_ALLOWED"] = "Ordneradresse kann kein Schrägstrichzeichen enthalten.";

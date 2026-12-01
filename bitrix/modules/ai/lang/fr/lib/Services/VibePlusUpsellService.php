@@ -1,0 +1,4 @@
+<?php
+$MESS["AI_ENGINE_ERROR_LIMIT_VIBE_BUY_DEMO_WEST"] = 'Vous n\'avez plus de requêtes gratuites. Souscrivez à l\'offre Vibe+ ou activez le mode d\'essai gratuit pour continuer à échanger avec l\'IA sans limites. Vous aurez également accès à plus de 5 890 applications et intégrations pour votre entreprise. [URL=#LINK#]En savoir plus[/URL]';
+$MESS["AI_ENGINE_ERROR_LIMIT_VIBE_BUY_WEST"] = 'Vous n\'avez plus de requêtes gratuites. Souscrivez à l\'offre Vibe+ pour continuer à échanger avec l\'IA sans limites. Vous aurez également accès à plus de 5 890 applications et intégrations pour votre entreprise. [URL=#LINK#]En savoir plus[/URL]';
+$MESS["AI_ENGINE_ERROR_LIMIT_VIBE_TECH_WEST"] = 'Limite technique de requêtes atteinte. Contactez le support — nos spécialistes vous aideront à poursuivre votre travail. [URL=#LINK#]En savoir plus[/URL]';

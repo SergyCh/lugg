@@ -1,5 +1,8 @@
 <?php
 $MESS["MESSAGE_SEND_TITLE"] = "Жаңа хат";
+$MESS['MESSAGE_VIEW_BODY_LOAD_ERROR_DESCRIPTION'] = 'Интернет байланысын тексеріңіз';
+$MESS['MESSAGE_VIEW_BODY_LOAD_ERROR_RETRY'] = 'Қайталау';
+$MESS['MESSAGE_VIEW_BODY_LOAD_ERROR_TITLE'] = 'Хатты жүктеу мүмкін болмады';
 $MESS["MESSAGE_VIEW_CONTEXT_MENU_DELETE"] = "Жою";
 $MESS["MESSAGE_VIEW_CONTEXT_MENU_EXCLUDE_FROM_CRM"] = "CRM-нан алып тастау";
 $MESS["MESSAGE_VIEW_CONTEXT_MENU_FORWARD"] = "Қайта жіберу";
@@ -12,3 +15,5 @@ $MESS["MESSAGE_VIEW_HEADER_BCC"] = "Жасырын көшірме:";
 $MESS["MESSAGE_VIEW_HEADER_CC"] = "Көшірме:";
 $MESS["MESSAGE_VIEW_HEADER_TO"] = "Кімге:";
 $MESS["MESSAGE_VIEW_TITLE"] = "Хаттар";
+$MESS["MAILMOBILE_CHAIN_ADD_TO_FAVORITES"] = "Таңдаулыларға қосу";
+$MESS["MAILMOBILE_CHAIN_REMOVE_FROM_FAVORITES"] = "Таңдаулылардан жою";

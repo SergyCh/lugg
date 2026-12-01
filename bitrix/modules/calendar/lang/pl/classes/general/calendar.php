@@ -116,6 +116,7 @@ $MESS["EC_CALENDAR_DEL_ERROR"] = "Błąd usuwania kalendarza.";
 $MESS["EC_CALENDAR_ERROR_CHAT_USER_NOT_FOUND"] = "Błąd! Wyłącznie uczestnik wydarzenia może utworzyć czat";
 $MESS["EC_CALENDAR_IM_NOT_FOUND"] = "Web Messenger moduł nie jest zainstalowany";
 $MESS["EC_CALENDAR_SAVE_ERROR"] = "Błąd zapisu kalendarza.";
+$MESS["EC_CALENDAR_TIMEZONE_SETTINGS_HINT"] = "Aby zmienić strefę czasową, otwórz profil użytkownika.";
 $MESS["EC_CALENDAR_TO_EXCH"] = "Synchronizuj Kalendarz z Microsoft Exchange";
 $MESS["EC_CALS_ARE_ABSENT"] = "Brak dostępnych kalendarzy";
 $MESS["EC_CAL_ACCESS_SETTINGS"] = "Prawa dostępu";

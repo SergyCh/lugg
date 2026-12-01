@@ -1,11 +1,21 @@
 <?php
 $MESS["TASKS_V2_FILES_ADD"] = "Hinzufügen";
+$MESS["TASKS_V2_FILES_ARIA_LABEL"] = "Dateien hochladen";
 $MESS["TASKS_V2_FILES_CLEAR"] = "Alle löschen";
+$MESS["TASKS_V2_FILES_CLOSE"] = "Schließen";
+$MESS["TASKS_V2_FILES_COLLAPSE"] = "Weniger anzeigen";
 $MESS["TASKS_V2_FILES_COUNT"] = "Dateien: #COUNT#";
+$MESS["TASKS_V2_FILES_COUNT_ARIA_LABEL"] = "Dateien hochladen: #COUNT#";
 $MESS["TASKS_V2_FILES_DOWNLOAD_ARCHIVE"] = "Alles herunterladen (#FILES_SIZE#)";
+$MESS["TASKS_V2_FILES_EXPAND"] = "Mehr anzeigen";
 $MESS["TASKS_V2_FILES_LOADING"] = "Dateien werden geladen";
 $MESS["TASKS_V2_FILES_MORE"] = "mehr";
 $MESS["TASKS_V2_FILES_MY_DRIVE"] = "Mein Drive";
 $MESS["TASKS_V2_FILES_TITLE"] = "Dateien";
 $MESS["TASKS_V2_FILES_UPLOAD"] = "Dateien hochladen";
 $MESS["TASKS_V2_FILES_UPLOAD_BUTTON"] = "Hochladen";
+$MESS["TASKS_V2_FILES_VIEW_LIST"] = "Liste";
+$MESS["TASKS_V2_FILES_VIEW_ONBOARDING_TEXT"] = "Wählen Sie den Ansichtsmodus für Dateien aus: Liste oder Kacheln.";
+$MESS["TASKS_V2_FILES_VIEW_ONBOARDING_TITLE"] = "Ansichtsmodus für Dateien auswählen";
+$MESS["TASKS_V2_FILES_VIEW_SWITCHER_TITLE"] = "Ansicht";
+$MESS["TASKS_V2_FILES_VIEW_TILE"] = "Kacheln";

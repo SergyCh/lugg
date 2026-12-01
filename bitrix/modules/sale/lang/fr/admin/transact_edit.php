@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["STEN_2FLIST"] = "Liste de transactions";
 $MESS["STEN_2FLIST_TITLE"] = "Voir les détails de groupes d'utilisateurs";
 $MESS["STEN_TAB_TRANSACT"] = "transaction";
@@ -24,5 +24,4 @@ $MESS["STE_TITLE"] = "Nouvelle transaction";
 $MESS["STE_TO_LIST"] = "Transactions";
 $MESS["STE_TYPE"] = "Type de l'inscription : ";
 $MESS["STE_USER"] = "Utilisateur : ";
-$MESS["STE_USER_PROFILE"] = "Evènements du profil utilisateur";
-?>
+$MESS["STE_USER_PROFILE"] = "Évènements du profil utilisateur";

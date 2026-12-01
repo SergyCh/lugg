@@ -1,2 +1,2 @@
 <?php
-$MESS["LANDING_HOOK_METAKEYWORDS"] = "Парақшаның кілт сөздері";
+$MESS["LANDING_HOOK_METAKEYWORDS"] = "Беттің кілт сөздері";

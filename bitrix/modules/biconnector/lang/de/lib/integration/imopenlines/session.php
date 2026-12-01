@@ -56,3 +56,4 @@ $MESS["IMOPENLINES_SESSION_FIELD_VOTE_FULL"] = "Bewertung durch Kunden: 5 für p
 $MESS["IMOPENLINES_SESSION_FIELD_WAIT_ANSWER"] = "Wartet auf die Antwort des Mitarbeiters";
 $MESS["IMOPENLINES_SESSION_FIELD_WAIT_ANSWER_FULL"] = "Wartet auf die Antwort des Mitarbeiters, Y/N.";
 $MESS["IMOPENLINES_SESSION_TABLE"] = "Konversationen der Kommunikationskanäle";
+$MESS["IMOPENLINES_SESSION_TABLE_DESCRIPTION_FULL"] = "Daten zu Open-Channels-Unterhaltungen: Quellen und Kanäle der Anfragen, Kunden, Mitarbeiter, Status, Antwortzeit, Dauer und Kundenbewertungen.";

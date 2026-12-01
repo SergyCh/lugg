@@ -14,7 +14,7 @@ Loc::loadMessages(__FILE__);
 
 $userId = (int)CurrentUser::get()->getId();
 $personalOtp = (new OtpSettings())->getPersonalSettingsByUserId($userId);
-$isPushType = $personalOtp?->isPushType() ?? false;
+$hasConnectedPushDevice = $personalOtp?->hasConnectedPushDevice() ?? false;
 
 return [
 	'css' => 'dist/logout-all-confirm.bundle.css',
@@ -30,9 +30,9 @@ return [
 	'settings' => [
 		'signedUserId' => (new OtpSigner())->signUserId($userId),
 		'isCloud' => \Bitrix\Main\ModuleManager::isModuleInstalled('bitrix24'),
-		'pushOtpConnected' => $isPushType,
-		'deviceName' => $isPushType ? ($personalOtp->getInitParams()['deviceInfo']['displayModel'] ?? null) : null,
-		'devicePlatform' => $isPushType ? ($personalOtp->getInitParams()['deviceInfo']['platform'] ?? null) : null,
+		'pushOtpConnected' => $hasConnectedPushDevice,
+		'deviceName' => $hasConnectedPushDevice ? ($personalOtp->getInitParams()['deviceInfo']['displayModel'] ?? null) : null,
+		'devicePlatform' => $hasConnectedPushDevice ? ($personalOtp->getInitParams()['deviceInfo']['platform'] ?? null) : null,
 		'notificationContent' => Loc::getMessage(
 			'INTRANET_LOGOUT_ALL_CONFIRM_NOTIFY_TEXT',
 			[

@@ -1,6 +1,6 @@
 <?php
 $MESS["LANDING_ADMIN_ACTION_ADD"] = "Сайт немесе дүкен";
-$MESS["LANDING_ADMIN_ACTION_ADD_ONE"] = "Парақшаны құру";
+$MESS["LANDING_ADMIN_ACTION_ADD_ONE"] = "Бетті жасау";
 $MESS["LANDING_ADMIN_ACTION_ADD_PAGE"] = "Сайттар мен Лендингтер үлгілері";
 $MESS["LANDING_ADMIN_ACTION_ADD_STORE"] = "Интернет-дүкен үлгілері";
 $MESS["LANDING_ADMIN_ACTION_CATALOG"] = "Каталог баптаулары";

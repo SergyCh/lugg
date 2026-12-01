@@ -11,4 +11,4 @@ $MESS["CATALOG_STORE_DOCUMENT_ITEM_FIELD_STORE_FROM_FULL"] = "Тауар есе�
 $MESS["CATALOG_STORE_DOCUMENT_ITEM_FIELD_STORE_TO"] = "Қойма-алушы";
 $MESS["CATALOG_STORE_DOCUMENT_ITEM_FIELD_STORE_TO_FULL"] = "Тауар түсетін қойманың идентификаторы. Ол келу, кірістер және ауыстру құжаттарында қолданылады.";
 $MESS["CATALOG_STORE_DOCUMENT_ITEM_TABLE"] = "Қойма құжаттарындағы тауарлар тізімі";
-$MESS["CATALOG_STORE_DOCUMENT_ITEM_TABLE_DESCRIPTION_FULL"] = "Жинақта қойма құжаттарындағы тауарлар туралы мәліметтер бар.";
+$MESS["CATALOG_STORE_DOCUMENT_ITEM_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Қойма құжаттарының тауар позициялары туралы деректер: тауарлар, саны, сатып алу және сату бағалары, есептен шығару және түсу қоймалары.";

@@ -16,6 +16,10 @@ final class SourceField
 		// (primary key, entity references) may serve as a key. A non-indexed field stays selectable and
 		// groupable but is refused as a join key to avoid a full scan per chunk.
 		public readonly bool $indexed = true,
+		// The source can show this field as a label instead of its stored value (a stage code, a user
+		// id, a category id). Only such a field answers the printable output modifier of a column
+		// formula with a label, and only for such a field does the editor offer that modifier.
+		public readonly bool $presentable = false,
 	) {
 	}
 
@@ -28,6 +32,7 @@ final class SourceField
 			'multiple' => $this->multiple,
 			'joinable' => $this->joinable,
 			'indexed' => $this->indexed,
+			'presentable' => $this->presentable,
 		];
 	}
 }

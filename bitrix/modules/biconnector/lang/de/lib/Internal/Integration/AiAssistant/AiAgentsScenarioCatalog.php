@@ -1,0 +1,25 @@
+<?php
+$MESS['BICONNECTOR_AI_AGENTS_CONFIGURE_DASHBOARD_DESCRIPTION'] = 'Schlägt Diagramme und Filter vor, die Sie auswählen müssen, um die benötigten Kennzahlen darzustellen.';
+$MESS['BICONNECTOR_AI_AGENTS_CONFIGURE_DASHBOARD_PROMPT'] = 'Hilf mir, die Struktur eines BI-Dashboards vorzubereiten. Frag mich bei Bedarf nach dem Ziel des Dashboards, der Zielgruppe, den Kennzahlen, den Filtern und den Datenquellen.';
+$MESS['BICONNECTOR_AI_AGENTS_CONFIGURE_DASHBOARD_TITLE'] = 'Dashboard einrichten';
+$MESS['BICONNECTOR_AI_AGENTS_DESCRIBE_METRICS_DESCRIPTION'] = 'Hilft, klare Kennzahlendefinitionen für das Team zu formulieren.';
+$MESS['BICONNECTOR_AI_AGENTS_DESCRIBE_METRICS_PROMPT'] = 'Hilf mir, BI-Kennzahlen für das Team verständlich zu beschreiben. Frag mich bei Bedarf nach der Liste der Kennzahlen, den Berechnungsformeln, den Datenquellen und Anwendungsbeispielen.';
+$MESS['BICONNECTOR_AI_AGENTS_DESCRIBE_METRICS_TITLE'] = 'Kennzahlen beschreiben';
+$MESS['BICONNECTOR_AI_AGENTS_EXPLAIN_TRENDS_DESCRIPTION'] = 'Hilft, mögliche Gründe für den Anstieg oder Rückgang von Kennzahlen zu finden.';
+$MESS['BICONNECTOR_AI_AGENTS_EXPLAIN_TRENDS_PROMPT'] = 'Hilf mir, die Dynamik der BI-Kennzahlen und mögliche Gründe für ihren Anstieg oder Rückgang zu verstehen. Frag mich bei Bedarf nach dem Dashboard, der Kennzahl, dem Zeitraum, dem Segment und der Datenquelle.';
+$MESS['BICONNECTOR_AI_AGENTS_EXPLAIN_TRENDS_TITLE'] = 'Trends erklären';
+$MESS['BICONNECTOR_AI_AGENTS_FIND_ANOMALIES_DESCRIPTION'] = 'Hilft, Anomalien, Einbrüche und starke Veränderungen bei Kennzahlen zu erkennen.';
+$MESS['BICONNECTOR_AI_AGENTS_FIND_ANOMALIES_PROMPT'] = 'Analysiere die BI-Dashboards und hilf mir, auffällige Abweichungen bei den wichtigsten Kennzahlen zu finden. Wenn du für die Analyse ein bestimmtes Dashboard, eine Kennzahl oder einen Zeitraum auswählen musst, stell mir eine Rückfrage.';
+$MESS['BICONNECTOR_AI_AGENTS_FIND_ANOMALIES_TITLE'] = 'Anomalien erkennen';
+$MESS['BICONNECTOR_AI_AGENTS_PREPARE_INSIGHTS_DESCRIPTION'] = 'Hilft, Dashboard-Daten in kurze Erkenntnisse für eine Besprechung oder einen Bericht umzuwandeln.';
+$MESS['BICONNECTOR_AI_AGENTS_PREPARE_INSIGHTS_PROMPT'] = 'Hilf mir, kurze Erkenntnisse aus BI-Daten für eine Führungskraft oder ein Meeting vorzubereiten. Frag mich bei Bedarf nach dem Bericht, dem Zeitraum, der Zielgruppe und den wichtigsten Kennzahlen.';
+$MESS['BICONNECTOR_AI_AGENTS_PREPARE_INSIGHTS_TITLE'] = 'Erkenntnisse vorbereiten';
+$MESS['BICONNECTOR_AI_AGENTS_PREPARE_REPORT_DESCRIPTION'] = 'Hilft, Kennzahlen, Felder und die Dashboard-Struktur für Ihre Geschäftsaufgabe auszuwählen.';
+$MESS['BICONNECTOR_AI_AGENTS_PREPARE_REPORT_PROMPT'] = 'Hilf mir, ein BI-Dashboard für eine bestimmte Aufgabe zu erstellen. Frag mich nach dem Ziel des Dashboards, der Zielgruppe, den wichtigsten Kennzahlen, dem Zeitraum und den Datenquellen.';
+$MESS['BICONNECTOR_AI_AGENTS_PREPARE_REPORT_TITLE'] = 'Dashboard erstellen';
+$MESS['BICONNECTOR_AI_AGENTS_TEST_HYPOTHESES_DESCRIPTION'] = 'Hilft zu verstehen, welche Daten Sie prüfen sollten, um eine Hypothese zu bestätigen oder zu widerlegen.';
+$MESS['BICONNECTOR_AI_AGENTS_TEST_HYPOTHESES_PROMPT'] = 'Hilf mir, eine Hypothese anhand von BI-Daten zu prüfen. Frag mich nach der Hypothese, der Kennzahl, dem Zeitraum oder dem Segment.';
+$MESS['BICONNECTOR_AI_AGENTS_TEST_HYPOTHESES_TITLE'] = 'Hypothesen testen';
+$MESS['BICONNECTOR_AI_AGENTS_WORK_WITH_DATASETS_DESCRIPTION'] = 'Hilft zu verstehen, welche Datensätze Sie benötigen und wie Sie diese miteinander verknüpfen.';
+$MESS['BICONNECTOR_AI_AGENTS_WORK_WITH_DATASETS_PROMPT'] = 'Hilf mir herauszufinden, welche Daten und Datensätze für eine BI-Aufgabe benötigt werden. Frag mich bei fehlendem Kontext nach der Geschäftsfrage, den Entitäten, den Feldern und den Beziehungen zwischen den Daten.';
+$MESS['BICONNECTOR_AI_AGENTS_WORK_WITH_DATASETS_TITLE'] = 'Mit Datensätzen arbeiten';

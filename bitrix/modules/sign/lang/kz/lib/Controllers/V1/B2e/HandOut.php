@@ -1,0 +1,21 @@
+<?php
+$MESS["SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_AUTHOR_NAME_MISSING"] = 'Профильде атыңыз бен тегіңізді толтырыңыз — онсыз құжаттарды беру мүмкін емес';
+$MESS["SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_CURSOR_INVALID"] = 'Тізімнің келесі бөлігін көрсету мүмкін болмады, парақшаны жаңартыңыз';
+$MESS["SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_DELIVERY_EMPTY"] = 'Жеткізу тәсілін таңдаңыз';
+$MESS["SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_DELIVERY_UNAVAILABLE"] = 'Мұрағат түрінде беру әзірге қолжетімсіз. Чатқа жіберуді таңдаңыз';
+$MESS["SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_NOT_FOUND"] = 'Беру табылмады';
+$MESS["SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_PAGE_INVALID"] = 'Тізімнің бұл парақшасын жүктеу мүмкін болмады. Парақшаны жаңартыңыз';
+$MESS["SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_RECIPIENTS_EMPTY"] = 'Алушыларды таңдаңыз';
+$MESS["SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_RECIPIENTS_INVALID"] = 'Алушылар тізімін оқу мүмкін болмады, оларды қайта таңдаңыз';
+$MESS["SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_RECIPIENTS_LIMIT_EXCEEDED"] = 'Бір беруге алушылар тым көп: #COUNT#. Беруді бірнеше бөлікке бөліңіз — әрқайсысында #LIMIT# аспайтын алушы';
+$MESS["SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_RECIPIENTS_NOT_FOUND"] = 'Таңдалған топтарда қызметкерлер жоқ';
+$MESS["SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_RECIPIENT_SOURCES_LIMIT_EXCEEDED"] = 'Бір беруде #LIMIT# аспайтын топ пен қызметкерді таңдауға болады. Артығын алып тастаңыз';
+$MESS["SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_TEMPLATES_EMPTY"] = 'Құжаттарды таңдаңыз';
+$MESS["SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_TEMPLATES_LIMIT_EXCEEDED"] = 'Бір беруде #LIMIT# аспайтын құжатты таңдауға болады. Артығын алып тастаңыз';
+$MESS["SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_TEMPLATE_ACCESS_DENIED"] = 'Таңдалған құжаттарға құқық жеткіліксіз';
+$MESS["SIGN_CONTROLLERS_V1_B2E_HAND_OUT_ERROR_TEMPLATE_INACTIVE"] = 'Таңдалған құжаттардың бірі беруге дайын емес. Оны тізімнен алып тастаңыз';
+$MESS["SIGN_CONTROLLERS_V1_B2E_HAND_OUT_WARNING_AUTHOR_NAME_MISSING"] = 'Профильде атыңыз бен тегіңізді толтырыңыз — онсыз құжаттарды беру мүмкін емес';
+$MESS["SIGN_CONTROLLERS_V1_B2E_HAND_OUT_WARNING_LARGE_VOLUME"] = 'Берілетін құжаттар: #COUNT#. Дайындау уақыт алады, дайын болғанда мәлімдеме келеді';
+$MESS["SIGN_CONTROLLERS_V1_B2E_HAND_OUT_WARNING_RECIPIENTS_EMPTY"] = 'Таңдалған топтарда қызметкерлер жоқ';
+$MESS["SIGN_CONTROLLERS_V1_B2E_HAND_OUT_WARNING_TEMPLATES_EMPTY"] = 'Құжаттар таңдалмаған';
+$MESS["SIGN_CONTROLLERS_V1_B2E_HAND_OUT_WARNING_TEMPLATE_INACTIVE"] = 'Таңдалған құжаттардың бір бөлігі беруге дайын емес: #COUNT#';

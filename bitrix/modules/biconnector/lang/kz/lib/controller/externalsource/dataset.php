@@ -1,13 +1,26 @@
 <?php
 $MESS["BICONNECTOR_CONTROLLER_EXTERNAL_SOURCE_DATASET_ACCESS_ERROR_MSGVER_1"] = "Кестемен жұмыс істеуге құқықтар жеткіліксіз. Битрикс24 басшысына немесе әкімшісіне хабарласыңыз";
-$MESS["BICONNECTOR_EXTERNAL_SOURCE_DATASET_ADD_ERROR_MSGVER_1"] = "Кесте құру қатесі";
+$MESS["BICONNECTOR_EXTERNAL_SOURCE_DATASET_ADD_ERROR_MSGVER_1"] = "Кесте жасау қатесі";
 $MESS["BICONNECTOR_EXTERNAL_SOURCE_DATASET_ALREADY_EXIST_ERROR_MSGVER_1"] = "Мұндай атаумен кесте бұрыннан бар";
+$MESS["BICONNECTOR_EXTERNAL_SOURCE_DATASET_CREATE_URL_ERROR"] = "Датасет жасау бетін ашу мүмкін болмады. Кейінірек қайталап көріңіз";
 $MESS["BICONNECTOR_EXTERNAL_SOURCE_DATASET_DELETE_ERROR_MSGVER_1"] = "Кестені жою қатесі";
+$MESS["BICONNECTOR_EXTERNAL_SOURCE_DATASET_EXPORT_ERROR_INVALID_DATASET"] = "Экспорттау тек CSV-файлдан жасалған датасеттер үшін қолжетімді";
+$MESS["BICONNECTOR_EXTERNAL_SOURCE_DATASET_EXPORT_ERROR_INVALID_FORMAT"] = "Белгісіз экспорт пішімі";
+$MESS["BICONNECTOR_EXTERNAL_SOURCE_DATASET_FILE_NOT_FOUND"] = "Файл табылмады. Файлды таңдап, қайталап көріңіз";
 $MESS["BICONNECTOR_EXTERNAL_SOURCE_DATASET_MAX_ROWS"] = "Импортталған файлда 300 000 жолдан аспауы керек";
 $MESS["BICONNECTOR_EXTERNAL_SOURCE_DATASET_NAME_LONG_ERROR"] = "Кесте атауы #MAX_LENGTH# таңбадан аспауы керек";
+$MESS["BICONNECTOR_EXTERNAL_SOURCE_DATASET_NAME_RESERVED_ERROR"] = 'Бұл кодты жүйелік кесте пайдаланады. Басқа код көрсетіңіз';
 $MESS["BICONNECTOR_EXTERNAL_SOURCE_DATASET_NOT_FOUND_ERROR_MSGVER_1"] = "Кесте табылмады";
+$MESS["BICONNECTOR_EXTERNAL_SOURCE_DATASET_RELATED_SUPERSET_ERROR"] = "BI Құрастырушы датасеттерін алу мүмкін болмады. Кейінірек қайталап көріңіз";
+$MESS['BICONNECTOR_EXTERNAL_SOURCE_DATASET_SOURCE_NOT_FOUND'] = 'Қосылым табылмады';
+$MESS["BICONNECTOR_EXTERNAL_SOURCE_DATASET_TABLE_ACCESS_ERROR"] = 'Кестемен бұл әрекетті орындауға құқықтар жеткіліксіз. Битрикс24 әкімшісіне хабарласыңыз';
+$MESS["BICONNECTOR_EXTERNAL_SOURCE_DATASET_TABLE_GROUPS_ACCESS_ERROR"] = 'Таңдалған бір немесе бірнеше топта кесте жасауға құқық жеткіліксіз. Топтар тізімін өзгертіңіз немесе Битрикс24 әкімшісіне хабарласыңыз';
+$MESS['BICONNECTOR_EXTERNAL_SOURCE_DATASET_TABLE_GROUPS_NOT_FOUND_ERROR'] = 'Таңдалған бір немесе бірнеше топ жойылған. Топтар тізімін өзгертіңіз';
+$MESS["BICONNECTOR_EXTERNAL_SOURCE_DATASET_TABLE_GROUPS_REQUIRED_ERROR"] = 'Кесте үшін кемінде бір топты таңдаңыз';
 $MESS["BICONNECTOR_EXTERNAL_SOURCE_DATASET_UNKNOWN_DATASET_TYPE_MSGVER_1"] = "Белгісіз кесте түрі";
+$MESS["BICONNECTOR_EXTERNAL_SOURCE_DATASET_UNKNOWN_FIELD_TYPE"] = "Белгісіз баған түрі";
 $MESS["BICONNECTOR_EXTERNAL_SOURCE_DATASET_UPDATE_ERROR_MSGVER_1"] = "Кестені жаңарту қатесі";
+$MESS["BICONNECTOR_EXTERNAL_SOURCE_DATASET_VIEW_ERROR"] = "Кесте деректерін алу мүмкін болмады. Қосылым баптауларын тексеріңіз";
 $MESS["BICONNECTOR_EXTERNAL_SOURCE_DIFFERENT_COUNT_FIELDS_ERROR_MSGVER_1"] = "Файл мен кестедегі бағандар саны бірдей емес. Баптауларды өзгертуге тырысыңыз немесе басқа файлды таңдаңыз";
 $MESS["BICONNECTOR_EXTERNAL_SOURCE_EMPTY_DATA_ERROR"] = "Файлды оқу мүмкін болмады";
 $MESS["BICONNECTOR_EXTERNAL_SOURCE_EMPTY_DATA_ERROR_1C"] = "Кесте бос";

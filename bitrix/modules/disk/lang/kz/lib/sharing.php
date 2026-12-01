@@ -10,7 +10,7 @@ $MESS["DISK_SHARING_MODEL_AUTOCONNECT_NOTIFY_BOARD"] = "<b>\"#NAME#\"</b> тақ
 #DESCRIPTION#";
 $MESS["DISK_SHARING_MODEL_AUTOCONNECT_NOTIFY_FILE"] = " <b>\"#NAME#\"</b> ортақ файлы дискіңізге қосылған. #DISCONNECT_LINK#
 #DESCRIPTION#";
-$MESS["DISK_SHARING_MODEL_ERROR_COULD_NOT_CREATE_LINK"] = "Нысанға символдық сілтеме жасау мүмкін болмады.";
+$MESS["DISK_SHARING_MODEL_ERROR_COULD_NOT_CREATE_LINK"] = "Объектке символдық сілтеме жасау мүмкін болмады.";
 $MESS["DISK_SHARING_MODEL_ERROR_COULD_NOT_FIND_STORAGE"] = "Қойманы табу мүмкін болмады.";
 $MESS["DISK_SHARING_MODEL_ERROR_COULD_NOT_FIND_USER_STORAGE"] = "Пайдаланушы (#USER_ID#) үшін қойманы табу мүмкін болмады.";
 $MESS["DISK_SHARING_MODEL_ERROR_EMPTY_REAL_OBJECT"] = "Шарингке арналған объект көрсетілмеген.";

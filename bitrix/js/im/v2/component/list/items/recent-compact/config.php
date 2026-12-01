@@ -25,7 +25,7 @@ return [
 	'css' => 'dist/recent-compact.bundle.css',
 	'js' => 'dist/recent-compact.bundle.js',
 	'rel' => [
-		'call.component.compact-active-call-list',
+		'call.widget.compact-active-call-list',
 		'im.public',
 		'im.v2.application.core',
 		'im.v2.component.elements.avatar',
@@ -36,12 +36,14 @@ return [
 		'im.v2.lib.counter',
 		'im.v2.lib.feature',
 		'im.v2.lib.menu',
+		'im.v2.lib.mute',
 		'im.v2.lib.recent',
 		'im.v2.lib.utils',
 		'im.v2.provider.service.recent',
 		'main.core',
 		'ui.design-tokens.air',
 		'ui.icon-set.api.vue',
+		'ui.vue3',
 	],
 	'skip_core' => false,
 	'settings' => [

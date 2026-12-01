@@ -1,4 +1,15 @@
 <?php
+$MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_EMPLOYEE_SLIDE_1_DESCRIPTION"] = "Жұмыс күнінің басталуын белгілеп, жұмыс орындарыңыздан чекин жіберіп отырыңыз. Чекиндер тарихы сақталады — қажет болса, оған кез келген уақытта оралуға болады";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_EMPLOYEE_SLIDE_1_TITLE"] = "Жұмыста чекин";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_EMPLOYEE_SLIDE_2_DESCRIPTION"] = "Әр чекинге геопозиция қосылады — ол автоматты түрде анықталады";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_EMPLOYEE_SLIDE_2_TITLE"] = "Картадағы нүкте";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_EMPLOYEE_SLIDE_3_DESCRIPTION"] = "Мұнда барлық ауысымдар, демалыс күндері және болмаған жағдайлар жиналған — осылайша кестені бақылау оңайырақ";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_EMPLOYEE_SLIDE_3_TITLE"] = "Жұмыс кестесі";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_EMPLOYEE_SLIDE_4_DESCRIPTION"] = "Барлық чекиндер маршрутқа жиналады. Ол күн бойы қайда болғаныңызды және әр нүктеде не істегеніңізді еске түсіруге көмектеседі";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_EMPLOYEE_SLIDE_4_TITLE"] = "Жұмыс күнінің маршруты";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_EMPLOYEE_SLIDE_5_DESCRIPTION"] = "Есеп автоматты түрде жасалады — қажет болса, оны телефоннан қолмен толықтыруға болады";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_EMPLOYEE_SLIDE_5_TITLE"] = "Жұмыс есептері";
+$MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_EMPLOYEE_SLIDE_BUTTON"] = "Қарау";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_SLIDE_1_DESCRIPTION"] = "Чекиннің күні бойы команданың жұмысын жақсы түсінуге қалай көмектесетінін қараңыз";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_SLIDE_1_TITLE"] = "Жұмыста чекин";
 $MESS["STAFFTRACKMOBILE_CHECK_IN_ONBOARDING_SLIDE_2_DESCRIPTION"] = "Картада қызметкерлер күні бойы қайда болғанын және қалай қозғалғанын көруге болады — бұл жұмысты жақсы жоспарлауға көмектеседі";

@@ -24,6 +24,9 @@
 	--tasks_scrum_start-dark-grey_alpha_10: rgba(82,92,105,.1);
 
 	--tasks_scrum_start-light-grey: rgba(51,51,51,1);
+
+	max-width: 100%;
+	min-width: 0;
 }
 
 .tasks-scrum__side-panel-start--block {
@@ -46,6 +49,7 @@
 .tasks-scrum__side-panel-start--info-basic-textarea,
 .tasks-scrum__side-panel-start--info-basic-input {
 	width: 100%;
+	min-width: 0;
 	margin: 0;
 	padding: 0;
 	font: 18px var(--ui-font-family-secondary, var(--ui-font-family-open-sans));
@@ -55,6 +59,22 @@
 	border: none;
 	outline: none;
 	box-shadow: none;
+}
+
+.tasks-scrum__side-panel-start--info-basic-label {
+	display: block;
+	margin-bottom: 8px;
+	color: var(--tasks_scrum_start-dark-grey);
+	font-size: 13px;
+	line-height: 18px;
+}
+
+.tasks-scrum__side-panel-start--info-basic-textarea:focus-visible,
+.tasks-scrum__side-panel-start--info-basic-input:focus-visible,
+.tasks-scrum__side-panel-start--calendar-button:focus-visible {
+	outline: 2px solid var(--ui-color-accent-main-link, var(--tasks_scrum_start-blue-2));
+	outline-offset: 2px;
+	border-radius: var(--ui-border-radius-2xs, 4px);
 }
 
 .tasks-scrum__side-panel-start--info-basic-textarea::placeholder,
@@ -101,6 +121,8 @@
 
 .tasks-scrum__epic-label {
 	display: block;
+	box-sizing: border-box;
+	max-width: 100%;
 	font: 12px/18px var(--ui-font-family-secondary, var(--ui-font-family-open-sans));
 	font-weight: var(--ui-font-weight-regular, 400);
 	border-radius: var(--ui-border-radius-xl, 14px);
@@ -139,13 +161,38 @@
 }
 
 .tasks-scrum__side-panel-start--date .ui-ctl-date {
+	position: relative;
 	width: 100%;
+	min-width: 0;
 	max-width: 100%;
 }
 
+.tasks-scrum__side-panel-start--date .ui-ctl-element {
+	min-width: 0;
+}
+
 .tasks-scrum__side-panel-start--date-name {
+	display: block;
 	color: var(--tasks_scrum_start-dark-grey);
 	margin-bottom: 4px;
+}
+
+.tasks-scrum__side-panel-start--calendar-button {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	box-sizing: border-box;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	padding: 0;
+	border: none;
+	background: transparent;
+	cursor: pointer;
+}
+
+.tasks-scrum__side-panel-start--calendar-button .ui-ctl-after {
+	pointer-events: none;
 }
 
 .tasks-scrum__side-panel-start--plan-block {
@@ -294,4 +341,88 @@
 
 .tasks-scrum__side-panel-start--block .ui-alert-message span:hover {
 	border-bottom: 1px solid var(--tasks_scrum_start-blue-2);
+}
+
+@media (max-width: 480px) {
+	.tasks-scrum__side-panel-start--block {
+		max-width: 100%;
+		min-width: 0;
+		padding: 12px;
+	}
+
+	.tasks-scrum__side-panel-start--info-additional {
+		max-width: 100%;
+		min-width: 0;
+		padding: 12px;
+	}
+
+	.tasks-scrum__side-panel-start--info-row {
+		flex-direction: column;
+		max-width: 100%;
+		min-width: 0;
+		padding-right: 0;
+		padding-left: 0;
+		gap: 8px;
+	}
+
+	.tasks-scrum__side-panel-start--info-title,
+	.tasks-scrum__side-panel-start--info-content {
+		width: 100%;
+		min-width: 0;
+	}
+
+	.tasks-scrum__side-panel-start--timing {
+		align-items: stretch;
+	}
+
+	.tasks-scrum__side-panel-start--timing .tasks-scrum__side-panel-start--info-title {
+		padding-top: 0;
+	}
+
+	.tasks-scrum__side-panel-start--timing .tasks-scrum__side-panel-start--info-content {
+		flex-direction: column;
+		gap: 12px;
+	}
+
+	.tasks-scrum__side-panel-start--date {
+		width: 100%;
+		min-width: 0;
+	}
+
+	.tasks-scrum__epic-label {
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+
+	.tasks-scrum__side-panel-start--plan-block {
+		justify-content: space-around;
+		width: 100%;
+		min-width: 0;
+		padding: 24px 12px 18px;
+		gap: 8px;
+	}
+
+	.tasks-scrum__side-panel-start--sprint-plans {
+		flex: 1 1 0;
+		min-width: 0;
+	}
+
+	.tasks-scrum__side-panel-start--sprint-plans:first-of-type {
+		margin-right: 0;
+	}
+
+	.tasks-scrum__side-panel-start--plan-block-name {
+		max-width: 100%;
+		text-align: center;
+	}
+
+	.tasks-scrum__side-panel-start--plan-block-name-text,
+	.tasks-scrum__side-panel-start--block .ui-alert-message {
+		overflow-wrap: anywhere;
+	}
+
+	.tasks-scrum__side-panel-start--plan-block-name .ui-hint {
+		position: static;
+		flex-shrink: 0;
+	}
 }

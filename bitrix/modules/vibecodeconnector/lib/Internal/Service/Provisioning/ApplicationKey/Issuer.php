@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Bitrix\Vibecodeconnector\Internal\Service\Provisioning\ApplicationKey;
 
 use Bitrix\Rest\Public\Contract\Application\RestApplicationInterface;
-use Bitrix\Vibecodeconnector\Internal\Integration\Rest\MarketSubscriptionGate;
+use Bitrix\Vibecodeconnector\Internal\Exception\HandlerUrlSchemeForbiddenException;
 use Bitrix\Vibecodeconnector\Internal\Integration\Rest\PersonalApplicationInstaller;
+use Bitrix\Vibecodeconnector\Internal\Service\Licensing\ProvisioningAccessGate;
 use Bitrix\Vibecodeconnector\Internal\Service\Provisioning\EntryPoint;
 use Bitrix\Vibecodeconnector\Internal\Service\Provisioning\PermissionSource;
-use Bitrix\Vibecodeconnector\Internal\Service\Provisioning\VibeCodeAccessGuard;
 
 final class Issuer
 {
@@ -21,10 +21,9 @@ final class Issuer
 			new PermissionSource\Settings(),
 		),
 		?PersonalApplicationInstaller $installer = null,
-		private readonly MarketSubscriptionGate $subscriptionGate = new MarketSubscriptionGate(),
-		private readonly VibeCodeAccessGuard $accessGuard = new VibeCodeAccessGuard(),
+		private readonly ProvisioningAccessGate $accessGate = new ProvisioningAccessGate(),
 	) {
-		$this->installer = $installer ?? new PersonalApplicationInstaller($entryPoint);
+		$this->installer = $installer ?? new PersonalApplicationInstaller($this->entryPoint);
 	}
 
 	/**
@@ -43,8 +42,12 @@ final class Issuer
 		?string $applicationToken = null,
 	): RestApplicationInterface
 	{
-		$this->accessGuard->ensureAvailable();
-		$this->subscriptionGate->ensureAvailable();
+		$this->accessGate->ensureRestProvisioningAvailable($this->entryPoint, $userId);
+
+		if (!in_array(strtolower((string)parse_url($handlerUrl, PHP_URL_SCHEME)), ['http', 'https'], true))
+		{
+			throw new HandlerUrlSchemeForbiddenException();
+		}
 
 		return $this->permissionSource->isVibecodeSource()
 			? $this->installer->forceInstall(

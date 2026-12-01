@@ -3,7 +3,7 @@ import { Headline } from 'ui.system.typography.vue';
 import { VerificationCode } from './verification-code';
 import { Ajax } from '../api/ajax';
 import { Captcha } from './captcha';
-import { sendData } from 'ui.analytics';
+import { sendOtpAnalytics } from '../analytics';
 import { useOtpCaptchaFlow } from '../composables/use-otp-captcha-flow';
 
 // @vue/component
@@ -118,9 +118,7 @@ export const Email = {
 		},
 		sendAnalytics(event)
 		{
-			sendData({
-				tool: 'security',
-				category: 'fa_auth_form',
+			sendOtpAnalytics({
 				event,
 			});
 		},
@@ -129,6 +127,7 @@ export const Email = {
 		<form ref="authForm" name="form_auth" method="post" target="_top" :action="authUrl">
 			<input type="hidden" name="AUTH_FORM" value="Y"/>
 			<input type="hidden" name="TYPE" value="OTP"/>
+			<input type="hidden" name="OTP_AUTHENTICATION_METHOD" value="email"/>
 			<input type="hidden" name="USER_OTP" :value="code"/>
 			<input type="hidden" name="CURRENT_STEP" value="email"/>
 			<input type="hidden" name="sessid" :value="this.$Bitrix.Loc.getMessage('bitrix_sessid')"/>

@@ -1,5 +1,6 @@
 <?php
 $MESS["BPCGWTL_CANT_DELETE"] = "Impossibile eliminare il modello di flusso di lavoro poiché esistono uno o più flussi di lavoro attivi che utilizzano questo modello.";
+$MESS["BPCGWTL_DUPLICATE_ACTIVITY_NAME"] = "L'ID \"#NAME#\" ha un duplicato.";
 $MESS["BPCGWTL_EMPTY_TEMPLATE"] = "Il modello di flusso di lavoro '#ID#' è vuoto.";
 $MESS["BPCGWTL_INVALID1"] = "Il valore di '#NAME#' non è un numero intero.";
 $MESS["BPCGWTL_INVALID2"] = "Il valore di '#NAME#' non è un numero reale.";

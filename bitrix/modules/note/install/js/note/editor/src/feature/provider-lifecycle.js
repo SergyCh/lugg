@@ -11,6 +11,7 @@ export class ProviderLifecycle
 	#schema: Object;
 	#getEditorMarkdown: () => string | null;
 	#messages: Object;
+	#isPublicMode: boolean;
 	#onHardDelete: ((params: Object) => void) | null;
 	#onRemoteRename: ((title: string) => void) | null;
 	#onCapabilities: ((params: Object) => void) | null;
@@ -19,6 +20,7 @@ export class ProviderLifecycle
 	#onGenesisRefused: ((params: Object) => void) | null;
 	#onSaveRefused: ((params: Object) => void) | null;
 	#onConnectionSettled: ((params: Object) => void) | null;
+	#onBeforeTeardown: (() => void) | null;
 	#provider: Object | null;
 	#isReconnecting: boolean;
 	#isEndingConnectionAttempt: boolean;
@@ -40,6 +42,8 @@ export class ProviderLifecycle
 		onGenesisRefused = null,
 		onSaveRefused = null,
 		onConnectionSettled = null,
+		publicMode = false,
+		onBeforeTeardown = null,
 	}: {
 		state: Object,
 		schema: Object,
@@ -53,12 +57,15 @@ export class ProviderLifecycle
 		onGenesisRefused?: ((params: Object) => void) | null,
 		onSaveRefused?: ((params: Object) => void) | null,
 		onConnectionSettled?: ((params: Object) => void) | null,
+		publicMode?: boolean,
+		onBeforeTeardown?: (() => void) | null,
 	})
 	{
 		this.#state = state;
 		this.#schema = schema;
 		this.#getEditorMarkdown = getEditorMarkdown;
 		this.#messages = messages;
+		this.#isPublicMode = publicMode === true;
 		this.#onHardDelete = typeof onHardDelete === 'function' ? onHardDelete : null;
 		this.#onRemoteRename = typeof onRemoteRename === 'function' ? onRemoteRename : null;
 		this.#onCapabilities = typeof onCapabilities === 'function' ? onCapabilities : null;
@@ -67,6 +74,7 @@ export class ProviderLifecycle
 		this.#onGenesisRefused = typeof onGenesisRefused === 'function' ? onGenesisRefused : null;
 		this.#onSaveRefused = typeof onSaveRefused === 'function' ? onSaveRefused : null;
 		this.#onConnectionSettled = typeof onConnectionSettled === 'function' ? onConnectionSettled : null;
+		this.#onBeforeTeardown = typeof onBeforeTeardown === 'function' ? onBeforeTeardown : null;
 		this.#provider = null;
 		this.#isReconnecting = false;
 		this.#isEndingConnectionAttempt = false;
@@ -122,6 +130,7 @@ export class ProviderLifecycle
 			// Persisted on the provider so timer/idle/teardown triggers can materialize without an
 			// argument, unlike compact() which still receives it per call.
 			getEditorMarkdown: () => this.#getEditorMarkdown(),
+			publicMode: this.#isPublicMode,
 		}));
 		this.#provider = provider;
 		provider.collectionId = Number(this.#state.collectionId) || 0;
@@ -283,8 +292,19 @@ export class ProviderLifecycle
 		this.#provider?.stopCompactInterval();
 	}
 
+	// Every teardown funnels through here - the feature layer's own calls, the predecessor initialize()
+	// replaces, a hard delete, a connection that ended - so this is the one place that can tell the editor
+	// its transport is about to go. Whatever it has to take out of the collaborative state goes now, ahead
+	// of the disconnect that drains the queue: after that a transaction reaches nobody. Only with a provider
+	// standing, because without one there is nothing to carry the change out and the removal would spend
+	// itself locally - the editor's own teardown remains the backstop for that case.
 	async destroy(options: Object = {}): Promise<void>
 	{
+		if (this.#provider && this.#onBeforeTeardown)
+		{
+			this.#onBeforeTeardown();
+		}
+
 		this.stopCompaction();
 		this.#idleTracker.stop();
 
@@ -451,9 +471,15 @@ export class ProviderLifecycle
 
 		const mode = this.#state.recycleBinId ? 'recyclebin' : (this.#state.isArchived ? 'archive' : 'home');
 
+		// A payload that names a base and no document is the base itself being removed for good.
+		// Saying "the article was deleted" there would send the reader looking for the article.
+		const withCollection = Number(params.documentId) <= 0 && Number(params.collectionId) > 0;
+
 		// Push teardown: the document is already gone remotely — nothing to materialize, and no await.
 		void this.destroy({ materialize: false });
-		this.#notifyLifecycle(this.#messages.hardDeletedRemote);
+		this.#notifyLifecycle(
+			withCollection ? this.#messages.collectionHardDeletedRemote : this.#messages.hardDeletedRemote,
+		);
 
 		if (this.#onHardDelete)
 		{
@@ -490,7 +516,13 @@ export class ProviderLifecycle
 		}
 		this.#state.isTrashed = true;
 
-		this.#notifyLifecycle(this.#messages.trashedRemote);
+		// `restorable` marks the one delete that takes a whole base to the bin, and only that one
+		// carries it. The reader needs both halves: it was the base that was deleted, not this
+		// article, and the base can be brought back.
+		const withCollection = params.restorable === true;
+		this.#state.trashedWithCollection = withCollection;
+
+		this.#notifyLifecycle(withCollection ? this.#messages.collectionTrashedRemote : this.#messages.trashedRemote);
 		this.#emitLifecycleChange('trashed');
 	}
 
@@ -532,6 +564,7 @@ export class ProviderLifecycle
 		this.#state.recycleBinId = null;
 		this.#state.trashedAt = null;
 		this.#state.isTrashed = false;
+		this.#state.trashedWithCollection = false;
 
 		this.#notifyLifecycle(this.#messages.restoredRemote);
 		this.#emitLifecycleChange('restored');

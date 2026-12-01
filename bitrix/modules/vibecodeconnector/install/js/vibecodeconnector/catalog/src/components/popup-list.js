@@ -1,4 +1,5 @@
 import { Dom, Event, Loc, Tag } from 'main.core';
+import { AirButtonStyle, Button, ButtonSize } from 'ui.buttons';
 
 import { CatalogSkeleton } from '../skeleton';
 import { type TabController } from '../tab-controller';
@@ -10,7 +11,7 @@ import { MY_TAB_ID } from '../constants';
 
 type CatalogPopupListOptions = {
 	onScroll: () => void,
-	onItemOpen?: () => void,
+	onChatOpen?: () => void,
 	onReloadRequested?: () => void,
 	initialSkeletonTiles: number,
 	paginationSkeletonTiles: number,
@@ -24,7 +25,7 @@ type CatalogPopupListState = {
 export class CatalogPopupList
 {
 	#onScroll: () => void;
-	#onItemOpen: (() => void) | null;
+	#onChatOpen: (() => void) | null;
 	#onReloadRequested: (() => void) | null;
 	#initialSkeletonTiles: number;
 	#paginationSkeletonTiles: number;
@@ -38,7 +39,7 @@ export class CatalogPopupList
 	constructor(options: CatalogPopupListOptions)
 	{
 		this.#onScroll = options.onScroll;
-		this.#onItemOpen = options.onItemOpen ?? null;
+		this.#onChatOpen = options.onChatOpen ?? null;
 		this.#onReloadRequested = options.onReloadRequested ?? null;
 		this.#initialSkeletonTiles = options.initialSkeletonTiles;
 		this.#paginationSkeletonTiles = options.paginationSkeletonTiles;
@@ -52,7 +53,7 @@ export class CatalogPopupList
 		}
 
 		this.#listNode = Tag.render`<ul class="vibecode-catalog__list"></ul>`;
-		this.#bodyNode = Tag.render`<div class="vibecode-catalog__body"></div>`;
+		this.#bodyNode = Tag.render`<div class="vibecode-catalog__body" tabindex="-1"></div>`;
 		Dom.append(this.#listNode, this.#bodyNode);
 
 		Event.bind(this.#bodyNode, 'scroll', this.#onScroll);
@@ -77,6 +78,16 @@ export class CatalogPopupList
 
 		const items = ctrl.getItems();
 		const isLoading = ctrl.isLoading();
+
+		// a failed first load leaves nothing to render: without this the list would be an
+		// empty box with no way back
+		if (items.length === 0 && !isLoading && ctrl.hasFailed())
+		{
+			this.#showLoadErrorState();
+
+			return;
+		}
+
 		const shouldShowContentEmptyState = items.length === 0
 			&& ctrl.isLoaded()
 			&& !isLoading
@@ -92,6 +103,8 @@ export class CatalogPopupList
 
 		const listNode = this.#showList();
 
+		Dom.attr(listNode, 'aria-busy', isLoading ? 'true' : null);
+
 		if (items.length === 0 && isLoading)
 		{
 			this.#skeleton.appendItems(listNode, this.#initialSkeletonTiles);
@@ -99,7 +112,8 @@ export class CatalogPopupList
 			return;
 		}
 		const tab = ctrl.getConfig();
-		const showHiddenBadge = ctrl.getState() === CatalogState.All;
+		const slicesShowingHiddenItems = [CatalogState.All, CatalogState.Favorite];
+		const showHiddenBadge = slicesShowingHiddenItems.includes(ctrl.getState());
 
 		for (const item of items)
 		{
@@ -110,11 +124,85 @@ export class CatalogPopupList
 					this.renderItems(this.#lastState);
 				}
 			};
+
+			const reRenderAfterFavorite = (committed: boolean) => {
+				if (!committed)
+				{
+					if (this.#lastState)
+					{
+						this.renderItems(this.#lastState);
+					}
+
+					return;
+				}
+
+				if (ctrl.getState() !== CatalogState.Favorite)
+				{
+					return;
+				}
+
+				if (this.#lastState)
+				{
+					this.renderItems(this.#lastState);
+				}
+
+				const isCoveredLocally = ctrl.hasItem(item.id) && !ctrl.hasMorePages();
+				if (isCoveredLocally)
+				{
+					return;
+				}
+
+				void ctrl.refresh().then((refreshed) => {
+					if (!refreshed)
+					{
+						console.error('[vibecodeconnector.catalog] favorite list re-read failed; showing locally updated list');
+					}
+
+					if (this.#lastState)
+					{
+						this.renderItems(this.#lastState);
+					}
+				});
+			};
+
+			const reRenderAfterRename = () => {
+				if (!ctrl.hasQuery())
+				{
+					if (this.#lastState)
+					{
+						this.renderItems(this.#lastState);
+					}
+
+					return;
+				}
+
+				void ctrl.refresh().then((refreshed) => {
+					if (!refreshed)
+					{
+						console.error('[vibecodeconnector.catalog] rename list re-read failed; showing locally updated item');
+					}
+
+					if (this.#lastState)
+					{
+						this.renderItems(this.#lastState);
+					}
+				});
+			};
+			const favoriteRequests = {
+				get: () => ctrl.getPendingFavorite(item.id),
+				track: (request: Promise<void>, desired: boolean) => ctrl.trackPendingFavorite(item.id, request, desired),
+				settle: (value: boolean) => ctrl.settlePendingFavorite(item.id, value),
+			};
+
 			const popupItem = new CatalogPopupItem(item, tab, {
 				onPinToggled: reRender,
+				onFavoriteToggled: reRenderAfterFavorite,
+				favoriteRequests,
 				onHiddenToggled: reRender,
 				onHiddenCommitted: () => this.#onReloadRequested?.(),
-				onOpenTarget: () => this.#onItemOpen?.(),
+				onRenamed: reRenderAfterRename,
+				onChatOpen: () => this.#onChatOpen?.(),
+				onOpened: (itemId: number) => ctrl.markOpened(itemId),
 				showHiddenBadge,
 			});
 			Dom.append(popupItem.render(), listNode);
@@ -223,6 +311,10 @@ export class CatalogPopupList
 		{
 			Dom.append(this.#renderHiddenEmptyState(), this.#bodyNode);
 		}
+		else if (catalogState === CatalogState.Favorite)
+		{
+			Dom.append(this.#renderFavoriteEmptyState(), this.#bodyNode);
+		}
 		else
 		{
 			const emptyState = activeTabId === 'company'
@@ -235,12 +327,71 @@ export class CatalogPopupList
 		this.#toggleContentEmptyState(true);
 	}
 
+	#showLoadErrorState(): void
+	{
+		if (!this.#bodyNode)
+		{
+			return;
+		}
+
+		Dom.clean(this.#bodyNode);
+		Dom.addClass(this.#bodyNode, 'vibecode-catalog__body--static');
+		Dom.append(this.#renderLoadErrorState(), this.#bodyNode);
+		this.#toggleContentEmptyState(true);
+	}
+
+	#renderLoadErrorState(): HTMLElement
+	{
+		const retryButton = new Button({
+			className: 'vibecode-catalog__popup-empty-state-button',
+			size: ButtonSize.MEDIUM,
+			useAirDesign: true,
+			style: AirButtonStyle.FILLED,
+			text: Loc.getMessage('VIBECODECONNECTOR_CATALOG_LIST_LOAD_RETRY'),
+			dataset: { testid: 'vibecode-catalog-load-error-retry' },
+			props: {
+				type: 'button',
+			},
+			onclick: (button: Button, event: MouseEvent) => {
+				event.preventDefault();
+
+				// the button is about to be disabled and then dropped with the whole
+				// state: without this the focus would land on the document body
+				this.#bodyNode?.focus();
+				button.setDisabled(true);
+				this.#onReloadRequested?.();
+			},
+		});
+
+		return Tag.render`
+			<div class="vibecode-catalog__content-empty-state" role="alert" data-testid="vibecode-catalog-load-error">
+				<div class="vibecode-catalog__popup-empty-state vibecode-catalog__popup-empty-state--content">
+					<p class="vibecode-catalog__popup-empty-state-description ui-text --sm">
+						${Loc.getMessage('VIBECODECONNECTOR_CATALOG_LIST_LOAD_ERROR')}
+					</p>
+					${retryButton.render()}
+				</div>
+			</div>
+		`;
+	}
+
 	#renderHiddenEmptyState(): HTMLElement
 	{
 		return Tag.render`
 			<div class="vibecode-catalog__content-empty-state" data-testid="vibecode-catalog-hidden-empty">
 				<p class="vibecode-catalog__hidden-empty-state ui-text --sm">
 					${Loc.getMessage('VIBECODECONNECTOR_CATALOG_HIDDEN_EMPTY')}
+				</p>
+			</div>
+		`;
+	}
+
+	#renderFavoriteEmptyState(): HTMLElement
+	{
+		return Tag.render`
+			<div class="vibecode-catalog__content-empty-state" data-testid="vibecode-catalog-favorite-empty">
+				<p class="vibecode-catalog__hidden-empty-state ui-text --sm">
+					${Loc.getMessage('VIBECODECONNECTOR_CATALOG_FAVORITE_EMPTY')}
 				</p>
 			</div>
 		`;

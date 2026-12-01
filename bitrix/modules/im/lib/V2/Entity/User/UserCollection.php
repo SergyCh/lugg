@@ -28,6 +28,19 @@ class UserCollection extends EntityCollection
 		}
 	}
 
+	/**
+	 * Hydrates the collection warming the per-user cache with a single query first, instead
+	 * of one SELECT per id as the default constructor does on a cold cache.
+	 *
+	 * @param int[] $userIds
+	 */
+	public static function initByUserIds(array $userIds): self
+	{
+		UserFactory::getInstance()->preloadUsers($userIds);
+
+		return new static($userIds);
+	}
+
 	public function fillOnlineData(bool $withStatus = false): void
 	{
 		$idsUsersWithoutOnlineData = [];
@@ -92,7 +105,7 @@ class UserCollection extends EntityCollection
 				)
 			)
 			->where('ACTIVE', 'Y')
-			->where('IS_REAL_USER', true)
+			->where('REAL_USER', 'expr', true)
 			->whereNotIn('ID', $excludeUserIds)
 			->whereMatch('USER_INDEX.SEARCH_USER_CONTENT', $matchString)
 			->setLimit($limit);

@@ -6,6 +6,7 @@ export const InspectorViewItemTypeDict = Object.freeze({
 	NODE: 'node',
 	DATA_GROUP: 'data-group',
 	DATA: 'data',
+	FOUND_ITEMS: 'foundItems',
 });
 
 export const DataTypeBaseType = Object.freeze({
@@ -24,6 +25,13 @@ export const DataTypeBaseType = Object.freeze({
 	TIME: 'time',
 });
 
+function dataTypeLabel(messageId: string, fallback: string): string
+{
+	const message = Loc.getMessage(messageId);
+
+	return message && message !== messageId ? message : fallback;
+}
+
 export const DataTypeLabelMap: Record<string, string> = Object.freeze({
 	[DataTypeBaseType.BOOL]: Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_BOOL'),
 	[DataTypeBaseType.DATE]: Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_DATE'),
@@ -38,6 +46,11 @@ export const DataTypeLabelMap: Record<string, string> = Object.freeze({
 	[DataTypeBaseType.USER]: Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_USER'),
 	[DataTypeBaseType.TIME]: Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_TIME'),
 	[DataTypeBaseType.DOCUMENT]: Loc.getMessage('BIZPROCDESIGNER_EDITOR_NODE_DATA_INSPECTOR_TYPE_DOCUMENT'),
+	rag_knowledge_base: dataTypeLabel(
+		'BIZPROCDESIGNER_EDITOR_PROCESS_DATA_FORM_TYPE_RAG_KNOWLEDGE_BASE',
+		'\u0411\u0430\u0437\u0430 \u0437\u043d\u0430\u043d\u0438\u0439 RAG',
+	),
+	project: dataTypeLabel('BIZPROCDESIGNER_EDITOR_PROCESS_DATA_FORM_TYPE_PROJECT', '\u041f\u0440\u043e\u0435\u043a\u0442'),
 });
 
 export const InspectorViewItemGroupColorDict = Object.freeze({

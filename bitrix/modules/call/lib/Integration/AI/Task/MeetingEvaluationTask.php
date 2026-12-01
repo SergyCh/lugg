@@ -62,25 +62,28 @@ class MeetingEvaluationTask extends AITask
 		$outcome = $this->task->getOutcome() ?? $this->task->fillOutcome();
 		if (!$outcome)
 		{
-			return $result->addError(new CallAIError(CallAIError::AI_EMPTY_PAYLOAD_ERROR));// Empty outcome content
+			return $result->addError(new CallAIError(CallAIError::EMPTY_PAYLOAD_ERROR));// Empty outcome content
 		}
 
 		$call = \Bitrix\Call\Call\Registry::getCallWithId($outcome->getCallId());
 		if (!$call)
 		{
-			return $result->addError(new CallAIError(CallAIError::AI_EMPTY_PAYLOAD_ERROR));// Empty outcome content
+			return $result->addError(new CallAIError(CallAIError::EMPTY_PAYLOAD_ERROR));// Empty outcome content
 		}
 
 		$callId = $outcome->getCallId();
 
 		$outcomeCollection = OutcomeCollection::getOutcomesByCallId($callId, [SenseType::TRANSCRIBE->value]);
-		$transcription = $outcomeCollection->getOutcomeByType(SenseType::TRANSCRIBE->value)?->getSenseContent();
+		// The latest contentful transcription: a repeated run that came back with nothing stores
+		// an empty result of the type on top, and taking the latest one would refuse the payload
+		// while the call holds a perfectly good transcription.
+		$transcription = $outcomeCollection->getLatestContentfulByType(SenseType::TRANSCRIBE->value)?->getSenseContent();
 		if (
 			!($transcription instanceof Transcription)
 			|| !$transcription->hasContent()
 		)
 		{
-			return $result->addError(new CallAIError(CallAIError::AI_EMPTY_PAYLOAD_ERROR));// Empty outcome content
+			return $result->addError(new CallAIError(CallAIError::EMPTY_PAYLOAD_ERROR));// Empty outcome content
 		}
 
 		if (

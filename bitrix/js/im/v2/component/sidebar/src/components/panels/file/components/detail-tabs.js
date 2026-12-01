@@ -6,6 +6,12 @@ import '../css/detail-tabs.css';
 
 const ARROW_CONTROL_SIZE = 50;
 
+// A tab renamed after its title has been translated gets a new version of the phrase, not a new code.
+const TAB_TITLE_PHRASE_VERSION = Object.freeze({
+	AUDIO: '_MSGVER_1',
+	BRIEF: '_MSGVER_2',
+});
+
 // @vue/component
 export const DetailTabs = {
 	name: 'DetailTabs',
@@ -81,14 +87,9 @@ export const DetailTabs = {
 		getTabTitle(tab: ImModelSidebarFileTab): string
 		{
 			const tabNameToUpperCase = tab.toUpperCase();
-			let langPhraseCode = `IM_SIDEBAR_FILES_${tabNameToUpperCase}_TAB`;
+			const phraseVersion = TAB_TITLE_PHRASE_VERSION[tabNameToUpperCase] ?? '';
 
-			if (tabNameToUpperCase === 'BRIEF')
-			{
-				langPhraseCode += '_MSGVER_2';
-			}
-
-			return this.$Bitrix.Loc.getMessage(langPhraseCode);
+			return this.$Bitrix.Loc.getMessage(`IM_SIDEBAR_FILES_${tabNameToUpperCase}_TAB${phraseVersion}`);
 		},
 		isSelectedTab(index: number): boolean
 		{
@@ -119,7 +120,10 @@ export const DetailTabs = {
 		},
 	},
 	template: `
-		<div class="bx-im-sidebar-detail-tabs__container bx-im-sidebar-detail-tabs__scope">
+		<div
+			class="bx-im-sidebar-detail-tabs__container bx-im-sidebar-detail-tabs__scope"
+			data-testid="im-sidebar-detail-tabs"
+		>
 			<div v-if="hasLeftControl" @click.stop="onLeftClick" class="bx-im-sidebar-ears__control --left">
 				<div class="bx-im-sidebar__forward-icon"></div>
 			</div>
@@ -133,6 +137,7 @@ export const DetailTabs = {
 					:key="tab"
 					class="bx-im-sidebar-detail-tabs__item"
 					:class="[isSelectedTab(index) ? '--selected' : '']"
+					:data-testid="'im-sidebar-detail-tab-' + tab"
 					@click="onTabClick({index: index})"
 				>
 					<div class="bx-im-sidebar-detail-tabs__item-title">{{ getTabTitle(tab) }}</div>

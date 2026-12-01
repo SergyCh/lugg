@@ -15,6 +15,7 @@ $MESS["IMOL_CONFIG_VOTE_MESSAGE_2_TEXT"] = "Teilen Sie uns bitte Ihre Bewertung 
 $MESS["IMOL_CONFIG_WELCOME_MESSAGE"] = "Willkommen im Kommunikationskanal von [b]#COMPANY_NAME#![/b][br]Warten Sie bitte Augenblick, Ihre Anfrage wird bald beantwortet.";
 $MESS["IMOL_CONFIG_WORKTIME_DAYOFF_2"] = "Momentan können wir Ihnen leider nicht antworten.[br][br]Geben Sie bitte Ihre Frage ein, wir werden uns so schnell wie möglich mit Ihnen in Verbindung setzen.";
 $MESS["IMOL_CONFIG_WORKTIME_DAYOFF_3"] = "Willkommen im Kommunikationskanal von [b]#COMPANY_NAME#![/b][br]Momentan können wir Ihnen leider nicht antworten.[br][br]Geben Sie bitte Ihre Frage ein, wir werden uns so schnell wie möglich mit Ihnen in Verbindung setzen.";
+$MESS['IMOL_ERROR_AGREEMENT_NOT_SELECTED'] = 'Die Warnung über das Sammeln persönlicher Daten ist aktiviert, aber es ist keine Zustimmung ausgewählt. Wählen Sie eine Zustimmung aus oder deaktivieren Sie die Warnung.';
 $MESS["IMOL_ERROR_UPDATE_EMPTY_DEPARTMENT_QUEUE"] = "Warteschleife erfordert mindestens eine Person (die Abteilung, die Sie hinzugefügt haben, hat keine Mitarbeiter)";
 $MESS["IMOL_ERROR_UPDATE_EMPTY_QUEUE"] = "Warteschleife erfordert mindestens eine Person";
 $MESS["IMOL_ERROR_UPDATE_NO_LOAD_LINE"] = "Versuch, einen nicht existierenden Kommunikationskanal zu aktualisieren";

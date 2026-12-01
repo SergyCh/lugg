@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bitrix\Im\V2\Analytics;
 
+use Bitrix\Im\V2\Analytics\Event\ChatEvent;
 use Bitrix\Im\V2\Analytics\Event\FileMessageEvent;
 use Bitrix\Im\V2\Analytics\Event\MediaMessageEvent;
 use Bitrix\Im\V2\Entity\File\Param\ParamName;
@@ -11,6 +12,7 @@ use Bitrix\Im\V2\Entity\File\ParamCollection;
 use Bitrix\Im\V2\Integration\AI\Transcription\LaunchType;
 use Bitrix\Im\V2\Integration\AI\Transcription\Result\TranscribeResult;
 use Bitrix\Im\V2\Message;
+use Bitrix\Main\Loader;
 
 class FileAnalytics extends AbstractAnalytics
 {
@@ -38,7 +40,7 @@ class FileAnalytics extends AbstractAnalytics
 		});
 	}
 
-	public function addAttachFilesEvent(Message $message): void
+	public function addAttachFilesEvent(Message $message, ?string $fileType = null): void
 	{
 		$files = $message->getFiles();
 		$fileCount = $files->count();
@@ -47,9 +49,14 @@ class FileAnalytics extends AbstractAnalytics
 			return;
 		}
 
+		// Legacy contract: without the disk module the im-label goes out with no type at all.
 		$this
 			->createFileMessageEvent(self::ATTACH_FILE)
-			?->setFilesType($files)
+			?->setType(
+				Loader::includeModule('disk')
+					? ($fileType ?? FileMessageEvent::resolveFileType($files))
+					: null
+			)
 			?->setFileP3($fileCount)
 			?->send()
 		;
@@ -82,10 +89,20 @@ class FileAnalytics extends AbstractAnalytics
 
 		if ($category !== null)
 		{
-			$this->createMediaMessageEvent($eventName, $category)
+			$event = $this->createMediaMessageEvent($eventName, $category)
 				?->setStatus($statusCode)
 				?->setP2($this->formatLaunchType($launchType))
-				?->send();
+			;
+
+			// transcripts do not report the project; p4 values of other chats stay untouched.
+			// The resolved value is read instead of the rules behind it: a mirror of the branches of
+			// ChatEvent::setChatP4() drifts apart from them in silence.
+			if ($event !== null && str_starts_with((string)$event->getP4(), ChatEvent::PROJECT_P4_PREFIX))
+			{
+				$event->setP4(null);
+			}
+
+			$event?->send();
 		}
 	}
 

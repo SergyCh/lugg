@@ -13,5 +13,5 @@ $MESS["STATWIZ_STEP2_DESCRIPTION"] = "Opis";
 $MESS["STATWIZ_STEP2_FILE_ERROR"] = "Brak pliku do załadowania.";
 $MESS["STATWIZ_STEP2_FILE_NAME"] = "Nazwa pliku";
 $MESS["STATWIZ_STEP2_FILE_SIZE"] = "Rozmiar";
-$MESS["STATWIZ_STEP3_LOADING"] = "Przetwarzanie…";
+$MESS["STATWIZ_STEP3_LOADING"] = "Przetwarzanie...";
 ?>

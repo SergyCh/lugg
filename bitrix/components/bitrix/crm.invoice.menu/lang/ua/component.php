@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["CRM_MODULE_NOT_INSTALLED"] = "Модуль crm не встановлений.";
 $MESS["CRM_PERMISSION_DENIED"] = "Доступ заборонено";
 $MESS["INVOICE_ADD"] = "Виставити рахунок";
@@ -44,5 +44,5 @@ $MESS["INVOICE_PAYMENT_PUBLIC_LINK_TITLE"] = "Посилання на рахун
 $MESS["INVOICE_SHOW"] = "Дивитись";
 $MESS["INVOICE_SHOW_TITLE"] = "Дивитись рахунок";
 $MESS["INVOICE_STEXPORT_OPTION_EXPORT_ALL_FIELDS"] = "Експортувати всі поля рахунків";
+$MESS["INVOICE_STEXPORT_OPTION_EXPORT_PRODUCT_FIELDS"] = "Експортувати з деталізацією за товарними позиціями";
 $MESS["INVOICE_STEXPORT_SUMMARY"] = "Буде сформований файл експорту для рахунків. Виконання цієї операції може зайняти тривалий час при великій кількості даних.";
-?>

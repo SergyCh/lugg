@@ -1,5 +1,7 @@
 import { reactive, ref } from 'ui.vue3';
 
+import { FAVORITES_MODE_FAVORITES } from '../shared/constants';
+
 export class SidebarStoreState
 {
 	constructor()
@@ -13,6 +15,7 @@ export class SidebarStoreState
 			canEditGlobalPermissions: false,
 			canImport: false,
 			canImportWiki: false,
+			canImportLanding: false,
 			hasManageableCollection: false,
 		});
 		this.selectedCollectionId = ref(null);
@@ -66,37 +69,51 @@ export class SidebarStoreState
 		this.favoritesLoading = ref(false);
 		this.favoritesHydrated = ref(false);
 		this.favoritesStale = ref(false);
-		// The one read the block stays on screen for even with nothing to show: the page under a filter
-		// just switched. Every other read leaves the visibility of the block to its contents - held up by
-		// a read of its own, an empty block appeared for the length of every access push.
-		this.favoritesFilterReloading = ref(false);
 		// Bumped by every invalidation, same contract as sharedStaleToken: a read that started before
 		// the bump must not report the list fresh.
 		this.favoritesStaleToken = 0;
 		this.favoritesHasNextPage = ref(false);
 		this.favoritesCursor = ref(null);
-		// Server-side filter of the block. Deliberately not persisted (AC-059).
-		this.favoritesOnlyNotified = ref(false);
 		this.favoritesError = ref(null);
-		// [ERR-006] Which read failed. A failed next page is retried as a next page: re-reading the
+		// Which read failed. A failed next page is retried as a next page: re-reading the
 		// first one would throw away the rows already on screen and put the user back at the top.
 		this.favoritesErrorOnAppend = ref(false);
 		// Stars ask this index, keyed `entityType:entityId`, because they also live on objects that are
-		// on no loaded page of the block. Written per key only - never wiped as a whole, or a filtered
-		// page would report everything it omits as unstarred.
+		// on no loaded page of the block. Written per key only - never wiped as a whole, or a page would
+		// report everything it omits as unstarred.
 		this.favoriteIndex = reactive({});
 		// Toggles in flight, same keys: a second press must not put the same change on the wire twice.
 		this.favoritesPending = reactive({});
 		this.favoritesRequest = null;
 
+		// (NORMATIVE, STATE-01) The section draws one of two modes, and each mode owns its list. Which
+		// one is on is deliberately not persisted: every load of the page starts on the favorites.
+		this.favoritesMode = ref(FAVORITES_MODE_FAVORITES);
+		// Whether the user follows anything at all, from the start context: with nothing starred it is
+		// what keeps the section on screen, and without it the notifications mode is unreachable.
+		this.hasSubscriptions = ref(false);
+		// The second list. Kept apart from `favorites` rather than swapped into it: a mode switch must
+		// neither throw away the loaded favorites nor show the rows of the other mode before its page
+		// lands. Its cursor is `{ id }` - the list has no order of its own, so no position to key on.
+		this.subscriptions = ref([]);
+		this.subscriptionsCursor = ref(null);
+		this.subscriptionsLoading = ref(false);
+		this.subscriptionsLoaded = ref(false);
+		this.subscriptionsError = ref(null);
+		// Set by a subscription this list does not hold yet (EVENT-01): where a new row belongs in the
+		// order is the server's answer, so the list is re-read from its first page rather than guessed
+		// at here - on the next entry into the mode, or at once when the mode is already on screen and
+		// there is no next entry to wait for. Cleared by that read.
+		this.subscriptionsStale = ref(false);
+
 		// [P2] Expansion space of the block, same keys. Deliberately separate from expandedDocs: the
-		// same document may be open here and closed in the tree (AC-040). Only the flags are separate -
+		// same document may be open here and closed in the tree. Only the flags are separate -
 		// the branches themselves are read from docsByParent / sharedDocsByParent, so a branch already
 		// loaded for the tree is not loaded again and an edit in the tree shows up here at once.
 		this.favoritesExpanded = reactive({});
 		// [P4] Coverage states (DTO-02) of the documents inside opened branches of the block, keyed by
 		// document id. Read with API-06 once per branch: the branch responses of the tree carry no
-		// notifications and must not - the tree itself draws no bells (AC-048).
+		// notifications and must not - the tree itself draws no bells.
 		this.favoritesCoverage = reactive({});
 		// Which branch each opened row reads, keyed the same way as favoritesExpanded:
 		// `{ collectionId, parentId, expandVia }`. A subscription on a knowledge base (or on a subtree)
@@ -108,7 +125,7 @@ export class SidebarStoreState
 		// first, and the popover of the row disables its options while one is on the wire.
 		this.favoritesNotifyPending = reactive({});
 		// Branch of a block row that failed to load, same keys. Kept per row so the failure stays
-		// inside the row it belongs to (ERR-005) instead of taking the whole block down.
+		// inside the row it belongs to instead of taking the whole block down.
 		this.favoritesBranchError = reactive({});
 	}
 }

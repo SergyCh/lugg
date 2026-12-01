@@ -2,7 +2,7 @@
 $MESS["CALL_STATUS_JOIN"] = "Dołącz do połączenia";
 $MESS["CALL_STATUS_OPEN"] = "Połączenie otwarte";
 $MESS["CALL_STATUS_REMOTE"] = "Połączenie odbywa się na innym urządzeniu";
-$MESS["ELEMENT_MENU_ABOUT_CHAT"] = "Czat — informacje";
+$MESS["ELEMENT_MENU_ABOUT_CHAT"] = "Czat - informacje";
 $MESS["ELEMENT_MENU_ANSWER"] = "Odpowiedź";
 $MESS["ELEMENT_MENU_CALL"] = "Połącz";
 $MESS["ELEMENT_MENU_DELETE"] = "Usuń";

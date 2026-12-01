@@ -1,5 +1,5 @@
 <?php
-$MESS['DELETE_PAYMENT_ALT'] = "Жою";
+$MESS["DELETE_PAYMENT_ALT"] = "Жою";
 $MESS["DELETE_PAYMENT_CONFIRM"] = "Белгіленген жазбаларды жойғыңыз келетініне сенімдісіз бе?";
 $MESS["EDIT_PAYMENT_ALT"] = "Өзгерту";
 $MESS["PAYMENT_ACCOUNT_NUM"] = "Тапсырыс нөмірі";
@@ -35,7 +35,7 @@ $MESS["SALE_ORDER_PAID"] = "Тапсырысты төлеу";
 $MESS["SALE_ORDER_PAYMENT_PAID"] = "Төлеу";
 $MESS["SALE_ORDER_PAYMENT_PAID_N"] = "Төлемді болдырмау";
 $MESS["SALE_ORDER_PAY_SYSTEM_NAME"] = "Төлем жүйесі";
-$MESS["SALE_ORDER_PAY_VOUCHER_DATE"] = "Төлем құжатынын құру күні";
+$MESS["SALE_ORDER_PAY_VOUCHER_DATE"] = "Төлем құжатынын жасау күні";
 $MESS["SALE_ORDER_PAY_VOUCHER_NUM"] = "Төлем құжатының нөмірі";
 $MESS["SALE_ORDER_PS_CURRENCY"] = "ТЖ валютасы";
 $MESS["SALE_ORDER_PS_RESPONSE_DATE"] = "ТЖ жауап қайтару күні";

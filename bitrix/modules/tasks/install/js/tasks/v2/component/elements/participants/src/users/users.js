@@ -51,22 +51,30 @@ export const Users = {
 			type: Boolean,
 			default: false,
 		},
-	},
-	emits: ['edit', 'remove'],
-	computed: {
-		isSafari(): boolean
-		{
-			return BX.browser.IsSafari();
+		ariaLabel: {
+			type: String,
+			default: '',
+		},
+		userAriaLabelTemplate: {
+			type: String,
+			default: '',
+		},
+		ariaHaspopup: {
+			type: String,
+			default: '',
+		},
+		ariaExpanded: {
+			type: Boolean,
+			default: null,
+		},
+		clearAriaLabel: {
+			type: String,
+			default: '',
 		},
 	},
+	emits: ['edit', 'remove'],
 	template: `
-		<div
-			class="tasks-field-users"
-			:class="{
-				'--safari': isSafari,
-				'--overflow': fromPopup,
-			}"
-		>
+		<div class="tasks-field-users" :class="{ '--overflow': fromPopup }">
 			<template v-for="(userId, index) in userIds" :key="userId">
 				<User
 					:taskId
@@ -74,7 +82,12 @@ export const Users = {
 					:forceEdit
 					:canAdd="canAdd && single"
 					:withClear="!single && !inline && (canRemove || userId === removableUserId)"
+					:clearAriaLabel
 					:withMenu="showMenu && isEdit && (canRemove || removableUserId === userId)"
+					:ariaLabel
+					:userAriaLabelTemplate
+					:ariaHaspopup
+					:ariaExpanded
 					@edit="$emit('edit')"
 					@remove="$emit('remove', userId)"
 				>

@@ -9,6 +9,7 @@ export function buildSidebarMessages()
 		brandName: msg('NOTE_SIDEBAR_BRAND_NAME'),
 		brandSuffix: msg('NOTE_SIDEBAR_BRAND_SUFFIX'),
 		knowledgeBase: msg('NOTE_SIDEBAR_KNOWLEDGE_BASE'),
+		mobileMenu: msg('NOTE_SIDEBAR_MOBILE_MENU'),
 		collections: msg('NOTE_SIDEBAR_COLLECTIONS'),
 		documents: msg('NOTE_SIDEBAR_DOCUMENTS'),
 		emptyCollections: msg('NOTE_SIDEBAR_EMPTY_COLLECTIONS'),
@@ -17,9 +18,9 @@ export function buildSidebarMessages()
 		createChildDocument: msg('NOTE_SIDEBAR_CREATE_CHILD_DOCUMENT'),
 		delete: msg('NOTE_SIDEBAR_DELETE'),
 		deleteWithNested: msg('NOTE_SIDEBAR_DELETE_WITH_NESTED'),
-		confirmDeleteCollection: msg('NOTE_SIDEBAR_CONFIRM_DELETE_COLLECTION'),
+		confirmDeleteCollection: msg('NOTE_SIDEBAR_CONFIRM_DELETE_COLLECTION_MSGVER_1'),
 		confirmDeleteCollectionTitle: msg('NOTE_SIDEBAR_CONFIRM_DELETE_COLLECTION_TITLE'),
-		confirmDeleteDocument: msg('NOTE_SIDEBAR_CONFIRM_DELETE_DOCUMENT'),
+		confirmDeleteDocument: msg('NOTE_SIDEBAR_CONFIRM_DELETE_DOCUMENT_MSGVER_1'),
 		confirmDeleteDocumentTitle: msg('NOTE_SIDEBAR_CONFIRM_DELETE_DOCUMENT_TITLE'),
 		archiveConfirm: msg('NOTE_APP_ARCHIVE'),
 		archiveWithNested: msg('NOTE_SIDEBAR_ARCHIVE_WITH_NESTED'),
@@ -50,9 +51,26 @@ export function buildSidebarMessages()
 		notifyOff: msg('NOTE_SIDEBAR_NOTIFY_OFF'),
 		// Name of the bell, the one it keeps whatever the state: what the press does is in its tooltip.
 		notifyState: msg('NOTE_SIDEBAR_NOTIFY_STATE'),
-		favoritesShowNotified: msg('NOTE_SIDEBAR_FAVORITES_SHOW_NOTIFIED'),
-		favoritesShowAll: msg('NOTE_SIDEBAR_FAVORITES_SHOW_ALL'),
-		favoritesEmptyNotified: msg('NOTE_SIDEBAR_FAVORITES_EMPTY_NOTIFIED'),
+		// Said after a move done from the keyboard: the row travels where the eye would have dragged it,
+		// and the announcement is all a reader gets of that journey.
+		keyboardMovedUp: msg('NOTE_SIDEBAR_KEYBOARD_MOVED_UP'),
+		keyboardMovedDown: msg('NOTE_SIDEBAR_KEYBOARD_MOVED_DOWN'),
+		keyboardMovedIn: msg('NOTE_SIDEBAR_KEYBOARD_MOVED_IN'),
+		keyboardMovedOut: msg('NOTE_SIDEBAR_KEYBOARD_MOVED_OUT'),
+		keyboardMoveEdge: msg('NOTE_SIDEBAR_KEYBOARD_MOVE_EDGE'),
+		keyboardCollectionMovedUp: msg('NOTE_SIDEBAR_KEYBOARD_COLLECTION_MOVED_UP'),
+		keyboardCollectionMovedDown: msg('NOTE_SIDEBAR_KEYBOARD_COLLECTION_MOVED_DOWN'),
+		keyboardFavoriteMovedUp: msg('NOTE_SIDEBAR_KEYBOARD_FAVORITE_MOVED_UP'),
+		keyboardFavoriteMovedDown: msg('NOTE_SIDEBAR_KEYBOARD_FAVORITE_MOVED_DOWN'),
+		// Accessible names of the two mode buttons of the section header - the buttons carry an icon
+		// each, so the name is all a screen reader and a tooltip have to go on.
+		favoritesModeFavorites: msg('NOTE_SIDEBAR_FAVORITES_MODE_FAVORITES'),
+		favoritesModeNotifications: msg('NOTE_SIDEBAR_FAVORITES_MODE_NOTIFICATIONS'),
+		// Name of the group those two buttons stand in. The section title is read out right before it, so
+		// a name repeating it would say nothing about what the group is for.
+		favoritesModeSwitch: msg('NOTE_SIDEBAR_FAVORITES_MODE_SWITCH'),
+		favoritesEmpty: msg('NOTE_SIDEBAR_FAVORITES_EMPTY'),
+		subscriptionsEmpty: msg('NOTE_SIDEBAR_SUBSCRIPTIONS_EMPTY'),
 		favoritesLoadError: msg('NOTE_SIDEBAR_FAVORITES_LOAD_ERROR'),
 		favoritesRetry: msg('NOTE_SIDEBAR_FAVORITES_RETRY'),
 		favoritesBranchError: msg('NOTE_SIDEBAR_FAVORITES_BRANCH_ERROR'),
@@ -62,7 +80,7 @@ export function buildSidebarMessages()
 		favoriteRemoveFailed: msg('NOTE_SIDEBAR_FAVORITE_REMOVE_FAILED'),
 		favoriteMoveFailed: msg('NOTE_SIDEBAR_FAVORITE_MOVE_FAILED'),
 		favoriteNotifyFailed: msg('NOTE_SIDEBAR_FAVORITE_NOTIFY_FAILED'),
-		// [P4.T1] Wording of the depth chooser, taken from the extension that owns the popover - the
+		// Wording of the depth chooser, taken from the extension that owns the popover - the
 		// same phrases the bell of the editor shows, not a second copy of them.
 		notifyPopover: createHistoryMessages(),
 		expandCollections: msg('NOTE_SIDEBAR_COLLECTIONS_EXPAND'),
@@ -71,5 +89,6 @@ export function buildSidebarMessages()
 		fileDropWarningNoMarkdown: msg('NOTE_SIDEBAR_FILE_DROP_WARNING_NO_MARKDOWN'),
 		fileDropSummary: msg('NOTE_SIDEBAR_FILE_DROP_SUMMARY'),
 		fileDropSummaryPartial: msg('NOTE_SIDEBAR_FILE_DROP_SUMMARY_PARTIAL'),
+		resizeSidebar: msg('NOTE_SIDEBAR_RESIZE'),
 	};
 }

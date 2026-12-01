@@ -8,35 +8,51 @@ use Bitrix\BIConnector\Access\Model\DashboardAccessItem;
 use Bitrix\BIConnector\Configuration\DashboardTariffConfigurator;
 use Bitrix\BIConnector\Configuration\Feature;
 use Bitrix\BIConnector\Integration\Superset\Model\SupersetDashboardGroupTable;
+use Bitrix\BIConnector\Integration\Superset\Model\SupersetDashboardTable;
 use Bitrix\BIConnector\Integration\Superset\Repository\DashboardGroupRepository;
-use Bitrix\BIConnector\Integration\Superset\SupersetController;
 use Bitrix\BIConnector\Integration\Superset\SupersetInitializer;
 use Bitrix\BIConnector\Superset\Grid\Row\Assembler\Field\Base\DetailLinkFieldAssembler;
 use Bitrix\BIConnector\Superset\MarketAccessManager;
 use Bitrix\BIConnector\Superset\Selfhost\License\SelfHostedLicenseLock;
+use Bitrix\Main\Grid\Settings;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\UI\Extension;
 use Bitrix\Main\Web\Json;
+use Bitrix\Main\Web\Uri;
 
 class NameFieldAssembler extends DetailLinkFieldAssembler
 {
+	public function __construct(
+		array $columnIds,
+		?Settings $settings,
+		private readonly MarketAccessManager $marketAccessManager,
+	)
+	{
+		parent::__construct($columnIds, $settings);
+	}
+
 	protected function prepareColumn($value): string
 	{
 		$id = (int)$value['ID'];
 		$title = htmlspecialcharsbx($value['TITLE']);
-
-		$editButton = '';
-		if ($this->canEditTitle($value) && !empty($value['EDIT_URL']))
-		{
-			$editButton = $this->getEditButton($id);
-		}
 
 		$classTypePrefix = 'dashboard';
 		$pinButton = '';
 		if ($value['ENTITY_TYPE'] === DashboardGroupRepository::TYPE_DASHBOARD)
 		{
 			$isPinned = (bool)$value['IS_PINNED'];
-			$pinButton = $this->getPinButton($id, $isPinned);
+			$pinButton = $this->getPinButton($id, $isPinned, (string)$value['TITLE']);
+		}
+
+		$constructorButton = '';
+
+		if (
+			!empty($value['EDIT_URL'])
+			&& $this->canShowConstructorButton($value)
+			&& $this->canEditDashboard($value)
+		)
+		{
+			$constructorButton = $this->getConstructorButton($value);
 		}
 
 		if ($value['IS_TARIFF_RESTRICTED'])
@@ -45,17 +61,10 @@ class NameFieldAssembler extends DetailLinkFieldAssembler
 			$sliderCode = DashboardTariffConfigurator::getSliderRestrictionCodeByAppId($value['APP_ID']);
 			if (!empty($sliderCode))
 			{
-				$onclick = "onclick=\"top.BX.UI.InfoHelper.show('{$sliderCode}');\"";
+				$onclick = htmlspecialcharsbx("top.BX.UI.InfoHelper.show('" . \CUtil::JSEscape($sliderCode) . "');");
 			}
 
-			$link = "
-				<a 
-					style='cursor: pointer' 
-					{$onclick}
-				>
-					<span class='tariff-lock'></span> {$title}
-				</a>
-			";
+			$link = $this->getLockedTitleButton($title, $onclick, 'tariff-lock');
 		}
 		elseif ($value['ENTITY_TYPE'] === DashboardGroupRepository::TYPE_GROUP)
 		{
@@ -63,10 +72,11 @@ class NameFieldAssembler extends DetailLinkFieldAssembler
 			$classTypePrefix = 'group';
 
 			$ormFilter = $this->getSettings()->getOrmFilter();
+			$isFiltered = isset($ormFilter['GROUPS.ID']) && in_array((int)$value['ID'], $ormFilter['GROUPS.ID']);
 			$eventGroup = Json::encode([
 				'ID' => (int)$value['ID'],
 				'TITLE' => $value['TITLE'],
-				'IS_FILTERED' => isset($ormFilter['GROUPS.ID']) && in_array((int)$value['ID'], $ormFilter['GROUPS.ID']),
+				'IS_FILTERED' => $isFiltered,
 			]);
 
 			$iconClass =
@@ -80,18 +90,28 @@ class NameFieldAssembler extends DetailLinkFieldAssembler
 				'#COUNT#' => $dashboardCount,
 			]);
 
+			$payload = htmlspecialcharsbx($eventGroup);
+			$isPressed = $isFiltered ? 'true' : 'false';
+			$onclick = 'BX.BIConnector.SupersetDashboardGridManager.Instance'
+				. '.handleGroupTitleClick(JSON.parse(this.dataset.bicPayload))'
+			;
+
 			$link = "
 				<div class ='biconnector-grid-group-name'>
 					<div class='ui-icon {$iconClass} biconnector-grid-group-icon'>
 						<i style='margin-left: 0;'></i>
 					</div>
 					<div>
-						<a
-							class ='biconnector-grid-name-link'
-							onclick='BX.BIConnector.SupersetDashboardGridManager.Instance.handleGroupTitleClick($eventGroup)'
+						<button
+							type='button'
+							class='biconnector-grid-name-link biconnector-grid-name-link-button'
+							data-bic-focus-role='group-enter'
+							aria-pressed='{$isPressed}'
+							data-bic-payload='{$payload}'
+							onclick='{$onclick}'
 						>
 							{$title}
-						</a>
+						</button>
 						<div class='biconnector-grid-group-name-subtitle'>{$subtitle}</div>
 					</div>
 				</div>
@@ -101,35 +121,18 @@ class NameFieldAssembler extends DetailLinkFieldAssembler
 		{
 			$link = $title;
 		}
-		elseif (!Feature::isBuilderEnabled())
+		elseif (!$this->isBuilderEnabled())
 		{
-			$link = <<<HTML
-				<a
-					class="biconnector-grid-name-link"
-					onclick="BX.UI.InfoHelper.show('limit_crm_BI_constructor')"
-				>
-					<span class="ui-icon-set --lock-m"></span>
-					{$title}
-				</a>
-				HTML;
+			$link = $this->getLockedTitleButton($title, "BX.UI.InfoHelper.show('limit_crm_BI_constructor')");
 		}
-		elseif (SelfHostedLicenseLock::isDashboardLocked())
+		elseif ($this->isDashboardLocked())
 		{
-			$openSlider = SelfHostedLicenseLock::getOpenSliderScript();
-			// A button and not a link: the padlock opens the restriction and navigates nowhere. The padlock itself
-			// carries the reason as text, otherwise the report would read as an ordinary one to a screen reader.
-			$lockLabel = htmlspecialcharsbx((string)Loc::getMessage('BI_DASHBOARD_NAME_LOCKED'));
-			$link = <<<HTML
-				<button
-					type="button"
-					class="biconnector-grid-name-link biconnector-grid-name-link-button"
-					data-testid="biconnector-selfhost-license-locked-dashboard"
-					onclick="{$openSlider}"
-				>
-					<span class="ui-icon-set --lock-m" role="img" aria-label="{$lockLabel}"></span>
-					{$title}
-				</button>
-				HTML;
+			$link = $this->getLockedTitleButton(
+				$title,
+				htmlspecialcharsbx(SelfHostedLicenseLock::getOpenSliderScript()),
+				'ui-icon-set --lock-m',
+				'data-testid="biconnector-selfhost-license-locked-dashboard"',
+			);
 		}
 		else
 		{
@@ -138,32 +141,25 @@ class NameFieldAssembler extends DetailLinkFieldAssembler
 				. 'openFrom=grid'
 			;
 
-			if (!MarketAccessManager::getInstance()->isDashboardAvailableByType($value['TYPE'] ?? ''))
+			if (!$this->isDashboardAvailableByType($value['TYPE'] ?? ''))
 			{
-				$link = "
-					<div style='display: flex; align-items: center;'>
-						<span class='ui-icon-set --lock-m'></span>
-						<a
-							class ='biconnector-grid-name-link'
-							onclick='BX.UI.InfoHelper.show(\"limit_benefit_market_active\")'
-						>
-							{$title}
-						</a>
-					</div>
-				";
+				$link = $this->getLockedTitleButton(
+					$title,
+					"BX.UI.InfoHelper.show('limit_benefit_market_active')",
+				);
 			}
 			else
 			{
-				$link = "<a href='{$value['DETAIL_URL']}' target='_blank'>{$title}</a>";
+				$link = "<a href='{$value['DETAIL_URL']}' target='_blank' data-bic-focus-role='title'>{$title}</a>";
 			}
 		}
 
 		$buttons = '';
-		if (!empty($editButton) || !empty($pinButton))
+		if (!empty($pinButton) || !empty($constructorButton))
 		{
 			$buttons = "
 				<div class='dashboard-title-buttons'>
-					{$editButton}
+					{$constructorButton}
 					{$pinButton}
 				</div>
 			";
@@ -172,31 +168,18 @@ class NameFieldAssembler extends DetailLinkFieldAssembler
 		return <<<HTML
 			<div class="{$classTypePrefix}-title-wrapper">
 				<div class="{$classTypePrefix}-title-wrapper__item {$classTypePrefix}-title-preview">
-					{$link}
+					<div class="biconnector-grid-title">
+						{$link}
+					</div>
 					{$buttons}
 				</div>
 			</div>
 		HTML;
 	}
 
-	protected function getEditButton(int $dashboardId): string
+	protected function getPinButton(int $dashboardId, bool $isPinned, string $title): string
 	{
-		Extension::load('ui.design-tokens');
-
-		return <<<HTML
-			<a
-				onclick="event.stopPropagation(); BX.BIConnector.SupersetDashboardGridManager.Instance.renameDashboard({$dashboardId})"
-			>
-				<i
-					class="ui-icon-set --edit-l dashboard-edit-icon"
-				></i>
-			</a>
-		HTML;
-	}
-
-	protected function getPinButton(int $dashboardId, bool $isPinned): string
-	{
-		if (!Feature::isBuilderEnabled() || SelfHostedLicenseLock::isDashboardLocked())
+		if (!$this->isBuilderEnabled() || $this->isDashboardLocked())
 		{
 			return '';
 		}
@@ -207,16 +190,72 @@ class NameFieldAssembler extends DetailLinkFieldAssembler
 				? 'BX.BIConnector.SupersetDashboardGridManager.Instance.unpin'
 				: 'BX.BIConnector.SupersetDashboardGridManager.Instance.pin'
 		;
+		$label = htmlspecialcharsbx((string)Loc::getMessage(
+			$isPinned ? 'BI_DASHBOARD_UNPIN_ARIA' : 'BI_DASHBOARD_PIN_ARIA',
+			['#TITLE#' => $title],
+		));
 
 		return <<<HTML
-			<a
+			<button
+				type="button"
+				class="dashboard-title-pin-button"
+				data-bic-focus-role="pin"
+				aria-label="{$label}"
 				onclick="event.stopPropagation(); {$method}({$dashboardId})"
 			>
 				<i
 					class="ui-icon-set {$iconClass}"
+					aria-hidden="true"
 				></i>
-			</a>
+			</button>
 		HTML;
+	}
+
+	/**
+	 * The name of a report that opens a restriction instead of the report: a button, since it navigates nowhere.
+	 * The padlock carries the reason as its name, otherwise the report would read as an ordinary one.
+	 * It follows the title in the DOM, so the name of the button starts with the visible text; CSS shows it first.
+	 *
+	 * @param string $escapedTitle Title already passed through htmlspecialcharsbx.
+	 * @param string $escapedOnclick Handler already escaped for an attribute.
+	 */
+	private function getLockedTitleButton(
+		string $escapedTitle,
+		string $escapedOnclick,
+		string $lockClass = 'ui-icon-set --lock-m',
+		string $extraAttributes = '',
+	): string
+	{
+		$lockLabel = htmlspecialcharsbx((string)Loc::getMessage('BI_DASHBOARD_NAME_LOCKED'));
+		$onclick = $escapedOnclick !== '' ? "onclick=\"{$escapedOnclick}\"" : '';
+
+		return <<<HTML
+			<button
+				type="button"
+				class="biconnector-grid-name-link biconnector-grid-name-link-button"
+				data-bic-focus-role="title"
+				{$extraAttributes}
+				{$onclick}
+			>
+				{$escapedTitle}
+				<span class="{$lockClass}" role="img" aria-label="{$lockLabel}"></span>
+			</button>
+			HTML;
+	}
+
+	protected function isBuilderEnabled(): bool
+	{
+		return Feature::isBuilderEnabled();
+	}
+
+	protected function isDashboardLocked(): bool
+	{
+		return SelfHostedLicenseLock::isDashboardLocked();
+	}
+
+	protected function isDashboardAvailableByType(string $type): bool
+	{
+		return $this->marketAccessManager->isDashboardAvailableByType($type);
 	}
 
 	/**
@@ -224,19 +263,14 @@ class NameFieldAssembler extends DetailLinkFieldAssembler
 	 *
 	 * @return bool
 	 */
-	protected function canEditTitle(array $dashboardData): bool
+	protected function canEditDashboard(array $dashboardData): bool
 	{
-		if (!Feature::isBuilderEnabled() || SelfHostedLicenseLock::isDashboardLocked())
+		if (!$this->isBuilderEnabled() || $this->isDashboardLocked())
 		{
 			return false;
 		}
 
-		$supersetController = new SupersetController();
-		if (
-			!$supersetController->isSupersetEnabled()
-			|| SupersetInitializer::isSupersetUnavailable()
-			|| !($dashboardData['IS_AVAILABLE_DASHBOARD'] ?? true)
-		)
+		if (!SupersetInitializer::isSupersetReady())
 		{
 			return false;
 		}
@@ -247,6 +281,71 @@ class NameFieldAssembler extends DetailLinkFieldAssembler
 			'STATUS' => $dashboardData['STATUS'],
 		]);
 
-		return AccessController::getCurrent()->check(ActionDictionary::ACTION_BIC_DASHBOARD_EDIT, $accessItem);
+		// Neither a system nor a market report is edited in place: the button copies it first,
+		// so for them the copy right opens the button.
+		$isCopiedBeforeEditing = in_array(
+			$dashboardData['TYPE'],
+			[
+				SupersetDashboardTable::DASHBOARD_TYPE_SYSTEM,
+				SupersetDashboardTable::DASHBOARD_TYPE_MARKET,
+			],
+			true,
+		);
+
+		$action =
+			$isCopiedBeforeEditing
+				? ActionDictionary::ACTION_BIC_DASHBOARD_COPY
+				: ActionDictionary::ACTION_BIC_DASHBOARD_EDIT
+		;
+
+		return AccessController::getCurrent()->check($action, $accessItem);
+	}
+
+	private function canShowConstructorButton(array $dashboardData): bool
+	{
+		return
+			($dashboardData['ENTITY_TYPE'] ?? null) === DashboardGroupRepository::TYPE_DASHBOARD
+			&& !empty($dashboardData['IS_ACCESS_ALLOWED'])
+			&& empty($dashboardData['IS_TARIFF_RESTRICTED'])
+			&& !empty($dashboardData['IS_AVAILABLE_DASHBOARD'])
+			&& $this->isDashboardAvailableByType((string)($dashboardData['TYPE'] ?? ''))
+		;
+	}
+
+	private function getConstructorButton(array $dashboardData): string
+	{
+		$editUrl = new Uri((string)$dashboardData['EDIT_URL']);
+		$editUrl->addParams(['edit' => 'true']);
+
+		$params = Json::encode([
+			'dashboardId' => (int)$dashboardData['ID'],
+			'type' => (string)$dashboardData['TYPE'],
+			'editUrl' => $editUrl->getLocator(),
+			'appId' => (string)$dashboardData['APP_ID'],
+		]);
+
+		$onclick = htmlspecialcharsbx(
+			'event.stopPropagation(); '
+			. 'BX.BIConnector.SupersetDashboardGridManager.Instance'
+			. ".openDashboardInConstructor({$params});"
+		);
+
+		$label = (string)Loc::getMessage('BICONNECTOR_DASHBOARD_EDIT_IN_CONSTRUCTOR');
+
+		return <<<HTML
+		<button
+			type="button"
+			class="dashboard-title-constructor-button"
+			data-bic-focus-role="constructor"
+			title="{$label}"
+			aria-label="{$label}"
+			onclick="{$onclick}"
+		>
+			<i
+				class="dashboard-title-constructor-icon"
+				aria-hidden="true"
+			></i>
+		</button>
+	HTML;
 	}
 }

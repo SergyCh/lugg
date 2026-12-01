@@ -1,8 +1,8 @@
 <?php
 $MESS["DISK_FOLDER_TOOLBAR_CREATE_DOC_TEXT"] = "Құжатты жасау";
 $MESS["DISK_FOLDER_TOOLBAR_CREATE_DOC_TITLE"] = "Құжатты жасау";
-$MESS["DISK_FOLDER_TOOLBAR_CREATE_FOLDER_TEXT"] = "Бума құру";
-$MESS["DISK_FOLDER_TOOLBAR_CREATE_FOLDER_TITLE"] = "Тіркемеленген буманы құру";
+$MESS["DISK_FOLDER_TOOLBAR_CREATE_FOLDER_TEXT"] = "Бума жасау";
+$MESS["DISK_FOLDER_TOOLBAR_CREATE_FOLDER_TITLE"] = "Тіркемеленген буманы жасау";
 $MESS["DISK_FOLDER_TOOLBAR_EMPTY_TRASHCAN_TEXT"] = "Себетті босату";
 $MESS["DISK_FOLDER_TOOLBAR_EMPTY_TRASHCAN_TITLE"] = "Себеттен барлық файлдар мен бумаларды біржола жою";
 $MESS["DISK_FOLDER_TOOLBAR_ERROR_COULD_NOT_FIND_OBJECT"] = "Объектті табу мүмкін болмады.";

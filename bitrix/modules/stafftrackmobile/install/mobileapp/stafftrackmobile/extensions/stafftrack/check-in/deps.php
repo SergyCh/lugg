@@ -57,12 +57,14 @@ return [
 		'stafftrack:model/counter',
 		'stafftrack:map',
 		'stafftrack:base-menu',
+		'stafftrack:layout/check-in-shared/initial-chat',
 		'stafftrack:analytics',
 		'stafftrack:ui',
 		'stafftrack:entry',
 		'stafftrack:app-rating-client',
 	],
 	'bundle' => [
+		'./src/availability',
 		'./src/pages/check-in',
 		'./src/pages/settings',
 		'./src/pages/disabled-check-in',
@@ -75,6 +77,5 @@ return [
 		'./src/cancel-reason-menu',
 		'./src/statistics-menu',
 		'./src/skeleton',
-		'./src/statistics-menu',
 	],
 ];

@@ -12,6 +12,7 @@ type Params = {
 	targetNode: HTMLElement,
 	taskId: TaskId,
 	onClose: Function,
+	onUpdate?: Function,
 };
 
 const dialogs: { [taskId: TaskId]: EntitySelectorDialog } = {};
@@ -20,6 +21,7 @@ export const crmDialog = new class
 {
 	#taskId: TaskId;
 	#onClose: Function | null;
+	#onUpdate: Function | null;
 
 	fillDialog(taskId: TaskId): void
 	{
@@ -32,6 +34,7 @@ export const crmDialog = new class
 	{
 		this.#taskId = params.taskId;
 		this.#onClose = params.onClose;
+		this.#onUpdate = params.onUpdate;
 
 		this.#syncSelectedItems();
 		this.#dialog.showTo(params.targetNode);
@@ -84,23 +87,32 @@ export const crmDialog = new class
 			},
 			popupOptions: {
 				events: {
-					onClose: async (): Promise<void> => {
-						if (!this.#dialog.isLoaded())
-						{
-							return;
-						}
-
-						const items = await this.#fillStore();
-
-						const crmItemIds = items.map(({ id }) => id);
-						void taskService.update(this.#taskId, { crmItemIds });
-
-						this.#onClose?.();
-					},
+					onClose: this.#handleClose,
 				},
 			},
 		});
 	}
+
+	#handleClose = async (): Promise<void> => {
+		try
+		{
+			if (!this.#dialog.isLoaded())
+			{
+				return;
+			}
+
+			const items = await this.#fillStore();
+
+			const crmItemIds = items.map(({ id }) => id);
+			void taskService.update(this.#taskId, { crmItemIds });
+
+			this.#onUpdate?.();
+		}
+		finally
+		{
+			this.#onClose?.();
+		}
+	};
 
 	#fillStore = async (): Promise<CrmItemModel[]> => {
 		const crmItems = this.#dialog.getSelectedItems().map((item: Item) => this.#mapItemToModel(item));

@@ -22,8 +22,11 @@ jn.define('layout/ui/floating-promo', (require, exports, module) => {
 	// and overshoots its own size before settling back
 	const BUTTON_OVERSHOOT = 8;
 	const BUTTON_SETTLE_DURATION = 0.12;
-	// the anchor is grown by the overshoot and inset by half of it, so the centre stays put
-	const ANCHOR_OFFSET = BUTTON_OVERSHOOT / 2;
+	// Half of the overshoot, in two roles that have to stay one number: the anchor is grown by the
+	// overshoot and inset by this much, so the centre of the collapsed state stays put, and the layer
+	// keeps this much under the collapsed state, so the peak of the growth stays inside the frame it is
+	// clipped to.
+	const GAP_MIN = BUTTON_OVERSHOOT / 2;
 
 	// The chain of phases hangs on native callbacks, and closing frames do get lost on Android
 	// (see #renderCollapsed), so the transition is closed by the clock as well: a callback lost in
@@ -35,9 +38,160 @@ jn.define('layout/ui/floating-promo', (require, exports, module) => {
 
 	const PADDING_HORIZONTAL = Indent.XL3.toNumber();
 	const PADDING_BOTTOM = Indent.M.toNumber();
+	// Air over the card, so the content of the consumer does not end right against it. Part of the frame
+	// of the layer, hence of the reserve: the consumers give up their own bottom padding under the layer.
+	// Doubles as the room the peak of the growth reaches above the collapsed state, so it is never below
+	// GAP_MIN.
+	const PADDING_TOP = Indent.M.toNumber();
 
 	const IS_IOS = Application.getPlatform() === 'ios';
 	const SAFE_AREA_HEIGHT = 18;
+
+	/**
+	 * @param {boolean} [safeArea]
+	 * @returns {boolean}
+	 */
+	const isSafeAreaRequested = (safeArea) => safeArea !== false;
+
+	/**
+	 * @returns {boolean}
+	 */
+	const isBottomBandNative = () => IS_IOS || Feature.isSafeAreaSupportedOnAndroid();
+
+	/**
+	 * The global of the device, or nothing where there is none. A consumer states its reserve as the
+	 * extension loads (see the banners), and that happens in the TestApp of the story showcases too, where
+	 * the globals of the app are not all there: `env` was missing there already, and a bare read of one
+	 * throws on the very first frame rather than degrading.
+	 * @returns {object|null}
+	 */
+	const getDevice = () => (typeof device === 'undefined' ? null : device);
+
+	/**
+	 * The bottom band of the screen, as the native side reports it. Padded by the layer itself rather than
+	 * asked for with the `safeArea` prop: the prop lays the band INSIDE the box the layer states - the
+	 * frame stays as stated and the band is taken off the room its children get - while an absolutely
+	 * positioned child is placed against the border box and never sees it at all. Measured on iOS: of a
+	 * stated frame of 90 the card was left 52 and the collapsed state sat inside the band. Taken as a
+	 * number, the band takes part in the geometry the layer works out instead of being cut out of it
+	 * afterwards.
+	 * @param {boolean} [safeArea]
+	 * @returns {number}
+	 */
+	const getFloatingPromoBottomBand = (safeArea) => (isSafeAreaRequested(safeArea) && isBottomBandNative()
+		? getDevice()?.screen?.safeArea?.bottom ?? 0
+		: 0);
+
+	/**
+	 * Android below the supported api version has no bottom band of its own: nobody insets the content of
+	 * the screen and nobody pads the band, so the layer pays for it inside its frame - and inside the
+	 * reserve with it.
+	 * @param {boolean} [safeArea]
+	 * @returns {number}
+	 */
+	const getOwnBand = (safeArea) => (
+		isSafeAreaRequested(safeArea) && !isBottomBandNative() && getDevice()?.isGestureNavigation
+			? SAFE_AREA_HEIGHT
+			: 0
+	);
+
+	/**
+	 * The room the layer keeps right under the collapsed state, above the bottom band: its own padding
+	 * where the band was not asked for, since whoever lies under the layer pays for it there, and the
+	 * floor under the peak of the growth where it was. Never below the half of the overshoot the peak
+	 * reaches into: a zero gap has Android clip that peak away.
+	 * @param {boolean} [safeArea]
+	 * @returns {number}
+	 */
+	const getGap = (safeArea) => Math.max(
+		GAP_MIN,
+		isSafeAreaRequested(safeArea) ? GAP_MIN : PADDING_BOTTOM,
+	);
+
+	/**
+	 * Everything the layer keeps under the collapsed state: the gap above the bottom band and the band
+	 * itself. The two sources of the band exclude one another by construction - the native side either
+	 * reports it or ignores it altogether - and adding them up is the very defect this rule replaces.
+	 * @param {boolean} [safeArea]
+	 * @returns {number}
+	 */
+	const getPaddingBottom = (safeArea) => getGap(safeArea) + getOwnBand(safeArea) + getFloatingPromoBottomBand(safeArea);
+
+	/**
+	 * The part of the bottom band the consumer is inset by on its own, and the only part of the frame of
+	 * the layer that is no room of the content. iOS insets the content of the screen by the band itself,
+	 * so a reserve carrying it would hold it twice - the content would stop that much short of the layer.
+	 * Android draws to the very edge of the screen and insets nothing: there the band is room the content
+	 * runs under unless the reserve pays for it. Measured on a device (1080x2460, 440 dpi, 16 of band): of
+	 * the 114 the layer took the list held 98, and the missing 16 were exactly the band.
+	 * @param {boolean} [safeArea]
+	 * @returns {number}
+	 */
+	const getBandInsetByNative = (safeArea) => (IS_IOS ? getFloatingPromoBottomBand(safeArea) : 0);
+
+	/**
+	 * The room the layer takes of the content, before the transition and after it - stated rather than
+	 * measured, so a consumer holds it from its very first frame. Of the bottom band it carries whatever
+	 * the consumer is NOT inset by: what the layer pads itself, and, on a platform that draws to the edge
+	 * of the screen, the band the native side reports as well.
+	 * @param {FloatingPromoReserveParams} params
+	 * @returns {FloatingPromoReserve}
+	 */
+	const getFloatingPromoReserve = ({ expandedHeight, collapsedHeight, safeArea }) => {
+		const room = PADDING_TOP
+			+ getGap(safeArea)
+			+ getOwnBand(safeArea)
+			+ getFloatingPromoBottomBand(safeArea)
+			- getBandInsetByNative(safeArea);
+
+		if (collapsedHeight === undefined)
+		{
+			// A promo that never collapses holds the room of its card for the life of the layer, so both
+			// numbers of the reserve are that room: whichever of them a consumer holds, it holds the right
+			// one.
+			const permanent = room + expandedHeight;
+
+			return { expanded: permanent, collapsed: permanent };
+		}
+
+		return {
+			// the taller of the two states, so that collapsing never grows the frame of the layer
+			expanded: room + Math.max(expandedHeight, collapsedHeight + GAP_MIN),
+			collapsed: room + collapsedHeight,
+		};
+	};
+
+	/**
+	 * The frame of the layer: the room it takes of the content plus the band the consumer is already inset
+	 * by. Stated as a function of the same numbers, so that the frame and the reserve can never part ways -
+	 * they were counted two different ways once, and the whole defect grew out of it.
+	 * @param {FloatingPromoReserveParams} params
+	 * @returns {FloatingPromoReserve}
+	 */
+	const getFloatingPromoFrame = ({ expandedHeight, collapsedHeight, safeArea }) => {
+		const reserve = getFloatingPromoReserve({ expandedHeight, collapsedHeight, safeArea });
+		const band = getBandInsetByNative(safeArea);
+
+		return {
+			expanded: reserve.expanded + band,
+			collapsed: reserve.collapsed + band,
+		};
+	};
+
+	/**
+	 * How high the visible part of the layer reaches from the bottom of the screen: the frame without the
+	 * air over the card.
+	 * @param {FloatingPromoReserveParams} params
+	 * @returns {FloatingPromoReserve}
+	 */
+	const getFloatingPromoCover = (params) => {
+		const frame = getFloatingPromoFrame(params);
+
+		return {
+			expanded: frame.expanded - PADDING_TOP,
+			collapsed: frame.collapsed - PADDING_TOP,
+		};
+	};
 
 	/**
 	 * @extends {PureComponent<FloatingPromoProps, FloatingPromoState>}
@@ -54,11 +208,8 @@ jn.define('layout/ui/floating-promo', (require, exports, module) => {
 			this.state = {
 				expandedMounted: true,
 				expandedVisible: true,
-				measured: false,
 			};
 
-			this.measured = false;
-			this.collapseRequested = false;
 			this.hasCollapsed = false;
 			this.isAnimating = false;
 			this.isUnmounted = false;
@@ -68,26 +219,19 @@ jn.define('layout/ui/floating-promo', (require, exports, module) => {
 			// Animated values go straight into the style: the runtime recalculates the layout every frame,
 			// so the frame really shrinks instead of being moved. Each value is created exactly once,
 			// since a value rebuilt on a re-render loses the animation that drives it.
-			//
-			// The width of the card depends on the screen and only a number can be animated, so both
-			// dimensions of the card wait for the first measurement (see #onExpandedMeasure).
-			this.expandedWidth = null;
-			this.expandedHeight = null;
-			// the room the card takes on the stage, see #reportSettledHeight
-			this.measuredHeight = 0;
-			this.layerWidth = 0;
-			// the height the layer rests at, the one the consumer has been given; 0 until it is laid out
-			this.layerHeight = 0;
 			this.expandedOpacity = Animated.newCalculatedValue(1);
-
-			const { collapsedSize } = props;
-
-			this.collapsedWidth = Animated.newCalculatedValue(Math.round(collapsedSize.width * GROW_FROM));
-			this.collapsedHeight = Animated.newCalculatedValue(Math.round(collapsedSize.height * GROW_FROM));
-			this.collapsedOpacity = Animated.newCalculatedValue(0);
+			// The values below are the whole transition, and a promo that never collapses has none: it
+			// names no size for them to start from either.
+			this.collapsedWidthValue = this.#isExpandedOnly()
+				? null
+				: Animated.newCalculatedValue(Math.round(props.collapsedWidth * GROW_FROM));
+			this.collapsedHeightValue = this.#isExpandedOnly()
+				? null
+				: Animated.newCalculatedValue(Math.round(props.collapsedHeight * GROW_FROM));
+			this.collapsedOpacity = this.#isExpandedOnly() ? null : Animated.newCalculatedValue(0);
 
 			this.getTestId = createTestIdGenerator({ context: this });
-			this.slotParams = { collapse: () => this.collapse() };
+			this.slotParams = this.#isExpandedOnly() ? {} : { collapse: () => this.collapse() };
 		}
 
 		/**
@@ -103,126 +247,22 @@ jn.define('layout/ui/floating-promo', (require, exports, module) => {
 
 		render()
 		{
+			const { safeArea, style } = this.props;
+
 			return View(
 				{
 					testId: this.getTestId(),
-					safeArea: {
-						bottom: this.#isSafeAreaApplied(),
-					},
 					style: {
 						position: 'absolute',
-						left: 0,
 						right: 0,
 						bottom: 0,
 						alignItems: 'flex-end',
-						paddingHorizontal: PADDING_HORIZONTAL,
-						// The stage carries the room of the growth overshoot around itself, and the sides it
-						// grows into have to be inside the layer as well: horizontally and below it is the
-						// padding of the layer, above the card there is nothing until this one.
-						paddingTop: BUTTON_OVERSHOOT,
-						paddingBottom: PADDING_BOTTOM + this.#getSafeAreaFallback(),
-						...this.props.style,
-					},
-					onLayout: ({ width, height }) => {
-						this.#refitExpanded(width);
-						this.#reportHeight(height);
-					},
-				},
-				this.#renderStage(),
-			);
-		}
-
-		/**
-		 * A consumer keeps the height of the layer as a reserve under it and never shrinks it, so the
-		 * frames of the transition are not reported at all: the reserve has to be taken before the
-		 * transition, off the height the layer rests at.
-		 *
-		 * Nothing is reported once the transition is over either: the height the layer settles at goes out
-		 * from #reportSettledHeight, and the layer keeps that height from then on. Android hands the layout
-		 * callbacks of a starved main thread over hundreds of milliseconds behind the frames they belong to
-		 * - measured on the emulator as a frame of the transition arriving after it was closed - and such a
-		 * latecomer would land the frame of a passing phase on the consumer. One arriving after the layer is
-		 * gone has nobody to report to at all.
-		 * @param {number} height
-		 */
-		#reportHeight(height)
-		{
-			if (this.isAnimating || this.hasCollapsed || this.isUnmounted)
-			{
-				return;
-			}
-
-			this.layerHeight = height;
-			this.props.onLayout?.({ height });
-		}
-
-		/**
-		 * The height the layer settles at is stated rather than waited for: iOS lays the layer out no more
-		 * once the card is off the stage, and the consumer would keep the reserve of the expanded card for
-		 * good.
-		 *
-		 * Whatever the layer holds besides its states - its own padding, the ring of room of the stage, and
-		 * the inset of the safe area which only the native side knows - is what the room of the states
-		 * leaves inside the height at rest. That room is the taller of the two, since the stage holds the
-		 * room of the collapsed state from the first frame (see #renderStage), and the collapsed state is
-		 * what is left of it. For the subscription banner, whose collapsed state is the taller one, this
-		 * states the height the layer already rested at: nothing changes, and nothing has to.
-		 */
-		#reportSettledHeight()
-		{
-			if (!this.layerHeight)
-			{
-				return;
-			}
-
-			const { collapsedSize } = this.props;
-			const roomOfTheStates = Math.max(this.measuredHeight, collapsedSize.height);
-
-			// Marked as the settled one: it is the only report that goes down on purpose, and the consumer
-			// tells it apart from a layer that has simply been laid out smaller - a card re-measured after a
-			// rotation, or another banner in place of this one.
-			this.props.onLayout?.({
-				height: this.layerHeight - roomOfTheStates + collapsedSize.height,
-				settled: true,
-			});
-		}
-
-		/**
-		 * Holds both states inside the padded box of the layer: absolute children are placed against the
-		 * border box of their parent, so the anchor of the collapsed state would ignore its padding.
-		 *
-		 * That same border box is what the runtime clips the children to - by default on Android, never on
-		 * iOS - and the peak of the growth overshoot is taller than the collapsed state itself, so a stage
-		 * sized by its states alone cuts the outer ring of the collapsed state right at the peak. Hence the
-		 * ring of room around it: the padding grows the border box the anchor is placed against and the
-		 * children are clipped to, the negative margins give the very same room back to the flow, so the
-		 * card keeps its own frame and the layer the height it rests at.
-		 *
-		 * The room of the collapsed state is held from the very first frame, and the card takes the bottom
-		 * of it. The height of the layer goes out to the consumer as a reserve under it, and a reserve only
-		 * ever grows: a collapsed state taller than the card - as the subscription banner has - would
-		 * otherwise state its room once the card has left the stage, and the menu would grow under a promo
-		 * that has already settled.
-		 * @returns {object}
-		 */
-		#renderStage()
-		{
-			const { collapsedSize } = this.props;
-
-			return View(
-				{
-					style: {
-						alignSelf: 'stretch',
-						alignItems: 'flex-end',
-						justifyContent: 'flex-end',
-						// stated on the box the ring is part of, hence both sides of it
-						minHeight: collapsedSize.height + BUTTON_OVERSHOOT * 2,
-						paddingTop: BUTTON_OVERSHOOT,
-						paddingRight: BUTTON_OVERSHOOT,
-						paddingBottom: BUTTON_OVERSHOOT,
-						marginTop: -BUTTON_OVERSHOOT,
-						marginRight: -BUTTON_OVERSHOOT,
-						marginBottom: -BUTTON_OVERSHOOT,
+						height: this.#getBoxHeight(),
+						paddingRight: PADDING_HORIZONTAL,
+						paddingTop: PADDING_TOP,
+						paddingBottom: getPaddingBottom(safeArea),
+						...this.#getHorizontalSpan(),
+						...style,
 					},
 				},
 				// The collapsed state goes first on purpose: Android hit-tests children topmost-first and
@@ -231,6 +271,43 @@ jn.define('layout/ui/floating-promo', (require, exports, module) => {
 				this.#renderCollapsed(),
 				this.#renderExpanded(),
 			);
+		}
+
+		/**
+		 * A promo whose consumer named no collapsed state: the card holds the stage for the life of the
+		 * layer, and neither the transition nor the geometry of the collapsed state is ever reached.
+		 * @returns {boolean}
+		 */
+		#isExpandedOnly()
+		{
+			return Boolean(this.props.expandedOnly);
+		}
+
+		/**
+		 * The layer is the only box its children are clipped to - by default on Android, never on iOS -
+		 * and its height is stated, not measured, so the card is stretched into it and the collapsed state
+		 * is anchored to its edges.
+		 *
+		 * The frame carries the whole bottom band of the screen; the reserve carries only the part the
+		 * consumer is not inset by, so the two are one number apart (see getFloatingPromoFrame).
+		 * @returns {number}
+		 */
+		#getBoxHeight()
+		{
+			const { expandedHeight, collapsedHeight, safeArea } = this.props;
+			const frame = getFloatingPromoFrame({ expandedHeight, collapsedHeight, safeArea });
+
+			return this.state.expandedMounted ? frame.expanded : frame.collapsed;
+		}
+
+		/**
+		 * @returns {{ width: number, height: number }}
+		 */
+		#getCollapsedSize()
+		{
+			const { collapsedWidth, collapsedHeight } = this.props;
+
+			return { width: collapsedWidth, height: collapsedHeight };
 		}
 
 		#renderExpanded()
@@ -250,14 +327,8 @@ jn.define('layout/ui/floating-promo', (require, exports, module) => {
 					clickable: this.state.expandedVisible,
 					style: {
 						opacity: this.expandedOpacity,
-						// the first frame stretches to the real width, the next one turns the measured size
-						// into animated values
-						...(this.state.measured
-							? { width: this.expandedWidth, height: this.expandedHeight }
-							: { alignSelf: 'stretch' }),
-					},
-					onLayout: ({ width, height }) => {
-						this.#onExpandedMeasure(width, height);
+						flex: 1,
+						alignSelf: 'stretch',
 					},
 				},
 				this.#renderSlot(this.props.expanded),
@@ -265,21 +336,30 @@ jn.define('layout/ui/floating-promo', (require, exports, module) => {
 		}
 
 		/**
-		 * While the card is on the stage the collapsed state floats over its bottom right corner; once the
-		 * transition is over it takes the flow and gives the layer the height it settles at.
+		 * The collapsed state grows out of its own centre, so it is centred in an anchor of its peak size.
+		 * Without the extra room the state hits the anchor bounds at the peak of the overshoot and loses its
+		 * corner radius; the anchor is inset by half of that room so that the settled state lands on the
+		 * bottom of the card and on its own gap from the edge of the screen. The anchor is placed against
+		 * the border box of the layer - absolute children ignore the padding of their parent, the bottom
+		 * band of the screen among it - so the whole bottom padding of the layer is part of its offsets,
+		 * and the gap above the band is what keeps the peak inside the layer.
 		 *
-		 * Neither the tree nor the set of style keys changes with it, and that is deliberate: the end of the
-		 * transition is a handover of numbers, and a node that also changes its place in the tree or drops a
-		 * style key it had gets a frame of the runtime deciding what to do with it. That frame is a single
-		 * flicker of the collapsed state right after it has grown - the reference playground of this
-		 * transition never had one, and it never handed anything over either.
+		 * Neither the tree nor the set of style keys changes with the state, and that is deliberate: the end
+		 * of the transition is a handover of numbers, and a node that also changes its place in the tree or
+		 * drops a style key it had gets a frame of the runtime deciding what to do with it. That frame is a
+		 * single flicker of the collapsed state right after it has grown.
 		 * @returns {object}
 		 */
 		#renderCollapsed()
 		{
-			const { collapsedSize } = this.props;
+			if (this.#isExpandedOnly())
+			{
+				return null;
+			}
+
+			const { collapsed, safeArea } = this.props;
+			const collapsedSize = this.#getCollapsedSize();
 			const settled = !this.state.expandedMounted;
-			const settledFrame = { width: collapsedSize.width, height: collapsedSize.height };
 
 			const slot = View(
 				{
@@ -290,38 +370,26 @@ jn.define('layout/ui/floating-promo', (require, exports, module) => {
 					// then. Measured on Android under load: 79 and 81 units instead of 78, and 67 on the run
 					// where the closing frames of the growth were lost too.
 					style: settled
-						? { ...settledFrame, opacity: 1 }
+						? { ...collapsedSize, opacity: 1 }
 						: {
-							width: this.collapsedWidth,
-							height: this.collapsedHeight,
+							width: this.collapsedWidthValue,
+							height: this.collapsedHeightValue,
 							opacity: this.collapsedOpacity,
 						},
 				},
-				this.#renderSlot(this.props.collapsed),
+				this.#renderSlot(collapsed),
 			);
 
-			// The collapsed state grows out of its own centre, so it is centred in an anchor of its peak
-			// size. Without the extra room the state hits the anchor bounds at the peak of the overshoot and
-			// loses its corner radius; the anchor is inset by half of that room so that the edges of the
-			// settled state still meet the edges of the card. What the peak reaches beyond the card lies
-			// inside the ring of room the stage carries, see #renderStage.
-			//
-			// Settled, the anchor is the frame of the collapsed state itself and joins the flow: the height
-			// of the layer comes from here once the card is gone.
 			return View(
 				{
 					style: {
+						position: 'absolute',
+						right: this.#getCollapsedInsetEnd() - GAP_MIN,
+						bottom: getPaddingBottom(safeArea) - GAP_MIN,
+						width: collapsedSize.width + BUTTON_OVERSHOOT,
+						height: collapsedSize.height + BUTTON_OVERSHOOT,
 						alignItems: 'center',
 						justifyContent: 'center',
-						...(settled
-							? { position: 'relative', right: 0, bottom: 0, ...settledFrame }
-							: {
-								position: 'absolute',
-								right: ANCHOR_OFFSET,
-								bottom: ANCHOR_OFFSET,
-								width: collapsedSize.width + BUTTON_OVERSHOOT,
-								height: collapsedSize.height + BUTTON_OVERSHOOT,
-							}),
 					},
 				},
 				slot,
@@ -337,170 +405,82 @@ jn.define('layout/ui/floating-promo', (require, exports, module) => {
 			return typeof slot === 'function' ? slot(this.slotParams) : null;
 		}
 
-		#isSafeAreaRequested()
+		/**
+		 * How far the layer reaches across the screen, and with it the band that takes the touches: iOS
+		 * answers a touch with the topmost view whose frame holds the point, whether that view draws
+		 * anything there or not, and walks the responder chain up from it rather than on to the views
+		 * behind. So everything the layer spans and does not show is a strip of dead taps over the content
+		 * below. Android hands the touch back to the siblings under a container that takes none, which is
+		 * why only iOS ever saw it.
+		 *
+		 * The frame is narrowed rather than the touches declined: what `clickable` and `interactable` mean
+		 * for a whole subtree is nowhere stated in the code for iOS, and on Android the prop comes down to
+		 * `view.isClickable`, which does not keep the children from taking a touch of their own. Geometry
+		 * does not rest on that unknown.
+		 *
+		 * Across the whole screen the layer reaches while the card is on the stage, since the card is
+		 * stretched to it. Once the card is gone the layer holds the collapsed state and the gap it keeps
+		 * from the edge of the screen, and nothing else: `width` beside the `right` of the layer holds
+		 * through a rotation on its own, while a `left` counted from the screen would have to be counted
+		 * again at every turn.
+		 * @returns {object}
+		 */
+		#getHorizontalSpan()
 		{
-			const { safeArea = true } = this.props;
+			const { collapsedWidth } = this.props;
 
-			return Boolean(safeArea);
-		}
-
-		#isSafeAreaApplied()
-		{
-			if (!this.#isSafeAreaRequested())
+			if (this.state.expandedMounted)
 			{
-				return false;
+				return { left: 0, paddingLeft: PADDING_HORIZONTAL };
 			}
 
-			return IS_IOS || Feature.isSafeAreaSupportedOnAndroid();
+			return { width: this.#getCollapsedInsetEnd() + collapsedWidth, paddingLeft: 0 };
 		}
 
 		/**
-		 * Android below the supported api version ignores the safeArea prop, so the inset is padded manually.
 		 * @returns {number}
 		 */
-		#getSafeAreaFallback()
+		#getCollapsedInsetEnd()
 		{
-			if (!this.#isSafeAreaRequested() || this.#isSafeAreaApplied() || !device.isGestureNavigation)
-			{
-				return 0;
-			}
-
-			return SAFE_AREA_HEIGHT;
-		}
-
-		/**
-		 * The card is pinned to the size it was measured at, and once it is pinned its own frame no longer
-		 * follows the layer: a rotated screen would leave the card as wide as the portrait frame. So the
-		 * width of the layer, which does follow the screen, drops the card back to its stretched frame and
-		 * the next measurement brings both of its dimensions over. Allowed only while the card is still on
-		 * its own: from the first phase onwards its frame belongs to the transition, and a measurement
-		 * taken then would fight the animation driving it.
-		 * @param {number} width
-		 */
-		#refitExpanded(width)
-		{
-			if (!width || width === this.layerWidth)
-			{
-				return;
-			}
-
-			const wasKnown = this.layerWidth > 0;
-
-			this.layerWidth = width;
-
-			// a frame of a layer that is already gone has nothing to refit, see #reportHeight
-			if (!wasKnown || !this.measured || this.isAnimating || this.hasCollapsed || this.isUnmounted)
-			{
-				return;
-			}
-
-			this.measured = false;
-			this.setState({ measured: false });
-		}
-
-		/**
-		 * @param {number} width
-		 * @param {number} height
-		 */
-		#onExpandedMeasure(width, height)
-		{
-			// the guard is an instance field, not the state: setState is applied asynchronously, so two
-			// measurements of one batch would both pass it and the later one would re-pin the card
-			if (this.measured || this.isUnmounted || width <= 0 || height <= 0)
-			{
-				return;
-			}
-
-			this.measured = true;
-			this.measuredHeight = height;
-			this.#setExpandedSize(width, height);
-
-			// the state only turns the measured size into the style of the next frame
-			this.setState({ measured: true }, () => this.#startRequestedCollapse());
-		}
-
-		/**
-		 * A re-measured card gets the very same values, only updated in place: a value rebuilt on a
-		 * re-render would lose the animation that drives it. The style is re-applied by the re-render the
-		 * measurement brings anyway, so nothing here depends on a bare update reaching the layout.
-		 * @param {number} width
-		 * @param {number} height
-		 */
-		#setExpandedSize(width, height)
-		{
-			if (this.expandedWidth === null)
-			{
-				this.expandedWidth = Animated.newCalculatedValue(width);
-				this.expandedHeight = Animated.newCalculatedValue(height);
-
-				return;
-			}
-
-			this.expandedWidth.setValue(width);
-			this.expandedHeight.setValue(height);
+			return this.props.collapsedInsetEnd ?? PADDING_HORIZONTAL;
 		}
 
 		/**
 		 * The trigger the slots hold outlives the layer: the card of the invite banner collapses on the
 		 * answer of a lazy import, and the screen can be closed while that answer is on its way. Started
 		 * then, the transition would raise timers and phases the unmount has just shut down.
+		 *
+		 * The signal goes out from here and only from here, so the consumer hears of a transition that has
+		 * really begun: a trigger pulled twice, or after the transition, is dropped by the very same guards
+		 * that keep the phases from starting twice.
 		 */
 		collapse()
 		{
-			if (this.isUnmounted || this.hasCollapsed || this.isAnimating)
+			if (this.#isExpandedOnly() || this.isUnmounted || this.hasCollapsed || this.isAnimating)
 			{
-				return;
-			}
-
-			// only a number can be animated, so the transition waits for the first measurement
-			if (!this.measured)
-			{
-				this.collapseRequested = true;
-
 				return;
 			}
 
 			this.isAnimating = true;
 			this.#schedule(() => this.#finishTransition(), TRANSITION_DURATION + WATCHDOG_SLACK);
+			this.props.onCollapseStarted?.({ duration: Math.round(TRANSITION_DURATION * 1000) });
 			this.#dismissCard();
 		}
 
-		#startRequestedCollapse()
-		{
-			if (!this.collapseRequested)
-			{
-				return;
-			}
-
-			this.collapseRequested = false;
-			this.collapse();
-		}
-
 		/**
-		 * Opening phase: the card fades out, and where a frame of a changing size is affordable it collapses
-		 * onto the frame of the collapsed state as well.
-		 *
-		 * iOS animates the fade alone. Every frame of a changing width lays the whole subtree of the card
-		 * out anew - its text among it, and the ellipsis of a brand of any length among the text - and that
-		 * is the most expensive part of a frame here, with no way around it: the runtime has neither a
-		 * transform nor a native driver, so an animated size really is a layout pass per frame. The frame
-		 * the card keeps instead costs nothing of what it leaves behind: the room of the collapsed state is
-		 * held by the stage either way.
+		 * Opening phase: the card fades out, and nothing else of it moves. Every frame of a changing size
+		 * lays the whole subtree of the card out anew - its text among it, and the ellipsis of a brand of
+		 * any length among the text - and the runtime has neither a transform nor a native driver to do it
+		 * any cheaper. The frame the card keeps costs nothing: the layer states its own height either way.
 		 */
 		#dismissCard()
 		{
-			const { collapsedSize } = this.props;
-			const fade = this.#timing(this.expandedOpacity, 0, FADE_DURATION);
-
-			this.#play(IS_IOS ? [fade] : [
-				this.#timing(this.expandedWidth, collapsedSize.width, DURATION),
-				this.#timing(this.expandedHeight, collapsedSize.height, DURATION),
-				fade,
-			]);
+			this.#play([this.#timing(this.expandedOpacity, 0, FADE_DURATION)]);
 
 			// the collapsed state does not wait for the card to disappear: it picks up mid-fade
 			this.#schedule(() => this.#growCollapsed(), BUTTON_DELAY);
-			// The faded card stays on the stage to hold the height of the layer, but it stops taking
+			// The faded card stays on the stage - the height of the layer and its span follow that very
+			// state, and both hand over only once the collapsed state has settled - but it stops taking
 			// taps. Driven by the clock rather than by the callback of the fade: the release of the taps
 			// must not depend on the same runtime whose lost callbacks it guards against.
 			this.#schedule(() => this.setState({ expandedVisible: false }), FADE_DURATION);
@@ -511,12 +491,12 @@ jn.define('layout/ui/floating-promo', (require, exports, module) => {
 		 */
 		#growCollapsed()
 		{
-			const { collapsedSize } = this.props;
+			const collapsedSize = this.#getCollapsedSize();
 
 			this.#play(
 				[
-					this.#timing(this.collapsedWidth, collapsedSize.width + BUTTON_OVERSHOOT, DURATION),
-					this.#timing(this.collapsedHeight, collapsedSize.height + BUTTON_OVERSHOOT, DURATION),
+					this.#timing(this.collapsedWidthValue, collapsedSize.width + BUTTON_OVERSHOOT, DURATION),
+					this.#timing(this.collapsedHeightValue, collapsedSize.height + BUTTON_OVERSHOOT, DURATION),
 					this.#timing(this.collapsedOpacity, 1, DURATION),
 				],
 				() => this.#settleCollapsed(),
@@ -525,12 +505,12 @@ jn.define('layout/ui/floating-promo', (require, exports, module) => {
 
 		#settleCollapsed()
 		{
-			const { collapsedSize } = this.props;
+			const collapsedSize = this.#getCollapsedSize();
 
 			this.#play(
 				[
-					this.#timing(this.collapsedWidth, collapsedSize.width, BUTTON_SETTLE_DURATION),
-					this.#timing(this.collapsedHeight, collapsedSize.height, BUTTON_SETTLE_DURATION),
+					this.#timing(this.collapsedWidthValue, collapsedSize.width, BUTTON_SETTLE_DURATION),
+					this.#timing(this.collapsedHeightValue, collapsedSize.height, BUTTON_SETTLE_DURATION),
 				],
 				() => this.#finishTransition(),
 			);
@@ -538,7 +518,7 @@ jn.define('layout/ui/floating-promo', (require, exports, module) => {
 
 		/**
 		 * The card leaves the stage only now: until the collapsed state has settled the card holds the
-		 * height of the layer, so the collapsed state has nothing to jump over. Reached either by the
+		 * frame of the layer, so the collapsed state has nothing to jump over. Reached either by the
 		 * last phase or by the watchdog, hence the guard - and the watchdog is why the transition is not
 		 * merely declared over here: whatever of it is still on the stage is shut down and brought to its
 		 * final geometry, otherwise the collapsed state would keep the frame of a passing phase.
@@ -558,8 +538,6 @@ jn.define('layout/ui/floating-promo', (require, exports, module) => {
 			this.#snapCollapsedToItsSize();
 
 			this.setState({ expandedMounted: false });
-			this.#reportSettledHeight();
-			this.props.onCollapsed?.();
 		}
 
 		/**
@@ -574,10 +552,10 @@ jn.define('layout/ui/floating-promo', (require, exports, module) => {
 		 */
 		#snapCollapsedToItsSize()
 		{
-			const { collapsedSize } = this.props;
+			const collapsedSize = this.#getCollapsedSize();
 
-			this.collapsedWidth.setValue(collapsedSize.width);
-			this.collapsedHeight.setValue(collapsedSize.height);
+			this.collapsedWidthValue.setValue(collapsedSize.width);
+			this.collapsedHeightValue.setValue(collapsedSize.height);
 			this.collapsedOpacity.setValue(1);
 		}
 
@@ -657,17 +635,47 @@ jn.define('layout/ui/floating-promo', (require, exports, module) => {
 		}
 	}
 
+	/**
+	 * @param {function} validator
+	 * @returns {function(object, string, string): ?Error}
+	 */
+	function requiredForCollapsible(validator)
+	{
+		return (props, propName, componentName) => {
+			if (props.expandedOnly)
+			{
+				return null;
+			}
+
+			if (props[propName] === undefined || props[propName] === null)
+			{
+				return new Error(
+					`The prop \`${propName}\` is required in \`${componentName}\` unless \`expandedOnly\` is set.`,
+				);
+			}
+
+			return validator(props, propName, componentName) ?? null;
+		};
+	}
+
 	FloatingPromoComponent.defaultProps = {
+		expandedOnly: false,
 		safeArea: true,
 	};
 
 	FloatingPromoComponent.propTypes = {
 		testId: PropTypes.string.isRequired,
+		expandedOnly: PropTypes.bool,
 		expanded: PropTypes.func.isRequired,
-		collapsed: PropTypes.func.isRequired,
-		collapsedSize: PropTypes.object.isRequired,
-		onCollapsed: PropTypes.func,
-		onLayout: PropTypes.func,
+		expandedHeight: PropTypes.number.isRequired,
+		// Required unless the promo has no collapsed state at all: the modes are told apart in types, and
+		// types are gone by the time the layer is built, so a consumer that forgets the collapsed state
+		// would otherwise learn about it from a crash in the constructor instead of a warning.
+		collapsed: requiredForCollapsible(PropTypes.func),
+		collapsedHeight: requiredForCollapsible(PropTypes.number),
+		collapsedWidth: requiredForCollapsible(PropTypes.number),
+		collapsedInsetEnd: PropTypes.number,
+		onCollapseStarted: PropTypes.func,
 		safeArea: PropTypes.bool,
 		style: PropTypes.object,
 	};
@@ -678,5 +686,8 @@ jn.define('layout/ui/floating-promo', (require, exports, module) => {
 		 * @returns {FloatingPromoComponent}
 		 */
 		FloatingPromo: (props) => new FloatingPromoComponent(props),
+		getFloatingPromoReserve,
+		getFloatingPromoFrame,
+		getFloatingPromoCover,
 	};
 });

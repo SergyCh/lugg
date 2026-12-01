@@ -1,6 +1,7 @@
 <?php
 $MESS["DASHBOARD_EDIT_FORM_DASHBOARD_NOT_FOUND"] = "Le tableau de bord est introuvable.";
 $MESS["DASHBOARD_EDIT_FORM_DEFAULT_TITLE"] = "Nouveau tableau de bord";
+$MESS["DASHBOARD_EDIT_FORM_DEFAULT_TITLE_NUMBER"] = "Nouveau tableau de bord (#NUMBER#)";
 $MESS["DASHBOARD_EDIT_FORM_EMPTY_CREATE_DASHBOARD_GROUP_ERROR"] = "Sélectionnez un groupe pour créer un tableau de bord.";
 $MESS["DASHBOARD_EDIT_FORM_EMPTY_DASHBOARD_GROUP_ERROR"] = "Le tableau de bord doit être ajouté à au moins un groupe.";
 $MESS["DASHBOARD_EDIT_FORM_EMPTY_TITLE_ERROR"] = "Le nom du tableau de bord est requis.";

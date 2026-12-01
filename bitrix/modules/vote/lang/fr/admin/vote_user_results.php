@@ -1,7 +1,7 @@
-<?
+<?php
 $MESS["VOTE_CHANNEL"] = "Groupe : ";
 $MESS["VOTE_DATE"] = "Date : ";
-$MESS["VOTE_EDIT_USER"] = "Evènements du profil utilisateur";
+$MESS["VOTE_EDIT_USER"] = "Évènements du profil utilisateur";
 $MESS["VOTE_END_DATE"] = "Date de fin : ";
 $MESS["VOTE_ENLARGE"] = "Faire agrandir";
 $MESS["VOTE_F_IP"] = "Adresse IP : ";
@@ -21,4 +21,3 @@ $MESS["VOTE_VOTE"] = "Interrogation : ";
 $MESS["VOTE_VOTES"] = "Total de votes : ";
 $MESS["VOTE_VOTE_IS_ACTIVE"] = "Sondage <b>actif</b>";
 $MESS["VOTE_VOTE_IS_NOT_ACTIVE"] = "Le sondage n'est pas actif";
-?>

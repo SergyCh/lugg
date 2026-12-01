@@ -1,5 +1,5 @@
 <?php
-$MESS['BIZVAL_CODE_1C_REKV_ADD'] = "Реквизит қосу";
+$MESS["BIZVAL_CODE_1C_REKV_ADD"] = "Реквизит қосу";
 $MESS["BIZVAL_CODE_ACTIVE"] = "Белсенділік күйі";
 $MESS["BIZVAL_CODE_ADDRESS"] = "Мекенжай";
 $MESS["BIZVAL_CODE_AGENT_NAME"] = "Агенттің ТАӘ";
@@ -108,7 +108,7 @@ $MESS["BIZVAL_CODE_POSTAL_ADDRESS"] = "Пошта мекенжайы";
 $MESS["BIZVAL_CODE_REGION"] = "Аймақ";
 $MESS["BIZVAL_CODE_SECOND_NAME"] = "Әкесінің аты";
 $MESS["BIZVAL_CODE_SHIPMENT_ALLOW_DELIVERY"] = "Жеткізуге рұқсат етілген";
-$MESS["BIZVAL_CODE_SHIPMENT_CANCELED"] = "Жойылды";
+$MESS["BIZVAL_CODE_SHIPMENT_CANCELED"] = "Болдырылмады";
 $MESS["BIZVAL_CODE_SHIPMENT_COMPANY_ID"] = "Компания коды";
 $MESS["BIZVAL_CODE_SHIPMENT_DATE_ALLOW_DELIVERY"] = "Жеткізуге рұқсат ету күні";
 $MESS["BIZVAL_CODE_SHIPMENT_DATE_CANCELED"] = "Болдырмау күні";

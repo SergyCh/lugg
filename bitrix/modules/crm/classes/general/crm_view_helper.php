@@ -580,8 +580,9 @@ class CCrmViewHelper
 							'calendarSettings' => $calendarSettings,
 							'colorSettings' => $colorSettings,
 						]);
+						$analytics = htmlspecialcharsbx(CUtil::PhpToJSObject($arParams['ANALYTICS'] ?? []));
 
-						$jsOnClick = "BX.CrmUIGridExtension.showActivityAddingPopup(this, '" . $preparedGridId . "', " . (int)$entityTypeId . ", " . (int)$entityID . ", " . $currentUser . ", " . $settings . ");";
+						$jsOnClick = "BX.CrmUIGridExtension.showActivityAddingPopup(this, '" . $preparedGridId . "', " . (int)$entityTypeId . ", " . (int)$entityID . ", " . $currentUser . ", " . $settings . ", " . $analytics . ");";
 					}
 					else
 					{
@@ -662,8 +663,9 @@ class CCrmViewHelper
 						'calendarSettings' => $calendarSettings,
 						'colorSettings' => $colorSettings,
 					]);
+					$analytics = htmlspecialcharsbx(CUtil::PhpToJSObject($arParams['ANALYTICS'] ?? []));
 
-					$jsOnClick = "BX.CrmUIGridExtension.showActivityAddingPopup(this, '" . $preparedGridId . "', " . (int)$entityTypeId . ", " . (int)$entityID . ", " . $currentUser . ", " . $settings . ");";
+					$jsOnClick = "BX.CrmUIGridExtension.showActivityAddingPopup(this, '" . $preparedGridId . "', " . (int)$entityTypeId . ", " . (int)$entityID . ", " . $currentUser . ", " . $settings . ", " . $analytics . ");";
 				}
 				else
 				{
@@ -904,6 +906,18 @@ class CCrmViewHelper
 			$arEntityTypes = CCrmFieldMulti::GetEntityTypes();
 			$arValueTypes = isset($arEntityTypes[$typeName]) ? $arEntityTypes[$typeName] : array();
 			$valueType = isset($arValueTypes[$valueTypeID]) ? $arValueTypes[$valueTypeID] : null;
+		}
+
+		if($typeName === 'WEB' && is_array($valueType) && !empty($valueType['LINK']))
+		{
+			$href = str_replace('#VALUE_URL#', $valueUrl, $valueType['LINK']);
+			$className = isset($arParams['CLASS_NAME']) ? $arParams['CLASS_NAME'] : 'crm-client-contacts-block-text-web';
+
+			return '<a'.($className !== '' ? ' class="'.htmlspecialcharsbx($className).'"' : '')
+				.' title="'.htmlspecialcharsbx($href).'"'
+				.' href="'.htmlspecialcharsbx($href).'"'
+				.' target="_blank">'
+				.htmlspecialcharsbx($value).'</a>';
 		}
 
 		if(!($valueType && !empty($valueType['TEMPLATE'])))
@@ -1935,6 +1949,7 @@ class CCrmViewHelper
 			$info = array(
 				'id' => $stage['STATUS_ID'],
 				'name' => $stage['NAME'],
+				'description' => (string)($stage['DESCRIPTION'] ?? ''),
 				'sort' => intval($stage['SORT']),
 				'color' => isset($stage['COLOR']) ? $stage['COLOR'] : '',
 				'stagesToMove' => $stage['STAGES_TO_MOVE'] ?? [],
@@ -2052,6 +2067,7 @@ class CCrmViewHelper
 			$info = array(
 				'id' => $status['STATUS_ID'],
 				'name' => $status['NAME'],
+				'description' => (string)($status['DESCRIPTION'] ?? ''),
 				'sort' => intval($status['SORT']),
 				'color' => isset($status['COLOR']) ? $status['COLOR'] : '',
 				'stagesToMove' => $status['STAGES_TO_MOVE'] ?? [],
@@ -2122,6 +2138,7 @@ class CCrmViewHelper
 			$info = array(
 				'id' => $status['STATUS_ID'],
 				'name' => $status['NAME'],
+				'description' => (string)($status['DESCRIPTION'] ?? ''),
 				'sort' => intval($status['SORT']),
 				'color' => isset($status['COLOR']) ? $status['COLOR'] : ''
 			);
@@ -2332,7 +2349,14 @@ class CCrmViewHelper
 			return '';
 		}
 
-		Extension::load(['crm.stage.permission-checker', 'intranet.old-interface.intranet-common']);
+		$lazyLoadFinalTransition = ($arParams['LAZY_LOAD_FINAL_TRANSITION'] ?? true) === true;
+		$extensions = ['crm.stage.permission-checker'];
+		if (!$lazyLoadFinalTransition)
+		{
+			$extensions[] = 'crm.stage.final-transition';
+		}
+		$extensions[] = 'intranet.old-interface.intranet-common';
+		Extension::load($extensions);
 		\Bitrix\Main\Page\Asset::getInstance()->addJs('/bitrix/js/crm/progress_control.js');
 		\Bitrix\Main\Page\Asset::getInstance()->addJs('/bitrix/js/crm/partial_entity_editor.js');
 		\Bitrix\Main\Page\Asset::getInstance()->addCss('/bitrix/js/crm/css/crm.css');
@@ -2562,6 +2586,10 @@ class CCrmViewHelper
 
 		$prefix = isset($arParams['PREFIX']) ? $arParams['PREFIX'] : '';
 		$entityID = isset($arParams['ENTITY_ID']) ? intval($arParams['ENTITY_ID']) : 0;
+		$entityTitle = isset($arParams['ENTITY_TITLE']) && is_string($arParams['ENTITY_TITLE'])
+			? $arParams['ENTITY_TITLE']
+			: ''
+		;
 		$controlID = isset($arParams['CONTROL_ID']) ? $arParams['CONTROL_ID'] : '';
 
 		if($controlID === '')
@@ -2620,6 +2648,7 @@ class CCrmViewHelper
 			.', BX.CrmParamBag.create({"containerId": "'.CUtil::JSEscape($controlID).'"'
 			.', "entityType":"'.CUtil::JSEscape($entityTypeName).'"'
 			.', "entityId":"'.CUtil::JSEscape($entityID).'"'
+			.', "entityTitle":"'.CUtil::JSEscape($entityTitle).'"'
 			.', "legendContainerId":"'.CUtil::JSEscape($legendContainerID).'"'
 			.', "serviceUrl":"'.(isset($arParams['SERVICE_URL']) ? CUtil::JSEscape($arParams['SERVICE_URL']) : '').'"'
 			.', "finalUrl":"'.(isset($arParams['FINAL_URL']) ? CUtil::JSEscape($arParams['FINAL_URL']) : '').'"'
@@ -2631,6 +2660,7 @@ class CCrmViewHelper
 			.', "infoTypeId":"'.CUtil::JSEscape("category_{$categoryID}").'"'
 			.', "readOnly":'.($isReadOnly ? 'true' : 'false')
 			.', "enableCustomColors":'.($enableCustomColors ? 'true' : 'false')
+			.', "lazyLoadFinalTransition":'.($lazyLoadFinalTransition ? 'true' : 'false')
 			.', "converterId":"' . CUtil::JSEscape($converterId) . '"'
 			.', "loadingNotificationMessage":"' . CUtil::JSEscape($loadingMessage) . '"'
 			.' }));})})</script>'
@@ -2940,6 +2970,7 @@ class CCrmViewHelper
 			$info = array(
 				'id' => $status['STATUS_ID'],
 				'name' => $status['NAME'],
+				'description' => (string)($status['DESCRIPTION'] ?? ''),
 				'sort' => intval($status['SORT']),
 				'color' => isset($status['COLOR']) ? $status['COLOR'] : '',
 				'stagesToMove' => $status['STAGES_TO_MOVE'] ?? [],
@@ -2995,6 +3026,7 @@ class CCrmViewHelper
 			$info = array(
 				'id' => $status['STATUS_ID'],
 				'name' => $status['NAME'],
+				'description' => (string)($status['DESCRIPTION'] ?? ''),
 				'sort' => intval($status['SORT']),
 				'color' => isset($status['COLOR']) ? $status['COLOR'] : '',
 				'stagesToMove' => $status['STAGES_TO_MOVE'] ?? [],
@@ -3062,6 +3094,7 @@ class CCrmViewHelper
 			$info = array(
 				'id' => $status['STATUS_ID'],
 				'name' => $status['NAME'],
+				'description' => (string)($status['DESCRIPTION'] ?? ''),
 				'sort' => intval($status['SORT']),
 				'color' => isset($status['COLOR']) ? $status['COLOR'] : '',
 				'stagesToMove' => $status['STAGES_TO_MOVE'] ?? [],
@@ -3121,6 +3154,7 @@ class CCrmViewHelper
 			$info = [
 				'id' => $status['STATUS_ID'],
 				'name' => $status['NAME'],
+				'description' => (string)($status['DESCRIPTION'] ?? ''),
 				'sort' => intval($status['SORT']),
 				'color' => $status['COLOR'] ?? '',
 				'semantics' => $status['SEMANTICS'],
@@ -3348,7 +3382,8 @@ class CCrmViewHelper
 	{
 		Extension::load(['crm_common', 'sidepanel', 'loader']);
 
-		$router = Container::getInstance()->getRouter();
+		$container = Container::getInstance();
+		$router = $container->getRouter();
 		$url = $router->getItemDetailUrl($entityTypeId, $entityId, $entityCategoryId);
 		if (is_array($_GET))
 		{
@@ -3356,7 +3391,13 @@ class CCrmViewHelper
 		}
 		$url = CUtil::JSEscape($url->getUri());
 
-		$viewUrl = $router->getItemListUrlInCurrentView($entityTypeId, $viewCategoryId);
+		$viewUrl =
+			$entityTypeId === CCrmOwnerType::Company
+			&& ($_GET['mycompany_list'] ?? null) === 'Y'
+			&& $container->getUserPermissions()->myCompany()->canRead()
+				? SITE_DIR . 'crm/configs/mycompany/'
+				: $router->getItemListUrlInCurrentView($entityTypeId, $viewCategoryId)
+		;
 
 		if (!$viewUrl)
 		{

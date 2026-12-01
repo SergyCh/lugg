@@ -845,12 +845,15 @@ class CBPMailActivity extends CBPActivity implements IBPConfigurableActivity
 		}
 
 		$crmAddress = new Main\Mail\Address(Main\Config\Option::get('crm', 'mail', ''));
+		$matchedEmails = [];
 		if ($crmAddress->validate())
 		{
 			$result[] = $crmAddress->getEmail();
+			$matchedEmails[mb_strtolower($crmAddress->getEmail())] = true;
 		}
 
-		if (Loader::includeModule('mail'))
+		$mailModuleLoaded = Loader::includeModule('mail');
+		if ($mailModuleLoaded)
 		{
 			$res = Mail\MailboxTable::getList(array(
 				'filter' => array(
@@ -867,6 +870,18 @@ class CBPMailActivity extends CBPActivity implements IBPConfigurableActivity
 
 			while ($mailbox = $res->fetch())
 			{
+				foreach ($emailsToCheck as $emailToCheck)
+				{
+					foreach (['EMAIL', 'NAME', 'LOGIN'] as $fieldName)
+					{
+						if (strcasecmp((string)$mailbox[$fieldName], (string)$emailToCheck) === 0)
+						{
+							$matchedEmails[mb_strtolower((string)$emailToCheck)] = true;
+							break;
+						}
+					}
+				}
+
 				Mail\MailboxTable::normalizeEmail($mailbox);
 				$result[] = $mailbox['EMAIL'];
 			}
@@ -882,6 +897,98 @@ class CBPMailActivity extends CBPActivity implements IBPConfigurableActivity
 		while ($item = $res->fetch())
 		{
 			$result[] = mb_strtolower($item['EMAIL']);
+			$matchedEmails[mb_strtolower((string)$item['EMAIL'])] = true;
+		}
+
+		$resolverClass = Mail\Public\Service\Mailbox\AddressResolver::class;
+		if ($mailModuleLoaded && class_exists($resolverClass))
+		{
+			$resolver = new $resolverClass();
+			$mailboxIdsByEmail = [];
+			$unmatchedEmails = [];
+			foreach ($emailsToCheck as $emailToCheck)
+			{
+				if (isset($matchedEmails[mb_strtolower((string)$emailToCheck)]))
+				{
+					continue;
+				}
+
+				$unmatchedEmails[] = (string)$emailToCheck;
+			}
+			$unmatchedEmails = array_values(array_unique($unmatchedEmails));
+
+			if (method_exists($resolverClass, 'findBindingsForEmails'))
+			{
+				$bindingsByEmail = $resolver->findBindingsForEmails($unmatchedEmails);
+				foreach ($unmatchedEmails as $emailToCheck)
+				{
+					$bindings = $bindingsByEmail[mb_strtolower($emailToCheck)] ?? [];
+					if ($bindings !== [])
+					{
+						$mailboxIdsByEmail[$emailToCheck] = array_map(
+							static fn($binding): int => $binding->mailboxId,
+							$bindings,
+						);
+					}
+				}
+			}
+			elseif (method_exists($resolverClass, 'findBindings'))
+			{
+				foreach ($unmatchedEmails as $emailToCheck)
+				{
+					$bindings = $resolver->findBindings($emailToCheck);
+					if ($bindings !== [])
+					{
+						$mailboxIdsByEmail[$emailToCheck] = array_map(
+							static fn($binding): int => $binding->mailboxId,
+							$bindings,
+						);
+					}
+				}
+			}
+
+			if ($mailboxIdsByEmail !== [])
+			{
+				$mailboxIds = array_values(array_unique(array_merge(...array_values($mailboxIdsByEmail))));
+				$activeMailboxIdMap = [];
+				if (method_exists($resolverClass, 'findActiveMailboxesByIds'))
+				{
+					$activeMailboxIdMap = array_fill_keys(
+						array_keys($resolver->findActiveMailboxesByIds($mailboxIds, 'imap')),
+						true,
+					);
+				}
+				else
+				{
+					foreach (array_chunk($mailboxIds, 100) as $mailboxIdChunk)
+					{
+						$activeMailboxes = Mail\MailboxTable::getList([
+							'select' => ['ID'],
+							'filter' => [
+								'@ID' => $mailboxIdChunk,
+								'=ACTIVE' => 'Y',
+								'=SERVER_TYPE' => 'imap',
+							],
+						]);
+						while ($activeMailbox = $activeMailboxes->fetch())
+						{
+							$activeMailboxIdMap[(int)$activeMailbox['ID']] = true;
+						}
+					}
+				}
+
+				foreach ($mailboxIdsByEmail as $emailToCheck => $mailboxIds)
+				{
+					foreach ($mailboxIds as $mailboxId)
+					{
+						if (isset($activeMailboxIdMap[$mailboxId]))
+						{
+							$result[] = $emailToCheck;
+							break;
+						}
+					}
+				}
+			}
 		}
 
 		return array_unique($result);

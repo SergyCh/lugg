@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace Bitrix\Vibecodeconnector\Internal\Service\Provisioning\ApiKey;
 
 use Bitrix\Vibecodeconnector\Internal\Integration\Rest\IncomingWebhookCreator;
-use Bitrix\Vibecodeconnector\Internal\Integration\Rest\MarketSubscriptionGate;
+use Bitrix\Vibecodeconnector\Internal\Service\Licensing\ProvisioningAccessGate;
 use Bitrix\Vibecodeconnector\Internal\Service\Provisioning\EntryPoint;
 use Bitrix\Vibecodeconnector\Internal\Service\Provisioning\PermissionSource;
-use Bitrix\Vibecodeconnector\Internal\Service\Provisioning\VibeCodeAccessGuard;
 
 final class Issuer
 {
@@ -20,10 +19,9 @@ final class Issuer
 			new PermissionSource\Settings(),
 		),
 		?IncomingWebhookCreator $webhookCreator = null,
-		private readonly MarketSubscriptionGate $subscriptionGate = new MarketSubscriptionGate(),
-		private readonly VibeCodeAccessGuard $accessGuard = new VibeCodeAccessGuard(),
+		private readonly ProvisioningAccessGate $accessGate = new ProvisioningAccessGate(),
 	) {
-		$this->webhookCreator = $webhookCreator ?? new IncomingWebhookCreator($entryPoint);
+		$this->webhookCreator = $webhookCreator ?? new IncomingWebhookCreator($this->entryPoint);
 	}
 
 	/**
@@ -31,8 +29,7 @@ final class Issuer
 	 */
 	public function issue(int $userId, array $scopes, string $title): string
 	{
-		$this->accessGuard->ensureAvailable();
-		$this->subscriptionGate->ensureAvailable();
+		$this->accessGate->ensureRestProvisioningAvailable($this->entryPoint, $userId);
 
 		return $this->permissionSource->isVibecodeSource()
 			? $this->webhookCreator->forceCreate($userId, $scopes, $title)

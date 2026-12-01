@@ -51,6 +51,22 @@ jn.define('stafftrack/statemanager/redux/slices/check-in', (require, exports, mo
 					state.statsByUserAndDate[userId][date] = Number(count) || 0;
 				});
 			},
+			// The count of one employee for one day, as the server counts it. setStatsByUser() writes the
+			// same scale for a whole day read off the server; this one writes the single count a push
+			// carries, and it is the counter of the day it states, not a step of it.
+			setStatByUser: (state, { payload }) => {
+				const { userId, date, count } = payload || {};
+				if (!date)
+				{
+					return;
+				}
+				const numUserId = Number(userId);
+				if (!state.statsByUserAndDate[numUserId])
+				{
+					state.statsByUserAndDate[numUserId] = {};
+				}
+				state.statsByUserAndDate[numUserId][date] = Math.max(0, Number(count) || 0);
+			},
 			incrementStatByUser: (state, { payload }) => {
 				const { userId, date } = payload || {};
 				if (!date)
@@ -92,6 +108,7 @@ jn.define('stafftrack/statemanager/redux/slices/check-in', (require, exports, mo
 		upsertCheckIn,
 		upsertCheckIns,
 		setStatsByUser,
+		setStatByUser,
 		incrementStatByUser,
 		decrementStatByUser,
 	} = checkInSlice.actions;
@@ -103,6 +120,7 @@ jn.define('stafftrack/statemanager/redux/slices/check-in', (require, exports, mo
 		upsertCheckIn,
 		upsertCheckIns,
 		setStatsByUser,
+		setStatByUser,
 		incrementStatByUser,
 		decrementStatByUser,
 		create,

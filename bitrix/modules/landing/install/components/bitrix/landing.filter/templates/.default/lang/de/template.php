@@ -13,6 +13,7 @@ $MESS["LANDING_TPL_FLT_CREATED_BY_ID"] = "Erstellt von";
 $MESS["LANDING_TPL_FLT_DATE_CREATE"] = "Erstellt am";
 $MESS["LANDING_TPL_FLT_DATE_MODIFY"] = "Geändert am";
 $MESS["LANDING_TPL_FLT_DELETED"] = "Im Papierkorb";
+$MESS["LANDING_TPL_FLT_ID"] = "ID";
 $MESS["LANDING_TPL_FLT_IS_AREA"] = "Bereich einschließen";
 $MESS["LANDING_TPL_FLT_MODIFIED_BY_ID"] = "Geändert von";
 $MESS["LANDING_TPL_FLT_N"] = "Nein";

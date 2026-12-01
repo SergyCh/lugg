@@ -7,6 +7,10 @@ import 'ui.design-tokens';
 
 import './css/style.css';
 
+const NBSP = '\u00A0';
+const NBSP_ENTITY_PATTERN = /&(?:amp;)*(?:nbsp|#160|#x0*a0);/gi;
+const EDGE_REGULAR_WHITESPACE_PATTERN = /^[\t\n\r ]+|[\t\n\r ]+$/g;
+
 export class LinkUrl extends Text
 {
 	static TYPE_BLOCK = "block";
@@ -77,7 +81,7 @@ export class LinkUrl extends Text
 		this.allowedTypes = Type.isArray(data.allowedTypes) ? data.allowedTypes : [LinkUrl.TYPE_BLOCK, LinkUrl.TYPE_PAGE];
 		if (this.allowedTypes.length === 1)
 		{
-			this.constantType = this.allowedTypes[0];
+			this.constantType = this.getConstantType(this.allowedTypes[0], data.detailPageMode);
 			this.constantTypeData = data.typeData;
 		}
 		this.allowedCatalogEntityTypes = Type.isArray(data.allowedCatalogEntityTypes) ? data.allowedCatalogEntityTypes : null;
@@ -185,8 +189,18 @@ export class LinkUrl extends Text
 
 		if (this.disallowType)
 		{
-			Dom.addClass(this.gridLeftCell, "grid-dissallow");
+			Dom.addClass(this.gridLeftCell, "grid-disallow");
 		}
+	}
+
+	getConstantType(allowedType, detailPageMode)
+	{
+		if (detailPageMode === true && allowedType === LinkUrl.TYPE_HREF_PAGE)
+		{
+			return LinkUrl.TYPE_PAGE;
+		}
+
+		return allowedType;
 	}
 
 	/**
@@ -918,7 +932,7 @@ export class LinkUrl extends Text
 					},
 				];
 			}
-			if (this.constantType === LinkUrl.TYPE_PAGE)
+			if (this.constantType === LinkUrl.TYPE_PAGE && !this.detailPageMode)
 			{
 				setItems = [
 					{
@@ -1609,7 +1623,7 @@ export class LinkUrl extends Text
 	 */
 	getValue()
 	{
-		let valueText = this.value ? this.value : this.input.innerText;
+		let valueText = this.value ? this.value : this.getInputValueText();
 		const selectedHrefType = this.getSelectedHrefType();
 
 		this.validateValue(valueText);
@@ -1670,7 +1684,7 @@ export class LinkUrl extends Text
 	 */
 	getValueText()
 	{
-		return this.value ? this.value : this.input.innerText;
+		return this.value ? this.value : this.getInputValueText();
 	}
 
 	validateValue(value)
@@ -1765,7 +1779,16 @@ export class LinkUrl extends Text
 
 	getInputInnerText(value)
 	{
-		return this.prepareInputInnerText(value.toString().trim());
+		return this.prepareInputInnerText(
+			String(value ?? '')
+				.replaceAll(NBSP_ENTITY_PATTERN, NBSP)
+				.replaceAll(EDGE_REGULAR_WHITESPACE_PATTERN, ''),
+		);
+	}
+
+	getInputValueText()
+	{
+		return this.input.innerText;
 	}
 
 	prepareInputInnerText(value)
@@ -1779,4 +1802,5 @@ export class LinkUrl extends Text
 		}
 		return value;
 	}
+
 }

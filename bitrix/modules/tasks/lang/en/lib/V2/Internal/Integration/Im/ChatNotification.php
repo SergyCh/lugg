@@ -178,7 +178,9 @@ $MESS["TASKS_IM_RESULT_MODIFIED_MSGVER_1_M"] = "#USER# changed task status summa
 $MESS["TASKS_IM_RESULT_MODIFIED_M_MSGVER_2"] = "#USER# changed [URL=#OPEN_RESULT_URL#]task status summary[/URL], #DATE#.";
 $MESS["TASKS_IM_RESULT_REQUESTED"] = "The task owner requests the status summary for the task.\nLeave a comment and mark it as a status summary.";
 $MESS["TASKS_IM_TASK_ACCESS_REQUESTED_F"] = "#USER# requests to be added as an observer.";
+$MESS["TASKS_IM_TASK_ACCESS_REQUESTED_F_MSGVER_2"] = "#USER# requests access to this task. [URL=#ADD_OBSERVER_URL#]Add them to observers[/URL]";
 $MESS["TASKS_IM_TASK_ACCESS_REQUESTED_M"] = "#USER# requests to be added as an observer.";
+$MESS["TASKS_IM_TASK_ACCESS_REQUESTED_M_MSGVER_2"] = "#USER# requests access to this task. [URL=#ADD_OBSERVER_URL#]Add them to observers[/URL]";
 $MESS["TASKS_IM_TASK_ACCOMPLICES_NEW_F"] = "#USER# added participant(s) #NEW_ACCOMPLICES#.";
 $MESS["TASKS_IM_TASK_ACCOMPLICES_NEW_F_MSGVER_1"] = "#USER# added participant: #NEW_ACCOMPLICES#.";
 $MESS["TASKS_IM_TASK_ACCOMPLICES_NEW_F_MSGVER_1_PLURAL_0"] = "#USER# added participant: #NEW_ACCOMPLICES#.";

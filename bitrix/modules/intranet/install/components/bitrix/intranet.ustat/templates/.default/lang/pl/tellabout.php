@@ -1,6 +1,6 @@
 <?
 $MESS["INTRANET_USTAT_TELLABOUT_CRM_TITLE"] = "CRM: praca z klientami";
-$MESS["INTRANET_USTAT_TELLABOUT_DISK_TITLE"] = "Edytowanie dokumentu…w 60 sekund";
+$MESS["INTRANET_USTAT_TELLABOUT_DISK_TITLE"] = "Edytowanie dokumentu...w 60 sekund";
 $MESS["INTRANET_USTAT_TELLABOUT_IM_TITLE"] = "Współpracuj z przyjemnością!";
 $MESS["INTRANET_USTAT_TELLABOUT_LIKES_TEXT"] = "Moi przyjaciele! Przestańmy być zbyt nieśmiali i zacznijmy mówić o wszystkich fajnych rzeczach, które dzieją się w firmie. Oczywiście nasz intranet nie jest całkiem siecią społecznościową, ale ma \"polubienia\" i jest świetnym sposobem, aby upewnić się, że wiesz, co się dzieje. 
 

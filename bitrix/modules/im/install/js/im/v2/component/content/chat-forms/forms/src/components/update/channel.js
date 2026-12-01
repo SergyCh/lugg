@@ -315,6 +315,8 @@ export const ChannelUpdating = {
 					<ChatMembersSelector
 						:customElements="collapsedUsers"
 						:chatMembers="chatMembers"
+						:chatType="chatType"
+						:dialogId="dialogId"
 						:allowTeamsSelect="true"
 						@membersChange="onMembersChange"
 					/>

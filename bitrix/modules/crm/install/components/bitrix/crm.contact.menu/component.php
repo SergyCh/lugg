@@ -20,9 +20,12 @@ use Bitrix\Crm\Import\Enum\Contact\Origin;
 use Bitrix\Crm\Integration\Analytics\Builder\Import;
 use Bitrix\Crm\Restriction\RestrictionManager;
 use Bitrix\Crm\Service\Container;
+use Bitrix\Crm\V2\Internal\Service\AiSummary\ClientSummaryVisibility;
 use Bitrix\Main\Application;
+use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
+use Bitrix\Main\UI\Extension;
 use Bitrix\Main\Web\Uri;
 
 if (!CModule::IncludeModule('crm'))
@@ -195,6 +198,29 @@ if($arParams['TYPE'] === 'details')
 		$arResult['BUTTONS'][] = array(
 			'TYPE' => 'bizproc-starter-button',
 			'DATA' => $arParams['BIZPROC_STARTER_DATA']
+		);
+	}
+
+	// the measure of the feature and the right to read this very element are two independent answers;
+	// the button opens the summary through the engine of the triggers, so the measure includes it
+	if (
+		$bRead
+		&& ServiceLocator::getInstance()
+			->get(ClientSummaryVisibility::class)
+			->isLaunchable($currentUserID, CCrmOwnerType::Contact)
+	)
+	{
+		Extension::load('crm.ai.summary-launch');
+
+		$arResult['BUTTONS'][] = array(
+			'TYPE' => 'crm-ai-summary-button',
+			'TEXT' => GetMessage('CRM_AI_SUMMARY_BUTTON_TEXT'),
+			'TITLE' => GetMessage('CRM_AI_SUMMARY_BUTTON_TITLE'),
+			'ONCLICK' => sprintf(
+				"BX.Crm.AI.SummaryLaunch.launch({ entityTypeId: %d, entityId: %d, subSection: BX.Crm.AI.SubSection.ContactHeader })",
+				CCrmOwnerType::Contact,
+				$arParams['ELEMENT_ID']
+			)
 		);
 	}
 
@@ -384,6 +410,8 @@ if($arParams['TYPE'] === 'list')
 			'TEXT' => GetMessage('CRM_CONTACT_MIGRATION'),
 			'TITLE' => GetMessage('CRM_CONTACT_MIGRATION_TITLE'),
 			'LINK' => $migrationUrl,
+			'HANDLER' => 'BX.Crm.Router.Instance.closeSettingsMenu',
+			'IS_SETTINGS_BUTTON' => true,
 			'ICON' => 'btn-migration'
 		);
 	}
@@ -435,10 +463,9 @@ if($arParams['TYPE'] === 'list')
 				'ENTITY_TYPE' => $entityType,
 				'EXPORT_TYPE' => 'csv',
 				'COMPONENT_NAME' => $componentName,
-				'signedParameters' => \Bitrix\Main\Component\ParameterSigner::signParameters(
-					$componentName,
-					$componentParams
-				),
+				'signedParameters' => method_exists(\Bitrix\Crm\Controller\Export::class, 'signExportParameters')
+					? \Bitrix\Crm\Controller\Export::signExportParameters($componentName, $componentParams)
+					: \Bitrix\Main\Component\ParameterSigner::signParameters($componentName, $componentParams),
 			],
 			'optionsFields' => array(
 				'REQUISITE_MULTILINE' => array(
@@ -528,13 +555,14 @@ if($arParams['TYPE'] === 'list')
 
 			if ($arResult['CATEGORY_ID'] > 0)
 			{
-				$dedupePath = CHTTP::urlAddParams($dedupePath, ['category_id' => $arResult['CATEGORY_ID']]);
+				$dedupePath = (string)(new Uri($dedupePath))->addParams(['category_id' => $arResult['CATEGORY_ID']]);
 			}
 
 			$arResult['BUTTONS'][] = array(
 				'TEXT' => GetMessage('CONTACT_DEDUPE'),
 				'TITLE' => GetMessage('CONTACT_DEDUPE_TITLE'),
-				'ONCLICK' => 'BX.Crm.Page.openSlider("'.$dedupePath.'", {cacheable: false})'
+				'ONCLICK' => 'BX.Crm.Router.Instance.closeToolbarSettingsMenuRecursively(...arguments);'
+					. 'BX.Crm.Page.openSlider("'.$dedupePath.'", {cacheable: false})'
 			);
 			$arResult['BUTTONS'][] = array(
 				'TEXT' => GetMessage('CONTACT_DEDUPE_AUTOSEARCH'),
@@ -582,7 +610,8 @@ if($arParams['TYPE'] === 'list')
 		$arResult['BUTTONS'][] = [
 			'TEXT' => GetMessage('CRM_CONTACT_VERTICAL_CRM'),
 			'TITLE' => GetMessage('CRM_CONTACT_VERTICAL_CRM_TITLE'),
-			'ONCLICK' => 'BX.SidePanel.Instance.open(\''.$url.'\');'
+			'ONCLICK' => 'BX.Crm.Router.Instance.closeToolbarSettingsMenuRecursively(...arguments);'
+				. 'BX.SidePanel.Instance.open(\''.$url.'\');'
 		];
 	}
 
@@ -707,12 +736,10 @@ if (($arParams['TYPE'] == 'edit' || $arParams['TYPE'] == 'show') && $bAdd
 	$arResult['BUTTONS'][] = array(
 		'TEXT' => GetMessage('CRM_CONTACT_COPY'),
 		'TITLE' => GetMessage('CRM_CONTACT_COPY_TITLE'),
-		'LINK' => CHTTP::urlAddParams(CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_CONTACT_EDIT'],
+		'LINK' => (string)(new Uri(CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_CONTACT_EDIT'],
 			array(
 				'contact_id' => $arParams['ELEMENT_ID']
-			)),
-			array('copy' => 1)
-		),
+			))))->addParams(array('copy' => 1)),
 		'ICON' => 'btn-copy'
 	);
 }
@@ -760,10 +787,7 @@ if ($arParams['TYPE'] == 'show' && $userPermissionsService->entityType()->canAdd
 	$arResult['BUTTONS'][]= array(
 		'TEXT' => GetMessage('CRM_CONTACT_DEAL_ADD'),
 		'TITLE' => GetMessage('CRM_CONTACT_DEAL_ADD_TITLE'),
-		'LINK' => CHTTP::urlAddParams(
-			CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_DEAL_EDIT'], array('deal_id' => 0)),
-			array('contact_id' =>$arParams['ELEMENT_ID'], 'company_id' => $arFields['COMPANY_ID'])
-		),
+		'LINK' => (string)(new Uri(CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_DEAL_EDIT'], array('deal_id' => 0))))->addParams(array('contact_id' =>$arParams['ELEMENT_ID'], 'company_id' => $arFields['COMPANY_ID'])),
 		'ICONCLASS' => 'btn-add-deal'
 	);
 }
@@ -773,12 +797,10 @@ if (($arParams['TYPE'] == 'edit' || $arParams['TYPE'] == 'show') && $bDelete && 
 	$arResult['BUTTONS'][] = array(
 		'TEXT' => GetMessage('CRM_CONTACT_DELETE'),
 		'TITLE' => GetMessage('CRM_CONTACT_DELETE_TITLE'),
-		'LINK' => "javascript:contact_delete('".GetMessage('CRM_CONTACT_DELETE_DLG_TITLE')."', '".GetMessage('CRM_CONTACT_DELETE_DLG_MESSAGE')."', '".GetMessage('CRM_CONTACT_DELETE_DLG_BTNTITLE')."', '".CHTTP::urlAddParams(CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_CONTACT_EDIT'],
+		'LINK' => "javascript:contact_delete('".GetMessage('CRM_CONTACT_DELETE_DLG_TITLE')."', '".GetMessage('CRM_CONTACT_DELETE_DLG_MESSAGE')."', '".GetMessage('CRM_CONTACT_DELETE_DLG_BTNTITLE')."', '".(string)(new Uri(CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_CONTACT_EDIT'],
 			array(
 				'contact_id' => $arParams['ELEMENT_ID']
-			)),
-			array('delete' => '', 'sessid' => bitrix_sessid())
-		)."')",
+			))))->addParams(array('delete' => '', 'sessid' => bitrix_sessid()))."')",
 		'ICON' => 'btn-delete'
 	);
 }

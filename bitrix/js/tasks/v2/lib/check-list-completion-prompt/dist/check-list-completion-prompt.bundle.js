@@ -108,6 +108,10 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		Cancelled: 'cancelled',
 		Failed: 'failed'
 	});
+	const CompletionVariants = Object.freeze({
+		Checklist: 'checklist',
+		AsIs: 'asIs'
+	});
 
 	class CheckListCompletionPromptRunner {
 		#createDialog;
@@ -138,13 +142,16 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 				const dialogOptions = {
 					snapshot,
 					presentation: options.presentation,
-					onComplete: async () => {
-						if (actionRunning || settled || dialog === null) {
+					canCompleteAsIs: Boolean(actions.completeAsIs),
+					onComplete: async variant => {
+						const pressedVariant = resolveVariant(variant);
+						const action = getVariantAction(actions, pressedVariant);
+						if (action === null || actionRunning || settled || dialog === null) {
 							return;
 						}
 						actionRunning = true;
-						dialog.setLoading(true);
-						const completionResult = await runAction(actions.completeWithChecklist, snapshot, options.beforeComplete);
+						dialog.setLoading(true, pressedVariant);
+						const completionResult = await runAction(action, snapshot, options.beforeComplete);
 						if (completionResult.state === CompletionStates.Success) {
 							settled = true;
 							dialog.close();
@@ -206,6 +213,15 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		const extension = await main_core.Runtime.loadExtension('tasks.v2.lib.check-list-completion-prompt-dialog');
 		return new extension.CheckListCompletionPromptDialog(options);
 	}
+	function resolveVariant(variant) {
+		return variant === CompletionVariants.AsIs ? CompletionVariants.AsIs : CompletionVariants.Checklist;
+	}
+	function getVariantAction(actions, variant) {
+		if (variant === CompletionVariants.AsIs) {
+			return actions.completeAsIs ?? null;
+		}
+		return actions.completeWithChecklist;
+	}
 	function isPromiseLike(dialog) {
 		return 'then' in dialog;
 	}
@@ -235,6 +251,7 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 	const checkListCompletionPromptRunner = new CheckListCompletionPromptRunner();
 
 	exports.CompletionStates = CompletionStates;
+	exports.CompletionVariants = CompletionVariants;
 	exports.buildCompletionSnapshot = buildCompletionSnapshot;
 	exports.checkListCompletionPromptRunner = checkListCompletionPromptRunner;
 

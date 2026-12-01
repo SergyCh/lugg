@@ -1,0 +1,9 @@
+<?php
+$MESS['BI_DIGEST_PERIOD_CURRENT_MONTH'] = 'Diesen Monat';
+$MESS['BI_DIGEST_PERIOD_CURRENT_WEEK'] = 'Diese Woche';
+$MESS['BI_DIGEST_PERIOD_CURRENT_YEAR'] = 'Dieses Jahr';
+$MESS['BI_DIGEST_PERIOD_DEFAULT'] = 'Standard im BI-Builder';
+$MESS['BI_DIGEST_PERIOD_PREVIOUS_MONTH'] = 'Vorigen Monat';
+$MESS['BI_DIGEST_PERIOD_PREVIOUS_WEEK'] = 'Vorige Woche';
+$MESS['BI_DIGEST_PERIOD_PREVIOUS_YEAR'] = 'Voriges Jahr';
+$MESS['BI_DIGEST_PERIOD_REPORT'] = 'Zeitraum aus Dashboard nutzen';

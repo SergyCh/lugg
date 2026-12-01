@@ -1,2 +1,2 @@
 <?php
-$MESS["TASKS_FILTER_TITLE"] = "Менің міндеттерім";
+$MESS["TASKS_FILTER_TITLE"] = "Менің тапсырмаларым";

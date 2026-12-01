@@ -1,0 +1,95 @@
+/*
+ * One message of a note: the photo of its author, and beside it a line with the name, the time and the
+ * actions, the text under them, and the status line an answer of the server is told on. Typography is
+ * set by the components of the design system, so nothing here touches the font.
+ */
+.editor-chart-note-message {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--ui-space-inline-xs);
+	width: 100%;
+	/* lets the message shrink to the thread so the text wraps instead of widening the popup */
+	min-width: 0;
+}
+
+/*
+ * The photo stands level with the name beside it, at the top of the message and not in the middle of
+ * it. It says nothing the name does not, so it is out of the accessibility tree; the title the avatar
+ * of the design system hangs on its own node is what the initials come from, and the tooltip of it
+ * never shows - the pointer does not reach the photo.
+ */
+.editor-chart-note-message__photo {
+	flex: 0 0 auto;
+	align-self: flex-start;
+	pointer-events: none;
+}
+
+.editor-chart-note-message__body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--ui-space-stack-3xs);
+	flex: 1 1 auto;
+	/* lets the text wrap inside the column instead of widening it past the message */
+	min-width: 0;
+}
+
+/* The line of the name keeps the height of the photo beside it, so the two read as one row. */
+.editor-chart-note-message__head {
+	display: flex;
+	align-items: center;
+	gap: var(--ui-space-inline-2xs2);
+	min-width: 0;
+	min-height: 24px;
+}
+
+/* The name may be long enough to push the time and the actions out of the row on its own. */
+.editor-chart-note-message__author {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--ui-color-base-1);
+}
+
+.editor-chart-note-message__time,
+.editor-chart-note-message__edited {
+	flex: 0 0 auto;
+	color: var(--ui-color-base-4);
+}
+
+/*
+ * The actions stand at the end of the row, away from the name they belong to. The button of the menu
+ * is taller than the line it stands in, and the height kept here is what stops it from stretching
+ * that line: the row stays level with the photo beside it, and the button overhangs it by a pixel or
+ * two of its own transparent ground.
+ */
+.editor-chart-note-message__actions {
+	display: flex;
+	align-items: center;
+	flex: 0 0 auto;
+	height: 24px;
+	margin-inline-start: auto;
+}
+
+/*
+ * ui.text-editor owns everything inside this node. The message is read here and edited in the field
+ * of the thread, so nothing of a field is drawn around it.
+ *
+ * The room the typography keeps around a paragraph is taken off: the message is one paragraph under
+ * the line of its author, and the column above is what sets the two apart.
+ */
+.editor-chart-note-message__text {
+	min-width: 0;
+	--ui-typography-block-space-stack: 0;
+}
+
+/*
+ * The message the field at the bottom is holding: it is marked with the soft ground of the accent,
+ * the same blue the field is outlined by, or the edit would be an answer to nothing in particular.
+ * The message keeps its place in the conversation - it is being edited, not taken out of it.
+ */
+.editor-chart-note-message.--editing {
+	padding: var(--ui-space-inset-2xs);
+	margin: calc(var(--ui-space-inset-2xs) * -1);
+	border-radius: var(--ui-border-radius-lg);
+	background: var(--ui-color-accent-soft-blue-2);
+}

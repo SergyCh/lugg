@@ -16,3 +16,17 @@ export type ResolveResult = {
 	openContext: Object | null,
 	errorMessage: string,
 };
+
+// What the mobile header collapse decides on, and what it decides. Kept as a pair of plain shapes so
+// the rule itself is a pure function of the scroll position and testable without a scrolling page.
+export type HeaderCollapseInput = {
+	scrollY: number,
+	maxScroll: number,
+	anchorY: number,
+	compact: boolean,
+};
+
+export type HeaderCollapseState = {
+	compact: boolean,
+	anchorY: number,
+};

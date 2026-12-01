@@ -13,6 +13,5 @@ return [
 		'utils/geo',
 		'statemanager/redux/store',
 		'timeman:statemanager/redux/slices/worktime',
-		'timeman:statemanager/redux/slices/worktime/utils',
 	],
 ];

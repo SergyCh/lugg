@@ -1,0 +1,3 @@
+<?php
+$MESS["TASKS_V2_HOVER_PILL_CLEAR_ARIA_LABEL"] = "Entfernen";
+$MESS["TASKS_V2_HOVER_PILL_SETTINGS_ARIA_LABEL"] = "Einstellungen";

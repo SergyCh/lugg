@@ -129,7 +129,9 @@ final class CallScoringSelectScript extends AbstractPayload implements CalcMarke
 
 		$baseFilter['ID'] = $assessmentSettingsIds;
 
-		return $this->fetchScripts($baseFilter);
+		// the caller has already decided which settings are admissible, and the default limit of the
+		// controller is 10 - without an explicit one a longer list would be silently cut here
+		return $this->fetchScripts($baseFilter, count($assessmentSettingsIds));
 	}
 
 	private function buildCallAndClientTypeFilter(): array
@@ -162,12 +164,18 @@ final class CallScoringSelectScript extends AbstractPayload implements CalcMarke
 		return $filter;
 	}
 
-	private function fetchScripts(array $filter): array
+	private function fetchScripts(array $filter, ?int $limit = null): array
 	{
-		$items = CopilotCallAssessmentController::getInstance()->getList([
+		$params = [
 			'select' => ['ID', 'TITLE', 'DESCRIPTION'],
 			'filter' => $filter,
-		])->collectValues();
+		];
+		if ($limit !== null)
+		{
+			$params['limit'] = $limit;
+		}
+
+		$items = CopilotCallAssessmentController::getInstance()->getList($params)->collectValues();
 
 		$result = [];
 		foreach ($items as $item)

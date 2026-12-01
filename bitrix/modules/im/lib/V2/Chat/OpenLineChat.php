@@ -23,6 +23,7 @@ use Bitrix\Pull\Event;
 class OpenLineChat extends EntityChat
 {
 	protected const EXTRANET_CAN_SEE_HISTORY = true;
+	protected const EXTRANET_CAN_SEE_HISTORY_ON_EXPLICIT_ADD = true;
 
 	protected $entityMap = [
 		'entityId' => [
@@ -176,6 +177,15 @@ class OpenLineChat extends EntityChat
 		}
 
 		return $this->session;
+	}
+
+	/**
+	 * The same condition the counter of such a chat is written under
+	 * by {@see self::updateCountersAfterMessageSend()}.
+	 */
+	public function isNonAnsweredSession(): bool
+	{
+		return $this->hasFakeRelations() && $this->getSession()?->isClosed() !== true;
 	}
 
 	protected function getDefaultType(): string

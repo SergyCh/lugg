@@ -4,7 +4,11 @@ return [
 	'extensions' => [
 		'alert',
 		'loc',
-		'rest',
+		'native/filesystem',
+		'native/feature',
+		// BX.ajax appears only for whoever requires rest; the view commits and rolls back uploads with it
+		'rest', // @keep
+		'type',
 		'tokens',
 		'bottom-sheet',
 		'utils/uuid',
@@ -21,7 +25,9 @@ return [
 		'ui-system/typography/text',
 		'layout/ui/loaders/spinner',
 		'assets/icons',
+		'assets/icons/disk',
 		'disk:enum',
+		'disk:opener/unified-link/rest',
 	],
 	'bundle' => [
 		'./src/config',

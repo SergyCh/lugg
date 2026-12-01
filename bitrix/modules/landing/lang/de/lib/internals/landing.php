@@ -7,6 +7,7 @@ $MESS["LANDING_TABLE_ERROR_LD_ACCESS_DENIED_ADD"] = "Zugriff auf Erstellung der 
 $MESS["LANDING_TABLE_ERROR_LD_ACCESS_DENIED_DELETED"] = "Zugriff auf Löschung der Seite wurde verweigert.";
 $MESS["LANDING_TABLE_ERROR_LD_CANT_DELETE_MAIN"] = "Die Seite kann nicht gelöscht werden, wenn sie in den Website-Einstellungen als Startseite festgelegt wurde.";
 $MESS["LANDING_TABLE_ERROR_LD_IS_LOCK"] = "Seite kann nicht gelöscht werden.";
+$MESS["LANDING_TABLE_ERROR_LD_SITE_CHANGE_ACCESS_DENIED"] = "Sie haben keine Berechtigung, diese Seite auf eine andere Website zu verschieben.";
 $MESS["LANDING_TABLE_ERROR_PAGE_FOLDER_NOT_EMPTY"] = "Ordner ist nicht leer";
 $MESS["LANDING_TABLE_ERROR_SITE_NOT_FOUND"] = "Website wurde nicht gefunden.";
 $MESS["LANDING_TABLE_ERROR_SLASH_IS_NOT_ALLOWED"] = "Das Zeichen Schrägstrich kann in Landing-Adressen nicht genutzt werden.";

@@ -37,6 +37,11 @@ class BaseRule extends AbstractRule
 		}
 		$action = $params['action'];
 
+		if ($action === ActionDictionary::ACTION_B2E_SIGNING_PROTOCOL_READ)
+		{
+			return $this->canReadSigningProtocol($item);
+		}
+
 		$rawPermissionId = ActionDictionary::getPermissionIdByAction($action);
 		if ($rawPermissionId === null)
 		{
@@ -89,42 +94,12 @@ class BaseRule extends AbstractRule
 			return true;
 		}
 
-		if (
-			$item instanceof Contract\Access\AccessibleItemWithOwner
-			&& $this->checkAccessibleItemWithOwner($action, $item)
-		)
-		{
-			return true;
-		}
-
 		if (!Loader::includeModule('crm'))
 		{
 			return false;
 		}
 
 		return $this->checkCrmEntityPermission($permissionId, $item);
-	}
-
-	private function checkAccessibleItemWithOwner(string $action, Contract\Access\AccessibleItemWithOwner $item): bool
-	{
-		$user = $this->user;
-		if (!$user instanceof UserModel)
-		{
-			return false;
-		}
-		if ($user->isAdmin())
-		{
-			return true;
-		}
-
-		if (!Loader::includeModule('crm'))
-		{
-			return false;
-		}
-
-		$itemOwnerId = $item->getOwnerId();
-
-		return $this->checkSignPermission(ActionDictionary::getPermissionIdByAction($action), $user, $itemOwnerId);
 	}
 
 	private function checkDocumentTemplateAccess(string $action, Document $item, UserModel $user): bool
@@ -302,5 +277,18 @@ class BaseRule extends AbstractRule
 	private function getSafeFolderRule(): SafeFolderRule
 	{
 		return $this->safeFolderRule ??= new SafeFolderRule();
+	}
+
+	/**
+	 * The protocol is read by the right to the B2E document it describes. Taking part is not enough.
+	 */
+	private function canReadSigningProtocol(?AccessibleItem $item): bool
+	{
+		if (!$item instanceof Document)
+		{
+			return false;
+		}
+
+		return $this->execute($item, ['action' => ActionDictionary::ACTION_B2E_DOCUMENT_READ]);
 	}
 }

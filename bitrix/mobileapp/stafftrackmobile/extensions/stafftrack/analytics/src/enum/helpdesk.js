@@ -1,7 +1,7 @@
 /**
- * @module stafftrack/analytics/enum/helpdesk
+ * @module stafftrack/analytics/src/enum/helpdesk
  */
-jn.define('stafftrack/analytics/enum/helpdesk', (require, exports, module) => {
+jn.define('stafftrack/analytics/src/enum/helpdesk', (require, exports, module) => {
 	const { BaseEnum } = require('utils/enums/base');
 
 	/**
@@ -9,9 +9,7 @@ jn.define('stafftrack/analytics/enum/helpdesk', (require, exports, module) => {
 	 */
 	class HelpdeskEnum extends BaseEnum
 	{
-		// eslint-disable-next-line @bitrix24/bitrix24-janative/no-static-variable-in-class
 		static AVA_MENU = new HelpdeskEnum('AVA_MENU', 'ava_menu');
-		// eslint-disable-next-line @bitrix24/bitrix24-janative/no-static-variable-in-class
 		static CHAT = new HelpdeskEnum('CHAT', 'chat');
 	}
 

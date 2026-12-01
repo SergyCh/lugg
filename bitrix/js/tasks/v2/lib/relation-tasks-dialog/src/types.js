@@ -7,4 +7,6 @@ export type RelationDialogMeta = {
 	footerText: string,
 	service: RelationService,
 	isTemplate: boolean,
+	selectorKind: string,
+	isSubTasks?: boolean,
 };

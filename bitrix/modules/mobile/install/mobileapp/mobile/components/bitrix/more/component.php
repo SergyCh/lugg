@@ -10,6 +10,9 @@ use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\UserTable;
 use Bitrix\Mobile\Context;
+use Bitrix\Mobile\Tab\Preset\Service\AssignmentNotificationService;
+use Bitrix\Mobile\Tab\Preset\Service\MobileMenuCacheInvalidator;
+use Bitrix\Mobile\Tab\Preset\Service\PortalDefaultPresetCacheVersion;
 use Bitrix\Mobile\Tourist;
 use Bitrix\Intranet\Invitation;
 use Bitrix\Crm\Terminal\AvailabilityManager;
@@ -68,11 +71,13 @@ $menuModificationTime = $menuFile->getModificationTime();
 $cacheIsActual = ($menuModificationTime == $menuSavedModificationTime);
 $clearOptionName = "clear_more_$userId";
 $force = Option::get("mobile", $clearOptionName, false);
+$portalDefaultPresetVersion = (new PortalDefaultPresetCacheVersion())
+	->get(defined('SITE_ID') ? (string)SITE_ID : '')
+;
 
 if (!$cacheIsActual || $force)
 {
 	$CACHE_MANAGER->ClearByTag('mobile_custom_menu' . $userId);
-	$CACHE_MANAGER->ClearByTag('mobile_custom_menu');
 	Option::set("mobile", "jscomponent.menu.date.modified.user_" . $userId, $menuModificationTime);
 	Option::set("mobile", $clearOptionName, false);
 }
@@ -85,6 +90,7 @@ $cache_id = 'more_menu_'
 			LANGUAGE_ID,
 			CSite::GetNameFormat(false) . 'ver' . $version,
 			$apiVersion,
+			$portalDefaultPresetVersion,
 			/**
 			 * Should be removed after the release option release-spring-2023 is set to true!
 			 */
@@ -112,7 +118,12 @@ else
 	$host = Bitrix\Main\Context::getCurrent()->getServer()->getHttpHost();
 	$host = preg_replace("/:(80|443)$/", "", $host);
 	$arResult["host"] = htmlspecialcharsbx($host);
-	$user = $USER->GetByID($userId)->Fetch();
+	$user = CUser::GetList(
+		'',
+		'',
+		['ID_EQUAL_EXACT' => $userId],
+		['FIELDS' => ['ID', 'TITLE', 'NAME', 'LAST_NAME', 'SECOND_NAME', 'EMAIL', 'PERSONAL_PHOTO']]
+	)->Fetch();
 	$arResult["user"]["fullName"] = CUser::FormatName(CSite::GetNameFormat(false), $user);
 	$arResult["user"]["avatar"] = "";
 
@@ -134,7 +145,6 @@ else
 	$CACHE_MANAGER->RegisterTag('USER_CARD_' . intval($userId / TAGGED_user_card_size));
 	$CACHE_MANAGER->RegisterTag('sonet_user2group_U' . $userId);
 	$CACHE_MANAGER->RegisterTag('mobile_custom_menu' . $userId);
-	$CACHE_MANAGER->RegisterTag('mobile_custom_menu');
 	$CACHE_MANAGER->RegisterTag('crm_change_role');
 	$CACHE_MANAGER->RegisterTag('bitrix24_left_menu');
 	$CACHE_MANAGER->EndTagCache();
@@ -274,7 +284,11 @@ $thresholdTime = $isRussianRegion ? $winter2024RuReleaseTime : $winter2024WorldR
 $showPresetsCounter = false;
 if (!isset($events['visited_tab_presets']))
 {
-	$user = UserTable::getById($USER->GetID())->fetchObject();
+	$user = UserTable::getByPrimary(
+		$userId,
+		['select' => ['ID', 'DATE_REGISTER']]
+	)->fetchObject()
+	;
 	if ($user && $user->getDateRegister())
 	{
 		$showPresetsCounter = $user->getDateRegister()->getTimestamp() > $thresholdTime;
@@ -320,7 +334,11 @@ if ($showDiskCounter)
 	}
 }
 
+$cacheInvalidator = \Bitrix\Main\DI\ServiceLocator::getInstance()->get(MobileMenuCacheInvalidator::class);
+$assignmentNotification = (new AssignmentNotificationService(new Context(), $cacheInvalidator))->getNotification();
+
 $arResult = array_merge($arResult, [
+	'assignmentNotification' => $assignmentNotification,
 	"counterList" => $counterList,
 	"invite" => [
 		"canInviteUsers" => $canInviteUsers,
@@ -332,7 +350,7 @@ $arResult = array_merge($arResult, [
 	],
 	'customCounters' => [
 		'menu_invite' => ($isUserAdmin && $hasMoreThanOneUser && $isUserFirstTimeInInvitations) ? 1 : 0,
-		'menu_tab_presets' => $showPresetsCounter ? 1 : 0,
+		'menu_tab_presets' => ($showPresetsCounter || $assignmentNotification !== null) ? 1 : 0,
 		'menu_disk_tabs' => $showDiskCounter ? 1 : 0,
 	],
 ]);

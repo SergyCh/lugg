@@ -14,4 +14,5 @@ declare type CheckInSettingsData = {
 
 declare type CheckInSettingsState = CheckInSettingsData & {
 	isLoading: boolean,
+	geoAccess: GeoAccessState | null,
 };

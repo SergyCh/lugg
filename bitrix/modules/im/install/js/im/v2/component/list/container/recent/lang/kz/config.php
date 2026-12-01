@@ -1,7 +1,6 @@
 <?php
 $MESS["IM_RECENT_CREATE_CHANNEL_SUBTITLE_MSGVER_1"] = "Жаңалықтарды жариялау үшін";
 $MESS["IM_RECENT_CREATE_CHANNEL_TITLE_V2"] = "Арна";
-$MESS["IM_RECENT_CREATE_CHAT_MENU_BUTTON_ARIA"] = "Чат құру";
 $MESS["IM_RECENT_CREATE_CHAT_WHAT_TO_CHOOSE"] = "Нені таңдау керек?";
 $MESS["IM_RECENT_CREATE_COLLAB_DESCRIPTION_BANNER"] = "Ішінде [color_highlight]міндеттер, файлдар, күнтізбелер[/color_highlight] және басқа құралдар бар";
 $MESS["IM_RECENT_CREATE_COLLAB_DESCRIPTION_BANNER_CLOSE_ARIA"] = "Жабу";
@@ -22,5 +21,10 @@ $MESS["IM_RECENT_CREATE_GROUP_CHAT_TITLE_V2"] = "Топтық чат";
 $MESS["IM_RECENT_CREATE_INVITE_CLOSE_ARIA"] = "Жабу";
 $MESS["IM_RECENT_CREATE_INVITE_SUBTITLE"] = "Жұмысты тезірек бастау үшін";
 $MESS["IM_RECENT_CREATE_INVITE_TITLE"] = "Команданы шақырыңыз";
+$MESS['IM_RECENT_CREATE_MEETING_SUBTITLE'] = 'Кесте мен командалық кездесулерді жоспарлау үшін';
+$MESS['IM_RECENT_CREATE_MEETING_TITLE'] = 'Кездесу';
+$MESS['IM_RECENT_CREATE_MENU_BUTTON_ARIA'] = 'Құру';
+$MESS['IM_RECENT_CREATE_TASK_SUBTITLE'] = 'Өзіне және әріптестерге міндеттер қою үшін';
+$MESS['IM_RECENT_CREATE_TASK_TITLE'] = 'Міндет';
 $MESS["IM_RECENT_HEADER_MENU_CHAT_GROUPS_SUBTITLE"] = "Қажетті диалогқа жылдам қол жеткізу үшін чаттарды бумалар бойынша топтаңыз";
 $MESS["IM_RECENT_HEADER_MENU_CHAT_GROUPS_TITLE"] = "Бумаларды жасау";

@@ -5,7 +5,13 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 	die();
 }
 
+if (!class_exists(\Bitrix\Bizproc\Activity\Dto\Complex\Settings::class))
+{
+	return;
+}
+
 use Bitrix\Bizproc\Activity\ActivityDescription;
+use Bitrix\Bizproc\Activity\Dto\Complex\BlockAvailability;
 use Bitrix\Bizproc\Activity\Dto\Complex\NodeAction;
 use Bitrix\Bizproc\Activity\Dto\Complex\NodeActionDictionary;
 use Bitrix\Bizproc\Activity\Dto\Complex\Settings;
@@ -16,9 +22,18 @@ use Bitrix\Bizproc\Activity\Enum\ActivityType;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Ui\Public\Enum\IconSet\Outline;
 
+// Filter is offered because the node publishes FilterReturnPropertiesMap; relations needs a
+// declared relationAction, which this node has none of. Everything else stays on the default.
+// Older bizproc versions have no BlockAvailability::legacyDefault().
+$availableBlocksArgs = [];
+if (method_exists(BlockAvailability::class, 'legacyDefault'))
+{
+	$availableBlocksArgs['availableBlocks'] = BlockAvailability::legacyDefault(filter: true, relations: false);
+}
+
 $arActivityDescription = (new ActivityDescription(
 	name: Loc::GetMessage('CRM_COMPLEX_ACTIVITY_COMPANY_NAME') ?? '',
-	description: Loc::GetMessage('CRM_COMPLEX_ACTIVITY_COMPANY_DESCRIPTION') ?? '',
+	description: Loc::GetMessage('CRM_COMPLEX_ACTIVITY_COMPANY_DESCRIPTION_1') ?? '',
 	type: [
 		ActivityType::NODE->value,
 	],
@@ -36,6 +51,7 @@ $arActivityDescription = (new ActivityDescription(
 	])
 	->setComplexActivitySettings(
 		new Settings(
+			...$availableBlocksArgs,
 			actionDictionary: new NodeActionDictionary(
 				new NodeAction(
 					activityCode: 'createcrmcompanydocumentactivity',
@@ -64,6 +80,10 @@ $arActivityDescription = (new ActivityDescription(
 					sort: 500,
 				),
 				new NodeAction(
+					activityCode: 'crmcreaterequisiteactivity',
+					sort: 525,
+				),
+				new NodeAction(
 					activityCode: 'crmgenerateentitydocumentactivity',
 					sort: 550,
 				),
@@ -81,5 +101,6 @@ $arActivityDescription = (new ActivityDescription(
 		),
 	)
 	->setAdditionalResult(['FilterReturnPropertiesMap'])
+	->set('PROPERTIES', ['BaseSettingsAction' => 'setfieldactivity'])
 	->toArray()
 ;

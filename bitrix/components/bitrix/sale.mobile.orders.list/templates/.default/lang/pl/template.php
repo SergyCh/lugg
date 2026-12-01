@@ -1,6 +1,6 @@
 <?
 $MESS["DOWN_TEXT"] = "Zwolnij, aby odświeżyć";
-$MESS["LOAD_TEXT"] = "Aktualizowanie…";
+$MESS["LOAD_TEXT"] = "Aktualizowanie...";
 $MESS["PULL_TEXT"] = "Opuść, aby odświeżyć...";
 $MESS["SMOL_ALL_ORDERS"] = "Wszystkie zamówienia";
 $MESS["SMOL_CHOOSE_FIELDS"] = "Wstaw parametr z pola";

@@ -4,3 +4,5 @@ $MESS["LANDING_AI_SITE_ERROR_REQUEST_ERROR"] = "AI-ден қате жауап";
 $MESS["LANDING_AI_SITE_ERROR_REQUEST_FAIL"] = "AI-ден қате жауап";
 $MESS["LANDING_AI_SITE_ERROR_REQUEST_INVALID"] = "AI жауабындағы нақты емес json деректері";
 $MESS["LANDING_AI_SITE_ERROR_REQUEST_NOT_ALLOWED"] = "Жарамсыз сұрау тақырыбы";
+$MESS["LANDING_AI_SITE_ERROR_REQUEST_NOT_ALLOWED_HARD"] = "Бұл тақырыпты сайт жасау үшін пайдалануға болмайды.";
+$MESS["LANDING_AI_SITE_ERROR_REQUEST_NOT_ALLOWED_SOFT"] = "Жалғастыру үшін тақырыпты нақтылап, басқаша тұжырымдаңыз.";

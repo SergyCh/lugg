@@ -14,6 +14,14 @@ export { CrmHubTextControl } from './component/control/text-control';
 export { CrmHubNavigationControl } from './component/control/navigation-control';
 
 export { SUPPLY_STEP, DefaultControlType } from './const/index';
+export {
+	HUB_DESCRIPTION_MAX_LENGTH,
+	normalizeHubDescription,
+	countHubDescriptionChars,
+	limitHubDescriptionInput,
+	limitHubDescriptionEdit,
+} from './lib/hub-description/hub-description';
+export type { HubDescriptionEdit } from './lib/hub-description/hub-description';
 
 export type {
 	SettingsRecord,

@@ -5,7 +5,8 @@ namespace Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Validator;
 use Bitrix\BizprocDesigner\Internal\Entity\AgentPortDefault;
 use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Entity\AgentConnection;
 use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Entity\AgentConnectionCollection;
-use Bitrix\Main\Error;
+use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Enum\GraphErrorCode;
+use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Error\GraphError;
 use Bitrix\Main\Result;
 
 final class AgentConnectionsValidator
@@ -38,6 +39,11 @@ final class AgentConnectionsValidator
 	 *        have its body closed back into a loop-back port; an unclosed loop is a diagnosable error.
 	 *        Only loop nodes with a loop-back *input* are listed (ForEach); While has none and is absent
 	 *        here by design - see {@see self::validateLoopClosure()}.
+	 * @param list<string> $frameBlockIds
+	 *        ids of frame overlays: presentational blocks with no ports. They are excluded from the
+	 *        "graph with >1 block must be connected" guard so a single real block wrapped in a frame is not
+	 *        falsely reported as needing a connection. Frame membership itself is checked separately by
+	 *        {@see AgentFrameMembershipValidator}.
 	 */
 	public function validate(
 		mixed $connections,
@@ -45,25 +51,37 @@ final class AgentConnectionsValidator
 		string $path = '',
 		array $blockPortsMap = [],
 		array $blockLoopbackInputPortsMap = [],
+		array $frameBlockIds = [],
 	): Result
 	{
 		$this->validConnections = new AgentConnectionCollection();
 
 		if (!is_array($connections))
 		{
-			return (new Result())->addError(new Error("{$path} should be array"));
+			return (new Result())->addError(
+				GraphError::at($path, "{$path} should be array", GraphErrorCode::GraphElementInvalid),
+			);
 		}
 
 		if (count($connections) > self::MAX_CONNECTIONS)
 		{
 			return (new Result())->addError(
-				new Error("{$path} should contain at most " . self::MAX_CONNECTIONS . ' items'),
+				GraphError::at(
+					$path,
+					"{$path} should contain at most " . self::MAX_CONNECTIONS . ' items',
+					GraphErrorCode::ConnectionLimitExceeded,
+				),
 			);
 		}
 
-		if (empty($connections) && count($blockIds) > 1)
+		$connectableBlockIds = $frameBlockIds === []
+			? $blockIds
+			: array_values(array_diff($blockIds, $frameBlockIds));
+		if (empty($connections) && count($connectableBlockIds) > 1)
 		{
-			return (new Result())->addError(new Error("{$path} should be not empty array"));
+			return (new Result())->addError(
+				GraphError::at($path, "{$path} should be not empty array", GraphErrorCode::GraphElementInvalid),
+			);
 		}
 
 		$result = new Result();
@@ -74,6 +92,7 @@ final class AgentConnectionsValidator
 				path: "{$path}.{$key}",
 				blockIds: $blockIds,
 				blockPortsMap: $blockPortsMap,
+				frameBlockIds: $frameBlockIds,
 			);
 			$result->addErrors($connectionValidateResult->getErrors());
 		}
@@ -90,21 +109,13 @@ final class AgentConnectionsValidator
 	}
 
 	/**
-	 * Validates that every loop node closes its body back into a loop-back input port.
+	 * Validates that the tail of a loop body returns into the dedicated loop-back input (ForEach:i1, the
+	 * input whose role is LoopBody); the ordinary entry input i0 is not a valid body return.
 	 *
-	 * A loop node with a dedicated loop-back input (ForEach:i1, title "->>") must have the tail of its
-	 * loop body return into that input; the ordinary entry input (i0) is not a valid body return. If such
-	 * a loop node has a loop-back port but no connection targets it, the loop is left open and the topology
-	 * is silently lost downstream - so it is reported as an error rather than accepted.
-	 *
-	 * Intentional asymmetry: this check is input-based, so it only covers loop nodes that expose a
-	 * loop-back *input* - i.e. ForEach. While has no separate loop-back input: its loop-back is expressed
-	 * on the output side (o0, title "->>") and the body closes back into the ordinary entry input i0.
-	 * For While, {@see BlockTypeDetail::getLoopbackInputPortIds()} returns [], so $blockLoopbackInputPortsMap
-	 * carries no entry for it and this validation does not apply. This is a deliberate limitation of the
-	 * input-based guard, not a topology defect: the While topology is correct and the converter still wires
-	 * its explicit ports; an unclosed While simply passes without a diagnostic. Output-loop-back (While)
-	 * validation is intentionally not implemented here.
+	 * Input-based by design, so While is out of scope: it carries the same role on its output side (o0)
+	 * alone and the body closes back into i0, so {@see BlockTypeDetail::getLoopbackInputPortIds()} returns
+	 * [] for it and $blockLoopbackInputPortsMap carries no entry. An unclosed While passes without a
+	 * diagnostic. Moving the role check from the port title changed the signal, never this scope.
 	 *
 	 * @param array<string, list<string>> $blockLoopbackInputPortsMap
 	 */
@@ -152,10 +163,14 @@ final class AgentConnectionsValidator
 
 			if (!$isClosed)
 			{
-				$result->addError(new Error(
+				// The offending value is the link that was never sent, so the error names the loop block
+				// instead of pointing at a position in the payload.
+				$result->addError(GraphError::unaddressed(
 					"{$path} loop block '{$blockId}' body is not closed back into its loop-back port ("
 					. implode(', ', $loopbackPorts)
 					. ')',
+					GraphErrorCode::LoopNotClosed,
+					(string)$blockId,
 				));
 			}
 		}
@@ -168,11 +183,14 @@ final class AgentConnectionsValidator
 		string $path,
 		array $blockIds,
 		array $blockPortsMap,
+		array $frameBlockIds = [],
 	): Result
 	{
 		if (!is_array($connection))
 		{
-			return (new Result())->addError(new Error("$path should be object"));
+			return (new Result())->addError(
+				GraphError::at($path, "$path should be object", GraphErrorCode::GraphElementInvalid),
+			);
 		}
 
 		$result = new Result();
@@ -182,6 +200,7 @@ final class AgentConnectionsValidator
 			id: $destinationBlockId,
 			path: "{$path}.destinationBlockId",
 			blockIds: $blockIds,
+			frameBlockIds: $frameBlockIds,
 		);
 		$result->addErrors($destinationValidateResult->getErrors());
 
@@ -190,6 +209,7 @@ final class AgentConnectionsValidator
 			id: $sourceBlockId,
 			path: "{$path}.sourceBlockId",
 			blockIds: $blockIds,
+			frameBlockIds: $frameBlockIds,
 		);
 		$result->addErrors($sourceValidateResult->getErrors());
 
@@ -259,8 +279,10 @@ final class AgentConnectionsValidator
 
 				if (!in_array($defaultPortId, $blockPortsMap[$blockId][$direction] ?? [], true))
 				{
-					return (new Result())->addError(new Error(
+					return (new Result())->addError(GraphError::at(
+						$path,
 						"{$path} omits the port and defaults to '{$defaultPortId}', which does not exist on the complex node",
+						GraphErrorCode::PortInvalid,
 					));
 				}
 			}
@@ -270,7 +292,9 @@ final class AgentConnectionsValidator
 
 		if (!is_string($portId) || $portId === '')
 		{
-			return (new Result())->addError(new Error("$path should be not empty string"));
+			return (new Result())->addError(
+				GraphError::at($path, "$path should be not empty string", GraphErrorCode::PortInvalid),
+			);
 		}
 
 		if (!is_string($blockId) || $blockId === '')
@@ -286,7 +310,11 @@ final class AgentConnectionsValidator
 			// block an empty/unknown map keeps the backward-compatible bypass (static topology unknown).
 			if (!empty($blockPortsMap[$blockId]['dynamic']))
 			{
-				return (new Result())->addError(new Error("$path references a port that does not exist on the block"));
+				return (new Result())->addError(GraphError::at(
+					$path,
+					"$path references a port that does not exist on the block",
+					GraphErrorCode::PortInvalid,
+				));
 			}
 
 			return new Result();
@@ -294,22 +322,40 @@ final class AgentConnectionsValidator
 
 		if (!in_array($portId, $knownPorts, true))
 		{
-			return (new Result())->addError(new Error("$path references a port that does not exist on the block"));
+			return (new Result())->addError(GraphError::at(
+				$path,
+				"$path references a port that does not exist on the block",
+				GraphErrorCode::PortInvalid,
+			));
 		}
 
 		return new Result();
 	}
 
-	private function validateConnectionBlockId(mixed $id, string $path, array $blockIds): Result
+	private function validateConnectionBlockId(mixed $id, string $path, array $blockIds, array $frameBlockIds = []): Result
 	{
 		if (!is_string($id) || $id === '')
 		{
-			return (new Result())->addError(new Error("$path should be not empty string"));
+			return (new Result())->addError(
+				GraphError::at($path, "$path should be not empty string", GraphErrorCode::GraphElementInvalid),
+			);
 		}
 
 		if (!in_array($id, $blockIds, true))
 		{
-			return (new Result())->addError(new Error("$path is incorrect block id"));
+			return (new Result())->addError(
+				GraphError::at($path, "$path is incorrect block id", GraphErrorCode::GraphElementInvalid),
+			);
+		}
+
+		// A frame overlay is presentational and owns no ports; a connection to it has no port to land on and
+		// would leak the frame into the layout adjacency as a dangling edge. Reject it so only real,
+		// connectable blocks appear in connections. Membership is expressed via memberBlockIds, not links.
+		if (in_array($id, $frameBlockIds, true))
+		{
+			return (new Result())->addError(
+				GraphError::at($path, "$path must not reference a frame block", GraphErrorCode::GraphElementNotAllowed),
+			);
 		}
 
 		return new Result();

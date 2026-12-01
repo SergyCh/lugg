@@ -1,5 +1,5 @@
 <?php
-$MESS["CPAD_DP_TIME"] = "Час очікування";
+$MESS["CPAD_DP_TIME"] = "Час призупинення";
 $MESS["CPAD_DP_TIME1"] = "Дата";
 $MESS["CPAD_DP_TIME_D"] = "днів";
 $MESS["CPAD_DP_TIME_H"] = "годин";

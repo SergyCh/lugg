@@ -1,6 +1,6 @@
 <?php
 $MESS["INTRANET_BITRIX24"] = "Bitrix24";
-$MESS["INTRANET_BITRIX24_PROMO"] = "Votre espace de travail en ligne";
+$MESS["INTRANET_BITRIX24_PROMO"] = "Votre espace de travail idéal";
 $MESS["INTRANET_CHANGE_NOTIFY_SETTINGS"] = "Éditer les paramètres des notifications";
 $MESS["INTRANET_EXPLANATION_TEXT"] = "Ignorez ce message si vous ne l'attendiez pas.";
 $MESS["INTRANET_INVITATION_JOIN"] = "Rejoindre";

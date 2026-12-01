@@ -1,4 +1,3 @@
-<?
-$MESS["BPIMNA_DESCR_DESCR"] = "Envia notificações usando o Instant Messenger";
-$MESS["BPIMNA_DESCR_NAME"] = "Notificação do usuário";
-?>
+<?php
+$MESS["BPIMNA_DESCR_DESCR"] = "Envia notificações usando o Messenger.";
+$MESS["BPIMNA_DESCR_NAME"] = "Notificar o usuário";

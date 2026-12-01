@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["PERFMON_DB_SERVER_TITLE"] = "Analyseur de performances : serveur de la base de données";
 $MESS["PERFMON_KPI_EMPTY"] = "vide";
 $MESS["PERFMON_KPI_NAME"] = "Dénomination";
@@ -28,14 +28,14 @@ $MESS["PERFMON_KPI_NAME_UPTIME"] = "Temps";
 $MESS["PERFMON_KPI_NAME_VERSION"] = "Version";
 $MESS["PERFMON_KPI_NO"] = "non";
 $MESS["PERFMON_KPI_ORA_PERMISSIONS"] = "Vos droits sont insuffisants pour visualiser les statistiques. Droits nécessaires : <span class='perfmon_code'>SELECT ANY DICTIONARY</span>.";
-$MESS["PERFMON_KPI_ORA_REC_BUFFER_BUSY_WAITS"] = "Peut être causé par une faible I / O. Attendez jusqu'à ce que un tampon devient disponible. Cet évènement se produit parce que un tampon est soit en cours de lecture dans le cache de mémoire tampon par une autre session (et la session est en attente pour que cela se terminer) ou le tampon est le cache de mémoire tampon, mais dans un mode incompatible (qui est, une autre session est en train de changer la mémoire tampon).";
+$MESS["PERFMON_KPI_ORA_REC_BUFFER_BUSY_WAITS"] = "Peut être causé par une faible I / O. Attendez jusqu'à ce que un tampon devient disponible. Cet événement se produit parce que un tampon est soit en cours de lecture dans le cache de mémoire tampon par une autre session (et la session est en attente pour que cela se terminer) ou le tampon est le cache de mémoire tampon, mais dans un mode incompatible (qui est, une autre session est en train de changer la mémoire tampon).";
 $MESS["PERFMON_KPI_ORA_REC_COMMIT_WRITE"] = "Pour accélérer les opérations exécutées par le processus <span class='perfmon_code'>LGWR</span>.";
 $MESS["PERFMON_KPI_ORA_REC_CURSOR_SHARING_FORCE"] = "Valeur typique pour les applications qui n'utilisent pas de variables Bind dans les requêtes";
 $MESS["PERFMON_KPI_ORA_REC_CURSOR__PIN_S_WAIT_ON_X"] = "Faites attention au paramètre <span class='perfmon_code'>CURSOR_SHARING</span>, statistique d'objets et valeur <span class='perfmon_code'>METHOD_OPT</span> lors de statistique. La session essaie de recevoir le blocage partagé détenu par une autre session.";
 $MESS["PERFMON_KPI_ORA_REC_DB_BLOCK_CHECKSUM"] = "Pour accélérer les opérations effectuées par le processus <span class='perfmon_code'>DBWR</span>.";
 $MESS["PERFMON_KPI_ORA_REC_DB_FILE_PARALLEL_READ"] = "Peut être causé par une faible I / O. Cela se produit lors de la récupération. Il peut également se produire lors de tampon prélecture, l'optimisation (plutôt que d'effectuer lit monobloc multiple). Blocs de base de données qui doivent être modifiés dans le cadre de la reprise sont lus en parallèle à partir de la base de données.";
-$MESS["PERFMON_KPI_ORA_REC_DB_FILE_SCATTERED_READ"] = "Evènement normal. Pour un temps de lecture moyen > 15 ms il faut prêter attention à la performance du sous-système d'entrées/sorties et à la taille de la mémoire du cache tampon <span class='perfmon_code'>SGA</span>. La session attend l'achèvement du processus de lecture séquentielle qui s'effectue en quelques blocs à la fois.";
-$MESS["PERFMON_KPI_ORA_REC_DB_FILE_SEQUENTIAL_READ"] = "Evènement normal. Pour un temps de lecture moyen > 10 ms il faut prêtez attention à la performance du sous-système d'entrées/sorties et à la taille de la mémoire tampon du cache <span class='perfmon_code'>SGA</span>. La session attend l'achèvement du processus de lecture séquentielle.";
+$MESS["PERFMON_KPI_ORA_REC_DB_FILE_SCATTERED_READ"] = "Événement normal. Pour un temps de lecture moyen > 15 ms il faut prêter attention à la performance du sous-système d'entrées/sorties et à la taille de la mémoire du cache tampon <span class='perfmon_code'>SGA</span>. La session attend l'achèvement du processus de lecture séquentielle qui s'effectue en quelques blocs à la fois.";
+$MESS["PERFMON_KPI_ORA_REC_DB_FILE_SEQUENTIAL_READ"] = "Événement normal. Pour un temps de lecture moyen > 10 ms il faut prêtez attention à la performance du sous-système d'entrées/sorties et à la taille de la mémoire tampon du cache <span class='perfmon_code'>SGA</span>. La session attend l'achèvement du processus de lecture séquentielle.";
 $MESS["PERFMON_KPI_ORA_REC_ENQ__TX___INDEX_CONTENTION"] = "On a besoin du traçage des sessions. Au début de la transaction, un blocage exclusif de la ressource a été obtenu, et il est maintenu jusqu'à la fin de la transaction.";
 $MESS["PERFMON_KPI_ORA_REC_ENQ__TX___ROW_LOCK_CONTENTION"] = "On a besoin du traçage des sessions. Au début de la transaction, un blocage exclusif de la ressource a été obtenu, et il est maintenu jusqu'à la fin de la transaction.";
 $MESS["PERFMON_KPI_ORA_REC_EVENTS_IN_WAITCLASS_OTHER"] = "Problème de support d'Oracle par Bitrix.";
@@ -43,11 +43,11 @@ $MESS["PERFMON_KPI_ORA_REC_LATCH__CACHE_BUFFERS_CHAINS"] = "Accès constant au m
 $MESS["PERFMON_KPI_ORA_REC_LATCH__LIBRARY_CACHE"] = "Il faut faire attention au paramètre <span class='perfmon_code'>CURSOR_SHARING</span>, la statistique par objets et la valeur <span class='perfmon_code'>METHOD_OPT</span> au cours de la prise de statistique. Des problèmes avec ces déclics sont d'habitude liés à la non-utilisation de bindes dans les demandes ou à la taille insuffisante de la cache partagée des demandes. Raisons possibles : beaucoup de demandes différentes; les demandes n'utilisent pas de binde; la taille insuffisante de la cache des curseurs; les curseurs s'enferment après chaque opération; connections au serveur et déconnections fréquentes; la petite taille de Shared Pool.";
 $MESS["PERFMON_KPI_ORA_REC_LATCH__SHARED_POOL"] = "Il faut faire attention au paramètre <span class='perfmon_code'>CURSOR_SHARING</span>, la statistique par objets et la valeur <span class='perfmon_code'>METHOD_OPT</span> au cours de la prise de statistique. Des problèmes avec ces déclics sont d'habitude liés à la non-utilisation de bindes dans les demandes ou à la taille insuffisante de la cache partagée des demandes. Raisons possibles : beaucoup de demandes différentes; les demandes n'utilisent pas de binde; la taille insuffisante de la cache des curseurs; les curseurs s'enferment après chaque opération; connections au serveur et déconnections fréquentes; la petite taille de Shared Pool.";
 $MESS["PERFMON_KPI_ORA_REC_LOG_FILE_SWITCH_COMPLETION"] = "Concerne la vitesse d'entrées/sorties. En attente de l'historique des transactions.";
-$MESS["PERFMON_KPI_ORA_REC_LOG_FILE_SYNC"] = "Evènement normal. Pour un temps de lecture moyen > 10 ms il faut prêter attention aux performances du sous-système d'entrées/sorties et à la valeur du paramètre <span class='perfmon_code'>COMMIT_WRITE</span>. Ce temps d'attente comprend une mention faite dans le journal des transactions, ainsi que l'attente de son exécution réussie.";
+$MESS["PERFMON_KPI_ORA_REC_LOG_FILE_SYNC"] = "Événement normal. Pour un temps de lecture moyen > 10 ms il faut prêter attention aux performances du sous-système d'entrées/sorties et à la valeur du paramètre <span class='perfmon_code'>COMMIT_WRITE</span>. Ce temps d'attente comprend une mention faite dans le journal des transactions, ainsi que l'attente de son exécution réussie.";
 $MESS["PERFMON_KPI_ORA_REC_OPEN_CURSORS"] = "Recommandé par les spécialistes de Bitrix.";
 $MESS["PERFMON_KPI_ORA_REC_OPTIMIZER_MODE"] = "Recommandé par les spécialistes de Bitrix.";
 $MESS["PERFMON_KPI_ORA_REC_PARALLEL_MAX_SERVERS"] = "Recommandé par les spécialistes de Bitrix.";
-$MESS["PERFMON_KPI_ORA_REC_READ_BY_OTHER_SESSION"] = "Peut être provoqué par une vitesse d'E / S. Cet évènement se produit quand une session demande un tampon qui est en cours de lecture dans le cache de mémoire tampon par une autre session. Avant de libérer 10,1, en attendant cet évènement a été regroupée avec d'autres raisons pour attendre pour les tampons sous l'évènement 'tampon attente active'";
+$MESS["PERFMON_KPI_ORA_REC_READ_BY_OTHER_SESSION"] = "Peut être provoqué par une vitesse d'E / S. Cet événement se produit quand une session demande un tampon qui est en cours de lecture dans le cache de mémoire tampon par une autre session. Avant de libérer 10,1, en attendant cet événement a été regroupée avec d'autres raisons pour attendre pour les tampons sous l'événement 'tampon attente active'";
 $MESS["PERFMON_KPI_ORA_REC_ROW_CACHE_LOCK"] = "Peut servir d'une raison de faible I/O vitesse d'entrée. La session essaie de bloquer les métadonnées.";
 $MESS["PERFMON_KPI_ORA_REC_SESSION_CACHED_CURSORS"] = "Recommandé par les spécialistes de Bitrix";
 $MESS["PERFMON_KPI_ORA_REC_SQL_NET_MORE_DATA_FROM_CLIENT"] = "Concerne la vitesse des messages client-serveur. Le serveur envoie au client le message, mais il n'a pas encore répondu au message précédent.";
@@ -105,7 +105,6 @@ $MESS["PERFMON_STATS_TITLE"] = "Collecte des Statistiques sur les objets de la b
 $MESS["PERFMON_STATUS_TITLE"] = "Statistique du serveur";
 $MESS["PERFMON_USER_NAME"] = "Nom du schéma";
 $MESS["PERFMON_WAITS_TITLE"] = "Statistique d'attentes du serveur";
-$MESS["PERFMON_WAIT_AVERAGE_WAIT_MS"] = "La durée moyenne de l'évènement (ms)";
-$MESS["PERFMON_WAIT_EVENT"] = "Les évènements d'attente du serveur";
+$MESS["PERFMON_WAIT_AVERAGE_WAIT_MS"] = "La durée moyenne de l'événement (ms)";
+$MESS["PERFMON_WAIT_EVENT"] = "Les événements d'attente du serveur";
 $MESS["PERFMON_WAIT_PCT"] = "Pourcentage de temps total";
-?>

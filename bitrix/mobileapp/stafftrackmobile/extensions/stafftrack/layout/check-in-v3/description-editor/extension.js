@@ -8,34 +8,37 @@ jn.define('stafftrack/layout/check-in-v3/description-editor', (require, exports,
 	const { isModuleInstalled } = require('module');
 	const { Type } = require('type');
 	const { debounce } = require('utils/function');
-	const { getMediumHeight } = require('utils/page-manager');
 	const { createTestIdGenerator } = require('utils/test');
 	const { PropTypes } = require('utils/validation');
+	const {
+		MAX_DESCRIPTION_STORAGE_LENGTH,
+		getDescriptionStorageRemainder,
+		isDescriptionStorageLengthExceeded,
+	} = require('stafftrack/layout/check-in-v3/description-limit');
 	const { EditorView } = require('stafftrack/layout/check-in-v3/description-editor/src/editor-view');
+	const {
+		CheckInDescriptionFileFieldClass,
+		buildCheckInFileFieldConfig,
+	} = require('stafftrack/layout/check-in-v3/description-editor/src/file-field');
 
-	// The limit of the full form (form/extension.js:43): both surfaces write the same field. Here it
-	// also stops the input: the field of the full form only counts the characters left.
-	const MAX_DESCRIPTION_LENGTH = 255;
+	const MAX_DESCRIPTION_LENGTH = MAX_DESCRIPTION_STORAGE_LENGTH;
 
-	// Own height of the sheet. It never derives from the height of the box the editor is opened
-	// over: the editor content does not depend on what the hosting box shows.
-	const EDITOR_HEIGHT = 330;
-
-	// The height of the keyboard does not come with its events, so the compensation is a constant,
-	// as in the full form (form/extension.js:45).
-	const IOS_KEYBOARD_OFFSET = 350;
-	const SCREEN_TOP_OFFSET = 80;
+	// The gap the sheet leaves over itself, as the text editor of the platform leaves it
+	// (`BottomSheet.alwaysOnTop`, mobile: text-editor/extension.js:470).
+	const SCREEN_TOP_OFFSET = 70;
 	const DESCRIPTION_REFRESH_DELAY = 300;
-	const IS_IOS = Application.getPlatform() === 'ios';
 
-	const CHAT_SELECTOR_EXTENSION = 'im:messenger/api/dialog-selector';
+	const CHAT_SELECTOR_EXTENSION = 'selector/widget/factory';
+	const CHAT_SELECTOR_CONTEXT = 'mobile-stafftrack-check-in-chat';
+	const CHAT_SELECTOR_TABS = ['tasks', 'channels'];
 
-	/**
-	 * Height of the sheet with the safe area of Android added: the bottom sheet applies that
-	 * correction only on demand, and without it the footer button gets cut off.
-	 * @return {number}
-	 */
-	const getEditorHeight = () => getMediumHeight({ height: EDITOR_HEIGHT });
+	const ChatSelectorStatus = Object.freeze({
+		SELECTED: 'selected',
+		UNSELECTED: 'unselected',
+		CANCELLED: 'cancelled',
+	});
+
+	const CANCELLED_CHAT_SELECTION = Object.freeze({ status: ChatSelectorStatus.CANCELLED, items: [] });
 
 	/**
 	 * Nested bottom sheet with the message of the check-in: a text field, chips of the attachments
@@ -86,6 +89,7 @@ jn.define('stafftrack/layout/check-in-v3/description-editor', (require, exports,
 					files: options.files,
 					dialogId: options.dialogId,
 					dialogName: options.dialogName,
+					dialogAvatar: options.dialogAvatar,
 					onChange: options.onChange,
 					onFilesUpdate: options.onFilesUpdate,
 				}),
@@ -93,8 +97,13 @@ jn.define('stafftrack/layout/check-in-v3/description-editor', (require, exports,
 				// The editor stands over the hosting box, so it is opened on the widget of that box
 				// and never on PageManager: otherwise it would take the place of the box instead.
 				.setParentWidget(options.parentWidget ?? PageManager)
-				.setMediumPositionHeight(getEditorHeight())
-				.enableAdoptHeightByKeyboard()
+				// The height is settled here and never moved afterwards. The keyboard takes its place
+				// away from the content of the sheet (`resizableByKeyboard` of the box), and that
+				// resize is built on the height the widget was created with: a sheet grown later keeps
+				// the room of the small one and leaves its bottom row behind the keyboard. The height
+				// of the keyboard is therefore never measured or guessed - the sheet simply stands
+				// tall enough from the start, as the text editor of the platform does.
+				.alwaysOnTop(SCREEN_TOP_OFFSET)
 				.enableResizeContent()
 				// Two nested sheets must not both react to a swipe over the content.
 				.disableContentSwipe()
@@ -113,6 +122,7 @@ jn.define('stafftrack/layout/check-in-v3/description-editor', (require, exports,
 				files: props.files ?? [],
 				dialogId: props.dialogId ?? null,
 				dialogName: props.dialogName ?? null,
+				dialogAvatar: props.dialogAvatar,
 			};
 
 			this.#latestDescription = props.description ?? '';
@@ -121,59 +131,16 @@ jn.define('stafftrack/layout/check-in-v3/description-editor', (require, exports,
 				prefix: 'check-in-description-editor',
 				context: this,
 			});
-
-			this.handleKeyboardWillShow = this.#handleKeyboardWillShow.bind(this);
-			this.handleKeyboardWillHide = this.#handleKeyboardWillHide.bind(this);
-		}
-
-		componentDidMount()
-		{
-			if (IS_IOS)
-			{
-				Keyboard.on(Keyboard.Event.WillShow, this.handleKeyboardWillShow);
-				Keyboard.on(Keyboard.Event.WillHide, this.handleKeyboardWillHide);
-			}
 		}
 
 		componentWillUnmount()
 		{
-			if (IS_IOS)
-			{
-				Keyboard.off(Keyboard.Event.WillShow, this.handleKeyboardWillShow);
-				Keyboard.off(Keyboard.Event.WillHide, this.handleKeyboardWillHide);
-			}
+			// The keyboard belongs to the field of this sheet and has to leave with it: left standing,
+			// it keeps taking its place from the box the editor was opened over, and that box sizes
+			// its own sheet the moment the editor is gone.
+			Keyboard.dismiss();
 
 			this.#returnDraft();
-		}
-
-		/**
-		 * On iOS the sheet lifts itself over the keyboard and the native adopt is switched off for
-		 * that time: the two mechanisms would otherwise fight for the height. On Android the whole
-		 * work is done by the native adopt, so there is nothing to subscribe to.
-		 */
-		#handleKeyboardWillShow()
-		{
-			const target = Math.min(
-				getEditorHeight() + IOS_KEYBOARD_OFFSET,
-				device.screen.height - SCREEN_TOP_OFFSET,
-			);
-
-			this.#layoutWidget.setBottomSheetParams({
-				mediumPositionHeight: target,
-				adoptHeightByKeyboard: false,
-			});
-			this.#layoutWidget.setBottomSheetHeight(target);
-		}
-
-		#handleKeyboardWillHide()
-		{
-			const height = getEditorHeight();
-
-			this.#layoutWidget.setBottomSheetParams({
-				mediumPositionHeight: height,
-				adoptHeightByKeyboard: true,
-			});
-			this.#layoutWidget.setBottomSheetHeight(height);
 		}
 
 		/**
@@ -181,7 +148,7 @@ jn.define('stafftrack/layout/check-in-v3/description-editor', (require, exports,
 		 */
 		#getDraft()
 		{
-			const { files, dialogId, dialogName } = this.state;
+			const { files, dialogId, dialogName, dialogAvatar } = this.state;
 
 			return {
 				description: this.#latestDescription,
@@ -189,6 +156,7 @@ jn.define('stafftrack/layout/check-in-v3/description-editor', (require, exports,
 				hasUploadingFiles: this.#hasUploadingFiles(),
 				dialogId,
 				dialogName,
+				dialogAvatar,
 			};
 		}
 
@@ -214,23 +182,21 @@ jn.define('stafftrack/layout/check-in-v3/description-editor', (require, exports,
 
 		get #hasInputError()
 		{
-			return this.#latestDescription.length >= MAX_DESCRIPTION_LENGTH;
+			return isDescriptionStorageLengthExceeded(this.#latestDescription);
 		}
 
 		get #remainderCharacters()
 		{
-			return MAX_DESCRIPTION_LENGTH - this.#latestDescription.length;
+			return getDescriptionStorageRemainder(this.#latestDescription);
 		}
 
-		/**
-		 * The length of the field is limited by the field itself, so a description that reached the
-		 * limit is a valid one and only a check-in with nothing in it keeps the button disabled: a
-		 * button disabled by the limit would never let a message of exactly that length be saved.
-		 */
 		get #isSaveDisabled()
 		{
-			return !Type.isStringFilled(this.#latestDescription.trim())
-				&& !Type.isArrayFilled(this.state.files)
+			return this.#hasInputError
+				|| (
+					!Type.isStringFilled(this.#latestDescription.trim())
+					&& !Type.isArrayFilled(this.state.files)
+				)
 			;
 		}
 
@@ -279,36 +245,73 @@ jn.define('stafftrack/layout/check-in-v3/description-editor', (require, exports,
 			this.setState({ files: validFiles });
 		};
 
-		/**
-		 * The selector leaves its promise pending when it is closed without a choice, so nothing
-		 * but the chat of the draft may depend on the result.
-		 * @return {Promise<void>}
-		 */
 		#openChatSelector = async () => {
-			const { DialogSelector } = await requireLazy(CHAT_SELECTOR_EXTENSION) ?? {};
-			if (!DialogSelector)
+			const { status, items } = await this.#selectChat();
+
+			if (status === ChatSelectorStatus.SELECTED && items.length > 0)
 			{
-				return;
+				const [{ dialogId, title: dialogName, avatar }] = items;
+
+				this.setState({ dialogId, dialogName, dialogAvatar: avatar ?? null });
 			}
-
-			const result = await new DialogSelector().show({
-				title: Loc.getMessage('M_STAFFTRACK_CHECK_IN_DESCRIPTION_EDITOR_CHAT_SELECTOR_TITLE'),
-				layout: this.#layoutWidget,
-			});
-
-			if (result?.dialogId && result?.name)
+			else if (status === ChatSelectorStatus.UNSELECTED)
 			{
-				this.setState({
-					dialogId: result.dialogId,
-					dialogName: result.name,
-				});
+				this.#clearChat();
 			}
 		};
+
+		/**
+		 * @return {Promise<{status: string, items: Array<{dialogId: string, title: string, avatar: ?string}>}>}
+		 */
+		async #selectChat()
+		{
+			const { EntitySelectorFactory } = await requireLazy(CHAT_SELECTOR_EXTENSION) ?? {};
+			if (!EntitySelectorFactory)
+			{
+				return CANCELLED_CHAT_SELECTION;
+			}
+
+			const { dialogId } = this.state;
+
+			return new Promise((resolve) => {
+				const cancel = () => resolve(CANCELLED_CHAT_SELECTION);
+
+				try
+				{
+					const selector = EntitySelectorFactory.createByType(EntitySelectorFactory.Type.CHAT, {
+						tabs: CHAT_SELECTOR_TABS,
+						allowMultipleSelection: false,
+						closeOnSelect: true,
+						selectedDialogIds: dialogId ? [dialogId] : [],
+						unselectOnRepeatTap: true,
+						context: CHAT_SELECTOR_CONTEXT,
+						events: {
+							onResult: resolve,
+						},
+					});
+
+					if (!selector)
+					{
+						cancel();
+
+						return;
+					}
+
+					Promise.resolve(selector.show({}, this.#layoutWidget)).catch(cancel);
+				}
+				catch (error)
+				{
+					console.error(error);
+					cancel();
+				}
+			});
+		}
 
 		#clearChat = () => {
 			this.setState({
 				dialogId: null,
 				dialogName: null,
+				dialogAvatar: null,
 			});
 		};
 
@@ -338,7 +341,6 @@ jn.define('stafftrack/layout/check-in-v3/description-editor', (require, exports,
 				onChangeFiles: this.#onChangeFiles,
 				fileFieldRef: this.#setFileFieldRef,
 				onOpenChat: this.#openChatSelector,
-				onClearChat: this.#clearChat,
 				onSave: this.#save,
 			});
 		}
@@ -359,9 +361,14 @@ jn.define('stafftrack/layout/check-in-v3/description-editor', (require, exports,
 		files: PropTypes.array,
 		dialogId: PropTypes.string,
 		dialogName: PropTypes.string,
+		dialogAvatar: PropTypes.string,
 		onChange: PropTypes.func,
 		onFilesUpdate: PropTypes.func,
 	};
 
-	module.exports = { CheckInDescriptionEditor };
+	module.exports = {
+		CheckInDescriptionEditor,
+		CheckInDescriptionFileFieldClass,
+		buildCheckInFileFieldConfig,
+	};
 });

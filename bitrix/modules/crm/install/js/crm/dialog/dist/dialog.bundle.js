@@ -53,6 +53,7 @@ this.BX = this.BX || {};
 				closeByEsc: true,
 				hasOverlay: true,
 				width: 480,
+				background: this._settings.background,
 				events: {
 					onShow: () => {
 						this._isOpened = true;

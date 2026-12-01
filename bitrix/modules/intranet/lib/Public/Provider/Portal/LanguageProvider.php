@@ -8,7 +8,7 @@ use Bitrix\Main\Config\Option;
 
 class LanguageProvider
 {
-	private const BETA_LANGUAGE_LIST = ['kz', 'ar'];
+	private const BETA_LANGUAGE_LIST = ['kz', 'ar', 'uz'];
 
 	public function getPublicArray(): array
 	{
@@ -26,6 +26,7 @@ class LanguageProvider
 			$value = [
 				'NAME' => $language['NAME'],
 				'IS_BETA' => in_array($language['ID'], self::BETA_LANGUAGE_LIST),
+				'LANG_TAG' => $language['CODE'] ?: null,
 			];
 
 			if ($language['ID'] === LANGUAGE_ID)

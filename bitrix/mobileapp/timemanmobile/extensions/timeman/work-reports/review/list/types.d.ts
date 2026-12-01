@@ -38,7 +38,7 @@ declare global
 		userId: number,
 		report: FullReportToSend,
 		showBorder?: boolean,
-		onApproveChange?: (rowId: string) => void,
+		onMarkChange?: (rowId: string, nextState: MarkStateValue) => void,
 	};
 
 	type WorkReportListItem = WorkReportUserItem | WorkReportRowItem;

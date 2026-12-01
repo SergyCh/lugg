@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["VI_CONFIG_BUY"] = "Louer un numéro de téléphone";
 $MESS["VI_CONFIG_BUY_DESC_1"] = "acheminer les appels à travers les employés";
 $MESS["VI_CONFIG_BUY_DESC_2"] = "enregistrer les appels";
@@ -28,5 +28,4 @@ $MESS["VI_CONFIG_SET_ACTIVE"] = "Connecté";
 $MESS["VI_CONFIG_SET_OTHER"] = "Connectez-vous via l'application marketplace";
 $MESS["VI_CONFIG_SIP"] = "Connectez SIP PBX";
 $MESS["VI_CONFIG_SIP_DESC"] = "Avez-vous votre propre PBX ? Branchez-le et appelez directement depuis Bitrix24.";
-$MESS["VI_CONFIG_WELCOME_MESSAGE"] = "Appelez vos clients depuis Bitrix24 à des tarifs abordables. Louez un numéro pour accepter les appels entrants. Enregistrez les conversations, ajoutez des évènements d'appels entrants au CRM, créez des contacts à partir des appels entrants et consultez les rapports d'appels avec Bitrix24.";
-?>
+$MESS["VI_CONFIG_WELCOME_MESSAGE"] = "Appelez vos clients depuis Bitrix24 à des tarifs abordables. Louez un numéro pour accepter les appels entrants. Enregistrez les conversations, ajoutez des événements d'appels entrants au CRM, créez des contacts à partir des appels entrants et consultez les rapports d'appels avec Bitrix24.";

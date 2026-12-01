@@ -1,0 +1,8 @@
+<?php
+$MESS["CRM_COMPLEX_ACTIVITY_QUOTE_DESCRIPTION"] = "Crée ou modifie des devis, assigne un responsable, change l'étape et effectue d'autres actions liées aux devis";
+$MESS["CRM_COMPLEX_ACTIVITY_QUOTE_DESCRIPTION_NODE_ACTION_ADD_COMMENT"] = "Ajouter un commentaire";
+$MESS["CRM_COMPLEX_ACTIVITY_QUOTE_DESCRIPTION_NODE_ACTION_CHANGE"] = "Modifier le devis";
+$MESS["CRM_COMPLEX_ACTIVITY_QUOTE_DESCRIPTION_NODE_ACTION_DELETE"] = "Supprimer le devis";
+$MESS["CRM_COMPLEX_ACTIVITY_QUOTE_DESCRIPTION_NODE_ACTION_SET_COMPANY"] = "Changer l'entreprise associée";
+$MESS["CRM_COMPLEX_ACTIVITY_QUOTE_DESCRIPTION_NODE_ACTION_SET_CONTACT"] = "Changer le contact associé";
+$MESS["CRM_COMPLEX_ACTIVITY_QUOTE_NAME"] = "Devis";

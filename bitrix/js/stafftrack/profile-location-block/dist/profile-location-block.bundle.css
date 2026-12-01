@@ -1,0 +1,108 @@
+.stafftrack-profile-location-block
+{
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	font-family: var(--ui-font-family-system);
+	cursor: pointer;
+}
+
+.stafftrack-profile-location-block:focus-visible
+{
+	outline: var(--ui-focus-outline-width) solid var(--ui-color-focus-outline);
+	outline-offset: var(--ui-focus-outline-offset);
+	border-radius: var(--ui-border-radius-md);
+}
+
+.stafftrack-profile-location-block__title
+{
+	margin-bottom: var(--ui-space-stack-xs);
+	color: var(--ui-color-base-3);
+	font-size: var(--ui-font-size-sm);
+	font-weight: var(--ui-font-weight-semi-bold);
+	line-height: var(--ui-font-line-height-md);
+}
+
+.stafftrack-profile-location-block__snapshot
+{
+	display: block;
+	width: 100%;
+	aspect-ratio: 420 / 169;
+	border-radius: var(--ui-border-radius-md);
+	object-fit: cover;
+}
+
+.stafftrack-profile-location-block__snapshot-frame
+{
+	position: relative;
+	aspect-ratio: 420 / 169;
+	border-radius: var(--ui-border-radius-md);
+	background: var(--ui-color-base-7);
+}
+
+.stafftrack-profile-location-block__snapshot-frame .stafftrack-profile-location-block__snapshot
+{
+	height: 100%;
+}
+
+.stafftrack-profile-location-block__snapshot[hidden]
+{
+	display: none;
+}
+
+.stafftrack-profile-location-block__snapshot-skeleton
+{
+	--width: 100%;
+	--height: 100%;
+	--radius: var(--ui-border-radius-md);
+}
+
+.stafftrack-profile-location-block__skeleton-title
+{
+	--width: 40%;
+	--height: var(--ui-size-md);
+
+	margin-bottom: var(--ui-space-stack-xs);
+}
+
+.stafftrack-profile-location-block__skeleton-snapshot
+{
+	--width: 100%;
+	--height: auto;
+	--radius: var(--ui-border-radius-md);
+
+	aspect-ratio: 420 / 169;
+}
+
+.stafftrack-profile-location-block__snapshot--empty
+{
+	overflow: hidden;
+	background: var(--ui-color-base-7);
+}
+
+.stafftrack-profile-location-block__name
+{
+	margin-top: var(--ui-space-stack-xs);
+	color: var(--ui-color-base-1);
+	font-size: var(--ui-font-size-md);
+	font-weight: var(--ui-font-weight-semi-bold);
+	line-height: var(--ui-font-line-height-md);
+}
+
+.stafftrack-profile-location-block__address
+{
+	margin-top: var(--ui-space-stack-3xs);
+	color: var(--ui-color-base-3);
+	font-size: var(--ui-font-size-sm);
+	font-weight: var(--ui-font-weight-normal);
+	line-height: var(--ui-font-line-height-md);
+}
+
+.stafftrack-profile-location-block__time
+{
+	margin-top: var(--ui-space-stack-3xs);
+	color: var(--ui-color-base-3);
+	font-size: var(--ui-font-size-sm);
+	font-weight: var(--ui-font-weight-normal);
+	line-height: var(--ui-font-line-height-md);
+}

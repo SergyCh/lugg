@@ -8,4 +8,4 @@ $MESS["SONET_SAS_T_MODULE_NOT_INSTALLED"] = "Le module du réseau social n'a pas
 $MESS["SONET_SAS_T_NOT_ADMIN"] = "L'utilisateur courant n'a pas les droits de l'administrateur du réseau social.";
 $MESS["SONET_SAS_T_NOT_ATHORIZED"] = "Vous n'êtes pas autorisé.";
 $MESS["SONET_SAS_T_SESSION_WRONG"] = "Votre session est expirée. Refaites l'action s'il vous plaît.";
-$MESS["SONET_SAS_T_WAIT"] = "Attendez, s'il vous plaît…";
+$MESS["SONET_SAS_T_WAIT"] = "Attendez, s'il vous plaît...";

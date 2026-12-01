@@ -11,7 +11,9 @@ use Bitrix\Bizproc\Activity\ActivityDescription;
 use Bitrix\Bizproc\Activity\Enum\ActivityColorIndex;
 use Bitrix\Bizproc\Activity\Enum\ActivityGroup;
 use Bitrix\Bizproc\Activity\Enum\ActivityType;
+use Bitrix\Bizproc\Public\Feature\AiAgent\AiAgentSectionFlag;
 use Bitrix\Bizproc\Public\Service\AiAgent\NodeAvailabilityServiceInterface;
+use Bitrix\Main\Config\Feature;
 use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Ui\Public\Enum\IconSet\Outline;
@@ -25,7 +27,7 @@ $isAiNodeAvailable =
 $arActivityDescription =
 	(new ActivityDescription(
 		Loc::getMessage('AI_ACTIVITY_AGENT_START_TRIGGER_MSGVER_1') ?? '',
-		Loc::getMessage('AI_ACTIVITY_AGENT_START_TRIGGER_DESCRIPTION') ?? '',
+		Loc::getMessage('AI_ACTIVITY_AGENT_START_TRIGGER_DESCRIPTION_MSGVER_1') ?? '',
 		[ActivityType::TRIGGER->value],
 	))
 		->setClass('AiAgentStartTrigger')
@@ -41,7 +43,7 @@ $arActivityDescription =
 			],
 		])
 		->setExcluded(
-			\Bitrix\Main\Config\Option::get('bizproc', 'feature_ai_agents', 'N') === 'N'
+			Feature::isDisabled(AiAgentSectionFlag::class)
 			|| !$isAiNodeAvailable
 		)
 		->setGroups([

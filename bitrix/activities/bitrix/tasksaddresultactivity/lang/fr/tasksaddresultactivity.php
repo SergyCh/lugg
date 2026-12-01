@@ -1,0 +1,20 @@
+<?php
+$MESS["TASKS_ADD_RESULT_ACCESS_CHECK_ERROR"] = "Impossible de vérifier les droits d'ajout d'un résumé du statut de la tâche.";
+$MESS["TASKS_ADD_RESULT_ACCESS_DENIED"] = "Droits insuffisants pour ajouter un résumé du statut de la tâche.";
+$MESS["TASKS_ADD_RESULT_ACTOR_NOT_SINGLE"] = "Le résumé du statut ne peut être ajouté qu'au nom d'un seul employé.";
+$MESS["TASKS_ADD_RESULT_ACTOR_RESOLVE_ERROR"] = "L'utilisateur au nom duquel ajouter le résumé du statut est incorrect.";
+$MESS["TASKS_ADD_RESULT_ACTOR_UNAVAILABLE"] = "Impossible d'identifier l'utilisateur au nom duquel ajouter le résumé du statut de la tâche.";
+$MESS["TASKS_ADD_RESULT_COMMAND_VALIDATION_ERROR"] = "Impossible d'ajouter le résumé du statut de la tâche. Vérifiez les données.";
+$MESS["TASKS_ADD_RESULT_INPUT_ERROR"] = "Impossible d'obtenir le texte du résumé du statut de la tâche.";
+$MESS["TASKS_ADD_RESULT_INVALID_TEXT_ENCODING"] = "Le texte du résumé du statut de la tâche est incorrect.";
+$MESS["TASKS_ADD_RESULT_INVALID_TYPE"] = "Le type du texte du résumé du statut de la tâche est incorrect.";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY"] = "Auteur du résumé du statut";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY_DESCRIPTION"] = "Les droits d'ajout du résumé du statut de la tâche sont vérifiés pour l'employé sélectionné.";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY_EMPTY_PROP"] = "Sélectionnez l'auteur du résumé du statut.";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY_NOT_SINGLE"] = "Sélectionnez un employé ou un rôle avec un seul participant.";
+$MESS["TASKS_ADD_RESULT_MODULE_NOT_AVAILABLE"] = "Impossible d'ajouter le résumé du statut de la tâche.";
+$MESS["TASKS_ADD_RESULT_RESULT_OUTCOME_UNKNOWN"] = "Le résumé du statut a peut-être été ajouté. Vérifiez la tâche.";
+$MESS["TASKS_ADD_RESULT_TARGET_UNAVAILABLE"] = "Impossible d'identifier la tâche.";
+$MESS["TASKS_ADD_RESULT_TEXT"] = "Texte du résumé du statut de la tâche";
+$MESS["TASKS_ADD_RESULT_TEXT_DESCRIPTION"] = "Ce texte sera ajouté à la tâche comme résumé de son statut.";
+$MESS["TASKS_ADD_RESULT_TEXT_TOO_LONG"] = "Impossible d'ajouter le résumé du statut de la tâche.";

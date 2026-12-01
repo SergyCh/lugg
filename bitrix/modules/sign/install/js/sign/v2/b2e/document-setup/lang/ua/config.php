@@ -13,6 +13,7 @@ $MESS["SIGN_DOCUMENT_SETUP_DOWNLOAD_TITLE"] = "Завантажити докум
 $MESS["SIGN_DOCUMENT_SETUP_HEADER"] = "Підготуйте документ на підпис";
 $MESS["SIGN_DOCUMENT_SETUP_NUM_LABEL"] = "Реєстраційний номер";
 $MESS["SIGN_DOCUMENT_SETUP_NUM_LABEL_HINT"] = "Для правильного зберігання та зручного пошуку кадрових документів вказуйте реєстраційний номер документа.";
+$MESS["SIGN_DOCUMENT_SETUP_PLACEHOLDERS_BUTTON"] = "Список полів із кодами";
 $MESS["SIGN_DOCUMENT_SETUP_SENDER_TYPE_COMPANY"] = "Компанія";
 $MESS["SIGN_DOCUMENT_SETUP_SENDER_TYPE_EMPLOYEE"] = "Співробітники";
 $MESS["SIGN_DOCUMENT_SETUP_SENDER_TYPE_HELP_LINK"] = "[helpdesklink]Як працювати з шаблонами[/helpdesklink]";

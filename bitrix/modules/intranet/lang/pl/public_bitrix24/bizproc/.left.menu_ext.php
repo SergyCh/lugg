@@ -4,6 +4,7 @@ $MESS["MENU_BIZPROC_CRM"] = "Workflowy w CRM";
 $MESS["MENU_BIZPROC_DISK"] = "Workflowy na dysku firmowym";
 $MESS["MENU_BIZPROC_TASKS"] = "Moje zadania";
 $MESS["MENU_BIZPROC_TASKS_1"] = "Moje zadania";
+$MESS["MENU_BIZPROC_TEMPLATE_PROCESSES"] = "Szablony workflowów";
 $MESS["MENU_MY_PROCESS"] = "Moje workflowy";
 $MESS["MENU_MY_PROCESS_1"] = "Moje workflowy";
 $MESS["MENU_PROCESS_STREAM"] = "Workflow na Aktualności";

@@ -16,6 +16,12 @@ export const SidebarSearchRow = {
 		actions: { type: Object, required: true },
 	},
 	emits: ['navigate-document', 'navigate-search'],
+	// Hidden in the public circuit. A visitor has no search: it would answer for the whole portal, not for the
+	// collection the link opens, and no right of the permissions dictionary describes it. The create
+	// button next to it is shut by the dictionary, so with both gone the row itself is not drawn.
+	inject: {
+		isPublicMode: { default: false },
+	},
 	methods: {
 		focusInput(): void
 		{
@@ -23,6 +29,10 @@ export const SidebarSearchRow = {
 		},
 	},
 	computed: {
+		showSearchInput(): boolean
+		{
+			return !this.isPublicMode;
+		},
 		showCreateButton(): boolean
 		{
 			return Boolean(
@@ -32,8 +42,13 @@ export const SidebarSearchRow = {
 		},
 	},
 	template: `
-		<div class="sidebar-search-row" :class="{ 'sidebar-search-row--no-create': !showCreateButton }">
+		<div
+			v-if="showSearchInput || showCreateButton"
+			class="sidebar-search-row"
+			:class="{ 'sidebar-search-row--no-create': !showCreateButton }"
+		>
 			<SidebarSearchInput
+				v-if="showSearchInput"
 				ref="searchInput"
 				@navigate-document="$emit('navigate-document', $event)"
 				@navigate-search="$emit('navigate-search', $event)"

@@ -1,0 +1,6 @@
+<?php
+
+$MESS["VIBECODECONNECTOR_CATALOG_CREATE_TITLE"] = "Битрикс24 Вайбкодта құру";
+$MESS["VIBECODECONNECTOR_CATALOG_CREATE_APPLICATION"] = "Қосымша";
+$MESS["VIBECODECONNECTOR_CATALOG_CREATE_AGENT"] = "Hermes агенті";
+$MESS["VIBECODECONNECTOR_CATALOG_EMBED_CREATE_LOAD_ERROR"] = "Құру бетін жүктеу мүмкін болмады. Қайталап көріңіз.";

@@ -19,21 +19,50 @@ jn.define('timeman/work-reports/enum/src/mark', (require, exports, module) => {
 		static UNCONFIRMED = new MarkEnum('UNCONFIRMED', 'X');
 
 		/**
-		 * @param {unknown} value
-		 * @returns {boolean}
+		 * Rating control states. NEUTRAL and UNCONFIRMED marks look the same for the user.
 		 */
-		static isLiked(value)
+		static State = Object.freeze({
+			APPROVED: 'APPROVED',
+			DISAPPROVED: 'DISAPPROVED',
+			NONE: 'NONE',
+		});
+
+		/**
+		 * @param {unknown} value
+		 * @returns {MarkStateValue}
+		 */
+		static toState(value)
 		{
-			return value === this.POSITIVE.getValue();
+			if (value === this.POSITIVE.getValue())
+			{
+				return this.State.APPROVED;
+			}
+
+			if (value === this.NEGATIVE.getValue())
+			{
+				return this.State.DISAPPROVED;
+			}
+
+			return this.State.NONE;
 		}
 
 		/**
-		 * @param {boolean} isLiked
+		 * @param {MarkStateValue} state
 		 * @returns {string}
 		 */
-		static toLikeValue(isLiked)
+		static fromState(state)
 		{
-			return isLiked ? this.POSITIVE.getValue() : this.NEUTRAL.getValue();
+			if (state === this.State.APPROVED)
+			{
+				return this.POSITIVE.getValue();
+			}
+
+			if (state === this.State.DISAPPROVED)
+			{
+				return this.NEGATIVE.getValue();
+			}
+
+			return this.NEUTRAL.getValue();
 		}
 	}
 

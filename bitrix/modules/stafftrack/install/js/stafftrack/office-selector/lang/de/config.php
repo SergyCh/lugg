@@ -1,0 +1,4 @@
+<?php
+$MESS['STAFFTRACK_OFFICE_SELECTOR_ACCESS_ERROR'] = 'Die Büroauswahl ist nicht verfügbar';
+$MESS['STAFFTRACK_OFFICE_SELECTOR_EMPTY'] = 'Keine Büros gefunden';
+$MESS['STAFFTRACK_OFFICE_SELECTOR_TITLE'] = 'Büros';

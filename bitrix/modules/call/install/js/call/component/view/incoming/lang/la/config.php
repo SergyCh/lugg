@@ -1,0 +1,4 @@
+<?php
+$MESS["CALL_VIEW_INCOMING_CAMERA"] = "Cámara";
+$MESS["CALL_VIEW_INCOMING_MICROPHONE"] = "Micrófono";
+$MESS["CALL_VIEW_INCOMING_SUBTITLE"] = "Videollamada de Bitrix24";

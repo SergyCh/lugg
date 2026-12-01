@@ -328,28 +328,22 @@ while($arTask = $obRes->GetNext())
 				'user_id' => $arTask['~RESPONSIBLE_ID']
 			)
 		);
-		$arTask['PATH_TO_TASK_EDIT'] = CHTTP::urlAddParams(CComponentEngine::MakePathFromTemplate(COption::GetOptionString('tasks', 'paths_task_user_edit', ''),
+		$arTask['PATH_TO_TASK_EDIT'] = (string)(new Uri(CComponentEngine::MakePathFromTemplate(COption::GetOptionString('tasks', 'paths_task_user_edit', ''),
 			array(
 				'task_id' => $arTask['ID'],
 				'user_id' => $arTask['~RESPONSIBLE_ID']
-			)),
-			array(
-				'back_url' => urlencode(CHTTP::urlAddParams($APPLICATION->GetCurUri(),
-					array(
+			))))->addParams(array(
+				'back_url' => (string)(new Uri($APPLICATION->GetCurUri()))->addParams(array(
 						$arResult['FORM_ID'].'_active_tab' => $arResult['TAB_ID']
-					)
-				))
-			)
-		);
+					))
+			));
 
-		$arTask['PATH_TO_TASK_DELETE'] =  CHTTP::urlAddParams(CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_TASK_LIST'],
-			array()),
-			array(
+		$arTask['PATH_TO_TASK_DELETE'] =  (string)(new Uri(CComponentEngine::MakePathFromTemplate($arParams['PATH_TO_TASK_LIST'],
+			array())))->addParams(array(
 				'action_'.$arResult['GRID_ID'] => 'delete', 'sessid' => bitrix_sessid(),
 				'ID' => $arTask['ID'], 'RESPONSIBLE_ID' => $arTask['~RESPONSIBLE_ID'],
 				'REL_ID' => $sTaskRel
-			)
-		);
+			));
 /*		$arTask['PATH_TO_TASK_DELETE'] =  CHTTP::urlAddParams(CComponentEngine::MakePathFromTemplate(COption::GetOptionString('tasks', 'paths_task_user_entry', ''),
 			array(
 				'task_id' => $arTask['ID'],

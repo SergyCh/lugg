@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bitrix\Bizproc\Runtime\ActivitySearcher;
 
 use Bitrix\Bizproc\Activity\ActivityDescription;
+use Bitrix\Bizproc\Internal\Service\Activity\UnifiedPanelDescriptorProvider;
 use Bitrix\Bizproc\Internal\Service\Container;
 use Bitrix\Bizproc\RestActivityTable;
 use Bitrix\Bizproc\Activity\Enum\ActivityType;
@@ -24,16 +25,33 @@ class Searcher
 	private const AI_DESCRIPTION_FILE_NAME = '.ai.php';
 	private const LOGGER_ID = 'bizproc.runtime.activity_searcher';
 
+	/** Lower-cased: matched against a normalized activity code. {@see self::isNamedAsTrigger()} */
+	private const LEGACY_TRIGGER_CODE_SUFFIX = 'trigger';
+
 	private readonly array $folders;
 
 	private array $loadedActivities = [];
+
+	private array $triggerActivityFlags = [];
+
+	/**
+	 * Descriptions built from `.description.php`, by normalized code, for the request. A null value is a
+	 * remembered miss, told from an unasked code by array_key_exists().
+	 *
+	 * @var array<string, ActivityDescription|null>
+	 */
+	private array $fileDescriptions = [];
 
 	private array $includedAiDescriptionFiles = [];
 
 	private ?LoggerInterface $logger = null;
 
-	public function __construct()
+	private ?UnifiedPanelDescriptorProvider $unifiedPanelDescriptorProvider = null;
+
+	public function __construct(?UnifiedPanelDescriptorProvider $unifiedPanelDescriptorProvider = null)
 	{
+		$this->unifiedPanelDescriptorProvider = $unifiedPanelDescriptorProvider;
+
 		$root = $_SERVER['DOCUMENT_ROOT'];
 		$this->folders = [
 			$root . '/local/activities',
@@ -112,8 +130,9 @@ class Searcher
 
 					if (count(array_intersect($targetTypes, $activityType)) > 0)
 					{
+						$this->filterPresetsByType($activityDescription, $targetTypes);
 						$activityDescription->setPathToActivity($folder . '/' . $dirName);
-						$activities->add($key, $activityDescription);
+						$activities->add($key, $this->applyUnifiedPanelDescriptor($key, $activityDescription));
 					}
 				}
 			}
@@ -137,6 +156,37 @@ class Searcher
 		return $activities;
 	}
 
+	private function filterPresetsByType(ActivityDescription $description, array $targetTypes): void
+	{
+		$presets = $description->getPresets();
+		if ($presets === null)
+		{
+			return;
+		}
+
+		$filteredPresets = [];
+		foreach ($presets as $preset)
+		{
+			if (array_key_exists('TYPE', $preset))
+			{
+				$presetTypes = array_map(
+					static fn($type) => mb_strtolower(trim((string)$type)),
+					\CBPHelper::flatten($preset['TYPE']),
+				);
+				if (count(array_intersect($targetTypes, $presetTypes)) === 0)
+				{
+					continue;
+				}
+
+				unset($preset['TYPE']);
+			}
+
+			$filteredPresets[] = $preset;
+		}
+
+		$description->setPresets($filteredPresets);
+	}
+
 	public function searchByCode(string $code, ?string $lang = null): ?ActivityDescription
 	{
 		if (!$this->isCorrectActivityCode($code))
@@ -152,6 +202,8 @@ class Searcher
 
 		if ($this->isRestActivityCode($normalizedCode))
 		{
+			// A REST activity is not memoized: its description comes from the database, which the request may
+			// change, and $lang is part of the answer.
 			$activity = $this->findRestActivityByInternalCode($this->extractRestInternalCode($normalizedCode), ['*']);
 			if (!$activity)
 			{
@@ -161,6 +213,17 @@ class Searcher
 			return $this->buildRestActivityDescription($activity, $lang);
 		}
 
+		if (!array_key_exists($normalizedCode, $this->fileDescriptions))
+		{
+			$this->fileDescriptions[$normalizedCode] = $this->buildFileActivityDescription($normalizedCode);
+		}
+
+		return $this->copyOfFileDescription($normalizedCode);
+	}
+
+	/** The description as it is remembered: read from the file and already completed with the panel descriptor. */
+	private function buildFileActivityDescription(string $normalizedCode): ?ActivityDescription
+	{
 		[, $dirPath] = $this->findActivityFile($normalizedCode);
 		if (empty($dirPath))
 		{
@@ -168,9 +231,64 @@ class Searcher
 		}
 
 		$activityDescription = $this->includeActivityDescriptionByDirectoryPath($dirPath);
+		if (!$activityDescription)
+		{
+			return null;
+		}
 
-		return $activityDescription?->setPathToActivity($dirPath);
+		$activityDescription->setPathToActivity($dirPath);
 
+		return $this->applyUnifiedPanelDescriptor($normalizedCode, $activityDescription);
+	}
+
+	/**
+	 * A copy and never the remembered instance itself: ActivityDescription is mutable and consumers mutate
+	 * what they get. A shallow copy suffices only while the objects a description holds are never modified
+	 * in place - a mutable value object added later has to be cloned here too.
+	 */
+	private function copyOfFileDescription(string $normalizedCode): ?ActivityDescription
+	{
+		$description = $this->fileDescriptions[$normalizedCode];
+		if ($description === null)
+		{
+			return null;
+		}
+
+		$description = clone $description;
+		$presets = $description->getPresets();
+		if ($presets !== null)
+		{
+			foreach ($presets as &$preset)
+			{
+				unset($preset['TYPE']);
+			}
+			unset($preset);
+
+			$description->setPresets($presets);
+		}
+
+		return $description;
+	}
+
+	/**
+	 * The single point where a description is completed with the unified-panel descriptor, so no consumer
+	 * has to. REST activities stay out: they are robots and activities, never nodes or triggers.
+	 */
+	private function applyUnifiedPanelDescriptor(
+		string $normalizedCode,
+		ActivityDescription $description,
+	): ActivityDescription
+	{
+		return $this->getUnifiedPanelDescriptorProvider()->enrich(
+			$normalizedCode,
+			$description,
+			$this->isTriggerActivityByDescription($normalizedCode, $description),
+		);
+	}
+
+	private function getUnifiedPanelDescriptorProvider(): UnifiedPanelDescriptorProvider
+	{
+		return $this->unifiedPanelDescriptorProvider ??= new UnifiedPanelDescriptorProvider();
 	}
 
 	/**
@@ -234,6 +352,148 @@ class Searcher
 		[$fileName] = $this->findActivityFile($normalizedCode);
 
 		return $fileName !== null;
+	}
+
+	/**
+	 * The single answer to "is this activity a trigger" - callers must not re-derive it from the code, the
+	 * description or the class. A caller already holding the description asks
+	 * {@see self::isTriggerActivityByDescription()} instead.
+	 */
+	public function isTriggerActivity(string $activityCode): bool
+	{
+		$normalizedCode = $this->normalizeActivityCode($activityCode);
+		if (!array_key_exists($normalizedCode, $this->triggerActivityFlags))
+		{
+			$this->triggerActivityFlags[$normalizedCode] = $this->detectTriggerActivity($normalizedCode);
+		}
+
+		return $this->triggerActivityFlags[$normalizedCode];
+	}
+
+	/**
+	 * The recognition itself, and the only place the class-loading fallback is reached from.
+	 *
+	 * @param ActivityDescription|null $description Description of the same activity already in hand.
+	 */
+	private function detectTriggerActivity(string $normalizedCode, ?ActivityDescription $description = null): bool
+	{
+		// The contract answers straight away for a class this request already loaded - no description lookup,
+		// no file read, no localization. This is the common case on the save path, where every node of the
+		// template is asked about right after its own class validated its properties.
+		// class_exists() without autoload is case-insensitive and $normalizedCode is already lower-cased, so
+		// the name matches both the CBPSetField and the CBPsetfield spelling, the same way
+		// {@see self::includeActivityFile()} relies on it.
+		$declaredClass = 'CBP' . $normalizedCode;
+		if (class_exists($declaredClass, false))
+		{
+			return is_subclass_of($declaredClass, \IBPTriggerActivity::class);
+		}
+
+		$description ??= $this->searchByCode($normalizedCode);
+		if ($description !== null)
+		{
+			if (self::declaresTriggerType($description->getType()))
+			{
+				return true;
+			}
+
+			// Cost guard, not a second recognition: a description naming some other category answers without
+			// loading a class, which a catalog traversal would otherwise pay for every activity it touches.
+			// Triggers declaring no type still reach the contract check below, and so does an activity carrying
+			// the legacy `Trigger` name suffix even when its description names another category: that is exactly
+			// the set the suffix used to recognize on its own, so a custom trigger written against the old
+			// convention keeps being recognized. For shipped activities the guard costs nothing either way -
+			// TriggerNamingConventionInventoryTest holds the suffix and the contract to the same set.
+			if ($this->declaresAnyActivityType($description) && !$this->isNamedAsTrigger($normalizedCode))
+			{
+				return false;
+			}
+		}
+
+		// The contract itself, checked on the class and not on an instance: constructing an activity here
+		// would be a side effect.
+		try
+		{
+			$loadedCode = $this->includeActivityFile($normalizedCode);
+		}
+		catch (\Throwable $e)
+		{
+			// Recognition is asked while a template is being loaded or saved and must not break it, so an
+			// activity that cannot be loaded - a missing module of its own - is no trigger.
+			$this->getLogger()->debug(
+				'Activity class of {code} could not be loaded while recognizing a trigger — {error}',
+				['code' => $normalizedCode, 'error' => $e->getMessage()],
+			);
+
+			return false;
+		}
+
+		if (!is_string($loadedCode))
+		{
+			return false;
+		}
+
+		return is_subclass_of('CBP' . $loadedCode, \IBPTriggerActivity::class);
+	}
+
+	/**
+	 * The same verdict as {@see self::isTriggerActivity()}, spared the lookup by the description already in
+	 * hand. Both entry points share one request cache.
+	 *
+	 * @param ActivityDescription $description Description of $activityCode, as searchByCode() returns it.
+	 */
+	public function isTriggerActivityByDescription(string $activityCode, ActivityDescription $description): bool
+	{
+		$normalizedCode = $this->normalizeActivityCode($activityCode);
+		if (!array_key_exists($normalizedCode, $this->triggerActivityFlags))
+		{
+			$this->triggerActivityFlags[$normalizedCode] = $this->detectTriggerActivity(
+				$normalizedCode,
+				$description,
+			);
+		}
+
+		return $this->triggerActivityFlags[$normalizedCode];
+	}
+
+	/**
+	 * The single comparison telling whether declared TYPE values name the trigger category. Public and
+	 * taking the raw values so a caller holding the description as an array reuses it instead of
+	 * comparing on its own.
+	 */
+	public static function declaresTriggerType(array $declaredTypes): bool
+	{
+		foreach ($declaredTypes as $type)
+		{
+			if (mb_strtolower(trim((string)$type)) === ActivityType::TRIGGER->value)
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * The pre-contract naming convention: an activity whose code ends in `Trigger` was a trigger by its name
+	 * alone. Recognition never answers by it, it only refuses to answer "no" for free about such a code.
+	 */
+	private function isNamedAsTrigger(string $normalizedCode): bool
+	{
+		return str_ends_with($normalizedCode, self::LEGACY_TRIGGER_CODE_SUFFIX);
+	}
+
+	private function declaresAnyActivityType(ActivityDescription $description): bool
+	{
+		foreach ($description->getType() as $type)
+		{
+			if (trim((string)$type) !== '')
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	public function includeActivityFile(string $code): bool | string

@@ -32,4 +32,4 @@ $MESS["MAIN_BIC_USER_FIELD_DEPARTMENT_NAME_FULL"] = "Der Name der Abteilung, in 
 $MESS["MAIN_BIC_USER_FIELD_ID"] = "Einmaliger Schlüssel";
 $MESS["MAIN_BIC_USER_FIELD_NAME"] = "Nutzername";
 $MESS["MAIN_BIC_USER_TABLE"] = "Mitarbeiter";
-$MESS["MAIN_BIC_USER_TABLE_DESCRIPTION_FULL"] = "Beinhaltet die Informationen über die Mitarbeiter, bspw. Aktivitätsstatus, Abteilungen sowie Position im Unternehmen.";
+$MESS["MAIN_BIC_USER_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Daten zu Mitarbeitern des Unternehmens: Namen, Status, Haupt- und Zusatzabteilungen sowie Position in der Unternehmensstruktur.";

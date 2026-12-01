@@ -10,6 +10,7 @@ use Bitrix\Tasks\Helper\RestrictionUrl;
 use Bitrix\Tasks\Integration\Bitrix24\User;
 use Bitrix\Tasks\Integration\SocialNetwork\Group;
 use Bitrix\Tasks\Internals\Task\Priority;
+use Bitrix\Tasks\Replication\Template\Enum\DeadlineType;
 use Bitrix\Tasks\Util\Restriction\Bitrix24Restriction\Limit;
 use Bitrix\Tasks\Util\Type;
 use Bitrix\Tasks\Util;
@@ -127,6 +128,13 @@ if ($arParams['ENABLE_MENU_TOOLBAR'])
 		$inputPrefix = 'ACTION[0][ARGUMENTS][data]';
 		$editMode = !!$template->getId();
 		$blockData = $arResult['TEMPLATE_DATA']['BLOCKS'];
+		$isCreationDayDeadline =
+			$template['REPLICATE_PARAMS']->get('DEADLINE_TYPE') === DeadlineType::CreationDay->value
+		;
+		if ($isCreationDayDeadline && (int)$template['DEADLINE_AFTER'] === 0)
+		{
+			$arResult['JS_DATA']['deadline']['VALUE'] = 0;
+		}
 		$jsData = $arResult['JS_DATA'];
 
 		$taskLimitExceeded = $arResult['AUX_DATA']['TASK_LIMIT_EXCEEDED'];
@@ -187,6 +195,35 @@ if ($arParams['ENABLE_MENU_TOOLBAR'])
 			<?php if(isset($arResult['TEMPLATE_DATA']['SCENARIO'])):?>
 				<input type="hidden" name="<?=htmlspecialcharsbx($inputPrefix)?>[SCENARIO_NAME]" value="<?=htmlspecialcharsbx($arResult['TEMPLATE_DATA']['SCENARIO'])?>" />
 			<?php endif?>
+
+			<?php
+			// The member selector posts its field on every save, so the saved composition is the rendered
+			// one. Members whose user record did not resolve are not rendered as chips; without these
+			// hidden fields they would be removed from the template on the next save. They are posted apart
+			// from the member field itself: class.php merges them back only when the field did not come back
+			// cleared by hand, otherwise a deliberate clear of the role would restore them.
+			foreach (($arResult['TEMPLATE_DATA']['UNRESOLVED_MEMBERS'] ?? []) as $memberField => $memberIds):
+				foreach ($memberIds as $memberId):
+					?>
+					<input
+						type="hidden"
+						name="<?=htmlspecialcharsbx($inputPrefix)?>[UNRESOLVED_MEMBERS][<?=htmlspecialcharsbx($memberField)?>][<?=(int)$memberId?>]"
+						value="<?=(int)$memberId?>"
+					/>
+					<?php
+				endforeach;
+			endforeach;
+
+			foreach (($arResult['TEMPLATE_DATA']['RENDERED_MEMBERS'] ?? []) as $memberField => $hasRenderedMembers):
+				?>
+				<input
+					type="hidden"
+					name="<?=htmlspecialcharsbx($inputPrefix)?>[RENDERED_MEMBERS][<?=htmlspecialcharsbx($memberField)?>]"
+					value="<?=$hasRenderedMembers ? 'Y' : 'N'?>"
+				/>
+				<?php
+			endforeach;
+			?>
 
 			<?php if($_REQUEST['IFRAME']):?>
 			<input type="hidden" name="IFRAME" value="<?=$_REQUEST['IFRAME']=='Y'?'Y':'N'?>" />
@@ -460,6 +497,10 @@ if ($arParams['ENABLE_MENU_TOOLBAR'])
 				<span class="task-options-inp-container">
 					<input type="text" class="js-id-dateplanmanager-display task-options-inp" value="<?=$jsData['deadline']['VALUE']?>">
 					<input type="hidden" class="js-id-dateplanmanager-value" name="<?=$inputPrefix?>[DEADLINE_AFTER]" value="<?=intval($template['DEADLINE_AFTER'])?>" />
+					<input type="hidden" class="js-id-task-template-edit-deadline-type"
+						name="<?=$inputPrefix?>[REPLICATE_PARAMS][DEADLINE_TYPE]"
+						value="<?=DeadlineType::CreationDay->value?>"
+						<?=$isCreationDayDeadline ? '' : 'disabled'?> />
 				</span>
 				<span class="task-dashed-link">
 					<span data-unit="days" class="js-id-dateplanmanager-unit-setter task-dashed-link-inner"><?=Loc::getMessage('TASKS_TASK_TEMPLATE_COMPONENT_TEMPLATE_OF_DAYS')?></span><span data-unit="hours" class="js-id-dateplanmanager-unit-setter task-dashed-link-inner"><?=Loc::getMessage('TASKS_TASK_TEMPLATE_COMPONENT_TEMPLATE_OF_HOURS')?></span><span data-unit="mins" class="js-id-dateplanmanager-unit-setter task-dashed-link-inner"><?=Loc::getMessage('TASKS_TASK_TEMPLATE_COMPONENT_TEMPLATE_OF_MINUTES')?></span>

@@ -1,0 +1,44 @@
+.bizprocdesigner-hotkeys-capture
+{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--ui-space-inline-xs);
+	margin-top: var(--ui-space-stack-md);
+	background-color: var(--ui-color-accent-soft-blue-3);
+	padding: var(--ui-space-inset-md) var(--ui-space-inset-xs2);
+	border-radius: var(--ui-border-radius-md);
+	color: var(--ui-color-accent-soft-element-blue);
+	box-sizing: border-box;
+}
+
+.bizprocdesigner-hotkeys-capture__hint
+{
+	width: 100%;
+	color: var(--ui-color-base-1);
+}
+
+.bizprocdesigner-hotkeys-capture__cancel
+{
+	display: flex;
+	flex: 1;
+	justify-content: flex-end;
+}
+
+.bizprocdesigner-hotkeys-capture__notice
+{
+	color: var(--ui-color-accent-main-warning);
+}
+
+.bizprocdesigner-hotkeys-capture__conflict
+{
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--ui-space-inline-xs);
+}
+
+.bizprocdesigner-hotkeys-capture__conflict-text
+{
+	flex: 1;
+}

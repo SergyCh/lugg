@@ -14,5 +14,7 @@ declare namespace BX.BIConnector {
 
 	function getServerErrorHtml(response: unknown): string | null;
 
+	function isNetworkError(response: unknown): boolean;
+
 	function getUserFacingErrorHtml(error: unknown): string | null;
 }

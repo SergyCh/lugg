@@ -1,6 +1,6 @@
 .ui-system-dialog.biconnector-lock-popup-dialog .ui-system-dialog__content-wrapper {
 	display: flex;
-	width: 400px;
+	max-width: 400px;
 	min-height: 247px;
 	padding: var(--ui-space-inset-xl) 0;
 	box-sizing: border-box;
@@ -55,13 +55,13 @@
 }
 
 .biconnector-lock-popup__icon {
-	background: url("../images/lock_orange.png") center/contain no-repeat;
+	background: url("../images/lock_orange.webp") center/contain no-repeat;
 	width: 108px;
 	height: 108px;
 }
 
 .biconnector-lock-popup__content {
-	color: var(--ui-color-base-3);
+	color: var(--ui-color-gray-80);
 }
 
 .biconnector-lock-popup__content a {

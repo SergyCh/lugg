@@ -89,6 +89,11 @@ class CBPCreateCrmDealDocumentActivity extends CBPCreateDocumentActivity
 
 	protected function getCreatedDocumentType(): array
 	{
+		return static::resolveCreatedDocumentType() ?? [];
+	}
+
+	protected static function resolveCreatedDocumentType(): ?array
+	{
 		return \CCrmBizProcHelper::ResolveDocumentType(\CCrmOwnerType::Deal);
 	}
 
@@ -149,5 +154,30 @@ class CBPCreateCrmDealDocumentActivity extends CBPCreateDocumentActivity
 		$documentType = \CCrmBizProcHelper::ResolveDocumentType(\CCrmOwnerType::Deal);
 		return parent::GetPropertiesDialogValues($documentType, $activityName, $arWorkflowTemplate,
 			$arWorkflowParameters, $arWorkflowVariables, $arCurrentValues, $arErrors);
+	}
+
+	public static function getTestRunDocumentFields(array $documentType): array
+	{
+		if (!CModule::IncludeModule('crm'))
+		{
+			return [];
+		}
+
+		return static::getEditableDocumentFields(\CCrmBizProcHelper::ResolveDocumentType(\CCrmOwnerType::Deal));
+	}
+
+	public static function parseTestRunDocumentValues(array $documentType, array $formValues): array
+	{
+		if (!CModule::IncludeModule('crm'))
+		{
+			return [
+				'fields' => [],
+				'errors' => [
+					['code' => 'NotLoaded', 'message' => GetMessage('BPCDA_MODULE_NOT_LOADED') ?? ''],
+				],
+			];
+		}
+
+		return static::parseTestRunValues(\CCrmBizProcHelper::ResolveDocumentType(\CCrmOwnerType::Deal), $formValues);
 	}
 }

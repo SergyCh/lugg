@@ -1,0 +1,26 @@
+<?php
+$MESS['DISK_HTML_EDITOR_ACTION_CLOSE'] = 'Schließen';
+$MESS['DISK_HTML_EDITOR_ACTION_OPENFRESH'] = 'Erneut öffnen';
+$MESS['DISK_HTML_EDITOR_ACTION_RELOADVIEWER'] = 'Zur Ansicht zurückkehren';
+$MESS['DISK_HTML_EDITOR_ACTION_RETRY'] = 'Erneut versuchen';
+$MESS['DISK_HTML_EDITOR_AI_LOCK_ERROR'] = 'Die KI bearbeitet die HTML-Datei. Die manuelle Bearbeitung ist wieder verfügbar, sobald die KI fertig ist.';
+$MESS['DISK_HTML_EDITOR_AI_SAVE_ERROR'] = 'Die Nachricht wurde möglicherweise nicht gesendet. Prüfen Sie, ob sie im Chat erschienen ist, bevor Sie sie erneut senden.';
+$MESS['DISK_HTML_EDITOR_AI_UNAVAILABLE'] = 'Der KI-Status konnte nicht geprüft werden. Die manuelle Bearbeitung der HTML-Datei ist derzeit nicht verfügbar.';
+$MESS['DISK_HTML_EDITOR_CHAT_OPEN_ERROR'] = 'Der Chat konnte nicht geöffnet werden. Versuchen Sie es erneut.';
+$MESS['DISK_HTML_EDITOR_CHAT_TRANSITION_ERROR'] = 'Der Editor konnte nicht geöffnet werden. Versuchen Sie es erneut.';
+$MESS['DISK_HTML_EDITOR_ERROR_ACCESS_DENIED'] = 'Sie haben nicht genügend Rechte, um diese Datei zu bearbeiten.';
+$MESS['DISK_HTML_EDITOR_ERROR_CONTENT_TOO_LARGE'] = 'Die Datei ist zu groß. Verkleinern und erneut versuchen.';
+$MESS['DISK_HTML_EDITOR_ERROR_CONTENT_VERSION_CONFLICT'] = 'Die Datei wurde geändert. Öffnen Sie sie erneut, um die letzten Änderungen zu sehen.';
+$MESS['DISK_HTML_EDITOR_ERROR_DIALOG_TITLE'] = 'Fehler beim Bearbeiten';
+$MESS['DISK_HTML_EDITOR_ERROR_DOCUMENT_RECOVERY'] = 'Die Bearbeitung ist unterbrochen. Klicken Sie auf "Erneut versuchen", um die Datei weiter zu bearbeiten.';
+$MESS['DISK_HTML_EDITOR_ERROR_FILE_LOCKED'] = 'Die Bearbeitung der Datei ist gesperrt. Versuchen Sie es später erneut.';
+$MESS['DISK_HTML_EDITOR_ERROR_FORMAT_RESTRICTED'] = 'Dateien dieses Formats dürfen nicht bearbeitet werden.';
+$MESS['DISK_HTML_EDITOR_ERROR_HISTORICAL_VERSION_NOT_EDITABLE'] = 'Frühere Dateiversionen können nicht bearbeitet werden.';
+$MESS['DISK_HTML_EDITOR_ERROR_INLINE_IMAGE_TOO_LARGE'] = 'Das Bild ist zu groß. Verkleinern Sie es und versuchen Sie erneut, die Datei zu speichern.';
+$MESS['DISK_HTML_EDITOR_ERROR_PERSONAL_QUOTA_EXCEEDED'] = 'Der Speicherplatz reicht nicht aus, um die Datei zu speichern.';
+$MESS['DISK_HTML_EDITOR_ERROR_SDK_FAILURE'] = 'Der Editor konnte nicht gestartet werden. Versuchen Sie es erneut.';
+$MESS['DISK_HTML_EDITOR_ERROR_SESSION_BUSY'] = 'Ein anderer Mitarbeiter bearbeitet diese Datei gerade. Versuchen Sie es später erneut.';
+$MESS['DISK_HTML_EDITOR_ERROR_SESSION_EXPIRED'] = 'Die Bearbeitungssitzung wurde beendet. Öffnen Sie die Datei erneut.';
+$MESS['DISK_HTML_EDITOR_ERROR_UNEXPECTED'] = 'Die Bearbeitung konnte nicht fortgesetzt werden.';
+$MESS['DISK_HTML_EDITOR_ERROR_UNSUPPORTED_FORMAT'] = 'Dateien dieses Formats können nicht bearbeitet werden.';
+$MESS['DISK_HTML_EDITOR_PRESENTATION_EXIT_ARIA'] = 'Vollbildmodus beenden';

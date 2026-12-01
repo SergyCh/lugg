@@ -32,7 +32,11 @@ jn.define('im/messenger/controller/selector/forward/tabbed/src/opener', (require
 	 * @param {DialogId} [options.fromDialogId] source chat, needed for analytics only
 	 * @param {Object} [options.providerOptions]
 	 * @param {Function} [options.onItemSelected]
+	 * @param {Function} [options.onSelectedChanged]
 	 * @param {Function} [options.onClose]
+	 * @param {Function} [options.onWidgetReady]
+	 * @param {boolean} [options.allowMultipleSelection=false]
+	 * @param {string} [options.sendButtonName]
 	 * @param {boolean} [options.closeOnSelect=true]
 	 * @param {PageManager} [parentWidget]
 	 * @return {Promise}
@@ -41,9 +45,13 @@ jn.define('im/messenger/controller/selector/forward/tabbed/src/opener', (require
 		title,
 		fromDialogId,
 		providerOptions,
+		allowMultipleSelection = false,
 		closeOnSelect = true,
+		sendButtonName,
 		onItemSelected,
+		onSelectedChanged,
 		onClose,
+		onWidgetReady,
 	}, parentWidget)
 	{
 		// start_search is sent once per picker session, on the first non-empty query
@@ -85,10 +93,13 @@ jn.define('im/messenger/controller/selector/forward/tabbed/src/opener', (require
 					horizontalSwipeAllowed: false,
 					onlyMediumPosition: true,
 				},
+				sendButtonName,
 			},
 			events: {
 				onItemSelected,
+				onSelectedChanged,
 				onClose,
+				onWidgetCreated: () => onWidgetReady?.(entitySelectorWidget),
 				onScopeChanged: ({ scope, text }) => applyScope(entitySelectorWidget, scope, text),
 			},
 			searchOptions: {
@@ -109,8 +120,11 @@ jn.define('im/messenger/controller/selector/forward/tabbed/src/opener', (require
 				recent: Loc.getMessage('IMMOBILE_MESSENGER_FORWARD_SELECTOR_SEARCH_PLACEHOLDER'),
 			},
 			entityIds: ['dialog'],
-			allowMultipleSelection: false,
+			allowMultipleSelection,
 			closeOnSelect,
+			// The list is always filtered by the active tab, and picked recipients are shown as chips
+			// above it, so the widget must not merge the selection back into the tab's rows.
+			shouldRenderHiddenItemsInList: false,
 		});
 
 		return entitySelectorWidget.show({}, parentWidget);

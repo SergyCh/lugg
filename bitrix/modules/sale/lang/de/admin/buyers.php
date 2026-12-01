@@ -33,6 +33,7 @@ $MESS["BUYER_ORDER_LAST"] = "Zuletzt gekauft am";
 $MESS["BUYER_PRLIST"] = "Kunden";
 $MESS["BUYER_PROFILE"] = "Nutzerprofil";
 $MESS["BUYER_ROW_BUYER"] = "Kunde";
+$MESS['BUYER_ROW_BUYER_NOT_FOUND'] = 'Nutzer nicht gefunden';
 $MESS["BUYER_ROW_COUNTRY"] = "Land";
 $MESS["BUYER_ROW_COUNT_FULL_PAID_ORDER"] = "Bestellungen komplett bezahlt";
 $MESS["BUYER_ROW_COUNT_ORDER"] = "Bestellungen bezahlt";

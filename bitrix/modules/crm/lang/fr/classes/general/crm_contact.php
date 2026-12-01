@@ -1,5 +1,5 @@
 <?php
-$MESS["CRM_CONTACT_CREATION_CANCELED"] = "La création du contact a été annulée par le gestionnaire d'évènement : '#NAME#'";
+$MESS["CRM_CONTACT_CREATION_CANCELED"] = "La création du contact a été annulée par le gestionnaire d'événement : '#NAME#'";
 $MESS["CRM_CONTACT_EVENT_ADD"] = "Un contact a été créé";
 $MESS["CRM_CONTACT_EVENT_UPDATE_ASSIGNED_BY"] = "Responsable est changé";
 $MESS["CRM_CONTACT_EVENT_UPDATE_COMPANY"] = "La compagnie a été modifiée";
@@ -53,7 +53,7 @@ $MESS["CRM_CONTACT_NOT_RESPONSIBLE_IM_NOTIFY"] = "Vous n'êtes plus responsable 
 $MESS["CRM_CONTACT_PROVIDER"] = "Contact";
 $MESS["CRM_CONTACT_RESPONSIBLE_IM_NOTIFY"] = "Vous avez été désignés responsable pour le contact #title#";
 $MESS["CRM_CONTACT_UNNAMED"] = "Sans nom";
-$MESS["CRM_CONTACT_UPDATE_CANCELED"] = "La mise à jour du contact a été annulée par le gestionnaire d'évènement : '#NAME#'";
+$MESS["CRM_CONTACT_UPDATE_CANCELED"] = "La mise à jour du contact a été annulée par le gestionnaire d'événement : '#NAME#'";
 $MESS["CRM_ERROR_FIELD_INCORRECT"] = "Champ '%FIELD_NAME%'mal renseigné.";
 $MESS["CRM_ERROR_PHOTO"] = "Photo incorrecte.";
 $MESS["CRM_ERROR_REQUIRED_FIELDS"] = "Le champ obligatoire 'Prénom' ou 'Nom' n'a pas été renseigné";

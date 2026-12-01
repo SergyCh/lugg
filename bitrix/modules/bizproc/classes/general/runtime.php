@@ -2,8 +2,11 @@
 
 use Bitrix\Bizproc;
 use Bitrix\Bizproc\Debugger\Workflow\DebugWorkflow;
+use Bitrix\Bizproc\Internal\Entity\Workflow\TestRunContext;
+use Bitrix\Bizproc\Internal\Entity\WorkflowTemplate\VersionChoice;
 use Bitrix\Bizproc\Internal\Service\Container;
 use Bitrix\Bizproc\Internal\Service\Debugger\DebugSessionServiceInterface;
+use Bitrix\Bizproc\Public\Service\WorkflowTemplate\PilotVersionResolver;
 use Bitrix\Bizproc\Workflow\Entity\WorkflowInstanceTable;
 use Bitrix\Main;
 
@@ -44,6 +47,7 @@ class CBPRuntime
 	private array $workflows = [];
 	private $workflowChains = [];
 	private DebugSessionServiceInterface|null $debugSessionService = null;
+	private ?PilotVersionResolver $pilotVersionResolver = null;
 
 	/*********************  SINGLETON PATTERN  **************************************************/
 
@@ -73,9 +77,10 @@ class CBPRuntime
 		return $this->debugSessionService;
 	}
 
+	/** Null while no session is current, so a workflow run outside of one traces nowhere. */
 	public function getDebugSessionService(): ?DebugSessionServiceInterface
 	{
-		return $this->debugSessionService;
+		return $this->debugSessionService?->findDebugSession() === null ? null : $this->debugSessionService;
 	}
 
 	/**
@@ -193,19 +198,34 @@ class CBPRuntime
 	 * @param array $documentId - ID of the document
 	 * @param mixed $workflowParameters - Optional parameters of the created workflow instance
 	 * @param array|null $parentWorkflow - Parent Workflow information.
+	 * @param VersionChoice|null $versionChoice - Version of the scheme to execute; chosen by the runtime
+	 *     itself when the caller names none.
+	 * @param TestRunContext|null $testRunContext - Marks the instance a test run of the template.
 	 * @return CBPWorkflow
 	 * @throws CBPArgumentNullException
 	 * @throws CBPArgumentOutOfRangeException
 	 * @throws Exception
 	 * @throws \Bitrix\Main\ArgumentNullException
 	 */
-	public function createWorkflow($workflowTemplateId, $documentId, $workflowParameters = [], $parentWorkflow = null)
+	public function createWorkflow(
+		$workflowTemplateId,
+		$documentId,
+		$workflowParameters = [],
+		$parentWorkflow = null,
+		?VersionChoice $versionChoice = null,
+		?TestRunContext $testRunContext = null,
+	)
 	{
 		$workflowTemplateId = intval($workflowTemplateId);
 		if ($workflowTemplateId <= 0)
 		{
 			throw new Exception("workflowTemplateId");
 		}
+		if (!is_array($workflowParameters))
+		{
+			$workflowParameters = [$workflowParameters];
+		}
+		$workflowParameters = $this->normalizeTemplateWorkflowParameters($workflowTemplateId, $workflowParameters);
 
 		$arDocumentId = CBPHelper::ParseDocumentId($documentId);
 
@@ -245,8 +265,23 @@ class CBPRuntime
 
 		$loader = CBPWorkflowTemplateLoader::GetLoader();
 
+		$versionChoice ??= $this->chooseTemplateVersion(
+			$workflowTemplateId,
+			$workflowParameters,
+			$workflowId,
+			!empty($parentWorkflow),
+		);
+
 		/** @var CBPCompositeActivity $rootActivity */
-		[$rootActivity, $workflowVariablesTypes, $workflowParametersTypes] = $loader->LoadWorkflow($workflowTemplateId);
+		[$rootActivity, $workflowVariablesTypes, $workflowParametersTypes] = $versionChoice->executableFields === null
+			? $loader->LoadWorkflow($workflowTemplateId)
+			: $loader->loadWorkflowFromArray($versionChoice->executableFields)
+		;
+		$workflowParameters = $this->revalidateChangedVersionParameters(
+			$workflowParameters,
+			$workflowParametersTypes,
+			$arDocumentId,
+		);
 		foreach ($workflowParametersTypes as $parameterName => $parametersProperty)
 		{
 			if (!array_key_exists($parameterName, $workflowParameters))
@@ -260,6 +295,11 @@ class CBPRuntime
 			throw new Exception("EmptyRootActivity");
 		}
 
+		if ($versionChoice->carriesOwnConstants)
+		{
+			$rootActivity->setConstantsTypes($versionChoice->executableFields['CONSTANTS'] ?? []);
+		}
+
 		foreach(GetModuleEvents("bizproc", "OnCreateWorkflow", true)  as $arEvent)
 		{
 			ExecuteModuleEventEx($arEvent, [$workflowTemplateId, $documentId, &$workflowParameters, $workflowId]);
@@ -267,17 +307,129 @@ class CBPRuntime
 
 		$workflow->initialize($rootActivity, $arDocumentId, $workflowParameters, $workflowVariablesTypes, $workflowParametersTypes, $workflowTemplateId);
 
-		$starterUserId = 0;
-		if (isset($workflowParameters[CBPDocument::PARAM_TAGRET_USER]))
-		{
-			$starterUserId = (int)CBPHelper::stripUserPrefix($workflowParameters[CBPDocument::PARAM_TAGRET_USER]);
-		}
+		$rootActivity->setTestRunContext($testRunContext);
+
+		$starterUserId = static::starterUserIdOf($workflowParameters);
 
 		$this->getStateService()->addWorkflow($workflowId, $workflowTemplateId, $arDocumentId, $starterUserId);
 
 		$this->workflows[$workflowId] = $workflow;
 
 		return $workflow;
+	}
+
+	private function normalizeTemplateWorkflowParameters(int $workflowTemplateId, array $workflowParameters): array
+	{
+		$templateParameters = $workflowParameters[$workflowTemplateId] ?? null;
+		if (!is_array($templateParameters))
+		{
+			return $workflowParameters;
+		}
+
+		unset($workflowParameters[$workflowTemplateId]);
+
+		return array_replace($workflowParameters, $templateParameters);
+	}
+
+	/**
+	 * Which version of the template acts for the employee starting it.
+	 */
+	private function chooseTemplateVersion(
+		int $workflowTemplateId,
+		array $workflowParameters,
+		string $workflowId,
+		bool $isChildWorkflow,
+	): VersionChoice
+	{
+		$surface = static::manualStartSurfaceOf($workflowParameters);
+
+		return $this->getPilotVersionResolver()->resolve(
+			$workflowTemplateId,
+			static::starterUserIdOf($workflowParameters),
+			$surface,
+			$isChildWorkflow || ($surface === null && static::isAutomaticStart($workflowParameters)),
+			$workflowId,
+		);
+	}
+
+	private function getPilotVersionResolver(): PilotVersionResolver
+	{
+		return $this->pilotVersionResolver ??= new PilotVersionResolver();
+	}
+
+	private function revalidateChangedVersionParameters(
+		array $workflowParameters,
+		array $templateParameters,
+		array $documentId,
+	): array
+	{
+		$preparedToken = $workflowParameters[VersionChoice::PARAMETER_SCHEMA_TOKEN] ?? null;
+		unset($workflowParameters[VersionChoice::PARAMETER_SCHEMA_TOKEN]);
+
+		if (
+			!is_string($preparedToken)
+			|| hash_equals(VersionChoice::parameterSchemaToken($templateParameters), $preparedToken)
+		)
+		{
+			return $workflowParameters;
+		}
+
+		$documentType = $this->getDocumentService()->GetDocumentType($documentId);
+		if (!is_array($documentType))
+		{
+			throw new Exception('Unable to resolve workflow document type');
+		}
+
+		$errors = [];
+		$validatedParameters = CBPWorkflowTemplateLoader::checkWorkflowParameters(
+			$templateParameters,
+			$workflowParameters,
+			$documentType,
+			$errors,
+		);
+		if ($errors)
+		{
+			throw new CBPWorkflowTemplateValidationException(
+				implode('. ', array_column($errors, 'message')),
+				$errors,
+			);
+		}
+
+		return array_replace($workflowParameters, $validatedParameters);
+	}
+
+	private static function manualStartSurfaceOf(array $workflowParameters): ?string
+	{
+		$surface = $workflowParameters[CBPDocument::PARAM_MANUAL_START_SURFACE] ?? null;
+		$surface = is_string($surface) ? trim($surface) : '';
+
+		return $surface === '' ? null : $surface;
+	}
+
+	/**
+	 * A start the portal performs on its own: a document event, an automation, a script or a trigger.
+	 * Such a start asks no question about the version and, unlike a manual start that lost its mark,
+	 * is no case for the diagnostics either: otherwise every robot of the portal would leave a record
+	 * behind.
+	 *
+	 * A start carrying the mark stays a manual one whatever its event type: the manual start by a
+	 * trigger button of the scheme runs the event scenario.
+	 */
+	private static function isAutomaticStart(array $workflowParameters): bool
+	{
+		$eventType = (int)($workflowParameters[CBPDocument::PARAM_DOCUMENT_EVENT_TYPE] ?? CBPDocumentEventType::None);
+
+		return $eventType !== CBPDocumentEventType::None && $eventType !== CBPDocumentEventType::Manual;
+	}
+
+	private static function starterUserIdOf(array $workflowParameters): int
+	{
+		if (!isset($workflowParameters[CBPDocument::PARAM_TAGRET_USER]))
+		{
+			return 0;
+		}
+
+		return (int)CBPHelper::stripUserPrefix($workflowParameters[CBPDocument::PARAM_TAGRET_USER]);
 	}
 
 	public function createDebugWorkflow(int $templateId, array $documentId, $workflowParameters = [])
@@ -389,12 +541,37 @@ class CBPRuntime
 
 	protected function getWorkflowInstance(string $workflowId): CBPWorkflow
 	{
-		if (WorkflowInstanceTable::isDebugWorkflow($workflowId))
+		if ($this->isInstanceOfLegacyDebugger($workflowId))
 		{
 			return new DebugWorkflow($workflowId, $this);
 		}
 
 		return new CBPWorkflow($workflowId, $this);
+	}
+
+	/**
+	 * A test run of the designer is started with the debug event type too, so the journal shows it as a debug
+	 * one, but it has no state of the legacy debugger for DebugWorkflow to turn its queue with. The run is told
+	 * by the context kept in the state of the instance: neither a pause nor a cleared journal takes it away.
+	 */
+	private function isInstanceOfLegacyDebugger(string $workflowId): bool
+	{
+		if (!WorkflowInstanceTable::isDebugWorkflow($workflowId))
+		{
+			return false;
+		}
+
+		try
+		{
+			$rootActivity = CBPWorkflowPersister::GetPersister()->LoadWorkflow($workflowId, true);
+		}
+		catch (Exception)
+		{
+			// the load that follows reports the broken instance on its own
+			return true;
+		}
+
+		return !($rootActivity instanceof CBPActivity) || $rootActivity->getOwnTestRunContext() === null;
 	}
 
 	public function onWorkflowStatusChanged($workflowId, $status)
@@ -566,6 +743,15 @@ class CBPRuntime
 		}
 
 		return false;
+	}
+
+	/**
+	 * The single point every consumer must use to tell a trigger from an ordinary activity.
+	 * The `Trigger` name suffix is not a contract and must not be checked instead.
+	 */
+	public function isTriggerActivity(string $activityCode): bool
+	{
+		return Container::instance()->getActivitySearcherService()->isTriggerActivity($activityCode);
 	}
 
 	public function getActivityDescription($code, $lang = false): ?array
@@ -787,6 +973,7 @@ class CBPRuntime
 		$classesList[] = \DateTime::class;
 		$classesList[] = \DateTimeZone::class;
 		$classesList[] = Bizproc\Internal\Entity\Workflow\ExecutionPayload::class;
+		$classesList[] = TestRunContext::class;
 
 		return unserialize($stream, ['allowed_classes' => $classesList]);
 	}

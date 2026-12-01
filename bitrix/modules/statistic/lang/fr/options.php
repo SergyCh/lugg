@@ -1,11 +1,11 @@
-<?
+<?php
 $MESS["STAT_OPT_ADV_AUTO_CREATE"] = "Créer automatiquement les campagnes de publicité en présence des paramètres referer1, referer2 dans URL : ";
 $MESS["STAT_OPT_ADV_DETAIL_TOP_SIZE"] = "Taille de liste TOP dans la vue détaillée d'une campagne de publicité:";
-$MESS["STAT_OPT_ADV_EVENTS_DEFAULT"] = "Comment afficher les évènements dans le rapport des campagnes de publicité par défaut : ";
+$MESS["STAT_OPT_ADV_EVENTS_DEFAULT"] = "Comment afficher les événements dans le rapport des campagnes de publicité par défaut :";
 $MESS["STAT_OPT_ADV_EVENTS_GROUP_BY_EVENT1"] = "regrouper selon event1";
 $MESS["STAT_OPT_ADV_EVENTS_GROUP_BY_EVENT2"] = "regrouper par event2";
-$MESS["STAT_OPT_ADV_EVENTS_SHOW_LINK"] = "sommes de données sur tous les évènements";
-$MESS["STAT_OPT_ADV_EVENTS_SHOW_LIST"] = "la dynamique du type de l'évènement";
+$MESS["STAT_OPT_ADV_EVENTS_SHOW_LINK"] = "sommes de données sur tous les événements";
+$MESS["STAT_OPT_ADV_EVENTS_SHOW_LIST"] = "la dynamique du type de l'événement";
 $MESS["STAT_OPT_ADV_OPENSTAT_ACTIVE"] = "Suivre <a href='http://openstat.ru/'>Openstat</a> liens";
 $MESS["STAT_OPT_ADV_OPENSTAT_R1_TEMPLATE"] = "Modèle pour générer la valeur referer1<br /> (vous pouvez utiliser : #service-name#, #campaign-id#, #ad-id#, #source-id#) : ";
 $MESS["STAT_OPT_ADV_OPENSTAT_R2_TEMPLATE"] = "Modèle de formation de la valeur referer2<br /> (on peut utiliser : #service-name#, #campaign-id#, #ad-id#, #source-id#) : ";
@@ -29,7 +29,7 @@ $MESS["STAT_OPT_CLEAN_UP_OK"] = "Nettoyage de la statistique achevé avec succè
 $MESS["STAT_OPT_DAILY_REPORT_TIME2"] = "Quand envoyer le rapport statistique suivant par E-mail : ";
 $MESS["STAT_OPT_DEFENCE_DELAY"] = "Pour";
 $MESS["STAT_OPT_DEFENCE_DELAY_MEASURE_SEC"] = "secondes";
-$MESS["STAT_OPT_DEFENCE_LOG"] = "Ajouter un enregistrement au <a href='#HREF#'>registre d'évènements</a>:";
+$MESS["STAT_OPT_DEFENCE_LOG"] = "Ajouter un enregistrement au <a href='#HREF#'>registre d'événements</a>:";
 $MESS["STAT_OPT_DEFENCE_MAX_STACK_HITS"] = "réalisé plus de";
 $MESS["STAT_OPT_DEFENCE_MAX_STACK_HITS_MEASURE"] = "des hits";
 $MESS["STAT_OPT_DEFENCE_ON"] = "Bloquer ?";
@@ -55,7 +55,7 @@ $MESS["STAT_OPT_OPTIMIZE_ERRORS"] = "Dans le processus d'optimisation des erreur
 $MESS["STAT_OPT_RECORDS_LIMIT"] = "Nombre maximal d'inscriptions affichées dans les tables : ";
 $MESS["STAT_OPT_REFERER_CHECK2"] = "Pour les campagnes de publicité créées automatiquement, vérifier que referer1 et referer2 <i>N</i> et ne comportent que des lettres latines, des chiffres et des symboles <b>'_:;.,-'</b>";
 $MESS["STAT_OPT_SAVE_SESSION_DATA"] = "Utilisez le traitement supplémentaire<br>des visiteurs qui ne reçoivent pas les fichiers cookie";
-$MESS["STAT_OPT_SEARCHER_EVENTS"] = "Prendre en compte les évènements des campagnes publicitaires pour les moteurs de recherche : ";
+$MESS["STAT_OPT_SEARCHER_EVENTS"] = "Prendre en compte les événements des campagnes publicitaires pour les moteurs de recherche :";
 $MESS["STAT_OPT_SKIP_BOTH"] = "Exclure les utilisateurs des groupes d'utilisateurs précis qui se sont connectés avec des adresses IP définies";
 $MESS["STAT_OPT_SKIP_GROUPS"] = "Ne pas prendre en compte les utilisateurs du groupe sélectionnée";
 $MESS["STAT_OPT_SKIP_GROUPS_LABEL"] = "Exclure des groupes d'utilisateurs";
@@ -69,7 +69,7 @@ $MESS["STAT_OPT_STORAGE2_EVENT_GID_SITE_ID"] = "Site Court ID : <br>(utilisée c
 $MESS["STAT_OPT_STORAGE2_USER_EVENTS_LOAD_HANDLERS_PATH"] = "Chemin aux transformateurs de fichiers CSV : ";
 $MESS["STAT_OPT_STORAGE_BROWSERS"] = "Exclure UserAgents : <br> ('%' - zéro ou plusieurs caractères; '_' - un caractère quelconque)";
 $MESS["STAT_OPT_STORAGE_DIRECTORY_INDEX"] = "Les pages d'index des sections : ";
-$MESS["STAT_OPT_STORAGE_EVENTS_SECTION"] = "Evénements";
+$MESS["STAT_OPT_STORAGE_EVENTS_SECTION"] = "Événements";
 $MESS["STAT_OPT_STORAGE_EVENT_GID_BASE64_ENCODE"] = "Coder un paramètre supplémentaire #EVENT_GID# pour des évènements";
 $MESS["STAT_OPT_STORAGE_HIT_SECTION"] = "Hits";
 $MESS["STAT_OPT_STORAGE_IMPORTANT_PAGE_PARAMS"] = "Les paramètres importants de la page : ";
@@ -105,9 +105,9 @@ $MESS["STAT_OPT_TIME_ADV_SECTION"] = "Campagnes publicitaires";
 $MESS["STAT_OPT_TIME_CITY_DAYS"] = "Nombre de jours pendant lesquels il faut stocker la dynamique pour les villes : ";
 $MESS["STAT_OPT_TIME_CLEAR"] = "nettoyer";
 $MESS["STAT_OPT_TIME_COUNTRY_DAYS"] = "Combien de jours conserver le dynamisme par pays : ";
-$MESS["STAT_OPT_TIME_EVENTS_DAYS"] = "Combien de jours faut-il garder chaque évènement : ";
-$MESS["STAT_OPT_TIME_EVENTS_DYNAMIC_DAYS"] = "Combien de jours il faut garder la dynamique des types d'évènements : ";
-$MESS["STAT_OPT_TIME_EVENTS_SECTION"] = "Evénements";
+$MESS["STAT_OPT_TIME_EVENTS_DAYS"] = "Combien de jours faut-il garder chaque événement :";
+$MESS["STAT_OPT_TIME_EVENTS_DYNAMIC_DAYS"] = "Combien de jours il faut garder la dynamique des types d'événements :";
+$MESS["STAT_OPT_TIME_EVENTS_SECTION"] = "Événements";
 $MESS["STAT_OPT_TIME_GEO_SECTION"] = "Villes et pays";
 $MESS["STAT_OPT_TIME_GUEST_DAYS"] = "Combien de jours conserver les données sur les visiteurs : ";
 $MESS["STAT_OPT_TIME_GUEST_SECTION"] = "Visiteurs";
@@ -129,4 +129,3 @@ $MESS["STAT_OPT_TIME_VISIT_DAYS"] = "Combien de jours conserver l'historique des
 $MESS["STAT_OPT_USE_AUTO_OPTIMIZE"] = "Optimiser les tableau lors du nettoyage";
 $MESS["STAT_OPT_WRONG_CLEANUP_DATE"] = "Pour remplir le formulaire d'inscription s'il vous plaît entrer vos informations personnelles, login et mot de passe";
 $MESS["STAT_OPT_WRONG_NEXT_EXEC"] = "Veuillez saisir l'heure d'envoi du rapport statistique dans un format adapté";
-?>

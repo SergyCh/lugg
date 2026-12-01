@@ -17,4 +17,8 @@ class ReplyRequest extends Request
 	public ?array $bcc = null;
 
 	public ?string $from = null;
+
+	public ?int $senderId = null;
+
+	public ?int $mailboxId = null;
 }

@@ -2,6 +2,8 @@ import { Loc } from 'main.core';
 import { Guide } from 'ui.tour';
 import { BannerDispatcher } from 'ui.banner-dispatcher';
 
+import { isOnboardingDismissed, markOnboardingDismissed } from './dismissed-flag';
+
 const DISMISSED_KEY = 'bizprocdesigner_connect_agent_onboarding_dismissed';
 const BANNER_ID = 'bizprocdesigner_connect_agent_onboarding';
 
@@ -78,25 +80,11 @@ export class ConnectAgentOnboarding
 
 	#isDismissed(): boolean
 	{
-		try
-		{
-			return localStorage.getItem(DISMISSED_KEY) === '1';
-		}
-		catch
-		{
-			return false;
-		}
+		return isOnboardingDismissed(DISMISSED_KEY);
 	}
 
 	#markDismissed(): void
 	{
-		try
-		{
-			localStorage.setItem(DISMISSED_KEY, '1');
-		}
-		catch
-		{
-			// localStorage is not available (e.g. private mode with storage blocked)
-		}
+		markOnboardingDismissed(DISMISSED_KEY);
 	}
 }

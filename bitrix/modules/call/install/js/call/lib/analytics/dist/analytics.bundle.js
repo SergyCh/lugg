@@ -13,6 +13,7 @@ this.BX.Call = this.BX.Call || {};
 		startCallCollab: 'start_call_collab',
 		connectCallCollab: 'connect_call_collab',
 		reconnect: 'reconnect',
+		reconnectResult: 'reconnect_result',
 		addUser: 'add_user',
 		disconnect: 'disconnect',
 		finishCall: 'finish_call',
@@ -69,7 +70,17 @@ this.BX.Call = this.BX.Call || {};
 		joinCall: 'join_call',
 		clickOpenSlots: 'click_open_slots',
 		clickBooking: 'click_booking',
-		openSection: 'open_section'
+		openSection: 'open_section',
+		backgroundEffectOn: 'background_effect_on',
+		backgroundEffectOff: 'background_effect_off',
+		backgroundHiddenPerformance: 'background_hidden_performance',
+		backgroundHiddenBrowser: 'background_hidden_browser',
+		backgroundError: 'background_error',
+		backgroundPromoShow: 'background_promo_show',
+		backgroundPromoClose: 'background_promo_close',
+		backgroundPromoSettings: 'background_promo_settings',
+		syncTabBannerView: 'view_popup',
+		syncTabBannerButtonClick: 'click_sync'
 	});
 	const AnalyticsTool = Object.freeze({
 		im: 'im',
@@ -86,7 +97,9 @@ this.BX.Call = this.BX.Call || {};
 		callFollowup: 'call_followup',
 		callRecord: 'call_record',
 		collabCall: 'collab_call',
-		sync: 'sync'
+		callBackground: 'call_background',
+		sync: 'sync',
+		syncPopup: 'sync_popup'
 	});
 	const AnalyticsType = Object.freeze({
 		private: 'private',
@@ -102,7 +115,8 @@ this.BX.Call = this.BX.Call || {};
 		groupCall: 'group',
 		aiOn: 'ai_on',
 		turnOnAi: 'turn_on_ai',
-		sync: 'sync'
+		sync: 'sync',
+		syncTabPromo: 'synctabpromo'
 	});
 	const AnalyticsSection = Object.freeze({
 		callWindow: 'call_window',
@@ -115,7 +129,8 @@ this.BX.Call = this.BX.Call || {};
 		callMessage: 'call_message',
 		callFollowup: 'call_followup',
 		call: 'call',
-		syncPage: 'sync_page'
+		syncPage: 'sync_page',
+		im: 'im'
 	});
 	const AnalyticsSubSection = Object.freeze({
 		finishButton: 'finish_button',
@@ -137,7 +152,9 @@ this.BX.Call = this.BX.Call || {};
 		startButton: 'start_button',
 		initialBanner: 'initial_banner',
 		startMessage: 'start_message',
-		finishMessage: 'finish_message'
+		finishMessage: 'finish_message',
+		micButton: 'mic_button',
+		pushToTalk: 'push_to_talk'
 	});
 	const AnalyticsStatus = Object.freeze({
 		success: 'success',
@@ -148,9 +165,9 @@ this.BX.Call = this.BX.Call || {};
 		lastUserLeft: 'last_user_left',
 		finishedForAll: 'finished_for_all',
 		privateToGroup: 'private_to_group',
-		errorAgreement: 'error_agreement',
-		errorLimitBaas: 'error_limit_baas',
-		errorB24: 'error_b24'
+		notRecovered: 'not_recovered',
+		notConnected: 'not_connected',
+		escalated: 'escalated'
 	});
 	const AnalyticsDeviceStatus = Object.freeze({
 		videoOn: 'video_on',
@@ -166,13 +183,38 @@ this.BX.Call = this.BX.Call || {};
 		vpnOn: 'vpn_on',
 		vpnOff: 'vpn_off'
 	});
+	const AnalyticsStorageType = Object.freeze({
+		cloud: 'cloud',
+		local: 'local'
+	});
+	const AnalyticsBackgroundEffect = Object.freeze({
+		blurSoft: 'blur_soft',
+		blurHard: 'blur_hard',
+		image: 'image'
+	});
 
 	const PRESET_TOOL_MAP = {
 		sync: AnalyticsTool.sync
 	};
+	const ERROR_STATUS_PREFIX = 'error_';
+	const UNKNOWN_ERROR_CODE = 'UNKNOWN_ERROR';
+	const ERROR_CODE_MAX_LENGTH = 90;
 	function getCallTool() {
-		const presetCode = main_core.Extension.getSettings('call.core')?.activePresetCode ?? '';
+		const presetCode = main_core.Extension.getSettings('call.core').get('activePresetCode', '');
 		return PRESET_TOOL_MAP[presetCode] ?? AnalyticsTool.im;
+	}
+	function shouldSendToggleMicrophone(command) {
+		if (!command.applied) {
+			return false;
+		}
+		return !(command.source === AnalyticsElement.pushToTalk && command.muted);
+	}
+	function toAnalyticsErrorStatus(errorCode) {
+		if (!main_core.Type.isStringFilled(errorCode)) {
+			return `${ERROR_STATUS_PREFIX}${UNKNOWN_ERROR_CODE}`;
+		}
+		const normalized = errorCode.slice(0, ERROR_CODE_MAX_LENGTH * 2).replaceAll(/([\da-z])([A-Z])/g, '$1_$2').replaceAll(/([A-Z])([A-Z][a-z])/g, '$1_$2').toUpperCase().replaceAll(/[^\dA-Z]/g, '_').slice(0, ERROR_CODE_MAX_LENGTH);
+		return `${ERROR_STATUS_PREFIX}${normalized}`;
 	}
 
 	class Sync {
@@ -238,6 +280,23 @@ this.BX.Call = this.BX.Call || {};
 		}
 	}
 
+	class SyncTabBanner {
+		onBannerView() {
+			this.#sendData(AnalyticsEvent.syncTabBannerView);
+		}
+		onButtonClick() {
+			this.#sendData(AnalyticsEvent.syncTabBannerButtonClick);
+		}
+		#sendData(event) {
+			ui_analytics.sendData({
+				tool: AnalyticsTool.im,
+				category: AnalyticsCategory.syncPopup,
+				type: AnalyticsType.syncTabPromo,
+				event
+			});
+		}
+	}
+
 	class Copilot {
 		#callAutoStartRecordSent = [];
 		onAIRecordStart(params) {
@@ -245,12 +304,6 @@ this.BX.Call = this.BX.Call || {};
 				return;
 			}
 			this.#callAutoStartRecordSent.push(params.callId);
-			const errorCodes = {
-				AI_UNAVAILABLE_ERROR: AnalyticsStatus.errorB24,
-				AI_SETTINGS_ERROR: AnalyticsStatus.errorB24,
-				AI_AGREEMENT_ERROR: AnalyticsStatus.errorAgreement,
-				AI_NOT_ENOUGH_BAAS_ERROR: AnalyticsStatus.errorLimitBaas
-			};
 			const resultData = {
 				tool: AnalyticsTool.ai,
 				category: AnalyticsCategory.callsOperations,
@@ -264,7 +317,7 @@ this.BX.Call = this.BX.Call || {};
 			if (params?.userCount) {
 				resultData.p3 = `userCount_${params.userCount}`;
 			}
-			resultData.status = params?.errorCode ? errorCodes[params.errorCode] : AnalyticsStatus.success;
+			resultData.status = this.#getStatus(params);
 			ui_analytics.sendData(resultData);
 		}
 		onAIRecordStatusChanged(params) {
@@ -273,9 +326,12 @@ this.BX.Call = this.BX.Call || {};
 				category: AnalyticsCategory.call,
 				event: params.isAIOn ? AnalyticsEvent.aiOn : AnalyticsEvent.aiOff,
 				type: params.callType,
-				status: params?.error ? `error_${params.error}` : AnalyticsStatus.success,
+				status: this.#getStatus(params),
 				p5: `callId_${params.callId}`
 			});
+		}
+		#getStatus(params) {
+			return params.isFailure ? toAnalyticsErrorStatus(params.errorCode) : AnalyticsStatus.success;
 		}
 		onOpenFollowUpTab(params) {
 			ui_analytics.sendData({
@@ -374,6 +430,54 @@ this.BX.Call = this.BX.Call || {};
 		}
 	}
 
+	const CALL_ALREADY_FINISHED_STATUS = 'call_already_finished';
+	const BlurMode = Object.freeze({
+		Soft: 'soft',
+		Hard: 'hard',
+		Image: 'image'
+	});
+	const GateReason = Object.freeze({
+		Flag: 'flag',
+		Desktop: 'desktop',
+		Browser: 'browser'
+	});
+	const BackgroundEffectByMode = Object.freeze({
+		[BlurMode.Soft]: AnalyticsBackgroundEffect.blurSoft,
+		[BlurMode.Hard]: AnalyticsBackgroundEffect.blurHard,
+		[BlurMode.Image]: AnalyticsBackgroundEffect.image
+	});
+	function buildCallIdParam(callId) {
+		const hasIdentifier = !main_core.Type.isNil(callId) && callId !== '' && callId !== 0;
+		return hasIdentifier ? {
+			p5: `callId_${callId}`
+		} : {};
+	}
+	const RAW_RESPONSE_BODY_ERROR_CODE = 'UnexpectedResponse';
+	const ERROR_NAME_PARAM_PREFIX = 'errorName_';
+	function buildErrorMessageParam(errorMessage, errorCode, errorName) {
+		if (errorCode === RAW_RESPONSE_BODY_ERROR_CODE) {
+			return {};
+		}
+		const message = errorMessage ? dropUnpairedSurrogates(errorMessage.replaceAll('_', '-')) : '';
+		if (message) {
+			return {
+				p3: cutKeepingSurrogatePairWhole(`msg_${message}`, 100)
+			};
+		}
+		const name = errorName ? dropUnpairedSurrogates(errorName.replaceAll('_', '-')) : '';
+		if (!name) {
+			return {};
+		}
+		return {
+			p3: cutKeepingSurrogatePairWhole(`${ERROR_NAME_PARAM_PREFIX}${name}`, 100)
+		};
+	}
+	function dropUnpairedSurrogates(value) {
+		return [...value].filter(character => character.length > 1 || !/[\uD800-\uDFFF]/.test(character)).join('');
+	}
+	function cutKeepingSurrogatePairWhole(value, maxLength) {
+		return value.slice(0, maxLength).replace(/[\uD800-\uDBFF]$/, '');
+	}
 	class Analytics {
 		static #instance;
 		static AnalyticsType = AnalyticsType;
@@ -381,9 +485,10 @@ this.BX.Call = this.BX.Call || {};
 		static AnalyticsSection = AnalyticsSection;
 		static AnalyticsElement = AnalyticsElement;
 		static AnalyticsSubSection = AnalyticsSubSection;
+		static AnalyticsStorageType = AnalyticsStorageType;
 		copilot = new Copilot();
 		sync = new Sync();
-		#screenShareStarted = false;
+		syncTabBanner = new SyncTabBanner();
 		static getInstance() {
 			if (!this.#instance) {
 				this.#instance = new this();
@@ -407,13 +512,19 @@ this.BX.Call = this.BX.Call || {};
 				return str;
 			}
 		}
+		#buildErrorStatus(errorCode) {
+			return this.safeDecode(`error_${errorCode}`).replaceAll(/\s+/g, '_');
+		}
+		#buildJoinErrorStatus(params) {
+			if (params.isRoomClosed) {
+				return CALL_ALREADY_FINISHED_STATUS;
+			}
+			return this.#buildErrorStatus(params.errorCode);
+		}
 		onScreenShareBtnClick({
 			callId,
 			callType
 		}) {
-			if (this.#screenShareStarted) {
-				return;
-			}
 			ui_analytics.sendData({
 				tool: getCallTool(),
 				category: AnalyticsCategory.call,
@@ -427,7 +538,6 @@ this.BX.Call = this.BX.Call || {};
 			callId,
 			callType
 		}) {
-			this.#screenShareStarted = true;
 			ui_analytics.sendData({
 				tool: getCallTool(),
 				category: AnalyticsCategory.call,
@@ -443,10 +553,6 @@ this.BX.Call = this.BX.Call || {};
 			status,
 			screenShareLength
 		}) {
-			if (!this.#screenShareStarted) {
-				return;
-			}
-			this.#screenShareStarted = false;
 			ui_analytics.sendData({
 				tool: getCallTool(),
 				category: AnalyticsCategory.call,
@@ -538,15 +644,18 @@ this.BX.Call = this.BX.Call || {};
 			ui_analytics.sendData(resultData);
 		}
 		onStartCallError(params) {
+			if (params.isOffline) {
+				return;
+			}
 			const resultData = {
 				tool: getCallTool(),
 				category: AnalyticsCategory.call,
 				event: AnalyticsEvent.startCall,
 				type: params.callType,
-				status: this.safeDecode(`error_${params.errorCode}`),
-				p3: params.errorMessage ? `msg_${params.errorMessage}`.slice(0, 100) : undefined,
+				status: this.#buildErrorStatus(params.errorCode),
 				p4: params.isVpnActive ? AnalyticsVpnStatus.vpnOn : AnalyticsVpnStatus.vpnOff,
-				p5: 'callId_0'
+				...buildCallIdParam(params.callId),
+				...buildErrorMessageParam(params.errorMessage, params.errorCode, params.errorName)
 			};
 			ui_analytics.sendData(resultData);
 		}
@@ -590,44 +699,53 @@ this.BX.Call = this.BX.Call || {};
 			ui_analytics.sendData(sendParams);
 		}
 		onJoinCallError(params) {
+			if (params.isOffline && !params.isRoomClosed) {
+				return;
+			}
 			const resultData = {
 				tool: getCallTool(),
 				category: AnalyticsCategory.call,
 				event: AnalyticsEvent.connect,
 				type: params.callType,
-				status: this.safeDecode(`error_${params.errorCode}`),
-				p3: params.errorMessage ? `msg_${params.errorMessage}`.slice(0, 100) : undefined,
+				status: this.#buildJoinErrorStatus(params),
 				p4: params.isVpnActive ? AnalyticsVpnStatus.vpnOn : AnalyticsVpnStatus.vpnOff,
-				p5: `callId_${params.callId}`
+				...buildCallIdParam(params.callId),
+				...buildErrorMessageParam(params.errorMessage, params.errorCode, params.errorName)
 			};
 			ui_analytics.sendData(resultData);
 		}
 		onReconnect(params) {
-			const reconnectionReasonInfo = params.reconnectionReasonInfo?.replace('Handling a remote offer failed: InvalidAccessError: ', '*').replaceAll('_', '').slice(0, 100);
-			ui_analytics.sendData({
+			const reconnectionReasonInfo = params.reconnectionReasonInfo?.replace('Handling a remote offer failed: InvalidAccessError: ', '*').replaceAll('_', '-').slice(0, 100);
+			const sendParams = {
 				tool: getCallTool(),
 				category: AnalyticsCategory.call,
 				event: AnalyticsEvent.reconnect,
 				type: params.callType,
-				c_section: AnalyticsSection.callWindow,
 				status: params.reconnectionReason || '',
 				p2: params.isVpnActive ? AnalyticsVpnStatus.vpnOn : AnalyticsVpnStatus.vpnOff,
-				p3: `msg_${reconnectionReasonInfo}`,
-				p4: `attemptNumber_${params.reconnectionEventCount}`,
 				p5: `callId_${params.callId}`
-			});
+			};
+			if (reconnectionReasonInfo) {
+				sendParams.p3 = `msg_${reconnectionReasonInfo}`;
+			}
+			ui_analytics.sendData(sendParams);
 		}
-		onReconnectError(params) {
-			ui_analytics.sendData({
+		onReconnectResult(params) {
+			const reconnectionReason = params.reconnectionReason?.replaceAll('_', '-').slice(0, 100);
+			const sendParams = {
 				tool: getCallTool(),
 				category: AnalyticsCategory.call,
-				event: AnalyticsEvent.reconnect,
+				event: AnalyticsEvent.reconnectResult,
 				type: params.callType,
-				status: this.safeDecode(`error_${params.errorCode}`),
-				p3: params.errorMessage ? `msg_${params.errorMessage}`.slice(0, 100) : undefined,
-				p4: params.isVpnActive ? AnalyticsVpnStatus.vpnOn : AnalyticsVpnStatus.vpnOff,
+				status: this.safeDecode(params.status).replaceAll(/\s+/g, '_'),
+				p2: params.isVpnActive ? AnalyticsVpnStatus.vpnOn : AnalyticsVpnStatus.vpnOff,
+				p4: `attemptCount_${params.attemptCount}`,
 				p5: `callId_${params.callId}`
-			});
+			};
+			if (reconnectionReason) {
+				sendParams.p3 = `msg_${reconnectionReason}`;
+			}
+			ui_analytics.sendData(sendParams);
 		}
 		onInviteUser(params) {
 			ui_analytics.sendData({
@@ -686,8 +804,9 @@ this.BX.Call = this.BX.Call || {};
 				event: AnalyticsEvent.recordStart,
 				type: params.callType,
 				c_section: AnalyticsSection.callWindow,
-				status: params.errorCode ? this.safeDecode(`error_${params.errorCode}`) : AnalyticsStatus.success,
+				status: params.errorCode ? this.#buildErrorStatus(params.errorCode) : AnalyticsStatus.success,
 				p1: `recordType_${params.recordType}`,
+				p3: params.storageType ? `recordType_${params.storageType}` : undefined,
 				p5: `callId_${params.callId}`
 			});
 		}
@@ -698,7 +817,8 @@ this.BX.Call = this.BX.Call || {};
 				event: AnalyticsEvent.recordPaused,
 				type: params.callType,
 				c_section: AnalyticsSection.callWindow,
-				status: params.errorCode ? this.safeDecode(`error_${params.errorCode}`) : AnalyticsStatus.success,
+				status: params.errorCode ? this.#buildErrorStatus(params.errorCode) : AnalyticsStatus.success,
+				p3: params.storageType ? `recordType_${params.storageType}` : undefined,
 				p5: `callId_${params.callId}`
 			});
 		}
@@ -709,7 +829,8 @@ this.BX.Call = this.BX.Call || {};
 				event: AnalyticsEvent.recordResumed,
 				type: params.callType,
 				c_section: AnalyticsSection.callWindow,
-				status: params.errorCode ? this.safeDecode(`error_${params.errorCode}`) : AnalyticsStatus.success,
+				status: params.errorCode ? this.#buildErrorStatus(params.errorCode) : AnalyticsStatus.success,
+				p3: params.storageType ? `recordType_${params.storageType}` : undefined,
 				p5: `callId_${params.callId}`
 			});
 		}
@@ -719,7 +840,8 @@ this.BX.Call = this.BX.Call || {};
 				category: AnalyticsCategory.call,
 				event: AnalyticsEvent.recordDelete,
 				type: params.callType,
-				status: params.errorCode ? this.safeDecode(`error_${params.errorCode}`) : AnalyticsStatus.success,
+				status: params.errorCode ? this.#buildErrorStatus(params.errorCode) : AnalyticsStatus.success,
+				p3: params.storageType ? `recordType_${params.storageType}` : undefined,
 				p5: `callId_${params.callId}`
 			});
 		}
@@ -733,6 +855,7 @@ this.BX.Call = this.BX.Call || {};
 				c_sub_section: params.subSection,
 				c_element: params.element,
 				p1: `recordLength_${params?.recordTime}`,
+				p3: params.storageType ? `recordType_${params.storageType}` : undefined,
 				p5: `callId_${params.callId}`
 			});
 		}
@@ -762,6 +885,7 @@ this.BX.Call = this.BX.Call || {};
 				event: params.muted ? AnalyticsEvent.micOff : AnalyticsEvent.micOn,
 				type: params.callType,
 				c_section: AnalyticsSection.callWindow,
+				c_element: params.source ?? AnalyticsElement.micButton,
 				p5: `callId_${params.callId}`
 			});
 		}
@@ -1103,6 +1227,67 @@ this.BX.Call = this.BX.Call || {};
 				p5: `callId_${params.callId}`
 			});
 		}
+		onBackgroundUnavailable(params) {
+			if (params.reason === GateReason.Flag || params.reason === GateReason.Desktop) {
+				return;
+			}
+			ui_analytics.sendData({
+				tool: getCallTool(),
+				category: AnalyticsCategory.callBackground,
+				event: params.reason === GateReason.Browser ? AnalyticsEvent.backgroundHiddenBrowser : AnalyticsEvent.backgroundHiddenPerformance,
+				type: params.reason,
+				p1: `cores_${params.cores ?? 0}`,
+				p2: `memoryGb_${params.memory ?? 0}`,
+				p3: `avgFrameMs_${Math.round(params.avgFrameMs ?? 0)}`,
+				...buildCallIdParam(params.callId)
+			});
+		}
+		onBackgroundEffectChange(params) {
+			const effect = BackgroundEffectByMode[params.mode];
+			ui_analytics.sendData({
+				tool: getCallTool(),
+				category: AnalyticsCategory.callBackground,
+				event: effect ? AnalyticsEvent.backgroundEffectOn : AnalyticsEvent.backgroundEffectOff,
+				type: effect ?? params.mode,
+				...buildCallIdParam(params.callId)
+			});
+		}
+		onBackgroundError(params) {
+			ui_analytics.sendData({
+				tool: getCallTool(),
+				category: AnalyticsCategory.callBackground,
+				event: AnalyticsEvent.backgroundError,
+				type: params.errorType,
+				...buildCallIdParam(params.callId)
+			});
+		}
+		onBackgroundPromoShow(params = {}) {
+			ui_analytics.sendData({
+				tool: getCallTool(),
+				category: AnalyticsCategory.callBackground,
+				event: AnalyticsEvent.backgroundPromoShow,
+				c_section: AnalyticsSection.callWindow,
+				...buildCallIdParam(params.callId)
+			});
+		}
+		onBackgroundPromoClose(params = {}) {
+			ui_analytics.sendData({
+				tool: getCallTool(),
+				category: AnalyticsCategory.callBackground,
+				event: AnalyticsEvent.backgroundPromoClose,
+				c_section: AnalyticsSection.callWindow,
+				...buildCallIdParam(params.callId)
+			});
+		}
+		onBackgroundPromoSettingsOpen(params = {}) {
+			ui_analytics.sendData({
+				tool: getCallTool(),
+				category: AnalyticsCategory.callBackground,
+				event: AnalyticsEvent.backgroundPromoSettings,
+				c_section: AnalyticsSection.callWindow,
+				...buildCallIdParam(params.callId)
+			});
+		}
 		#onCallMessageClick(params, element) {
 			const resultData = {
 				tool: AnalyticsTool.im,
@@ -1122,6 +1307,8 @@ this.BX.Call = this.BX.Call || {};
 	}
 
 	exports.Analytics = Analytics;
+	exports.shouldSendToggleMicrophone = shouldSendToggleMicrophone;
+	exports.toAnalyticsErrorStatus = toAnalyticsErrorStatus;
 
 })(this.BX.Call.Lib = this.BX.Call.Lib || {}, BX, BX.UI.Analytics, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Call.Const);
 //# sourceMappingURL=analytics.bundle.js.map

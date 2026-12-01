@@ -1,0 +1,20 @@
+<?php
+$MESS['SIGN_HAND_OUT_RESULT_ACCESS_DENIED'] = 'Die Ergebnisse der Dokumentenausgabe sind nicht verfügbar';
+$MESS['SIGN_HAND_OUT_RESULT_COLUMN_DATE_ISSUED'] = 'Ausgabedatum';
+$MESS['SIGN_HAND_OUT_RESULT_COLUMN_DOWNLOAD'] = 'Dokumente';
+$MESS['SIGN_HAND_OUT_RESULT_COLUMN_EMPLOYEE'] = 'Mitarbeiter';
+$MESS['SIGN_HAND_OUT_RESULT_COLUMN_FAILURE_REASON'] = 'Grund';
+$MESS['SIGN_HAND_OUT_RESULT_COLUMN_RESULT'] = 'Ergebnis';
+$MESS['SIGN_HAND_OUT_RESULT_DOWNLOAD'] = 'Herunterladen';
+$MESS['SIGN_HAND_OUT_RESULT_DOWNLOAD_ARCHIVE'] = 'Archiv herunterladen';
+$MESS['SIGN_HAND_OUT_RESULT_DOWNLOAD_DISABLED_HINT'] = 'Wählen Sie nur Dokumente mit verfügbaren Dateien aus';
+$MESS['SIGN_HAND_OUT_RESULT_FAILURE_BUILD_FAILED'] = 'Dokumente konnten nicht vorbereitet werden';
+$MESS['SIGN_HAND_OUT_RESULT_FAILURE_EXPIRED'] = 'Die Frist für die Dokumentenausgabe ist abgelaufen';
+$MESS['SIGN_HAND_OUT_RESULT_FAILURE_INCOMPLETE_PROFILE'] = 'Erforderliche Angaben fehlen';
+$MESS['SIGN_HAND_OUT_RESULT_FAILURE_USER_INACTIVE'] = 'Der Mitarbeiter ist inaktiv';
+$MESS['SIGN_HAND_OUT_RESULT_STATUS_FAILED'] = 'Fehler';
+$MESS['SIGN_HAND_OUT_RESULT_STATUS_ISSUED'] = 'Ausgegeben';
+$MESS['SIGN_HAND_OUT_RESULT_STATUS_SKIPPED'] = 'Nicht ausgegeben';
+$MESS['SIGN_HAND_OUT_RESULT_STATUS_WAITING'] = 'In der Warteschlange';
+$MESS['SIGN_HAND_OUT_RESULT_SUMMARY'] = 'Ausgabedatum: #DATE#. Empfänger: #COUNT#';
+$MESS['SIGN_HAND_OUT_RESULT_TITLE'] = 'Ergebnisse der Dokumentenausgabe';

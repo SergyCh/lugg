@@ -10,6 +10,6 @@ $MESS["INTR_OPTION_FIRSTDAY_tu"] = "Martedì";
 $MESS["INTR_OPTION_FIRSTDAY_we"] = "Mercoledì";
 $MESS["INTR_OPTION_SEARCH_CONVERTER_EXTENSION"] = "Estensione";
 $MESS["INTR_OPTION_STRESSLEVEL_AVAILABLE"] = "Consenti di misurare e visualizzare il livello di stress nel profilo utente";
-$MESS["ISL_PERSONAL_COUNTRY_MSGVER_1"] = "Paese/Regione";
+$MESS["ISL_PERSONAL_COUNTRY_MSGVER_1"] = "Paese/Territorio";
 $MESS["ISL_PERSONAL_ICQ"] = "ICQ";
 $MESS["MAIN_OPT_CANCEL"] = "Annulla";

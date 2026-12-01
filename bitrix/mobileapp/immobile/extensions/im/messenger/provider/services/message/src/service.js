@@ -8,6 +8,7 @@ jn.define('im/messenger/provider/services/message/service', (require, exports, m
 	const { ActionService } = require('im/messenger/provider/services/message/action');
 	const { RichService } = require('im/messenger/provider/services/message/rich');
 	const { PinService } = require('im/messenger/provider/services/message/pin');
+	const { PersonalPinService } = require('im/messenger/provider/services/message/personal-pin');
 
 	/**
 	 * @class MessageService
@@ -155,9 +156,15 @@ jn.define('im/messenger/provider/services/message/service', (require, exports, m
 			return this.richService.deleteRichLink(messageId, attachId);
 		}
 
-		updateText(message, text, dialogId)
+		/**
+		 * @param {MessageId} messageId
+		 * @param {string} text
+		 * @param {DialogId} dialogId
+		 * @return {Promise<MessageUpdateTextResult>}
+		 */
+		updateText(messageId, text, dialogId)
 		{
-			return this.actionService.updateText(message, text, dialogId);
+			return this.actionService.updateText(messageId, text, dialogId);
 		}
 
 		delete(message, dialogId)
@@ -182,6 +189,8 @@ jn.define('im/messenger/provider/services/message/service', (require, exports, m
 
 		/**
 		 * @param {number} messageId
+		 * @return {Promise<boolean>}
+		 * @throws {Array<RunActionError>} the server refusal, the caller presents it
 		 */
 		pinMessage(messageId)
 		{
@@ -190,10 +199,32 @@ jn.define('im/messenger/provider/services/message/service', (require, exports, m
 
 		/**
 		 * @param {messageId} messageId
+		 * @return {Promise<boolean>}
+		 * @throws {Array<RunActionError>} the server refusal, the caller presents it
 		 */
 		unpinMessage(messageId)
 		{
 			return this.pinService.unpinMessage(messageId);
+		}
+
+		/**
+		 * @param {number} messageId
+		 * @return {Promise<boolean>}
+		 * @throws {Array<RunActionError>} the server refusal, the caller presents it
+		 */
+		pinMessagePersonally(messageId)
+		{
+			return this.personalPinService.pinMessage(messageId);
+		}
+
+		/**
+		 * @param {number} messageId
+		 * @return {Promise<boolean>}
+		 * @throws {Array<RunActionError>} the server refusal, the caller presents it
+		 */
+		unpinMessagePersonally(messageId)
+		{
+			return this.personalPinService.unpinMessage(messageId);
 		}
 
 		/**
@@ -216,6 +247,10 @@ jn.define('im/messenger/provider/services/message/service', (require, exports, m
 			});
 
 			this.pinService = new PinService({
+				chatId: this.chatId,
+			});
+
+			this.personalPinService = new PersonalPinService({
 				chatId: this.chatId,
 			});
 

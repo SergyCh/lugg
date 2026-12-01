@@ -15,3 +15,4 @@ $MESS["CRM_DEAL_CATEGORY_STATUS_EDIT"] = "Сатыларды редакциял�
 $MESS["CRM_DEAL_CATEGORY_STATUS_EDIT_TITLE"] = "Сатылым иірімінің сатыларын редакциялау";
 $MESS["CRM_DEAL_CATEGORY_TITLE_CREATE"] = "Сатылым иірімін жасау";
 $MESS["CRM_DEAL_CATEGORY_TITLE_EDIT"] = "Сатылым иірімін редакциялау";
+$MESS["CRM_DEAL_CATEGORY_DEFAULT_BADGE"] = "Әдепкі";

@@ -107,11 +107,17 @@
 	background-color: transparent;
 	outline: none;
 	resize: none;
+	overflow: hidden;
 	word-break: break-word;
 	font-family: inherit;
 	font-size: var(--ui-font-size-md, 14px);
 	line-height: var(--ui-typography-text-md-line-height, 18px);
 	color: var(--ui-color-text-primary, rgba(51, 51, 51, 1));
+}
+
+.crm-timeline__card-note_text.--pointer-focused:focus-visible {
+	/* Override the shared focus ring for pointer focus. */
+	box-shadow: none !important;
 }
 
 .crm-timeline__card-note_text::placeholder {

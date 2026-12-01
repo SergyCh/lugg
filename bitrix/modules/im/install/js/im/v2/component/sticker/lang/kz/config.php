@@ -10,3 +10,4 @@ $MESS["IM_STICKER_PACK_FORM_UPDATE_TITLE"] = "Стикерлер жинағы";
 $MESS["IM_STICKER_PACK_FORM_UPLOADING_LIMITS_WEBP"] = "Салмағы 500 КБ дейінгі және көрсетілімі 512х512 дейінгі WEBP файлдарын жүктеуге болады";
 $MESS["IM_STICKER_PACK_FORM_WELCOME_BODY"] = "Көңіл-күйіңізді және эмоцияларыңызды командамен бөлісіңіз. Сіз чатқа стикер жібергенше жинақ сізге ғана көрінеді";
 $MESS["IM_STICKER_PACK_FORM_WELCOME_TITLE"] = "Стикерлер сіз үшін сөйлесін";
+$MESS["IM_STICKER_PACK_ADD_STICKER_ARIA"] = "Стикерлер қосу";

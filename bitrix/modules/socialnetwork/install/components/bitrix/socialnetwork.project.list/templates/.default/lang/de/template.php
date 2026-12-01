@@ -1,3 +1,9 @@
 <?php
+$MESS["SOCIALNETWORK_PROJECT_LIST_A11Y_ADD_TAG"] = "Tag hinzufügen";
+$MESS["SOCIALNETWORK_PROJECT_LIST_A11Y_PIN_ERROR"] = "Status der Fixierung konnte nicht geändert werden.";
+$MESS["SOCIALNETWORK_PROJECT_LIST_A11Y_PIN_SUCCESS"] = "Element fixiert";
+$MESS["SOCIALNETWORK_PROJECT_LIST_A11Y_ROW_ACTIONS"] = "Aktionen für #PROJECT_NAME#";
+$MESS["SOCIALNETWORK_PROJECT_LIST_A11Y_ROW_REMOVED"] = "Element von der Liste entfernt";
+$MESS["SOCIALNETWORK_PROJECT_LIST_A11Y_UNPIN_SUCCESS"] = "Element gelöst";
 $MESS["SOCIALNETWORK_PROJECT_LIST_ACTION_ADD_TO_ARCHIVE"] = "Das Projekt wurde ins Archiv verschoben.";
 $MESS["SOCIALNETWORK_PROJECT_LIST_ACTION_REMOVE_FROM_ARCHIVE"] = "Das Projekt wurde aus dem Archiv wiederhergestellt.";

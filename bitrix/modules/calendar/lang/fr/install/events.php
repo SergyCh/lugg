@@ -5,8 +5,7 @@ $MESS["CALENDAR_ICAL_INVENT_DESC"] = "
 #MESSAGE# - message texte
 ";
 $MESS["CALENDAR_ICAL_INVENT_NAME"] = "Envoyer l'invitation à l'utilisateur  ";
-$MESS["CALENDAR_INVENT_MESSAGE_BODY"] = "
-<p>Permettez-moi vous inviter à l'évènement #NAME# organisé par #ORGANIZER#.</p>
+$MESS["CALENDAR_INVENT_MESSAGE_BODY"] = "<p>Permettez-moi vous inviter à l'événement #NAME# organisé par #ORGANIZER#.</p>
 
 <p>Il aura lieu du #DATE_START# au #DATE_END# à #LOCATION#.</p>
 
@@ -14,15 +13,13 @@ $MESS["CALENDAR_INVENT_MESSAGE_BODY"] = "
 
 <p>Description : #DESCRIPTION#.</p> 
 
-<p>Fichiers : #FILES#</p>
-";
+<p>Fichiers : #FILES#</p>";
 $MESS["CALENDAR_INVITATION_AUTO_GENERATED"] = "
 
 ---------------------------------------------------------------------
 
 Ce message a été généré automatiquement.";
-$MESS["CALENDAR_INVITATION_DESC"] = "
-#EMAIL_TO# - adresse email (adresse électronique, adresse email ou adresse courriel) de la personne invitée
+$MESS["CALENDAR_INVITATION_DESC"] = "#EMAIL_TO# - adresse email (adresse électronique, adresse email ou adresse courriel) de la personne invitée
 #TITLE# - sujet
 #MESSAGE# - description détaillée de l'entretien";
 $MESS["CALENDAR_INVITATION_NAME"] = "Invitation";

@@ -18,19 +18,23 @@ export const DashboardItem: BitrixVueComponentProps = {
 		{
 			if (this.dashboard.type === DashboardType.system)
 			{
-				return '/bitrix/images/biconnector/superset-dashboard-selector/icon-type-system.png';
+				return '/bitrix/images/biconnector/database-connections/system.svg';
 			}
 
 			if (this.dashboard.type === DashboardType.market)
 			{
-				return '/bitrix/images/biconnector/superset-dashboard-selector/icon-type-market.png';
+				return '/bitrix/images/biconnector/superset-dashboard-selector/icon-type-market.webp';
 			}
 
-			return '/bitrix/images/biconnector/superset-dashboard-selector/icon-type-custom.png';
+			return '/bitrix/images/biconnector/superset-dashboard-selector/icon-type-custom.webp';
 		},
 		set(): Outline
 		{
 			return Outline;
+		},
+		removeLabel(): string
+		{
+			return this.$Bitrix.Loc.getMessage('BI_GROUP_DASHBOARD_REMOVE_ARIA', { '#NAME#': this.dashboard.name });
 		},
 	},
 	methods: {
@@ -67,13 +71,19 @@ export const DashboardItem: BitrixVueComponentProps = {
 			<img class="group-dashboard-icon" :src="iconPath" width="32" height="32" alt="Dashboard icon">
 			<div class="group-dashboard-name" :title="dashboard.name">{{dashboard.name}}</div>
 			<DashboardScopeSelector :dashboard="dashboard" ref="scopeSelector" @on-scope-change="emitDashboardChange"/>
-			<BIcon
-				:name="set.CROSS_L"
-				:size="20"
-				color="var(--ui-color-base-4)"
-				:class="'group-dashboard-remove-icon'"
+			<button
+				type="button"
+				class="group-dashboard-remove-icon"
+				:aria-label="removeLabel"
 				@click="onRemoveClick"
-			></BIcon>
+			>
+				<BIcon
+					:name="set.CROSS_L"
+					:size="20"
+					color="var(--ui-color-base-4)"
+					aria-hidden="true"
+				></BIcon>
+			</button>
 		</div>
 	`,
 };

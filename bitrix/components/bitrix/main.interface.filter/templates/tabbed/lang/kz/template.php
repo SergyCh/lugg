@@ -1,5 +1,5 @@
 <?php
-$MESS["INTERFACE_FILTER_ADD"] = "Жаңа сүзгі құру";
+$MESS["INTERFACE_FILTER_ADD"] = "Жаңа сүзгі жасау";
 $MESS["INTERFACE_FILTER_ADD_FIELD"] = "Іздеудің қосымша шарттары";
 $MESS["INTERFACE_FILTER_CANCEL"] = "Болдырмау";
 $MESS["INTERFACE_FILTER_CURRENT"] = "Сүзгі";

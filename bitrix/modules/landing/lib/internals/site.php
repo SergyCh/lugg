@@ -11,6 +11,7 @@ use \Bitrix\Landing\Domain;
 use \Bitrix\Landing\Rights;
 use \Bitrix\Landing\Role;
 use \Bitrix\Landing\Restriction;
+use \Bitrix\Landing\Integration\AiAssistant\Service\AiSiteDeletionNotifier;
 
 Loc::loadMessages(__FILE__);
 
@@ -1082,7 +1083,7 @@ class SiteTable extends Entity\DataManager
 										'ACTIVE' => 'Y',
 										'DOMAIN' => $domainName
 									));
-									$domainId = $resDomain->getId();
+									$domainId = $resDomain->isSuccess() ? $resDomain->getId() : null;
 									if ($domainId)
 									{
 										SiteTable::$disableCallback = true;
@@ -1601,6 +1602,9 @@ class SiteTable extends Entity\DataManager
 					);
 				}
 			}
+
+			// the deletion is not refused: the chats of the site are told after it
+			AiSiteDeletionNotifier::getInstance()->collect((int)$primary['ID']);
 		}
 
 		return $result;
@@ -1648,6 +1652,7 @@ class SiteTable extends Entity\DataManager
 			\Bitrix\Landing\Folder::deleteForSite($primary['ID']);
 			\Bitrix\Landing\Site\Cookies::removeAgreementsForSite($primary['ID']);
 			BindingTable::siteClear($primary['ID']);
+			Site\Scope\Group::resetRuntimeCache((int)$primary['ID']);
 
 			if (\Bitrix\Main\Loader::includeModule('ai'))
 			{
@@ -1658,6 +1663,8 @@ class SiteTable extends Entity\DataManager
 			}
 
 			Rights::setOn();
+
+			AiSiteDeletionNotifier::getInstance()->publish((int)$primary['ID']);
 		}
 
 		return $result;

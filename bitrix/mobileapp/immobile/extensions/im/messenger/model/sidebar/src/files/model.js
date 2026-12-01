@@ -100,6 +100,26 @@ jn.define('im/messenger/model/sidebar/src/files/model', (require, exports, modul
 
 				return state.collection[chatId]?.[subType]?.lastLoadFileId ?? 0;
 			},
+
+			/**
+			 * @function sidebarModel/sidebarFilesModel/getLastLoadFileDate
+			 * @param state
+			 * @return {function(number, string): string|null}
+			 */
+			getLastLoadFileDate: (state) => (chatId, subType) => {
+				logger.log('sidebarFilesModel: getLastLoadFileDate getter', chatId, subType);
+
+				return state.collection[chatId]?.[subType]?.lastLoadFileDate ?? null;
+			},
+
+			/**
+			 * @function sidebarModel/sidebarFilesModel/getCollectionKeys
+			 * @param state
+			 * @return {function(number): string[]}
+			 */
+			getCollectionKeys: (state) => (chatId) => {
+				return Object.keys(state.collection[chatId] ?? {});
+			},
 		},
 		actions: {
 			/**
@@ -119,7 +139,15 @@ jn.define('im/messenger/model/sidebar/src/files/model', (require, exports, modul
 			 * @function sidebarModel/sidebarFilesModel/setFromPagination
 			 */
 			setFromPagination: (store, payload) => {
-				const { chatId, files, subType, hasNextPage, isHistoryLimitExceeded, lastLoadFileId } = payload;
+				const {
+					chatId,
+					files,
+					subType,
+					hasNextPage,
+					isHistoryLimitExceeded,
+					lastLoadFileId,
+					lastLoadFileDate,
+				} = payload;
 
 				if (!Type.isArray(files) || !Type.isNumber(chatId))
 				{
@@ -140,12 +168,13 @@ jn.define('im/messenger/model/sidebar/src/files/model', (require, exports, modul
 
 				if (lastLoadFileId)
 				{
-					store.commit('setLastLoadFileId', {
-						actionName: 'setLastLoadFileId',
+					store.commit('setLastLoadFile', {
+						actionName: 'setLastLoadFile',
 						data: {
 							chatId,
 							subType,
 							lastLoadFileId,
+							lastLoadFileDate,
 						},
 					});
 				}
@@ -210,6 +239,13 @@ jn.define('im/messenger/model/sidebar/src/files/model', (require, exports, modul
 				const { filesGroupedByChatId } = payload;
 
 				Object.keys(filesGroupedByChatId).forEach((chatId) => {
+					// a chat whose files tab was never opened holds no collection here, and the delete of
+					// the messages this cascade belongs to must not fail on it
+					if (!store.state.collection[chatId])
+					{
+						return;
+					}
+
 					const fileIds = filesGroupedByChatId[chatId];
 
 					fileIds.forEach((id) => {
@@ -220,6 +256,49 @@ jn.define('im/messenger/model/sidebar/src/files/model', (require, exports, modul
 								id,
 							},
 						});
+					});
+				});
+			},
+
+			/**
+			 * A cleared range of history takes the sidebar records of its messages by the border of the
+			 * clear. The records go one by one through the delete mutation: that is the mutation every
+			 * files tab redraws its rows on.
+			 *
+			 * @function sidebarModel/sidebarFilesModel/deleteByChatIdUpTo
+			 * @param {Object} store
+			 * @param {{ chatId: number, border: ?number }} payload the border the clear went up to;
+			 * without one the whole history of the chat is gone, and every record with it
+			 */
+			deleteByChatIdUpTo: (store, payload) => {
+				const { chatId, border } = payload;
+				const chatCollection = store.state.collection[chatId];
+				if (!Type.isNumber(chatId) || !chatCollection)
+				{
+					return;
+				}
+
+				const isUnderBorder = (file) => !Type.isNumber(border) || file.messageId <= border;
+
+				// a tab keeps its collection by the whole subtype set it asked for, so one record can sit
+				// in several of them; the delete mutation walks them all by the id
+				const idSet = new Set();
+				Object.values(chatCollection).forEach((subTypeItem) => {
+					subTypeItem?.items?.forEach((file, id) => {
+						if (isUnderBorder(file))
+						{
+							idSet.add(id);
+						}
+					});
+				});
+
+				idSet.forEach((id) => {
+					store.commit('delete', {
+						actionName: 'deleteByChatIdUpTo',
+						data: {
+							chatId,
+							id,
+						},
 					});
 				});
 			},
@@ -296,6 +375,11 @@ jn.define('im/messenger/model/sidebar/src/files/model', (require, exports, modul
 
 				const { chatId, id } = payload.data;
 
+				if (!state.collection[chatId])
+				{
+					return;
+				}
+
 				const subtypesInCollection = Object.keys(state.collection[chatId]);
 
 				subtypesInCollection.forEach((subType) => {
@@ -341,13 +425,15 @@ jn.define('im/messenger/model/sidebar/src/files/model', (require, exports, modul
 			},
 
 			/**
+			 * @desc The page boundary is a pair: the date order continues by the date and resolves the
+			 * ties by the record number, and the server refuses one half of the pair without the other.
 			 * @param state
-			 * @param {MutationPayload<SidebarFilesSetHasNextPageData, SidebarFilesSetHasNextPageActions>} payload
+			 * @param {MutationPayload<SidebarFilesSetLastLoadFileData, SidebarFilesSetLastLoadFileActions>} payload
 			 */
-			setLastLoadFileId: (state, payload) => {
-				logger.log('sidebarFilesModel: setLastLoadFileId mutation', payload);
+			setLastLoadFile: (state, payload) => {
+				logger.log('sidebarFilesModel: setLastLoadFile mutation', payload);
 
-				const { chatId, subType, lastLoadFileId } = payload.data;
+				const { chatId, subType, lastLoadFileId, lastLoadFileDate } = payload.data;
 
 				if (!state.collection[chatId])
 				{
@@ -360,6 +446,7 @@ jn.define('im/messenger/model/sidebar/src/files/model', (require, exports, modul
 				}
 
 				state.collection[chatId][subType].lastLoadFileId = lastLoadFileId;
+				state.collection[chatId][subType].lastLoadFileDate = lastLoadFileDate ?? null;
 			},
 		},
 	};

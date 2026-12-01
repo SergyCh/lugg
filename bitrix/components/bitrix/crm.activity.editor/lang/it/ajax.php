@@ -8,6 +8,7 @@ $MESS["CRM_ACTIVITY_EMAIL_CREATION_LIMITED"] = "Hai raggiunto il limite del nume
 $MESS["CRM_ACTIVITY_EMAIL_CUSTOM_LIMITED"] = "Hai raggiunto il limite del numero di e-mail che puoi inviare al giorno. Modifica il limite nelle impostazioni del mittente. %link_start%Details%link_end%.";
 $MESS["CRM_ACTIVITY_EMAIL_EMPTY_FROM_FIELD"] = "Specifica il mittente del messaggio.";
 $MESS["CRM_ACTIVITY_EMAIL_EMPTY_TO_FIELD"] = "Specifica il destinatario del messaggio.";
+$MESS["CRM_ACTIVITY_EMAIL_LARGE_ATTACHMENT_SEND_ERROR"] = "Impossibile verificare il link del file. Prova a inviare di nuovo l'e-mail.";
 $MESS["CRM_ACTIVITY_EMAIL_MAX_SIZE_EXCEED"] = "Dimensioni massime consentite per l'allegato superate (#SIZE#)";
 $MESS["CRM_ACTIVITY_EMAIL_MESSAGE_TO_MANY_RECIPIENTS"] = "Non puoi aggiungere più di 10 destinatari";
 $MESS["CRM_ACTIVITY_INVALID_EMAIL"] = "'#VALUE#' non è un indirizzo e-mail valido.";

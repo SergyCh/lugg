@@ -1,4 +1,5 @@
 export const PSEUDO_SELF_CHAT_TYPE = 'notes';
+export const PROJECT_CHAT_TYPE = 'project';
 export const AI_ASSISTANT_CHAT_TYPE = 'chatType_aiAssistant';
 
 export const CopilotChatType = Object.freeze({
@@ -11,6 +12,7 @@ export const AnalyticsEvent = Object.freeze({
 	createNewChat: 'create_new_chat',
 	audioUse: 'audio_use',
 	openTab: 'open_tab',
+	useChatFilter: 'use_chat_filter',
 	popupOpen: 'popup_open',
 	openPrices: 'open_prices',
 	openSettings: 'open_settings',
@@ -31,11 +33,14 @@ export const AnalyticsEvent = Object.freeze({
 	clickJoin: 'click_join',
 	clickAddUser: 'click_add_user',
 	openCalendar: 'open_calendar',
+	clickSendLater: 'click_send_later',
 	openTasks: 'open_tasks',
 	openFiles: 'open_files',
 	clickCreatePoll: 'click_create_poll',
 	clickCreateTask: 'click_create_task',
+	clickCreateAiTask: 'click_create_ai_task',
 	clickCreateEvent: 'click_create_event',
+	clickCreateCheckIn: 'click_create_checkin',
 	clickAttach: 'click_attach',
 	downloadFile: 'download_file',
 	saveToDisk: 'save_to_disk',
@@ -47,6 +52,7 @@ export const AnalyticsEvent = Object.freeze({
 	searchResult: 'search_result',
 	selectSearchResult: 'select_search_result',
 	selectRecipient: 'select_recipient',
+	forwardResult: 'forward_result',
 	selectUser: 'select_user',
 	openCreateMenu: 'open_create_menu',
 	clickUpdate: 'click_update',
@@ -98,13 +104,42 @@ export const AnalyticsEvent = Object.freeze({
 	viewJoinPopup: 'view_join_popup',
 	copyGuestLink: 'copy_guest_link',
 	openMiniChat: 'open_mini_chat',
-	bitrixGptAgentPromoView: 'banner_view',
+	bitrixGptAgentPromoView: 'popup_view',
 	bitrixGptAgentPromoButtonClick: 'button_click',
-	bitrixGptAgentPromoClose: 'banner_close',
+	bitrixGptAgentPromoClose: 'popup_close',
 	suggestsShow: 'suggests_show',
 	suggestsClick: 'suggests_click',
 	modeChange: 'mode_change',
+	setReaction: 'set_reaction',
+	clickMessageViews: 'click_message_views',
 	clickStopGeneration: 'click_stop_generation',
+	viewScheduled: 'view_scheduled',
+	sendScheduledNow: 'send_scheduled_now',
+	clickChangeTime: 'click_change_time',
+	clickCopy: 'click_copy',
+	clickClearChatHistory: 'click_clear_chat_history',
+	regenerateShow: 'regenerate_show',
+	clickRegenerate: 'click_regenerate',
+	clickCreateFolder: 'click_create_folder',
+	openList: 'open_list',
+	addToFolder: 'add_to_folder',
+	deleteFromFolder: 'delete_from_folder',
+	chatLimitException: 'chat_limit_exception',
+	folderLimitException: 'folder_limit_exception',
+	openFolder: 'open_folder',
+	clickCreateThread: 'click_create_thread',
+	openThreadList: 'open_thread_list',
+	copyThreadId: 'copy_thread_id',
+	openSourceMessage: 'open_source_message',
+	expandThreadPanel: 'expand_thread_panel',
+	collapseThreadPanel: 'collapse_thread_panel',
+	// The press and not the outcome, as `click_delete` next to `delete_folder` of the server already is:
+	// the outcome of the very same hide is counted by `hide_folder` / `show_folder` of the module, and
+	// two senders under one name would count the web twice.
+	clickHide: 'click_hide',
+	clickShow: 'click_show',
+	goToDate: 'go_to_date',
+	record: 'record',
 });
 
 export const AnalyticsTool = Object.freeze({
@@ -131,13 +166,14 @@ export const AnalyticsCategory = Object.freeze({
 	message: 'message',
 	chatPopup: 'chat_popup',
 	call: 'call',
-	collab: 'collab',
+	collab: 'project',
 	updateAppPopup: 'update_app_popup',
 	audioMessage: 'audiomessage',
 	videoMessage: 'videomessage',
 	notificationOperations: 'notif_ops',
-	banners: 'banners',
+	popups: 'popups',
 	taskOperations: 'task_operations',
+	folders: 'folders',
 });
 
 export const AnalyticsType = Object.freeze({
@@ -165,10 +201,17 @@ export const AnalyticsType = Object.freeze({
 	tasks: 'tasks',
 	chatTask: 'chat_task',
 	ahaSpringRelease2026: 'ahaspringrelease2026',
+	empty: 'empty',
+	nonEmpty: 'non_empty',
+	hotkeys: 'hotkeys',
+	quickRecord: 'quick',
+	lockedRecord: 'locked',
 });
 
 export const AnalyticsSection = Object.freeze({
 	copilotTab: 'copilot_tab',
+	projectTab: 'project_tab',
+	project: 'project',
 	chat: 'chat',
 	chatStart: 'chat_start',
 	chatHistory: 'chat_history',
@@ -188,12 +231,20 @@ export const AnalyticsSection = Object.freeze({
 	settings: 'settings',
 	miniChat: 'mini_chat',
 	stickerPackPopup: 'stickerpack_popup',
-	chatLayout: 'chat_tab',
 	taskCommentsLayout: 'tasksTask_tab',
-	notificationLayout: 'notification_tab',
 	mentionPopup: 'mention_popup',
+	textareaMentionPopup: 'textarea_mention_popup',
 	im: 'im',
 	chatTasks: 'chat_tasks',
+	scheduledMessages: 'scheduled_messages',
+	createMenu: 'create_menu',
+	folderList: 'folder_list',
+	chatList: 'chat_list',
+	filterRow: 'filter_row',
+	folderMenu: 'folder_menu',
+	readAllButton: 'read_all_button',
+	search: 'search',
+	dateDivider: 'dateDivider',
 });
 
 export const AnalyticsSubSection = Object.freeze({
@@ -214,6 +265,11 @@ export const AnalyticsSubSection = Object.freeze({
 	sharedLinkMenu: 'link_context_menu',
 	sharedLinkCompactMenu: 'link_menu',
 	chatTaskCard: 'chat_task_card',
+	scheduledContextMenu: 'scheduled_context_menu',
+	multiselectPanel: 'multiselect_panel',
+	folderContextMenu: 'folder_context_menu',
+	folderList: 'folder_list',
+	threadContextMenu: 'thread_context_menu',
 });
 
 export const AnalyticsForwardTab = Object.freeze({
@@ -225,6 +281,19 @@ export const AnalyticsForwardTab = Object.freeze({
 	copilot: 'copilot',
 });
 
+// Literals intentionally match AnalyticsForwardTab: the two objects answer different questions
+// and are never merged. Change a value only together with the server and mobile folder maps.
+export const AnalyticsFolderType = Object.freeze({
+	all: 'all',
+	userFolder: 'user_folder',
+	tasks: 'tasks',
+	channels: 'channels',
+	projects: 'projects',
+	copilot: 'copilot',
+	lines: 'lines',
+	vibecodeApp: 'vibecode',
+});
+
 export const AnalyticsElement = Object.freeze({
 	initialBanner: 'initial_banner',
 	videocall: 'videocall',
@@ -232,6 +301,7 @@ export const AnalyticsElement = Object.freeze({
 	startButton: 'start_button',
 	more: 'more',
 	taskButton: 'task_button',
+	reactionPanel: 'reaction_panel',
 	openButton: 'open_button',
 	closeButton: 'close_button',
 });
@@ -244,7 +314,7 @@ export const AnalyticsStatus = Object.freeze({
 });
 
 export const CreateChatContext = Object.freeze({
-	collabEmptyState: 'collab_empty_state',
+	projectEmptyState: 'project_empty_state',
 });
 
 export const MessagePinsTypes = Object.freeze({
@@ -253,6 +323,41 @@ export const MessagePinsTypes = Object.freeze({
 	selected: 'selected',
 });
 
+// The kind of the mark travels in its own slot of the existing pin events. The name and the values
+// are shared with the mobile app: both platforms fall into one product report.
+export const MessagePinType = Object.freeze({
+	common: 'common',
+	personal: 'personal',
+});
+
+export type MessagePinTypeItem = $Values<typeof MessagePinType>;
+
 export const NotificationEntryPoint = Object.freeze({
 	quickAccessLabel: 'bell_button',
+});
+
+// The gesture that led into a thread. Known to the client alone - the server sees the load of a
+// discussion and not the way it was asked for.
+export const ThreadOpenSource = Object.freeze({
+	messagePlate: 'message_plate',
+	threadList: 'thread_list',
+	link: 'link',
+	forwardedMessage: 'forwarded_message',
+});
+
+// Whether a discussion had any reply at the moment it was opened - the p5 of its open. That slot is
+// free for a discussion: it names no chat at all, neither itself nor the one it hangs on (ARD section
+// 2.2). Read off the same server aggregate the plate under the message counts by, and told apart from
+// an unknown count: a discussion whose number of replies never reached the client leaves the slot
+// empty rather than calling itself empty.
+export const ThreadEmptiness = Object.freeze({
+	empty: 'isEmpty_Y',
+	notEmpty: 'isEmpty_N',
+});
+
+// The entry the jump was started from is reported as the section of the event, so the values are
+// read from AnalyticsSection: two dictionaries holding the same wire value would drift apart.
+export const DateNavigationEntryPoint = Object.freeze({
+	search: AnalyticsSection.search,
+	dateDivider: AnalyticsSection.dateDivider,
 });

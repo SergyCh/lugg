@@ -41,6 +41,7 @@ return [
 		'stafftrack:check-in-v2/enums',
 		'stafftrack:entry',
 		'stafftrack:feature',
+		'stafftrack:layout/check-in-shared/initial-chat',
 		'stafftrack:layout/check-in-v2/disabled-view',
 		'stafftrack:layout/check-in-v2/unsupported-map-view',
 		'stafftrack:statemanager/redux/slices/check-in',

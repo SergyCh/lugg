@@ -1157,24 +1157,25 @@ class CrmStoreDocumentDetailComponent extends Crm\Component\EntityDetails\BaseCo
 
 		$this->entityData['USER_LIST_SELECT'] = $this->getDefaultUserList();
 
-		$categoryParams = CCrmComponentHelper::getEntityClientFieldCategoryParams(CCrmOwnerType::OrderShipment);
+		$recentCategory = 'crm.store.document.details';
+		$categoryParams = CCrmComponentHelper::getEntityClientFieldCategoryParams(CCrmOwnerType::StoreDocument);
 		$this->entityData['LAST_COMPANY_INFOS'] = Crm\Controller\Action\Entity\SearchAction::prepareSearchResultsJson(
 			Crm\Controller\Entity::getRecentlyUsedItems(
-				'crm.deal.details',
+				$recentCategory,
 				'company',
 				[
 					'EXPAND_ENTITY_TYPE_ID' => CCrmOwnerType::Company,
-					'EXPAND_CATEGORY_ID' => $categoryParams[CCrmOwnerType::Company]['categoryId'],
+					'EXPAND_CATEGORY_ID' => $categoryParams[CCrmOwnerType::Company]['categoryId'] ?? 0,
 				]
 			)
 		);
 		$this->entityData['LAST_CONTACT_INFOS'] = Crm\Controller\Action\Entity\SearchAction::prepareSearchResultsJson(
 			Crm\Controller\Entity::getRecentlyUsedItems(
-				'crm.deal.details',
+				$recentCategory,
 				'contact',
 				[
 					'EXPAND_ENTITY_TYPE_ID' => CCrmOwnerType::Contact,
-					'EXPAND_CATEGORY_ID' => $categoryParams[CCrmOwnerType::Contact]['categoryId'],
+					'EXPAND_CATEGORY_ID' => $categoryParams[CCrmOwnerType::Contact]['categoryId'] ?? 0,
 				]
 			)
 		);

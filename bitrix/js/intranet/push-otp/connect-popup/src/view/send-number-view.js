@@ -1,11 +1,13 @@
-import { Browser, Dom, Loc, Reflection, Tag, Type, Text } from 'main.core';
-import { BaseCache, MemoryCache } from 'main.core.cache';
-import { AirButtonStyle, BaseButton, Button } from 'ui.buttons';
+import { Browser, Dom, Loc, Reflection, Tag, Text, Type } from 'main.core';
+import { type BaseCache, MemoryCache } from 'main.core.cache';
+import { AirButtonStyle, type BaseButton, Button } from 'ui.buttons';
 import { BaseView, MOBILE_POPUP_WIDTH } from './base-view';
 import { PhoneFormatter } from 'ui.type';
 import './css/send-number.css';
 import 'main.phonenumber';
 import { Analytics } from '../analytics';
+import { changeAuthPhoneRequest } from '../request';
+import { createFinishButton, createSwitchChannelButton } from './switch-channel-button';
 
 export class SendNumberView extends BaseView
 {
@@ -20,22 +22,55 @@ export class SendNumberView extends BaseView
 	#titleContainer: HTMLElement;
 	#errorContainer: HTMLElement;
 	#isMobile: boolean;
+	#changePhoneRequest: function;
+	#onPhoneChange: ?(phoneNumber: string) => void;
+	#nextViewResolver: ?function;
+	#onContactConfirmed: (flowId: ?string) => Promise;
+	#isSkippingDeviceConnectProvider: () => boolean;
+	#flowIdProvider: () => ?string;
+	#canSwitchChannelProvider: () => boolean;
+	#switchChannelButton: Button;
+	#canFinishProvider: () => boolean;
+	#finishButton: Button;
 
 	constructor(options)
 	{
 		super(options);
 		this.#signedUserId = options.signedUserId || null;
+		this.#changePhoneRequest = Type.isFunction(options.changePhoneRequest)
+			? options.changePhoneRequest
+			: changeAuthPhoneRequest;
+		this.#onPhoneChange = options.onPhoneChange;
+		this.#nextViewResolver = Type.isFunction(options.nextViewResolver) ? options.nextViewResolver : null;
 		this.#phoneNumber = Type.isString(options.phoneNumber) ? PhoneFormatter.formatValue(options.phoneNumber) : '';
 		this.#isPhoneNumberConfirmed = options.isPhoneNumberConfirmed === true;
 		this.#changeClicked = false;
 		this.#isMobile = Browser.isMobile();
+		this.#onContactConfirmed = Type.isFunction(options.onContactConfirmed)
+			? options.onContactConfirmed
+			: () => Promise.resolve();
+		this.#isSkippingDeviceConnectProvider = Type.isFunction(options.isSkippingDeviceConnectProvider)
+			? options.isSkippingDeviceConnectProvider
+			: () => options.hideSkipButton === true;
+		this.#flowIdProvider = options.flowIdProvider || (() => null);
+		this.#canSwitchChannelProvider = Type.isFunction(options.canSwitchChannelProvider)
+			? options.canSwitchChannelProvider
+			: () => false;
+		this.#switchChannelButton = createSwitchChannelButton(this, 'email');
+		this.#canFinishProvider = Type.isFunction(options.canFinishProvider)
+			? options.canFinishProvider
+			: () => false;
+		this.#finishButton = createFinishButton(this, (errors) => this.#setError(errors), options.onFinish);
 		this.#sendButton = this.#createSendBtn();
 		this.#skipButton = SendNumberView.createSkipAddPhoneNumberButton(this);
 		this.#titleContainer = Tag.render`
 			<div class="intranet-push-otp-connect-popup__view-enter-code-subtitle">${Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_ENTER_CODE_SUBTITLE')}</div>
 		`;
 		this.#errorContainer = Tag.render`
-			<div class="intranet-push-otp-connect-popup__view-enter-code-errors" id="enter-code-error-container"></div>
+			<div
+				class="intranet-push-otp-connect-popup__view-enter-code-errors"
+				data-testid="bx-intranet-push-otp-connect-popup-number-error"
+			></div>
 		`;
 	}
 
@@ -48,7 +83,10 @@ export class SendNumberView extends BaseView
 	{
 		return Tag.render`
 			<div>
-				<div class="intranet-push-otp-connect-popup__view-phone-number-value">${this.#phoneNumber}</div>
+				<div
+					class="intranet-push-otp-connect-popup__view-phone-number-value"
+					data-testid="bx-intranet-push-otp-connect-popup-number-value"
+				>${this.#phoneNumber}</div>
 				${this.#renderChangeNumberBtn()}
 				${this.#errorContainer}
 			</div>
@@ -62,6 +100,7 @@ export class SendNumberView extends BaseView
 				className: 'intranet-push-otp-connect-popup__view-phone-number-input',
 				type: 'text',
 				name: 'phone_number',
+				'data-testid': 'bx-intranet-push-otp-connect-popup-number-input',
 			},
 			props: {
 				value: PhoneFormatter.formatValue(this.#phoneNumber),
@@ -106,6 +145,9 @@ export class SendNumberView extends BaseView
 	#renderChangeNumberBtn(): HTMLElement
 	{
 		return Dom.create('a', {
+			attrs: {
+				'data-testid': 'bx-intranet-push-otp-connect-popup-number-change',
+			},
 			props: {
 				className: 'intranet-push-otp-connect-popup__view-phone-number-link',
 			},
@@ -136,7 +178,7 @@ export class SendNumberView extends BaseView
 			const shouldShowInput = this.#forceChangeMode || !Type.isStringFilled(this.#phoneNumber);
 
 			return Tag.render`
-				<div class="intranet-push-otp-connect-popup__view-container">
+				<div class="intranet-push-otp-connect-popup__view-container" data-testid="bx-intranet-push-otp-connect-popup-number">
 					<div>
 						<div class="intranet-push-otp-connect-popup__popup-title">
 							${this.#renderTitle()}
@@ -149,7 +191,7 @@ export class SendNumberView extends BaseView
 						<div class="intranet-push-otp-connect-popup__view-phone-number-phone"></div>
 					</div>
 					<div class="intranet-push-otp-connect-popup__view-button-container">
-						${this.#skipButton.render()}
+						${this.#renderSecondaryButton()}
 						${this.#sendButton.render()}
 					</div>
 				</div>
@@ -167,16 +209,31 @@ export class SendNumberView extends BaseView
 		const shouldShowInput = this.#forceChangeMode || !Type.isStringFilled(this.#phoneNumber);
 
 		return Tag.render`
-			<div class="intranet-push-otp-connect-popup__view-container --mobile">
+			<div class="intranet-push-otp-connect-popup__view-container --mobile" data-testid="bx-intranet-push-otp-connect-popup-number">
 				<div><div class="intranet-push-otp-connect-popup__popup-title">${this.#renderTitle()}</div>${this.renderStepIndicators()}</div>
 				<div class="intranet-push-otp-connect-popup__view-description-text">${Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_NUMBER_DESC')}</div>
 				<div class="intranet-push-otp-connect-popup__view-connect-container --mobile --phone">
 					${shouldShowInput ? this.#renderInputPhoneNumber() : this.#renderCurrentPhoneNumber()}
 					<div class="intranet-push-otp-connect-popup__view-phone-number-phone"></div>
 				</div>
-				<div class="intranet-push-otp-connect-popup__view-button-container --mobile">${this.#skipButton.render()}${this.#sendButton.render()}</div>
+				<div class="intranet-push-otp-connect-popup__view-button-container --mobile">${this.#renderSecondaryButton()}${this.#sendButton.render()}</div>
 			</div>
 		`;
+	}
+
+	#renderSecondaryButton(): string | HTMLElement
+	{
+		if (this.#isSkippingDeviceConnectProvider())
+		{
+			if (this.#canFinishProvider())
+			{
+				return this.#finishButton.render();
+			}
+
+			return this.#canSwitchChannelProvider() ? this.#switchChannelButton.render() : '';
+		}
+
+		return this.#skipButton.render();
 	}
 
 	#createSendBtn(): BaseButton
@@ -187,23 +244,37 @@ export class SendNumberView extends BaseView
 			size: Button.Size.MD,
 			useAirDesign: true,
 			disabled: false,
+			props: {
+				'data-testid': 'bx-intranet-push-otp-connect-popup-number-next',
+			},
 			onclick: (button) => {
 				if (button.isWaiting() || button.isDisabled())
 				{
 					return;
 				}
 				this.#cleanError();
-				if (!this.#changeClicked && this.#isPhoneNumberConfirmed && !this.#forceChangeMode)
+				if (
+					!this.#isSkippingDeviceConnectProvider()
+					&& !this.#changeClicked
+					&& this.#isPhoneNumberConfirmed
+					&& !this.#forceChangeMode
+				)
 				{
-					this.emit(
-						'onNextView',
-						{
-							viewCode: 'success',
-							options: {
-								phoneNumber: this.#phoneNumber,
-							},
-						},
-					);
+					button.setWaiting(true);
+					this.#onContactConfirmed(this.#flowIdProvider())
+						.then(() => {
+							this.emit(
+								'onNextView',
+								{
+									viewCode: 'success',
+									options: {
+										phoneNumber: this.#phoneNumber,
+									},
+								},
+							);
+						})
+						.catch((response) => this.#setError(response?.errors ?? []))
+						.finally(() => button.setWaiting(false));
 
 					return;
 				}
@@ -219,19 +290,21 @@ export class SendNumberView extends BaseView
 			return;
 		}
 		this.#sendButton.setWaiting(true);
-		BX.ajax.runAction('intranet.v2.Otp.changeAuthPhone', {
-			method: 'POST',
-			data: {
-				signedUserId: this.#signedUserId,
-				phoneNumber: this.#phoneNumber,
-			},
-		}).then((response) => {
-			this.#sendButton.setWaiting(false);
-			if (response.data === true)
+		if (Type.isFunction(this.#onPhoneChange))
+		{
+			this.#onPhoneChange(this.#phoneNumber);
+		}
+
+		this.#changePhoneRequest(this.#signedUserId, this.#phoneNumber, this.#flowIdProvider()).then((response) => {
+			if (response.data !== true)
 			{
-				this.#isPhoneNumberConfirmed = false;
-				this.#nextView();
+				this.#sendButton.setWaiting(false);
+
+				return;
 			}
+
+			this.#isPhoneNumberConfirmed = false;
+			this.#goToNextView();
 		}, (response) => {
 			this.#setError(response.errors);
 			this.#sendButton.setWaiting(false);
@@ -241,6 +314,31 @@ export class SendNumberView extends BaseView
 		});
 	}
 
+	/**
+	 * An accepted number may open a channel of its own, and only its start says which view follows.
+	 */
+	#goToNextView(): void
+	{
+		if (this.#nextViewResolver === null)
+		{
+			this.#sendButton.setWaiting(false);
+			this.#nextView();
+
+			return;
+		}
+
+		this.#nextViewResolver(this.#phoneNumber).then((viewCode) => {
+			this.#sendButton.setWaiting(false);
+			this.#nextView(viewCode);
+		}).catch(() => {
+			this.#sendButton.setWaiting(false);
+			this.#nextView();
+		});
+	}
+
+	/**
+	 * A failed call start skips the call view, so the next view is told where to return.
+	 */
 	#nextView(code: ?string = null): void
 	{
 		this.emit(
@@ -249,6 +347,7 @@ export class SendNumberView extends BaseView
 				viewCode: code,
 				options: {
 					phoneNumber: this.#phoneNumber,
+					previousViewCode: this.getId(),
 				},
 			},
 		);
@@ -264,13 +363,19 @@ export class SendNumberView extends BaseView
 
 	#cleanError(): void
 	{
-		Dom.clean(BX('enter-code-error-container'));
+		Dom.clean(this.#errorContainer);
 	}
 
 	afterShow(option: Object): void
 	{
 		Analytics.sendEvent(Analytics.SHOW_INPUT_PHONE);
 		this.render().querySelector('input')?.focus();
+	}
+
+	afterDismiss(option: Object): void
+	{
+		this.#container.delete('view');
+		Dom.clean(this.#errorContainer);
 	}
 
 	setForceChangeMode(force: boolean): void
@@ -292,6 +397,9 @@ export class SendNumberView extends BaseView
 			useAirDesign: true,
 			disabled: false,
 			style: AirButtonStyle.PLAIN_NO_ACCENT,
+			props: {
+				'data-testid': 'bx-intranet-push-otp-connect-popup-skip-add-phone',
+			},
 			onclick: () => {
 				BX.userOptions.del('intranet', 'require_phone_confirmation');
 				if (view.isForceChangeMode())

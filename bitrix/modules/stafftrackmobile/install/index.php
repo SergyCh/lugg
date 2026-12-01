@@ -1,10 +1,7 @@
 <?php
 
-use Bitrix\Main\EventManager;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\ModuleManager;
-use Bitrix\StaffTrackMobile\Internal\CheckInTab;
-use Bitrix\StaffTrackMobile\Workspace;
 
 Loc::loadMessages(__FILE__);
 
@@ -15,7 +12,6 @@ class StaffTrackMobile extends CModule
 	public $MODULE_VERSION_DATE;
 	public $MODULE_NAME;
 	public $MODULE_DESCRIPTION;
-	private $workspaceClass = Workspace::class;
 
 	public function __construct()
 	{
@@ -35,46 +31,30 @@ class StaffTrackMobile extends CModule
 
 	public function installDB()
 	{
+		global $APPLICATION;
+
+		$migrationResult = $this->installMigrations();
+		if (!$migrationResult->isSuccess())
+		{
+			$APPLICATION->throwException(implode('', $migrationResult->getErrorMessages()));
+			return false;
+		}
+
 		ModuleManager::registerModule($this->MODULE_ID);
-
-		$eventManager = EventManager::getInstance();
-
-		$eventManager->registerEventHandler(
-			'mobileapp',
-			'onJNComponentWorkspaceGet',
-			$this->MODULE_ID,
-			$this->workspaceClass,
-			'getPath',
-		);
-		$eventManager->registerEventHandler(
-			'mobile',
-			'onBeforeTabsGet',
-			$this->MODULE_ID,
-			CheckInTab::class,
-			'onBeforeTabsGet',
-		);
 
 		return true;
 	}
 
 	public function uninstallDB($arParams = [])
 	{
-		$eventManager = EventManager::getInstance();
+		global $APPLICATION;
 
-		$eventManager->unRegisterEventHandler(
-			'mobileapp',
-			'onJNComponentWorkspaceGet',
-			$this->MODULE_ID,
-			$this->workspaceClass,
-			'getPath',
-		);
-		$eventManager->unRegisterEventHandler(
-			'mobile',
-			'onBeforeTabsGet',
-			$this->MODULE_ID,
-			CheckInTab::class,
-			'onBeforeTabsGet',
-		);
+		$migrationResult = $this->uninstallMigrations(false);
+		if (!$migrationResult->isSuccess())
+		{
+			$APPLICATION->throwException(implode('', $migrationResult->getErrorMessages()));
+			return;
+		}
 
 		ModuleManager::unRegisterModule($this->MODULE_ID);
 	}

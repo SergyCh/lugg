@@ -996,10 +996,19 @@ this.BX.Location = this.BX.Location || {};
 				markerOriginalLatLngs
 			} = this.#host;
 			const maxRadius = this.#options.maxClusterRadius ?? 80;
-			const entries = [...markers.entries()];
-			const assigned = new Set();
+			const isClusterable = this.#getMarkerPredicate('isClusterable');
+			const isClusterSeed = this.#getMarkerPredicate('isClusterSeed');
 			const clusters = [];
-			entries.forEach(([id, marker]) => {
+			const entries = [];
+			markers.forEach((marker, id) => {
+				if (isClusterable(id)) {
+					entries.push([id, marker]);
+					return;
+				}
+				clusters.push(this.#buildSingleCluster(id, marker));
+			});
+			const assigned = new Set();
+			entries.filter(([id]) => isClusterSeed(id)).forEach(([id, marker]) => {
 				if (assigned.has(id)) {
 					return;
 				}
@@ -1041,7 +1050,35 @@ this.BX.Location = this.BX.Location || {};
 					center: [lat, lng]
 				});
 			});
+			entries.forEach(([id, marker]) => {
+				if (!assigned.has(id)) {
+					clusters.push(this.#buildSingleCluster(id, marker));
+				}
+			});
 			return clusters;
+		}
+		#getMarkerPredicate(name) {
+			const predicate = this.#options[name];
+			if (typeof predicate !== 'function') {
+				return () => true;
+			}
+			const {
+				markerConfigs
+			} = this.#host;
+			return id => predicate(id, markerConfigs.get(id) ?? null) === true;
+		}
+		#buildSingleCluster(id, marker) {
+			const latLng = this.#host.markerOriginalLatLngs.get(id) || this.#lngLatToArray(marker.getLngLat());
+			return {
+				id: `cluster-${id}`,
+				ids: [id],
+				key: this.#getClusterKey([id]),
+				members: [{
+					id,
+					marker
+				}],
+				center: latLng
+			};
 		}
 		#lngLatToArray(lngLat) {
 			return [lngLat.lat, lngLat.lng];
@@ -1758,6 +1795,7 @@ this.BX.Location = this.BX.Location || {};
 			this.layers = new Map();
 			this.routeLayerTestRegistry = null;
 			this.onZoomChanged = null;
+			this.onZoomFrame = null;
 			this.onBearingOrPitchChanged = null;
 
 			// Accessed by ClusteringManagerMapLibre (convention-private: not part of the public API)
@@ -1884,6 +1922,13 @@ this.BX.Location = this.BX.Location || {};
 			});
 			this.mapInstance.on('zoomend', () => {
 				this.#handleZoomChanged();
+			});
+
+			// Held to the map the way the end of a zoom is; nothing of a frame goes to the host.
+			this.mapInstance.on('zoom', () => {
+				if (this.mapInstance) {
+					this.onZoomFrame?.(this.mapInstance.getZoom());
+				}
 			});
 
 			// A turn or a tilt leaves the zoom as it was and still changes what the page picks the heading arrows by,

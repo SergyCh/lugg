@@ -31,10 +31,17 @@ class LandingSitesComponent extends LandingBaseComponent
 	const COUNT_PER_PAGE = 12;
 
 	/**
+	 * Count items per page in the old tile grid, where the "create" tile takes the first place.
+	 */
+	const COUNT_PER_PAGE_OLD_TILE = 23;
+
+	/**
 	 * Rights array of sites.
 	 * @var array
 	 */
 	protected $rights = [];
+	protected bool $isSearchRequested = false;
+	protected $rawFilter = [];
 
 	/**
 	 * Gets additional access filter for sites.
@@ -103,15 +110,12 @@ class LandingSitesComponent extends LandingBaseComponent
 		{
 			$disabledSiteIds[] = \CExtranet::getExtranetSiteID();
 		}
-		$search = LandingFilterComponent::getFilterRaw(
-			LandingFilterComponent::TYPE_SITE,
-			$this->arParams['TYPE']
-		);
-		if ($search['DELETED'] == 'Y')
+		$search = $this->rawFilter;
+		if (($search['DELETED'] ?? null) === 'Y')
 		{
 			return $sites;
 		}
-		if (isset($search['FIND']) && trim($search['FIND']))
+		if (isset($search['FIND']) && (trim((string)$search['FIND']) !== ''))
 		{
 			$filter['NAME'] = '%' . trim($search['FIND']) . '%';
 		}
@@ -191,6 +195,20 @@ class LandingSitesComponent extends LandingBaseComponent
 	}
 
 	/**
+	 * Returns true if the list is shown by the old tile grid of the template, not by landing.site_tile.
+	 * @return bool
+	 */
+	protected function isOldTile(): bool
+	{
+		return
+			$this->arParams['TYPE'] === 'KNOWLEDGE'
+			|| $this->arParams['TYPE'] === 'GROUP'
+			|| !Manager::isB24()
+			|| ($this->arParams['OLD_TILE'] ?? 'N') === 'Y'
+		;
+	}
+
+	/**
 	 * Base executable method.
 	 * @return mixed
 	 */
@@ -238,7 +256,7 @@ class LandingSitesComponent extends LandingBaseComponent
 			$this->checkParam('PAGE_URL_SITE', '');
 			$this->checkParam('PAGE_URL_SETTINGS', '');
 			$this->checkParam('PAGE_URL_SITE_EDIT', '');
-			$this->checkParam('PAGE_URL_SITE_DESI   GN', '');
+			$this->checkParam('PAGE_URL_SITE_DESIGN', '');
 			$this->checkParam('PAGE_URL_SITE_CONTACTS', '');
 			$this->checkParam('PAGE_URL_LANDING_EDIT', '');
 			$this->checkParam('PAGE_URL_SITE_DOMAIN_EDIT', '');
@@ -250,6 +268,8 @@ class LandingSitesComponent extends LandingBaseComponent
 			{
 				$this->arParams['AI_SITE_CHAT_AVAILABLE'] = false;
 			}
+			$this->checkParam('PRESET_SITES_EMPTY_STATE', false);
+			$this->checkParam('PRESET_SITES_EMPTY_STATE_REMAINING', 0);
 			$this->checkParam('~AGREEMENT', []);
 			$this->checkParam(
 				'PAGE_URL_SITE_EXPORT',
@@ -276,6 +296,10 @@ class LandingSitesComponent extends LandingBaseComponent
 				'bitrix:landing.filter'
 			);
 
+			$this->rawFilter = LandingFilterComponent::getFilterRaw(
+				LandingFilterComponent::TYPE_SITE,
+				$this->arParams['TYPE']
+			);
 			// template data
 			$filter = LandingFilterComponent::getFilter(
 				LandingFilterComponent::TYPE_SITE,
@@ -300,24 +324,16 @@ class LandingSitesComponent extends LandingBaseComponent
 				$filter[] = $this->getAdditionalAccessFilter($this->arParams['ACCESS_CODE']);
 			}
 			$this->arResult['EXPORT_DISABLED'] = Restriction\Manager::isAllowed('limit_sites_transfer') ? 'N' : 'Y';
-			$isAllowedExportByTariff = null;
-			if ($this->arResult['EXPORT_DISABLED'] !== 'Y')
+			$this->arResult['EXPORT_DISABLED_BY_RIGHTS'] = 'N';
+			Restriction\Manager::enableFeatureTmp('limit_sites_access_permissions');
+			if (
+				Rights::hasAdditionalRight(Rights::ADDITIONAL_RIGHTS['unexportable'], null, false, true)
+				&& !Rights::hasAdditionalRight(Rights::ADDITIONAL_RIGHTS['admin'], null, false, true)
+			)
 			{
-				$isAllowedExportByTariff = true;
-				Bitrix\Landing\Restriction\Manager::enableFeatureTmp('limit_sites_access_permissions');
-				if (
-					Rights::hasAdditionalRight(Rights::ADDITIONAL_RIGHTS['unexportable'], null, false, true)
-					&& !Rights::hasAdditionalRight(Rights::ADDITIONAL_RIGHTS['admin'], null, false, true)
-				)
-				{
-					$this->arResult['EXPORT_DISABLED'] = 'Y';
-				}
-				else
-				{
-					$this->arResult['EXPORT_DISABLED'] = 'N';
-				}
-				Bitrix\Landing\Restriction\Manager::disableFeatureTmp('limit_sites_access_permissions');
+				$this->arResult['EXPORT_DISABLED_BY_RIGHTS'] = 'Y';
 			}
+			Restriction\Manager::disableFeatureTmp('limit_sites_access_permissions');
 			$this->arResult['SMN_SITES'] = $this->getSmnSites();
 			$this->arResult['IS_DELETED'] = LandingFilterComponent::isDeleted();
 			$this->arResult['SITES'] = $this->getSites([
@@ -331,7 +347,7 @@ class LandingSitesComponent extends LandingBaseComponent
 				'order' => [
 						'DATE_MODIFY' => 'desc'
 					],
-				'navigation' => $this::COUNT_PER_PAGE
+				'navigation' => $this->isOldTile() ? $this::COUNT_PER_PAGE_OLD_TILE : $this::COUNT_PER_PAGE
 			]);
 			$this->arResult['NAVIGATION'] = $this->getLastNavigation();
 			$this->arResult['DELETE_LOCKED'] = $this->getDeleteLocked(
@@ -396,7 +412,7 @@ class LandingSitesComponent extends LandingBaseComponent
 
 				//can export
 				$item['ACCESS_EXPORT'] = 'Y';
-				if ($isAllowedExportByTariff && $this->arResult['EXPORT_DISABLED'] === 'Y')
+				if ($this->arResult['EXPORT_DISABLED_BY_RIGHTS'] === 'Y')
 				{
 					$item['ACCESS_EXPORT'] = 'N';
 				}
@@ -513,6 +529,13 @@ class LandingSitesComponent extends LandingBaseComponent
 		{
 			$this->arResult['LICENSE'] = \CBitrix24::getLicenseType();
 		}
+		$isIframe = $this->request('IFRAME');
+		if (isset($this->rawFilter['FIND']) && (trim((string)$this->rawFilter['FIND']) !== '') && ($isIframe !== 'Y'))
+		{
+			$this->isSearchRequested = true;
+		}
+
+		$this->arResult['IS_SEARCH_REQUESTED'] = $this->isSearchRequested;
 
 		parent::executeComponent();
 

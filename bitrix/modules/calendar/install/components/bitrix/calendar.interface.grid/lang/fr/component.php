@@ -1,7 +1,7 @@
 <?php
-$MESS["CALENDAR_UPDATE_EVENT_WITH_LOCATION"] = "Conversion d'évènements";
+$MESS["CALENDAR_UPDATE_EVENT_WITH_LOCATION"] = "Conversion d'événements";
 $MESS["CALENDAR_UPDATE_STRUCTURE_TITLE"] = "Optimisation de la structure";
-$MESS["EC_CALENDAR_INDEX"] = "Indexer les évènements du calendrier";
+$MESS["EC_CALENDAR_INDEX"] = "Indexer les événements du calendrier";
 $MESS["EC_CALENDAR_SPOTLIGHT_LIST"] = "Basculez entre différents affichages du calendrier, selon votre convenance. Essayez notre nouvel affichage des Programmes pour les professionnels occupés qui ont besoin de voir en une liste tous leurs rendez-vous et toutes leurs réunions.";
 $MESS["EC_CALENDAR_SPOTLIGHT_SYNC"] = "Synchronisez automatiquement vos calendriers entre vos services et appareils mobiles. La synchronisation fonctionne dans les deux sens.";
 $MESS["EC_CALENDAR_STRUCTURE_OPTIMIZATION"] = "Optimisation de la structure...";

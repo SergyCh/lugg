@@ -5,15 +5,19 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 	const { CallLogger } = require('call/calls/logger');
 	const { RecordStatus } = require('call/const');
 	const { ActiveCallNotification } = require('call/calls/active-call-notification');
+	const { stuckCallFinishTracker } = require('call/calls/stuck-call-finish-tracker');
 
 	const DoNothing = function ()
 	{
 	};
 
+	// These keys reach the native MediaConstraints verbatim, and only capitalized names are
+	// recognized there. Lower-case spellings are dropped silently, so do not "normalize" them.
 	const defaultConnectionOptions = {"OfferToReceiveAudio": "true", "OfferToReceiveVideo": "true"};
 	const signalingWaitReplyPeriod = 10000;
 	const ajaxActions = Object.freeze({
 		decline: "call.Call.decline",
+		finish: "call.CallManager.finish",
 	});
 
 	const clientEvents = {
@@ -31,6 +35,7 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 		repeatAnswer: "Call::repeatAnswer",
 		usersInvited: 'Call::usersInvited',
 		sendConnectionType: "Call::switchConnectionType",
+		reaction: 'Call::reaction',
 	};
 
 	class PlainCallJwt
@@ -39,17 +44,41 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 		{
 			this.id = params.id;
 			this.uuid = params.uuid;
+			// Set by the controller from data.result.isNew; gates the forced finish in hangup().
+			this.isNew = false;
+			this.abandonedFinishSent = false;
+			this.teardownDone = false;
 			this.instanceId = params.instanceId;
 			this.parentUuid = params.parentUuid;
 			this.direction = params.direction;
 			this.associatedEntity = BX.type.isPlainObject(params.associatedEntity) ? params.associatedEntity : {};
 			this.connectionData = params.connectionData;
+
+			this.monitoringServerUrl = params.connectionData?.monitoringServerUrl || '';
+			this.monitoringLogsServerUrl = params.connectionData?.monitoringLogsServerUrl || '';
+			this.monitoringJwtToken = params.connectionData?.monitoringJwtToken || '';
+			this.monitoringEnvironment = params.connectionData?.monitoringEnvironment || '';
+			this.monitoringRegion = params.connectionData?.monitoringRegion || '';
+
 			this.scheme = params.scheme;
 			this._recorderState = BX.Call.RecorderStatus.None;
 			this.connectionType = 0;
 
 			this.userId = parseInt(env.userId, 10);
 			this.usersAfterReconnect = null;
+			// Participant snapshot scoped to ONE reconnect (see `__onCallReconnecting`). Unlike
+			// `usersAfterReconnect`, which is never cleared and therefore holds the last joinResponse
+			// ever seen (including the initial join), this field is armed empty on every reconnect
+			// attempt, written ONLY by a joinResponse that lands while that reconnect is still in
+			// flight, and consumed by `__onCallReconnected`. Consumers may only treat it as "the
+			// state of the room at the end of THIS outage" because of that lifetime.
+			this.reconnectParticipantsSnapshot = null;
+			// The write gate of the field above, as one explicit state instead of a predicate over
+			// `_reconnectionEventCount`. Here the counter is even less suitable than in bitrix-jwt:
+			// it is zeroed ONLY in `__onCallReconnected`, so a reconnect cycle that never completes
+			// would keep a counter-derived gate open indefinitely. Armed only between entering a
+			// reconnect and resolving it, and explicitly disarmed once the initial connect is done.
+			this.isReconnectSnapshotArmed = false;
 
 			this.initiatorId = params.initiatorId || '';
 			Object.defineProperty(this, 'users', {
@@ -70,6 +99,8 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 
 			this.localStream = null;
 			this.videoEnabled = Boolean(params.videoEnabled);
+			this.restartCapturePending = false;
+			this.captureLost = false;
 			this.muted = Boolean(params.muted);
 			// this.isCopilotActive = Boolean(params.isCopilotActive);
 
@@ -143,6 +174,12 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 		setConnectionData(connectionData)
 		{
 			this.connectionData = connectionData
+
+			this.monitoringServerUrl = connectionData?.monitoringServerUrl || '';
+			this.monitoringLogsServerUrl = connectionData?.monitoringLogsServerUrl || '';
+			this.monitoringJwtToken = connectionData?.monitoringJwtToken || '';
+			this.monitoringEnvironment = connectionData?.monitoringEnvironment || '';
+			this.monitoringRegion = connectionData?.monitoringRegion || '';
 		}
 
 		switchToSfuConnection()
@@ -315,6 +352,19 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 
 					const onCallConnected = () => {
 						this.log('Call connected');
+
+						// `bindCallEvents()` above subscribes to Reconnecting/Reconnected before this
+						// handler ever runs, so a Reconnecting emitted while the FIRST connection is
+						// being established would arm the snapshot and let the initial joinResponse
+						// into it. That picture describes the room at entry ("nobody shares yet"), and
+						// a later Reconnected - the SDK does not guarantee a preceding Reconnecting -
+						// would consume it and tear down a screenshare started after the join. The
+						// initial connect is done here, so disarm and drop whatever was captured.
+						// (Unlike bitrix-jwt, this handler does not reset `_reconnectionEventCount`;
+						// that asymmetry is exactly why the gate is a field of its own.)
+						this.isReconnectSnapshotArmed = false;
+						this.reconnectParticipantsSnapshot = null;
+
 						this.plainCallJwt.off(JNBXCall.Events.Connected, onCallConnected);
 						this.plainCallJwt.off(JNBXCall.Events.Failed, onCallFailed);
 
@@ -418,6 +468,11 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 				},
 				onStateChanged: this._onPeerStateChanged.bind(this),
 				onInviteTimeout: this._onPeerInviteTimeout.bind(this),
+				// Both reconnect callbacks below are currently unreachable: Peer never invokes
+				// `onReconnecting`, and its single `onReconnected` call site is dead too - see the
+				// DEAD PATH note in `Peer._onPeerConnectionIceConnectionStateChange`. The live
+				// reconnect edge is the SDK's Reconnecting/Reconnected subscription in
+				// `bindCallEvents()`.
 				onReconnecting: () =>
 				{
 					this.__onCallReconnecting();
@@ -540,6 +595,21 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 			{
 				this.videoEnabled = videoEnabled;
 
+				if (this.videoEnabled && this.captureLost)
+				{
+					// The capture of the device is not running: the fallback branch of
+					// restartVideoCapture() switched the camera off exactly because it was gone. The
+					// classic branch below takes it back itself, while the SFU branch never manages the
+					// capture at all (it is started once on connect), so a switch-on there would send
+					// the peer the old track with no frames.
+					if (this.connectionType === 1)
+					{
+						MediaDevices.startCapture();
+					}
+
+					this.captureLost = false;
+				}
+
 				if (this.connectionType === 0)
 				{
 					if (this.videoEnabled)
@@ -609,6 +679,171 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 				this.localStream.getVideoTracks().forEach(track => track.enabled = !this.videoPaused);
 				this.signaling.sendVideoPaused(this.users, this.videoPaused);
 			}
+		}
+
+		sendReaction(reactionId)
+		{
+			return this.signaling.sendReaction(CallUtil.createReactionEnvelope(reactionId, this.userId));
+		}
+
+		/**
+		 * Asks the device for the capture again without touching the camera state on success:
+		 * the track stays the same, so nothing is republished and no state is sent to the peers.
+		 *
+		 * Runs only while the call is connected directly. Through the media server the operation does
+		 * nothing at all: measured there, a capture start on top of a working capture froze the frames
+		 * the peer was receiving, and a restart after the background brought no frames back either.
+		 * Why the capture behaves that way on that connection type is not established.
+		 *
+		 * @returns {Promise<'unchanged'|'cameraDisabled'|'deferred'>} 'unchanged' - the camera state
+		 *   was not touched; 'cameraDisabled' - the restart failed and the camera was switched off
+		 *   the regular way, the peers told; 'deferred' - the restart failed and the switch-off did
+		 *   not happen (`setVideoEnabled` leaves silently while `_videoEnablePending` is held),
+		 *   nothing was changed and the peers know nothing.
+		 */
+		async restartVideoCapture()
+		{
+			// Through the media server a capture start on top of a WORKING capture was measured to
+			// freeze the frames the peer receives, and only a full switch-off/on of the camera brought
+			// them back; a restart after the background returned no frames there either. The cause is
+			// not established, so the operation stays out of that connection type entirely.
+			if (this.isConnectionThroughMediaServer())
+			{
+				this.log('call restartVideoCapture: unchanged, skipped at connection type 1');
+
+				return 'unchanged';
+			}
+
+			if (!this.canRestartVideoCapture())
+			{
+				this.log('call restartVideoCapture: unchanged, nothing to restart');
+
+				return 'unchanged';
+			}
+
+			if (this.restartCapturePending)
+			{
+				this.log('call restartVideoCapture: unchanged, restart already running');
+
+				return 'unchanged';
+			}
+
+			this.restartCapturePending = true;
+			try
+			{
+				await MediaDevices.requestCameraAccess();
+				// The connection type is asked again and not only on entry: the switch to the media
+				// server arrives from outside while the native answer is awaited - a message from the
+				// server, the timer of the join response, the ICE watchdog - and the capture start
+				// below is exactly the call that was measured to freeze the frames there.
+				if (this.isConnectionThroughMediaServer())
+				{
+					this.log('call restartVideoCapture: unchanged, connection moved to the media server while awaiting access');
+
+					return 'unchanged';
+				}
+
+				// The state may have moved on while the native answer was awaited: the call could be
+				// over, the camera switched off, or the application in the background again - and the
+				// capture would then run with nobody left to stop it.
+				if (!this.canRestartVideoCapture())
+				{
+					this.log('call restartVideoCapture: unchanged, state changed while awaiting access');
+
+					return 'unchanged';
+				}
+
+				MediaDevices.startCapture();
+				this.log('call restartVideoCapture: capture requested');
+
+				return 'unchanged';
+			}
+			catch (error)
+			{
+				// The same window on the failure path: on a call that is over, switching the camera
+				// off would stop the capture of the DEVICE and send a state nobody is waiting for.
+				if (!this.isCallLiveWithCamera())
+				{
+					this.log('call restartVideoCapture: unchanged, call is no longer live');
+					this.log(error);
+
+					return 'unchanged';
+				}
+
+				// The pause request must not outlive the state it describes: once the camera is off,
+				// setVideoPaused() returns early on `!videoEnabled` for good, and the video track would
+				// stay disabled inside the stream - the next switch-on reuses that very track and gives
+				// a live track with no frames. Lifted here, while the camera flag is still up.
+				if (this.videoPaused)
+				{
+					this.setVideoPaused(false);
+				}
+
+				try
+				{
+					await this.setVideoEnabled(false);
+				}
+				catch
+				{
+					// The outcome is read off the flag below and not off this call.
+				}
+
+				if (this.videoEnabled)
+				{
+					// Two calls and not two arguments: CallUtil.getLogMessage REPLACES the text with
+					// the stack when an argument is an Error, and the label of the branch is lost.
+					this.log('call restartVideoCapture: deferred');
+					this.log(error);
+
+					return 'deferred';
+				}
+
+				// Both branches of the switch-off send the camera state as their LAST step (the
+				// tails of both branches of setVideoEnabled), so a throw anywhere before that
+				// would leave the peer with an unexplained tile. Sent here again to make the
+				// state reach the peer whatever happened inside; a duplicate on the normal path
+				// costs nothing - the receiving models drop a write that does not change the value.
+				// The camera is off because the capture is gone, and at connection type 1 nothing else
+				// would ever take it back: remembered for the next switch-on.
+				this.captureLost = true;
+				this.signaling.sendCameraState(this.users, this.videoEnabled);
+				this.log('call restartVideoCapture: cameraDisabled');
+				this.log(error);
+
+				return 'cameraDisabled';
+			}
+			finally
+			{
+				this.restartCapturePending = false;
+			}
+		}
+
+		/** The operation owns the device capture only while the call is connected directly. */
+		isConnectionThroughMediaServer()
+		{
+			return this.connectionType === 1;
+		}
+
+		canRestartVideoCapture()
+		{
+			// `videoPaused` keeps the capture from being taken back while the application sits in the
+			// background - the very state this operation exists to undo. The regular path unpauses
+			// before asking for the restart (controller onAppActive), so it is not blocked by this.
+			return this.isCallLiveWithCamera() && !this.videoPaused;
+		}
+
+		/**
+		 * The call is still running and owns a live camera track. Liveness is read off `ready`: it goes
+		 * down in hangup() and decline() and is nulled in destroy(), while `localStream` and
+		 * `videoEnabled` outlive a hangup of our own side - the controller finishes a call through
+		 * clearEverything(), which never calls destroy(), so the media objects say nothing about it.
+		 */
+		isCallLiveWithCamera()
+		{
+			return this.videoEnabled
+				&& Boolean(this.ready)
+				&& Boolean(this.localStream)
+				&& this.localStream.getVideoTracks().length > 0;
 		}
 
 		switchCamera()
@@ -866,6 +1101,16 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 			return this.plainCallJwt.getApiVersion();
 		}
 
+		getPeerConnectionStats()
+		{
+			if (this.plainCallJwt && typeof this.plainCallJwt.getPeerConnectionStats === 'function')
+			{
+				return this.plainCallJwt.getPeerConnectionStats();
+			}
+
+			return null;
+		}
+
 		decline(code, reason)
 		{
 			this.ready = false;
@@ -894,13 +1139,21 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 				});
 		}
 
-		hangup()
+		hangup(force = false)
 		{
 			this.dismissActiveCallNotification();
-			if (!this.ready)
+
+			if (!this.ready && !force)
 			{
 				let error = new Error("Hangup in wrong state");
 				this.log(error);
+				if (!this.teardownDone)
+				{
+					// The room already exists on the server, but the call never got ready,
+					// so no signaling will close it.
+					this.finishAbandonedRoom();
+				}
+
 				return;
 			}
 
@@ -910,6 +1163,11 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 
 			this.ready = false;
 			this.connectionData = {};
+
+			if (force || !this.plainCallJwt)
+			{
+				this.finishAbandonedRoom();
+			}
 
 			if (this.plainCallJwt)
 			{
@@ -925,8 +1183,41 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 				this.plainCallJwt = null;
 			}
 
+			this.teardownDone = true;
 			this.eventEmitter.emit(BX.Call.Event.onLeave, [{ callId: this.id, callUuid: this.uuid }]);
 		};
+
+		// Finish only a fresh 1-1 room this client created: a group room or one we merely
+		// joined may already hold other participants.
+		finishAbandonedRoom()
+		{
+			const isGroupRoom = String(this.associatedEntity?.id ?? '').startsWith('chat');
+			if (!this.uuid || !this.isNew || isGroupRoom || this.abandonedFinishSent)
+			{
+				return;
+			}
+
+			this.abandonedFinishSent = true;
+
+			const callId = this.id;
+			const callUuid = this.uuid;
+			const sendFinish = () => callEngine.getRestClient()
+				.callMethod(ajaxActions.finish, { callUuid });
+
+			sendFinish().catch((error) => {
+				// A hangup in the first second outruns the call record on the server. Retry once
+				// through the shared tracker, which a Pull `Call::finish` can still cancel.
+				if (error?.answer?.error === 'call_not_found')
+				{
+					stuckCallFinishTracker.scheduleFinish(callId, callUuid, () => sendFinish()
+						.catch((e) => CallUtil.error('CallManager.finish retry failed', e)));
+
+					return;
+				}
+
+				CallUtil.error('CallManager.finish failed', error);
+			});
+		}
 
 		showActiveCallNotification(notificationParams)
 		{
@@ -1073,14 +1364,24 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 			{
 				if (this.instanceId != params.callInstanceId)
 				{
-					if (this.ready)
+					if (this.associatedEntity?.isDeviceScoped === true)
 					{
+						// Self-decline from another device in a device-scoped (private 1-1
+						// TYPE_INSTANT) call. While this device is still ringing (!this.ready)
+						// it keeps ringing:
+						// declining elsewhere no longer pulls a still-ringing device out
+						// of the call. Ending is driven solely by Call::finish. Mirrors
+						// the web client.
 						return;
 					}
 
-					// self hangup elsewhere
-					this.joinStatus = BX.Call.JoinStatus.None;
-					this.eventEmitter.emit(BX.Call.Event.onHangup);
+					if (!this.ready)
+					{
+						// Group call: the server device-aware gate does not apply, so
+						// honor the self-decline from the other device, as before.
+						this.joinStatus = BX.Call.JoinStatus.None;
+						this.eventEmitter.emit(BX.Call.Event.onHangup);
+					}
 				}
 				return;
 			}
@@ -1336,7 +1637,7 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 
 			if (this.ready && headers.leaveInformation && headers.leaveInformation.reason !== BX.Call.CallError.SecurityKeyChanged)
 			{
-				this.hangup(headers.leaveInformation.code, headers.leaveInformation.reason);
+				this.hangup();
 			}
 
 			else if (headers.leaveInformation?.reason === BX.Call.CallError.RoomClosed)
@@ -1368,6 +1669,14 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 			try
 			{
 				this.isSignalingReconnecting = true;
+
+				// Everything known before the outage is stale by definition, and a re-join that
+				// never lands must leave "no data" behind rather than an old picture. Arming the
+				// gate right after is what lets the re-join response of THIS outage - and only it -
+				// into the snapshot.
+				this.reconnectParticipantsSnapshot = null;
+				this.isReconnectSnapshotArmed = true;
+
 				this._reconnectionEventCount++;
 				console.log(`Trying to reconnect to signaling. Attempt ${this._reconnectionEventCount}`);
 				this.eventEmitter.emit(BX.Call.Event.onReconnecting, [{
@@ -1453,7 +1762,19 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 		__onCallReconnected()
 		{
 			this._reconnectionEventCount = 0;
-			this.eventEmitter.emit(BX.Call.Event.onReconnected, [{ reconnectedUsers: this.usersAfterReconnect }]);
+
+			// Consume the snapshot and close the gate: it describes this reconnect only, so it must
+			// not survive into the next one. Stays null when the re-join response has not arrived
+			// yet - consumers read that as "no data" and must not reconcile anything away. The
+			// layout logs which of the two flavours of "no data" this was (see [ALG-03] log line).
+			const participantsSnapshot = this.reconnectParticipantsSnapshot;
+			this.reconnectParticipantsSnapshot = null;
+			this.isReconnectSnapshotArmed = false;
+
+			this.eventEmitter.emit(BX.Call.Event.onReconnected, [{
+				reconnectedUsers: this.usersAfterReconnect,
+				participantsSnapshot,
+			}]);
 		}
 
 		__onSwitchCallType()
@@ -1478,11 +1799,30 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 					this.log(`Could not parse a socket message: ${response.response}`);
 					return;
 				}
+
+				// NOTE: no `if (data?.event) { data = data.event; }` unwrap here, unlike the
+				// otherwise twin handler in bitrix-jwt. The `{ event, mediaServerId }` envelope is a
+				// LARGE ROOM construct, and this provider has no large rooms at all: it serves
+				// `BX.Call.Provider.Plain` (one-to-one), has no `roomType` anywhere and pins
+				// `auto_subscribe=1` in `getSignalingUrl`. Payloads here are always flat; adding the
+				// unwrap would be dead code, and the asymmetry with bitrix-jwt is intentional.
 				if (data?.joinResponse)
 				{
 					if (data.joinResponse.otherParticipants)
 					{
 						this.usersAfterReconnect = [Object.values(data.joinResponse.otherParticipants)];
+
+						// Same shape, different lifetime: armed on entering a reconnect and written
+						// only here, so it is the only field that can be read as "the room right
+						// now". The write is gated because this handler also parses the joinResponse
+						// of the INITIAL join: a snapshot taken at entry (nobody sharing yet) would
+						// sit there until some later `Reconnected` and would tear down a screenshare
+						// started after the join. The gate is the explicit armed state, not
+						// `_reconnectionEventCount` - see the field declaration in the constructor.
+						if (this.isReconnectSnapshotArmed)
+						{
+							this.reconnectParticipantsSnapshot = [Object.values(data.joinResponse.otherParticipants)];
+						}
 					}
 
 					if (data?.joinResponse?.oneToOneType === 1)
@@ -1714,7 +2054,6 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 
 			const eventName = message.eventName;
 
-			console.log('__onCallMessageReceived', eventName);
 
 			switch (eventName)
 			{
@@ -1727,8 +2066,9 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 
 				case clientEvents.sendConnectionType:
 				{
-					console.log('clientEvents.sendConnectionType')
 					this.eventEmitter.emit(BX.Call.Event.onSwitchConnectionType);
+
+					break;
 				}
 
 				case clientEvents.connectionAnswer:
@@ -1804,6 +2144,8 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 						message.senderId,
 						cameraStateValue,
 					]);
+
+					break;
 				}
 
 				case clientEvents.emotion:
@@ -1813,6 +2155,23 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 						message.toUserId,
 						message.emotion,
 					]);
+
+					break;
+				}
+
+				case clientEvents.reaction:
+				{
+					const reaction = CallUtil.parseReactionEnvelope(message);
+					if (reaction)
+					{
+						this.eventEmitter.emit(BX.Call.Event.onUserReaction, [
+							message.senderId,
+							reaction.reactionId,
+							reaction.userId,
+							reaction.firstName,
+							reaction.lastName,
+						]);
+					}
 
 					break;
 				}
@@ -2219,6 +2578,10 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 
 		calculateState()
 		{
+			if (!this.call)
+			{
+				return BX.Call.UserState.Idle;
+			}
 			if (this.call.connectionType === 1 && this.endpoint)
 			{
 				return BX.Call.UserState.Connected;
@@ -2513,16 +2876,8 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 			this.offersStack--;
 			this.isWaitAnswer = true;
 
-			const connectionConfig = {};
-
-			const safeFields = {
-				"offerToReceiveAudio": "true",
-				"offerToReceiveVideo": "true",
-			};
-
-			for (const key in safeFields) {
-				connectionConfig[key] = safeFields[key];
-			}
+			// Without a local camera the recvonly video section comes only from these options.
+			const connectionConfig = Object.assign({}, defaultConnectionOptions);
 
 			this.peerConnection.createOffer(connectionConfig).then((offer) =>
 			{
@@ -2958,6 +3313,16 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 				this.connectionAttempt = 0;
 				this.failureReason = "";
 
+				// DEAD PATH - do not "fix" without redesigning the reconnect edge. `this` is a Peer,
+				// and `_reconnectionEventCount` is declared on PlainCallJwt only (the call is
+				// reachable as `this.call._reconnectionEventCount`), so this reads undefined, the
+				// condition is always false and `onReconnected` never fires from here. Making it
+				// fire would call `__onCallReconnected` on the ICE-connected edge, i.e. necessarily
+				// BEFORE the joinResponse of the restored socket - which is what fills
+				// `reconnectParticipantsSnapshot`. The snapshot would then always be consumed empty
+				// and the ALG-03 screenshare reconciliation would degrade into a permanent no-op.
+				// Its twin `callbacks.onReconnecting` (wired in `createPeer`) is dead the same way:
+				// nothing in Peer ever invokes it.
 				if (this._reconnectionEventCount > 0)
 				{
 					this.callbacks.onReconnected();
@@ -3178,6 +3543,9 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 			clearTimeout(this.reconnectAfterDisconnectTimeout);
 			this.reconnectAfterDisconnectTimeout = null;
 
+			clearTimeout(this.callingTimeout);
+			this.callingTimeout = null;
+
 			this.callbacks.onStateChanged = DoNothing;
 			this.callbacks.onStreamReceived = DoNothing;
 			this.callbacks.onStreamRemoved = DoNothing;
@@ -3283,6 +3651,12 @@ jn.define('call/calls/plain-jwt', (require, exports, module) => {
 		sendRepeatAnswer(data)
 		{
 			this.__sendMessage(clientEvents.repeatAnswer, data);
+		}
+
+		// Flat envelope as in the other signaling providers: `userId` is the author, not a recipient list.
+		sendReaction(reaction)
+		{
+			this.__sendMessage(clientEvents.reaction, reaction);
 		}
 
 		sendUserInviteTimeout(data)

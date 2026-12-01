@@ -20,6 +20,7 @@ jn.define('im/messenger/lib/converter/ui/message/src/message-type-rules', (requi
 		CreateBannerFactory,
 		CallMessageFactory,
 		VoteMessageFactory,
+		ContactMessageFactory,
 		AiAssistantMessage,
 		VideoNoteMessage,
 		VideoNoteTextMessage,
@@ -30,7 +31,7 @@ jn.define('im/messenger/lib/converter/ui/message/src/message-type-rules', (requi
 		UnsupportedMessage,
 	} = require('im/messenger/lib/element/dialog');
 	const { Logger } = require('im/messenger/lib/logger');
-	const { MessageType } = require('im/messenger/const');
+	const { MessageType, MessageComponent } = require('im/messenger/const');
 
 	/** @type {MessageTypeRule} */
 	const CopilotPromptMessageRule = {
@@ -159,6 +160,13 @@ jn.define('im/messenger/lib/converter/ui/message/src/message-type-rules', (requi
 	};
 
 	/** @type {MessageTypeRule} */
+	const ContactMessageRule = {
+		type: MessageType.contact,
+		isSuitable: (helper) => ContactMessageFactory.checkSuitableForDisplay(helper.getComponentId()),
+		create: (model, options) => ContactMessageFactory.create(model, options),
+	};
+
+	/** @type {MessageTypeRule} */
 	const ImageMessageRule = {
 		type: MessageType.image,
 		isSuitable: (helper) => helper.isImage,
@@ -231,6 +239,27 @@ jn.define('im/messenger/lib/converter/ui/message/src/message-type-rules', (requi
 		create: (model, options) => new TextMessage(model, options),
 	};
 
+	/**
+	 * A message left without content of its own is the placeholder of a removed one, not an unknown
+	 * one. The server strips FILE_ID from the message when the file behind it is deleted on the Disk
+	 * (CIMDisk::OnAfterDeleteFile) and publishes messageParamsUpdate, so this is the state such a
+	 * message reaches whichever client deleted the file. The web routes it the same way -
+	 * MessageComponentManager.getName() answers DeletedMessage to an empty message.
+	 *
+	 * Emptiness is read off the composition the server declared, not off the files the model has
+	 * resolved: a composition still being loaded is not a removed one.
+	 *
+	 * A message carrying a componentId of its own draws its content from elsewhere, so one no
+	 * renderer accepted stays unsupported.
+	 *
+	 * @type {MessageTypeRule}
+	 */
+	const EmptyMessageRule = {
+		type: MessageType.deleted,
+		isSuitable: (helper) => helper.isEmpty && helper.getComponentId() === MessageComponent.default,
+		create: (model, options) => new DeletedMessage(model, options),
+	};
+
 	/** @type {MessageTypeRule} */
 	const UnsupportedMessageRule = {
 		type: MessageType.unsupported,
@@ -260,6 +289,7 @@ jn.define('im/messenger/lib/converter/ui/message/src/message-type-rules', (requi
 		CopilotMessageRule,
 		ConvertCollabSystemTextMessageRule,
 		CheckInMessageRule,
+		ContactMessageRule,
 		MediaGalleryMessageRule,
 		FileGalleryMessageRule,
 		CallMessageRule,
@@ -274,6 +304,7 @@ jn.define('im/messenger/lib/converter/ui/message/src/message-type-rules', (requi
 		TextWithAttachMessageRule,
 		EmojiOnlyMessageRule,
 		TextMessageRule,
+		EmptyMessageRule,
 		UnsupportedMessageRule,
 	];
 

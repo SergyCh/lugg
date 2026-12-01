@@ -1,0 +1,23 @@
+<?php
+$MESS["TASK_RESULT_FIELD_CHANGED_DATE"] = "Нәтиженің өзгертілген күні";
+$MESS["TASK_RESULT_FIELD_CHANGED_DATE_FULL"] = "Тапсырма нәтижесінің соңғы өзгертілген күні мен уақыты";
+$MESS["TASK_RESULT_FIELD_CREATED_BY"] = "Нәтиже авторының ID-і және аты";
+$MESS["TASK_RESULT_FIELD_CREATED_BY_FULL"] = "Нәтижені жасаған қызметкердің идентификаторы, аты мен тегі";
+$MESS["TASK_RESULT_FIELD_CREATED_BY_ID"] = "Нәтиже авторының ID-і";
+$MESS["TASK_RESULT_FIELD_CREATED_BY_ID_FULL"] = "Нәтижені жасаған қызметкердің идентификаторы";
+$MESS["TASK_RESULT_FIELD_CREATED_BY_NAME"] = "Нәтиже авторының аты";
+$MESS["TASK_RESULT_FIELD_CREATED_BY_NAME_FULL"] = "Нәтижені жасаған қызметкердің аты мен тегі";
+$MESS["TASK_RESULT_FIELD_CREATED_DATE"] = "Нәтиженің жасалған күні";
+$MESS["TASK_RESULT_FIELD_CREATED_DATE_FULL"] = "Тапсырма нәтижесінің жасалған күні мен уақыты";
+$MESS["TASK_RESULT_FIELD_ID"] = "Нәтиже ID-і";
+$MESS["TASK_RESULT_FIELD_ID_FULL"] = "Тапсырма нәтижесінің идентификаторы";
+$MESS["TASK_RESULT_FIELD_STATUS"] = "Нәтиже мәртебесі";
+$MESS["TASK_RESULT_FIELD_STATUS_FULL"] = "Тапсырма нәтижесінің мәртебесі: ашық немесе жабық";
+$MESS["TASK_RESULT_FIELD_STATUS_VALUE_CLOSED"] = "Жабық";
+$MESS["TASK_RESULT_FIELD_STATUS_VALUE_OPENED"] = "Ашық";
+$MESS["TASK_RESULT_FIELD_TASK_ID"] = "Тапсырма ID-і";
+$MESS["TASK_RESULT_FIELD_TASK_ID_FULL"] = "Нәтиже қатысты тапсырманың идентификаторы";
+$MESS["TASK_RESULT_FIELD_TEXT"] = "Нәтиже мәтіні";
+$MESS["TASK_RESULT_FIELD_TEXT_FULL"] = "Тапсырма нәтижесінің толық мәтіні";
+$MESS["TASK_RESULT_TABLE"] = "Тапсырма нәтижелері";
+$MESS["TASK_RESULT_TABLE_DESCRIPTION_FULL"] = "Тапсырма нәтижелері туралы деректер: нәтиже мәтіндері, олардың авторлары, мәртебелері және күндері.";

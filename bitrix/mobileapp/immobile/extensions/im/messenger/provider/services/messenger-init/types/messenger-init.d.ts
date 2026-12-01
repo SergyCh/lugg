@@ -132,7 +132,7 @@ declare type immobileTabCopilotLoadResult = Partial<immobileTabsLoadCommonResult
 declare type MessengerInitActionData = {
 	methodList: Array<string>,
 	options?: {
-		siteId: string,
+		withCounters: string,
 	}
 }
 
@@ -158,4 +158,13 @@ declare type OpenlinesSession = {
 	queueId: string,
 	pinned: boolean,
 	isClosed: boolean,
+}
+
+/**
+ * A once-subscription of the init result together with the run it waits for.
+ * runId is null until a run starts and claims the subscription.
+ */
+declare type OnceInitSubscription = {
+	runId: number | null,
+	listener: Function | null,
 }

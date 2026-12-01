@@ -1,6 +1,6 @@
-import { Runtime, Type, ajax } from 'main.core';
+import { Runtime, Type } from 'main.core';
+import { getNoteClient } from 'note.client';
 import { NoteThemeContext } from 'note.ui.theme-context';
-import { extractErrorMessage } from '../utils/error-message';
 import { toPositiveInt } from '../utils/normalize';
 
 type PickedFile = {
@@ -8,13 +8,35 @@ type PickedFile = {
 	assetType: 'image' | 'video' | 'file',
 };
 
-// Disk classifies a file into one of these; anything not visual becomes a plain file block. The
-// block a document shows is decided by the KIND of file, never by where it came from — an image
-// from Disk is the same image block as an uploaded one.
-const DISK_FILE_TYPE_TO_ASSET_TYPE: { [string]: string } = {
-	image: 'image',
-	video: 'video',
-};
+const ASSET_TYPES = Object.freeze(['image', 'video', 'file']);
+
+/**
+ * [API-01] What the document actually holds of what was asked for, each with the kind of block it
+ * belongs in. The kind is the server's answer and nobody else's: it reads it with Disk's own
+ * classifier, and a second map of the same thing here would drift apart the moment Disk learns a new
+ * kind. The block a document shows is decided by the KIND of file, never by where it came from — an
+ * image from Disk is the same image block as an uploaded one.
+ */
+function toPickedFiles(items: mixed): Array<PickedFile>
+{
+	if (!Type.isArrayFilled(items))
+	{
+		return [];
+	}
+
+	return items
+		.map((item: mixed) => {
+			const diskObjectId = Type.isPlainObject(item) ? toPositiveInt(item.objectId) : null;
+			const assetType = Type.isPlainObject(item) ? String(item.assetType ?? '') : '';
+
+			return (diskObjectId !== null && ASSET_TYPES.includes(assetType))
+				? { diskObjectId, assetType }
+				: null
+			;
+		})
+		.filter(Boolean)
+	;
+}
 
 /**
  * A failure of this service itself: there was no document to pick for, or the picker could not be
@@ -45,16 +67,14 @@ export function resolveDiskPickerErrorMessage(error: mixed, fallback: string): s
 		return fallback;
 	}
 
-	const firstError = Type.isPlainObject(error) && Type.isArrayFilled(error.errors)
-		? error.errors[0]
-		: null
-	;
-	const isTransportFailure = Type.isPlainObject(firstError) && firstError.code === 'NETWORK_ERROR';
+	// A request that never reached the controller carries no text written for a user (it is marked
+	// with isRequestFailure), so it gets the localized fallback instead of its English wording.
+	if (error?.isRequestFailure === true)
+	{
+		return fallback;
+	}
 
-	return isTransportFailure
-		? fallback
-		: extractErrorMessage(error, fallback)
-	;
+	return Type.isStringFilled(error?.message) ? error.message : fallback;
 }
 
 /**
@@ -84,11 +104,12 @@ export class DiskPickerService
 			throw new DiskPickerServiceError('Document context is required');
 		}
 
-		const response = await ajax.runAction('note.infrastructure.FileController.getDiskPickerConfig', {
-			data: { documentId: id },
-		});
+		const response = await getNoteClient().run(
+			'note.infrastructure.FileController.getDiskPickerConfig',
+			{ documentId: id },
+		);
 
-		const signedConfig = response?.data?.signedConfig;
+		const signedConfig = response?.signedConfig;
 		if (!Type.isPlainObject(signedConfig))
 		{
 			throw new DiskPickerServiceError('Disk picker config is unavailable');
@@ -101,19 +122,18 @@ export class DiskPickerService
 	 * Resolves with the picked files, or with an empty array when the user cancelled or the picker
 	 * failed to open. Cancelling must leave the document exactly as it was.
 	 *
-	 * What comes back is already attached to the document — see #attachPicked. The caller cannot be
-	 * left to remember that: it is what decides whether the other readers of the document can open the
-	 * file at all, and the block is inserted right after.
+	 * What comes back is already attached to the document — see attach(). The caller cannot be left to
+	 * remember that: it is what decides whether the other readers of the document can open the file at
+	 * all, and the block is inserted right after.
 	 */
 	static async pick(documentId: number): Promise<Array<PickedFile>>
 	{
-		const picked = await this.#openPicker(documentId);
-		await this.#attachPicked(documentId, picked);
+		const objectIds = await this.#openPicker(documentId);
 
-		return picked;
+		return this.attach(documentId, objectIds);
 	}
 
-	static async #openPicker(documentId: number): Promise<Array<PickedFile>>
+	static async #openPicker(documentId: number): Promise<Array<number>>
 	{
 		const signedConfig = await this.fetchSignedConfig(documentId);
 		const { DiskPicker } = await Runtime.loadExtension('disk.disk-picker');
@@ -133,8 +153,8 @@ export class DiskPickerService
 				},
 				onSelect: (result) => {
 					picked = (result?.items ?? [])
-						.map((item) => this.#toPickedFile(item))
-						.filter(Boolean)
+						.map((item) => toPositiveInt(item?.objectId))
+						.filter((objectId) => objectId !== null)
 					;
 				},
 				// onClose fires for every outcome the picker actually opened for — selection and cancel —
@@ -159,8 +179,8 @@ export class DiskPickerService
 	}
 
 	/**
-	 * Attaches the picked files to the document at once, without waiting for their tokens to reach the
-	 * stored text.
+	 * Attaches the chosen files to the document at once, without waiting for their tokens to reach the
+	 * stored text, and answers with what the document actually holds of them.
 	 *
 	 * The attachment is what routes the permission question to the document: until it exists, Disk asks
 	 * whether the reader may read somebody else's file and answers no, so every reader but the person
@@ -169,44 +189,38 @@ export class DiskPickerService
 	 *
 	 * Done before the nodes are inserted, and awaited: the batch resolve is triggered by a block
 	 * appearing, and its answer is remembered per object — resolved a moment too early, the block would
-	 * keep the url that only its picker can open until something dropped that cache.
+	 * keep the url that only its picker can open until something dropped that cache. It is also what
+	 * says which kind of block each file belongs in, so there is nothing to insert before it answers.
 	 *
-	 * A failure is silent and changes nothing for the user: the file still goes into the text, and the
-	 * server brings the attachment in line with the text on the next materialization. All that is lost
-	 * is the speed at which the other readers get access.
+	 * An object the server left out — unreadable to this reader, or past the document's own ceiling —
+	 * gets no block and no word about it, exactly as before. A request that never reached the server is
+	 * a different matter and is thrown on: nothing is inserted either way, but the reader who picked the
+	 * files is told why nothing happened. Guessing a kind of block for such a file would be worse than
+	 * the wait — for a file of Disk nothing ever recomputes it, and the wrong block would stay wrong.
+	 *
+	 * Both ways of picking pass through here: the picker of the browser above, and the picker of the
+	 * app through the shell.
+	 *
+	 * @param objectIds ids of Disk objects, as the picker of either side reports them.
 	 */
-	static async #attachPicked(documentId: number, picked: Array<PickedFile>): Promise<void>
+	static async attach(documentId: number, objectIds: Array<number>): Promise<Array<PickedFile>>
 	{
 		const id = toPositiveInt(documentId);
-		const objectIds = [...new Set(picked.map((file) => file.diskObjectId))];
-		if (id === null || objectIds.length === 0)
+		const ids = [...new Set(
+			(Array.isArray(objectIds) ? objectIds : [])
+				.map((objectId) => toPositiveInt(objectId))
+				.filter((objectId) => objectId !== null),
+		)];
+		if (id === null || ids.length === 0)
 		{
-			return;
+			return [];
 		}
 
-		try
-		{
-			await ajax.runAction('note.infrastructure.FileController.attachDiskObjects', {
-				data: { documentId: id, objectIds },
-			});
-		}
-		catch
-		{
-			// See above: the projection sync on the server is the fallback, there is nothing to say here.
-		}
-	}
+		const response = await getNoteClient().run('note.infrastructure.FileController.attachDiskObjects', {
+			documentId: id,
+			objectIds: ids,
+		});
 
-	static #toPickedFile(item: Object): PickedFile | null
-	{
-		const diskObjectId = toPositiveInt(item?.objectId);
-		if (diskObjectId === null)
-		{
-			return null;
-		}
-
-		return {
-			diskObjectId,
-			assetType: DISK_FILE_TYPE_TO_ASSET_TYPE[item?.fileType] ?? 'file',
-		};
+		return toPickedFiles(response?.items);
 	}
 }

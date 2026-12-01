@@ -183,13 +183,6 @@ export const metaData = {
 	[Await.annulmentCanceledToEmployee]: {
 		title: Loc.getMessage('IM_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_EMPLOYEE_TITLE'),
 		description: Loc.getMessage('IM_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_EMPLOYEE_DESCRIPTION'),
-		button: {
-			text: Loc.getMessage('IM_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_EMPLOYEE_BUTTON_TEXT'),
-			callback: ({ user, document }) => {
-				goToPrimaryLink(document, true);
-			},
-			color: ButtonColor.Primary,
-		},
 	},
 	[Await.annulmentCanceledToInitiator]: {
 		title: Loc.getMessage('IM_MESSAGE_SIGN_ANNULMENT_CANCELED_TO_INITIATOR_TITLE'),
@@ -535,13 +528,6 @@ export const metaData = {
 	[Failure.documentAnnulledToEmployee]: {
 		title: Loc.getMessage('IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_EMPLOYEE_TITLE'),
 		description: Loc.getMessage('IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_EMPLOYEE_DESCRIPTION'),
-		button: {
-			text: Loc.getMessage('IM_MESSAGE_SIGN_DOCUMENT_ANNULLED_TO_EMPLOYEE_BUTTON_TEXT'),
-			callback: ({ user, document }) => {
-				goToPrimaryLink(document, true);
-			},
-			color: ButtonColor.Primary,
-		},
 	},
 	[Failure.documentAnnulledToInitiator]: {
 		title: (annulledCount) => Loc.getMessagePlural(
@@ -581,6 +567,77 @@ export const metaData = {
 				goToPrimaryLink(document, true);
 			},
 			color: ButtonColor.Primary,
+		},
+	},
+	[Failure.documentPreparationFailed]: {
+		title: Loc.getMessage('IM_MESSAGE_SIGN_DOCUMENT_PREPARATION_FAILED_TITLE'),
+		description: Loc.getMessage('IM_MESSAGE_SIGN_DOCUMENT_PREPARATION_FAILED_DESCRIPTION'),
+		button: {
+			text: Loc.getMessage('IM_MESSAGE_SIGN_DOCUMENT_PREPARATION_FAILED_BUTTON_TEXT'),
+			callback: ({ user, document }) => {
+				goToPrimaryLink(document, true);
+			},
+			color: ButtonColor.Primary,
+		},
+	},
+	[Success.byEmployeeAcceptedEmployee]: {
+		title: Loc.getMessage('IM_MESSAGE_SIGN_BY_EMPLOYEE_ACCEPTED_EMPLOYEE_TITLE'),
+		// The server sends the responsible only when there is one to name.
+		description: (annulledCount, { user }) => Loc.getMessage(
+			user?.id > 0
+				? 'IM_MESSAGE_SIGN_BY_EMPLOYEE_ACCEPTED_EMPLOYEE_DESCRIPTION'
+				: 'IM_MESSAGE_SIGN_BY_EMPLOYEE_ACCEPTED_EMPLOYEE_DESCRIPTION_WITHOUT_RESPONSIBLE',
+		),
+		button: {
+			text: Loc.getMessage('IM_MESSAGE_SIGN_BY_EMPLOYEE_ACCEPTED_EMPLOYEE_BUTTON_TEXT'),
+			callback: ({ user, document }) => {
+				goToPrimaryLink(document, true);
+			},
+			color: ButtonColor.PrimaryBorder,
+		},
+	},
+	[Success.byEmployeeApprovedEmployee]: {
+		title: Loc.getMessage('IM_MESSAGE_SIGN_BY_EMPLOYEE_APPROVED_EMPLOYEE_TITLE'),
+		description: Loc.getMessage('IM_MESSAGE_SIGN_BY_EMPLOYEE_APPROVED_EMPLOYEE_DESCRIPTION'),
+		button: {
+			text: Loc.getMessage('IM_MESSAGE_SIGN_BY_EMPLOYEE_APPROVED_EMPLOYEE_BUTTON_TEXT'),
+			callback: ({ user, document }) => {
+				goToPrimaryLink(document, true);
+			},
+			color: ButtonColor.PrimaryBorder,
+		},
+	},
+	[Failure.byEmployeeCancelledEmployee]: {
+		title: Loc.getMessage('IM_MESSAGE_SIGN_BY_EMPLOYEE_CANCELLED_EMPLOYEE_TITLE'),
+		description: () => Loc.getMessage('IM_MESSAGE_SIGN_BY_EMPLOYEE_CANCELLED_EMPLOYEE_DESCRIPTION'),
+		button: {
+			text: Loc.getMessage('IM_MESSAGE_SIGN_BY_EMPLOYEE_CANCELLED_EMPLOYEE_BUTTON_TEXT'),
+			callback: ({ user, document }) => {
+				goToPrimaryLink(document, true);
+			},
+			color: ButtonColor.LightBorder,
+		},
+	},
+	[Await.byEmployeeInviteReview]: {
+		title: Loc.getMessage('IM_MESSAGE_SIGN_BY_EMPLOYEE_INVITE_REVIEW_TITLE'),
+		description: Loc.getMessage('IM_MESSAGE_SIGN_BY_EMPLOYEE_INVITE_REVIEW_DESCRIPTION'),
+		button: {
+			text: Loc.getMessage('IM_MESSAGE_SIGN_BY_EMPLOYEE_INVITE_REVIEW_BUTTON_TEXT'),
+			callback: ({ user, document }) => {
+				goToPrimaryLink(document, true);
+			},
+			color: ButtonColor.Primary,
+		},
+	},
+	[Await.byEmployeeProcessingTaskFailed]: {
+		title: Loc.getMessage('IM_MESSAGE_SIGN_BY_EMPLOYEE_PROCESSING_TASK_FAILED_TITLE'),
+		description: Loc.getMessage('IM_MESSAGE_SIGN_BY_EMPLOYEE_PROCESSING_TASK_FAILED_DESCRIPTION'),
+		button: {
+			text: Loc.getMessage('IM_MESSAGE_SIGN_BY_EMPLOYEE_PROCESSING_TASK_FAILED_BUTTON_TEXT'),
+			callback: ({ user, document }) => {
+				goToPrimaryLink(document, true);
+			},
+			color: ButtonColor.PrimaryBorder,
 		},
 	},
 };

@@ -1,3 +1,11 @@
+/*
+ * The sizes of the panels below are mirrored by hand in `entities/app/constants/index.ts`
+ * (PANEL_EDGE_GAP, CATALOG_WIDTH_COLLAPSED, SETTINGS_PANEL_WIDTH, DATA_INSPECTOR_PANEL_WIDTH,
+ * DEBUG_BAR_TOOLBAR_OFFSET), because the editor tells the fit of the overview which edges of the
+ * canvas it covers and there is no way to read a stylesheet for it. CATALOG_WIDTH_EXPANDED belongs
+ * to the catalog itself (`entities/catalog/ui/catalog-layout/catalog-layout.css`). Move a panel
+ * here and the constant has to move with it.
+ */
 .editor-chart-app-layout {
 	display: flex;
 	flex-direction: column;
@@ -15,9 +23,85 @@
 	box-shadow: 0 2px 2px 0 rgba(0, 0, 0, 0.1);
 }
 
+/*
+ * The header shows its focus the same way the diagram does, and for the same reason: its box runs
+ * into three edges of the window, so an outline set off outwards leaves only the bottom line on
+ * the screen - a 2px stripe below the header, read as an underline rather than as a ring.
+ *
+ * The rule hangs off the shared ring class, which `src/app.js` puts on the header from the outside,
+ * and never off the class of the header itself: that element belongs to another subtask. Naming the
+ * ring also keeps the rule off any other focusable child the wrapper may get later. Three classes
+ * give the selector the weight to win over the shared ring, which comes later in the bundle.
+ *
+ * 4px inwards and no more: the header is 56px tall and its content stands 11px off the top and the
+ * bottom, so the border keeps 7px of air on either side. 8px would all but touch the buttons and
+ * read as a fill of the strip.
+ */
+.editor-chart-app-layout__header > .editor-chart-a11y-focus-ring:focus-visible {
+	outline: none;
+}
+
+.editor-chart-app-layout__header > .editor-chart-a11y-focus-ring:focus-visible::after {
+	content: '';
+	position: absolute;
+	inset: 4px;
+	z-index: 1;
+	pointer-events: none;
+	border: var(--ui-focus-outline-width) solid var(--ui-color-focus-outline);
+	border-radius: var(--ui-border-radius-sm);
+}
+
 .editor-chart-app-layout__content {
 	position: relative;
 	height: calc(100% - 56px);
+}
+
+/*
+ * The landmark of the diagram spans the whole work area and takes no place of its own in it: the
+ * catalog, the toolbars and the notes layer are placed over the canvas by their own `z-index`, and
+ * the wrapper stays below all of them.
+ */
+.editor-chart-app-layout__diagram {
+	position: absolute;
+	inset: 0;
+}
+
+/*
+ * The diagram shows its focus by a layer of its own and not by the outline of the shared ring. Its
+ * box spans the whole work area, so the outline lands nowhere it could be seen: a positive offset
+ * puts the left, right and bottom sides past the edge of the window and the top one under the
+ * header, and a negative one hides behind `ui-block-diagram-canvas-transform` - a positioned child
+ * with `z-index: 1`, painted after the outline of its own parent. Measured in Chrome on the live
+ * editor; an inset `box-shadow` disappears behind the same canvas.
+ *
+ * The inset of the border keeps it clear of the catalog and of the toolbars, which stand 8px off
+ * the same edges.
+ */
+.editor-chart-app-layout__diagram.editor-chart-a11y-focus-ring:focus-visible {
+	outline: none;
+}
+
+.editor-chart-app-layout__diagram.editor-chart-a11y-focus-ring:focus-visible::after {
+	content: '';
+	position: absolute;
+	inset: 4px;
+	z-index: 2;
+	pointer-events: none;
+	border: var(--ui-focus-outline-width) solid var(--ui-color-focus-outline);
+	border-radius: var(--ui-border-radius-sm);
+}
+
+/*
+ * The whole drawing area of the canvas and no inset of its own: the layer inside places its markers
+ * from the top left corner of that area, so any inset here would shift every marker by as much. The
+ * section spans the canvas, therefore it may not take the pointer either - only the markers do
+ * (note-marker.css), and the schema below stays workable.
+ */
+.editor-chart-app-layout__notes-layer {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	pointer-events: none;
 }
 
 .editor-chart-app-layout__top-right-toolbar {
@@ -60,18 +144,33 @@
 	transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), bottom 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.editor-chart-app-layout__bottom-right-toolbar div.ui-block-diagram-canvas-zoom-bar__map-close-icon {
-	background-color: var(--ui-color-base-5);
+.editor-chart-app-layout__diagram-controls {
+	display: flex;
+	align-items: center;
+	gap: var(--ui-space-inline-2xs);
+	padding: var(--ui-space-inset-3xs) var(--ui-space-inset-xs);
+	border-radius: var(--ui-border-radius-sm);
+	background: var(--ui-color-bg-content-primary);
+	box-shadow: 0 1px 2px 0 rgba(var(--ui-color-palette-black-solid-rgb), 0.13);
+	box-sizing: border-box;
 }
 
-.editor-chart-app-layout__bottom-right-toolbar .ui-block-diagram-canvas-map__cursor {
-	stroke: var(--ui-color-blue-57);
+.editor-chart-app-layout__diagram-controls-separator {
+	flex: 0 0 1px;
+	width: 1px;
+	height: 28px;
+	background: var(--ui-color-divider-default);
+}
+
+.editor-chart-app-layout__bottom-right-toolbar div.ui-block-diagram-canvas-zoom-bar__map-close-icon {
+	background-color: var(--ui-color-base-5);
 }
 
 .editor-chart-app-layout__bottom-right-toolbar.--shifted {
 	transform: translateX(-589px);
 }
 
+/* The open debug bar takes the strip below; mirrored as DEBUG_BAR_TOOLBAR_OFFSET. */
 .editor-chart-app-layout__bottom-right-toolbar.--margined {
 	bottom: 320px;
 }
@@ -238,6 +337,19 @@
 	width: 100%;
 	height: 100%;
 	z-index: 13;
+}
+
+/*
+ * The scrim above makes the diagram and the catalog inert while the inspector is open, but the
+ * editor toolbars are not part of the diagram and must keep taking clicks: undo/redo and search
+ * in the top one, auto layout, zoom and the minimap in the bottom one. Undo/redo edit the model
+ * rather than the view, and keeping them clickable here is deliberate: an open inspector must
+ * not block rolling a change back. Same z-index as the inspector panel: it comes later in the
+ * markup, so it still paints over an expanded minimap the way it did before.
+ */
+.editor-chart-app-layout__top-right-toolbar.--above-inspector-overlay,
+.editor-chart-app-layout__bottom-right-toolbar.--above-inspector-overlay {
+	z-index: 14;
 }
 
 .fade-inspector-panel-enter-active {

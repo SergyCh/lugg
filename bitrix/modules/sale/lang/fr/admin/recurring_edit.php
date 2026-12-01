@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["SREN_2FLIST"] = "Liste d'enregistrements";
 $MESS["SREN_DELETE_RECURR"] = "Supprimer l'enregistrement";
 $MESS["SREN_DELETE_RECURR_CONFIRM"] = "tes-vous sûr de vouloir supprimer ce renouvellement d'abonnement ?";
@@ -39,5 +39,4 @@ $MESS["SRE_TITLE_ADD"] = "New renouvellement de l'abonnement";
 $MESS["SRE_TITLE_UPDATE"] = "Renouvellement d'abonnement paramètres";
 $MESS["SRE_TO_LIST"] = "Renouvellements";
 $MESS["SRE_USER1"] = "Utilisateur : ";
-$MESS["SRE_USER_PROFILE"] = "Evènements du profil utilisateur";
-?>
+$MESS["SRE_USER_PROFILE"] = "Évènements du profil utilisateur";

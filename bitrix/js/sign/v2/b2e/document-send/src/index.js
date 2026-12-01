@@ -1,14 +1,14 @@
-import { Tag, Loc, Type, Dom } from 'main.core';
+import { Tag, Loc, Type, Dom, Text } from 'main.core';
 import { EventEmitter, type BaseEvent } from 'main.core.events';
 import { Timezone } from 'main.date';
 import { type DocumentDetails } from 'sign.v2.document-setup';
 import { isTemplateMode } from 'sign.v2.sign-settings';
-import { UserParty } from 'sign.v2.b2e.user-party';
+import { UserParty, type UserPartyRecipientSelection } from 'sign.v2.b2e.user-party';
 import { ReminderSelector, type Options as ReminderOptions } from 'sign.v2.b2e.reminder-selector';
-import type { MemberRoleType, DocumentModeType } from 'sign.type';
-import { MemberRole, Reminder, ProviderCode } from 'sign.type';
+import type { MemberRoleType, DocumentModeType, DocumentInitiatedType } from 'sign.type';
+import { MemberRole, Reminder, ProviderCode, DocumentInitiated } from 'sign.type';
 import { Item, EntityTypes } from './item';
-import { Api, type Provider } from 'sign.v2.api';
+import { Api, type LoadedMember, type Provider, type RunResponse } from 'sign.v2.api';
 import { DocumentSummary } from 'sign.v2.document-summary';
 import { LangSelector } from 'sign.v2.lang-selector';
 import { DatetimeLimitSelector } from 'sign.v2.datetime-limit-selector';
@@ -16,11 +16,78 @@ import type { PartiesData, DocumentData } from './type';
 import type { DocumentSendConfig } from 'sign.v2.b2b.document-send';
 import { Hint } from 'sign.v2.helper';
 import { ProgressBar } from 'ui.progressbar';
+import { Input } from 'ui.system.input';
+import { FeatureStorage } from 'sign.feature-storage';
 import { HcmLinkPartyChecker } from 'sign.v2.b2e.hcm-link-party-checker';
 import type { Analytics } from 'sign.v2.analytics';
+import { WizardOperation } from './wizard-operation.ts';
 
 import 'sign.v2.ui.notice';
 import './style.css';
+import './css/document-message.css';
+
+export { WizardOperation } from './wizard-operation.ts';
+
+export type WizardOperationInput = UserPartyRecipientSelection & {
+	documentIds: number[],
+};
+
+function hasWizardErrorCode(error, code: string): boolean
+{
+	return error?.code === code || error?.errors?.some((item) => item.code === code) === true;
+}
+
+export async function runWizardOrLegacy(
+	operation: WizardOperation,
+	input: WizardOperationInput,
+	legacyRun: () => Promise<void>,
+): Promise<RunResponse | null>
+{
+	if (!input.enabled)
+	{
+		await legacyRun();
+
+		return null;
+	}
+
+	return operation.run(input);
+}
+
+export function isWizardOperationSuccessful(response: RunResponse): boolean
+{
+	const terminalStates = new Set(['done', 'skipped']);
+
+	return terminalStates.has(response.signing.state)
+		&& terminalStates.has(response.handOut.state)
+		&& response.signing.failedCount === 0
+		&& response.handOut.failedCount === 0
+	;
+}
+
+const wizardOperationProgressByState = Object.freeze({
+	pending: 0,
+	running: 50,
+	done: 100,
+	error: 100,
+});
+
+export function getWizardOperationProgress(response: RunResponse): number
+{
+	const activeStates = [response.signing.state, response.handOut.state]
+		.filter((state) => state !== 'skipped')
+	;
+	if (activeStates.length === 0)
+	{
+		return 100;
+	}
+
+	const progress = activeStates.reduce(
+		(sum, state) => sum + (wizardOperationProgressByState[state] ?? 0),
+		0,
+	);
+
+	return Math.round(progress / activeStates.length);
+}
 
 export type CommunicationType = 'idle' | 'phone' | 'email';
 
@@ -37,6 +104,19 @@ const ReminderSelectorOptionsByRole: Record<MemberRoleType, ReminderOptions> = {
 };
 
 const idleCommunication: CommunicationType = 'idle';
+
+// UX hint only, the actual limit is enforced by the server
+const documentMessageMaxLength = 2000;
+const documentMessageRowsQuantity = 4;
+
+// The step is completed by a single button, so every source that can block it is kept apart:
+// the step stays blocked while at least one source is invalid.
+const CompletionBlocker = Object.freeze({
+	dateSignUntil: 'dateSignUntil',
+	hcmLink: 'hcmLink',
+	documentMessage: 'documentMessage',
+	operationFailure: 'operationFailure',
+});
 
 export class DocumentSend extends EventEmitter
 {
@@ -83,17 +163,41 @@ export class DocumentSend extends EventEmitter
 	#itemsToHide: Array<HTMLElement> = [];
 	#reminderSelectorByRole: Record<MemberRoleType, ReminderSelector> = {};
 	#documentMode: DocumentModeType;
+	#initiatedByType: DocumentInitiatedType;
 	#isExistingTemplate: boolean = false;
 	#isOpenedFromRobot: boolean = false;
 	#templateFolderId: number = 0;
+
+	#documentMessageInput: Input | null = null;
+	#documentMessageField: ?HTMLElement = null;
+	#documentMessageCounter: ?HTMLElement = null;
+	#documentMessageCounterId: string = `sign-document-send-message-counter-${Text.getRandom()}`;
+	#documentMessageErrorId: string = `sign-document-send-message-error-${Text.getRandom()}`;
+	#isDocumentMessageValid: boolean = true;
+	// The text the document carries on the server: it is read from the document when the step gets
+	// its data and it is what the field is compared against before a write.
+	#storedDocumentMessage: string = '';
+	#isDocumentMessageHydrated: boolean = false;
+	#isReminderTypesHydrated: boolean = false;
+
+	#completionBlockers: Set<string> = new Set();
 
 	#analytics: ?Analytics;
 
 	#hcmLinkPartyChecker: HcmLinkPartyChecker | null = null;
 
 	#provider: Provider | null = null;
+	#wizardOperation: WizardOperation;
+	#restorePromise: Promise<RunResponse | null> = Promise.resolve(null);
+	#restoreDocumentIdsKey: string | null = null;
+	#restoreDocumentIds: number[] = [];
+	#restoreGeneration: number = 0;
+	#restoreError = null;
+	#hasRestoredOperation: boolean = false;
+	#failedOperationRequestId: string | null = null;
+	#recipientSelection: UserPartyRecipientSelection | null = null;
 
-	constructor(documentSendConfig: DocumentSendConfig)
+	constructor(documentSendConfig: DocumentSendConfig, dependencies = {})
 	{
 		super();
 		this.setEventNamespace('BX.Sign.V2.B2e.DocumentSend');
@@ -117,13 +221,23 @@ export class DocumentSend extends EventEmitter
 				},
 			},
 		});
-		const { region, languages, documentMode, isOpenedFromRobot, analytics, templateFolderId } = documentSendConfig;
+		const {
+			region,
+			languages,
+			documentMode,
+			initiatedByType,
+			isOpenedFromRobot,
+			analytics,
+			templateFolderId,
+		} = documentSendConfig;
 		this.#isOpenedFromRobot = isOpenedFromRobot;
 		this.#langSelector = new LangSelector(region, languages);
 		this.#documentData = {};
 		this.#analytics = analytics;
 		this.#documentMode = documentMode;
+		this.#initiatedByType = initiatedByType;
 		this.#templateFolderId = templateFolderId;
+		this.#wizardOperation = dependencies.wizardOperation ?? new WizardOperation();
 		this.#ui.employeesTitle = Tag.render`
 			<p class="sign-b2e-send__party_signing-employees">
 				${Loc.getMessage('SIGN_SEND_SIGNING_EMPLOYEES', { '#CNT#': 0 })}
@@ -149,6 +263,11 @@ export class DocumentSend extends EventEmitter
 				'updateValidation',
 				(event) => this.#onHcmLinkCheckerUpdateValidation(event),
 			);
+			// The composition of the members belongs to the wizard above, so the request is passed on.
+			this.#hcmLinkPartyChecker.subscribe(
+				'memberRemovedFromSigning',
+				(event) => this.emit('memberRemovedFromSigning', event.getData()),
+			);
 		}
 
 		if (!this.#isTemplateMode())
@@ -157,10 +276,10 @@ export class DocumentSend extends EventEmitter
 
 			this.#dateTimeLimitSelector
 				.subscribe('beforeDateModify', () => {
-					this.emit('disableComplete');
+					this.#setCompletionBlocker(CompletionBlocker.dateSignUntil, true);
 				})
 				.subscribe('afterDateModify', () => {
-					this.emit('enableComplete');
+					this.#setCompletionBlocker(CompletionBlocker.dateSignUntil, false);
 				})
 			;
 		}
@@ -184,6 +303,17 @@ export class DocumentSend extends EventEmitter
 		});
 
 		this.#documentData = documentData;
+		if (!this.#isTemplateMode())
+		{
+			const documentIds = [...documentData.values()].map(({ id }) => id);
+			const documentIdsKey = [...documentIds].sort((left, right) => left - right).join(':');
+			if (documentIdsKey !== this.#restoreDocumentIdsKey)
+			{
+				this.#restoreDocumentIdsKey = documentIdsKey;
+				this.#restoreDocumentIds = [...documentIds];
+				this.#startRestore();
+			}
+		}
 
 		const uids = [...documentData.values()].map((data) => data.uid);
 		const lastUid = [...documentData.values()].pop().uid;
@@ -205,8 +335,78 @@ export class DocumentSend extends EventEmitter
 		this.#items.employees.setDocumentUid(lastUid);
 		this.#items.reviewers.setDocumentUid(lastUid);
 
+		this.#hydrateDocumentMessage(documentData?.values().next().value?.inviteMessage);
+
 		this.#hcmLinkPartyChecker?.setDocumentGroupUids(documentGroupUids);
 		void this.#hcmLinkPartyChecker?.check();
+	}
+
+	// A document opened by the wizard keeps the language it was saved with, so the selector must
+	// show that language instead of the portal region default. A template being created has nothing
+	// saved yet, hence the restore is driven by the caller that opens a saved document and not by
+	// the data itself.
+	restoreSavedLanguage(): void
+	{
+		if (!this.#isTemplateMode())
+		{
+			return;
+		}
+
+		// documents of a group share one language, so the first one tells what is stored
+		this.#langSelector.setLangId(this.#documentData.values().next().value?.langId);
+	}
+
+	// The reminder frequency is stored on the members, and a template copy carries the frequency of
+	// the source template: left unread, the selectors would show their defaults and completing the
+	// step would write those defaults over the copied values. Only the first arrival that actually
+	// carries members hydrates the selectors: a later one must not overwrite the user choice, and an
+	// empty one must not count as done.
+	hydrateReminderTypesFromMembers(members: Array<LoadedMember>): void
+	{
+		if (this.#isReminderTypesHydrated || !this.#isTemplateMode() || !Type.isArrayFilled(members))
+		{
+			return;
+		}
+
+		Object.keys(this.#reminderSelectorByRole).forEach((role: MemberRoleType) => {
+			const reminderType = members.find((member) => member.role === role)?.reminderType;
+			if (Type.isStringFilled(reminderType))
+			{
+				this.#reminderSelectorByRole[role].setType(reminderType);
+			}
+		});
+
+		this.#isReminderTypesHydrated = true;
+	}
+
+	// The wizard can be opened again on a document whose message is already stored: without reading
+	// the text back the field would look empty while the invitations still carry it, and emptying
+	// the field would not clear anything. Documents of a group share one message, so the first one
+	// tells what is stored. Only the first data arrival fills the field: the later ones come from
+	// the same load and must not overwrite what the user has typed by then.
+	#hydrateDocumentMessage(storedMessage: ?string): void
+	{
+		if (this.#isDocumentMessageHydrated)
+		{
+			return;
+		}
+
+		this.#isDocumentMessageHydrated = true;
+		this.#storedDocumentMessage = storedMessage ?? '';
+
+		if (!Type.isNull(this.#documentMessageInput))
+		{
+			this.#fillFieldWithStoredDocumentMessage();
+			this.#updateDocumentMessageCounter();
+		}
+	}
+
+	// The stored text is written by a user, so it reaches the field through setValue and only after
+	// the input is rendered: the value option of ui.system.input goes into the markup of the
+	// textarea as it is.
+	#fillFieldWithStoredDocumentMessage(): void
+	{
+		this.#documentMessageInput.setValue(this.#storedDocumentMessage);
 	}
 
 	#getProgressAnimateLayout(): HTMLElement
@@ -260,7 +460,7 @@ export class DocumentSend extends EventEmitter
 		if (!this.#isTemplateMode())
 		{
 			usersLayout = Tag.render`
-				<div class="sign-b2e-settings__item">
+				<div class="sign-b2e-settings__item" data-testid="sign-document-send-party-employees">
 					<p class="sign-b2e-settings__item_title">
 						${Loc.getMessage('SIGN_DOCUMENT_SEND_SECOND_PARTY')}
 					</p>
@@ -279,8 +479,10 @@ export class DocumentSend extends EventEmitter
 			? Loc.getMessage('SIGN_DOCUMENT_SEND_FIRST_PARTY_TEMPLATE')
 			: Loc.getMessage('SIGN_DOCUMENT_SEND_FIRST_PARTY')
 		;
+		const representativeLayout = this.#items.representative.getLayout();
+		representativeLayout.dataset.testid = 'sign-document-send-party-representative';
 		const companyLayout = Tag.render`
-			<div class="sign-b2e-settings__item">
+			<div class="sign-b2e-settings__item" data-testid="sign-document-send-party-company">
 				<p class="sign-b2e-settings__item_title">
 					${itemTitleText}
 				</p>
@@ -299,7 +501,7 @@ export class DocumentSend extends EventEmitter
 						<span class="sign-b2e-send__company-items_shrunk sign-b2e-send__party-item-separator">
 							&#43;
 						</span>
-						${this.#items.representative.getLayout()}
+						${representativeLayout}
 					</div>
 				</div>
 				<div class="sign-b2e-send__config-container">
@@ -334,7 +536,12 @@ export class DocumentSend extends EventEmitter
 			}
 
 			const { hint, header } = validationTitles[role];
-			const validationLayout = this.#getPartyLayout(header, hint, roleBlockLayout);
+			const validationLayout = this.#getPartyLayout(
+				header,
+				hint,
+				roleBlockLayout,
+				`sign-document-send-party-${role}`,
+			);
 			this.#itemsToHide.push(validationLayout);
 			Dom.append(validationLayout, layout);
 		});
@@ -350,6 +557,7 @@ export class DocumentSend extends EventEmitter
 				reviewerHeaderText,
 				Loc.getMessage('SIGN_SEND_SIGNING_VALIDATION_TITLE_REVIEWER_MSGVER_1'),
 				reviewerListLayout,
+				'sign-document-send-party-reviewers',
 			);
 			this.#itemsToHide.push(reviewersLayout);
 			Dom.append(reviewersLayout, layout);
@@ -361,23 +569,40 @@ export class DocumentSend extends EventEmitter
 			Dom.append(usersLayout, layout);
 		}
 
-		this.#progressContainer = Tag.render`<div class="send-b2e-progress-container"></div>`;
-		this.#progress.renderTo(this.#progressContainer);
+		const documentMessageLayout = this.#getDocumentMessageLayout();
+		if (!Type.isNull(documentMessageLayout))
+		{
+			Dom.append(documentMessageLayout, layout);
+		}
 
-		this.#progressOverlay = this.#isTemplateMode() ? this.#getTemplateProgressOverlay()
-			: this.#getProgressOverlay();
-
-		Dom.style(this.#progressOverlay, 'display', 'none');
-		this.emit('appendOverlay', { overlay: this.#progressOverlay });
+		this.prepareProgressOverlay();
 		Hint.create(layout);
 
 		return layout;
 	}
 
-	#getPartyLayout(header: string, hint: string, layout: HTMLDivElement): HTMLDivElement
+	prepareProgressOverlay(): void
+	{
+		if (!Type.isElementNode(this.#progressOverlay))
+		{
+			this.#progressContainer = Tag.render`<div class="send-b2e-progress-container"></div>`;
+			this.#progress.renderTo(this.#progressContainer);
+			this.#progressOverlay = this.#isTemplateMode() ? this.#getTemplateProgressOverlay()
+				: this.#getProgressOverlay();
+			Dom.style(this.#progressOverlay, 'display', 'none');
+			this.emit('appendOverlay', { overlay: this.#progressOverlay });
+		}
+
+		if (this.#hasRestoredOperation)
+		{
+			this.#showRestoredOperation();
+		}
+	}
+
+	#getPartyLayout(header: string, hint: string, layout: HTMLDivElement, testId: string): HTMLDivElement
 	{
 		return Tag.render`
-			<div class="sign-b2e-settings__item">
+			<div class="sign-b2e-settings__item" data-testid="${testId}">
 				<p class="sign-b2e-settings__item_title">
 					${header}
 				</p>
@@ -390,6 +615,117 @@ export class DocumentSend extends EventEmitter
 				</div>
 			</div>
 		`;
+	}
+
+	#getDocumentMessageLayout(): HTMLElement | null
+	{
+		if (!this.#isDocumentMessageAvailable())
+		{
+			return null;
+		}
+
+		const isInputCreatedHere = Type.isNull(this.#documentMessageInput);
+		this.#documentMessageInput ??= new Input({
+			rowsQuantity: documentMessageRowsQuantity,
+			resize: 'vertical',
+			placeholder: Loc.getMessage('SIGN_DOCUMENT_SEND_MESSAGE_PLACEHOLDER'),
+			ariaLabel: Loc.getMessage('SIGN_DOCUMENT_SEND_MESSAGE_TITLE'),
+			onInput: () => this.#onDocumentMessageInput(),
+		});
+		this.#documentMessageCounter ??= Tag.render`
+			<div
+				id="${this.#documentMessageCounterId}"
+				class="sign-b2e-send__message_counter"
+				data-testid="sign-document-send-message-counter"
+			></div>
+		`;
+
+		const messageInputLayout = this.#documentMessageInput.render();
+		if (isInputCreatedHere)
+		{
+			this.#fillFieldWithStoredDocumentMessage();
+		}
+
+		this.#updateDocumentMessageCounter();
+		// the counter and the length error describe the field; ui.system.input has no option for that
+		// and gives its error node no id, so the ids are set here, on the empty node: a live region
+		// announces only the changes that happen after it is already in the DOM
+		Dom.attr(messageInputLayout.querySelector('.ui-system-input-label.--error'), {
+			id: this.#documentMessageErrorId,
+			role: 'alert',
+		});
+		this.#documentMessageField ??= messageInputLayout.querySelector('textarea');
+		Dom.attr(this.#documentMessageField, {
+			'aria-describedby': `${this.#documentMessageCounterId} ${this.#documentMessageErrorId}`,
+		});
+
+		const messageLayout = Tag.render`
+			<div class="sign-b2e-settings__item" data-testid="sign-document-send-message">
+				<p class="sign-b2e-settings__item_title">
+					${Loc.getMessage('SIGN_DOCUMENT_SEND_MESSAGE_TITLE')}
+				</p>
+				<div class="sign-b2e-send__message">
+					${messageInputLayout}
+					${this.#documentMessageCounter}
+				</div>
+			</div>
+		`;
+		this.#itemsToHide.push(messageLayout);
+
+		return messageLayout;
+	}
+
+	#isDocumentMessageAvailable(): boolean
+	{
+		// only the invitation of a company-initiated document carries the sender message
+		return FeatureStorage.isDocumentMessageEnabled()
+			&& !this.#isTemplateMode()
+			&& this.#initiatedByType === DocumentInitiated.company
+		;
+	}
+
+	#onDocumentMessageInput(): void
+	{
+		const isValid = this.#getDocumentMessageLength() <= documentMessageMaxLength;
+		const isValidityChanged = isValid !== this.#isDocumentMessageValid;
+		this.#isDocumentMessageValid = isValid;
+		this.#updateDocumentMessageCounter();
+
+		if (!isValidityChanged)
+		{
+			return;
+		}
+
+		this.#documentMessageInput.setError(
+			isValid
+				? ''
+				: Loc.getMessage('SIGN_DOCUMENT_SEND_MESSAGE_LENGTH_ERROR', {
+					'#MAX_LENGTH#': documentMessageMaxLength,
+				}),
+		);
+		Dom.attr(this.#documentMessageField, 'aria-invalid', isValid ? null : 'true');
+		this.#setCompletionBlocker(CompletionBlocker.documentMessage, !isValid);
+	}
+
+	#updateDocumentMessageCounter(): void
+	{
+		// the counter shows the length the limit is checked against, so it never reports an error
+		// on a message the server accepts
+		const length = this.#getDocumentMessageLength();
+
+		this.#documentMessageCounter.textContent = `${length}/${documentMessageMaxLength}`;
+		Dom.toggleClass(this.#documentMessageCounter, '--error', !this.#isDocumentMessageValid);
+	}
+
+	#getDocumentMessage(): string
+	{
+		return this.#documentMessageInput?.getValue().trim() ?? '';
+	}
+
+	#getDocumentMessageLength(): number
+	{
+		// counted in characters of the trimmed value, exactly what is sent to the server
+		return [...this.#getDocumentMessage()].length;
 	}
 
 	#renderLangAndDateContainer(): HTMLElement
@@ -553,12 +889,9 @@ export class DocumentSend extends EventEmitter
 			});
 		}
 
-		if (Type.isArrayFilled(parties?.employees))
-		{
-			this.#items.employees.setUserIds(parties?.employees.map((employee) => {
-				return { entityId: employee.entityId, entityType: employee.entityType };
-			}));
-		}
+		void this.#items.employees.setUserIds((parties?.employees ?? []).map((employee) => {
+			return { entityId: employee.entityId, entityType: employee.entityType };
+		}));
 
 		if (Type.isArrayFilled(parties?.validation))
 		{
@@ -586,6 +919,23 @@ export class DocumentSend extends EventEmitter
 		return this;
 	}
 
+	/**
+	 * The composition of the members changed under an open send step - somebody was removed from the
+	 * document while the step was on the screen. The list of the employees is built out of what the
+	 * server answers, so asking it again is enough whichever way the member was picked.
+	 *
+	 * Unlike setPartiesData(), an empty selection is a valid state here: it has to clear the list
+	 * instead of leaving it as it was.
+	 */
+	async refreshEmployees(employees: Array<{ entityId: number, entityType: string }>): Promise<void>
+	{
+		this.#partiesData = { ...this.#partiesData, employees };
+
+		await this.#items.employees.setUserIds(employees);
+
+		this.#refreshView();
+	}
+
 	async sendForSign(): Promise<boolean>
 	{
 		const api = new Api();
@@ -599,35 +949,48 @@ export class DocumentSend extends EventEmitter
 			{
 				await this.#dateTimeLimitSelector.saveSelectedDateForUids();
 			}
-			this.#showProgressOverlay();
-			if (this.#isTemplateMode())
-			{
-				const documentTemplateId = this.documentData.values().next().value.templateUid;
-				const {
-					template:
-						{
-							id: templateId,
-						},
-				} = await api.template.completeTemplate(documentTemplateId, this.#templateFolderId);
-				this.emit('onTemplateComplete', { templateId, templateUid: documentTemplateId });
-			}
-			else if (this.#isGroupDocuments())
-			{
-				const groupId = this.#getGroupIdFromGroup();
-				const configureDocumentGroupPromise = api.configureDocumentGroup(groupId);
-				const groupCheckFillAndStartProgressPromise = this.#groupCheckFillAndStartProgress(groupId);
 
-				await Promise.all([configureDocumentGroupPromise, groupCheckFillAndStartProgressPromise]);
-			}
-			else
+			// the message must be stored before configure, otherwise invitations are sent without it
+			await this.#saveDocumentMessage(api);
+			let restoredResponse = await this.#restorePromise;
+			if (this.#restoreError)
 			{
-				for (const [uid] of this.documentData)
+				this.#startRestore();
+				restoredResponse = await this.#restorePromise;
+			}
+
+			if (this.#restoreError)
+			{
+				throw this.#restoreError;
+			}
+
+			if (restoredResponse)
+			{
+				const successful = isWizardOperationSuccessful(restoredResponse);
+				if (successful)
 				{
-					const configureDocumentPromise = api.configureDocument(uid);
-					const checkFillAndStartProgressPromise = this.#checkFillAndStartProgress(uid);
+					this.#showRestoredOperation();
 
-					await Promise.all([configureDocumentPromise, checkFillAndStartProgressPromise]);
+					return true;
 				}
+
+				return this.#handleWizardOperationResult(restoredResponse);
+			}
+
+			this.#showProgressOverlay();
+			const response = await runWizardOrLegacy(
+				this.#wizardOperation,
+				this.#getWizardOperationInput(),
+				() => this.#runLegacyConfigure(api),
+			);
+			if (response)
+			{
+				const result = await this.#wizardOperation.waitForCompletion(
+					response,
+					(value) => this.#progress.update(getWizardOperationProgress(value)),
+				);
+
+				return this.#handleWizardOperationResult(result);
 			}
 
 			return true;
@@ -635,11 +998,223 @@ export class DocumentSend extends EventEmitter
 		catch (ex)
 		{
 			console.error(ex);
+			if (hasWizardErrorCode(ex, 'SIGN_WIZARD_COMPOSITION_CHANGED'))
+			{
+				this.emit('compositionChanged');
+			}
 			this.#hideProgressOverlay();
 			this.emit('enableBack');
 
 			return false;
 		}
+	}
+
+	#handleWizardOperationResult(response: RunResponse): boolean
+	{
+		if (isWizardOperationSuccessful(response))
+		{
+			return true;
+		}
+
+		const shouldNotify = this.#failedOperationRequestId !== response.requestId;
+		this.#failedOperationRequestId = response.requestId;
+		this.#hasRestoredOperation = false;
+		this.#setCompletionBlocker(CompletionBlocker.operationFailure, true);
+		if (Type.isElementNode(this.#progressOverlay))
+		{
+			this.#hideProgressOverlay();
+		}
+		this.emit('enableBack');
+		if (shouldNotify)
+		{
+			window.top.BX.UI.Notification.Center.notify({
+				content: Loc.getMessage('SIGN_JS_V2_API_ERROR_COMMON'),
+			});
+		}
+
+		return false;
+	}
+
+	setRecipientComposition(selection: UserPartyRecipientSelection | null): void
+	{
+		this.#recipientSelection = selection === null
+			? null
+			: {
+				...selection,
+				signers: selection.signers.map((item) => ({ ...item })),
+				recipients: selection.recipients.map((item) => ({ ...item })),
+				deliveryMethods: [...selection.deliveryMethods],
+			}
+		;
+	}
+
+	cancelWizardOperation(): void
+	{
+		this.#restoreGeneration += 1;
+		const disposeOperation = this.#wizardOperation.dispose;
+		disposeOperation.call(this.#wizardOperation);
+	}
+
+	#startRestore(): void
+	{
+		this.#restoreGeneration += 1;
+		this.#restoreError = null;
+		this.#hasRestoredOperation = false;
+		this.#failedOperationRequestId = null;
+		if (this.#completionBlockers.has(CompletionBlocker.operationFailure))
+		{
+			this.#setCompletionBlocker(CompletionBlocker.operationFailure, false);
+		}
+		this.#restorePromise = this.#restoreWizardOperation(
+			[...this.#restoreDocumentIds],
+			this.#restoreGeneration,
+		);
+	}
+
+	async #restoreWizardOperation(documentIds: number[], generation: number): Promise<RunResponse | null>
+	{
+		if (!FeatureStorage.isHandOutWizardEnabled() || !Type.isFunction(this.#wizardOperation.restore))
+		{
+			return null;
+		}
+
+		try
+		{
+			const response = await this.#wizardOperation.restore(documentIds);
+			if (generation !== this.#restoreGeneration)
+			{
+				return null;
+			}
+
+			if (response)
+			{
+				this.#hasRestoredOperation = true;
+				this.#showRestoredOperation();
+
+				const result = await this.#wizardOperation.waitForCompletion(
+					response,
+					(value) => this.#progress.update(getWizardOperationProgress(value)),
+					() => generation === this.#restoreGeneration,
+				);
+				if (generation !== this.#restoreGeneration)
+				{
+					return null;
+				}
+
+				this.#handleWizardOperationResult(result);
+
+				return result;
+			}
+
+			return null;
+		}
+		catch (error)
+		{
+			if (generation !== this.#restoreGeneration)
+			{
+				return null;
+			}
+
+			this.#restoreError = error;
+			console.error(error);
+
+			return null;
+		}
+	}
+
+	#showRestoredOperation(): void
+	{
+		if (!Type.isElementNode(this.#progressOverlay))
+		{
+			return;
+		}
+
+		this.emit('disableBack');
+		this.#showProgressOverlay(false);
+	}
+
+	#getWizardOperationInput(): WizardOperationInput
+	{
+		return {
+			documentIds: this.#getDocumentIds(),
+			signers: this.#recipientSelection?.signers ?? [],
+			recipients: this.#recipientSelection?.recipients ?? [],
+			excludeRejected: this.#recipientSelection?.excludeRejected ?? false,
+			includeExcluded: this.#recipientSelection?.includeExcluded ?? false,
+			enabled: this.#recipientSelection?.enabled === true,
+			deliveryMethods: this.#recipientSelection?.deliveryMethods ?? [],
+		};
+	}
+
+	async #runLegacyConfigure(api: Api): Promise<void>
+	{
+		if (this.#isTemplateMode())
+		{
+			const documentTemplateId = this.documentData.values().next().value.templateUid;
+			const {
+				template:
+					{
+						id: templateId,
+					},
+			} = await api.template.completeTemplate(documentTemplateId, this.#templateFolderId);
+			this.emit('onTemplateComplete', { templateId, templateUid: documentTemplateId });
+
+			return;
+		}
+
+		if (this.#isGroupDocuments())
+		{
+			const groupId = this.#getGroupIdFromGroup();
+			const configureDocumentGroupPromise = api.configureDocumentGroup(groupId);
+			const groupCheckFillAndStartProgressPromise = this.#groupCheckFillAndStartProgress(groupId);
+
+			await Promise.all([configureDocumentGroupPromise, groupCheckFillAndStartProgressPromise]);
+
+			return;
+		}
+
+		for (const [uid] of this.documentData)
+		{
+			const configureDocumentPromise = api.configureDocument(uid);
+			const checkFillAndStartProgressPromise = this.#checkFillAndStartProgress(uid);
+
+			// eslint-disable-next-line no-await-in-loop
+			await Promise.all([configureDocumentPromise, checkFillAndStartProgressPromise]);
+		}
+	}
+
+	async #saveDocumentMessage(api: Api): Promise<void>
+	{
+		if (!this.#isDocumentMessageAvailable())
+		{
+			return;
+		}
+
+		const message = this.#getDocumentMessage();
+		// only a difference from the text the document carries is written: an emptied field clears
+		// the stored text, and a field left as it was loaded costs no request
+		if (message === this.#storedDocumentMessage)
+		{
+			return;
+		}
+
+		const messageToStore = message === '' ? null : message;
+
+		if (this.#isGroupDocuments())
+		{
+			await api.modifyInviteMessageForDocuments(this.#getDocumentIds(), messageToStore);
+		}
+		else
+		{
+			await api.modifyInviteMessage(this.#getFirstDocumentUidFromGroup(), messageToStore);
+		}
+
+		this.#storedDocumentMessage = message;
+	}
+
+	#getDocumentIds(): Array<number>
+	{
+		return [...this.documentData.values()].map((data: DocumentDetails) => data.id);
 	}
 
 	deleteDocument(uid: string): void
@@ -688,6 +1263,11 @@ export class DocumentSend extends EventEmitter
 		return this.#dateTimeLimitSelector ? this.#dateTimeLimitSelector.isValid() : true;
 	}
 
+	refreshDateSignUntilBlocker(): void
+	{
+		this.#setCompletionBlocker(CompletionBlocker.dateSignUntil, !this.isDateTimeLimitSelectorValid());
+	}
+
 	#sleep(ms: Number): Promise
 	{
 		return new Promise((resolve) => {
@@ -722,9 +1302,12 @@ export class DocumentSend extends EventEmitter
 		`;
 	}
 
-	#showProgressOverlay(): void
+	#showProgressOverlay(resetProgress: boolean = true): void
 	{
-		this.#progress.update(0);
+		if (resetProgress)
+		{
+			this.#progress.update(0);
+		}
 		this.emit('hidePreview');
 		this.#itemsToHide.forEach((item) => Dom.hide(item));
 		Dom.style(this.#progressOverlay, 'display', 'flex');
@@ -790,12 +1373,22 @@ export class DocumentSend extends EventEmitter
 
 	#onHcmLinkCheckerUpdateValidation(event: BaseEvent): void
 	{
-		const enableComplete = event?.data ?? false;
+		const isValid = event?.data ?? false;
 
-		this.emit(
-			enableComplete
-				? 'enableComplete'
-				: 'disableComplete',
-		);
+		this.#setCompletionBlocker(CompletionBlocker.hcmLink, !isValid);
+	}
+
+	#setCompletionBlocker(reason: string, isBlocked: boolean): void
+	{
+		if (isBlocked)
+		{
+			this.#completionBlockers.add(reason);
+		}
+		else
+		{
+			this.#completionBlockers.delete(reason);
+		}
+
+		this.emit(this.#completionBlockers.size === 0 ? 'enableComplete' : 'disableComplete');
 	}
 }

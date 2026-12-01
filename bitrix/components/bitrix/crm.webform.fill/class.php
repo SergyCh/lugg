@@ -1,12 +1,17 @@
 <?
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Loader;
+use Bitrix\Main\UuidGenerator;
 use Bitrix\Main\UserConsent\Agreement;
 
 use Bitrix\Crm\WebForm;
 use Bitrix\Crm\WebForm\ReCaptcha;
 use Bitrix\Crm\WebForm\Form;
 use Bitrix\Crm\WebForm\Helper;
+use Bitrix\Crm\WebForm\Telemetry\Recorder;
+use Bitrix\Crm\WebForm\Telemetry\RecorderInterface;
+use Bitrix\Crm\WebForm\Telemetry\SourceContextSigner;
+use Bitrix\Crm\WebForm\Telemetry\SubmissionClassifier;
 use Bitrix\Crm\UI\Webpack;
 use Bitrix\Crm\SiteButton\Guest;
 
@@ -18,6 +23,8 @@ Loc::loadMessages(__FILE__);
 
 class CCrmWebFormFillComponent extends \CBitrixComponent
 {
+	private const TELEMETRY_SESSION_KEY = 'CRM_WEBFORM_TELEMETRY_ATTEMPTS';
+
 	protected $errors = array();
 	protected $formId = null;
 
@@ -146,7 +153,89 @@ class CCrmWebFormFillComponent extends \CBitrixComponent
 				'VISITED_PAGES' => $visitedPages,
 				'TRACE' => $trace
 			),
+			'TELEMETRY_CONTEXT' => array(
+				'attemptId' => $this->getTelemetryAttemptId(true),
+				'ensureAttempt' => true,
+				'source' => $this->getTelemetrySource(),
+				'userAgent' => \Bitrix\Main\Context::getCurrent()->getServer()->get('HTTP_USER_AGENT'),
+			),
 		);
+	}
+
+	protected function getTelemetryRecorder(): RecorderInterface
+	{
+		return new Recorder();
+	}
+
+	protected function getTelemetryAttemptId(bool $create = false): ?string
+	{
+		$attemptId = $_SESSION[self::TELEMETRY_SESSION_KEY][$this->formId] ?? null;
+		if ((!is_string($attemptId) || $attemptId === '') && $create)
+		{
+			$attemptId = UuidGenerator::generateV4();
+			$_SESSION[self::TELEMETRY_SESSION_KEY][$this->formId] = $attemptId;
+		}
+
+		return is_string($attemptId) && $attemptId !== '' ? $attemptId : null;
+	}
+
+	protected function startTelemetryAttempt(): void
+	{
+		$attemptId = $this->getTelemetryAttemptId(true);
+		if ($attemptId === null)
+		{
+			return;
+		}
+
+		$this->runTelemetrySafely(
+			function (RecorderInterface $recorder) use ($attemptId): void {
+				$userAgent = \Bitrix\Main\Context::getCurrent()->getServer()->get('HTTP_USER_AGENT');
+				$recorder->start($attemptId, (int)$this->formId, $this->getTelemetrySource(), $userAgent);
+			},
+		);
+	}
+
+	protected function markTelemetryError(string $errorType): void
+	{
+		$attemptId = $this->getTelemetryAttemptId(true);
+		if ($attemptId === null)
+		{
+			return;
+		}
+
+		$this->runTelemetrySafely(
+			function (RecorderInterface $recorder) use ($attemptId, $errorType): void {
+				$userAgent = \Bitrix\Main\Context::getCurrent()->getServer()->get('HTTP_USER_AGENT');
+				$recorder->start($attemptId, (int)$this->formId, $this->getTelemetrySource(), $userAgent);
+				$recorder->markError($attemptId, $errorType);
+			},
+		);
+	}
+
+	private function getTelemetrySource(): string
+	{
+		$signedContext = $this->request->get(SourceContextSigner::PARAMETER);
+		if (is_string($signedContext))
+		{
+			$source = (new SourceContextSigner())->verify($signedContext, (int)$this->formId);
+			if ($source !== null)
+			{
+				return $source;
+			}
+		}
+
+		return SubmissionClassifier::SOURCE_UNKNOWN;
+	}
+
+	private function runTelemetrySafely(callable $operation): void
+	{
+		try
+		{
+			$operation($this->getTelemetryRecorder());
+		}
+		catch (\Throwable)
+		{
+		}
 	}
 
 	public function processPost()
@@ -158,6 +247,8 @@ class CCrmWebFormFillComponent extends \CBitrixComponent
 		$resultRedirectUrl = '';
 		$resultId = null;
 		$gid = null;
+		$legalSubmissionUnavailable = false;
+		$legalSubmissionCode = 'FEATURE_UNAVAILABLE';
 
 		$action = $request->get('action');
 		if($action == 'inc_counter')
@@ -174,6 +265,7 @@ class CCrmWebFormFillComponent extends \CBitrixComponent
 					}
 					break;
 				case 'start':
+					$this->startTelemetryAttempt();
 					if(!$this->counterInSession($counter))
 					{
 						Form::incCounterStartFill($this->formId);
@@ -185,91 +277,125 @@ class CCrmWebFormFillComponent extends \CBitrixComponent
 		}
 		else if (!$this->processPostCaptcha())
 		{
+			$this->markTelemetryError('other');
 			$resultError = true;
 			$resultText = $this->errors[0];
 			$resultRedirectUrl = $this->arResult['FORM']['RESULT_FAILURE_URL'];
 		}
 		else
 		{
-
-			foreach($this->arResult['FIELDS'] as $fieldKey => $field)
+			$guard = null;
+			try
 			{
-				if($field['type'] == 'file')
+				$guard = \Bitrix\Crm\V2\Internal\Service\LegalRegistry\FormMutationGuard::acquire(
+					(int)$this->formId,
+				);
+				if ((new WebForm\Embed\Config($this->form))->hasLegalDocuments(true)
+					|| $request->getPost('legalDocuments') !== null)
 				{
-					$values = $request->getFile($field['name']);
-					if(is_array($values['tmp_name']))
-					{
-						$valuesTmp = array();
-						foreach($values as $fileKey => $fileValue)
-						{
-							foreach($fileValue as $valueIndex => $value)
-							{
-								$valuesTmp[$valueIndex][$fileKey] = $value;
-							}
-						}
-
-						$values = $valuesTmp;
-					}
-					else
-					{
-						$values = array($values);
-					}
+					$this->markTelemetryError('validation');
+					$resultError = true;
+					$resultText = $this->arResult['FORM']['RESULT_FAILURE_TEXT'];
+					$legalSubmissionUnavailable = true;
+					$resultRedirectUrl = $this->arResult['FORM']['RESULT_FAILURE_URL'];
 				}
 				else
 				{
-					$values = $request->getPost($field['name']);
-				}
+					$guard->release();
+					$guard = null;
 
-				if(!is_array($values))
-				{
-					$values = array($values);
-				}
-
-				if($field['type'] == 'phone')
-				{
-					$valuesTmp = array();
-					foreach($values as $value)
+					foreach($this->arResult['FIELDS'] as $fieldKey => $field)
 					{
-						$value = preg_replace("/[^0-9+]/", '', $value);
-						$valuesTmp[] = $value;
-					}
-					$values = $valuesTmp;
-				}
+						if($field['type'] == 'file')
+						{
+							$values = $request->getFile($field['name']);
+							if(is_array($values['tmp_name']))
+							{
+								$valuesTmp = array();
+								foreach($values as $fileKey => $fileValue)
+								{
+									foreach($fileValue as $valueIndex => $value)
+									{
+										$valuesTmp[$valueIndex][$fileKey] = $value;
+									}
+								}
 
-				if ($field['entity_field_name'] == 'COMMENTS')
-				{
-					$valuesTmp = array();
-					foreach($values as $value)
+								$values = $valuesTmp;
+							}
+							else
+							{
+								$values = array($values);
+							}
+						}
+						else
+						{
+							$values = $request->getPost($field['name']);
+						}
+
+						if(!is_array($values))
+						{
+							$values = array($values);
+						}
+
+						if($field['type'] == 'phone')
+						{
+							$valuesTmp = array();
+							foreach($values as $value)
+							{
+								$value = preg_replace("/[^0-9+]/", '', $value);
+								$valuesTmp[] = $value;
+							}
+							$values = $valuesTmp;
+						}
+
+						if ($field['entity_field_name'] == 'COMMENTS')
+						{
+							$valuesTmp = array();
+							foreach($values as $value)
+							{
+								$valuesTmp[] = htmlspecialcharsbx($value);
+							}
+							$values = $valuesTmp;
+						}
+
+						$field['values'] = $values;
+						$this->arResult['FIELDS'][$fieldKey] = $field;
+					}
+
+					$result = $this->form->addResult(
+						$this->arResult['FIELDS'],
+						$this->getAddResultParameters()
+					);
+					if($this->form->hasErrors())
 					{
-						$valuesTmp[] = htmlspecialcharsbx($value);
-					}
-					$values = $valuesTmp;
-				}
+						$this->errors = $this->form->getErrors();
 
-				$field['values'] = $values;
-				$this->arResult['FIELDS'][$fieldKey] = $field;
+						$resultError = true;
+						$resultText = $this->arResult['FORM']['RESULT_FAILURE_TEXT'];
+						$resultRedirectUrl = $this->arResult['FORM']['RESULT_FAILURE_URL'];
+					}
+					else
+					{
+						$resultError = false;
+						$resultText = $this->arResult['FORM']['RESULT_SUCCESS_TEXT'];
+						$resultId = $result->getId();
+						$resultRedirectUrl = $result->getUrl();
+						$gid = $this->processPostGuest($result);
+						unset($_SESSION[self::TELEMETRY_SESSION_KEY][$this->formId]);
+					}
+				}
 			}
-
-			$result = $this->form->addResult(
-				$this->arResult['FIELDS'],
-				$this->getAddResultParameters()
-			);
-			if($this->form->hasErrors())
+			catch (\RuntimeException $error)
 			{
-				$this->errors = $this->form->getErrors();
-
+				if ($error->getMessage() !== 'REVISION_CONFLICT') { throw $error; }
+				$this->markTelemetryError('validation');
 				$resultError = true;
 				$resultText = $this->arResult['FORM']['RESULT_FAILURE_TEXT'];
 				$resultRedirectUrl = $this->arResult['FORM']['RESULT_FAILURE_URL'];
+				$legalSubmissionUnavailable = true;
+				$legalSubmissionCode = 'INVALID_STATE';
 			}
-			else
-			{
-				$resultError = false;
-				$resultText = $this->arResult['FORM']['RESULT_SUCCESS_TEXT'];
-				$resultId = $result->getId();
-				$resultRedirectUrl = $result->getUrl();
-				$gid = $this->processPostGuest($result);
-			}
+			finally { $guard?->release(); }
 		}
 
 		if($this->arParams['AJAX_POST'] == 'Y')
@@ -283,14 +409,19 @@ class CCrmWebFormFillComponent extends \CBitrixComponent
 				$redirectDelay = Form::REDIRECT_DELAY;
 			}
 
-			$this->answerJson(array(
+			$answer = array(
 				'error' => $resultError,
 				'text' => $resultText,
 				'redirect' => $resultRedirectUrl,
 				'redirectDelay' => (int) $redirectDelay,
 				'resultId' => $resultId,
 				'gid' => $gid
-			));
+			);
+			if ($legalSubmissionUnavailable)
+			{
+				$answer['errors'] = [['code' => $legalSubmissionCode, 'message' => 'Legal documents are unavailable.']];
+			}
+			$this->answerJson($answer);
 		}
 		else
 		{
@@ -569,13 +700,13 @@ class CCrmWebFormFillComponent extends \CBitrixComponent
 		$siteNameHttps = 'https:' . $siteName;
 		$this->arResult['CUSTOMIZATION']['OG_IMAGE'] = array(
 			array(
-				'PATH' => $siteNameHttp . $this->getPath() . '/templates/.default/images/rich_link_form_150_150.png',
-				'PATH_HTTPS' => $siteNameHttps . $this->getPath() . '/templates/.default/images/rich_link_form_150_150.png',
-				'TYPE' => 'image/png', 'WIDTH' => '150', 'HEIGHT' => '150'
+				'PATH' => $siteNameHttp . $this->getPath() . '/templates/.default/images/rich_link_form_150_150.webp',
+				'PATH_HTTPS' => $siteNameHttps . $this->getPath() . '/templates/.default/images/rich_link_form_150_150.webp',
+				'TYPE' => 'image/webp', 'WIDTH' => '150', 'HEIGHT' => '150'
 			),array(
-				'PATH' => $siteNameHttp . $this->getPath() . '/templates/.default/images/rich_link_form_150_100.png',
-				'PATH_HTTPS' => $siteNameHttps . $this->getPath() . '/templates/.default/images/rich_link_form_150_100.png',
-				'TYPE' => 'image/png', 'WIDTH' => '150', 'HEIGHT' => '100'
+				'PATH' => $siteNameHttp . $this->getPath() . '/templates/.default/images/rich_link_form_150_100.webp',
+				'PATH_HTTPS' => $siteNameHttps . $this->getPath() . '/templates/.default/images/rich_link_form_150_100.webp',
+				'TYPE' => 'image/webp', 'WIDTH' => '150', 'HEIGHT' => '100'
 			),
 		);
 

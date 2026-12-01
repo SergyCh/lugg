@@ -5,6 +5,7 @@ namespace Bitrix\Landing\Copilot\Generation\Step\Request;
 
 use Bitrix\Landing\Copilot\Generation\Error;
 use Bitrix\Landing\Copilot\Generation\GenerationException;
+use Bitrix\Landing\Copilot\Generation\GenerationTimeSliceException;
 use Bitrix\Landing\Copilot\Generation\Step\Base\AIStep;
 use Bitrix\Landing\Copilot\Generation\Request;
 use Bitrix\Landing\Copilot\Generation\Type\Errors;
@@ -36,6 +37,15 @@ abstract class RequestMultiple extends AIStep
 	 * @var array<string, true>
 	 */
 	private array $handledSendFailureEntityKeys = [];
+
+	/**
+	 * The handled failures that stay out of the limit of a pass.
+	 *
+	 * @var array<string, true>
+	 */
+	private array $uncountedSendFailureEntityKeys = [];
+
+	private ?GenerationException $lastSendFailure = null;
 
 	abstract public static function getConnectorClass(): string;
 
@@ -216,7 +226,7 @@ abstract class RequestMultiple extends AIStep
 	{
 		if (!$this->generation->getTimer()->check())
 		{
-			throw new \RuntimeException("The maximum execution time has been reached, step {$this->stepId} was aborted");
+			throw new GenerationTimeSliceException("The maximum execution time has been reached, step {$this->stepId} was aborted");
 		}
 	}
 
@@ -264,6 +274,32 @@ abstract class RequestMultiple extends AIStep
 	protected function handleEntitySendFailure(RequestEntityDto $entity, string $reason): bool
 	{
 		return false;
+	}
+
+	/**
+	 * The exception of the last final send failure, available inside handleEntitySendFailure().
+	 */
+	protected function getLastSendFailure(): ?GenerationException
+	{
+		return $this->lastSendFailure;
+	}
+
+	/**
+	 * Keeps the failure handled in handleEntitySendFailure() out of the limit of a pass. It stays handled
+	 * all the same: its entity does not keep the step from finishing.
+	 */
+	protected function excludeFromSendFailureLimit(RequestEntityDto $entity): void
+	{
+		$this->uncountedSendFailureEntityKeys[$this->buildEntitySendFailureKey($entity)] = true;
+	}
+
+	/**
+	 * Whether too many send failures of one pass stop the step. A step that records every send
+	 * failure as the outcome of its entity turns the limit off.
+	 */
+	protected function isSendFailureLimitEnabled(): bool
+	{
+		return true;
 	}
 
 	protected function attachAppliedEntityErrorRequest(
@@ -329,6 +365,8 @@ abstract class RequestMultiple extends AIStep
 		GenerationException $exception,
 	): ?Request
 	{
+		$this->lastSendFailure = $exception;
+
 		if (!$this->handleEntitySendFailure($entity, $exception->getMessage()))
 		{
 			throw $exception;
@@ -337,7 +375,7 @@ abstract class RequestMultiple extends AIStep
 		$this->markEntitySendFailureHandled($entity);
 		$this->changed = true;
 
-		if ($this->isSendFailureLimitReached())
+		if ($this->isSendFailureLimitEnabled() && $this->isSendFailureLimitReached())
 		{
 			throw new GenerationException(
 				GenerationErrors::errorInRequest,
@@ -374,7 +412,12 @@ abstract class RequestMultiple extends AIStep
 			return false;
 		}
 
-		return count($this->handledSendFailureEntityKeys) >= (int)ceil($total / 2);
+		return $this->countSendFailuresForLimit() >= (int)ceil($total / 2);
+	}
+
+	private function countSendFailuresForLimit(): int
+	{
+		return count(array_diff_key($this->handledSendFailureEntityKeys, $this->uncountedSendFailureEntityKeys));
 	}
 
 	private function buildSendFailureLimitMessage(): string
@@ -382,7 +425,7 @@ abstract class RequestMultiple extends AIStep
 		return sprintf(
 			'Too many AI request send failures in step %d (%d/%d)',
 			(int)$this->stepId,
-			count($this->handledSendFailureEntityKeys),
+			$this->countSendFailuresForLimit(),
 			count($this->getEntitiesToRequest()),
 		);
 	}

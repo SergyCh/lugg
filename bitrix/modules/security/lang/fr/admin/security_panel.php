@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["SEC_PANEL_ACTIVITY_NAME"] = "Contrôle de l'activité";
 $MESS["SEC_PANEL_ACTIVITY_RECOMMENDATION"] = "Activé";
 $MESS["SEC_PANEL_ACTIVITY_VALUE_OFF"] = "Arrêt";
@@ -34,7 +34,7 @@ $MESS["SEC_PANEL_ERROR2"] = "Erreurs et avertissements";
 $MESS["SEC_PANEL_ERROR3"] = "Absent";
 $MESS["SEC_PANEL_ERROR4"] = "Non standard";
 $MESS["SEC_PANEL_ERROR_NAME"] = "Mode de rapport d'erreur";
-$MESS["SEC_PANEL_EVENT_LOG_NAME"] = "Conserver l'historique des évènements du module principal";
+$MESS["SEC_PANEL_EVENT_LOG_NAME"] = "Conserver l'historique des événements du module principal";
 $MESS["SEC_PANEL_EVENT_LOG_RECOMMENDATION"] = "Activer";
 $MESS["SEC_PANEL_EVENT_LOG_VALUE_OFF"] = "Tous ne sont pas activés";
 $MESS["SEC_PANEL_EVENT_LOG_VALUE_ON"] = "Tous inclus";
@@ -99,4 +99,3 @@ $MESS["SEC_PANEL_VERY_HIGH_NAME"] = "Augmenté";
 $MESS["SEC_PANEL_VERY_HIGH_TITLE"] = "Niveau de sécurité: Plus élevé";
 $MESS["SEC_PANEL_VIRUS_LOG_NAME"] = "Journal de contaminations pour les derniers #DAYS# jours";
 $MESS["SEC_PANEL_VIRUS_LOG_RECOMMENDATION"] = "Affichage de l'inscription";
-?>

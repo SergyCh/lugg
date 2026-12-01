@@ -1,2 +1,2 @@
 <?php
-$MESS["LANDING_UI_PANEL_BASE_DIALOG_LABEL"] = 'Editor-Leiste';
+$MESS["LANDING_UI_PANEL_BASE_DIALOG_LABEL"] = "Editor-Leiste";

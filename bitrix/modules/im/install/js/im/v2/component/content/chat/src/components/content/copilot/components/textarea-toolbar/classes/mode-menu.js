@@ -1,13 +1,11 @@
-import { Event, Loc } from 'main.core';
+import { Loc } from 'main.core';
 import { type BaseEvent } from 'main.core.events';
-import { Popup } from 'main.popup';
 import { Outline as OutlineIcons } from 'ui.icon-set.api.core';
 import { MenuItemDesign, type MenuItemOptions, type MenuOptions } from 'ui.system.menu';
 
 import { RolesDialog, RolesDialogEvents } from 'ai.roles-dialog';
 import { type Role } from 'ai.engine';
 
-import { Analytics } from 'im.v2.lib.analytics';
 import { Feature, FeatureManager } from 'im.v2.lib.feature';
 import { BaseMenu } from 'im.v2.lib.menu';
 import { runAction } from 'im.v2.lib.rest';
@@ -21,7 +19,7 @@ export class ModeMenu extends BaseMenu
 {
 	context: ModeMenuContext;
 	#rolesDialog: ?RolesDialog = null;
-	#hintPopup: ?Popup = null;
+	#researchContext: ?ModeMenuContext = null;
 
 	constructor()
 	{
@@ -45,35 +43,50 @@ export class ModeMenu extends BaseMenu
 	getMenuItems(): (MenuItemOptions | null)[]
 	{
 		return [
-			this.getReasoningItem(),
+			this.getResearchItem(),
 			this.getRoleItem(),
 		];
 	}
 
-	getReasoningItem(): MenuItemOptions | null
+	getResearchItem(): MenuItemOptions | null
 	{
-		const modelCode = this.store.getters['copilot/chats/getAIModel'](this.context.dialogId)?.code;
-		const isAvailableInModel = this.store.getters['copilot/isReasoningAvailableInModel'](modelCode);
-		const isReasoningEnabled = this.store.getters['copilot/chats/isReasoningEnabled'](this.context.dialogId);
+		if (!FeatureManager.isFeatureAvailable(Feature.isBitrixGptResearchAvailable))
+		{
+			return null;
+		}
+
+		const context = this.context;
+		const { dialogId } = context;
+		this.#researchContext = context;
+		const isTempChat = this.store.getters['copilot/chats/isTempChat'](dialogId);
+		const isResearchEnabled = this.store.getters['copilot/chats/isResearchEnabled'](dialogId);
 
 		return {
-			title: Loc.getMessage('IM_CONTENT_COPILOT_MODE_MENU_REASONING'),
-			icon: isReasoningEnabled ? OutlineIcons.CIRCLE_CHECK : OutlineIcons.AI_STARS,
-			design: this.#getReasoningDesign(isAvailableInModel, isReasoningEnabled),
+			title: Loc.getMessage('IM_CONTENT_COPILOT_MODE_MENU_RESEARCH'),
+			icon: isResearchEnabled ? OutlineIcons.CIRCLE_CHECK : OutlineIcons.AI_STARS,
+			design: this.#getResearchDesign(!isTempChat, isResearchEnabled),
 			onClick: () => {
-				if (!isAvailableInModel)
+				if (this.#researchContext !== context || this.context !== context || this.context.dialogId !== dialogId)
 				{
-					this.#showHint(Loc.getMessage('IM_CONTENT_COPILOT_TEXTAREA_REASONING_BUTTON_HINT_NOT_AVAILABLE'));
-
 					return;
 				}
 
-				this.store.dispatch('copilot/chats/toggleReasoning', this.context.dialogId);
-				Analytics.getInstance().copilot.onToggleReasoning(this.context.dialogId);
-				Analytics.getInstance().copilot.onChangeReasoning(this.context.dialogId);
+				if (this.store.getters['copilot/chats/isTempChat'](dialogId)
+					|| !FeatureManager.isFeatureAvailable(Feature.isBitrixGptResearchAvailable))
+				{
+					return;
+				}
+
+				this.store.dispatch('copilot/chats/toggleResearch', dialogId);
 				this.close();
 			},
 		};
+	}
+
+	close(): void
+	{
+		this.#researchContext = null;
+		super.close();
 	}
 
 	getRoleItem(): MenuItemOptions
@@ -100,57 +113,16 @@ export class ModeMenu extends BaseMenu
 		this.#rolesDialog = null;
 	}
 
-	#showHint(text: string): void
-	{
-		this.#hideHint();
-
-		const menuContainer = this.menuInstance?.getPopupContainer();
-		if (!menuContainer)
-		{
-			return;
-		}
-
-		this.#hintPopup = new Popup({
-			content: text,
-			bindElement: menuContainer,
-			className: 'ui-dialog-tooltip',
-			darkMode: false,
-			autoHide: true,
-			maxWidth: 250,
-			closeByEsc: true,
-			offsetLeft: 50,
-			bindOptions: {
-				position: 'top',
-			},
-			angle: true,
-			animation: 'fading-slide',
-			events: {
-				onAfterShow: (event: BaseEvent) => {
-					const popup = event.getTarget();
-					Event.bindOnce(popup.getPopupContainer(), 'click', () => this.#hideHint());
-				},
-			},
-		});
-
-		this.#hintPopup.show();
-	}
-
-	#hideHint(): void
-	{
-		this.#hintPopup?.close();
-		this.#hintPopup = null;
-	}
-
-	#getReasoningDesign(isAvailableInModel: boolean, isReasoningEnabled: boolean): $Values<typeof MenuItemDesign>
+	#getResearchDesign(isAvailable: boolean, isResearchEnabled: boolean)
 	{
 		const hasUpdatedDesign = FeatureManager.isFeatureAvailable(Feature.isBitrixGptV2Available);
 
-		if (!isAvailableInModel)
+		if (!isAvailable)
 		{
 			return MenuItemDesign.Disabled;
 		}
 
-		if (isReasoningEnabled)
+		if (isResearchEnabled)
 		{
 			return hasUpdatedDesign ? MenuItemDesign.Accent2 : MenuItemDesign.Copilot;
 		}

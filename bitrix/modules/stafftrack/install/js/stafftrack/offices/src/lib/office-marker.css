@@ -1,0 +1,130 @@
+.stafftrack-offices-map
+{
+	--ci-office-live: var(--ui-color-accent-main-success);
+}
+
+.stafftrack-offices-map:not(.theme-dark) .ci-office-shape
+{
+	filter:
+		drop-shadow(0 0 3px rgba(0, 0, 0, 0.16))
+		drop-shadow(0 3px 7px rgba(0, 0, 0, 0.16));
+}
+
+.stafftrack-offices-map:not(.theme-dark) .ci-office-ring
+{
+	stroke: none;
+}
+
+.stafftrack-offices-map .ci-office-marker:focus-visible
+{
+	outline: none;
+}
+
+.stafftrack-offices-map .ci-office-marker:focus-visible .ci-office-body::before
+{
+	content: '';
+	position: absolute;
+	top: calc(-1 * var(--ci-office-pin-kant));
+	left: calc(-1 * var(--ci-office-pin-kant));
+	width: calc(var(--ci-office-pin-disc) + 2 * var(--ci-office-pin-kant));
+	height: calc(var(--ci-office-pin-disc) + 2 * var(--ci-office-pin-kant));
+	border-radius: var(--ui-border-radius-circle);
+	outline: 1px solid var(--ui-color-accent-main-link);
+	outline-offset: 2px;
+	pointer-events: none;
+}
+
+.stafftrack-offices-map--markers-held .ci-office-marker,
+.stafftrack-offices-map--markers-held .stafftrack-offices-cluster-marker
+{
+	visibility: hidden;
+}
+
+.stafftrack-offices-map--markers-intro .stafftrack-offices-marker--arriving
+{
+	animation: stafftrack-offices-marker-arrive 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes stafftrack-offices-marker-arrive
+{
+	from
+	{
+		translate: var(--stafftrack-offices-arrive-x, 0px) var(--stafftrack-offices-arrive-y, 0px);
+		opacity: 0;
+	}
+
+	to
+	{
+		translate: 0px 0px;
+		opacity: 1;
+	}
+}
+
+.stafftrack-offices-cluster
+{
+	position: relative;
+	cursor: pointer;
+}
+
+.stafftrack-offices-cluster .map-cluster-icon.map-cluster-animate
+{
+	animation: none;
+}
+
+.stafftrack-offices-cluster .map-cluster-icon--showcase .map-cluster-avatar,
+.stafftrack-offices-cluster .map-cluster-icon--showcase .map-cluster-stowed
+{
+	transition:
+		opacity 350ms ease,
+		transform 350ms cubic-bezier(0.4, 0, 0.2, 1);
+	transform-origin: center;
+}
+
+.stafftrack-offices-cluster__glow
+{
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 117px;
+	height: 117px;
+	margin: -58.5px 0 0 -58.5px;
+	border-radius: var(--ui-border-radius-circle);
+	background: radial-gradient(circle, var(--ci-office-live, var(--ui-color-accent-main-success)) 0%, transparent 68%);
+	opacity: 0.5;
+	pointer-events: none;
+	animation: stafftrack-offices-cluster-glow-pulse 2200ms ease-in-out infinite;
+}
+
+@keyframes stafftrack-offices-cluster-glow-pulse
+{
+	0%, 100%
+	{
+		transform: scale(0.85);
+		opacity: 0.35;
+	}
+
+	50%
+	{
+		transform: scale(1.1);
+		opacity: 0.6;
+	}
+}
+
+@media (prefers-reduced-motion: reduce)
+{
+	.stafftrack-offices-cluster__glow
+	{
+		animation: none;
+	}
+
+	.stafftrack-offices-map--markers-intro .stafftrack-offices-marker--arriving
+	{
+		animation: none;
+	}
+
+	.stafftrack-offices-cluster .map-cluster-icon--showcase .map-cluster-avatar,
+	.stafftrack-offices-cluster .map-cluster-icon--showcase .map-cluster-stowed
+	{
+		transition: none;
+	}
+}

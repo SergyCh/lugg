@@ -12,7 +12,8 @@ jn.define('settings-v2/ui/items/src/appearance-bundle-switch', (require, exports
 	const { Loc } = require('loc');
 	const { NativeAppearanceBundleService } = require('settings-v2/services/native');
 	const { SettingEmitter } = require('settings-v2/emitter');
-	const { EventType } = require('settings-v2/const');
+	const { EventType, SettingApplyStatus } = require('settings-v2/const');
+	const { AppearanceAnalytics } = require('settings-v2/analytics');
 	const { AppearanceBundleBackdrop } = require('settings-v2/ui/items/src/appearance-bundle-backdrop');
 
 	const CARD_WIDTH = 148;
@@ -260,19 +261,40 @@ jn.define('settings-v2/ui/items/src/appearance-bundle-switch', (require, exports
 				return;
 			}
 
-			const { id, controller, onChange } = this.props;
-
 			this.setState({
 				selectedBundle: bundleId,
 			}, () => {
-				if (onChange)
-				{
-					onChange(id, controller, bundleId);
-				}
+				void this.applyBundle(bundleId);
 
 				SettingEmitter.emit(EventType.changeAppearanceBundle, bundleId);
 			});
 		};
+
+		/**
+		 * @param {string} bundleId
+		 * @return {Promise<void>}
+		 */
+		async applyBundle(bundleId)
+		{
+			const { id, controller, onChange } = this.props;
+
+			if (!onChange)
+			{
+				return;
+			}
+
+			const { status, value } = await onChange(id, controller, bundleId) ?? {};
+
+			if (status !== SettingApplyStatus.SUCCESS && status !== SettingApplyStatus.ERROR)
+			{
+				return;
+			}
+
+			AppearanceAnalytics.sendApplyBundle({
+				bundleId: value,
+				status,
+			});
+		}
 	}
 
 	module.exports = {

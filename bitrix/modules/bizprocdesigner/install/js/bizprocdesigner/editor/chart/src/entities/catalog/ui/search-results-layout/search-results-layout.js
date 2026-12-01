@@ -53,9 +53,17 @@ export const SearchResultsLayout = {
 	template: `
 		<div class="editor-chart-search-results-layout">
 
+			<!-- Found groups and found nodes are two headings of one level: the arrows walk them as
+				a single list, so the zone of the roving focus is built on the pair. The explicit tabindex
+				keeps the scroller out of the Tab order, as the list of groups does: Chrome makes a
+				scroller with no tabbable content a Tab stop of its own. -->
 			<div
 				v-if="groups.length > 0 || items.length > 0"
 				class="editor-chart-search-results-layout__content"
+				data-catalog-level="search-results"
+				role="group"
+				tabindex="-1"
+				:aria-label="getMessage('BIZPROCDESIGNER_EDITOR_SEARCH_RESULTS')"
 			>
 				<div
 					v-if="groups.length > 0"

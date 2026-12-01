@@ -8,9 +8,11 @@
  */
 
 use Bitrix\Main\Application;
+use Bitrix\Main\DB\SqlExpression;
 use Bitrix\Main\Type\Callback;
 use Bitrix\Main\UserFieldTable;
 use Bitrix\Main\UserFieldLangTable;
+use Bitrix\Main\UserField\Internal\UserFieldHelper;
 use Bitrix\Main\ORM\Fields;
 
 IncludeModuleLangFile(__FILE__);
@@ -30,6 +32,17 @@ IncludeModuleLangFile(__FILE__);
  */
 class CAllUserTypeEntity extends CDBResult
 {
+	public const CREATE_LIMIT_ERROR_CODE = 'MAIN_USER_FIELD_LIMIT_EXCEEDED';
+
+	private const STORAGE_LIMIT_MESSAGE_MARKERS = [
+		'Too many columns',
+		'Row size too large',
+		'tables can have at most 1600 columns',
+		'row is too big',
+		'too many indexes',
+		'too many keys specified',
+	];
+
 	protected static $cache = [];
 
 	protected function CreatePropertyTables($entityId)
@@ -60,6 +73,31 @@ class CAllUserTypeEntity extends CDBResult
 				'VALUE_ID' => new Fields\IntegerField('VALUE_ID'),
 			], ['VALUE_ID']);
 		}
+	}
+
+	private static function hasStorageLimitMarker($message)
+	{
+		foreach (self::STORAGE_LIMIT_MESSAGE_MARKERS as $marker)
+		{
+			if (stripos($message, $marker) !== false)
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private static function getCreateLimitErrorMessage($arFields)
+	{
+		\Bitrix\Main\Localization\Loc::loadMessages(__DIR__ . '/../../lib/controller/userfieldconfig.php');
+
+		return \Bitrix\Main\Localization\Loc::getMessage('MAIN_USER_FIELD_CONTROLLER_CREATE_LIMIT_ERROR')
+			?: GetMessage("USER_TYPE_ADD_ERROR", [
+				"#FIELD_NAME#" => htmlspecialcharsbx($arFields["FIELD_NAME"]),
+				"#ENTITY_ID#" => htmlspecialcharsbx($arFields["ENTITY_ID"]),
+			])
+		;
 	}
 
 	/**
@@ -329,15 +367,6 @@ class CAllUserTypeEntity extends CDBResult
 			$aMsg[] = ["id" => "USER_TYPE_ID", "text" => GetMessage("USER_TYPE_USER_TYPE_ID_INVALID")];
 		}
 
-		if (
-			$ID <= 0
-			&& ($arFields["USER_TYPE_ID"] ?? '') === 'rich_text'
-			&& \Bitrix\Main\Config\Feature::isDisabled('Bitrix\\UI\\Config\\Feature\\RichTextUserFieldFlag')
-		)
-		{
-			$aMsg[] = ["id" => "USER_TYPE_ID", "text" => GetMessage("USER_TYPE_USER_TYPE_ID_INVALID")];
-		}
-
 		if (!empty($aMsg))
 		{
 			$e = new CAdminException($aMsg);
@@ -537,12 +566,18 @@ class CAllUserTypeEntity extends CDBResult
 
 			if (!$result)
 			{
-				$aMsg = [[
-					"id" => "FIELD_NAME",
-					"text" => GetMessage("USER_TYPE_ADD_ERROR", [
+				$isCreateLimitError = self::hasStorageLimitMarker((string)$DB->db_Error);
+				$errorId = $isCreateLimitError ? self::CREATE_LIMIT_ERROR_CODE : "FIELD_NAME";
+				$errorText = $isCreateLimitError
+					? self::getCreateLimitErrorMessage($arFields)
+					: GetMessage("USER_TYPE_ADD_ERROR", [
 						"#FIELD_NAME#" => htmlspecialcharsbx($arFields["FIELD_NAME"]),
 						"#ENTITY_ID#" => htmlspecialcharsbx($arFields["ENTITY_ID"]),
-					]),
+					])
+				;
+				$aMsg = [[
+					"id" => $errorId,
+					"text" => $errorText,
 				]];
 				$e = new CAdminException($aMsg);
 				$APPLICATION->ThrowException($e);
@@ -831,30 +866,33 @@ class CAllUserTypeEntity extends CDBResult
 			$entityId = strtolower($arField["ENTITY_ID"]);
 
 			$arType = $USER_FIELD_MANAGER->GetUserType($arField["USER_TYPE_ID"]);
-			//We need special handling of file type properties
 			if ($arType)
 			{
-				if ($arType["BASE_TYPE"] == "file" && $commonEventResult['PROVIDE_STORAGE'])
+				$arField['USER_TYPE'] = $arType;
+				if (UserFieldHelper::hasValuesDeleteHandler($arField) && $commonEventResult['PROVIDE_STORAGE'])
 				{
-					// only if we store values
-					if ($arField["MULTIPLE"] == "Y")
+					$cleanupResult = UserFieldHelper::cleanupUserFieldValuesBeforeDelete(
+						$arField,
+						static::getStoredValues($arField, $entityId),
+					);
+					if (!$cleanupResult->isSuccess())
 					{
-						$strSql = "SELECT VALUE_INT AS VALUE FROM b_utm_" . $entityId . " WHERE FIELD_ID=" . $arField["ID"];
-					}
-					else
-					{
-						$strSql = "SELECT " . $arField["FIELD_NAME"] . " AS VALUE FROM b_uts_" . $entityId;
-					}
-					$rsFile = $DB->Query($strSql);
-					while ($arFile = $rsFile->Fetch())
-					{
-						CFile::Delete($arFile["VALUE"]);
+						$APPLICATION->ThrowException(
+							$cleanupResult->getError()?->getMessage() ?? 'Could not delete user field values.',
+						);
+
+						return false;
 					}
 				}
-				elseif ($arType["BASE_TYPE"] == "enum")
+
+				$fieldCleanupResult = UserFieldHelper::cleanupUserFieldDefinitionBeforeDelete($arField);
+				if (!$fieldCleanupResult->isSuccess())
 				{
-					$obEnum = new CUserFieldEnum;
-					$obEnum->DeleteFieldEnum($arField["ID"]);
+					$APPLICATION->ThrowException(
+						$fieldCleanupResult->getError()?->getMessage() ?? 'Could not delete user field.',
+					);
+
+					return false;
 				}
 			}
 
@@ -916,13 +954,18 @@ class CAllUserTypeEntity extends CDBResult
 
 		$rs = true;
 		$rsFields = $this->GetList([], ["ENTITY_ID" => $entity_id]);
-		//We need special handling of file and enum type properties
 		while ($arField = $rsFields->Fetch())
 		{
 			$arType = $USER_FIELD_MANAGER->GetUserType($arField["USER_TYPE_ID"]);
-			if ($arType && ($arType["BASE_TYPE"] == "file" || $arType["BASE_TYPE"] == "enum"))
+			if (
+				$arType
+				&& UserFieldHelper::hasDeleteLifecycle(['USER_TYPE' => $arType])
+			)
 			{
-				$this->Delete($arField["ID"]);
+				if ($this->Delete($arField["ID"]) === false)
+				{
+					return false;
+				}
 			}
 		}
 
@@ -946,6 +989,48 @@ class CAllUserTypeEntity extends CDBResult
 		$DB->Query("DROP TABLE IF EXISTS b_utm_" . $entityId);
 
 		return $rs;
+	}
+
+	private static function getStoredValues(array $field, string $entityId): iterable
+	{
+		$connection = Application::getConnection();
+		if ($field['MULTIPLE'] === 'Y')
+		{
+			$query = new SqlExpression(
+				'SELECT ?# AS ?# FROM ?# WHERE ?# = ?i',
+				static::getMultipleValueColumn($field['USER_TYPE']['BASE_TYPE']),
+				'VALUE',
+				'b_utm_' . $entityId,
+				'FIELD_ID',
+				(int)$field['ID'],
+			);
+		}
+		else
+		{
+			$query = new SqlExpression(
+				'SELECT ?# AS ?# FROM ?#',
+				$field['FIELD_NAME'],
+				'VALUE',
+				'b_uts_' . $entityId,
+			);
+		}
+
+		$queryResult = $connection->query($query->compile());
+		while ($row = $queryResult->fetch())
+		{
+			yield $row['VALUE'];
+		}
+	}
+
+	private static function getMultipleValueColumn(string $baseType): string
+	{
+		return match ($baseType)
+		{
+			'int', 'file', 'enum' => 'VALUE_INT',
+			'double' => 'VALUE_DOUBLE',
+			'datetime' => 'VALUE_DATE',
+			default => 'VALUE',
+		};
 	}
 
 	protected static function cleanCache(string $entityId): void

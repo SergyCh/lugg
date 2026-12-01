@@ -1,0 +1,24 @@
+<?php
+$MESS['BICONNECTOR_ROW_RULE_ERROR_ACCESS_DENIED'] = 'Жолдарға арналған ережелерді баптауға құқық жеткіліксіз';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_CONFIRM_REQUIRED'] = 'Ереже қолжетімділік құқықтарында пайдаланылады. Өзгерісті немесе жоюды растаңыз';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_DESCRIPTION_TOO_LONG_PLURAL_0'] = 'Сипаттама #LIMIT# таңбадан ұзын, оны қысқартыңыз';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_DESCRIPTION_TOO_LONG_PLURAL_1'] = 'Сипаттама #LIMIT# таңбадан ұзын, оны қысқартыңыз';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_DESCRIPTION_TOO_LONG_PLURAL_2'] = 'Сипаттама #LIMIT# таңбадан ұзын, оны қысқартыңыз';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_DUPLICATE'] = 'Мұндай ереже бұрыннан бар';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_FEATURE_DISABLED'] = 'Жолдарға арналған ережелер қолжетімсіз';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_FIELD_NOT_FOUND'] = 'Өріс кестеде табылмады немесе оған қолдау көрсетілмейді';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_IN_USE'] = 'Ереже қолжетімділік құқықтарында пайдаланылады. Оны кестелерге құқықтарды баптайтын пайдаланушы ғана өзгерте немесе жоя алады';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_IN_USE_LOCKED'] = 'Ереже қолжетімділік құқықтарында пайдаланылады. Кестені, бағанды және шартты өзгерту мүмкін емес. Оларды өзгерту үшін ереженің көшірмесін жасаңыз';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_IN_USE_TOO_FEW_VALUES'] = 'Ереже қолжетімділік құқықтарында пайдаланылады. «Тізімге кіреді» шарты үшін кемінде екі мән қалдырыңыз';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_NOT_FOUND'] = 'Ереже табылмады';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_OPERATOR_INVALID'] = 'Шарт көрсетілген мәндерге жарамайды';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_REQUIRED'] = 'Өрісті толтыру міндетті';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_TABLE_NOT_FOUND'] = 'Кесте табылмады';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_TOKEN_NOT_ALLOWED'] = 'Нұсқа бұл өріске сәйкес келмейді';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_TOO_LARGE_PLURAL_0'] = 'Мәндердің көлемі #LIMIT# байттан асады, тізімді қысқартыңыз';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_TOO_LARGE_PLURAL_1'] = 'Мәндер #LIMIT# байттан асады, тізімді қысқартыңыз';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_TOO_LARGE_PLURAL_2'] = 'Мәндердің көлемі #LIMIT# байттан асады, тізімді қысқартыңыз';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_TOO_MANY_VALUES_PLURAL_0'] = '#LIMIT# мәннен артық көрсетуге болмайды';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_TOO_MANY_VALUES_PLURAL_1'] = 'Ең көбі #LIMIT# мән көрсетуге болады';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_TOO_MANY_VALUES_PLURAL_2'] = 'Ең көбі #LIMIT# мән көрсетуге болады';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_VALUE_INVALID'] = 'Мән бұл өріске жарамайды';

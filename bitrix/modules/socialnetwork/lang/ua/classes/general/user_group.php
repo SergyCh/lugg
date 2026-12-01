@@ -47,6 +47,7 @@ $MESS["SONET_UG_INVITE_CONFIRM_TEXT"] = "Запрошення в групу \"#G
 $MESS["SONET_UG_INVITE_CONFIRM_TEXT_EMPTY"] = "Запрошення в групу \"#GROUP_NAME#\"";
 $MESS["SONET_UG_INVITE_REJECT"] = "Відмовитися";
 $MESS["SONET_UG_MEMBER2MOD_MESSAGE"] = "Вас включили до числа модераторів групи '#NAME#'";
+$MESS["SONET_UG_MEMBER2MOD_MESSAGE_PROJECT"] = "Вас долучили до модераторів проєкту «#NAME#».";
 $MESS["SONET_UG_MEMBER2OWNER_MESSAGE"] = "Ви призначені власником групи \"#NAME#\"";
 $MESS["SONET_UG_MEMBER2OWNER_MESSAGE_COLLAB"] = "Вас призначено власником колаби «#NAME#».";
 $MESS["SONET_UG_MOD2MEMBER_MESSAGE"] = "Вас виключили з модераторів групи '#NAME#'";

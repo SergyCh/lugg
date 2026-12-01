@@ -3,11 +3,27 @@
 $migration = \Bitrix\Main\UpdateSystem\Migration::getInstance();
 $event = $migration->event();
 
+if ($migration->context()->isBox())
+{
+	$event->register(
+		'main',
+		'OnAfterSetOption_~PARAM_PARTNER_ID',
+		\Bitrix\Intranet\Internal\Integration\Main\EventHandler\IntegratorUpdate::class,
+		'onAfterIntegratorUpdate',
+	);
+}
+
 $event
 	->registerCompatible('search', 'OnReindex', 'CIntranetSearch', 'OnSearchReindex')
 	->registerCompatible('search', 'OnSearchGetURL', 'CIntranetSearch', 'OnSearchGetURL')
 	->registerCompatible('main', 'OnAfterUserUpdate', 'CIntranetSearch', 'OnUserUpdate')
 	->registerCompatible('main', 'OnAfterUserAdd', 'CIntranetSearch', 'OnUserAdd')
+	->registerCompatible(
+		'main',
+		'OnBeforeEventAdd',
+		\Bitrix\Intranet\Internal\Integration\Main\EventHandler\OtpEmailFrom::class,
+		'addToMailEvent',
+	)
 	->registerCompatible('main', 'OnUserDelete', 'CIntranetSearch', 'OnUserDelete')
 	->registerCompatible('search', 'OnSearchGetFileContent', 'CIntranetSearchConverters', 'OnSearchGetFileContent')
 	->registerCompatible('search', 'BeforeIndex', 'CIntranetSearch', 'ExcludeBlogUser')
@@ -27,7 +43,7 @@ $event
 		'main',
 		'OnBeforeUserRegister',
 		\Bitrix\Intranet\Internal\Integration\Main\EventHandler\User\UserRegisterSiteGroups::class,
-		'addEmployeeSiteGroups'
+		'addEmployeeSiteGroups',
 	)
 	->registerCompatible('iblock', 'OnBeforeIBlockSectionUpdate', 'CIntranetEventHandlers', 'OnBeforeIBlockSectionUpdate')
 	->registerCompatible('iblock', 'OnBeforeIBlockSectionAdd', 'CIntranetEventHandlers', 'OnBeforeIBlockSectionAdd')
@@ -45,14 +61,14 @@ $event
 		'socialnetwork',
 		'OnFillSocNetAllowedSubscribeEntityTypes',
 		'CIntranetEventHandlers',
-		'OnFillSocNetAllowedSubscribeEntityTypes'
+		'OnFillSocNetAllowedSubscribeEntityTypes',
 	)
 	->registerCompatible('socialnetwork', 'OnFillSocNetLogEvents', 'CIntranetEventHandlers', 'OnFillSocNetLogEvents')
 	->registerCompatible(
 		'socialnetwork',
 		'OnFillSocNetAllowedSubscribeEntityTypes',
 		'CIntranetNotify',
-		'OnFillSocNetAllowedSubscribeEntityTypes'
+		'OnFillSocNetAllowedSubscribeEntityTypes',
 	)
 	->registerCompatible('socialnetwork', 'OnFillSocNetLogEvents', 'CIntranetNotify', 'OnFillSocNetLogEvents')
 	->registerCompatible('socialnetwork', 'OnSendMentionGetEntityFields', 'CIntranetNotify', 'OnSendMentionGetEntityFields')
@@ -99,6 +115,42 @@ $event
 	->registerCompatible('rest', 'OnRestServiceBuildDescription', 'CIntranetRestService', 'OnRestServiceBuildDescription')
 	->registerCompatible('rest', 'OnRestAppInstall', 'CIntranetEventHandlers', 'onRestAppInstall')
 	->registerCompatible('rest', 'OnRestAppDelete', 'CIntranetEventHandlers', 'onRestAppDelete')
+	->register(
+		'rest',
+		'OnRestAppInstall',
+		\Bitrix\Intranet\Internal\Marketplace\Banner\Event\OnRestAppInstall\ClearProjectionCache::class,
+		'handle',
+	)
+	->register(
+		'rest',
+		'OnRestAppDelete',
+		\Bitrix\Intranet\Internal\Marketplace\Banner\Event\OnRestAppDelete\ClearProjectionCache::class,
+		'handle',
+	)
+	->register(
+		'main',
+		'OnAfterSetOption_~mp24_paid',
+		\Bitrix\Intranet\Internal\Marketplace\Banner\Event\OnAfterSetOption\ClearProjectionCache::class,
+		'handle',
+	)
+	->register(
+		'main',
+		'OnAfterSetOption_~mp24_paid_date',
+		\Bitrix\Intranet\Internal\Marketplace\Banner\Event\OnAfterSetOption\ClearProjectionCache::class,
+		'handle',
+	)
+	->register(
+		'main',
+		'OnAfterSetOption_~mp24_used_trial',
+		\Bitrix\Intranet\Internal\Marketplace\Banner\Event\OnAfterSetOption\ClearProjectionCache::class,
+		'handle',
+	)
+	->register(
+		'main',
+		'OnAfterSetOption_~controller_group_name',
+		\Bitrix\Intranet\Internal\Marketplace\Banner\Event\OnAfterSetOption\ClearProjectionCache::class,
+		'handle',
+	)
 	->register('humanresources', 'OnMemberAdded', '\Bitrix\Intranet\Integration\HumanResources\EventHandler', 'onMemberChanges')
 	->register('humanresources', 'OnMemberUpdated', '\Bitrix\Intranet\Integration\HumanResources\EventHandler', 'onMemberChanges')
 	->register('humanresources', 'OnMemberDeleted', '\Bitrix\Intranet\Integration\HumanResources\EventHandler', 'onMemberChanges')
@@ -109,14 +161,14 @@ $event
 		'socialservices',
 		'\Bitrix\Socialservices\User::' . \Bitrix\Main\Entity\DataManager::EVENT_ON_AFTER_ADD,
 		'CIntranetEventHandlers',
-		'OnAfterSocServUserAdd'
+		'OnAfterSocServUserAdd',
 	)
 	->register('security', 'onOtpRequired', '\Bitrix\Intranet\Integration\Security', 'onOtpRequired')
 	->registerCompatible(
 		'main',
 		'onUserOnlineStatusGetCustomOfflineStatus',
 		'\Bitrix\Intranet\UserAbsence',
-		'onUserOnlineStatusGetCustomOfflineStatus'
+		'onUserOnlineStatusGetCustomOfflineStatus',
 	)
 	->registerCompatible('iblock', 'OnAfterIBlockElementAdd', '\Bitrix\Intranet\Absence\Event', 'onAfterIblockElementAdd')
 	->registerCompatible('iblock', 'OnAfterIBlockElementUpdate', '\Bitrix\Intranet\Absence\Event', 'onAfterIblockElementUpdate')
@@ -126,19 +178,19 @@ $event
 		'socialnetwork',
 		'onLogCommentIndexGetContent',
 		'\Bitrix\Intranet\Integration\Socialnetwork\LogComment',
-		'onIndexGetContent'
+		'onIndexGetContent',
 	)
 	->register(
 		'main',
 		'OnUISelectorGetProviderByEntityType',
 		'\Bitrix\Intranet\Integration\Main\UISelector\Handler',
-		'OnUISelectorGetProviderByEntityType'
+		'OnUISelectorGetProviderByEntityType',
 	)
 	->register(
 		'main',
 		'OnUISelectorActionProcessAjax',
 		'\Bitrix\Intranet\Integration\Main\UISelector\Handler',
-		'OnUISelectorActionProcessAjax'
+		'OnUISelectorActionProcessAjax',
 	)
 	->register('rest', 'OnRestApplicationConfigurationEntity', '\Bitrix\Intranet\Integration\Rest\Configuration\Controller', 'getEntityList')
 	->register('rest', 'OnRestApplicationConfigurationExport', '\Bitrix\Intranet\Integration\Rest\Configuration\Controller', 'onExport')
@@ -152,9 +204,40 @@ $event
 	->register('crm', 'OnCrmEntityDetailsFrameBelowPage', 'Bitrix\Intranet\UI\Sidepanel\EventHandler', 'onBelowPage')
 	->register('main', 'MainSenderSmtpLimitDecrease', 'Bitrix\Intranet\Integration\Main\EventHandler', 'onSenderSmtpLimitDecrease')
 	->register('main', 'OnBuildFilterFactoryMethods', '\Bitrix\Intranet\User\Filter\FactoryIntranet', 'onBuildFilterFactoryMethods')
+	->register('intranet', 'onBeforeUserFire', \Bitrix\Intranet\Invitation::class, 'onBeforeUserFireHandler')
 	->register('socialnetwork', 'OnSocNetUserToGroupAdd', \Bitrix\Intranet\Invitation::class, 'onSocNetUserToGroupAddHandler')
 	->register('socialnetwork', 'OnSocNetUserToGroupUpdate', \Bitrix\Intranet\Invitation::class, 'onSocNetUserToGroupUpdateHandler')
 	->register('socialnetwork', 'OnAfterSocNetUserToGroupDelete', \Bitrix\Intranet\Invitation::class, 'onSocNetUserToGroupDeleteHandler')
+	->register(
+		'socialnetwork',
+		'OnSocNetUserToGroupAdd',
+		\Bitrix\Intranet\Internal\Integration\Socialnetwork\EventHandler\Workgroup\ClearLeftMenuCache::class,
+		'onUserToGroupAdd'
+	)
+	->register(
+		'socialnetwork',
+		'OnSocNetUserToGroupUpdate',
+		\Bitrix\Intranet\Internal\Integration\Socialnetwork\EventHandler\Workgroup\ClearLeftMenuCache::class,
+		'onUserToGroupUpdate'
+	)
+	->register(
+		'socialnetwork',
+		'OnAfterSocNetUserToGroupDelete',
+		\Bitrix\Intranet\Internal\Integration\Socialnetwork\EventHandler\Workgroup\ClearLeftMenuCache::class,
+		'onAfterUserToGroupDelete'
+	)
+	->unregister(
+		'socialnetwork',
+		'OnSocNetGroupUpdate',
+		\Bitrix\Intranet\Internal\Integration\Socialnetwork\EventHandler\Workgroup\ClearLeftMenuCache::class,
+		'onGroupUpdate'
+	)
+	->unregister(
+		'socialnetwork',
+		'OnSocNetGroupDelete',
+		\Bitrix\Intranet\Internal\Integration\Socialnetwork\EventHandler\Workgroup\ClearLeftMenuCache::class,
+		'onGroupDelete'
+	)
 	->register('socialservices', 'OnUserInitialize', 'CIntranetEventHandlers', 'OnAfterUserInitialize')
 	->register('timeman', 'OnAfterTMDayStart', \Bitrix\Intranet\Integration\Timeman\Worktime::class, 'OnAfterTMDayStart')
 	->register('timeman', 'OnAfterTMDayEnd', \Bitrix\Intranet\Integration\Timeman\Worktime::class, 'OnAfterTMDayEnd')
@@ -180,7 +263,7 @@ if ($mode === \Bitrix\Main\UpdateSystem\Migration\DatabaseUpdateMode::ModuleInst
 		'\Bitrix\Intranet\OutlookApplication',
 		'OnApplicationsBuildList',
 		100,
-		'modules/intranet/lib/outlookapplication.php'
+		'modules/intranet/lib/outlookapplication.php',
 	);
 	RegisterModuleDependences(
 		'main',
@@ -189,7 +272,7 @@ if ($mode === \Bitrix\Main\UpdateSystem\Migration\DatabaseUpdateMode::ModuleInst
 		'\Bitrix\Intranet\PublicApplication',
 		'OnApplicationsBuildList',
 		100,
-		'modules/intranet/lib/publicapplication.php'
+		'modules/intranet/lib/publicapplication.php',
 	);
 
 	$eventManager = \Bitrix\Main\EventManager::getInstance();
@@ -199,7 +282,7 @@ if ($mode === \Bitrix\Main\UpdateSystem\Migration\DatabaseUpdateMode::ModuleInst
 		'intranet',
 		\Bitrix\Intranet\Invitation::class,
 		'onUserInvitedHandler',
-		50
+		50,
 	);
 	$eventManager->registerEventHandler(
 		'main',
@@ -207,7 +290,7 @@ if ($mode === \Bitrix\Main\UpdateSystem\Migration\DatabaseUpdateMode::ModuleInst
 		'intranet',
 		\Bitrix\Intranet\Invitation::class,
 		'onUserInitializeHandler',
-		50
+		50,
 	);
 	$eventManager->registerEventHandler(
 		'main',
@@ -215,7 +298,7 @@ if ($mode === \Bitrix\Main\UpdateSystem\Migration\DatabaseUpdateMode::ModuleInst
 		'intranet',
 		\Bitrix\Intranet\Invitation::class,
 		'onAfterUserAuthorizeHandler',
-		50
+		50,
 	);
 	$eventManager->registerEventHandler(
 		'main',
@@ -223,7 +306,7 @@ if ($mode === \Bitrix\Main\UpdateSystem\Migration\DatabaseUpdateMode::ModuleInst
 		'intranet',
 		\Bitrix\Intranet\Invitation::class,
 		'onBeforeUserDeleteHandler',
-		50
+		50,
 	);
 	$eventManager->registerEventHandler(
 		'intranet',
@@ -231,7 +314,7 @@ if ($mode === \Bitrix\Main\UpdateSystem\Migration\DatabaseUpdateMode::ModuleInst
 		'intranet',
 		\Bitrix\Intranet\Invitation::class,
 		'onRegisterUser',
-		50
+		50,
 	);
 	$eventManager->registerEventHandler(
 		'main',
@@ -239,7 +322,7 @@ if ($mode === \Bitrix\Main\UpdateSystem\Migration\DatabaseUpdateMode::ModuleInst
 		'intranet',
 		\Bitrix\Intranet\Invitation::class,
 		'onAfterSetUserGroupHandler',
-		50
+		50,
 	);
 }
 elseif ($mode === \Bitrix\Main\UpdateSystem\Migration\DatabaseUpdateMode::ModuleUninstall)
@@ -256,7 +339,7 @@ elseif ($mode === \Bitrix\Main\UpdateSystem\Migration\DatabaseUpdateMode::Module
 		'main',
 		'\Bitrix\Intranet\OutlookApplication',
 		'OnApplicationsBuildList',
-		'modules/intranet/lib/outlookapplication.php'
+		'modules/intranet/lib/outlookapplication.php',
 	);
 	UnRegisterModuleDependences(
 		'main',
@@ -264,7 +347,7 @@ elseif ($mode === \Bitrix\Main\UpdateSystem\Migration\DatabaseUpdateMode::Module
 		'main',
 		'\Bitrix\Intranet\PublicApplication',
 		'OnApplicationsBuildList',
-		'modules/intranet/lib/publicapplication.php'
+		'modules/intranet/lib/publicapplication.php',
 	);
 
 	$eventManager = \Bitrix\Main\EventManager::getInstance();
@@ -273,41 +356,41 @@ elseif ($mode === \Bitrix\Main\UpdateSystem\Migration\DatabaseUpdateMode::Module
 		'onUserInvited',
 		'intranet',
 		\Bitrix\Intranet\Invitation::class,
-		'onUserInvitedHandler'
+		'onUserInvitedHandler',
 	);
 	$eventManager->unRegisterEventHandler(
 		'main',
 		'OnUserInitialize',
 		'intranet',
 		\Bitrix\Intranet\Invitation::class,
-		'onUserInitializeHandler'
+		'onUserInitializeHandler',
 	);
 	$eventManager->unRegisterEventHandler(
 		'main',
 		'OnAfterUserAuthorize',
 		'intranet',
 		\Bitrix\Intranet\Invitation::class,
-		'onAfterUserAuthorizeHandler'
+		'onAfterUserAuthorizeHandler',
 	);
 	$eventManager->unRegisterEventHandler(
 		'main',
 		'OnBeforeUserDelete',
 		'intranet',
 		\Bitrix\Intranet\Invitation::class,
-		'onBeforeUserDeleteHandler'
+		'onBeforeUserDeleteHandler',
 	);
 	$eventManager->unRegisterEventHandler(
 		'intranet',
 		'OnRegisterUser',
 		'intranet',
 		\Bitrix\Intranet\Invitation::class,
-		'onRegisterUser'
+		'onRegisterUser',
 	);
 	$eventManager->unRegisterEventHandler(
 		'main',
 		'OnAfterSetUserGroup',
 		'intranet',
 		\Bitrix\Intranet\Invitation::class,
-		'onAfterSetUserGroupHandler'
+		'onAfterSetUserGroupHandler',
 	);
 }

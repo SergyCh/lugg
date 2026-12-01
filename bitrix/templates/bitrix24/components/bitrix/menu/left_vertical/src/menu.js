@@ -18,6 +18,7 @@ import { BannerDispatcher } from 'ui.banner-dispatcher';
 import { Analytics, AnalyticActions } from './analytics';
 import { GroupPanel } from './group-panel';
 import Utils from './utils';
+import { canApplyTopMenuFirstItem, resolveLinkedTopMenuId } from './collaboration-menu-item';
 
 export default class Menu
 {
@@ -42,6 +43,8 @@ export default class Menu
 	isResponsiveCollapsed = false;
 	wasExpandedBeforeResponsive = false;
 	narrowViewportQuery = null;
+	#mainToolSettingsRequest = 0;
+	#mainToolSettingsLoading = false;
 
 	constructor(params)
 	{
@@ -66,6 +69,7 @@ export default class Menu
 		Options.licenseButtonPath = params.licenseButtonPath;
 		Options.isMessengerEmbedded = params.isMessengerEmbedded === 'Y';
 		Options.currentPresetId = params.currentPresetId;
+		Options.setMainToolPickerEnabled(params.isMainToolPickerEnabled === true);
 
 		this.isCollapsedMode = params.isCollapsedMode;
 		this.analytics = new Analytics(params.isAdmin);
@@ -200,6 +204,7 @@ export default class Menu
 				{
 					events: {
 						onGettingSettingMenuItems: this.onGettingSettingMenuItems.bind(this),
+						onBeforeShow: () => { this.refreshMainToolSettings(); },
 						onShow: () => { this.isMenuMouseLeaveBlocked.push('settings'); },
 						onClose: () => { this.isMenuMouseLeaveBlocked.pop(); },
 					}
@@ -248,6 +253,18 @@ export default class Menu
 				this.menuContainer,
 				{
 					events: {
+						onMainToolPickerShown: ({ data: { openingReason } }) => {
+							this.analytics.sendMainToolPickerShown(openingReason);
+						},
+						onMainToolPickerApplied: ({ data: { presetId, applyForAll, openingReason } }) => {
+							this.analytics.sendMainToolPickerApplied(presetId, applyForAll, openingReason);
+						},
+						onMainToolPickerClosed: ({ data: { openingReason, reason, wasShown } }) => {
+							if (reason === 'close' && wasShown)
+							{
+								this.analytics.sendMainToolPickerClosed(openingReason);
+							}
+						},
 						onPresetIsSet: ({ data: { mode, presetId } }) => {
 							this.analytics.sendSetPreset(
 								presetId,
@@ -292,6 +309,97 @@ export default class Menu
 			return presetController;
 		});
 	}
+
+	setMainToolPickerEnabled(enabled: boolean): void
+	{
+		if (Options.isMainToolPickerEnabled !== (enabled === true))
+		{
+			Options.setMainToolPickerEnabled(enabled);
+			this.#updateMainToolSettingsItem();
+		}
+	}
+
+	refreshMainToolSettings(): void
+	{
+		if (!Options.isMainToolPickerEnabled || Options.isExtranet)
+		{
+			return;
+		}
+
+		if (Options.mainToolState !== null)
+		{
+			this.#updateMainToolSettingsItem();
+
+			return;
+		}
+
+		const request = ++this.#mainToolSettingsRequest;
+		const bootstrapRevision = Options.mainToolPickerBootstrapRevision;
+		const isCurrent = () => (
+			request === this.#mainToolSettingsRequest
+			&& bootstrapRevision === Options.mainToolPickerBootstrapRevision
+			&& this.menuContainer === document.getElementById('menu-items-block')
+		);
+		this.#mainToolSettingsLoading = true;
+		this.#updateMainToolSettingsItem();
+		Backend.getMainToolState()
+			.then((data) => {
+				if (!isCurrent())
+				{
+					return;
+				}
+
+				Options.mainToolState = data;
+				this.#mainToolSettingsLoading = false;
+				this.#updateMainToolSettingsItem();
+		})
+			.catch((response) => {
+				if (!isCurrent())
+				{
+					return;
+				}
+
+				Options.mainToolState = null;
+				this.#mainToolSettingsLoading = false;
+				if (response?.errors?.[0]?.code === 'MAIN_TOOL_FEATURE_DISABLED')
+				{
+					this.setMainToolPickerEnabled(false);
+				}
+				this.#updateMainToolSettingsItem();
+		})
+		;
+	}
+
+	#getMainToolSettingsItem()
+	{
+		const disabled = Options.isMainToolPickerEnabled && (
+			this.#mainToolSettingsLoading
+			|| !Options.canChangeMainTool()
+			|| !Type.isArrayFilled(Options.mainToolState?.availablePresets)
+		);
+
+		return {
+			id: 'main-tool-picker',
+			text: Loc.getMessage('MENU_SET_DEFAULT2'),
+			disabled,
+			onclick: () => { this.getDefaultPresetController().show('personal'); },
+		};
+	}
+
+	#updateMainToolSettingsItem(): void
+	{
+		if (Options.isExtranet)
+		{
+			return;
+		}
+
+		this.getSettingsController()?.setMenuItem(
+			'main-tool-picker',
+			this.#getMainToolSettingsItem(),
+			['main-tool-next-invite', 'main-tool-next-divider', 'main-tool-next-settings'],
+		);
+	}
+
 	// endregion
 
 	bindEvents(): void
@@ -335,8 +443,13 @@ export default class Menu
 				return;
 			}
 
-			const topMenuId = firstNode.getAttribute('data-top-menu-id');
+			const topMenuId = this.#getLinkedTopMenuId(firstNode.getAttribute('data-top-menu-id'));
 			const leftMenuNode = this.menuBody.querySelector(`[data-top-menu-id="${topMenuId}"]`);
+			if (!canApplyTopMenuFirstItem(leftMenuNode))
+			{
+				return;
+			}
+
 			if (leftMenuNode)
 			{
 				leftMenuNode.setAttribute('data-link', firstPageLink);
@@ -614,12 +727,25 @@ export default class Menu
 		ajax.runAction('intranet.leftmenu.clearCache', {data: {}});
 	}
 
+	#getLinkedTopMenuId(menuId: string | null): string | null
+	{
+		const collaborationItem = this.menuBody.querySelector('[data-collaboration-menu="Y"]');
+		const collaborationMenuId = Loc.hasMessage('INTRANET_COLLABORATION_MENU_ID')
+			? Loc.getMessage('INTRANET_COLLABORATION_MENU_ID')
+			: null;
+		const legacyMenuId = Loc.hasMessage('INTRANET_COLLABORATION_MENU_LEGACY_ID')
+			? Loc.getMessage('INTRANET_COLLABORATION_MENU_LEGACY_ID')
+			: null;
+
+		return resolveLinkedTopMenuId(menuId, collaborationItem, collaborationMenuId, legacyMenuId);
+	}
+
 	#getLeftMenuItemByTopMenuItem({DATA_ID, NODE}): ?Item
 	{
 		let item = this.getItemsController().items.get(DATA_ID);
 		if (!item)
 		{
-			const topMenuId = NODE.getAttribute('data-top-menu-id');
+			const topMenuId = this.#getLinkedTopMenuId(NODE.getAttribute('data-top-menu-id'));
 			if (NODE === NODE.parentNode.querySelector('[data-top-menu-id]'))
 			{
 				const leftMenuNode = this.menuItemsBlock.querySelector(`[data-top-menu-id="${topMenuId}"]`);
@@ -751,22 +877,20 @@ export default class Menu
 					Messenger.openSettings();
 				},
 			} : null,
-			Options.isExtranet ? null : {
-				text: Loc.getMessage('MENU_SET_DEFAULT2'),
-				onclick: () => {
-					this.getDefaultPresetController().show('personal');
-				},
-			},
+			Options.isExtranet ? null : this.#getMainToolSettingsItem(),
 			!Options.inviteDialogLink ? null : {
+				id: 'main-tool-next-invite',
 				text: Loc.getMessage('MENU_INVITE_USERS'),
 				onclick: () => {
 					BX.SidePanel.Instance.open(Options.inviteDialogLink, {cacheable: false, allowChangeHistory: false, width: 1100});
 				},
 			},
 			!Options.isAdmin && Options.isExtranet ? null : {
+				id: 'main-tool-next-divider',
 				delimiter: true,
 			},
 			{
+				id: 'main-tool-next-settings',
 				text: Loc.getMessage('LEFT_MENU_SETTINGS_ITEM_MENU_SETTINGS'),
 				items: leftMenuSettingItems,
 			},

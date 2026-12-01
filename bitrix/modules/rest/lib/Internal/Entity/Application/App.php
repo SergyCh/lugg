@@ -28,6 +28,12 @@ class App implements EntityInterface, RestApplicationInterface
 
 	private ?DateTime $dateInstall = null;
 
+	private bool $accessChanged = false;
+
+	private bool $embeddingAccessChanged = false;
+
+	private bool $statusChanged = false;
+
 	public function __construct(
 		private ?string $clientId,
 		private ?string $code,
@@ -38,6 +44,7 @@ class App implements EntityInterface, RestApplicationInterface
 		private ?AppLicenseState $licenseState = null,
 		private bool $active = true,
 		private bool $installed = false,
+		private AppInstallCompletionMode $installCompletionMode = AppInstallCompletionMode::Deferred,
 		private ?string $urlDemo = null,
 		private ?string $urlInstall = null,
 		private ?string $urlSettings = null,
@@ -51,6 +58,7 @@ class App implements EntityInterface, RestApplicationInterface
 		private ?string $applicationToken = null,
 		private bool $mobile = false,
 		private bool $userInstall = false,
+		private readonly ?string $storedStatus = null,
 	)
 	{
 	}
@@ -111,6 +119,18 @@ class App implements EntityInterface, RestApplicationInterface
 	public function setInstalled(bool $installed): self
 	{
 		$this->installed = $installed;
+
+		return $this;
+	}
+
+	public function getInstallCompletionMode(): AppInstallCompletionMode
+	{
+		return $this->installCompletionMode;
+	}
+
+	public function setInstallCompletionMode(AppInstallCompletionMode $installCompletionMode): self
+	{
+		$this->installCompletionMode = $installCompletionMode;
 
 		return $this;
 	}
@@ -192,8 +212,19 @@ class App implements EntityInterface, RestApplicationInterface
 		return $this->origin;
 	}
 
+	public function getStoredStatus(): ?string
+	{
+		return $this->storedStatus;
+	}
+
+	public function isStatusChanged(): bool
+	{
+		return $this->statusChanged;
+	}
+
 	public function setOrigin(AppOrigin $origin): self
 	{
+		$this->statusChanged = $this->statusChanged || $this->origin !== $origin;
 		$this->origin = $origin;
 
 		return $this;
@@ -206,6 +237,7 @@ class App implements EntityInterface, RestApplicationInterface
 
 	public function setPricingModel(?AppPricingModel $pricingModel): self
 	{
+		$this->statusChanged = $this->statusChanged || $this->pricingModel !== $pricingModel;
 		$this->pricingModel = $pricingModel;
 
 		return $this;
@@ -218,6 +250,7 @@ class App implements EntityInterface, RestApplicationInterface
 
 	public function setLicenseState(?AppLicenseState $licenseState): self
 	{
+		$this->statusChanged = $this->statusChanged || $this->licenseState !== $licenseState;
 		$this->licenseState = $licenseState;
 
 		return $this;
@@ -296,6 +329,26 @@ class App implements EntityInterface, RestApplicationInterface
 		}
 
 		$this->access = $access;
+		$this->accessChanged = true;
+		$this->embeddingAccessChanged = true;
+
+		return $this;
+	}
+
+	public function isAccessChanged(): bool
+	{
+		return $this->accessChanged;
+	}
+
+	public function isEmbeddingAccessChanged(): bool
+	{
+		return $this->embeddingAccessChanged;
+	}
+
+	public function markAccessChangesSaved(): self
+	{
+		$this->accessChanged = false;
+		$this->embeddingAccessChanged = false;
 
 		return $this;
 	}
@@ -509,6 +562,11 @@ class App implements EntityInterface, RestApplicationInterface
 			));
 		}
 
+		if ($code === AppAttributeCode::OwnerUserId->value)
+		{
+			$this->embeddingAccessChanged = true;
+		}
+
 		return $this;
 	}
 
@@ -517,6 +575,11 @@ class App implements EntityInterface, RestApplicationInterface
 		$this->attributes = $this->getAttributes()->filter(
 			fn(AppAttribute $attr) => $attr->getCode() !== $code,
 		);
+
+		if ($code === AppAttributeCode::OwnerUserId->value)
+		{
+			$this->embeddingAccessChanged = true;
+		}
 
 		return $this;
 	}

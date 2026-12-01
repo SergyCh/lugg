@@ -8,6 +8,7 @@ $MESS["SIGN_SETTINGS_TEMPLATES_EMPLOYEES_NOT_SELECTED_POPUP_CANCEL"] = "Болд
 $MESS["SIGN_SETTINGS_TEMPLATES_EMPLOYEES_NOT_SELECTED_POPUP_DESCRIPTION"] = "Кейбір қызметкерлерде 1С жүйесінде бірнеше лауазым көрсетілген. Әр қызметкер үшін қажетті лауазымды таңдаңыз.";
 $MESS["SIGN_SETTINGS_TEMPLATES_EMPLOYEES_NOT_SELECTED_POPUP_OK"] = "Лауазымдарды таңдау";
 $MESS["SIGN_SETTINGS_TEMPLATES_EMPLOYEES_NOT_SELECTED_POPUP_TITLE"] = "Қызметкерлердің лауазымдарын таңдаңыз.";
+$MESS['SIGN_SETTINGS_TEMPLATES_HAND_OUT_FAILED_NOTIFICATION_TEXT'] = 'Құжаттар жіберілді, бірақ оларды барлық қызметкерге беру мүмкін болмады';
 $MESS["SIGN_SETTINGS_TEMPLATES_HEAD_TITLE"] = "Қол қою үлгісі бойынша жаңа құжат";
 $MESS["SIGN_SETTINGS_TEMPLATES_NOT_MAPPED_POPUP_CANCEL"] = "Артқа";
 $MESS["SIGN_SETTINGS_TEMPLATES_NOT_MAPPED_POPUP_DESCRIPTION"] = "Кейбір қызметкерлердің деректері 1С-пен синхрондалмаған Деректерді қол қою кезінде пайдалану үшін синхрондаңыз немесе алдыңғы қадамда қызметкерлерді жойыңыз.";

@@ -1,6 +1,6 @@
 <?php
 $MESS["SMOT_MOBILEAPP_NOT_INSTALLED"] = "mobileapp модулі орнатылмаған";
-$MESS["SMOT_NO_PERMS2VIEW"] = "Көру үшін құқықтар жеткіліксіз";
+$MESS["SMOT_NO_PERMS2VIEW"] = "Қарауға құқықтар жеткіліксіз";
 $MESS["SMOT_SALE_NOT_INSTALLED"] = "Sale модулі орнатылмаған";
 $MESS["SMOT_TR_TYPE_AFFILIATES_PAY"] = "Аффилиаттік төлемдер";
 $MESS["SMOT_TR_TYPE_CANCEL_PAYMENT"] = "Тапсырыстың төленуін жою";

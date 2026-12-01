@@ -23,6 +23,8 @@ else
 
 class CCrmEMail
 {
+	private const RECOVERED_MAIL_LOCK_TIMEOUT = 5;
+
 	public const ACTIVITY_SETTINGS_NOT_LOADED_ATTACHMENTS_FIELD = 'NOT_LOADED_ATTACHMENTS';
 	public const ACTIVITY_SETTINGS_MAIL_BODY_RESTORE_CHECKED_FIELD = 'MAIL_BODY_RESTORE_CHECKED';
 
@@ -47,6 +49,7 @@ class CCrmEMail
 		return array(
 			'ID'          => 'crm_imap',
 			'NAME'        => GetMessage('CRM_ADD_MESSAGE'),
+			'MANUAL_ADD'  => false,
 			'ACTION_FUNC' => Array('CCrmEMail', 'imapEmailMessageAdd'),
 			'LAZY_ATTACHMENTS' => true,
 			'SANITIZE_ON_VIEW' => true,
@@ -74,6 +77,82 @@ class CCrmEMail
 		$arUser = $dbUsers ? $dbUsers->Fetch() : null;
 		return $arUser ? intval($arUser['ID']) : 0;
 	}
+
+	private static function resolveActiveMailboxesByEmailAliases(array $emails): array
+	{
+		$resolverClass = \Bitrix\Mail\Public\Service\Mailbox\AddressResolver::class;
+		if (!class_exists($resolverClass))
+		{
+			return array();
+		}
+
+		$emailsByMailboxId = array();
+		$resolver = new $resolverClass();
+		if (method_exists($resolverClass, 'findBindingsForEmails'))
+		{
+			$bindingsByEmail = $resolver->findBindingsForEmails($emails);
+			foreach ($emails as $email)
+			{
+				foreach ($bindingsByEmail[mb_strtolower((string)$email)] ?? array() as $binding)
+				{
+					$emailsByMailboxId[$binding->mailboxId][] = (string)$email;
+				}
+			}
+		}
+		elseif (method_exists($resolverClass, 'findBindings'))
+		{
+			foreach ($emails as $email)
+			{
+				foreach ($resolver->findBindings((string)$email) as $binding)
+				{
+					$emailsByMailboxId[$binding->mailboxId][] = (string)$email;
+				}
+			}
+		}
+
+		if (empty($emailsByMailboxId))
+		{
+			return array();
+		}
+
+		$result = array();
+		$activeMailboxes = array();
+		if (method_exists($resolverClass, 'findActiveMailboxesByIds'))
+		{
+			$activeMailboxes = $resolver->findActiveMailboxesByIds(array_keys($emailsByMailboxId));
+		}
+		else
+		{
+			foreach (array_chunk(array_keys($emailsByMailboxId), 100) as $mailboxIdChunk)
+			{
+				$mailboxes = \Bitrix\Mail\MailboxTable::getList(array(
+					'select' => array('ID', 'EMAIL', 'NAME', 'LOGIN', 'USER_ID'),
+					'filter' => array(
+						'@ID' => $mailboxIdChunk,
+						'=ACTIVE' => 'Y',
+					),
+				));
+				while ($mailbox = $mailboxes->fetch())
+				{
+					$activeMailboxes[(int)$mailbox['ID']] = $mailbox;
+				}
+			}
+		}
+
+		foreach ($activeMailboxes as $mailbox)
+		{
+			foreach ($emailsByMailboxId[(int)$mailbox['ID']] as $email)
+			{
+				$result[] = array(
+					'MAILBOX' => $mailbox,
+					'MATCHED_EMAIL' => $email,
+				);
+			}
+		}
+
+		return $result;
+	}
+
 	private static function PrepareEntityKey($entityTypeID, $entityID)
 	{
 		return "{$entityTypeID}-{$entityID}";
@@ -431,17 +510,95 @@ class CCrmEMail
 		addMessage2Log($logEntry, 'crm', 3);
 	}
 
+	private static function normalizeMailboxOptions(mixed $options): array
+	{
+		if (is_array($options))
+		{
+			return $options;
+		}
+
+		if (!is_string($options))
+		{
+			return [];
+		}
+
+		try
+		{
+			$options = @unserialize($options, ['allowed_classes' => false]);
+		}
+		catch (\Throwable)
+		{
+			return [];
+		}
+
+		return is_array($options) ? $options : [];
+	}
+
 	public static function imapEmailMessageAdd($msgFields, $actionVars = null, &$error = null)
+	{
+		$error = null;
+
+		$messageId = (int)($msgFields['ID'] ?? 0);
+		$mailboxId = (int)($msgFields['MAILBOX_ID'] ?? 0);
+		$isRecovered = !empty($msgFields['IS_RECOVERED']);
+
+		if (!$isRecovered || $messageId <= 0 || $mailboxId <= 0)
+		{
+			return self::imapEmailMessageAddInternal($msgFields, $actionVars, $error);
+		}
+
+		if (self::hasMailActivity($mailboxId, $messageId))
+		{
+			return true;
+		}
+
+		$lockName = sprintf('crm_mail_activity_%u_%u', $mailboxId, $messageId);
+		$connection = \Bitrix\Main\Application::getConnection();
+		$isLocked = $connection->lock($lockName, self::RECOVERED_MAIL_LOCK_TIMEOUT);
+		if (!$isLocked)
+		{
+			if (self::hasMailActivity($mailboxId, $messageId))
+			{
+				return true;
+			}
+
+			// The lock owner is already processing this exact message. Do not break the mailbox sync.
+			return true;
+		}
+
+		try
+		{
+			if (self::hasMailActivity($mailboxId, $messageId))
+			{
+				return true;
+			}
+
+			return self::imapEmailMessageAddInternal($msgFields, $actionVars, $error);
+		}
+		finally
+		{
+			$connection->unlock($lockName);
+		}
+	}
+
+	private static function hasMailActivity(int $mailboxId, int $messageId): bool
+	{
+		return \Bitrix\Mail\Internals\MessageAccessTable::getRow([
+			'select' => ['ENTITY_ID'],
+			'filter' => [
+				'=MAILBOX_ID' => $mailboxId,
+				'=MESSAGE_ID' => $messageId,
+				'=ENTITY_TYPE' => \Bitrix\Mail\Internals\MessageAccessTable::ENTITY_TYPE_CRM_ACTIVITY,
+				'>CRM_ACTIVITY.ID' => 0,
+			],
+		]) !== null;
+	}
+
+	private static function imapEmailMessageAddInternal($msgFields, $actionVars = null, &$error = null)
 	{
 		global $DB;
 
 		$error = null;
-
-		//Do not add recovered message to CRM to avoid duplicates
-		if (!empty($msgFields['IS_RECOVERED']))
-		{
-			return false;
-		}
 
 		if (!\CModule::includeModule('crm'))
 		{
@@ -483,6 +640,8 @@ class CCrmEMail
 			return false;
 		}
 
+		$mailbox['OPTIONS'] = static::normalizeMailboxOptions($mailbox['OPTIONS'] ?? null);
+
 		$crmNewEntityOptionName = empty($msgFields['IS_OUTCOME']) ? 'crm_new_entity_in' : 'crm_new_entity_out';
 		static::log(
 			$eventTag,
@@ -492,11 +651,11 @@ class CCrmEMail
 				'MAILBOX_ID' => $msgFields['MAILBOX_ID'],
 				'MSG_HASH' => $msgFields['MSG_HASH'],
 				'OPTIONS' => array_filter(array(
-					'flags' => $mailbox['OPTIONS']['flags'],
-					'crm_sync_from' => $mailbox['OPTIONS']['crm_sync_from'],
+					'flags' => $mailbox['OPTIONS']['flags'] ?? [],
+					'crm_sync_from' => $mailbox['OPTIONS']['crm_sync_from'] ?? null,
 					//'crm_lead_resp' => $mailbox['OPTIONS']['crm_lead_resp'],
 					//'crm_new_lead_for' => $mailbox['OPTIONS']['crm_new_lead_for'],
-					$crmNewEntityOptionName => $mailbox['OPTIONS'][$crmNewEntityOptionName],
+					$crmNewEntityOptionName => $mailbox['OPTIONS'][$crmNewEntityOptionName] ?? null,
 				)),
 				'TAGS' => array_keys(array_filter(array(
 					'IS_INCOME' => empty($msgFields['IS_OUTCOME']),
@@ -591,10 +750,18 @@ class CCrmEMail
 		$to  = isset($msgFields['FIELD_TO']) ? $msgFields['FIELD_TO'] : '';
 		$cc  = isset($msgFields['FIELD_CC']) ? $msgFields['FIELD_CC'] : '';
 		$bcc = isset($msgFields['FIELD_BCC']) ? $msgFields['FIELD_BCC'] : '';
+		$originalRecipients = isset($msgFields['FIELD_RCPT']) ? $msgFields['FIELD_RCPT'] : '';
 
 		$rcptAddress = array();
 		$rcpt = array();
-		foreach (array_merge(explode(',', $to), explode(',', $cc), explode(',', $bcc)) as $item)
+		foreach (
+			array_merge(
+				explode(',', $to),
+				explode(',', $cc),
+				explode(',', $bcc),
+				explode(',', $originalRecipients)
+			) as $item
+		)
 		{
 			if (trim($item))
 			{
@@ -664,16 +831,15 @@ class CCrmEMail
 		// skip employees
 		$employeesEmails = array();
 		{
-			$filter = array(
-				'=ACTIVE' => 'Y',
-				'=EMAIL' => $isIncome ? $sender : $rcpt,
-				'IS_REAL_USER' => 'Y',
-			);
-
-			$res = \Bitrix\Main\UserTable::getList(array(
-				'select' => array('ID', 'EMAIL', 'UF_DEPARTMENT'),
-				'filter' => $filter,
-			));
+			$res = \Bitrix\Main\UserTable::query()
+				->setSelect(['ID', 'EMAIL', 'UF_DEPARTMENT'])
+				->setFilter([
+					'=ACTIVE' => 'Y',
+					'=EMAIL' => $isIncome ? $sender : $rcpt,
+				])
+				->where('REAL_USER', 'expr', true)
+				->exec()
+			;
 
 			if ($isIncome)
 			{
@@ -712,6 +878,14 @@ class CCrmEMail
 						),
 						'limit' => 1,
 					))->fetch();
+					if (empty($employee))
+					{
+						$resolvedMailboxes = self::resolveActiveMailboxesByEmailAliases($sender);
+						if (!empty($resolvedMailboxes))
+						{
+							$employee = $resolvedMailboxes[0]['MAILBOX'];
+						}
+					}
 
 					if (!empty($employee))
 					{
@@ -782,6 +956,7 @@ class CCrmEMail
 					));
 
 					$employees = array();
+					$matchedMailboxEmails = array();
 
 					while ($employee = $res->fetch())
 					{
@@ -793,6 +968,37 @@ class CCrmEMail
 							'MAILBOX_LOGIN' => $employee['LOGIN'],
 						);
 						$employeesEmails[] = (check_email($employee['EMAIL'], true) ? $employee['EMAIL'] : (check_email($employee['NAME'], true) ? $employee['NAME'] : $employee['LOGIN']));
+
+						foreach ($rcpt as $recipientEmail)
+						{
+							foreach (array('EMAIL', 'NAME', 'LOGIN') as $fieldName)
+							{
+								if (strcasecmp((string)$employee[$fieldName], (string)$recipientEmail) === 0)
+								{
+									$matchedMailboxEmails[mb_strtolower((string)$recipientEmail)] = true;
+									break;
+								}
+							}
+						}
+					}
+
+					$unmatchedEmails = array_values(array_filter(
+						$rcpt,
+						static fn($recipientEmail) =>
+							!isset($matchedMailboxEmails[mb_strtolower((string)$recipientEmail)])
+							&& !in_array(mb_strtolower((string)$recipientEmail), $employeesEmails, true),
+					));
+					foreach (self::resolveActiveMailboxesByEmailAliases($unmatchedEmails) as $resolvedMailbox)
+					{
+						$employee = $resolvedMailbox['MAILBOX'];
+						$employees[] = array(
+							'USER_ID' => $employee['USER_ID'],
+							'MAILBOX_ID' => $employee['ID'],
+							'MAILBOX_EMAIL' => $employee['EMAIL'],
+							'MAILBOX_NAME' => $employee['NAME'],
+							'MAILBOX_LOGIN' => $employee['LOGIN'],
+						);
+						$employeesEmails[] = $resolvedMailbox['MATCHED_EMAIL'];
 					}
 
 					$employeesEmails = array_unique(array_map('mb_strtolower', $employeesEmails));
@@ -819,7 +1025,7 @@ class CCrmEMail
 		// initialize responsible queue
 		$respQueue = array();
 		{
-			$respOption = array_values(array_unique((array) $mailbox['OPTIONS']['crm_lead_resp']));
+			$respOption = array_values(array_unique((array) ($mailbox['OPTIONS']['crm_lead_resp'] ?? [])));
 			if (empty($respOption) && $mailboxOwnerId > 0)
 			{
 				$respOption = array($mailboxOwnerId);
@@ -1158,7 +1364,7 @@ class CCrmEMail
 				$facility->setRegisterMode($facility::REGISTER_MODE_ONLY_UPDATE);
 			}
 
-			$newEntityType = $mailbox['OPTIONS'][$isIncome ? 'crm_new_entity_in' : 'crm_new_entity_out'];
+			$newEntityType = $mailbox['OPTIONS'][$isIncome ? 'crm_new_entity_in' : 'crm_new_entity_out'] ?? null;
 			if (\CCrmOwnerType::ContactName == $newEntityType && empty($emailFacility->getBindings()))
 			{
 				$newEntityTypeId = \CCrmOwnerType::Contact;
@@ -1260,7 +1466,7 @@ class CCrmEMail
 		);
 
 		$sourceList = \CCrmStatus::getStatusList('SOURCE');
-		$sourceId   = $mailbox['OPTIONS']['crm_lead_source'];
+		$sourceId   = $mailbox['OPTIONS']['crm_lead_source'] ?? null;
 		if (empty($sourceId) || !isset($sourceList[$sourceId]))
 		{
 			if (isset($sourceList['EMAIL']))
@@ -1607,7 +1813,12 @@ class CCrmEMail
 		}
 
 		//Notify the responsible user if a message has been added from ajax sync to CRM
-		if ($userId > 0 && $isIncome && $completed != 'Y')
+		if (\Bitrix\Crm\Integration\Mail\IncomingMessageNotificationPolicy::shouldNotify(
+			$msgFields,
+			(int)$userId,
+			(bool)$isIncome,
+			(string)$completed,
+		))
 		{
 			\CCrmActivity::notify(
 				$activityFields,
@@ -1708,12 +1919,15 @@ class CCrmEMail
 		$to = $arMessageFields['FIELD_TO'] ?? '';
 		$cc = $arMessageFields['FIELD_CC'] ?? '';
 		$bcc = $arMessageFields['FIELD_BCC'] ?? '';
+		$originalRecipients = $arMessageFields['FIELD_RCPT'] ?? '';
 
 		$addresseeEmails = array_unique(
 			array_merge(
 				$to !== '' ? CMailUtil::ExtractAllMailAddresses($to) : array(),
 				$cc !== '' ? CMailUtil::ExtractAllMailAddresses($cc) : array(),
-				$bcc !== '' ? CMailUtil::ExtractAllMailAddresses($bcc) : array()),
+				$bcc !== '' ? CMailUtil::ExtractAllMailAddresses($bcc) : array(),
+				$originalRecipients !== '' ? CMailUtil::ExtractAllMailAddresses($originalRecipients) : array()
+			),
 			SORT_STRING
 		);
 
@@ -3088,7 +3302,7 @@ class CCrmEMail
 				),
 				false,
 				false,
-				array('ID', 'RESPONSIBLE_ID', 'SETTINGS', 'OWNER_TYPE_ID', 'OWNER_ID')
+				array('ID', 'RESPONSIBLE_ID', 'SUBJECT', 'SETTINGS', 'OWNER_TYPE_ID', 'OWNER_ID')
 			)->fetch();
 
 			if (!empty($activity) and empty($activity['SETTINGS']['READ_CONFIRMED']) || $activity['SETTINGS']['READ_CONFIRMED'] <= 0)
@@ -3151,7 +3365,7 @@ class CCrmEMail
 				),
 				false,
 				false,
-				array('ID', 'SETTINGS')
+				array('ID', 'SUBJECT', 'SETTINGS')
 			)->fetch();
 
 			if (!empty($activity))
@@ -3166,6 +3380,8 @@ class CCrmEMail
 				$bindings = \CCrmActivity::GetBindings($activity['ID']);
 				if ($bindings)
 				{
+					$fields['SUBJECT'] = $activity['SUBJECT'] ?? '';
+					$fields['SETTINGS'] = $activity['SETTINGS'] ?? [];
 					\Bitrix\Crm\Automation\Trigger\EmailLinkTrigger::execute($bindings, $fields);
 				}
 			}

@@ -15,6 +15,8 @@ use Bitrix\Main\ORM\Query\Query;
 use Bitrix\Main\Security\Random;
 use Bitrix\Main\SystemException;
 use Bitrix\Main\Type\DateTime;
+use Bitrix\Main\UserTable;
+use Bitrix\Sign\Config;
 use Bitrix\Sign\FeatureResolver;
 use Bitrix\Sign\Internal;
 use Bitrix\Sign\Item;
@@ -38,6 +40,10 @@ class MemberRepository
 	// Same batch as DocumentRepository::listForSafeExportByIds(): both run over the very
 	// same set of documents, and the safe export feeds up to SAFE_EXPORT_LIMIT of them.
 	private const SIGNERS_BY_DOCUMENTS_BATCH_SIZE = 300;
+	private const MAX_SOURCE_USER_COUNT = 1000;
+	private const VALIDATION_CRM_DISPATCH_META_KEY = 'sign.validation_crm_dispatch.v1';
+	private const VALIDATION_CRM_DISPATCH_PENDING = 'pending';
+	private const VALIDATION_CRM_DISPATCH_HANDLED = 'handled';
 
 	// lower bound of an "empty" signing date: SQL NULL or dates below this
 	// threshold (e.g. the zero seed date) are treated as an unset signing date.
@@ -203,6 +209,7 @@ class MemberRepository
 			signatureFileId: $model->getSignatureFileId(),
 			stampFileId: $model->getStampFileId(),
 			role: $role,
+			signingMethod: $model->getSigningMethod(),
 			configured: $model->getConfigured(),
 			reminder: new Item\Member\Reminder(
 				lastSendDate: $model->getReminderLastSendDate(),
@@ -220,6 +227,9 @@ class MemberRepository
 			annulled: (bool)$model->getAnnulled(),
 			annulledById: $model->getAnnulledById(),
 			dateAnnulled: $model->getDateAnnulled(),
+			reminderManual: new Item\Member\ReminderManual(
+				lastSendDate: $model->getReminderManualLastSendDate(),
+			)
 		);
 	}
 
@@ -289,6 +299,7 @@ class MemberRepository
 			->setSignatureFileId($item->signatureFileId)
 			->setModifiedById(Main\Engine\CurrentUser::get()->getId())
 			->setCreatedById(Main\Engine\CurrentUser::get()->getId())
+			->setSigningMethod($item->signingMethod)
 			->setContactId($item->entityType === EntityType::CONTACT ? $item->entityId : 0)
 			->setMute('N')
 			->setSigned($item->status)
@@ -692,9 +703,21 @@ class MemberRepository
 		return (int)$query->queryCountTotal() > 0;
 	}
 
-	public function isDocumentHasReviewer(int $documentId): bool
+	public function isDocumentHasReviewer(int $documentId, ?int $excludedMemberId = null): bool
 	{
-		return $this->isDocumentHasMemberWithRoles($documentId, [Role::REVIEWER]);
+		if ($excludedMemberId === null)
+		{
+			return $this->isDocumentHasMemberWithRoles($documentId, [Role::REVIEWER]);
+		}
+
+		return (bool)Internal\MemberTable::query()
+			->addSelect('ID')
+			->where('DOCUMENT_ID', $documentId)
+			->where('ROLE', $this->convertRoleToInt(Role::REVIEWER))
+			->whereNot('ID', $excludedMemberId)
+			->setLimit(1)
+			->fetch()
+		;
 	}
 
 	public function isDocumentHasEditor(int $documentId): bool
@@ -714,6 +737,81 @@ class MemberRepository
 		;
 
 		return !!$model->fetch();
+	}
+
+	/**
+	 * Whether the parties of the document ask for the filling before the approval. The reordered
+	 * stages of a company document write exactly that queue, and a document written that way keeps
+	 * it whatever the feature is switched to afterwards.
+	 *
+	 * Grouped in the database: a document of a synced department holds thousands of members.
+	 */
+	public function isEditorPartyBeforeReviewerParty(int $documentId): bool
+	{
+		$rows = Internal\MemberTable::query()
+			->setSelect([
+				'ROLE',
+				new Main\Entity\ExpressionField('FIRST_PARTY', 'MIN(%s)', 'PART'),
+			])
+			->where('DOCUMENT_ID', $documentId)
+			->whereIn('ROLE', $this->getValidationRoleIds())
+			->setGroup(['ROLE'])
+			->fetchAll()
+		;
+
+		$firstParties = [];
+		foreach ($rows as $row)
+		{
+			$firstParties[$this->convertIntToRole((int)$row['ROLE'])] = (int)$row['FIRST_PARTY'];
+		}
+
+		$editorParty = $firstParties[Role::EDITOR] ?? null;
+		$reviewerParty = $firstParties[Role::REVIEWER] ?? null;
+
+		return $editorParty !== null && $reviewerParty !== null && $editorParty < $reviewerParty;
+	}
+
+	/**
+	 * The member the validation stage of the document ends with: the one holding the last party of the
+	 * filling and the approval. A document carrying no such member is named nothing.
+	 *
+	 * The parties are decided when the composition is written and frozen once the document is sent, so
+	 * the answer does not change while the document runs. A caller that has to act once per run can
+	 * bind the action to this member instead of watching the stage for the moment it ends.
+	 *
+	 * A party the composition would have to number twice is settled by the lower id, which keeps the
+	 * answer the same for every caller. Every party but the last one holds a single member, so the
+	 * composition never asks that question.
+	 */
+	public function getLastValidationMemberId(int $documentId, ?int $excludedMemberId = null): ?int
+	{
+		$query = Internal\MemberTable::query()
+			->addSelect('ID')
+			->where('DOCUMENT_ID', $documentId)
+			->whereIn('ROLE', $this->getValidationRoleIds())
+			->addOrder('PART', 'DESC')
+			->addOrder('ID', 'ASC')
+			->setLimit(1)
+		;
+		if ($excludedMemberId !== null)
+		{
+			$query->whereNot('ID', $excludedMemberId);
+		}
+
+		$row = $query->fetch();
+
+		return $row === false ? null : (int)$row['ID'];
+	}
+
+	/**
+	 * @return list<int>
+	 */
+	private function getValidationRoleIds(): array
+	{
+		return [
+			$this->convertRoleToInt(Role::EDITOR),
+			$this->convertRoleToInt(Role::REVIEWER),
+		];
 	}
 
 	public function isDocumentHasMemberWithRoles(int $documentId, array $roles): bool
@@ -786,6 +884,26 @@ class MemberRepository
 		);
 	}
 
+	/**
+	 * Whether the party holds more than one member, without counting the rest of it.
+	 *
+	 * The index covers DOCUMENT_ID alone, so counting a party reads every member row of the document;
+	 * a mass mailing is exactly the case where there are many of them, and two rows already answer.
+	 */
+	public function hasSeveralMembersInParty(int $documentId, int $party): bool
+	{
+		$rows = Internal\MemberTable
+			::query()
+			->addSelect('ID')
+			->where('DOCUMENT_ID', $documentId)
+			->where('PART', $party)
+			->setLimit(2)
+			->fetchAll()
+		;
+
+		return count($rows) > 1;
+	}
+
 	public function listByDocumentIdExcludeParty(int $documentId, int $party): Item\MemberCollection
 	{
 		$models = Internal\MemberTable
@@ -831,6 +949,125 @@ class MemberRepository
 		return $this->extractItemCollectionFromModelCollection($models);
 	}
 
+	/**
+	 * One page of the members of a role, in the order of their ids: the signing protocol reads its rows stage by
+	 * stage. The page is addressed either by the last id the reader holds or by an offset.
+	 *
+	 * Only the columns the protocol shows are read, and no name of a user or a CRM entity is looked up: the
+	 * protocol reads the profiles of a whole page at once.
+	 */
+	public function listProtocolMembersByDocumentIdAndRole(
+		int $documentId,
+		string $role,
+		int $afterId,
+		int $limit,
+		int $offset = 0,
+	): Item\MemberCollection
+	{
+		if ($limit < 1)
+		{
+			return new Item\MemberCollection();
+		}
+
+		$query = Internal\MemberTable::query()
+			->setSelect([
+				'ID',
+				'DOCUMENT_ID',
+				'UID',
+				'PART',
+				'SIGNED',
+				'DATE_SIGN',
+				'DATE_STATUS_CHANGED',
+				'ENTITY_TYPE',
+				'ENTITY_ID',
+			])
+			->where('DOCUMENT_ID', $documentId)
+			->where('ROLE', $this->convertRoleToInt($role))
+			->setOrder(['ID' => 'ASC'])
+			->setLimit($limit)
+		;
+		if ($afterId > 0)
+		{
+			$query->where('ID', '>', $afterId);
+		}
+		if ($offset > 0)
+		{
+			$query->setOffset($offset);
+		}
+
+		$members = [];
+		foreach ($query->fetchAll() as $row)
+		{
+			$members[] = new Item\Member(
+				documentId: (int)$row['DOCUMENT_ID'],
+				party: $row['PART'] !== null ? (int)$row['PART'] : null,
+				id: (int)$row['ID'],
+				uid: $row['UID'],
+				status: (string)$row['SIGNED'],
+				dateSigned: $row['DATE_SIGN'],
+				entityType: $row['ENTITY_TYPE'],
+				entityId: $row['ENTITY_ID'] !== null ? (int)$row['ENTITY_ID'] : null,
+				role: $role,
+				dateStatusChanged: $row['DATE_STATUS_CHANGED'],
+			);
+		}
+
+		return new Item\MemberCollection(...$members);
+	}
+
+	/**
+	 * How many members of the given roles a document has, by role and status.
+	 *
+	 * @return array<string, array<string, int>> role => status => count
+	 */
+	public function countByDocumentIdGroupedByRoleAndStatus(int $documentId, string ...$roles): array
+	{
+		if ($roles === [])
+		{
+			return [];
+		}
+
+		$rows = Internal\MemberTable::query()
+			->setSelect(['ROLE', 'SIGNED', 'MEMBERS_COUNT'])
+			->registerRuntimeField(new Main\ORM\Fields\ExpressionField('MEMBERS_COUNT', 'COUNT(*)'))
+			->where('DOCUMENT_ID', $documentId)
+			->whereIn('ROLE', array_map($this->convertRoleToInt(...), array_unique($roles)))
+			->setGroup(['ROLE', 'SIGNED'])
+			->fetchAll()
+		;
+
+		$counts = [];
+		foreach ($rows as $row)
+		{
+			$role = $this->convertIntToRole((int)$row['ROLE']);
+			$counts[$role][(string)$row['SIGNED']] = (int)$row['MEMBERS_COUNT'];
+		}
+
+		return $counts;
+	}
+
+	/**
+	 * The role a member stands in, if the member belongs to the document and stands in one of the given roles.
+	 */
+	public function getRoleOfDocumentMember(int $documentId, int $memberId, string ...$roles): ?string
+	{
+		if ($memberId <= 0 || $roles === [])
+		{
+			return null;
+		}
+
+		$row = Internal\MemberTable::query()
+			->setSelect(['ROLE'])
+			->where('ID', $memberId)
+			->where('DOCUMENT_ID', $documentId)
+			->whereIn('ROLE', array_map($this->convertRoleToInt(...), array_unique($roles)))
+			->setLimit(1)
+			->fetch()
+		;
+
+		return is_array($row) ? $this->convertIntToRole((int)$row['ROLE']) : null;
+	}
+
 	public function listByDocumentId(int $documentId): Item\MemberCollection
 	{
 		$models = Internal\MemberTable
@@ -841,6 +1078,23 @@ class MemberRepository
 		;
 
 		return $this->extractItemCollectionFromModelCollection($models);
+	}
+
+	public function existsByDocumentIdAndEntityTypeAndPresetId(
+		int $documentId,
+		string $entityType,
+		int $presetId,
+	): bool
+	{
+		return Internal\MemberTable::query()
+			->setSelect(['ID'])
+			->where('DOCUMENT_ID', $documentId)
+			->where('ENTITY_TYPE', $entityType)
+			->where('PRESET_ID', $presetId)
+			->setLimit(1)
+			->fetch()
+			!== false
+		;
 	}
 
 	public function getHavingOldestReminderByDocumentId(int $documentId): ?Item\Member
@@ -932,6 +1186,185 @@ class MemberRepository
 		return $result;
 	}
 
+	public function completeValidationMember(int $memberId, int $documentId, bool $local): Main\Result
+	{
+		return $this->writeValidationMember(
+			$memberId,
+			$documentId,
+			function (Internal\Member $model) use ($local): Main\Result {
+				$before = $this->extractItemFromModel($model, loadEntityNames: false);
+				$applicable = in_array($before->role, [Role::REVIEWER, Role::EDITOR], true);
+				$changed = $applicable && $before->status !== MemberStatus::DONE;
+				if ($changed)
+				{
+					$now = new DateTime();
+					$model->setSigned(MemberStatus::DONE);
+					$model->setDateStatusChanged($now);
+					$model->setDateModify($now);
+					if ($model->getDateSign() === null)
+					{
+						$model->setDateSign($now);
+					}
+					if ($local)
+					{
+						$meta = $model->getMeta() ?? [];
+						$meta[self::VALIDATION_CRM_DISPATCH_META_KEY] = self::VALIDATION_CRM_DISPATCH_PENDING;
+						$model->setMeta($meta);
+					}
+					$saveResult = $model->save();
+					if (!$saveResult->isSuccess())
+					{
+						return (new Main\Result())->addErrors($saveResult->getErrors());
+					}
+				}
+
+				return (new Main\Result())->setData([
+					'applicable' => $applicable,
+					'before' => $before,
+					'after' => $this->extractItemFromModel($model, loadEntityNames: false),
+					'changed' => $changed,
+				]);
+			},
+		);
+	}
+
+	/** @internal */
+	public function getValidationCrmDispatchState(int $memberId, int $documentId): Main\Result
+	{
+		try
+		{
+			$model = Internal\MemberTable::query()
+				->setSelect(['*'])
+				->where('ID', $memberId)
+				->where('DOCUMENT_ID', $documentId)
+				->setCacheTtl(0)
+				->fetchObject()
+			;
+			if ($model === null)
+			{
+				return (new Main\Result())->addError(new Error('Validation member not found in document.'));
+			}
+			$validators = Internal\MemberTable::query()
+				->setSelect(['*'])
+				->where('DOCUMENT_ID', $documentId)
+				->whereIn('ROLE', [Role::toIntMap()[Role::REVIEWER], Role::toIntMap()[Role::EDITOR]])
+				->setOrder(['PART' => 'DESC', 'ID' => 'ASC'])
+				->setCacheTtl(0)
+				->fetchCollection()
+			;
+			$marker = $model->getMeta()[self::VALIDATION_CRM_DISPATCH_META_KEY] ?? 'absent';
+
+			return (new Main\Result())->setData([
+				'member' => $this->extractItemFromModel($model, loadEntityNames: false),
+				'marker' => in_array($marker,
+					[self::VALIDATION_CRM_DISPATCH_PENDING, self::VALIDATION_CRM_DISPATCH_HANDLED], true)
+					? $marker : 'absent',
+				'validators' => $this->extractItemCollectionFromModelCollection($validators, loadEntityNames: false),
+			]);
+		}
+		catch (\Throwable)
+		{
+			return (new Main\Result())->addError(new Error('Validation CRM state read failed.'));
+		}
+	}
+
+	public function hasPendingValidationCrmDispatch(int $memberId, int $documentId): bool
+	{
+		$model = Internal\MemberTable::query()->setSelect(['*'])->where('ID', $memberId)->fetchObject();
+		if ($model === null || $model->getDocumentId() !== $documentId)
+		{
+			return false;
+		}
+		$member = $this->extractItemFromModel($model, loadEntityNames: false);
+
+		return in_array($member->role, [Role::REVIEWER, Role::EDITOR], true)
+			&& ($model->getMeta()[self::VALIDATION_CRM_DISPATCH_META_KEY] ?? null)
+				=== self::VALIDATION_CRM_DISPATCH_PENDING;
+	}
+
+	public function markValidationCrmDispatchHandled(int $memberId, int $documentId): Main\Result
+	{
+		return $this->writeValidationMember(
+			$memberId,
+			$documentId,
+			function (Internal\Member $model): Main\Result {
+				$member = $this->extractItemFromModel($model, loadEntityNames: false);
+				if (!in_array($member->role, [Role::REVIEWER, Role::EDITOR], true))
+				{
+					return (new Main\Result())->addError(new Error('Wrong validation member role.'));
+				}
+				$meta = $model->getMeta() ?? [];
+				if (($meta[self::VALIDATION_CRM_DISPATCH_META_KEY] ?? null) === self::VALIDATION_CRM_DISPATCH_HANDLED)
+				{
+					return new Main\Result();
+				}
+				$meta[self::VALIDATION_CRM_DISPATCH_META_KEY] = self::VALIDATION_CRM_DISPATCH_HANDLED;
+				$model->setMeta($meta);
+
+				return $model->save();
+			},
+		);
+	}
+
+	private function writeValidationMember(int $memberId, int $documentId, \Closure $write): Main\Result
+	{
+		$pool = Main\Application::getInstance()->getConnectionPool();
+		$pool->useMasterOnly(true);
+		$connection = null;
+		$transactionStarted = false;
+		try
+		{
+			$connection = Internal\MemberTable::getEntity()->getConnection();
+			$connection->startTransaction();
+			$transactionStarted = true;
+			$this->lockValidationMember($connection, $memberId);
+			$model = Internal\MemberTable::query()->setSelect(['*'])->where('ID', $memberId)
+				->where('DOCUMENT_ID', $documentId)->setCacheTtl(0)->fetchObject();
+			$result = $model === null || $model->getDocumentId() !== $documentId
+				? (new Main\Result())->addError(new Error('Validation member not found in document.'))
+				: $write($model);
+			// Main consumes the nesting level before executing commit or rollback SQL.
+			$transactionStarted = false;
+			if ($result->isSuccess())
+			{
+				$connection->commitTransaction();
+			}
+			else
+			{
+				$this->rollbackAnnulmentTransaction($connection);
+			}
+
+			return $result;
+		}
+		catch (\Throwable $error)
+		{
+			if ($transactionStarted)
+			{
+				$this->rollbackAnnulmentTransaction($connection);
+			}
+
+			return (new Main\Result())->addError(new Error($error->getMessage()));
+		}
+		finally
+		{
+			$pool->useMasterOnly(false);
+		}
+	}
+
+	private function lockValidationMember(Main\DB\Connection $connection, int $memberId): void
+	{
+		$sqlHelper = $connection->getSqlHelper();
+		$where = Query::buildFilterSql(
+			Internal\MemberTable::getEntity(),
+			(new ConditionTree())->where('ID', $memberId),
+		);
+		$connection->query(
+			'SELECT ' . $sqlHelper->quote('ID')
+			. ' FROM ' . $sqlHelper->quote(Internal\MemberTable::getTableName())
+			. " WHERE {$where} FOR UPDATE",
+		)->fetch();
+	}
+
 	public function getByDocumentAndPartAndEntityTypeAndEntityId(
 		int $documentId,
 		int $party,
@@ -954,7 +1387,11 @@ class MemberRepository
 		return $this->extractItemFromModel($model);
 	}
 
-	public function listWithFilter(ConditionTree $filter, int $limit = 0): Item\MemberCollection
+	public function listWithFilter(
+		ConditionTree $filter,
+		int $limit = 0,
+		bool $loadEntityNames = true,
+	): Item\MemberCollection
 	{
 		$query = Internal\MemberTable::query()
 			->addSelect('*')
@@ -970,7 +1407,7 @@ class MemberRepository
 
 		return $models === null
 			? new Item\MemberCollection()
-			: $this->extractItemCollectionFromModelCollection($models)
+			: $this->extractItemCollectionFromModelCollection($models, $loadEntityNames)
 		;
 	}
 
@@ -1097,6 +1534,8 @@ class MemberRepository
 	/**
 	 * @param array<Role::*, int> $roleRelevance
 	 * @param array<MemberStatus::*, int> $statusRelevance
+	 * @param bool $orderByParty puts the stored party number ahead of the role relevance, so the members
+	 *   come back in the queue order of the document and the relevance only orders one party.
 	 */
 	public function listB2eMemberByDocumentId(
 		int $documentId,
@@ -1105,6 +1544,7 @@ class MemberRepository
 		array $statusRelevance = [],
 		int $limit = 10,
 		?int $offset = null,
+		bool $orderByParty = false,
 	): Item\MemberCollection
 	{
 		$roleRelevance = array_flip(
@@ -1123,6 +1563,10 @@ class MemberRepository
 		if ($offset !== null)
 		{
 			$query->setOffset($offset);
+		}
+		if ($orderByParty)
+		{
+			$query->addOrder('PART');
 		}
 		if (!empty($roleRelevance))
 		{
@@ -1243,6 +1687,93 @@ class MemberRepository
 				'READY_MEMBERS_COUNTER' => 0,
 			];
 		}
+	}
+
+	/**
+	 * Filter node of the company safe annulment status (NORMATIVE ALG-01). The mark of the row shown
+	 * is not always the mark of the signing that row speaks about: the company side row of an employee
+	 * initiated document is asked of the document instead - has it an annulled finished signing - since
+	 * the signer's own row is excluded from the safe listing. Every other row keeps answering with its
+	 * own column. The same substitution class drives the row mark, see Service\B2e\AnnulmentTargetService.
+	 *
+	 * Existence instead of a join on purpose: a join would multiply the rows of a document with several
+	 * finished signers and break every safe counter. The two modes stay exact complements - hence the
+	 * explicit null members for the nullable initiator type and role columns - so the row counts of
+	 * "annulled" and "signed" still add up to the count of "all".
+	 *
+	 * Existence condition and not an expression one: walking a filter, the query registers the field of
+	 * an expression condition as a runtime field of its own and rewrites the definition inside that very
+	 * filter with the field's name (Main\ORM\Query\Query::setFilterHandlerChains()), which leaves the
+	 * filter usable once, while the safe grid hands one built filter to a count query and to a listing
+	 * query in a row. An existence condition carries no column name and stays reusable, at the price of
+	 * the correlation - see getAnnulledSignerSubQuery().
+	 */
+	public function buildSafeAnnulmentCondition(bool $annulled): ConditionTree
+	{
+		$employeeInitiated = Type\Document\InitiatedByType::EMPLOYEE->toInt();
+		$assignee = $this->convertRoleToInt(Role::ASSIGNEE);
+		$subQuery = $this->getAnnulledSignerSubQuery();
+
+		$substituted = Query::filter()
+			->where('DOCUMENT.INITIATED_BY_TYPE', $employeeInitiated)
+			->where('ROLE', $assignee)
+		;
+		if ($annulled)
+		{
+			$substituted->whereExists($subQuery);
+		}
+		else
+		{
+			$substituted->whereNotExists($subQuery);
+		}
+
+		return Query::filter()
+			->logic('or')
+			->where($substituted)
+			->where(Query::filter()
+				->where(Query::filter()
+					->logic('or')
+					->where('DOCUMENT.INITIATED_BY_TYPE', '!=', $employeeInitiated)
+					->whereNull('DOCUMENT.INITIATED_BY_TYPE')
+					->where('ROLE', '!=', $assignee)
+					->whereNull('ROLE')
+				)
+				->where('ANNULLED', $annulled)
+			)
+		;
+	}
+
+	/**
+	 * Finished annulled signing of the same document. An existence condition gets no column
+	 * substitution from the query - see buildSafeAnnulmentCondition() - so the correlation is written
+	 * out here as a reference to the column of the outer table. The alias of that table is read off the
+	 * member entity instead of spelled out, so it follows the base query of the safe.
+	 */
+	private function getAnnulledSignerSubQuery(): Query
+	{
+		return Internal\MemberTable::query()
+			->setCustomBaseTableAlias('sign_internal_member_annulled_signer')
+			->where('DOCUMENT_ID', new Main\DB\SqlExpression($this->getSafeOuterDocumentIdSql()))
+			->where('ROLE', $this->convertRoleToInt(Role::SIGNER))
+			->where('SIGNED', MemberStatus::DONE)
+			->where('ANNULLED', true)
+			->setLimit(1)
+		;
+	}
+
+	/**
+	 * Quoted `<outer alias>.DOCUMENT_ID` of the safe base query. Identifiers go through the sqlHelper of
+	 * the member connection, part by part: quote() of the postgres helper takes the whole argument for a
+	 * single identifier and would not split a dotted one.
+	 */
+	private function getSafeOuterDocumentIdSql(): string
+	{
+		$sqlHelper = Internal\MemberTable::getEntity()->getConnection()->getSqlHelper();
+
+		return $sqlHelper->quote(Internal\MemberTable::query()->getInitAlias())
+			. '.'
+			. $sqlHelper->quote('DOCUMENT_ID')
+		;
 	}
 
 	/**
@@ -1839,6 +2370,41 @@ class MemberRepository
 		return $this->extractItemCollectionFromModelCollection($models, $loadEntityNames);
 	}
 
+	/**
+	 * Returns ids of documents the given members belong to. Unlike listByUids() it does not
+	 * hydrate member items, so no user and CRM lookups are made.
+	 *
+	 * @param array<string> $memberUids
+	 * @return list<int>
+	 */
+	public function listDocumentIdsByMemberUids(array $memberUids): array
+	{
+		if (empty($memberUids))
+		{
+			return [];
+		}
+
+		$rows = Internal\MemberTable::query()
+			->setSelect(['DOCUMENT_ID'])
+			->whereIn('UID', $memberUids)
+			->setDistinct()
+			->fetchAll()
+		;
+
+		return $this->extractDocumentIds($rows);
+	}
+
+	/**
+	 * @param list<array<string, mixed>> $rows
+	 * @return list<int>
+	 */
+	private function extractDocumentIds(array $rows): array
+	{
+		$documentIds = array_map('intval', array_column($rows, 'DOCUMENT_ID'));
+
+		return array_values(array_filter($documentIds));
+	}
+
 	public function getById(int $id): ?Item\Member
 	{
 		$memberEntity = Internal\MemberTable::query()
@@ -1874,16 +2440,27 @@ class MemberRepository
 			return null;
 		}
 
-		$userModel ??= Main\UserTable::getById($userId)->fetchObject();
+		/** @var array{NAME: ?string, LAST_NAME: ?string, SECOND_NAME: ?string}|false $nameFields */
+		$nameFields = $userModel
+			? [
+				'NAME' => $userModel->getName(),
+				'LAST_NAME' => $userModel->getLastName(),
+				'SECOND_NAME' => $userModel->getSecondName(),
+			]
+			: Main\UserTable::query()
+				->setSelect(['NAME', 'LAST_NAME', 'SECOND_NAME'])
+				->where('ID', $userId)
+				->fetch()
+		;
 
-		return $userModel
+		return $nameFields
 			? \CUser::FormatName(
 				\Bitrix\Main\Context::getCurrent()->getCulture()->getNameFormat(),
 				[
 					'LOGIN' => '',
-					'NAME' => $userModel->getName(),
-					'LAST_NAME' => $userModel->getLastName(),
-					'SECOND_NAME' => $userModel->getSecondName(),
+					'NAME' => $nameFields['NAME'],
+					'LAST_NAME' => $nameFields['LAST_NAME'],
+					'SECOND_NAME' => $nameFields['SECOND_NAME'],
 				],
 				false, false,
 			)
@@ -1912,7 +2489,7 @@ class MemberRepository
 			&& !empty(
 				array_filter(
 					$conditions,
-					static fn(Condition $condition) => str_starts_with($condition->getColumn(), self::SIGN_DOCUMENT_LIST_QUERY_REF_FIELD_NAME_COMPANY),
+					static fn(Condition $condition) => self::isCompanyRefFieldColumn($condition->getColumn()),
 				)
 			)
 		)
@@ -1927,6 +2504,17 @@ class MemberRepository
 				),
 			);
 		}
+	}
+
+	/**
+	 * Expression and exists conditions carry a field object or null instead of a column name
+	 * (main/lib/ORM/Query/Filter/Condition.php), so the prefix check must not assume a string.
+	 */
+	private static function isCompanyRefFieldColumn(mixed $column): bool
+	{
+		return is_string($column)
+			&& str_starts_with($column, self::SIGN_DOCUMENT_LIST_QUERY_REF_FIELD_NAME_COMPANY)
+		;
 	}
 
 	public function listB2eMembersWithReadyStatus(int $entityId, int $limit, int $offset): Item\MemberCollection
@@ -1946,6 +2534,7 @@ class MemberRepository
 		int $limit,
 		int $offset,
 		?Item\MyDocumentsGrid\MyDocumentsFilter $filter = null,
+		bool $countTotal = true,
 	): Item\MemberCollection
 	{
 		$query = $this->getQueryForMemberCollectionNotWaitStatus($entityId, $filter);
@@ -1954,47 +2543,105 @@ class MemberRepository
 
 		if ($filter === null || $filter->isNeedActionFeatureSort())
 		{
-			$readyForSigningWithDelimiters = implode("','", MemberStatus::getReadyForSigning());
 			$query
-				->addSelect(
-					new Main\Entity\ExpressionField(
-						name: 'STATUS_RELEVANCE',
-						expression: "CASE 
-						WHEN (
-						 	(
-								%s = '" . MemberStatus::READY . "'
-								AND %s = {$this->convertRoleToInt(Role::SIGNER)}
-								AND %s = '". Type\ProviderCode::GOS_KEY. "'
-								AND %s IN ('". DocumentStatus::SIGNING ."', '". DocumentStatus::STOPPED ."')
-							)
-							OR 
-							(
-								%s IN ('$readyForSigningWithDelimiters')
-								AND %s = '". DocumentStatus::SIGNING ."'
-							)
-						)
-						THEN 0 
-						ELSE 1
-						END",
-						buildFrom: [
-								  'SIGNED',
-								  'ROLE',
-								  'DOCUMENT.PROVIDER_CODE',
-								  'DOCUMENT.STATUS',
-								  'SIGNED',
-								  'DOCUMENT.STATUS',
-							  ],
-					),
-				)
+				->addSelect($this->buildMyDocumentsGridStatusRelevanceField())
 				->addOrder('STATUS_RELEVANCE')
 			;
 		}
 
 		$query->addOrder('ID', 'DESC');
 
-		return $this->extractItemCollectionFromModelCollection($query->fetchCollection())
-			->setQueryTotal((int)$query->queryCountTotal())
+		$collection = $this->extractItemCollectionFromModelCollection($query->fetchCollection());
+
+		return $countTotal ? $collection->setQueryTotal((int)$query->queryCountTotal()) : $collection;
+	}
+
+	/**
+	 * The member rows of the merged "My documents" feed, as the columns of {@see Type\MyDocumentsGrid\FeedColumn}
+	 * and with no order or limit of their own: the feed orders and cuts the union of all its sources at once.
+	 *
+	 * One query per branch of the actor filter, for the reason the count is split
+	 * ({@see self::getTotalMemberCollectionCountWithNotWaitStatus()}): each branch keeps to its own index.
+	 * A row is never both a user row and a company row, so the branches never repeat a row.
+	 *
+	 * @return list<Query>
+	 */
+	public function getMyDocumentsGridFeedQueries(
+		int $userId,
+		?Item\MyDocumentsGrid\MyDocumentsFilter $filter = null,
+	): array
+	{
+		if ($userId < 1)
+		{
+			return [];
+		}
+
+		$queries = [];
+		$actorFilters = [
+			$this->buildMyDocumentsGridParticipantFilter($userId),
+			$this->buildMyDocumentsGridRepresentativeFilter($userId),
+		];
+		foreach ($actorFilters as $actorFilter)
+		{
+			$query = $this->getMyDocumentsGridBaseQuery()
+				->where($actorFilter)
+				->addSelect(new Main\Entity\ExpressionField(
+					Type\MyDocumentsGrid\FeedColumn::SOURCE,
+					(string)Type\MyDocumentsGrid\FeedColumn::SOURCE_KEDO,
+				))
+				->addSelect($this->buildMyDocumentsGridStatusRelevanceField())
+				->addSelect(new Main\Entity\ExpressionField(
+					Type\MyDocumentsGrid\FeedColumn::EVENT_DATE,
+					'COALESCE(%s, %s, %s, %s)',
+					['DATE_STATUS_CHANGED', 'DATE_SIGN', 'DATE_SEND', 'DATE_CREATE'],
+					['data_type' => 'datetime'],
+				))
+				->addSelect(new Main\Entity\ExpressionField(Type\MyDocumentsGrid\FeedColumn::OPERATION_ID, '0'))
+				->addSelect(new Main\Entity\ExpressionField(Type\MyDocumentsGrid\FeedColumn::ROW_ID, '%s', ['ID']))
 			;
+			$this->applyMyDocumentsGridTailConditions($query, $userId, $filter);
+			$queries[] = $query;
+		}
+
+		return $queries;
+	}
+
+	/**
+	 * 0 for a row that waits for the employee's action, 1 for any other: such rows open the unfiltered feed.
+	 */
+	private function buildMyDocumentsGridStatusRelevanceField(): Main\Entity\ExpressionField
+	{
+		$readyForSigning = implode("','", MemberStatus::getReadyForSigning());
+		$signerRole = $this->convertRoleToInt(Role::SIGNER);
+
+		return new Main\Entity\ExpressionField(
+			name: 'STATUS_RELEVANCE',
+			expression: "CASE
+				WHEN (
+					(
+						%s = '" . MemberStatus::READY . "'
+						AND %s = {$signerRole}
+						AND %s = '" . Type\ProviderCode::GOS_KEY . "'
+						AND %s IN ('" . DocumentStatus::SIGNING . "', '" . DocumentStatus::STOPPED . "')
+					)
+					OR
+					(
+						%s IN ('{$readyForSigning}')
+						AND %s = '" . DocumentStatus::SIGNING . "'
+					)
+				)
+				THEN 0
+				ELSE 1
+				END",
+			buildFrom: [
+				'SIGNED',
+				'ROLE',
+				'DOCUMENT.PROVIDER_CODE',
+				'DOCUMENT.STATUS',
+				'SIGNED',
+				'DOCUMENT.STATUS',
+			],
+		);
 	}
 
 	public function isAnyMyDocumentsGridInSignedStatus(int $userId): bool
@@ -2063,14 +2710,72 @@ class MemberRepository
 			;
 	}
 
+	/**
+	 * The count goes branch by branch instead of the single OR the listing keeps: neither side of
+	 * that OR constrains both tables, so the plan falls back to the whole B2E document set. Split
+	 * apart, the participant branch pins the member row by `IX_B_SIGN_MEMBER_ENTITY_ROLE`, while the
+	 * representative branch has no `ENTITY_ID` predicate at all and is entered from the other side:
+	 * `b_sign_document` by `IX_B_SIGN_DOCUMENT_REPRESENTATIVE_ID`, back to `b_sign_member` by
+	 * `IX_B_DOCUMENT_ID`. The results are added up in PHP - a row is never both a user row and a
+	 * company row, so the sum needs no DISTINCT
+	 * ({@see \Bitrix\Sign\Tests\Repository\MemberRepositoryMyDocumentsGridCountTest}).
+	 *
+	 * The legacy switch is checked first and alone: while it is on, the method returns to the single
+	 * query the listing already runs, for the case the rollout of the two-branch count needs to be
+	 * pulled back without a module release (task 746791). It is a `main` feature flag so that the
+	 * cloud can flip it per portal; it is off by default
+	 * ({@see Main\Config\Feature\AbstractFlag::enabledByDefault()}), so the shipped behavior is the
+	 * two-branch count.
+	 *
+	 * Removing the flag class does not remove the switch, it turns it on:
+	 * {@see Main\Config\Feature\FeatureManager::isEnabled()} answers `true` for a flag it cannot
+	 * resolve, reading it as shipped and dropped from the codebase. The class may only be deleted
+	 * together with the legacy branch below.
+	 */
 	public function getTotalMemberCollectionCountWithNotWaitStatus(
 		int $entityId,
 		?Item\MyDocumentsGrid\MyDocumentsFilter $filter = null,
 	): int
 	{
-		$query = $this->getQueryForMemberCollectionNotWaitStatus($entityId, $filter);
+		if (Main\Config\Feature::isEnabled(Config\Feature\B2eMyDocumentsLegacyCountFlag::class))
+		{
+			return (int)$this->getQueryForMemberCollectionNotWaitStatus($entityId, $filter)->queryCountTotal();
+		}
 
-		return (int)$query->queryCountTotal();
+		$participantCount = $this->countMyDocumentsGridByActorFilter(
+			$this->buildMyDocumentsGridParticipantFilter($entityId),
+			$entityId,
+			$filter,
+		);
+		$representativeCount = $this->countMyDocumentsGridByActorFilter(
+			$this->buildMyDocumentsGridRepresentativeFilter($entityId),
+			$entityId,
+			$filter,
+		);
+
+		return $participantCount + $representativeCount;
+	}
+
+	/**
+	 * One branch of the actor filter counted directly on the member table: no row selection and no
+	 * queryCountTotal() wrapper, whose subquery the production MySQL materializes into a temporary
+	 * table instead of merging it into the outer query.
+	 */
+	private function countMyDocumentsGridByActorFilter(
+		ConditionTree $actorFilter,
+		int $userId,
+		?Item\MyDocumentsGrid\MyDocumentsFilter $filter,
+	): int
+	{
+		$query = $this->getMyDocumentsGridBaseQuery()
+			->where($actorFilter)
+			->addSelect(Query::expr()->count('ID'), 'CNT')
+		;
+		$this->applyMyDocumentsGridTailConditions($query, $userId, $filter);
+
+		$row = $query->fetch();
+
+		return $row === false ? 0 : (int)$row['CNT'];
 	}
 
 	public function getQueryForMemberCollectionNotWaitStatus(
@@ -2078,24 +2783,68 @@ class MemberRepository
 		?Item\MyDocumentsGrid\MyDocumentsFilter $filter = null,
 	): Query
 	{
-		$baseFilter = Query::filter()
-			->logic('or')
-			->where(
-				Query::filter()
-					->logic('and')
-					->where('ENTITY_TYPE', '=', EntityType::USER)
-					->where('ENTITY_ID', $userId)
-				,
-			)
-			->where(
-				Query::filter()
-					->logic('and')
-					->where('ENTITY_TYPE', '=', EntityType::COMPANY)
-					->where('ROLE', '=', $this->convertRoleToInt(Role::ASSIGNEE))
-					->where('DOCUMENT.REPRESENTATIVE_ID', '=', $userId)
-				,
-			);
+		$query = $this->getMyDocumentsGridBaseQuery()
+			->addSelect('*')
+			->where($this->buildMyDocumentsGridActorFilter($userId))
+		;
+		$this->applyMyDocumentsGridTailConditions($query, $userId, $filter);
 
+		return $query;
+	}
+
+	/**
+	 * A hand-out recipient is a signer member of the service document, yet not a KEDO row: the grid
+	 * reads it from the hand-out records instead. The source is checked on the document row the query
+	 * already joins, so no subquery and no extra index is involved.
+	 */
+	private function getMyDocumentsGridBaseQuery(): Query
+	{
+		return Internal\MemberTable
+			::query()
+			->whereNot('SIGNED', MemberStatus::WAIT)
+			->where('DOCUMENT.ENTITY_TYPE', '=', Type\Document\EntityType::SMART_B2E)
+			->whereNot('DOCUMENT.CREATION_SOURCE_TYPE', Type\Document\CreationSourceType::HAND_OUT->toInt())
+		;
+	}
+
+	private function buildMyDocumentsGridParticipantFilter(int $userId): ConditionTree
+	{
+		return Query::filter()
+			->logic('and')
+			->where('ENTITY_TYPE', '=', EntityType::USER)
+			->where('ENTITY_ID', $userId)
+		;
+	}
+
+	private function buildMyDocumentsGridRepresentativeFilter(int $userId): ConditionTree
+	{
+		return Query::filter()
+			->logic('and')
+			->where('ENTITY_TYPE', '=', EntityType::COMPANY)
+			->where('ROLE', '=', $this->convertRoleToInt(Role::ASSIGNEE))
+			->where('DOCUMENT.REPRESENTATIVE_ID', '=', $userId)
+		;
+	}
+
+	private function buildMyDocumentsGridActorFilter(int $userId): ConditionTree
+	{
+		return Query::filter()
+			->logic('or')
+			->where($this->buildMyDocumentsGridParticipantFilter($userId))
+			->where($this->buildMyDocumentsGridRepresentativeFilter($userId))
+		;
+	}
+
+	/**
+	 * Conditions shared by every branch of the actor filter, applied in the order that makes up
+	 * the listing SQL: the stopped exclusion first, then the grid filter itself.
+	 */
+	private function applyMyDocumentsGridTailConditions(
+		Query $query,
+		int $userId,
+		?Item\MyDocumentsGrid\MyDocumentsFilter $filter,
+	): void
+	{
 		$filterForStopped = Query::filter()
 			->logic('and')
 			->where('ROLE', $this->convertRoleToInt(Role::SIGNER))
@@ -2129,14 +2878,7 @@ class MemberRepository
 			->where($filterForStopped)
 			->where($readyInDoneDocuments);
 
-		$query = Internal\MemberTable
-			::query()
-			->addSelect('*')
-			->whereNot('SIGNED', MemberStatus::WAIT)
-			->where('DOCUMENT.ENTITY_TYPE', '=', Type\Document\EntityType::SMART_B2E)
-			->where($baseFilter)
-			->whereNot($excludeStopped)
-			;
+		$query->whereNot($excludeStopped);
 
 		if ($filter?->role === Type\MyDocumentsGrid\ActorRole::INITIATOR)
 		{
@@ -2245,8 +2987,6 @@ class MemberRepository
 		{
 			$query->where('ANNULLED', false);
 		}
-
-		return $query;
 	}
 
 	private function appendMemberExistConditionByRole(string $role, array $userIds, Query $query): void
@@ -2294,7 +3034,16 @@ class MemberRepository
 			Type\MyDocumentsGrid\FilterStatus::STOPPED => $this->appendStoppedStatusCondition($statusesFilter),
 			Type\MyDocumentsGrid\FilterStatus::ANNULLED => $this->appendAnnulledStatusCondition($statusesFilter),
 			Type\MyDocumentsGrid\FilterStatus::MY_ACTION_DONE => $this->appendMyActionDoneStatusCondition($statusesFilter),
+			Type\MyDocumentsGrid\FilterStatus::HANDED_OUT => $this->appendHandedOutStatusCondition($statusesFilter),
 		};
+	}
+
+	/**
+	 * Handed-out documents are served from the hand-out records, so the status selects no member row.
+	 */
+	private function appendHandedOutStatusCondition(ConditionTree $statusesFilter): void
+	{
+		$statusesFilter->whereNull('ID');
 	}
 
 	private function appendAnnulledStatusCondition(ConditionTree $statusesFilter): void
@@ -2712,6 +3461,19 @@ class MemberRepository
 	{
 		return (int)$this->getNotConfiguredMembersQueryByDocumentId($documentId)
 						 ->queryCountTotal()
+		;
+	}
+
+	/**
+	 * Whether anything of the document is left to configure. Asked where the number is not used - a
+	 * count of the members of a document walks all of them to say that it is not zero.
+	 */
+	public function hasNotConfiguredByDocumentId(int $documentId): bool
+	{
+		return (bool)$this->getNotConfiguredMembersQueryByDocumentId($documentId)
+						  ->addSelect('ID')
+						  ->setLimit(1)
+						  ->fetch()
 		;
 	}
 
@@ -3263,6 +4025,66 @@ class MemberRepository
 		return Internal\MemberTable::updateMulti($ids, ['REMINDER_TYPE' => $reminderType->toInt()]);
 	}
 
+	public function clearSigningMethodForAssignees(int $documentId): Main\Result
+	{
+		$ids = Internal\MemberTable::query()
+			->setSelect(['ID'])
+			->where('DOCUMENT_ID', $documentId)
+			->where('ROLE', $this->convertRoleToInt(Role::ASSIGNEE))
+			->fetchCollection()
+			->getIdList()
+		;
+		if (empty($ids))
+		{
+			return new Main\Result();
+		}
+
+		return Internal\MemberTable::updateMulti($ids, ['SIGNING_METHOD' => null]);
+	}
+
+	/**
+	 * Reminder frequency is set for a whole role at once, so it is read back by role. The first set
+	 * type of a role wins: members created later with the default must not mask it, and a role with
+	 * no frequency set is absent from the result.
+	 *
+	 * @see MemberRepository::updateMembersReminderTypeByRole
+	 *
+	 * @return array<string, ReminderType>
+	 */
+	public function listReminderTypesByDocumentIdIndexedByRole(int $documentId): array
+	{
+		// grouped in the database: a document of a synced department holds thousands of members, and
+		// every one of them carries the frequency of its role
+		$rows = Internal\MemberTable::query()
+			->setSelect([
+				'ROLE',
+				'REMINDER_TYPE',
+				new Main\Entity\ExpressionField('FIRST_MEMBER_ID', 'MIN(%s)', 'ID'),
+			])
+			->where('DOCUMENT_ID', $documentId)
+			->whereNotNull('ROLE')
+			->whereNot('REMINDER_TYPE', ReminderType::NONE->toInt())
+			->setGroup(['ROLE', 'REMINDER_TYPE'])
+			->setOrder(['FIRST_MEMBER_ID' => 'ASC'])
+			->fetchAll()
+		;
+
+		$reminderTypes = [];
+		foreach ($rows as $row)
+		{
+			$role = Role::tryFromInt((int)$row['ROLE']);
+			$reminderType = ReminderType::tryFromInt((int)$row['REMINDER_TYPE']);
+			if ($role === null || $reminderType === null)
+			{
+				continue;
+			}
+
+			$reminderTypes[$role] ??= $reminderType;
+		}
+
+		return $reminderTypes;
+	}
+
 	public function getByDocumentAndEntityType(int $id, string $entityType): ?Item\Member
 	{
 		$model = Internal\MemberTable::query()
@@ -3298,6 +4120,78 @@ class MemberRepository
 	public function listUserIdsByDocumentId(int $documentId): array
 	{
 		return $this->listUniqueUserIdsByDocumentIds([$documentId]);
+	}
+
+	/**
+	 * @param list<int> $excludedUserIds
+	 *
+	 * @return list<int>
+	 */
+	public function listSignerUserIdsByDocumentId(
+		int $documentId,
+		int $limit = self::MAX_SOURCE_USER_COUNT + 1,
+		array $excludedUserIds = [],
+	): array
+	{
+		return $this->listSignerUserIdsByDocumentIds([$documentId], $limit, $excludedUserIds);
+	}
+
+	/**
+	 * @param list<int> $documentIds
+	 * @param list<int> $excludedUserIds
+	 *
+	 * @return list<int>
+	 */
+	public function listSignerUserIdsByDocumentIds(
+		array $documentIds,
+		int $limit = self::MAX_SOURCE_USER_COUNT + 1,
+		array $excludedUserIds = [],
+	): array
+	{
+		$documentIds = array_values(array_unique(array_filter(
+			array_map('intval', $documentIds),
+			static fn(int $documentId): bool => $documentId > 0,
+		)));
+		$limit = min(max(0, $limit), self::MAX_SOURCE_USER_COUNT + 1);
+		if ($documentIds === [] || $limit === 0)
+		{
+			return [];
+		}
+
+		$excludedUserIds = array_values(array_unique(array_filter(
+			array_map('intval', $excludedUserIds),
+			static fn(int $userId): bool => $userId > 0,
+		)));
+		$intranetUserQuery = UserTable::query()
+			->setSelect(['ID'])
+			->where('ACTIVE', 'Y')
+			->where('REAL_USER', 'expr', true)
+			->where('UF_DEPARTMENT', '!=', false)
+		;
+
+		$query = Internal\MemberTable::query()
+			->setSelect(['ENTITY_ID'])
+			->setDistinct()
+			->whereIn('DOCUMENT_ID', $documentIds)
+			->where('ENTITY_TYPE', EntityType::USER)
+			->where('ROLE', $this->convertRoleToInt(Role::SIGNER))
+			->whereIn('ENTITY_ID', $intranetUserQuery)
+			->setLimit($limit)
+		;
+
+		if ($excludedUserIds !== [])
+		{
+			$query->whereNotIn('ENTITY_ID', $excludedUserIds);
+		}
+
+		$result = $query->exec();
+		$userIds = [];
+		while ($row = $result->fetch())
+		{
+			$userIds[] = (int)$row['ENTITY_ID'];
+		}
+
+		return $userIds;
 	}
 
 	/**
@@ -3515,5 +4409,66 @@ class MemberRepository
 			->fetchAll();
 
 		return array_map(static fn(array $item): int => (int)$item['DOCUMENT_ID'], $raws);
+	}
+
+	public function listByUidsAndDocumentIdAndStatusesAndRole(
+		array $uids,
+		int $documentId,
+		array $statuses,
+		string $role,
+		int $limit = 100,
+	): Item\MemberCollection
+	{
+		$roleId = $this->convertRoleToInt($role);
+		$memberCollection = Internal\MemberTable::query()
+			->addSelect('*')
+			->whereIn('UID', $uids)
+			->where('DOCUMENT_ID', $documentId)
+			->whereIn('SIGNED', $statuses)
+			->where('ROLE', $roleId)
+			->setLimit($limit)
+			->fetchCollection();
+
+		return $this->extractItemCollectionFromModelCollection($memberCollection);
+	}
+
+	public function setReminderManualByIdIfAvailable(int $id, DateTime $now, DateTime $cooldownThreshold)
+	{
+		if ($id <= 0)
+		{
+			return false;
+		}
+
+		$connection = Main\Application::getConnection();
+		$sqlHelper = $connection->getSqlHelper();
+		$entity = Internal\MemberTable::getEntity();
+		$table = $sqlHelper->quote(Internal\MemberTable::getTableName());
+
+		$filter = (new ConditionTree())
+			->where('ID', $id)
+			->whereIn('SIGNED', MemberStatus::getReadyForSigning())
+			->where('ROLE', $this->convertRoleToInt(Role::SIGNER))
+			->where(
+				(new ConditionTree())
+				->logic(ConditionTree::LOGIC_OR)
+				->whereNull('REMINDER_MANUAL_LAST_SEND_DATE')
+				->where(
+					'REMINDER_MANUAL_LAST_SEND_DATE',
+					'<=',
+					$cooldownThreshold
+				)
+			);
+
+		$where = Query::buildFilterSql($entity, $filter);
+
+		$lastSendDateColumn = $sqlHelper->quote('REMINDER_MANUAL_LAST_SEND_DATE');
+		$nowSql = $sqlHelper->convertToDbDateTime($now);
+
+		$connection->queryExecute(
+			"UPDATE {$table} SET {$lastSendDateColumn} = {$nowSql}"
+			. " WHERE {$where}"
+		);
+
+		return $connection->getAffectedRowsCount() > 0;
 	}
 }

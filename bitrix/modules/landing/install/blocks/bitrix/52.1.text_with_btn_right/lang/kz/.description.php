@@ -1,5 +1,5 @@
 <?php
-$MESS["LANDING_BLOCK_52_1_BTN_AREA"] = "Батырма аумағы";
+$MESS["LANDING_BLOCK_52_1_BTN_AREA"] = "Батырма аймағы";
 $MESS["LANDING_BLOCK_52_TEXT_WITH_BTN_RIGHT-BTN"] = "Батырма";
 $MESS["LANDING_BLOCK_52_TEXT_WITH_BTN_RIGHT-NAME"] = "Оң жақтағы батырмасы бар мәтін";
 $MESS["LANDING_BLOCK_52_TEXT_WITH_BTN_RIGHT-TEXT"] = "Мәтін";

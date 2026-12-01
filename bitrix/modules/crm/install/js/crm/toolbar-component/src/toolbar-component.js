@@ -1,9 +1,9 @@
 import { Router } from 'crm.router';
 import { PULL } from 'pull.client';
-import { ajax as Ajax, Dom, Event, Loc, Reflection, Text, Type } from 'main.core';
+import { ajax as Ajax, Dom, Event, Loc, Reflection, Type } from 'main.core';
 import { EventEmitter } from 'main.core.events';
-import { Menu } from 'main.popup';
-import { BaseButton, Button, ButtonIcon } from 'ui.buttons';
+import { Menu, type MenuItem } from 'main.popup';
+import { type BaseButton, type Button, ButtonIcon } from 'ui.buttons';
 import { Guide } from 'ui.tour';
 
 import 'ui.hint';
@@ -11,6 +11,7 @@ import 'ui.hint';
 import './style.css';
 
 const MENU_ID_PREFIX = 'toolbar-category-';
+const SETTINGS_MENU_KEEP_OPEN_KEY = 'crmSettingsMenuKeepOpen';
 
 let instance = null;
 
@@ -26,6 +27,17 @@ class ToolbarEvents
  */
 export default class ToolbarComponent extends EventEmitter
 {
+	/**
+	 * Menu item option `dataset` for a settings menu branch that the toolbar must not auto-close on click:
+	 * items inside such a branch close the menu themselves where needed
+	 * (used by crm.settings-button-extender for Push CRM).
+	 * On a page with an older toolbar the branch just gets the old behaviour, nothing breaks.
+	 */
+	static SETTINGS_MENU_KEEP_OPEN_DATASET: { [string]: string } = Object.freeze({ [SETTINGS_MENU_KEEP_OPEN_KEY]: 'Y' });
+
+	#categoryMenuStateByMenu: WeakMap<Menu, Object> = new WeakMap();
+	#isSettingsMenuAutoCloseBound: boolean = false;
+
 	constructor()
 	{
 		super();
@@ -58,12 +70,19 @@ export default class ToolbarComponent extends EventEmitter
 
 	bindEvents(): void
 	{
+		this.#bindSettingsMenuAutoClose();
+
 		const buttonNode = document.querySelector('[data-role="bx-crm-toolbar-categories-button"]');
 		if (buttonNode)
 		{
 			const toolbar =	BX.UI.ToolbarManager.getDefaultToolbar();
 			const button = toolbar.getButton(Dom.attr(buttonNode, 'data-btn-uniqid'));
 			const entityTypeId = Number(buttonNode.dataset.entityTypeId);
+			const menu = button?.getMenuWindow();
+			if (menu)
+			{
+				this.#attachCategoryMenuLifecycle(menu);
+			}
 
 			if (button.counterNode && button.counterNode.innerText > 99)
 			{
@@ -142,11 +161,84 @@ export default class ToolbarComponent extends EventEmitter
 			return null;
 		}
 
-		for (const [key: string, button: Button] of Object.entries(toolbar.getButtons()))
+		for (const button: Button of Object.values(toolbar.getButtons()))
 		{
 			if (button.getIcon() === ButtonIcon.SETTING)
 			{
 				return button;
+			}
+		}
+
+		return null;
+	}
+
+	#bindSettingsMenuAutoClose(): void
+	{
+		if (this.#isSettingsMenuAutoCloseBound)
+		{
+			return;
+		}
+
+		Event.bind(document, 'click', this.#handleSettingsMenuClick.bind(this), true);
+		this.#isSettingsMenuAutoCloseBound = true;
+	}
+
+	#handleSettingsMenuClick(event: MouseEvent): void
+	{
+		const menu = this.getSettingsButton()?.getMenuWindow();
+		if (!menu?.getPopupWindow().isShown() || !Type.isElementNode(event.target))
+		{
+			return;
+		}
+
+		const itemContainer = event.target.closest('.menu-popup-item');
+		if (
+			!itemContainer
+			|| Dom.hasClass(itemContainer, 'menu-popup-item-disabled')
+			// an item with a submenu must not close the menu: the submenu opens on hover after a delay,
+			// and closing the menu on click would hide it before it opens
+			|| Dom.hasClass(itemContainer, 'menu-popup-item-submenu')
+			|| this.#isInsideKeepOpenBranch(menu, itemContainer)
+		)
+		{
+			return;
+		}
+
+		setTimeout(() => menu.close(), 0);
+	}
+
+	// a branch marked with SETTINGS_MENU_KEEP_OPEN_DATASET (Push CRM) closes the menu by itself where needed:
+	// e.g. the ping list is a multi-select that must stay open while pings are toggled
+	#isInsideKeepOpenBranch(menu: Menu, itemContainer: HTMLElement): boolean
+	{
+		let item = this.#findMenuItemByContainer(menu, itemContainer);
+		while (item)
+		{
+			if (item.getContainer()?.dataset[SETTINGS_MENU_KEEP_OPEN_KEY] === 'Y')
+			{
+				return true;
+			}
+
+			item = item.getMenuWindow()?.getParentMenuItem();
+		}
+
+		return false;
+	}
+
+	#findMenuItemByContainer(menu: Menu, itemContainer: HTMLElement): ?MenuItem
+	{
+		for (const item: MenuItem of menu.getMenuItems())
+		{
+			if (item.getContainer() === itemContainer)
+			{
+				return item;
+			}
+
+			const subMenu = item.getSubMenu();
+			const subMenuItem = subMenu ? this.#findMenuItemByContainer(subMenu, itemContainer) : null;
+			if (subMenuItem)
+			{
+				return subMenuItem;
 			}
 		}
 
@@ -204,8 +296,7 @@ export default class ToolbarComponent extends EventEmitter
 
 	#reloadCategoriesMenu(button: BaseButton, entityTypeId: number, categoryId: ?number): void
 	{
-		const menu = button.getMenuWindow();
-		if (!menu)
+		if (!button.getMenuWindow())
 		{
 			return;
 		}
@@ -213,8 +304,15 @@ export default class ToolbarComponent extends EventEmitter
 		Ajax.runAction('crm.controller.category.list', {
 			data: {
 				entityTypeId,
+				isCategoryMenu: true,
 			},
 		}).then((response) => {
+			const menu = button.getMenuWindow();
+			if (!menu)
+			{
+				return;
+			}
+
 			let startKey = 0;
 			const items = [];
 			const categories = response.data.categories;
@@ -231,25 +329,13 @@ export default class ToolbarComponent extends EventEmitter
 				}
 			});
 
-			menu.destroy();
-
-			Event.unbindAll(button.getContainer(), 'click');
-
 			categories.forEach((category) => {
 				const link = entityTypeId === BX.CrmEntityType.enumeration.deal
 					? Router.Instance.getDealKanbanUrl(category.id)?.toString()
 					: Router.Instance.getItemListUrlInCurrentView(entityTypeId, category.id)?.toString()
 				;
 
-				items.splice(startKey, 0, {
-					id: `${MENU_ID_PREFIX}${category.id}`,
-					text: Text.encode(category.name),
-					href: link || null,
-					dataset: {
-						isDefault: category.isDefault || false,
-						categoryId: category.id,
-					},
-				});
+				items.splice(startKey, 0, this.#formatCategoryMenuItem(category, link));
 
 				if (category.id >= 0 && categoryId >= 0 && Number(categoryId) === Number(category.id))
 				{
@@ -259,10 +345,25 @@ export default class ToolbarComponent extends EventEmitter
 				startKey++;
 			});
 
-			const options = menu.params;
-			options.items = items;
+			const menuState = this.#categoryMenuStateByMenu.get(menu);
+			const sourceBindOptions = menuState?.bindOptions ?? menu.getParams().bindOptions ?? {};
+			const bindOptions = {
+				...sourceBindOptions,
+				forceBindPosition: true,
+			};
+			const options = {
+				...menu.getParams(),
+				items,
+				bindOptions,
+			};
+
+			menu.destroy();
+
+			Event.unbindAll(button.getContainer(), 'click');
 
 			button.menuWindow = new Menu(options);
+			this.#attachCategoryMenuLifecycle(button.menuWindow, true);
+			this.#setCategoryMenuMaxWidth(button.menuWindow);
 			Event.bind(button.getContainer(), 'click', button.menuWindow.show.bind(button.menuWindow));
 
 			if (entityTypeId === BX.CrmEntityType.enumeration.deal)
@@ -274,6 +375,140 @@ export default class ToolbarComponent extends EventEmitter
 		}).catch((response) => {
 			console.log('error trying reload categories', response.errors);
 		});
+	}
+
+	#formatCategoryMenuItem(category: Object, href: ?string): Object
+	{
+		const content = Dom.create('span', {
+			props: {
+				className: 'crm-toolbar-category-menu-item-content',
+			},
+			children: [
+				Dom.create('span', {
+					props: {
+						className: 'crm-toolbar-category-menu-item-name',
+					},
+					text: category.name,
+				}),
+			],
+		});
+
+		if (category.counter > 0)
+		{
+			Dom.append(Dom.create('span', {
+				props: {
+					className: 'crm-toolbar-category-menu-item-counter main-buttons-item-counter',
+				},
+				text: String(category.counter),
+			}), content);
+		}
+
+		return {
+			id: `${MENU_ID_PREFIX}${category.id}`,
+			html: content,
+			title: category.name,
+			className: 'menu-popup-no-icon crm-toolbar-category-menu-item',
+			href: href || null,
+			dataset: {
+				isDefault: category.isDefault === true || category.isDefault === 'Y',
+				categoryId: category.id,
+			},
+		};
+	}
+
+	#attachCategoryMenuLifecycle(menu: Menu, isBindStateInstalled: boolean = false): void
+	{
+		if (this.#categoryMenuStateByMenu.has(menu))
+		{
+			return;
+		}
+
+		const popup = menu.getPopupWindow();
+		const sourceBindOptions = menu.getParams().bindOptions ?? {};
+		const state = {
+			bindOptions: {
+				...sourceBindOptions,
+				forceBindPosition: true,
+			},
+			isBindStateInstalled,
+			isResizeBound: false,
+			resizeHandler: null,
+		};
+		state.resizeHandler = () => {
+			if (!popup.isShown())
+			{
+				return;
+			}
+
+			this.#setCategoryMenuMaxWidth(menu);
+			this.#adjustCategoryMenuPosition(menu);
+		};
+		this.#categoryMenuStateByMenu.set(menu, state);
+
+		popup.subscribe('onBeforeShow', () => {
+			this.#setCategoryMenuMaxWidth(menu);
+		});
+		popup.subscribe('onShow', () => {
+			if (!state.isResizeBound)
+			{
+				Event.bind(window, 'resize', state.resizeHandler);
+				state.isResizeBound = true;
+			}
+
+			this.#adjustCategoryMenuPosition(menu);
+		});
+		popup.subscribe('onAfterClose', () => {
+			this.#unbindCategoryMenuResize(menu);
+		});
+		popup.subscribe('onDestroy', () => {
+			this.#unbindCategoryMenuResize(menu);
+			this.#categoryMenuStateByMenu.delete(menu);
+		});
+		popup.subscribe('onBeforeAdjustPosition', (event) => {
+			const viewportWidth = document.documentElement.clientWidth;
+			const scrollLeft = window.pageXOffset;
+			const popupWidth = popup.getPopupContainer().offsetWidth;
+			const minLeft = scrollLeft + 16;
+			const maxLeft = scrollLeft + viewportWidth - 16 - popupWidth;
+
+			// eslint-disable-next-line no-param-reassign
+			event.left = Math.min(Math.max(event.left, minLeft), maxLeft);
+		});
+	}
+
+	#setCategoryMenuMaxWidth(menu: Menu): void
+	{
+		const viewportWidth = document.documentElement.clientWidth;
+		menu.getPopupWindow().setMaxWidth(Math.min(400, viewportWidth - 32));
+	}
+
+	#adjustCategoryMenuPosition(menu: Menu): void
+	{
+		const state = this.#categoryMenuStateByMenu.get(menu);
+		if (!state)
+		{
+			return;
+		}
+
+		if (!state.isBindStateInstalled)
+		{
+			menu.getPopupWindow().adjustPosition(state.bindOptions);
+			state.isBindStateInstalled = true;
+
+			return;
+		}
+
+		menu.getPopupWindow().adjustPosition();
+	}
+
+	#unbindCategoryMenuResize(menu: Menu): void
+	{
+		const state = this.#categoryMenuStateByMenu.get(menu);
+		if (state?.isResizeBound)
+		{
+			Event.unbind(window, 'resize', state.resizeHandler);
+			state.isResizeBound = false;
+		}
 	}
 
 	#reloadAddButtonMenu(categories: Array)

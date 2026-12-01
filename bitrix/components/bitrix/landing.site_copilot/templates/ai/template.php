@@ -15,7 +15,18 @@ use Bitrix\Main\Web\Json;
 Loc::loadMessages(__FILE__);
 
 $aiSiteTriggerBindingId = (int)($arResult['AI_SITE_BINDING_ID'] ?? 0);
+$aiSiteTriggerEntityId = (string)($arResult['AI_SITE_TRIGGER_ENTITY_ID'] ?? '');
+if ($aiSiteTriggerEntityId === '' && $aiSiteTriggerBindingId > 0)
+{
+	$aiSiteTriggerEntityId = (string)$aiSiteTriggerBindingId;
+}
+// the chat key of the row: the bare binding id, or the binding id with the generation suffix
+if (!preg_match('/^\d+(?::markup)?$/D', $aiSiteTriggerEntityId))
+{
+	$aiSiteTriggerEntityId = '';
+}
 $aiSiteTriggerCode = (string)($arResult['AI_SITE_TRIGGER_CODE'] ?? '');
+$aiSiteHandoffUrlParam = (string)($arResult['AI_SITE_HANDOFF_URL_PARAM'] ?? '');
 $aiSiteTriggerContext = $arResult['AI_SITE_TRIGGER_CONTEXT'] ?? [];
 if (!is_array($aiSiteTriggerContext))
 {
@@ -23,6 +34,7 @@ if (!is_array($aiSiteTriggerContext))
 }
 $aiSiteTriggerEnabled = ($arResult['AI_SITE_TRIGGER_ENABLED'] ?? false) === true
 	&& $aiSiteTriggerBindingId > 0
+	&& $aiSiteTriggerEntityId !== ''
 	&& $aiSiteTriggerCode !== ''
 ;
 $isAiAssistantChatExpandable = $aiSiteTriggerEnabled;
@@ -68,6 +80,7 @@ $aiSiteTriggerOptions = Json::encode([
 	'enabled' => $aiSiteTriggerEnabled,
 	'triggerCode' => $aiSiteTriggerCode,
 	'bindingId' => $aiSiteTriggerBindingId,
+	'entityId' => $aiSiteTriggerEntityId,
 	'triggerContext' => $aiSiteTriggerContext,
 ]);
 $landingViewUrlTemplate = Json::encode(
@@ -313,6 +326,9 @@ foreach ($cssFiles as $cssFile) {
 				imApplicationData: <?= $imApplicationData ?>,
 				initialPrompt: <?= $initialPrompt ?>,
 				autoSendInitialPrompt: true,
+				<?php if ($aiSiteHandoffUrlParam !== ''): ?>
+				handoffUrlParam: <?= Json::encode($aiSiteHandoffUrlParam) ?>,
+				<?php endif; ?>
 				openText: '<?= CUtil::JSEscape(Loc::getMessage('LANDING_COPILOT_AI_CHAT_TOGGLE_OPEN')) ?>',
 				closeText: '<?= CUtil::JSEscape(Loc::getMessage('LANDING_COPILOT_AI_CHAT_TOGGLE_CLOSE')) ?>',
 				logPrefix: 'Landing panel: site copilot',

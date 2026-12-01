@@ -2,17 +2,14 @@
 
 namespace Bitrix\Crm\Activity\Provider;
 
-use Bitrix\Crm\Activity\Analytics\Dictionary;
 use Bitrix\Crm\Integration\AI\Dto\RepeatSale\FillRepeatSaleTipsPayload;
 use Bitrix\Crm\Integration\AI\EventHandler;
-use Bitrix\Crm\Integration\Analytics\Builder\Activity\CompleteActivityEvent;
 use Bitrix\Crm\RepeatSale\Segment\Controller\RepeatSaleSegmentController;
 use Bitrix\Crm\RepeatSale\Segment\SegmentItem;
 use Bitrix\Crm\Service\Container;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Result;
 use CCrmActivityDirection;
-use CCrmOwnerType;
 
 Loc::loadMessages(__FILE__);
 
@@ -95,20 +92,8 @@ final class RepeatSale extends Base
 		array $params = null
 	): void
 	{
-		$prevIsCompleted = ($oldFields['COMPLETED'] ?? '') === 'Y';
-		$curIsCompleted = ($newFields['COMPLETED'] ?? '')  === 'Y';
-		$isCompleted = !$prevIsCompleted && $curIsCompleted;
-		if ($isCompleted)
-		{
-			CompleteActivityEvent::createDefault(CCrmOwnerType::Deal) // @todo: extent entity type ID in future
-				->setType(Dictionary::REPEAT_SALE_TYPE)
-				->setElement(Dictionary::REPEAT_SALE_ELEMENT_SYS)
-				->setStatus( \Bitrix\Crm\Integration\Analytics\Dictionary::STATUS_SUCCESS)
-				->setP5('segment', str_replace('_', '-', self::getSegmentCodeByActivity($id)))
-				->buildEvent()
-				->send()
-			;
-		}
+		// The repeat sale outcome (won/lose) is emitted from a single point:
+		// RepeatSaleLogController::updateStageSemanticId() (rs-close-queue-item event).
 	}
 
 	public static function createDescriptionFromPayload(
@@ -121,14 +106,14 @@ final class RepeatSale extends Base
 		if ($payload->actionPlan)
 		{
 			$actionPlanResult[] = sprintf(
-				"\r\n✅ %s",
+				"\r\n[b]%s[/b]",
 				Loc::getMessage('CRM_ACTIVITY_PROVIDER_REPEAT_SALE_ACTION', null, $languageId),
 			);
 
 			if (!self::isEmptyString($payload->actionPlan->bestWayToContact))
 			{
 				$actionPlanResult[] = sprintf(
-					"\r\n📞 %s",
+					"\r\n— %s",
 					$payload->actionPlan->bestWayToContact
 				);
 			}
@@ -136,7 +121,7 @@ final class RepeatSale extends Base
 			if (!self::isEmptyString($payload->actionPlan->salesOpportunity))
 			{
 				$actionPlanResult[] = sprintf(
-					"\r\n💡 %s",
+					"\r\n— %s",
 					$payload->actionPlan->salesOpportunity
 				);
 			}
@@ -144,7 +129,7 @@ final class RepeatSale extends Base
 			if (!self::isEmptyString($payload->actionPlan->serviceImprovementSuggestions))
 			{
 				$actionPlanResult[] = sprintf(
-					"\r\n🎁 %s",
+					"\r\n— %s",
 					$payload->actionPlan->serviceImprovementSuggestions
 				);
 			}
@@ -159,7 +144,7 @@ final class RepeatSale extends Base
 		if ($payload->customerInfo)
 		{
 			$summaryResult[] = sprintf(
-				"\r\n📘 %s",
+				"\r\n[b]%s[/b]",
 				Loc::getMessage('CRM_ACTIVITY_PROVIDER_REPEAT_SALE_INFO', null, $languageId),
 			);
 
@@ -169,7 +154,7 @@ final class RepeatSale extends Base
 			)
 			{
 				$summaryResult[] = sprintf(
-					"\r\n📌 [b]%s[/b] %s – %s",
+					"\r\n[b]%s[/b] %s – %s",
 					Loc::getMessage('CRM_ACTIVITY_PROVIDER_REPEAT_SALE_LAST_PURCHASE', null, $languageId),
 					$payload->customerInfo->lastPurchaseDate ?? '',
 					$payload->customerInfo->lastPurchaseDetails ?? ''
@@ -179,7 +164,7 @@ final class RepeatSale extends Base
 			if (!self::isEmptyString($payload->customerInfo->ordersOverview))
 			{
 				$summaryResult[] = sprintf(
-					"\r\n📌 [b]%s[/b] %s",
+					"\r\n[b]%s[/b] %s",
 					Loc::getMessage('CRM_ACTIVITY_PROVIDER_REPEAT_SALE_ORDERS_OVERVIEW', null, $languageId),
 					$payload->customerInfo->ordersOverview
 				);
@@ -188,7 +173,7 @@ final class RepeatSale extends Base
 			if (!self::isEmptyString($payload->customerInfo->detailedIssuesSummary))
 			{
 				$summaryResult[] = sprintf(
-					"\r\n📌 [b]%s[/b] %s",
+					"\r\n[b]%s[/b] %s",
 					Loc::getMessage('CRM_ACTIVITY_PROVIDER_REPEAT_SALE_ISSUES', null, $languageId),
 					$payload->customerInfo->detailedIssuesSummary
 				);

@@ -1,5 +1,5 @@
 /* ================================================================
- * [P1.T5] Activity line — hub under the document title (chip / eye / bell).
+ * Activity line — hub under the document title (chip / eye / bell).
  * The caller (note.editor's DocumentEditorComponent) renders it directly between
  * the <h1> title block and the ProseMirror content wrapper — matches the
  * mockup's placement of #activity right under .prose h1.title.
@@ -15,9 +15,13 @@
 	 * bit of extra margin-left (below) so its gap FROM the avatars is a touch wider — visually
 	 * balancing the count's airiness on its right. */
 	gap: 8px;
-	width: min(100%, 1000px);
+	/* The same cap as the document column in note.editor, so the line stretches together with the
+	 * title and the text above and below it - both at the default width and under the personal
+	 * "documents at full width" preference. No side fields: they are the text's alone, so the chip
+	 * starts at the edge of the column rather than under the first letter of the title. */
+	width: min(100%, var(--note-document-width, 1000px));
 	margin: 0 auto;
-	padding: 12px 1rem 12px var(--note-heading-gutter, 48px);
+	padding: 12px 0;
 }
 
 /* Eye + bell travel as ONE flex item: on a narrow width the wrap boundary falls before this whole
@@ -28,7 +32,7 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;
-	/* [P8.T6] Widen the gap from the chip avatars to the eye/bell group: the base 8px parent gap
+	/* Widen the gap from the chip avatars to the eye/bell group: the base 8px parent gap
 	 * alone read as too tight, so add 8px here (≈16px total) to visually separate the "who/when"
 	 * chip cluster from the views/subscription actions. */
 	margin-left: 8px;
@@ -61,16 +65,6 @@
 	outline: 2px solid var(--ui-color-accent-main-primary);
 	outline-offset: 2px;
 	border-radius: var(--ui-border-radius-sm, 8px);
-}
-
-/* [P8.T2] history_enabled off: the chip renders as a passive <span> label — no clickable
- * affordance (no pointer cursor, no accent hover). It still live-updates its text. */
-.note-activity-line__chip--static {
-	cursor: default;
-}
-
-.note-activity-line__chip--static:hover {
-	color: var(--ui-color-base-3);
 }
 
 .note-activity-line__chip-sep {
@@ -109,7 +103,7 @@
 	color: var(--ui-color-accent-main-primary);
 }
 
-/* [P3.T4] The views eye is a real control now — override the base slot's default cursor. */
+/* The views eye is a real control now — override the base slot's default cursor. */
 .note-activity-line__control.--interactive {
 	cursor: pointer;
 }
@@ -138,7 +132,7 @@
 }
 
 /* ================================================================
- * [P3.T4] Views widget — eye control (above) + viewers popover, "как в задачах"
+ * Views widget — eye control (above) + viewers popover, "как в задачах"
  * per mockup-activity-line.html (#eyeCtl / #popViews): avatar + name left, time right.
  * ================================================================ */
 
@@ -244,7 +238,7 @@
 }
 
 /* ================================================================
- * [P6.T4] Subscription bell — bell control (above, .note-activity-line__control)
+ * Subscription bell — bell control (above, .note-activity-line__control)
  * + scope popover per mockup-activity-line.html (#bellLine / #popSub): self/subtree
  * radio options + a "Не отслеживать" row shown only while subscribed.
  * ================================================================ */
@@ -390,7 +384,7 @@
 }
 
 /* ================================================================
- * [P1.T5] History sidebar — in-flow right column that pushes .note-editor-document-main,
+ * History sidebar — in-flow right column that pushes .note-editor-document-main,
  * one screen tall, pinned (sticky) with its own hidden internal scroll. Width animates
  * via --note-history-width.
  * ================================================================ */
@@ -469,7 +463,7 @@
 	transition: opacity 0.15s ease;
 }
 
-/* [P2.T4] The filter button takes the "push to the right" role — the mockup docks both
+/* The filter button takes the "push to the right" role — the mockup docks both
  * the funnel and the close icon at the head's right edge (#histFilter/#histClose). The
  * filter now renders on mobile too (the overlay is a full screen with room for it); the
  * fallback below still pushes the close button when the filter is absent. */
@@ -700,6 +694,25 @@
 	min-width: 0;
 }
 
+/* Line 1 sits inside a real <button>: strip the browser's button chrome, the tile owns the look. */
+.note-version-timeline__tile-action {
+	display: block;
+	width: 100%;
+	padding: 0;
+	border: none;
+	appearance: none;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: inherit;
+	cursor: inherit;
+}
+
+.note-version-timeline__tile-action:focus-visible {
+	outline: 2px solid var(--ui-color-accent-main-primary);
+	outline-offset: 2px;
+}
+
 .note-version-timeline__tile-line1 {
 	display: flex;
 	align-items: baseline;
@@ -760,16 +773,16 @@
 	text-overflow: ellipsis;
 }
 
-/* Restorability is expressed by clickability, not a dedicated button (see UI-requirements). */
+/* Restorability is expressed by the whole tile being clickable, not by a visible restore button
+ * (see UI-requirements) — the action button inside is transparent by design. */
 .note-version-timeline__item.--restorable .note-version-timeline__tile {
 	cursor: pointer;
 }
 
-/* [#14] See the note-views-widget__row:hover comment further down — same token fix. */
-.note-version-timeline__item.--restorable .note-version-timeline__tile:hover,
-.note-version-timeline__item.--restorable .note-version-timeline__tile:focus-visible {
+/* [#14] See the note-views-widget__row:hover comment further down — same token fix. Keyboard
+ * focus is shown by the action button's own ring, so the tile itself only answers the pointer. */
+.note-version-timeline__item.--restorable .note-version-timeline__tile:hover {
 	background: var(--ui-color-bg-state-hover-default);
-	outline: none;
 }
 
 /* [#11 rework] The version currently open in the main editor's read-only preview (see
@@ -780,8 +793,7 @@
 
 /* Hovering the active (previewed) tile must keep its accent tint — don't fall back to the grey
  * hover background (which otherwise wins on specificity). Slightly stronger tint for feedback. */
-.note-version-timeline__item.--restorable .note-version-timeline__tile.--active:hover,
-.note-version-timeline__item.--restorable .note-version-timeline__tile.--active:focus-visible {
+.note-version-timeline__item.--restorable .note-version-timeline__tile.--active:hover {
 	background: color-mix(in srgb, var(--ui-color-accent-main-primary) 18%, transparent);
 }
 
@@ -871,13 +883,13 @@ html.note-mobile .note-activity-line {
 	padding: 8px 12px 8px var(--note-heading-gutter, 40px);
 }
 
-/* [P3.T4] Views popover: cap to the viewport so it doesn't overflow on narrow screens —
+/* Views popover: cap to the viewport so it doesn't overflow on narrow screens —
  * the eye control itself already renders compact (icon + count) on both web and mobile. */
 html.note-mobile .note-views-widget__popover {
 	max-width: calc(100vw - 24px);
 }
 
-/* [P6.T4] Same viewport cap for the subscription-scope popover; the bell trigger
+/* Same viewport cap for the subscription-scope popover; the bell trigger
  * itself is already compact (icon-only, no count badge) on both web and mobile. */
 html.note-mobile .note-subscription-bell__popover {
 	max-width: calc(100vw - 24px);

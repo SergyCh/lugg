@@ -1,0 +1,26 @@
+.stafftrack-route-timeline-header {
+	display: flex;
+	align-items: center;
+	gap: var(--ui-space-inline-sm);
+	padding: var(--ui-space-inset-md);
+	border-bottom: var(--ui-border-width-thin) solid var(--ui-color-divider-less);
+}
+
+.stafftrack-route-timeline-header__avatar {
+	flex: none;
+}
+
+.stafftrack-route-timeline-header__text {
+	display: flex;
+	flex-direction: column;
+	gap: var(--ui-space-stack-3xs);
+	min-width: 0;
+}
+
+.stafftrack-route-timeline-header__position {
+	color: var(--ui-color-base-3);
+}
+
+.stafftrack-route-timeline-header__summary {
+	color: var(--ui-color-base-4);
+}

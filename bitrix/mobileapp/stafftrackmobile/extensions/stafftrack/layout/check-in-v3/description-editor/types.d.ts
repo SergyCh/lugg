@@ -5,6 +5,7 @@ declare type CheckInDescriptionEditorOpenOptions = {
 	files?: CheckInDescriptionFile[],
 	dialogId?: string | null,
 	dialogName?: string | null,
+	dialogAvatar?: string | null,
 	onChange?: ((draft: CheckInDescriptionDraft) => void) | null,
 	onFilesUpdate?: ((files: CheckInDescriptionFile[]) => void) | null,
 };
@@ -15,6 +16,7 @@ declare type CheckInDescriptionEditorProps = {
 	files?: CheckInDescriptionFile[],
 	dialogId?: string | null,
 	dialogName?: string | null,
+	dialogAvatar?: string | null,
 	onChange?: ((draft: CheckInDescriptionDraft) => void) | null,
 	onFilesUpdate?: ((files: CheckInDescriptionFile[]) => void) | null,
 };
@@ -27,6 +29,7 @@ declare type CheckInDescriptionEditorState = {
 	files: CheckInDescriptionFile[],
 	dialogId: string | null,
 	dialogName: string | null,
+	dialogAvatar?: string | null,
 };
 
 /**
@@ -43,12 +46,14 @@ declare type CheckInDescriptionDraft = {
 	hasUploadingFiles: boolean,
 	dialogId: string | null,
 	dialogName: string | null,
+	dialogAvatar?: string | null,
 };
 
 /** Fields of the file of the file field the editor reads. */
 declare type CheckInDescriptionFile = {
 	id?: string | number,
 	token?: string,
+	posterToken?: string,
 	isDiskFile?: boolean,
 	isUploading?: boolean,
 	hasError?: boolean,
@@ -91,6 +96,5 @@ declare type CheckInDescriptionEditorViewProps = {
 	onChangeFiles: (files: CheckInDescriptionFile[]) => void,
 	fileFieldRef: (ref: CheckInDescriptionFileFieldRef) => void,
 	onOpenChat: () => void,
-	onClearChat: () => void,
 	onSave: () => void,
 };

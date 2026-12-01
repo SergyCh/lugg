@@ -1,5 +1,5 @@
 <?php
-$MESS["CRM_1C_HCMLINK_KEDO"] = "KEDO + 1С";
+$MESS["CRM_1C_HCMLINK_KEDO"] = "KEDO + 1C";
 $MESS["CRM_1C_START_CONNECT"] = "Verbinden";
 $MESS["CRM_1C_START_DOC"] = "1C:Backoffice";
 $MESS["CRM_1C_START_EXCHANGE"] = "1C + CRM";

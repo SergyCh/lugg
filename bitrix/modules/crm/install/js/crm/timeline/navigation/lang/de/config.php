@@ -1,0 +1,21 @@
+<?php
+$MESS['CRM_TIMELINE_NAV_EMPTY'] = 'Es wurden keine Einträge gefunden.';
+$MESS['CRM_TIMELINE_NAV_ERROR'] = 'Ereignistypen konnten nicht geladen werden.';
+$MESS['CRM_TIMELINE_NAV_ERROR_ARIA_STATUS'] = 'Verlauf konnte nicht aktualisiert werden.';
+$MESS['CRM_TIMELINE_NAV_LOADING_ARIA_STATUS'] = 'Verlauf wird aktualisiert';
+$MESS['CRM_TIMELINE_NAV_RETRY'] = 'Erneut versuchen';
+$MESS['CRM_TIMELINE_NAV_SEARCH_ARIA_LABEL'] = 'Verlauf durchsuchen';
+$MESS['CRM_TIMELINE_NAV_SEARCH_CLEAR_ARIA_LABEL'] = 'Suche löschen';
+$MESS['CRM_TIMELINE_NAV_SEARCH_PLACEHOLDER'] = 'Ereignisse suchen';
+$MESS['CRM_TIMELINE_NAV_STOCK_FILTER'] = 'Chronik filtern';
+$MESS['CRM_TIMELINE_NAV_TECHNICAL'] = 'Technische Ereignisse anzeigen';
+$MESS['CRM_TIMELINE_NAV_TYPES_ALL'] = 'Anzeigen';
+$MESS['CRM_TIMELINE_NAV_TYPES_ARIA_DIALOG'] = 'Ereignistypen';
+$MESS['CRM_TIMELINE_NAV_TYPES_ARIA_OPEN'] = 'Ereignistypen auswählen';
+$MESS['CRM_TIMELINE_NAV_TYPES_CHIP_ALL'] = 'Alle Ereignisse';
+$MESS['CRM_TIMELINE_NAV_TYPES_CHIP_EXCEPT_MORE'] = 'Außer: #TYPE# +#COUNT#';
+$MESS['CRM_TIMELINE_NAV_TYPES_CHIP_EXCEPT_ONE'] = 'Außer: #TYPE#';
+$MESS['CRM_TIMELINE_NAV_TYPES_CHIP_EXCEPT_TITLE'] = 'Ausgeblendet: #TYPES#';
+$MESS['CRM_TIMELINE_NAV_TYPES_CHIP_MORE'] = '#TYPE# +#COUNT#';
+$MESS['CRM_TIMELINE_NAV_TYPES_CHIP_TITLE'] = 'Aktivitätstyp';
+$MESS['CRM_TIMELINE_NAV_TYPES_MODE_EXCEPT'] = 'Ausschließen';

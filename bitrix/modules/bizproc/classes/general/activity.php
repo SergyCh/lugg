@@ -10,6 +10,22 @@ abstract class CBPActivity
 	use Bizproc\Debugger\Mixins\WriterDebugTrack;
 	use Bizproc\Runtime\Mixins\ActivityRuntimePropertyGetter;
 
+	/**
+	 * The one traversal of the children, shared with the flow-directed activities: an activity served by the
+	 * unified settings panel runs its children through the very same queue, only from another point
+	 * ({@see self::executeWithPayload()}).
+	 *
+	 * The callback of the traversal is aliased instead of being applied under its own name: activities
+	 * shipped long before the mixin declare `OnEvent` as `protected` and one-argument
+	 * ({@see CBPIfElseActivity}, {@see CBPApproveActivity}), so a public two-argument declaration inherited
+	 * from here would make every one of them an incompatible override. The base class declares that legacy
+	 * shape itself ({@see self::OnEvent()}) and routes it into the traversal.
+	 */
+	use Bizproc\Public\Activity\Mixins\ChildFlowTraversal
+	{
+		onEvent as protected runChildFlowClosedEvent;
+	}
+
 	public ?CBPActivity $parent = null;
 
 	public int $executionStatus = CBPActivityExecutionStatus::Initialized;
@@ -34,8 +50,27 @@ abstract class CBPActivity
 	public const CalcPattern = '#^\s*(=\s*(.*)|\{\{=\s*(.*)\s*\}\})\s*$#is';
 	public const CalcInlinePattern = '#\{\{=\s*(.*?)\s*\}\}([^\}]|$)#is';
 
+	/** Positions of the arguments of a settings form {@see self::savePropertiesDialogValues()} reads itself. */
+	private const DialogValuesActivityNameArgument = 1;
+	private const DialogValuesTemplateArgument = 2;
+
+	/**
+	 * Property naming the filter of the host node an action reads its document from
+	 * ({@see Bizproc\Activity\Mixins\TargetDocumentResolverTrait}).
+	 */
+	private const TargetFilterIdProperty = 'TargetFilterId';
+
 	protected array $arProperties = [];
 	protected array $arPropertiesTypes = [];
+
+	/**
+	 * Constants that came with the scheme of the instance ({@see \CBPActivity::setConstantsTypes()}); null
+	 * for an instance reading the constants of the published template, empty for a scheme having none.
+	 */
+	protected ?array $arConstantsTypes = null;
+
+	/** Meaningful on the root activity alone {@see self::getTestRunContext()}. */
+	private ?Bizproc\Internal\Entity\Workflow\TestRunContext $testRunContext = null;
 
 	protected string $name = '';
 	protected int $outputPortId = 0;
@@ -49,6 +84,94 @@ abstract class CBPActivity
 
 	protected ?string $documentContext;
 
+	/**
+	 * Document the context expression named, resolved once. Both {@see self::getDocumentId()} and
+	 * {@see self::getDocumentType()} lie on the hot path of every execution, and resolving parses the
+	 * expression anew every time.
+	 *
+	 * The snapshot is valid for one binding and one execution only, so it is dropped in
+	 * {@see self::setDocumentId()} - the invariant the mixin of the target document keeps as well - and in
+	 * {@see self::reInitialize()}, since the value a loop reads may differ from pass to pass.
+	 */
+	private ?array $resolvedDocumentContextId = null;
+	private bool $isDocumentContextResolved = false;
+
+	/**
+	 * Children of the activity. Only an activity owning a container ({@see self::$childContainerEnabled})
+	 * ever gets one: for every other activity the array stays the empty one it starts as.
+	 *
+	 * @var CBPActivity[]
+	 */
+	protected $arActivities = [];
+
+	/**
+	 * Whether this activity owns a container of children, and with it the whole lifecycle of those children -
+	 * binding to the workflow, initialization, finalization and the merging of their properties.
+	 *
+	 * A composite activity owns one by definition; an ordinary activity owns one only when the unified
+	 * settings panel serves it ({@see self::completeWithUnifiedPanelProperties()}), which is the single
+	 * verdict of the descriptor and is read once per instance. Everything on the common path of an activity
+	 * without a container costs exactly this one flag.
+	 */
+	protected bool $childContainerEnabled = false;
+
+	/**
+	 * Whether the flow of the children is started by this activity itself once its own logic has closed
+	 * ({@see self::executeWithPayload()}).
+	 *
+	 * True for an ordinary node served by the unified settings panel and only for it. A composite activity
+	 * owns children too, but it runs them from its own execution
+	 * ({@see \Bitrix\Bizproc\Public\Activity\Structure\FlowDirectedActivity::execute()}) - starting them a
+	 * second time is what this second verdict keeps apart from the first one.
+	 */
+	protected bool $childFlowAfterNativeLogic = false;
+
+	/**
+	 * Whether the engine skipped this node instead of running it (a false condition; set alongside the
+	 * SkipActivity record, {@see CBPWorkflow::writeActivitySkipTracking()}). The skip record stands in
+	 * for the whole ExecuteActivity/CloseActivity pair of the node, so closing a skipped node must not
+	 * journal a CloseActivity: the log consumers read that record as "ran and completed" and it breaks
+	 * the level pairing of the dump.
+	 */
+	protected bool $skippedByEngine = false;
+
+	/**
+	 * Input port the current execution arrived at, remembered for the addressing of the chain of children
+	 * ({@see self::getStartActivityNames()}). Written only by an activity that runs children of its own.
+	 *
+	 * Null until this execution of the node reaches its own logic, and that is what the second point of the
+	 * two phases reads it for ({@see self::startChildFlowOnce()}): a node the engine did not run at all
+	 * - a false condition, a deactivated node - is closed without ever being executed and must skip the chain
+	 * of its children together with its logic.
+	 */
+	protected ?int $childFlowInputPort = null;
+
+	/**
+	 * Service properties of the activities served by the unified settings panel, by lower-cased activity
+	 * code; an activity served by no such panel is remembered by an empty map. Memoized because the
+	 * completion below lies on the creation path of every activity of every process.
+	 *
+	 * @var array<string, array<string, array>>
+	 */
+	private static array $unifiedPanelServiceProperties = [];
+
+	/**
+	 * Defaults the panel really wrote into an instance, by lower-cased activity code. A property the class of
+	 * the node declares itself is absent here: the panel leaves such a property, and its default, to the class
+	 * ({@see self::completeWithUnifiedPanelProperties()}).
+	 *
+	 * @var array<string, array<string, mixed>>
+	 */
+	private static array $unifiedPanelDefaultsApplied = [];
+
+	/**
+	 * Names of the service properties of the unified settings panel, as a set: the same for every activity, so
+	 * the one read of them serves the whole request ({@see self::getUnifiedPanelServicePropertyNames()}).
+	 *
+	 * @var array<string, true>|null
+	 */
+	private static ?array $unifiedPanelServicePropertyNames = null;
+
 	/************************  PROPERTIES  ************************************************/
 
 	/**
@@ -58,10 +181,118 @@ abstract class CBPActivity
 	{
 		if (isset($this->documentContext))
 		{
-			return $this->getRootActivity()->parseValue($this->documentContext);
+			$documentId = $this->resolveDocumentContextId();
+			if ($documentId !== null)
+			{
+				return $documentId;
+			}
+
+			// A node wired to a chain of filters is not judged by its context anywhere
+			// ({@see self::isBoundToFilterChain()}), so it must not be answered by it either: its target is
+			// the selection of the chain, and the document of the process is what it fell back to before all
+			// this. An empty answer there would reach the module resolver as a document id of its own.
+			$rootActivity = $this->getRootActivity();
+			if ($this->isBoundToFilterChain() && $rootActivity !== $this)
+			{
+				return $rootActivity->getDocumentId();
+			}
+
+			// An unresolved context is not the document of the process: answering with that document is
+			// what let a node act over the wrong one. The engine skips such a node outright.
+			return [];
 		}
 
 		return $this->getRootActivity()->getDocumentId();
+	}
+
+	/**
+	 * Whether the node carries a document context of its own that names no document. Read by the engine
+	 * before the node runs ({@see CBPWorkflow::runExecuteActivityOperation()}).
+	 *
+	 * A node wired to a chain of filters is never judged by its context. The designer writes both onto such
+	 * a node - `TargetFilterId` and a context reading `{=<filterId>:Document}` - and that context names no
+	 * activity at run time: a filter publishes its selection as a property of the host node
+	 * ({@see Bizproc\Public\Activity\Mixins\NodeFilterResultProperties::initializeFilterResultPropertiesOf()}),
+	 * and the target of the action is resolved from `TargetFilterId` by the resolver of the document module.
+	 * Judging those nodes here would stop every template built on a filter chain.
+	 */
+	public function hasUnresolvedDocumentContext(): bool
+	{
+		if (!isset($this->documentContext) || $this->isBoundToFilterChain())
+		{
+			return false;
+		}
+
+		return $this->resolveDocumentContextId() === null;
+	}
+
+	/**
+	 * Whether the node takes its target from a chain of filters rather than from the document its context
+	 * names. The property alone does not say so: the designer stamps it whenever the id of a filter of the
+	 * node matches either half of the expression in the document field
+	 * ({@see \Bitrix\BizprocDesigner\Internal\Command\Activity\Complex\ConvertRuleCommand::resolveTargetFilterIdForAction()}),
+	 * so an expression on a variable of that same name is labelled too. Read as a chain, such a node would
+	 * lose the skip its unresolved value has to earn it.
+	 *
+	 * A chain is named in one of two ways and both are kept: `{=<filterId>:Document}`, the filter as an
+	 * object of its own, and `{=<hostId>:<filterId>}`, the selection as a property of the host node
+	 * ({@see Bizproc\Public\Activity\Mixins\NodeFilterResultProperties::initializeFilterResultPropertiesOf()}).
+	 * Whether the object of an expression is a node or a source of values of the process is answered by the
+	 * classifier of the engine, so the expression reads the same way here as it does everywhere else.
+	 */
+	private function isBoundToFilterChain(): bool
+	{
+		$filterId = trim((string)$this->getRawProperty(self::TargetFilterIdProperty));
+		if ($filterId === '')
+		{
+			return false;
+		}
+
+		if (!isset($this->documentContext))
+		{
+			return true;
+		}
+
+		$parsed = static::parseExpression($this->documentContext);
+		if ($parsed === null)
+		{
+			// An id written by hand names no filter, whatever the node is labelled with.
+			return false;
+		}
+
+		$object = (string)($parsed['object'] ?? '');
+		$field = (string)($parsed['field'] ?? '');
+
+		if ($object === $filterId)
+		{
+			return true;
+		}
+
+		$source = Bizproc\Workflow\Template\SourceType::getObjectSourceType($object, $field);
+
+		return $field === $filterId
+			&& ($source[0] ?? null) === Bizproc\Workflow\Template\SourceType::Activity
+		;
+	}
+
+	private function resolveDocumentContextId(): ?array
+	{
+		if (!$this->isDocumentContextResolved)
+		{
+			$this->resolvedDocumentContextId = Bizproc\Internal\Service\Container::instance()
+				->getDocumentContextResolver()
+				->resolveDocumentId($this, (string)$this->documentContext)
+			;
+			$this->isDocumentContextResolved = true;
+		}
+
+		return $this->resolvedDocumentContextId;
+	}
+
+	private function forgetResolvedDocumentContext(): void
+	{
+		$this->resolvedDocumentContextId = null;
+		$this->isDocumentContextResolved = false;
 	}
 
 	/**
@@ -70,6 +301,8 @@ abstract class CBPActivity
 	 */
 	public function setDocumentId($documentId)
 	{
+		$this->forgetResolvedDocumentContext();
+
 		$this->getRootActivity()->setDocumentId($documentId);
 	}
 
@@ -80,9 +313,22 @@ abstract class CBPActivity
 	{
 		if (isset($this->documentContext))
 		{
-			return $this->workflow->getService('DocumentService')->getDocumentType(
-				 $this->getDocumentId()
-			);
+			$documentId = $this->resolveDocumentContextId();
+			if ($documentId !== null)
+			{
+				$documentType = $this->workflow->getService('DocumentService')->getDocumentType($documentId);
+				if (is_array($documentType))
+				{
+					return $documentType;
+				}
+			}
+
+			// The context names no document, so there is nothing to read a type off. The type the node acts
+			// in is still known, and asking the document service for one would throw on the invalid id.
+			return Bizproc\Internal\Service\Container::instance()
+				->getDocumentContextResolver()
+				->resolveEffectiveDocumentType($this) ?? []
+			;
 		}
 
 		$rootActivity = $this->getRootActivity();
@@ -171,6 +417,58 @@ abstract class CBPActivity
 		return [];
 	}
 
+	/**
+	 * Setting names an external AI agent passes through verbatim (persisted but not type-mappable).
+	 * The auto-describer merges them into `skippedSettings`, so reverse validation accepts them by name
+	 * while their values bypass type coercion. Activities override this to declare such names.
+	 *
+	 * A name declared here and nowhere else stands for the free map category
+	 * ({@see \Bitrix\Bizproc\Internal\Entity\Activity\SettingCategory::EditableFreeMap}).
+	 *
+	 * @param array $documentType ['module', 'entityType', 'documentType'].
+	 * @return array<int, string>
+	 */
+	public static function getAiPassthroughSettingNames(array $documentType): array
+	{
+		return [];
+	}
+
+	/**
+	 * Subset of {@see getAiPassthroughSettingNames()} whose values an external AI agent may only carry through
+	 * verbatim from the published template: the payload is executable, so authoring it requires rights the agent
+	 * has no way to hold. Reverse validation compares such a value against the published baseline and refuses
+	 * anything else - the passthrough contract alone would accept an arbitrary payload as is.
+	 *
+	 * These names are the carried category
+	 * ({@see \Bitrix\Bizproc\Internal\Entity\Activity\SettingCategory::Carried}) and are published as the
+	 * block's `carriedSettings`.
+	 *
+	 * @param array $documentType ['module', 'entityType', 'documentType'].
+	 * @return array<int, string>
+	 */
+	public static function getAiRestrictedSettingNames(array $documentType): array
+	{
+		return [];
+	}
+
+	/**
+	 * Setting values a non-dialog AI agent path must apply on its own, because the activity's properties
+	 * dialog writes them on every save and the agent never opens that dialog. Declared as name => value pairs
+	 * so the caller applies them without knowing what the field means. Activities override this to declare
+	 * such pairs.
+	 *
+	 * Every key here is of the enforced category
+	 * ({@see \Bitrix\Bizproc\Internal\Entity\Activity\SettingCategory::Enforced}): the server writes the
+	 * value whatever the agent sent, so the name is never published as an editable setting.
+	 *
+	 * @param array $documentType ['module', 'entityType', 'documentType'].
+	 * @return array<string, string>
+	 */
+	public static function getAiEnforcedSettingValues(array $documentType): array
+	{
+		return [];
+	}
+
 	/**********************************************************/
 	protected function clearProperties()
 	{
@@ -248,6 +546,30 @@ abstract class CBPActivity
 	public function getPropertiesTypes(): array
 	{
 		return $this->arPropertiesTypes;
+	}
+
+	/**
+	 * Returns the activity's explicit "modified by" value, or — when it is empty —
+	 * the user who started the workflow (getStartedBy). The starter is persisted
+	 * with the workflow instance, so it survives pauses, timers and async resume.
+	 *
+	 * Document-modifying activities use this instead of a bare $this->ModifiedBy so
+	 * that automated changes (e.g. scheduled-trigger workflows) are attributed to a
+	 * deliberate user instead of falling back to the default system user (admin).
+	 *
+	 * @return mixed Same shape as ModifiedBy (a "user_<id>" string), or its empty value.
+	 */
+	public function getModifiedByOrStarter(): mixed
+	{
+		$modifiedBy = $this->ModifiedBy;
+		if (!CBPHelper::isEmptyValue($modifiedBy))
+		{
+			return $modifiedBy;
+		}
+
+		$startedBy = $this->workflow ? $this->workflow->getStartedBy() : null;
+
+		return $startedBy ? ('user_' . $startedBy) : $modifiedBy;
 	}
 
 	/**********************************************************/
@@ -337,9 +659,19 @@ abstract class CBPActivity
 		return is_array($variablesTypes) ? $variablesTypes : [];
 	}
 
+	public function setConstantsTypes(array $constantsTypes): void
+	{
+		$this->getRootActivity()->arConstantsTypes = $constantsTypes;
+	}
+
 	private function getConstantTypes()
 	{
 		$rootActivity = $this->GetRootActivity();
+		if ($rootActivity->arConstantsTypes !== null)
+		{
+			return $rootActivity->arConstantsTypes;
+		}
+
 		if (method_exists($rootActivity, 'GetWorkflowTemplateId'))
 		{
 			$templateId = $rootActivity->GetWorkflowTemplateId();
@@ -406,14 +738,151 @@ abstract class CBPActivity
 		return $p;
 	}
 
+	/** {@see Bizproc\Internal\Entity\Workflow\TestRunContext} */
+	public function getTestRunContext(): ?Bizproc\Internal\Entity\Workflow\TestRunContext
+	{
+		return $this->getRootActivity()->testRunContext;
+	}
+
+	public function setTestRunContext(?Bizproc\Internal\Entity\Workflow\TestRunContext $context): void
+	{
+		$this->getRootActivity()->testRunContext = $context;
+	}
+
+	/**
+	 * Of a root activity read from the saved state before its workflow is restored: the workflow it keeps
+	 * is an empty shell until then, so the root is not looked up through it.
+	 */
+	public function getOwnTestRunContext(): ?Bizproc\Internal\Entity\Workflow\TestRunContext
+	{
+		return $this->testRunContext;
+	}
+
 	public function setWorkflow(CBPWorkflow $workflow)
 	{
 		$this->workflow = $workflow;
+
+		if (!$this->childContainerEnabled)
+		{
+			return;
+		}
+
+		$debugSessionService = $workflow->getRuntime()->getDebugSessionService();
+
+		$debugSessionService?->addTrace(
+			Bizproc\Internal\Entity\Debugger\TraceType::Log,
+			$this->getChildContainerTraceKey('setWorkflow'),
+			self::getChildContainerTraceMessage('BPCGCA_DEBUG_TRACE_SET_WF', ['#NAME#' => $this->getName()]),
+			[
+				'activity_name' => $this->getName(),
+				'activity_type' => $this->getType(),
+				'nested_activities_count' => count($this->arActivities),
+			],
+		);
+
+		foreach ($this->arActivities as $activity)
+		{
+			if (!method_exists($activity, 'setWorkflow'))
+			{
+				$debugSessionService?->addTrace(
+					Bizproc\Internal\Entity\Debugger\TraceType::Error,
+					$this->getChildContainerTraceKey('setWorkflow'),
+					self::getChildContainerTraceMessage('BPCGCA_DEBUG_TRACE_SET_WF_NO_METHOD'),
+					[
+						'parent_activity' => $this->getName(),
+						'child_activity' => $activity->getName(),
+						'child_type' => $activity->getType(),
+					],
+				);
+
+				throw new Exception('ActivitySetWorkflow');
+			}
+			$activity->setWorkflow($workflow);
+
+			$debugSessionService?->addTrace(
+				Bizproc\Internal\Entity\Debugger\TraceType::Log,
+				$this->getChildContainerTraceKey('setWorkflow'),
+				self::getChildContainerTraceMessage('BPCGCA_DEBUG_TRACE_SET_WF_CHILD_DONE'),
+				[
+					'child_activity' => $activity->getName(),
+					'child_type' => $activity->getType(),
+				],
+			);
+		}
+
+		$debugSessionService?->addTrace(
+			Bizproc\Internal\Entity\Debugger\TraceType::Log,
+			$this->getChildContainerTraceKey('setWorkflow'),
+			self::getChildContainerTraceMessage('BPCGCA_DEBUG_TRACE_SET_WF_DONE'),
+			[
+				'parent_activity' => $this->getName(),
+				'processed_count' => count($this->arActivities),
+			],
+		);
 	}
 
 	public function unsetWorkflow()
 	{
+		if (!$this->childContainerEnabled)
+		{
+			$this->workflow = null;
+
+			return;
+		}
+
+		$debugSessionService = $this->workflow?->getRuntime()->getDebugSessionService();
+
+		$debugSessionService?->addTrace(
+			Bizproc\Internal\Entity\Debugger\TraceType::Log,
+			$this->getChildContainerTraceKey('unsetWorkflow'),
+			self::getChildContainerTraceMessage('BPCGCA_DEBUG_TRACE_UNSET_WF', ['#NAME#' => $this->getName()]),
+			[
+				'activity_name' => $this->getName(),
+				'activity_type' => $this->getType(),
+				'nested_activities_count' => count($this->arActivities),
+			],
+		);
+
 		$this->workflow = null;
+
+		foreach ($this->arActivities as $activity)
+		{
+			if (method_exists($activity, 'SetWorkflow'))
+			{
+				$activity->unsetWorkflow();
+
+				$debugSessionService?->addTrace(
+					Bizproc\Internal\Entity\Debugger\TraceType::Log,
+					$this->getChildContainerTraceKey('unsetWorkflow'),
+					self::getChildContainerTraceMessage('BPCGCA_DEBUG_TRACE_UNSET_WF_CHILD_DONE'),
+					[
+						'child_activity' => $activity->getName(),
+						'child_type' => $activity->getType(),
+					],
+				);
+			}
+		}
+	}
+
+	/**
+	 * The key names the class the container belongs to, so a complex node keeps tracing under the very name
+	 * it traced under before the mechanics became common to both kinds of container owner.
+	 */
+	protected function getChildContainerTraceKey(string $method): string
+	{
+		return 'CBPActivity::' . $method;
+	}
+
+	/**
+	 * The debug phrases of the child lifecycle keep living next to the composite activity: the mechanics moved
+	 * here, the translations of every locale did not. Reached only inside a debug session - a nullsafe call
+	 * evaluates no argument when there is no debug service.
+	 */
+	protected static function getChildContainerTraceMessage(string $phraseId, array $replace = []): string
+	{
+		Main\Localization\Loc::loadMessages(__DIR__ . '/compositeactivity.php');
+
+		return Main\Localization\Loc::getMessage($phraseId, $replace) ?? '';
 	}
 
 	public function getWorkflowInstanceId()
@@ -820,6 +1289,18 @@ abstract class CBPActivity
 		return $r;
 	}
 
+	/**
+	 * Value of a property as the template carries it, with no expression substitution. Service properties of
+	 * a node are read this way: a condition and a filter map are payloads their own consumers parse, with
+	 * the type of the field at hand, so parsing them here would corrupt them.
+	 *
+	 * @internal engine only, not part of the public activity contract.
+	 */
+	public function getRawPropertyValue($name)
+	{
+		return $this->getRawProperty($name);
+	}
+
 	protected function getRawProperty($name)
 	{
 		if (isset($this->arProperties[$name]))
@@ -856,10 +1337,114 @@ abstract class CBPActivity
 
 	public function pullProperties(): array
 	{
-		$result = $this->arProperties;
-		$this->arProperties = array_fill_keys(array_keys($this->arProperties), null);
+		// The flag is read once and first, like in every other cascade: service properties of the panel
+		// and children of the node appear together ({@see self::completeWithUnifiedPanelProperties()}),
+		// so an activity outside the panel pulls its properties exactly as it did before.
+		if (!$this->childContainerEnabled)
+		{
+			return [$this->getName() => $this->pullOwnProperties()];
+		}
 
-		return [$this->getName() => $result];
+		$result = [
+			$this->getName() => $this->pullOwnProperties($this->collectUntouchedUnifiedPanelProperties()),
+		];
+
+		$debugSessionService = $this->workflow?->getRuntime()->getDebugSessionService();
+
+		$debugSessionService?->addTrace(
+			Bizproc\Internal\Entity\Debugger\TraceType::Log,
+			$this->getChildContainerTraceKey('pullProperties'),
+			self::getChildContainerTraceMessage('BPCGCA_DEBUG_TRACE_PULL_PROPS', ['#NAME#' => $this->getName()]),
+			[
+				'activity_name' => $this->getName(),
+				'nested_activities_count' => count($this->arActivities),
+			],
+		);
+
+		foreach ($this->arActivities as $activity)
+		{
+			foreach ($activity->pullProperties() as $activityId => $props)
+			{
+				$result[$activityId] = $props;
+
+				$debugSessionService?->addTrace(
+					Bizproc\Internal\Entity\Debugger\TraceType::Log,
+					$this->getChildContainerTraceKey('pullProperties'),
+					self::getChildContainerTraceMessage('BPCGCA_DEBUG_TRACE_PULL_PROPS_CHILD'),
+					[
+						'child_activity' => $activity->getName(),
+						'activity_id' => $activityId,
+						'properties_count' => count($props),
+					],
+				);
+			}
+		}
+
+		$debugSessionService?->addTrace(
+			Bizproc\Internal\Entity\Debugger\TraceType::Log,
+			$this->getChildContainerTraceKey('pullProperties'),
+			self::getChildContainerTraceMessage('BPCGCA_DEBUG_TRACE_PULL_PROPS_DONE'),
+			[
+				'parent_activity' => $this->getName(),
+				'total_activities' => count($result),
+			],
+		);
+
+		return $result;
+	}
+
+	/**
+	 * Properties of the activity itself, taken off the instance and handed to the caller.
+	 *
+	 * @param array<string, mixed> $keptProperties Properties left on the instance,
+	 *     {@see self::collectUntouchedUnifiedPanelProperties()}.
+	 * @return array<string, mixed>
+	 */
+	private function pullOwnProperties(array $keptProperties = []): array
+	{
+		$pulledProperties = array_diff_key($this->arProperties, $keptProperties);
+		foreach (array_keys($pulledProperties) as $propertyName)
+		{
+			$this->arProperties[$propertyName] = null;
+		}
+
+		return $pulledProperties;
+	}
+
+	/**
+	 * Service properties of the unified settings panel the instance was completed with
+	 * ({@see self::completeWithUnifiedPanelProperties()}) and nothing has written to since. Such a property
+	 * is no data of the process - the panel saved nothing into it - so it is left on the instance instead of
+	 * being hoisted into the read-only storage of the root: the bag {@see self::pullProperties()} returns is
+	 * read by consumers as "the properties this node carries", and a declared default is not one of them.
+	 *
+	 * A property carrying a configured value is pulled the usual way, so the round trip of a condition, of
+	 * the rules and of the graph of the children stays exactly as it was.
+	 *
+	 * Read against the default the instance was really initialized with ({@see self::$unifiedPanelDefaultsApplied})
+	 * instead of the one the descriptor declares: a node declaring the property itself keeps its own default,
+	 * and the two need not be the same value. The comparison is strict, so a value merely equal to the default
+	 * - a string where the default is an int, an array rebuilt in another order - counts as written.
+	 *
+	 * @return array<string, mixed> property name => value, in the shape `arProperties` carries
+	 */
+	private function collectUntouchedUnifiedPanelProperties(): array
+	{
+		$untouched = [];
+		$appliedDefaults = self::$unifiedPanelDefaultsApplied[mb_strtolower($this->getType())] ?? [];
+
+		foreach ($appliedDefaults as $propertyName => $default)
+		{
+			if (
+				array_key_exists($propertyName, $this->arProperties)
+				&& $this->arProperties[$propertyName] === $default
+			)
+			{
+				$untouched[$propertyName] = $this->arProperties[$propertyName];
+			}
+		}
+
+		return $untouched;
 	}
 
 	public function __set($name, $val)
@@ -875,9 +1460,13 @@ abstract class CBPActivity
 		return array_key_exists($name, $this->arProperties);
 	}
 
+	/**
+	 * @return CBPActivity[]|null The children of the activity, null for an activity owning no container:
+	 *     the answer every consumer walking the tree of a process reads.
+	 */
 	public function collectNestedActivities()
 	{
-		return null;
+		return $this->childContainerEnabled ? $this->arActivities : null;
 	}
 
 	public function walkRecursive(): iterable
@@ -961,12 +1550,9 @@ abstract class CBPActivity
 	{
 		$result = str_repeat("	", $level).$this->ToString()."\n";
 
-		if (is_subclass_of($this, "CBPCompositeActivity"))
-		{
-			/** @var CBPActivity $activity */
-			foreach ($this->arActivities as $activity)
-				$result .= $activity->Dump($level + 1);
-		}
+		/** @var CBPActivity $activity */
+		foreach ($this->arActivities as $activity)
+			$result .= $activity->Dump($level + 1);
 
 		return $result;
 	}
@@ -975,16 +1561,215 @@ abstract class CBPActivity
 
 	public function initialize()
 	{
+		if (!$this->childContainerEnabled)
+		{
+			return;
+		}
+
+		$debugSessionService = $this->workflow->getRuntime()->getDebugSessionService();
+
+		$debugSessionService?->addTrace(
+			Bizproc\Internal\Entity\Debugger\TraceType::Log,
+			$this->getChildContainerTraceKey('initialize'),
+			self::getChildContainerTraceMessage('BPCGCA_DEBUG_TRACE_INIT', ['#NAME#' => $this->getName()]),
+			[
+				'activity_name' => $this->getName(),
+				'activity_type' => $this->getType(),
+				'workflow_instance_id' => $this->getWorkflowInstanceId(),
+				'workflow_status_id' => $this->getWorkflowStatus(),
+				'workflow_template_id' => $this->getWorkflowTemplateId(),
+				'nested_activities_count' => count($this->arActivities),
+				'properties' => $this->arProperties,
+				'property_types' => $this->arPropertiesTypes,
+				'read_only_data' => $this->getChildContainerTraceReadOnlyData(),
+			],
+		);
+
+		try
+		{
+			foreach ($this->arActivities as $activity)
+			{
+				$debugSessionService?->addTrace(
+					Bizproc\Internal\Entity\Debugger\TraceType::Log,
+					$this->getChildContainerTraceKey('initialize'),
+					self::getChildContainerTraceMessage(
+						'BPCGCA_DEBUG_TRACE_INIT_CHILD',
+						['#TITLE#' => $activity->getTitle()],
+					),
+					[
+						'parent_activity' => $this->getName(),
+						'child_activity' => $activity->getName(),
+						'child_type' => $activity->getType(),
+						'child_title' => $activity->getTitle(),
+					],
+				);
+
+				$this->workflow->initializeActivity($activity);
+
+				$debugSessionService?->addTrace(
+					Bizproc\Internal\Entity\Debugger\TraceType::Log,
+					$this->getChildContainerTraceKey('initialize'),
+					self::getChildContainerTraceMessage('BPCGCA_DEBUG_TRACE_INIT_CHILD_DONE'),
+					[
+						'child_activity' => $activity->getName(),
+						'child_type' => $activity->getType(),
+						'workflow_instance_id' => $activity->getWorkflowInstanceId(),
+						'workflow_status_id' => $activity->getWorkflowStatus(),
+					],
+				);
+			}
+
+			$debugSessionService?->addTrace(
+				Bizproc\Internal\Entity\Debugger\TraceType::Log,
+				$this->getChildContainerTraceKey('initialize'),
+				self::getChildContainerTraceMessage('BPCGCA_DEBUG_TRACE_INIT_DONE'),
+				[
+					'parent_activity' => $this->getName(),
+					'initialized_count' => count($this->arActivities),
+				],
+			);
+		}
+		catch (Throwable $exception)
+		{
+			$debugSessionService?->addTrace(
+				Bizproc\Internal\Entity\Debugger\TraceType::Error,
+				$this->getChildContainerTraceKey('initialize') . '::exception',
+				self::getChildContainerTraceMessage(
+					'BPCGCA_DEBUG_TRACE_INIT_ERROR',
+					['#MESSAGE#' => $exception->getMessage()],
+				),
+				[
+					'parent_activity' => $this->getName(),
+					'exception_class' => $exception::class,
+					'exception_message' => $exception->getMessage(),
+					'file' => $exception->getFile(),
+					'line' => $exception->getLine(),
+					'code' => $exception->getCode(),
+					'trace' => $exception->getTraceAsString(),
+				],
+			);
+
+			throw $exception;
+		}
+	}
+
+	/** Read-only data belongs to the composite activity alone; an ordinary container owner carries none. */
+	protected function getChildContainerTraceReadOnlyData(): array
+	{
+		return [];
 	}
 
 	public function finalize()
 	{
+		if (!$this->childContainerEnabled)
+		{
+			return;
+		}
+
+		$debugSessionService = $this->workflow?->getRuntime()->getDebugSessionService();
+
+		$debugSessionService?->addTrace(
+			Bizproc\Internal\Entity\Debugger\TraceType::Log,
+			$this->getChildContainerTraceKey('finalize'),
+			self::getChildContainerTraceMessage('BPCGCA_DEBUG_TRACE_FINALIZE', ['#NAME#' => $this->getName()]),
+			[
+				'activity_name' => $this->getName(),
+				'activity_type' => $this->getType(),
+				'nested_activities_count' => count($this->arActivities),
+			],
+		);
+
+		foreach ($this->arActivities as $activity)
+		{
+			$debugSessionService?->addTrace(
+				Bizproc\Internal\Entity\Debugger\TraceType::Log,
+				$this->getChildContainerTraceKey('finalize'),
+				self::getChildContainerTraceMessage('BPCGCA_DEBUG_TRACE_FINALIZE_CHILD'),
+				[
+					'parent_activity' => $this->getName(),
+					'child_activity' => $activity->getName(),
+					'child_type' => $activity->getType(),
+				],
+			);
+
+			$this->workflow->finalizeActivity($activity);
+		}
+
+		$debugSessionService?->addTrace(
+			Bizproc\Internal\Entity\Debugger\TraceType::Log,
+			$this->getChildContainerTraceKey('finalize'),
+			self::getChildContainerTraceMessage('BPCGCA_DEBUG_TRACE_FINALIZE_DONE'),
+			[
+				'parent_activity' => $this->getName(),
+				'finalized_count' => count($this->arActivities),
+			],
+		);
 	}
 
+	/**
+	 * The two phases of a node served by the unified settings panel: its own logic first, the flow of its
+	 * children after it. A node that closed and has a chain of children stays open instead and closes once
+	 * the queue of that chain has drained ({@see self::close()}); every other status is returned untouched,
+	 * so an asynchronous node goes on waiting exactly as it did.
+	 *
+	 * Everything an activity owning no such flow pays for this is the one flag read below. A false condition
+	 * of the node never reaches here at all: it is answered before the activity is executed
+	 * ({@see CBPWorkflow::runExecuteActivityOperation()}), so it skips the children together with the logic
+	 * of the node.
+	 *
+	 * A node overriding this method either runs no children - a node of type `operators`
+	 * ({@see CBPStateNode}, {@see CBPMergeFlowNode}, {@see CBPForEachActivity}), and the unified panel
+	 * serves none of those
+	 * ({@see \Bitrix\Bizproc\Internal\Service\Activity\UnifiedPanelDescriptorProvider}) - or starts the
+	 * chain itself through {@see self::startChildFlowOnce()}, which is what a trigger of a test run does
+	 * ({@see \Bitrix\Bizproc\Activity\BaseTrigger::executeWithPayload()}).
+	 */
 	public function executeWithPayload(ExecutionPayload $payload)
 	{
-		// compatible behavior
-		return $this->execute($payload);
+		if (!$this->childFlowAfterNativeLogic)
+		{
+			// compatible behavior
+			return $this->execute($payload);
+		}
+
+		// The port the node was reached through addresses its chain, and a node that closes later reads it
+		// long after this payload is gone ({@see self::markCompleted()}).
+		$this->childFlowInputPort = $payload->getInputPort();
+
+		$status = $this->execute($payload);
+		if ($status !== CBPActivityExecutionStatus::Closed)
+		{
+			return $status;
+		}
+
+		return $this->startChildFlowOnce() ? CBPActivityExecutionStatus::Executing : $status;
+	}
+
+	/**
+	 * The one point the chain of children of a node is started from, whichever of the two phases reaches it:
+	 * the logic of the node closing right away ({@see self::executeWithPayload()}) or a node that closes
+	 * later marking itself completed ({@see self::markCompleted()}).
+	 *
+	 * Three things have to hold, and the first of them is all an ordinary activity ever reads:
+	 * - the node runs children at all;
+	 * - this execution really reached the logic of the node - a node the engine skipped over a false
+	 *   condition or a deactivated node never did, and skips the chain together with the logic;
+	 * - the chain has not run yet. The drained queue closes the node through the very same marking, and that
+	 *   closing must not start the chain all over again.
+	 *
+	 * The flag of the last one belongs to the traversal and is set by its own entry point, so that a node
+	 * whose whole execution is the flow of its children marks itself as well: such a node carries the same
+	 * verdict of the descriptor and would otherwise be restarted from its closing.
+	 *
+	 * @return bool Whether the node now waits for children instead of closing.
+	 */
+	protected function startChildFlowOnce(): bool
+	{
+		return $this->childFlowAfterNativeLogic
+			&& $this->childFlowInputPort !== null
+			&& !$this->childFlowStarted
+			&& $this->startChildFlow()
+		;
 	}
 
 	public function execute()
@@ -992,10 +1777,102 @@ abstract class CBPActivity
 		return CBPActivityExecutionStatus::Closed;
 	}
 
+	/**
+	 * Start of the chain of children of a node served by the unified settings panel, addressed the way the
+	 * template carries it: a node with an input port names its chain by the number of that port, exactly as
+	 * a complex node does, and a portless node - a trigger - keeps its single chain under the reserved key
+	 * of the portless rules container. A node with no chain names nothing, which is what "no children" is.
+	 *
+	 * A single entry may carry several starts, one per rule of the container, in the shape the converter of
+	 * the rules writes them.
+	 *
+	 * @return list<string>
+	 */
+	protected function getStartActivityNames(): array
+	{
+		$inputNames = $this->getRawProperty(
+			Bizproc\Internal\Service\Activity\UnifiedPanelDescriptorProvider::INPUT_NAMES_PROPERTY,
+		);
+		if (!is_array($inputNames))
+		{
+			return [];
+		}
+
+		$startNames = $inputNames[$this->childFlowInputPort ?? 0]
+			?? $inputNames[Bizproc\Internal\Service\Activity\ComplexActivityService::PORTLESS_RULES_KEY]
+			?? null
+		;
+
+		return $startNames === null ? [] : array_values(array_filter((array)$startNames, 'is_string'));
+	}
+
+	/**
+	 * The legacy shape of the handler of the child status changes: `protected` and one-argument, the way the
+	 * activities of the very first versions declare it. Declared here so that the traversal mixed into this
+	 * class reaches its callback without making every one of those declarations incompatible.
+	 */
+	protected function OnEvent(CBPActivity $sender)
+	{
+		$this->runChildFlowClosedEvent($sender);
+	}
+
 	protected function reInitialize()
 	{
 		$this->executionStatus = CBPActivityExecutionStatus::Initialized;
 		$this->executionResult = CBPActivityExecutionResult::None;
+		// A skip belongs to one execution: left over from a previous run of a loop it would
+		// suppress the CloseActivity record the new run owes the log.
+		$this->skippedByEngine = false;
+		// The document the context names may differ from pass to pass of a loop.
+		$this->forgetResolvedDocumentContext();
+
+		if (!$this->childContainerEnabled)
+		{
+			return;
+		}
+
+		// A node run again - a branch of a loop, a state entered twice - owes its children a new flow, and
+		// the new execution has not reached the logic of the node yet.
+		$this->childFlowStarted = false;
+		$this->childFlowInputPort = null;
+
+		$debugSessionService = $this->workflow?->getRuntime()->getDebugSessionService();
+
+		$debugSessionService?->addTrace(
+			Bizproc\Internal\Entity\Debugger\TraceType::Log,
+			$this->getChildContainerTraceKey('reInitialize'),
+			self::getChildContainerTraceMessage('BPCGCA_DEBUG_TRACE_REINIT', ['#NAME#' => $this->getName()]),
+			[
+				'activity_name' => $this->getName(),
+				'activity_type' => $this->getType(),
+				'nested_activities_count' => count($this->arActivities),
+			],
+		);
+
+		foreach ($this->arActivities as $activity)
+		{
+			$activity->reInitialize();
+
+			$debugSessionService?->addTrace(
+				Bizproc\Internal\Entity\Debugger\TraceType::Log,
+				$this->getChildContainerTraceKey('reInitialize'),
+				self::getChildContainerTraceMessage('BPCGCA_DEBUG_TRACE_REINIT_CHILD'),
+				[
+					'child_activity' => $activity->getName(),
+					'child_type' => $activity->getType(),
+				],
+			);
+		}
+
+		$debugSessionService?->addTrace(
+			Bizproc\Internal\Entity\Debugger\TraceType::Log,
+			$this->getChildContainerTraceKey('reInitialize'),
+			self::getChildContainerTraceMessage('BPCGCA_DEBUG_TRACE_REINIT_DONE'),
+			[
+				'parent_activity' => $this->getName(),
+				'processed_count' => count($this->arActivities),
+			],
+		);
 	}
 
 	public function cancel()
@@ -1019,6 +1896,45 @@ abstract class CBPActivity
 	public function fixUpParentChildRelationship(CBPActivity $nestedActivity)
 	{
 		$nestedActivity->parent = $this;
+
+		if (!$this->childContainerEnabled)
+		{
+			return;
+		}
+
+		// an activity restored from a legacy blob can carry no container at all
+		if (!is_array($this->arActivities))
+		{
+			$this->arActivities = [];
+		}
+
+		$debugSessionService = $this->workflow?->getRuntime()->getDebugSessionService();
+
+		$debugSessionService?->addTrace(
+			Bizproc\Internal\Entity\Debugger\TraceType::Log,
+			$this->getChildContainerTraceKey('fixUpParentChildRelationship'),
+			self::getChildContainerTraceMessage('BPCGCA_DEBUG_TRACE_FIX_RELATION'),
+			[
+				'parent_activity' => $this->getName(),
+				'parent_type' => $this->getType(),
+				'child_activity' => $nestedActivity->getName(),
+				'child_type' => $nestedActivity->getType(),
+				'current_children_count' => count($this->arActivities),
+			],
+		);
+
+		$this->arActivities[] = $nestedActivity;
+
+		$debugSessionService?->addTrace(
+			Bizproc\Internal\Entity\Debugger\TraceType::Log,
+			$this->getChildContainerTraceKey('fixUpParentChildRelationship'),
+			self::getChildContainerTraceMessage('BPCGCA_DEBUG_TRACE_FIX_RELATION_DONE'),
+			[
+				'parent_activity' => $this->getName(),
+				'child_activity' => $nestedActivity->getName(),
+				'new_children_count' => count($this->arActivities),
+			],
+		);
 	}
 
 	public static function load($stream)
@@ -1160,10 +2076,14 @@ abstract class CBPActivity
 	/**
 	 * @param string $code
 	 * @param string $name
+	 * @param array|null $activityData The node as its template carries it, passed by a caller that has it:
+	 *     it decides without reading any descriptor whether the completion with the service properties of the
+	 *     unified panel is needed at all ({@see self::needsUnifiedPanelCompletion()}). A caller passing
+	 *     nothing is answered exactly as before.
 	 * @return CBPActivity|null
 	 * @throws CBPArgumentOutOfRangeException
 	 */
-	public static function createInstance($code, $name)
+	public static function createInstance($code, $name, ?array $activityData = null)
 	{
 		if (preg_match("#[^a-zA-Z0-9_]#", $code))
 		{
@@ -1171,12 +2091,224 @@ abstract class CBPActivity
 		}
 
 		$classname = 'CBP' . $code;
-		if (class_exists($classname))
+		if (!class_exists($classname))
 		{
-			return new $classname($name);
+			return null;
 		}
 
-		return null;
+		$activity = new $classname($name);
+		if ($activity instanceof self && self::needsUnifiedPanelCompletion($activity, $activityData))
+		{
+			self::completeWithUnifiedPanelProperties((string)$code, $activity);
+		}
+
+		return $activity;
+	}
+
+	/**
+	 * Whether the node can carry anything of the unified settings panel at all: a service property of the panel
+	 * among the properties the template saved, or children of its own. Neither of the two means there is nothing
+	 * to complete - and the descriptor of the activity, a `.description.php` read with its language file for the
+	 * first instance of every type in the request, is not asked for.
+	 *
+	 * The gate is what keeps the cost off the general creation path: loading a process builds every node of its
+	 * template, most of them ordinary activities the panel never serves, and each distinct type would otherwise
+	 * pay that read on every run.
+	 *
+	 * Cheap and one-sided on purpose: it never turns a node the panel does serve into one it does not - the
+	 * verdict itself stays with the descriptor ({@see self::completeWithUnifiedPanelProperties()}) - and a caller
+	 * that cannot tell what the node carries passes nothing and is completed as before.
+	 */
+	private static function needsUnifiedPanelCompletion(CBPActivity $activity, ?array $activityData): bool
+	{
+		if ($activityData === null)
+		{
+			return true;
+		}
+
+		// Children of a composite activity are held and run by its own class, so having them says nothing about
+		// the panel; for every other activity the container of children is what the panel opens.
+		if (!empty($activityData['Children']) && !($activity instanceof CBPCompositeActivity))
+		{
+			return true;
+		}
+
+		$properties = $activityData['Properties'] ?? null;
+
+		return is_array($properties)
+			&& array_intersect_key($properties, self::getUnifiedPanelServicePropertyNames()) !== []
+		;
+	}
+
+	/** @return array<string, true> Names of the service properties of the panel, as a set. */
+	private static function getUnifiedPanelServicePropertyNames(): array
+	{
+		return self::$unifiedPanelServicePropertyNames ??= array_fill_keys(
+			Bizproc\Internal\Service\Container::instance()
+				->getUnifiedPanelDescriptorProvider()
+				->getServicePropertyNames(),
+			true,
+		);
+	}
+
+	/**
+	 * Brings the service properties of the unified panel to an instance: the class of a translated node
+	 * declares none of them, and `initializeFromArray()` silently drops a key the class does not declare -
+	 * a setting configured in the panel would disappear the moment the process is loaded.
+	 *
+	 * A node declaring the property itself keeps its own declaration and its own default, so what the panel
+	 * wrote is remembered apart ({@see self::$unifiedPanelDefaultsApplied}): only that answers later whether a
+	 * property carries data of the process ({@see self::collectUntouchedUnifiedPanelProperties()}).
+	 *
+	 * The same verdict opens the container of children of the node: a node the panel serves may be given
+	 * children by its template, only such a node ever owns them, and it is the node itself that runs them
+	 * after its own logic ({@see self::executeWithPayload()}).
+	 */
+	private static function completeWithUnifiedPanelProperties(string $code, CBPActivity $activity): void
+	{
+		$serviceProperties = self::getUnifiedPanelServiceProperties($code);
+		if ($serviceProperties === [])
+		{
+			return;
+		}
+
+		$activity->childContainerEnabled = true;
+		// An activity owning children by definition runs them from its own execution and is never asked to run
+		// them a second time; the same boundary the white list of the children is drawn along
+		// ({@see self::validateChild()}), and the action block of such a node is withheld by the descriptor.
+		$activity->childFlowAfterNativeLogic = !($activity instanceof CBPCompositeActivity);
+
+		$appliedDefaults = [];
+		foreach ($serviceProperties as $propertyName => $property)
+		{
+			if (array_key_exists($propertyName, $activity->arProperties))
+			{
+				continue;
+			}
+
+			$appliedDefaults[$propertyName] = $property['Default'] ?? null;
+			$activity->arProperties[$propertyName] = $appliedDefaults[$propertyName];
+			$activity->arPropertiesTypes[$propertyName] = ['Type' => (string)($property['Type'] ?? '')];
+		}
+
+		self::$unifiedPanelDefaultsApplied[mb_strtolower($code)] = $appliedDefaults;
+	}
+
+	/**
+	 * The one recognition point of "this activity is served by the unified settings panel", and a second one
+	 * must not appear: the very same verdict opens the container of children of a node
+	 * ({@see self::completeWithUnifiedPanelProperties()}), keeps the white list of those children
+	 * ({@see self::validateChild()}) and tells the root of a node process that a child owning children of its
+	 * own is a legitimate one ({@see CBPNodeWorkflowActivity::validateChild()}).
+	 *
+	 * Answered by the descriptor alone - no database, no activity class - and memoized per activity code, so
+	 * asking it on the path every template is saved through costs one read per code and per request.
+	 */
+	protected static function isServedByUnifiedPanel(string $activityCode): bool
+	{
+		return self::getUnifiedPanelServiceProperties($activityCode) !== [];
+	}
+
+	/**
+	 * @return array<string, array> Property descriptors the activity of this code needs on top of the ones
+	 *     its class declares, empty for an activity served by no unified panel.
+	 */
+	private static function getUnifiedPanelServiceProperties(string $code): array
+	{
+		$cacheKey = mb_strtolower($code);
+		if (!array_key_exists($cacheKey, self::$unifiedPanelServiceProperties))
+		{
+			self::$unifiedPanelServiceProperties[$cacheKey] =
+				Bizproc\Internal\Service\Container::instance()
+					->getUnifiedPanelDescriptorProvider()
+					->getServicePropertiesForActivity($code)
+			;
+		}
+
+		return self::$unifiedPanelServiceProperties[$cacheKey];
+	}
+
+	/**
+	 * The entry a settings form filled in by a user is saved through, and every caller saving one must use it.
+	 * Three callers save a template no node of the panel can reach and stay on the direct call of the activity:
+	 * {@see Bizproc\Automation\Engine\Template::saveRobotSettings()} and its crm twin
+	 * {@see \Bitrix\Crm\Automation\Engine\Template::saveRobotSettings()}, both saving a robot against a
+	 * throwaway template built around that single robot, and
+	 * {@see \Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Service\AiAssistantDraftConverterService},
+	 * recomputing the properties of a draft against a synthetic one-node template.
+	 *
+	 * An activity answers the save by composing the properties of its node out of the fields of its own form
+	 * and assigning them to the node as a whole - about a hundred and seventy implementations of
+	 * `getPropertiesDialogValues()` do it that way. The service properties of the unified panel
+	 * ({@see self::getUnifiedPanelServiceProperties()}) belong to the node and to no form of an activity, so
+	 * that assignment drops the condition, the graph of the children and the filter of the node every time
+	 * the user saves the form.
+	 *
+	 * The snapshot is put back over whatever the activity answered: a key of the set belongs to the node and to
+	 * no form of an activity, so an answer of that form about it is authoritative at no point. It cannot even
+	 * be a meaningful one - the shared form of the complex nodes answers with the `null` a form field that
+	 * never existed reads back ({@see Bizproc\Public\Activity\BaseComplexActivity::getPropertiesDialogValues()}),
+	 * and would erase the rules of the node with it. Only the keys of the set are put back, so a form field the
+	 * user cleared stays cleared, and the single way to drop a service property is to send a template no longer
+	 * carrying it. For an activity no unified panel serves the set is empty and this is plain delegation.
+	 *
+	 * Two shapes of a call degrade to that same plain delegation: an argument list carrying no template to
+	 * take the snapshot from, and a call naming no node of it - an empty `activityName`, or a name the
+	 * template does not carry. Both leave the snapshot empty and the restore a no-op, so the save loses the
+	 * service properties of the node exactly the way it did before this entry existed.
+	 *
+	 * What is put back comes from the template the client sent and passes no `validateProperties()` of the
+	 * activity. That template has always belonged to the client and the rights to it are checked above, so
+	 * this opens nothing new; what it does drop is the side effect the assignment used to have - a service key
+	 * of the node is no longer thrown away with the answer of its form.
+	 *
+	 * Named apart from {@see Bizproc\Activity\BaseTrigger::applyPropertiesDialogValues()}: that one is the hook
+	 * a trigger composes its own answer in, and an inherited method of the same name would collide with it.
+	 *
+	 * @param array $parameters Arguments of the form in their existing order: documentType, activityName,
+	 *     &workflowTemplate, &workflowParameters, &workflowVariables, currentValues, &errors, constants.
+	 *     Elements the caller passed by reference stay references.
+	 * @return mixed What the activity answered, unchanged.
+	 */
+	public static function savePropertiesDialogValues(string $code, array $parameters): mixed
+	{
+		$serviceProperties = self::getUnifiedPanelServiceProperties($code);
+
+		// The second condition guards the reference taken below: a reference to a missing element would create
+		// it and change the set of arguments the delegation passes on. Arguments not shaped like the ones of a
+		// settings form are delegated the way they always were instead.
+		if ($serviceProperties === [] || !is_array($parameters[self::DialogValuesTemplateArgument] ?? null))
+		{
+			return self::callStaticMethod($code, 'getPropertiesDialogValues', $parameters);
+		}
+
+		$activityName = $parameters[self::DialogValuesActivityNameArgument] ?? '';
+		$template = &$parameters[self::DialogValuesTemplateArgument];
+
+		// Taken right before the delegation and not earlier: the caller may have edited the node on its way
+		// here, and a property it removed must stay removed.
+		$node = &CBPWorkflowTemplateLoader::findActivityByName($template, $activityName);
+		$savedProperties = is_array($node['Properties'] ?? null)
+			? array_intersect_key($node['Properties'], $serviceProperties)
+			: []
+		;
+		unset($node);
+
+		$result = self::callStaticMethod($code, 'getPropertiesDialogValues', $parameters);
+
+		$node = &CBPWorkflowTemplateLoader::findActivityByName($template, $activityName);
+
+		// The form of the properties is checked the same way the snapshot above checks it: writing into
+		// properties that are not a map would raise where the plain delegation only overwrote the value.
+		if (is_array($node) && is_array($node['Properties'] ?? []))
+		{
+			foreach ($savedProperties as $name => $value)
+			{
+				$node['Properties'][$name] = $value;
+			}
+		}
+
+		return $result;
 	}
 
 	public static function callStaticMethod($code, $method, $arParameters = array())
@@ -1213,10 +2345,15 @@ abstract class CBPActivity
 		return false;
 	}
 
+	/**
+	 * @param array $context Template scheme context for getPropertiesMap(), e.g. ['Template' => $workflowTemplate].
+	 *   The 'Properties' key always belongs to $currentValues and cannot be overridden by a caller.
+	 */
 	public static function createConfigurator(
 		string $activityType = '',
 		array $currentValues = [],
 		array $documentType = [],
+		array $context = [],
 	): \Bitrix\Bizproc\Public\Activity\Configurator
 	{
 		$configurator = new \Bitrix\Bizproc\Public\Activity\Configurator();
@@ -1233,9 +2370,13 @@ abstract class CBPActivity
 			return $configurator;
 		}
 
+		$propertiesMapContext = array_merge($context, ['Properties' => $currentValues]);
+		$propertiesMap = $className::getPropertiesMap($documentType, $propertiesMapContext);
+
 		$configurator
 			->setActivityType($activityType)
-			->setPropertiesMap($className::getPropertiesMap($documentType, ['Properties' => $currentValues]));
+			// `+` leaves untouched the declaration of a node that declares a service property of its own.
+			->setPropertiesMap($propertiesMap + self::getUnifiedPanelServiceProperties($activityType));
 
 		return $configurator;
 	}
@@ -1271,13 +2412,77 @@ abstract class CBPActivity
 			}
 
 			$this->executionResult = CBPActivityExecutionResult::Canceled;
+
+			if ($this->cancelChildFlow())
+			{
+				return;
+			}
+
 			$this->markClosed($arEventParameters);
 		}
 	}
 
+	/**
+	 * Takes the chain of children down with the node when the node itself is cancelled in the middle of that
+	 * chain: the children are cancelled and the closing of the node waits for them, which is how a composite
+	 * activity has always ended a cancelled branch ({@see CBPSequenceActivity::cancel()}). The drained queue
+	 * brings the node back to its marking, this time with nothing left to wait for.
+	 *
+	 * A node running no chain has an empty queue and pays one comparison: closing over a child that is still
+	 * running is what the guard of the closing point refuses ("ActiveChildExist"), and the refusal would take
+	 * the whole process down instead of the one branch being cancelled.
+	 *
+	 * @return bool Whether the node now waits for its children instead of closing.
+	 */
+	private function cancelChildFlow(): bool
+	{
+		if ($this->activityQueue === [])
+		{
+			return false;
+		}
+
+		// Nothing new may start once the node is going down.
+		$this->pendingQueue = [];
+
+		foreach (array_keys($this->activityQueue) as $childName)
+		{
+			$child = $this->workflow->getActivityByName((string)$childName);
+			if ($child === null)
+			{
+				unset($this->activityQueue[$childName]);
+
+				continue;
+			}
+
+			if ($child->executionStatus === CBPActivityExecutionStatus::Executing)
+			{
+				$this->workflow->cancelActivity($child);
+			}
+		}
+
+		return $this->activityQueue !== [];
+	}
+
+	/**
+	 * The second point of the two phases of a node served by the unified settings panel: a node whose own
+	 * logic finishes later - by a timer or an external event - has already left
+	 * {@see self::executeWithPayload()} with "executing" and marks itself completed only now, so this is
+	 * where its chain of children starts. The node stays open and closes for real once the queue has drained
+	 * ({@see self::close()}), which brings it back here with the chain behind it.
+	 *
+	 * One point for every such node: their own classes know nothing about children. The fault path never
+	 * reaches this method, so a failed logic starts no chain, and a node with no chain of its own pays one
+	 * flag read.
+	 */
 	public function markCompleted($arEventParameters = [])
 	{
 		$this->executionResult = CBPActivityExecutionResult::Succeeded;
+
+		if ($this->startChildFlowOnce())
+		{
+			return;
+		}
+
 		$this->markClosed($arEventParameters);
 	}
 
@@ -1295,21 +2500,20 @@ abstract class CBPActivity
 			case CBPActivityExecutionStatus::Canceling:
 			case CBPActivityExecutionStatus::Faulting:
 			{
-				if ($this instanceof \CBPCompositeActivity)
+				// Whether an activity has living children is answered by its container, not by its class:
+				// an ordinary node served by the unified panel owns children just as a composite one does.
+				foreach ($this->collectNestedActivities() ?? [] as $activity)
 				{
-					foreach ($this->arActivities as $activity)
+					if (
+						($activity->executionStatus != CBPActivityExecutionStatus::Initialized)
+						&& ($activity->executionStatus != CBPActivityExecutionStatus::Closed)
+					)
 					{
-						if (
-							($activity->executionStatus != CBPActivityExecutionStatus::Initialized)
-							&& ($activity->executionStatus != CBPActivityExecutionStatus::Closed)
-						)
-						{
-							throw new CBPInvalidOperationException('ActiveChildExist');
-						}
+						throw new CBPInvalidOperationException('ActiveChildExist');
 					}
 				}
 
-				if ($this->isActivated())
+				if ($this->isActivated() && !$this->skippedByEngine)
 				{
 					/** @var CBPTrackingService $trackingService */
 					$trackingService = $this->workflow->getService('TrackingService');
@@ -1558,9 +2762,15 @@ abstract class CBPActivity
 		return $this->activated;
 	}
 
+	public function markSkippedByEngine(): void
+	{
+		$this->skippedByEngine = true;
+	}
+
 	public function setDocumentContext(string $contextExpression): void
 	{
 		$this->documentContext = $contextExpression;
+		$this->forgetResolvedDocumentContext();
 	}
 
 	public function getOutputPortId(): int
@@ -1573,9 +2783,47 @@ abstract class CBPActivity
 		return array();
 	}
 
+	/**
+	 * Composition of the children of an activity, checked on the one point every entry into a template passes
+	 * ({@see CBPWorkflowTemplateLoader::validateTemplate()}): the transport of the designer, an import, REST
+	 * and the AI converter are limited alike.
+	 *
+	 * A node served by the unified settings panel - the very verdict that opens its container of children
+	 * ({@see self::completeWithUnifiedPanelProperties()}) - keeps the white list of that panel
+	 * ({@see Bizproc\Public\Activity\BaseComplexActivity::validateUnifiedPanelChild()}). Every other activity
+	 * answers as it always has, without any restriction, and pays a memoized descriptor read for the answer -
+	 * asked at all only for an activity the template really gave children to.
+	 *
+	 * The document context the white list is resolved in is not a parameter of this method: activities of
+	 * every module and of every portal override it with a signature of their own, so a parameter added here
+	 * would make every one of them incompatible (a fatal on include). The validation pass publishes the
+	 * context instead ({@see Bizproc\Internal\Service\Activity\ChildValidationContext}).
+	 */
 	public static function validateChild($childActivity, $bFirstChild = false)
 	{
-		return array();
+		// An activity owning children by definition answers for their composition itself, the complex node of
+		// the unified panel among them ({@see CBPCompositeActivity}); the container the panel opens belongs to
+		// an ordinary activity, and only that one is answered here.
+		if (is_subclass_of(static::class, CBPCompositeActivity::class))
+		{
+			return [];
+		}
+
+		$activityCode = static::getActivityCode();
+		if (!self::isServedByUnifiedPanel($activityCode))
+		{
+			return [];
+		}
+
+		return Bizproc\Public\Activity\BaseComplexActivity::validateUnifiedPanelChild($activityCode, $childActivity);
+	}
+
+	/** Code of the activity of this class: the name of the class without the `CBP` prefix, lower-cased. */
+	protected static function getActivityCode(): string
+	{
+		$class = static::class;
+
+		return mb_strtolower(str_starts_with($class, 'CBP') ? mb_substr($class, 3) : $class);
 	}
 
 	public static function &findActivityInTemplate(&$arWorkflowTemplate, $activityName)

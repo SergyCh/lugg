@@ -18,23 +18,23 @@ $MESS["TIMEMAN_SCHEDULE_EDIT_CALENDAR_TEMPLATES"] = "күнтізбені қол
 $MESS["TIMEMAN_SCHEDULE_EDIT_DEFAULT_TITLE"] = "Күн тәртібінің атауын енгізіңіз";
 $MESS["TIMEMAN_SCHEDULE_EDIT_DEPARTMENT_WILL_BE_EXCLUDED"] = "Сақтау кезінде бөлім осы күн тәртібіне қайта бекітіледі.";
 $MESS["TIMEMAN_SCHEDULE_EDIT_ERROR_NO_VIOLATION_CONTROL"] = "Еркін күн тәртібінде ешқандай бұзылыстар бақыланбайды";
-$MESS["TIMEMAN_SCHEDULE_EDIT_ERROR_SCHEDULE_CREATE_ACCESS_DENIED"] = "Күн тәртібін құру үшін құқықтар жеткіліксіз.";
+$MESS["TIMEMAN_SCHEDULE_EDIT_ERROR_SCHEDULE_CREATE_ACCESS_DENIED"] = "Күн тәртібін жасауға құқықтар жеткіліксіз.";
 $MESS["TIMEMAN_SCHEDULE_EDIT_ERROR_SCHEDULE_NOT_FOUND"] = "Күн тәртібі табылмады.";
-$MESS["TIMEMAN_SCHEDULE_EDIT_ERROR_SCHEDULE_READ_ACCESS_DENIED"] = "Күн тәртібін қарау үшін құқықтар жеткіліксіз.";
+$MESS["TIMEMAN_SCHEDULE_EDIT_ERROR_SCHEDULE_READ_ACCESS_DENIED"] = "Күн тәртібін қарауға құқықтар жеткіліксіз.";
 $MESS["TIMEMAN_SCHEDULE_EDIT_EXCLUDE_USERS_SUB_TITLE"] = "Күн тәртібі төменде таңдалғандарды қоспағанда, барлық қызметкерлерге қатысты қолданылады";
 $MESS["TIMEMAN_SCHEDULE_EDIT_EXCLUDE_USERS_TITLE"] = "Ерекшеліктер";
 $MESS["TIMEMAN_SCHEDULE_EDIT_FRI"] = "Жм";
-$MESS["TIMEMAN_SCHEDULE_EDIT_HINT_EDIT_DAY"] = "Қызметкер өзінің ағымдағы жұмыс күнін өзі редакциялай алатын уақыт аралығын көрсетіңіз. Егер ол ұзақ мерзімге редакцияласа, бұзушылық тіркеледі және төменде көрсетілген қызметкерлерге мәлімдеме келеді.";
-$MESS["TIMEMAN_SCHEDULE_EDIT_HINT_EXACT_START_END_DAY"] = "Қызметкер белгіленген басталу уақытынан кешіктірмей жұмысқа кірісіп, жұмыс күнін көрсетілген аяқталу уақытынан ерте аяқтамауы керек. Бұзушылықтар болған жағдайда төменде көрсетілген адамдарға мәлімдеме келеді.
-<br><br>Мысал: басшы жұмыс күнінің басталу уақытын - 9:00 және аяқталуын - 18:00 деп көрсетті. Қызметкер жұмыс күнін сағат 9:01-де немесе одан кеш бастады - бастыққа жұмыс уақытының бұзылуы туралы мәлімдеме келеді. Егер қызметкер жұмыс күнін сағат 18.00-ден ерте жапса, дәл осындай мәлімдеме келеді.";
-$MESS["TIMEMAN_SCHEDULE_EDIT_HINT_MIN_DAY_DURATION"] = "Егер қызметкер күніне көрсетілген сағаттан аз жұмыс істесе - төменде көрсетілген адамдар бұзушылық туралы мәлімдеме алады.";
+$MESS["TIMEMAN_SCHEDULE_EDIT_HINT_EDIT_DAY"] = "Қызметкер өзінің ағымдағы жұмыс күнін өзі өңдей алатын уақыт аралығын көрсетіңіз. Егер ол ұзақ мерзімге өңдесе, бұзушылық тіркеледі және төменде көрсетілген қызметкерлерге хабарландыру келеді.";
+$MESS["TIMEMAN_SCHEDULE_EDIT_HINT_EXACT_START_END_DAY"] = "Қызметкер белгіленген басталу уақытынан кешіктірмей жұмысқа кірісіп, жұмыс күнін көрсетілген аяқталу уақытынан ерте аяқтамауы керек. Бұзушылықтар болған жағдайда төменде көрсетілген адамдарға хабарландыру келеді.
+<br><br>Мысал: басшы жұмыс күнінің басталу уақытын - 9:00 және аяқталуын - 18:00 деп көрсетті. Қызметкер жұмыс күнін сағат 9:01-де немесе одан кеш бастады - бастыққа жұмыс уақытының бұзылуы туралы хабарландыру келеді. Егер қызметкер жұмыс күнін сағат 18.00-ден ерте жапса, дәл осындай хабарландыру келеді.";
+$MESS["TIMEMAN_SCHEDULE_EDIT_HINT_MIN_DAY_DURATION"] = "Егер қызметкер күніне көрсетілген сағаттан аз жұмыс істесе - төменде көрсетілген адамдар бұзушылық туралы хабарландыру алады.";
 $MESS["TIMEMAN_SCHEDULE_EDIT_HINT_OFFSET_START_END_DAY"] = "Қызметкер үшін кешігуге немесе жұмыс күні аяқталғанға дейін жұмыстан кетуге болатын минуттар саны белгіленеді, бұл жұмыс тәртібін бұзу болып саналмайды. 
 <br><br>Мысал: басшы жұмыс уақытының баптауларында төмендегідей орнатты
 <br><br>дүйсенбі-жұма сағат 9.00-ден 18.00-ге дейін 
 <br>сенбі 10:00-ден 15:00-ге дейін
-<br><br>және кешігу үшін ең көбі 15 минут уақытты көрсетті. Егер қызметкер жұмыс күнін жұмыс күндері 9:15-тен немесе сенбіде 10:15-тен кейін бастаса, бұзушылық туралы мәлімдеме келеді. Сол қағида бойынша қызметкер жұмыстан көрсетілген уақытқа ертерек кете алады.";
-$MESS["TIMEMAN_SCHEDULE_EDIT_HINT_RELATIVE_START_END_DAY"] = "Қызметкер жұмыс күнін белгіленген аралықта бастап, аяқтай алады. Бұзушылық болған жағдайда - төменде көрсетілген адамдарға мәлімдеме жіберіледі.
-<br><br>Мысал: басшы жұмыс күнінің басталу аралығын 8:00-ден 10:00-ге дейін және аяқталуын 17:00-ден 19:00-ге дейін көрсетті. Егер қызметкер жұмыс күнін 8:00-ден ерте немесе 10:00-ден кеш бастаса және 17:00-ден ерте немесе 19:00-ден кейін аяқтаса, бастық тәртіпті бұзу туралы мәлімдеме алады.";
+<br><br>және кешігу үшін ең көбі 15 минут уақытты көрсетті. Егер қызметкер жұмыс күнін жұмыс күндері 9:15-тен немесе сенбіде 10:15-тен кейін бастаса, бұзушылық туралы хабарландыру келеді. Сол қағида бойынша қызметкер жұмыстан көрсетілген уақытқа ертерек кете алады.";
+$MESS["TIMEMAN_SCHEDULE_EDIT_HINT_RELATIVE_START_END_DAY"] = "Қызметкер жұмыс күнін белгіленген аралықта бастап, аяқтай алады. Бұзушылық болған жағдайда - төменде көрсетілген адамдарға хабарландыру жіберіледі.
+<br><br>Мысал: басшы жұмыс күнінің басталу аралығын 8:00-ден 10:00-ге дейін және аяқталуын 17:00-ден 19:00-ге дейін көрсетті. Егер қызметкер жұмыс күнін 8:00-ден ерте немесе 10:00-ден кеш бастаса және 17:00-ден ерте немесе 19:00-ден кейін аяқтаса, бастық тәртіпті бұзу туралы хабарландыру алады.";
 $MESS["TIMEMAN_SCHEDULE_EDIT_HINT_RESTRICTION_MAX_START_OFFSET"] = "Мысалы, қызметкерде ауысым сағат 9:00-де басталады және ауысымды бір сағат бұрын бастауға болады. Бұл жағдайда қызметкер ауысымға 8:00-ден ерте шықпауы керек.";
 $MESS["TIMEMAN_SCHEDULE_EDIT_HOLIDAYS_1_QUARTER"] = "Бірінші тоқсан";
 $MESS["TIMEMAN_SCHEDULE_EDIT_HOLIDAYS_2_QUARTER"] = "Екінші тоқсан";
@@ -95,7 +95,7 @@ $MESS["TIMEMAN_SCHEDULE_EDIT_WORKTIME_RESTRICTION_MAX_START_OFFSET"] = "Ауыс
 $MESS["TIMEMAN_SCHEDULE_EDIT_WORK_DAYS_TITLE"] = "Жұмыс күндері";
 $MESS["TIMEMAN_SCHEDULE_EDIT_WORK_TIME_TITLE"] = "Жұмыс уақыты";
 $MESS["TIMEMAN_SCHEDULE_FOR_ALL_USERS_WARNING"] = "#SCHEDULE_NAME#күн тәртібі барлық қызметкерлерге тағайындалып қойды";
-$MESS["TIMEMAN_SCHEDULE_HOURS_LACK_FOR_PERIOD_HINT"] = "Осы күн тәртібінде таңдалған есепті кезең үшін қанша сағат жұмыс істемеуге болатынын көрсетіңіз. Егер сағат саны асып кетсе, бұзушылық тіркеледі және төменде көрсетілген адамдар мәлімдеме алады.";
+$MESS["TIMEMAN_SCHEDULE_HOURS_LACK_FOR_PERIOD_HINT"] = "Осы күн тәртібінде таңдалған есепті кезең үшін қанша сағат жұмыс істемеуге болатынын көрсетіңіз. Егер сағат саны асып кетсе, бұзушылық тіркеледі және төменде көрсетілген адамдар хабарландыру алады.";
 $MESS["TIMEMAN_SHIFT_EDIT_BTN_CANCEL_TITLE"] = "Жабу";
 $MESS["TIMEMAN_SHIFT_EDIT_BTN_SET_TITLE"] = "Орнату";
 $MESS["TIMEMAN_SHIFT_EDIT_DEFAULT_NAME"] = "Ауысым";
@@ -105,10 +105,10 @@ $MESS["TIMEMAN_SHIFT_EDIT_POPUP_FORMAT_MINUTE"] = "м";
 $MESS["TIMEMAN_SHIFT_EDIT_POPUP_PICK_TIME_TITLE"] = "Уақытты таңдау";
 $MESS["TIMEMAN_SHIFT_EDIT_POPUP_WORK_TIME_TITLE"] = "Жұмыс уақыты";
 $MESS["TIMEMAN_SHIFT_EDIT_SHIFT_DURATION_TITLE"] = "Ұзақтығы";
-$MESS["TM_SCHEDULE_CREATE_TITLE"] = "Жұмыс күнінің тәртібін құру";
+$MESS["TM_SCHEDULE_CREATE_TITLE"] = "Жұмыс күнінің тәртібін жасау";
 $MESS["TM_SCHEDULE_EDIT_SHIFT_PLAN_BTN_TITLE"] = "Ауысымдарды бөлу";
-$MESS["TM_SCHEDULE_EDIT_TITLE"] = "Жұмыс күнінің тәртібін редакциялау";
-$MESS["TM_SCHEDULE_READ_TITLE"] = "Жұмыс күнінің тәртібін көру";
+$MESS["TM_SCHEDULE_EDIT_TITLE"] = "Жұмыс күнінің тәртібін өңдеу";
+$MESS["TM_SCHEDULE_READ_TITLE"] = "Жұмыс күнінің тәртібін қарау";
 $MESS["TM_SCHEDULE_SAVE_CONFIRM_YES"] = "Сақтау";
 $MESS["TM_SCHEDULE_VIOLATIONS_DEPARTMENT_TITLE_PERSONAL"] = "\"#SCHEDULE_NAME#\ күн тәртібі бойынша #NAME# бөлімі үшін жеке бұзушылықтар";
 $MESS["TM_SCHEDULE_VIOLATIONS_USER_TITLE_PERSONAL"] = "\"#SCHEDULE_NAME#\ күн тәртібі бойынша #NAME# қызметкері үшін жеке бұзушылықтар";
@@ -116,7 +116,7 @@ $MESS["TM_SCHEDULE_VIOLATION_CHANGE_DAY_DURATION_TITLE"] = "Рұқсат еті�
 $MESS["TM_SCHEDULE_VIOLATION_CONTROLLED_TITLE"] = "Бақылау";
 $MESS["TM_SCHEDULE_VIOLATION_CONTROL_RECORD_TITLE"] = "Жұмыс тәртібінің бұзылуын есепке алу";
 $MESS["TM_SCHEDULE_VIOLATION_CONTROL_TIME_TITLE"] = "Жұмыс уақытын бақылау";
-$MESS["TM_SCHEDULE_VIOLATION_EDIT_WORKTIME_BLOCK_TITLE"] = "Қызметкерлерге рұқсат етілген жұмыс күнін редакциялау";
+$MESS["TM_SCHEDULE_VIOLATION_EDIT_WORKTIME_BLOCK_TITLE"] = "Қызметкерлерге рұқсат етілген жұмыс күнін өңдеу";
 $MESS["TM_SCHEDULE_VIOLATION_END_TIME_TITLE"] = "Аяқтау уақыты";
 $MESS["TM_SCHEDULE_VIOLATION_EXACT_TIME_BLOCK_TITLE"] = "қатаң";
 $MESS["TM_SCHEDULE_VIOLATION_HOURS_COUNT_TITLE"] = "Жұмыс сағаттарының саны";
@@ -127,7 +127,7 @@ $MESS["TM_SCHEDULE_VIOLATION_MAX_OFFSET_START_LINK_TITLE"] = "Макс.кеші�
 $MESS["TM_SCHEDULE_VIOLATION_MIN_DAY_DURATION_TITLE"] = "Мин. жұмыс күнінің ұзақтығы";
 $MESS["TM_SCHEDULE_VIOLATION_MIN_END_START_TITLE"] = "Макс. аяқтау уақыты";
 $MESS["TM_SCHEDULE_VIOLATION_MIN_OFFSET_END_LINK_TITLE"] = "Жұмыстан ерте кету";
-$MESS["TM_SCHEDULE_VIOLATION_NOTIFICATION_TO_TITLE"] = "Мәлімдемені кімге жіберу керек";
+$MESS["TM_SCHEDULE_VIOLATION_NOTIFICATION_TO_TITLE"] = "Хабарландыруды кімге жіберу керек";
 $MESS["TM_SCHEDULE_VIOLATION_OFFSET_TIME_BLOCK_TITLE"] = "икемді";
 $MESS["TM_SCHEDULE_VIOLATION_RELATIVE_TIME_BLOCK_TITLE"] = "аралық";
 $MESS["TM_SCHEDULE_VIOLATION_SHIFT_BLOCK_DELAY"] = "Ауысымға қаншалықты кешігіп келуге болады";

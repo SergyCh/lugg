@@ -7,7 +7,8 @@ export class ToolbarPositionTracker
 	#getRoot: () => HTMLElement | null;
 	#getAnchor: () => HTMLElement | null;
 	#resizeObserver: Object | null;
-	#boundSync: () => void;
+	#boundSchedule: () => void;
+	#syncRaf: number;
 
 	constructor({ state, getRoot, getAnchor }: {
 		state: Object,
@@ -19,7 +20,8 @@ export class ToolbarPositionTracker
 		this.#getRoot = getRoot;
 		this.#getAnchor = getAnchor;
 		this.#resizeObserver = null;
-		this.#boundSync = () => this.sync();
+		this.#boundSchedule = () => this.scheduleSync();
+		this.#syncRaf = 0;
 	}
 
 	start(): void
@@ -27,7 +29,7 @@ export class ToolbarPositionTracker
 		if (!Type.isUndefined(window.ResizeObserver))
 		{
 			this.#resizeObserver = new window.ResizeObserver(() => {
-				this.sync();
+				this.scheduleSync();
 			});
 			const root = this.#getRoot();
 			if (root instanceof HTMLElement)
@@ -42,8 +44,8 @@ export class ToolbarPositionTracker
 		}
 
 		this.sync();
-		Event.bind(window, 'scroll', this.#boundSync, { passive: true });
-		Event.bind(window, 'resize', this.#boundSync, { passive: true });
+		Event.bind(window, 'scroll', this.#boundSchedule, { passive: true });
+		Event.bind(window, 'resize', this.#boundSchedule, { passive: true });
 	}
 
 	#resolveActionsScope(root: HTMLElement): HTMLElement | null
@@ -55,13 +57,34 @@ export class ToolbarPositionTracker
 
 	stop(): void
 	{
-		Event.unbind(window, 'scroll', this.#boundSync);
-		Event.unbind(window, 'resize', this.#boundSync);
+		Event.unbind(window, 'scroll', this.#boundSchedule);
+		Event.unbind(window, 'resize', this.#boundSchedule);
+		if (this.#syncRaf !== 0)
+		{
+			cancelAnimationFrame(this.#syncRaf);
+			this.#syncRaf = 0;
+		}
 		if (this.#resizeObserver)
 		{
 			this.#resizeObserver.disconnect();
 			this.#resizeObserver = null;
 		}
+	}
+
+	// One measurement per frame. A touch scroll delivers its events at frame rate, and a measurement
+	// reads three rects and then writes reactive state - so a re-render, and the forced layout that
+	// comes with it, landed in every frame the scroll was being composited in.
+	scheduleSync(): void
+	{
+		if (this.#syncRaf !== 0)
+		{
+			return;
+		}
+
+		this.#syncRaf = requestAnimationFrame(() => {
+			this.#syncRaf = 0;
+			this.sync();
+		});
 	}
 
 	sync(): void

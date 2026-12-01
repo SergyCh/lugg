@@ -5,7 +5,9 @@ import { type ImModelMessage } from 'im.v2.model';
 
 import { SourceListButton } from '../source-list-button/list-button';
 import { AiAssistantSearch } from '../blocks/ai-assistant-search/ai-assistant-search';
+import { AudioBlock } from '../blocks/audio/audio';
 import { CardBlock } from '../blocks/card/card';
+import { FileBlock } from '../blocks/file/file';
 import { FormBlock } from '../blocks/form/form';
 import { GalleryBlock } from '../blocks/gallery/gallery';
 import { LineDivider } from '../blocks/line-divider/line-divider';
@@ -18,9 +20,12 @@ import { TitleBlock } from '../blocks/title/title';
 
 const UNKNOWN_BLOCK_TYPE = 'unknown';
 
-// Static block-type -> component map, built once at module load. The `form` block is not
-// listed here on purpose: it is gated behind a server feature flag and resolved separately
-// in getComponentNameByType.
+type FeatureName = (typeof Feature)[keyof typeof Feature];
+type GatedBlock = { feature: FeatureName, component?: Component };
+
+// Static block-type -> component map, built once at module load. Types gated behind a server
+// feature flag are not listed here on purpose: they are resolved separately in
+// getComponentNameByType.
 const BLOCK_COMPONENT_MAP: { [blockType: string]: Component } = {
 	title: TitleBlock,
 	text: TextBlock,
@@ -33,6 +38,16 @@ const BLOCK_COMPONENT_MAP: { [blockType: string]: Component } = {
 	aiAssistantSearch: AiAssistantSearch,
 	card: CardBlock,
 	gallery: GalleryBlock,
+};
+
+// Defensive client-side gate: the server validation is the primary one, the client only
+// refuses to draw. A gated type renders when its feature flag is on and a component is
+// registered for it; otherwise it falls through to the unknown-type fallback, the same path
+// as any unknown block, so the rest of the message still renders.
+const GATED_BLOCK_COMPONENT_MAP: { [blockType: string]: GatedBlock } = {
+	form: { feature: Feature.isMessageFormBlockAvailable, component: FormBlock },
+	file: { feature: Feature.isMessageFileAudioBlockAvailable, component: FileBlock },
+	audio: { feature: Feature.isMessageFileAudioBlockAvailable, component: AudioBlock },
 };
 
 // @vue/component
@@ -57,7 +72,7 @@ export const BuilderContent = defineComponent({
 		{
 			return this.item;
 		},
-		messageBlocks(): Array<{ type: string; text: string }>
+		messageBlocks(): Array<{ id: string; type: string; text: string }>
 		{
 			return this.$store.getters['messages/builder/getBlocks'](this.message.id);
 		},
@@ -78,13 +93,13 @@ export const BuilderContent = defineComponent({
 	methods: {
 		getComponentNameByType(type: string): Component | string
 		{
-			// Defensive client-side gate: render the form block only when the server feature flag is on.
-			// When it is off, `form` falls through to the unknown-type fallback — same path as any
-			// unknown/unsupported block, so the rest of the message still renders.
-			if (type === 'form')
+			const gatedBlock = GATED_BLOCK_COMPONENT_MAP[type];
+			if (gatedBlock)
 			{
-				return FeatureManager.isFeatureAvailable(Feature.isMessageFormBlockAvailable)
-					? FormBlock
+				const { feature, component } = gatedBlock;
+
+				return component && FeatureManager.isFeatureAvailable(feature)
+					? component
 					: UNKNOWN_BLOCK_TYPE;
 			}
 
@@ -92,11 +107,11 @@ export const BuilderContent = defineComponent({
 		},
 	},
 	template: `
-		<div v-if="hasBlocks" :style="maxWidthStyles">
+		<div v-if="hasBlocks" :style="maxWidthStyles" data-testid="im-message-builder-content">
 			<component
-				v-for="(block, index) in messageBlocks"
+				v-for="block in messageBlocks"
 				:is="getComponentNameByType(block.type)"
-				:key="index"
+				:key="block.id"
 				:message="message"
 				:block="block"
 				:dialogId="dialogId"

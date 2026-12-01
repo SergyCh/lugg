@@ -16,8 +16,11 @@ jn.define('stafftrack/check-in-v3/auto-check-in/telemetry', (require, exports, m
 	const GENERATION_KEY = 'auto_check_in_telemetry_generation';
 
 	// Deep enough that the start records of a session survive the sends of a whole working
-	// stretch: the failure worth diagnosing is a start that never raised the cycle.
-	const JOURNAL_SIZE = 300;
+	// stretch: the failure worth diagnosing is a start that never raised the cycle. Raised to a
+	// thousand so a full field walk fits raw - the journal doubles as the way a recorded trajectory
+	// leaves the device for analysis. Bounded still: the journal is read-modify-written on every
+	// record, so a ceiling is what keeps one record from costing the whole of an unbounded day.
+	const JOURNAL_SIZE = 1000;
 
 	// The flag is read through the executor of server actions, which does not call its handler for an
 	// undelivered request - the very shape of wait the tracking subsystem is bounded against
@@ -41,11 +44,44 @@ jn.define('stafftrack/check-in-v3/auto-check-in/telemetry', (require, exports, m
 		WORKDAY_STATE: 'workday_state',
 		STATE_LOAD: 'state_load',
 		POSITION: 'position',
+		// A fix the receiver did not vouch for: too old to judge anything by (SKIPPED) or a displacement
+		// no movement could produce (DROPPED). Without it "the track is not built" and "the fixes are
+		// being rejected" are indistinguishable on a stand.
+		FIX_REJECTED: 'fix_rejected',
+		// The emergency memory bound of the simplification buffer, never a release criterion: a record
+		// here means the thresholds and the source rate have drifted apart.
+		BUFFER_OVERFLOW: 'buffer_overflow',
+		// A step of coarsening of the geometric thresholds, written when the daily budget moves it. The
+		// step rides in `count`, so the label of the stage has to name that quantity itself.
+		BUDGET: 'budget',
 		QUEUE: 'queue',
 		SEND: 'send',
+		// A refusal of the server, and the outcome says of what: a few points of a batch it accepted
+		// (DROPPED) or the whole batch, dropped for good (FAILED). Apart from SEND on purpose - there a
+		// failure means the points stayed in the queue, here it means they left it without being saved.
+		REJECTED: 'rejected',
+		// The daily ceiling of the server, apart from REJECTED because it is the one refusal a stand has to
+		// see: the points it takes the client deletes, and among the other refusals of that stage they read
+		// as a refusal by time or by validity.
+		QUOTA_EXCEEDED: 'quota_exceeded',
+		// The pause before a failed send is repeated, written when the repeat is planned. The pause
+		// rides in `count`, so the label of the stage has to name that quantity itself.
+		RETRY: 'retry',
+		// The safety valve of the queue: a batch given up after the server refused the same head of the
+		// queue over and over. Apart from REJECTED because it says something about the portal rather
+		// than about the points - the server is refusing everything this client sends it.
+		BATCH_GIVEN_UP: 'batch_given_up',
+		// The server saved the batch and taking its answer apart threw here - the store, its reducers,
+		// the markup of the funnel. Apart from SEND because the send succeeded: this one names a defect
+		// of the build, and the runtime reports it nowhere else (no unhandledrejection reaches JS, and
+		// every caller of the drain forgets the promise).
+		ANSWER_BROKEN: 'answer_broken',
 		CYCLE: 'cycle',
 		WORKDAY_STOP: 'workday_stop',
 		JOURNAL: 'journal',
+		// One call of the presence confirmation from a confirmed stay. Apart from SEND on purpose: nothing
+		// is queued or repeated here, so a failure means the signal of this interval is gone, not waiting.
+		PRESENCE_SIGNAL: 'presence_signal',
 	});
 
 	const TelemetryOutcome = Object.freeze({
@@ -426,5 +462,5 @@ jn.define('stafftrack/check-in-v3/auto-check-in/telemetry', (require, exports, m
 		}
 	}
 
-	module.exports = { TrackingTelemetry, TelemetryStage, TelemetryOutcome, AppState };
+	module.exports = { TrackingTelemetry, TelemetryStage, TelemetryOutcome, AppState, JOURNAL_SIZE };
 });

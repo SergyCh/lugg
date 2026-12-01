@@ -1,6 +1,6 @@
 <?php
 $MESS["IM_SHARE_CHAT"] = "Chat";
-$MESS["IM_SHARE_CHAT_CALEND"] = "Un [URL=#LINK#]évènement[/URL] a été créé à partir de l'évènement.";
+$MESS["IM_SHARE_CHAT_CALEND"] = "Un [URL=#LINK#]événement[/URL] a été créé à partir de l'événement.";
 $MESS["IM_SHARE_CHAT_CHAT"] = "Un chat a été créé à partir du message.";
 $MESS["IM_SHARE_CHAT_CHAT_JOIN"] = "Rejoindre";
 $MESS["IM_SHARE_CHAT_CHAT_WELCOME"] = "Ce chat a été créé à partir d'un message du chat #CHAT#.";

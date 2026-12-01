@@ -4,11 +4,11 @@ return [
 	'extensions' => [
 		'loc',
 		'tokens',
+		'require-lazy',
 
 		'ui-system/typography/text',
 		'ui-system/blocks/icon',
 		'ui-system/blocks/avatar-stack',
-		'ui-system/blocks/chips/chip-status',
 		'ui-system/blocks/chips/chip-button',
 		'ui-system/form/buttons/button',
 		'ui-system/form/inputs/string',
@@ -18,15 +18,14 @@ return [
 		'ui-system/layout/dialog-footer',
 
 		'bottom-sheet',
-		'alert',
 		'toast',
 		'error',
 		'rest/run-action-executor',
 
 		'layout/pure-component',
-		'layout/ui/user-list',
-		'layout/ui/loading-screen',
-		'layout/ui/menu',
+
+		'more-menu/block/company/card-border',
+		'more-menu/block/company/card-highlight',
 
 		'utils/email',
 		'utils/validation',
@@ -34,8 +33,5 @@ return [
 	],
 	'bundle' => [
 		'./src/invite-box',
-		'./src/reactive-row-slot',
-		'./src/specialists-list',
-		'./src/specialists-list-content',
 	],
 ];

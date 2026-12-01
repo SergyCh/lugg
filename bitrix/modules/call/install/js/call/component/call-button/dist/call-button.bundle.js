@@ -1,7 +1,7 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.Call = this.BX.Call || {};
-(function (exports, main_core_events, main_core, im_public, im_v2_const, im_v2_lib_localStorage, im_v2_lib_promo, ui_vue3_directives_hint, call_lib_analytics, call_core, call_lib_callManager, ui_system_menu, im_v2_application_core, im_v2_lib_permission, im_v2_lib_menu, im_v2_lib_rest, im_v2_lib_feature, call_const, call_component_elements) {
+(function (exports, main_core, main_core_events, ui_vue3, ui_vue3_directives_hint, im_public, im_v2_const, im_v2_lib_localStorage, im_v2_lib_promo, im_v2_lib_feature, call_const, call_core, call_lib_analytics, call_lib_callManager, ui_infoHelper, ui_notification, ui_system_menu, im_v2_application_core, im_v2_lib_menu, im_v2_lib_permission, im_v2_lib_rest, call_component_elements) {
 	'use strict';
 
 	const MenuSectionCode = Object.freeze({
@@ -10,6 +10,7 @@ this.BX.Call = this.BX.Call || {};
 	});
 	class CallMenu extends im_v2_lib_menu.BaseMenu {
 		static events = {
+			...im_v2_lib_menu.BaseMenu.events,
 			onMenuItemClick: 'onMenuItemClick'
 		};
 		constructor() {
@@ -41,7 +42,7 @@ this.BX.Call = this.BX.Call || {};
 		#getVideoCallItem() {
 			const isAvailable = this.#isCallAvailable(this.context.dialogId);
 			return {
-				title: main_core.Loc.getMessage('CALL_CONTENT_CHAT_HEADER_VIDEOCALL'),
+				title: main_core.Loc.getMessage('CALL_CONTENT_CHAT_HEADER_VIDEOCALL') ?? '',
 				design: isAvailable ? ui_system_menu.MenuItemDesign.Default : ui_system_menu.MenuItemDesign.Disabled,
 				onClick: () => {
 					if (!isAvailable) {
@@ -57,7 +58,7 @@ this.BX.Call = this.BX.Call || {};
 		#getAudioCallItem() {
 			const isAvailable = this.#isCallAvailable(this.context.dialogId);
 			return {
-				title: main_core.Loc.getMessage('CALL_CONTENT_CHAT_HEADER_CALL_MENU_AUDIO'),
+				title: main_core.Loc.getMessage('CALL_CONTENT_CHAT_HEADER_CALL_MENU_AUDIO') ?? '',
 				design: isAvailable ? ui_system_menu.MenuItemDesign.Default : ui_system_menu.MenuItemDesign.Disabled,
 				onClick: () => {
 					if (!isAvailable) {
@@ -72,21 +73,25 @@ this.BX.Call = this.BX.Call || {};
 		}
 		#analyticsOnStartCallClick(callType) {
 			call_lib_analytics.Analytics.getInstance().onContextMenuStartCallClick({
-				context: this.context,
+				context: {
+					...this.context,
+					chatId: String(this.context.chatId)
+				},
 				callType
 			});
 		}
 		#getPersonalPhoneItem() {
-			if (!this.#isUser()) {
+			const user = this.#getUser();
+			if (!user) {
 				return null;
 			}
 			const {
 				phones
-			} = this.#getUser();
+			} = user;
 			if (!phones.personalMobile) {
 				return null;
 			}
-			const title = main_core.Loc.getMessage('CALL_CONTENT_CHAT_HEADER_CALL_MENU_PERSONAL_PHONE');
+			const title = main_core.Loc.getMessage('CALL_CONTENT_CHAT_HEADER_CALL_MENU_PERSONAL_PHONE') ?? '';
 			return {
 				title,
 				subtitle: phones.personalMobile,
@@ -97,17 +102,18 @@ this.BX.Call = this.BX.Call || {};
 			};
 		}
 		#getWorkPhoneItem() {
-			if (!this.#isUser()) {
+			const user = this.#getUser();
+			if (!user) {
 				return null;
 			}
 			const {
 				phones
-			} = this.#getUser();
+			} = user;
 			if (!phones.workPhone) {
 				return null;
 			}
 			return {
-				title: main_core.Loc.getMessage('CALL_CONTENT_CHAT_HEADER_CALL_MENU_WORK_PHONE'),
+				title: main_core.Loc.getMessage('CALL_CONTENT_CHAT_HEADER_CALL_MENU_WORK_PHONE') ?? '',
 				subtitle: phones.workPhone,
 				onClick: () => {
 					void im_public.Messenger.startPhoneCall(phones.workPhone);
@@ -116,17 +122,18 @@ this.BX.Call = this.BX.Call || {};
 			};
 		}
 		#getInnerPhoneItem() {
-			if (!this.#isUser()) {
+			const user = this.#getUser();
+			if (!user) {
 				return null;
 			}
 			const {
 				phones
-			} = this.#getUser();
+			} = user;
 			if (!phones.innerPhone) {
 				return null;
 			}
 			return {
-				title: main_core.Loc.getMessage('CALL_CONTENT_CHAT_HEADER_CALL_MENU_INNER_PHONE_MSGVER_1'),
+				title: main_core.Loc.getMessage('CALL_CONTENT_CHAT_HEADER_CALL_MENU_INNER_PHONE_MSGVER_1') ?? '',
 				subtitle: phones.innerPhone,
 				onClick: () => {
 					void im_public.Messenger.startPhoneCall(phones.innerPhone);
@@ -141,11 +148,11 @@ this.BX.Call = this.BX.Call || {};
 			}
 			const isFeatureAvailable = im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.zoomAvailable);
 			return {
-				title: main_core.Loc.getMessage('CALL_CONTENT_CHAT_HEADER_CALL_MENU_ZOOM'),
+				title: main_core.Loc.getMessage('CALL_CONTENT_CHAT_HEADER_CALL_MENU_ZOOM') ?? '',
 				design: isFeatureAvailable ? ui_system_menu.MenuItemDesign.Default : ui_system_menu.MenuItemDesign.Disabled,
 				onClick: () => {
 					if (!isFeatureAvailable) {
-						BX.UI.InfoHelper.show('limit_video_conference_zoom');
+						ui_infoHelper.InfoHelper.show('limit_video_conference_zoom');
 						return;
 					}
 					this.#requestCreateZoomConference(this.context.dialogId);
@@ -157,7 +164,7 @@ this.BX.Call = this.BX.Call || {};
 			if (call_lib_callManager.CallManager.getInstance().hasActiveCurrentCall(dialogId)) {
 				return true;
 			}
-			if (call_lib_callManager.CallManager.getInstance().hasActiveAnotherCall()) {
+			if (call_lib_callManager.CallManager.getInstance().hasActiveAnotherCall(dialogId)) {
 				return false;
 			}
 			const chatCanBeCalled = call_lib_callManager.CallManager.getInstance().chatCanBeCalled(dialogId);
@@ -179,21 +186,84 @@ this.BX.Call = this.BX.Call || {};
 					dialogId
 				}
 			}).catch(errors => {
-				let errorText = main_core.Loc.getMessage('CALL_CONTENT_CHAT_HEADER_CALL_MENU_ZOOM_CREATE_ERROR');
+				let errorText = main_core.Loc.getMessage('CALL_CONTENT_CHAT_HEADER_CALL_MENU_ZOOM_CREATE_ERROR') ?? '';
 				const notConnected = errors.some(error => error.code === 'ZOOM_CONNECTED_ERROR');
 				if (notConnected) {
 					const userProfileUri = `/company/personal/user/${im_v2_application_core.Core.getUserId()}/social_services/`;
-					errorText = main_core.Loc.getMessage('CALL_CONTENT_CHAT_HEADER_CALL_MENU_ZOOM_CONNECT_ERROR').replace('#HREF_START#', `<a href=${userProfileUri}>`).replace('#HREF_END#', '</>');
+					errorText = (main_core.Loc.getMessage('CALL_CONTENT_CHAT_HEADER_CALL_MENU_ZOOM_CONNECT_ERROR') ?? '').replace('#HREF_START#', `<a href=${userProfileUri}>`).replace('#HREF_END#', '</>');
 				}
-				BX.UI.Notification.Center.notify({
+				ui_notification.Center.notify({
 					content: errorText
 				});
 			});
 		}
 	}
 
-	// @vue/component
-	const CallButtonTitle = {
+	const CallButtonPromo = ui_vue3.defineComponent({
+		name: 'CallButtonPromo',
+		components: {
+			CallPopupContainer: call_component_elements.CallPopupContainer
+		},
+		props: {
+			bindElement: {
+				type: Object,
+				required: true
+			}
+		},
+		emits: ['close'],
+		data() {
+			return {
+				isAIConsentAccepted: call_core.CallAI.agreementAccepted
+			};
+		},
+		computed: {
+			getId() {
+				return 'call-ai-user-list-popup';
+			},
+			config() {
+				return {
+					width: 380,
+					padding: 0,
+					overlay: false,
+					autoHide: false,
+					closeByEsc: false,
+					angle: {
+						offset: main_core.Dom.getPosition(this.bindElement).width / 2,
+						position: 'top'
+					},
+					closeIcon: true,
+					bindElement: this.bindElement,
+					offsetTop: 28
+				};
+			},
+			callButtonPromoText() {
+				return this.isAIConsentAccepted ? this.loc('CALL_CHAT_HEADER_BUTTON_PROMO_TEXT_MSGVER_1') : this.loc('CALL_CHAT_HEADER_BUTTON_PROMO_TEXT_WITHOUT_TOS_MSGVER_1');
+			}
+		},
+		methods: {
+			loc(phraseCode, replacements = {}) {
+				return main_core.Loc.getMessage(phraseCode, replacements) ?? '';
+			}
+		},
+		template: `
+		<CallPopupContainer
+			:config="config"
+			@close="$emit('close')"
+			:id="getId"
+		>
+			<div class='bx-call-chat-header-call-button__promo-container'>
+				<div class='bx-call-chat-header-call-button__promo-title'>
+					{{ loc('CALL_CHAT_HEADER_BUTTON_PROMO_TITLE_MSGVER_1') }}
+				</div>
+				<div class='bx-call-chat-header-call-button__promo-text'>
+					{{ callButtonPromoText }}
+				</div>
+			</div>
+		</CallPopupContainer>
+	`
+	});
+
+	const CallButtonTitle = ui_vue3.defineComponent({
 		name: 'CallButtonTitle',
 		props: {
 			text: {
@@ -224,77 +294,10 @@ this.BX.Call = this.BX.Call || {};
 			{{ text }}
 		</div>
 	`
-	};
-
-	// @vue/component
-	const CallButtonPromo = {
-		name: 'CallButtonPromo',
-		components: {
-			CallPopupContainer: call_component_elements.CallPopupContainer
-		},
-		emits: ['close'],
-		props: {
-			bindElement: {
-				type: Object,
-				required: true
-			}
-		},
-		data() {
-			return {
-				isAIConcertAccepted: call_core.CallAI.agreementAccepted
-			};
-		},
-		computed: {
-			getId() {
-				return 'call-ai-user-list-popup';
-			},
-			config() {
-				return {
-					width: 380,
-					padding: 0,
-					overlay: false,
-					autoHide: false,
-					closeByEsc: false,
-					angle: {
-						offset: main_core.Dom.getPosition(this.bindElement).width / 2,
-						position: 'top'
-					},
-					closeIcon: true,
-					bindElement: this.bindElement,
-					offsetTop: 28
-				};
-			},
-			callButtonPromoText() {
-				return this.isAIConcertAccepted ? this.loc('CALL_CHAT_HEADER_BUTTON_PROMO_TEXT') : this.loc('CALL_CHAT_HEADER_BUTTON_PROMO_TEXT_WITHOUT_TOS');
-			}
-		},
-		methods: {
-			loc(phraseCode, replacements = {}) {
-				return main_core.Loc.getMessage(phraseCode, replacements);
-			}
-		},
-		template: `
-		<CallPopupContainer
-			:config="config"
-			@close="$emit('close')"
-			:id="getId"
-		>
-			<div class='bx-call-chat-header-call-button__promo-container'>
-								<div class='bx-call-chat-header-call-button__promo-title'>
-										{{ loc('CALL_CHAT_HEADER_BUTTON_PROMO_TITLE') }}
-								</div>
-								<div class='bx-call-chat-header-call-button__promo-text'>
-										{{ callButtonPromoText }}
-								</div>
-			</div>
-		</CallPopupContainer>
-	`
-	};
+	});
 
 	const RING_COUNT = 3;
-
-	// @vue/component
-	const PulseAnimation = {
+	const PulseAnimation = ui_vue3.defineComponent({
 		name: 'PulseAnimation',
 		props: {
 			showPulse: {
@@ -322,10 +325,10 @@ this.BX.Call = this.BX.Call || {};
 			<div v-for="ring in rings" class="bx-call-pulse-animation__ring" :class="{'--conference': isConference}"></div>
 		</div>
 	`
-	};
+	});
 
-	// @vue/component
-	const CallButton = {
+	const PROMO_SHOW_DELAY_MS = 20000;
+	const CallButton = ui_vue3.defineComponent({
 		directives: {
 			hint: ui_vue3_directives_hint.hint
 		},
@@ -347,13 +350,15 @@ this.BX.Call = this.BX.Call || {};
 		data() {
 			return {
 				lastCallType: '',
+				isMenuOpen: false,
 				copilotMinUserLimit: call_core.CallAI.recordingMinUsers,
 				isCopilotActive: call_core.CallAI.serviceEnabled,
 				isMarketSubscriptionActive: call_core.CallAI.marketSubscriptionEnabled,
 				isTariffAvailable: call_core.CallAI.tariffAvailable,
 				showPromo: false,
 				showPromoTimer: null,
-				promoId: 'call:copilot-call-button:29102024:all'
+				promoId: 'call:copilot-call-button:29102024:all',
+				callMenu: null
 			};
 		},
 		computed: {
@@ -400,14 +405,20 @@ this.BX.Call = this.BX.Call || {};
 			shouldShowMenu() {
 				return this.isActive;
 			},
+			limitHintText() {
+				return this.loc('CALL_LIB_CALL_USER_LIMIT_EXCEEDED_TOOLTIP', {
+					'#USER_LIMIT#': String(this.userLimit)
+				});
+			},
+			limitHintId() {
+				return `bx-call-chat-header-call-button-limit-hint-${this.chatId}`;
+			},
 			hintContent() {
 				if (!this.isChatUserLimitExceeded) {
 					return null;
 				}
 				return {
-					text: this.loc('CALL_LIB_CALL_USER_LIMIT_EXCEEDED_TOOLTIP', {
-						'#USER_LIMIT#': this.userLimit
-					}),
+					text: this.limitHintText,
 					popupOptions: {
 						bindOptions: {
 							position: 'bottom'
@@ -424,22 +435,35 @@ this.BX.Call = this.BX.Call || {};
 			isCopilotCall() {
 				return this.isCopilotActive && this.userCount >= this.copilotMinUserLimit && !this.isConference && this.isTariffAvailable && this.isMarketSubscriptionActive;
 			},
+			isAirDesignEnabled() {
+				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isAirDesignEnabled);
+			},
 			callButtonContainerClasses() {
-				return ['--ui-context-content-light', 'bx-call-chat-header-call-button__scope', 'bx-call-chat-header-call-button__container', ...(this.isConference ? ['--conference'] : []), ...(this.isCopilotCall && !this.hasActiveCurrentCall ? ['--copilot'] : []), ...(!this.isActive ? ['--disabled'] : []), ...(this.hasActiveCurrentCall ? ['--return'] : [])];
+				return ['--ui-context-content-light', 'bx-call-chat-header-call-button__scope', 'bx-call-chat-header-call-button__container', ...(this.isAirDesignEnabled ? ['--air'] : []), ...(this.isConference ? ['--conference'] : []), ...(this.isCopilotCall && !this.hasActiveCurrentCall ? ['--copilot'] : []), ...(this.isActive ? [] : ['--disabled']), ...(this.hasActiveCurrentCall ? ['--return'] : [])];
 			},
 			canShowPromo() {
 				return this.isCopilotCall && im_v2_lib_promo.PromoManager.getInstance().needToShow(this.promoId) && !this.hasActiveCurrentCall && this.isActive;
 			}
 		},
+		watch: {
+			hasActiveCurrentCall(isActive) {
+				if (!isActive) {
+					return;
+				}
+				if (this.isMenuOpen) {
+					this.getCallMenu().close();
+				}
+			}
+		},
 		created() {
 			this.lastCallType = this.getLastCallChoice();
-			this.subscribeToMenuItemClick();
+			this.subscribeToMenuEvents();
 			main_core_events.EventEmitter.subscribe('BX.Call.View:onShow', this.onShowCallView);
 		},
 		mounted() {
 			this.showPromoTimer = setTimeout(() => {
 				this.showPromo = this.canShowPromo;
-			}, 20000);
+			}, PROMO_SHOW_DELAY_MS);
 		},
 		beforeUnmount() {
 			this.clearShowPromoTimer();
@@ -451,14 +475,18 @@ this.BX.Call = this.BX.Call || {};
 				if (!this.isActive) {
 					return;
 				}
-				im_public.Messenger.startVideoCall(this.dialogId);
+				void im_public.Messenger.startVideoCall(this.dialogId);
 			},
-			subscribeToMenuItemClick() {
-				this.getCallMenu().subscribe(CallMenu.events.onMenuItemClick, event => {
+			subscribeToMenuEvents() {
+				const menu = this.getCallMenu();
+				menu.subscribe(CallMenu.events.onMenuItemClick, event => {
 					const {
 						id: callTypeId
 					} = event.getData();
 					this.saveLastCallChoice(callTypeId);
+				});
+				menu.subscribe(CallMenu.events.close, () => {
+					this.isMenuOpen = false;
 				});
 			},
 			onShowCallView() {
@@ -472,7 +500,10 @@ this.BX.Call = this.BX.Call || {};
 					this.onClosePromo();
 				}
 				call_lib_analytics.Analytics.getInstance().onChatHeaderStartCallClick({
-					dialog: this.dialog,
+					dialog: {
+						...this.dialog,
+						chatId: String(this.dialog.chatId)
+					},
 					callType: this.lastCallType
 				});
 				call_const.CallTypes[this.lastCallType].start(this.dialogId);
@@ -482,6 +513,7 @@ this.BX.Call = this.BX.Call || {};
 					return;
 				}
 				this.getCallMenu().openMenu(this.dialog, this.$refs.menu);
+				this.isMenuOpen = true;
 			},
 			onStartConferenceClick() {
 				if (!this.isActive) {
@@ -491,9 +523,9 @@ this.BX.Call = this.BX.Call || {};
 					this.onClosePromo();
 				}
 				call_lib_analytics.Analytics.getInstance().onStartConferenceClick({
-					chatId: this.chatId
+					chatId: String(this.chatId)
 				});
-				im_public.Messenger.openConference({
+				void im_public.Messenger.openConference({
 					code: this.dialog.public.code
 				});
 			},
@@ -506,20 +538,20 @@ this.BX.Call = this.BX.Call || {};
 			},
 			getCallMenu() {
 				if (!this.callMenu) {
-					this.callMenu = new CallMenu();
+					this.callMenu = ui_vue3.markRaw(new CallMenu());
 				}
 				return this.callMenu;
 			},
 			loc(phraseCode, replacements = {}) {
-				return main_core.Loc.getMessage(phraseCode, replacements);
+				return main_core.Loc.getMessage(phraseCode, replacements) ?? '';
 			},
 			onClosePromo() {
 				this.clearShowPromoTimer();
 				this.showPromo = false;
-				im_v2_lib_promo.PromoManager.getInstance().markAsWatched(this.promoId);
+				void im_v2_lib_promo.PromoManager.getInstance().markAsWatched(this.promoId);
 			},
 			clearShowPromoTimer() {
-				clearTimeout(this.showPromoTimer);
+				clearTimeout(this.showPromoTimer ?? undefined);
 				this.showPromoTimer = null;
 			}
 		},
@@ -528,23 +560,59 @@ this.BX.Call = this.BX.Call || {};
 			<div
 				v-if="isConference"
 				:class="callButtonContainerClasses"
-				@click="onStartConferenceClick"
 				ref="call-button"
+				data-testid="im-call-header-call-btn"
 			>
-				<CallButtonTitle :compactMode="compactMode" :copilotMode="isCopilotCall" :text="loc('IM_CONTENT_CHAT_HEADER_START_CONFERENCE')" />
+				<button
+					type="button"
+					class="bx-call-chat-header-call-button__action"
+					data-testid="im-call-header-call-btn-conference"
+					:aria-label="loc('IM_CONTENT_CHAT_HEADER_START_CONFERENCE')"
+					:aria-disabled="isActive ? null : 'true'"
+					@click="onStartConferenceClick"
+				>
+					<CallButtonTitle :compactMode="compactMode" :copilotMode="isCopilotCall" :text="loc('IM_CONTENT_CHAT_HEADER_START_CONFERENCE')" />
+				</button>
 			</div>
 			<div
 				v-else
 				:class="callButtonContainerClasses"
-				v-hint="hintContent"
-				@click="onButtonClick"
 				ref="call-button"
+				data-testid="im-call-header-call-btn"
 			>
-				<CallButtonTitle :showIcon="!hasActiveCurrentCall" :compactMode="compactMode" :copilotMode="isCopilotCall" :text="callButtonText" />
+				<button
+					type="button"
+					class="bx-call-chat-header-call-button__action"
+					data-testid="im-call-header-call-btn-action"
+					:aria-label="callButtonText"
+					:aria-disabled="isActive ? null : 'true'"
+					:aria-describedby="isChatUserLimitExceeded ? limitHintId : null"
+					v-hint="hintContent"
+					@click="onButtonClick"
+					ref="action"
+				>
+					<CallButtonTitle :showIcon="!hasActiveCurrentCall" :compactMode="compactMode" :copilotMode="isCopilotCall" :text="callButtonText" />
+				</button>
 				<div v-if="!hasActiveCurrentCall" class="bx-call-chat-header-call-button__separator"></div>
-				<div v-if="!hasActiveCurrentCall" class="bx-call-chat-header-call-button__chevron_container" @click.stop="onMenuClick">
-					<div class="bx-call-chat-header-call-button__chevron" ref="menu"></div>
-				</div>
+				<button
+					v-if="!hasActiveCurrentCall"
+					type="button"
+					class="bx-call-chat-header-call-button__chevron_button"
+					data-testid="im-call-header-call-btn-chevron"
+					:aria-label="loc('CALL_CONTENT_CHAT_HEADER_CALL_TYPE_MENU_ARIA')"
+					:aria-disabled="isActive ? null : 'true'"
+					aria-haspopup="menu"
+					:aria-expanded="isMenuOpen"
+					@click.stop="onMenuClick"
+					ref="menu"
+				>
+					<span class="bx-call-chat-header-call-button__chevron" aria-hidden="true"></span>
+				</button>
+				<span
+					v-if="isChatUserLimitExceeded"
+					:id="limitHintId"
+					class="bx-call-chat-header-call-button__sr-only"
+				>{{ limitHintText }}</span>
 			</div>
 			<CallButtonPromo
 				v-if="showPromo"
@@ -553,9 +621,9 @@ this.BX.Call = this.BX.Call || {};
 			/>
 		</PulseAnimation>
 	`
-	};
+	});
 
 	exports.CallButton = CallButton;
 
-})(this.BX.Call.Component = this.BX.Call.Component || {}, BX.Event, BX, BX.Messenger.v2.Lib, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Vue3.Directives, BX.Call.Lib, BX.Call, BX.Call.Lib, BX.UI.System, BX.Messenger.v2.Application, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Call.Const, BX.Call.Component.Elements);
+})(this.BX.Call.Component = this.BX.Call.Component || {}, BX, BX.Event, BX.Vue3, BX.Vue3.Directives, BX.Messenger.v2.Lib, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Call.Const, BX.Call, BX.Call.Lib, BX.Call.Lib, BX.UI, BX.UI.Notification, BX.UI.System, BX.Messenger.v2.Application, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Messenger.v2.Lib, BX.Call.Component.Elements);
 //# sourceMappingURL=call-button.bundle.js.map

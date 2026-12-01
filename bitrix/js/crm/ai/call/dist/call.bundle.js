@@ -6,7 +6,8 @@ this.BX.Crm = this.BX.Crm || {};
 
 	const ActivityProvider = Object.freeze({
 		call: 'VOXIMPLANT_CALL',
-		openLine: 'IMOPENLINES_SESSION'
+		openLine: 'IMOPENLINES_SESSION',
+		email: 'CRM_EMAIL'
 	});
 	class Base {
 		languageTitle = null;
@@ -67,6 +68,8 @@ this.BX.Crm = this.BX.Crm || {};
 						this.audioPlayerApp?.setAudioProps(this.prepareAudioProps(response));
 					} else if (this.activityProvider === ActivityProvider.openLine) {
 						main_core.Dom.append(this.getOpenLineElementNode(response.data.openline), this.topElementNode);
+					} else if (this.activityProvider === ActivityProvider.email && response.data.emailThread) {
+						main_core.Dom.append(this.getEmailThreadElementNode(response.data.emailThread), this.topElementNode);
 					}
 					const aiJobResult = this.prepareAiJobResult(response);
 					this.textbox.setText(aiJobResult);
@@ -153,8 +156,30 @@ this.BX.Crm = this.BX.Crm || {};
 				});
 			} else if (this.activityProvider === ActivityProvider.openLine) {
 				this.topElementNode = main_core.Tag.render`<div id="crm-copilot-textbox__top-container"></div>`;
+			} else if (this.activityProvider === ActivityProvider.email) {
+				this.topElementNode = main_core.Tag.render`<div id="crm-copilot-textbox__top-container"></div>`;
 			}
 			return this.topElementNode;
+		}
+		getEmailThreadElementNode(emailThread) {
+			const openEmailFn = activityId => {
+				return () => {
+					if (main_core.Type.isNumber(activityId) && activityId > 0) {
+						BX.CrmActivityEmail.create({
+							ID: activityId
+						}, BX.CrmActivityEditor.getDefault(), {}).openDialog(BX.CrmDialogMode.view);
+					}
+				};
+			};
+			const label = emailThread.senderName ? `${main_core.Text.encode(emailThread.senderName)}: ${main_core.Text.encode(emailThread.subject)}` : main_core.Text.encode(emailThread.subject);
+			return main_core.Tag.render`
+			<a
+				style="cursor: pointer; word-break: break-all;"
+				onclick="${openEmailFn(emailThread.activityId)}"
+			>
+				${label}
+			</a>
+		`;
 		}
 		getOpenLineElementNode(openlineData) {
 			const openMessengerSliderFn = dialogId => {

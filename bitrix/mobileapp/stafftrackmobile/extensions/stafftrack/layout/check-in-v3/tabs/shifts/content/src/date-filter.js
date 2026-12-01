@@ -71,7 +71,14 @@ jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/date-filter', (
 		 */
 		getFormattedSelectedDate()
 		{
-			return Moment.createFromTimestamp(this.getSelectedTimestamp()).format(mediumDate);
+			const selectedTimestamp = this.getSelectedTimestamp();
+			const selectedDate = new Date(selectedTimestamp * MILLISECONDS_IN_SECOND);
+			if (selectedDate.getFullYear() === new Date().getFullYear())
+			{
+				return DateHelper.formatDayMonth(selectedDate);
+			}
+
+			return Moment.createFromTimestamp(selectedTimestamp).format(mediumDate);
 		}
 
 		/**

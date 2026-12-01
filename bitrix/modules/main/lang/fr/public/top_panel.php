@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["HK_PANEL_TITLE"] = "Gestion des touches d'accès rapide";
 $MESS["MTP_SHORT_URI"] = "URL raccourcie";
 $MESS["MTP_SHORT_URI1"] = "Ajouter le court URL ";
@@ -133,7 +133,7 @@ $MESS["top_panel_on"] = "Activé";
 $MESS["top_panel_page_prop"] = "En-tête et propriétés de la page";
 $MESS["top_panel_page_prop_title"] = "Modifier l'en-tête et les autres propriétés de la page";
 $MESS["top_panel_pin_tooltip"] = "Fixer le Panneau de configuration en haut de l'écran.";
-$MESS["top_panel_profile"] = "Evènements du profil utilisateur";
+$MESS["top_panel_profile"] = "Évènements du profil utilisateur";
 $MESS["top_panel_profile_title"] = "Modifier le profil de l'utilisateur courant";
 $MESS["top_panel_profile_tooltip"] = "Saut rapide à la page de modification des paramètres de l'utilisateur";
 $MESS["top_panel_quota"] = "Gratuit droits  #FREE# Mb de #QUOTA# Mb disponibles";
@@ -169,4 +169,3 @@ $MESS["top_panel_update_btn_tooltip_title"] = "Listes de mises à jours";
 $MESS["top_panel_update_hint2"] = "Mise à jour de produit";
 $MESS["top_panel_updates_close"] = "Fermer";
 $MESS["top_panel_updates_hint"] = "Il y a des mises à jour du produit disponibles";
-?>

@@ -1,0 +1,13 @@
+<?php
+$MESS["UI_BLOCK_DIAGRAM_CANVAS_MAP_CLOSE"] = "Fermer la mini-carte";
+$MESS["UI_BLOCK_DIAGRAM_CANVAS_MAP_LABEL"] = "Mini-carte du diagramme, utilisez les touches fléchées pour vous déplacer";
+$MESS["UI_BLOCK_DIAGRAM_CANVAS_MAP_OPEN"] = "Ouvrir la mini-carte";
+$MESS["UI_BLOCK_DIAGRAM_CONTEXT_MENU_ITEM_COPY"] = "Copier";
+$MESS["UI_BLOCK_DIAGRAM_CONTEXT_MENU_ITEM_PASTE"] = "Coller";
+$MESS["UI_BLOCK_DIAGRAM_DELETE_BLOCK_CONTEXT_MENU_ITEM"] = "Supprimer";
+$MESS["UI_BLOCK_DIAGRAM_DELETE_CONNECTION_CONTEXT_MENU_ITEM"] = "Supprimer";
+$MESS["UI_BLOCK_DIAGRAM_SEARCH_BAR_SEARCH_PLACEHOLDER"] = "Recherche";
+$MESS["UI_BLOCK_DIAGRAM_SEARCH_BAR_SEARCH_RESULT_TITLE"] = "Résultats de la recherche";
+$MESS["UI_BLOCK_DIAGRAM_ZOOM_IN"] = "Zoom avant";
+$MESS["UI_BLOCK_DIAGRAM_ZOOM_OUT"] = "Zoom arrière";
+$MESS["UI_BLOCK_DIAGRAM_ZOOM_PRESET_BUTTON"] = "Choisir le niveau de zoom";

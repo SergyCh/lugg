@@ -1,7 +1,6 @@
 import { BIcon, Outline as OutlineIcons } from 'ui.icon-set.api.vue';
 
-import { FolderType, RecentType } from 'im.v2.const';
-import { FeatureManager, Feature } from 'im.v2.lib.feature';
+import { FolderType } from 'im.v2.const';
 import { type ImModelFolder } from 'im.v2.model';
 
 import '../css/folder-list-settings-item.css';
@@ -15,6 +14,10 @@ export const FolderListSettingsItem = {
 			type: Object,
 			required: true,
 		},
+		shown: {
+			type: Boolean,
+			default: true,
+		},
 	},
 	emits: ['menuClick'],
 	computed: {
@@ -27,6 +30,21 @@ export const FolderListSettingsItem = {
 		{
 			return this.folder.type === FolderType.personal;
 		},
+		isComposite(): boolean
+		{
+			return this.$store.getters['recent/folders/isComposite'](this.folder.id);
+		},
+		// Both halves of the visibility live in the "..." menu of the row and the section it stands in
+		// decides which of them is there: a row of the hidden section is always brought back from the
+		// menu, a row among the visible ones is hidden from it when the server allows hiding at all.
+		canHide(): boolean
+		{
+			return this.shown && this.folder.canHide === true;
+		},
+		hasMenu(): boolean
+		{
+			return this.isPersonal || this.isComposite || this.canHide || !this.shown;
+		},
 		subtitle(): string
 		{
 			if (this.isPersonal)
@@ -34,65 +52,67 @@ export const FolderListSettingsItem = {
 				return this.loc('IM_MESSENGER_FOLDER_LIST_PERSONAL_ITEM_SUBTITLE');
 			}
 
-			const phraseCode = this.getSystemSubtitlePhraseCode();
-
-			return phraseCode ? this.loc(phraseCode) : '';
+			return this.folder.description ?? '';
+		},
+		menuAriaLabel(): string
+		{
+			return this.loc('IM_MESSENGER_FOLDER_LIST_ITEM_MENU_ARIA_LABEL', { '#TITLE#': this.folder.title });
 		},
 	},
 	methods: {
-		getSystemSubtitlePhraseCode(): string
+		loc(phraseCode: string, replacements: {[p: string]: string} = {}): string
 		{
-			const isCollabV2Available = FeatureManager.isFeatureAvailable(Feature.isCollabV2Available);
-
-			const phraseCodeByRecentType = {
-				[RecentType.default]: isCollabV2Available
-					? 'IM_MESSENGER_FOLDER_LIST_SUBTITLE_ALL_V2'
-					: 'IM_MESSENGER_FOLDER_LIST_SUBTITLE_ALL',
-				[RecentType.taskComments]: 'IM_MESSENGER_FOLDER_LIST_SUBTITLE_TASKS',
-				[RecentType.copilot]: 'IM_MESSENGER_FOLDER_LIST_SUBTITLE_COPILOT',
-				[RecentType.openChannel]: 'IM_MESSENGER_FOLDER_LIST_SUBTITLE_CHANNELS',
-				[RecentType.collab]: isCollabV2Available
-					? 'IM_MESSENGER_FOLDER_LIST_SUBTITLE_COLLAB_V2'
-					: 'IM_MESSENGER_FOLDER_LIST_SUBTITLE_COLLAB',
-				[RecentType.openlines]: 'IM_MESSENGER_FOLDER_LIST_SUBTITLE_OPENLINES',
-			};
-
-			return phraseCodeByRecentType[this.folder.code] ?? '';
-		},
-		loc(phraseCode: string): string
-		{
-			return this.$Bitrix.Loc.getMessage(phraseCode);
+			return this.$Bitrix.Loc.getMessage(phraseCode, replacements);
 		},
 	},
 	template: `
-		<div class="bx-im-folder-list-item__container" :data-folder-id="folder.id" data-testid="folder-list-settings-item">
+		<div
+			class="bx-im-folder-list-item__container"
+			role="listitem"
+			:data-folder-id="folder.id"
+			:data-folder-code="folder.code || null"
+			data-testid="folder-list-settings-item"
+		>
 			<BIcon
 				:name="OutlineIcons.DRAG_XS"
 				:hoverable="true"
 				class="bx-im-folder-list-item__handle-icon"
+				data-testid="folder-list-settings-item-handle"
 			/>
 			<div class="bx-im-folder-list-item__text">
-				<div class="bx-im-folder-list-item__title --ellipsis" :title="folder.title">
+				<div
+					class="bx-im-folder-list-item__title --ellipsis"
+					:title="folder.title"
+					data-testid="folder-list-settings-item-title"
+				>
 					{{ folder.title }}
 				</div>
-				<div class="bx-im-folder-list-item__subtitle --ellipsis" :title="subtitle">
-					{{ subtitle }}
+				<div class="bx-im-folder-list-item__meta">
+					<div
+						class="bx-im-folder-list-item__subtitle --ellipsis"
+						:title="subtitle"
+						data-testid="folder-list-settings-item-subtitle"
+					>
+						{{ subtitle }}
+					</div>
 				</div>
-				<button
-					v-if="isPersonal"
-					type="button"
-					class="bx-im-folder-list-item__menu-button"
-					aria-haspopup="menu"
-					data-testid="folder-list-settings-item-menu-btn"
-					@click="$emit('menuClick', $event)"
-				>
-					<BIcon
-						:name="OutlineIcons.MORE_L"
-						:hoverable="true"
-						class="bx-im-folder-list-item__menu-icon"
-					/>
-				</button>
 			</div>
+			<button
+				v-if="hasMenu"
+				type="button"
+				class="bx-im-folder-list-item__menu-button --focus-visible"
+				tabindex="0"
+				aria-haspopup="menu"
+				:aria-label="menuAriaLabel"
+				data-testid="folder-list-settings-item-menu-btn"
+				@click="$emit('menuClick', $event.currentTarget)"
+			>
+				<BIcon
+					:name="OutlineIcons.MORE_L"
+					:hoverable="true"
+					class="bx-im-folder-list-item__menu-icon"
+				/>
+			</button>
 		</div>
 	`,
 };

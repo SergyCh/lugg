@@ -1,7 +1,7 @@
 <?php
 $MESS["SIGN_BLANK_SELECTOR_CLEAR_ALL"] = "Барлығын тазарту";
 $MESS["SIGN_BLANK_SELECTOR_CREATED_MYSELF"] = "Сіз жасаған";
-$MESS["SIGN_BLANK_SELECTOR_CREATE_NEW_PIC"] = "Кескін";
+$MESS["SIGN_BLANK_SELECTOR_CREATE_NEW_PIC"] = "Сурет";
 $MESS["SIGN_BLANK_SELECTOR_DRAG_AREA"] = "Файлды осы жерге көшіруіңізге болады";
 $MESS["SIGN_BLANK_SELECTOR_DROP_ZONE_MIXED"] = "[highlight] Өріс блоктары [/highlight] арқылы деректермен толтыруға болатын құжаттар немесе суреттер";
 $MESS["SIGN_BLANK_SELECTOR_DROP_ZONE_PLACEHOLDERS"] = "[highlight] Символьдық коды [/highlight] арқылы деректермен толтыруға болатын құжаттар немесе нысандар";
@@ -18,8 +18,11 @@ $MESS["SIGN_BLANK_SELECTOR_PLACEHOLDERS_LINK_MSGVER_1"] = "Кодтары бар
 $MESS["SIGN_BLANK_SELECTOR_RECENT_TEMPLATES_TITLE"] = "Құжат қалыптары";
 $MESS["SIGN_BLANK_SELECTOR_SLIDER_SELECT_BLANK_BUTTON_LABEL"] = "Таңдау";
 $MESS["SIGN_BLANK_SELECTOR_UPLOADER_ERROR_INCOMPLETE"] = "Файлды жүктеу кезінде қате пайда болды, қайталап көріңіз";
-$MESS["SIGN_BLANK_SELECTOR_UPLOAD_HINT"] = "Қол қоюға %imageCountLimit% дейін кескіндерді немесе pdf, doc, docx, rtf, odt пішіміндегі 1 файлды жіберуге болады";
-$MESS["SIGN_BLANK_SELECTOR_UPLOAD_IMAGE_SIZE_GROUP_HINT"] = "Әрбір жүктелген кескіннің өлшемі 10 МБ тан аспауы керек";
-$MESS["SIGN_BLANK_SELECTOR_UPLOAD_IMAGE_SIZE_HINT"] = "Кескіннің өлшемі 10 МБ тан аспауы керек";
+$MESS["SIGN_BLANK_SELECTOR_UPLOAD_BATCH_HINT"] = "Суреттер мен құжаттарды бірге жіберуге болмайды: %imageCountLimit% суретке дейін немесе pdf, doc, docx, rtf, odt форматындағы құжаттарды таңдаңыз";
+$MESS["SIGN_BLANK_SELECTOR_UPLOAD_BATCH_SIZE_HINT"] = "Құжаттардың жалпы өлшемі %totalSizeLimit% аспауы керек: оларды бөліктермен жүктеңіз";
+$MESS["SIGN_BLANK_SELECTOR_UPLOAD_FIELD_LABEL"] = 'Құжатты жүктеу';
+$MESS["SIGN_BLANK_SELECTOR_UPLOAD_HINT"] = "Қол қоюға %imageCountLimit% дейін суреттерді немесе pdf, doc, docx, rtf, odt пішіміндегі 1 файлды жіберуге болады";
+$MESS["SIGN_BLANK_SELECTOR_UPLOAD_IMAGE_SIZE_GROUP_HINT"] = "Әрбір жүктелген суреттің өлшемі 10 МБ тан аспауы керек";
+$MESS["SIGN_BLANK_SELECTOR_UPLOAD_IMAGE_SIZE_HINT"] = "Суреттің өлшемі 10 МБ тан аспауы керек";
 $MESS["SIGN_BLANK_SELECTOR_UPLOAD_LIMIT_HINT"] = "Үлгіге тек бір құжатты жүктеуге болады. Бұрыннан қосылған файлды жүктелген құжат блогы арқылы ауыстыруға немесе жоюға болады";
 $MESS["SIGN_BLANK_SELECTOR_UPLOAD_PLACEHOLDERS_HINT"] = "Символдық коды бар құжатты тек docx форматында жүктеуге болады";

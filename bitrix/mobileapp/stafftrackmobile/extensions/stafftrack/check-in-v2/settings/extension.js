@@ -12,6 +12,7 @@ jn.define('stafftrack/check-in-v2/settings', (require, exports, module) => {
 	const { PropTypes } = require('utils/validation');
 	const { createTestIdGenerator } = require('utils/test');
 	const { LoadingScreenComponent } = require('layout/ui/loading-screen');
+	const { ScrollView } = require('layout/ui/scroll-view');
 	const { Area } = require('ui-system/layout/area');
 	const { Card } = require('ui-system/layout/card');
 	const { Link4 } = require('ui-system/blocks/link');
@@ -27,6 +28,17 @@ jn.define('stafftrack/check-in-v2/settings', (require, exports, module) => {
 		enableCheckIn,
 		disableCheckIn,
 	} = require('stafftrack/check-in-v2/settings/src/api');
+	const {
+		LOCATION_PERMISSION_GRANTED_EVENT,
+		LOCATION_PERMISSION_GRANTED_REMEMBERED,
+	} = require('stafftrack/check-in-v2/location-permission-popup/const');
+	const {
+		readAccessState,
+		grantAccess,
+		GrantOutcome,
+		AccessRow,
+		reportAccessRowShown,
+	} = require('stafftrack/geo-access');
 
 	const BACKDROP_HEIGHT = 700;
 
@@ -64,6 +76,8 @@ jn.define('stafftrack/check-in-v2/settings', (require, exports, module) => {
 			});
 
 			this.isCheckInInitiallyEnabled = null;
+			this.isGrantInProgress = false;
+			this.isUnmounted = false;
 
 			this.state = {
 				isLoading: true,
@@ -74,6 +88,7 @@ jn.define('stafftrack/check-in-v2/settings', (require, exports, module) => {
 				canChangeAutoCheckIn: false,
 				isDayStartCheckInEnabledInSettings: false,
 				canChangeDayStartCheckIn: false,
+				geoAccess: null,
 			};
 
 			this.onTimemanSyncSwitcherClick = this.#onTimemanSyncSwitcherClick.bind(this);
@@ -86,10 +101,23 @@ jn.define('stafftrack/check-in-v2/settings', (require, exports, module) => {
 			this.onCheckInEnableClick = this.#onCheckInEnableClick.bind(this);
 			this.onCheckInDisableClick = this.#onCheckInDisableClick.bind(this);
 			this.onPreventDismiss = this.#onPreventDismiss.bind(this);
+			this.onGeoAccessGrantClick = this.#onGeoAccessGrantClick.bind(this);
+			this.onAppActive = this.#onAppActive.bind(this);
+			this.onLocationPermissionGranted = this.#onLocationPermissionGranted.bind(this);
 		}
 
 		async componentDidMount()
 		{
+			// ERR-001: the employee grants the access away in the settings of the phone and the
+			// drawer waits for them open behind it. Nothing here would learn of it on its own -
+			// the state was read before they left - and the row would go on offering an access
+			// they already have. Every return of the application to the front re-reads it.
+			BX.addCustomEvent('onAppActive', this.onAppActive);
+			// ... and the access can be granted by an attempt this instance never raised: one
+			// request stands per module and it outlives the drawer, so a drawer closed over a
+			// standing attempt and opened again learns of its success through this signal alone.
+			BX.addCustomEvent(LOCATION_PERMISSION_GRANTED_EVENT, this.onLocationPermissionGranted);
+
 			const data = await loadSettings();
 
 			if (data)
@@ -117,6 +145,11 @@ jn.define('stafftrack/check-in-v2/settings', (require, exports, module) => {
 
 				this.isCheckInInitiallyEnabled = isCheckInEnabled;
 				this.#layoutWidget.on('preventDismiss', this.onPreventDismiss);
+
+				// The settings go along as loaded and are not read back from this.state: the runtime
+				// applies setState later than this tick, and read right away the state would still
+				// hold the values of the constructor - the show of the row would never be reported.
+				void this.#loadAccessState({ isFirstShow: true, isTimemanAvailable, isAutoCheckInEnabledInSettings });
 			}
 			else
 			{
@@ -127,6 +160,9 @@ jn.define('stafftrack/check-in-v2/settings', (require, exports, module) => {
 
 		componentWillUnmount()
 		{
+			this.isUnmounted = true;
+			BX.removeCustomEvent('onAppActive', this.onAppActive);
+			BX.removeCustomEvent(LOCATION_PERMISSION_GRANTED_EVENT, this.onLocationPermissionGranted);
 			this.#layoutWidget.off('preventDismiss', this.onPreventDismiss);
 		}
 
@@ -149,8 +185,13 @@ jn.define('stafftrack/check-in-v2/settings', (require, exports, module) => {
 				return new LoadingScreenComponent();
 			}
 
-			return View(
-				{},
+			return ScrollView(
+				{
+					showsVerticalScrollIndicator: true,
+					style: {
+						flex: 1,
+					},
+				},
 				this.#renderPersonalSection(),
 				this.#renderDepartmentsSection(),
 				this.#renderAdminSection(),
@@ -159,20 +200,36 @@ jn.define('stafftrack/check-in-v2/settings', (require, exports, module) => {
 
 		#renderPersonalSection()
 		{
-			const { isTimemanAvailable, isTimemanIntegrationEnabled, isCheckInEnabled } = this.state;
+			const {
+				isTimemanAvailable,
+				isTimemanIntegrationEnabled,
+				isCheckInEnabled,
+				isAutoCheckInEnabledInSettings,
+				geoAccess,
+			} = this.state;
 
 			if (!isTimemanAvailable)
 			{
 				return null;
 			}
 
+			const accessRow = isAutoCheckInEnabledInSettings && geoAccess
+				? AccessRow({
+					state: geoAccess,
+					onGrant: this.onGeoAccessGrantClick,
+					testIdPrefix: this.getTestId(),
+				})
+				: null;
+
 			return Area(
 				{
 					title: Loc.getMessage('STAFFTRACKMOBILE_CHECK_IN_SETTINGS_PERSONAL_SECTION_TITLE'),
 					isFirst: true,
 				},
+				accessRow,
 				Card(
 					{
+						style: accessRow ? { marginTop: Indent.L.toNumber() } : {},
 						border: true,
 						testId: this.getTestId('timeman-sync-container'),
 					},
@@ -295,6 +352,104 @@ jn.define('stafftrack/check-in-v2/settings', (require, exports, module) => {
 					}),
 				),
 			);
+		}
+
+		async #loadAccessState({
+			isFirstShow = false,
+			isTimemanAvailable = false,
+			isAutoCheckInEnabledInSettings = false,
+		} = {})
+		{
+			const geoAccess = await readAccessState({ grantedMarker: LOCATION_PERMISSION_GRANTED_REMEMBERED });
+
+			// The drawer can be closed while this read is still running - the return of the
+			// application and the signal of a granted access both start one with no action of the
+			// employee at all - and unsubscribing stops the next read, not the one already under
+			// way. A state written after that is written into a screen nobody renders.
+			if (this.isUnmounted)
+			{
+				return;
+			}
+
+			this.setState({ geoAccess });
+
+			// Reported once per opening and only for the row the employee actually sees: the state is
+			// read anew after every attempt to grant, and a report from there would count one opening
+			// as many.
+			if (isFirstShow && isTimemanAvailable && isAutoCheckInEnabledInSettings)
+			{
+				reportAccessRowShown(geoAccess);
+			}
+		}
+
+		/**
+		 * The application is in front of the employee again, and the trip it came back from may
+		 * well be the trip to the settings of the phone the row sends them on (ERR-001).
+		 */
+		#onAppActive()
+		{
+			void this.#loadAccessState();
+		}
+
+		/**
+		 * The access has just been granted, and not necessarily by this screen: the request behind
+		 * it is one per module and outlives every instance of the drawer. Whoever it answered, the
+		 * row here is drawn from a state that has changed since it was last read.
+		 */
+		#onLocationPermissionGranted()
+		{
+			void this.#loadAccessState();
+		}
+
+		async #onGeoAccessGrantClick()
+		{
+			// The native request of a position is raised once at a time: a second tap while the
+			// system alert is up would ask for a permission already being asked for, and the two
+			// answers would race to write the marker.
+			if (this.isGrantInProgress)
+			{
+				return;
+			}
+
+			this.isGrantInProgress = true;
+
+			try
+			{
+				const { outcome } = await grantAccess({
+					grantedMarker: LOCATION_PERMISSION_GRANTED_REMEMBERED,
+					grantedEventName: LOCATION_PERMISSION_GRANTED_EVENT,
+				});
+
+				await this.#loadAccessState();
+
+				// A refusal explains itself: the alert with a link to the settings of the phone is
+				// shown by the request itself, and a fresh refusal is deliberately left alone. An
+				// answer still ahead explains nothing either - the employee is walking through the
+				// settings of the phone and there is nothing to tell them yet.
+				if (outcome === GrantOutcome.UNAVAILABLE)
+				{
+					// ERR-003: the position could not be determined at all, which is a different
+					// thing from a refusal, and the message says which of the two happened.
+					this.#showErrorToast('STAFFTRACK_GEO_ACCESS_UNAVAILABLE_ERROR');
+				}
+				else if (outcome === GrantOutcome.TIMEOUT)
+				{
+					this.#showErrorToast();
+				}
+			}
+			catch (error)
+			{
+				// The status of the permission and the request of a position are native promises,
+				// and a rejected one must not swallow the whole tap: without this the employee gets
+				// no toast, no redrawn row and no answer of any kind.
+				console.error('CheckInSettings.onGeoAccessGrantClick', error);
+
+				this.#showErrorToast();
+			}
+			finally
+			{
+				this.isGrantInProgress = false;
+			}
 		}
 
 		async #onTimemanSyncSwitcherClick(checked)

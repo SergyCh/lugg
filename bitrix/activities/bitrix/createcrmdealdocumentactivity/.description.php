@@ -33,3 +33,40 @@ $arActivityDescription = [
 		],
 	],
 ];
+
+if (
+	enum_exists('\Bitrix\Bizproc\Activity\Enum\ActionGroup')
+	&& enum_exists('\Bitrix\Bizproc\Activity\Enum\ActionArea')
+)
+{
+	$arActivityDescription['NODE_ACTION_SETTINGS'] = [
+		'HANDLES_DOCUMENT' => false,
+		'ACTION_GROUP' => \Bitrix\Bizproc\Activity\Enum\ActionGroup::CREATE->value,
+		'ACTION_AREA' => \Bitrix\Bizproc\Activity\Enum\ActionArea::CRM->value,
+		'ACTION_OBJECTS' => [
+			['id' => 'crm_deal', 'title' => GetMessage('CRM_ACTIVITY_OBJECT_DEAL')],
+		],
+		'CREATES_DOCUMENT' => true,
+	];
+}
+
+$arActivityDescription['SIDE_EFFECT'] = [
+	'targets' => [
+		[
+			'id' => 'responsible',
+			'path' => ['Fields', 'ASSIGNED_BY_ID'],
+			'field' => 'ASSIGNED_BY_ID',
+			'emptyValue' => [],
+			'source' => 'owner',
+		],
+		[
+			'id' => 'observers',
+			'path' => ['Fields', 'OBSERVER_IDS'],
+			'field' => 'OBSERVER_IDS',
+			'emptyValue' => [],
+			'valueType' => 'users',
+		],
+	],
+	'safeValues' => [],
+	'defaultMode' => 'test',
+];

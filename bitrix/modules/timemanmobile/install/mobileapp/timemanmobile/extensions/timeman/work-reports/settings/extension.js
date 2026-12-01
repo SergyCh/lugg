@@ -21,6 +21,7 @@ jn.define('timeman/work-reports/settings', (require, exports, module) => {
 		enableWorkReportOption,
 		disableWorkReportOption,
 	} = require('timeman/work-reports/settings/src/api');
+	const { WorkReportsAnalytics } = require('timeman/work-reports/analytics');
 
 	const BACKDROP_HEIGHT = 250;
 
@@ -161,7 +162,11 @@ jn.define('timeman/work-reports/settings', (require, exports, module) => {
 			this.setState({ isWorkReportOptionEnabledInSettings: checked });
 
 			const isSuccess = checked ? await enableWorkReportOption() : await disableWorkReportOption();
-			if (!isSuccess)
+			if (isSuccess)
+			{
+				WorkReportsAnalytics.sendPlanReportsToggle(checked);
+			}
+			else
 			{
 				this.#showErrorToast();
 				this.setState({ isWorkReportOptionEnabledInSettings: !checked });

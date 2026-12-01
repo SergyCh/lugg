@@ -1,0 +1,4 @@
+<?php
+$MESS["IMBOT_CREATE_BOT_ACTIVITY_DESCRIPTION_DESCRIPTION"] = "Umożliwia konfigurację czatbotów.";
+$MESS["IMBOT_CREATE_BOT_ACTIVITY_DESCRIPTION_NAME"] = "Ustawienia czatbota";
+$MESS["IMBOT_CREATE_BOT_ACTIVITY_DESCRIPTION_RESULT_NAME"] = "Identyfikator czatbota";

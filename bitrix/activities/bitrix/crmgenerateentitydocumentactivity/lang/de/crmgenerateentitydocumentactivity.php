@@ -1,7 +1,6 @@
 <?php
 $MESS["CRM_GEDA_EMPTY_TEMPLATE_ID"] = "Dokumentvorlage wurde nicht angegeben";
 $MESS["CRM_GEDA_MODULE_DOCGEN_ERROR"] = "Das Modul Dokumentendesigner ist nicht installiert.";
-$MESS["CRM_GEDA_NAME_CREATE_ACTIVITY"] = "Aktivität hinzufügen";
 $MESS["CRM_GEDA_NAME_DELETE"] = "Löschen";
 $MESS["CRM_GEDA_NAME_MY_COMPANY_BANK_DETAIL_ID"] = "Bankverbindung meines Unternehmens";
 $MESS["CRM_GEDA_NAME_MY_COMPANY_ID"] = "Mein Unternehmen";

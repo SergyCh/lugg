@@ -11,6 +11,7 @@ use Bitrix\Crm\EventRelationsTable;
 use Bitrix\Crm\Field;
 use Bitrix\Crm\Integration;
 use Bitrix\Crm\Integration\IntranetManager;
+use Bitrix\Crm\MessageSender\CustomTemplate\CrmZone;
 use Bitrix\Crm\Model\AssignedTable;
 use Bitrix\Crm\Model\FieldContentTypeTable;
 use Bitrix\Crm\Model\ItemCategoryTable;
@@ -27,6 +28,8 @@ use Bitrix\Crm\Service\Factory\Dynamic;
 use Bitrix\Crm\Service\Timeline\Monitor;
 use Bitrix\Crm\StatusTable;
 use Bitrix\Crm\Timeline\TimelineEntry;
+use Bitrix\Crm\V2\Internal\Integration\Rest\V3\SchemaCacheInvalidator;
+use Bitrix\Crm\V2\Internal\Service\Ai\FieldFillPolicyService;
 use Bitrix\Main\Application;
 use Bitrix\Main\ArgumentNullException;
 use Bitrix\Main\Config\Option;
@@ -49,6 +52,7 @@ use Bitrix\Main\ORM\Query\Result as QueryResult;
 use Bitrix\Main\Result;
 use Bitrix\Main\Security\Random;
 use Bitrix\Main\SystemException;
+use Bitrix\Main\Text\Emoji;
 use Bitrix\Main\Type\DateTime;
 use Bitrix\Main\UserField;
 
@@ -264,6 +268,30 @@ class TypeTable extends UserField\Internal\TypeDataManager
 			->configureDefaultValue(null)
 			->addValidator([static::class, 'validateDaysBeforeClose'])
 		;
+		$fieldsMap[] = (new ORM\Fields\TextField('DESCRIPTION'))
+			->configureNullable()
+			->addValidator(new ORM\Fields\Validators\LengthValidator(null, 1000))
+			// Emoji::encode() and Emoji::decode() turn NULL into '', and NULL means "no description" here
+			->addSaveDataModifier(static fn(?string $value): ?string => $value === null ? null : Emoji::encode($value))
+			->addFetchDataModifier(static fn(?string $value): ?string => $value === null ? null : Emoji::decode($value))
+		;
+		$fieldsMap[] = (new ORM\Fields\BooleanField('IS_START_CATALOG_ENABLED'))
+			->configureStorageValues('N', 'Y')
+			->configureDefaultValue('N')
+			->configureRequired()
+			->configureTitle(Loc::getMessage('CRM_TYPE_TYPE_IS_START_CATALOG_ENABLED_TITLE'))
+		;
+		$fieldsMap[] = (new ORM\Fields\IntegerField('START_CATALOG_FORM_ID'))
+			->configureNullable()
+			->configureDefaultValue(null)
+			->configureTitle(Loc::getMessage('CRM_TYPE_START_CATALOG_FORM_ID_TITLE'))
+		;
+		$fieldsMap[] = (new ORM\Fields\BooleanField('IS_CREATE_BY_FORM_ENABLED'))
+			->configureStorageValues('N', 'Y')
+			->configureDefaultValue('N')
+			->configureRequired()
+			->configureTitle(Loc::getMessage('CRM_TYPE_TYPE_IS_CREATE_BY_FORM_ENABLED_TITLE'))
+		;
 
 		return $fieldsMap;
 	}
@@ -401,6 +429,7 @@ class TypeTable extends UserField\Internal\TypeDataManager
 			$factory?->createDefaultCategoryIfNotExist();
 
 			static::clearBindingMenuCache();
+			static::clearRestCache();
 		}
 
 		return $result;
@@ -443,6 +472,8 @@ class TypeTable extends UserField\Internal\TypeDataManager
 		EntityConversionMapTable::deleteByEntityTypeId($entityTypeId);
 		EntityRelationTable::deleteByEntityTypeId($entityTypeId);
 		IntranetManager::deleteCustomPagesByEntityTypeId($entityTypeId);
+		FieldFillPolicyService::getInstance()->clearByEntityTypeId($entityTypeId);
+		CrmZone::cleanupTemplatesByEntityType($entityTypeId);
 
 		DynamicController::getInstance($entityTypeId)->eraseAll();
 
@@ -471,6 +502,7 @@ class TypeTable extends UserField\Internal\TypeDataManager
 		Container::getInstance()->getRestEventManager()->deleteDynamicItemEventsByEntityTypeId($type->getEntityTypeId());
 		Integration\Rest\AppPlacementManager::deleteAllHandlersForType($type->getEntityTypeId());
 		static::clearBindingMenuCache();
+		static::clearRestCache();
 		Monitor::getInstance()->onEntityTypeDelete($type->getEntityTypeId());
 		Container::getInstance()->getPullEventsQueue()->onEntityTypeDelete($type->getEntityTypeId());
 
@@ -789,6 +821,14 @@ class TypeTable extends UserField\Internal\TypeDataManager
 		}
 
 		static::clearBindingMenuCache();
+		if (array_key_exists('TITLE', $data) && $data['TITLE'] !== $oldData['TITLE'])
+		{
+			static::clearRestCache();
+		}
+		else
+		{
+			static::clearRestCacheIfSchemaAffected($data, $oldData);
+		}
 
 		return parent::onAfterUpdate($event);
 	}
@@ -1132,6 +1172,20 @@ class TypeTable extends UserField\Internal\TypeDataManager
 		Integration\Intranet\BindingMenu::clearCache();
 	}
 
+	protected static function clearRestCache(): void
+	{
+		SchemaCacheInvalidator::invalidate();
+	}
+
+	/**
+	 * Dropping the REST schema clears the cache of every module, so a save of a type row pays for it
+	 * only when it changed something the schema is built from.
+	 */
+	protected static function clearRestCacheIfSchemaAffected(array $newFields, array $oldFields): void
+	{
+		SchemaCacheInvalidator::invalidateIfSchemaAffected($newFields, $oldFields);
+	}
+
 	public static function getFieldsInfo(): array
 	{
 		Container::getInstance()->getLocalization()->loadMessages();
@@ -1232,6 +1286,18 @@ class TypeTable extends UserField\Internal\TypeDataManager
 			'IS_SET_OPEN_PERMISSIONS' => [
 				'TYPE' => Field::TYPE_BOOLEAN,
 				'TITLE' => Loc::getMessage('CRM_TYPE_TYPE_IS_SET_OPEN_PERMISSIONS_TITLE'),
+			],
+			'IS_START_CATALOG_ENABLED' => [
+				'TYPE' => Field::TYPE_BOOLEAN,
+				'TITLE' => Loc::getMessage('CRM_TYPE_TYPE_IS_START_CATALOG_ENABLED_TITLE'),
+			],
+			'START_CATALOG_FORM_ID' => [
+				'TYPE' => Field::TYPE_INTEGER,
+				'TITLE' => Loc::getMessage('CRM_TYPE_START_CATALOG_FORM_ID_TITLE'),
+			],
+			'IS_CREATE_BY_FORM_ENABLED' => [
+				'TYPE' => Field::TYPE_BOOLEAN,
+				'TITLE' => Loc::getMessage('CRM_TYPE_TYPE_IS_CREATE_BY_FORM_ENABLED_TITLE'),
 			],
 			'CREATED_TIME' => [
 				'TYPE' => Field::TYPE_DATETIME,

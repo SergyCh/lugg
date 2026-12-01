@@ -142,6 +142,11 @@ export const Button: BitrixVueComponentProps | { button: ?UIButton } = {
 		text(text): void
 		{
 			this.button?.setText(text);
+
+			if (this.collapsed)
+			{
+				this.button?.setCollapsed(true);
+			}
 		},
 		size(size): void
 		{

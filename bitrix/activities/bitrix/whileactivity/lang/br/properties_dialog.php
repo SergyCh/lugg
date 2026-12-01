@@ -1,3 +1,2 @@
-<?
-$MESS["BPWA_PD_TYPE"] = "Tipo de Condição";
-?>
+<?php
+$MESS["BPWA_PD_TYPE"] = "Tipo de condição";

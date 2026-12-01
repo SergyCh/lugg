@@ -1,2 +1,24 @@
 <?php
+$MESS["AI_PROCESSING_ACTIVITY_CONTENT_BLOCK_EMPTY"] = "Nie wybrano dostawcy AI";
+$MESS["AI_PROCESSING_ACTIVITY_DISABLED"] = "Przekroczono maksymalną liczbę zapytań. Spróbuj ponownie później.";
+$MESS["AI_PROCESSING_ACTIVITY_EMPTY_ENGINE"] = "Nie wybrano dostawcy AI.";
+$MESS["AI_PROCESSING_ACTIVITY_EMPTY_PROMPT"] = "Nie określono promptu AI.";
+$MESS["AI_PROCESSING_ACTIVITY_EMPTY_RETURN_TYPE"] = "Nieprawidłowy format odpowiedzi.";
+$MESS["AI_PROCESSING_ACTIVITY_ENGINE_NOT_FOUND"] = "Wybrany dostawca AI jest niedostępny.";
 $MESS["AI_PROCESSING_ACTIVITY_EXECUTION_TIMEOUT_ERROR"] = "Przekroczono czas oczekiwania na odpowiedź agenta AI. Spróbuj ponownie później.";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_ENGINE_NAME"] = "Dostawca AI";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_JSON_SCHEMA_DESC"] = "Opisz oczekiwaną strukturę JSON. To pole jest wymagane, jeśli wybrano format odpowiedzi „Ścisły schemat JSON”.";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_JSON_SCHEMA_NAME"] = "Wynik schematu JSON";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_PROMPT_NAME"] = "Prompt";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_RETURN_TYPE"] = "Format odpowiedzi";
+$MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_INVALID"] = "Nieprawidłowy schemat JSON (błąd składniowy lub nieobsługiwany format).";
+$MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_REQUIRED"] = "Nie określono schematu JSON dla wybranego formatu odpowiedzi.";
+$MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_TEMPLATE_BTN"] = "Zastosuj szablon";
+$MESS["AI_PROCESSING_ACTIVITY_MODULE_NOT_INSTALLED"] = "Moduł „Integracja AI” nie jest zainstalowany.";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_ERROR"] = "Nie można kolejkować zadania. Błąd: #ERROR#.";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_FAIL"] = "Nie można przetworzyć zadania w kolejce: #MESSAGE# (#CODE#).";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_RESULT"] = "Prompt AI został przetworzony. Wynik: #RESULT#.";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_UNEXPECTED_FAIL"] = "Nie można przetworzyć zadania w kolejce. Przepraszamy, coś poszło nie tak.";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_UNEXPECTED_RESULT"] = "Nie można wyświetlić wyniku przetwarzania promptu AI w wymaganym formacie.";
+$MESS["AI_PROCESSING_ACTIVITY_RETURN_TYPE_JSON"] = "Ścisły schemat JSON";
+$MESS["AI_PROCESSING_ACTIVITY_RETURN_TYPE_STRING"] = "Tekst";

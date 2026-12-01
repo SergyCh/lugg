@@ -4,10 +4,12 @@
 	position: relative;
 	display: flex;
 	align-items: center;
-	/* Row height plus this margin is the advance LIST_ROW_HEIGHT declares in
-	   item-browser.ts - change the two together. */
+	/* Height and gap both come from the advance declared in picker-layout.css, which is also
+	   what the virtual scroll counts. */
 	flex-shrink: 0;
-	margin-bottom: var(--ui-space-stack-xs);
+	box-sizing: border-box;
+	height: calc(var(--disk-picker-list-row-advance) - var(--disk-picker-list-row-gap));
+	margin-bottom: var(--disk-picker-list-row-gap);
 }
 
 /* Out of the flow, over the room the row reserves with padding-right below. */
@@ -39,14 +41,15 @@
 	align-items: center;
 	gap: var(--ui-space-inline-xs);
 	width: 100%;
-	padding: var(--ui-space-inset-xs2);
+	padding: var(--ui-space-inset-xs);
 	/* Room the eye stands in. */
 	padding-right: var(--ui-space-inset-5xl);
 	border: none;
-	border-radius: var(--ui-border-radius-xl);
-	/* Mixed off the fixed white: the palette has no white at this share, and the contextual
-	   one is translucent already. The table row repeats both shares. */
-	background: color-mix(in srgb, var(--ui-color-base-white-fixed) 48%, transparent);
+	border-radius: var(--ui-border-radius-md);
+	/* At rest the row paints nothing: the plate under it is the surface, and a card under every
+	   file made the list a second sheet laid over the first. What tells the rows apart is the air
+	   between them. The table row repeats this. */
+	background: none;
 	cursor: pointer;
 	text-align: left;
 	user-select: none;
@@ -57,16 +60,14 @@
 
 .disk-picker-item-row-wrap:hover .disk-picker-item-row,
 .disk-picker-item-row-wrap.--active .disk-picker-item-row {
-	background: color-mix(in srgb, var(--ui-color-base-white-fixed) 68%, transparent);
+	background: var(--ui-color-bg-content-primary);
 }
 
 .disk-picker-item-row-wrap.--selected .disk-picker-item-row {
 	animation: disk-picker-row-pick var(--disk-picker-duration-state) var(--disk-picker-ease);
-	background: linear-gradient(
-		90deg,
-		var(--ui-color-blue-80) 0%,
-		var(--ui-color-blue-60) 100%
-	);
+	/* The one filled surface of the list: a picked file is the answer the dialog exists for, so
+	   it takes the accent flat rather than as a sweep across the row. */
+	background: var(--ui-color-accent-main-primary);
 }
 
 /* The filled background carries its own content colour. */
@@ -74,9 +75,18 @@
 	color: var(--ui-color-design-filled-content);
 }
 
+/* The ring the design system draws on its own controls: outside the element, and a step darker
+   than the accent. Inside the element and in the accent itself it disappeared on a picked row,
+   which is filled with that very accent. */
 .disk-picker-item-row:focus-visible {
-	outline: 2px solid var(--ui-color-accent-main-primary);
-	outline-offset: -2px;
+	outline: 2px solid var(--ui-color-accent-main-link);
+	outline-offset: 2px;
+}
+
+/* On the picked row the accent ring would sink into the accent fill, so the ring takes the
+   content colour of a filled surface - the one the name on that row already uses. */
+.disk-picker-item-row.--selected:focus-visible {
+	outline-color: var(--ui-color-design-filled-content);
 }
 
 .disk-picker-item-row__name {

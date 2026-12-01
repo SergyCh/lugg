@@ -13,16 +13,31 @@ use Bitrix\Crm\Settings\InvoiceSettings;
 
 class SmartInvoice implements PermissionEntity
 {
-	private function permissions(bool $isAutomationEnabled, array $stages): array
+	private function permissions(
+		bool $isAutomationEnabled,
+		bool $isObserversEnabled,
+		array $stages,
+		?string $inheritDescription,
+	): array
 	{
+		// a smart invoice always has stages, so the permission follows them wherever observers are on
 		$permissions =  $isAutomationEnabled ?
-			PermissionAttrPresets::crmEntityPresetAutomation()
-			: PermissionAttrPresets::crmEntityPreset();
+			PermissionAttrPresets::crmEntityPresetAutomation(
+				true,
+				$inheritDescription,
+				withObserversWrite: $isObserversEnabled,
+				withObserversWriteByStages: $isObserversEnabled,
+			)
+			: PermissionAttrPresets::crmEntityPreset(
+				$inheritDescription,
+				withObserversWrite: $isObserversEnabled,
+				withObserversWriteByStages: $isObserversEnabled,
+			);
 
 		return array_merge(
 			$permissions,
 			PermissionAttrPresets::crmEntityKanbanHideSum(),
-			PermissionAttrPresets::crmStageTransition($stages)
+			PermissionAttrPresets::crmStageTransition($stages, $inheritDescription)
 		);
 	}
 
@@ -43,6 +58,7 @@ class SmartInvoice implements PermissionEntity
 		}
 
 		$isAutomationEnabled = $smartInvoiceFactory->isAutomationEnabled();
+		$isObserversEnabled = $smartInvoiceFactory->isObserversEnabled();
 
 		$result = [];
 		foreach ($smartInvoiceFactory->getCategories() as $category)
@@ -57,7 +73,13 @@ class SmartInvoice implements PermissionEntity
 			}
 
 			$stages = $this->prepareStages($smartInvoiceFactory, $category);
-			$perms = $this->permissions($isAutomationEnabled, $stages);
+			$funnelName = $smartInvoiceFactory->isCategoriesEnabled() ? $category->getName() : null;
+			$inheritDescription = PermissionAttrPresets::stageInheritDescription(
+				\CCrmOwnerType::SmartInvoice,
+				null,
+				$funnelName,
+			);
+			$perms = $this->permissions($isAutomationEnabled, $isObserversEnabled, $stages, $inheritDescription);
 
 			$result[] = new EntityDTO(
 				$entityName,

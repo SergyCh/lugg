@@ -10,7 +10,7 @@ jn.define('vibecode/catalog/item', (require, exports, module) => {
 	const { Avatar, AvatarShape } = require('ui-system/blocks/avatar');
 	const { BadgeCounter, BadgeCounterDesign, BadgeCounterSize } = require('ui-system/blocks/badges/counter');
 	const { IconView, Icon } = require('ui-system/blocks/icon');
-	const { Capital, Text4, Text5, Text6 } = require('ui-system/typography/text');
+	const { Capital, Text4, Text5, Text6, Text7 } = require('ui-system/typography/text');
 	const { getPressedColor, prepareHexColor } = require('utils/color');
 
 	const LIST_ITEM_VERTICAL_PADDING = Indent.XL.toNumber();
@@ -19,13 +19,16 @@ jn.define('vibecode/catalog/item', (require, exports, module) => {
 	const LIST_ITEM_TEXT_MARGIN = Indent.L.toNumber();
 	const LIST_ITEM_SEPARATOR_HEIGHT = Component.separatorStroke.toNumber();
 	const LIST_ITEM_SIDE_PADDING = Component.paddingLr.toNumber();
-	const LIST_ITEM_ACTION_SIZE = 24;
 	const LIST_ITEM_PIN_ICON_SIZE = 18;
 	const LIST_ITEM_PLACEHOLDER_ICON_SIZE = 48;
 	const LIST_ITEM_BOTTOM_MARGIN = Indent.XS.toNumber();
-	const LIST_ITEM_ACTIONS_GAP = Indent.M.toNumber();
 	const OWNER_AVATAR_SIZE = 20;
+	const SHELF_ITEM_IMAGE_SIZE = 48;
+	const SHELF_ITEM_PLACEHOLDER_ICON_SIZE = 32;
 	const PRESS_FEEDBACK_DURATION = 120;
+	// about two lines of the list item text column on a phone
+	const DESCRIPTION_COLLAPSED_LETTERS = 60;
+	const DESCRIPTION_COLLAPSED_LINES = 2;
 
 	function normalizeString(value = '', fallback = '')
 	{
@@ -90,6 +93,19 @@ jn.define('vibecode/catalog/item', (require, exports, module) => {
 		return (Number.isFinite(normalizedValue) && normalizedValue > 0 ? normalizedValue : null);
 	}
 
+	/**
+	 * The native text does not report truncation, so the toggle is shown by the length that
+	 * no longer fits two lines of the list item text column on a phone.
+	 *
+	 * @param {string} description
+	 * @return {boolean}
+	 */
+	function isDescriptionExpandable(description)
+	{
+		return description.length > DESCRIPTION_COLLAPSED_LETTERS
+			|| description.split('\n').length > DESCRIPTION_COLLAPSED_LINES;
+	}
+
 	class VibeCodeCatalogItem extends LayoutComponent
 	{
 		constructor(props)
@@ -101,6 +117,7 @@ jn.define('vibecode/catalog/item', (require, exports, module) => {
 			});
 			this.state = {
 				isPressed: false,
+				isDescriptionExpanded: false,
 			};
 			this.moreButtonRef = null;
 			this.pressFeedbackTimeout = null;
@@ -124,6 +141,16 @@ jn.define('vibecode/catalog/item', (require, exports, module) => {
 		isPinned(item)
 		{
 			return item?.isPinned === true;
+		}
+
+		isFavorite(item)
+		{
+			return item?.isFavorite === true;
+		}
+
+		isHidden(item)
+		{
+			return item?.isHidden === true;
 		}
 
 		getBackgroundColor(item)
@@ -179,7 +206,7 @@ jn.define('vibecode/catalog/item', (require, exports, module) => {
 						item.id,
 						item,
 						{
-							...(this.props.params ?? {}),
+							...this.props.params,
 							targetRef: this.moreButtonRef,
 						},
 					);
@@ -197,7 +224,7 @@ jn.define('vibecode/catalog/item', (require, exports, module) => {
 					item.id,
 					item,
 					{
-						...(this.props.params ?? {}),
+						...this.props.params,
 						targetRef: this.moreButtonRef,
 					},
 				);
@@ -209,6 +236,11 @@ jn.define('vibecode/catalog/item', (require, exports, module) => {
 		render()
 		{
 			const item = this.getItem();
+			if (this.props.vertical)
+			{
+				return this.renderVertical(item);
+			}
+
 			const isLast = this.isLastItem();
 			const bottomPadding = Number(this.props.params?.contentBottomPadding ?? 0);
 
@@ -238,15 +270,16 @@ jn.define('vibecode/catalog/item', (require, exports, module) => {
 						},
 						View(
 							{
-								onClick: this.getOnClick(item),
-								onLongClick: this.getOnLongClick(item),
 								style: {
 									flex: 1,
 									flexDirection: 'row',
 									alignItems: 'flex-start',
 								},
 							},
-							this.renderItemIcon(item),
+							View(
+								{ onClick: this.getOnClick(item), onLongClick: this.getOnLongClick(item) },
+								this.renderItemIcon(item),
+							),
 							View(
 								{
 									style: {
@@ -254,20 +287,20 @@ jn.define('vibecode/catalog/item', (require, exports, module) => {
 										marginLeft: LIST_ITEM_TEXT_MARGIN,
 									},
 								},
-								this.renderTitleRow(item),
-								item.description
-									? Text5({
-										testId: this.getTestId('description'),
-										text: item.description,
-										color: Color.base3,
-										numberOfLines: 2,
-										ellipsize: 'end',
-										style: {
-											marginTop: Indent.XS.toNumber(),
-										},
-									})
-									: null,
-								this.renderOwnerRow(item),
+								View(
+									{ onClick: this.getOnClick(item), onLongClick: this.getOnLongClick(item) },
+									this.renderTitleRow(item),
+								),
+								this.renderDescription(item),
+								View(
+									{ testId: this.getTestId('list-meta'), style: { flexDirection: 'row', alignItems: 'center', marginTop: Indent.S.toNumber() } },
+									this.renderOwnerRow(item),
+									View(
+										{ testId: this.getTestId('list-metrics'), style: { flexDirection: 'row', alignItems: 'center', flexShrink: 0, marginLeft: Indent.S.toNumber() } },
+										this.renderUsageCount(item),
+										this.renderReaction(item, true),
+									),
+								),
 							),
 						),
 						this.renderActions(item),
@@ -294,54 +327,284 @@ jn.define('vibecode/catalog/item', (require, exports, module) => {
 			);
 		}
 
+		/**
+		 * The description is shown verbatim: square brackets are ordinary text there, not BB code.
+		 * A long one is cropped to two lines; only the "more" toggle expands it, a tap elsewhere opens the app.
+		 */
+		renderDescription(item)
+		{
+			const description = String(item.description ?? '');
+			if (!description)
+			{
+				return null;
+			}
+
+			const isExpandable = isDescriptionExpandable(description);
+			const isExpanded = isExpandable && this.state.isDescriptionExpanded;
+
+			return View(
+				{
+					testId: this.getTestId('description-container'),
+					style: { marginTop: Indent.XS.toNumber() },
+					onClick: this.getOnClick(item),
+					onLongClick: this.getOnLongClick(item),
+				},
+				Text5({
+					testId: this.getTestId('description'),
+					text: description,
+					color: Color.base3,
+					// a description without the toggle is never cropped: nothing could reveal the rest
+					numberOfLines: isExpandable && !isExpanded ? DESCRIPTION_COLLAPSED_LINES : 0,
+					ellipsize: 'end',
+				}),
+				isExpandable && View(
+					{
+						style: { alignSelf: 'flex-start' },
+						onClick: this.toggleDescription,
+					},
+					Text5({
+						testId: this.getTestId('description-toggle'),
+						text: Loc.getMessage(isExpanded
+							? 'MOBILE_VIBECODE_CATALOG_DESCRIPTION_LESS'
+							: 'MOBILE_VIBECODE_CATALOG_DESCRIPTION_MORE'),
+						color: Color.accentMainPrimary,
+					}),
+				),
+			);
+		}
+
+		toggleDescription = () => {
+			this.setState({ isDescriptionExpanded: !this.state.isDescriptionExpanded });
+		};
+
+		renderVertical(item)
+		{
+			return View(
+				{
+					testId: this.getTestId(),
+					onLayout: this.props.onLayout,
+					style: {
+						width: this.props.width,
+						minHeight: this.props.height,
+						marginRight: Indent.L.toNumber(),
+						padding: Indent.S.toNumber(),
+						paddingBottom: Indent.XS.toNumber(),
+						borderWidth: Component.separatorStroke.toNumber(),
+						borderColor: this.getSeparatorColor(),
+						borderRadius: Corner.M.toNumber(),
+						backgroundColor: this.getInteractiveBackgroundColor(item),
+						justifyContent: 'space-between',
+					},
+				},
+				View(
+					{},
+					View(
+						{ style: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' } },
+						View(
+							{ onClick: this.getOnClick(item), onLongClick: this.getOnLongClick(item), style: { flexDirection: 'row', alignItems: 'center' } },
+							this.renderItemIcon(item),
+							this.renderNewBadge(item),
+						),
+						this.renderBookmark(item),
+					),
+					View(
+						{
+							testId: this.getTestId('open'),
+							onClick: this.getOnClick(item),
+							onLongClick: this.getOnLongClick(item),
+						},
+						View({ style: { marginTop: Indent.XS.toNumber() } }, this.renderTitleRow(item)),
+						this.renderOwnerRow(item),
+					),
+				),
+				this.renderVerticalActions(item),
+			);
+		}
+
+		renderVerticalActions(item)
+		{
+			return View(
+				{ style: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' } },
+				View(
+					{ style: { flexDirection: 'row', alignItems: 'center' } },
+					this.renderUsageCount(item),
+					this.renderReaction(item, true),
+					this.isPinned(item) && IconView({
+						testId: this.getTestId('pin-icon'),
+						icon: Icon.SOLID_PIN,
+						size: 24,
+						color: Color.accentMainPrimary,
+					}),
+				),
+				View(
+					{
+						testId: this.getTestId('menu'),
+						ref: (ref) => {
+							this.moreButtonRef = ref;
+						},
+						onClick: this.getMoreOnClick(item),
+						style: {
+							width: 44,
+							height: 44,
+							alignItems: 'flex-end',
+							justifyContent: 'center',
+						},
+					},
+					IconView({
+						testId: this.getTestId('menu-icon'),
+						icon: Icon.MORE,
+						size: 24,
+						color: Color.base4,
+					}),
+				),
+			);
+		}
+
+		renderBookmark(item)
+		{
+			const selected = this.isFavorite(item);
+			const disabled = this.props.params?.favoriteReadOnly === true || item.favoritePending === true;
+			const label = Loc.getMessage(selected
+				? 'MOBILE_VIBECODE_CATALOG_MENU_UNFAVORITE'
+				: 'MOBILE_VIBECODE_CATALOG_MENU_FAVORITE');
+
+			return View(
+				{
+					testId: this.getTestId('bookmark'),
+					accessibilityLabel: label,
+					accessibilityRole: 'button',
+					onClick: disabled ? null : () => this.props.params?.favoriteClickHandler?.(item.id, item),
+					style: {
+						minWidth: 44,
+						minHeight: 44,
+						alignItems: 'center',
+						justifyContent: 'center',
+					},
+				},
+				IconView({
+					testId: this.getTestId('bookmark-icon'),
+					icon: selected ? Icon.SOLID_BOOKMARK : Icon.BOOKMARK,
+					size: 24,
+					color: selected ? Color.accentMainPrimary : Color.base4,
+				}),
+			);
+		}
+
+		renderUsageCount(item)
+		{
+			const usageCount = item.usageCount ?? 0;
+
+			return View(
+				{
+					testId: this.getTestId('usage'),
+					accessibilityLabel: Loc.getMessagePlural('MOBILE_VIBECODE_CATALOG_USAGE', usageCount, {
+						'#COUNT#': usageCount,
+					}),
+					style: { height: 44, flexDirection: 'row', alignItems: 'center' },
+				},
+				IconView({ testId: this.getTestId('usage-icon'), icon: Icon.SOLID_PERSON, size: 24, color: Color.accentMainPrimary }),
+				Text6({
+					testId: this.getTestId('usage-count'),
+					text: String(usageCount),
+					color: Color.accentMainPrimary,
+					style: { marginLeft: Indent.XS2.toNumber() },
+				}),
+			);
+		}
+
+		getReactionLabel(selected)
+		{
+			return Loc.getMessage(selected
+				? 'MOBILE_VIBECODE_CATALOG_REACTION_REMOVE'
+				: 'MOBILE_VIBECODE_CATALOG_REACTION_ADD');
+		}
+
+		renderReaction(item, compact = false)
+		{
+			const selected = item.isReacted === true;
+			const disabled = item.isMine === true || item.reactionPending === true
+				|| this.props.params?.reactionReadOnly === true;
+
+			return View(
+				{
+					testId: this.getTestId(selected ? 'reaction-selected' : 'reaction'),
+					accessibilityLabel: this.getReactionLabel(selected),
+					accessibilityRole: 'button',
+					onClick: disabled ? null : () => this.props.params?.reactionClickHandler?.(item.id, item),
+					style: {
+						minWidth: 44,
+						minHeight: 44,
+						flexDirection: 'row',
+						alignItems: 'center',
+						justifyContent: 'center',
+					},
+				},
+				IconView({
+					testId: this.getTestId('reaction-icon'),
+					icon: selected ? Icon.SOLID_HEART : Icon.HEART,
+					size: 24,
+					color: compact ? Color.accentMainAlert : (selected ? Color.accentMainAlert : Color.base4),
+				}),
+				(compact || item.reactionCount > 0) && Text6({
+					testId: this.getTestId('reaction-count'),
+					text: String(item.reactionCount ?? 0),
+					color: compact ? Color.accentMainAlert : Color.base3,
+					style: { marginLeft: Indent.XS.toNumber() },
+				}),
+			);
+		}
+
 		renderTitleRow(item)
 		{
 			const counter = normalizeCounter(item?.counter);
+			const showHiddenBadge = this.props.params?.showHiddenBadge === true && this.isHidden(item);
 
 			return View(
 				{
 					style: {
-						flexDirection: 'row',
-						alignItems: 'center',
+						flexDirection: this.props.vertical ? 'column' : 'row',
+						alignItems: this.props.vertical ? 'flex-start' : 'center',
 					},
 				},
 				Text4({
 					testId: this.getTestId('title'),
 					text: item.title,
 					accent: true,
-					numberOfLines: 1,
+					numberOfLines: this.props.vertical ? 2 : 1,
 					ellipsize: 'end',
 					style: {
-						flex: 1,
+						flex: this.props.vertical ? 0 : 1,
 					},
 				}),
-				item?.isNew === true
+				showHiddenBadge
 					? View(
 						{
-							testId: this.getTestId('badge-new'),
+							testId: this.getTestId('badge-hidden'),
 							style: {
-								marginLeft: Indent.S.toNumber(),
+								marginLeft: this.props.vertical ? 0 : Indent.S.toNumber(),
+								marginTop: this.props.vertical ? Indent.XS.toNumber() : 0,
 								paddingVertical: Indent.XS2.toNumber(),
 								paddingHorizontal: Indent.S.toNumber(),
 								borderRadius: Corner.XS.toNumber(),
-								backgroundColor: Color.accentMainAlert.toHex(),
+								backgroundColor: Color.base7.toHex(),
 								alignItems: 'center',
 								justifyContent: 'center',
 							},
 						},
-						Capital({
-							text: Loc.getMessage('MOBILE_VIBECODE_CATALOG_ITEM_BADGE_NEW').toUpperCase(),
-							accent: true,
-							color: Color.baseWhiteFixed,
+						Text7({
+							text: Loc.getMessage('MOBILE_VIBECODE_CATALOG_ITEM_HIDDEN_BADGE'),
+							color: Color.base3,
 						}),
 					)
 					: null,
+				!this.props.vertical && this.renderNewBadge(item),
 				counter === null
 					? null
 					: View(
 						{
 							style: {
-								marginLeft: Indent.S.toNumber(),
+								marginLeft: this.props.vertical ? 0 : Indent.S.toNumber(),
+								marginTop: this.props.vertical ? Indent.XS.toNumber() : 0,
 							},
 						},
 						BadgeCounter({
@@ -354,17 +617,56 @@ jn.define('vibecode/catalog/item', (require, exports, module) => {
 			);
 		}
 
+		renderNewBadge(item)
+		{
+			if (item?.isNew !== true || (this.props.vertical && this.props.params?.analyticsSelection === 'new'))
+			{
+				return null;
+			}
+
+			return View(
+				{
+					testId: this.getTestId('badge-new'),
+					style: {
+						marginLeft: this.props.vertical ? Indent.XS.toNumber() : Indent.S.toNumber(),
+						paddingVertical: Indent.XS2.toNumber(),
+						paddingHorizontal: this.props.vertical ? Indent.XS.toNumber() : Indent.S.toNumber(),
+						borderRadius: Corner.XS.toNumber(),
+						backgroundColor: Color.accentMainAlert.toHex(),
+						alignItems: 'center',
+						justifyContent: 'center',
+					},
+				},
+				Capital({
+					text: Loc.getMessage('MOBILE_VIBECODE_CATALOG_ITEM_BADGE_NEW').toUpperCase(),
+					accent: true,
+					color: Color.baseWhiteFixed,
+				}),
+			);
+		}
+
 		renderOwnerRow(item)
 		{
 			const owner = item?.owner ?? {};
 			const ownerId = normalizePositiveInteger(owner?.id);
 			const ownerTitle = String(owner?.title ?? '').trim();
+			if (this.props.vertical)
+			{
+				return Text6({
+					testId: this.getTestId('owner-title'),
+					text: ownerTitle,
+					color: Color.base4,
+					numberOfLines: 1,
+					ellipsize: 'end',
+					style: { marginTop: Indent.XS2.toNumber() },
+				});
+			}
 
 			return View(
 				{
 					testId: this.getTestId('owner-row'),
 					style: {
-						marginTop: Indent.S.toNumber(),
+						flexShrink: 1,
 						flexDirection: 'row',
 						alignItems: 'center',
 					},
@@ -384,7 +686,7 @@ jn.define('vibecode/catalog/item', (require, exports, module) => {
 					numberOfLines: 1,
 					ellipsize: 'end',
 					style: {
-						flex: 1,
+						flexShrink: 1,
 						marginLeft: Indent.XS.toNumber(),
 					},
 				}),
@@ -397,12 +699,17 @@ jn.define('vibecode/catalog/item', (require, exports, module) => {
 
 			return View(
 				{
+					testId: this.getTestId('actions'),
 					style: {
+						width: 44,
 						marginLeft: Indent.S.toNumber(),
+						flexDirection: 'column',
+						alignSelf: 'stretch',
 						alignItems: 'center',
-						justifyContent: 'center',
+						justifyContent: 'space-between',
 					},
 				},
+				this.renderBookmark(item),
 				isPinned && IconView({
 					testId: this.getTestId('pin-icon'),
 					icon: Icon.SOLID_PIN,
@@ -417,9 +724,8 @@ jn.define('vibecode/catalog/item', (require, exports, module) => {
 						},
 						onClick: this.getMoreOnClick(item),
 						style: {
-							marginTop: isPinned ? LIST_ITEM_ACTIONS_GAP : 0,
-							width: LIST_ITEM_ACTION_SIZE,
-							height: LIST_ITEM_ACTION_SIZE,
+							width: 44,
+							height: 44,
 							alignItems: 'center',
 							justifyContent: 'center',
 						},
@@ -427,7 +733,7 @@ jn.define('vibecode/catalog/item', (require, exports, module) => {
 					IconView({
 						testId: this.getTestId('menu-icon'),
 						icon: Icon.MORE,
-						size: LIST_ITEM_ACTION_SIZE,
+						size: 24,
 						color: Color.base4,
 					}),
 				),
@@ -436,6 +742,7 @@ jn.define('vibecode/catalog/item', (require, exports, module) => {
 
 		renderItemIcon(item)
 		{
+			const imageSize = this.props.vertical ? SHELF_ITEM_IMAGE_SIZE : LIST_ITEM_IMAGE_SIZE;
 			const imageUrl = normalizeImageUrl(item.iconUrl ?? item.imageUrl);
 			if (imageUrl)
 			{
@@ -443,8 +750,8 @@ jn.define('vibecode/catalog/item', (require, exports, module) => {
 					testId: this.getTestId('image'),
 					uri: imageUrl,
 					style: {
-						width: LIST_ITEM_IMAGE_SIZE,
-						height: LIST_ITEM_IMAGE_SIZE,
+						width: imageSize,
+						height: imageSize,
 						borderRadius: LIST_ITEM_IMAGE_RADIUS,
 					},
 					resizeMode: 'cover',
@@ -455,12 +762,12 @@ jn.define('vibecode/catalog/item', (require, exports, module) => {
 				{
 					testId: this.getTestId('image-placeholder'),
 					style: {
-						width: LIST_ITEM_IMAGE_SIZE,
-						height: LIST_ITEM_IMAGE_SIZE,
-							borderRadius: LIST_ITEM_IMAGE_RADIUS,
-							backgroundColor: item.color
-								? prepareHexColor(item.color)
-								: Color.accentSoftBlue2.toHex(),
+						width: imageSize,
+						height: imageSize,
+						borderRadius: LIST_ITEM_IMAGE_RADIUS,
+						backgroundColor: item.color
+							? prepareHexColor(item.color)
+							: Color.accentSoftBlue2.toHex(),
 						justifyContent: 'center',
 						alignItems: 'center',
 					},
@@ -468,7 +775,7 @@ jn.define('vibecode/catalog/item', (require, exports, module) => {
 				IconView({
 					testId: this.getTestId('image-placeholder-icon'),
 					icon: Icon.APPS,
-					size: LIST_ITEM_PLACEHOLDER_ICON_SIZE,
+					size: this.props.vertical ? SHELF_ITEM_PLACEHOLDER_ICON_SIZE : LIST_ITEM_PLACEHOLDER_ICON_SIZE,
 					color: Color.baseWhiteFixed,
 				}),
 			);

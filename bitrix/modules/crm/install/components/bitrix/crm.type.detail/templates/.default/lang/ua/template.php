@@ -18,6 +18,7 @@ $MESS["CRM_TYPE_DETAIL_DELETE_CONFIRM"] = "Ви дійсно хочете вид
 $MESS["CRM_TYPE_DETAIL_FIELDS_SECTION_TITLE"] = "Поля в картці смарт-процесу";
 $MESS["CRM_TYPE_DETAIL_FIELD_CLIENT"] = "«Клієнт»";
 $MESS["CRM_TYPE_DETAIL_FIELD_DATES"] = "«Дата початку» «Дата завершення»";
+$MESS["CRM_TYPE_DETAIL_FIELD_DAYS_BEFORE_CLOSE"] = "Днів до завершення елемента смартпроцесу з моменту створення";
 $MESS["CRM_TYPE_DETAIL_FIELD_MY_COMPANY"] = "«Реквізити компанії»";
 $MESS["CRM_TYPE_DETAIL_FIELD_OBSERVERS"] = "«Спостерігачі»";
 $MESS["CRM_TYPE_DETAIL_FIELD_RECURRING"] = "«Повторюваність»";

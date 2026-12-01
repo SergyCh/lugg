@@ -8,6 +8,8 @@ declare type CheckInFormProps = {
 	layoutWidget: object,
 	dialogId?: string | null,
 	dialogName?: string | null,
+	source?: string | null,
+	chatExpected?: boolean,
 	loadingViewStyle?: object,
 	title?: string | null,
 	onCheckInSent?: (() => void) | null,

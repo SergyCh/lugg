@@ -17,6 +17,7 @@ use Bitrix\Catalog\Access\AccessController;
 use Bitrix\Catalog\Access\ActionDictionary;
 use Bitrix\Currency;
 use Bitrix\Catalog\v2\Contractor\Provider\Manager;
+use Bitrix\Main\Web\Uri;
 
 require_once($_SERVER['DOCUMENT_ROOT'].'/bitrix/modules/main/include/prolog_admin_before.php');
 require_once($_SERVER['DOCUMENT_ROOT'].'/bitrix/modules/catalog/prolog.php');
@@ -79,7 +80,10 @@ function getStoreListForControl(?int $value, array $activeStores, array $allStor
 	$nonSelect = false;
 	$list = [];
 
-	if ($value !== null && !isset($allStores[$value]))
+	if (
+		($value !== null && !isset($allStores[$value]))
+		|| ($value === null && !isset($activeStores[$defaultStoreId]))
+	)
 	{
 		$value = null;
 		$nonSelect = true;
@@ -626,8 +630,7 @@ if (
 				$saveDocumentUrl = $selfFolderUrl . "cat_store_document_edit.php?lang=" . LANGUAGE_ID . "&ID=" . $ID;
 				if ($adminSidePanelHelper->isPublicSidePanel())
 				{
-					$saveDocumentUrl = CHTTP::urlAddParams($saveDocumentUrl,
-						["IFRAME" => "Y", "IFRAME_TYPE" => "SIDE_SLIDER"]);
+					$saveDocumentUrl = (string)(new Uri($saveDocumentUrl))->addParams(["IFRAME" => "Y", "IFRAME_TYPE" => "SIDE_SLIDER"]);
 				}
 				$adminSidePanelHelper->sendSuccessResponse("apply", ["ID" => $ID, 'reloadUrl' => $saveDocumentUrl]);
 				$saveDocumentUrl = $adminSidePanelHelper->editUrlToPublicPage($saveDocumentUrl);
@@ -1219,7 +1222,7 @@ if (!empty($arResult['ELEMENT']) && is_array($arResult['ELEMENT']))
 				. ' id="CAT_DOC_STORE_FROM_' . $arRes['ID'] . '"'
 				. $isDisable . '>'
 				. getStoreListForControl(
-					$value['STORE_FROM'] ?? 0,
+					array_key_exists('STORE_FROM', $value) ? (int)$value['STORE_FROM'] : null,
 					$activeStores,
 					$allStores,
 					$defaultStoreId
@@ -1236,7 +1239,7 @@ if (!empty($arResult['ELEMENT']) && is_array($arResult['ELEMENT']))
 				. ' id="CAT_DOC_STORE_TO_' . $arRes['ID'] . '"'
 				. $isDisable . '>'
 				. getStoreListForControl(
-					$value['STORE_TO'] ?? 0,
+					array_key_exists('STORE_TO', $value) ? (int)$value['STORE_TO'] : null,
 					$activeStores,
 					$allStores,
 					$defaultStoreId

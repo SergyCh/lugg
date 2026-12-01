@@ -1,6 +1,6 @@
 /* eslint-disable */
 this.BX = this.BX || {};
-(function (exports, main_core_events, ui_vue3, ui_dialogs_messagebox, ui_iconSet_api_vue, ui_iconSet_api_core, main_core, ui_system_menu_vue, ui_entitySelector, ui_vue3_components_button, ui_system_typography_vue, bizproc_setupTemplate) {
+(function (exports, main_core_events, ui_vue3, ui_dialogs_messagebox, ui_iconSet_api_vue, ui_iconSet_api_core, main_core, ui_system_menu_vue, bizproc_setupTemplate, ui_entitySelector, ui_vue3_components_button, ui_system_typography_vue) {
 	'use strict';
 
 	// @vue/component
@@ -347,16 +347,33 @@ this.BX = this.BX || {};
 		TEXT: 'text',
 		SELECT: 'select',
 		ENTITY_SELECTOR: 'entityselector',
-		KNOWLEDGE_BASE: 'rag_knowledge_base'
+		KNOWLEDGE_BASE: 'rag_knowledge_base',
+		BOOL: 'bool',
+		DATE: 'date',
+		DATETIME: 'datetime'
 	});
 	const DELIMITER_TYPES = Object.freeze({
 		LINE: 'line'
+	});
+
+	// Keys of the value rule inside the settings of a constant: bounds of an integer, length limit of a string.
+	const VALUE_RULE_KEYS = Object.freeze({
+		ROOT: 'ValueRule',
+		MIN: 'Min',
+		MAX: 'Max',
+		MAX_LENGTH: 'MaxLength'
 	});
 	const EDITING_MODES = Object.freeze({
 		CREATE: 'create',
 		EDIT: 'edit'
 	});
 	const CONSTANT_ID_PREFIX = 'SetupTemplateActivity_';
+	const SETUP_TEMPLATE_ACTIVITY_SOURCE = 'SetupTemplateActivity';
+
+	// Container of the preview: the panel left of the settings, drawn by the editor, and the event the
+	// editor is asked to open and to close it by.
+	const PREVIEW_PANEL_ID = 'preview-panel';
+	const PREVIEW_PANEL_EVENT = 'BX.Bizproc:setuptemplateactivity:preview';
 	const PRESET_TITLE_ICONS = {
 		IMAGE: 'o-image',
 		ATTACH: 'o-attach',
@@ -459,7 +476,8 @@ this.BX = this.BX || {};
 			Multiple: constant.multiple ? 1 : 0,
 			Options: main_core.Type.isObject(constant.options) ? constant.options : null,
 			Default: constant.default,
-			Settings: constant.settings
+			Settings: constant.settings,
+			Source: SETUP_TEMPLATE_ACTIVITY_SOURCE
 		};
 	}
 	function generateRandomString(length) {
@@ -1199,6 +1217,59 @@ this.BX = this.BX || {};
 		});
 	}
 
+	// The label is the only part of a bool value the wizard owns: the value itself and its synonyms
+	// live in bizproc.setup-template, so the form of the constant and the launch form never diverge.
+	function getBoolValueLabel(value) {
+		const key = bizproc_setupTemplate.normalizeBoolValue(value) === bizproc_setupTemplate.BOOL_VALUES.YES ? 'BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_VALUE_BOOL_YES' : 'BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_VALUE_BOOL_NO';
+		return main_core.Loc.getMessage(key);
+	}
+
+	// @vue/component
+	const ConstantValueBool = {
+		name: 'ConstantValueBool',
+		props: {
+			modelValue: {
+				type: String,
+				default: bizproc_setupTemplate.BOOL_VALUES.NO
+			}
+		},
+		emits: ['update:modelValue'],
+		setup() {
+			return {
+				BOOL_VALUES: bizproc_setupTemplate.BOOL_VALUES
+			};
+		},
+		computed: {
+			selectedValue() {
+				return bizproc_setupTemplate.normalizeBoolValue(this.modelValue);
+			}
+		},
+		methods: {
+			handleChange(event) {
+				this.$emit('update:modelValue', event.target.value);
+			}
+		},
+		template: `
+		<div class="ui-ctl ui-ctl-after-icon ui-ctl-dropdown ui-ctl-w100 ui-ctl-sm">
+			<div class="ui-ctl-after ui-ctl-icon-angle"></div>
+			<select
+				:value="selectedValue"
+				class="ui-ctl-element"
+				:aria-label="$Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_VALUE')"
+				data-testid="bizproc-setup-template-constant-value-bool"
+				@change="handleChange"
+			>
+				<option :value="BOOL_VALUES.YES">
+					{{ $Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_VALUE_BOOL_YES') }}
+				</option>
+				<option :value="BOOL_VALUES.NO">
+					{{ $Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_VALUE_BOOL_NO') }}
+				</option>
+			</select>
+		</div>
+	`
+	};
+
 	// @vue/component
 	const ConstantField = {
 		name: 'ConstantField',
@@ -1243,11 +1314,35 @@ this.BX = this.BX || {};
 			isUserConstant() {
 				return this.item.constantType === CONSTANT_TYPES.USER;
 			},
+			isBoolConstant() {
+				return this.item.constantType === CONSTANT_TYPES.BOOL;
+			},
+			isDateConstant() {
+				return [CONSTANT_TYPES.DATE, CONSTANT_TYPES.DATETIME].includes(this.item.constantType);
+			},
+			/**
+			 * User, date and bool values are not plain text: they carry preselected items, a timezone suffix
+			 * or the stored Y/N, so the card only shows them and the constant form owns editing. The input is
+			 * readonly rather than disabled: the value stays in the Tab order, is read out by a screen reader
+			 * and can be selected.
+			 */
+			isValueReadonly() {
+				return this.isUserConstant || this.isDateConstant || this.isBoolConstant;
+			},
 			displayValue() {
 				if (this.isUserConstant) {
 					return this.resolvedUserNames.join(', ');
 				}
 				const value = this.item.default;
+				if (this.isBoolConstant) {
+					// The stored value stays Y/N, the card shows the human-readable option.
+					return main_core.Type.isArray(value) ? value.map(item => getBoolValueLabel(item)).join(', ') : getBoolValueLabel(value);
+				}
+
+				// The timezone suffix stays in the stored value, the card shows the date only.
+				if (this.isDateConstant) {
+					return main_core.Type.isArray(value) ? value.map(item => bizproc_setupTemplate.parseValue(item).text).join(', ') : bizproc_setupTemplate.parseValue(value).text;
+				}
 				if (main_core.Type.isArray(value)) {
 					return value.join(', ');
 				}
@@ -1309,7 +1404,10 @@ this.BX = this.BX || {};
 			}
 		},
 		template: `
-		<div class="bizproc-setuptemplateactivity-field-wrapper">
+		<div
+			class="bizproc-setuptemplateactivity-field-wrapper"
+			:data-testid="'bizproc-setup-template-constant-field-' + item.id"
+		>
 			<div
 				class="bizproc-setuptemplateactivity-field-drag-icon"
 				@mousedown.prevent="handleDragStart"
@@ -1329,7 +1427,7 @@ this.BX = this.BX || {};
 								:value="displayValue"
 								class="ui-ctl-element"
 								type="text"
-								:readonly="isUserConstant"
+								:readonly="isValueReadonly"
 								data-testid="bizproc-setup-template-constant-field-value"
 								@input="onInput"
 							/>
@@ -1340,12 +1438,14 @@ this.BX = this.BX || {};
 							:name="Outline.EDIT_L"
 							:size="18"
 							class="bizproc-setuptemplateactivity-constant-edit__control-icon"
+							data-testid="bizproc-setup-template-constant-field-edit-btn"
 							@click="onEdit"
 						/>
 						<BIcon
 							:name="Outline.CROSS_L"
 							:size="18"
 							class="bizproc-setuptemplateactivity-constant-edit__control-icon"
+							data-testid="bizproc-setup-template-constant-field-delete-btn"
 							@click="$emit('delete')"
 						/>
 					</div>
@@ -1490,6 +1590,21 @@ this.BX = this.BX || {};
 	`
 	};
 
+	/**
+	 * Single value the dedicated controls of the constant form work with. The form edits one default
+	 * value, while the stored default of a multiple constant may be an array: the wizard never writes
+	 * one, but a template built outside it (import, REST, template generator) does, and the array is a
+	 * legitimate part of the `default` contract. The first element is taken, the way
+	 * Bitrix\Bizproc\BaseType\Date::toSingleValue does it on the server.
+	 */
+	function toSingleDefaultValue(defaultValue) {
+		const value = main_core.Type.isArray(defaultValue) ? defaultValue[0] : defaultValue;
+		if (main_core.Type.isString(value)) {
+			return value;
+		}
+		return main_core.Type.isNumber(value) ? String(value) : '';
+	}
+
 	const EntitySelectorConstantSettings = {
 		name: 'EntitySelectorConstantSettings',
 		emits: ['update:modelValue'],
@@ -1557,6 +1672,183 @@ this.BX = this.BX || {};
 						{{ selector.title }}
 					</option>
 				</select>
+			</div>
+		</div>
+	`
+	};
+
+	/**
+	 * Value the field of a bound shows. Zero is a bound of its own, so only a missing bound leaves the
+	 * field empty.
+	 */
+	function readBound(settings, name) {
+		const bound = settings?.[VALUE_RULE_KEYS.ROOT]?.[name];
+		return main_core.Type.isNil(bound) ? '' : String(bound);
+	}
+
+	/**
+	 * Settings carrying the entered bound. An emptied field drops the bound, an empty rule is no rule at
+	 * all, and the settings given are left untouched - they are the model of the form.
+	 */
+	function writeBound(settings, name, value) {
+		const rule = {
+			...settings?.[VALUE_RULE_KEYS.ROOT]
+		};
+		const bound = Number.parseInt(value, 10);
+		if (Number.isNaN(bound)) {
+			delete rule[name];
+		} else {
+			rule[name] = bound;
+		}
+		const updatedSettings = {
+			...settings
+		};
+		if (Object.keys(rule).length > 0) {
+			updatedSettings[VALUE_RULE_KEYS.ROOT] = rule;
+		} else {
+			delete updatedSettings[VALUE_RULE_KEYS.ROOT];
+		}
+		return updatedSettings;
+	}
+
+	const ValueRuleIntConstantSettings = {
+		name: 'ValueRuleIntConstantSettings',
+		emits: ['update:modelValue'],
+		props: {
+			modelValue: {
+				type: Object,
+				required: true
+			},
+			/** @type ConstantConfiguration */
+			constantConfiguration: {
+				type: Object,
+				required: true
+			}
+		},
+		data() {
+			// the label of a field names it by id, so two editors open at once must not share one
+			const fieldId = `bizproc-setuptemplateactivity-value-rule-int-${main_core.Text.getRandom()}`;
+			return {
+				minId: `${fieldId}-min`,
+				maxId: `${fieldId}-max`
+			};
+		},
+		computed: {
+			min: {
+				get() {
+					return readBound(this.modelValue, VALUE_RULE_KEYS.MIN);
+				},
+				set(value) {
+					this.$emit('update:modelValue', writeBound(this.modelValue, VALUE_RULE_KEYS.MIN, value));
+				}
+			},
+			max: {
+				get() {
+					return readBound(this.modelValue, VALUE_RULE_KEYS.MAX);
+				},
+				set(value) {
+					this.$emit('update:modelValue', writeBound(this.modelValue, VALUE_RULE_KEYS.MAX, value));
+				}
+			},
+			minLabel() {
+				return this.$Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_SETTINGS_VALUE_RULE_MIN');
+			},
+			maxLabel() {
+				return this.$Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_SETTINGS_VALUE_RULE_MAX');
+			}
+		},
+		template: `
+		<div
+			class="bizproc-setuptemplateactivity-value-rule"
+			data-testid="bizproc-setup-template-constant-edit-value-rule-int"
+		>
+			<div class="ui-ctl-container bizproc-setuptemplateactivity-value-rule__field">
+				<div class="ui-ctl-top">
+					<label class="ui-ctl-title" :for="minId">{{ minLabel }}</label>
+				</div>
+				<div class="ui-ctl ui-ctl-w100 ui-ctl-sm">
+					<input
+						:id="minId"
+						v-model="min"
+						class="ui-ctl-element"
+						type="number"
+						step="1"
+						data-testid="bizproc-setup-template-constant-edit-value-rule-min-input"
+					/>
+				</div>
+			</div>
+			<div class="ui-ctl-container bizproc-setuptemplateactivity-value-rule__field">
+				<div class="ui-ctl-top">
+					<label class="ui-ctl-title" :for="maxId">{{ maxLabel }}</label>
+				</div>
+				<div class="ui-ctl ui-ctl-w100 ui-ctl-sm">
+					<input
+						:id="maxId"
+						v-model="max"
+						class="ui-ctl-element"
+						type="number"
+						step="1"
+						data-testid="bizproc-setup-template-constant-edit-value-rule-max-input"
+					/>
+				</div>
+			</div>
+		</div>
+	`
+	};
+
+	const ValueRuleLengthConstantSettings = {
+		name: 'ValueRuleLengthConstantSettings',
+		emits: ['update:modelValue'],
+		props: {
+			modelValue: {
+				type: Object,
+				required: true
+			},
+			/** @type ConstantConfiguration */
+			constantConfiguration: {
+				type: Object,
+				required: true
+			}
+		},
+		data() {
+			// the label of a field names it by id, so two editors open at once must not share one
+			return {
+				maxLengthId: `bizproc-setuptemplateactivity-value-rule-length-${main_core.Text.getRandom()}-max-length`
+			};
+		},
+		computed: {
+			maxLength: {
+				get() {
+					return readBound(this.modelValue, VALUE_RULE_KEYS.MAX_LENGTH);
+				},
+				set(value) {
+					this.$emit('update:modelValue', writeBound(this.modelValue, VALUE_RULE_KEYS.MAX_LENGTH, value));
+				}
+			},
+			maxLengthLabel() {
+				return this.$Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_SETTINGS_VALUE_RULE_MAX_LENGTH');
+			}
+		},
+		template: `
+		<div
+			class="bizproc-setuptemplateactivity-value-rule"
+			data-testid="bizproc-setup-template-constant-edit-value-rule-length"
+		>
+			<div class="ui-ctl-container bizproc-setuptemplateactivity-value-rule__field">
+				<div class="ui-ctl-top">
+					<label class="ui-ctl-title" :for="maxLengthId">{{ maxLengthLabel }}</label>
+				</div>
+				<div class="ui-ctl ui-ctl-w100 ui-ctl-sm">
+					<input
+						:id="maxLengthId"
+						v-model="maxLength"
+						class="ui-ctl-element"
+						type="number"
+						step="1"
+						min="1"
+						data-testid="bizproc-setup-template-constant-edit-value-rule-max-length-input"
+					/>
+				</div>
 			</div>
 		</div>
 	`
@@ -1681,9 +1973,366 @@ this.BX = this.BX || {};
 	`
 	};
 
-	const CONSTANT_SETTINGS_COMPONENT = Object.freeze({
-		[CONSTANT_TYPES.ENTITY_SELECTOR]: EntitySelectorConstantSettings
+	const EXTENSION_NAME = 'bizproc.setup-template-activity';
+
+	// A constant is filled in for the server or for the user, so the module-wide zone list is narrowed
+	// to these two and titled with the phrases of the constant form.
+	const TIMEZONE_TITLES = new Map([['', 'BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_TIMEZONE_SERVER'], ['current', 'BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_TIMEZONE_USER']]);
+	let offeredTimezones = null;
+
+	/**
+	 * Narrowing the module-wide zone list gives the same two zones for the whole page, so it is done
+	 * once: the constant form is reopened for every constant.
+	 */
+	function getTimezones() {
+		offeredTimezones ??= Object.freeze(main_core.Extension.getSettings(EXTENSION_NAME).get('timezones', []).filter(zone => TIMEZONE_TITLES.has(zone.value)).map(zone => ({
+			...zone,
+			text: main_core.Loc.getMessage(TIMEZONE_TITLES.get(zone.value))
+		})));
+		return offeredTimezones;
+	}
+
+	// @vue/component
+	const ConstantValueDate = {
+		name: 'ConstantValueDate',
+		props: {
+			modelValue: {
+				type: String,
+				default: ''
+			}
+		},
+		emits: ['update:modelValue'],
+		data() {
+			return {
+				pickedDate: null
+			};
+		},
+		computed: {
+			dateText() {
+				return bizproc_setupTemplate.formatDate(this.pickedDate);
+			}
+		},
+		// No `watch modelValue` here, unlike the same control of the launch form: the default value of a
+		// constant is replaced only by a change of its type, and that change recreates the control.
+		created() {
+			this.datePicker = null;
+			// A date has no timezone control, but a value saved with one still has to show its date.
+			this.pickedDate = bizproc_setupTemplate.createDateFromText(bizproc_setupTemplate.parseValue(this.modelValue).text);
+		},
+		beforeUnmount() {
+			this.datePicker?.destroy();
+			this.datePicker = null;
+		},
+		methods: {
+			handleInputKeydown(event) {
+				if (bizproc_setupTemplate.isPickerOpenKey(event)) {
+					event.preventDefault();
+					this.openDatePicker();
+				}
+			},
+			openDatePicker() {
+				const input = this.$refs.dateInput;
+				if (!input) {
+					return;
+				}
+				if (this.datePicker === null) {
+					this.datePicker = bizproc_setupTemplate.createBoundPicker({
+						input,
+						pickerId: 'day',
+						onSelect: this.handleDateSelect,
+						pickerOptions: {
+							type: 'date',
+							selectedDates: this.pickedDate === null ? [] : [this.pickedDate]
+						}
+					});
+				}
+				this.datePicker.show();
+			},
+			handleDateSelect() {
+				// The callback is deferred, so by the time it runs the picker may be gone: the form was
+				// closed or the value was replaced from outside.
+				if (!this.datePicker) {
+					return;
+				}
+				const selectedDate = this.datePicker.getSelectedDate();
+				if (!main_core.Type.isDate(selectedDate)) {
+					return;
+				}
+				this.pickedDate = selectedDate;
+				this.$emit('update:modelValue', bizproc_setupTemplate.serializeValue(selectedDate));
+			}
+		},
+		template: `
+		<div class="ui-ctl ui-ctl-textbox ui-ctl-after-icon ui-ctl-w100 ui-ctl-sm">
+			<div class="ui-ctl-after ui-ctl-icon-calendar"></div>
+			<input
+				ref="dateInput"
+				:value="dateText"
+				type="text"
+				class="ui-ctl-element"
+				:aria-label="$Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_VALUE')"
+				:placeholder="$Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_DATE_PLACEHOLDER')"
+				readonly
+				data-testid="bizproc-setup-template-constant-value-date"
+				@click="openDatePicker"
+				@keydown="handleInputKeydown"
+			/>
+		</div>
+	`
+	};
+
+	const TIME_PICKER_OPTIONS = Object.freeze({
+		type: 'time',
+		timePickerStyle: 'wheel',
+		amPmMode: false,
+		minuteStep: 5
 	});
+
+	// @vue/component
+	const ConstantValueDateTime = {
+		name: 'ConstantValueDateTime',
+		props: {
+			modelValue: {
+				type: String,
+				default: ''
+			}
+		},
+		emits: ['update:modelValue', 'dateMissingChange'],
+		data() {
+			return {
+				pickedDate: null,
+				pickedTime: null,
+				timezoneValue: '',
+				timezones: []
+			};
+		},
+		computed: {
+			dateText() {
+				return bizproc_setupTemplate.formatDate(this.pickedDate);
+			},
+			timeText() {
+				return bizproc_setupTemplate.formatDate(this.pickedTime, bizproc_setupTemplate.VALUE_FORMATS.TIME);
+			},
+			timezone() {
+				return this.timezones.find(zone => zone.value === this.timezoneValue) ?? null;
+			},
+			/**
+			 * Date and time are picked separately, so they are merged here.
+			 * A date without a time means midnight; a time without a date is not a value yet.
+			 */
+			pickedDateTime() {
+				if (!main_core.Type.isDate(this.pickedDate)) {
+					return null;
+				}
+				const dateTime = new Date(this.pickedDate.getTime());
+				dateTime.setUTCHours(this.pickedTime?.getUTCHours() ?? 0, this.pickedTime?.getUTCMinutes() ?? 0, 0, 0);
+				return dateTime;
+			},
+			/**
+			 * A time picked with no date shows in the field but is not a value yet, so the form of the
+			 * constant is told about it and asks for the date when the constant is saved.
+			 */
+			isDateMissing() {
+				return !main_core.Type.isDate(this.pickedDate) && main_core.Type.isDate(this.pickedTime);
+			}
+		},
+		// Unlike the same control of the launch form, `modelValue` is deliberately not watched here: the
+		// default value of a constant is replaced only by a change of its type, and that change recreates
+		// the control.
+		watch: {
+			isDateMissing: {
+				handler(isDateMissing) {
+					this.$emit('dateMissingChange', isDateMissing);
+				},
+				immediate: true
+			}
+		},
+		created() {
+			this.datePicker = null;
+			this.timePicker = null;
+			this.timezones = getTimezones();
+			const {
+				text,
+				timezone
+			} = bizproc_setupTemplate.parseValue(this.modelValue, this.timezones);
+			const storedDateTime = bizproc_setupTemplate.createDateFromText(text);
+			this.pickedDate = storedDateTime;
+			this.pickedTime = storedDateTime;
+			this.timezoneValue = timezone?.value ?? '';
+		},
+		beforeUnmount() {
+			this.datePicker?.destroy();
+			this.timePicker?.destroy();
+			this.datePicker = null;
+			this.timePicker = null;
+		},
+		methods: {
+			handleDateInputKeydown(event) {
+				if (bizproc_setupTemplate.isPickerOpenKey(event)) {
+					event.preventDefault();
+					this.openDatePicker();
+				}
+			},
+			handleTimeInputKeydown(event) {
+				if (bizproc_setupTemplate.isPickerOpenKey(event)) {
+					event.preventDefault();
+					this.openTimePicker();
+				}
+			},
+			openDatePicker() {
+				if (!this.$refs.dateInput) {
+					return;
+				}
+				if (this.datePicker === null) {
+					this.datePicker = bizproc_setupTemplate.createBoundPicker({
+						input: this.$refs.dateInput,
+						pickerId: 'day',
+						onSelect: this.handleDateSelect,
+						pickerOptions: {
+							type: 'date',
+							selectedDates: this.pickedDate === null ? [] : [this.pickedDate]
+						}
+					});
+				}
+				this.datePicker.show();
+			},
+			openTimePicker() {
+				if (!this.$refs.timeInput) {
+					return;
+				}
+				if (this.timePicker === null) {
+					this.timePicker = bizproc_setupTemplate.createBoundPicker({
+						input: this.$refs.timeInput,
+						pickerId: 'time',
+						onSelect: this.handleTimeSelect,
+						pickerOptions: {
+							...TIME_PICKER_OPTIONS,
+							selectedDates: this.pickedTime === null ? [] : [this.pickedTime]
+						}
+					});
+				}
+				this.timePicker.show();
+			},
+			handleDateSelect() {
+				// The callback is deferred, so by the time it runs the picker may be gone: the form was
+				// closed or the value was replaced from outside.
+				if (!this.datePicker) {
+					return;
+				}
+				const selectedDate = this.datePicker.getSelectedDate();
+				if (!main_core.Type.isDate(selectedDate)) {
+					return;
+				}
+				this.pickedDate = selectedDate;
+				// A date picked with no time is midnight, and the time control shows it instead of staying empty.
+				this.pickedTime ??= this.pickedDateTime;
+				this.emitValue();
+			},
+			handleTimeSelect() {
+				if (!this.timePicker) {
+					return;
+				}
+				const selectedTime = this.timePicker.getSelectedDate() ?? this.timePicker.getFocusDate();
+				if (!main_core.Type.isDate(selectedTime)) {
+					return;
+				}
+				this.pickedTime = selectedTime;
+				this.emitValue();
+			},
+			handleTimezoneChange(event) {
+				this.timezoneValue = event.target.value;
+				this.emitValue();
+			},
+			emitValue() {
+				this.$emit('update:modelValue', bizproc_setupTemplate.serializeValue(this.pickedDateTime, {
+					timezone: this.timezone,
+					isDateTime: true
+				}));
+			}
+		},
+		template: `
+		<div
+			class="bizproc-setuptemplateactivity-constant-value-datetime"
+			role="group"
+			:aria-label="$Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_VALUE')"
+			data-testid="bizproc-setup-template-constant-value-datetime"
+		>
+			<div class="bizproc-setuptemplateactivity-constant-value-datetime__pickers">
+				<div class="ui-ctl ui-ctl-textbox ui-ctl-after-icon ui-ctl-w100 ui-ctl-sm">
+					<div class="ui-ctl-after ui-ctl-icon-calendar"></div>
+					<input
+						ref="dateInput"
+						:value="dateText"
+						type="text"
+						class="ui-ctl-element"
+						:placeholder="$Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_DATE_PLACEHOLDER')"
+						readonly
+						data-testid="bizproc-setup-template-constant-value-datetime-date"
+						@click="openDatePicker"
+						@keydown="handleDateInputKeydown"
+					/>
+				</div>
+				<div class="ui-ctl ui-ctl-textbox ui-ctl-after-icon ui-ctl-w100 ui-ctl-sm">
+					<div class="ui-ctl-after ui-ctl-icon-clock"></div>
+					<input
+						ref="timeInput"
+						:value="timeText"
+						type="text"
+						class="ui-ctl-element"
+						:placeholder="$Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_TIME_PLACEHOLDER')"
+						readonly
+						data-testid="bizproc-setup-template-constant-value-datetime-time"
+						@click="openTimePicker"
+						@keydown="handleTimeInputKeydown"
+					/>
+				</div>
+			</div>
+			<div
+				v-if="timezones.length > 0"
+				class="ui-ctl ui-ctl-after-icon ui-ctl-dropdown ui-ctl-w100 ui-ctl-sm"
+			>
+				<div class="ui-ctl-after ui-ctl-icon-angle"></div>
+				<select
+					:value="timezoneValue"
+					class="ui-ctl-element"
+					:aria-label="$Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_TIMEZONE_LABEL')"
+					data-testid="bizproc-setup-template-constant-value-datetime-timezone"
+					@change="handleTimezoneChange"
+				>
+					<option
+						v-for="zone in timezones"
+						:key="zone.value"
+						:value="zone.value"
+					>
+						{{ zone.text }}
+					</option>
+				</select>
+			</div>
+		</div>
+	`
+	};
+
+	const CONSTANT_SETTINGS_COMPONENT = Object.freeze({
+		[CONSTANT_TYPES.ENTITY_SELECTOR]: EntitySelectorConstantSettings,
+		[CONSTANT_TYPES.INT]: ValueRuleIntConstantSettings,
+		[CONSTANT_TYPES.STRING]: ValueRuleLengthConstantSettings,
+		[CONSTANT_TYPES.TEXT]: ValueRuleLengthConstantSettings
+	});
+
+	// Types whose default value is edited by a dedicated control instead of the plain text input.
+	const CONSTANT_VALUE_COMPONENT = Object.freeze({
+		[CONSTANT_TYPES.BOOL]: ConstantValueBool,
+		[CONSTANT_TYPES.DATE]: ConstantValueDate,
+		[CONSTANT_TYPES.DATETIME]: ConstantValueDateTime
+	});
+	/**
+	 * Settings as a map: a supplied constant may carry none, and the server encodes an empty settings
+	 * map as a JSON array.
+	 */
+	function normalizeSettings(settings) {
+		return main_core.Type.isPlainObject(settings) ? settings : {};
+	}
+
 	// @vue/component
 	const EditConstantPopupForm = {
 		name: 'EditConstantPopupForm',
@@ -1720,6 +2369,7 @@ this.BX = this.BX || {};
 		},
 		data() {
 			const options = this.convertMapToOptionsModelArray(this.item.options);
+			const settings = normalizeSettings(this.item.settings);
 			return {
 				id: this.item.id,
 				name: this.item.name,
@@ -1728,12 +2378,15 @@ this.BX = this.BX || {};
 				description: this.item.description,
 				defaultValue: this.item.default,
 				options,
-				settings: this.item.settings,
+				settings,
 				required: this.item.required,
 				initialOptionsSnapshot: JSON.stringify(options),
+				initialSettingsSnapshot: JSON.stringify(settings),
+				isDateMissing: false,
 				errors: {
 					id: '',
 					name: '',
+					value: '',
 					options: options.map(() => '')
 				}
 			};
@@ -1753,15 +2406,32 @@ this.BX = this.BX || {};
 				return this.$Bitrix.Loc.getMessage(key);
 			},
 			isChanged() {
-				return this.id !== this.item.id || this.name !== this.item.name || this.constantType !== this.item.constantType || this.multiple !== this.item.multiple || this.required !== this.item.required || this.description !== this.item.description || (this.isUserType ? JSON.stringify(normalizeUserValue(this.defaultValue, this.multiple)) !== JSON.stringify(normalizeUserValue(this.item.default, this.item.multiple)) : this.defaultValue !== this.item.default) || JSON.stringify(this.options) !== this.initialOptionsSnapshot;
+				return this.id !== this.item.id || this.name !== this.item.name || this.constantType !== this.item.constantType || this.multiple !== this.item.multiple || this.required !== this.item.required || this.description !== this.item.description || (this.isUserType ? JSON.stringify(normalizeUserValue(this.defaultValue, this.multiple)) !== JSON.stringify(normalizeUserValue(this.item.default, this.item.multiple)) : this.defaultValue !== this.item.default) || JSON.stringify(this.options) !== this.initialOptionsSnapshot || JSON.stringify(this.settings) !== this.initialSettingsSnapshot;
 			},
 			errorMessages() {
 				return {
 					required: this.$Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_ERROR_LABEL_REQUIRED'),
 					idFormat: this.$Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_ERROR_ID_FORMAT'),
 					idUnique: this.$Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_ERROR_ID_UNIQUE'),
-					optionUnique: this.$Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_ERROR_OPTION_UNIQUE')
+					optionUnique: this.$Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_ERROR_OPTION_UNIQUE'),
+					dateRequired: this.$Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_ERROR_DATE_REQUIRED')
 				};
+			},
+			constantValueComponent() {
+				return CONSTANT_VALUE_COMPONENT[this.constantType] ?? null;
+			},
+			/**
+			 * The controls above edit a single value, so an array default of a multiple constant is shown
+			 * by its first element instead of leaving the control blank; editing replaces the whole
+			 * default, the way the plain text input of any other type does.
+			 */
+			scalarDefaultValue: {
+				get() {
+					return toSingleDefaultValue(this.defaultValue);
+				},
+				set(value) {
+					this.defaultValue = value;
+				}
 			},
 			constantSettingsComponent() {
 				const types = this.constantConfigurationList.map(constant => constant.type);
@@ -1778,6 +2448,12 @@ this.BX = this.BX || {};
 			constantType() {
 				this.options = [];
 				this.defaultValue = '';
+				// the value rule of the previous type is not allowed on the new one and the server refuses to
+				// save a template carrying it, while the new type offers no control to clear it - so the
+				// settings are dropped as a whole
+				this.settings = {};
+				this.isDateMissing = false;
+				this.errors.value = '';
 			},
 			multiple(value) {
 				if (!this.isUserType) {
@@ -1870,11 +2546,31 @@ this.BX = this.BX || {};
 				this.errors = {
 					id: '',
 					name: '',
+					value: '',
 					options: []
 				};
 			},
+			onDateMissingChange(isDateMissing) {
+				this.isDateMissing = isDateMissing;
+				if (!isDateMissing) {
+					this.errors.value = '';
+				}
+			},
+			/**
+			 * A time picked with no date is not a value: the control publishes an empty default, so the
+			 * constant would be saved without the time the form still shows. The date is asked for whether
+			 * or not the constant is required — the same rule the launch form follows.
+			 */
+			validateDefaultValue() {
+				this.errors.value = '';
+				if (this.isDateMissing) {
+					this.errors.value = this.errorMessages.dateRequired;
+					return false;
+				}
+				return true;
+			},
 			onSave() {
-				const isValid = [this.validateId(), this.validateName(), this.validateOptions()].every(value => value);
+				const isValid = [this.validateId(), this.validateName(), this.validateOptions(), this.validateDefaultValue()].every(value => value);
 				if (!isValid) {
 					return;
 				}
@@ -1972,6 +2668,7 @@ this.BX = this.BX || {};
 								:class="{ '--error': errors.id !== '' }"
 								type="text"
 								:disabled="!isCreation"
+								data-testid="bizproc-setup-template-constant-edit-id-input"
 								@blur="validateId"
 							/>
 						</div>
@@ -1993,6 +2690,7 @@ this.BX = this.BX || {};
 							<select
 								v-model="constantType"
 								class="ui-ctl-element"
+								data-testid="bizproc-setup-template-constant-edit-type-select"
 							>
 								<option
 									v-for="constantConfiguration in constantConfigurationList"
@@ -2017,6 +2715,7 @@ this.BX = this.BX || {};
 								v-model="multiple"
 								type="checkbox"
 								class="ui-ctl-element"
+								data-testid="bizproc-setup-template-constant-edit-multiple-checkbox"
 							/>
 							{{ $Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_MULTIPLE_LABEL') }}
 						</label>
@@ -2025,22 +2724,42 @@ this.BX = this.BX || {};
 								v-model="required"
 								type="checkbox"
 								class="ui-ctl-element"
+								data-testid="bizproc-setup-template-constant-edit-required-checkbox"
 							/>
 							{{ $Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_REQUIRED_LABEL') }}
 						</label>
 					</div>
-					<div class="ui-ctl-container" v-if="!isEntitySelector && !isUserType">
+					<div
+						class="ui-ctl-container"
+						v-if="!isEntitySelector && !isUserType"
+						:data-testid="constantValueComponent ? 'bizproc-setup-template-constant-edit-value-control' : null"
+					>
 						<div class="ui-ctl-top">
 							<label class="ui-ctl-title">
 								{{ $Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_VALUE') }}
 							</label>
 						</div>
-						<div class="ui-ctl ui-ctl-w100 ui-ctl-sm">
+						<component
+							:is="constantValueComponent"
+							v-if="constantValueComponent"
+							v-model="scalarDefaultValue"
+							@dateMissingChange="onDateMissingChange"
+						/>
+						<div v-else class="ui-ctl ui-ctl-w100 ui-ctl-sm">
 							<input
 								v-model="defaultValue"
 								class="ui-ctl-element"
 								type="text"
+								data-testid="bizproc-setup-template-constant-edit-value-input"
 							/>
+						</div>
+						<div
+							v-if="errors.value"
+							class="ui-ctl-label-text-error"
+							role="alert"
+							data-testid="bizproc-setup-template-constant-edit-value-error"
+						>
+							{{ errors.value }}
 						</div>
 					</div>
 
@@ -2153,6 +2872,7 @@ this.BX = this.BX || {};
 								v-model="description"
 								class="ui-ctl-element"
 								type="text"
+								data-testid="bizproc-setup-template-constant-edit-description-input"
 							/>
 						</div>
 					</div>
@@ -2162,11 +2882,13 @@ this.BX = this.BX || {};
 						:text="$Bitrix.Loc.getMessage('BIZPROC_SETUP_TEMPLATE_ACTIVITY_JS_CONSTANT_EDIT_CANCEL')"
 						:style="AirButtonStyle.OUTLINE"
 						:size="ButtonSize.MEDIUM"
+						:dataset="{ testid: 'bizproc-setup-template-constant-edit-cancel-btn' }"
 						@click="onCancel"
 					/>
 					<UiButton
 						:text="submitButtonText"
 						:size="ButtonSize.MEDIUM"
+						:dataset="{ testid: 'bizproc-setup-template-constant-edit-save-btn' }"
 						@click="onSave"
 					/>
 				</div>
@@ -2274,6 +2996,31 @@ this.BX = this.BX || {};
 				}, {});
 			}
 		},
+		methods: {
+			/**
+			 * The preview is a picture of the form, not the form itself, but the `disabled` prop below is
+			 * not declared by the field chain and only lands on the row element. A date or time field
+			 * carries a real picker, so activating its row would open the picker and change the shown
+			 * value. Only such a row is caught: everything the other fields do stays in the preview
+			 * anyway (`formData` is a computed without a setter), and swallowing their events would take
+			 * the space bar out of a text field and the toggling out of a radio.
+			 */
+			isPickerRow(event) {
+				return main_core.Type.isElementNode(event.target) && main_core.Type.isDomNode(event.target.closest(bizproc_setupTemplate.PICKER_ROW_SELECTOR));
+			},
+			suppressActivation(event) {
+				if (!this.isPickerRow(event)) {
+					return;
+				}
+				event.preventDefault();
+				event.stopPropagation();
+			},
+			suppressKeyActivation(event) {
+				if (bizproc_setupTemplate.isPickerOpenKey(event)) {
+					this.suppressActivation(event);
+				}
+			}
+		},
 		template: `
 		<PreviewLayout>
 			<template #header>
@@ -2294,6 +3041,8 @@ this.BX = this.BX || {};
 							:formData="formData"
 							:disabled="true"
 							:errors="{}"
+							@click.capture="suppressActivation"
+							@keydown.capture="suppressKeyActivation"
 						/>
 					</template>
 				</PreviewBlock>
@@ -2359,7 +3108,7 @@ this.BX = this.BX || {};
 		},
 		data() {
 			return {
-				blocks: [],
+				blocks: JSON.parse(this.serializedBlocks) ?? [],
 				isShowPreview: false,
 				initialConstantIds: new Set(),
 				editingConstant: null,
@@ -2405,16 +3154,22 @@ this.BX = this.BX || {};
 				const globalIds = Object.keys(this.globalConstants);
 				const localIds = this.localConstantIds;
 				return new Set([...globalIds, ...localIds]);
+			},
+			previewTarget() {
+				return `#${PREVIEW_PANEL_ID}`;
 			}
 		},
 		mounted() {
-			this.blocks = JSON.parse(this.serializedBlocks) ?? [];
 			this.initialConstantIds = new Set(this.localConstantIds);
 			main_core_events.EventEmitter.subscribe('Bizproc.NodeSettings:nodeSettingsSaving', this.onNodeSettingsSave);
 			main_core_events.EventEmitter.subscribe('Bizproc.SetupTemplate:Draggable:drop', this.onItemDrop);
 		},
 		beforeUnmount() {
-			this.isShowPreview = false;
+			if (this.isShowPreview) {
+				this.isShowPreview = false;
+				// the panel belongs to the editor: a form that leaves gives it back closed
+				main_core_events.EventEmitter.emit(PREVIEW_PANEL_EVENT, false);
+			}
 			main_core_events.EventEmitter.unsubscribe('Bizproc.SetupTemplate:Draggable:drop', this.onItemDrop);
 		},
 		unmounted() {
@@ -2552,9 +3307,25 @@ this.BX = this.BX || {};
 			getElementComponent(type) {
 				return ELEMENT_COMPONENTS[type];
 			},
-			onToggleShowPreview() {
-				this.isShowPreview = !this.isShowPreview;
-				main_core_events.EventEmitter.emit('BX.Bizproc:setuptemplateactivity:preview', this.isShowPreview);
+			/**
+			 * The panel the preview lives in belongs to the editor and is drawn only while the preview is
+			 * asked for, while a Teleport resolves its target once, when it mounts. So the editor is asked
+			 * first and the preview is mounted a tick later, into a panel already in the DOM; a form opened
+			 * where there is no such panel leaves the preview closed instead of mounting it nowhere.
+			 */
+			async onToggleShowPreview() {
+				if (this.isShowPreview) {
+					this.isShowPreview = false;
+					main_core_events.EventEmitter.emit(PREVIEW_PANEL_EVENT, false);
+					return;
+				}
+				main_core_events.EventEmitter.emit(PREVIEW_PANEL_EVENT, true);
+				await this.$nextTick();
+				this.isShowPreview = document.getElementById(PREVIEW_PANEL_ID) !== null;
+				if (!this.isShowPreview) {
+					// nothing to mount into: the ask goes back, or the editor keeps an empty panel open
+					main_core_events.EventEmitter.emit(PREVIEW_PANEL_EVENT, false);
+				}
 			},
 			onNodeSettingsSave(event) {
 				const {
@@ -2689,13 +3460,10 @@ this.BX = this.BX || {};
 		</div>
 
 		<Teleport
-			to="#preview-panel"
-			:disabled="!isShowPreview"
+			v-if="isShowPreview"
+			:to="previewTarget"
 		>
-			<PreviewApp
-				v-if="isShowPreview"
-				:blocks="preparedBlocks"
-			/>
+			<PreviewApp :blocks="preparedBlocks"/>
 		</Teleport>
 	`
 	};
@@ -2739,5 +3507,5 @@ this.BX = this.BX || {};
 
 	exports.SetupTemplateActivity = SetupTemplateActivity;
 
-})(this.BX.Bizproc = this.BX.Bizproc || {}, BX.Event, BX.Vue3, BX.UI.Dialogs, BX.UI.IconSet, BX.UI.IconSet, BX, BX.UI.System.Menu, BX.UI.EntitySelector, BX.Vue3.Components, BX.UI.System.Typography.Vue, BX.Bizproc);
+})(this.BX.Bizproc = this.BX.Bizproc || {}, BX.Event, BX.Vue3, BX.UI.Dialogs, BX.UI.IconSet, BX.UI.IconSet, BX, BX.UI.System.Menu, BX.Bizproc, BX.UI.EntitySelector, BX.Vue3.Components, BX.UI.System.Typography.Vue);
 //# sourceMappingURL=setup-template-activity.bundle.js.map

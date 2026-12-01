@@ -1,11 +1,13 @@
 <?php
 $MESS["DISK_ACTION_SAVE_TO_OWN_FILES"] = "Zapisz na dysku Bitrix24";
 $MESS["DISK_FOLDER_FILTER_CREATED_BY"] = "Utworzony przez";
+$MESS["DISK_FOLDER_LIST_ACCESS_BY_LINK"] = "Więcej opcji udostępniania";
 $MESS["DISK_FOLDER_LIST_ACT_BIZPROC_OLD_TEMPLATE"] = "(stara wersja)";
 $MESS["DISK_FOLDER_LIST_ACT_CONNECT"] = "Podłącz do Dysku";
 $MESS["DISK_FOLDER_LIST_ACT_COPIED_INTERNAL_LINK"] = "Link skopiowano do schowka";
 $MESS["DISK_FOLDER_LIST_ACT_COPY"] = "Kopiuj";
 $MESS["DISK_FOLDER_LIST_ACT_COPY_INTERNAL_LINK"] = "Kopiuj wewnętrzny link";
+$MESS["DISK_FOLDER_LIST_ACT_COPY_LINK"] = "Kopiuj link";
 $MESS["DISK_FOLDER_LIST_ACT_DETAILS"] = "Szczegóły";
 $MESS["DISK_FOLDER_LIST_ACT_DOWNLOAD"] = "Pobierz";
 $MESS["DISK_FOLDER_LIST_ACT_DOWNLOAD_ERROR"] = "Błąd podczas tworzenia archiwum do pobrania. Folder może być zbyt duży lub wybrano zbyt wiele plików. Zmniejsz rozmiar i spróbuj ponownie.";
@@ -17,7 +19,7 @@ $MESS["DISK_FOLDER_LIST_ACT_MOVE"] = "Przenieś";
 $MESS["DISK_FOLDER_LIST_ACT_OPEN"] = "Otwórz";
 $MESS["DISK_FOLDER_LIST_ACT_RENAME"] = "Zmień nazwę";
 $MESS["DISK_FOLDER_LIST_ACT_RIGHTS_SETTINGS"] = "Uprawnienia dostępu";
-$MESS["DISK_FOLDER_LIST_ACT_SHARE_COMPLEX"] = "Udostępnij";
+$MESS["DISK_FOLDER_LIST_ACT_SHARE_COMPLEX"] = "Więcej opcji udostępniania";
 $MESS["DISK_FOLDER_LIST_ACT_SHOW_HISTORY"] = "Historia zmian";
 $MESS["DISK_FOLDER_LIST_ACT_SHOW_SHARING_DETAIL"] = "Parametry udostępnienia";
 $MESS["DISK_FOLDER_LIST_ACT_SHOW_SHARING_DETAIL_2"] = "Udostępnianie";

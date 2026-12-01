@@ -1,5 +1,7 @@
 import { Type } from 'main.core';
 import { BitrixVue } from 'ui.vue3';
+
+import { unmountVueApp } from './utils/unmount-vue-app';
 import { DocumentEditorComponent } from './components/note-editor';
 import { NoteDocumentPageComponent } from './components/document/document-page';
 import { NoteDocumentEmbedComponent } from './components/document/document-embed';
@@ -8,6 +10,7 @@ export class NoteEditorApp
 {
 	#app: Object | null = null;
 	#vm: Object | null = null;
+	#target: HTMLElement | null = null;
 
 	mount(target: string, props?: Object): NoteEditorApp
 	{
@@ -17,6 +20,8 @@ export class NoteEditorApp
 		}
 
 		this.unmount();
+		const element = document.querySelector(target);
+		this.#target = element instanceof HTMLElement ? element : null;
 		this.#app = BitrixVue.createApp(DocumentEditorComponent, props);
 		this.#vm = this.#app.mount(target);
 
@@ -32,9 +37,10 @@ export class NoteEditorApp
 	{
 		if (this.#app)
 		{
-			this.#app.unmount();
+			unmountVueApp(this.#app, this.#target);
 			this.#app = null;
 			this.#vm = null;
+			this.#target = null;
 		}
 	}
 }

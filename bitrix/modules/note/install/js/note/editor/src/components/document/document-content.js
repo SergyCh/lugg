@@ -1,10 +1,14 @@
 import 'ui.buttons';
 import 'ui.icon-set.outline';
+import { Loc } from 'main.core';
+import { DateTimeFormat } from 'main.date';
+import { BIcon, Outline } from 'ui.icon-set.api.vue';
 import { Loader } from 'note.ui.loader';
 
 export const DocumentContentComponent = {
 	name: 'NoteEditorDocumentContent',
 	components: {
+		BIcon,
 		Loader,
 	},
 	props: {
@@ -44,6 +48,17 @@ export const DocumentContentComponent = {
 			type: [String, null],
 			default: null,
 		},
+		// When the cleanup agent takes the document away. Absent - the warning names the retention
+		// period instead of a date.
+		trashExpiresAt: {
+			type: [String, null],
+			default: null,
+		},
+		// The document is in the bin because its base is, not on its own account.
+		trashedWithCollection: {
+			type: Boolean,
+			default: false,
+		},
 		isOrphan: {
 			type: Boolean,
 			default: false,
@@ -61,6 +76,81 @@ export const DocumentContentComponent = {
 			default: () => ({}),
 		},
 	},
+	computed: {
+		// A node opened out of the recycle bin or the archive: it is read the same way a live
+		// document is, and what tells the two apart is the warning and the path above the title.
+		isInsideNode(): boolean
+		{
+			return !this.isLoading && (this.isTrashed || this.isArchived);
+		},
+		// Only a deletion carries a warning: what it says is the deadline of the automatic cleanup,
+		// and an archived document has none.
+		showNotice(): boolean
+		{
+			return this.isInsideNode && this.isTrashed;
+		},
+		noticeText(): string
+		{
+			return this.trashedWithCollection ? this.collectionNoticeText : this.documentNoticeText;
+		},
+		// The document went with its base, so the warning says so: restoring the document alone is
+		// not on offer, and what the reader has to bring back is the base.
+		collectionNoticeText(): string
+		{
+			const trashedAt = this.formatDate(this.trashedAt);
+			if (trashedAt === '')
+			{
+				return Loc.getMessage('NOTE_EDITOR_INSIDE_TRASHED_COLLECTION_NOTICE_RETENTION') || '';
+			}
+
+			const expiresAt = this.formatDate(this.trashExpiresAt);
+
+			return expiresAt === ''
+				? (Loc.getMessage('NOTE_EDITOR_INSIDE_TRASHED_COLLECTION_NOTICE', { '#DATE#': trashedAt }) || '')
+				: (Loc.getMessage('NOTE_EDITOR_INSIDE_TRASHED_COLLECTION_NOTICE_EXPIRES', {
+					'#DATE#': trashedAt,
+					'#EXPIRES_DATE#': expiresAt,
+				}) || '');
+		},
+		documentNoticeText(): string
+		{
+			const trashedAt = this.formatDate(this.trashedAt);
+			if (trashedAt === '')
+			{
+				return Loc.getMessage('NOTE_EDITOR_INSIDE_TRASHED_NOTICE_RETENTION') || '';
+			}
+
+			const expiresAt = this.formatDate(this.trashExpiresAt);
+
+			return expiresAt === ''
+				? (Loc.getMessage('NOTE_EDITOR_INSIDE_TRASHED_NOTICE', { '#DATE#': trashedAt }) || '')
+				: (Loc.getMessage('NOTE_EDITOR_INSIDE_TRASHED_NOTICE_EXPIRES', {
+					'#DATE#': trashedAt,
+					'#EXPIRES_DATE#': expiresAt,
+				}) || '');
+		},
+		noticeIcon(): string
+		{
+			return Outline.EXCLAMATION_CIRCLE;
+		},
+	},
+	methods: {
+		formatDate(value: ?string): string
+		{
+			if (typeof value !== 'string' || value === '')
+			{
+				return '';
+			}
+
+			const ms = Date.parse(value);
+			if (Number.isNaN(ms))
+			{
+				return '';
+			}
+
+			return DateTimeFormat.format('j F', Math.floor(ms / 1000));
+		},
+	},
 	// language=Vue
 	template: `
 		<div class="note-editor-document-page">
@@ -71,6 +161,15 @@ export const DocumentContentComponent = {
 					'note-editor-document-content--edit-mode': isEditMode,
 				}"
 			>
+				<div v-if="showNotice" class="note-editor-document-notice" role="status">
+					<BIcon
+						class="note-editor-document-notice__icon"
+						:name="noticeIcon"
+						:size="16"
+						aria-hidden="true"
+					/>
+					<span class="note-editor-document-notice__text">{{ noticeText }}</span>
+				</div>
 				<div
 					v-if="isLoading"
 					class="note-editor-document-loading"

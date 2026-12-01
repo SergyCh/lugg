@@ -5,6 +5,13 @@ import { CollapsibleCard } from '../card/collapsible-card';
 
 const DATA_FORMATS_URL = '/bitrix/components/bitrix/biconnector.dataset.import.v2.data-formats/slider.php';
 
+function isFocusLost()
+{
+	const active = document.activeElement;
+
+	return active === null || active === document.body || active === document.documentElement;
+}
+
 export const FileSettingsCard = {
 	components: { CollapsibleCard },
 	inject: ['appParams', 'sourceId'],
@@ -20,7 +27,7 @@ export const FileSettingsCard = {
 	},
 	computed:
 	{
-		...mapGetters(['isEditMode', 'hasPreview']),
+		...mapGetters(['isEditMode', 'isLockedByRights', 'hasPreview', 'isUploading']),
 		fileProperties()
 		{
 			return this.$store.state.config.fileProperties;
@@ -41,9 +48,17 @@ export const FileSettingsCard = {
 			get() { return Boolean(this.fileProperties.firstLineHeader); },
 			set(value) { this.$store.commit('setFileProperties', { firstLineHeader: value }); },
 		},
+		showDataFormats()
+		{
+			return this.isCsv && !this.isLockedByRights;
+		},
 		isParsingOptionsEditable()
 		{
 			return !this.isEditMode || Boolean(this.fileProperties.fileToken);
+		},
+		isCardDisabled()
+		{
+			return !this.hasPreview && (!this.fileProperties.fileToken || Boolean(this.isUploading));
 		},
 	},
 	methods:
@@ -59,7 +74,18 @@ export const FileSettingsCard = {
 				allowChangeHistory: false,
 				cacheable: false,
 				width: 630,
+				events: {
+					onCloseComplete: () => this.returnFocusToDataFormats(),
+				},
 			});
+		},
+		returnFocusToDataFormats()
+		{
+			const link = this.$refs.dataFormatsLink;
+			if (link && link.isConnected && isFocusLost())
+			{
+				link.focus();
+			}
 		},
 	},
 	// language=Vue
@@ -68,17 +94,18 @@ export const FileSettingsCard = {
 			id="file-settings"
 			:title="titleMessage"
 			icon-class="--o-file-settings"
-			:disabled="!hasPreview"
+			:disabled="isCardDisabled"
 		>
 			<template #header-extra>
 				<button
-					v-if="isCsv"
+					v-if="showDataFormats"
+					ref="dataFormatsLink"
 					type="button"
 					class="biconnector-dataset-import-v2-card__header-link ui-typography-text-sm"
 					@click="openDataFormats"
 				>
 					<span class="biconnector-dataset-import-v2-card__header-link-text">{{ dataFormatsLabel }}</span>
-					<span class="biconnector-dataset-import-v2-card__header-link-icon ui-icon-set --chevron-right"></span>
+					<span class="biconnector-dataset-import-v2-card__header-link-icon ui-icon-set --chevron-right" aria-hidden="true"></span>
 				</button>
 			</template>
 			<div v-if="isCsv" class="biconnector-dataset-import-v2-card__row">

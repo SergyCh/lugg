@@ -5,7 +5,9 @@ import { sdkMount } from './sdk';
 import { AiCycle, validateAiOptions } from './feature/ai-cycle';
 import { type AiOptions, type MountedEditor, type SdkEditor } from './ai-types';
 
-export type { AiCompleted, AiDocument, AiFailure, AiOptions, AiPrepared, AiResumed, EditorAi } from './ai-types';
+export type {
+	AiCompleted, AiDocument, AiFailure, AiHistoryStep, AiOptions, AiPrepared, AiResumed, EditorAi,
+} from './ai-types';
 export type { MountedEditor } from './ai-types';
 
 export type MountFeatures = {
@@ -94,6 +96,7 @@ export function mount(container: HTMLElement, options: MountOptions): unknown
 			options.ai,
 			() => adapter.admissionPending,
 			() => adapter.releaseAdmission(),
+			adapter,
 		);
 		instance.ai = ai;
 		const destroy = (editor as SdkEditor).destroy;

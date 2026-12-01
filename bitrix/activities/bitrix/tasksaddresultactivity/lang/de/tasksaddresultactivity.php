@@ -1,0 +1,20 @@
+<?php
+$MESS["TASKS_ADD_RESULT_ACCESS_CHECK_ERROR"] = "Die Berechtigung zum Hinzufügen der Zusammenfassung des Aufgabenstatus konnte nicht überprüft werden.";
+$MESS["TASKS_ADD_RESULT_ACCESS_DENIED"] = "Sie haben nicht genügend Rechte, um die Zusammenfassung des Aufgabenstatus hinzuzufügen.";
+$MESS["TASKS_ADD_RESULT_ACTOR_NOT_SINGLE"] = "Nur ein Nutzer kann ausgewählt werden, um die Statuszusammenfassung hinzuzufügen.";
+$MESS["TASKS_ADD_RESULT_ACTOR_RESOLVE_ERROR"] = "Der Autor der Zusammenfassung des Aufgabenstatus weist einen ungültigen Nutzer auf.";
+$MESS["TASKS_ADD_RESULT_ACTOR_UNAVAILABLE"] = "Der Nutzer, von dem die Zusammenfassung des Aufgabenstatus hinzugefügt werden soll, konnte nicht gefunden werden.";
+$MESS["TASKS_ADD_RESULT_COMMAND_VALIDATION_ERROR"] = "Die Zusammenfassung des Aufgabenstatus konnte nicht hinzugefügt werden. Bitte überprüfen Sie die Daten.";
+$MESS["TASKS_ADD_RESULT_INPUT_ERROR"] = "Der Text der Zusammenfassung des Aufgabenstatus konnte nicht abgerufen werden.";
+$MESS["TASKS_ADD_RESULT_INVALID_TEXT_ENCODING"] = "Ungültiger Text der Zusammenfassung des Aufgabenstatus.";
+$MESS["TASKS_ADD_RESULT_INVALID_TYPE"] = "Ungültiger Typ des Textes der Zusammenfassung des Aufgabenstatus.";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY"] = "Autor der Zusammenfassung des Aufgabenstatus";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY_DESCRIPTION"] = "Der Nutzer unterliegt Zugriffsprüfungen.";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY_EMPTY_PROP"] = "Der Autor der Statuszusammenfassung ist erforderlich.";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY_NOT_SINGLE"] = "Wählen Sie einen Nutzer oder eine Rolle mit einem einzigen Nutzer aus.";
+$MESS["TASKS_ADD_RESULT_MODULE_NOT_AVAILABLE"] = "Der Text konnte der Zusammenfassung des Aufgabenstatus nicht hinzugefügt werden.";
+$MESS["TASKS_ADD_RESULT_RESULT_OUTCOME_UNKNOWN"] = "Die Zusammenfassung des Aufgabenstatus wurde möglicherweise hinzugefügt. Bitte überprüfen Sie die Aufgabe.";
+$MESS["TASKS_ADD_RESULT_TARGET_UNAVAILABLE"] = "Die Aufgabe konnte nicht identifiziert werden.";
+$MESS["TASKS_ADD_RESULT_TEXT"] = "Text der Zusammenfassung des Aufgabenstatus";
+$MESS["TASKS_ADD_RESULT_TEXT_DESCRIPTION"] = "Wird der Aufgabe als Zusammenfassung des Aufgabenstatus hinzugefügt.";
+$MESS["TASKS_ADD_RESULT_TEXT_TOO_LONG"] = "Der Text konnte der Zusammenfassung des Aufgabenstatus nicht hinzugefügt werden.";

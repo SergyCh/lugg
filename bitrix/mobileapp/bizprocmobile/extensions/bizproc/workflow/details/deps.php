@@ -7,11 +7,11 @@ return [
 	'extensions' => [
 		'apptheme',
 		'alert',
+		'error',
 		'event-emitter',
 		'in-app-url',
 		'haptics',
 		'loc',
-		'notify-manager',
 		'tokens',
 
 		'utils/random',

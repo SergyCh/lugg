@@ -1,4 +1,10 @@
 <?php
+$MESS["TASKS_V2_CHAT_ACTION_ADD_OBSERVER_ALREADY_OBSERVER"] = "Ten użytkownik jest już obserwatorem.";
+$MESS["TASKS_V2_CHAT_ACTION_ADD_OBSERVER_ERROR"] = "Nie można dodać obserwatora. Spróbuj ponownie.";
+$MESS["TASKS_V2_CHAT_ACTION_ADD_OBSERVER_NOT_ALLOWED"] = "Nie można ustawić tego użytkownika jako obserwatora.";
+$MESS["TASKS_V2_CHAT_ACTION_ADD_OBSERVER_NO_PERMISSION"] = "Niewystarczające uprawnienia.";
+$MESS["TASKS_V2_CHAT_ACTION_ADD_OBSERVER_NO_REQUEST"] = "Prośba wygasła.";
+$MESS["TASKS_V2_CHAT_ACTION_ADD_OBSERVER_USER_INACTIVE"] = "Ten użytkownik został zwolniony.";
 $MESS["TASKS_V2_CHAT_ACTION_CHANGE_DEADLINE_EXCEEDED"] = "Właściciel zadania ograniczył liczbę możliwych zmian terminu.<br><br>Nie można już zmienić terminu.";
 $MESS["TASKS_V2_CHAT_ACTION_CHANGE_DEADLINE_NO_PERMISSION"] = "Zmiana terminu jest zabroniona przez właściciela zadania.";
 $MESS["TASKS_V2_CHAT_ACTION_CHECK_LIST_ITEMS_REMOVED_HINT"] = "Pozycje zostały usunięte lub przeniesione.";

@@ -1,0 +1,3 @@
+<?php
+$MESS['BICONNECTOR_ROW_RULE_TEXT_EQUAL'] = '#FIELD# #VALUE# мәніне тең';
+$MESS['BICONNECTOR_ROW_RULE_TEXT_IN'] = '#FIELD# [#VALUES#] тізімінде';

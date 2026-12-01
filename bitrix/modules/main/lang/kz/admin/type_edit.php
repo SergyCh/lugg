@@ -1,6 +1,6 @@
 <?php
 $MESS["ADD"] = "Пошта үлгісін қосу";
-$MESS["EDIT_TITLE"] = "#TYPE# оқиғасын редакциялау";
+$MESS["EDIT_TITLE"] = "#TYPE# оқиғасын өңдеу";
 $MESS["ERROR_LANG_EMPTY"] = "Ешқандай тіл параметрі көрсетілмеген";
 $MESS["EVENT_DESCR_LANG"] = "Сипаттама";
 $MESS["EVENT_NAME1"] = "Оқиға түрі";

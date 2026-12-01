@@ -1,12 +1,70 @@
 <?php
 namespace Bitrix\Intranet\UI\LeftMenu\Preset;
 
-use \Bitrix\Main;
-use \Bitrix\Intranet\UI\LeftMenu;
+use Bitrix\Intranet\Internal\Access\MainTool\AccessPolicy;
+use Bitrix\Intranet\Public\Provider\MainTool\StateProvider;
+use Bitrix\Intranet\UI\LeftMenu;
+use Bitrix\Main;
 
 class Manager
 {
 	protected static $presets = [];
+	private static array $effectiveStates = [];
+
+	public static function getEffectiveState(string $siteId, ?int $userId = null): ?array
+	{
+		return $userId === 0
+			? self::getCommonMenuSettings($siteId)
+			: self::getMenuSettingsForUser($siteId, $userId)
+		;
+	}
+
+	public static function getMenuSettingsForUser(string $siteId, ?int $userId = null): ?array
+	{
+		if (!AccessPolicy::isFeatureEnabled())
+		{
+			return null;
+		}
+
+		$userId ??= static::getCurrentUserId();
+		if ($userId <= 0)
+		{
+			return null;
+		}
+
+		if (!array_key_exists($userId, self::$effectiveStates[$siteId] ?? []))
+		{
+			self::$effectiveStates[$siteId][$userId] = (new StateProvider())->getMenuSettingsForUser($siteId, $userId);
+		}
+
+		return self::$effectiveStates[$siteId][$userId];
+	}
+
+	public static function getCommonMenuSettings(string $siteId): ?array
+	{
+		if (!AccessPolicy::isFeatureEnabled())
+		{
+			return null;
+		}
+
+		if (!array_key_exists('common', self::$effectiveStates[$siteId] ?? []))
+		{
+			self::$effectiveStates[$siteId]['common'] = (new StateProvider())->getCommonMenuSettings($siteId);
+		}
+
+		return self::$effectiveStates[$siteId]['common'];
+	}
+
+	protected static function getCurrentUserId(): int
+	{
+		return (int)Main\Engine\CurrentUser::get()->getId();
+	}
+
+	public static function clearCache(string $siteId): void
+	{
+		unset(self::$effectiveStates[$siteId], self::$presets[$siteId]);
+		PresetAbstract::clearCache($siteId);
+	}
 
 	public static function getAllPresets(string $siteId): array
 	{
@@ -59,6 +117,12 @@ class Manager
 
 	protected static function getCurrentPresetId(string $siteId): string
 	{
+		$menuSettings = self::getMenuSettingsForUser($siteId);
+		if ($menuSettings !== null)
+		{
+			return $menuSettings['presetId'] ?? '';
+		}
+
 		//personal
 		$presetId = \CUserOptions::GetOption('intranet', 'left_menu_preset_'.$siteId);
 		//global
@@ -82,6 +146,11 @@ class Manager
 	public static function hasOwnPreset(): bool
 	{
 		$siteId = defined('SITE_ID') ? SITE_ID : LeftMenu\Menu::getDefaultSiteId();
+		$menuSettings = self::getMenuSettingsForUser($siteId);
+		if ($menuSettings !== null)
+		{
+			return $menuSettings['hasPersonalChoice'];
+		}
 
 		 return \CUserOptions::GetOption('intranet', 'left_menu_preset_' . $siteId, 'N') !== 'N';
 	}

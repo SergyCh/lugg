@@ -1,5 +1,5 @@
 <?php
-$MESS["M_DISK_MOVE_ACCESS_DENIED_TOAST_MESSAGE"] = "«#FOLDER#» -ге көшу үшін құқықтар жеткіліксіз";
+$MESS["M_DISK_MOVE_ACCESS_DENIED_TOAST_MESSAGE"] = "«#FOLDER#» -ге көшуге құқықтар жеткіліксіз";
 $MESS["M_DISK_MOVE_FILE_TOAST_MESSAGE"] = "Файл енді «#FOLDER#» ішінде";
 $MESS["M_DISK_MOVE_FOLDER_TOAST_MESSAGE"] = "Бума енді «#FOLDER#» ішінде";
 $MESS["M_DISK_MOVE_FOLDER_TO_ITSELF_TOAST_MESSAGE"] = "Осы бумаға жылжыту мүмкін емес";

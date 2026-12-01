@@ -1,6 +1,6 @@
 <?php
 $MESS["BPWC_WLCT_F_AUTHOR"] = "Auteur";
-$MESS["BPWC_WLCT_F_EVENTS"] = "Evénements";
+$MESS["BPWC_WLCT_F_EVENTS"] = "Événements";
 $MESS["BPWC_WLCT_F_NAME"] = "Dénomination";
 $MESS["BPWC_WLCT_F_STATE"] = "Statut";
 $MESS["BPWC_WLCT_F_TASKS"] = "Tâches";

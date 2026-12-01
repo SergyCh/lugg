@@ -1,6 +1,4 @@
-import { SubscriptionData, TariffPlateProps } from '../../types';
-
-type PageManager = TariffPlateProps['layout'];
+import { SubscriptionData } from '../../types';
 
 export type SubscriptionDescriptionOptions = {
 	subscription?: SubscriptionData,
@@ -8,8 +6,8 @@ export type SubscriptionDescriptionOptions = {
 };
 
 export type SubscriptionDescriptionProps = SubscriptionDescriptionOptions & {
-	layout: PageManager,
-	parentWidget: PageManager,
+	layout: LayoutWidget,
+	parentWidget: LayoutWidget,
 };
 
 export type SubscriptionDescriptionState = {

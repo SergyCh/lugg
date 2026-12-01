@@ -1,0 +1,28 @@
+<?php
+$MESS["MOBILE_MARKET_INSTALL_ACCESS_ADD_EMPLOYEES"] = "Ajouter des utilisateurs";
+$MESS["MOBILE_MARKET_INSTALL_ACCESS_ALL"] = "Rendre disponible à tous les utilisateurs";
+$MESS["MOBILE_MARKET_INSTALL_ACCESS_EMPLOYEES_TITLE"] = "Utilisateurs";
+$MESS["MOBILE_MARKET_INSTALL_ACCESS_HEADER_TITLE"] = "Accès et permissions des utilisateurs";
+$MESS["MOBILE_MARKET_INSTALL_ACCESS_PROMO_TEXT"] = "Vous pouvez modifier les permissions sur la page de l'application après l'installation.";
+$MESS["MOBILE_MARKET_INSTALL_ACTION_INSTALL"] = "Installer";
+$MESS["MOBILE_MARKET_INSTALL_ACTION_NEXT_ACCESS"] = "Suivant";
+$MESS["MOBILE_MARKET_INSTALL_ACTION_NEXT_PERMISSIONS"] = "Accepter et continuer";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENTS_EMPTY"] = "Cette application ne nécessite pas l'acceptation de conditions supplémentaires.";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENTS_HEADER_TITLE"] = "Contrats";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENTS_PROMO_TEXT"] = "Vous devez accepter les conditions suivantes pour continuer.";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENT_EULA"] = "Contrat de licence";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENT_PRIVACY"] = "Privacy Policy";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENT_TEMPLATE"] = "J'ai lu et j'accepte le [COLOR=#LINK_COLOR#]#LINK#[/COLOR]";
+$MESS["MOBILE_MARKET_INSTALL_AGREEMENT_TERMS_OF_SERVICE"] = "Conditions générales de Market";
+$MESS["MOBILE_MARKET_INSTALL_APP_PERMISSIONS_EMPTY"] = "L'application ne nécessite pas de permissions supplémentaires.";
+$MESS["MOBILE_MARKET_INSTALL_EMPLOYEE_SELECTOR_SEND_BUTTON"] = "Sélectionner";
+$MESS["MOBILE_MARKET_INSTALL_EMPLOYEE_SELECTOR_TITLE"] = "Sélectionner des utilisateurs";
+$MESS["MOBILE_MARKET_INSTALL_ERROR"] = "Impossible d'installer l'application";
+$MESS["MOBILE_MARKET_INSTALL_PERMISSIONS_HEADER_TITLE"] = "Permissions requises";
+$MESS["MOBILE_MARKET_INSTALL_PERMISSIONS_PROMO_TEXT"] = "Vous pouvez modifier les permissions sur la page de l'application après l'installation.";
+$MESS["MOBILE_MARKET_INSTALL_PERMISSIONS_SECTION_TITLE"] = "Permissions de l'application";
+$MESS["MOBILE_MARKET_INSTALL_RETRY"] = "Réessayer";
+$MESS["MOBILE_MARKET_INSTALL_RIGHTS_ERROR"] = "L'application a été installée, mais les préférences d'accès des utilisateurs n'ont pas pu être enregistrées";
+$MESS["MOBILE_MARKET_INSTALL_TITLE"] = "Installer l'application";
+$MESS["MOBILE_MARKET_INSTALL_UNAVAILABLE_DESCRIPTION"] = "Impossible de récupérer les données d'installation de l'application.";
+$MESS["MOBILE_MARKET_INSTALL_UNAVAILABLE_TITLE"] = "Application indisponible";

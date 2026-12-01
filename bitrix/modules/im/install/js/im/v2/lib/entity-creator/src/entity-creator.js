@@ -5,7 +5,8 @@ import 'calendar.sliderloader';
 import { type RestClient } from 'rest.client';
 
 import { Core } from 'im.v2.application.core';
-import { RestMethod } from 'im.v2.const';
+import { ActionByRole, ActionByUserType, RestMethod } from 'im.v2.const';
+import { PermissionManager } from 'im.v2.lib.permission';
 import { runAction } from 'im.v2.lib.rest';
 
 export type TaskV2Params = {
@@ -23,12 +24,41 @@ type FlowParams = {
 	groupId?: number,
 };
 
+// mirrors AnalyticsSection of im.v2.lib.analytics, which keeps the dictionary internal
+const TaskAnalyticsSection = Object.freeze({
+	chat: 'chat',
+	taskChats: 'chat_tasks',
+	createMenu: 'create_menu',
+});
+
 export class EntityCreator
 {
 	#chatId: number = 0;
 	#restClient: RestClient;
 
 	#onCalendarEntrySaveHandler: ?Function;
+
+	static canCreateTask(): boolean
+	{
+		return PermissionManager.getInstance().canPerformActionByUserType(ActionByUserType.createAnyTask);
+	}
+
+	static canCreateMeeting(): boolean
+	{
+		return PermissionManager.getInstance().canPerformActionByUserType(ActionByUserType.createCalendarEvent);
+	}
+
+	static canCreateTaskForChat(dialogId: string): boolean
+	{
+		return EntityCreator.canCreateTask()
+			&& PermissionManager.getInstance().canPerformActionByRole(ActionByRole.createTask, dialogId);
+	}
+
+	static canCreateMeetingForChat(dialogId: string): boolean
+	{
+		return EntityCreator.canCreateMeeting()
+			&& PermissionManager.getInstance().canPerformActionByRole(ActionByRole.createMeeting, dialogId);
+	}
 
 	constructor(chatId: number)
 	{
@@ -38,7 +68,7 @@ export class EntityCreator
 
 	openCollabTaskCreationForm(collabId: number): void
 	{
-		this.openTaskCreationForm({ groupId: collabId });
+		void this.openTaskCreationForm({ groupId: collabId });
 	}
 
 	openCollabMeetingCreationSlider(collabId: number): void
@@ -46,16 +76,32 @@ export class EntityCreator
 		this.#openCalendarSlider({ type: 'group', ownerId: collabId });
 	}
 
-	openTaskCreationForm(additionalParams: JsonObject = {}): void
+	openMeetingCreationSlider(focusReturnTarget: HTMLElement): void
 	{
-		this.#openTaskV2Card({
+		this.#openCalendarSlider({ type: 'user', ownerId: Core.getUserId(), focusReturnTarget });
+	}
+
+	openTaskCreationFormInTaskChats(): Promise
+	{
+		return this.openTaskCreationForm({}, TaskAnalyticsSection.taskChats);
+	}
+
+	openTaskCreationFormInCreateMenu(): Promise
+	{
+		return this.openTaskCreationForm({}, TaskAnalyticsSection.createMenu);
+	}
+
+	openTaskCreationForm(additionalParams: JsonObject = {}, section: string = TaskAnalyticsSection.chat): Promise
+	{
+		return this.#openTaskV2Card({
 			analytics: {
-				context: 'chat',
+				context: section,
 				element: 'create_button',
 			},
 			...additionalParams,
 		});
 	}
+
 	createTaskForChat(): Promise
 	{
 		return this.#createTask();
@@ -152,7 +198,7 @@ export class EntityCreator
 		});
 	}
 
-	async #openTaskV2Card(payload: JsonObject = {}): void
+	async #openTaskV2Card(payload: JsonObject = {}): Promise
 	{
 		const { TaskCard } = await Runtime.loadExtension('tasks.v2.application.task-card');
 

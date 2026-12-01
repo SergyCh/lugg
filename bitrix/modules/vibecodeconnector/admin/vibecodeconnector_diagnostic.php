@@ -9,6 +9,7 @@ use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Vibecodeconnector\Internal\Exception\RegistrationFailedException;
+use Bitrix\Vibecodeconnector\Internal\Service\Diagnostic\CloudSharedKeyLog;
 use Bitrix\Vibecodeconnector\Internal\Service\Diagnostic\IncomingJwtLog;
 use Bitrix\Vibecodeconnector\Internal\Service\Diagnostic\StatusUrlSender;
 use Bitrix\Vibecodeconnector\Internal\Service\Endpoint\CloudEndpointProvider;
@@ -43,7 +44,8 @@ $cloudEndpointProvider = ServiceLocator::getInstance()->get(CloudEndpointProvide
 
 $pairings = $registrationService->listPairings();
 $isCloudSharedConfigured = $registrationService->isCloudSharedConfigured();
-$hasAnyTarget = $isCloudSharedConfigured || $pairings !== [];
+$isCloudSharedAvailable = $registrationService->isCloudSharedAvailable();
+$hasAnyTarget = $isCloudSharedAvailable || $pairings !== [];
 
 $request = Application::getInstance()->getContext()->getRequest();
 $isPost = $request->isPost() && $moduleAccess >= 'W' && check_bitrix_sessid();
@@ -61,10 +63,10 @@ if ($isPost && $request->getPost('Verify') !== null)
 	{
 		if ($selectedTarget === 'cloud_shared')
 		{
-			if (!$isCloudSharedConfigured)
+			if (!$isCloudSharedAvailable)
 			{
 				throw new RegistrationFailedException(
-					Loc::getMessage('VIBECODECONNECTOR_DIAG_ERR_CLOUD_SHARED_NOT_CONFIGURED_MSG'),
+					Loc::getMessage('VIBECODECONNECTOR_DIAG_ERR_CLOUD_SHARED_NOT_APPLICABLE_MSG'),
 					'CLOUD_SHARED_NOT_CONFIGURED',
 				);
 			}
@@ -152,11 +154,14 @@ $tabControl = new CAdminTabControl('tabControl', $tabs);
 
 require $_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/main/include/prolog_admin_after.php';
 
-$incomingLogUrl = '/bitrix/admin/event_log.php'
+$eventLogUrl = static fn (string $auditTypeId): string => '/bitrix/admin/event_log.php'
 	. '?lang=' . urlencode(LANGUAGE_ID)
 	. '&set_filter=Y'
 	. '&find_module_id=' . urlencode('vibecodeconnector')
-	. '&find_audit_type_id=' . urlencode(IncomingJwtLog::AUDIT_TYPE_ID);
+	. '&find_audit_type_id=' . urlencode($auditTypeId);
+
+$incomingLogUrl = $eventLogUrl(IncomingJwtLog::AUDIT_TYPE_ID);
+$cloudSharedKeyLogUrl = $eventLogUrl(CloudSharedKeyLog::AUDIT_TYPE_ID);
 ?>
 <form id="vbcc-diag-form" method="post" action="<?= htmlspecialcharsbx($APPLICATION->GetCurPage()) ?>?lang=<?= LANGUAGE_ID ?>">
 	<?= bitrix_sessid_post() ?>
@@ -219,13 +224,19 @@ $incomingLogUrl = '/bitrix/admin/event_log.php'
 			</td>
 		</tr>
 	<?php else: ?>
-		<?php if ($isCloudSharedConfigured): ?>
+		<?php if ($isCloudSharedAvailable): ?>
 			<tr>
 				<td style="width: 30%; vertical-align: top;">
 					<label>
 						<input type="radio" name="target" value="cloud_shared"
 							<?= $selectedTarget === 'cloud_shared' ? 'checked' : '' ?>>
 						<strong><?= Loc::getMessage('VIBECODECONNECTOR_DIAG_TARGET_CLOUD_SHARED') ?></strong>
+						<?php if (!$isCloudSharedConfigured): ?>
+							<br>
+							<span style="color: #885d00; font-size: 11px; margin-left: 22px;">
+								<?= Loc::getMessage('VIBECODECONNECTOR_DIAG_TARGET_CLOUD_SHARED_NO_KEY') ?>
+							</span>
+						<?php endif; ?>
 					</label>
 				</td>
 				<td style="font-family: monospace; font-size: 12px; color: #666; vertical-align: top; padding-top: 4px;">
@@ -299,6 +310,9 @@ $incomingLogUrl = '/bitrix/admin/event_log.php'
 			<?php if ($isCloudSharedConfigured): ?>
 				<span style="color: #1ba81b;">✓ <?= Loc::getMessage('VIBECODECONNECTOR_DIAG_BADGE_CLOUD_SHARED_OK') ?></span>
 				<span style="font-family: monospace; color: #666; font-size: 12px;"> (<?= htmlspecialcharsbx($cloudEndpointProvider->getCloudUrl()) ?>)</span>
+			<?php elseif ($isCloudSharedAvailable): ?>
+				<span style="color: #1ba81b;">✓ <?= Loc::getMessage('VIBECODECONNECTOR_DIAG_BADGE_CLOUD_SHARED_NO_KEY') ?></span>
+				<span style="font-family: monospace; color: #666; font-size: 12px;"> (<?= htmlspecialcharsbx($cloudEndpointProvider->getCloudUrl()) ?>)</span>
 			<?php else: ?>
 				<span style="color: #885d00;"><?= Loc::getMessage('VIBECODECONNECTOR_DIAG_BADGE_CLOUD_SHARED_OFF') ?></span>
 			<?php endif; ?>
@@ -358,6 +372,10 @@ $lAdmin->DisplayList();
 		<td colspan="2">
 			<a href="<?= htmlspecialcharsbx($incomingLogUrl) ?>" target="_blank">
 				<?= Loc::getMessage('VIBECODECONNECTOR_DIAG_LINK_INCOMING_LOG') ?>
+			</a>
+			&nbsp;|&nbsp;
+			<a href="<?= htmlspecialcharsbx($cloudSharedKeyLogUrl) ?>" target="_blank">
+				<?= Loc::getMessage('VIBECODECONNECTOR_DIAG_LINK_CLOUD_SHARED_KEY_LOG') ?>
 			</a>
 			&nbsp;|&nbsp;
 			<a href="/bitrix/admin/vibecodeconnector_developer_keys.php?lang=<?= LANGUAGE_ID ?>">

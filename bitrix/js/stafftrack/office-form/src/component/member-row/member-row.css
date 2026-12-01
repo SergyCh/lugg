@@ -1,0 +1,19 @@
+.stafftrack-office-form-member-row
+{
+	display: flex;
+	align-items: flex-start;
+	gap: var(--ui-space-inline-sm);
+}
+
+.stafftrack-office-form-member-row__person
+{
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.stafftrack-office-form-member-row__position
+{
+	color: var(--ui-color-base-3);
+}

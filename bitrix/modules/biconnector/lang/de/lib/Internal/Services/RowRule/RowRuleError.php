@@ -1,0 +1,24 @@
+<?php
+$MESS['BICONNECTOR_ROW_RULE_ERROR_ACCESS_DENIED'] = 'Sie haben nicht genügend Rechte, um Zeilenregeln zu konfigurieren.';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_CONFIRM_REQUIRED'] = 'Diese Regel wird in Zugriffsrechten verwendet. Bestätigen Sie die Änderung oder das Löschen.';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_DESCRIPTION_TOO_LONG_PLURAL_0'] = 'Die Beschreibung ist länger als #LIMIT# Zeichen. Bitte kürzen Sie sie.';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_DESCRIPTION_TOO_LONG_PLURAL_1'] = 'Die Beschreibung ist länger als #LIMIT# Zeichen. Bitte kürzen Sie sie.';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_DESCRIPTION_TOO_LONG_PLURAL_2'] = 'Die Beschreibung ist länger als #LIMIT# Zeichen. Bitte kürzen Sie sie.';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_DUPLICATE'] = 'Diese Regel existiert bereits.';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_FEATURE_DISABLED'] = 'Regeln auf Zeilenebene sind nicht verfügbar.';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_FIELD_NOT_FOUND'] = 'Feld wurde in der Tabelle nicht gefunden oder wird nicht unterstützt.';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_IN_USE'] = 'Diese Regel wird in Zugriffsrechten verwendet. Nur Nutzer, die Tabellenrechte konfigurieren, können sie bearbeiten oder löschen.';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_IN_USE_LOCKED'] = 'Diese Regel wird in Zugriffsrechten verwendet. Tabelle, Spalte und Bedingung können nicht geändert werden. Um sie zu ändern, erstellen Sie eine Kopie der Regel.';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_IN_USE_TOO_FEW_VALUES'] = 'Diese Regel wird in Zugriffsrechten verwendet. Behalten Sie für die Bedingung "ist in der Liste" mindestens zwei Werte.';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_NOT_FOUND'] = 'Regel nicht gefunden.';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_OPERATOR_INVALID'] = 'Bedingung ist für die angegebenen Werte nicht gültig.';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_REQUIRED'] = 'Dieses Feld ist erforderlich.';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_TABLE_NOT_FOUND'] = 'Tabelle wurde nicht gefunden.';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_TOKEN_NOT_ALLOWED'] = 'Diese Option ist für dieses Feld ungültig.';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_TOO_LARGE_PLURAL_0'] = 'Die Werte überschreiten #LIMIT# Byte. Bitte kürzen Sie die Liste.';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_TOO_LARGE_PLURAL_1'] = 'Die Werte überschreiten #LIMIT# Byte. Bitte kürzen Sie die Liste.';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_TOO_LARGE_PLURAL_2'] = 'Die Werte überschreiten #LIMIT# Byte. Bitte kürzen Sie die Liste.';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_TOO_MANY_VALUES_PLURAL_0'] = 'Sie können höchstens #LIMIT# Wert angeben.';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_TOO_MANY_VALUES_PLURAL_1'] = 'Sie können maximal #LIMIT# Werte angeben.';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_TOO_MANY_VALUES_PLURAL_2'] = 'Sie können maximal #LIMIT# Werte angeben.';
+$MESS['BICONNECTOR_ROW_RULE_ERROR_VALUE_INVALID'] = 'Dieser Wert ist für dieses Feld nicht gültig.';

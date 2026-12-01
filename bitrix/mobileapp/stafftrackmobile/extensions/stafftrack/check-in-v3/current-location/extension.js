@@ -5,7 +5,13 @@ jn.define('stafftrack/check-in-v3/current-location', (require, exports, module) 
 	const { Geo, GeoAccuracy, GeoStatus } = require('utils/geo');
 
 	const WATCH_ACCURACY = GeoAccuracy.PRECISE;
-	const WATCH_DISTANCE_FILTER_METERS = 0;
+	// A measure against the volume of delivery and the work of JS, and not against the drain of the
+	// receiver: it keeps working exactly as much either way. Half of the lower bound of the deviation
+	// threshold, so it bounds the error of locating a vertex by ten meters rather than guaranteeing the
+	// vertex survives - one standing right at the threshold may be lost, because the nearest delivered
+	// fix reports a deviation slightly below it. The one-shot `requestPosition` is not filtered at all,
+	// so the poll of the stay phase is untouched by this.
+	const WATCH_DISTANCE_FILTER_METERS = 10;
 	const FALLBACK_POLL_INTERVAL_MS = 30_000;
 
 	const SessionMode = Object.freeze({
@@ -21,7 +27,9 @@ jn.define('stafftrack/check-in-v3/current-location', (require, exports, module) 
 	 *
 	 * Realtime subscription is reference-counted: the first subscriber starts the native
 	 * watch session (or the `requestPosition` polling once every 30 seconds when watch
-	 * is not supported by the native app), removing the last one is guaranteed to stop it.
+	 * is not supported by the native app or fails to start), removing the last one is
+	 * guaranteed to stop it. A watch that failed to start is not started again, and
+	 * `isRealtimeSupported` answers false from then on.
 	 * The session mode is chosen once at session start and never switches on the fly.
 	 * Session parameters are fixed module constants shared by all subscribers: the native
 	 * watch session is one per app, so per-subscriber options and session restarts are
@@ -48,6 +56,9 @@ jn.define('stafftrack/check-in-v3/current-location', (require, exports, module) 
 
 		/** Invalidates in-flight fallback polls of already stopped sessions. */
 		#fallbackSessionId = 0;
+
+		/** The native watch threw at its start: a failure of the app build, not of the moment. */
+		#isWatchBroken = false;
 
 		/** Permission alerts are up to consumer UX flows, not to this module. */
 		#geoLocator = new Geo({ accuracy: WATCH_ACCURACY, shouldShowAlert: false });
@@ -76,9 +87,19 @@ jn.define('stafftrack/check-in-v3/current-location', (require, exports, module) 
 		 */
 		async getPosition()
 		{
-			const result = await this.#geoLocator.requestPosition();
+			const result = await this.getPositionResult();
 
 			return result?.status === GeoStatus.SUCCESS ? result : null;
+		}
+
+		/**
+		 * The same one-shot request with its outcome kept: a consumer that has to tell a refused
+		 * permission from a fix that never arrived reads the status itself.
+		 * @return {Promise<GeoResult>}
+		 */
+		getPositionResult()
+		{
+			return this.#geoLocator.requestPosition();
 		}
 
 		/**
@@ -140,7 +161,7 @@ jn.define('stafftrack/check-in-v3/current-location', (require, exports, module) 
 		 */
 		isRealtimeSupported()
 		{
-			return Geo.isWatchSupported();
+			return !this.#isWatchBroken && Geo.isWatchSupported();
 		}
 
 		#startSession()
@@ -176,13 +197,24 @@ jn.define('stafftrack/check-in-v3/current-location', (require, exports, module) 
 		 */
 		#startWatchSession()
 		{
-			if (!Geo.isWatchSupported())
+			if (!this.isRealtimeSupported())
 			{
 				return false;
 			}
 
-			if (!Geo.startWatch({ accuracy: WATCH_ACCURACY, distanceFilter: WATCH_DISTANCE_FILTER_METERS }))
+			try
 			{
+				if (!Geo.startWatch({ accuracy: WATCH_ACCURACY, distanceFilter: WATCH_DISTANCE_FILTER_METERS }))
+				{
+					return false;
+				}
+			}
+			catch (error)
+			{
+				// Android 5.25.0 (4500) dev reports the watch as supported and throws here.
+				this.#isWatchBroken = true;
+				console.error('CurrentLocation: native watch failed to start, falling back to polling', error);
+
 				return false;
 			}
 

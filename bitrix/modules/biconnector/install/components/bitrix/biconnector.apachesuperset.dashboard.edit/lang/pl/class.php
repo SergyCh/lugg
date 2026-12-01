@@ -1,6 +1,7 @@
 <?php
 $MESS["DASHBOARD_EDIT_FORM_DASHBOARD_NOT_FOUND"] = "Nie znaleziono pulpitu nawigacyjnego.";
 $MESS["DASHBOARD_EDIT_FORM_DEFAULT_TITLE"] = "Nowy pulpit nawigacyjny";
+$MESS["DASHBOARD_EDIT_FORM_DEFAULT_TITLE_NUMBER"] = "Nowy pulpit nawigacyjny (#NUMBER#)";
 $MESS["DASHBOARD_EDIT_FORM_EMPTY_CREATE_DASHBOARD_GROUP_ERROR"] = "Wybierz grupę, dla której chcesz utworzyć pulpit nawigacyjny.";
 $MESS["DASHBOARD_EDIT_FORM_EMPTY_DASHBOARD_GROUP_ERROR"] = "Pulpit nawigacyjny musi zostać dodany do co najmniej jednej grupy.";
 $MESS["DASHBOARD_EDIT_FORM_EMPTY_TITLE_ERROR"] = "Nazwa pulpitu nawigacyjnego jest wymagana.";

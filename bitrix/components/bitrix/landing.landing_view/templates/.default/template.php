@@ -41,7 +41,19 @@ $isAiSiteUiEnabled = $isCreatedByAiScenario && $isLandingAiSitesEnabled;
 $isAiAssistantPanelRenderable = $isAiAssistantPanelEnabled && $isLandingAiSitesEnabled && (!$isCreatedByAiScenario || $isAiSiteUiEnabled);
 $isAiSiteEditorShell = !$request->offsetExists('landing_mode') && $request->get('action') !== 'preview';
 $aiSiteTriggerBindingId = (int)($arResult['AI_SITE_BINDING_ID'] ?? 0);
+$aiSiteTriggerEntityId = (string)($arResult['AI_SITE_TRIGGER_ENTITY_ID'] ?? '');
+if ($aiSiteTriggerEntityId === '' && $aiSiteTriggerBindingId > 0)
+{
+	$aiSiteTriggerEntityId = (string)$aiSiteTriggerBindingId;
+}
+// the chat key of the row: the bare binding id, or the binding id with the generation suffix
+if (!preg_match('/^\d+(?::markup)?$/D', $aiSiteTriggerEntityId))
+{
+	$aiSiteTriggerEntityId = '';
+}
 $aiSiteTriggerCode = (string)($arResult['AI_SITE_TRIGGER_CODE'] ?? '');
+$aiSiteInitialPrompt = (string)($arResult['AI_SITE_INITIAL_PROMPT'] ?? '');
+$aiSiteHandoffUrlParam = (string)($arResult['AI_SITE_HANDOFF_URL_PARAM'] ?? '');
 $aiSiteTriggerContext = $arResult['AI_SITE_TRIGGER_CONTEXT'] ?? [];
 if (!is_array($aiSiteTriggerContext))
 {
@@ -52,6 +64,7 @@ $aiSiteTriggerEnabled = $isAiSiteEditorShell
 	&& $isAiSiteUiEnabled
 	&& ($arResult['AI_SITE_TRIGGER_ENABLED'] ?? false) === true
 	&& $aiSiteTriggerBindingId > 0
+	&& $aiSiteTriggerEntityId !== ''
 	&& $aiSiteTriggerCode !== ''
 ;
 $aiAssistantDialogId = (string)($arResult['AI_ASSISTANT_DIALOG_ID'] ?? '');
@@ -375,6 +388,7 @@ $aiSiteTriggerOptions = Json::encode([
 	'enabled' => $aiSiteTriggerEnabled,
 	'triggerCode' => $aiSiteTriggerCode,
 	'bindingId' => $aiSiteTriggerBindingId,
+	'entityId' => $aiSiteTriggerEntityId,
 	'triggerContext' => $aiSiteTriggerContext,
 ]);
 $this->getComponent()->initAPIKeys();
@@ -921,6 +935,12 @@ if ($request->offsetExists('landing_mode'))
 		{
 			Manager::setPageView('MainClass', 'landing-ui-hide-controls');
 		}
+		// the option is set only for a custom (markup) page when the retouch editor is available;
+		// any other page is not touched
+		if (is_array($arResult['MARKUP_EDITOR'] ?? null))
+		{
+			$component->prepareMarkupEditorView();
+		}
 	}
 	$arResult['LANDING']->view();
 	?>
@@ -1089,6 +1109,13 @@ else
 	{
 		Asset::getInstance()->addJS('/bitrix/components/bitrix/landing.landing_view/templates/.default/es6/script.js');
 
+		// the turn controller of the retouch editor: a custom page with the retouch editor and the chat only
+		$markupAiTurnScript = $component->getMarkupAiTurnScript($isAiAssistantChatExpandable);
+		if ($markupAiTurnScript !== '')
+		{
+			Extension::load('landing.markup-editor.ai-turn');
+		}
+
 		// exec theme-hooks for design panel
 		$hooksLanding = \Bitrix\Landing\Hook::getForLanding($arResult['LANDING']->getId());
 	$hooksSite = \Bitrix\Landing\Hook::getForSite($arResult['LANDING']->getSiteId());
@@ -1149,6 +1176,9 @@ else
 				true
 			);
 			<?php if ($isAiAssistantChatExpandable): ?>
+				<?php if ($markupAiTurnScript !== ''): ?>
+				<?= $markupAiTurnScript ?>
+				<?php endif; ?>
 				const aiSiteTriggerOptions = <?= $aiSiteTriggerOptions ?>;
 				new BX.Landing.AiAssistant.WidgetPanel({
 					rootContainer: document.querySelector('.landing-ui-view-layout'),
@@ -1157,6 +1187,13 @@ else
 					<?php endif; ?>
 					triggerOptions: aiSiteTriggerOptions,
 					imApplicationData: <?= $imApplicationData ?>,
+					<?php if ($aiSiteInitialPrompt !== ''): ?>
+					initialPrompt: <?= Json::encode($aiSiteInitialPrompt) ?>,
+					autoSendInitialPrompt: true,
+					<?php endif; ?>
+					<?php if ($aiSiteHandoffUrlParam !== ''): ?>
+					handoffUrlParam: <?= Json::encode($aiSiteHandoffUrlParam) ?>,
+					<?php endif; ?>
 					startMinimized: <?= Json::encode($startAiAssistantPanelMinimized) ?>,
 					syncMainChatOpenState: <?= Json::encode($syncMainChatOpenState) ?>,
 					openText: '<?= CUtil::JSEscape(Loc::getMessage('LANDING_VIEW_COPILOT_CHAT_TOGGLE_OPEN')) ?>',

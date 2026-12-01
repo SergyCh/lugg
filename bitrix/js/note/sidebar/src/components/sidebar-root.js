@@ -7,12 +7,24 @@ import { ExpandTransition } from './expand-transition';
 import { FavoritesSection } from './favorites-section';
 import { controlsAlwaysVisible, rowNameReserve } from '../utils/row-controls';
 import { markSectionMotion } from '../utils/drop-motion';
+import { restoreRowFocus } from '../utils/row-focus';
+import { queueMove } from '../utils/move-queue';
 import { Dom, Event, Loc, Type } from 'main.core';
 import { markRaw } from 'ui.vue3';
 import { BIcon } from 'ui.icon-set.api.vue';
 import 'ui.icon-set.outline';
+import { LiveAnnouncer } from 'ui.a11y';
 import { NoteAnalytics } from 'note.analytics';
 import type { Collection } from '../type';
+import { KeyboardMove } from '../application/keyboard-move-service';
+
+// A knowledge base has neighbours above and below it and nothing else, so the pair of keys the tree
+// uses to nest a row has nothing to nest here.
+const COLLECTION_MOVE_BY_KEY = Object.freeze({
+	ArrowUp: KeyboardMove.UP,
+	ArrowDown: KeyboardMove.DOWN,
+});
+const COLLECTION_MOVE_SHORTCUTS = 'Control+Shift+ArrowUp Control+Shift+ArrowDown';
 
 // The share of a section no other section may take from it, in rows. Five is what makes a list read as
 // a list: below that the section is a hint that something is there rather than a way to get to it.
@@ -45,6 +57,14 @@ export const SidebarRootComponent = {
 		actions: { type: Object, required: true },
 		messages: { type: Object, required: true },
 		themeActions: { type: Object, default: null },
+	},
+	// Hidden in the public circuit: the pinned "Archive"/"Recycle bin" rows and the fallback "Shared with me"
+	// row. Both are drawn without asking the permissions dictionary, which has no key for them.
+	inject: {
+		isPublicMode: { default: false },
+		// The base of the addresses of the circuit the shell runs in; the combat one by
+		// default, so nothing changes where no base is provided.
+		noteRouterBase: { default: '/note/' },
 	},
 	// Tree rows live in TreeNode children. A child re-render - a row appearing, a star toggling
 	// and with it the room its title has to leave - never reaches this component's updated()
@@ -242,6 +262,18 @@ export const SidebarRootComponent = {
 		}
 	},
 	computed: {
+		landmarkLabel(): string
+		{
+			return Loc.getMessage('NOTE_SIDEBAR_LANDMARK_LABEL');
+		},
+		// The personal sections of the panel - the favorites block and the toggles that belong
+		// to it. They exist for a reader with an account and do not exist for one without: the
+		// permissions dictionary keeps rights on collections and has no key for a personal list, so
+		// this is the one place that turns the circuit of the shell into the composition of sections.
+		personalSectionsVisible(): boolean
+		{
+			return !this.isPublicMode;
+		},
 		displayedCollections(): Object[]
 		{
 			return this.state.collections;
@@ -888,6 +920,19 @@ export const SidebarRootComponent = {
 				}
 			}
 		},
+		// A section measured now would be measured half-way: a branch opening or closing inside it was
+		// caught at no height at all by any pass that happened to run - a row rendered, a page of the list
+		// loaded - and the share it was already heading for was overwritten, then came back in one step.
+		// While something in there moves, the section keeps the share it was given when the motion
+		// started: the share of the layout the motion ends in, which is where it is on its way to anyway.
+		// `floorFrozen` is the same request made by a section that does not know yet what it will hold -
+		// a list waiting for the first page of the mode it has just been switched to.
+		keepsItsFloor(section: HTMLElement): boolean
+		{
+			return section.querySelector('.is-expand-animating') !== null
+				|| section.dataset.floorFrozen !== undefined
+			;
+		},
 		// How much of the panel each open section keeps. Flex alone cannot answer this: shrink is shared
 		// out in proportion to how much a section HOLDS, so the longest list always wins and every other
 		// section is squeezed to nothing - whichever section carries the outsized factor, the one across
@@ -972,13 +1017,7 @@ export const SidebarRootComponent = {
 					content += hint.growth;
 				}
 
-				// A branch opening or closing inside the section was measured half-way there by any pass that
-				// happened to run - a row rendered, a page of the list loaded - and the share the section was
-				// already heading for was overwritten with one counted from a branch at no height at all. Then
-				// the branch stood at its own height and the share came back in one step. While something in
-				// there moves, the section keeps the share it was given when the motion started: it is the
-				// share of the layout the motion ends in, which is where the section is on its way to anyway.
-				const frozen = !hinted && section.querySelector('.is-expand-animating') !== null;
+				const frozen = !hinted && this.keepsItsFloor(section);
 
 				items.push({
 					section,
@@ -1453,6 +1492,95 @@ export const SidebarRootComponent = {
 				nativeEvent: event,
 			});
 		},
+		// The keyboard counterpart of the drag. What moved is said out loud - the row travels under a
+		// focus that stays on it, and without a word nothing tells a reader that anything happened at
+		// all; an edge of the list is worth saying too, so a key that does nothing is not read as a
+		// key that broke.
+		async onDocumentMoveByKeyboard({ doc, direction }: Object): Promise<void>
+		{
+			await queueMove(async () => {
+				const result = await this.actions.moveDocumentByKeyboard(doc, direction);
+				await this.$nextTick();
+				this.restoreMovedRowFocus(doc);
+				LiveAnnouncer.announce(this.moveAnnouncement(result, doc), 'assertive');
+			});
+		},
+		moveAnnouncement(result: Object | null, doc: Object): string
+		{
+			if (result === null)
+			{
+				return this.messages.keyboardMoveEdge;
+			}
+
+			const phrase = {
+				up: this.messages.keyboardMovedUp,
+				down: this.messages.keyboardMovedDown,
+				in: this.messages.keyboardMovedIn,
+				out: this.messages.keyboardMovedOut,
+			}[result.direction] ?? '';
+
+			return String(phrase)
+				.replace('#TITLE#', String(doc.title ?? ''))
+				.replace('#TARGET#', String(result.targetTitle ?? ''))
+			;
+		},
+		restoreMovedRowFocus(doc: Object): void
+		{
+			restoreRowFocus(`[data-tree-row][data-doc-id="${Number(doc.id)}"] .tree-title-link`);
+		},
+		// The same second way for the row of a knowledge base: it says it is draggable, and until now
+		// the mouse was the only hand that could take it up on that.
+		collectionMoveShortcuts(collection: Collection): string | null
+		{
+			return this.canEditCollection(collection) ? COLLECTION_MOVE_SHORTCUTS : null;
+		},
+		async onCollectionMoveKeyDown(collection: Collection, event: KeyboardEvent): Promise<void>
+		{
+			if (!this.canEditCollection(collection) || !event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey)
+			{
+				return;
+			}
+
+			const direction = COLLECTION_MOVE_BY_KEY[event.key] ?? null;
+			if (direction === null)
+			{
+				return;
+			}
+
+			event.preventDefault();
+
+			// A held key would queue a move per repeat, and the row would keep travelling long after
+			// the hand let go.
+			if (event.repeat)
+			{
+				return;
+			}
+
+			await queueMove(async () => {
+				const result = await this.actions.moveCollectionByKeyboard(
+					this.displayedCollections,
+					collection,
+					direction,
+				);
+				await this.$nextTick();
+				restoreRowFocus(`[data-collection-id="${Number(collection.id)}"] .collection-title-link`);
+				LiveAnnouncer.announce(this.collectionMoveAnnouncement(result, collection), 'assertive');
+			});
+		},
+		collectionMoveAnnouncement(result: Object | null, collection: Collection): string
+		{
+			if (result === null)
+			{
+				return this.messages.keyboardMoveEdge;
+			}
+
+			const phrase = result.direction === KeyboardMove.UP
+				? this.messages.keyboardCollectionMovedUp
+				: this.messages.keyboardCollectionMovedDown
+			;
+
+			return String(phrase).replace('#TITLE#', String(collection.name ?? ''));
+		},
 		onNestedBranchDragEnter(payload: Object): void
 		{
 			if (!this.state.docDragItem)
@@ -1523,8 +1651,10 @@ export const SidebarRootComponent = {
 		{
 			event.target.blur();
 		},
-		onRenameCollectionKeyEscape(collection: Collection): void
+		onRenameCollectionKeyEscape(collection: Collection, event: KeyboardEvent): void
 		{
+			// The mobile panel closes on an Escape nobody answered, and this one is answered here.
+			event?.preventDefault();
 			this.renameCollectionCancelled = true;
 			const input = this.$refs[`renameCollectionInput-${collection.id}`];
 			const el = Array.isArray(input) ? input[0] : input;
@@ -1580,7 +1710,7 @@ export const SidebarRootComponent = {
 		{
 			const id = Number(collection?.id);
 
-			return Number.isFinite(id) && id > 0 ? `/note/workspace/${id}/` : '';
+			return Number.isFinite(id) && id > 0 ? `${this.noteRouterBase}workspace/${id}/` : '';
 		},
 		onCollectionTitleClick(collection: Collection, event: MouseEvent): void
 		{
@@ -1614,8 +1744,7 @@ export const SidebarRootComponent = {
 		tryAutoLoadShared(container: HTMLElement): void
 		{
 			if (
-				!this.state.sharedTreeEnabled
-				|| !this.state.sharedSectionExpanded
+				!this.state.sharedSectionExpanded
 				|| !this.state.sharedHasNextPage
 				|| this.state.sharedLoading
 			)
@@ -1649,7 +1778,7 @@ export const SidebarRootComponent = {
 			// updated() runs on every render of a busy sidebar; skip the DOM query outright whenever
 			// the sentinel provably cannot be there.
 			const content = this.$refs.sidebarContent;
-			const mayExist = content && this.state.sharedTreeEnabled && this.state.sharedHasNextPage;
+			const mayExist = content && this.state.sharedHasNextPage;
 			const sentinel = mayExist ? content.querySelector('.js-shared-load-more-sentinel') : null;
 			if (sentinel === this.observedSharedSentinel)
 			{
@@ -1686,7 +1815,6 @@ export const SidebarRootComponent = {
 			{
 				while (
 					this.sharedSentinelVisible
-					&& this.state.sharedTreeEnabled
 					&& this.state.sharedSectionExpanded
 					&& this.state.sharedHasNextPage
 					&& this.state.sharedContainers.length === 0
@@ -1717,7 +1845,7 @@ export const SidebarRootComponent = {
 		// section sentinel above, so only nested (data-parent-id numeric) sentinels are handled.
 		tryAutoLoadSharedChildren(container: HTMLElement): void
 		{
-			if (!this.state.sharedTreeEnabled || !this.state.sharedSectionExpanded)
+			if (!this.state.sharedSectionExpanded)
 			{
 				return;
 			}
@@ -1769,8 +1897,10 @@ export const SidebarRootComponent = {
 	template: `
 		<aside
 			class="sidebar"
+			data-testid="note-sidebar-root"
 			:class="{ 'is-collapsed': state.sidebarCollapsed, 'is-dragging': isAnyDragActive() }"
 			:style="{ '--note-sidebar-width': \`\${state.sidebarEffectiveWidth}px\` }"
+			:aria-label="landmarkLabel"
 		>
 			<SidebarRail
 				v-if="state.sidebarCollapsed"
@@ -1799,6 +1929,7 @@ export const SidebarRootComponent = {
 				>
 					<div class="sidebar-sections">
 						<FavoritesSection
+							v-if="personalSectionsVisible"
 							:state="state"
 							:actions="actions"
 							:messages="messages"
@@ -1808,7 +1939,7 @@ export const SidebarRootComponent = {
 							:toggle-document-favorite="toggleDocumentFavorite"
 							@open="onOpenFavorite"
 						/>
-						<template v-if="state.sharedTreeEnabled">
+						<template v-if="!isPublicMode">
 							<button
 								type="button"
 								class="sidebar-section-header"
@@ -1900,17 +2031,6 @@ export const SidebarRootComponent = {
 							</div>
 							</ExpandTransition>
 						</template>
-						<button
-							v-else
-							type="button"
-							class="sidebar-fixed-row"
-							:class="{ 'is-active': state.selectedSharedView }"
-							data-testid="note-sidebar-shared"
-							@click="actions.navigateToShared()"
-						>
-							<BIcon class="sidebar-fixed-row__icon" name="o-forward" :size="22" color="var(--ui-color-accent-main-primary)" />
-							<span class="sidebar-fixed-row__title">{{ messages.sharedWithMe }}</span>
-						</button>
 						<div class="sidebar-section-divider" aria-hidden="true"></div>
 						<button
 							type="button"
@@ -1988,7 +2108,7 @@ export const SidebarRootComponent = {
 											type="text"
 											:value="collection.name"
 											@keydown.enter="onRenameCollectionKeyEnter($event)"
-											@keydown.escape="onRenameCollectionKeyEscape(collection)"
+											@keydown.escape="onRenameCollectionKeyEscape(collection, $event)"
 											@blur="onRenameCollectionBlur(collection, $event)"
 											@click.stop
 											:ref="'renameCollectionInput-' + collection.id"
@@ -1998,8 +2118,10 @@ export const SidebarRootComponent = {
 											class="collection-title collection-title-link"
 											:data-kb-name="collectionNameReserve(collection)"
 											:href="collectionHref(collection)"
+											:aria-keyshortcuts="collectionMoveShortcuts(collection)"
 											draggable="false"
 											@click="onCollectionTitleClick(collection, $event)"
+											@keydown="onCollectionMoveKeyDown(collection, $event)"
 										>{{ collection.name }}</a>
 									</span>
 									<div v-if="!isRenamingCollection(collection)" class="collection-actions-anchor">
@@ -2015,6 +2137,7 @@ export const SidebarRootComponent = {
 											<BIcon name="plus-l" :size="20" />
 										</button>
 										<button
+											v-if="personalSectionsVisible"
 											class="row-action-btn row-action-btn--favorite"
 											:class="{ 'is-on': isCollectionFavorite(collection) }"
 											type="button"
@@ -2068,6 +2191,7 @@ export const SidebarRootComponent = {
 												@rename-doc="actions.renameDocument"
 												@delete-doc="actions.deleteDocument"
 												@start-drag="actions.startDocDrag($event.doc, $event.nativeEvent)"
+												@move-by-keyboard="onDocumentMoveByKeyboard($event)"
 												@branch-drag-enter="onNestedBranchDragEnter($event)"
 												@branch-drag-over="onNestedBranchDragOver($event)"
 												@branch-drop="onNestedBranchDrop($event)"
@@ -2108,7 +2232,7 @@ export const SidebarRootComponent = {
 				 sections: pinned to the bottom edge of the sections, "Archive" left a band of empty panel
 				 between itself and "Recycle bin" whenever the lists were shorter than the panel. On a phone
 				 they are icons in the footer instead - see SidebarFooter - where they cost no rows. -->
-			<div v-if="!state.isMobile" class="sidebar-pinned">
+			<div v-if="!state.isMobile && !isPublicMode" class="sidebar-pinned">
 				<div class="sidebar-section-divider" aria-hidden="true"></div>
 				<button
 					type="button"
@@ -2147,7 +2271,7 @@ export const SidebarRootComponent = {
 				class="sidebar-resizer"
 				role="separator"
 				aria-orientation="vertical"
-				aria-label="Resize sidebar"
+				:aria-label="messages.resizeSidebar"
 				@mousedown="onSidebarResizeStart"
 				@mouseenter="onSidebarResizeHover(true)"
 				@mouseleave="onSidebarResizeHover(false)"

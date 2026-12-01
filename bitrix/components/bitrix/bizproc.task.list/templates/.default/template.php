@@ -117,7 +117,7 @@ else
 						$arResult["RECORDS"][$key]['data']["NAME"] .= '<a href="#" onclick="return BX.Bizproc.doInlineTask('
 							. $props
 							. ', function(){'
-							. "BX.Main.gridManager.reload('${safeGridId}');"
+							. "BX.Main.gridManager.reload('{$safeGridId}');"
 							. '}, this)" class="ui-btn ui-btn-' . $class . ' ui-btn-icon-' . $icon
 							. '">'
 							. $control['TEXT']

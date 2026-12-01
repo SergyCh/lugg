@@ -6,6 +6,7 @@ namespace Bitrix\Tasks\V2\Infrastructure\Controller;
 
 use Bitrix\Main\ArgumentException;
 use Bitrix\Main\Engine\ActionFilter\Attribute\Rule\CloseSession;
+use Bitrix\Main\Error;
 use Bitrix\Main\Provider\Params\Pager;
 use Bitrix\Main\Type\Contract\Arrayable;
 use Bitrix\Main\Validation\ValidationException;
@@ -16,6 +17,7 @@ use Bitrix\Tasks\V2\Public\Command\Task\DeleteTaskCommand;
 use Bitrix\Tasks\V2\Public\Command\Task\UpdateTaskCommand;
 use Bitrix\Tasks\V2\Internal\Entity;
 use Bitrix\Tasks\V2\Internal\Access\Task\Permission;
+use Bitrix\Tasks\V2\Internal\Service\Interaction\InteractionOrigin;
 use Bitrix\Tasks\V2\Internal\Service\Task\Action\Add\Config\AddConfig;
 use Bitrix\Tasks\V2\Internal\Service\Task\Action\Delete\Config\DeleteConfig;
 use Bitrix\Tasks\V2\Internal\Service\Task\Action\Update\Config\UpdateConfig;
@@ -30,13 +32,27 @@ class Task extends BaseController
 	 */
 	#[CloseSession]
 	public function getAction(
-		#[Permission\Read(returnTrueIfNotExist: true)]
-		Entity\Task $task,
 		TaskProvider $taskProvider,
 		TaskParams $taskSelect,
+		#[Permission\Read(returnTrueIfNotExist: true)]
+		?Entity\Task $task = null,
 		bool $view = true,
 	): ?Entity\Task
 	{
+		if ($this->requestHasNonArrayTask())
+		{
+			$this->addInvalidTaskIdError();
+
+			return null;
+		}
+
+		if (!$task instanceof Entity\Task)
+		{
+			$this->addInvalidTaskIdError();
+
+			return null;
+		}
+
 		return $taskProvider->get(
 			new TaskParams(
 				taskId: $task->getId(),
@@ -73,11 +89,16 @@ class Task extends BaseController
 		Entity\Task $task,
 		TaskProvider $taskProvider,
 		bool $view = false,
+		// Nullable so an absent marker (mobile app, legacy, REST) stays
+		// distinct from an explicit false. Bound like $view above from the request.
+		?bool $deadlineManuallySet = null,
 	): ?Arrayable
 	{
 		$config = new AddConfig(
 			userId: $this->userId,
 			useConsistency: true,
+			manualDeadline: $deadlineManuallySet,
+			origin: InteractionOrigin::Ui,
 		);
 
 		$result = (new AddTaskCommand(
@@ -97,7 +118,7 @@ class Task extends BaseController
 				taskId: $result->getId(),
 				userId: $this->userId,
 				view: $view,
-			)
+			),
 		);
 	}
 
@@ -105,19 +126,35 @@ class Task extends BaseController
 	 * @ajaxAction tasks.V2.Task.update
 	 */
 	public function updateAction(
-		#[Permission\Update]
-		Entity\Task $task,
 		TaskProvider $taskProvider,
+		#[Permission\Update]
+		?Entity\Task $task = null,
 	): ?Arrayable
 	{
+		if (!$task instanceof Entity\Task)
+		{
+			if ($this->getErrors() === [])
+			{
+				$this->addError(
+					new Error(
+						'Task ID must be a positive integer',
+						'INVALID_TASK_ID',
+					),
+				);
+			}
+
+			return null;
+		}
+
 		$config = new UpdateConfig(
 			userId: $this->userId,
 			useConsistency: true,
+			origin: InteractionOrigin::Ui,
 		);
 
 		$result = (new UpdateTaskCommand(
 			task: $task,
-			config: $config
+			config: $config,
 		))->run();
 
 		if (!$result->isSuccess())
@@ -135,7 +172,7 @@ class Task extends BaseController
 	 */
 	public function deleteAction(
 		#[Permission\Delete]
-		Entity\Task $task
+		Entity\Task $task,
 	): ?bool
 	{
 		$config = new DeleteConfig(
@@ -188,5 +225,31 @@ class Task extends BaseController
 				),
 			),
 		))->toArray();
+	}
+
+	private function requestHasNonArrayTask(): bool
+	{
+		$request = $this->getRequest();
+		$payload = array_merge(
+			$request->toArray(),
+			$request->getJsonList()->toArray(),
+		);
+
+		return array_key_exists('task', $payload) && !is_array($payload['task']);
+	}
+
+	private function addInvalidTaskIdError(): void
+	{
+		if ($this->getErrors() !== [])
+		{
+			return;
+		}
+
+		$this->addError(
+			new Error(
+				'Task ID must be a positive integer',
+				'INVALID_TASK_ID',
+			),
+		);
 	}
 }

@@ -1,4 +1,5 @@
 import {CommonRenderServiceProps} from "../service/render/types";
+import {ItemButtonServiceProps} from "../service/item-button/types";
 
 declare type RecentConfig = {
 	services: {
@@ -46,13 +47,17 @@ declare type RecentConfig = {
 			extension: string,
 			props?: object,
 		},
-		'external'?: {
+		'item-button'?: {
 			extension: string,
-			props?: object,
+			props: ItemButtonServiceProps,
 		},
 		'invite-banner'?: {
 			extension: string,
 			props?: object,
-		}
+		},
+		'active-call'?: {
+			extension: string,
+			props?: object,
+		},
 	},
 };

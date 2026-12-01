@@ -6,9 +6,12 @@ use Bitrix\Catalog\v2\Contractor\Provider\Manager;
 use Bitrix\Crm\Binding\ContactCompanyTable;
 use Bitrix\Crm\Binding\DealContactTable;
 use Bitrix\Crm\Binding\LeadContactTable;
+use Bitrix\Crm\Component\EntityList\Grid\Panel\GroupActionsParameter;
 use Bitrix\Crm\Conversion\Entity\EntityConversionMapTable;
 use Bitrix\Crm\Conversion\Entity\EO_EntityConversionMap;
 use Bitrix\Crm\Conversion\Entity\EO_EntityConversionMap_Collection;
+use Bitrix\Crm\Feature;
+use Bitrix\Crm\Feature\ClientTabs;
 use Bitrix\Crm\Integration\Analytics\Dictionary;
 use Bitrix\Crm\Integration\Catalog\Contractor\AgentContractRelationStorageStrategy;
 use Bitrix\Crm\Integration\Catalog\Contractor\StoreDocumentRelationStorageStrategy;
@@ -20,6 +23,7 @@ use Bitrix\Crm\Service\Container;
 use Bitrix\Crm\Settings\InvoiceSettings;
 use Bitrix\Main\Error;
 use Bitrix\Main\Loader;
+use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Result;
 
 class RelationManager
@@ -149,6 +153,11 @@ class RelationManager
 		$this->customRelations = null;
 	}
 
+	protected function cleanRestCache(): void
+	{
+		\Bitrix\Crm\V2\Internal\Integration\Rest\V3\CacheManager::cleanAll();
+	}
+
 	/**
 	 * @internal
 	 */
@@ -187,7 +196,13 @@ class RelationManager
 
 		$this->dropRelationsCache($relation->getIdentifier());
 
-		return $this->updateEntityObject($relation->getSettings(), $entityObject);
+		$bindResult = $this->updateEntityObject($relation->getSettings(), $entityObject);
+		if ($bindResult->isSuccess())
+		{
+			$this->cleanRestCache();
+		}
+
+		return $bindResult;
 	}
 
 	public function updateTypesBinding(Relation $relation): Result
@@ -227,8 +242,13 @@ class RelationManager
 		}
 
 		$this->dropRelationsCache($relation->getIdentifier());
+		$bindResult = $this->updateEntityObject($relation->getSettings(), $entityObject);
+		if ($bindResult->isSuccess())
+		{
+			$this->cleanRestCache();
+		}
 
-		return $this->updateEntityObject($relation->getSettings(), $entityObject);
+		return $bindResult;
 	}
 
 	/**
@@ -262,8 +282,13 @@ class RelationManager
 		}
 
 		$this->dropRelationsCache($identifier);
+		$bindResult = $this->deleteRelation($identifier);
+		if ($bindResult->isSuccess())
+		{
+			$this->cleanRestCache();
+		}
 
-		return $this->deleteRelation($identifier);
+		return $bindResult;
 	}
 
 	/**
@@ -851,6 +876,11 @@ class RelationManager
 		$relations = new Relation\Collection();
 		foreach ($collection as $entityObject)
 		{
+			if ($entityObject->getSrcTypeId() === $entityObject->getDstTypeId())
+			{
+				continue;
+			}
+
 			$relation = new Relation(
 				new RelationIdentifier(
 					$entityObject->getSrcTypeId(),
@@ -968,30 +998,36 @@ class RelationManager
 			$addEventName = 'CrmCreateDynamicFrom' . ucfirst(\Bitrix\Crm\Integration\Analytics\Dictionary::getAnalyticsEntityType($parentEntityTypeId));
 			if ($factory && $serviceUrl)
 			{
+				$groupActionsParameter = GroupActionsParameter::forListComponent(
+					$router->getItemListComponentName($entityTypeId)
+				);
+
+				$componentParams = [
+					'GRID_ID_SUFFIX' => 'PARENT_' . \CCrmOwnerType::ResolveName($parentEntityTypeId) . '_DETAILS',
+					'TAB_ID' => $tabCode,
+					'ENABLE_TOOLBAR' => true,
+					'PRESERVE_HISTORY' => true,
+					'PARENT_ENTITY_TYPE_ID' => $parentEntityTypeId,
+					'PARENT_ENTITY_ID' => $parentEntityId,
+					'ADD_EVENT_NAME' => $addEventName,
+					'EXTENDED_INTERNAL_MODE' => true,
+					'ANALYTICS' => [
+						// we dont know where from this component was opened from - it could be anywhere on portal
+						'c_section' => \Bitrix\Crm\Integration\Analytics\Dictionary::getAnalyticsEntityType($parentEntityTypeId) . '_section',
+						'c_sub_section' => Dictionary::SUB_SECTION_DETAILS,
+					],
+				] + $groupActionsParameter;
+
 				$tab = [
 					'id' => $tabCode,
-					'name' => $factory->getEntityDescriptionInPlural(),
+					'name' => $this->getRelationTabName($entityTypeId) ?? $factory->getEntityDescriptionInPlural(),
 					'loader' => [
 						'serviceUrl' => $serviceUrl,
 						'componentData' => [
 							'template' => '',
 							'signedParameters' => $router->signChildrenItemsComponentParams(
 								$entityTypeId,
-								[
-									'GRID_ID_SUFFIX' => 'PARENT_' . \CCrmOwnerType::ResolveName($parentEntityTypeId) . '_DETAILS',
-									'TAB_ID' => $tabCode,
-									'ENABLE_TOOLBAR' => true,
-									'PRESERVE_HISTORY' => true,
-									'PARENT_ENTITY_TYPE_ID' => $parentEntityTypeId,
-									'PARENT_ENTITY_ID' => $parentEntityId,
-									'ADD_EVENT_NAME' => $addEventName,
-									'EXTENDED_INTERNAL_MODE' => true,
-									'ANALYTICS' => [
-										// we dont know where from this component was opened from - it could be anywhere on portal
-										'c_section' => \Bitrix\Crm\Integration\Analytics\Dictionary::getAnalyticsEntityType($parentEntityTypeId) . '_section',
-										'c_sub_section' => Dictionary::SUB_SECTION_DETAILS,
-									],
-								],
+								$componentParams,
 							),
 						],
 					],
@@ -1014,6 +1050,27 @@ class RelationManager
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Contacts and companies have their own tabs in the card ("Contacts", "Companies"),
+	 * so their relation tabs are named differently. Without those tabs the names stay as they were.
+	 *
+	 * @return string|null Name of the relation tab, null for the plural name of the child type.
+	 */
+	private function getRelationTabName(int $childEntityTypeId): ?string
+	{
+		if (!Feature::enabled(ClientTabs::class))
+		{
+			return null;
+		}
+
+		return match ($childEntityTypeId)
+		{
+			\CCrmOwnerType::Contact => Loc::getMessage('CRM_RELATION_TAB_NAME_CONTACTS'),
+			\CCrmOwnerType::Company => Loc::getMessage('CRM_RELATION_TAB_NAME_COMPANIES'),
+			default => null,
+		};
 	}
 
 	/**

@@ -1,0 +1,8 @@
+<?php
+$MESS['NOTE_UPDATE_DOCUMENT_ACTIVITY_ADD_FIELD'] = 'Feld hinzufügen';
+$MESS['NOTE_UPDATE_DOCUMENT_ACTIVITY_ERROR_APPLIED'] = 'Geänderte Felder: #FIELDS#';
+$MESS['NOTE_UPDATE_DOCUMENT_ACTIVITY_ERROR_NOT_SUITABLE'] = 'Dies ist kein Artikel der Wissensbasis.';
+$MESS['NOTE_UPDATE_DOCUMENT_ACTIVITY_ERROR_STOPPED_AT'] = 'Die Änderung wurde beim Feld "#FIELD#" abgebrochen.';
+$MESS['NOTE_UPDATE_DOCUMENT_ACTIVITY_ERROR_UNEXPECTED'] = 'Der Artikel konnte nicht geändert werden.';
+$MESS['NOTE_UPDATE_DOCUMENT_ACTIVITY_FIELDS'] = 'Zu ändernde Felder';
+$MESS['NOTE_UPDATE_DOCUMENT_ACTIVITY_MODIFIED_BY'] = 'Geändert von';

@@ -1,5 +1,19 @@
 <?php
+$MESS["TIMEMAN_SAVE_REPORT_ERROR_ACCESS_DENIED"] = 'Көрсетілген пайдаланушының есебін сақтауға құқықтар жеткіліксіз';
+$MESS["TIMEMAN_SAVE_REPORT_ERROR_MODULE_NOT_LOADED"] = '"Жұмыс уақытын есепке алу" модулі қосылмаған';
+$MESS["TIMEMAN_SAVE_REPORT_ERROR_PROTECTED_CONTEXT"] = 'Күн қорытындысын сақтау мүмкін болмады';
+$MESS["TIMEMAN_SAVE_REPORT_ERROR_RECORD_NOT_FOUND"] = 'Көрсетілген күн үшін жұмыс күнінің жазбасы табылмады';
+$MESS["TIMEMAN_SAVE_REPORT_ERROR_REPORT_TEXT_EMPTY"] = 'Есеп мәтіні көрсетілмеген';
+$MESS["TIMEMAN_SAVE_REPORT_ERROR_USER_ID_EMPTY"] = 'Пайдаланушы көрсетілмеген';
 $MESS["TIMEMAN_SAVE_REPORT_NAME"] = "Save workday report";
+$MESS["TIMEMAN_SAVE_REPORT_PROP_CONVERT_MARKDOWN"] = 'Markdown пішімін BB-кодқа түрлендіру';
+$MESS["TIMEMAN_SAVE_REPORT_PROP_RECORD_ID"] = 'Жұмыс күні жазбасының идентификаторы';
+$MESS["TIMEMAN_SAVE_REPORT_PROP_REPORTTEXT_EMPTY"] = 'Есеп мәтіні көрсетілмеген';
+$MESS["TIMEMAN_SAVE_REPORT_PROP_REPORTTYPE_EMPTY"] = 'Есеп түрі көрсетілмеген';
+$MESS["TIMEMAN_SAVE_REPORT_PROP_REPORT_TEXT"] = 'Есеп мәтіні';
+$MESS["TIMEMAN_SAVE_REPORT_PROP_REPORT_TYPE"] = 'Есеп түрі';
 $MESS["TIMEMAN_SAVE_REPORT_PROP_REPORT_TYPE_AI"] = "AI-есеп";
 $MESS["TIMEMAN_SAVE_REPORT_PROP_REPORT_TYPE_RECORD"] = "Қызметкердің пікірі";
 $MESS["TIMEMAN_SAVE_REPORT_PROP_REPORT_TYPE_ROBOT"] = "Автоматты есеп";
+$MESS["TIMEMAN_SAVE_REPORT_PROP_USERID_EMPTY"] = 'Пайдаланушы көрсетілмеген';
+$MESS["TIMEMAN_SAVE_REPORT_PROP_USER_ID"] = 'Пайдаланушы';

@@ -1,7 +1,6 @@
 import { defineComponent, type PropType } from 'ui.vue3';
 
 import { CrmSettingsHubSettingField } from '../setting-field/setting-field';
-import { CrmSettingsHubSettingMeta, type SettingBadge } from '../setting-meta/setting-meta';
 import {
 	CrmSettingsHubSettingRow,
 	type MatrixSettingAction,
@@ -17,7 +16,6 @@ export const CrmSettingsHubMatrixSettingView = defineComponent({
 	name: 'CrmSettingsHubMatrixSettingView',
 	components: {
 		CrmSettingsHubSettingField,
-		CrmSettingsHubSettingMeta,
 		CrmSettingsHubSettingRow,
 	},
 	props: {
@@ -33,14 +31,6 @@ export const CrmSettingsHubMatrixSettingView = defineComponent({
 			type: String,
 			default: '',
 		},
-		metaText: {
-			type: String,
-			default: '',
-		},
-		badge: {
-			type: Object as PropType<SettingBadge | null>,
-			default: null,
-		},
 	},
 	emits: ['activate'],
 	setup(): { settingsStateContext: RuntimeSettingsStateContext }
@@ -54,11 +44,15 @@ export const CrmSettingsHubMatrixSettingView = defineComponent({
 		},
 		displayTitle(): string
 		{
-			return this.state.title ?? this.title;
+			return this.state.title ?? '';
 		},
 		displayDescription(): string
 		{
-			return this.state.hint === undefined ? this.description : (this.state.hint ?? '');
+			return this.state.description || this.state.note || this.state.optionKey || '';
+		},
+		titleId(): string
+		{
+			return `crm-settings-hub-application-setting-${this.settingId}-title`;
 		},
 		matrixAction(): MatrixSettingAction | null
 		{
@@ -74,7 +68,7 @@ export const CrmSettingsHubMatrixSettingView = defineComponent({
 		{
 			return (
 				this.matrixAction === null
-				|| this.state.canEdit !== true
+				|| this.state.editable !== true
 				|| this.settingsStateContext.isPending(this.settingId)
 			);
 		},
@@ -96,12 +90,12 @@ export const CrmSettingsHubMatrixSettingView = defineComponent({
 		>
 			<CrmSettingsHubSettingField
 				:title="displayTitle"
+				:title-id="titleId"
 				:description="displayDescription"
 				:show-chevron="true"
+				:unavailable="state.editable === false"
+				:disabled-reason="state.disabledReason ?? null"
 			>
-				<template #meta>
-					<CrmSettingsHubSettingMeta :text="metaText" :badge="badge"/>
-				</template>
 			</CrmSettingsHubSettingField>
 		</CrmSettingsHubSettingRow>
 	`,

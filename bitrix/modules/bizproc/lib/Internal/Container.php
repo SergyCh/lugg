@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace Bitrix\Bizproc\Internal;
 
+use Bitrix\Bizproc\Internal\Access\Service\TemplateAuthorshipProvider;
 use Bitrix\Bizproc\Internal\Repository\Debugger\DebugRepository;
 use Bitrix\Bizproc\Internal\Repository\Debugger\DebugSessionRepository;
 use Bitrix\Bizproc\Internal\Repository\Debugger\DebugTraceRepository;
 use Bitrix\Bizproc\Internal\Repository\Access\AccessRepositoryInterface;
+use Bitrix\Bizproc\Internal\Repository\AiAgent\ManagedAgentInstanceRepositoryInterface;
+use Bitrix\Bizproc\Internal\Repository\AiAgent\ManagedAgentResourceRepositoryInterface;
 use Bitrix\Bizproc\Internal\Repository\Mapper\AccessPermissionMapper;
 use Bitrix\Bizproc\Internal\Repository\Mapper\AccessRoleMapper;
+use Bitrix\Bizproc\Internal\Repository\Mapper\ManagedAgentInstanceMapper;
+use Bitrix\Bizproc\Internal\Repository\Mapper\ManagedAgentResourceMapper;
 use Bitrix\Bizproc\Internal\Repository\Mapper\DebugOrmMapper;
 use Bitrix\Bizproc\Internal\Repository\Mapper\DebugSessionOrmMapper;
 use Bitrix\Bizproc\Internal\Repository\Mapper\DebugTraceOrmMapper;
@@ -84,6 +89,11 @@ class Container
 	public static function getAccessRepository(): ?AccessRepositoryInterface
 	{
 		return self::getService('bizproc.access.repository');
+	}
+
+	public static function getTemplateAuthorshipProvider(): ?TemplateAuthorshipProvider
+	{
+		return self::getService('bizproc.access.template.authorship.provider');
 	}
 
 	public static function getAccessRoleMapper(): ?AccessRoleMapper
@@ -244,5 +254,25 @@ class Container
 	public static function getStorageLimitsService(): ?StorageLimitsService
 	{
 		return self::getService('bizproc.service.storage.limits');
+	}
+
+	public static function getManagedAgentInstanceRepositoryMapper(): ?ManagedAgentInstanceMapper
+	{
+		return self::getService('bizproc.ai_agent.managed_instance.repository.mapper');
+	}
+
+	public static function getManagedAgentInstanceRepository(): ?ManagedAgentInstanceRepositoryInterface
+	{
+		return self::getService('bizproc.ai_agent.managed_instance.repository');
+	}
+
+	public static function getManagedAgentResourceRepositoryMapper(): ?ManagedAgentResourceMapper
+	{
+		return self::getService('bizproc.ai_agent.managed_resource.repository.mapper');
+	}
+
+	public static function getManagedAgentResourceRepository(): ?ManagedAgentResourceRepositoryInterface
+	{
+		return self::getService('bizproc.ai_agent.managed_resource.repository');
 	}
 }

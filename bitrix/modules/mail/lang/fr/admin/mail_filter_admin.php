@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["MAIL_ADD_FILTER"] = "Ajouter une règle";
 $MESS["MAIL_FILT_ADM_ACT"] = "Act.";
 $MESS["MAIL_FILT_ADM_ACTIONS"] = "Actions";
@@ -28,7 +28,7 @@ $MESS["MAIL_FILT_ADM_FILT_NAME"] = "Dénomination";
 $MESS["MAIL_FILT_ADM_HEADER"] = "En-tête";
 $MESS["MAIL_FILT_ADM_LISTEMPTY"] = "La liste est vide";
 $MESS["MAIL_FILT_ADM_LISTTOTAL"] = "Au total : ";
-$MESS["MAIL_FILT_ADM_LOG"] = "evènements";
+$MESS["MAIL_FILT_ADM_LOG"] = "évènements";
 $MESS["MAIL_FILT_ADM_LOG_ALT"] = "Voir le journal de traitement de règle";
 $MESS["MAIL_FILT_ADM_MANUAL_TYPE"] = "réglages manuels";
 $MESS["MAIL_FILT_ADM_MARK_READ"] = "marque message comme lu";
@@ -62,4 +62,3 @@ $MESS["MAIN_ADMIN_LIST_DELETE"] = "supprimer";
 $MESS["MAIN_ADMIN_LIST_SELECTED"] = "Sélectionné:";
 $MESS["MAIN_ALL"] = "(partout)";
 $MESS["then"] = "puis";
-?>

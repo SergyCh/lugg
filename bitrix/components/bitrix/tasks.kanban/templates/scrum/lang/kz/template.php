@@ -1,4 +1,5 @@
 <?php
+$MESS["KANBAN_CHECKLIST_COMPLETE_RETURN_BUTTON"] = "Міндетке өту";
 $MESS["KANBAN_COLUMN_TITLE_PLACEHOLDER"] = "Атауы";
 $MESS["KANBAN_ITEM_TITLE_PLACEHOLDER"] = "Атауы #тег";
 $MESS["KANBAN_NO_ACTIVE_SPRINT"] = "Сізде бірде-бір белсенді спринт жоқ";

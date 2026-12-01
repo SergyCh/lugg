@@ -1,4 +1,4 @@
-import { Tag, Type } from 'main.core';
+import { Loc, Tag, Type } from 'main.core';
 import { BaseCache, MemoryCache } from 'main.core.cache';
 import { BaseEvent, EventEmitter } from 'main.core.events';
 import { Popup } from 'main.popup';
@@ -22,6 +22,7 @@ export class ConnectPopup extends EventEmitter
 	#cache: BaseCache = new MemoryCache();
 	#view: BaseView;
 	#viewCollection: Array = [];
+	#isClosed: boolean = false;
 
 	constructor(options)
 	{
@@ -42,6 +43,11 @@ export class ConnectPopup extends EventEmitter
 
 		this.#viewCollection.forEach((view) => {
 			view.subscribe('onNextView', (event) => {
+				if (this.#isClosed)
+				{
+					return;
+				}
+
 				const viewCode = event.getData()?.viewCode;
 				const fallbackViewCode = event.getData()?.fallbackViewCode;
 				const options = event.getData()?.options;
@@ -63,8 +69,9 @@ export class ConnectPopup extends EventEmitter
 			view.subscribe('onPreviousView', (event) => {
 				const viewCode = event.getData()?.viewCode;
 				const options = event.getData()?.options;
-				Type.isStringFilled(viewCode, this.getViewByCode(viewCode))
-					? this.changeView(this.getViewByCode(viewCode), options)
+				const targetView = Type.isStringFilled(viewCode) ? this.getViewByCode(viewCode) : null;
+				targetView
+					? this.changeView(targetView, options)
 					: this.previousView(options);
 			});
 			view.subscribe('onParentClose', () => {
@@ -209,6 +216,7 @@ export class ConnectPopup extends EventEmitter
 		const viewWidth = this.#view.getPopupWidth();
 
 		return new Popup({
+			ariaLabel: Loc.getMessage('INTRANET_PUSH_OTP_CONNECT_POPUP_CONNECT_TITLE_MSGVER_1'),
 			content: this.#renderContent(),
 			width: getPopupWidth(viewWidth, window.innerWidth),
 			closeByEsc: true,
@@ -221,6 +229,7 @@ export class ConnectPopup extends EventEmitter
 			className: isMobilePopup(viewWidth) ? 'intranet-push-otp-connect-popup--mobile' : '',
 			events: {
 				onPopupShow: () => {
+					this.#isClosed = false;
 					this.emit(
 						'onShow',
 						{
@@ -231,6 +240,7 @@ export class ConnectPopup extends EventEmitter
 					this.#view.afterShow();
 				},
 				onPopupClose: () => {
+					this.#isClosed = true;
 					this.#view.beforeDismiss();
 					this.emit(
 						'onClose',

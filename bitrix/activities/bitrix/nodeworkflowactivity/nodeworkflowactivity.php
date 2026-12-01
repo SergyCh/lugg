@@ -219,24 +219,42 @@ final class CBPNodeWorkflowActivity extends FlowDirectedActivity implements IBPR
 		parent::executeActivity($sender, $activity, $inputPort);
 	}
 
+	/**
+	 * A node of the process may own children of its own in two shapes, and in no other: a flow composite
+	 * activity, which owns them by its class, and a node served by the unified settings panel, whose container
+	 * of children the panel opens ({@see CBPActivity::isServedByUnifiedPanel()}) - the very verdict that opens
+	 * that container at runtime and keeps the white list of what may go into it. What is inside such a node is
+	 * answered by the node itself on this same pass of {@see CBPWorkflowTemplateLoader::validateTemplate()},
+	 * so relaxing the root opens no arbitrary child.
+	 *
+	 * The verdict is asked first because it costs a memoized read of the descriptor, while the shape below it
+	 * costs loading the class of the child and building an instance of it.
+	 */
 	public static function validateChild($childActivity, $bFirstChild = false, $childActivityData = [])
 	{
 		$errors = [];
 
-		if (!empty($childActivityData['Children']))
+		if (!empty($childActivityData['Children']) && !static::mayOwnChildren((string)$childActivity))
 		{
-			static::includeActivityFile($childActivity);
-			$child = static::createInstance($childActivity, 'XXX');
-			if (!($child instanceof FlowCompositeActivity))
-			{
-				$errors[] = [
-					'code' => 'WrongChildType',
-					'message' => Loc::getMessage('BPNWA_VALIDATE_CHILD_ERROR'),
-				];
-			}
+			$errors[] = [
+				'code' => 'WrongChildType',
+				'message' => Loc::getMessage('BPNWA_VALIDATE_CHILD_ERROR'),
+			];
 		}
 
 		return [...$errors, ...parent::validateChild($childActivity, $bFirstChild, $childActivityData)];
+	}
+
+	private static function mayOwnChildren(string $childActivity): bool
+	{
+		if (static::isServedByUnifiedPanel($childActivity))
+		{
+			return true;
+		}
+
+		static::includeActivityFile($childActivity);
+
+		return static::createInstance($childActivity, 'XXX') instanceof FlowCompositeActivity;
 	}
 
 	private function setStateTitle(?string $title = '', string $state = 'Completed'): void

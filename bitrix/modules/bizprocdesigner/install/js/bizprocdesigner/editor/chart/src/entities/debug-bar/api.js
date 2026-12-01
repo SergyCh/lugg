@@ -23,6 +23,7 @@ export type LoadTracesPayload = {
 	debugSessionId: number,
 	page?: number,
 	size?: number,
+	afterId?: number,
 }
 
 export type DebugSessionsResponse = Array<DebugSessionSchema>;
@@ -46,6 +47,7 @@ export const debugBarApi = Object.freeze({
 		const data = await post('DebugTrace.getBySessionId', {
 			debugSessionId: payload.debugSessionId,
 			page: payload.page ?? 1,
+			...(payload.afterId === undefined ? {} : { afterId: payload.afterId }),
 		});
 
 		if (!data)

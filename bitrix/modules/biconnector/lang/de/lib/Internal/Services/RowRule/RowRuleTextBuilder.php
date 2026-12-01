@@ -1,0 +1,3 @@
+<?php
+$MESS['BICONNECTOR_ROW_RULE_TEXT_EQUAL'] = '#FIELD# ist gleich #VALUE#';
+$MESS['BICONNECTOR_ROW_RULE_TEXT_IN'] = '#FIELD# ist einer der Werte [#VALUES#]';

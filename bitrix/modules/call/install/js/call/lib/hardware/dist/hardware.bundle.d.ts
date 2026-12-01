@@ -6,6 +6,11 @@ type CurrentDevices = {
 };
 
 declare namespace BX.Call.Lib {
+	const HardwareEvents: {
+		initialized: string;
+		deviceChanged: string;
+	};
+
 	class HardwareManager extends BX.Event.EventEmitter {
 		Events: {
 			initialized: string;
@@ -17,8 +22,8 @@ declare namespace BX.Call.Lib {
 		constructor();
 		init(): Promise<void>;
 		checkPermissions(): Promise<{
-			cameraPermission: PermissionStatus;
-			microphonePermission: PermissionStatus;
+			cameraPermission: PermissionStatus | null;
+			microphonePermission: PermissionStatus | null;
 		}>;
 		getUserMedia(constraints: MediaStreamConstraints): Promise<MediaStream>;
 		enumerateDevices(): Promise<MediaDeviceInfo[]>;
@@ -31,6 +36,7 @@ declare namespace BX.Call.Lib {
 		set defaultCamera(cameraId: string);
 		get defaultSpeaker(): string;
 		set defaultSpeaker(speakerId: string);
+		get savedSpeaker(): string;
 		hasCamera(): boolean;
 		hasMicrophone(): boolean;
 		getMicrophoneList(): MediaDeviceInfo[];

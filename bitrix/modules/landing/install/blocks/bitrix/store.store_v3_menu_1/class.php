@@ -7,7 +7,9 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 use Bitrix\Landing;
 use Bitrix\Main\Loader;
 use Bitrix\Crm;
+use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\ModuleManager;
+use Bitrix\Main\Web\Json;
 use Bitrix\Catalog;
 
 class StoreV3Menu1 extends \Bitrix\Landing\LandingBlock
@@ -39,9 +41,11 @@ class StoreV3Menu1 extends \Bitrix\Landing\LandingBlock
 
 		$this->params['SHOW_CART'] = false;
 		$this->params['IS_ORDER_PAGE'] = false;
+		$this->params['PATH_TO_BASKET'] = '#system_order';
 		if (ModuleManager::isModuleInstalled('sale'))
 		{
 			$syspages = Landing\Syspage::get($params['site_id']);
+			$this->params['PATH_TO_BASKET'] = static::getBasketPath($syspages);
 			if (isset($syspages['order']) || isset($syspages['cart']))
 			{
 				$this->params['SHOW_CART'] = true;
@@ -60,6 +64,34 @@ class StoreV3Menu1 extends \Bitrix\Landing\LandingBlock
 				}
 			}
 		}
+	}
+
+	/**
+	 * Returns true when the basket line of the block can be shown.
+	 * @return bool
+	 */
+	public function showCart(): bool
+	{
+		return (bool)$this->get('SHOW_CART');
+	}
+
+	/**
+	 * Returns true when the floating basket line of the block can be shown: an order page has none.
+	 * @return bool
+	 */
+	public function showCartOutsideOrder(): bool
+	{
+		return $this->showCart() && !$this->get('IS_ORDER_PAGE');
+	}
+
+	/**
+	 * Basket link leads to the cart page when the site has one, otherwise to the order page.
+	 * @param array $syspages System pages of the site.
+	 * @return string
+	 */
+	protected static function getBasketPath(array $syspages): string
+	{
+		return isset($syspages['cart']) ? '#system_cart' : '#system_order';
 	}
 
 	public function getUserInformation(): ?array
@@ -86,6 +118,26 @@ class StoreV3Menu1 extends \Bitrix\Landing\LandingBlock
 		$this->params['HIDE_SECTIONS_WITH_ZERO_COUNT_ELEMENTS'] = 'Y';
 
 		$this->setElementListFilter();
+		$this->registerPanelMessages();
+	}
+
+	/**
+	 * Hands the phrases of the panel script to the client ahead of the script itself.
+	 * @return void
+	 */
+	private function registerPanelMessages(): void
+	{
+		if ($this->getEditMode())
+		{
+			return;
+		}
+
+		$messages = [
+			'LNDBLCK_STOREMENUV3_1_PANEL_LABEL' => Loc::getMessage('LNDBLCK_STOREMENUV3_1_PANEL_LABEL'),
+			'LNDBLCK_STOREMENUV3_1_PANEL_CLOSE_LABEL' => Loc::getMessage('LNDBLCK_STOREMENUV3_1_PANEL_CLOSE_LABEL'),
+		];
+
+		echo '<script>BX.message(' . Json::encode($messages) . ');</script>';
 	}
 
 	protected function initCurrentUser(): void

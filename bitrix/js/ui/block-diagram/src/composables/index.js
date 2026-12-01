@@ -35,5 +35,6 @@ export * from './keyboard-pan';
 export * from './autoscroll';
 export * from './gesture';
 export * from './copy-paste';
+export * from './selection-container';
 export * from './action-shortcut.ts';
 export * from './action-keyshortcuts.ts';

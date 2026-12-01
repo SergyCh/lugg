@@ -1,6 +1,7 @@
 <?php
 $MESS["TSB1_2ORDER"] = "Тапсырысты рәсімдеу";
 $MESS["TSB1_CART"] = "Себет";
+$MESS['TSB1_CART_ARIA'] = 'Себет, #COUNT#';
 $MESS["TSB1_COLLAPSE"] = "Жасыру";
 $MESS["TSB1_DELAY"] = "Кейінге қалдырылған тауарлар";
 $MESS["TSB1_DELETE"] = "Жою";

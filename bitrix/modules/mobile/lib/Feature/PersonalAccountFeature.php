@@ -9,20 +9,22 @@ use Bitrix\Mobile\Config\FeatureFlag;
 
 final class PersonalAccountFeature extends FeatureFlag
 {
+	use MyCompanySectionElement;
+
 	private const OPTION_NAME = 'feature_personal_account_enabled';
 
-	public function isEnabled(): bool
+	protected function isOptionEnabled(): bool
 	{
-		return (bool)Option::get('mobile', self::OPTION_NAME, false);
+		return Option::get('mobile', self::OPTION_NAME, 'Y') === 'Y';
 	}
 
 	public function enable(): void
 	{
-		Option::set('mobile', self::OPTION_NAME, true);
+		Option::set('mobile', self::OPTION_NAME, 'Y');
 	}
 
 	public function disable(): void
 	{
-		Option::delete('mobile', ['name' => self::OPTION_NAME]);
+		Option::set('mobile', self::OPTION_NAME, 'N');
 	}
 }

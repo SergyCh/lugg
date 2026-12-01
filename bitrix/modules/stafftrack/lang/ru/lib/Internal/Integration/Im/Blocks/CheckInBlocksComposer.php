@@ -1,0 +1,3 @@
+<?php
+
+$MESS['STAFFTRACK_CHECK_IN_BLOCKS_TITLE'] = '📍Чекин';

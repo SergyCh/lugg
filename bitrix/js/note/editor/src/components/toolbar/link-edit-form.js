@@ -1,4 +1,5 @@
 import { sanitizeUrl } from '../../utils/url';
+import { openLinkNative } from '../../utils/open-link';
 import {
 	EnterIcon,
 	ExternalLinkIcon,
@@ -38,7 +39,7 @@ export const LinkEditFormComponent = {
 			default: false,
 		},
 	},
-	emits: ['update:linkValue', 'apply', 'unset'],
+	emits: ['update:linkValue', 'apply', 'unset', 'field-focus'],
 	computed: {
 		safeLinkHref(): string
 		{
@@ -53,9 +54,24 @@ export const LinkEditFormComponent = {
 			return !this.linkValue && !this.linkIsActive;
 		},
 	},
+	watch: {
+		autofocus(value: boolean): void
+		{
+			if (value)
+			{
+				this.focusInput();
+			}
+		},
+	},
 	mounted()
 	{
 		if (this.autofocus)
+		{
+			this.focusInput();
+		}
+	},
+	methods: {
+		focusInput(): void
 		{
 			this.$nextTick(() => {
 				const input = this.$refs.input;
@@ -65,9 +81,7 @@ export const LinkEditFormComponent = {
 					input.select();
 				}
 			});
-		}
-	},
-	methods: {
+		},
 		emitValue(value: string): void
 		{
 			this.$emit('update:linkValue', value.trim());
@@ -87,7 +101,9 @@ export const LinkEditFormComponent = {
 				return;
 			}
 
-			window.open(this.safeLinkHref, '_blank', 'noopener,noreferrer');
+			// Inside the mobile shell a bare window.open leaves for the OS browser, and a knowledge base
+			// address then opens outside the app entirely. Desktop keeps its new tab.
+			openLinkNative(this.safeLinkHref);
 		},
 	},
 	// language=Vue
@@ -97,16 +113,18 @@ export const LinkEditFormComponent = {
 				ref="input"
 				:value="linkValue"
 				class="note-editor-input note-editor-input-clamp"
+				:aria-label="$Bitrix.Loc.getMessage('NOTE_EDITOR_LINK_INPUT')"
 				placeholder="https://"
+				@focus="$emit('field-focus')"
 				@input="emitValue($event.target.value)"
 				@keydown="handleKeydown"
 			/>
 			<template v-if="showApply">
-				<button type="button" class="note-editor-popover-button" :disabled="linkActionDisabled" @click="$emit('apply')"><EnterIcon /></button>
+				<button type="button" class="note-editor-popover-button" :aria-label="$Bitrix.Loc.getMessage('NOTE_EDITOR_LINK_APPLY')" :disabled="linkActionDisabled" @click="$emit('apply')"><EnterIcon /></button>
 				<div class="note-editor-popover-separator"></div>
 			</template>
-			<button type="button" class="note-editor-popover-button" :disabled="!safeLinkHref" @click="openLink"><ExternalLinkIcon /></button>
-			<button type="button" class="note-editor-popover-button" :disabled="!linkIsActive" @click="$emit('unset')"><TrashIcon /></button>
+			<button type="button" class="note-editor-popover-button" :aria-label="$Bitrix.Loc.getMessage('NOTE_EDITOR_LINK_OPEN')" :disabled="!safeLinkHref" @click="openLink"><ExternalLinkIcon /></button>
+			<button type="button" class="note-editor-popover-button" :aria-label="$Bitrix.Loc.getMessage('NOTE_EDITOR_LINK_REMOVE')" :disabled="!linkIsActive" @click="$emit('unset')"><TrashIcon /></button>
 		</div>
 	`,
 };

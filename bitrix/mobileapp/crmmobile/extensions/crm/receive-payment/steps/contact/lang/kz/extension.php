@@ -1,5 +1,5 @@
 <?php
-$MESS["MOBILE_RECEIVE_PAYMENT_CONTACT"] = "байланыс";
+$MESS["MOBILE_RECEIVE_PAYMENT_CONTACT"] = "контакт";
 $MESS["MOBILE_RECEIVE_PAYMENT_CONTACT_STEP_TITLE"] = "Төлем сілтемесін кімге жіберу керек";
 $MESS["MOBILE_RECEIVE_PAYMENT_NO_CONTACT_PHONE_TEXT"] = "Төлем сілтемесін жіберу үшін телефонды көрсетіңіз";
 $MESS["MOBILE_RECEIVE_PAYMENT_NO_CONTACT_PHONE_TITLE"] = "Таңдалған клиентте телефон көрсетілмеген";

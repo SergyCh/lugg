@@ -192,6 +192,14 @@ jn.define('im/messenger/model/dialogues/model', (require, exports, module) => {
 
 				return dialogModel.backgroundId ?? null;
 			},
+
+			/**
+			 * @function dialoguesModel/getCopilotRegenerateLock
+			 * @return {CopilotRegenerateLock|null}
+			 */
+			getCopilotRegenerateLock: (state, getters) => (dialogId) => {
+				return getters.getById(dialogId)?.copilotRegenerateLock ?? null;
+			},
 		},
 		actions: {
 			/** @function dialoguesModel/setState */
@@ -253,6 +261,59 @@ jn.define('im/messenger/model/dialogues/model', (require, exports, module) => {
 						});
 					}
 				});
+			},
+
+			/**
+			 * Batch counterpart of `set` for a server page: the whole list reaches the store as one
+			 * pair of mutations instead of one per element, so a subscriber of the list rebuilds its
+			 * collection once per page and the local database writer saves the page in one call.
+			 *
+			 * The content of the collection is the one `set` produces: the same validation, the same
+			 * split between an existing dialogue and a new one.
+			 *
+			 * @function dialoguesModel/setCollection
+			 */
+			setCollection: (store, payload) => {
+				const { itemList, actionName = 'setCollection' } = ModelUtils.normalizeItemListPayload(payload);
+
+				const updateItems = [];
+				const addItems = [];
+				itemList.map((element) => {
+					return validate(element);
+				}).forEach((element) => {
+					/** @type {DialoguesModelState} */
+					const existingItem = store.state.collection[element.dialogId];
+					if (existingItem)
+					{
+						updateItems.push({
+							dialogId: element.dialogId,
+							fields: element,
+						});
+					}
+					else
+					{
+						addItems.push({
+							dialogId: element.dialogId,
+							fields: mergeImmutable(dialogDefaultElement, element),
+						});
+					}
+				});
+
+				if (updateItems.length > 0)
+				{
+					store.commit('updateCollection', {
+						actionName,
+						data: { updateItems },
+					});
+				}
+
+				if (addItems.length > 0)
+				{
+					store.commit('addCollection', {
+						actionName,
+						data: { addItems },
+					});
+				}
 			},
 
 			/** @function dialoguesModel/setFromLocalDatabase */
@@ -560,10 +621,10 @@ jn.define('im/messenger/model/dialogues/model', (require, exports, module) => {
 			 *
 			 * @function dialoguesModel/setCopilotGenerationState
 			 * @param store
-			 * @param {{ dialogId: DialogId, status: string, initiatorId: number }} payload
+			 * @param {{ dialogId: DialogId, status: string, initiatorId: number, messageId?: number }} payload
 			 */
 			setCopilotGenerationState: (store, payload) => {
-				const { dialogId, status, initiatorId } = payload;
+				const { dialogId, status, initiatorId, messageId } = payload;
 				const existingItem = store.state.collection[String(dialogId)];
 				if (!existingItem)
 				{
@@ -572,7 +633,7 @@ jn.define('im/messenger/model/dialogues/model', (require, exports, module) => {
 
 				const isGenerating = status === CopilotGenerationStatus.generating;
 				const { copilotGenerationState = null } = isGenerating
-					? validate({ copilotGenerationState: { status, initiatorId } })
+					? validate({ copilotGenerationState: { status, initiatorId, messageId } })
 					: { copilotGenerationState: null };
 
 				if (isEqual(existingItem.copilotGenerationState, copilotGenerationState))
@@ -607,6 +668,67 @@ jn.define('im/messenger/model/dialogues/model', (require, exports, module) => {
 					data: {
 						dialogId: String(dialogId),
 						fields: { copilotGenerationState: null },
+					},
+				});
+			},
+
+			/**
+			 * The lock of the repeat command lives on the chat and only in memory: it outlives the
+			 * deletion of the answer it was armed at and the switch to another chat, and dies with
+			 * the application. The attempt number tells a late answer of a previous attempt from
+			 * the answer of the current one.
+			 *
+			 * @function dialoguesModel/setCopilotRegenerateLock
+			 * @param store
+			 * @param {{ dialogId: DialogId, messageId: number, attemptId: number }} payload
+			 */
+			setCopilotRegenerateLock: (store, payload) => {
+				const { dialogId, messageId, attemptId } = payload;
+				const existingItem = store.state.collection[String(dialogId)];
+				if (!existingItem)
+				{
+					return false;
+				}
+
+				const { copilotRegenerateLock } = validate({ copilotRegenerateLock: { messageId, attemptId } });
+				if (copilotRegenerateLock === null)
+				{
+					// a value the validator could not parse arms nothing and clears nothing
+					return false;
+				}
+
+				if (isEqual(existingItem.copilotRegenerateLock, copilotRegenerateLock))
+				{
+					return false;
+				}
+
+				return store.commit('update', {
+					actionName: 'setCopilotRegenerateLock',
+					data: {
+						dialogId: String(dialogId),
+						fields: { copilotRegenerateLock },
+					},
+				});
+			},
+
+			/**
+			 * @function dialoguesModel/clearCopilotRegenerateLock
+			 * @param store
+			 * @param {{ dialogId: DialogId }} payload
+			 */
+			clearCopilotRegenerateLock: (store, payload) => {
+				const { dialogId } = payload;
+				const existingItem = store.state.collection[String(dialogId)];
+				if (!existingItem || existingItem.copilotRegenerateLock === null)
+				{
+					return false;
+				}
+
+				return store.commit('update', {
+					actionName: 'setCopilotRegenerateLock',
+					data: {
+						dialogId: String(dialogId),
+						fields: { copilotRegenerateLock: null },
 					},
 				});
 			},
@@ -821,6 +943,55 @@ jn.define('im/messenger/model/dialogues/model', (require, exports, module) => {
 						removeData: validUsersId.participants,
 						dialogId: payload.dialogId,
 						fields: { participants: newState, userCounter, managerList: newStateManager },
+					},
+				});
+			},
+
+			/**
+			 * @function dialoguesModel/clearHistory
+			 * @param {{
+			 *   dialogId: DialogId,
+			 *   lastId: ?number,
+			 *   hasMessagesAboveBorder: ?boolean,
+			 * }} payload lastId is the border the history was cleared up to; without it the whole
+			 * history is gone. hasMessagesAboveBorder is what the caller found out about the chat as a
+			 * whole - the local database included, which the chat of the model can lag behind
+			 */
+			clearHistory: (store, payload) => {
+				const existingItem = store.state.collection[payload.dialogId];
+				if (!existingItem)
+				{
+					return;
+				}
+
+				const { lastId } = payload;
+				// a message that arrived above the border stays: it keeps its place as the last message of
+				// the chat, and the server keeps the unread state that starts above the border
+				const hasMessagesAboveBorder = Type.isBoolean(payload.hasMessagesAboveBorder)
+					? payload.hasMessagesAboveBorder
+					: Type.isNumber(lastId) && existingItem.lastMessageId > lastId
+				;
+
+				const fields = {
+					tariffRestrictions: {
+						isHistoryLimitExceeded: false,
+					},
+				};
+
+				if (!hasMessagesAboveBorder)
+				{
+					const { lastMessageViews: defaultLastMessageViews } = dialogDefaultElement;
+
+					fields.counter = 0;
+					fields.lastMessageId = 0;
+					fields.lastMessageViews = defaultLastMessageViews;
+				}
+
+				store.commit('update', {
+					actionName: 'clearHistory',
+					data: {
+						dialogId: payload.dialogId,
+						fields,
 					},
 				});
 			},

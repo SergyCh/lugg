@@ -2,6 +2,7 @@
 	display: flex;
 	align-items: center;
 	gap: var(--ui-space-inline-xs);
+	min-width: 0;
 }
 
 .bizproc-fields-date {
@@ -9,6 +10,7 @@
 	display: flex;
 	align-items: center;
 	box-sizing: border-box;
+	min-width: 0;
 	/* 32px: mockup control height; DS has no control-height size token. */
 	height: 32px;
 	padding: 0 10px;
@@ -48,7 +50,10 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
+	box-sizing: border-box;
 	flex-shrink: 0;
+	width: 20px;
+	height: 32px;
 	margin-left: var(--ui-space-inline-2xs);
 	padding: 0;
 	border: none;
@@ -69,6 +74,7 @@
 .bizproc-fields-date-row .bizproc-type-control-date-lc {
 	flex: 0 1 auto;
 	box-sizing: border-box;
+	min-width: 0;
 	max-width: 240px;
 	height: 32px;
 	padding: 0 10px;

@@ -16,6 +16,7 @@ import {
 import { TasksEntityPicker } from 'tasks.v2.component.tasks-entity-picker';
 import { Analytics, EntitySelectorEntity, EventName, Model } from 'tasks.v2.const';
 import { Core } from 'tasks.v2.core';
+import { analytics, type ContextMenuActionOptions } from 'tasks.v2.lib.analytics';
 import { idUtils } from 'tasks.v2.lib.id-utils';
 import { showLimit } from 'tasks.v2.lib.show-limit';
 import { taskService } from 'tasks.v2.provider.service.task-service';
@@ -23,6 +24,13 @@ import { templateService } from 'tasks.v2.provider.service.template-service';
 
 import { TasksOpenerFullCard } from '../tasks-opener-full-card/tasks-opener-full-card.js';
 import './control-panel.css';
+
+type AnalyticsTaskParams = {
+	taskId: number,
+	viewersCount: number,
+	coexecutorsCount: number,
+	projectId?: number,
+};
 
 const templatePickerOpenerId = 'templatePickerOpener';
 
@@ -85,6 +93,7 @@ export const ControlPanel = {
 
 			return {
 				bindElement: this.$refs.controlPanelOpener,
+				targetContainer: document.body,
 				className: 'tasks-full-card-header__control-panel-popup',
 				width: popupWidth,
 				offsetTop: 10,
@@ -152,7 +161,8 @@ export const ControlPanel = {
 				endpoint: 'Task.Audit.unwatch',
 			};
 
-			const action = this.task.auditorsIds.includes(this.currentUserId) ? unWatch : watch;
+			const isUnwatching = this.task.auditorsIds.includes(this.currentUserId);
+			const action = isUnwatching ? unWatch : watch;
 
 			return {
 				title: action.title,
@@ -170,6 +180,9 @@ export const ControlPanel = {
 						return;
 					}
 
+					// the update writes the new auditors to the store before the transport ends
+					const analyticsTaskParams = this.getAnalyticsTaskParams();
+
 					const result = await taskService.update(this.taskId, {
 						auditorsIds: action.auditorsIds,
 					});
@@ -180,6 +193,11 @@ export const ControlPanel = {
 						id: 'task-notify-watch',
 						text: isSuccess ? action.successNotification : action.failNotification,
 					});
+
+					if (isUnwatching)
+					{
+						analytics.sendStopViewing(this.getAnalytics(), { ...analyticsTaskParams, isSuccess });
+					}
 				},
 			};
 		},
@@ -214,6 +232,8 @@ export const ControlPanel = {
 						title: action.successNotificationTitle,
 						text: isSuccess ? action.successNotification : action.failNotification,
 					});
+
+					analytics.sendSoundState(this.getAnalytics(), this.getAnalyticsOptions(isSuccess));
 				},
 			};
 		},
@@ -240,11 +260,17 @@ export const ControlPanel = {
 				icon: action.icon,
 				isDisabled: !this.task.rights.favorite,
 				handleClickItem: async (): void => {
-					const isSuccess = await taskService.setFavorite(this.taskId, !this.task.isFavorite);
+					const isAddingToFavorite = !this.task.isFavorite;
+					const isSuccess = await taskService.setFavorite(this.taskId, isAddingToFavorite);
 					Notifier.notifyViaBrowserProvider({
 						id: 'task-notify-favorite',
 						text: isSuccess ? action.successNotification : action.failNotification,
 					});
+
+					if (isAddingToFavorite)
+					{
+						analytics.sendAddToFavourite(this.getAnalytics(), this.getAnalyticsOptions(isSuccess));
+					}
 				},
 			};
 		},
@@ -268,6 +294,8 @@ export const ControlPanel = {
 						id: 'task-notify-copy-url',
 						text: isCopyingSuccess ? action.successNotification : action.failNotification,
 					});
+
+					analytics.sendCopyLink(this.getAnalytics(), this.getAnalyticsOptions(isCopyingSuccess));
 				},
 			};
 		},
@@ -305,10 +333,15 @@ export const ControlPanel = {
 			return {
 				title: this.loc('TASKS_V2_TASK_FULL_CARD_CREATE_TASK_COPY'),
 				icon: Outline.DUPLICATE,
-				handleClickItem: (): void => TaskCard.showFullCard({
-					copiedFromId: this.taskId,
-					analytics: this.getAnalytics(),
-				}),
+				handleClickItem: (): void => {
+					const cardAnalytics = this.getAnalytics();
+
+					analytics.sendCopyClickCreate(cardAnalytics, this.getAnalyticsOptions(true));
+					TaskCard.showFullCard({
+						copiedFromId: this.taskId,
+						analytics: { ...cardAnalytics, skipClickCreate: true },
+					});
+				},
 			};
 		},
 		itemCreationTaskNewWithTemplate(): MenuItemOptions
@@ -330,6 +363,7 @@ export const ControlPanel = {
 					this.isControlPanelOpened = false;
 					const [id, error] = await templateService.addFromExistingTask(this.taskId);
 					EventEmitter.emit(EventName.NotifyTemplateCreated, { id, error });
+					analytics.sendSaveAsTemplate(this.getAnalytics(), this.getAnalyticsOptions(!error));
 				},
 			};
 		},
@@ -340,6 +374,7 @@ export const ControlPanel = {
 				icon: Outline.MARKET,
 				handleClickItem: (): void => {
 					this.isControlPanelOpened = false;
+					analytics.sendOpenMarket(this.getAnalytics(), this.getAnalyticsOptions(true));
 					BX.rest.Marketplace.open({ PLACEMENT: 'TASK_LIST_CONTEXT_MENU' });
 				},
 			};
@@ -354,17 +389,18 @@ export const ControlPanel = {
 				handleClickItem: (): void => {
 					if (isLocked)
 					{
-						this.isMenuShown = false;
+						this.isControlPanelOpened = false;
 
 						void showLimit({
 							featureId: Core.getParams().restrictions.robots.featureId,
-							bindElement: this.$refs.container,
+							bindElement: this.$refs.controlPanelOpener,
 						});
 
 						return;
 					}
 
 					this.isControlPanelOpened = false;
+					analytics.sendOpenAutomation(this.getAnalytics(), this.getAnalyticsOptions(true));
 					BX.SidePanel.Instance.open(
 						`/bitrix/components/bitrix/tasks.automation/slider.php?site_id=${this.loc('SITE_ID')}&project_id=${this.task.groupId}&task_id=${this.taskId}`,
 						{ cacheable: false, customLeftBoundary: 0, loader: 'bizproc:automation-loader' },
@@ -426,7 +462,25 @@ export const ControlPanel = {
 			return {
 				element,
 				context: this.analytics?.context ?? Analytics.Section.Tasks,
-				additionalContext: Analytics.SubSection.TaskCard,
+				additionalContext: this.embedded
+					? Analytics.SubSection.ChatTaskCard
+					: Analytics.SubSection.TaskCard,
+			};
+		},
+		getAnalyticsOptions(isSuccess: boolean): ContextMenuActionOptions
+		{
+			return {
+				isSuccess,
+				...this.getAnalyticsTaskParams(),
+			};
+		},
+		getAnalyticsTaskParams(): AnalyticsTaskParams
+		{
+			return {
+				taskId: this.taskId,
+				viewersCount: this.task.auditorsIds.length,
+				coexecutorsCount: this.task.accomplicesIds?.length ?? 0,
+				...(this.task.groupId > 0 ? { projectId: this.task.groupId } : {}),
 			};
 		},
 		freezeControlPanelPopup(): void
@@ -470,11 +524,7 @@ export const ControlPanel = {
 		{
 			TaskCard.showFullCard({
 				templateId: idUtils.unbox(templateId),
-				analytics: {
-					context: Analytics.Section.Templates,
-					additionalContext: Analytics.SubSection.TemplatesCard,
-					element: Analytics.Element.CreateButton,
-				},
+				analytics: this.getAnalytics(),
 			});
 		},
 		showTemplatesPicker(): any {
@@ -510,19 +560,29 @@ export const ControlPanel = {
 		{
 			this.closeTemplatesPicker();
 		},
+		handleClickFullCardOpener(): void
+		{
+			analytics.sendOpenInNewTab(this.getAnalytics(), this.getAnalyticsOptions(true));
+		},
 	},
 	template: `
-		<div
+		<button
+			type="button"
 			class="tasks-full-card-header__control-panel-opener print-ignore"
 			ref="controlPanelOpener"
+			data-testid="task-full-card-header-menu-btn"
+			:aria-label="loc('TASKS_V2_TASK_FULL_CARD_CONTROL_PANEL_LABEL')"
+			aria-haspopup="menu"
+			:aria-expanded="isControlPanelOpened ? 'true' : 'false'"
 			@click="handleClickControlPanelOpener"
 		>
 			<BIcon
 				class="tasks-full-card-header__control-panel-opener-icon"
 				:name="Outline.HAMBURGER_MENU"
+				aria-hidden="true"
 				hoverable
 			/>
-		</div>
+		</button>
 		<Popup
 			v-if="isControlPanelOpened"
 			ref="controlPanelPopup"
@@ -541,7 +601,7 @@ export const ControlPanel = {
 					:menuItems="itemsRouting"
 				/>
 				<TasksControlPanelInfo v-if="embedded">
-					<TasksOpenerFullCard />
+					<TasksOpenerFullCard @click="handleClickFullCardOpener"/>
 				</TasksControlPanelInfo>
 			</TasksControlPanel>
 		</Popup>

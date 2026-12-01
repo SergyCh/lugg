@@ -172,7 +172,7 @@ final class ScoreCall extends AbstractOperation
 		}
 	}
 
-	protected static function notifyAboutJobError(Result $result, bool $withSyncBadges = true, bool $withSendAnalytics = true): void
+	protected static function notifyAboutJobError(Result $result, bool $withSyncBadges = true, bool $withSendAnalytics = true, ?ItemIdentifier $target = null): void
 	{
 		$activityId = $result->getTarget()?->getEntityId();
 		$nextTarget = (new TargetResolver())->findTarget($activityId);

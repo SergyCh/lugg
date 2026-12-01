@@ -6,6 +6,7 @@ namespace Bitrix\Crm\V2\Internal\Integration\AiAssistant\Mcp\Tool\Mail\SendCrmEm
 
 use Bitrix\Crm\Activity\Email\Send\Request;
 use Bitrix\Crm\Activity\Email\Send\Service;
+use Bitrix\Crm\Integration\Mail\RecipientLimitProvider;
 use Bitrix\Crm\V2\Internal\Integration\AiAssistant\Mcp\InputScheme\Properties\ArrayProperty;
 use Bitrix\Crm\V2\Internal\Integration\AiAssistant\Mcp\InputScheme\Properties\IntegerProperty;
 use Bitrix\Crm\V2\Internal\Integration\AiAssistant\Mcp\InputScheme\Properties\StringProperty;
@@ -18,6 +19,8 @@ final class SendCrmEmailTool extends AbstractCrmEmailSenderTool
 {
 	protected function getDefinition(): ToolDefinition
 	{
+		$recipientsLimit = RecipientLimitProvider::getTotal();
+
 		return (new ToolDefinition(
 			name: 'send_crm_email',
 			description:
@@ -26,7 +29,7 @@ final class SendCrmEmailTool extends AbstractCrmEmailSenderTool
 				. 'timeline and dispatches the message synchronously through Bitrix Mail with proper '
 				. 'Cc/Bcc headers, Reply-To and a tracking URN so that incoming replies link back to '
 				. 'this activity. The total number of unique recipients across to/cc/bcc is limited '
-				. 'to 10. Use this when the user asks to send an email related to a specific '
+				. "to {$recipientsLimit}. Use this when the user asks to send an email related to a specific "
 				. 'CRM record — do not use generic mailbox tools, otherwise the timeline will be inconsistent.',
 		))
 			->setProperties([
@@ -50,7 +53,7 @@ final class SendCrmEmailTool extends AbstractCrmEmailSenderTool
 					id: 'to',
 					description:
 						'Primary recipient email addresses. At least one is required. '
-						. 'The total number of unique recipients across to/cc/bcc is limited to 10.',
+						. "The total number of unique recipients across to/cc/bcc is limited to {$recipientsLimit}.",
 				))
 					->setIsRequired(true)
 					->setIsNullable(false)
@@ -60,7 +63,7 @@ final class SendCrmEmailTool extends AbstractCrmEmailSenderTool
 					id: 'cc',
 					description:
 						'Optional Cc recipients (visible to all addressees). '
-						. 'The total number of unique recipients across to/cc/bcc is limited to 10.',
+						. "The total number of unique recipients across to/cc/bcc is limited to {$recipientsLimit}.",
 				))
 					->setArrayItemProperty(new StringProperty(id: 'email', description: 'Email address.'))
 				,
@@ -68,7 +71,7 @@ final class SendCrmEmailTool extends AbstractCrmEmailSenderTool
 					id: 'bcc',
 					description:
 						'Optional Bcc recipients (hidden from other addressees). '
-						. 'The total number of unique recipients across to/cc/bcc is limited to 10.',
+						. "The total number of unique recipients across to/cc/bcc is limited to {$recipientsLimit}.",
 				))
 					->setArrayItemProperty(new StringProperty(id: 'email', description: 'Email address.'))
 				,

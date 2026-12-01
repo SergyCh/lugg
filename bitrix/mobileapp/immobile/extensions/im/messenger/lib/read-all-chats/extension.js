@@ -15,11 +15,15 @@ jn.define('im/messenger/lib/read-all-chats', (require, exports, module) => {
 	const logger = getLogger('recent--read-all-chats');
 
 	const readAllChatsCollection = {
+		// The composite tab is made of several recent sections, and readAllByRecentSection takes only one,
+		// so "All" is read portal-wide: there is no read by the composition of a folder.
+		[NavigationTabId.all]: () => readAllChats(),
 		[NavigationTabId.chats]: () => readAllChats(),
 		[NavigationTabId.copilot]: () => readAllChats(),
 		[NavigationTabId.channel]: () => readAllChats(),
 		[NavigationTabId.collab]: () => readAllChats(),
 		[NavigationTabId.task]: (parentChatId) => readAllByRecentSection(RecentTab.tasksTask, parentChatId),
+		[NavigationTabId.vibecodeApp]: (parentChatId) => readAllByRecentSection(RecentTab.vibecodeApp, parentChatId),
 		[NavigationTabId.collabDefault]: (parentChatId) => readChatWithChildren(parentChatId),
 		[NavigationTabId.collabChat]: (parentChatId) => readAllByRecentSection(RecentTab.collabChat, parentChatId),
 		// The project BitrixGPT tab shares recentSection 'copilot' with the root one; the project scope

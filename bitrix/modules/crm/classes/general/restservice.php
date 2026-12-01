@@ -19,11 +19,15 @@ use Bitrix\Crm\Integration\DiskManager;
 use Bitrix\Crm\Integration\Rest\AppPlacement;
 use Bitrix\Crm\Integration\StorageFileType;
 use Bitrix\Crm\Integration\StorageType;
+use Bitrix\Crm\Model\LastCommunicationTable;
 use Bitrix\Crm\Requisite;
+use Bitrix\Crm\Reservation;
 use Bitrix\Crm\Rest;
 use Bitrix\Crm\Security\EntityAuthorization;
 use Bitrix\Crm\Service;
 use Bitrix\Crm\Service\Container;
+use Bitrix\Crm\Service\UserPermissions\ConfigurationCallSite;
+use Bitrix\Crm\Service\UserPermissions\ConfigurationScope;
 use Bitrix\Crm\Settings\RestSettings;
 use Bitrix\Crm\Tracking;
 use Bitrix\Crm\WebForm;
@@ -438,6 +442,10 @@ final class CCrmRestService extends IRestService
 	);
 	private static $DESCRIPTION = null;
 	private static $PROXIES = array();
+	private const SYSTEM_FILE_FIELDS = array(
+		CCrmOwnerType::Contact => array('PHOTO'),
+		CCrmOwnerType::Company => array('LOGO'),
+	);
 
 	public static function onRestServiceBuildDescription()
 	{
@@ -450,6 +458,10 @@ final class CCrmRestService extends IRestService
 			{
 				$bindings[$name] = $callback;
 			}
+			$bindings[\CRestUtil::METHOD_DOWNLOAD] = array(
+				'CCrmRestService',
+				'onRestServiceDownload',
+			);
 
 			$allActivityPlacementsCodes = AppPlacement::getAllDetailActivityCodes();
 			$bindings[\CRestUtil::PLACEMENTS] = [];
@@ -512,6 +524,81 @@ final class CCrmRestService extends IRestService
 
 		return self::$DESCRIPTION;
 	}
+
+	public static function onRestServiceDownload(array $params, $nav, CRestServer $server): never
+	{
+		$entityTypeId = self::parseDownloadPositiveInteger($params['entityTypeId'] ?? null);
+		$entityId = self::parseDownloadPositiveInteger($params['entityId'] ?? null);
+		$fileId = self::parseDownloadPositiveInteger($params['fileId'] ?? null);
+		$fieldName = $params['fieldName'] ?? null;
+		$isSystemFile = self::isSystemFileField($entityTypeId, $fieldName);
+
+		if (
+			$entityTypeId === null
+			|| $entityId === null
+			|| $fileId === null
+			|| !is_string($fieldName)
+			|| (!$isSystemFile && preg_match('/\AUF_[A-Z0-9_]+\z/', $fieldName) !== 1)
+		)
+		{
+			throw new RestException(
+				'File not found',
+				RestException::ERROR_NOT_FOUND,
+				CRestServer::STATUS_NOT_FOUND,
+			);
+		}
+
+		$errors = array();
+		$errorCodes = array();
+		if (
+			CCrmFileProxy::WriteFileToResponse(
+				$entityTypeId,
+				$entityId,
+				$fieldName,
+				$fileId,
+				$errors,
+				array(
+					'strict_view_result' => true,
+					'is_dynamic' => !$isSystemFile,
+					'error_codes' => &$errorCodes,
+				),
+			)
+		)
+		{
+			exit;
+		}
+
+		$isAccessDenied = in_array(CCrmFileProxy::ERROR_ACCESS_DENIED, $errorCodes, true);
+		throw new RestException(
+			$isAccessDenied ? 'Access denied.' : 'File not found',
+			$isAccessDenied ? 'ACCESS_DENIED' : RestException::ERROR_NOT_FOUND,
+			$isAccessDenied ? CRestServer::STATUS_FORBIDDEN : CRestServer::STATUS_NOT_FOUND,
+		);
+	}
+
+	private static function isSystemFileField(?int $entityTypeId, mixed $fieldName): bool
+	{
+		return is_string($fieldName)
+			&& in_array($fieldName, self::SYSTEM_FILE_FIELDS[$entityTypeId] ?? array(), true)
+		;
+	}
+
+	private static function parseDownloadPositiveInteger(mixed $value): ?int
+	{
+		if (!is_string($value) || preg_match('/\A[1-9][0-9]*\z/', $value) !== 1)
+		{
+			return null;
+		}
+
+		$result = filter_var(
+			$value,
+			FILTER_VALIDATE_INT,
+			array('options' => array('min_range' => 1)),
+		);
+
+		return $result === false ? null : $result;
+	}
+
 	public static function onRestServiceMethod($arParams, $nav, CRestServer $server)
 	{
 		if(!Service\Container::getInstance()->getUserPermissions()->entityType()->canReadSomeItemsInCrmOrAutomatedSolutions())
@@ -1260,6 +1347,13 @@ class CCrmRestEventDispatcher
 
 abstract class CCrmRestProxyBase implements ICrmRestProxy
 {
+	/** The list backend of the proxy has no nested filter. */
+	protected const FILTER_NESTING_NONE = 'none';
+	/** CSqlUtil::PrepareWhere (CCrmEntityListBuilder) reads a nested filter from a key prefixed with "__INNER_FILTER". */
+	protected const FILTER_NESTING_INNER_FILTER = 'innerFilter';
+	/** An ORM filter (DataManager::getList) reads a nested filter from an array under a numeric key. */
+	protected const FILTER_NESTING_SUBFILTER = 'subFilter';
+
 	private $currentUser = null;
 	private $webdavSettings = null;
 	private $webdavIBlock = null;
@@ -3256,6 +3350,7 @@ abstract class CCrmRestProxyBase implements ICrmRestProxy
 			return;
 		}
 
+		$filterNesting = $this->getFilterNesting();
 		foreach($filter as $k => $v)
 		{
 			$operationInfo =  CSqlUtil::GetFilterOperation($k);
@@ -3286,23 +3381,144 @@ abstract class CCrmRestProxyBase implements ICrmRestProxy
 				unset($filter[$k]);
 				continue;
 			}
+
+			$isNested = false;
+			$isChanged = false;
+			$fullTextOperation = self::prepareFullTextFilterOperation($operation, $fieldName, $info);
+			if ($fullTextOperation !== null)
+			{
+				$fullTextKey = $fullTextOperation . $fieldName;
+				if (!array_key_exists($fullTextKey, $filter))
+				{
+					unset($filter[$k]);
+					$k = $fullTextKey;
+					$isChanged = true;
+				}
+				elseif ($filterNesting !== self::FILTER_NESTING_NONE)
+				{
+					// The key is taken by another condition: both are kept and joined by AND.
+					unset($filter[$k]);
+					$k = $fullTextKey;
+					$isNested = true;
+				}
+				// Otherwise the operation is kept, the list backend of the proxy cannot hold both conditions.
+			}
+
 			if (in_array($operation, ['<', '>', '>=', '<=']) && $fieldType === 'integer')
 			{
-				$filter[$k] = (int)$v;
+				$v = (int)$v;
+				$isChanged = true;
 			}
 
 			if($fieldType === 'datetime')
 			{
-				$filter[$k] = CRestUtil::unConvertDateTime($v, true);
+				$v = CRestUtil::unConvertDateTime($v, true);
+				$isChanged = true;
+			}
+			elseif($fieldName === LastCommunicationTable::getLastStateFieldName())
+			{
+				$v = self::internalizeLastCommunicationTimeFilterValue($v);
+				$isChanged = true;
 			}
 			elseif($fieldType === 'date')
 			{
-				$filter[$k] = CRestUtil::unConvertDate($v);
+				$v = CRestUtil::unConvertDate($v);
+				$isChanged = true;
+			}
+
+			if ($isNested)
+			{
+				self::addNestedFilterCondition($filter, $filterNesting, $k, $v);
+			}
+			elseif ($isChanged)
+			{
+				$filter[$k] = $v;
 			}
 		}
 
 		CCrmEntityHelper::PrepareMultiFieldFilter($filter, array(), '=%', true);
 	}
+
+	/**
+	 * The form of a nested filter understood by the list backend of the proxy. It is used to keep
+	 * a filter condition whose key is already taken by another condition.
+	 *
+	 * @return string One of the FILTER_NESTING_* constants.
+	 */
+	protected function getFilterNesting(): string
+	{
+		return self::FILTER_NESTING_NONE;
+	}
+
+	private static function addNestedFilterCondition(array &$filter, string $filterNesting, string $key, $value): void
+	{
+		$condition = ['LOGIC' => 'AND', $key => $value];
+		if ($filterNesting === self::FILTER_NESTING_INNER_FILTER)
+		{
+			$index = 0;
+			while (array_key_exists('__INNER_FILTER_REST_' . $index, $filter))
+			{
+				$index++;
+			}
+			$filter['__INNER_FILTER_REST_' . $index] = $condition;
+		}
+		else
+		{
+			$filter[] = $condition;
+		}
+	}
+
+	/**
+	 * The full text operations "*" and "*=" require a FULLTEXT index, which exists for SEARCH_CONTENT only.
+	 * For any other field a string is searched by words with LIKE ("*%"), the rest is compared for equality.
+	 *
+	 * @return string|null The new operation with its modifiers ("!", "+"), or null if the operation is kept.
+	 */
+	private static function prepareFullTextFilterOperation(string $operation, string $fieldName, array $fieldInfo): ?string
+	{
+		if ($fieldName === 'SEARCH_CONTENT')
+		{
+			return null;
+		}
+
+		$modifiers = '';
+		$coreOperation = $operation;
+		while ($coreOperation !== '' && ($coreOperation[0] === '!' || $coreOperation[0] === '+'))
+		{
+			$modifiers .= $coreOperation[0];
+			$coreOperation = substr($coreOperation, 1);
+		}
+
+		if ($coreOperation !== '*' && $coreOperation !== '*=')
+		{
+			return null;
+		}
+
+		$stringTypes = ['string', 'text', 'string_formatted'];
+		$isString = in_array($fieldInfo['TYPE'] ?? '', $stringTypes, true);
+
+		return $modifiers . ($isString ? '*%' : '=');
+	}
+
+	/**
+	 * LAST_COMMUNICATION_TIME is described for REST as a string to keep its output format.
+	 * A filter value in the site format goes as before, any other value is read as a REST date.
+	 */
+	private static function internalizeLastCommunicationTimeFilterValue($value)
+	{
+		if (is_array($value))
+		{
+			return array_map(static fn($item) => self::internalizeLastCommunicationTimeFilterValue($item), $value);
+		}
+
+		if ($value === null || $value === '' || (is_string($value) && CheckDateTime($value)))
+		{
+			return $value;
+		}
+
+		return CRestUtil::unConvertDateTime($value, true);
+	}
+
 	protected static function isAssociativeArray($ary)
 	{
 		if(!is_array($ary))
@@ -4002,6 +4218,11 @@ class CCrmCatalogRestProxy extends CCrmRestProxyBase
 
 		return $result;
 	}
+	protected function getFilterNesting(): string
+	{
+		return self::FILTER_NESTING_INNER_FILTER;
+	}
+
 	protected function innerGetList($order, $filter, $select, $navigation, &$errors)
 	{
 		if(!CCrmProduct::CheckReadPermission(0))
@@ -6066,6 +6287,11 @@ class CCrmLeadRestProxy extends CCrmRestProxyBase
 
 		return $result;
 	}
+	protected function getFilterNesting(): string
+	{
+		return self::FILTER_NESTING_INNER_FILTER;
+	}
+
 	protected function innerGetList($order, $filter, $select, $navigation, &$errors)
 	{
 		if(!CCrmLead::CheckReadPermission(0))
@@ -6485,6 +6711,11 @@ class CCrmDealRestProxy extends CCrmRestProxyBase
 
 		return $result;
 	}
+	protected function getFilterNesting(): string
+	{
+		return self::FILTER_NESTING_INNER_FILTER;
+	}
+
 	protected function innerGetList($order, $filter, $select, $navigation, &$errors)
 	{
 		if(!CCrmDeal::CheckReadPermission(0))
@@ -6690,6 +6921,7 @@ class CCrmDealRestProxy extends CCrmRestProxyBase
 
 		$rows = array_values($rows);
 		$actualRows = array();
+		$requestedReserveRows = [];
 		for($i = 0, $qty = count($rows); $i < $qty; $i++)
 		{
 			$row = $rows[$i];
@@ -6698,6 +6930,8 @@ class CCrmDealRestProxy extends CCrmRestProxyBase
 				continue;
 			}
 
+			// prepareForSave drops the reserve fields and ID, the store check needs them as requested
+			$requestedReserveFields = array_intersect_key($row, array_flip(['ID', 'STORE_ID', 'RESERVE_QUANTITY']));
 			$proxy->prepareForSave($row);
 			if(isset($row['OWNER_TYPE']))
 			{
@@ -6710,6 +6944,7 @@ class CCrmDealRestProxy extends CCrmRestProxyBase
 			}
 
 			$actualRows[] = $row;
+			$requestedReserveRows[] = $requestedReserveFields + $row;
 		}
 
 		$factory = \Bitrix\Crm\Service\Container::getInstance()->getFactory(\CCrmOwnerType::Deal);
@@ -6724,6 +6959,18 @@ class CCrmDealRestProxy extends CCrmRestProxyBase
 			throw new RestException($checkCatalogRightsResult->getError()->getMessage());
 		}
 
+		if (CCrmSaleHelper::isProcessInventoryManagement())
+		{
+			$checkStoresResult = (new Reservation\Validator\ExistingStore())->validateRows(
+				$requestedReserveRows,
+				$this->getStoredProductRowsById($ID),
+			);
+			if (!$checkStoresResult->isSuccess())
+			{
+				throw new RestException($checkStoresResult->getError()->getMessage());
+			}
+		}
+
 		$result = CCrmDeal::SaveProductRows($ID, $actualRows, true, true, true);
 		if(!$result)
 		{
@@ -6735,6 +6982,24 @@ class CCrmDealRestProxy extends CCrmRestProxyBase
 		}
 		return $result;
 	}
+
+	/**
+	 * Stored rows of the deal with their crm reserves. The keys are not row positions,
+	 * so the validator matches them to the incoming rows by ID only.
+	 *
+	 * @return array<string, array>
+	 */
+	private function getStoredProductRowsById(int $dealId): array
+	{
+		$storedRows = [];
+		foreach (CCrmDeal::LoadProductRows($dealId) as $row)
+		{
+			$storedRows['ID' . $row['ID']] = $row;
+		}
+
+		return $storedRows;
+	}
+
 	public function processMethodRequest($name, $nameDetails, $arParams, $nav, $server)
 	{
 		$name = mb_strtoupper($name);
@@ -6878,6 +7143,11 @@ class CCrmDealCategoryProxy extends CCrmRestProxyBase
 		}
 		return $result;
 	}
+	protected function getFilterNesting(): string
+	{
+		return self::FILTER_NESTING_SUBFILTER;
+	}
+
 	protected function innerGetList($order, $filter, $select, $navigation, &$errors)
 	{
 		if(!CCrmDeal::CheckReadPermission(0))
@@ -6913,7 +7183,7 @@ class CCrmDealCategoryProxy extends CCrmRestProxyBase
 	}
 	protected function innerAdd(&$fields, &$errors, array $params = null)
 	{
-		if (!\Bitrix\Crm\Service\Container::getInstance()->getUserPermissions()->isCrmAdmin())
+		if (!$this->canManageFunnels())
 		{
 			$errors[] = 'Access denied.';
 			$this->sendCreateAnalyticsEvent(Dictionary::STATUS_ERROR);
@@ -6937,6 +7207,18 @@ class CCrmDealCategoryProxy extends CCrmRestProxyBase
 		}
 	}
 
+	private function canManageFunnels(): bool
+	{
+		return Container::getInstance()
+			->getUserPermissions()
+			->configuration()
+			->canManageFunnels(
+				ConfigurationCallSite::LegacyRestDealCategory,
+				ConfigurationScope::ofEntityType(\CCrmOwnerType::Deal)
+			)
+		;
+	}
+
 	protected function sendCreateAnalyticsEvent(string $status): void
 	{
 		(new Funnel\CreateEvent(section: Dictionary::SECTION_REST))
@@ -6948,7 +7230,7 @@ class CCrmDealCategoryProxy extends CCrmRestProxyBase
 
 	protected function innerUpdate($ID, &$fields, &$errors, array $params = null)
 	{
-		if (!\Bitrix\Crm\Service\Container::getInstance()->getUserPermissions()->isCrmAdmin())
+		if (!$this->canManageFunnels())
 		{
 			$errors[] = 'Access denied.';
 			$this->sendRenameAnalyticsEvent(Dictionary::STATUS_ERROR);
@@ -6992,7 +7274,7 @@ class CCrmDealCategoryProxy extends CCrmRestProxyBase
 	protected function innerDelete($ID, &$errors, array $params = null)
 	{
 		$container = \Bitrix\Crm\Service\Container::getInstance();
-		if (!$container->getUserPermissions()->isCrmAdmin())
+		if (!$this->canManageFunnels())
 		{
 			$errors[] = 'Access denied.';
 			$this->sendDeleteAnalyticsEvent(Dictionary::STATUS_ERROR);
@@ -7192,6 +7474,11 @@ class CCrmDealRecurringRestProxy extends CCrmRestProxyBase
 		$result['PARAMS'] = $restParamsMapper->getFormattedMap();
 		return $result;
 	}
+	protected function getFilterNesting(): string
+	{
+		return self::FILTER_NESTING_SUBFILTER;
+	}
+
 	protected function innerGetList($order, $filter, $select, $navigation, &$errors)
 	{
 		if(!CCrmDeal::CheckReadPermission(0))
@@ -7698,6 +7985,11 @@ class CCrmInvoiceRecurringRestProxy extends CCrmRestProxyBase
 		$result['PARAMS'] = $restParamsMapper->getFormattedMap();
 		return $result;
 	}
+	protected function getFilterNesting(): string
+	{
+		return self::FILTER_NESTING_SUBFILTER;
+	}
+
 	protected function innerGetList($order, $filter, $select, $navigation, &$errors)
 	{
 		if(!CCrmInvoice::CheckReadPermission(0))
@@ -8241,6 +8533,11 @@ class CCrmCompanyRestProxy extends CCrmRestProxyBase
 
 		return $result;
 	}
+	protected function getFilterNesting(): string
+	{
+		return self::FILTER_NESTING_INNER_FILTER;
+	}
+
 	protected function innerGetList($order, $filter, $select, $navigation, &$errors)
 	{
 		if(!CCrmCompany::CheckReadPermission(0))
@@ -8552,6 +8849,11 @@ class CCrmContactRestProxy extends CCrmRestProxyBase
 
 		return $result;
 	}
+	protected function getFilterNesting(): string
+	{
+		return self::FILTER_NESTING_INNER_FILTER;
+	}
+
 	protected function innerGetList($order, $filter, $select, $navigation, &$errors)
 	{
 		if(!CCrmContact::CheckReadPermission(0))
@@ -9077,6 +9379,34 @@ class CCrmStatusRestProxy extends CCrmRestProxyBase
 {
 	private $FIELDS_INFO = null;
 	private static $ENTITY_TYPES = null;
+
+	public function add(&$fields, array $params = null)
+	{
+		$this->validateDescriptionType($fields);
+
+		return parent::add($fields, $params);
+	}
+
+	public function update($ID, &$fields, array $params = null)
+	{
+		$this->validateDescriptionType($fields);
+
+		return parent::update($ID, $fields, $params);
+	}
+
+	private function validateDescriptionType($fields): void
+	{
+		if (
+			is_array($fields)
+			&& array_key_exists('DESCRIPTION', $fields)
+			&& $fields['DESCRIPTION'] !== null
+			&& !is_string($fields['DESCRIPTION'])
+		)
+		{
+			throw new RestException(CCrmStatus::DESCRIPTION_INVALID_TYPE_ERROR);
+		}
+	}
+
 	/**
 	 * @return array
 	 */
@@ -9094,15 +9424,16 @@ class CCrmStatusRestProxy extends CCrmRestProxyBase
 	}
 	protected function innerAdd(&$fields, &$errors, array $params = null)
 	{
-		if(!CCrmStatus::CheckCreatePermission())
+		$entityID = $fields['ENTITY_ID'] ?? '';
+		$statusID = $fields['STATUS_ID'] ?? '';
+		$color = $fields['COLOR'] ?? $fields['EXTRA']['COLOR'] ?? '';
+
+		if(!CCrmStatus::CheckCreatePermission(is_string($entityID) ? $entityID : null))
 		{
 			$errors[] = 'Access denied.';
 			return false;
 		}
 
-		$entityID = $fields['ENTITY_ID'] ?? '';
-		$statusID = $fields['STATUS_ID'] ?? '';
-		$color = $fields['COLOR'] ?? $fields['EXTRA']['COLOR'] ?? '';
 		if($entityID === '' || $statusID === '')
 		{
 			if($entityID === '')
@@ -9201,14 +9532,17 @@ class CCrmStatusRestProxy extends CCrmRestProxyBase
 	}
 	protected function innerUpdate($ID, &$fields, &$errors, array $params = null)
 	{
-		if(!CCrmStatus::CheckUpdatePermission($ID))
+		// Read before the check and answered after it: the dictionary of the status is what tells whether
+		// the stage right applies at all, and a status nobody may touch must not report its existence.
+		$dbResult = CCrmStatus::GetList(array(), array('ID' => $ID));
+		$currentFields = $dbResult ? $dbResult->Fetch() : null;
+
+		if(!CCrmStatus::CheckUpdatePermission($ID, is_array($currentFields) ? $currentFields['ENTITY_ID'] : null))
 		{
 			$errors[] = 'Access denied.';
 			return false;
 		}
 
-		$dbResult = CCrmStatus::GetList(array(), array('ID' => $ID));
-		$currentFields = $dbResult ? $dbResult->Fetch() : null;
 		if(!is_array($currentFields))
 		{
 			$errors[] = 'Status is not found.';
@@ -9220,7 +9554,13 @@ class CCrmStatusRestProxy extends CCrmRestProxyBase
 			$fields['COLOR'] = $fields['EXTRA']['COLOR'];
 		}
 		$result = true;
-		if(isset($fields['NAME']) || isset($fields['SORT']) || isset($fields['STATUS_ID']) || isset($fields['COLOR']))
+		if(
+			isset($fields['NAME'])
+			|| isset($fields['SORT'])
+			|| isset($fields['STATUS_ID'])
+			|| isset($fields['COLOR'])
+			|| array_key_exists('DESCRIPTION', $fields)
+		)
 		{
 			if(!isset($fields['NAME']))
 			{
@@ -9244,14 +9584,16 @@ class CCrmStatusRestProxy extends CCrmRestProxyBase
 	}
 	protected function innerDelete($ID, &$errors, array $params = null)
 	{
-		if(!CCrmStatus::CheckDeletePermission($ID))
+		// Read before the check and answered after it, as in innerUpdate().
+		$dbResult = CCrmStatus::GetList(array(), array('ID' => $ID));
+		$currentFields = $dbResult ? $dbResult->Fetch() : null;
+
+		if(!CCrmStatus::CheckDeletePermission($ID, is_array($currentFields) ? $currentFields['ENTITY_ID'] : null))
 		{
 			$errors[] = 'Access denied.';
 			return false;
 		}
 
-		$dbResult = CCrmStatus::GetList(array(), array('ID' => $ID));
-		$currentFields = $dbResult ? $dbResult->Fetch() : null;
 		if(!is_array($currentFields))
 		{
 			$errors[] = 'Status is not found.';
@@ -9283,6 +9625,11 @@ class CCrmStatusRestProxy extends CCrmRestProxyBase
 	}
 	private static function prepareExtra(array &$fields)
 	{
+		if (array_key_exists('DESCRIPTION', $fields) && $fields['DESCRIPTION'] === null)
+		{
+			$fields['DESCRIPTION'] = '';
+		}
+
 		$statusID = $fields['STATUS_ID'] ?? '';
 		if($statusID === '')
 		{
@@ -9358,7 +9705,8 @@ class CCrmStatusRestProxy extends CCrmRestProxyBase
 			$result[] = array(
 				'NAME' => $fields['NAME'],
 				'SORT' => intval($fields['SORT']),
-				'STATUS_ID' => $fields['STATUS_ID']
+				'STATUS_ID' => $fields['STATUS_ID'],
+				'DESCRIPTION' => $fields['DESCRIPTION'] ?? '',
 			);
 		}
 
@@ -9414,7 +9762,7 @@ class CCrmStatusInvoiceRestProxy extends CCrmRestProxyBase
 		/** @global CMain $APPLICATION */
 		global $APPLICATION;
 
-		if(!CCrmStatus::CheckCreatePermission())
+		if(!CCrmStatus::CheckCreatePermission('INVOICE_STATUS'))
 		{
 			$errors[] = 'Access denied.';
 			return false;
@@ -9475,7 +9823,7 @@ class CCrmStatusInvoiceRestProxy extends CCrmRestProxyBase
 		/** @global CMain $APPLICATION */
 		global $APPLICATION;
 
-		if(!CCrmStatus::CheckUpdatePermission($ID))
+		if(!CCrmStatus::CheckUpdatePermission($ID, 'INVOICE_STATUS'))
 		{
 			$errors[] = 'Access denied.';
 			return false;
@@ -9506,7 +9854,7 @@ class CCrmStatusInvoiceRestProxy extends CCrmRestProxyBase
 		/** @global CMain $APPLICATION */
 		global $APPLICATION;
 
-		if(!CCrmStatus::CheckDeletePermission($ID))
+		if(!CCrmStatus::CheckDeletePermission($ID, 'INVOICE_STATUS'))
 		{
 			$errors[] = 'Access denied.';
 			return false;
@@ -9971,6 +10319,11 @@ class CCrmActivityRestProxy extends CCrmRestProxyBase
 		$errors[] = 'Activity is not found.';
 		return null;
 	}
+	protected function getFilterNesting(): string
+	{
+		return self::FILTER_NESTING_INNER_FILTER;
+	}
+
 	protected function innerGetList($order, $filter, $select, $navigation, &$errors)
 	{
 		if (!is_array($order))
@@ -12227,6 +12580,11 @@ class CCrmQuoteRestProxy extends CCrmRestProxyBase
 
 		return $result;
 	}
+	protected function getFilterNesting(): string
+	{
+		return self::FILTER_NESTING_INNER_FILTER;
+	}
+
 	protected function innerGetList($order, $filter, $select, $navigation, &$errors)
 	{
 		if(!CCrmQuote::CheckReadPermission(0))
@@ -12632,6 +12990,11 @@ class CCrmRequisitePresetRestProxy extends CCrmRestProxyBase
 		}
 
 		return $r;
+	}
+
+	protected function getFilterNesting(): string
+	{
+		return self::FILTER_NESTING_SUBFILTER;
 	}
 
 	public function getList($order, $filter, $select, $start)
@@ -13421,6 +13784,11 @@ class CCrmRequisiteRestProxy extends CCrmRestProxyBase
 		return $r;
 	}
 
+	protected function getFilterNesting(): string
+	{
+		return self::FILTER_NESTING_SUBFILTER;
+	}
+
 	public function getList($order, $filter, $select, $start)
 	{
 		$entity = self::getEntity();
@@ -13753,6 +14121,11 @@ class CCrmRequisiteBankDetailRestProxy extends CCrmRestProxyBase
 
 		return $r;
 	}
+	protected function getFilterNesting(): string
+	{
+		return self::FILTER_NESTING_SUBFILTER;
+	}
+
 	public function getList($order, $filter, $select, $start)
 	{
 		$entity = self::getEntity();
@@ -13948,6 +14321,11 @@ class CCrmRequisiteLinkRestProxy extends CCrmRestProxyBase
 		}
 
 		return true;
+	}
+
+	protected function getFilterNesting(): string
+	{
+		return self::FILTER_NESTING_SUBFILTER;
 	}
 
 	public function getList($order, $filter, $select, $start)
@@ -14218,6 +14596,11 @@ class CCrmAddressRestProxy extends CCrmRestProxyBase
 
 		return $dbResult;
 
+	}
+
+	protected function getFilterNesting(): string
+	{
+		return self::FILTER_NESTING_SUBFILTER;
 	}
 
 	public function getList($order, $filter, $select, $start)
@@ -14646,6 +15029,11 @@ class CCrmExternalChannelConnectorRestProxy  extends CCrmRestProxyBase
 			$this->FIELDS_INFO = Rest\CCrmExternalChannelConnector::getFieldsInfo();
 		}
 		return $this->FIELDS_INFO;
+	}
+
+	protected function getFilterNesting(): string
+	{
+		return self::FILTER_NESTING_SUBFILTER;
 	}
 
 	public function getList($order, $filter, $select, $start)

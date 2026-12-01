@@ -11,4 +11,5 @@ $MESS["GROUPING_DATE"] = "Datum";
 $MESS["GROUPING_LINE"] = "Kommunikationskanal";
 $MESS["GROUPING_RESPONSIBLE"] = "Verantwortlich";
 $MESS["REPORT_OPERATOR_DEMO_NAME_PREFIX_NEW"] = "Mitarbeiter";
+$MESS["REPORT_STATISTICS_ACCESS_DENIED"] = "Sie haben keine Berechtigung, die Statistik anzuzeigen.";
 $MESS["WHAT_WILL_CALCULATE"] = "Zu erfassen:";

@@ -16,6 +16,7 @@ export type SidebarDocument = {
 	collectionTitle: string,
 	position: number,
 	hasChildren: boolean,
+	childCount: number,
 	isArchived: boolean,
 };
 
@@ -24,5 +25,6 @@ export type GlobalPermissions = {
 	canEditGlobalPermissions: boolean,
 	canImport: boolean,
 	canImportWiki: boolean,
+	canImportLanding: boolean,
 	hasManageableCollection: boolean,
 };

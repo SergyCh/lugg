@@ -99,6 +99,20 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		chatHistory: ChatHistoryManager
 	};
 
+	const VideoNoteDownloadManager = {
+		isForbiddenFor(file) {
+			if (!file?.isVideoNote) {
+				return false;
+			}
+			return !im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isVideoNoteDownloadAvailable);
+		},
+		// The portal option empties `urlDownload`, the user type does not: a forbidden note still reaches
+		// an extranet user with a working link. So this answers the link, never the policy - check both.
+		hasUsableDownloadUrl(file) {
+			return Boolean(file?.urlDownload);
+		}
+	};
+
 	const Feature = {
 		chatV2: 'chatV2',
 		openLinesV2: 'openLinesV2',
@@ -128,13 +142,17 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		aiFileTranscriptionAvailable: 'aiFileTranscriptionAvailable',
 		isTasksRecentListAvailable: 'isTasksRecentListAvailable',
 		aiAssistantMcpSelectorAvailable: 'aiAssistantMcpSelectorAvailable',
+		isAiAssistantMcpSelectionRestoreAvailable: 'isAiAssistantMcpSelectionRestoreAvailable',
 		videoNoteTranscriptionAvailable: 'videoNoteTranscriptionAvailable',
 		chatSharedLinkAvailable: 'chatSharingLinkAvailable',
 		isCopilotFileUploadAvailable: 'isCopilotFileUploadAvailable',
 		isTaskCardAvailable: 'isMountedTasksCardAvailable',
 		isBitrixGptV2Available: 'isBitrixGptV2Available',
+		isBitrixGptResearchAvailable: 'isBitrixGptResearchAvailable',
 		isBitrixGptStopGenerationAvailable: 'isBitrixGptStopGenerationAvailable',
 		isCopilotDraftChatAvailable: 'isCopilotDraftChatAvailable',
+		isAddingUserByMentionAvailable: 'isAddingUserByMentionAvailable',
+		isAddToChatPopupAvailable: 'isAddToChatPopupAvailable',
 		isCollabV2Available: 'isNestedChatAvailable',
 		isCollabPreviewSourceEnabled: 'collabPreviewSourceEnabled',
 		isChatWithGuestsAvailable: 'isChatWithGuestsAvailable',
@@ -143,15 +161,45 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		isCopilotWebSearchAllowedByTariff: 'isCopilotWebSearchAllowedByTariff',
 		isAiAssistantFeedbackAvailable: 'isAiAssistantFeedbackAvailable',
 		isAiAssistantRegenerateAvailable: 'isAiAssistantRegenerateAvailable',
+		isAiAssistantRegenerateSignalsReady: 'isAiAssistantRegenerateSignalsReady',
 		isAiAssistantAgentModeAvailable: 'isAiAssistantAgentModeAvailable',
+		isAiRequestTemplatesAvailable: 'isAiRequestTemplatesAvailable',
 		isChatFoldersWebAvailable: 'isChatFoldersWebAvailable',
+		isChatShellNavigationWebAvailable: 'isChatShellNavigationWebAvailable',
 		isAttachToCollabV2Available: 'isAttachChatToProjectAvailable',
 		isAiTaskFromMessageAvailable: 'isAiTaskCreationFromMessagesAvailable',
 		isAirDesignEnabled: 'isAirDesignEnabled',
 		isReplyWithMediaAvailable: 'isReplyWithMediaAvailable',
 		isMarkdownAvailable: 'isMarkdownAvailable',
 		isTaskResultButtonAvailable: 'isTaskResultButtonAvailable',
-		isMessageFormBlockAvailable: 'isMessageFormBlockAvailable'
+		isMessageFormBlockAvailable: 'isMessageFormBlockAvailable',
+		isMessageFileAudioBlockAvailable: 'isMessageFileAudioBlockAvailable',
+		isBitrixGptScrollPinAvailable: 'isBitrixGptScrollPinAvailable',
+		isGuestOutgoingCallAvailable: 'isGuestOutgoingCallAvailable',
+		isGuestOutgoingPrivateCallAvailable: 'isGuestOutgoingPrivateCallAvailable',
+		isChatBotCommandsAvailable: 'isChatBotCommandsAvailable',
+		isUploadCaptionMentionsFormatAvailable: 'isUploadCaptionMentionsFormatAvailable',
+		isEmojiSearchAvailable: 'isEmojiSearchAvailable',
+		isBackgroundAudioPlaybackAvailable: 'isBackgroundAudioPlaybackAvailable',
+		isVideoNotePlaybackRateAvailable: 'isVideoNotePlaybackRateAvailable',
+		isMentionInstantSearchAvailable: 'isMentionInstantSearchAvailable',
+		isMessageDateNavigationAvailable: 'isMessageDateNavigationAvailable',
+		isVideoNoteCaptionAvailable: 'isVideoNoteCaptionAvailable',
+		isVoiceMessageRecordingAvailable: 'isVoiceMessageRecordingAvailable',
+		isEditMessageFilesAvailable: 'isEditMessageFilesAvailable',
+		isVibecodeAppOpenButtonAvailable: 'isVibecodeAppOpenButtonAvailable',
+		isScheduledMessagesAvailable: 'isScheduledMessagesAvailable',
+		isVibecodeAppChatBannerAvailable: 'isVibecodeAppChatBannerAvailable',
+		messageSearchAvailable: 'messageSearchAvailable',
+		isForwardMultipleRecipientsAvailable: 'isForwardMultipleRecipientsAvailable',
+		isChatThreadsAvailable: 'isChatThreadsAvailable',
+		isFolderMuteAvailable: 'isFolderMuteAvailable',
+		isCheckInAvailable: 'isCheckInAvailable',
+		isFolderScopedPinsAvailable: 'isFolderScopedPinsAvailable',
+		isPersonalPinAvailable: 'isPersonalPinAvailable',
+		isVideoNoteDownloadAvailable: 'isVideoNoteDownloadAvailable',
+		isQuickActionsAvailable: 'isQuickActionsAvailable',
+		isReadAllButtonAvailable: 'isReadAllButtonAvailable'
 	};
 	const FeatureManager = {
 		isFeatureAvailable(featureName) {
@@ -165,6 +213,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	exports.Feature = Feature;
 	exports.FeatureManager = FeatureManager;
 	exports.TariffManager = TariffManager;
+	exports.VideoNoteDownloadManager = VideoNoteDownloadManager;
 
 })(this.BX.Messenger.v2.Lib = this.BX.Messenger.v2.Lib || {}, BX.Messenger.v2.Application, BX.UI, BX.Messenger.v2.Const, BX.Messenger.v2.Lib, BX);
 //# sourceMappingURL=feature.bundle.js.map

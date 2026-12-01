@@ -14,6 +14,7 @@ use Bitrix\Main\Engine\Response\Converter;
 use Bitrix\Main\Error;
 use Bitrix\Main\ErrorCollection;
 use Bitrix\Main\Errorable;
+use Bitrix\Main\ArgumentException;
 use Bitrix\Main\ArgumentNullException;
 use Bitrix\Main\ArgumentTypeException;
 use Bitrix\Main\Context;
@@ -43,6 +44,7 @@ class Controller implements Errorable, Controllerable
 
 	public const ERROR_REQUIRED_PARAMETER = 'MAIN_CONTROLLER_22001';
 	public const ERROR_UNKNOWN_ACTION     = 'MAIN_CONTROLLER_22002';
+	public const INTERNAL_ERROR_MESSAGE   = 'Internal server error.';
 
 	public const EXCEPTION_UNKNOWN_ACTION = 22002;
 
@@ -53,6 +55,7 @@ class Controller implements Errorable, Controllerable
 	/** @var Configurator */
 	protected Configurator $configurator;
 	private Action $currentAction;
+	private bool $isActionAllowed = false;
 	private array $eventHandlersIds = [
 		'prefilters' => [],
 		'postfilters' => [],
@@ -414,6 +417,7 @@ class Controller implements Errorable, Controllerable
 		$this->collectDebugInfo();
 
 		$result = null;
+		$this->isActionAllowed = false;
 
 		try
 		{
@@ -485,8 +489,7 @@ class Controller implements Errorable, Controllerable
 			$this->writeToLogException($e);
 		}
 
-		$exceptionHandling = Configuration::getValue('exception_handling');
-		if (!empty($exceptionHandling['debug']))
+		if ($this->isDebugMode())
 		{
 			$this->addError(new Error(ExceptionHandlerFormatter::format($e)));
 			if ($e->getPrevious())
@@ -494,6 +497,13 @@ class Controller implements Errorable, Controllerable
 				$this->addError(new Error(ExceptionHandlerFormatter::format($e->getPrevious())));
 			}
 		}
+	}
+
+	private function isDebugMode(): bool
+	{
+		$exceptionHandling = Configuration::getValue('exception_handling');
+
+		return !empty($exceptionHandling['debug']);
 	}
 
 	private function shouldWriteToLogException(\Throwable $e): bool
@@ -556,7 +566,8 @@ class Controller implements Errorable, Controllerable
 	 * Triggers the event {{static::EVENT_ON_BEFORE_ACTION}}
 	 * @see \Bitrix\Main\Engine\Controller::getFullEventName.
 	 * This method is invoked right before an action is executed.
-	 * In case the action should not run, event handler have to return EvenResult with type EventResult::ERROR.
+	 * In case the action should not run, event handler have to return EventResult with type EventResult::ERROR.
+	 * Return ActionEventResult::skipAction() to skip the action without rejection.
 	 *
 	 * @param Action $action Action name.
 	 * @return bool
@@ -573,10 +584,16 @@ class Controller implements Errorable, Controllerable
 		);
 		$event->send($this);
 
-		$allow = true;
+		$this->isActionAllowed = true;
+		$isSkipAction = false;
+
 		foreach ($event->getResults() as $eventResult)
 		{
-			if ($eventResult->getType() != EventResult::SUCCESS)
+			if ($eventResult->getType() === ActionEventResult::SKIP_ACTION)
+			{
+				$isSkipAction = true;
+			}
+			elseif ($eventResult->getType() != EventResult::SUCCESS)
 			{
 				$handler = $eventResult->getHandler();
 				if ($handler instanceof Errorable)
@@ -584,13 +601,13 @@ class Controller implements Errorable, Controllerable
 					$this->errorCollection->add($handler->getErrors());
 				}
 
-				$allow = false;
+				$this->isActionAllowed = false;
 			}
 		}
 
 		$this->detachPreFilters($action);
 
-		return $allow;
+		return $this->isActionAllowed && !$isSkipAction;
 	}
 
 	/**
@@ -625,6 +642,7 @@ class Controller implements Errorable, Controllerable
 				'result' => $result,
 				'action' => $action,
 				'controller' => $this,
+				'isActionAllowed' => $this->isActionAllowed,
 			]
 		);
 		$event->send($this);
@@ -756,6 +774,13 @@ class Controller implements Errorable, Controllerable
 			$config = [];
 		}
 
+		if (array_key_exists(FilterType::Filter->value, $config))
+		{
+			$filters = $config[FilterType::Filter->value];
+			$config[FilterType::Prefilter->value] = $filters;
+			$config[FilterType::Postfilter->value] = $filters;
+		}
+
 		if (!isset($config[FilterType::Prefilter->value]))
 		{
 			$config[FilterType::Prefilter->value] = $this->configurator->wrapFiltersClosure(
@@ -770,7 +795,11 @@ class Controller implements Errorable, Controllerable
 		}
 
 		$hasPostMethod = $hasCsrfCheck = false;
-		foreach ($config[FilterType::Prefilter->value] as $filter)
+		$preFilters = [
+			...$config[FilterType::Prefilter->value],
+			...($config[FilterType::EnableFilter->value] ?? []),
+		];
+		foreach ($preFilters as $filter)
 		{
 			if ($filter instanceof ActionFilter\HttpMethod && $filter->containsPostMethod())
 			{
@@ -785,6 +814,16 @@ class Controller implements Errorable, Controllerable
 		if ($hasPostMethod && !$hasCsrfCheck && $this->request->isPost())
 		{
 			$config[FilterType::Prefilter->value][] = new ActionFilter\Csrf;
+		}
+
+		if (!empty($config[FilterType::DisableFilter->value]))
+		{
+			foreach ([FilterType::Prefilter, FilterType::Postfilter] as $type)
+			{
+				$config[$type->value] = $this->removeFilters(
+					$config[$type->value], $config[FilterType::DisableFilter->value],
+				);
+			}
 		}
 
 		if (!empty($config[FilterType::DisablePrefilter->value]))
@@ -809,6 +848,17 @@ class Controller implements Errorable, Controllerable
 		{
 			$config[FilterType::Postfilter->value] =
 				$this->appendFilters($config[FilterType::Postfilter->value], $config[FilterType::EnablePostfilter->value]);
+		}
+
+		if (!empty($config[FilterType::EnableFilter->value]))
+		{
+			foreach ([FilterType::Prefilter, FilterType::Postfilter] as $type)
+			{
+				$config[$type->value] = $this->appendFilters(
+					$config[$type->value],
+					$config[FilterType::EnableFilter->value],
+				);
+			}
 		}
 
 		return $config;
@@ -1024,12 +1074,25 @@ class Controller implements Errorable, Controllerable
 			return new Error($e->getMessage(), self::ERROR_REQUIRED_PARAMETER);
 		}
 
-		return new Error($e->getMessage(), $e->getCode());
+		if (
+			$e instanceof BinderArgumentException
+			|| $e instanceof ValidationException
+			|| $e instanceof ArgumentException
+			|| $this->isDebugMode()
+		)
+		{
+			return new Error($e->getMessage(), $e->getCode());
+		}
+
+		return new Error(self::INTERNAL_ERROR_MESSAGE, $e->getCode());
 	}
 
 	protected function buildErrorFromPhpError(\Error $error)
 	{
-		return new Error($error->getMessage(), $error->getCode());
+		return new Error(
+			$this->isDebugMode() ? $error->getMessage() : self::INTERNAL_ERROR_MESSAGE,
+			$error->getCode()
+		);
 	}
 
 	/**

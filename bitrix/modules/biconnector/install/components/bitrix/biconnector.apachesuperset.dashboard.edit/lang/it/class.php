@@ -1,6 +1,7 @@
 <?php
 $MESS["DASHBOARD_EDIT_FORM_DASHBOARD_NOT_FOUND"] = "Dashboard non trovata.";
 $MESS["DASHBOARD_EDIT_FORM_DEFAULT_TITLE"] = "Nuova dashboard";
+$MESS["DASHBOARD_EDIT_FORM_DEFAULT_TITLE_NUMBER"] = "Nuova dashboard (#NUMBER#)";
 $MESS["DASHBOARD_EDIT_FORM_EMPTY_CREATE_DASHBOARD_GROUP_ERROR"] = "Seleziona un gruppo per cui creare una dashboard.";
 $MESS["DASHBOARD_EDIT_FORM_EMPTY_DASHBOARD_GROUP_ERROR"] = "La dashboard deve essere aggiunta ad almeno un gruppo.";
 $MESS["DASHBOARD_EDIT_FORM_EMPTY_TITLE_ERROR"] = "Il nome della dashboard è obbligatorio.";

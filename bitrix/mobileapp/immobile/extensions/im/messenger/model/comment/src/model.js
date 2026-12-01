@@ -16,6 +16,27 @@ jn.define('im/messenger/model/comment/model', (require, exports, module) => {
 	const LAST_USERS_TO_SHOW = 3;
 
 	/**
+	 * @param {Object} store
+	 * @param {RestCommentInfo | Array<RestCommentInfo>} payload
+	 * @param {CommentsSetCommentsActions} actionName
+	 */
+	const commitCommentList = (store, payload, actionName) => {
+		const rawList = Type.isArray(payload) ? payload : [payload];
+		const commentList = rawList.map((comment) => validate(comment));
+		if (commentList.length === 0)
+		{
+			return;
+		}
+
+		store.commit('setComments', {
+			actionName,
+			data: {
+				commentList,
+			},
+		});
+	};
+
+	/**
 	 *
 	 * @type {CommentMessengerModel}
 	 */
@@ -81,6 +102,15 @@ jn.define('im/messenger/model/comment/model', (require, exports, module) => {
 				 * @return {RelationCommentInfo|null}
 				 */
 				const createRelationCommentInfoByCommentChatId = (commentChatId) => {
+					// The chat of a discussion is created by the server, so an optimistic subscription
+					// holds the default zero until the pull event brings the real id. Such an element is
+					// the primary key of the row, and a zero one would sit beside the real relation of
+					// the same message and win the cold start by the order the rows come out of SQLite.
+					if (!Type.isNumber(commentChatId) || commentChatId <= 0)
+					{
+						return null;
+					}
+
 					/** @type {CommentInfoModelState | undefined} */
 					const commentInfo = getters.getCommentInfoByCommentChatId(commentChatId);
 					if (!commentInfo)
@@ -88,19 +118,43 @@ jn.define('im/messenger/model/comment/model', (require, exports, module) => {
 						return null;
 					}
 
-					/**
-					 * @type {RelationCommentInfo}
-					 */
+					// The parent chat is known only while the post itself is in the messages model.
+					// A relation without it would overwrite the stored row with a zero parent, and the
+					// cold start would not find it anymore, so such an element is not given to the writer.
+					const message = rootGetters['messagesModel/getById'](commentInfo.messageId);
+					if (!Type.isNumber(message.chatId) || message.chatId <= 0)
+					{
+						return null;
+					}
+
+					/** @type {RelationCommentInfo} */
 					const relationCommentInfo = {
 						commentChatId: commentInfo.chatId,
 						parentMessageId: commentInfo.messageId,
-						parentChatId: 0,
+						parentChatId: message.chatId,
+						// unlike the data of the plate, the false here is a state and not an absence of data:
+						// leaving it out would keep the previous subscription in the row after unsubscribing
+						isUserSubscribed: commentInfo.isUserSubscribed === true,
 					};
 
-					const message = rootGetters['messagesModel/getById'](commentInfo.messageId);
-					if (Type.isNumber(message.id))
+					// The writer saves the row whole, and a field absent in the payload falls back to
+					// the default value of the column. So the data of the plate the element already has
+					// travels with the relation - otherwise any pass of the writer would wipe it.
+					// A count of zero and an empty list are the default of the element itself, not data.
+					if (commentInfo.messageCount > 0)
 					{
-						relationCommentInfo.parentChatId = message.chatId;
+						relationCommentInfo.messageCount = commentInfo.messageCount;
+					}
+
+					// a zero here is data and not a default: deleting the only reply lowers the number to it
+					if (Type.isNumber(commentInfo.replyCount))
+					{
+						relationCommentInfo.replyCount = commentInfo.replyCount;
+					}
+
+					if (Type.isArrayFilled(commentInfo.lastUserIds))
+					{
+						relationCommentInfo.lastUserIds = commentInfo.lastUserIds;
 					}
 
 					return relationCommentInfo;
@@ -227,23 +281,18 @@ jn.define('im/messenger/model/comment/model', (require, exports, module) => {
 
 			/** @function commentModel/setComments */
 			setComments: (store, payload) => {
-				if (!Type.isArray(payload))
-				{
-					payload = [payload];
-				}
+				commitCommentList(store, payload, 'setComments');
+			},
 
-				const commentList = payload.map((comment) => validate(comment));
-				if (commentList.length === 0)
-				{
-					return;
-				}
-
-				store.commit('setComments', {
-					actionName: 'setComments',
-					data: {
-						commentList,
-					},
-				});
+			/**
+			 * The same merge as setComments, but for the section of the synchronization: its cells are
+			 * written to the local base by the filler of the base, so the writer of the model must not
+			 * repeat that write. The writer tells the paths apart by the name of the action.
+			 *
+			 * @function commentModel/setCommentsFromSync
+			 */
+			setCommentsFromSync: (store, payload) => {
+				commitCommentList(store, payload, 'setCommentsFromSync');
 			},
 
 			/** @function commentModel/updateComment */
@@ -257,6 +306,12 @@ jn.define('im/messenger/model/comment/model', (require, exports, module) => {
 				if (payload.messageCount)
 				{
 					commentInfo.messageCount = payload.messageCount;
+				}
+
+				// a zero is a value of its own here: deleting the only reply lowers the number to it
+				if (Type.isNumber(payload.replyCount))
+				{
+					commentInfo.replyCount = payload.replyCount;
 				}
 
 				if (payload.isUserSubscribed)

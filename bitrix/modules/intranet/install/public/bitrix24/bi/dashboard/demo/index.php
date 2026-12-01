@@ -1,9 +1,11 @@
 <?php
 
+use Bitrix\Main\Loader;
+
 require($_SERVER['DOCUMENT_ROOT'] . '/bitrix/header.php');
 global $APPLICATION;
 
-if (\Bitrix\Main\Loader::includeModule('biconnector'))
+if (Loader::includeModule('biconnector'))
 {
 	$APPLICATION->IncludeComponent(
 		'bitrix:biconnector.apachesuperset.dashboard.demo',

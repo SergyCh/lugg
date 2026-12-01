@@ -68,6 +68,12 @@ jn.define('stafftrack/layout/check-in-v3/description-editor/src/description-inpu
 						style: {
 							flexGrow: 1,
 							flexShrink: 1,
+							// The measured row starts from nothing of its own, so its height comes from
+							// the place the sheet leaves and never from the text inside the field. A row
+							// that counts its content into the measure grows by the field it measures and
+							// hands the field a taller height on the next layout - a text of nothing but
+							// line breaks walks that loop up until the layout breaks.
+							flexBasis: 0,
 						},
 						onLayout: this.#handleLayout,
 					},

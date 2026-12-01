@@ -44,8 +44,10 @@ export const UrlClose = '[/URL]';
 
 export const FormattingTagRegExp = /\[(\/?)(b|i|u|s|url)(?:=[^\]]*)?]/gi;
 
-export const CheckListBbCodeScheme = new BBCodeScheme({
-	tagSchemes: [
+export const createCheckListBbCodeTagSchemes = (options: { paragraph?: boolean } = {}): BBCodeTagScheme[] => {
+	const paragraph = options.paragraph === true;
+
+	return [
 		new BBCodeTagScheme({
 			name: ['b', 'u', 'i', 's'],
 			group: ['#inline', '#format'],
@@ -58,9 +60,18 @@ export const CheckListBbCodeScheme = new BBCodeScheme({
 			allowedChildren: ['#text', '#linebreak', '#format'],
 			canBeEmpty: false,
 		}),
+		...(paragraph ? [
+			new BBCodeTagScheme({
+				name: 'p',
+				group: ['#block'],
+				allowedChildren: ['#text', '#linebreak', '#inline'],
+				allowedIn: ['#root'],
+				onParse: BBCodeTagScheme.defaultOnBlockParseHandler,
+			}),
+		] : []),
 		new BBCodeTagScheme({
 			name: ['#root'],
-			allowedChildren: ['#text', '#linebreak', '#inline'],
+			allowedChildren: ['#text', '#linebreak', '#inline', ...(paragraph ? ['p'] : [])],
 		}),
 		new BBCodeTagScheme({
 			name: ['#text'],
@@ -68,6 +79,10 @@ export const CheckListBbCodeScheme = new BBCodeScheme({
 		new BBCodeTagScheme({
 			name: ['#linebreak'],
 		}),
-	],
+	];
+};
+
+export const CheckListBbCodeScheme = new BBCodeScheme({
+	tagSchemes: createCheckListBbCodeTagSchemes(),
 	outputTagCase: BBCodeScheme.Case.LOWER,
 });

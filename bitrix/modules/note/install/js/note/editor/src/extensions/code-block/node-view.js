@@ -3,6 +3,7 @@ import { BitrixVue } from 'ui.vue3';
 import { NodeSelection } from '@tiptap/pm/state';
 import { NoteThemeContext } from 'note.ui.theme-context';
 import { NoteCodeBlockOverlay } from './code-block-overlay';
+import { isMobileLayout } from '../../utils/open-link';
 import {
 	buildDiagramFrame,
 	buildDiagramImage,
@@ -14,6 +15,7 @@ import {
 import { DiagramViewport } from './diagram-viewport';
 import { openDiagramFullscreen } from './diagram-fullscreen';
 import { normalizeLanguage, MERMAID_LANGUAGE } from '../lowlight-languages';
+import { unmountVueApp } from '../../utils/unmount-vue-app';
 
 const OVERLAY_HOST_CLASS = 'note-editor-code-block-overlay-host';
 const WRAPPER_CLASS = 'note-editor-code-block';
@@ -74,6 +76,8 @@ export class CodeBlockNodeView
 		this.dom.className = WRAPPER_CLASS;
 		this.dom.setAttribute('data-type', 'codeBlock');
 		this.dom.dataset.testid = 'note-code-block-root';
+		// Inherited by pre, code, the line-number gutter and the language overlay: none of them is natural language.
+		this.dom.setAttribute('spellcheck', 'false');
 
 		this.#overlayHost = document.createElement('div');
 		this.#overlayHost.className = OVERLAY_HOST_CLASS;
@@ -186,7 +190,7 @@ export class CodeBlockNodeView
 	{
 		return Boolean(this.editor?.isEditable)
 			&& Boolean(this.editor?.view?.editable)
-			&& !Dom.hasClass(document.documentElement, 'note-mobile');
+			&& !isMobileLayout();
 	}
 
 	#isSelected(pos: number): boolean
@@ -237,7 +241,7 @@ export class CodeBlockNodeView
 	#syncEditableState(): void
 	{
 		const isEditable = Boolean(this.editor?.isEditable);
-		if (!isEditable || Dom.hasClass(document.documentElement, 'note-mobile'))
+		if (!isEditable || isMobileLayout())
 		{
 			this.#clearGutterHover();
 		}
@@ -780,7 +784,7 @@ export class CodeBlockNodeView
 		this.#dropDiagram();
 		this.#unbindPointerEvents();
 		this.#unbindEditorEvents();
-		this.#vueApp?.unmount?.();
+		unmountVueApp(this.#vueApp, this.dom);
 		this.#vueApp = null;
 		this.#vm = null;
 	}

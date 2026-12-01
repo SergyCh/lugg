@@ -2,7 +2,7 @@
 
 return [
 	'extensions' => [
-		'loc',
+		'in-app-url/portal-page',
 		'utils/url',
 	],
 ];

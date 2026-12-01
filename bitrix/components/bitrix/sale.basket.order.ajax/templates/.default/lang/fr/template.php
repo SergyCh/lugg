@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["NEWO_PAY_FROM_ACCOUNT_ERR"] = "Erreur du paiement depuis un compte intérieur.";
 $MESS["SALE_ACTION"] = "Actions";
 $MESS["SALE_ADD_CART"] = "Ajouter à la commande";
@@ -32,11 +32,11 @@ $MESS["SALE_QUANTITY"] = "Quantité";
 $MESS["SALE_REFRESH"] = "Mettre à jour";
 $MESS["SALE_REFRESH_DESCR"] = "Cliquez sur ce bouton pour compter, supprimer ou remettre les marchandises.";
 $MESS["SALE_TAKE_ORDER"] = "Accéder à la présentation";
-$MESS["SALE_TAX_INCLUDED"] = "Impôt : ";
+$MESS["SALE_TAX_INCLUDED"] = "Taxe :";
 $MESS["SALE_TOTAL"] = "Au total : ";
 $MESS["SALE_UNAVAIL_TITLE"] = "Absents";
 $MESS["SALE_UPDATE"] = "Mettre à jour";
-$MESS["SALE_VAT"] = "Impôt : ";
+$MESS["SALE_VAT"] = "Taxe : ";
 $MESS["SALE_VAT_EXCLUDED"] = "Sans TVA : ";
 $MESS["SALE_VAT_INCLUDED"] = "TVA comprise : ";
 $MESS["SALE_WEIGHT"] = "Poids";
@@ -63,4 +63,3 @@ $MESS["SOA_TEMPL_PROP_NEW_PROFILE"] = "Créer un profil";
 $MESS["STB_COUPON_PROMT"] = "Si vous avez le code du coupon donnant droit à une remise, saisissez-le ici : ";
 $MESS["STB_ORDER_PROMT"] = "Pour procéder à l'officialisation de la commande, cliquez sur le bouton 'Officialiser la commande'.";
 $MESS["TAKE_ORDER_SALE"] = "Accéder à la présentation";
-?>

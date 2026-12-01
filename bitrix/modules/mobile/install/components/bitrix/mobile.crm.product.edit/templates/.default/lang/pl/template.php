@@ -7,6 +7,6 @@ $MESS["M_CRM_PRODUCT_EDIT_VIEW_TITLE"] = "Wyświetl produkt";
 $MESS["M_CRM_PRODUCT_MENU_DELETE"] = "Usuń";
 $MESS["M_CRM_PRODUCT_MENU_EDIT"] = "Edycja";
 $MESS["M_DETAIL_DOWN_TEXT"] = "Zwolnij, aby odświeżyć";
-$MESS["M_DETAIL_LOAD_TEXT"] = "Aktualizowanie…";
+$MESS["M_DETAIL_LOAD_TEXT"] = "Aktualizowanie...";
 $MESS["M_DETAIL_PULL_TEXT"] = "Przeciągnij, aby odświeżyć";
 ?>

@@ -9,6 +9,7 @@ $MESS["CRM_ACTIVITY_EMAIL_CREATION_LIMITED"] = "Сіз осы айда хатт�
 $MESS["CRM_ACTIVITY_EMAIL_CUSTOM_LIMITED"] = "Сіз тәулігіне жіберілетін хаттар шегіне жеттіңіз. Жіберуші баптауларында шекті өзгертіңіз. %link_start%Толығырақ%link_end%.";
 $MESS["CRM_ACTIVITY_EMAIL_EMPTY_FROM_FIELD"] = "Жіберушіні 'кімнен' өрісіне көрсетіңіз.";
 $MESS["CRM_ACTIVITY_EMAIL_EMPTY_TO_FIELD"] = "Алушыны 'кімге' өрісінде көрсетіңіз.";
+$MESS["CRM_ACTIVITY_EMAIL_LARGE_ATTACHMENT_SEND_ERROR"] = "Файлдарға сілтемені тексеру мүмкін болмады. Хатты қайта жіберіп көріңіз";
 $MESS["CRM_ACTIVITY_EMAIL_MAX_SIZE_EXCEED"] = "Тіркемелердің ең жоғарғы шегі асып кетті (#SIZE#)";
 $MESS["CRM_ACTIVITY_EMAIL_MESSAGE_TO_MANY_RECIPIENTS"] = "Алушылар саны 10-нан аспауы керек";
 $MESS["CRM_ACTIVITY_INVALID_EMAIL"] = "#VALUE#' қателер бар, дұрыс e-mail енгізіңіз";

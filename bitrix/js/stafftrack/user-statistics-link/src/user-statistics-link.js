@@ -1,6 +1,13 @@
 import { Loc } from 'main.core';
 import { QrAuthorization } from 'ui.qrauthorization';
 
+const MODULE_ID = 'stafftrack';
+
+type DeeplinkPayload = {
+	module: string,
+	data: { dialogId: string },
+};
+
 export class UserStatisticsLink
 {
 	static CHECK_IN_INTENT = 'check-in';
@@ -12,6 +19,7 @@ export class UserStatisticsLink
 			title: this.getTitle(props.intent),
 			content: this.getContent(props.intent),
 			intent: props.intent || UserStatisticsLink.CHECK_IN_INTENT,
+			payload: this.getPayload(props.dialogId),
 			showFishingWarning: true,
 			showBottom: false,
 		});
@@ -20,6 +28,23 @@ export class UserStatisticsLink
 	show()
 	{
 		this.qrAuth.show();
+	}
+
+	/**
+	 * The transport carries the payload for the module named inside it and does not read it, so the
+	 * module name belongs here: the caller passes the chat alone.
+	 */
+	getPayload(dialogId: ?string): ?DeeplinkPayload
+	{
+		if (!dialogId)
+		{
+			return null;
+		}
+
+		return {
+			module: MODULE_ID,
+			data: { dialogId },
+		};
 	}
 
 	getTitle(intent): string

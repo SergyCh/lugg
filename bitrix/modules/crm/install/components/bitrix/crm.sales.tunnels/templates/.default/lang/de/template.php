@@ -1,4 +1,5 @@
 <?php
+
 $MESS["CRM_MENU_RIGHTS_CATEGORY_ALL_FOR_ALL_MSGVER_1"] = "Alle Elemente für alle sichtbar machen";
 $MESS["CRM_MENU_RIGHTS_CATEGORY_COPY_FROM_TUNNELS2"] = "Zugriffsrechte aus der Pipeline kopieren";
 $MESS["CRM_MENU_RIGHTS_CATEGORY_CUSTOM"] = "Benutzerdefinierte Einstellungen der Zugriffsrechte";
@@ -41,3 +42,6 @@ $MESS["CRM_ST_TITLE_EDITOR_PLACEHOLDER2"] = "Neue Pipeline";
 $MESS["CRM_ST_TUNNEL_BUTTON_LABEL"] = "Tunnel";
 $MESS["CRM_ST_TUNNEL_BUTTON_TITLE"] = "Tunnel bearbeiten oder löschen";
 $MESS["CRM_ST_TUNNEL_EDIT_ACCESS_DENIED"] = "Sie haben nicht genügend Rechte, um einen Tunnel zu erstellen.";
+
+$MESS['CRM_ST_STAGE_OPERATION_ERROR'] = 'Die Aktion für diese Phase konnte nicht ausgeführt werden. Versuchen Sie es erneut.';
+$MESS['CRM_ST_STAGE_DELETE_BLOCKED'] = 'Phase kann nicht gelöscht werden.';

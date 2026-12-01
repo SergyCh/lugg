@@ -1,5 +1,5 @@
 <?php
-$MESS["MAIN_USER_FIELD_TABLE_EDIT_IN_LIST_TITLE"] = "Пайдаланушыға редакциялауға рұқсат беру";
+$MESS["MAIN_USER_FIELD_TABLE_EDIT_IN_LIST_TITLE"] = "Пайдаланушыға өңдеуге рұқсат беру";
 $MESS["MAIN_USER_FIELD_TABLE_ENTITY_ID_TITLE"] = "Объект";
 $MESS["MAIN_USER_FIELD_TABLE_FIELD_NAME_TITLE"] = "Өріс коды";
 $MESS["MAIN_USER_FIELD_TABLE_IS_SEARCHABLE_TITLE"] = "Өріс мәндері іздеуге қатысады";

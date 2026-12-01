@@ -7,11 +7,14 @@ use Bitrix\Landing\Manager;
 use Bitrix\Landing\File;
 use Bitrix\Landing\Folder;
 use Bitrix\Landing\Metrika;
+use Bitrix\Landing\Rights;
 use Bitrix\Landing\Sanitizer;
 use Bitrix\Landing\Site;
 use Bitrix\Landing\Block as BlockCore;
 use Bitrix\Landing\TemplateRef;
 use Bitrix\Landing\Landing as LandingCore;
+use Bitrix\Landing\Domain;
+use Bitrix\Landing\Vibe\Vibe;
 use Bitrix\Landing\PublicActionResult;
 use Bitrix\Landing\Internals\BlockFavouriteTable;
 use Bitrix\Landing\History;
@@ -28,6 +31,12 @@ class Landing
 	private const STATUS_ALREADY_EXISTS = 'already_exists';
 	private const STATUS_DELETED = 'deleted';
 	private const STATUS_NOT_FOUND = 'not_found';
+
+	/**
+	 * Fields a request must not pass to addByTemplate: template blocks are prepared
+	 * by the server side only, never from request data (Mantis 258057).
+	 */
+	private const UNSUPPORTED_TEMPLATE_FIELDS = ['PREPARE_BLOCKS', 'PREPARE_BLOCKS_DATA'];
 
 	/**
 	 * Clear disallow keys from add/update fields.
@@ -88,12 +97,29 @@ class Landing
 		if ($landing->exist())
 		{
 			$result->setResult(
-				$landing->getPublicUrl()
+				self::getVibePublicUrl($landing) ?? $landing->getPublicUrl()
 			);
 		}
 		$result->setError($landing->getError());
 
 		return $result;
+	}
+
+	/**
+	 * Returns public url of the vibe (main page), if the landing is the page of the vibe.
+	 * The vibe is shown by its own route, not by the address of its site.
+	 * @param LandingCore $landing Landing instance.
+	 * @return string|null
+	 */
+	private static function getVibePublicUrl(LandingCore $landing): ?string
+	{
+		$vibe = Vibe::createBySiteId((int)$landing->getSiteId());
+		if ($vibe === null || $vibe->getLandingId() !== (int)$landing->getId())
+		{
+			return null;
+		}
+
+		return Domain::getHostUrl() . $vibe->getUrlPublic();
 	}
 
 	/**
@@ -601,7 +627,7 @@ class Landing
 	}
 
 	/**
-	 * Dectivate the block on the landing.
+	 * Deactivate the block on the landing.
 	 * @param int $lid Id of landing.
 	 * @param int $block Block id.
 	 * @return PublicActionResult
@@ -720,6 +746,18 @@ class Landing
 			}
 			if (isset($data['images']) && is_array($data['images']))
 			{
+				if (!$landing->canEdit())
+				{
+					$error = new \Bitrix\Landing\Error;
+					$error->addError(
+						'ACCESS_DENIED',
+						Loc::getMessage('LANDING_BLOCK_ACCESS_DENIED')
+					);
+					$result->setError($error);
+
+					return $result;
+				}
+
 				foreach ($data['images'] as $item)
 				{
 					if (isset($blocks[$item['block']]))
@@ -966,6 +1004,8 @@ class Landing
 		$willAdded = false;
 		$siteId = intval($siteId);
 		$fields = self::checkAddingInMenu($fields, $willAdded);
+		// blocks of a template are prepared by the server side only, never by the data of a request
+		$fields = array_diff_key($fields, array_flip(self::UNSUPPORTED_TEMPLATE_FIELDS));
 
 		$res = LandingCore::addByTemplate($siteId, $code, $fields);
 
@@ -1007,6 +1047,29 @@ class Landing
 
 		$fields = self::clearDisallowFields($fields);
 
+		$lid = (int)$lid;
+		$landing = LandingCore::createInstance($lid, [
+			'skip_blocks' => true
+		]);
+
+		if (!$landing->exist())
+		{
+			$result->setError($landing->getError());
+
+			return $result;
+		}
+
+		if (!$landing->canEdit())
+		{
+			$error->addError(
+				'ACCESS_DENIED',
+				Loc::getMessage('LANDING_BLOCK_ACCESS_DENIED')
+			);
+			$result->setError($error);
+
+			return $result;
+		}
+
 		$res = LandingCore::update($lid, $fields);
 
 		if ($res->isSuccess())
@@ -1032,7 +1095,7 @@ class Landing
 		$result = new PublicActionResult();
 		$error = new \Bitrix\Landing\Error;
 
-		$res = LandingCore::delete($lid);
+		$res = LandingCore::delete($lid, true);
 
 		if ($res->isSuccess())
 		{
@@ -1094,6 +1157,18 @@ class Landing
 	{
 		$result = new PublicActionResult();
 		$error = new \Bitrix\Landing\Error;
+
+		// the table does not check rights of a page the user cannot read
+		if (!Rights::hasAccessForLanding($lid, Rights::ACCESS_TYPES['delete']))
+		{
+			$error->addError(
+				'ACCESS_DENIED',
+				Loc::getMessage('LANDING_BLOCK_ACCESS_DENIED')
+			);
+			$result->setError($error);
+
+			return $result;
+		}
 
 		if ($mark)
 		{

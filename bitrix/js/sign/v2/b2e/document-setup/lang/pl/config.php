@@ -13,6 +13,7 @@ $MESS["SIGN_DOCUMENT_SETUP_DOWNLOAD_TITLE"] = "Załaduj dokument";
 $MESS["SIGN_DOCUMENT_SETUP_HEADER"] = "Przygotuj dokument do podpisu";
 $MESS["SIGN_DOCUMENT_SETUP_NUM_LABEL"] = "Nr ref. dok.";
 $MESS["SIGN_DOCUMENT_SETUP_NUM_LABEL_HINT"] = "Aby uzyskać dalsze informacje, wprowadź numer dokumentu.";
+$MESS["SIGN_DOCUMENT_SETUP_PLACEHOLDERS_BUTTON"] = "Pola symboliczne";
 $MESS["SIGN_DOCUMENT_SETUP_SENDER_TYPE_COMPANY"] = "Firma";
 $MESS["SIGN_DOCUMENT_SETUP_SENDER_TYPE_EMPLOYEE"] = "Pracownicy";
 $MESS["SIGN_DOCUMENT_SETUP_SENDER_TYPE_HELP_LINK"] = "[helpdesklink]Jak używać szablonów[/helpdesklink]";

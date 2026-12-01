@@ -1,6 +1,7 @@
 import { Dom, Type } from 'main.core';
 import { BitrixVue } from 'ui.vue3';
 import { toPositiveInt } from '../../utils/normalize';
+import { unmountVueApp } from '../../utils/unmount-vue-app';
 
 const IMAGE_EXTENSIONS = new Set([
 	'jpg',
@@ -73,12 +74,22 @@ export function resolveTargetNodeTypeByPayload(payload: Object): string
 	return 'fileAttachment';
 }
 
-export function buildAttachmentAttrs(payload: Object, targetNodeType: string): Object | null
+/**
+ * @param {{ documentLess?: boolean }} [options] - `documentLess` for content that belongs to no
+ *   document at all: the description of a knowledge base is such content, and refusing its
+ *   attachments for the missing id would leave a published description with holes in it. The id is
+ *   presentation data here (`data-document-id`), so its absence costs the node nothing.
+ */
+export function buildAttachmentAttrs(
+	payload: Object,
+	targetNodeType: string,
+	options: { documentLess?: boolean } = {},
+): Object | null
 {
 	const documentId = toPositiveInt(payload.documentId);
 	const fileId = toPositiveInt(payload.fileId);
 	const showUrl = Type.isStringFilled(payload.showUrl) ? payload.showUrl : '';
-	if (documentId === null || fileId === null || showUrl === '')
+	if ((documentId === null && options.documentLess !== true) || fileId === null || showUrl === '')
 	{
 		return null;
 	}
@@ -98,10 +109,14 @@ export function buildAttachmentAttrs(payload: Object, targetNodeType: string): O
 
 	if (targetNodeType === 'video')
 	{
+		const naturalWidth = toPositiveInt(payload.naturalWidth);
+		const naturalHeight = toPositiveInt(payload.naturalHeight);
+
 		return {
 			...attrs,
 			src: showUrl,
 			controls: true,
+			...(naturalWidth && naturalHeight ? { naturalWidth, naturalHeight } : {}),
 		};
 	}
 
@@ -204,7 +219,7 @@ export class VueUploadAssetNodeView
 
 	unmountVue(): void
 	{
-		this.app?.unmount();
+		unmountVueApp(this.app, this.dom);
 		this.app = null;
 		this.vm = null;
 		this.dom.innerHTML = '';

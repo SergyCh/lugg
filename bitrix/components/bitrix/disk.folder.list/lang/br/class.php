@@ -1,11 +1,13 @@
 <?php
 $MESS["DISK_ACTION_SAVE_TO_OWN_FILES"] = "Salvar no Bitrix24.Drive";
 $MESS["DISK_FOLDER_FILTER_CREATED_BY"] = "Criada por";
+$MESS["DISK_FOLDER_LIST_ACCESS_BY_LINK"] = "Mais opções de compartilhamento";
 $MESS["DISK_FOLDER_LIST_ACT_BIZPROC_OLD_TEMPLATE"] = "(versão antiga)";
 $MESS["DISK_FOLDER_LIST_ACT_CONNECT"] = "Conectar à Unidade";
 $MESS["DISK_FOLDER_LIST_ACT_COPIED_INTERNAL_LINK"] = "Link copiado para a Área de Transferência";
 $MESS["DISK_FOLDER_LIST_ACT_COPY"] = "Copiar";
 $MESS["DISK_FOLDER_LIST_ACT_COPY_INTERNAL_LINK"] = "Copiar link interno";
+$MESS["DISK_FOLDER_LIST_ACT_COPY_LINK"] = "Copiar link";
 $MESS["DISK_FOLDER_LIST_ACT_DETAILS"] = "Informações";
 $MESS["DISK_FOLDER_LIST_ACT_DOWNLOAD"] = "Baixar";
 $MESS["DISK_FOLDER_LIST_ACT_DOWNLOAD_ERROR"] = "Erro ao criar o arquivo para download. A pasta pode ser muito grande ou você selecionou muitos arquivos. Por favor, reduza o tamanho e tente novamente.";
@@ -17,7 +19,7 @@ $MESS["DISK_FOLDER_LIST_ACT_MOVE"] = "Mover";
 $MESS["DISK_FOLDER_LIST_ACT_OPEN"] = "Abrir";
 $MESS["DISK_FOLDER_LIST_ACT_RENAME"] = "Renomear";
 $MESS["DISK_FOLDER_LIST_ACT_RIGHTS_SETTINGS"] = "Permissões de acesso";
-$MESS["DISK_FOLDER_LIST_ACT_SHARE_COMPLEX"] = "Compartilhar";
+$MESS["DISK_FOLDER_LIST_ACT_SHARE_COMPLEX"] = "Mais opções de compartilhamento";
 $MESS["DISK_FOLDER_LIST_ACT_SHOW_HISTORY"] = "Histórico de revisão";
 $MESS["DISK_FOLDER_LIST_ACT_SHOW_SHARING_DETAIL"] = "Parâmetros de compartilhamento";
 $MESS["DISK_FOLDER_LIST_ACT_SHOW_SHARING_DETAIL_2"] = "Compartilhando";

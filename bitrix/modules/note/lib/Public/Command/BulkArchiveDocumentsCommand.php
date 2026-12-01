@@ -16,7 +16,7 @@ use Bitrix\Note\Internal\Service\History\EventLogService;
 use Bitrix\Note\Internal\Service\Search\SearchIndexService;
 
 /**
- * [FEAT-kb2-tree-bulk-archive / P2.T3 / API-01] Bulk archive of a tree selection in the
+ * Bulk archive of a tree selection in the
  * active section. Requires MANAGE on each document's owning collection — documents the user
  * cannot manage are reported as skippedByAccessCount, never as an error.
  *
@@ -92,7 +92,7 @@ class BulkArchiveDocumentsCommand extends AbstractBulkCommand
 		// History parity with ArchiveDocumentCommand, which records the event on the operation's
 		// ROOT only, not per subtree descendant. With withNested=true $processedDocumentIds is the
 		// whole expanded subtree, so record only the processed selection roots. No live-push.
-		$rootsProcessed = array_values(array_intersect($processedDocumentIds, $this->rootIds));
+		$rootsProcessed = array_values(array_intersect($processedDocumentIds, $this->selectionRootIds()));
 		$this->eventLogService->recordMany(EventTable::SCOPE_DOCUMENT, $rootsProcessed, 'archived', $this->userId);
 
 		$this->searchIndexService->deindexDocuments($processedDocumentIds);

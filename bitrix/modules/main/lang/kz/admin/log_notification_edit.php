@@ -38,6 +38,6 @@ $MESS["notification_edit_sms_note2"] = "СМС жіберу үшін &quot;Ха�
 $MESS["notification_edit_sms_templates"] = "СМС оқиғаларының үлгілері";
 $MESS["notification_edit_text"] = "Қосымша мәтін:";
 $MESS["notification_edit_title_add"] = "Хабарландыру қосу";
-$MESS["notification_edit_title_edit"] = "Хабарландыруларды редакциялау";
+$MESS["notification_edit_title_edit"] = "Хабарландыруларды өңдеу";
 $MESS["notification_edit_uri"] = "Парақша (URI):";
 $MESS["notification_edit_user"] = "Пайдаланушы:";

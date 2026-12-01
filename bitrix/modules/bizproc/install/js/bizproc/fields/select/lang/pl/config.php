@@ -1,0 +1,4 @@
+<?php
+$MESS["BIZPROC_FIELDS_SELECT_EMPTY"] = "Brak wartości do wyboru";
+$MESS["BIZPROC_FIELDS_SELECT_INSERT_PLACEHOLDER"] = "Wstaw wartość";
+$MESS["BIZPROC_FIELDS_SELECT_NOT_SET"] = "[Nie wybrano]";

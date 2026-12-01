@@ -76,3 +76,21 @@ export const PATCH_PERSISTENCE_MAX_SIZE = 5 * 1024 * 1024; // 5 MB
  */
 export const MAX_IMAGE_SIZE = 5 * 1024 * 1024 * 1024; // 5 GB
 export const MAX_FILE_SIZE = 5 * 1024 * 1024 * 1024; // 5 GB
+
+/**
+ * The gradient the mark of BitrixGPT is painted with, kept in one copy: the toolbar button and the
+ * button next to a selection are the same product reached two ways, and a mark that differs between
+ * them is two products.
+ *
+ * It has to reach the glyph inline, through the `color` prop of either icon API — styles/editor.css
+ * paints every icon-set glyph of those buttons with currentColor, and a class of ours would lose to
+ * that. Same value as the design system's own (ui/install/js/ui/system/menu/src/menu-item.css).
+ */
+export const BITRIX_GPT_GRADIENT = [
+	'linear-gradient(264.09deg',
+	'var(--ui-color-design-outline-bitrix-gpt-content-gradient-5) 1.67%',
+	'var(--ui-color-design-outline-bitrix-gpt-content-gradient-4) 21.82%',
+	'var(--ui-color-design-outline-bitrix-gpt-content-gradient-3) 52.44%',
+	'var(--ui-color-design-outline-bitrix-gpt-content-gradient-2) 76.41%',
+	'var(--ui-color-design-outline-bitrix-gpt-content-gradient-1) 97.21%)',
+].join(', ');

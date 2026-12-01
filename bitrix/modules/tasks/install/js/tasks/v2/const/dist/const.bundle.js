@@ -39,13 +39,25 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		StatusSummaryAdd: 'status_summary_add',
 		TimeEntryCreate: 'time_entry_create',
 		DescriptionEdit: 'description_edit',
-		DescriptionExpand: 'description_expand'
+		DescriptionExpand: 'description_expand',
+		CloseSuggestBanner: 'close_suggest_banner',
+		ClickSuggestBanner: 'click_suggest_banner',
+		SaveAsTemplate: 'save_as_template',
+		AddToFavourite: 'add_to_favourite',
+		OpenSection: 'open_section',
+		WindowTaskForm: 'window_task_form',
+		SoundState: 'sound_state',
+		CopyLink: 'copy_link',
+		CopyClickCreate: 'copy_click_create',
+		OpenMarket: 'open_market',
+		StopViewing: 'stop_viewing'
 	});
 	const Type = Object.freeze({
 		TaskMini: 'task_mini',
 		Task: 'task',
 		Auto: 'auto',
-		Manual: 'manual'
+		Manual: 'manual',
+		Notification: 'notification'
 	});
 	const Section = Object.freeze({
 		Tasks: 'tasks',
@@ -58,10 +70,14 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 	const SubSection = Object.freeze({
 		FullTaskForm: 'full_task_form',
 		TaskCard: 'task_card',
+		ChatTaskCard: 'chat_task_card',
 		Chat: 'chat',
 		TemplatesCard: 'templates_card',
 		MyFiles: 'my_files',
-		Bitrix24Files: 'bitrix24_files'
+		Bitrix24Files: 'bitrix24_files',
+		List: 'list',
+		Deadline: 'deadline',
+		Automation: 'automation'
 	});
 	const Element = Object.freeze({
 		FullFormButton: 'full_form_button',
@@ -89,7 +105,10 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		CoexecutorButton: 'coexecutor_button',
 		ViewerButton: 'viewer_button',
 		AddResult: 'add_result',
-		ChatContextMenu: 'chat_context_menu'
+		ChatContextMenu: 'chat_context_menu',
+		Deadline: 'deadline',
+		Executor: 'executor',
+		Refresh: 'refresh'
 	});
 	const Status = Object.freeze({
 		Success: 'success',
@@ -110,7 +129,8 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		FileExtension: extension => `ext_${extension}`,
 		IsDemo: isDemo => `isDemo_${isDemo ? 'Y' : 'N'}`,
 		FilterEnabled: enabled => `filter_${enabled ? 'on' : 'off'}`,
-		TaskId: taskId => `taskId_${taskId}`
+		TaskId: taskId => `taskId_${taskId}`,
+		ProjectId: projectId => `projectId_${projectId}`
 	});
 	const Analytics = Object.freeze({
 		Tool,
@@ -137,6 +157,7 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 	});
 
 	const ChatAction = Object.freeze({
+		AddObserver: 'addObserver',
 		ChangeDeadline: 'changeDeadline',
 		CompleteTask: 'completeTask',
 		OpenResult: 'openResult',
@@ -178,6 +199,11 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		AllUser: 'all-users'
 	});
 
+	const EntityType = Object.freeze({
+		Task: 'task',
+		Template: 'template'
+	});
+
 	const EventName = Object.freeze({
 		CloseCard: 'tasks:card:close',
 		CloseFullCard: 'tasks:full-card:close',
@@ -187,6 +213,8 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		OpenCompactCard: 'tasks:card:openCompactCard',
 		CardClosed: 'tasks:card:closed',
 		FullCardInit: 'tasks:full-card:init',
+		// The card finished loading without task data: it is deleted or unreachable, and the card shows a placeholder.
+		FullCardInitFailed: 'tasks:full-card:initFailed',
 		FullCardClosed: 'tasks:full-card:closed',
 		TaskAdded: 'tasks:card:taskAdded',
 		TaskBeforeUpdate: 'tasks:card:taskBeforeUpdate',
@@ -197,6 +225,7 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		TemplateBeforeUpdate: 'tasks:templateBeforeUpdate',
 		TemplateDeleted: 'tasks:templateDeleted',
 		ReplicateTemplateAdded: 'tasks:replicateTemplateAdded',
+		ReplicationTaskUpdated: 'tasks:replication:taskUpdated',
 		TagDeleted: 'tasks:card:tagDeleted',
 		UserMenuExternalItems: 'tasks:card:userMenuExternalItems',
 		OpenSliderCard: 'tasks:card:openSliderCard',
@@ -297,7 +326,11 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		AhaStartTimeTracking: 'aha_start_time_tracking',
 		AhaTaskChatPopup: 'aha_task_chat',
 		AhaTaskImportantMessagesPopup: 'aha_task_important_messages',
-		AhaTasksAiPromo: 'aha_tasks_ai_promo'
+		AhaTasksAiPromo: 'aha_tasks_ai_promo',
+		AhaRegularTaskTypes: 'aha_regular_task_types',
+		AhaFilesView: 'aha_files_view',
+		// UserOptions
+		FilesViewMode: 'files_view_mode'
 	});
 
 	const PlacementType = Object.freeze({
@@ -310,6 +343,16 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		taskRobotDesignerToolbar: 'TASK_ROBOT_DESIGNER_TOOLBAR',
 		taskViewSlider: 'TASK_VIEW_SLIDER',
 		taskViewDrawer: 'TASK_VIEW_DRAWER'
+	});
+
+	// Mirrors the backend enum Bitrix\Tasks\V2\Internal\Service\Ranking\RelationKind:
+	// the discriminator the relation selectors send so the server knows which kind of
+	// link is being created and which task the ranking journal must credit.
+	const RelationKind = Object.freeze({
+		Parent: 'parent',
+		Related: 'related',
+		Subtask: 'subtask',
+		Gantt: 'gantt'
 	});
 
 	const RemindTo = Object.freeze({
@@ -327,6 +370,15 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		Email: 'email'
 	});
 
+	const RegularityType = Object.freeze({
+		Schedule: 0,
+		Deadline: 1,
+		AfterCompletion: 2
+	});
+	const OffsetDayType = Object.freeze({
+		Calendar: 'calendar',
+		Workday: 'workday'
+	});
 	const ReplicationPeriod = Object.freeze({
 		Daily: 'daily',
 		Weekly: 'weekly',
@@ -374,6 +426,13 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		Friday: 5,
 		Saturday: 6,
 		Sunday: 7
+	});
+
+	// Section of the replication sheet an opener can point at (scrolled to and highlighted).
+	// Cadence is the rhythm card, whose title depends on the regularity type.
+	const ReplicationSheetSection = Object.freeze({
+		Cadence: 'cadence',
+		Common: 'common'
 	});
 
 	const TaskStatus = Object.freeze({
@@ -435,6 +494,7 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		CheckListGet: 'CheckList.get',
 		CheckListRenew: 'CheckList.renew',
 		CheckListSave: 'CheckList.save',
+		CheckListSetHideCompleted: 'CheckList.setHideCompleted',
 		FileAttach: 'File.attach',
 		FileDetach: 'File.detach',
 		FileList: 'File.list',
@@ -451,6 +511,7 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		OptionSetBool: 'Option.setBool',
 		ScrumUpdateTask: 'Scrum.updateTask',
 		ScrumGetTaskInfo: 'Scrum.getTaskInfo',
+		ScrumGetEpicCreationRight: 'Scrum.getEpicCreationRight',
 		TaskAdd: 'Task.add',
 		TaskGet: 'Task.get',
 		TaskCopy: 'Copy.Task.copy',
@@ -459,8 +520,10 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		TaskAccessGet: 'Task.Access.get',
 		TaskAccessRequest: 'Task.Access.request',
 		TaskAccessIsRequested: 'Task.Access.isRequested',
+		TaskAccessAddObserver: 'Task.Access.addObserver',
 		TaskAttentionMute: 'Task.Attention.mute',
 		TaskAttentionUnmute: 'Task.Attention.unmute',
+		TaskInteractionOpen: 'Task.Interaction.open',
 		TaskCheckListFileList: 'Task.CheckList.File.list',
 		TaskCrmItemSet: 'Task.CRM.Item.set',
 		TaskCrmItemList: 'Task.CRM.Item.list',
@@ -522,11 +585,20 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 		TemplateAdd: 'Template.add',
 		TemplateAddFromExistingTask: 'Task.Template.add',
 		TemplateAddFromTaskEntity: 'Task.Template.addFromData',
+		TemplateCheckListSetHideCompleted: 'Template.CheckList.setHideCompleted',
 		TemplateCopy: 'Copy.Template.copy',
 		TemplateDelete: 'Template.delete',
 		TemplateGet: 'Template.get',
 		TemplateHistoryGetCount: 'Template.History.getCount',
 		TemplateHistoryGetGrid: 'Template.History.getGrid',
+		ReplicationGridGetGrid: 'Replication.Grid.getGrid',
+		ReplicationGridGetGridData: 'Replication.Grid.getGridData',
+		ReplicationGridGetGridRows: 'Replication.Grid.getGridRows',
+		ReplicationScheduleGet: 'Replication.Schedule.get',
+		ReplicationScheduleGetLoad: 'Replication.Schedule.getLoad',
+		ReplicationAgendaTail: 'Replication.Agenda.tail',
+		ReplicationBatchSetReplicateState: 'Replication.Batch.setReplicateState',
+		ReplicationBatchRun: 'Replication.Batch.run',
 		TemplateReplicationSetState: 'Template.Replication.setState',
 		TemplateRelationChildAdd: 'Template.Relation.Child.add',
 		TemplateRelationChildDelete: 'Template.Relation.Child.delete',
@@ -578,15 +650,19 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 	exports.DurationUnit = DurationUnit;
 	exports.Endpoint = Endpoint;
 	exports.EntitySelectorEntity = EntitySelectorEntity;
+	exports.EntityType = EntityType;
 	exports.EventName = EventName;
 	exports.GroupType = GroupType;
 	exports.Limit = Limit;
 	exports.Mark = Mark;
 	exports.Model = Model;
 	exports.Module = Module;
+	exports.OffsetDayType = OffsetDayType;
 	exports.Option = Option;
 	exports.PermissionType = PermissionType;
 	exports.PlacementType = PlacementType;
+	exports.RegularityType = RegularityType;
+	exports.RelationKind = RelationKind;
 	exports.RemindBy = RemindBy;
 	exports.RemindTo = RemindTo;
 	exports.RemindVia = RemindVia;
@@ -594,6 +670,7 @@ this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 	exports.ReplicationMonthlyType = ReplicationMonthlyType;
 	exports.ReplicationPeriod = ReplicationPeriod;
 	exports.ReplicationRepeatTill = ReplicationRepeatTill;
+	exports.ReplicationSheetSection = ReplicationSheetSection;
 	exports.ReplicationWeekDayIndex = ReplicationWeekDayIndex;
 	exports.ReplicationWeekDayNum = ReplicationWeekDayNum;
 	exports.ReplicationYearlyType = ReplicationYearlyType;

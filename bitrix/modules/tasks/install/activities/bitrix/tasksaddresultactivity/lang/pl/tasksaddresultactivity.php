@@ -1,0 +1,20 @@
+<?php
+$MESS["TASKS_ADD_RESULT_ACCESS_CHECK_ERROR"] = "Nie można sprawdzić uprawnień do dodania podsumowania statusu zadania.";
+$MESS["TASKS_ADD_RESULT_ACCESS_DENIED"] = "Niewystarczające uprawnienia do dodania podsumowania statusu zadania.";
+$MESS["TASKS_ADD_RESULT_ACTOR_NOT_SINGLE"] = "Podsumowanie statusu można dodać tylko w imieniu jednego pracownika.";
+$MESS["TASKS_ADD_RESULT_ACTOR_RESOLVE_ERROR"] = "Nieprawidłowo wskazano, w czyim imieniu dodać podsumowanie statusu.";
+$MESS["TASKS_ADD_RESULT_ACTOR_UNAVAILABLE"] = "Nie można ustalić, w czyim imieniu dodać podsumowanie statusu zadania.";
+$MESS["TASKS_ADD_RESULT_COMMAND_VALIDATION_ERROR"] = "Nie można dodać podsumowania statusu zadania. Sprawdź dane.";
+$MESS["TASKS_ADD_RESULT_INPUT_ERROR"] = "Nie można pobrać treści podsumowania statusu zadania.";
+$MESS["TASKS_ADD_RESULT_INVALID_TEXT_ENCODING"] = "Nieprawidłowa treść podsumowania statusu zadania.";
+$MESS["TASKS_ADD_RESULT_INVALID_TYPE"] = "Nieprawidłowy typ treści podsumowania statusu zadania.";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY"] = "Autor podsumowania statusu";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY_DESCRIPTION"] = "Uprawnienia do dodania podsumowania statusu zadania są sprawdzane dla wybranego pracownika.";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY_EMPTY_PROP"] = "Wybierz autora podsumowania statusu.";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY_NOT_SINGLE"] = "Wybierz jednego pracownika lub rolę z jednym uczestnikiem.";
+$MESS["TASKS_ADD_RESULT_MODULE_NOT_AVAILABLE"] = "Nie można dodać podsumowania statusu zadania.";
+$MESS["TASKS_ADD_RESULT_RESULT_OUTCOME_UNKNOWN"] = "Podsumowanie statusu mogło zostać dodane. Sprawdź zadanie.";
+$MESS["TASKS_ADD_RESULT_TARGET_UNAVAILABLE"] = "Nie można zidentyfikować zadania.";
+$MESS["TASKS_ADD_RESULT_TEXT"] = "Treść podsumowania statusu zadania";
+$MESS["TASKS_ADD_RESULT_TEXT_DESCRIPTION"] = "Ten tekst zostanie dodany do zadania jako podsumowanie jego statusu.";
+$MESS["TASKS_ADD_RESULT_TEXT_TOO_LONG"] = "Nie można dodać podsumowania statusu zadania.";

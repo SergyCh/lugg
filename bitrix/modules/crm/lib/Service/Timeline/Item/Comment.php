@@ -220,7 +220,7 @@ class Comment extends Configurable
 
 		if ($scope === ContentBlock::SCOPE_MOBILE)
 		{
-			$content = TextHelper::sanitizeBbCode($comment);
+			$content = TextHelper::sanitizeBbCode(TextHelper::removeParagraphs($comment));
 			$block->setScopeMobile();
 		}
 		else
@@ -231,6 +231,7 @@ class Comment extends Configurable
 			])['COMMENT'] ?? '';
 			$content = htmlspecialcharsbx($content);
 			$block->setScopeWeb();
+			$block->setCopied(true);
 		}
 
 		return $block->setText($content);

@@ -190,6 +190,31 @@ final class ScopeService
 		;
 	}
 
+	/**
+	 * Checks whether the current user can see at least one dashboard of the given scope.
+	 * Unlike isDashboardsExist(), the view permission of the current user is taken into account.
+	 *
+	 * @param string $scopeCode Code of scope.
+	 *
+	 * @return bool
+	 */
+	public function hasAccessibleDashboards(string $scopeCode): bool
+	{
+		$accessFilter = AccessController::getCurrent()->getEntityFilter(
+			ActionDictionary::ACTION_BIC_DASHBOARD_VIEW,
+			SupersetDashboardTable::class,
+		);
+
+		return (bool)SupersetDashboardTable::getList([
+			'select' => ['ID'],
+			'filter' => [
+				...$accessFilter,
+				'=SCOPE.SCOPE_CODE' => $scopeCode,
+			],
+			'limit' => 1,
+		])->fetch();
+	}
+
 	public function isDashboardsExist(string $scopeCode): bool
 	{
 		return SupersetDashboardTable::getCount(
@@ -244,9 +269,10 @@ final class ScopeService
 	/**
 	 * Get available scopes.
 	 *
+	 * @param int|null $userId Explicit permission context; null uses the current user.
 	 * @return string[]
 	 */
-	public function getScopeList(bool $checkPermissions = true): array
+	public function getScopeList(bool $checkPermissions = true, ?int $userId = null): array
 	{
 		$result = [
 			self::BIC_SCOPE_BIZPROC,
@@ -263,7 +289,7 @@ final class ScopeService
 		{
 			$container = Crm\Service\Container::getInstance();
 			$automatedSolutionManager = $container->getAutomatedSolutionManager();
-			$userPermissions = $container->getUserPermissions(CurrentUser::get()->getId());
+			$userPermissions = $container->getUserPermissions($userId ?? CurrentUser::get()->getId());
 			foreach ($automatedSolutionManager->getExistingAutomatedSolutions() as $automatedSolution)
 			{
 				if (!$checkPermissions && empty($automatedSolution['TYPE_IDS']))

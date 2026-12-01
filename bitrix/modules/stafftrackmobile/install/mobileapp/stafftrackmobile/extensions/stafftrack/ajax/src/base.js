@@ -32,8 +32,28 @@ jn.define('stafftrack/ajax/base', (require, exports, module) => {
 				// eslint-disable-next-line no-undef
 				new RunActionExecutor(endpoint, ajaxParams)
 					.setHandler((result) => resolve(result))
-					.call(false);
+					.call(false)
+					.catch((error) => {
+						console.error(error);
+
+						const failureAnswer = this.getTransportFailureAnswer();
+						if (failureAnswer)
+						{
+							resolve(failureAnswer);
+						}
+					})
+				;
 			});
+		}
+
+		/**
+		 * A transport failure never reaches the handler. A transport that answers it here lets its
+		 * callers tell a failure from an answer; the others keep the promise pending, as before.
+		 * @return {Object|null}
+		 */
+		getTransportFailureAnswer()
+		{
+			return null;
 		}
 	}
 

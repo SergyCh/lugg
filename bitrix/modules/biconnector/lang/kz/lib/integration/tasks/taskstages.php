@@ -6,5 +6,5 @@ $MESS["TASK_STAGES_FIELD_GROUP_NAME"] = "Жобаның атауы";
 $MESS["TASK_STAGES_FIELD_ID"] = "Саты ID-і";
 $MESS["TASK_STAGES_FIELD_SORT"] = "Сұрыптау";
 $MESS["TASK_STAGES_FIELD_TITLE"] = "Сатының атауы";
-$MESS["TASK_STAGES_TABLE"] = "Міндет сатылары";
-$MESS["TASK_STAGES_TABLE_DESCRIPTION_FULL"] = "Жинақта міндеттердің кезеңдері туралы ақпарат бар: олардың атаулары, реттік нөмірлері, түстері және жобаларға сілтеме.";
+$MESS["TASK_STAGES_TABLE"] = "Тапсырма сатылары";
+$MESS["TASK_STAGES_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Тапсырма сатылары туралы деректер: атаулары, сұрыпталу реті, түстері және байланысты жобалары.";

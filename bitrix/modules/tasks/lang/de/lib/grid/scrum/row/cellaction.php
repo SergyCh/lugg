@@ -1,0 +1,3 @@
+<?php
+$MESS["TASKS_GRID_SCRUM_ROW_CELL_ACTION_PIN"] = "Scrum fixieren";
+$MESS["TASKS_GRID_SCRUM_ROW_CELL_ACTION_UNPIN"] = "Scrum lösen";

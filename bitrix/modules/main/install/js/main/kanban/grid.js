@@ -230,6 +230,8 @@ BX.Kanban.Grid.prototype =
 			{
 				this.getGridContainer().appendChild(column.render());
 			}
+
+			column.addTitleHint(column.layout.nameInner);
 		}
 
 		return column;

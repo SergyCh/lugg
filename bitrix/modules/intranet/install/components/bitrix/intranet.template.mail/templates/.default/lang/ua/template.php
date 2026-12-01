@@ -1,6 +1,6 @@
 <?php
 $MESS["INTRANET_BITRIX24"] = "Бітрікс24";
-$MESS["INTRANET_BITRIX24_PROMO"] = "Допомагає бізнесу працювати";
+$MESS["INTRANET_BITRIX24_PROMO"] = "Набір інструментів для бізнесу";
 $MESS["INTRANET_CHANGE_NOTIFY_SETTINGS"] = "Змінити налаштування сповіщень";
 $MESS["INTRANET_EXPLANATION_TEXT"] = "Якщо ви отримали цей лист помилково, проігноруйте його.";
 $MESS["INTRANET_INVITATION_JOIN"] = "Приєднатися";

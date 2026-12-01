@@ -7,4 +7,5 @@ $MESS["DISK_AGGREGATOR_TITLE_NETWORK_DRIVE"] = "Netzwerklaufwerk";
 $MESS["DISK_AGGREGATOR_TITLE_NETWORK_DRIVE_DESCR_MODAL"] = "Benutzen Sie folgende Adresse für die Verbindung";
 $MESS["DISK_AGGREGATOR_BTN_CLOSE"] = "Schließen";
 $MESS["DISK_AGGREGATOR_CREATE_STORAGE"] = "Speicher hinzufügen";
+$MESS['DISK_AGGREGATOR_SECTION_LOADED_ARIA'] = 'Bereich "#NAME#" geladen';
 ?>

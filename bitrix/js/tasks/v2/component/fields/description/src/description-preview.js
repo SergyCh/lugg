@@ -66,10 +66,6 @@ export const DescriptionPreview = {
 		};
 	},
 	computed: {
-		isTaskTemplate(): boolean
-		{
-			return String(this.task.id).startsWith('template');
-		},
 		taskDescription(): string
 		{
 			return this.task.description ?? '';
@@ -91,6 +87,7 @@ export const DescriptionPreview = {
 			const actionQuoteChecklist = this.task.rights.checklistAdd && {
 				type: TYPES_QUOTE_ACTIONS.CHECKLIST,
 				icon: Outline.MOVE_TO_CHECKLIST,
+				testId: 'tasks-description-add-to-checklist',
 				// Keep the panel open as the picker's anchor; it closes on CheckListAddFromTextResolved.
 				isClosingPrevented: true,
 			};
@@ -103,6 +100,7 @@ export const DescriptionPreview = {
 				isEmbedded: true,
 				withControlPanel: false,
 				canCreateDocuments: false,
+				viewMode: this.readonly ? 'list' : 'tile',
 				tileWidgetOptions: {
 					compact: true,
 					hideDropArea: true,
@@ -174,7 +172,7 @@ export const DescriptionPreview = {
 		},
 	},
 	template: `
-		<div class="tasks-full-card-field-container print-no-box-shadow">
+		<div class="tasks-full-card-field-container print-no-box-shadow" data-testid="tasks-description-preview">
 			<EntityCollapsibleText
 				ref="collapsible"
 				:content="taskDescription"
@@ -183,6 +181,8 @@ export const DescriptionPreview = {
 				showFilesIndicator
 				:maxHeight="300"
 				stickyFooter
+				enableClickToExpand
+				:editButtonLabel="loc('TASKS_V2_DESCRIPTION_EDIT_LABEL')"
 				v-model:opened="opened"
 				@update:opened="updateOpened"
 				@editButtonClick="editButtonClick"
@@ -191,6 +191,7 @@ export const DescriptionPreview = {
 					v-if="opened && filesCount"
 					class="tasks-card-description-editor-files --read-only print-ignore"
 					:class="{ '--with-description': taskDescription.length > 0 }"
+					data-testid="task-description-files"
 					ref="filesWrapper"
 				>
 					<UserFieldWidgetComponent :uploaderAdapter :widgetOptions/>
@@ -198,7 +199,7 @@ export const DescriptionPreview = {
 			</EntityCollapsibleText>
 		</div>
 		<TasksPopupButtonQuote
-			v-if="elementAnchorQuote && !isTaskTemplate"
+			v-if="elementAnchorQuote"
 			:key="quoteButtonKey"
 			:isQuoteTrimmed="true"
 			:elementAnchor="elementAnchorQuote"

@@ -10,7 +10,7 @@ import { Type } from 'main.core';
 
 import { BLOCK_TYPES, PORT_TYPES } from '../../../shared/constants';
 import type { Block, BlockId, Connection, Port, PortId } from '../../../shared/types';
-import { LAYOUT_REJECTED_REASON, LAYOUT_STATUS, isSafeLayoutValue, layoutRejected } from '../model/types';
+import { LAYOUT_REJECTED_REASON, LAYOUT_STATUS, isSafeArrangeValue, layoutRejected } from '../model/types';
 import type {
 	LayoutBlock,
 	LayoutEdge,
@@ -82,10 +82,14 @@ const EDGE_KEY_SEPARATOR = '|';
 const EDGE_KEY_ESCAPE = '\\';
 const EDGE_KEY_ESCAPABLE = /[\\|]/g;
 
-/** Main-flow port pairs (validate-connection-rules.js), without the aux and the reverse ones. */
+/**
+ * Main-flow port pairs (validate-connection-rules.js), without the aux and the reverse ones. Mirror
+ * of MATCHING_PORT_TYPES: a pair the editor lets the user draw has to be laid out as a branch of the
+ * process, so a new allowance there has to be added here too.
+ */
 const PRIMARY_TARGET_PORT_TYPES = new Map([
 	[PORT_TYPES.output, new Set([PORT_TYPES.input, PORT_TYPES.inputRelation])],
-	[PORT_TYPES.outputRelation, new Set([PORT_TYPES.inputRelation])],
+	[PORT_TYPES.outputRelation, new Set([PORT_TYPES.inputRelation, PORT_TYPES.input])],
 ]);
 
 type Size = { +width: number, +height: number };
@@ -114,12 +118,12 @@ type FrameMembership = {
 
 type ComposedBlocks = {
 	+blocks: LayoutBlock[],
-	+blockById: Map<BlockId, LayoutBlock>,
+	+nodeById: Map<BlockId, LayoutBlock>,
 };
 
 type GroupedBlocks = {
 	+groups: PlacementGroup[],
-	+groupByBlockId: Map<BlockId, PlacementGroup>,
+	+groupByNodeId: Map<BlockId, PlacementGroup>,
 };
 
 type Fallible<T> =
@@ -169,9 +173,9 @@ export function buildLayoutSnapshot(
 
 	const snapshot: LayoutSnapshot = {
 		blocks: Object.freeze(composed.blocks),
-		blockById: composed.blockById,
+		nodeById: composed.nodeById,
 		groups: Object.freeze(grouped.value.groups),
-		groupByBlockId: grouped.value.groupByBlockId,
+		groupByNodeId: grouped.value.groupByNodeId,
 		edges: Object.freeze(edges.value.all),
 		primaryEdges: Object.freeze(edges.value.primary),
 		auxEdges: Object.freeze(edges.value.aux),
@@ -196,7 +200,7 @@ function indexBlocks(blocks: $ReadOnlyArray<Block>): Fallible<Map<BlockId, Index
 			return fail(LAYOUT_REJECTED_REASON.invalidGraph);
 		}
 
-		if (!isRecord(block.position) || !isSafeLayoutValue(block.position.x) || !isSafeLayoutValue(block.position.y))
+		if (!isRecord(block.position) || !isSafeArrangeValue(block.position.x) || !isSafeArrangeValue(block.position.y))
 		{
 			return fail(LAYOUT_REJECTED_REASON.unsafeGeometry);
 		}
@@ -281,7 +285,7 @@ function buildEdges(
 		}
 		seen.add(identity);
 
-		const edge = { sourceBlockId, sourcePortId, targetBlockId, targetPortId };
+		const edge = { sourceNodeId: sourceBlockId, targetNodeId: targetBlockId };
 		all.push(edge);
 
 		if (isPrimaryEdge(connection, sourcePort, targetPort))
@@ -340,7 +344,7 @@ function isPrimaryEdge(connection: Connection, sourcePort: Port, targetPort: Por
  */
 function auxAttachment(edge: LayoutEdge, sourcePort: Port, targetPort: Port): LayoutEdge | null
 {
-	if (edge.sourceBlockId === edge.targetBlockId || sourcePort.isActive === false || targetPort.isActive === false)
+	if (edge.sourceNodeId === edge.targetNodeId || sourcePort.isActive === false || targetPort.isActive === false)
 	{
 		return null;
 	}
@@ -352,12 +356,7 @@ function auxAttachment(edge: LayoutEdge, sourcePort: Port, targetPort: Port): La
 
 	if (sourcePort.type === PORT_TYPES.topAux && targetPort.type === PORT_TYPES.aux)
 	{
-		return {
-			sourceBlockId: edge.targetBlockId,
-			sourcePortId: edge.targetPortId,
-			targetBlockId: edge.sourceBlockId,
-			targetPortId: edge.sourcePortId,
-		};
+		return { sourceNodeId: edge.targetNodeId, targetNodeId: edge.sourceNodeId };
 	}
 
 	return null;
@@ -659,7 +658,7 @@ function findOwningFrame(entry: IndexedBlock, boxes: Map<BlockId, LayoutRect>): 
 
 		if (owner !== null)
 		{
-			return fail(LAYOUT_REJECTED_REASON.invalidFrame);
+			return fail(LAYOUT_REJECTED_REASON.rigidGroupOverlap);
 		}
 
 		owner = frameId;
@@ -685,7 +684,7 @@ function validateFrames(boxes: Map<BlockId, LayoutRect>): LayoutRejectedReason |
 	{
 		if (overlapsAnotherFrame(frameId, boxes))
 		{
-			return LAYOUT_REJECTED_REASON.invalidFrame;
+			return LAYOUT_REJECTED_REASON.rigidGroupOverlap;
 		}
 	}
 
@@ -725,7 +724,7 @@ function overlapsAnotherFrame(frameId: BlockId, boxes: Map<BlockId, LayoutRect>)
 function composeBlocks(placed: $ReadOnlyArray<PlacedBlock>, frameIdByBlockId: Map<BlockId, BlockId>): ComposedBlocks
 {
 	const blocks: LayoutBlock[] = [];
-	const blockById: Map<BlockId, LayoutBlock> = new Map();
+	const nodeById: Map<BlockId, LayoutBlock> = new Map();
 
 	for (const { entry, rect } of placed)
 	{
@@ -740,10 +739,10 @@ function composeBlocks(placed: $ReadOnlyArray<PlacedBlock>, frameIdByBlockId: Ma
 		};
 
 		blocks.push(layoutBlock);
-		blockById.set(layoutBlock.id, layoutBlock);
+		nodeById.set(layoutBlock.id, layoutBlock);
 	}
 
-	return { blocks, blockById };
+	return { blocks, nodeById };
 }
 
 /**
@@ -753,48 +752,48 @@ function composeBlocks(placed: $ReadOnlyArray<PlacedBlock>, frameIdByBlockId: Ma
 function buildGroups(composed: ComposedBlocks, memberIdsByFrameId: Map<BlockId, BlockId[]>): Fallible<GroupedBlocks>
 {
 	const groups: PlacementGroup[] = [];
-	const groupByBlockId: Map<BlockId, PlacementGroup> = new Map();
+	const groupByNodeId: Map<BlockId, PlacementGroup> = new Map();
 
 	for (const block of composed.blocks)
 	{
-		if (groupByBlockId.has(block.id))
+		if (groupByNodeId.has(block.id))
 		{
 			continue;
 		}
 
 		const frameId = block.isFrame ? block.id : block.frameId;
-		const blockIds = frameId === null
+		const nodeIds = frameId === null
 			? [block.id]
 			: [frameId, ...(memberIdsByFrameId.get(frameId) ?? [])];
 
-		const bounds = unionBounds(blockIds, composed.blockById);
+		const bounds = unionBounds(nodeIds, composed.nodeById);
 		if (bounds === null)
 		{
 			return fail(LAYOUT_REJECTED_REASON.unsafeGeometry);
 		}
 
-		const group: PlacementGroup = { index: groups.length, frameId, blockIds, bounds };
+		const group: PlacementGroup = { index: groups.length, isRigid: frameId !== null, nodeIds, bounds };
 		groups.push(group);
 
-		for (const id of blockIds)
+		for (const id of nodeIds)
 		{
-			groupByBlockId.set(id, group);
+			groupByNodeId.set(id, group);
 		}
 	}
 
-	return succeed({ groups, groupByBlockId });
+	return succeed({ groups, groupByNodeId });
 }
 
-function unionBounds(blockIds: $ReadOnlyArray<BlockId>, blockById: Map<BlockId, LayoutBlock>): LayoutRect | null
+function unionBounds(nodeIds: $ReadOnlyArray<BlockId>, nodeById: Map<BlockId, LayoutBlock>): LayoutRect | null
 {
 	let minX = Number.POSITIVE_INFINITY;
 	let minY = Number.POSITIVE_INFINITY;
 	let maxX = Number.NEGATIVE_INFINITY;
 	let maxY = Number.NEGATIVE_INFINITY;
 
-	for (const id of blockIds)
+	for (const id of nodeIds)
 	{
-		const rect = blockById.get(id)?.rect;
+		const rect = nodeById.get(id)?.rect;
 		if (!rect)
 		{
 			return null;
@@ -828,17 +827,17 @@ function isFilledString(value: mixed): boolean
 
 function isPositiveSafeValue(value: mixed): boolean
 {
-	return isSafeLayoutValue(value) && value > 0;
+	return isSafeArrangeValue(value) && value > 0;
 }
 
 function isSafeRect(rect: LayoutRect): boolean
 {
-	return isSafeLayoutValue(rect.x)
-		&& isSafeLayoutValue(rect.y)
+	return isSafeArrangeValue(rect.x)
+		&& isSafeArrangeValue(rect.y)
 		&& isPositiveSafeValue(rect.width)
 		&& isPositiveSafeValue(rect.height)
-		&& isSafeLayoutValue(rect.x + rect.width)
-		&& isSafeLayoutValue(rect.y + rect.height);
+		&& isSafeArrangeValue(rect.x + rect.width)
+		&& isSafeArrangeValue(rect.y + rect.height);
 }
 
 function succeed<T>(value: T): Fallible<T>

@@ -11,4 +11,9 @@ $MESS["DISK_EXTERNAL_OBJECT_ACT_MARK_DELETED"] = "Löschen";
 $MESS["DISK_EXTERNAL_OBJECT_ACT_OPEN"] = "Öffnen";
 $MESS["DISK_EXTERNAL_OBJECT_ACT_DOWNLOAD"] = "Herunterladen";
 $MESS["DISK_EXTERNAL_OBJECT_ACT_COPY"] = "Kopieren";
+$MESS['DISK_EXT_LINK_RECOVERY_COOKIES_REQUIRED'] = 'Erlauben Sie Cookies in Ihrem Browser und versuchen Sie es erneut.';
+$MESS['DISK_EXT_LINK_RECOVERY_OPEN'] = 'Link öffnen';
+$MESS['DISK_EXT_LINK_RECOVERY_OPENING'] = 'Der Link wird geöffnet …';
+$MESS['DISK_EXT_LINK_RECOVERY_RETRY'] = 'Erneut versuchen';
+$MESS['DISK_EXT_LINK_RECOVERY_TITLE'] = 'Sitzung abgelaufen';
 ?>

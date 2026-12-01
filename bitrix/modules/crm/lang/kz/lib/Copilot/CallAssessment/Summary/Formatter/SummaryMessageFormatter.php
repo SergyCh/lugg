@@ -1,0 +1,12 @@
+<?php
+$MESS['CRM_COPILOT_SUMMARY_AGENT_CALLS_NOUN_PLURAL_0'] = 'қоңырау';
+$MESS['CRM_COPILOT_SUMMARY_AGENT_CALLS_NOUN_PLURAL_1'] = 'қоңырау';
+$MESS['CRM_COPILOT_SUMMARY_AGENT_CALLS_NOUN_PLURAL_2'] = 'қоңырау';
+$MESS['CRM_COPILOT_SUMMARY_AGENT_CALL_FALLBACK_SUBJECT'] = 'Қоңырау №#ID#';
+$MESS['CRM_COPILOT_SUMMARY_AGENT_EMPTY_LINE'] = '[B]Апта ішінде бағаланған қоңыраулар болмады[/B]';
+$MESS['CRM_COPILOT_SUMMARY_AGENT_HEADER'] = '[B]Қоңыраулар бойынша жиынтық · #RANGE#[/B]';
+$MESS['CRM_COPILOT_SUMMARY_AGENT_LIST_ITEM'] = '- #SUBJECT# #ASSESSMENT#%';
+$MESS['CRM_COPILOT_SUMMARY_AGENT_RANGE'] = '#START# – #END#';
+$MESS['CRM_COPILOT_SUMMARY_AGENT_TOP_BAD_HEADER'] = 'Назар аударуға тұрарлық қоңыраулар:';
+$MESS['CRM_COPILOT_SUMMARY_AGENT_TOP_GOOD_HEADER'] = 'Ең жақсы бағалау алған қоңыраулар:';
+$MESS['CRM_COPILOT_SUMMARY_AGENT_TOTAL_LINE'] = '[B]Апта ішінде AI #COUNT# #NOUN# бағалады. Орташа бағалау: #AVG#%[/B]';

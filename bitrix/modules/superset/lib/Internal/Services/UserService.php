@@ -8,6 +8,7 @@ use Bitrix\Main\Web\Uri;
 use Bitrix\Superset\Internal\Api\Dashboard;
 use Bitrix\Superset\Internal\Api\Security\Roles;
 use Bitrix\Superset\Internal\Api\Security\Users;
+use Bitrix\Superset\Internal\Entities\LegacyLoginMigrationOutcome;
 use Bitrix\Superset\Internal\Entities\User;
 use Bitrix\Superset\Internal\HttpStatus;
 use Bitrix\Superset\Internal\Dto;
@@ -53,7 +54,13 @@ final class UserService extends AbstractSupersetContext
 			email: (string)($fields['email'] ?? ''),
 			password: $password,
 		);
-		$userDto->roles = $this->getRolesByName($roles);
+		$rolesResult = $this->getRolesByName($roles);
+		if (!$rolesResult->isSuccess())
+		{
+			return $rolesResult;
+		}
+
+		$userDto->roles = $rolesResult->getData()['roleIds'];
 
 		$requestResult = $this->getUsersApi()->createUser([
 			'active' => $userDto->active,
@@ -156,17 +163,23 @@ final class UserService extends AbstractSupersetContext
 
 	public function activate(User $user): Main\Result
 	{
-		return $this->changeActivity($user, true);
+		return $this->changeActivity($user->getExternalId(), true);
 	}
 
 	public function deactivate(User $user): Main\Result
 	{
-		return $this->changeActivity($user, false);
+		return $this->changeActivity($user->getExternalId(), false);
 	}
 
 	public function setEmptyRole(User $user): Main\Result
 	{
-		$requestResult = $this->updateRoles($user, [self::SS_PUBLIC_ROLE_NAME]);
+		$rolesResult = $this->getRolesByName([self::SS_PUBLIC_ROLE_NAME]);
+		if (!$rolesResult->isSuccess())
+		{
+			return $rolesResult;
+		}
+
+		$requestResult = $this->updateRoles($user, $rolesResult->getData()['roleIds']);
 		if (
 			!$requestResult->isSuccess()
 			|| $requestResult->getHttpStatus() !== HttpStatus::OK
@@ -178,23 +191,53 @@ final class UserService extends AbstractSupersetContext
 		return new Main\Result();
 	}
 
-	public function getLoginUrl(User $user): Main\Result
+	/**
+	 * @param array<int|string, bool>|null $dataExport Legacy compatibility parameter; it does not grant export.
+	 * @param array|null $exportRights Chart data export rights of the employee; null leaves them out of the JWT.
+	 */
+	/**
+	 * @param string|null $employeeLogin The login the portal derives for the employee; an account that keeps
+	 *        a login of the old format is moved to it before the sign-in, see LegacyLoginMigrationService.
+	 */
+	public function getLoginUrl(
+		User $user,
+		?array $dataExport = null,
+		?array $exportRights = null,
+		?string $employeeLogin = null,
+	): Main\Result
 	{
+		[$signInLogin, $migration] = $this->resolveSignInLogin($user, $employeeLogin);
+		$claims = [
+			'username' => $signInLogin,
+			'host' => $this->server->getHost(),
+		];
+
+		if ($exportRights !== null)
+		{
+			$rights = ExportRightsNormalizer::normalize($exportRights);
+			if ($rights === null)
+			{
+				return $this->createErrorResult('Invalid export rights', null, HttpStatus::BAD_REQUEST);
+			}
+			$claims['bx_export_rights'] = $rights;
+			// Superset counts the lifetime of the rights from here, so an old sign-in link brings none back
+			$claims['bx_export_rights_iat'] = time();
+		}
+
+
 		$editUrl = new Uri($this->connector->buildRequestUrl('/login/'));
 		$editUrl->addParams([
-			'token' => Jwt::encode(
-				[
-					'username' => $user->getLogin(),
-					'host' => $this->server->getHost(),
-				],
-				$this->server->getJwtSecret(),
-			),
+			'token' => Jwt::encode($claims, $this->server->getJwtSecret()),
 		]);
 
 		$result = new Main\Result();
 		$result->setData([
 			'url' => $editUrl->getLocator(),
 		]);
+		if ($migration?->isReportable())
+		{
+			$result->setData($result->getData() + ['legacyLoginMigration' => $migration->toArray()]);
+		}
 
 		return $result;
 	}
@@ -213,7 +256,13 @@ final class UserService extends AbstractSupersetContext
 			return $this->createErrorResult('role not found', null, HttpStatus::BAD_REQUEST);
 		}
 
-		$updateRolesResult = $this->updateRoles($user, $roles);
+		$rolesResult = $this->getRolesByName($roles);
+		if (!$rolesResult->isSuccess())
+		{
+			return $rolesResult;
+		}
+
+		$updateRolesResult = $this->updateRoles($user, $rolesResult->getData()['roleIds']);
 		if (
 			!$updateRolesResult->isSuccess()
 			|| $updateRolesResult->getHttpStatus() !== HttpStatus::OK
@@ -448,6 +497,16 @@ final class UserService extends AbstractSupersetContext
 		{
 			/** @var User $entityUser */
 			$entityUser = $data['user'];
+			// The local link may be stale, so the account found by login is the one activated.
+			if ($this->isSupersetUserInactive($data['superset_user']))
+			{
+				$activityResult = $this->changeActivity((int)$data['superset_user']['id'], true);
+				if (!$activityResult->isSuccess())
+				{
+					return $activityResult;
+				}
+			}
+
 			if (empty($entityUser->getClientId()))
 			{
 				$entityUser->setClientId(
@@ -475,10 +534,13 @@ final class UserService extends AbstractSupersetContext
 		$existingSupersetUser = $data['superset_user'];
 		$userDto->id = (int)$existingSupersetUser['id'];
 
-		$requestResult = $this->getUsersApi()->updateUser(
-			$userDto->id,
-			['password' => $userDto->password]
-		);
+		$updateFields = ['password' => $userDto->password];
+		if ($this->isSupersetUserInactive($existingSupersetUser))
+		{
+			$updateFields['active'] = true;
+		}
+
+		$requestResult = $this->getUsersApi()->updateUser($userDto->id, $updateFields);
 		if (
 			!$requestResult->isSuccess()
 			|| $requestResult->getHttpStatus() !== HttpStatus::OK
@@ -514,10 +576,15 @@ final class UserService extends AbstractSupersetContext
 		return $preparedResult;
 	}
 
-	private function changeActivity(User $user, bool $active): Main\Result
+	private function isSupersetUserInactive(array $supersetUser): bool
+	{
+		return ($supersetUser['active'] ?? null) === false;
+	}
+
+	private function changeActivity(int $externalId, bool $active): Main\Result
 	{
 		$requestResult = $this->getUsersApi()->updateUser(
-			$user->getExternalId(),
+			$externalId,
 			[
 				'active' => $active,
 			]
@@ -538,17 +605,17 @@ final class UserService extends AbstractSupersetContext
 		return $result;
 	}
 
-	private function updateRoles(User $user, array $roles): RequestResult
+	private function updateRoles(User $user, array $roleIds): RequestResult
 	{
 		return $this->getUsersApi()->updateUser(
 			$user->getExternalId(),
 			[
-				'roles' => $this->getRolesByName($roles),
+				'roles' => $roleIds,
 			]
 		);
 	}
 
-	private function getRolesByName(array $rolesName): array
+	private function getRolesByName(array $rolesName): Main\Result
 	{
 		$requestResult = $this->getRolesApi()->getRoles(pageSize: 100);
 		if (
@@ -556,25 +623,45 @@ final class UserService extends AbstractSupersetContext
 			|| $requestResult->getHttpStatus() !== HttpStatus::OK
 		)
 		{
-			return [];
+			return $this->createRequestErrorResult($requestResult, 'Getting superset roles');
 		}
 
 		$decoded = $this->decode($requestResult->getAnswer());
 		if (!is_array($decoded))
 		{
-			return [];
+			return $this->createErrorResult(
+				"Json decode error. Answer: {$requestResult->getAnswer()}",
+				$requestResult
+			);
 		}
 
 		$roleIds = [];
 		foreach (($decoded['result'] ?? []) as $role)
 		{
-			if (is_array($role) && in_array($role['name'] ?? '', $rolesName, true))
+			$roleName = is_array($role) ? ($role['name'] ?? '') : '';
+			if (in_array($roleName, $rolesName, true))
 			{
-				$roleIds[] = (int)$role['id'];
+				$roleIds[$roleName] = (int)$role['id'];
 			}
 		}
 
-		return $roleIds;
+		// Superset replaces the user's roles with the given list, so a partial list silently drops access.
+		$missingRoles = array_diff($rolesName, array_keys($roleIds));
+		if (!empty($missingRoles))
+		{
+			return $this->createErrorResult(
+				'Superset roles not found: ' . implode(', ', $missingRoles),
+				null,
+				HttpStatus::BAD_REQUEST
+			);
+		}
+
+		$result = new Main\Result();
+		$result->setData([
+			'roleIds' => array_values($roleIds),
+		]);
+
+		return $result;
 	}
 
 	private static function getSupersetRolesByBitrixRole(string $role): array
@@ -655,6 +742,46 @@ final class UserService extends AbstractSupersetContext
 		]);
 
 		return $result;
+	}
+
+	/**
+	 * The login the sign-in goes under: the local one, unless the account keeps a login of the old format and
+	 * Superset holds it, or now moves it, under the login of the employee. Only such an account costs a request
+	 * to Superset, and any failure leaves the local login.
+	 *
+	 * @return array{string, LegacyLoginMigrationOutcome|null} The login and the outcome of the move, if one ran.
+	 */
+	private function resolveSignInLogin(User $user, ?string $employeeLogin): array
+	{
+		$login = $user->getLogin();
+		if (
+			$employeeLogin === null
+			|| $employeeLogin === $login
+			|| !LegacyLoginMigrationService::isDerivedLogin($employeeLogin)
+			|| LegacyLoginMigrationService::isDerivedLogin($login)
+			|| $user->getExternalId() <= 0
+		)
+		{
+			return [$login, null];
+		}
+
+		$userResult = $this->getSupersetUserById($user->getExternalId());
+		$account = $userResult->isSuccess() ? ($userResult->getData()['user'] ?? null) : null;
+		if (!is_array($account))
+		{
+			return [$login, null];
+		}
+
+		$migration = (new LegacyLoginMigrationService($this->server, $this->connector))
+			->migrate($account, $employeeLogin)
+		;
+		if ($migration->account !== null)
+		{
+			return [(string)$migration->account['username'], $migration];
+		}
+
+		// Superset already holds the login of the employee, while the local record lags behind it
+		return [($account['username'] ?? null) === $employeeLogin ? $employeeLogin : $login, $migration];
 	}
 
 	private function getUsersApi(): Users

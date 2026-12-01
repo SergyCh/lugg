@@ -1,9 +1,9 @@
-import { Event, Tag } from 'main.core';
+import { Event, Loc, Tag } from 'main.core';
 import { EventEmitter, type BaseEvent } from 'main.core.events';
 
 import { TaskCard } from 'tasks.v2.application.task-card';
 import { Core } from 'tasks.v2.core';
-import { Model, EntitySelectorEntity, EventName, Analytics } from 'tasks.v2.const';
+import { Model, EntitySelectorEntity, EventName, Analytics, RelationKind } from 'tasks.v2.const';
 import { EntitySelectorDialog, type Item, type ItemId } from 'tasks.v2.lib.entity-selector-dialog';
 import { relationError } from 'tasks.v2.lib.relation-error';
 import { idUtils, type TaskId } from 'tasks.v2.lib.id-utils';
@@ -11,6 +11,8 @@ import { taskService } from 'tasks.v2.provider.service.task-service';
 import type { TaskModel } from 'tasks.v2.model.tasks';
 
 import type { RelationDialogMeta } from './types';
+
+import emptyStateImageUrl from './images/empty-state.webp';
 
 type Params = {
 	targetNode: HTMLElement,
@@ -91,12 +93,18 @@ export class RelationTasksDialog
 			entities: [
 				{
 					id: this.#entityId,
-					options: {
-						withFooter: false,
-					},
+					options: this.#entityOptions,
 				},
 			],
 			preselectedItems: this.#items,
+			recentTabOptions: {
+				stubOptions: {
+					title: Loc.getMessage('TASKS_V2_RELATION_TASKS_DIALOG_EMPTY_TITLE'),
+					subtitle: Loc.getMessage('TASKS_V2_RELATION_TASKS_DIALOG_EMPTY_SUBTITLE'),
+					icon: emptyStateImageUrl,
+					iconOpacity: 100,
+				},
+			},
 			events: {
 				onLoad: (): void => {
 					const titles = this.dialog.getItems().map((item: Item): TaskModel => ({
@@ -262,6 +270,35 @@ export class RelationTasksDialog
 	get #entityId(): string
 	{
 		return this.#isTemplate ? EntitySelectorEntity.Template : EntitySelectorEntity.Task;
+	}
+
+	get #entityOptions(): Object
+	{
+		const options = {
+			withFooter: false,
+			...(this.#isTemplate ? {} : {
+				groupId: this.#task?.groupId,
+				excludeIds: [...(this.#task?.[this.#meta.idsField] ?? []), this.#taskId],
+				selectorKind: this.#meta.selectorKind,
+			}),
+		};
+
+		if (this.#meta.isSubTasks && !this.#isTemplate)
+		{
+			options.editableOnly = true;
+
+			if (idUtils.isReal(this.#taskId))
+			{
+				options.parentId = this.#taskId;
+				options.excludeIds = [this.#taskId];
+			}
+		}
+		else if (this.#meta.selectorKind === RelationKind.Related && !this.#isTemplate)
+		{
+			options.editableOnly = true;
+		}
+
+		return options;
 	}
 
 	get #isTemplate(): boolean

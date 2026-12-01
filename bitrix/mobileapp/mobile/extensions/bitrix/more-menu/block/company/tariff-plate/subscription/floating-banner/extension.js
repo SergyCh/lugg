@@ -7,7 +7,8 @@ jn.define('more-menu/block/company/tariff-plate/subscription/floating-banner', (
 	const { Loc } = require('loc/ai');
 	const { requireLazy } = require('require-lazy');
 	const { showErrorToast } = require('toast');
-	const { FloatingPromo } = require('layout/ui/floating-promo');
+	const { FloatingPromo, getFloatingPromoReserve } = require('layout/ui/floating-promo');
+	const { getAppFontScale, NORMAL_APP_FONT_SCALE } = require('more-menu/block/company/app-font-scale');
 	const { Card, CardCorner } = require('ui-system/layout/card');
 	const { Text3, Text5 } = require('ui-system/typography/text');
 	const { PureComponent } = require('layout/pure-component');
@@ -19,17 +20,31 @@ jn.define('more-menu/block/company/tariff-plate/subscription/floating-banner', (
 	const COLLAPSED_SIZE = 78;
 	const EXPANDED_GRAPHIC_SIZE = 52;
 
-	const BACKGROUND_GRADIENT = {
-		colors: [
-			Color.bgBitrixGptGradient1.toHex(),
-			Color.bgBitrixGptGradient2.toHex(),
-			Color.bgBitrixGptGradient3.toHex(),
-			Color.bgBitrixGptGradient4.toHex(),
-			Color.bgBitrixGptGradient5.toHex(),
-			Color.bgBitrixGptGradient6.toHex(),
-		],
-		angle: 90,
+	// Worked out of the layout of the card below rather than measured, so the layer states its frame from
+	// the very first frame: every change of that layout has this number counted by hand anew. At the normal
+	// scale that count came out under the floor of the layer - the collapsed button plus its minimal gap -
+	// and is raised to it: below the floor the number never reaches the layout at all.
+	const EXPANDED_HEIGHT = getAppFontScale() === NORMAL_APP_FONT_SCALE ? 82 : 86;
+
+	const FLOATING_PROMO_PARAMS = {
+		expandedHeight: EXPANDED_HEIGHT,
+		collapsedHeight: COLLAPSED_SIZE,
+		collapsedWidth: COLLAPSED_SIZE,
 	};
+
+	// The banner keeps one look in both themes, and a picture is what makes that possible: the tokens of
+	// the gpt gradient are muted in the dark theme by design, and the family carries no fixed variant to
+	// ask for instead. The image is stored outside the pair of the theme folders and is taken with the
+	// theme switched off, so there is only one file and one look.
+	const BACKGROUND_IMAGE = 'bg-bitrix-gpt.png';
+	const BACKGROUND_LIBRARY = 'more-menu/tariff';
+	// The graphic follows the background rather than the theme: the surface under it is now one bright
+	// picture in both themes, and the dark variant of the graphic is drawn for a dark surface. Naming
+	// the light folder in the library and switching the theme off keeps one file for both themes
+	// without a copy of it outside the pair.
+	const GRAPHIC_IMAGE = 'gpt-market.png';
+	const GRAPHIC_LIBRARY = 'more-menu/tariff/light';
+	const WITH_THEME = false;
 
 	/**
 	 * @extends {PureComponent<SubscriptionFloatingBannerProps>}
@@ -50,12 +65,12 @@ jn.define('more-menu/block/company/tariff-plate/subscription/floating-banner', (
 
 		render()
 		{
-			const { testId, onLayout } = this.props;
+			const { testId, onCollapseStarted } = this.props;
 
 			return FloatingPromo({
 				testId,
-				onLayout,
-				collapsedSize: { width: COLLAPSED_SIZE, height: COLLAPSED_SIZE },
+				onCollapseStarted,
+				...FLOATING_PROMO_PARAMS,
 				expanded: ({ collapse }) => this.#renderExpanded(collapse),
 				collapsed: () => this.#renderCollapsed(),
 			});
@@ -69,6 +84,7 @@ jn.define('more-menu/block/company/tariff-plate/subscription/floating-banner', (
 			// Collapsing is a reaction to a successful action, and the transition is one way: a card
 			// collapsed on a flow that never opened would trade the promo for nothing.
 			const openAndCollapse = async () => {
+				this.props.onOpen?.();
 				if (await this.#openSubscription())
 				{
 					collapse();
@@ -80,15 +96,24 @@ jn.define('more-menu/block/company/tariff-plate/subscription/floating-banner', (
 					testId: this.getTestId('expanded'),
 					corner: CardCorner.XL,
 					hideCross: false,
+					crossColor: Color.baseWhiteFixed,
 					onClose: collapse,
 					onClick: openAndCollapse,
 					style: {
-						// follows the shrinking frame of the floating layer instead of keeping its own height
+						// fills the stated height of the floating layer instead of keeping its own
 						flex: 1,
 						flexDirection: 'row',
 						alignItems: 'center',
 						backgroundColor: null,
-						backgroundColorGradient: BACKGROUND_GRADIENT,
+						backgroundImage: makeLibraryImagePath(
+							BACKGROUND_IMAGE,
+							BACKGROUND_LIBRARY,
+							undefined,
+							WITH_THEME,
+						),
+						// the picture is wider than it is tall, and the card is wider still: cover keeps it
+						// filling the whole surface and trims what does not fit
+						backgroundResizeMode: 'cover',
 					},
 				},
 				// Sized in place, unlike the collapsed graphic: the card row hands the rest of its width
@@ -113,6 +138,7 @@ jn.define('more-menu/block/company/tariff-plate/subscription/floating-banner', (
 						color: Color.baseWhiteFixed,
 						accent: true,
 						numberOfLines: 2,
+						ellipsize: 'end',
 					}),
 					Text5({
 						testId: this.getTestId('expanded-subtitle'),
@@ -121,6 +147,8 @@ jn.define('more-menu/block/company/tariff-plate/subscription/floating-banner', (
 						style: {
 							marginTop: Indent.XS2.toNumber(),
 						},
+						numberOfLines: 1,
+						ellipsize: 'end',
 					}),
 				),
 			);
@@ -132,6 +160,7 @@ jn.define('more-menu/block/company/tariff-plate/subscription/floating-banner', (
 				{
 					testId: this.getTestId('collapsed'),
 					onClick: () => {
+						this.props.onOpen?.();
 						void this.#openSubscription();
 					},
 					style: {
@@ -155,8 +184,7 @@ jn.define('more-menu/block/company/tariff-plate/subscription/floating-banner', (
 		{
 			return Image({
 				testId,
-				// AppTheme.id is resolved on call, so the themed path has to be built per render
-				uri: makeLibraryImagePath('gpt-market.png', 'more-menu/tariff'),
+				uri: makeLibraryImagePath(GRAPHIC_IMAGE, GRAPHIC_LIBRARY, undefined, WITH_THEME),
 				resizeMode: 'contain',
 				style,
 			});
@@ -215,7 +243,9 @@ jn.define('more-menu/block/company/tariff-plate/subscription/floating-banner', (
 		testId: PropTypes.string.isRequired,
 		layout: PropTypes.object.isRequired,
 		subscription: PropTypes.object.isRequired,
-		onLayout: PropTypes.func,
+		onCollapseStarted: PropTypes.func,
+		// the banner was tapped, in either of its states
+		onOpen: PropTypes.func,
 	};
 
 	module.exports = {
@@ -224,5 +254,11 @@ jn.define('more-menu/block/company/tariff-plate/subscription/floating-banner', (
 		 * @returns {SubscriptionFloatingBannerComponent}
 		 */
 		SubscriptionFloatingBanner: (props) => new SubscriptionFloatingBannerComponent(props),
+		/**
+		 * The room the banner takes of the content of the screen, of the very numbers the layer is given
+		 * above: the screen holds a stub of it in the tail of its cards.
+		 * @type {FloatingPromoReserve}
+		 */
+		SubscriptionFloatingBannerReserve: getFloatingPromoReserve(FLOATING_PROMO_PARAMS),
 	};
 });

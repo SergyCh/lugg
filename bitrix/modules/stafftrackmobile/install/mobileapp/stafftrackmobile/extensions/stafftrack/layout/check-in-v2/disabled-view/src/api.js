@@ -13,6 +13,7 @@ jn.define('stafftrack/layout/check-in-v2/disabled-view/src/api', (require, expor
 				.setCacheHandler((response) => resolve(response.data.chatId))
 				.setHandler((response) => resolve(response?.status === 'success' ? response.data.chatId : null))
 				.call(true)
+				.catch(console.error)
 			;
 		});
 	}
@@ -23,6 +24,7 @@ jn.define('stafftrack/layout/check-in-v2/disabled-view/src/api', (require, expor
 			void new RunActionExecutor('stafftrack.Feature.turnCheckInSettingOn')
 				.setHandler((response) => resolve(response?.status === 'success'))
 				.call()
+				.catch(console.error)
 			;
 		});
 	}

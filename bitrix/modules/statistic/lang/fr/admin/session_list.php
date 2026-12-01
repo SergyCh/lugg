@@ -1,12 +1,12 @@
-<?
+<?php
 $MESS["STAT_ADV"] = "Campagne publicitaire";
 $MESS["STAT_ADV_BACK_ALT"] = "retour par campagne de publicité";
 $MESS["STAT_CITY"] = "Ville";
 $MESS["STAT_COUNTRY"] = "Pays";
 $MESS["STAT_DETAIL"] = "Détails";
-$MESS["STAT_EDIT_USER"] = "Evènements du profil utilisateur";
+$MESS["STAT_EDIT_USER"] = "Évènements du profil utilisateur";
 $MESS["STAT_END"] = "Achèvement";
-$MESS["STAT_EVENTS"] = "Evénements";
+$MESS["STAT_EVENTS"] = "Événements";
 $MESS["STAT_EVENTS1_EVENTS2"] = "Le champ 'de' doit être inférieure à 'jusqu'à' domaine dans le filtre";
 $MESS["STAT_FILTER_ERROR"] = "Erreur de filtre";
 $MESS["STAT_FIRST_PAGE"] = "Première page";
@@ -19,15 +19,15 @@ $MESS["STAT_F_CAME_ADV"] = "Les visiteurs à travers la campagne de publicité";
 $MESS["STAT_F_CITY"] = "Ville";
 $MESS["STAT_F_COUNTRY"] = "Pays";
 $MESS["STAT_F_DATE_END"] = "Date d'achèvement";
-$MESS["STAT_F_EVENTS"] = "Evénements";
+$MESS["STAT_F_EVENTS"] = "Événements";
 $MESS["STAT_F_GUEST_ID"] = "Identifiant du visiteur";
 $MESS["STAT_F_HITS"] = "Hits";
 $MESS["STAT_F_ID"] = "ID de la session";
 $MESS["STAT_F_IP"] = "Adresse IP";
 $MESS["STAT_F_LOGIC"] = "Logic entre les champs";
 $MESS["STAT_F_NEW_GUEST"] = "Première fois / retourné";
-$MESS["STAT_F_REFERER12"] = "referer1 / referer2";
 $MESS["STAT_F_REFERER3"] = "referer3";
+$MESS["STAT_F_REFERER12"] = "referer1 / referer2";
 $MESS["STAT_F_REGION"] = "Arrondissement";
 $MESS["STAT_F_SITE"] = "Site";
 $MESS["STAT_F_START_DATE"] = "Date de début";
@@ -54,10 +54,9 @@ $MESS["STAT_SESS_PAGES"] = "Accéder à la liste des sessions";
 $MESS["STAT_SITE"] = "Site";
 $MESS["STAT_START"] = "Commencer";
 $MESS["STAT_USER"] = "visiteur";
-$MESS["STAT_VIEW_EVENTS"] = "Liste des évènements pour cette session ID";
+$MESS["STAT_VIEW_EVENTS"] = "Liste des événements pour cette session ID";
 $MESS["STAT_VIEW_HITS_LIST_2"] = "Hit liste pour cette session ID";
 $MESS["STAT_WRONG_DATE_END_FROM"] = "S'il vous plaît entrer un valide 'de' sessions date de fin dans le filtre";
 $MESS["STAT_WRONG_DATE_END_TILL"] = "S'il vous plaît entrer un valide 'jusqu'à' sessions date de fin dans le filtre";
 $MESS["STAT_WRONG_DATE_FROM"] = "S'il vous plaît entrez un valide 'de' sessions date de début dans le filtre";
 $MESS["STAT_WRONG_DATE_TILL"] = "S'il vous plaît entrer un valide 'jusqu'à' sessions date de début dans le filtre";
-?>

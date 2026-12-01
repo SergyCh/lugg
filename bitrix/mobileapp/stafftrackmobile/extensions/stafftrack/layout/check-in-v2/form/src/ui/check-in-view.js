@@ -36,6 +36,7 @@ jn.define('stafftrack/layout/check-in-v2/form/src/ui/check-in-view', (require, e
 			testId,
 			onChangeDescription,
 			onChangeFiles,
+			onAddFile,
 			fileFieldRef,
 			parentWidget,
 			onOpenChat,
@@ -95,22 +96,27 @@ jn.define('stafftrack/layout/check-in-v2/form/src/ui/check-in-view', (require, e
 		};
 
 		const renderDescriptionTextArea = () => {
-			return TextAreaInput({
-				testId: testId('add-check-in-description'),
-				height: 82,
-				showCharacterCount: false,
-				error: hasInputError,
-				errorText: hasInputError ? String(remainderCharacters) : '',
-				size: InputSize.L,
-				mode: InputMode.NAKED,
-				design: hasInputError ? InputDesign.PRIMARY : InputDesign.LIGHT_GREY,
-				onChange: onChangeDescription,
-				placeholder: Loc.getMessage('M_STAFFTRACK_ADD_CHECK_IN_DESCRIPTION_PLACEHOLDER'),
-				multiline: true,
-				style: {
-					marginVertical: Indent.XL3.toNumber(),
+			return View(
+				{
+					interactable: true,
 				},
-			});
+				TextAreaInput({
+					testId: testId('add-check-in-description'),
+					height: 82,
+					showCharacterCount: false,
+					error: hasInputError,
+					errorText: hasInputError ? String(remainderCharacters) : '',
+					size: InputSize.L,
+					mode: InputMode.NAKED,
+					design: hasInputError ? InputDesign.PRIMARY : InputDesign.LIGHT_GREY,
+					onChange: onChangeDescription,
+					placeholder: Loc.getMessage('M_STAFFTRACK_ADD_CHECK_IN_DESCRIPTION_PLACEHOLDER'),
+					multiline: true,
+					style: {
+						marginVertical: Indent.XL3.toNumber(),
+					},
+				}),
+			);
 		};
 
 		const renderFileChip = () => {
@@ -141,6 +147,7 @@ jn.define('stafftrack/layout/check-in-v2/form/src/ui/check-in-view', (require, e
 					config: {
 						textMultiple: Loc.getMessage('M_STAFFTRACK_ADD_CHECK_IN_FILES_BUTTON_MSGVER_1', { '#COUNT#': files?.length }),
 						parentWidget,
+						onAddFile,
 						uploadController: {
 							endpoint: 'stafftrack.Internal.Integration.Disk.CheckInUploadController',
 						},

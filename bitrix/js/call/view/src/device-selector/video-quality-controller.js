@@ -65,7 +65,7 @@ export class VideoQualityController
 
 		try
 		{
-			exports = await Runtime.loadExtension('call.component.video-quality-range');
+			exports = await Runtime.loadExtension('call.legacy.component.video-quality-range');
 		}
 		catch (error)
 		{

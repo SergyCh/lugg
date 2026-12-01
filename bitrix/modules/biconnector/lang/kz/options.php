@@ -1,7 +1,10 @@
 <?php
-$MESS["BIC_OPTIONS_EXPORT_ROW_LIMIT"] = "Түсірілетін жолдардың лимиті (0 — шектеусіз)";
+$MESS["BIC_OPTIONS_BI_BUILDER_CONCURRENCY_LIMIT"] = "Бір мезгілдегі BI-сұраныстардың ең көп саны (әдепкі бойынша — 3, 10-нан артық емес)";
+$MESS["BIC_OPTIONS_EXPORT_ROW_LIMIT"] = "Түсірілетін жолдардың шегі (0 — шектеусіз)";
 $MESS["BIC_OPTIONS_EXPORT_ROW_LIMIT_HINT"] = "Шектің жоғары мәні немесе оның болмауы BI Құрастырушысына бөлінген ресурстарды көбейтуді қажет етуі мүмкін. Әдепкі бойынша - 1000000 жол";
 $MESS["BIC_OPTIONS_GDS_DEPLOYMENT_ID"] = "Google Datastudio коннекторын орналастыру идентификаторы";
+$MESS["BIC_PORTAL_HEALTHCHECK_TAB"] = 'Қосылымды тексеру';
+$MESS["BIC_PORTAL_HEALTHCHECK_TAB_TITLE"] = 'BI Құрастырушыға қосылымды тексеру';
 $MESS["BIC_SELFHOST_LICENSE_BANNER_ACTIVE"] = "Жеке сервердегі BI Құрастырушыға арналған кеңейтім #DATE# дейін жарамды";
 $MESS["BIC_SELFHOST_LICENSE_BANNER_EXPIRED"] = "BI Құрастырушы бұғатталды: лицензия кеңейтімі #DATE# аяқталды";
 $MESS["BIC_SELFHOST_LICENSE_BANNER_EXPIRED_RENEWAL"] = "Жеке серверде BI Құрастырушыны қайта пайдалану үшін кеңейтімді ұзартуға <a href=\"#PURCHASE_URL#\" target=\"_blank\">өтінім қалдырыңыз</a>";
@@ -33,8 +36,20 @@ $MESS["BIC_SUPERSET_JWT_REGENERATE_SUCCESS"] = "Кілт сәтті жаңарт
 $MESS["BIC_SUPERSET_MODE"] = "BI Құрастырушының жұмыс режимі";
 $MESS["BIC_SUPERSET_MODE_CLOUD"] = "Бұлтты";
 $MESS["BIC_SUPERSET_MODE_SELFHOSTED"] = "Жергілікті";
-$MESS["BIC_SUPERSET_MODE_SWITCH_CONFIRM_MSGVER_1"] = "BI Құрастырушыны бұлтты режимге ауыстыру керек пе? Жеке сервердегі есептер мен деректер жойылады, оларды бұлтты BI Құрастырушыға көшіру мүмкін болмайды";
-$MESS["BIC_SUPERSET_MODE_SWITCH_CONFIRM_SELFHOSTED"] = "BI Құрастырушыны жеке серверге ауыстыру керек пе? Бұлтты BI Құрастырушының есептері мен деректері жойылады, оларды жеке серверге көшіру мүмкін болмайды";
+$MESS["BIC_SUPERSET_MODE_SWITCH_DIALOG_CANCEL"] = 'Болдырмау';
+$MESS["BIC_SUPERSET_MODE_SWITCH_DIALOG_INTRO_CLOUD"] = 'Жеке сервердегі BI Құрастырушының мына деректері жойылады:';
+$MESS["BIC_SUPERSET_MODE_SWITCH_DIALOG_INTRO_SELFHOSTED"] = 'Бұлтты BI Құрастырушының мына деректері жойылады:';
+$MESS["BIC_SUPERSET_MODE_SWITCH_DIALOG_ITEM_ACCESS"] = 'есептерге қолжетімділік құқықтары мен қолжетімділік топтары;';
+$MESS["BIC_SUPERSET_MODE_SWITCH_DIALOG_ITEM_DASHBOARDS"] = 'есептер және Маркетплейстен орнатылған есеп қосымшалары;';
+$MESS["BIC_SUPERSET_MODE_SWITCH_DIALOG_ITEM_DATASET_APPS"] = 'Маркетплейстен орнатылған датасет қосымшалары;';
+$MESS["BIC_SUPERSET_MODE_SWITCH_DIALOG_ITEM_EXTERNAL_SOURCES"] = 'сыртқы қосылымдар мен датасеттер, жүктелген кестелерімен бірге;';
+$MESS["BIC_SUPERSET_MODE_SWITCH_DIALOG_ITEM_TAGS"] = 'есеп тегтері;';
+$MESS["BIC_SUPERSET_MODE_SWITCH_DIALOG_ITEM_USERS"] = 'BI Құрастырушы пайдаланушылары, сүзгі баптаулары және бекітілген есептер.';
+$MESS["BIC_SUPERSET_MODE_SWITCH_DIALOG_OUTRO_CLOUD"] = 'Оларды қалпына келтіру немесе бұлтты BI Құрастырушыға көшіру мүмкін болмайды';
+$MESS["BIC_SUPERSET_MODE_SWITCH_DIALOG_OUTRO_SELFHOSTED"] = 'Оларды қалпына келтіру немесе жеке серверге көшіру мүмкін болмайды';
+$MESS["BIC_SUPERSET_MODE_SWITCH_DIALOG_SWITCH"] = 'Ауыстыру';
+$MESS["BIC_SUPERSET_MODE_SWITCH_DIALOG_TITLE_CLOUD"] = 'BI Құрастырушыны бұлтты режимге ауыстыру керек пе?';
+$MESS["BIC_SUPERSET_MODE_SWITCH_DIALOG_TITLE_SELFHOSTED"] = 'BI Құрастырушыны жеке серверге ауыстыру керек пе?';
 $MESS["BIC_SUPERSET_MODE_SWITCH_ERROR"] = "Режимді өзгерту мүмкін емес: BI Құрастырушы белсенді. Алдымен Битрикс24 баптауларында BI Құрастырушыны ажыратыңыз.";
 $MESS["BIC_SUPERSET_MODULE_NOT_INSTALLED"] = "BI Құрастырушыны жергілікті режимге ауыстыру үшін BI Құрастырушы модулін (superset) орнату қажет.";
 $MESS["BIC_SUPERSET_SAVE_ERROR"] = "BI Құрастырушының баптауларын өзгерту мүмкін болмады";

@@ -65,3 +65,4 @@ $MESS["EC_SEC_SLIDER_TYPE_RESOURCE_LIST"] = "Ressourcen-Kalender";
 $MESS["EC_SEC_SLIDER_USER_CALENDARS_LIST"] = "Nutzerkalender";
 $MESS["EC_SOCNET_DESTINATION_3"] = "An alle Mitarbeiter";
 $MESS["EC_SOCNET_DESTINATION_4"] = "An alle Nutzer";
+$MESS['EC_GUEST_LINK_HINT'] = 'Der Link für den Gast wird nach dem Speichern des Termins angezeigt.';

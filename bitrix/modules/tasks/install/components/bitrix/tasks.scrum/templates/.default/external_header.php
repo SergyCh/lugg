@@ -29,6 +29,7 @@ Extension::load([
 	'ui.design-tokens',
 	'ui.fonts.opensans',
 	'ui.analytics',
+	'ui.a11y',
 ]);
 
 Extension::load('date');
@@ -45,6 +46,7 @@ if (Loader::includeModule('disk'))
 	Asset::getInstance()->addJs('/bitrix/components/bitrix/disk.uf.file/templates/.default/script.js');
 
 	Extension::load([
+		'disk.disk-picker',
 		'file_dialog',
 		'mobile_uploader',
 		'disk.document',

@@ -1,0 +1,23 @@
+<?php
+$MESS['BPGSDN_DESCR_DESCR'] = 'Gibt Abteilungen und Teams der Unternehmensstruktur mit ihren Leitern, Stellvertretern und Mitarbeitern zurück, einschließlich der Rolle jedes Mitarbeiters in der Abteilung oder im Team.';
+$MESS['BPGSDN_DESCR_NAME'] = 'Daten von Abteilungen und Teams abrufen';
+$MESS['BPGSDN_DESCR_RESULT_DEPUTY_USERS'] = 'Stellvertretende Leiter';
+$MESS['BPGSDN_DESCR_RESULT_EMPLOYEE_USERS'] = 'Mitarbeiter der Abteilungen und Teammitglieder';
+$MESS['BPGSDN_DESCR_RESULT_HEAD_USERS'] = 'Leiter von Abteilungen und Teams';
+$MESS['BPGSDN_DESCR_RESULT_MEMBERS_COUNT'] = 'Anzahl der Mitarbeitereinträge';
+$MESS['BPGSDN_DESCR_RESULT_MEMBERS_JSON'] = 'Mitarbeiter, Abteilungen, Teams und Rollen im JSON-Format';
+$MESS['BPGSDN_DESCR_RESULT_MEMBER_NODE_IDS'] = 'IDs der Abteilungen und Teams dieser Mitarbeiter';
+$MESS['BPGSDN_DESCR_RESULT_MEMBER_ROLE_CODES'] = 'Rollen der Mitarbeiter';
+$MESS['BPGSDN_DESCR_RESULT_MEMBER_USERS'] = 'Mitarbeiter in Abteilungen und Teams';
+$MESS['BPGSDN_DESCR_RESULT_NODES_COUNT'] = 'Anzahl der Abteilungen und Teams';
+$MESS['BPGSDN_DESCR_RESULT_NODES_JSON'] = 'Abteilungen und Teams im JSON-Format';
+$MESS['BPGSDN_DESCR_RESULT_NODE_ACTIVE_FLAGS'] = 'Aktivitätsstatus der Abteilungen und Teams';
+$MESS['BPGSDN_DESCR_RESULT_NODE_IDS'] = 'IDs der Abteilungen und Teams';
+$MESS['BPGSDN_DESCR_RESULT_NODE_LEVELS'] = 'Verschachtelungsebenen';
+$MESS['BPGSDN_DESCR_RESULT_NODE_NAMES'] = 'Namen der Abteilungen und Teams';
+$MESS['BPGSDN_DESCR_RESULT_NODE_PARENT_IDS'] = 'IDs der übergeordneten Abteilungen und Teams';
+$MESS['BPGSDN_DESCR_RESULT_NODE_PATHS'] = 'Pfade in der Unternehmensstruktur';
+$MESS['BPGSDN_DESCR_RESULT_NODE_TYPES'] = 'Typen: Abteilung oder Team';
+$MESS['BPGSDN_DESCR_RESULT_SUCCEEDED'] = 'Abteilungen und Teams gefunden';
+$MESS['BPGSDN_DESCR_RESULT_TRUNCATED'] = 'Ergebnis durch den Umfang begrenzt';
+$MESS['BPGSDN_DESCR_RESULT_USERS'] = 'Mitarbeiter ohne Duplikate';

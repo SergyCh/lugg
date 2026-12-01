@@ -27,6 +27,7 @@ import { GroupChip } from 'tasks.v2.component.fields.group';
 
 import { idUtils } from 'tasks.v2.lib.id-utils';
 import { analytics } from 'tasks.v2.lib.analytics';
+import { interactionSignal } from 'tasks.v2.lib.interaction-signal';
 import { fileService, EntityTypes } from 'tasks.v2.provider.service.file-service';
 import { taskService } from 'tasks.v2.provider.service.task-service';
 import { viewersService } from 'tasks.v2.provider.service.viewers-service';
@@ -59,6 +60,7 @@ export const App = {
 		return {
 			settings: Core.getParams(),
 			analytics: this.analytics,
+			focusVisible: this.focusVisible,
 			cardType: CardType.Compact,
 			/** @type { TaskModel } */
 			task: computed((): TaskModel => taskService.getStoreTask(this.taskId)),
@@ -86,6 +88,10 @@ export const App = {
 			type: Object,
 			default: () => ({}),
 		},
+		focusVisible: {
+			type: Boolean,
+			default: true,
+		},
 	},
 	setup(): Object
 	{
@@ -102,6 +108,7 @@ export const App = {
 			taskId: this.id,
 			openingFullCard: false,
 			isCheckListPopupShown: false,
+			checkListId: 0,
 			creationError: false,
 			popupCount: 0,
 		};
@@ -236,6 +243,8 @@ export const App = {
 
 		this.resizeObserver.observe(this.$refs.title);
 		this.subscribeEvents();
+
+		interactionSignal.start(this.taskId);
 	},
 	beforeUnmount(): void
 	{
@@ -269,7 +278,13 @@ export const App = {
 		{
 			const checklists = this.checklist;
 
-			const [id, error] = await taskService.add({ task: this.task, view: true });
+			const [id, error] = await taskService.add({
+				task: this.task,
+				view: true,
+				// SC-003 (AC-013): report the marker set by the deadline field when
+				// the user set the deadline themselves during this create session.
+				deadlineManuallySet: this.task.deadlineManuallySet === true,
+			});
 
 			if (!id)
 			{
@@ -334,6 +349,7 @@ export const App = {
 					event: Analytics.Event.PatternTaskCreate,
 					cardType: CardType.Compact,
 					taskId: this.taskId,
+					task: this.task,
 				});
 			}
 			else if (this.task.parentId)
@@ -346,6 +362,7 @@ export const App = {
 					event: Analytics.Event.SubTaskAdd,
 					cardType: CardType.Compact,
 					taskId: this.taskId,
+					task: this.task,
 				});
 			}
 			else if (checklists.length > 0)
@@ -360,6 +377,7 @@ export const App = {
 					checklistItemsCount,
 					cardType: CardType.Compact,
 					taskId: this.taskId,
+					task: this.task,
 				});
 			}
 			else
@@ -372,6 +390,7 @@ export const App = {
 					event: Analytics.Event.TaskCreate,
 					cardType: CardType.Compact,
 					taskId: this.taskId,
+					task: this.task,
 				});
 			}
 		},
@@ -427,13 +446,15 @@ export const App = {
 				animate,
 			});
 		},
-		showCheckListPopup(): void
+		showCheckListPopup(checkListId: number | string = 0): void
 		{
+			this.checkListId = checkListId;
 			this.isCheckListPopupShown = true;
 		},
 		closeCheckListPopup(): void
 		{
 			this.isCheckListPopupShown = false;
+			this.checkListId = 0;
 		},
 		subscribeEvents(): void
 		{
@@ -490,12 +511,6 @@ export const App = {
 					>
 						<FieldTitle :disabled="isCheckListPopupShown"/>
 						<Importance/>
-						<BIcon
-							class="tasks-compact-card-fields-close"
-							:name="Outline.CROSS_L"
-							data-task-button-id="close"
-							@click="close"
-						/>
 					</div>
 					<DescriptionInline ref="description"/>
 					<div class="tasks-compact-card-fields-list">
@@ -504,6 +519,7 @@ export const App = {
 					<CheckList
 						v-if="isCheckListPopupShown"
 						isAutonomous
+						:checkListId
 						@show="handleShowingPopup"
 						@close="handleHidingPopup(); closeCheckListPopup();"
 						@resize="handleResizingPopup"
@@ -540,6 +556,15 @@ export const App = {
 						<FullCardButton v-model:isOpening="openingFullCard"/>
 					</div>
 				</div>
+				<button
+					type="button"
+					class="tasks-compact-card-fields-close"
+					:aria-label="loc('TASKS_V2_TCC_CLOSE_BTN')"
+					data-task-button-id="close"
+					@click="close"
+				>
+					<BIcon :name="Outline.CROSS_L" aria-hidden="true"/>
+				</button>
 			</div>
 			<DropZone
 				v-if="isDiskModuleInstalled && !isCheckListPopupShown"

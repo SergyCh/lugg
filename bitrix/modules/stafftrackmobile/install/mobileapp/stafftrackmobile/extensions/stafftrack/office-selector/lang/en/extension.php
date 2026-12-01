@@ -1,0 +1,4 @@
+<?php
+$MESS['M_STAFFTRACK_OFFICE_SELECTOR_ACCESS_ERROR'] = 'Could not open office selector.';
+$MESS['M_STAFFTRACK_OFFICE_SELECTOR_START_TYPING'] = 'Start typing office name';
+$MESS['M_STAFFTRACK_OFFICE_SELECTOR_TITLE'] = 'Offices';

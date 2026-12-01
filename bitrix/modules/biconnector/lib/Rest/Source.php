@@ -2,14 +2,20 @@
 
 namespace Bitrix\BIConnector\Rest;
 
+use Bitrix\BIConnector\Access\Service\SourceAccessService;
+use Bitrix\BIConnector\ExternalSource\Access\SourceAccessGuard;
 use Bitrix\BIConnector\ExternalSource\Internal\ExternalSourceRestConnector;
+use Bitrix\BIConnector\ExternalSource\Internal\ExternalSourceSettingsCollection;
 use Bitrix\BIConnector\ExternalSource\Internal\ExternalSourceRestConnectorTable;
 use Bitrix\BIConnector\ExternalSource\Internal\ExternalSourceRestTable;
 use Bitrix\BIConnector\ExternalSource\Internal\ExternalSourceSettingsTable;
 use Bitrix\BIConnector\ExternalSource\Internal\ExternalSourceTable;
+use Bitrix\BIConnector\ExternalSource\Source\ConnectionFailure;
 use Bitrix\BIConnector\ExternalSource\Source\Rest;
 use Bitrix\BIConnector\ExternalSource\SourceManager;
 use Bitrix\BIConnector\ExternalSource\Type;
+use Bitrix\BIConnector\Internal\Feature\FlagGate;
+use Bitrix\Main\Engine\CurrentUser;
 use Bitrix\Main\Engine\Response\Converter;
 use Bitrix\Main\Error;
 use Bitrix\Main\Loader;
@@ -175,12 +181,25 @@ class Source extends Base
 
 			return $result;
 		}
+		if (SourceAccessGuard::checkAdd())
+		{
+			$result->addError(self::createSourceAccessError());
+
+			return $result;
+		}
+
 		$fields['code'] = Type::Rest->value . '_' . $fields['connector_id'];
 		$fields['type'] = Type::Rest->value;
 
-		if (!self::checkConnectionBeforeAdd($connector, $fields['settings']))
+		$isDiagnosticsEnabled = self::isConnectionDiagnosticsEnabled();
+		$checkResult = self::checkConnectionBeforeAdd($connector, $fields['settings'], $isDiagnosticsEnabled);
+		if (!$checkResult->isSuccess())
 		{
-			$result->addError(new Error('Cannot create connection.', 'SOURCE_CREATE_CONNECTION_ERROR'));
+			$result->addError(self::describeConnectionFailure(
+				$checkResult,
+				$isDiagnosticsEnabled,
+				new Error('Cannot create connection.', 'SOURCE_CREATE_CONNECTION_ERROR'),
+			));
 
 			return $result;
 		}
@@ -194,6 +213,8 @@ class Source extends Base
 		}
 
 		$sourceId = $addConnectionResult->getData()['connection']['id'];
+		SourceAccessService::getInstance()->grantCreatorRoles((int)$sourceId, (int)CurrentUser::get()->getId());
+
 		$result->setData(['id' => $sourceId]);
 
 		return $result;
@@ -207,7 +228,8 @@ class Source extends Base
 			| Converter::TO_SNAKE
 		);
 		$fields = $converter->process($params['fields']);
-		$fields['type'] = Type::Rest->value;
+		$active = $fields['active'] ?? null;
+		unset($fields['active']);
 		$sourceId = (int)$params['id'];
 
 		$source = ExternalSourceTable::getById($sourceId)->fetchObject();
@@ -222,14 +244,33 @@ class Source extends Base
 			return $result;
 		}
 
-		if (!self::checkConnectionBeforeUpdate($sourceId, $fields['settings'] ?? []))
+		if (SourceAccessGuard::checkManage($sourceId))
 		{
-			$result->addError(new Error('Cannot update connection.', 'SOURCE_UPDATE_CONNECTION_ERROR'));
+			$result->addError(self::createSourceAccessError());
 
 			return $result;
 		}
 
-		$updateConnectionResult = SourceManager::updateConnection($sourceId, $fields);
+		if ($active !== null && $fields === [])
+		{
+			return SourceManager::updateConnectionActive($sourceId, $active);
+		}
+
+		$fields['type'] = Type::Rest->value;
+		$isDiagnosticsEnabled = self::isConnectionDiagnosticsEnabled();
+		$checkResult = self::checkConnectionBeforeUpdate($sourceId, $fields['settings'] ?? [], $isDiagnosticsEnabled);
+		if (!$checkResult->isSuccess())
+		{
+			$result->addError(self::describeConnectionFailure(
+				$checkResult,
+				$isDiagnosticsEnabled,
+				new Error('Cannot update connection.', 'SOURCE_UPDATE_CONNECTION_ERROR'),
+			));
+
+			return $result;
+		}
+
+		$updateConnectionResult = SourceManager::updateConnection($sourceId, $fields, $active);
 
 		if (!$updateConnectionResult->isSuccess())
 		{
@@ -257,6 +298,14 @@ class Source extends Base
 
 			return $result;
 		}
+
+		if (SourceAccessGuard::checkManage($id))
+		{
+			$result->addError(self::createSourceAccessError());
+
+			return $result;
+		}
+
 		return SourceManager::deleteSource($id);
 	}
 
@@ -273,6 +322,13 @@ class Source extends Base
 		)
 		{
 			$result->addError(new Error('Source was not found.', 'SOURCE_NOT_FOUND'));
+
+			return $result;
+		}
+
+		if (SourceAccessGuard::checkUse($sourceId))
+		{
+			$result->addError(self::createSourceAccessError());
 
 			return $result;
 		}
@@ -296,12 +352,16 @@ class Source extends Base
 		}
 		$connectorId = $sourceConnectorRelation->getConnectorId();
 
-		$settings = ExternalSourceSettingsTable::getList([
-			'select' => ['CODE',  'NAME', 'TYPE', 'VALUE'],
-			'filter' => ['SOURCE_ID' => $sourceId],
-		])->fetchCollection()->collectValues();
+		$settings = [];
+		if (SourceAccessService::getInstance()->canManage($sourceId))
+		{
+			$settings = ExternalSourceSettingsTable::getList([
+				'select' => ['CODE',  'NAME', 'TYPE', 'VALUE'],
+				'filter' => ['SOURCE_ID' => $sourceId],
+			])->fetchCollection()->collectValues();
 
-		$settings = array_values($settings);
+			$settings = array_values($settings);
+		}
 
 		$resultArray = [
 			'connection' => $connection,
@@ -325,6 +385,12 @@ class Source extends Base
 		$offset = $params['offset'];
 		$limit = self::ORM_LIMIT;
 
+		$usableSourceIds = SourceAccessGuard::getUsableSourceIds();
+		if ($usableSourceIds !== null)
+		{
+			$filter['@SOURCE_ID'] = $usableSourceIds ?: [0];
+		}
+
 		$sourceCollection = ExternalSourceRestTable::getList([
 			'select' => $selectSource,
 			'filter' => $filter,
@@ -334,7 +400,12 @@ class Source extends Base
 		])->fetchCollection();
 
 		$settingsArray = [];
-		if ($selectSetting && $sourceIdList = $sourceCollection->getSourceCollection()->getIdList())
+		$sourceIdList = $sourceCollection->getSourceCollection()->getIdList();
+		$sourceIdList = array_values(array_filter(
+			$sourceIdList,
+			static fn($sourceId) => SourceAccessService::getInstance()->canManage((int)$sourceId),
+		));
+		if ($selectSetting && $sourceIdList)
 		{
 			$settingsCollection = ExternalSourceSettingsTable::getList([
 				'select' => $selectSetting,
@@ -386,10 +457,16 @@ class Source extends Base
 		return $result;
 	}
 
+	private static function createSourceAccessError(): Error
+	{
+		return new Error('Access to the source is denied.', SourceAccessGuard::ERROR_SOURCE_ACCESS_DENIED);
+	}
+
 	private static function checkConnectionBeforeAdd(
 		ExternalSourceRestConnector $connector,
-		array $settings
-	): bool
+		array $settings,
+		bool $isDiagnosticsEnabled,
+	): Result
 	{
 		$source = new Rest(0);
 		$source->setConnector($connector);
@@ -407,13 +484,17 @@ class Source extends Base
 
 		if (\Bitrix\Main\Config\Option::get('biconnector', 'biconnector_use_fake_check_test') === 'Y')
 		{
-			return self::fakeCheckForTest($settingsCollection);
+			return self::fakeCheckResultForTest($settingsCollection);
 		}
 
-		return $source->connect($settingsCollection)->isSuccess();
+		return self::checkConnection($source, $settingsCollection, $isDiagnosticsEnabled);
 	}
 
-	private static function checkConnectionBeforeUpdate(int $sourceId, array $settings): bool
+	private static function checkConnectionBeforeUpdate(
+		int $sourceId,
+		array $settings,
+		bool $isDiagnosticsEnabled,
+	): Result
 	{
 		$source = new Rest($sourceId);
 
@@ -440,10 +521,55 @@ class Source extends Base
 
 		if (\Bitrix\Main\Config\Option::get('biconnector', 'biconnector_use_fake_check_test', 'N') === 'Y')
 		{
-			return self::fakeCheckForTest($settingsCollection);
+			return self::fakeCheckResultForTest($settingsCollection);
 		}
 
-		return $source->connect($settingsCollection)->isSuccess();
+		return self::checkConnection($source, $settingsCollection, $isDiagnosticsEnabled);
+	}
+
+	private static function checkConnection(
+		Rest $source,
+		ExternalSourceSettingsCollection $settings,
+		bool $isDiagnosticsEnabled,
+	): Result
+	{
+		if ($isDiagnosticsEnabled)
+		{
+			return $source->probe($settings, stopAtFirstFailure: true);
+		}
+
+		return $source->connect($settings);
+	}
+
+	private static function isConnectionDiagnosticsEnabled(): bool
+	{
+		return (new FlagGate())->isEnabled(
+			FlagGate::REST_SOURCE_DIAGNOSTICS,
+			(int)CurrentUser::get()->getId(),
+		);
+	}
+
+	/**
+	 * A reason the check recognized is returned as it is; the generic error stays for any other one,
+	 * and is the only answer while diagnostics are off.
+	 */
+	private static function describeConnectionFailure(
+		Result $checkResult,
+		bool $isDiagnosticsEnabled,
+		Error $genericError,
+	): Error
+	{
+		$error = $checkResult->getErrors()[0] ?? null;
+		if (
+			!$isDiagnosticsEnabled
+			|| $error === null
+			|| ConnectionFailure::tryFrom((string)$error->getCode()) === null
+		)
+		{
+			return $genericError;
+		}
+
+		return new Error($error->getMessage(), $error->getCode(), $error->getCustomData());
 	}
 
 	protected static function prepareSelect(array $select): array
@@ -547,6 +673,17 @@ class Source extends Base
 		$selectSource = $select;
 
 		return [$selectSource, $selectSetting];
+	}
+
+	private static function fakeCheckResultForTest(ExternalSourceSettingsCollection $settingsCollection): Result
+	{
+		$result = new Result();
+		if (!self::fakeCheckForTest($settingsCollection))
+		{
+			$result->addError(new Error('Fake connection check failed.'));
+		}
+
+		return $result;
 	}
 
 	/**

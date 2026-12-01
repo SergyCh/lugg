@@ -1,16 +1,19 @@
-import { BitrixVue } from "ui.vue";
-import { Vuex } from "ui.vue.vuex";
-import { Utils } from "im.lib.utils";
-import { EventEmitter } from "main.core.events";
-import { EventType } from "im.const";
-import { Logger } from "im.lib.logger";
+import { Loc } from 'main.core';
+import { EventEmitter } from 'main.core.events';
+import { BitrixVue } from 'ui.vue';
+import { Vuex } from 'ui.vue.vuex';
 
+import { EventType } from 'im.const';
+import { Logger } from 'im.lib.logger';
+import { Utils } from 'im.lib.utils';
+
+// @vue/component
 const UserForm = {
 	data()
 	{
 		return {
-			userNewName: ''
-		}
+			userNewName: '',
+		};
 	},
 	computed:
 	{
@@ -20,34 +23,29 @@ const UserForm = {
 		},
 		userHasRealName()
 		{
-			if (this.user)
+			if (!this.user)
 			{
-				return this.user.name !== this.localize['BX_IM_COMPONENT_CALL_DEFAULT_USER_NAME'];
+				return false;
 			}
 
-			return false;
+			return this.user.externalAuthId !== 'call';
 		},
-		intranetAvatarStyle()
+		guestCustomName()
 		{
-			if (this.user && !this.user.extranet && this.user.avatar)
+			if (this.user && this.user.externalAuthId === 'call' && this.conference.user.hasCustomName === true)
 			{
-				return {
-					backgroundImage: `url('${this.user.avatar}')`
-				}
+				return this.user.name || '';
 			}
 
 			return '';
 		},
 		logoutLink()
 		{
-			return `${this.publicLink}?logout=yes&sessid=${BX.bitrix_sessid()}`;
+			return `${this.publicLink}?logout=yes&sessid=${Loc.getMessage('bitrix_sessid')}`;
 		},
 		publicLink()
 		{
-			if (this.dialog)
-			{
-				return this.dialog.public.link;
-			}
+			return this.dialog ? this.dialog.public.link : '';
 		},
 		userId()
 		{
@@ -92,10 +90,24 @@ const UserForm = {
 			return classes;
 		},
 		...Vuex.mapState({
-			user: state => state.users.collection[state.application.common.userId],
-			application: state => state.application,
-			conference: state => state.conference
-		})
+			user: (state) => state.users.collection[state.application.common.userId],
+			application: (state) => state.application,
+			conference: (state) => state.conference,
+		}),
+	},
+	watch:
+	{
+		guestCustomName:
+		{
+			immediate: true,
+			handler(name)
+			{
+				if (name && this.userNewName.length === 0)
+				{
+					this.userNewName = name;
+				}
+			},
+		},
 	},
 	methods:
 	{
@@ -116,21 +128,21 @@ const UserForm = {
 
 				this.getApplication().setUserReadyToJoin();
 				this.getApplication().setJoinType(video);
+
+				return;
+			}
+
+			const viewerMode = this.isBroadcast && !this.isCurrentUserPresenter;
+			Logger.warn('ready to join call', video, viewerMode);
+			if (viewerMode)
+			{
+				this.getApplication().joinCall(this.getApplication().preCall.id, this.getApplication().preCall.uuid, {
+					joinAsViewer: true,
+				});
 			}
 			else
 			{
-				const viewerMode = this.isBroadcast && !this.isCurrentUserPresenter;
-				Logger.warn('ready to join call', video, viewerMode);
-				if (viewerMode)
-				{
-					this.getApplication().joinCall(this.getApplication().preCall.id, this.getApplication().preCall.uuid, {
-						joinAsViewer: true
-					});
-				}
-				else
-				{
-					this.getApplication().joinCall(this.getApplication().preCall.id, this.getApplication().preCall.uuid, { video });
-				}
+				this.getApplication().joinCall(this.getApplication().preCall.id, this.getApplication().preCall.uuid, { video });
 			}
 		},
 		async setNewName()
@@ -265,7 +277,7 @@ const UserForm = {
 			</template>
 			<!--End normal (not broadcast) mode-->
 		</div>
-	`
+	`,
 };
 
-export {UserForm};
+export { UserForm };

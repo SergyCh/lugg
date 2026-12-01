@@ -1,0 +1,117 @@
+/* The overlay takes the place of the canvas, so it carries the ground of the canvas and the shape of
+   every other empty state of the editor - see template-not-found-state, whose layout this follows. */
+.bizprocdesigner-editor-template-busy-overlay {
+	position: relative;
+	display: flex;
+	box-sizing: border-box;
+	width: 100%;
+	height: 100%;
+	min-height: 320px;
+	padding: var(--ui-space-inset-md);
+	overflow: auto;
+	background-color: var(--ui-color-designer-bp-background, #ecf0f2);
+	background-image:
+		linear-gradient(to right, rgba(161, 184, 217, 0.06) 1px, transparent 1px),
+		linear-gradient(to bottom, rgba(161, 184, 217, 0.06) 1px, transparent 1px);
+	background-size: 15px 15px, 15px 15px;
+}
+
+/* Auto margins centre the content and collapse to zero once the area becomes too short for it, so
+   the content is scrolled to instead of being clipped on both sides as align-items would do. */
+.bizprocdesigner-editor-template-busy-overlay__content {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	margin: auto;
+	gap: var(--ui-space-stack-6xl);
+}
+
+/* The icon sits this close to the text, while the action keeps the wider gap of the content */
+.bizprocdesigner-editor-template-busy-overlay__head {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--ui-space-stack-lg);
+}
+
+.bizprocdesigner-editor-template-busy-overlay__text {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--ui-space-stack-sm);
+	max-width: 420px;
+	text-align: center;
+}
+
+.bizprocdesigner-editor-template-busy-overlay__title {
+	color: var(--ui-color-base-1);
+}
+
+/* Set apart from the line of the holder: the title and the name are one sentence, the description
+   is a remark about it, and the gap of the text column alone reads as if all three were one block. */
+.bizprocdesigner-editor-template-busy-overlay__description {
+	margin-top: var(--ui-space-stack-lg);
+	color: var(--ui-color-base-3);
+}
+
+/* The holder stands under the title on a line of their own: the avatar and the name are one whole,
+   and the line belongs to the title group the region is named by. */
+.bizprocdesigner-editor-template-busy-overlay__owner-line,
+.bizprocdesigner-editor-template-busy-overlay__owner-placeholder {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--ui-space-inline-xs);
+}
+
+.bizprocdesigner-editor-template-busy-overlay__owner-name {
+	color: var(--ui-color-base-1);
+}
+
+.bizprocdesigner-editor-template-busy-overlay__owner {
+	color: var(--ui-color-link-primary-base);
+}
+
+.bizprocdesigner-editor-template-busy-overlay__actions {
+	display: flex;
+	/* Wraps instead of being clipped by the overflow of the state on narrow viewports */
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: var(--ui-space-inline-md2);
+}
+
+/* The wording the bar used to show in full, kept off the screen and out of the accessibility tree
+   alike: the eye reads the same thing from the title and the line of the holder, and the screen reader
+   hears it from the name of the region. The node itself stays as the contract of the unit set and of
+   the end-to-end spec, which read it by its data-testid. */
+.bizprocdesigner-editor-template-busy-overlay__legacy-text {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+/* The waiting itself is drawn by the design system; the cursor is the one thing it leaves to the
+   caller, and a pointer over an action already working promises a press that leads nowhere. */
+.bizprocdesigner-editor-template-busy-overlay__action[aria-busy="true"] {
+	cursor: default;
+}
+
+/* The waiting state of the design system drops the focus ring together with the pressed look, and
+   this action stays in the tab order while it waits on purpose. The ring is put back for that time,
+   with its own values: a person working from the keyboard must not lose the place they are standing
+   on. The waiting is told by the attribute of the action and not by the class of the design system:
+   both land on the same node, and only the attribute belongs to us. */
+.bizprocdesigner-editor-template-busy-overlay__action[aria-busy="true"]:focus-visible,
+html[data-input-modality="keyboard"] .bizprocdesigner-editor-template-busy-overlay__action[aria-busy="true"]:focus:not(:focus-visible) {
+	outline-offset: 2px;
+	outline-width: 2px;
+	outline-color: var(--ui-color-accent-main-link);
+	outline-style: solid;
+}

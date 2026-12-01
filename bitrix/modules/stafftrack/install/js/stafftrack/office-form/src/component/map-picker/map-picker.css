@@ -1,0 +1,12 @@
+.stafftrack-office-form-map-picker__frame
+{
+	position: relative;
+}
+
+.stafftrack-office-form-map-picker
+{
+	position: relative;
+	height: 320px;
+	overflow: hidden;
+	border-radius: var(--ui-border-radius-md);
+}

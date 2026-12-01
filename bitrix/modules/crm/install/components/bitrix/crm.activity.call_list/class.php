@@ -122,10 +122,26 @@ class CrmActivityCallListComponent extends \CBitrixComponent
 		$entityIds = (array)$request['ENTITY_IDS'];
 		$gridId = (string)$request['GRID_ID'];
 		$result = new Main\Result();
-		
+
+		$userId = \Bitrix\Crm\Service\Container::getInstance()->getContext()->getUserId();
+		$userPermissions = \Bitrix\Crm\Service\Container::getInstance()->getUserPermissions($userId);
+		if (!self::canUpdateCallList($callListId, $userId))
+		{
+			$result->addError(\Bitrix\Crm\Controller\ErrorCode::getAccessDeniedError());
+
+			return $result;
+		}
+
+		if (!\Bitrix\Crm\CallList\CallList::isEntityTypeSupported($entityTypeId))
+		{
+			$result->addError(\Bitrix\Crm\Controller\ErrorCode::getEntityTypeNotSupportedError($entityTypeId));
+
+			return $result;
+		}
+
 		try
 		{
-			$callList = \Bitrix\Crm\CallList\CallList::createWithId($callListId, true);
+			$callList = \Bitrix\Crm\CallList\CallList::createWithId($callListId, true, ['userId' => $userId]);
 
 			if($callList->getEntityTypeId() != CCrmOwnerType::Undefined && $callList->getEntityTypeId() != $entityTypeId)
 			{
@@ -136,13 +152,59 @@ class CrmActivityCallListComponent extends \CBitrixComponent
 			$callList->setEntityTypeId($entityTypeId);
 			$callList->setFilterParameters(null);
 
+			$storedElementIds = self::restoreStoredItems($callList);
+
 			if(is_array($entityIds) && count($entityIds) > 0)
 			{
-				$callList->addEntities($entityIds);
+				$distinctEntityIds = [];
+				foreach ($entityIds as $entityId)
+				{
+					$entityId = (int)$entityId;
+					$distinctEntityIds[$entityId] = $entityId;
+				}
+				$entityIds = array_values($distinctEntityIds);
+
+				// A set that cannot fit is rejected before permission checks are spent on it.
+				$newEntityCount = count(array_diff($entityIds, $storedElementIds));
+				if (count($storedElementIds) + $newEntityCount > \Bitrix\Crm\CallList\CallList::ITEMS_LIMIT)
+				{
+					$result->addError(self::getItemsLimitExceededError());
+
+					return $result;
+				}
+
+				$userPermissions->item()->preloadPermissionAttributes($entityTypeId, $entityIds);
+
+				$availableEntityIds = [];
+				foreach ($entityIds as $entityId)
+				{
+					if ($userPermissions->item()->canRead($entityTypeId, $entityId))
+					{
+						$availableEntityIds[] = $entityId;
+					}
+				}
+
+				if (empty($availableEntityIds))
+				{
+					$result->addError(\Bitrix\Crm\Controller\ErrorCode::getAccessDeniedError());
+
+					return $result;
+				}
+
+				$callList->addEntities($availableEntityIds);
 			}
 			else if($gridId != '')
 			{
 				$callList->addEntitiesFromGrid($gridId);
+			}
+
+			// The grid branch picks its entities on its own, so the resulting size of the list is the
+			// gate both branches share.
+			if (count($callList->getItems()) > \Bitrix\Crm\CallList\CallList::ITEMS_LIMIT)
+			{
+				$result->addError(self::getItemsLimitExceededError());
+
+				return $result;
 			}
 
 			$callList->persist();
@@ -153,11 +215,81 @@ class CrmActivityCallListComponent extends \CBitrixComponent
 			return $result;
 		}
 
-		$message = Loc::getMessage('CRM_CALL_LIST_ENTITIES_ADDED', array('#ENTITIES#' => static::getEntityCaption($entityTypeId, true)));
-		$result->setData(array(
-			'MESSAGE' => $message
-		));
+		$result->setData([
+			'MESSAGE' => Loc::getMessage(
+				'CRM_CALL_LIST_ENTITIES_ADDED',
+				['#ENTITIES#' => static::getEntityCaption($entityTypeId, true)],
+			),
+		]);
+
 		return $result;
+	}
+
+	/**
+	 * Puts back the items CallList::createWithId() dropped from the loaded list: the ones the acting
+	 * user may not read and the ones the legacy loader could not resolve. Their rows stay in the
+	 * table, so a list unaware of them measures the size limit against a smaller list and inserts an
+	 * already existing primary key instead of updating the stored row.
+	 *
+	 * @return int[] Element ids the list holds in the database.
+	 */
+	private static function restoreStoredItems(\Bitrix\Crm\CallList\CallList $callList): array
+	{
+		$storedElementIds = [];
+		$loadedItems = $callList->getItems();
+
+		$rows = \Bitrix\Crm\CallList\Internals\CallListItemTable::getList([
+			'select' => ['LIST_ID', 'ENTITY_TYPE_ID', 'ELEMENT_ID', 'STATUS_ID', 'CALL_ID', 'RANK', 'WEBFORM_RESULT_ID'],
+			'filter' => ['=LIST_ID' => $callList->getId()],
+			'order' => ['RANK' => 'ASC'],
+		]);
+		while ($row = $rows->fetch())
+		{
+			$elementId = (int)$row['ELEMENT_ID'];
+			$storedElementIds[] = $elementId;
+
+			if (!isset($loadedItems[$elementId]))
+			{
+				$callList->addItem(\Bitrix\Crm\CallList\Item::createFromArray($row, false));
+			}
+		}
+
+		return $storedElementIds;
+	}
+
+	private static function getItemsLimitExceededError(): Main\Error
+	{
+		return new Main\Error('Items limit exceeded');
+	}
+
+	/*
+	 * A call list has no representation in the crm role model, so its creator (or the user delegated
+	 * to via CallList::canReadByOwner()) defines who may change it. No single activity is trusted as
+	 * an ownership anchor on its own: every field of it, ASSOCIATED_ENTITY_ID and RESPONSIBLE_ID
+	 * included, is writable through the public activity API, and only whoever already passes this
+	 * check may move those fields of an activity that grants delegation.
+	 */
+	private static function canUpdateCallList(
+		int $callListId,
+		int $userId
+	): bool
+	{
+		if ($userId <= 0)
+		{
+			return false;
+		}
+
+		$callList = \Bitrix\Crm\CallList\Internals\CallListTable::getRow([
+			'select' => ['ID', 'CREATED_BY_ID'],
+			'filter' => ['=ID' => $callListId],
+		]);
+
+		if (!$callList)
+		{
+			return false;
+		}
+
+		return \Bitrix\Crm\CallList\CallList::canReadByOwner($callList, $userId);
 	}
 
 	public function prepareItems(\Bitrix\Crm\CallList\CallList $callList)
@@ -403,14 +535,26 @@ class CrmActivityCallListComponent extends \CBitrixComponent
 
 	protected function executeGetGridPage()
 	{
-		$callList = \Bitrix\Crm\CallList\CallList::createWithId((int)$this->arParams['CALL_LIST_ID']);
-		$this->arResult = array(
-			'CALL_LIST' => $callList->toArray(),
-			'ALLOW_EDIT' => $this->arParams['ALLOW_EDIT']
-		);
+		try
+		{
+			$callList = \Bitrix\Crm\CallList\CallList::createWithId((int)$this->arParams['CALL_LIST_ID']);
+			$this->arResult = array(
+				'CALL_LIST' => $callList->toArray(),
+				'ALLOW_EDIT' => $this->arParams['ALLOW_EDIT']
+			);
 
-		$this->arResult['CALL_LIST']['NEW'] = false;
-		$this->arResult['CALL_LIST']['ITEMS'] = $this->prepareItems($callList);
+			$this->arResult['CALL_LIST']['NEW'] = false;
+			$this->arResult['CALL_LIST']['ITEMS'] = $this->prepareItems($callList);
+		}
+		catch (Main\SystemException $exception)
+		{
+			if (!in_array((int)$exception->getCode(), [403, 404], true))
+			{
+				throw $exception;
+			}
+
+			$this->arResult = array('ERRORS' => Loc::getMessage("CRM_CALL_LIST_ACCESS_DENIED"));
+		}
 		$this->includeComponentTemplate('grid');
 		return $this->arResult;
 	}
@@ -454,10 +598,12 @@ class CrmActivityCallListComponent extends \CBitrixComponent
 			}
 			catch (Main\SystemException $exception)
 			{
-				$result['ERRORS'] =
-					$exception->getCode() === 403
-						? Loc::getMessage("CRM_CALL_LIST_ACCESS_DENIED")
-						: $exception->getMessage();
+				if (!in_array((int)$exception->getCode(), [403, 404], true))
+				{
+					throw $exception;
+				}
+
+				$result['ERRORS'] = Loc::getMessage("CRM_CALL_LIST_ACCESS_DENIED");
 
 				return $result;
 			}
@@ -687,10 +833,12 @@ class CrmActivityCallListComponent extends \CBitrixComponent
 		}
 		catch (\Bitrix\Main\SystemException $exception)
 		{
-			$result['ERRORS'] =
-				$exception->getCode() === 403
-					? Loc::getMessage("CRM_CALL_LIST_ACCESS_DENIED")
-					: $exception->getMessage();
+			if (!in_array((int)$exception->getCode(), [403, 404], true))
+			{
+				throw $exception;
+			}
+
+			$result['ERRORS'] = Loc::getMessage("CRM_CALL_LIST_ACCESS_DENIED");
 		}
 		return $result;
 	}

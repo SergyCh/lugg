@@ -48,6 +48,7 @@ export class FileService extends EventEmitter
 	#saveAttachedFilesDebounced: Function;
 	#saveDetachedFilesDebounced: Function;
 	#isDraftActive: boolean = false;
+	#isSynchronizing: boolean = false;
 
 	constructor(entityId: number | string, entityType: EntityType = EntityTypes.Task)
 	{
@@ -103,6 +104,11 @@ export class FileService extends EventEmitter
 
 				const idsToRemove = new Set(this.#getIdsByObjectId(file.customData.objectId));
 				this.#removeLoadedObjectsIds(idsToRemove);
+
+				if (this.#isSynchronizing)
+				{
+					return;
+				}
 
 				this.#detachFiles(this.#getEntityFileIds(idsToRemove), file);
 
@@ -168,7 +174,19 @@ export class FileService extends EventEmitter
 
 	hasUploadingError(): boolean
 	{
-		return this.getFileItems().some(({ status }) => [
+		return this.#getFailedFileItems().length > 0;
+	}
+
+	removeFailedFiles(): void
+	{
+		const uploader = this.#adapter.getUploader();
+
+		this.#getFailedFileItems().forEach(({ id }) => uploader.removeFile(id));
+	}
+
+	#getFailedFileItems(): UploaderFileInfo[]
+	{
+		return this.getFileItems().filter(({ status }) => [
 			FileStatus.UPLOAD_FAILED,
 			FileStatus.LOAD_FAILED,
 		].includes(status));
@@ -274,47 +292,95 @@ export class FileService extends EventEmitter
 		this.#promises.push(promise);
 		this.#addLoadedIds(unloadedIds);
 
-		try
+		FileService.#enqueueListObjects(this, unloadedIds, promise);
+
+		await promise;
+		await Promise.all(this.#promises);
+
+		return this.getFileItems();
+	}
+
+	static #listObjectsBatch: { service: FileService, ids: FileId[], promise: Object }[] = [];
+	static #listObjectsScheduled: boolean = false;
+
+	static #enqueueListObjects(service: FileService, ids: FileId[], promise: Object): void
+	{
+		FileService.#listObjectsBatch.push({ service, ids, promise });
+
+		if (!FileService.#listObjectsScheduled)
 		{
-			const data = await apiClient.post(Endpoint.FileListObjects, {
-				ids: unloadedIds,
+			FileService.#listObjectsScheduled = true;
+			queueMicrotask(() => {
+				void FileService.#flushListObjects();
 			});
-
-			this.#handleLoadedFiles(data);
-
-			promise.resolve();
-
-			await Promise.all(this.#promises);
-
-			return this.getFileItems();
-		}
-		catch (error)
-		{
-			this.#removeLoadedIds(unloadedIds);
-			promise.resolve();
-
-			console.error(Endpoint.FileListObjects, error);
-
-			return [];
 		}
 	}
 
-	remove(idsToRemove: FileId[]): void
+	static async #flushListObjects(): Promise<void>
 	{
-		const uploaderFiles = this.getFileItems().map(({ id, serverFileId }) => ({ id, serverFileId }));
+		const batch = FileService.#listObjectsBatch;
+		FileService.#listObjectsBatch = [];
+		FileService.#listObjectsScheduled = false;
 
-		uploaderFiles.forEach((file) => {
-			const fileIds = new Set([file.serverFileId]);
-			if (this.#isObjectId(file.serverFileId))
+		const ids = [...new Set(batch.flatMap((entry) => entry.ids))];
+
+		try
+		{
+			const data = await apiClient.post(Endpoint.FileListObjects, { ids });
+
+			batch.forEach((entry) => {
+				const entryIds = new Set(entry.ids);
+				try
+				{
+					entry.service.#handleLoadedFiles(data.filter((fileDto: FileDto) => entryIds.has(fileDto.id)));
+				}
+				catch (error)
+				{
+					entry.service.#removeLoadedIds(entry.ids);
+					console.error(Endpoint.FileListObjects, error);
+				}
+				finally
+				{
+					entry.promise.resolve();
+				}
+			});
+		}
+		catch (error)
+		{
+			batch.forEach((entry) => {
+				entry.service.#removeLoadedIds(entry.ids);
+				entry.promise.resolve();
+			});
+
+			console.error(Endpoint.FileListObjects, error);
+		}
+	}
+
+	remove(idsToRemove: FileId[], { synchronize = false }: { synchronize?: boolean } = {}): void
+	{
+		const retainedIds = new Set(synchronize
+			? this.#entityFileIds.map((file) => file?.id ?? file)
+			: []);
+
+		[...this.getFileItems()].forEach((file: UploaderFileInfo) => {
+			const fileIds = new Set([file.serverFileId, ...this.#getIdsByObjectId(file.customData.objectId)]);
+			if (
+				![...fileIds].some((id: FileId) => idsToRemove.includes(id))
+				|| [...fileIds].some((id: FileId) => retainedIds.has(id))
+			)
 			{
-				const objectId = Number(file.serverFileId.slice(1));
-
-				this.#getIdsByObjectId(objectId).forEach((id: FileId) => fileIds.add(id));
+				return;
 			}
 
-			if ([...fileIds].some((id: FileId) => idsToRemove.includes(id)))
+			const isAttached = [...fileIds].some((id: FileId) => Type.isNumber(id) && id > 0);
+			this.#isSynchronizing = synchronize;
+			try
 			{
-				this.#adapter.getUploader().removeFile(file.id);
+				this.#adapter.getUploader().removeFile(file.id, { removeFromServer: !synchronize || !isAttached });
+			}
+			finally
+			{
+				this.#isSynchronizing = false;
 			}
 		});
 	}
@@ -644,7 +710,8 @@ export class FileService extends EventEmitter
 	{
 		if (this.#entityType === EntityTypes.Task)
 		{
-			return taskService.getStoreTask(this.#entityId).fileIds;
+			// a draft task is already dropped from the store by the time its id is replaced
+			return taskService.getStoreTask(this.#entityId)?.fileIds ?? [];
 		}
 
 		if (this.#entityType === EntityTypes.Result)
@@ -679,7 +746,10 @@ export const fileService = {
 		const newKey = getKey(entityId, entityType);
 
 		services[newKey] = services[oldKey];
-		services[newKey].setEntityId(entityId, entityType);
+
+		// drop server-rejected files while the id is still a draft one, so removal queues no detach request
+		services[newKey]?.removeFailedFiles();
+		services[newKey]?.setEntityId(entityId, entityType);
 
 		delete services[oldKey];
 	},

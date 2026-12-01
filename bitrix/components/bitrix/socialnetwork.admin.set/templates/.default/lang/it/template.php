@@ -8,4 +8,4 @@ $MESS["SONET_SAS_T_MODULE_NOT_INSTALLED"] = "Il modulo Social Network non è ins
 $MESS["SONET_SAS_T_NOT_ADMIN"] = "L'utente corrente non ha autorizzazioni di amministratore di social network.";
 $MESS["SONET_SAS_T_NOT_ATHORIZED"] = "Non hai effettuato l'accesso.";
 $MESS["SONET_SAS_T_SESSION_WRONG"] = "La tua sessione è scaduta. Riprova.";
-$MESS["SONET_SAS_T_WAIT"] = "Attendi…";
+$MESS["SONET_SAS_T_WAIT"] = "Attendi...";

@@ -1,4 +1,14 @@
 <?php
+$MESS["DASHBOARD_EDIT_AHA_TEXT"] = "Zmiana nazwy pulpitu nawigacyjnego spowoduje również aktualizację w Kreatorze BI.";
+$MESS["DASHBOARD_EDIT_AHA_TITLE"] = "Ważne: zmiana nazwy";
+$MESS["DASHBOARD_EDIT_ATTACHED_CARD_DETACH"] = "Wyrejestruj";
+$MESS["DASHBOARD_EDIT_ATTACHED_CARD_TITLE"] = "Ten pulpit nawigacyjny został zarejestrowany w Kreatorze BI.";
+$MESS["DASHBOARD_EDIT_ATTACH_CANCEL"] = "Anuluj";
+$MESS["DASHBOARD_EDIT_ATTACH_CONFIRM"] = "Zarejestruj";
+$MESS["DASHBOARD_EDIT_ATTACH_DIALOG_SUBTITLE"] = "Te pulpity nawigacyjne istnieją w Kreatorze BI, ale nie są zarejestrowane w tym Bitrix24.";
+$MESS["DASHBOARD_EDIT_ATTACH_DIALOG_TITLE"] = "Niezarejestrowane pulpity nawigacyjne";
+$MESS["DASHBOARD_EDIT_ATTACH_EMPTY_TITLE"] = "Wszystkie pulpity nawigacyjne są zarejestrowane w tym Bitrix24.";
+$MESS["DASHBOARD_EDIT_ATTACH_MENU_ITEM"] = "Zarejestruj pulpity nawigacyjne Kreatora BI";
 $MESS["DASHBOARD_EDIT_COVER"] = "Obraz pulpitu nawigacyjnego:";
 $MESS["DASHBOARD_EDIT_COVER_CHANGE"] = "Zmień";
 $MESS["DASHBOARD_EDIT_COVER_HINT"] = "Zalecane proporcje obrazu: 16:9, maksymalnie 10 MB.";
@@ -14,7 +24,9 @@ $MESS["DASHBOARD_EDIT_GALLERY_UPLOAD_ERROR"] = "Nie udało się przesłać obraz
 $MESS["DASHBOARD_EDIT_GALLERY_UPLOAD_IN_PROGRESS"] = "Trwa przesyłanie obrazów. Czekaj...";
 $MESS["DASHBOARD_EDIT_MAIN_SECTION_TITLE"] = "Ogólne";
 $MESS["DASHBOARD_EDIT_NAME"] = "Nazwa pulpitu nawigacyjnego:";
+$MESS["DASHBOARD_EDIT_PERIOD"] = "Zakres dat:";
 $MESS["DASHBOARD_EDIT_PERIOD_FROM"] = "Data rozpoczęcia:";
 $MESS["DASHBOARD_EDIT_PERIOD_TO"] = "Data zakończenia:";
 $MESS["DASHBOARD_EDIT_SAVE_RESPONSE_ERROR"] = "Nie można pobrać danych zapisanego pulpitu nawigacyjnego. Spróbuj ponownie.";
+$MESS["DASHBOARD_EDIT_TITLE_ATTACH_HINT"] = "Zmiana nazwy pulpitu nawigacyjnego spowoduje również aktualizację w Kreatorze BI.";
 $MESS["DASHBOARD_EDIT_TOP_BLOCK"] = "Podaj nazwę pulpitu nawigacyjnego i wybierz obraz okładki.";

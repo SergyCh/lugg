@@ -1,8 +1,80 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.Disk = this.BX.Disk || {};
-(function (exports, main_date, ui_designTokens, ui_designTokens_air, ui_iconSet_outline, ui_iconSet_solid, main_core, ui_vue3, ui_vue3_pinia, ui_iconSet_api_disk, main_core_events, ui_system_skeleton_vue, main_polyfill_intersectionobserver, ui_iconSet_api_vue, ui_vue3_components_avatar, ui_system_typography_vue, ui_vue3_components_button, ui_system_skeleton, ui_a11y, ui_cnt) {
+(function (exports, main_date, ui_designTokens, ui_designTokens_air, ui_iconSet_outline, ui_iconSet_solid, main_core, ui_vue3, ui_vue3_pinia, ui_iconSet_api_disk, main_core_events, ui_iconSet_api_vue, ui_vue3_components_button, ui_system_typography_vue, main_polyfill_intersectionobserver, ui_system_skeleton, ui_system_skeleton_vue, ui_vue3_components_avatar, ui_a11y, ui_cnt) {
 	'use strict';
+
+	const AUTH_SIGNAL = /external-auth-(\w+)/;
+	const POPUP_WIDTH = 1030;
+	const POPUP_HEIGHT = 700;
+	const CLOSED_POLL_MS = 500;
+	let currentWatch = null;
+	function openPopup(authUrl) {
+		const util = main_core.Reflection.getClass('BX.util');
+		if (!util || !main_core.Type.isFunction(util.popup)) {
+			return null;
+		}
+		return util.popup(authUrl, POPUP_WIDTH, POPUP_HEIGHT) ?? null;
+	}
+	function hasSignal(hash) {
+		return AUTH_SIGNAL.test(hash);
+	}
+	class AuthWatch {
+		#popup;
+		#onSuccess;
+		#initialHash;
+		#timer = null;
+		#onHashChange;
+		constructor(popup, onSuccess) {
+			this.#popup = popup;
+			this.#onSuccess = onSuccess;
+			this.#initialHash = window.location.hash;
+			this.#onHashChange = () => {
+				if (hasSignal(window.location.hash)) {
+					this.#succeed();
+				}
+			};
+			main_core.Event.bind(window, 'hashchange', this.#onHashChange);
+			this.#timer = setInterval(() => this.#checkClosed(), CLOSED_POLL_MS);
+		}
+		dispose() {
+			main_core.Event.unbind(window, 'hashchange', this.#onHashChange);
+			if (this.#timer !== null) {
+				clearInterval(this.#timer);
+				this.#timer = null;
+			}
+			if (currentWatch === this) {
+				currentWatch = null;
+			}
+		}
+		#succeed() {
+			this.dispose();
+			this.#onSuccess();
+		}
+		#checkClosed() {
+			if (!this.#popup.closed) {
+				return;
+			}
+			const hash = window.location.hash;
+			if (hash !== this.#initialHash && hasSignal(hash)) {
+				this.#succeed();
+				return;
+			}
+			this.dispose();
+		}
+	}
+	function disposeCloudAuth() {
+		currentWatch?.dispose();
+		currentWatch = null;
+	}
+	function startCloudAuth(authUrl, onSuccess) {
+		disposeCloudAuth();
+		const popup = openPopup(authUrl);
+		if (popup === null) {
+			return;
+		}
+		currentWatch = new AuthWatch(popup, onSuccess);
+	}
 
 	const StageType = Object.freeze({
 		Recent: 'recent',
@@ -35,7 +107,8 @@ this.BX.Disk = this.BX.Disk || {};
 	const OrderField = Object.freeze({
 		Name: 'name',
 		CreateTime: 'createTime',
-		UpdateTime: 'updateTime'
+		UpdateTime: 'updateTime',
+		Size: 'size'
 	});
 	const OrderDirection = Object.freeze({
 		Asc: 'asc',
@@ -45,6 +118,12 @@ this.BX.Disk = this.BX.Disk || {};
 		field: OrderField.Name,
 		direction: OrderDirection.Asc
 	});
+	const SORTABLE_TABLE_FIELDS = Object.freeze([OrderField.Name, OrderField.Size, OrderField.CreateTime]);
+	const FIRST_CLICK_DIRECTION = Object.freeze({
+		name: OrderDirection.Asc,
+		size: OrderDirection.Desc,
+		createTime: OrderDirection.Desc
+	});
 	const FilePickerAction = Object.freeze({
 		GetInitialStage: 'disk.api.FilePicker.getInitialStage',
 		ListChildren: 'disk.api.FilePicker.listChildren',
@@ -52,6 +131,11 @@ this.BX.Disk = this.BX.Disk || {};
 		ResolveSelection: 'disk.api.FilePicker.resolveSelection',
 		GetViewerAttributes: 'disk.api.FilePicker.getViewerAttributes'
 	});
+	const CloudAction = Object.freeze({
+		GetSources: 'disk.api.FilePicker.getCloudSources',
+		ListFolder: 'disk.api.FilePicker.listCloudFolder'
+	});
+	const CLOUD_STAGE = 'cloud';
 	const PageSize = Object.freeze({
 		Default: 50,
 		Max: 100,
@@ -78,7 +162,11 @@ this.BX.Disk = this.BX.Disk || {};
 		NotFound: 'not_found',
 		TotalUnavailable: 'total_unavailable',
 		TooManyItems: 'too_many_items',
-		NotSelectable: 'not_selectable'
+		NotSelectable: 'not_selectable',
+		AuthRequired: 'auth_required',
+		ServiceError: 'service_error',
+		AccessDenied: 'access_denied',
+		ServiceNotConfigured: 'service_not_configured'
 	});
 	const STAGE_TYPES = Object.freeze(Object.values(StageType));
 	const OBJECT_TYPE_FILTERS = Object.freeze(Object.values(ObjectTypeFilter));
@@ -266,7 +354,7 @@ this.BX.Disk = this.BX.Disk || {};
 		}
 		return schema.fail(`${path}.type`);
 	}
-	function mapItem(schema, raw, path, allowedKeys = ITEM_KEYS) {
+	function mapItem$1(schema, raw, path, allowedKeys = ITEM_KEYS) {
 		const item = schema.object(raw, path, allowedKeys);
 		if (item.type !== 'file' && item.type !== 'folder') {
 			schema.fail(`${path}.type`);
@@ -331,7 +419,7 @@ this.BX.Disk = this.BX.Disk || {};
 		};
 	}
 	function mapSelectionItem(schema, raw, path) {
-		const item = mapItem(schema, raw, path, SELECTION_ITEM_KEYS);
+		const item = mapItem$1(schema, raw, path, SELECTION_ITEM_KEYS);
 		if (item.isFolder) {
 			schema.fail(`${path}.type`);
 		}
@@ -346,7 +434,7 @@ this.BX.Disk = this.BX.Disk || {};
 		const entries = schema.array(raw, path);
 		const seenObjectIds = new Set();
 		return entries.map((entry, index) => {
-			const item = mapItem(schema, entry, `${path}[${index}]`);
+			const item = mapItem$1(schema, entry, `${path}[${index}]`);
 			if (seenObjectIds.has(item.objectId)) {
 				schema.fail(`${path}[${index}].objectId`);
 			}
@@ -585,7 +673,7 @@ this.BX.Disk = this.BX.Disk || {};
 		};
 	}
 
-	const TRANSPORT_ERROR_CODE = 'transport';
+	const TRANSPORT_ERROR_CODE$1 = 'transport';
 	const INVALID_QUERY_CODE = 'invalid_query';
 	class PickerRequestError extends Error {
 		code;
@@ -599,7 +687,7 @@ this.BX.Disk = this.BX.Disk || {};
 		if (error instanceof PickerRequestError || error instanceof ContractViolationError) {
 			return error.code;
 		}
-		return TRANSPORT_ERROR_CODE;
+		return TRANSPORT_ERROR_CODE$1;
 	}
 	function cappedPageSize(pageSize) {
 		return Math.min(pageSize, PageSize.Max);
@@ -613,13 +701,13 @@ this.BX.Disk = this.BX.Disk || {};
 			signedConfig
 		};
 	}
-	function assertEngineSuccess(response) {
+	function assertEngineSuccess$1(response) {
 		if (!main_core.Type.isPlainObject(response) || response.status !== 'success' || !main_core.Type.isPlainObject(response.data)) {
-			throw new PickerRequestError(TRANSPORT_ERROR_CODE);
+			throw new PickerRequestError(TRANSPORT_ERROR_CODE$1);
 		}
 		return response.data;
 	}
-	function toRequestError(rejection) {
+	function toRequestError$1(rejection) {
 		const errors = main_core.Type.isPlainObject(rejection) ? rejection.errors : null;
 		if (main_core.Type.isArray(errors) && errors.length > 0) {
 			const code = errors[0]?.code;
@@ -627,7 +715,7 @@ this.BX.Disk = this.BX.Disk || {};
 				return new PickerRequestError(code);
 			}
 		}
-		return new PickerRequestError(TRANSPORT_ERROR_CODE);
+		return new PickerRequestError(TRANSPORT_ERROR_CODE$1);
 	}
 	function runMapper(data, map) {
 		try {
@@ -642,13 +730,13 @@ this.BX.Disk = this.BX.Disk || {};
 			throw error;
 		}
 	}
-	async function callAction(action, payload, map) {
+	async function callAction$1(action, payload, map) {
 		const response = await main_core.ajax.runAction(action, {
 			data: payload
 		}).catch(rejection => {
-			throw toRequestError(rejection);
+			throw toRequestError$1(rejection);
 		});
-		return runMapper(assertEngineSuccess(response), map);
+		return runMapper(assertEngineSuccess$1(response), map);
 	}
 	function loadInitialStage$1(request) {
 		const payload = withSignedConfig({
@@ -661,7 +749,7 @@ this.BX.Disk = this.BX.Disk || {};
 				initialStage: request.initialStage
 			})
 		}, request.signedConfig);
-		return callAction(FilePickerAction.GetInitialStage, payload, mapInitialStage);
+		return callAction$1(FilePickerAction.GetInitialStage, payload, mapInitialStage);
 	}
 	function listChildren(request) {
 		const payload = withSignedConfig({
@@ -674,7 +762,7 @@ this.BX.Disk = this.BX.Disk || {};
 			page: request.page,
 			pageSize: cappedPageSize(request.pageSize)
 		}, request.signedConfig);
-		return callAction(FilePickerAction.ListChildren, payload, mapListChildren);
+		return callAction$1(FilePickerAction.ListChildren, payload, mapListChildren);
 	}
 	function search(request) {
 		const query = request.query.trim();
@@ -690,7 +778,7 @@ this.BX.Disk = this.BX.Disk || {};
 			page: request.page,
 			pageSize: cappedPageSize(request.pageSize)
 		}, request.signedConfig);
-		return callAction(FilePickerAction.Search, payload, mapSearch);
+		return callAction$1(FilePickerAction.Search, payload, mapSearch);
 	}
 	function resolveSelection(request) {
 		const payload = withSignedConfig({
@@ -698,13 +786,13 @@ this.BX.Disk = this.BX.Disk || {};
 			selectionMode: request.selectionMode,
 			allowedFileTypes: request.allowedFileTypes
 		}, request.signedConfig);
-		return callAction(FilePickerAction.ResolveSelection, payload, mapResolveSelection);
+		return callAction$1(FilePickerAction.ResolveSelection, payload, mapResolveSelection);
 	}
 	function getViewerAttributes(request) {
 		const payload = withSignedConfig({
 			objectIds: request.objectIds.slice(0, PageSize.Max)
 		}, request.signedConfig);
-		return callAction(FilePickerAction.GetViewerAttributes, payload, mapViewerAttributes);
+		return callAction$1(FilePickerAction.GetViewerAttributes, payload, mapViewerAttributes);
 	}
 
 	function applyLocalFilters(items, filters) {
@@ -909,6 +997,9 @@ this.BX.Disk = this.BX.Disk || {};
 			name: currentFolder.name
 		}];
 	}
+	function isSameOrder(current, next) {
+		return current.field === next.field && current.direction === next.direction;
+	}
 	function isSameFilters(current, next) {
 		return current.objectTypeFilter === next.objectTypeFilter && current.fileTypeFilters.length === next.fileTypeFilters.length && current.fileTypeFilters.every((value, index) => value === next.fileTypeFilters[index]);
 	}
@@ -924,6 +1015,9 @@ this.BX.Disk = this.BX.Disk || {};
 			objectTypeFilter: ObjectTypeFilter.All,
 			fileTypeFilters: [],
 			viewMode: ViewMode.List,
+			tableOrder: {
+				...DEFAULT_ORDER
+			},
 			initialized: false,
 			contentLoading: false,
 			preserveContentOnLoading: false,
@@ -937,6 +1031,7 @@ this.BX.Disk = this.BX.Disk || {};
 			paginationStalled: false,
 			confirming: false,
 			confirmationEpoch: 0,
+			focusHandoffToFiles: false,
 			feedRevision: 0,
 			constraints: DEFAULT_CONSTRAINTS,
 			callbacks: ui_vue3.markRaw({
@@ -960,6 +1055,12 @@ this.BX.Disk = this.BX.Disk || {};
 			},
 			isFolderStage() {
 				return this.stageType === StageType.Folder;
+			},
+			isSortAvailable() {
+				return this.viewMode === ViewMode.Table && this.stageType === StageType.Folder && this.searchQuery === '';
+			},
+			effectiveOrder() {
+				return this.isSortAvailable ? this.tableOrder : DEFAULT_ORDER;
 			}
 		},
 		actions: {
@@ -1020,6 +1121,16 @@ this.BX.Disk = this.BX.Disk || {};
 				this.objectTypeFilter = filters.objectTypeFilter;
 				this.fileTypeFilters = [...filters.fileTypeFilters];
 			},
+			setTableOrder(order) {
+				if (isSameOrder(this.tableOrder, order)) {
+					return;
+				}
+				this.feedRevision += 1;
+				this.tableOrder = {
+					field: order.field,
+					direction: order.direction
+				};
+			},
 			setSearchQuery(query) {
 				if (this.searchQuery !== query) {
 					this.feedRevision += 1;
@@ -1036,7 +1147,11 @@ this.BX.Disk = this.BX.Disk || {};
 				this.setSearchQuery('');
 			},
 			setViewMode(mode) {
+				const before = this.effectiveOrder;
 				this.viewMode = mode;
+				if (!isSameOrder(before, this.effectiveOrder)) {
+					this.feedRevision += 1;
+				}
 			},
 			setBreadcrumbs(breadcrumbs) {
 				this.breadcrumbs = [...breadcrumbs];
@@ -1058,6 +1173,14 @@ this.BX.Disk = this.BX.Disk || {};
 			},
 			setNavigationPending(pending) {
 				this.navigationPending = pending;
+			},
+			requestFocusHandoffToFiles() {
+				this.focusHandoffToFiles = true;
+			},
+			consumeFocusHandoffToFiles() {
+				const requested = this.focusHandoffToFiles;
+				this.focusHandoffToFiles = false;
+				return requested;
 			},
 			markInitialized() {
 				this.initialized = true;
@@ -1193,6 +1316,9 @@ this.BX.Disk = this.BX.Disk || {};
 	}
 
 	const FOLDER_NOT_FOUND_MESSAGE = 'DISK_PICKER_NOTIFY_FOLDER_NOT_FOUND';
+	function isDiskFeed(feed) {
+		return feed.stageType !== CLOUD_STAGE;
+	}
 	function resolveStartFeed(initialStage) {
 		if (initialStage !== null && initialStage.type === StageType.Folder) {
 			return {
@@ -1448,6 +1574,10 @@ this.BX.Disk = this.BX.Disk || {};
 		session.setSearchQuery(query);
 		const startFeed = resolveStartFeed(deps.constraints.initialStage);
 		session.setFeed(startFeed);
+		if (main_core.Type.isStringFilled(deps.constraints.cloudSources?.initialServiceId)) {
+			void loadSources(deps, session);
+			return;
+		}
 		const searchActive = [...query].length >= SearchQueryLength.Min;
 		if (searchActive || startFeed.stageType !== StageType.Sources) {
 			void loadSources(deps, session);
@@ -1470,6 +1600,10 @@ this.BX.Disk = this.BX.Disk || {};
 	async function retryInitialStage() {
 		const session = useSessionStore();
 		const item = useItemStore();
+		const feed = session.feed;
+		if (!isDiskFeed(feed)) {
+			return;
+		}
 		const deps = {
 			constraints: session.constraints,
 			restoredFilter: {
@@ -1480,245 +1614,286 @@ this.BX.Disk = this.BX.Disk || {};
 			notify: session.callbacks.notify,
 			onContextInvalid: session.callbacks.onContextInvalid
 		};
-		await runMainStart(deps, session, item, session.feed, '', false);
+		await runMainStart(deps, session, item, feed, '', false);
 	}
 
-	const VIEWER_EXTENSION = 'ui.viewer';
-	const CLOSE_EVENT = 'BX.UI.Viewer.Controller:onClose';
-	const TITLE_ATTRIBUTE = 'data-title';
-	function belongsToThisWindow(value) {
-		return value instanceof Object;
-	}
-	function getController() {
-		const controller = main_core.Reflection.getClass('BX.UI.Viewer.Instance');
-		if (!controller) {
-			throw new Error('DiskPicker: ui.viewer is not available');
-		}
-		if (!belongsToThisWindow(controller)) {
-			throw new Error('DiskPicker: ui.viewer runs in another window');
-		}
-		return controller;
-	}
-	function buildItem(node) {
-		const build = main_core.Reflection.getClass('BX.UI.Viewer.buildItemByNode');
-		if (!build) {
-			throw new Error('DiskPicker: ui.viewer is not available');
-		}
-		return build(node);
-	}
-	class PageViewerAdapter {
-		#loading = null;
-		ensureLoaded() {
-			if (this.#loading === null) {
-				this.#loading = main_core.Runtime.loadExtension(VIEWER_EXTENSION).then(() => {}).catch(error => {
-					this.#loading = null;
-					throw error;
-				});
-			}
-			return this.#loading;
-		}
-		buildNode(entry, title) {
-			const node = document.createElement('span');
-			Object.entries(entry.attributes).forEach(([name, value]) => {
-				node.setAttribute(name, value);
-			});
-			node.setAttribute(TITLE_ATTRIBUTE, title);
-			return node;
-		}
-		isSeparate(node) {
-			return Boolean(getController().isSeparateItem(node));
-		}
-		async prepare(nodes) {
-			const controller = getController();
-			await controller.loadExtensions(controller.collectExtensionsForItems(nodes));
-			await controller.setItems(nodes.map(node => buildItem(node)));
-			return index => {
-				controller.open(index);
-			};
-		}
-		async openSeparate(node, onFailure) {
-			const controller = getController();
-			await controller.loadExtensions(controller.collectExtensionsForItems([node]));
-			const item = buildItem(node);
-			await controller.setItems([item]);
-			controller.openSeparate(0);
-			void item.load().catch(onFailure);
-		}
-		onClose(callback) {
-			const handler = event => {
-				const [controller] = event.getCompatData() ?? [];
-				if (controller !== undefined && controller !== getController()) {
-					return;
-				}
-				callback();
-			};
-			main_core_events.EventEmitter.subscribe(CLOSE_EVENT, handler);
-			return () => {
-				main_core_events.EventEmitter.unsubscribe(CLOSE_EVENT, handler);
-			};
+	const TRANSPORT_ERROR_CODE = 'transport';
+	class CloudRequestError extends PickerRequestError {
+		authUrl;
+		constructor(code, authUrl = null) {
+			super(code);
+			this.authUrl = authUrl;
+			this.name = 'CloudRequestError';
 		}
 	}
-	const viewerAdapter = new PageViewerAdapter();
+	function toRequestError(rejection) {
+		const errors = main_core.Type.isPlainObject(rejection) ? rejection.errors : null;
+		const first = main_core.Type.isArray(errors) && errors.length > 0 ? errors[0] : null;
+		const code = main_core.Type.isPlainObject(first) ? first.code : null;
+		if (!main_core.Type.isStringFilled(code)) {
+			return new CloudRequestError(TRANSPORT_ERROR_CODE);
+		}
+		if (code !== ErrorCode.AuthRequired) {
+			return new CloudRequestError(code);
+		}
+		const customData = first.customData;
+		const authUrl = main_core.Type.isPlainObject(customData) ? customData.authUrl : null;
+		return new CloudRequestError(code, main_core.Type.isStringFilled(authUrl) ? authUrl : null);
+	}
+	function assertEngineSuccess(response) {
+		if (!main_core.Type.isPlainObject(response) || response.status !== 'success' || !main_core.Type.isPlainObject(response.data)) {
+			throw new CloudRequestError(TRANSPORT_ERROR_CODE);
+		}
+		return response.data;
+	}
+	function isNullableString(value) {
+		return value === null || main_core.Type.isString(value);
+	}
+	function isNullableNonNegativeInteger(value) {
+		return value === null || main_core.Type.isInteger(value) && value >= 0;
+	}
+	function violation(method, path) {
+		console.error('DiskPicker: contract violation', {
+			method,
+			path
+		});
+		throw new ContractViolationError(method, path);
+	}
+	function listOf(method, data, key) {
+		const list = data[key];
+		if (!main_core.Type.isArray(list)) {
+			violation(method, key);
+		}
+		return list;
+	}
+	function mapService(raw, path) {
+		const method = CloudAction.GetSources;
+		if (!main_core.Type.isPlainObject(raw)) {
+			violation(method, path);
+		}
+		const {
+			serviceId,
+			title
+		} = raw;
+		if (!main_core.Type.isStringFilled(serviceId)) {
+			violation(method, `${path}.serviceId`);
+		}
+		if (!main_core.Type.isString(title)) {
+			violation(method, `${path}.title`);
+		}
+		return {
+			serviceId,
+			title
+		};
+	}
+	function mapItem(raw, path) {
+		const method = CloudAction.ListFolder;
+		if (!main_core.Type.isPlainObject(raw)) {
+			violation(method, path);
+		}
+		const item = raw;
+		const checks = [['id', main_core.Type.isStringFilled(item.id)], ['name', main_core.Type.isStringFilled(item.name)], ['isFolder', main_core.Type.isBoolean(item.isFolder)], ['size', isNullableNonNegativeInteger(item.size)], ['extension', isNullableString(item.extension)], ['fileType', isNullableString(item.fileType)], ['updateTime', isNullableNonNegativeInteger(item.updateTime)], ['selectable', main_core.Type.isBoolean(item.selectable)]];
+		const failed = checks.find(([, valid]) => !valid);
+		if (failed) {
+			violation(method, `${path}.${failed[0]}`);
+		}
+		return {
+			id: item.id,
+			name: item.name,
+			isFolder: item.isFolder,
+			size: item.size,
+			extension: item.extension,
+			fileType: item.fileType,
+			updateTime: item.updateTime,
+			selectable: item.selectable
+		};
+	}
+	async function callAction(action, payload) {
+		const response = await main_core.ajax.runAction(action, {
+			data: payload
+		}).catch(rejection => {
+			throw toRequestError(rejection);
+		});
+		return assertEngineSuccess(response);
+	}
+	async function getCloudSources() {
+		const data = await callAction(CloudAction.GetSources, {});
+		return listOf(CloudAction.GetSources, data, 'sources').map((raw, index) => mapService(raw, `sources[${index}]`));
+	}
+	async function listCloudFolder(request) {
+		const data = await callAction(CloudAction.ListFolder, {
+			serviceId: request.serviceId,
+			path: request.path,
+			folderId: request.folderId,
+			allowedFileTypes: request.allowedFileTypes
+		});
+		return listOf(CloudAction.ListFolder, data, 'items').map((raw, index) => mapItem(raw, `items[${index}]`));
+	}
 
-	const useViewerStore = ui_vue3_pinia.defineStore('diskPickerViewer', {
-		state: () => ({
-			openingObjectId: null,
-			open: false
-		}),
+	function initialState() {
+		return {
+			services: [],
+			servicesLoaded: false,
+			active: null,
+			status: 'idle',
+			items: [],
+			authUrl: null,
+			errorCode: null,
+			selectionIds: {},
+			selectionKeys: {},
+			files: {},
+			lastSelectionId: 0
+		};
+	}
+	function keyOf(serviceId, id) {
+		return JSON.stringify([serviceId, id]);
+	}
+	function fileTypeOf(item) {
+		if (item.isFolder || item.fileType === null || !FILE_TYPE_ALIASES.includes(item.fileType)) {
+			return null;
+		}
+		return item.fileType;
+	}
+	function toSelectionItem(serviceId, item) {
+		return {
+			serviceId,
+			id: item.id,
+			name: item.name,
+			size: item.size ?? 0,
+			extension: item.extension === null ? null : item.extension.toLowerCase()
+		};
+	}
+	function mapPickerItem(item, selectionId, sourceTitle) {
+		const fileType = fileTypeOf(item);
+		return {
+			objectId: selectionId,
+			isFolder: item.isFolder,
+			name: item.name,
+			extension: item.extension,
+			size: item.size,
+			updateTime: item.updateTime,
+			createTime: null,
+			recentTime: null,
+			selectable: !item.isFolder && item.selectable,
+			fileType,
+			iconType: resolveIconType({
+				isFolder: item.isFolder,
+				extension: item.extension,
+				fileType
+			}),
+			previewUrl: null,
+			previewable: false,
+			sourceTitle,
+			sourceId: 0
+		};
+	}
+	function isCloudSelectionId(selectionId) {
+		return selectionId < 0;
+	}
+	const useCloudStore = ui_vue3_pinia.defineStore('diskPickerCloud', {
+		state: () => initialState(),
 		getters: {
-			isBusy() {
-				return this.openingObjectId !== null || this.open;
+			activeService() {
+				const serviceId = this.active?.serviceId ?? null;
+				return this.services.find(service => service.serviceId === serviceId) ?? null;
+			},
+			fileBySelectionId() {
+				return selectionId => {
+					const serviceId = this.active?.serviceId ?? null;
+					const key = this.selectionKeys[selectionId];
+					if (serviceId === null || key === undefined || key.serviceId !== serviceId) {
+						return null;
+					}
+					const item = this.items.find(row => row.id === key.id && !row.isFolder);
+					if (item === undefined) {
+						return null;
+					}
+					return mapPickerItem(item, selectionId, this.activeService?.title ?? '');
+				};
 			}
 		},
 		actions: {
-			startOpening(objectId) {
-				this.openingObjectId = objectId;
+			selectionIdFor(serviceId, id) {
+				const key = keyOf(serviceId, id);
+				const known = this.selectionIds[key];
+				if (known !== undefined) {
+					return known;
+				}
+				const selectionId = this.lastSelectionId - 1;
+				this.lastSelectionId = selectionId;
+				this.selectionIds[key] = selectionId;
+				this.selectionKeys[selectionId] = {
+					serviceId,
+					id
+				};
+				return selectionId;
 			},
-			markOpen() {
-				this.openingObjectId = null;
-				this.open = true;
+			toPickerItem(item, serviceId = null) {
+				const owner = serviceId ?? this.active?.serviceId ?? null;
+				if (owner === null) {
+					throw new Error('DiskPicker: no active external drive');
+				}
+				const selectionId = this.selectionIdFor(owner, item.id);
+				if (!item.isFolder) {
+					this.files[selectionId] = toSelectionItem(owner, item);
+				}
+				const sourceTitle = this.services.find(service => service.serviceId === owner)?.title ?? '';
+				return mapPickerItem(item, selectionId, sourceTitle);
+			},
+			rememberSelected(selectionId, item) {
+				const key = this.selectionKeys[selectionId];
+				if (key === undefined || key.id !== item.id || item.isFolder) {
+					return;
+				}
+				this.files[selectionId] = toSelectionItem(key.serviceId, item);
+			},
+			selectedFile(selectionId) {
+				return this.files[selectionId] ?? null;
+			},
+			setServices(services) {
+				this.services = [...services];
+				this.servicesLoaded = true;
+			},
+			setActive(active) {
+				this.active = active === null ? null : {
+					serviceId: active.serviceId,
+					levels: [...active.levels]
+				};
+			},
+			setLoading() {
+				this.status = 'loading';
+				this.authUrl = null;
+				this.errorCode = null;
+			},
+			setItems(items) {
+				this.items = [...items];
+				this.status = 'ready';
+				this.authUrl = null;
+				this.errorCode = null;
+			},
+			setAuthRequired(authUrl) {
+				this.items = [];
+				this.status = 'auth_required';
+				this.authUrl = authUrl;
+				this.errorCode = null;
+			},
+			setNotConfigured() {
+				this.items = [];
+				this.status = 'not_configured';
+				this.authUrl = null;
+				this.errorCode = null;
+			},
+			setError(code) {
+				this.items = [];
+				this.status = 'error';
+				this.authUrl = null;
+				this.errorCode = code;
 			},
 			reset() {
-				this.openingObjectId = null;
-				this.open = false;
+				this.$reset();
 			}
 		}
 	});
-
-	const PREVIEW_UNAVAILABLE_MESSAGE = 'DISK_PICKER_NOTIFY_PREVIEW_UNAVAILABLE';
-	let activeSession = null;
-	function setWindowInert(container, inert) {
-		if (container === null) {
-			return;
-		}
-		if (inert) {
-			container.setAttribute('inert', '');
-			return;
-		}
-		container.removeAttribute('inert');
-	}
-	function createOpenPreviewDeps(notify, windowContainer) {
-		return {
-			notify,
-			windowContainer,
-			service: {
-				getViewerAttributes
-			},
-			viewer: viewerAdapter
-		};
-	}
-	function detachSession() {
-		const session = activeSession;
-		if (session === null) {
-			return null;
-		}
-		activeSession = null;
-		if (session.shown) {
-			session.shown = false;
-			session.setShown(false);
-		}
-		setWindowInert(session.windowContainer, false);
-		session.unsubscribe();
-		return session;
-	}
-	function releasePreviewLayer() {
-		detachSession();
-	}
-	function returnFocus(session) {
-		const initiator = session.initiator;
-		const target = initiator !== null && initiator.isConnected ? initiator : session.windowContainer;
-		try {
-			target?.focus();
-		} catch {
-		}
-	}
-	function endPreview() {
-		const session = detachSession();
-		if (session === null) {
-			return;
-		}
-		returnFocus(session);
-		useViewerStore().reset();
-	}
-	function failPreview(deps) {
-		endPreview();
-		deps.notify(PREVIEW_UNAVAILABLE_MESSAGE);
-		useViewerStore().reset();
-	}
-	function windowAroundInitiator(candidates, initiatorIndex) {
-		if (candidates.length <= PageSize.Max) {
-			return candidates;
-		}
-		const before = Math.floor((PageSize.Max - 1) / 2);
-		const lastStart = candidates.length - PageSize.Max;
-		const start = Math.min(Math.max(initiatorIndex - before, 0), lastStart);
-		return candidates.slice(start, start + PageSize.Max);
-	}
-	function canOpenPreview(item) {
-		return item.previewable && !item.isFolder && !useViewerStore().isBusy && !useSessionStore().confirming;
-	}
-	async function openPreview(item, initiator, deps) {
-		const viewer = useViewerStore();
-		const session = useSessionStore();
-		if (!canOpenPreview(item)) {
-			return;
-		}
-		viewer.startOpening(item.objectId);
-		const revision = session.feedRevision;
-		const feed = useItemStore().items.filter(entry => !entry.isFolder && entry.previewable);
-		const candidates = windowAroundInitiator(feed, feed.findIndex(entry => entry.objectId === item.objectId));
-		let result;
-		try {
-			[result] = await Promise.all([deps.service.getViewerAttributes({
-				objectIds: candidates.map(entry => entry.objectId),
-				signedConfig: session.constraints.signedConfig
-			}), deps.viewer.ensureLoaded()]);
-		} catch {
-			failPreview(deps);
-			return;
-		}
-		if (!session.isSessionActive() || session.feedRevision !== revision) {
-			viewer.reset();
-			return;
-		}
-		const entryById = new Map(result.items.map(entry => [entry.objectId, entry]));
-		if (!entryById.has(item.objectId)) {
-			failPreview(deps);
-			return;
-		}
-		const shown = candidates.filter(entry => entryById.has(entry.objectId));
-		try {
-			const nodes = shown.map(entry => deps.viewer.buildNode(entryById.get(entry.objectId), entry.name));
-			const initiatorNode = nodes[shown.findIndex(entry => entry.objectId === item.objectId)];
-			const previewSession = {
-				initiator,
-				windowContainer: deps.windowContainer,
-				unsubscribe: deps.viewer.onClose(endPreview),
-				setShown: session.callbacks.setPreviewShown,
-				shown: false
-			};
-			activeSession = previewSession;
-			if (deps.viewer.isSeparate(initiatorNode)) {
-				await deps.viewer.openSeparate(initiatorNode, () => deps.notify(PREVIEW_UNAVAILABLE_MESSAGE));
-				endPreview();
-				return;
-			}
-			const embedded = nodes.filter(node => !deps.viewer.isSeparate(node));
-			const show = await deps.viewer.prepare(embedded);
-			if (activeSession !== previewSession || !session.isSessionActive() || session.feedRevision !== revision) {
-				detachSession();
-				viewer.reset();
-				return;
-			}
-			setWindowInert(deps.windowContainer, true);
-			previewSession.shown = true;
-			previewSession.setShown(true);
-			viewer.markOpen();
-			show(embedded.indexOf(initiatorNode));
-		} catch {
-			failPreview(deps);
-		}
-	}
 
 	const MAX_CONCURRENT_PREVIEWS = 2;
 	const pending = [];
@@ -1884,7 +2059,13 @@ this.BX.Disk = this.BX.Disk || {};
 		pages.clear();
 	}
 
-	const DEFAULT_ORDER_INPUT$1 = DEFAULT_ORDER;
+	function requestOrder(session) {
+		const order = session.effectiveOrder;
+		return {
+			field: order.field,
+			direction: order.direction
+		};
+	}
 	const FOLDER_NOT_REFRESHED_MESSAGE = 'DISK_PICKER_NOTIFY_FOLDER_NOT_REFRESHED';
 	function handleFeedError(session, deps, error, token) {
 		const code = pickerErrorCode(error);
@@ -1905,7 +2086,7 @@ this.BX.Disk = this.BX.Disk || {};
 			folderId: feed.folderId,
 			filters: session.filters,
 			allowedFileTypes: session.constraints.allowedFileTypes,
-			order: DEFAULT_ORDER_INPUT$1,
+			order: requestOrder(session),
 			page: 1,
 			pageSize: PageSize.Default,
 			signedConfig: session.constraints.signedConfig
@@ -2014,7 +2195,7 @@ this.BX.Disk = this.BX.Disk || {};
 				folderId: feed.folderId,
 				filters: session.filters,
 				allowedFileTypes: session.constraints.allowedFileTypes,
-				order: DEFAULT_ORDER_INPUT$1,
+				order: requestOrder(session),
 				page: 1,
 				pageSize: PageSize.Default,
 				signedConfig: session.constraints.signedConfig
@@ -2064,6 +2245,366 @@ this.BX.Disk = this.BX.Disk || {};
 			storageId: feed.storageId,
 			folderId: breadcrumb.objectId
 		}, deps, optimisticBreadcrumbs);
+	}
+	function openParentFolder(deps) {
+		const session = useSessionStore();
+		const parent = session.breadcrumbs.length > 1 ? session.breadcrumbs[session.breadcrumbs.length - 2] : null;
+		const blocked = session.contentLoading || session.navigationPending || session.confirming;
+		if (session.stageType !== StageType.Folder || parent === null || blocked || session.folderId === null) {
+			return null;
+		}
+		const leavingFolderId = session.folderId;
+		void openBreadcrumb(parent, deps);
+		return leavingFolderId;
+	}
+
+	const CLOUD_FEED = {
+		stageType: CLOUD_STAGE,
+		storageId: null,
+		folderId: null
+	};
+	const ROOT_PATH = '/';
+	const ROOT_FOLDER_ID = '';
+	function isCloudFeed$1() {
+		return useSessionStore().stageType === CLOUD_STAGE;
+	}
+	function childPath(parentPath, name) {
+		return `${parentPath.replace(/\/+$/, '')}/${name}`;
+	}
+	async function loadActiveLevel() {
+		const session = useSessionStore();
+		const cloud = useCloudStore();
+		const active = cloud.active;
+		if (active === null || active.levels.length === 0 || !session.isSessionActive()) {
+			return;
+		}
+		const serviceId = active.serviceId;
+		const level = active.levels[active.levels.length - 1];
+		const token = session.nextRequestToken();
+		cloud.setLoading();
+		try {
+			const items = await listCloudFolder({
+				serviceId,
+				path: level.path,
+				folderId: level.folderId,
+				allowedFileTypes: session.constraints.allowedFileTypes
+			});
+			if (!session.isCurrentRequest(token)) {
+				return;
+			}
+			items.forEach(item => cloud.toPickerItem(item, serviceId));
+			cloud.setItems(items);
+		} catch (error) {
+			if (!session.isCurrentRequest(token)) {
+				return;
+			}
+			if (error instanceof CloudRequestError && error.code === ErrorCode.AuthRequired) {
+				cloud.setAuthRequired(error.authUrl);
+				return;
+			}
+			if (error instanceof CloudRequestError && error.code === ErrorCode.ServiceNotConfigured) {
+				cloud.setNotConfigured();
+				return;
+			}
+			cloud.setError(pickerErrorCode(error));
+		}
+	}
+	function openLevels(serviceId, levels) {
+		useCloudStore().setActive({
+			serviceId,
+			levels
+		});
+		return loadActiveLevel();
+	}
+	async function loadCloudSources() {
+		const session = useSessionStore();
+		if (!session.isSessionActive()) {
+			return;
+		}
+		const services = await getCloudSources().catch(() => []);
+		if (session.isSessionActive()) {
+			useCloudStore().setServices(services);
+		}
+	}
+	function openCloudService(serviceId) {
+		const session = useSessionStore();
+		if (!session.isSessionActive()) {
+			return Promise.resolve();
+		}
+		releaseNavigationHold();
+		session.setFeed(CLOUD_FEED);
+		useSelectionStore().setActive(null);
+		session.callbacks.suppressFilterFind();
+		session.setFilterFind('');
+		session.resetSearchQuery();
+		useItemStore().clear();
+		session.setBreadcrumbs([]);
+		session.setHasMore(false);
+		session.clearContentError();
+		session.setEmptyReason(null);
+		session.setLoading(false);
+		session.markInitialized();
+		const title = useCloudStore().services.find(service => service.serviceId === serviceId)?.title ?? '';
+		return openLevels(serviceId, [{
+			path: ROOT_PATH,
+			folderId: ROOT_FOLDER_ID,
+			name: title
+		}]);
+	}
+	function openCloudFolder(item) {
+		const active = useCloudStore().active;
+		if (!isCloudFeed$1() || active === null || active.levels.length === 0 || !item.isFolder) {
+			return Promise.resolve();
+		}
+		const parent = active.levels[active.levels.length - 1];
+		return openLevels(active.serviceId, [...active.levels, {
+			path: childPath(parent.path, item.name),
+			folderId: item.id,
+			name: item.name
+		}]);
+	}
+	function openCloudLevel(index) {
+		const active = useCloudStore().active;
+		if (!isCloudFeed$1() || active === null || index < 0 || index >= active.levels.length - 1) {
+			return Promise.resolve();
+		}
+		return openLevels(active.serviceId, active.levels.slice(0, index + 1));
+	}
+	function reloadCloudLevel() {
+		if (!isCloudFeed$1()) {
+			return Promise.resolve();
+		}
+		return loadActiveLevel();
+	}
+
+	const VIEWER_EXTENSION = 'ui.viewer';
+	const CLOSE_EVENT = 'BX.UI.Viewer.Controller:onClose';
+	const TITLE_ATTRIBUTE = 'data-title';
+	function belongsToThisWindow(value) {
+		return value instanceof Object;
+	}
+	function getController() {
+		const controller = main_core.Reflection.getClass('BX.UI.Viewer.Instance');
+		if (!controller) {
+			throw new Error('DiskPicker: ui.viewer is not available');
+		}
+		if (!belongsToThisWindow(controller)) {
+			throw new Error('DiskPicker: ui.viewer runs in another window');
+		}
+		return controller;
+	}
+	function buildItem(node) {
+		const build = main_core.Reflection.getClass('BX.UI.Viewer.buildItemByNode');
+		if (!build) {
+			throw new Error('DiskPicker: ui.viewer is not available');
+		}
+		return build(node);
+	}
+	class PageViewerAdapter {
+		#loading = null;
+		ensureLoaded() {
+			if (this.#loading === null) {
+				this.#loading = main_core.Runtime.loadExtension(VIEWER_EXTENSION).then(() => {}).catch(error => {
+					this.#loading = null;
+					throw error;
+				});
+			}
+			return this.#loading;
+		}
+		buildNode(entry, title) {
+			const node = document.createElement('span');
+			Object.entries(entry.attributes).forEach(([name, value]) => {
+				node.setAttribute(name, value);
+			});
+			node.setAttribute(TITLE_ATTRIBUTE, title);
+			return node;
+		}
+		isSeparate(node) {
+			return Boolean(getController().isSeparateItem(node));
+		}
+		async prepare(nodes) {
+			const controller = getController();
+			await controller.loadExtensions(controller.collectExtensionsForItems(nodes));
+			await controller.setItems(nodes.map(node => buildItem(node)));
+			return index => {
+				controller.open(index);
+			};
+		}
+		onClose(callback) {
+			const handler = event => {
+				const [controller] = event.getCompatData() ?? [];
+				if (controller !== undefined && controller !== getController()) {
+					return;
+				}
+				callback();
+			};
+			main_core_events.EventEmitter.subscribe(CLOSE_EVENT, handler);
+			return () => {
+				main_core_events.EventEmitter.unsubscribe(CLOSE_EVENT, handler);
+			};
+		}
+	}
+	const viewerAdapter = new PageViewerAdapter();
+
+	const useViewerStore = ui_vue3_pinia.defineStore('diskPickerViewer', {
+		state: () => ({
+			openingObjectId: null,
+			open: false
+		}),
+		getters: {
+			isBusy() {
+				return this.openingObjectId !== null || this.open;
+			}
+		},
+		actions: {
+			startOpening(objectId) {
+				this.openingObjectId = objectId;
+			},
+			markOpen() {
+				this.openingObjectId = null;
+				this.open = true;
+			},
+			reset() {
+				this.openingObjectId = null;
+				this.open = false;
+			}
+		}
+	});
+
+	const PREVIEW_UNAVAILABLE_MESSAGE = 'DISK_PICKER_NOTIFY_PREVIEW_UNAVAILABLE';
+	let activeSession = null;
+	function setWindowInert(container, inert) {
+		if (container === null) {
+			return;
+		}
+		if (inert) {
+			container.setAttribute('inert', '');
+			return;
+		}
+		container.removeAttribute('inert');
+	}
+	function createOpenPreviewDeps(notify, windowContainer) {
+		return {
+			notify,
+			windowContainer,
+			service: {
+				getViewerAttributes
+			},
+			viewer: viewerAdapter
+		};
+	}
+	function detachSession() {
+		const session = activeSession;
+		if (session === null) {
+			return null;
+		}
+		activeSession = null;
+		if (session.shown) {
+			session.shown = false;
+			session.setShown(false);
+		}
+		setWindowInert(session.windowContainer, false);
+		session.unsubscribe();
+		return session;
+	}
+	function releasePreviewLayer() {
+		detachSession();
+	}
+	function returnFocus(session) {
+		const initiator = session.initiator;
+		const target = initiator !== null && initiator.isConnected ? initiator : session.windowContainer;
+		try {
+			target?.focus();
+		} catch {
+		}
+	}
+	function endPreview() {
+		const session = detachSession();
+		if (session === null) {
+			return;
+		}
+		returnFocus(session);
+		useViewerStore().reset();
+	}
+	function failPreview(deps) {
+		endPreview();
+		deps.notify(PREVIEW_UNAVAILABLE_MESSAGE);
+		useViewerStore().reset();
+	}
+	function windowAroundInitiator(candidates, initiatorIndex) {
+		if (candidates.length <= PageSize.Max) {
+			return candidates;
+		}
+		const before = Math.floor((PageSize.Max - 1) / 2);
+		const lastStart = candidates.length - PageSize.Max;
+		const start = Math.min(Math.max(initiatorIndex - before, 0), lastStart);
+		return candidates.slice(start, start + PageSize.Max);
+	}
+	function canOpenPreview(item) {
+		return item.previewable && !item.isFolder && !useViewerStore().isBusy && !useSessionStore().confirming;
+	}
+	async function openPreview(item, initiator, deps) {
+		const viewer = useViewerStore();
+		const session = useSessionStore();
+		if (!canOpenPreview(item)) {
+			return;
+		}
+		viewer.startOpening(item.objectId);
+		const revision = session.feedRevision;
+		const feed = useItemStore().items.filter(entry => !entry.isFolder && entry.previewable);
+		const candidates = windowAroundInitiator(feed, feed.findIndex(entry => entry.objectId === item.objectId));
+		let result = {
+			items: []
+		};
+		try {
+			[result] = await Promise.all([deps.service.getViewerAttributes({
+				objectIds: candidates.map(entry => entry.objectId),
+				signedConfig: session.constraints.signedConfig
+			}), deps.viewer.ensureLoaded()]);
+		} catch {
+			failPreview(deps);
+			return;
+		}
+		if (!session.isSessionActive() || session.feedRevision !== revision) {
+			viewer.reset();
+			return;
+		}
+		const entryById = new Map(result.items.map(entry => [entry.objectId, entry]));
+		if (!entryById.has(item.objectId)) {
+			failPreview(deps);
+			return;
+		}
+		const shown = candidates.filter(entry => entryById.has(entry.objectId));
+		try {
+			const nodes = shown.map(entry => deps.viewer.buildNode(entryById.get(entry.objectId), entry.name));
+			const initiatorNode = nodes[shown.findIndex(entry => entry.objectId === item.objectId)];
+			if (deps.viewer.isSeparate(initiatorNode)) {
+				failPreview(deps);
+				return;
+			}
+			const embedded = nodes.filter(node => !deps.viewer.isSeparate(node));
+			const previewSession = {
+				initiator,
+				windowContainer: deps.windowContainer,
+				unsubscribe: deps.viewer.onClose(endPreview),
+				setShown: session.callbacks.setPreviewShown,
+				shown: false
+			};
+			activeSession = previewSession;
+			const show = await deps.viewer.prepare(embedded);
+			if (activeSession !== previewSession || !session.isSessionActive() || session.feedRevision !== revision) {
+				detachSession();
+				viewer.reset();
+				return;
+			}
+			setWindowInert(deps.windowContainer, true);
+			previewSession.shown = true;
+			previewSession.setShown(true);
+			viewer.markOpen();
+			show(embedded.indexOf(initiatorNode));
+		} catch {
+			failPreview(deps);
+		}
 	}
 
 	const DEFAULT_MAX_ITEMS = 100;
@@ -2150,6 +2691,12 @@ this.BX.Disk = this.BX.Disk || {};
 		}
 		selection.add(item.objectId, snapshotOf(item));
 	}
+	function toggleFileSelection(item, deps) {
+		if (item.isFolder || !item.selectable) {
+			return;
+		}
+		toggleSelection(item, deps);
+	}
 
 	let clickState = null;
 	function resetRowActivation() {
@@ -2188,6 +2735,326 @@ this.BX.Disk = this.BX.Disk || {};
 	}
 	function openPreviewFromButton(item, initiator, windowContainer) {
 		startPreview(item, initiator, windowContainer);
+	}
+
+	const OPEN_POPUP_SELECTOR$1 = '.popup-window.--open';
+	const SEARCH_CONTAINER_SUFFIX$1 = '_search_container';
+	const FILTER_POPUP_SUFFIX = '_filter_popup';
+	function findFilterPopup(filterHost) {
+		const notFound = {
+			popup: null,
+			version: 'unknown'
+		};
+		if (!filterHost) {
+			return notFound;
+		}
+		const searchContainer = filterHost.querySelector(`[id$="${SEARCH_CONTAINER_SUFFIX$1}"]`);
+		const filterId = searchContainer?.id.slice(0, -SEARCH_CONTAINER_SUFFIX$1.length) ?? '';
+		if (filterId === '') {
+			return notFound;
+		}
+		const legacyId = `${filterId}${SEARCH_CONTAINER_SUFFIX$1}`;
+		const modernId = `${filterId}${FILTER_POPUP_SUFFIX}`;
+		for (const node of document.querySelectorAll(OPEN_POPUP_SELECTOR$1)) {
+			if (filterHost.contains(node)) {
+				continue;
+			}
+			if (node.id === legacyId) {
+				return {
+					popup: node,
+					version: 'legacy'
+				};
+			}
+			if (node.id === modernId) {
+				return {
+					popup: node,
+					version: 'modern'
+				};
+			}
+		}
+		return notFound;
+	}
+	class FilterPopupDetector {
+		#getFilterHost;
+		#version = 'unknown';
+		#disposed = false;
+		constructor(getFilterHost) {
+			this.#getFilterHost = getFilterHost;
+		}
+		getPopup() {
+			return this.#observe();
+		}
+		getVersion() {
+			this.#observe();
+			return this.#version;
+		}
+		dispose() {
+			this.#disposed = true;
+		}
+		#observe() {
+			if (this.#disposed) {
+				return null;
+			}
+			const match = findFilterPopup(this.#getFilterHost());
+			if (match.popup) {
+				this.#version = match.version;
+			}
+			return match.popup;
+		}
+	}
+
+	const SEARCH_SHOWED_CLASS$2 = 'main-ui-filter-search--showed';
+	const AFTER_SHOW_EVENT = 'onAfterShow';
+	const AFTER_CLOSE_EVENT = 'onAfterClose';
+	function getFilterById$2(filterId) {
+		const manager = main_core.Reflection.getClass('BX.Main.filterManager');
+		if (manager && main_core.Type.isFunction(manager.getById)) {
+			const filter = manager.getById(filterId);
+			return main_core.Type.isObject(filter) ? filter : null;
+		}
+		return null;
+	}
+	function getSearch(filter) {
+		if (!filter || !main_core.Type.isFunction(filter.getSearch)) {
+			return null;
+		}
+		const search = filter.getSearch();
+		return main_core.Type.isObject(search) ? search : null;
+	}
+	function isElement(node) {
+		return node instanceof HTMLElement;
+	}
+	function isPopupShown$1(popup) {
+		return main_core.Type.isFunction(popup.isShown) && popup.isShown() === true;
+	}
+	function isFocusable(node) {
+		return node.getClientRects().length > 0 && node.disabled !== true && node.tabIndex >= 0;
+	}
+	function getFocusables(container) {
+		return [...container.querySelectorAll('*')].filter(node => isFocusable(node));
+	}
+	function hasModifiers(event) {
+		return event.altKey || event.ctrlKey || event.metaKey;
+	}
+	class FilterKeyboardBridge {
+		#filterId;
+		#getFilterHost;
+		#isSearchOpen;
+		#detector;
+		#subscribed = false;
+		#disposed = false;
+		#pending = 'none';
+		#timer = null;
+		#boundPopup = null;
+		#boundContainer = null;
+		#onDocumentKeydown;
+		#onDocumentFocusin;
+		#onEdgeKeydown;
+		#onAfterShow;
+		#onAfterClose;
+		constructor(options) {
+			this.#filterId = options.filterId;
+			this.#getFilterHost = options.getFilterHost;
+			this.#isSearchOpen = options.isSearchOpen;
+			this.#detector = new FilterPopupDetector(options.getFilterHost);
+			this.#onDocumentKeydown = event => this.#handleDocumentKeydown(event);
+			this.#onDocumentFocusin = event => this.#handleFocusin(event);
+			this.#onEdgeKeydown = event => this.#handleEdgeKeydown(event);
+			this.#onAfterShow = () => this.#handleAfterShow();
+			this.#onAfterClose = () => this.#handleAfterClose();
+		}
+		subscribe() {
+			if (this.#subscribed || this.#disposed) {
+				return;
+			}
+			this.#subscribed = true;
+			main_core.Event.bind(document, 'keydown', this.#onDocumentKeydown);
+			main_core.Event.bind(document, 'focusin', this.#onDocumentFocusin);
+		}
+		dispose() {
+			if (this.#disposed) {
+				return;
+			}
+			this.#disposed = true;
+			this.#resetPending();
+			if (this.#subscribed) {
+				main_core.Event.unbind(document, 'keydown', this.#onDocumentKeydown);
+				main_core.Event.unbind(document, 'focusin', this.#onDocumentFocusin);
+				this.#subscribed = false;
+			}
+			this.#unbindPopup();
+			this.#detector.dispose();
+		}
+		#resolveFilter() {
+			return getFilterById$2(this.#filterId);
+		}
+		#resolveFind() {
+			const search = getSearch(this.#resolveFilter());
+			if (!search || !main_core.Type.isFunction(search.getInput)) {
+				return null;
+			}
+			const input = search.getInput();
+			const host = this.#getFilterHost();
+			return isElement(input) && host && host.contains(input) ? input : null;
+		}
+		#isSearchShowed() {
+			const search = getSearch(this.#resolveFilter());
+			const container = search && main_core.Type.isFunction(search.getContainer) ? search.getContainer() : null;
+			return isElement(container) && main_core.Dom.hasClass(container, SEARCH_SHOWED_CLASS$2);
+		}
+		#resolvePopup() {
+			const filter = this.#resolveFilter();
+			const popup = filter ? filter.popup : null;
+			if (!main_core.Type.isObject(popup)) {
+				return null;
+			}
+			this.#bindPopup(popup);
+			return popup;
+		}
+		#bindPopup(popup) {
+			if (popup === this.#boundPopup) {
+				return;
+			}
+			this.#unbindPopup();
+			if (!main_core.Type.isFunction(popup.subscribe) || !main_core.Type.isFunction(popup.unsubscribe)) {
+				return;
+			}
+			this.#boundPopup = popup;
+			popup.subscribe(AFTER_SHOW_EVENT, this.#onAfterShow);
+			popup.subscribe(AFTER_CLOSE_EVENT, this.#onAfterClose);
+			const container = popup.popupContainer;
+			if (isElement(container)) {
+				this.#boundContainer = container;
+				main_core.Event.bind(container, 'keydown', this.#onEdgeKeydown);
+			}
+		}
+		#unbindPopup() {
+			const popup = this.#boundPopup;
+			if (popup && main_core.Type.isFunction(popup.unsubscribe)) {
+				popup.unsubscribe(AFTER_SHOW_EVENT, this.#onAfterShow);
+				popup.unsubscribe(AFTER_CLOSE_EVENT, this.#onAfterClose);
+			}
+			if (this.#boundContainer) {
+				main_core.Event.unbind(this.#boundContainer, 'keydown', this.#onEdgeKeydown);
+			}
+			this.#boundPopup = null;
+			this.#boundContainer = null;
+		}
+		#resetPending() {
+			if (this.#timer !== null) {
+				clearTimeout(this.#timer);
+				this.#timer = null;
+			}
+			this.#pending = 'none';
+		}
+		#handleDocumentKeydown(event) {
+			if (this.#disposed || event.key !== 'ArrowDown' || hasModifiers(event) || event.shiftKey) {
+				return;
+			}
+			const find = this.#resolveFind();
+			if (!find || event.target !== find) {
+				return;
+			}
+			this.#resolvePopup();
+			this.#resetPending();
+			this.#pending = 'timer';
+			this.#timer = setTimeout(() => this.#runEntryTask(), 0);
+		}
+		#runEntryTask() {
+			this.#timer = null;
+			if (this.#disposed || this.#pending !== 'timer') {
+				return;
+			}
+			const popup = this.#resolvePopup();
+			if (!popup) {
+				this.#resetPending();
+				return;
+			}
+			const showed = this.#isSearchShowed();
+			if (isPopupShown$1(popup) && showed) {
+				this.#enter(popup);
+			} else if (!isPopupShown$1(popup) && showed) {
+				this.#pending = 'show';
+			} else {
+				this.#resetPending();
+			}
+		}
+		#handleAfterShow() {
+			if (this.#disposed) {
+				return;
+			}
+			this.#detector.getVersion();
+			if (this.#pending !== 'show') {
+				return;
+			}
+			const popup = this.#boundPopup;
+			if (popup && isPopupShown$1(popup) && this.#isSearchShowed()) {
+				this.#enter(popup);
+			} else {
+				this.#resetPending();
+			}
+		}
+		#enter(popup) {
+			this.#resetPending();
+			const container = popup.popupContainer;
+			if (!isElement(container) || this.#detector.getPopup() !== container) {
+				return;
+			}
+			if (this.#detector.getVersion() !== 'legacy') {
+				return;
+			}
+			const find = this.#resolveFind();
+			if (!find || document.activeElement !== find) {
+				return;
+			}
+			getFocusables(container)[0]?.focus();
+		}
+		#handleEdgeKeydown(event) {
+			const container = this.#boundContainer;
+			if (this.#disposed || !container || event.key !== 'Tab' || hasModifiers(event)) {
+				return;
+			}
+			if (this.#detector.getPopup() !== container || this.#detector.getVersion() !== 'legacy') {
+				return;
+			}
+			const focusables = getFocusables(container);
+			const edge = event.shiftKey ? focusables[0] : focusables[focusables.length - 1];
+			if (!edge || event.target !== edge) {
+				return;
+			}
+			const find = this.#resolveFind();
+			if (!find) {
+				return;
+			}
+			event.preventDefault();
+			find.focus();
+		}
+		#handleFocusin(event) {
+			if (this.#disposed || !(event.target instanceof Node)) {
+				return;
+			}
+			const target = event.target;
+			const popupNode = this.#detector.getPopup();
+			if (popupNode && popupNode.contains(target) || target === this.#resolveFind()) {
+				this.#resolvePopup();
+			}
+		}
+		#handleAfterClose() {
+			if (this.#disposed) {
+				return;
+			}
+			this.#resetPending();
+			if (this.#detector.getVersion() !== 'legacy' || !this.#isSearchOpen()) {
+				return;
+			}
+			const active = document.activeElement;
+			const container = this.#boundContainer;
+			const lost = !active || active === document.body || !active.isConnected || container !== null && container.contains(active);
+			if (!lost) {
+				return;
+			}
+			this.#resolveFind()?.focus();
+		}
 	}
 
 	function queryLength(query) {
@@ -2414,7 +3281,7 @@ this.BX.Disk = this.BX.Disk || {};
 	const APPLY_EVENT = 'BX.Main.Filter:apply';
 	const BEFORE_APPLY_EVENT = 'BX.Main.Filter:beforeApply';
 	const BEFORE_APPLY_DIM_TIMEOUT_MS = 10000;
-	const SEARCH_SHOWED_CLASS = 'main-ui-filter-search--showed';
+	const SEARCH_SHOWED_CLASS$1 = 'main-ui-filter-search--showed';
 	function getCustomEventBus() {
 		const bx = main_core.Reflection.getClass('BX');
 		if (bx && main_core.Type.isFunction(bx.addCustomEvent) && main_core.Type.isFunction(bx.removeCustomEvent)) {
@@ -2422,7 +3289,7 @@ this.BX.Disk = this.BX.Disk || {};
 		}
 		return null;
 	}
-	function getFilterById(filterId) {
+	function getFilterById$1(filterId) {
 		const manager = main_core.Reflection.getClass('BX.Main.filterManager');
 		if (manager && main_core.Type.isFunction(manager.getById)) {
 			return manager.getById(filterId) ?? null;
@@ -2573,7 +3440,7 @@ this.BX.Disk = this.BX.Disk || {};
 			this.#unsubscribeSession = null;
 		}
 		clearFindSuppressed() {
-			const filter = getFilterById(this.#filterId);
+			const filter = getFilterById$1(this.#filterId);
 			if (!filter) {
 				return;
 			}
@@ -2584,7 +3451,7 @@ this.BX.Disk = this.BX.Disk || {};
 			};
 		}
 		resetFilters() {
-			const filter = getFilterById(this.#filterId);
+			const filter = getFilterById$1(this.#filterId);
 			if (!filter || !main_core.Type.isFunction(filter.resetFilter)) {
 				return;
 			}
@@ -2606,7 +3473,7 @@ this.BX.Disk = this.BX.Disk || {};
 			}
 		}
 		#filtersChanged() {
-			const filter = getFilterById(this.#filterId);
+			const filter = getFilterById$1(this.#filterId);
 			if (!filter) {
 				return false;
 			}
@@ -2640,7 +3507,7 @@ this.BX.Disk = this.BX.Disk || {};
 			}
 		}
 		async #showPopup() {
-			const filter = getFilterById(this.#filterId);
+			const filter = getFilterById$1(this.#filterId);
 			if (!filter || !main_core.Type.isFunction(filter.showPopup)) {
 				return;
 			}
@@ -2656,7 +3523,7 @@ this.BX.Disk = this.BX.Disk || {};
 					filter.showPopup();
 					return;
 				}
-				if (main_core.Dom.hasClass(container, SEARCH_SHOWED_CLASS) || !main_core.Type.isFunction(popup.subscribeOnce)) {
+				if (main_core.Dom.hasClass(container, SEARCH_SHOWED_CLASS$1) || !main_core.Type.isFunction(popup.subscribeOnce)) {
 					return;
 				}
 				popup.subscribeOnce('onAfterClose', () => {
@@ -2679,12 +3546,12 @@ this.BX.Disk = this.BX.Disk || {};
 			}
 		}
 		#closePopup() {
-			const filter = getFilterById(this.#filterId);
+			const filter = getFilterById$1(this.#filterId);
 			if (!filter || !main_core.Type.isFunction(filter.closePopup)) {
 				return;
 			}
 			const container = getSearchContainer(filter);
-			if (container && !main_core.Dom.hasClass(container, SEARCH_SHOWED_CLASS)) {
+			if (container && !main_core.Dom.hasClass(container, SEARCH_SHOWED_CLASS$1)) {
 				return;
 			}
 			const activeBefore = document.activeElement;
@@ -2707,7 +3574,7 @@ this.BX.Disk = this.BX.Disk || {};
 			active.blur();
 		}
 		#process() {
-			const filter = getFilterById(this.#filterId);
+			const filter = getFilterById$1(this.#filterId);
 			if (!filter) {
 				this.#undimBeforeApply();
 				return;
@@ -2744,27 +3611,851 @@ this.BX.Disk = this.BX.Disk || {};
 		};
 	}
 
+	const SORT_HEADER_PREFIX = 'sort:';
+	function isSortHeaderId(id) {
+		return main_core.Type.isString(id) && id.startsWith(SORT_HEADER_PREFIX);
+	}
+	const FOCUSABLE_SELECTOR = ['a[href]:not([disabled])', 'button:not([disabled])', 'input:not([disabled])', 'select:not([disabled])', 'textarea:not([disabled])', '[tabindex]:not([tabindex="-1"]):not([disabled])'].join(',');
+	function resolveCompositeNavigationIndex(currentIndex, itemCount, key, pageSize) {
+		if (itemCount === 0) {
+			return -1;
+		}
+		const lastIndex = itemCount - 1;
+		const current = Math.min(Math.max(currentIndex, 0), lastIndex);
+		const page = Math.max(1, pageSize);
+		switch (key) {
+			case 'ArrowDown':
+			case 'ArrowRight':
+				return Math.min(current + 1, lastIndex);
+			case 'ArrowUp':
+			case 'ArrowLeft':
+				return Math.max(current - 1, 0);
+			case 'Home':
+				return 0;
+			case 'End':
+				return lastIndex;
+			case 'PageDown':
+				return Math.min(current + page, lastIndex);
+			case 'PageUp':
+				return Math.max(current - page, 0);
+			default:
+				return current;
+		}
+	}
+	function resolveFallbackId(ids, preferredId, previousIndex) {
+		if (ids.length === 0) {
+			return null;
+		}
+		if (preferredId !== null && ids.includes(preferredId)) {
+			return preferredId;
+		}
+		if (previousIndex < 0) {
+			return ids[0];
+		}
+		return ids[Math.min(previousIndex, ids.length - 1)];
+	}
+	function takeCurrentFocus(pending, version) {
+		return pending !== null && pending.version === version ? pending : null;
+	}
+	function scrollOffsetForEntry(entryTop, entryHeight, scrollTop, viewportHeight) {
+		if (entryTop < scrollTop) {
+			return entryTop;
+		}
+		const entryBottom = entryTop + entryHeight;
+		if (entryBottom > scrollTop + viewportHeight) {
+			return Math.max(0, entryBottom - viewportHeight);
+		}
+		return scrollTop;
+	}
+	function focusCompositeItem(root, id) {
+		const item = root.querySelector(`[data-composite-id="${String(id)}"]`);
+		item?.focus();
+		return item !== null;
+	}
+	function listFocusableControls(root) {
+		return [...root.querySelectorAll(FOCUSABLE_SELECTOR)].filter(element => element.offsetParent !== null || element === document.activeElement);
+	}
+	function isTextEntryTarget(target) {
+		return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
+	}
+	function moveHorizontalFocus(root, key) {
+		const controls = listFocusableControls(root);
+		const currentIndex = controls.indexOf(document.activeElement);
+		if (currentIndex < 0) {
+			return false;
+		}
+		const nextIndex = resolveCompositeNavigationIndex(currentIndex, controls.length, key, 1);
+		controls[nextIndex]?.focus();
+		return true;
+	}
+
+	const MESSAGE_BY_CODE = Object.freeze({
+		[ErrorCode.InvalidFilter]: 'DISK_PICKER_ERROR_INVALID_FILTER',
+		[ErrorCode.InvalidOrder]: 'DISK_PICKER_ERROR_INVALID_ORDER',
+		[ErrorCode.InvalidQuery]: 'DISK_PICKER_ERROR_INVALID_QUERY',
+		[ErrorCode.NotFound]: 'DISK_PICKER_ERROR_NOT_FOUND',
+		[ErrorCode.TotalUnavailable]: 'DISK_PICKER_ERROR_TOTAL_UNAVAILABLE',
+		[ErrorCode.TooManyItems]: 'DISK_PICKER_ERROR_TOO_MANY_ITEMS',
+		[ErrorCode.ServiceError]: 'DISK_PICKER_ERROR_CLOUD_SERVICE',
+		[ErrorCode.AccessDenied]: 'DISK_PICKER_ERROR_CLOUD_ACCESS_DENIED'
+	});
+	const GENERIC_MESSAGE = 'DISK_PICKER_ERROR_GENERIC';
+	function errorMessageCode(code) {
+		if (code !== null && Object.prototype.hasOwnProperty.call(MESSAGE_BY_CODE, code)) {
+			return MESSAGE_BY_CODE[code];
+		}
+		return GENERIC_MESSAGE;
+	}
+
+	const PREVIEW_PLACEHOLDER_RADIUS = 6;
+	const PREVIEW_OBSERVER_OPTIONS = {
+		root: null,
+		rootMargin: '50px',
+		threshold: 0.1
+	};
+	const DiskIconView = ui_vue3.defineComponent({
+		name: 'DiskPickerDiskIcon',
+		props: {
+			type: {
+				type: String,
+				default: 'file'
+			},
+			size: {
+				type: Number,
+				default: 24
+			},
+			previewUrl: {
+				type: String,
+				default: null
+			},
+			keepPreviewOnFeedChange: {
+				type: Boolean,
+				default: false
+			}
+		},
+		data() {
+			return {
+				icon: null,
+				previewObserver: null,
+				cancelPreviewLoad: null,
+				previewImage: null,
+				previewPlaceholder: null
+			};
+		},
+		watch: {
+			type() {
+				this.icon?.setType(this.type);
+			},
+			size() {
+				this.icon?.setSize(this.size);
+			},
+			previewUrl() {
+				this.resetPreview();
+				this.observePreview();
+			}
+		},
+		mounted() {
+			const icon = ui_vue3.markRaw(new ui_iconSet_api_disk.DiskIcon({
+				type: this.type,
+				size: this.size,
+				previewUrl: null
+			}));
+			icon.renderOnNode(this.$el);
+			main_core.Dom.addClass(this.$el, 'disk-picker-disk-icon');
+			this.icon = icon;
+			this.observePreview();
+		},
+		beforeUnmount() {
+			this.resetPreview();
+			this.icon?.destroy();
+			this.icon = null;
+		},
+		methods: {
+			observePreview() {
+				const url = this.previewUrl ?? null;
+				const node = this.$el;
+				if (url === null || !node || this.icon === null) {
+					return;
+				}
+				const observer = new IntersectionObserver(entries => {
+					if (!entries.some(entry => entry.isIntersecting)) {
+						return;
+					}
+					this.stopPreviewObserver();
+					this.showPreviewPlaceholder();
+					this.cancelPreviewLoad = enqueuePreview(url, image => {
+						this.cancelPreviewLoad = null;
+						if (this.icon === null || this.previewUrl !== url) {
+							return;
+						}
+						main_core.Dom.addClass(image, 'disk-picker-disk-icon__preview');
+						main_core.Dom.attr(image, 'alt', '');
+						node.append(image);
+						main_core.Dom.addClass(node, '--with-preview');
+						this.previewImage = image;
+					}, () => {
+						this.hidePreviewPlaceholder();
+					}, this.keepPreviewOnFeedChange);
+				}, PREVIEW_OBSERVER_OPTIONS);
+				observer.observe(node);
+				this.previewObserver = ui_vue3.markRaw(observer);
+			},
+			showPreviewPlaceholder() {
+				const node = this.$el;
+				if (!node || this.previewPlaceholder || this.previewImage) {
+					return;
+				}
+				const placeholder = ui_system_skeleton.Line(this.size, this.size, PREVIEW_PLACEHOLDER_RADIUS);
+				main_core.Dom.addClass(placeholder, 'disk-picker-disk-icon__placeholder');
+				main_core.Dom.addClass(placeholder, '--ui-context-edge-dark');
+				node.append(placeholder);
+				this.previewPlaceholder = placeholder;
+			},
+			hidePreviewPlaceholder() {
+				this.previewPlaceholder?.remove();
+				this.previewPlaceholder = null;
+			},
+			stopPreviewObserver() {
+				this.previewObserver?.disconnect();
+				this.previewObserver = null;
+			},
+			resetPreview() {
+				this.stopPreviewObserver();
+				this.cancelPreviewLoad?.();
+				this.cancelPreviewLoad = null;
+				this.previewImage?.remove();
+				this.previewImage = null;
+				this.hidePreviewPlaceholder();
+				main_core.Dom.removeClass(this.$el, '--with-preview');
+			}
+		},
+		template: `
+		<span class="disk-picker-disk-icon"></span>
+	`
+	});
+
+	const EmptyState = ui_vue3.defineComponent({
+		name: 'DiskPickerEmptyState',
+		components: {
+			BIcon: ui_iconSet_api_vue.BIcon,
+			TextSm: ui_system_typography_vue.TextSm,
+			UiButton: ui_vue3_components_button.Button
+		},
+		setup() {
+			return {
+				AirButtonStyle: ui_vue3_components_button.AirButtonStyle,
+				ButtonSize: ui_vue3_components_button.ButtonSize
+			};
+		},
+		props: {
+			icon: {
+				type: String,
+				required: true
+			},
+			graphic: {
+				type: String,
+				default: ''
+			},
+			title: {
+				type: String,
+				required: true
+			},
+			actionLabel: {
+				type: String,
+				default: ''
+			},
+			testId: {
+				type: String,
+				default: 'universal-disk-picker-empty-state'
+			},
+			actionTestId: {
+				type: String,
+				default: 'universal-disk-picker-empty-action'
+			}
+		},
+		emits: ['action'],
+		template: `
+		<div class="disk-picker-empty-state" :data-testid="testId">
+			<span
+				v-if="graphic"
+				class="disk-picker-empty-state__graphic"
+				:class="'--' + graphic"
+				aria-hidden="true"
+			></span>
+			<BIcon v-else :name="icon" :size="48" class="disk-picker-empty-state__icon"/>
+			<TextSm class="disk-picker-empty-state__title">{{ title }}</TextSm>
+			<UiButton
+				v-if="actionLabel"
+				class="disk-picker-empty-state__action"
+				:size="ButtonSize.MEDIUM"
+				:style="AirButtonStyle.OUTLINE_ACCENT_2"
+				:text="actionLabel"
+				:dataset="{ testid: actionTestId }"
+				@click="$emit('action')"
+			/>
+		</div>
+	`
+	});
+
+	const ItemRowSkeleton = ui_vue3.defineComponent({
+		name: 'DiskPickerItemRowSkeleton',
+		components: {
+			BLine: ui_system_skeleton_vue.BLine
+		},
+		props: {
+			width: {
+				type: Number,
+				default: 220
+			}
+		},
+		template: `
+		<div class="disk-picker-item-row-skeleton --ui-context-edge-dark" aria-hidden="true">
+			<BLine :width="24" :height="24" :radius="6"/>
+			<BLine :width="width" :height="10" :radius="4"/>
+		</div>
+	`
+	});
+
+	const VERTICAL_KEYS$2 = ['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp'];
+	const ROW_ID_PREFIX = 'cloud-row-';
+	const AUTH_BUTTON_SELECTOR = '[data-testid="universal-disk-picker-cloud-auth-btn"]';
+	const PATH_SELECTOR = '[data-disk-picker-cloud-path]';
+	const PAGE_ROW_ESTIMATE = 10;
+	const ANNOUNCEMENT_CLEAR_DELAY = 5000;
+	function loc(messageCode, replacements) {
+		return main_core.Loc.getMessage(messageCode, replacements) ?? '';
+	}
+	function cloudCrumbs() {
+		const cloud = useCloudStore();
+		const levels = cloud.active?.levels ?? [];
+		return levels.map((level, index) => ({
+			index,
+			name: index === 0 ? cloud.activeService?.title || level.name : level.name
+		}));
+	}
+	const CloudBreadcrumbs = ui_vue3.defineComponent({
+		name: 'DiskPickerCloudBreadcrumbs',
+		components: {
+			HeadlineSm: ui_system_typography_vue.HeadlineSm,
+			TextSm: ui_system_typography_vue.TextSm
+		},
+		computed: {
+			crumbs() {
+				return cloudCrumbs();
+			},
+			rootCrumb() {
+				return this.crumbs.length > 3 ? this.crumbs[0] : null;
+			},
+			overflowCrumb() {
+				return this.crumbs.length > 3 ? this.crumbs[this.crumbs.length - 3] : null;
+			},
+			linkCrumbs() {
+				if (this.crumbs.length > 3) {
+					return [this.crumbs[this.crumbs.length - 2]];
+				}
+				return this.crumbs.slice(0, -1);
+			},
+			current() {
+				return this.crumbs.length > 0 ? this.crumbs[this.crumbs.length - 1] : null;
+			},
+			currentTypography() {
+				return this.crumbs.length > 1 ? 'TextSm' : 'HeadlineSm';
+			},
+			pathLabel() {
+				return loc('DISK_PICKER_CLOUD_PATH_ARIA');
+			}
+		},
+		methods: {
+			navigateLabel(crumb) {
+				return loc('DISK_PICKER_BREADCRUMB_NAVIGATE', {
+					'#NAME#': crumb.name
+				});
+			},
+			handleCrumb(crumb) {
+				void openCloudLevel(crumb.index);
+			}
+		},
+		template: `
+		<nav
+			class="disk-picker-breadcrumbs"
+			:aria-label="pathLabel"
+			data-disk-picker-cloud-path
+			data-testid="universal-disk-picker-cloud-breadcrumbs"
+		>
+			<template v-if="rootCrumb">
+				<button
+					type="button"
+					class="disk-picker-breadcrumbs__link"
+					:title="rootCrumb.name"
+					:aria-label="navigateLabel(rootCrumb)"
+					data-testid="universal-disk-picker-cloud-breadcrumb-link"
+					@click="handleCrumb(rootCrumb)"
+				>
+					<TextSm class="disk-picker-breadcrumbs__label">{{ rootCrumb.name }}</TextSm>
+				</button>
+				<span class="disk-picker-breadcrumbs__separator" aria-hidden="true">&rsaquo;</span>
+			</template>
+			<template v-if="overflowCrumb">
+				<button
+					type="button"
+					class="disk-picker-breadcrumbs__link disk-picker-breadcrumbs__overflow"
+					:title="overflowCrumb.name"
+					:aria-label="navigateLabel(overflowCrumb)"
+					data-testid="universal-disk-picker-cloud-breadcrumb-overflow"
+					@click="handleCrumb(overflowCrumb)"
+				>&hellip;</button>
+				<span class="disk-picker-breadcrumbs__separator" aria-hidden="true">&rsaquo;</span>
+			</template>
+			<template v-for="crumb in linkCrumbs" :key="crumb.index">
+				<button
+					type="button"
+					class="disk-picker-breadcrumbs__link"
+					:title="crumb.name"
+					:aria-label="navigateLabel(crumb)"
+					data-testid="universal-disk-picker-cloud-breadcrumb-link"
+					@click="handleCrumb(crumb)"
+				>
+					<TextSm class="disk-picker-breadcrumbs__label">{{ crumb.name }}</TextSm>
+				</button>
+				<span class="disk-picker-breadcrumbs__separator" aria-hidden="true">&rsaquo;</span>
+			</template>
+			<component
+				:is="currentTypography"
+				v-if="current"
+				class="disk-picker-breadcrumbs__current"
+				:title="current.name"
+			>{{ current.name }}</component>
+		</nav>
+	`
+	});
+	const CloudBrowser = ui_vue3.defineComponent({
+		name: 'DiskPickerCloudBrowser',
+		components: {
+			BDiskIcon: DiskIconView,
+			BIcon: ui_iconSet_api_vue.BIcon,
+			EmptyState,
+			ItemRowSkeleton,
+			TextMd: ui_system_typography_vue.TextMd,
+			TextSm: ui_system_typography_vue.TextSm,
+			UiButton: ui_vue3_components_button.Button
+		},
+		setup() {
+			return {
+				AirButtonStyle: ui_vue3_components_button.AirButtonStyle,
+				ButtonSize: ui_vue3_components_button.ButtonSize,
+				skeletonWidths: [230, 180, 260, 200, 150, 240, 190]
+			};
+		},
+		data() {
+			return {
+				focusedIndex: 0,
+				focusRowsAfterLoad: false,
+				liveAnnouncement: '',
+				announcementTimer: null
+			};
+		},
+		computed: {
+			status() {
+				return useCloudStore().status;
+			},
+			loading() {
+				return this.status === 'loading' || this.status === 'idle';
+			},
+			items() {
+				return useCloudStore().items;
+			},
+			serviceId() {
+				return useCloudStore().active?.serviceId ?? '';
+			},
+			serviceTitle() {
+				return cloudCrumbs()[0]?.name ?? '';
+			},
+			levelKey() {
+				const levels = useCloudStore().active?.levels ?? [];
+				return `${this.serviceId}|${levels.length}|${levels[levels.length - 1]?.folderId ?? ''}`;
+			},
+			listLabel() {
+				const crumbs = cloudCrumbs();
+				return loc('DISK_PICKER_CLOUD_LIST_ARIA', {
+					'#NAME#': crumbs[crumbs.length - 1]?.name ?? ''
+				});
+			},
+			rovingIndex() {
+				return this.focusedIndex < this.items.length ? this.focusedIndex : 0;
+			},
+			hasRows() {
+				return this.status === 'ready' && this.items.length > 0;
+			},
+			isEmpty() {
+				return this.status === 'ready' && this.items.length === 0;
+			},
+			authText() {
+				return loc('DISK_PICKER_CLOUD_AUTH_TEXT', {
+					'#NAME#': this.serviceTitle
+				});
+			},
+			authButtonText() {
+				return loc('DISK_PICKER_CLOUD_AUTH_BUTTON');
+			},
+			authButtonLabel() {
+				return loc('DISK_PICKER_CLOUD_AUTH_BUTTON_ARIA', {
+					'#NAME#': this.serviceTitle
+				});
+			},
+			notConfiguredText() {
+				return loc('DISK_PICKER_CLOUD_NOT_CONFIGURED', {
+					'#NAME#': this.serviceTitle
+				});
+			},
+			canSignIn() {
+				return useCloudStore().authUrl !== null;
+			},
+			errorTitle() {
+				return loc(errorMessageCode(useCloudStore().errorCode));
+			},
+			groupLabel() {
+				let label = '';
+				if (this.status === 'error') {
+					label = this.errorTitle;
+				} else if (this.status === 'auth_required') {
+					label = this.authText;
+				} else if (this.status === 'not_configured') {
+					label = this.notConfiguredText;
+				} else if (this.isEmpty) {
+					label = loc('DISK_PICKER_CLOUD_EMPTY');
+				} else {
+					const crumbs = cloudCrumbs();
+					label = crumbs[crumbs.length - 1]?.name ?? '';
+				}
+				return label === '' ? null : label;
+			},
+			announcement() {
+				if (this.loading) {
+					return loc('DISK_PICKER_LOADING');
+				}
+				if (this.status === 'error') {
+					return loc('DISK_PICKER_CLOUD_ERROR_ANNOUNCE_ARIA');
+				}
+				if (this.status === 'auth_required') {
+					return loc('DISK_PICKER_CLOUD_AUTH_ANNOUNCE_ARIA', {
+						'#NAME#': this.serviceTitle
+					});
+				}
+				if (this.status === 'not_configured') {
+					return loc('DISK_PICKER_CLOUD_NOT_CONFIGURED_ANNOUNCE_ARIA', {
+						'#NAME#': this.serviceTitle
+					});
+				}
+				if (this.isEmpty) {
+					return loc('DISK_PICKER_CLOUD_EMPTY');
+				}
+				return loc('DISK_PICKER_ANNOUNCE_COUNT', {
+					'#COUNT#': String(this.items.length)
+				});
+			},
+			selectedIds() {
+				return useSelectionStore().selectedIdSet;
+			},
+			activeObjectId() {
+				return useSelectionStore().activeObjectId;
+			},
+			alertIcon() {
+				return ui_iconSet_api_vue.Outline.ALERT;
+			},
+			folderIcon() {
+				return ui_iconSet_api_vue.Outline.FOLDER;
+			},
+			cloudIcon() {
+				return ui_iconSet_api_vue.Outline.CLOUD;
+			}
+		},
+		watch: {
+			levelKey() {
+				this.focusedIndex = 0;
+				const root = this.$el;
+				const active = document.activeElement;
+				this.focusRowsAfterLoad = Boolean(root && active && (root.contains(active) || active.closest(PATH_SELECTOR) !== null));
+			},
+			status(status) {
+				if (status === 'loading' || status === 'idle' || !this.focusRowsAfterLoad) {
+					return;
+				}
+				this.focusRowsAfterLoad = false;
+				this.$nextTick(() => this.focusEntry());
+			},
+			announcement: {
+				handler(text) {
+					this.announce(text);
+				},
+				immediate: true
+			}
+		},
+		mounted() {
+			this.syncAuthButton();
+		},
+		beforeUnmount() {
+			this.clearAnnouncementTimer();
+		},
+		updated() {
+			this.syncAuthButton();
+		},
+		methods: {
+			loc(messageCode) {
+				return loc(messageCode);
+			},
+			announce(text) {
+				this.clearAnnouncementTimer();
+				this.liveAnnouncement = text;
+				this.announcementTimer = setTimeout(() => {
+					this.announcementTimer = null;
+					this.liveAnnouncement = '';
+				}, ANNOUNCEMENT_CLEAR_DELAY);
+			},
+			clearAnnouncementTimer() {
+				if (this.announcementTimer !== null) {
+					clearTimeout(this.announcementTimer);
+					this.announcementTimer = null;
+				}
+			},
+			rowId(index) {
+				return `${ROW_ID_PREFIX}${index}`;
+			},
+			selectionId(item) {
+				return useCloudStore().selectionIdFor(this.serviceId, item.id);
+			},
+			isSelected(item) {
+				return !item.isFolder && this.selectedIds.has(this.selectionId(item));
+			},
+			isDisabled(item) {
+				return !item.isFolder && !item.selectable;
+			},
+			ariaPressed(item) {
+				if (item.isFolder || !item.selectable) {
+					return null;
+				}
+				return this.isSelected(item) ? 'true' : 'false';
+			},
+			rowClass(item) {
+				return {
+					'--selected': this.isSelected(item),
+					'--active': !item.isFolder && this.activeObjectId === this.selectionId(item)
+				};
+			},
+			iconType(item) {
+				return resolveIconType({
+					isFolder: item.isFolder,
+					extension: item.extension,
+					fileType: item.fileType
+				});
+			},
+			handleRow(item, index) {
+				this.focusedIndex = index;
+				if (item.isFolder) {
+					void openCloudFolder(item);
+					return;
+				}
+				if (!item.selectable) {
+					return;
+				}
+				const cloud = useCloudStore();
+				const pickerItem = cloud.toPickerItem(item);
+				cloud.rememberSelected(pickerItem.objectId, item);
+				toggleFileSelection(pickerItem, useSessionStore().callbacks);
+			},
+			handleSignIn() {
+				const authUrl = useCloudStore().authUrl;
+				if (authUrl !== null) {
+					startCloudAuth(authUrl, () => {
+						this.reloadLevel();
+					});
+				}
+			},
+			handleRetry() {
+				this.reloadLevel();
+			},
+			reloadLevel() {
+				const root = this.$el;
+				if (root && root.contains(document.activeElement)) {
+					root.focus();
+					this.focusRowsAfterLoad = true;
+				}
+				void reloadCloudLevel();
+			},
+			handleFocusin(event) {
+				const id = event.target.dataset?.compositeId ?? '';
+				if (id.startsWith(ROW_ID_PREFIX)) {
+					this.focusedIndex = Number(id.slice(ROW_ID_PREFIX.length));
+				}
+			},
+			handleKeydown(event) {
+				const id = event.target.dataset?.compositeId ?? '';
+				if (!VERTICAL_KEYS$2.includes(event.key) || !id.startsWith(ROW_ID_PREFIX)) {
+					return;
+				}
+				event.preventDefault();
+				const next = resolveCompositeNavigationIndex(Number(id.slice(ROW_ID_PREFIX.length)), this.items.length, event.key, PAGE_ROW_ESTIMATE);
+				this.focusRow(next);
+			},
+			focusRow(index) {
+				const root = this.$el;
+				const row = root?.querySelector(`[data-composite-id="${this.rowId(index)}"]`) ?? null;
+				if (row === null) {
+					return false;
+				}
+				this.focusedIndex = index;
+				row.focus();
+				return true;
+			},
+			focusEntry() {
+				const root = this.$el;
+				if (!root) {
+					return false;
+				}
+				if (this.hasRows && this.focusRow(this.rovingIndex)) {
+					return true;
+				}
+				(root.querySelector('button:not([disabled])') ?? root).focus();
+				return true;
+			},
+			syncAuthButton() {
+				void this.$nextTick(() => {
+					const root = this.$el;
+					const button = root instanceof HTMLElement ? root.querySelector(AUTH_BUTTON_SELECTOR) : null;
+					button?.setAttribute('aria-label', this.authButtonLabel);
+				});
+			}
+		},
+		template: `
+		<div
+			class="disk-picker-item-browser"
+			data-disk-picker-group="files"
+			data-testid="universal-disk-picker-cloud-browser"
+			role="group"
+			tabindex="-1"
+			:aria-label="groupLabel"
+			:aria-busy="loading"
+			@focusin="handleFocusin"
+			@keydown="handleKeydown"
+		>
+			<div class="disk-picker-item-browser__status" role="status" aria-live="polite">{{ liveAnnouncement }}</div>
+
+			<div
+				v-if="loading"
+				class="disk-picker-item-browser__skeleton"
+				data-testid="universal-disk-picker-cloud-loader"
+				aria-hidden="true"
+			>
+				<ItemRowSkeleton
+					v-for="(width, index) in skeletonWidths"
+					:key="index"
+					:width="width"
+				/>
+			</div>
+
+			<div
+				v-else-if="status === 'auth_required'"
+				class="disk-picker-empty-state"
+				data-testid="universal-disk-picker-cloud-auth-state"
+			>
+				<BIcon :name="cloudIcon" :size="48" class="disk-picker-empty-state__icon"/>
+				<TextSm class="disk-picker-empty-state__title">{{ authText }}</TextSm>
+				<UiButton
+					v-if="canSignIn"
+					class="disk-picker-empty-state__action"
+					:size="ButtonSize.MEDIUM"
+					:style="AirButtonStyle.FILLED"
+					:text="authButtonText"
+					:dataset="{ testid: 'universal-disk-picker-cloud-auth-btn' }"
+					@click="handleSignIn"
+				/>
+			</div>
+
+			<EmptyState
+				v-else-if="status === 'not_configured'"
+				:icon="alertIcon"
+				:title="notConfiguredText"
+				test-id="universal-disk-picker-cloud-not-configured-state"
+			/>
+
+			<EmptyState
+				v-else-if="status === 'error'"
+				:icon="alertIcon"
+				:title="errorTitle"
+				:action-label="loc('DISK_PICKER_RETRY')"
+				test-id="universal-disk-picker-cloud-error-state"
+				action-test-id="universal-disk-picker-cloud-error-retry"
+				@action="handleRetry"
+			/>
+
+			<EmptyState
+				v-else-if="isEmpty"
+				:icon="folderIcon"
+				graphic="folder"
+				:title="loc('DISK_PICKER_CLOUD_EMPTY')"
+				test-id="universal-disk-picker-cloud-empty-state"
+			/>
+
+			<div
+				v-else-if="hasRows"
+				class="disk-picker-item-browser__group-list"
+				role="list"
+				:aria-label="listLabel"
+				data-testid="universal-disk-picker-cloud-list"
+			>
+				<div
+					v-for="(item, index) in items"
+					:key="item.id"
+					class="disk-picker-item-row-wrap"
+					:class="rowClass(item)"
+					role="listitem"
+				>
+					<button
+						type="button"
+						class="disk-picker-item-row"
+						:tabindex="index === rovingIndex ? 0 : -1"
+						:aria-pressed="ariaPressed(item)"
+						:aria-disabled="isDisabled(item) ? 'true' : null"
+						:data-composite-id="rowId(index)"
+						data-testid="universal-disk-picker-cloud-row"
+						@click="handleRow(item, index)"
+					>
+						<BDiskIcon :type="iconType(item)" :size="24"/>
+						<TextMd class="disk-picker-item-row__name">{{ item.name }}</TextMd>
+					</button>
+				</div>
+			</div>
+		</div>
+	`
+	});
+
 	const PickerLayout = ui_vue3.defineComponent({
 		name: 'DiskPickerLayout',
 		computed: {
 			isTable() {
 				return useSessionStore().viewMode === ViewMode.Table;
+			},
+			hasContent() {
+				const session = useSessionStore();
+				return session.contentLoading || session.contentError === null && session.emptyReason === null;
 			}
 		},
 		template: `
-		<div class="disk-picker-layout --ui-context-content-light" :class="{ '--table': isTable }">
+		<div
+			class="disk-picker-layout --ui-context-content-light"
+			:class="{ '--table': isTable, '--no-preview': !hasContent }"
+		>
 			<div class="disk-picker-layout__sidebar --ui-context-edge-dark">
 				<slot name="sidebar"/>
 			</div>
+			<div class="disk-picker-layout__header --ui-context-edge-dark --air-context-blurred-bg">
+				<slot name="header"/>
+			</div>
 			<div class="disk-picker-layout__workarea">
-				<div class="disk-picker-layout__header">
-					<slot name="header"/>
-				</div>
 				<div class="disk-picker-layout__body">
 					<div class="disk-picker-layout__list">
 						<slot name="list"/>
 					</div>
-					<div class="disk-picker-layout__preview">
+					<div v-if="hasContent" class="disk-picker-layout__preview">
 						<slot name="preview"/>
 					</div>
 				</div>
@@ -3025,44 +4716,39 @@ this.BX.Disk = this.BX.Disk || {};
 		}
 	}
 
-	function resolveCompositeNavigationIndex(currentIndex, itemCount, key, pageSize) {
-		if (itemCount === 0) {
-			return -1;
-		}
-		const lastIndex = itemCount - 1;
-		const current = Math.min(Math.max(currentIndex, 0), lastIndex);
-		const page = Math.max(1, pageSize);
-		switch (key) {
-			case 'ArrowDown':
-				return Math.min(current + 1, lastIndex);
-			case 'ArrowUp':
-				return Math.max(current - 1, 0);
-			case 'Home':
-				return 0;
-			case 'End':
-				return lastIndex;
-			case 'PageDown':
-				return Math.min(current + page, lastIndex);
-			case 'PageUp':
-				return Math.max(current - page, 0);
-			default:
-				return current;
-		}
+	const METRIC_PROPERTIES = {
+		listRow: '--disk-picker-list-row-advance',
+		groupTitle: '--disk-picker-group-title-advance',
+		tableRow: '--disk-picker-table-row-advance',
+		sourceRow: '--disk-picker-source-row-advance',
+		sourceGroup: '--disk-picker-source-group-advance'
+	};
+	const DEFAULT_METRICS = {
+		listRow: 48,
+		groupTitle: 36,
+		tableRow: 48,
+		sourceRow: 48,
+		sourceGroup: 46
+	};
+	function readLength(style, property, fallback) {
+		const value = Number.parseFloat(style.getPropertyValue(property));
+		return Number.isFinite(value) && value > 0 ? value : fallback;
 	}
-	function scrollOffsetForEntry(entryTop, entryHeight, scrollTop, viewportHeight) {
-		if (entryTop < scrollTop) {
-			return entryTop;
+	function readMetrics(element) {
+		const layout = element?.closest('.disk-picker-layout');
+		if (!layout) {
+			return {
+				...DEFAULT_METRICS
+			};
 		}
-		const entryBottom = entryTop + entryHeight;
-		if (entryBottom > scrollTop + viewportHeight) {
-			return Math.max(0, entryBottom - viewportHeight);
-		}
-		return scrollTop;
-	}
-	function focusCompositeItem(root, id) {
-		const item = root.querySelector(`[data-composite-id="${String(id)}"]`);
-		item?.focus();
-		return item !== null;
+		const style = getComputedStyle(layout);
+		return {
+			listRow: readLength(style, METRIC_PROPERTIES.listRow, DEFAULT_METRICS.listRow),
+			groupTitle: readLength(style, METRIC_PROPERTIES.groupTitle, DEFAULT_METRICS.groupTitle),
+			tableRow: readLength(style, METRIC_PROPERTIES.tableRow, DEFAULT_METRICS.tableRow),
+			sourceRow: readLength(style, METRIC_PROPERTIES.sourceRow, DEFAULT_METRICS.sourceRow),
+			sourceGroup: readLength(style, METRIC_PROPERTIES.sourceGroup, DEFAULT_METRICS.sourceGroup)
+		};
 	}
 
 	const TINT_COUNT = 4;
@@ -3079,12 +4765,37 @@ this.BX.Disk = this.BX.Disk || {};
 		return initials.toUpperCase();
 	}
 
-	const SOURCE_ROW_HEIGHT = 48;
-	const SOURCE_GROUP_HEIGHT = 40;
 	const SOURCE_VIEWPORT_HEIGHT = 640;
 	const SOURCE_OVERSCAN = 200;
 	const SOURCE_PAGINATION_ROOT_MARGIN = '120px 0px';
 	const SOURCE_SKELETON_WIDTHS = Object.freeze([126, 110, 122]);
+	const RETRY_KEY = 'retry';
+	const CLOUD_KEY_PREFIX = 'cloud-';
+	const CLOUD_GROUP_TITLE_KEY = 'DISK_PICKER_SOURCE_GROUP_CLOUD';
+	const VERTICAL_KEYS$1 = ['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp'];
+	const SourceGroupFrame = ui_vue3.defineComponent({
+		name: 'DiskPickerSourceGroupFrame',
+		props: {
+			label: {
+				type: String,
+				default: ''
+			}
+		},
+		setup(props, {
+			slots
+		}) {
+			return () => {
+				if (props.label === '') {
+					return slots.default?.();
+				}
+				return ui_vue3.h('div', {
+					class: 'disk-picker-source-sidebar__group-sources',
+					role: 'group',
+					'aria-label': props.label
+				}, slots.default?.());
+			};
+		}
+	});
 	function sourceWindow(entries, scrollTop) {
 		const firstOffset = Math.max(0, scrollTop - SOURCE_OVERSCAN);
 		const lastOffset = scrollTop + SOURCE_VIEWPORT_HEIGHT + SOURCE_OVERSCAN;
@@ -3109,25 +4820,30 @@ this.BX.Disk = this.BX.Disk || {};
 			Text3Xs: ui_system_typography_vue.Text3Xs,
 			TextSm: ui_system_typography_vue.TextSm,
 			TextXs: ui_system_typography_vue.TextXs,
-			SourceRowSkeleton
+			SourceRowSkeleton,
+			SourceGroupFrame
 		},
 		setup() {
 			return {
 				recentIcon: ui_iconSet_api_vue.Solid.CLOCK,
-				personalIcon: ui_iconSet_api_vue.Solid.STORAGE
+				personalIcon: ui_iconSet_api_vue.Solid.STORAGE,
+				cloudIcon: ui_iconSet_api_vue.Solid.CLOUD
 			};
 		},
 		data() {
 			return {
-				focusHandled: false,
 				focusedSourceKey: null,
 				scrollTop: 0,
 				pendingScrollTop: 0,
 				scrollFrame: null,
-				sourcePaginationObserver: null
+				sourcePaginationObserver: null,
+				metrics: {
+					...DEFAULT_METRICS
+				}
 			};
 		},
 		mounted() {
+			this.metrics = readMetrics(this.$el);
 			this.sourcePaginationObserver = new IntersectionObserver(entries => {
 				if (entries.some(entry => entry.isIntersecting)) {
 					void loadNextSourcePage();
@@ -3137,7 +4853,6 @@ this.BX.Disk = this.BX.Disk || {};
 				rootMargin: SOURCE_PAGINATION_ROOT_MARGIN
 			});
 			this.observeSourceSentinel();
-			this.maybeFocusFirstStorage();
 		},
 		computed: {
 			isRecentActive() {
@@ -3189,51 +4904,151 @@ this.BX.Disk = this.BX.Disk || {};
 			sourceEntries() {
 				const entries = [];
 				let top = 0;
-				const addSource = source => {
+				const addSource = (source, groupTitleKey) => {
 					entries.push({
 						key: `source-${source.storageId}`,
 						type: 'source',
 						titleKey: '',
 						shortTitleKey: '',
+						groupTitleKey,
 						source,
+						service: null,
 						top,
-						height: SOURCE_ROW_HEIGHT
+						height: this.metrics.sourceRow
 					});
-					top += SOURCE_ROW_HEIGHT;
+					top += this.metrics.sourceRow;
 				};
-				this.personal.forEach(source => addSource(source));
-				this.groups.forEach(group => {
+				const addHeading = (titleKey, shortTitleKey) => {
 					entries.push({
-						key: `group-${group.titleKey}`,
+						key: `group-${titleKey}`,
 						type: 'group',
-						titleKey: group.titleKey,
-						shortTitleKey: group.shortTitleKey,
+						titleKey,
+						shortTitleKey,
+						groupTitleKey: titleKey,
 						source: null,
+						service: null,
 						top,
-						height: SOURCE_GROUP_HEIGHT
+						height: this.metrics.sourceGroup
 					});
-					top += SOURCE_GROUP_HEIGHT;
-					group.sources.forEach(source => addSource(source));
+					top += this.metrics.sourceGroup;
+				};
+				let cloudPending = this.cloudPlaced || this.cloudOutsideList || this.cloudServices.length > 0 && this.pageError !== null;
+				const addCloud = () => {
+					if (!cloudPending) {
+						return;
+					}
+					cloudPending = false;
+					addHeading(CLOUD_GROUP_TITLE_KEY, '');
+					this.cloudServices.forEach(service => {
+						entries.push({
+							key: `${CLOUD_KEY_PREFIX}${service.serviceId}`,
+							type: 'cloud',
+							titleKey: '',
+							shortTitleKey: '',
+							groupTitleKey: CLOUD_GROUP_TITLE_KEY,
+							source: null,
+							service,
+							top,
+							height: this.metrics.sourceRow
+						});
+						top += this.metrics.sourceRow;
+					});
+				};
+				this.personal.forEach(source => addSource(source, ''));
+				this.groups.forEach(group => {
+					if (group.titleKey !== 'DISK_PICKER_SOURCE_GROUP_COMPANY') {
+						addCloud();
+					}
+					addHeading(group.titleKey, group.shortTitleKey);
+					group.sources.forEach(source => addSource(source, group.titleKey));
 				});
+				addCloud();
 				return entries;
 			},
+			commonBoundaryKnown() {
+				return !this.hasMore || useSourceStore().sources.some(source => source.storageType !== StorageType.User && source.storageType !== StorageType.Common);
+			},
+			initialLoading() {
+				return this.loading && this.sourceCount === 0;
+			},
+			showSourcesError() {
+				return !this.initialLoading && Boolean(this.error);
+			},
+			cloudOutsideList() {
+				return this.cloudServices.length > 0 && (this.initialLoading || this.showSourcesError);
+			},
+			cloudPlaced() {
+				return this.cloudServices.length > 0 && this.commonBoundaryKnown;
+			},
+			awaitingCloudPlace() {
+				return this.cloudServices.length > 0 && !this.commonBoundaryKnown && this.pageError === null && !this.cloudOutsideList;
+			},
+			shouldLoadToCloudPlace() {
+				const sources = useSourceStore();
+				return this.awaitingCloudPlace && !this.loading && !this.loadingMore && !sources.sourcesValidating && sources.sourcesRevision !== null;
+			},
+			showMoreSkeleton() {
+				return this.loadingMore || this.awaitingCloudPlace;
+			},
 			visibleSourceEntries() {
-				return sourceWindow(this.sourceEntries, Math.max(0, this.scrollTop - SOURCE_ROW_HEIGHT));
+				return sourceWindow(this.sourceEntries, Math.max(0, this.scrollTop - this.metrics.sourceRow));
+			},
+			sourceBlocks() {
+				const blocks = [];
+				this.visibleSourceEntries.entries.forEach(entry => {
+					if (entry.type === 'group' || entry.groupTitleKey === '') {
+						blocks.push({
+							key: entry.key,
+							groupTitleKey: '',
+							entries: [entry]
+						});
+						return;
+					}
+					const last = blocks[blocks.length - 1];
+					if (last && last.groupTitleKey === entry.groupTitleKey) {
+						last.entries.push(entry);
+						return;
+					}
+					blocks.push({
+						key: `group-sources-${entry.groupTitleKey}`,
+						groupTitleKey: entry.groupTitleKey,
+						entries: [entry]
+					});
+				});
+				return blocks;
+			},
+			namedGroupTitleKeys() {
+				return new Set(this.sourceBlocks.filter(block => block.groupTitleKey !== '').map(block => block.groupTitleKey));
+			},
+			cloudServices() {
+				return useCloudStore().services;
+			},
+			activeCloudServiceId() {
+				if (useSessionStore().stageType !== CLOUD_STAGE) {
+					return null;
+				}
+				return useCloudStore().active?.serviceId ?? null;
 			},
 			sourceNavigationKeys() {
-				return ['recent', ...this.sourceEntries.filter(entry => entry.type === 'source').map(entry => entry.key)];
+				const keys = ['recent', ...this.sourceEntries.filter(entry => entry.type !== 'group').map(entry => entry.key)];
+				if (this.error || this.pageError) {
+					keys.push(RETRY_KEY);
+				}
+				return keys;
 			},
 			sourceFocusKey() {
 				if (this.focusedSourceKey && this.sourceNavigationKeys.includes(this.focusedSourceKey)) {
 					return this.focusedSourceKey;
 				}
-				const activeKey = this.activeStorageId === null ? 'recent' : `source-${this.activeStorageId}`;
+				let activeKey = this.activeStorageId === null ? 'recent' : `source-${this.activeStorageId}`;
+				if (this.activeCloudServiceId !== null) {
+					activeKey = `${CLOUD_KEY_PREFIX}${this.activeCloudServiceId}`;
+				}
 				return this.sourceNavigationKeys.includes(activeKey) ? activeKey : 'recent';
 			}
 		},
 		watch: {
 			sourceCount() {
-				this.maybeFocusFirstStorage();
 				this.$nextTick(() => this.revealActiveSource());
 				this.$nextTick(() => this.observeSourceSentinel());
 			},
@@ -3248,31 +5063,52 @@ this.BX.Disk = this.BX.Disk || {};
 			},
 			activeStorageId() {
 				this.$nextTick(() => this.revealActiveSource());
+			},
+			activeCloudServiceId() {
+				this.$nextTick(() => this.revealActiveSource());
+			},
+			cloudPlaced() {
+				this.$nextTick(() => this.revealActiveSource());
+			},
+			shouldLoadToCloudPlace: {
+				handler(shouldLoad) {
+					if (shouldLoad) {
+						void loadNextSourcePage();
+					}
+				},
+				immediate: true
+			},
+			sourceNavigationKeys(keys, previousKeys) {
+				const focusedKey = this.focusedSourceKey;
+				if (focusedKey === null || keys.includes(focusedKey)) {
+					return;
+				}
+				const root = this.$el;
+				const active = document.activeElement;
+				if (!root || !(active === document.body || root.contains(active))) {
+					return;
+				}
+				const fallbackKey = resolveFallbackId(keys, null, previousKeys.indexOf(focusedKey));
+				this.$nextTick(() => this.moveFocusTo(fallbackKey));
+			},
+			cloudOutsideList(outside, wasOutside) {
+				const focusedKey = this.focusedSourceKey;
+				if (outside || !wasOutside || focusedKey === null || !focusedKey.startsWith(CLOUD_KEY_PREFIX) || !this.sourceNavigationKeys.includes(focusedKey)) {
+					return;
+				}
+				const root = this.$el;
+				const active = document.activeElement;
+				const focusedRow = active?.closest('[data-composite-id]') ?? null;
+				const onFocusedRow = Boolean(root?.contains(active)) && focusedRow?.dataset.compositeId === focusedKey;
+				if (!root || !(active === document.body || onFocusedRow)) {
+					return;
+				}
+				this.$nextTick(() => this.moveFocusTo(focusedKey));
 			}
 		},
 		methods: {
 			loc(messageCode) {
 				return main_core.Loc.getMessage(messageCode) ?? '';
-			},
-			maybeFocusFirstStorage() {
-				if (this.focusHandled || this.sourceCount === 0) {
-					return;
-				}
-				this.$nextTick(() => {
-					const container = this.$el.closest('.disk-picker');
-					const active = document.activeElement;
-					const focusOnContainer = active === null || active === document.body || active === container;
-					if (!focusOnContainer) {
-						this.focusHandled = true;
-						return;
-					}
-					const first = this.$el.querySelector('.disk-picker-source-sidebar__item:not(.--recent)');
-					if (first) {
-						this.focusedSourceKey = first.dataset.compositeId ?? null;
-						first.focus();
-						this.focusHandled = true;
-					}
-				});
 			},
 			avatarType(source) {
 				return source.storageType === StorageType.Collab ? 'hexagon-guest' : 'round';
@@ -3302,8 +5138,23 @@ this.BX.Disk = this.BX.Disk || {};
 			isActive(source) {
 				return useSessionStore().storageId === source.storageId;
 			},
+			isCurrent(source) {
+				return !this.isRecentActive && this.isActive(source);
+			},
 			handleSelect(source) {
 				void switchSource(source, useSessionStore().callbacks);
+			},
+			cloudKey(service) {
+				return `${CLOUD_KEY_PREFIX}${service.serviceId}`;
+			},
+			cloudTintClass(service) {
+				return `--tint-${resolveAvatarTint(this.cloudServices.indexOf(service) + 1)}`;
+			},
+			isCloudCurrent(service) {
+				return this.activeCloudServiceId === service.serviceId;
+			},
+			handleSelectCloud(service) {
+				void openCloudService(service.serviceId);
 			},
 			handleSelectRecent() {
 				void switchToRecent(useSessionStore().callbacks);
@@ -3325,8 +5176,7 @@ this.BX.Disk = this.BX.Disk || {};
 				}
 			},
 			handleCompositeKeydown(event) {
-				const keys = ['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp'];
-				if (!keys.includes(event.key)) {
+				if (!VERTICAL_KEYS$1.includes(event.key)) {
 					return;
 				}
 				const target = event.target.closest('[data-composite-id]');
@@ -3337,12 +5187,25 @@ this.BX.Disk = this.BX.Disk || {};
 				}
 				event.preventDefault();
 				const scroll = this.$refs.sourceScroll;
-				const pageSize = Math.max(1, Math.floor((scroll.clientHeight || SOURCE_VIEWPORT_HEIGHT) / SOURCE_ROW_HEIGHT));
+				const metrics = this.metrics ?? DEFAULT_METRICS;
+				const pageSize = Math.max(1, Math.floor((scroll.clientHeight || SOURCE_VIEWPORT_HEIGHT) / metrics.sourceRow));
 				const nextIndex = resolveCompositeNavigationIndex(currentIndex, this.sourceNavigationKeys.length, event.key, pageSize);
-				const key = this.sourceNavigationKeys[nextIndex];
+				this.moveFocusTo(this.sourceNavigationKeys[nextIndex]);
+			},
+			focusEntry() {
+				if (!this.$refs.sourceScroll) {
+					return false;
+				}
+				this.moveFocusTo(this.sourceFocusKey);
+				return true;
+			},
+			moveFocusTo(key) {
+				const scroll = this.$refs.sourceScroll;
+				const viewportHeight = scroll.clientHeight || SOURCE_VIEWPORT_HEIGHT;
+				const metrics = this.metrics ?? DEFAULT_METRICS;
 				const entry = this.sourceEntries.find(sourceEntry => sourceEntry.key === key);
-				const entryTop = key === 'recent' ? 0 : SOURCE_ROW_HEIGHT + (entry?.top ?? 0);
-				const nextScrollTop = scrollOffsetForEntry(entryTop, SOURCE_ROW_HEIGHT, scroll.scrollTop, scroll.clientHeight || SOURCE_VIEWPORT_HEIGHT);
+				const entryTop = key === 'recent' ? 0 : metrics.sourceRow + (entry?.top ?? 0);
+				const nextScrollTop = key === RETRY_KEY ? Math.max(0, scroll.scrollHeight - viewportHeight) : scrollOffsetForEntry(entryTop, metrics.sourceRow, scroll.scrollTop, viewportHeight);
 				this.focusedSourceKey = key;
 				scroll.scrollTop = nextScrollTop;
 				this.scrollTop = nextScrollTop;
@@ -3363,18 +5226,27 @@ this.BX.Disk = this.BX.Disk || {};
 				}
 			},
 			revealActiveSource() {
+				const cloudServiceId = this.activeCloudServiceId ?? null;
 				const storageId = useSessionStore().storageId;
-				if (storageId === null) {
+				if (cloudServiceId === null && storageId === null) {
 					return;
 				}
-				const active = this.sourceEntries.find(entry => entry.source?.storageId === storageId);
+				const active = cloudServiceId === null ? this.sourceEntries.find(entry => entry.source?.storageId === storageId) : this.sourceEntries.find(entry => entry.key === `${CLOUD_KEY_PREFIX}${cloudServiceId}`);
 				const scroll = this.$refs.sourceScroll;
-				if (!active || !scroll) {
+				if (!active || !scroll || this.cloudOutsideList) {
 					return;
 				}
-				const activeTop = SOURCE_ROW_HEIGHT + active.top;
+				const metrics = this.metrics ?? DEFAULT_METRICS;
+				const activeTop = metrics.sourceRow + active.top;
 				if (activeTop < scroll.scrollTop || activeTop + active.height > scroll.scrollTop + scroll.clientHeight) {
-					scroll.scrollTop = Math.max(0, activeTop - SOURCE_GROUP_HEIGHT);
+					let nextScrollTop = activeTop - metrics.sourceGroup;
+					if (cloudServiceId !== null) {
+						const heading = this.sourceEntries.find(entry => entry.key === `group-${CLOUD_GROUP_TITLE_KEY}`);
+						const headingTop = metrics.sourceRow + (heading?.top ?? active.top);
+						const bothFit = activeTop + active.height - headingTop <= scroll.clientHeight;
+						nextScrollTop = bothFit ? headingTop : activeTop;
+					}
+					scroll.scrollTop = Math.max(0, nextScrollTop);
 					this.scrollTop = scroll.scrollTop;
 					this.pendingScrollTop = scroll.scrollTop;
 				}
@@ -3389,7 +5261,11 @@ this.BX.Disk = this.BX.Disk || {};
 			}
 		},
 		template: `
-		<div class="disk-picker-source-sidebar" data-testid="universal-disk-picker-sidebar">
+		<div
+			class="disk-picker-source-sidebar"
+			data-disk-picker-group="storage"
+			data-testid="universal-disk-picker-sidebar"
+		>
 			<div
 				ref="sourceScroll"
 				class="disk-picker-source-sidebar__scroll"
@@ -3402,7 +5278,7 @@ this.BX.Disk = this.BX.Disk || {};
 					class="disk-picker-source-sidebar__item --recent"
 					:class="{ '--active': isRecentActive }"
 					:title="loc('DISK_PICKER_SOURCE_RECENT')"
-					:aria-current="isRecentActive ? 'page' : null"
+					:aria-current="isRecentActive ? 'true' : null"
 					:tabindex="sourceFocusKey === 'recent' ? 0 : -1"
 					data-composite-id="recent"
 					data-testid="universal-disk-picker-source-recent"
@@ -3417,7 +5293,7 @@ this.BX.Disk = this.BX.Disk || {};
 					<TextSm class="disk-picker-source-sidebar__name">{{ loc('DISK_PICKER_SOURCE_RECENT') }}</TextSm>
 				</button>
 				<div
-					v-if="loading && sourceCount === 0"
+					v-if="initialLoading"
 					class="disk-picker-source-sidebar__skeleton"
 					data-testid="universal-disk-picker-source-skeleton"
 				>
@@ -3427,38 +5303,107 @@ this.BX.Disk = this.BX.Disk || {};
 						:width="width"
 					/>
 				</div>
-				<div v-else-if="error" class="disk-picker-source-sidebar__error">
+				<template v-if="cloudOutsideList">
+					<TextXs
+						class="disk-picker-source-sidebar__group-title"
+						aria-hidden="true"
+					><span class="disk-picker-source-sidebar__group-title-full">{{
+						loc('DISK_PICKER_SOURCE_GROUP_CLOUD')
+					}}</span></TextXs>
+					<SourceGroupFrame :label="loc('DISK_PICKER_SOURCE_GROUP_CLOUD')">
+						<button
+							v-for="service in cloudServices"
+							:key="cloudKey(service)"
+							type="button"
+							class="disk-picker-source-sidebar__item"
+							:class="{ '--active': isCloudCurrent(service) }"
+							:title="service.title"
+							:aria-current="isCloudCurrent(service) ? 'true' : null"
+							:tabindex="sourceFocusKey === cloudKey(service) ? 0 : -1"
+							:data-composite-id="cloudKey(service)"
+							:data-testid="'universal-disk-picker-cloud-source-' + service.serviceId"
+							@click="handleSelectCloud(service)"
+						>
+							<span
+								class="disk-picker-source-sidebar__avatar --ui-context-content-light"
+								aria-hidden="true"
+							>
+								<span
+									class="disk-picker-source-sidebar__icon-avatar"
+									:class="cloudTintClass(service)"
+								>
+									<BIcon :name="cloudIcon" :size="20"/>
+								</span>
+							</span>
+							<TextSm class="disk-picker-source-sidebar__name">{{ service.title }}</TextSm>
+						</button>
+					</SourceGroupFrame>
+				</template>
+				<div v-if="showSourcesError" class="disk-picker-source-sidebar__error">
 					<TextXs>{{ loc('DISK_PICKER_SOURCE_LOAD_FAILED') }}</TextXs>
 					<button
 						type="button"
 						class="disk-picker-source-sidebar__retry"
 						:disabled="loading"
+						:tabindex="sourceFocusKey === 'retry' ? 0 : -1"
+						data-composite-id="retry"
 						data-testid="universal-disk-picker-sources-retry"
 						@click="handleRetrySources"
 					>
 						<TextXs>{{ loc('DISK_PICKER_RETRY') }}</TextXs>
 					</button>
 				</div>
-				<template v-else>
+				<template v-else-if="!initialLoading">
 					<div
 						class="disk-picker-source-sidebar__spacer"
 						:style="{ height: visibleSourceEntries.top + 'px' }"
 						aria-hidden="true"
 					></div>
-					<template v-for="entry in visibleSourceEntries.entries" :key="entry.key">
+					<SourceGroupFrame
+						v-for="block in sourceBlocks"
+						:key="block.key"
+						:label="block.groupTitleKey === '' ? '' : loc(block.groupTitleKey)"
+					><template v-for="entry in block.entries" :key="entry.key">
 						<TextXs
 							v-if="entry.type === 'group'"
 							class="disk-picker-source-sidebar__group-title"
+							:aria-hidden="namedGroupTitleKeys.has(entry.titleKey) ? 'true' : null"
 						><span class="disk-picker-source-sidebar__group-title-full">{{ loc(entry.titleKey) }}</span><span
+							v-if="entry.shortTitleKey !== ''"
 							class="disk-picker-source-sidebar__group-title-short"
 						>{{ loc(entry.shortTitleKey) }}</span></TextXs>
+						<button
+							v-else-if="entry.type === 'cloud'"
+							type="button"
+							class="disk-picker-source-sidebar__item"
+							:class="{ '--active': isCloudCurrent(entry.service) }"
+							:title="entry.service.title"
+							:aria-current="isCloudCurrent(entry.service) ? 'true' : null"
+							:tabindex="sourceFocusKey === entry.key ? 0 : -1"
+							:data-composite-id="entry.key"
+							:data-testid="'universal-disk-picker-cloud-source-' + entry.service.serviceId"
+							@click="handleSelectCloud(entry.service)"
+						>
+							<span
+								class="disk-picker-source-sidebar__avatar --ui-context-content-light"
+								aria-hidden="true"
+							>
+								<span
+									class="disk-picker-source-sidebar__icon-avatar"
+									:class="cloudTintClass(entry.service)"
+								>
+									<BIcon :name="cloudIcon" :size="20"/>
+								</span>
+							</span>
+							<TextSm class="disk-picker-source-sidebar__name">{{ entry.service.title }}</TextSm>
+						</button>
 						<button
 							v-else
 							type="button"
 							class="disk-picker-source-sidebar__item"
 							:class="{ '--active': isActive(entry.source) }"
 							:title="entry.source.title"
-							:aria-current="isActive(entry.source) ? 'page' : null"
+							:aria-current="isCurrent(entry.source) ? 'true' : null"
 							:tabindex="sourceFocusKey === entry.key ? 0 : -1"
 							:data-composite-id="entry.key"
 							:data-testid="'universal-disk-picker-source-' + entry.source.storageId"
@@ -3494,14 +5439,14 @@ this.BX.Disk = this.BX.Disk || {};
 							</span>
 							<TextSm class="disk-picker-source-sidebar__name">{{ entry.source.title }}</TextSm>
 						</button>
-					</template>
+					</template></SourceGroupFrame>
 					<div
 						class="disk-picker-source-sidebar__spacer"
 						:style="{ height: visibleSourceEntries.bottom + 'px' }"
 						aria-hidden="true"
 					></div>
 					<div
-						v-if="loadingMore"
+						v-if="showMoreSkeleton"
 						class="disk-picker-source-sidebar__skeleton"
 						data-testid="universal-disk-picker-source-more-skeleton"
 					>
@@ -3515,6 +5460,8 @@ this.BX.Disk = this.BX.Disk || {};
 						<button
 							type="button"
 							class="disk-picker-source-sidebar__retry"
+							:tabindex="sourceFocusKey === 'retry' ? 0 : -1"
+							data-composite-id="retry"
 							data-testid="universal-disk-picker-source-page-retry"
 							@click="handleRetrySourcePage"
 						>
@@ -3534,10 +5481,47 @@ this.BX.Disk = this.BX.Disk || {};
 	`
 	});
 
+	function switchViewMode(mode, deps) {
+		const session = useSessionStore();
+		if (session.viewMode === mode) {
+			return Promise.resolve();
+		}
+		const before = session.effectiveOrder;
+		const previous = {
+			field: before.field,
+			direction: before.direction
+		};
+		session.setViewMode(mode);
+		const after = session.effectiveOrder;
+		const orderChanged = previous.field !== after.field || previous.direction !== after.direction;
+		if (!orderChanged || session.stageType !== StageType.Folder || session.searchQuery !== '') {
+			return Promise.resolve();
+		}
+		return reloadCurrentFeed(deps);
+	}
+
+	function resolveCollectionName(input) {
+		if (input.searchActive) {
+			return main_core.Loc.getMessage('DISK_PICKER_COLLECTION_SEARCH_RESULTS') ?? '';
+		}
+		const lastCrumb = input.crumbNames.map(name => name.trim()).reverse().find(name => name !== '');
+		if (lastCrumb !== undefined) {
+			return lastCrumb;
+		}
+		const fallbackTitle = input.fallbackTitle.trim();
+		return fallbackTitle === '' ? main_core.Loc.getMessage('DISK_PICKER_COLLECTION_DEFAULT') ?? '' : fallbackTitle;
+	}
+	function resolveFallbackTitle(input) {
+		if (input.isRecent) {
+			return main_core.Loc.getMessage('DISK_PICKER_SOURCE_RECENT') ?? '';
+		}
+		return input.sourceTitle ?? '';
+	}
+
 	const Breadcrumbs = ui_vue3.defineComponent({
 		name: 'DiskPickerBreadcrumbs',
 		components: {
-			HeadlineMd: ui_system_typography_vue.HeadlineMd,
+			HeadlineSm: ui_system_typography_vue.HeadlineSm,
 			TextSm: ui_system_typography_vue.TextSm
 		},
 		computed: {
@@ -3566,7 +5550,7 @@ this.BX.Disk = this.BX.Disk || {};
 				return this.crumbs.length > 1;
 			},
 			currentTypography() {
-				return this.hasPath ? 'TextSm' : 'HeadlineMd';
+				return this.hasPath ? 'TextSm' : 'HeadlineSm';
 			}
 		},
 		methods: {
@@ -3578,13 +5562,17 @@ this.BX.Disk = this.BX.Disk || {};
 					'#NAME#': crumb.name
 				});
 			},
-			handleAncestor(crumb) {
+			handleAncestor(crumb, event) {
+				const keyboardActivated = event === undefined || event.detail === 0;
+				if (keyboardActivated && event?.currentTarget instanceof HTMLElement && event.currentTarget === document.activeElement) {
+					useSessionStore().requestFocusHandoffToFiles();
+				}
 				void openBreadcrumb(crumb, useSessionStore().callbacks);
 			},
-			handleOverflow() {
+			handleOverflow(event) {
 				const closestHiddenCrumb = this.hiddenCrumbs[this.hiddenCrumbs.length - 1];
 				if (closestHiddenCrumb) {
-					this.handleAncestor(closestHiddenCrumb);
+					this.handleAncestor(closestHiddenCrumb, event);
 				}
 			}
 		},
@@ -3597,7 +5585,7 @@ this.BX.Disk = this.BX.Disk || {};
 					:title="rootCrumb.name"
 					:aria-label="navigateLabel(rootCrumb)"
 					data-testid="universal-disk-picker-breadcrumb-root"
-					@click="handleAncestor(rootCrumb)"
+					@click="handleAncestor(rootCrumb, $event)"
 				>
 					<TextSm class="disk-picker-breadcrumbs__label">{{ rootCrumb.name }}</TextSm>
 				</button>
@@ -3610,7 +5598,7 @@ this.BX.Disk = this.BX.Disk || {};
 					:title="overflowCrumb.name"
 					:aria-label="navigateLabel(overflowCrumb)"
 					data-testid="universal-disk-picker-breadcrumb-overflow"
-					@click="handleOverflow"
+					@click="handleOverflow($event)"
 				>&hellip;</button>
 				<span class="disk-picker-breadcrumbs__separator" aria-hidden="true">&rsaquo;</span>
 			</template>
@@ -3621,7 +5609,7 @@ this.BX.Disk = this.BX.Disk || {};
 					:title="crumb.name"
 					:aria-label="navigateLabel(crumb)"
 					data-testid="universal-disk-picker-breadcrumb-link"
-					@click="handleAncestor(crumb)"
+					@click="handleAncestor(crumb, $event)"
 				>
 					<TextSm class="disk-picker-breadcrumbs__label">{{ crumb.name }}</TextSm>
 				</button>
@@ -3637,11 +5625,21 @@ this.BX.Disk = this.BX.Disk || {};
 	`
 	});
 
+	const SEARCH_BUTTON_SELECTOR = '[data-testid="universal-disk-picker-search-btn"]';
+	const VIEW_BUTTON_SELECTORS = {
+		[ViewMode.List]: '[data-testid="universal-disk-picker-view-list"]',
+		[ViewMode.Table]: '[data-testid="universal-disk-picker-view-table"]'
+	};
+	const VIEW_BUTTON_LABELS = {
+		[ViewMode.List]: 'DISK_PICKER_VIEW_LIST',
+		[ViewMode.Table]: 'DISK_PICKER_VIEW_TABLE'
+	};
 	const PickerToolbar = ui_vue3.defineComponent({
 		name: 'DiskPickerToolbar',
 		components: {
 			Breadcrumbs,
-			HeadlineMd: ui_system_typography_vue.HeadlineMd,
+			CloudBreadcrumbs,
+			HeadlineSm: ui_system_typography_vue.HeadlineSm,
 			UiButton: ui_vue3_components_button.Button
 		},
 		setup() {
@@ -3652,6 +5650,11 @@ this.BX.Disk = this.BX.Disk || {};
 				ButtonSize: ui_vue3_components_button.ButtonSize
 			};
 		},
+		data() {
+			return {
+				lastFocused: null
+			};
+		},
 		computed: {
 			viewMode() {
 				return useSessionStore().viewMode;
@@ -3659,76 +5662,145 @@ this.BX.Disk = this.BX.Disk || {};
 			searchOpen() {
 				return useSessionStore().searchOpen;
 			},
+			cloudFeed() {
+				return useSessionStore().stageType === CLOUD_STAGE;
+			},
 			hasBreadcrumbs() {
 				return useSessionStore().breadcrumbs.length > 0;
 			},
 			fallbackTitle() {
 				const session = useSessionStore();
-				if (session.stageType === StageType.Recent) {
-					return this.loc('DISK_PICKER_SOURCE_RECENT');
-				}
 				const source = useSourceStore().sources.find(entry => entry.storageId === session.storageId);
-				return source?.title ?? '';
+				return resolveFallbackTitle({
+					isRecent: session.stageType === StageType.Recent,
+					sourceTitle: source?.title ?? null
+				});
 			}
+		},
+		mounted() {
+			this.syncButtons();
+		},
+		updated() {
+			this.syncButtons();
 		},
 		methods: {
 			loc(messageCode) {
 				return main_core.Loc.getMessage(messageCode) ?? '';
 			},
 			setViewMode(mode) {
-				useSessionStore().setViewMode(mode);
+				const session = useSessionStore();
+				void switchViewMode(mode, session.callbacks);
 			},
 			viewButtonStyle(mode) {
 				return this.viewMode === mode ? ui_vue3_components_button.AirButtonStyle.PLAIN_ACCENT : ui_vue3_components_button.AirButtonStyle.PLAIN_NO_ACCENT;
 			},
+			syncButtons() {
+				void this.$nextTick(() => {
+					const root = this.$el;
+					if (!(root instanceof HTMLElement)) {
+						return;
+					}
+					const search = root.querySelector(SEARCH_BUTTON_SELECTOR);
+					if (search !== null) {
+						search.setAttribute('aria-label', this.loc('DISK_PICKER_SEARCH_OPEN'));
+						search.setAttribute('aria-expanded', 'false');
+						const hostId = this.findFilterHostId();
+						if (hostId === '') {
+							search.removeAttribute('aria-controls');
+						} else {
+							search.setAttribute('aria-controls', hostId);
+						}
+					}
+					Object.keys(VIEW_BUTTON_SELECTORS).forEach(mode => {
+						const button = root.querySelector(VIEW_BUTTON_SELECTORS[mode]);
+						button?.setAttribute('aria-label', this.loc(VIEW_BUTTON_LABELS[mode]));
+						button?.setAttribute('aria-pressed', this.viewMode === mode ? 'true' : 'false');
+					});
+				});
+			},
+			findFilterHostId() {
+				const root = this.$el.closest('.disk-picker__root');
+				const host = root?.querySelector('[data-disk-picker-filter-host]') ?? null;
+				return host?.id ?? '';
+			},
 			openSearch() {
 				useSessionStore().setSearchOpen(true);
+			},
+			handleCompositeFocus(event) {
+				this.lastFocused = event.target instanceof HTMLElement ? event.target : null;
+			},
+			handleCompositeKeydown(event) {
+				if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' || isTextEntryTarget(event.target)) {
+					return;
+				}
+				if (moveHorizontalFocus(this.$el, event.key)) {
+					event.preventDefault();
+				}
+			},
+			focusEntry() {
+				const root = this.$el;
+				if (!root || this.searchOpen && useSessionStore().stageType !== CLOUD_STAGE) {
+					return false;
+				}
+				const controls = listFocusableControls(root);
+				const target = this.lastFocused !== null && controls.includes(this.lastFocused) ? this.lastFocused : controls[0];
+				target?.focus();
+				return target !== undefined;
 			}
 		},
 		template: `
-		<div class="disk-picker-toolbar" data-testid="universal-disk-picker-header">
-			<div class="disk-picker-toolbar__title" :class="{ '--search-open': searchOpen }">
-				<Breadcrumbs v-if="hasBreadcrumbs"/>
-				<HeadlineMd
+		<div
+			class="disk-picker-toolbar"
+			data-disk-picker-group="header"
+			data-testid="universal-disk-picker-header"
+			@focusin="handleCompositeFocus"
+			@keydown="handleCompositeKeydown"
+		>
+			<div class="disk-picker-toolbar__title" :class="{ '--search-open': searchOpen && !cloudFeed }">
+				<CloudBreadcrumbs v-if="cloudFeed"/>
+				<Breadcrumbs v-else-if="hasBreadcrumbs"/>
+				<HeadlineSm
 					v-else
 					class="disk-picker-toolbar__title-text"
 					:title="fallbackTitle"
-				>{{ fallbackTitle }}</HeadlineMd>
+				>{{ fallbackTitle }}</HeadlineSm>
 			</div>
-			<UiButton
-				v-if="!searchOpen"
-				class="disk-picker-toolbar__button --search"
-				:size="ButtonSize.MEDIUM"
-				:style="AirButtonStyle.PLAIN_NO_ACCENT"
-				:leftIcon="Outline.SEARCH"
-				:aria-label="loc('DISK_PICKER_SEARCH_OPEN')"
-				:dataset="{ testid: 'universal-disk-picker-search-btn' }"
-				@click="openSearch"
-			/>
-			<div
-				v-else
-				class="disk-picker-toolbar__search-slot"
-				data-disk-picker-search-slot
-			></div>
+			<template v-if="!cloudFeed">
+				<span v-if="!searchOpen" class="disk-picker-toolbar__search">
+					<UiButton
+						class="disk-picker-toolbar__button"
+						:size="ButtonSize.MEDIUM"
+						:style="AirButtonStyle.PLAIN_NO_ACCENT"
+						:leftIcon="Outline.SEARCH"
+						:dataset="{ testid: 'universal-disk-picker-search-btn' }"
+						@click="openSearch"
+					/>
+				</span>
+				<div
+					v-else
+					class="disk-picker-toolbar__search-slot"
+					data-disk-picker-search-slot
+				></div>
+			</template>
 			<div class="disk-picker-toolbar__view-toggle" role="group" :aria-label="loc('DISK_PICKER_VIEW_TOGGLE')">
 				<UiButton
 					class="disk-picker-toolbar__button"
+					:class="{ '--view-active': viewMode === ViewMode.List }"
 					:size="ButtonSize.MEDIUM"
 					:style="viewButtonStyle(ViewMode.List)"
 					:leftIcon="Outline.LIST_VIEWER"
-					:aria-pressed="viewMode === ViewMode.List"
-					:aria-label="loc('DISK_PICKER_VIEW_LIST')"
+					removeRightCorners
 					:dataset="{ testid: 'universal-disk-picker-view-list' }"
 					@click="setViewMode(ViewMode.List)"
 				/>
 				<span class="disk-picker-toolbar__view-divider" aria-hidden="true"></span>
 				<UiButton
 					class="disk-picker-toolbar__button"
+					:class="{ '--view-active': viewMode === ViewMode.Table }"
 					:size="ButtonSize.MEDIUM"
 					:style="viewButtonStyle(ViewMode.Table)"
 					:leftIcon="Outline.BULLETED_LIST"
-					:aria-pressed="viewMode === ViewMode.Table"
-					:aria-label="loc('DISK_PICKER_VIEW_TABLE')"
+					removeLeftCorners
 					:dataset="{ testid: 'universal-disk-picker-view-table' }"
 					@click="setViewMode(ViewMode.Table)"
 				/>
@@ -3737,8 +5809,28 @@ this.BX.Disk = this.BX.Disk || {};
 	`
 	});
 
+	function nextTableOrder(current, field) {
+		if (current.field !== field) {
+			return {
+				field,
+				direction: FIRST_CLICK_DIRECTION[field]
+			};
+		}
+		return {
+			field,
+			direction: current.direction === OrderDirection.Asc ? OrderDirection.Desc : OrderDirection.Asc
+		};
+	}
+	function changeTableOrder(field, deps) {
+		const session = useSessionStore();
+		if (!session.isSortAvailable) {
+			return Promise.resolve();
+		}
+		session.setTableOrder(nextTableOrder(session.tableOrder, field));
+		return reloadCurrentFeed(deps);
+	}
+
 	const MAX_EMPTY_STREAK = 3;
-	const DEFAULT_ORDER_INPUT = DEFAULT_ORDER;
 	function isSearchActive(session) {
 		return [...session.searchQuery.trim()].length >= SearchQueryLength.Min;
 	}
@@ -3754,12 +5846,16 @@ this.BX.Disk = this.BX.Disk || {};
 				signedConfig: session.constraints.signedConfig
 			});
 		}
+		const order = session.effectiveOrder;
 		return listChildren({
 			storageId: session.storageId,
 			folderId: session.folderId,
 			filters: session.filters,
 			allowedFileTypes: session.constraints.allowedFileTypes,
-			order: DEFAULT_ORDER_INPUT,
+			order: {
+				field: order.field,
+				direction: order.direction
+			},
 			page,
 			pageSize: PageSize.Default,
 			signedConfig: session.constraints.signedConfig
@@ -3896,230 +5992,113 @@ this.BX.Disk = this.BX.Disk || {};
 		return left.rank - right.rank || right.sortValue - left.sortValue;
 	}
 
-	const MESSAGE_BY_CODE = Object.freeze({
-		[ErrorCode.InvalidFilter]: 'DISK_PICKER_ERROR_INVALID_FILTER',
-		[ErrorCode.InvalidOrder]: 'DISK_PICKER_ERROR_INVALID_ORDER',
-		[ErrorCode.InvalidQuery]: 'DISK_PICKER_ERROR_INVALID_QUERY',
-		[ErrorCode.NotFound]: 'DISK_PICKER_ERROR_NOT_FOUND',
-		[ErrorCode.TotalUnavailable]: 'DISK_PICKER_ERROR_TOTAL_UNAVAILABLE',
-		[ErrorCode.TooManyItems]: 'DISK_PICKER_ERROR_TOO_MANY_ITEMS'
-	});
-	const GENERIC_MESSAGE = 'DISK_PICKER_ERROR_GENERIC';
-	function errorMessageCode(code) {
-		if (code !== null && Object.prototype.hasOwnProperty.call(MESSAGE_BY_CODE, code)) {
-			return MESSAGE_BY_CODE[code];
-		}
-		return GENERIC_MESSAGE;
+	const PARTIAL_MESSAGE = 'DISK_PICKER_NOTIFY_PARTIAL';
+	const CONFIRM_FAILED_MESSAGE = 'DISK_PICKER_NOTIFY_CONFIRM_FAILED';
+	const SELECT_LIMIT_MESSAGE = 'DISK_PICKER_NOTIFY_SELECT_LIMIT';
+	const BACKEND_MAX_ITEMS = 100;
+	function toResultItem(item) {
+		return {
+			objectId: item.objectId,
+			name: item.name,
+			size: item.size ?? 0,
+			extension: item.extension === null ? null : item.extension.toLowerCase(),
+			fileType: item.fileType ?? 'other',
+			previewUrl: item.previewUrl,
+			sourceTitle: item.sourceTitle,
+			parentFolderName: item.parentFolderName,
+			editorFileType: item.editorFileType
+		};
 	}
-
-	const ItemRowSkeleton = ui_vue3.defineComponent({
-		name: 'DiskPickerItemRowSkeleton',
-		components: {
-			BLine: ui_system_skeleton_vue.BLine
-		},
-		props: {
-			width: {
-				type: Number,
-				default: 220
+	function buildResultItems(items) {
+		return items.filter(item => !item.isFolder).map(item => toResultItem(item));
+	}
+	function handleConfirmError(session, deps, error, token) {
+		const code = pickerErrorCode(error);
+		if (code === ErrorCode.InvalidContext) {
+			session.invalidateRequests();
+			deps.onContextInvalid();
+			return;
+		}
+		if (!session.isCurrentConfirmation(token)) {
+			return;
+		}
+		session.setConfirming(false);
+		if (code === ErrorCode.TooManyItems) {
+			deps.notify(SELECT_LIMIT_MESSAGE, {
+				'#COUNT#': String(BACKEND_MAX_ITEMS)
+			});
+			return;
+		}
+		deps.notify(CONFIRM_FAILED_MESSAGE);
+	}
+	function collectCloudItems(selectedIds) {
+		const cloud = useCloudStore();
+		return selectedIds.filter(selectionId => isCloudSelectionId(selectionId)).map(selectionId => cloud.selectedFile(selectionId)).filter(item => item !== null);
+	}
+	async function submitSelection(deps) {
+		const session = useSessionStore();
+		const selection = useSelectionStore();
+		if (session.confirming || selection.count === 0) {
+			return;
+		}
+		const selectedIds = [...selection.selectedIds];
+		const objectIds = selectedIds.filter(selectionId => !isCloudSelectionId(selectionId));
+		const cloudItems = collectCloudItems(selectedIds);
+		if (objectIds.length === 0) {
+			if (cloudItems.length === 0) {
+				deps.notify(PARTIAL_MESSAGE);
+				return;
 			}
-		},
-		template: `
-		<div class="disk-picker-item-row-skeleton --ui-context-edge-dark" aria-hidden="true">
-			<BLine :width="32" :height="32" :radius="8"/>
-			<BLine :width="width" :height="10" :radius="4"/>
-		</div>
-	`
-	});
-
-	const EmptyState = ui_vue3.defineComponent({
-		name: 'DiskPickerEmptyState',
-		components: {
-			BIcon: ui_iconSet_api_vue.BIcon,
-			TextSm: ui_system_typography_vue.TextSm,
-			UiButton: ui_vue3_components_button.Button
-		},
-		setup() {
-			return {
-				AirButtonStyle: ui_vue3_components_button.AirButtonStyle,
-				ButtonSize: ui_vue3_components_button.ButtonSize
-			};
-		},
-		props: {
-			icon: {
-				type: String,
-				required: true
-			},
-			graphic: {
-				type: String,
-				default: ''
-			},
-			title: {
-				type: String,
-				required: true
-			},
-			actionLabel: {
-				type: String,
-				default: ''
-			},
-			testId: {
-				type: String,
-				default: 'universal-disk-picker-empty-state'
-			},
-			actionTestId: {
-				type: String,
-				default: 'universal-disk-picker-empty-action'
+			deps.emitSelection({
+				items: [],
+				cloudItems
+			});
+			return;
+		}
+		session.setConfirming(true);
+		const token = session.nextConfirmationToken();
+		try {
+			const result = await resolveSelection({
+				objectIds,
+				selectionMode: session.constraints.selectionMode,
+				allowedFileTypes: session.constraints.allowedFileTypes,
+				signedConfig: session.constraints.signedConfig
+			});
+			if (!session.isCurrentConfirmation(token)) {
+				return;
 			}
-		},
-		emits: ['action'],
-		template: `
-		<div class="disk-picker-empty-state" :data-testid="testId">
-			<span
-				v-if="graphic"
-				class="disk-picker-empty-state__graphic"
-				:class="'--' + graphic"
-				aria-hidden="true"
-			></span>
-			<BIcon v-else :name="icon" :size="48" class="disk-picker-empty-state__icon"/>
-			<TextSm class="disk-picker-empty-state__title">{{ title }}</TextSm>
-			<UiButton
-				v-if="actionLabel"
-				class="disk-picker-empty-state__action"
-				:size="ButtonSize.MEDIUM"
-				:style="AirButtonStyle.OUTLINE_ACCENT_1"
-				:text="actionLabel"
-				:dataset="{ testid: actionTestId }"
-				@click="$emit('action')"
-			/>
-		</div>
-	`
-	});
-
-	const PREVIEW_PLACEHOLDER_RADIUS = 6;
-	const PREVIEW_OBSERVER_OPTIONS = {
-		root: null,
-		rootMargin: '50px',
-		threshold: 0.1
-	};
-	const DiskIconView = ui_vue3.defineComponent({
-		name: 'DiskPickerDiskIcon',
-		props: {
-			type: {
-				type: String,
-				default: 'file'
-			},
-			size: {
-				type: Number,
-				default: 24
-			},
-			previewUrl: {
-				type: String,
-				default: null
-			},
-			keepPreviewOnFeedChange: {
-				type: Boolean,
-				default: false
+			session.setConfirming(false);
+			const items = buildResultItems(result.items);
+			if (items.length === 0 || result.partial) {
+				deps.notify(PARTIAL_MESSAGE);
 			}
-		},
-		data() {
-			return {
-				icon: null,
-				previewObserver: null,
-				cancelPreviewLoad: null,
-				previewImage: null,
-				previewPlaceholder: null
-			};
-		},
-		watch: {
-			type() {
-				this.icon?.setType(this.type);
-			},
-			size() {
-				this.icon?.setSize(this.size);
-			},
-			previewUrl() {
-				this.resetPreview();
-				this.observePreview();
+			if (items.length === 0 && cloudItems.length === 0) {
+				return;
 			}
-		},
-		mounted() {
-			const icon = ui_vue3.markRaw(new ui_iconSet_api_disk.DiskIcon({
-				type: this.type,
-				size: this.size,
-				previewUrl: null
-			}));
-			icon.renderOnNode(this.$el);
-			main_core.Dom.addClass(this.$el, 'disk-picker-disk-icon');
-			this.icon = icon;
-			this.observePreview();
-		},
-		beforeUnmount() {
-			this.resetPreview();
-			this.icon?.destroy();
-			this.icon = null;
-		},
-		methods: {
-			observePreview() {
-				const url = this.previewUrl ?? null;
-				const node = this.$el;
-				if (url === null || !node || this.icon === null) {
-					return;
-				}
-				const observer = new IntersectionObserver(entries => {
-					if (!entries.some(entry => entry.isIntersecting)) {
-						return;
-					}
-					this.stopPreviewObserver();
-					this.showPreviewPlaceholder();
-					this.cancelPreviewLoad = enqueuePreview(url, image => {
-						this.cancelPreviewLoad = null;
-						if (this.icon === null || this.previewUrl !== url) {
-							return;
-						}
-						main_core.Dom.addClass(image, 'disk-picker-disk-icon__preview');
-						main_core.Dom.attr(image, 'alt', '');
-						node.append(image);
-						main_core.Dom.addClass(node, '--with-preview');
-						this.previewImage = image;
-					}, () => {
-						this.hidePreviewPlaceholder();
-					}, this.keepPreviewOnFeedChange);
-				}, PREVIEW_OBSERVER_OPTIONS);
-				observer.observe(node);
-				this.previewObserver = ui_vue3.markRaw(observer);
-			},
-			showPreviewPlaceholder() {
-				const node = this.$el;
-				if (!node || this.previewPlaceholder || this.previewImage) {
-					return;
-				}
-				const placeholder = ui_system_skeleton.Line(this.size, this.size, PREVIEW_PLACEHOLDER_RADIUS);
-				main_core.Dom.addClass(placeholder, 'disk-picker-disk-icon__placeholder');
-				main_core.Dom.addClass(placeholder, '--ui-context-edge-dark');
-				node.append(placeholder);
-				this.previewPlaceholder = placeholder;
-			},
-			hidePreviewPlaceholder() {
-				this.previewPlaceholder?.remove();
-				this.previewPlaceholder = null;
-			},
-			stopPreviewObserver() {
-				this.previewObserver?.disconnect();
-				this.previewObserver = null;
-			},
-			resetPreview() {
-				this.stopPreviewObserver();
-				this.cancelPreviewLoad?.();
-				this.cancelPreviewLoad = null;
-				this.previewImage?.remove();
-				this.previewImage = null;
-				this.hidePreviewPlaceholder();
-				main_core.Dom.removeClass(this.$el, '--with-preview');
-			}
-		},
-		template: `
-		<span class="disk-picker-disk-icon"></span>
-	`
-	});
+			deps.emitSelection({
+				items,
+				cloudItems
+			});
+		} catch (error) {
+			handleConfirmError(session, deps, error, token);
+		}
+	}
+	function confirmItem(item, deps) {
+		const session = useSessionStore();
+		if (session.confirming || session.contentLoading && session.preserveContentOnLoading) {
+			return Promise.resolve();
+		}
+		if (item.isFolder) {
+			return openFolder(item, deps);
+		}
+		if (!item.selectable) {
+			return Promise.resolve();
+		}
+		if (useSelectionStore().count === 0) {
+			toggleFileSelection(item, deps);
+		}
+		return submitSelection(deps);
+	}
 
 	const LABEL_MESSAGE = 'DISK_PICKER_PREVIEW_OPEN';
 	const PreviewButton = ui_vue3.defineComponent({
@@ -4135,6 +6114,10 @@ this.BX.Disk = this.BX.Disk || {};
 			tabIndex: {
 				type: Number,
 				default: -1
+			},
+			onAccent: {
+				type: Boolean,
+				default: false
 			}
 		},
 		emits: ['open'],
@@ -4193,9 +6176,9 @@ this.BX.Disk = this.BX.Disk || {};
 		>
 			<UiButton
 				:text="label"
-				:size="ButtonSize.EXTRA_SMALL"
-				:style="AirButtonStyle.PLAIN_NO_ACCENT"
-				:left-icon="Outline.OBSERVER"
+				:size="ButtonSize.SMALL"
+				:style="onAccent ? AirButtonStyle.PLAIN : AirButtonStyle.PLAIN_NO_ACCENT"
+				:left-icon="Outline.ZOOM_IN"
 				collapsed
 				:dataset="{ testid: buttonTestId }"
 			/>
@@ -4226,6 +6209,14 @@ this.BX.Disk = this.BX.Disk || {};
 			tabIndex: {
 				type: Number,
 				default: -1
+			},
+			positionInSet: {
+				type: Number,
+				default: null
+			},
+			setSize: {
+				type: Number,
+				default: null
 			}
 		},
 		computed: {
@@ -4257,10 +6248,25 @@ this.BX.Disk = this.BX.Disk || {};
 			},
 			windowContainer() {
 				return this.$el.closest('.disk-picker');
+			},
+			handleKeydown(event) {
+				if (event.key === ' ' || event.key === 'Spacebar') {
+					event.preventDefault();
+					toggleFileSelection(this.item, useSessionStore().callbacks);
+				} else if (event.key === 'Enter') {
+					event.preventDefault();
+					void confirmItem(this.item, useSessionStore().callbacks);
+				}
 			}
 		},
 		template: `
-		<div class="disk-picker-item-row-wrap" :class="rowClass">
+		<div
+			class="disk-picker-item-row-wrap"
+			:class="rowClass"
+			role="listitem"
+			:aria-posinset="positionInSet"
+			:aria-setsize="setSize"
+		>
 			<button
 				type="button"
 				class="disk-picker-item-row"
@@ -4271,19 +6277,16 @@ this.BX.Disk = this.BX.Disk || {};
 				:data-testid="testId"
 				@click="handleClick"
 				@dblclick="handleDblclick"
+				@keydown="handleKeydown"
 			>
-				<!-- Mirrors --ui-size-3xl: DiskIcon takes a number, so the token cannot be used here. The
-						 scale has no 34px step, and 32 is the nearest one below it. -->
-				<BDiskIcon :type="item.iconType" :size="32" :preview-url="item.previewUrl"/>
+				<BDiskIcon :type="item.iconType" :size="24" :preview-url="item.previewUrl"/>
 				<TextMd class="disk-picker-item-row__name">{{ item.name }}</TextMd>
 			</button>
-			<!-- On a picked row the eye stands on the accent fill, where the neutral content
-					 colour of the button would grey out: the token context of the dialog edge is put
-					 back over it, and the button repaints itself light without a colour of ours. -->
 			<PreviewButton
 				:item="item"
 				:tab-index="tabIndex"
-				:class="{ '--ui-context-edge-dark': selected }"
+				:class="{ '--ui-context-edge-dark': selected, '--air-context-blurred-bg': selected }"
+				:on-accent="selected"
 				@open="handlePreviewOpen"
 			/>
 		</div>
@@ -4362,8 +6365,37 @@ this.BX.Disk = this.BX.Disk || {};
 			focusObjectId: {
 				type: Number,
 				default: null
+			},
+			label: {
+				type: String,
+				default: ''
+			},
+			multiselectable: {
+				type: Boolean,
+				default: false
+			},
+			rowOffset: {
+				type: Number,
+				default: 0
+			},
+			rowCount: {
+				type: Number,
+				default: -1
+			},
+			sortable: {
+				type: Boolean,
+				default: false
+			},
+			order: {
+				type: Object,
+				default: null
+			},
+			headerFocusId: {
+				type: String,
+				default: null
 			}
 		},
+		emits: ['sort'],
 		methods: {
 			loc(messageCode) {
 				return main_core.Loc.getMessage(messageCode) ?? '';
@@ -4377,8 +6409,11 @@ this.BX.Disk = this.BX.Disk || {};
 			isDisabled(item) {
 				return !item.isFolder && !item.selectable;
 			},
-			ariaPressed(item) {
-				return !item.isFolder && item.selectable ? this.isSelected(item) : null;
+			ariaSelected(item) {
+				if (item.isFolder || !item.selectable) {
+					return null;
+				}
+				return this.isSelected(item) ? 'true' : 'false';
 			},
 			rowClass(item) {
 				return {
@@ -4394,6 +6429,44 @@ this.BX.Disk = this.BX.Disk || {};
 			},
 			dateColumnLabel() {
 				return this.loc(useSessionStore().stageType === StageType.Recent ? 'DISK_PICKER_TABLE_CHANGED' : 'DISK_PICKER_TABLE_ADDED');
+			},
+			columnLabel(field) {
+				if (field === 'size') {
+					return this.loc('DISK_PICKER_TABLE_SIZE');
+				}
+				return field === 'name' ? this.loc('DISK_PICKER_TABLE_NAME') : this.dateColumnLabel();
+			},
+			sortId(field) {
+				return `${SORT_HEADER_PREFIX}${field}`;
+			},
+			ariaSort(field) {
+				const order = this.order;
+				if (!this.sortable || order === null || order.field !== field) {
+					return null;
+				}
+				return order.direction === OrderDirection.Desc ? 'descending' : 'ascending';
+			},
+			chevronClass(field) {
+				const order = this.order;
+				const isActive = order !== null && order.field === field;
+				const direction = isActive ? order.direction : FIRST_CLICK_DIRECTION[field];
+				const icon = direction === OrderDirection.Desc ? ui_iconSet_api_vue.Outline.CHEVRON_DOWN_S : ui_iconSet_api_vue.Outline.CHEVRON_TOP_S;
+				const classes = ['ui-icon-set', `--${icon}`, 'disk-picker-item-table__sort-chevron'];
+				if (isActive) {
+					classes.push('--active');
+				}
+				return classes;
+			},
+			handleSortClick(field) {
+				this.$emit('sort', field);
+			},
+			handleSortKeydown(field, event) {
+				if (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Spacebar') {
+					return;
+				}
+				event.preventDefault();
+				event.stopPropagation();
+				this.$emit('sort', field);
 			},
 			dateText(item) {
 				const timestamp = useSessionStore().stageType === StageType.Recent ? item.updateTime : item.createTime;
@@ -4412,10 +6485,26 @@ this.BX.Disk = this.BX.Disk || {};
 			},
 			windowContainer() {
 				return this.$el.closest('.disk-picker');
+			},
+			handleKeydown(item, event) {
+				if (event.key === ' ' || event.key === 'Spacebar') {
+					event.preventDefault();
+					toggleFileSelection(item, useSessionStore().callbacks);
+				} else if (event.key === 'Enter') {
+					event.preventDefault();
+					void confirmItem(item, useSessionStore().callbacks);
+				}
 			}
 		},
 		template: `
-		<table class="disk-picker-item-table" data-testid="universal-disk-picker-table">
+		<table
+			class="disk-picker-item-table"
+			data-testid="universal-disk-picker-table"
+			role="grid"
+			:aria-label="label"
+			:aria-multiselectable="multiselectable ? 'true' : null"
+			:aria-rowcount="rowCount"
+		>
 			<colgroup>
 				<col class="--name">
 				<col class="--size">
@@ -4423,18 +6512,69 @@ this.BX.Disk = this.BX.Disk || {};
 				<col class="--preview">
 			</colgroup>
 			<thead>
-				<tr class="disk-picker-item-table__head">
-					<th scope="col" class="disk-picker-item-table__cell --name">
-						<TextXs class="disk-picker-item-table__head-label">{{ loc('DISK_PICKER_TABLE_NAME') }}</TextXs>
+				<tr class="disk-picker-item-table__head" aria-rowindex="1">
+					<th scope="col" class="disk-picker-item-table__cell --name" :aria-sort="ariaSort('name')">
+						<button
+							v-if="sortable"
+							type="button"
+							class="disk-picker-item-table__sort"
+							:data-composite-id="sortId('name')"
+							:tabindex="headerFocusId === sortId('name') ? 0 : -1"
+							data-testid="universal-disk-picker-table-sort-name"
+							@click="handleSortClick('name')"
+							@keydown="handleSortKeydown('name', $event)"
+						>
+							<TextXs class="disk-picker-item-table__head-label">{{ columnLabel('name') }}</TextXs>
+							<span
+								aria-hidden="true"
+								:class="chevronClass('name')"
+								data-testid="universal-disk-picker-table-sort-chevron"
+							></span>
+						</button>
+						<TextXs v-else class="disk-picker-item-table__head-label">{{ columnLabel('name') }}</TextXs>
 					</th>
-					<th scope="col" class="disk-picker-item-table__cell --size">
-						<TextXs class="disk-picker-item-table__head-label">{{ loc('DISK_PICKER_TABLE_SIZE') }}</TextXs>
+					<th scope="col" class="disk-picker-item-table__cell --size" :aria-sort="ariaSort('size')">
+						<button
+							v-if="sortable"
+							type="button"
+							class="disk-picker-item-table__sort"
+							:data-composite-id="sortId('size')"
+							:tabindex="headerFocusId === sortId('size') ? 0 : -1"
+							data-testid="universal-disk-picker-table-sort-size"
+							@click="handleSortClick('size')"
+							@keydown="handleSortKeydown('size', $event)"
+						>
+							<TextXs class="disk-picker-item-table__head-label">{{ columnLabel('size') }}</TextXs>
+							<span
+								aria-hidden="true"
+								:class="chevronClass('size')"
+								data-testid="universal-disk-picker-table-sort-chevron"
+							></span>
+						</button>
+						<TextXs v-else class="disk-picker-item-table__head-label">{{ columnLabel('size') }}</TextXs>
 					</th>
-					<th scope="col" class="disk-picker-item-table__cell --added">
-						<TextXs class="disk-picker-item-table__head-label">{{ dateColumnLabel() }}</TextXs>
+					<th scope="col" class="disk-picker-item-table__cell --added" :aria-sort="ariaSort('createTime')">
+						<button
+							v-if="sortable"
+							type="button"
+							class="disk-picker-item-table__sort"
+							:data-composite-id="sortId('createTime')"
+							:tabindex="headerFocusId === sortId('createTime') ? 0 : -1"
+							data-testid="universal-disk-picker-table-sort-createTime"
+							@click="handleSortClick('createTime')"
+							@keydown="handleSortKeydown('createTime', $event)"
+						>
+							<TextXs class="disk-picker-item-table__head-label">{{ columnLabel('createTime') }}</TextXs>
+							<span
+								aria-hidden="true"
+								:class="chevronClass('createTime')"
+								data-testid="universal-disk-picker-table-sort-chevron"
+							></span>
+						</button>
+						<TextXs v-else class="disk-picker-item-table__head-label">
+							{{ columnLabel('createTime') }}
+						</TextXs>
 					</th>
-					<!-- The column header is written rather than labelled: a header cell named only
-							 by aria-label reads as empty to an audit. The name is the one its buttons carry. -->
 					<th scope="col" class="disk-picker-item-table__cell --preview">
 						<visually-hidden>{{ loc('DISK_PICKER_PREVIEW_OPEN') }}</visually-hidden>
 					</th>
@@ -4445,11 +6585,14 @@ this.BX.Disk = this.BX.Disk || {};
 					<td :style="{ height: topSpacerHeight + 'px' }" colspan="4"></td>
 				</tr>
 				<tr
-					v-for="item in items"
+					v-for="(item, index) in items"
 					:key="item.objectId"
 					class="disk-picker-item-table__row"
 					:class="rowClass(item)"
 					:data-testid="testId(item)"
+					:aria-rowindex="rowOffset + index + 2"
+					:aria-selected="ariaSelected(item)"
+					:aria-disabled="isDisabled(item) ? 'true' : null"
 					@click="handleClick(item, $event)"
 					@dblclick="handleDblclick(item, $event)"
 				>
@@ -4458,11 +6601,11 @@ this.BX.Disk = this.BX.Disk || {};
 							type="button"
 							class="disk-picker-item-table__action"
 							:tabindex="item.objectId === focusObjectId ? 0 : -1"
-							:aria-pressed="ariaPressed(item)"
 							:aria-disabled="isDisabled(item) ? 'true' : null"
 							:data-composite-id="item.objectId"
+							@keydown="handleKeydown(item, $event)"
 						>
-							<BDiskIcon :type="item.iconType" :size="32" :preview-url="item.previewUrl"/>
+							<BDiskIcon :type="item.iconType" :size="24" :preview-url="item.previewUrl"/>
 							<TextMd class="disk-picker-item-table__name">{{ item.name }}</TextMd>
 						</button>
 					</td>
@@ -4473,12 +6616,11 @@ this.BX.Disk = this.BX.Disk || {};
 						<TextMd class="disk-picker-item-table__value">{{ dateText(item) }}</TextMd>
 					</td>
 					<td class="disk-picker-item-table__cell --preview">
-						<!-- Same as the list row: on the accent fill the eye takes the token context of
-								 the dialog edge and repaints itself light. -->
 						<PreviewButton
 							:item="item"
 							:tab-index="item.objectId === focusObjectId ? 0 : -1"
-							:class="{ '--ui-context-edge-dark': isSelected(item) }"
+							:class="{ '--ui-context-edge-dark': isSelected(item), '--air-context-blurred-bg': isSelected(item) }"
+							:on-accent="isSelected(item)"
 							@open="handlePreviewOpen(item, $event)"
 						/>
 					</td>
@@ -4491,18 +6633,24 @@ this.BX.Disk = this.BX.Disk || {};
 	`
 	});
 
-	const LIST_ROW_HEIGHT = 60;
-	const GROUP_TITLE_HEIGHT = 36;
-	const TABLE_ROW_HEIGHT = 60;
 	const VIRTUAL_VIEWPORT_HEIGHT = 640;
 	const VIRTUAL_OVERSCAN = 440;
 	const PAGINATION_ROOT_MARGIN = '120px 0px';
 	const SWITCH_ANIMATION_MS = 510;
+	const RETRY_ID = 'retry';
+	const VERTICAL_KEYS = ['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp'];
 	const ROW_SELECTOR = '.disk-picker-item-row-wrap, .disk-picker-item-table__row';
 	function compositeIdOfEvent(event) {
 		const target = event.target;
 		const holder = target.closest('[data-composite-id]') ?? target.closest(ROW_SELECTOR)?.querySelector('[data-composite-id]') ?? null;
-		return holder === null ? null : Number(holder.dataset.compositeId);
+		if (holder === null) {
+			return null;
+		}
+		const rawId = holder.dataset.compositeId ?? '';
+		return rawId === RETRY_ID || isSortHeaderId(rawId) ? rawId : Number(rawId);
+	}
+	function sortHeaderId(field) {
+		return `${SORT_HEADER_PREFIX}${field}`;
 	}
 	function firstEntryAfter(items, offset) {
 		let low = 0;
@@ -4530,6 +6678,9 @@ this.BX.Disk = this.BX.Disk || {};
 		}
 		return low;
 	}
+	function staggerStep(flatPosition) {
+		return Math.min(Math.max(flatPosition - 2, 0), 7);
+	}
 	function windowByOffset(items, scrollTop) {
 		const last = items[items.length - 1];
 		const totalHeight = last ? last.top + last.height : 0;
@@ -4555,12 +6706,15 @@ this.BX.Disk = this.BX.Disk || {};
 		setup() {
 			return {
 				ViewMode,
+				SelectionMode,
 				skeletonWidths: [230, 180, 260, 200, 150, 240, 190]
 			};
 		},
 		data() {
 			return {
 				pendingNavFocus: false,
+				preferredNavFocusId: null,
+				pendingFocus: null,
 				focusedObjectId: null,
 				virtualScrollTop: 0,
 				paginationObserver: null,
@@ -4570,7 +6724,10 @@ this.BX.Disk = this.BX.Disk || {};
 				switchTimer: null,
 				switchPending: false,
 				switchDirection: 'none',
-				crumbCount: 0
+				crumbCount: 0,
+				metrics: {
+					...DEFAULT_METRICS
+				}
 			};
 		},
 		computed: {
@@ -4587,12 +6744,38 @@ this.BX.Disk = this.BX.Disk || {};
 				return this.session.viewMode;
 			},
 			focusObjectId() {
-				const focusedExists = this.items.some(item => item.objectId === this.focusedObjectId);
-				if (focusedExists) {
+				if (this.focusedObjectId !== null && this.navigationIds.includes(this.focusedObjectId)) {
 					return this.focusedObjectId;
 				}
 				const activeObjectId = useSelectionStore().activeObjectId;
 				return this.items.some(item => item.objectId === activeObjectId) ? activeObjectId : this.items[0]?.objectId ?? null;
+			},
+			tableFocusObjectId() {
+				if (this.headerFocusId !== null) {
+					return null;
+				}
+				return typeof this.focusObjectId === 'number' ? this.focusObjectId : null;
+			},
+			headerFocusId() {
+				const id = this.focusedObjectId;
+				return this.sortHeadersShown && isSortHeaderId(id) ? id : null;
+			},
+			sortHeadersShown() {
+				return this.session.isSortAvailable && this.rowsRendered;
+			},
+			orderKey() {
+				const order = this.session.effectiveOrder;
+				return `${order.field}|${order.direction}`;
+			},
+			navigationIds() {
+				const ids = this.items.map(item => item.objectId);
+				if (this.session.paginationStalled) {
+					ids.push(RETRY_ID);
+				}
+				return ids;
+			},
+			focusVersion() {
+				return `${this.feedKey}|${this.viewMode}|${this.session.searchQuery}|${this.orderKey}`;
 			},
 			contentLoading() {
 				return this.session.contentLoading;
@@ -4621,6 +6804,9 @@ this.BX.Disk = this.BX.Disk || {};
 			},
 			isEmpty() {
 				return !this.session.contentLoading && !this.hasError && this.session.emptyReason === 'empty';
+			},
+			rowsRendered() {
+				return !this.fullContentLoading && !this.hasError && !this.isEmpty;
 			},
 			errorTitle() {
 				return this.loc(errorMessageCode(this.session.contentError));
@@ -4683,8 +6869,10 @@ this.BX.Disk = this.BX.Disk || {};
 			},
 			virtualEntries() {
 				const entries = [];
+				const hasMore = this.session.hasMore;
 				let top = 0;
 				this.groups.forEach(group => {
+					const setSize = hasMore ? -1 : group.items.length;
 					if (group.label) {
 						entries.push({
 							key: `group-${group.key}`,
@@ -4692,20 +6880,26 @@ this.BX.Disk = this.BX.Disk || {};
 							label: group.label,
 							item: null,
 							top,
-							height: GROUP_TITLE_HEIGHT
+							height: this.metrics.groupTitle,
+							groupKey: group.key,
+							positionInSet: 0,
+							setSize
 						});
-						top += GROUP_TITLE_HEIGHT;
+						top += this.metrics.groupTitle;
 					}
-					group.items.forEach(item => {
+					group.items.forEach((item, index) => {
 						entries.push({
 							key: `item-${item.objectId}`,
 							type: 'item',
 							label: '',
 							item,
 							top,
-							height: LIST_ROW_HEIGHT
+							height: this.metrics.listRow,
+							groupKey: group.key,
+							positionInSet: index + 1,
+							setSize
 						});
-						top += LIST_ROW_HEIGHT;
+						top += this.metrics.listRow;
 					});
 				});
 				return entries;
@@ -4713,15 +6907,84 @@ this.BX.Disk = this.BX.Disk || {};
 			virtualListWindow() {
 				return windowByOffset(this.virtualEntries, this.virtualScrollTop);
 			},
+			virtualListBlocks() {
+				const entries = this.virtualListWindow.items;
+				const groupsWithRows = new Set(entries.filter(entry => entry.type === 'item').map(entry => entry.groupKey));
+				const labels = new Map(this.groups.map(group => [group.key, group.label]));
+				const blocks = [];
+				let list = null;
+				entries.forEach((entry, index) => {
+					const step = staggerStep(index + 3);
+					if (entry.type === 'group') {
+						list = null;
+						blocks.push({
+							kind: 'title',
+							key: entry.key,
+							entry,
+							hidden: groupsWithRows.has(entry.groupKey),
+							staggerStep: step
+						});
+						return;
+					}
+					const key = `list-${entry.groupKey}`;
+					if (list === null || list.key !== key) {
+						list = {
+							kind: 'list',
+							key,
+							label: labels.get(entry.groupKey) || this.collectionName,
+							rows: []
+						};
+						blocks.push(list);
+					}
+					list.rows.push({
+						entry,
+						staggerStep: step
+					});
+				});
+				return blocks;
+			},
+			tailStaggerSteps() {
+				const last = this.viewMode === ViewMode.Table ? 2 : this.virtualListWindow.items.length + 3;
+				const sentinel = last + (this.session.paginationStalled ? 2 : 1);
+				return {
+					bottomSpacer: staggerStep(last),
+					more: staggerStep(last + 1),
+					sentinel: staggerStep(sentinel),
+					overlay: staggerStep(sentinel + 1)
+				};
+			},
 			virtualTableWindow() {
-				const start = Math.max(0, Math.floor((this.virtualScrollTop - VIRTUAL_OVERSCAN) / TABLE_ROW_HEIGHT));
-				const visibleCount = Math.ceil((VIRTUAL_VIEWPORT_HEIGHT + 2 * VIRTUAL_OVERSCAN) / TABLE_ROW_HEIGHT);
+				const rowHeight = this.metrics.tableRow;
+				const start = Math.max(0, Math.floor((this.virtualScrollTop - VIRTUAL_OVERSCAN) / rowHeight));
+				const visibleCount = Math.ceil((VIRTUAL_VIEWPORT_HEIGHT + 2 * VIRTUAL_OVERSCAN) / rowHeight);
 				const end = Math.min(this.items.length, start + visibleCount);
 				return {
 					items: this.items.slice(start, end),
-					top: start * TABLE_ROW_HEIGHT,
-					bottom: (this.items.length - end) * TABLE_ROW_HEIGHT
+					top: start * rowHeight,
+					bottom: (this.items.length - end) * rowHeight,
+					start
 				};
+			},
+			collectionName() {
+				const session = this.session;
+				const source = useSourceStore().sources.find(entry => entry.storageId === session.storageId);
+				return resolveCollectionName({
+					searchActive: this.searchActive,
+					crumbNames: session.breadcrumbs.map(crumb => crumb.name),
+					fallbackTitle: resolveFallbackTitle({
+						isRecent: session.stageType === StageType.Recent,
+						sourceTitle: source?.title ?? null
+					})
+				});
+			},
+			collectionLabel() {
+				if (this.hasError) {
+					return this.errorTitle;
+				}
+				if (this.isEmpty) {
+					return this.emptyTitle;
+				}
+				return this.collectionName;
 			},
 			announcement() {
 				if (this.session.contentLoading) {
@@ -4744,7 +7007,8 @@ this.BX.Disk = this.BX.Disk || {};
 				this.switchPending = true;
 				this.virtualScrollTop = 0;
 				this.$nextTick(() => this.runPendingSwitch());
-				if (root && root.contains(document.activeElement)) {
+				const handoff = this.session.consumeFocusHandoffToFiles();
+				if (handoff || root && root.contains(document.activeElement)) {
 					this.pendingNavFocus = true;
 				}
 				if (root) {
@@ -4754,11 +7018,50 @@ this.BX.Disk = this.BX.Disk || {};
 			viewMode() {
 				this.switchDirection = 'none';
 				this.markSwitch();
+				const root = this.$el;
+				if (root) {
+					root.scrollTop = 0;
+				}
 				this.virtualScrollTop = 0;
+				this.pendingScrollTop = 0;
 				this.$nextTick(() => this.observePaginationSentinel());
+				if (root && root.contains(document.activeElement) && this.focusObjectId !== null) {
+					this.$nextTick(() => this.moveFocusTo(this.focusObjectId));
+				}
+			},
+			orderKey() {
+				const root = this.$el;
+				if (root) {
+					root.scrollTop = 0;
+				}
+				this.virtualScrollTop = 0;
+				this.pendingScrollTop = 0;
 			},
 			'items.length': function () {
 				this.$nextTick(() => this.observePaginationSentinel());
+				if (this.pendingNavFocus) {
+					this.pendingNavFocus = false;
+					this.$nextTick(() => this.focusAfterNavigation());
+				}
+			},
+			navigationIds(ids, previousIds) {
+				const active = document.activeElement;
+				const focusedKey = active instanceof HTMLElement ? active.dataset.compositeId ?? null : null;
+				if (focusedKey === null || isSortHeaderId(focusedKey) || ids.some(id => String(id) === focusedKey)) {
+					return;
+				}
+				const root = this.$el;
+				if (!root || !(active === document.body || root.contains(active))) {
+					return;
+				}
+				if (this.pendingNavFocus) {
+					this.pendingNavFocus = false;
+					this.$nextTick(() => this.focusAfterNavigation());
+					return;
+				}
+				const previousIndex = previousIds.findIndex(id => String(id) === focusedKey);
+				const fallbackId = resolveFallbackId(ids, null, previousIndex);
+				this.$nextTick(() => this.focusRowOrStablePoint(fallbackId));
 			},
 			contentLoading(loading) {
 				if (!loading) {
@@ -4779,6 +7082,7 @@ this.BX.Disk = this.BX.Disk || {};
 			}
 		},
 		mounted() {
+			this.metrics = readMetrics(this.$el);
 			this.crumbCount = this.session.breadcrumbs.length;
 			this.paginationObserver = new IntersectionObserver(entries => {
 				if (entries.some(entry => entry.isIntersecting)) {
@@ -4837,6 +7141,8 @@ this.BX.Disk = this.BX.Disk || {};
 			},
 			focusAfterNavigation() {
 				const root = this.$el;
+				const preferredId = this.preferredNavFocusId;
+				this.preferredNavFocusId = null;
 				if (!root) {
 					return;
 				}
@@ -4845,8 +7151,117 @@ this.BX.Disk = this.BX.Disk || {};
 				if (!focusLostOrStillInList) {
 					return;
 				}
-				const first = root.querySelector('[data-composite-id]');
-				(first ?? root).focus();
+				this.focusRowOrStablePoint(resolveFallbackId(this.navigationIds, preferredId, 0));
+			},
+			focusEntry() {
+				if (!this.$el) {
+					return false;
+				}
+				if (this.headerFocusId !== null) {
+					this.moveFocusToHeader(this.headerFocusId);
+					return true;
+				}
+				this.focusRowOrStablePoint(resolveFallbackId(this.navigationIds, this.focusObjectId, 0));
+				return true;
+			},
+			focusRowOrStablePoint(id) {
+				if (id !== null) {
+					this.moveFocusTo(id);
+					return;
+				}
+				const root = this.$el;
+				(root.querySelector('button:not([disabled])') ?? root).focus();
+			},
+			claimStableFocus() {
+				const root = this.$el;
+				if (root && root.contains(document.activeElement)) {
+					root.focus();
+				}
+			},
+			moveFocusTo(id) {
+				const root = this.$el;
+				const index = this.navigationIds.indexOf(id);
+				if (index < 0) {
+					return;
+				}
+				const metrics = this.metrics ?? DEFAULT_METRICS;
+				const rowHeight = this.viewMode === ViewMode.Table ? metrics.tableRow : metrics.listRow;
+				const viewportHeight = root.clientHeight || VIRTUAL_VIEWPORT_HEIGHT;
+				let nextScrollTop = root.scrollHeight - viewportHeight;
+				if (id !== RETRY_ID) {
+					const entryTop = this.viewMode === ViewMode.Table ? index * metrics.tableRow : this.virtualEntries.find(entry => entry.item?.objectId === id)?.top ?? 0;
+					nextScrollTop = scrollOffsetForEntry(entryTop, rowHeight, root.scrollTop, viewportHeight);
+				}
+				this.focusedObjectId = id;
+				root.scrollTop = Math.max(0, nextScrollTop);
+				this.pendingScrollTop = root.scrollTop;
+				this.virtualScrollTop = root.scrollTop;
+				this.pendingFocus = {
+					id,
+					version: this.focusVersion
+				};
+				this.$nextTick(() => this.applyPendingFocus());
+			},
+			moveFocusToHeader(id) {
+				this.focusedObjectId = id;
+				this.pendingFocus = {
+					id,
+					version: this.focusVersion
+				};
+				this.$nextTick(() => this.applyPendingFocus());
+			},
+			handleSort(field) {
+				void changeTableOrder(field, this.session.callbacks);
+			},
+			handleHeaderKeydown(event, id) {
+				if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+					event.preventDefault();
+					const fields = SORTABLE_TABLE_FIELDS;
+					const index = fields.indexOf(id.slice(SORT_HEADER_PREFIX.length));
+					const nextIndex = resolveCompositeNavigationIndex(index, fields.length, event.key, 1);
+					this.moveFocusToHeader(sortHeaderId(fields[nextIndex]));
+					return;
+				}
+				if (!VERTICAL_KEYS.includes(event.key)) {
+					return;
+				}
+				event.preventDefault();
+				if (this.overlayContentLoading) {
+					event.stopPropagation();
+					return;
+				}
+				const rowIds = this.items.map(item => item.objectId);
+				if (event.key === 'ArrowUp' || rowIds.length === 0) {
+					return;
+				}
+				const toLast = event.key === 'End' || event.key === 'PageDown';
+				this.moveFocusTo(toLast ? rowIds[rowIds.length - 1] : rowIds[0]);
+			},
+			applyPendingFocus() {
+				const pending = takeCurrentFocus(this.pendingFocus, this.focusVersion);
+				this.pendingFocus = null;
+				if (pending === null) {
+					return;
+				}
+				if (focusCompositeItem(this.$el, pending.id)) {
+					return;
+				}
+				if (!this.rowsRendered) {
+					this.pendingNavFocus = true;
+					this.focusRowOrStablePoint(null);
+					return;
+				}
+				this.focusRowOrStablePoint(resolveFallbackId(this.navigationIds, null, 0));
+			},
+			handleBackspace(event) {
+				if (isTextEntryTarget(event.target)) {
+					return;
+				}
+				event.preventDefault();
+				const leavingFolderId = openParentFolder(this.session.callbacks);
+				if (leavingFolderId !== null) {
+					this.preferredNavFocusId = leavingFolderId;
+				}
 			},
 			handleCompositeFocus(event) {
 				const compositeId = compositeIdOfEvent(event);
@@ -4855,8 +7270,19 @@ this.BX.Disk = this.BX.Disk || {};
 				}
 			},
 			handleCompositeKeydown(event) {
-				const keys = ['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp'];
-				if (!keys.includes(event.key)) {
+				if (event.key === 'Backspace') {
+					this.handleBackspace(event);
+					return;
+				}
+				if (isTextEntryTarget(event.target)) {
+					return;
+				}
+				const eventId = compositeIdOfEvent(event);
+				if (isSortHeaderId(eventId)) {
+					this.handleHeaderKeydown(event, eventId);
+					return;
+				}
+				if (!VERTICAL_KEYS.includes(event.key)) {
 					return;
 				}
 				if (this.overlayContentLoading) {
@@ -4864,27 +7290,21 @@ this.BX.Disk = this.BX.Disk || {};
 					event.stopPropagation();
 					return;
 				}
-				const compositeId = compositeIdOfEvent(event);
-				const currentIndex = this.items.findIndex(item => item.objectId === compositeId);
+				const currentIndex = eventId === null ? -1 : this.navigationIds.indexOf(eventId);
 				if (currentIndex < 0) {
 					return;
 				}
 				event.preventDefault();
-				const root = this.$el;
-				const rowHeight = this.viewMode === ViewMode.Table ? TABLE_ROW_HEIGHT : LIST_ROW_HEIGHT;
-				const pageSize = Math.max(1, Math.floor((root.clientHeight || VIRTUAL_VIEWPORT_HEIGHT) / rowHeight));
-				const nextIndex = resolveCompositeNavigationIndex(currentIndex, this.items.length, event.key, pageSize);
-				const item = this.items[nextIndex];
-				if (!item) {
+				if (event.key === 'ArrowUp' && currentIndex === 0 && eventId !== RETRY_ID && this.sortHeadersShown) {
+					this.moveFocusToHeader(sortHeaderId(SORTABLE_TABLE_FIELDS[0]));
 					return;
 				}
-				const entryTop = this.viewMode === ViewMode.Table ? nextIndex * TABLE_ROW_HEIGHT : this.virtualEntries.find(entry => entry.item?.objectId === item.objectId)?.top ?? 0;
-				const nextScrollTop = scrollOffsetForEntry(entryTop, rowHeight, root.scrollTop, root.clientHeight || VIRTUAL_VIEWPORT_HEIGHT);
-				this.focusedObjectId = item.objectId;
-				root.scrollTop = nextScrollTop;
-				this.pendingScrollTop = nextScrollTop;
-				this.virtualScrollTop = nextScrollTop;
-				this.$nextTick(() => focusCompositeItem(root, item.objectId));
+				const root = this.$el;
+				const metrics = this.metrics ?? DEFAULT_METRICS;
+				const rowHeight = this.viewMode === ViewMode.Table ? metrics.tableRow : metrics.listRow;
+				const pageSize = Math.max(1, Math.floor((root.clientHeight || VIRTUAL_VIEWPORT_HEIGHT) / rowHeight));
+				const nextIndex = resolveCompositeNavigationIndex(currentIndex, this.navigationIds.length, event.key, pageSize);
+				this.moveFocusTo(this.navigationIds[nextIndex]);
 			},
 			isActive(item) {
 				return useSelectionStore().activeObjectId === item.objectId;
@@ -4913,6 +7333,8 @@ this.BX.Disk = this.BX.Disk || {};
 				if (this.overlayContentLoading) {
 					return;
 				}
+				this.pendingNavFocus = true;
+				this.claimStableFocus();
 				if (this.searchActive) {
 					void searchItems(this.session.searchQuery, this.session.callbacks);
 					return;
@@ -4930,12 +7352,15 @@ this.BX.Disk = this.BX.Disk || {};
 				void retryNextPage(this.session.callbacks);
 			},
 			handleResetFilters() {
+				this.pendingNavFocus = true;
+				this.claimStableFocus();
 				this.session.callbacks.resetFilters();
 			}
 		},
 		template: `
 		<div
 			class="disk-picker-item-browser"
+			data-disk-picker-group="files"
 			:class="{
 				'--navigation-blocked': overlayContentLoading,
 				'--scrolled': scrolled,
@@ -4944,8 +7369,10 @@ this.BX.Disk = this.BX.Disk || {};
 				'--switch-back': switching && switchDirection === 'back',
 				'--table': viewMode === ViewMode.Table,
 			}"
+			role="group"
 			tabindex="-1"
 			:aria-busy="contentLoading"
+			:aria-label="collectionLabel"
 			@focusin="handleCompositeFocus"
 			@keydown="handleCompositeKeydown"
 			@scroll.passive="handleVirtualScroll"
@@ -4991,49 +7418,85 @@ this.BX.Disk = this.BX.Disk || {};
 					:items="virtualTableWindow.items"
 					:top-spacer-height="virtualTableWindow.top"
 					:bottom-spacer-height="virtualTableWindow.bottom"
-					:focus-object-id="focusObjectId"
+					:focus-object-id="tableFocusObjectId"
+					:label="collectionName"
+					:multiselectable="session.constraints.selectionMode === SelectionMode.Multiple"
+					:row-offset="virtualTableWindow.start"
+					:row-count="session.hasMore ? -1 : items.length + 1"
+					:sortable="session.isSortAvailable"
+					:order="session.effectiveOrder"
+					:header-focus-id="headerFocusId"
+					@sort="handleSort"
 				/>
 
 				<template v-else>
 					<div
 						class="disk-picker-item-browser__spacer"
-						:style="{ height: virtualListWindow.top + 'px' }"
+						:style="{ height: virtualListWindow.top + 'px', '--disk-picker-stagger-step': 0 }"
 						aria-hidden="true"
 					></div>
-					<template v-for="entry in virtualListWindow.items" :key="entry.key">
+					<template v-for="block in virtualListBlocks" :key="block.key">
 						<TextXs
-							v-if="entry.type === 'group'"
+							v-if="block.kind === 'title'"
 							class="disk-picker-item-browser__group-title"
-						>{{ entry.label }}</TextXs>
-						<ItemRow
+							:style="{ '--disk-picker-stagger-step': block.staggerStep }"
+							:aria-hidden="block.hidden ? 'true' : null"
+						>{{ block.entry.label }}</TextXs>
+						<div
 							v-else
-							:item="entry.item"
-							:active="isActive(entry.item)"
-							:selected="isSelected(entry.item)"
-							:tab-index="entry.item.objectId === focusObjectId ? 0 : -1"
-						/>
+							class="disk-picker-item-browser__group-list"
+							role="list"
+							:aria-label="block.label"
+						>
+							<ItemRow
+								v-for="row in block.rows"
+								:key="row.entry.key"
+								:item="row.entry.item"
+								:active="isActive(row.entry.item)"
+								:selected="isSelected(row.entry.item)"
+								:tab-index="row.entry.item.objectId === focusObjectId ? 0 : -1"
+								:position-in-set="row.entry.positionInSet"
+								:set-size="row.entry.setSize"
+								:style="{ '--disk-picker-stagger-step': row.staggerStep }"
+							/>
+						</div>
 					</template>
 					<div
 						class="disk-picker-item-browser__spacer"
-						:style="{ height: virtualListWindow.bottom + 'px' }"
+						:style="{
+							height: virtualListWindow.bottom + 'px',
+							'--disk-picker-stagger-step': tailStaggerSteps.bottomSpacer,
+						}"
 						aria-hidden="true"
 					></div>
 				</template>
 
-				<div v-if="session.paginationStalled" class="disk-picker-item-browser__more">
+				<div
+					v-if="session.paginationStalled"
+					class="disk-picker-item-browser__more"
+					:style="{ '--disk-picker-stagger-step': tailStaggerSteps.more }"
+				>
 					<button
 						type="button"
 						class="disk-picker-item-browser__retry"
+						:tabindex="focusObjectId === 'retry' ? 0 : -1"
+						data-composite-id="retry"
 						data-testid="universal-disk-picker-load-more-retry"
 						@click="handleRetryNextPage"
 					>
 						{{ loc('DISK_PICKER_RETRY') }}
 					</button>
 				</div>
-				<div ref="paginationSentinel" class="disk-picker-item-browser__sentinel" aria-hidden="true"></div>
+				<div
+					ref="paginationSentinel"
+					class="disk-picker-item-browser__sentinel"
+					:style="{ '--disk-picker-stagger-step': tailStaggerSteps.sentinel }"
+					aria-hidden="true"
+				></div>
 				<div
 					v-if="overlayContentLoading"
 					class="disk-picker-item-browser__loading-overlay"
+					:style="{ '--disk-picker-stagger-step': tailStaggerSteps.overlay }"
 					data-testid="universal-disk-picker-content-loading-overlay"
 					aria-hidden="true"
 					@wheel.prevent
@@ -5069,6 +7532,9 @@ this.BX.Disk = this.BX.Disk || {};
 		watch: {
 			'activeItem.previewUrl': function () {
 				this.loadedPreviewUrl = null;
+			},
+			previewEventKey() {
+				ui_a11y.LiveAnnouncer.announce(this.regionLabel, 'polite');
 			}
 		},
 		computed: {
@@ -5079,6 +7545,9 @@ this.BX.Disk = this.BX.Disk || {};
 				const activeObjectId = useSelectionStore().activeObjectId;
 				if (activeObjectId === null) {
 					return null;
+				}
+				if (isCloudSelectionId(activeObjectId)) {
+					return useCloudStore().fileBySelectionId(activeObjectId);
 				}
 				return useItemStore().getById(activeObjectId);
 			},
@@ -5097,6 +7566,27 @@ this.BX.Disk = this.BX.Disk || {};
 			showSingle() {
 				return !this.showMulti && this.activeItem !== null;
 			},
+			previewEventKey() {
+				if (this.showMulti) {
+					return `multi:${this.count}`;
+				}
+				const item = this.activeItem;
+				return item === null ? 'empty' : `single:${item.objectId}`;
+			},
+			regionLabel() {
+				if (this.showMulti) {
+					return this.loc('DISK_PICKER_PREVIEW_REGION_MULTI', {
+						'#COUNT#': String(this.count)
+					});
+				}
+				const item = this.activeItem;
+				if (item === null) {
+					return this.loc('DISK_PICKER_PREVIEW_REGION_EMPTY');
+				}
+				return this.loc('DISK_PICKER_PREVIEW_REGION_FILE', {
+					'#NAME#': item.name
+				});
+			},
 			previewImageAllowed() {
 				return !useSessionStore().navigationPending;
 			},
@@ -5105,6 +7595,10 @@ this.BX.Disk = this.BX.Disk || {};
 			},
 			fanItems() {
 				return this.selectedSnapshots.slice(-3);
+			},
+			formatLabel() {
+				const extension = this.activeItem?.extension ?? null;
+				return extension ? extension.toUpperCase() : '';
 			},
 			multiTitle() {
 				return this.loc('DISK_PICKER_PREVIEW_MULTI_TITLE', {
@@ -5135,19 +7629,32 @@ this.BX.Disk = this.BX.Disk || {};
 				if (item === null) {
 					return [];
 				}
-				return [{
+				const props = [{
 					key: 'size',
-					label: this.loc('DISK_PICKER_PREVIEW_PROP_SIZE'),
+					raw: item.size,
+					label: 'DISK_PICKER_PREVIEW_PROP_SIZE',
 					value: formatSize(item.size)
 				}, {
 					key: 'created',
-					label: this.loc('DISK_PICKER_PREVIEW_PROP_CREATED'),
+					raw: item.createTime,
+					label: 'DISK_PICKER_PREVIEW_PROP_CREATED',
 					value: formatDate(item.createTime)
 				}, {
 					key: 'changed',
-					label: this.loc('DISK_PICKER_PREVIEW_PROP_CHANGED'),
+					raw: item.updateTime,
+					label: 'DISK_PICKER_PREVIEW_PROP_CHANGED',
 					value: formatDate(item.updateTime)
 				}];
+				const known = isCloudSelectionId(item.objectId) ? props.filter(prop => prop.raw !== null) : props;
+				return known.map(({
+					key,
+					label,
+					value
+				}) => ({
+					key,
+					label: this.loc(label),
+					value
+				}));
 			},
 			originProps() {
 				const item = this.activeItem;
@@ -5170,7 +7677,12 @@ this.BX.Disk = this.BX.Disk || {};
 			}
 		},
 		template: `
-		<div class="disk-picker-preview-panel" data-testid="universal-disk-picker-preview-pane">
+		<div
+			class="disk-picker-preview-panel"
+			role="region"
+			:aria-label="regionLabel"
+			data-testid="universal-disk-picker-preview-pane"
+		>
 			<div v-if="showEmpty" class="disk-picker-preview-panel__empty" data-testid="universal-disk-picker-preview-empty">
 				<div
 					class="disk-picker-preview-panel__empty-graphic"
@@ -5235,7 +7747,14 @@ this.BX.Disk = this.BX.Disk || {};
 						:size="128"
 					/>
 				</div>
-				<HeadlineSm accent class="disk-picker-preview-panel__name">{{ activeItem.name }}</HeadlineSm>
+				<div class="disk-picker-preview-panel__title">
+					<HeadlineSm accent class="disk-picker-preview-panel__name">{{ activeItem.name }}</HeadlineSm>
+					<TextXs
+						v-if="formatLabel"
+						class="disk-picker-preview-panel__format"
+						data-testid="universal-disk-picker-preview-format"
+					>{{ formatLabel }}</TextXs>
+				</div>
 				<div class="disk-picker-preview-panel__props">
 					<div
 						v-for="prop in fileProps"
@@ -5261,81 +7780,6 @@ this.BX.Disk = this.BX.Disk || {};
 	`
 	});
 
-	const PARTIAL_MESSAGE = 'DISK_PICKER_NOTIFY_PARTIAL';
-	const CONFIRM_FAILED_MESSAGE = 'DISK_PICKER_NOTIFY_CONFIRM_FAILED';
-	const SELECT_LIMIT_MESSAGE = 'DISK_PICKER_NOTIFY_SELECT_LIMIT';
-	const BACKEND_MAX_ITEMS = 100;
-	function toResultItem(item) {
-		return {
-			objectId: item.objectId,
-			name: item.name,
-			size: item.size ?? 0,
-			extension: item.extension === null ? null : item.extension.toLowerCase(),
-			fileType: item.fileType ?? 'other',
-			previewUrl: item.previewUrl,
-			sourceTitle: item.sourceTitle,
-			parentFolderName: item.parentFolderName,
-			editorFileType: item.editorFileType
-		};
-	}
-	function buildResultItems(items) {
-		return items.filter(item => !item.isFolder).map(item => toResultItem(item));
-	}
-	function handleConfirmError(session, deps, error, token) {
-		const code = pickerErrorCode(error);
-		if (code === ErrorCode.InvalidContext) {
-			session.invalidateRequests();
-			deps.onContextInvalid();
-			return;
-		}
-		if (!session.isCurrentConfirmation(token)) {
-			return;
-		}
-		session.setConfirming(false);
-		if (code === ErrorCode.TooManyItems) {
-			deps.notify(SELECT_LIMIT_MESSAGE, {
-				'#COUNT#': String(BACKEND_MAX_ITEMS)
-			});
-			return;
-		}
-		deps.notify(CONFIRM_FAILED_MESSAGE);
-	}
-	async function submitSelection(deps) {
-		const session = useSessionStore();
-		const selection = useSelectionStore();
-		if (session.confirming || selection.count === 0) {
-			return;
-		}
-		const objectIds = [...selection.selectedIds];
-		session.setConfirming(true);
-		const token = session.nextConfirmationToken();
-		try {
-			const result = await resolveSelection({
-				objectIds,
-				selectionMode: session.constraints.selectionMode,
-				allowedFileTypes: session.constraints.allowedFileTypes,
-				signedConfig: session.constraints.signedConfig
-			});
-			if (!session.isCurrentConfirmation(token)) {
-				return;
-			}
-			session.setConfirming(false);
-			const items = buildResultItems(result.items);
-			if (items.length === 0) {
-				deps.notify(PARTIAL_MESSAGE);
-				return;
-			}
-			if (result.partial) {
-				deps.notify(PARTIAL_MESSAGE);
-			}
-			deps.emitSelection({
-				items
-			});
-		} catch (error) {
-			handleConfirmError(session, deps, error, token);
-		}
-	}
-
 	const SelectionFooter = ui_vue3.defineComponent({
 		name: 'DiskPickerSelectionFooter',
 		components: {
@@ -5349,7 +7793,39 @@ this.BX.Disk = this.BX.Disk || {};
 				Outline: ui_iconSet_api_vue.Outline
 			};
 		},
+		watch: {
+			chipVisible: {
+				immediate: true,
+				handler(visible) {
+					if (visible) {
+						void this.$nextTick(() => this.nameReset());
+					}
+				}
+			},
+			count() {
+				void this.$nextTick(() => this.nameReset());
+			},
+			confirming(confirming) {
+				const root = this.$el;
+				const active = document.activeElement;
+				if (!root || !(active === document.body || root.contains(active))) {
+					return;
+				}
+				if (confirming) {
+					const controls = listFocusableControls(root);
+					const cancel = controls[controls.length - 1];
+					if (active !== cancel) {
+						cancel?.focus();
+					}
+					return;
+				}
+				this.$nextTick(() => this.focusEntry());
+			}
+		},
 		computed: {
+			chipVisible() {
+				return this.multipleMode && this.canConfirm;
+			},
 			count() {
 				return useSelectionStore().count;
 			},
@@ -5360,15 +7836,24 @@ this.BX.Disk = this.BX.Disk || {};
 				return useSessionStore().confirming;
 			},
 			confirmText() {
-				return this.canConfirm ? this.loc('DISK_PICKER_CONFIRM') : this.loc('DISK_PICKER_CONFIRM_EMPTY');
+				return this.loc('DISK_PICKER_CONFIRM_ATTACH');
+			},
+			countLabel() {
+				return this.loc('DISK_PICKER_CONFIRM');
 			},
 			multipleMode() {
 				return useSessionStore().constraints.selectionMode === SelectionMode.Multiple;
 			}
 		},
 		methods: {
-			loc(messageCode) {
-				return main_core.Loc.getMessage(messageCode) ?? '';
+			nameReset() {
+				const chip = this.$refs.chip;
+				chip?.querySelector('button')?.setAttribute('aria-label', this.loc('DISK_PICKER_RESET_SELECTION_LABEL', {
+					'#COUNT#': String(this.count)
+				}));
+			},
+			loc(messageCode, replacements) {
+				return main_core.Loc.getMessage(messageCode, replacements) ?? '';
 			},
 			handleCancel() {
 				useSessionStore().callbacks.requestCancel();
@@ -5386,46 +7871,200 @@ this.BX.Disk = this.BX.Disk || {};
 			},
 			focusFooter() {
 				this.$refs.root?.focus();
+			},
+			focusEntry() {
+				const root = this.$el;
+				if (!root) {
+					return false;
+				}
+				const target = listFocusableControls(root)[0];
+				target?.focus();
+				return target !== undefined;
 			}
 		},
 		template: `
-		<div ref="root" class="disk-picker-selection-footer" tabindex="-1">
-			<Button
-				:text="confirmText"
-				:style="AirButtonStyle.FILLED"
-				:size="ButtonSize.LARGE"
-				:disabled="!canConfirm"
-				:loading="confirming"
-				:right-counter-value="count"
-				:right-counter-color="CounterStyle.FILLED_INVERTED"
-				:dataset="{ testid: 'universal-disk-picker-confirm-btn' }"
-				@click="handleConfirm"
-			/>
-			<span
-				v-if="multipleMode && canConfirm && !confirming"
-				class="disk-picker-selection-footer__reset"
+		<div
+			ref="root"
+			class="disk-picker-selection-footer"
+			data-disk-picker-group="actions"
+			tabindex="-1"
+		>
+			<div
+				v-if="chipVisible"
+				ref="chip"
+				class="disk-picker-selection-footer__chip"
 				:title="loc('DISK_PICKER_RESET_SELECTION')"
+				data-testid="universal-disk-picker-selection-chip"
 			>
 				<Button
-					:text="loc('DISK_PICKER_RESET_SELECTION')"
-					:style="AirButtonStyle.PLAIN_NO_ACCENT"
-					:size="ButtonSize.SMALL"
-					:left-icon="Outline.CROSS_M"
-					collapsed
+					:text="countLabel"
+					:rightCounterValue="count"
+					:rightCounterColor="CounterStyle.FILLED"
+					:rightIcon="Outline.CROSS_M"
+					:style="AirButtonStyle.OUTLINE_ACCENT_2"
+					:size="ButtonSize.LARGE"
+					:disabled="confirming"
 					:dataset="{ testid: 'universal-disk-picker-reset-selection-btn' }"
 					@click="handleReset"
 				/>
-			</span>
-			<Button
-				:text="loc('DISK_PICKER_CANCEL')"
-				:style="AirButtonStyle.PLAIN"
-				:size="ButtonSize.LARGE"
-				:dataset="{ testid: 'universal-disk-picker-cancel-btn' }"
-				@click="handleCancel"
-			/>
+			</div>
+			<div class="disk-picker-selection-footer__actions">
+				<Button
+					:text="confirmText"
+					:style="AirButtonStyle.FILLED"
+					:size="ButtonSize.LARGE"
+					:disabled="!canConfirm"
+					:loading="confirming"
+					:dataset="{ testid: 'universal-disk-picker-confirm-btn' }"
+					@click="handleConfirm"
+				/>
+				<Button
+					:text="loc('DISK_PICKER_CANCEL')"
+					:style="AirButtonStyle.PLAIN"
+					:size="ButtonSize.LARGE"
+					:dataset="{ testid: 'universal-disk-picker-cancel-btn' }"
+					@click="handleCancel"
+				/>
+			</div>
 		</div>
 	`
 	});
+
+	const SEARCH_CONTAINER_SUFFIX = '_search_container';
+	const SEARCH_CONTAINER_SELECTOR = `[id$="${SEARCH_CONTAINER_SUFFIX}"]`;
+	const SEARCH_SHOWED_CLASS = 'main-ui-filter-search--showed';
+	const FILTER_CLEAR_SELECTOR$1 = '.main-ui-item-icon-block .main-ui-delete';
+	const FILTER_CLEAR_CONTAINER_SELECTOR$1 = '.main-ui-item-icon-block';
+	const FILTER_CLEAR_VISIBLE_CLASS$1 = 'main-ui-show';
+	function findSearchContainer(host) {
+		return host?.querySelector(SEARCH_CONTAINER_SELECTOR) ?? null;
+	}
+	function readFilterId(host) {
+		const container = findSearchContainer(host);
+		return container?.id.slice(0, -SEARCH_CONTAINER_SUFFIX.length) ?? '';
+	}
+	function isFilterSearchShowed(host) {
+		const container = findSearchContainer(host);
+		return container !== null && main_core.Dom.hasClass(container, SEARCH_SHOWED_CLASS);
+	}
+	function findFilterClearButton(host) {
+		return host.querySelector(FILTER_CLEAR_SELECTOR$1);
+	}
+	function isNativeFilterClearButton(element) {
+		return element instanceof HTMLButtonElement && element.matches(FILTER_CLEAR_SELECTOR$1);
+	}
+	function isFilterClearButtonShown(button) {
+		const container = button.closest(FILTER_CLEAR_CONTAINER_SELECTOR$1);
+		return container !== null && main_core.Dom.hasClass(container, FILTER_CLEAR_VISIBLE_CLASS$1);
+	}
+	function syncNativeFilterClearButton(host) {
+		const button = findFilterClearButton(host);
+		if (!isNativeFilterClearButton(button)) {
+			return null;
+		}
+		const tabIndex = isFilterClearButtonShown(button) ? '0' : '-1';
+		if (button.getAttribute('tabindex') !== tabIndex) {
+			button.setAttribute('tabindex', tabIndex);
+		}
+		return button;
+	}
+	function listSearchTabStops(host, controls) {
+		const button = findFilterClearButton(host);
+		if (!isNativeFilterClearButton(button)) {
+			return [...controls];
+		}
+		const buttonShown = isFilterClearButtonShown(button);
+		return controls.filter(control => {
+			if (control === button) {
+				return buttonShown;
+			}
+			return control.getAttribute('tabindex') !== '-1';
+		});
+	}
+	function isAtSearchEdge(stops, active, backwards) {
+		const direction = backwards ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+		return !stops.some(stop => stop !== active && (active.compareDocumentPosition(stop) & direction) !== 0);
+	}
+
+	const REGISTRY_ID_SUFFIX = '_search_container';
+	function getFilterById(filterId) {
+		const manager = main_core.Reflection.getClass('BX.Main.filterManager');
+		if (!manager || !main_core.Type.isFunction(manager.getById)) {
+			return null;
+		}
+		const filter = manager.getById(filterId);
+		return main_core.Type.isObject(filter) ? filter : null;
+	}
+	function closeFilterPopupById(filterId) {
+		if (filterId === '') {
+			return false;
+		}
+		const filter = getFilterById(filterId);
+		if (!filter || !main_core.Type.isFunction(filter.closePopup)) {
+			return false;
+		}
+		filter.closePopup();
+		return true;
+	}
+	function listShownPopups() {
+		const registry = main_core.Reflection.getClass('BX.Main.PopupManager');
+		if (!registry || !main_core.Type.isFunction(registry.getPopups)) {
+			return [];
+		}
+		const popups = registry.getPopups();
+		if (!main_core.Type.isArray(popups)) {
+			return [];
+		}
+		const shown = [];
+		for (const popup of popups) {
+			if (!main_core.Type.isObject(popup)) {
+				continue;
+			}
+			const {
+				getId,
+				isShown,
+				getZindex
+			} = popup;
+			if (!main_core.Type.isFunction(getId) || !main_core.Type.isFunction(isShown) || !main_core.Type.isFunction(getZindex)) {
+				continue;
+			}
+			if (isShown.call(popup)) {
+				shown.push({
+					id: getId.call(popup),
+					zIndex: Number(getZindex.call(popup))
+				});
+			}
+		}
+		return shown;
+	}
+	function hasLayerAboveFilterPopup(filterId) {
+		if (filterId === '') {
+			return false;
+		}
+		const registryId = `${filterId}${REGISTRY_ID_SUFFIX}`;
+		const shown = listShownPopups();
+		const filterPopup = shown.find(popup => popup.id === registryId);
+		if (!filterPopup) {
+			return false;
+		}
+		return shown.some(popup => popup.id !== registryId && popup.zIndex > filterPopup.zIndex);
+	}
+
+	function closeFilterPopupOnSearchExit(host, active) {
+		if (!host || !active || !host.contains(active)) {
+			return false;
+		}
+		if (findFilterPopup(host).version !== 'modern' || !isFilterSearchShowed(host)) {
+			return false;
+		}
+		return closeFilterPopupById(readFilterId(host));
+	}
+	function isEscapeOwnedByLayerAboveFilterPopup(host) {
+		if (findFilterPopup(host).version !== 'modern') {
+			return false;
+		}
+		return hasLayerAboveFilterPopup(readFilterId(host));
+	}
 
 	const SCROLL_EDGE_THRESHOLD = 1;
 	const SCROLLABLE_OVERFLOW_VALUES = new Set(['auto', 'scroll', 'overlay']);
@@ -5464,21 +8103,25 @@ this.BX.Disk = this.BX.Disk || {};
 		event.preventDefault();
 	}
 
-	const FOCUSABLE_SELECTOR = ['a[href]', 'button:not([disabled])', 'input:not([disabled])', 'select:not([disabled])', 'textarea:not([disabled])', '[tabindex]:not([tabindex="-1"])'].join(',');
+	const GROUP_ATTRIBUTE = 'data-disk-picker-group';
+	const GROUP_ORDER = ['storage', 'files', 'header', 'actions'];
 	const RELATED_POPUP_SELECTOR = '.menu-popup.popup-window-show, .main-ui-select-inner.--open';
 	const FILTER_PRESET_SELECTOR = '.main-ui-filter-sidebar-item';
 	const OPEN_POPUP_SELECTOR = '.popup-window.--open';
-	const FILTER_SEARCH_CONTAINER_SUFFIX = '_search_container';
 	const FILTER_FIND_SELECTOR = ['.main-ui-filter-field-search input', 'input.main-ui-filter-search-filter', 'input[name="FIND"]'].join(',');
+	const FILTER_CLEAR_SELECTOR = '.main-ui-item-icon-block .main-ui-delete';
+	const FILTER_CLEAR_CONTAINER_SELECTOR = '.main-ui-item-icon-block';
+	const FILTER_CLEAR_VISIBLE_CLASS = 'main-ui-show';
+	const FILTER_HOST_ID_PREFIX = 'disk-picker-filter-host-';
+	let filterHostCounter = 0;
+	function isCloudFeed() {
+		return useSessionStore().stageType === CLOUD_STAGE;
+	}
 	function getFilterSettingsPopup(filterHost) {
-		if (!filterHost) {
-			return null;
-		}
-		const searchContainer = filterHost.querySelector(`[id$="${FILTER_SEARCH_CONTAINER_SUFFIX}"]`);
-		if (!searchContainer?.id) {
-			return null;
-		}
-		return [...document.querySelectorAll(OPEN_POPUP_SELECTOR)].find(popup => popup.id === searchContainer.id && !filterHost.contains(popup)) ?? null;
+		return findFilterPopup(filterHost).popup;
+	}
+	function isUnrenderedTarget(target) {
+		return !target.isConnected || target.getClientRects().length === 0;
 	}
 	function isRelatedFilterTarget(target, filterHost) {
 		const settingsPopup = getFilterSettingsPopup(filterHost);
@@ -5493,10 +8136,12 @@ this.BX.Disk = this.BX.Disk || {};
 			SourceSidebar,
 			PickerToolbar,
 			ItemBrowser,
+			CloudBrowser,
 			PreviewPanel,
 			SelectionFooter
 		},
 		data() {
+			filterHostCounter += 1;
 			return {
 				trapHandler: null,
 				escapeHandler: null,
@@ -5506,16 +8151,26 @@ this.BX.Disk = this.BX.Disk || {};
 				filterPointerdownActive: false,
 				filterFocusoutHandler: null,
 				filterInputHandler: null,
+				filterKeydownHandler: null,
+				filterClickHandler: null,
 				resizeObserver: null,
-				observedBreadcrumbs: null
+				observedBreadcrumbs: null,
+				initialFocusHandled: false,
+				filterHostId: `${FILTER_HOST_ID_PREFIX}${filterHostCounter}`
 			};
 		},
 		computed: {
 			initialized() {
 				return useSessionStore().initialized;
 			},
+			cloudFeed() {
+				return isCloudFeed();
+			},
 			searchOpen() {
 				return useSessionStore().searchOpen;
+			},
+			searchShown() {
+				return this.searchOpen && !isCloudFeed();
 			},
 			filtersActive() {
 				const session = useSessionStore();
@@ -5526,10 +8181,13 @@ this.BX.Disk = this.BX.Disk || {};
 			searchOpen(open) {
 				if (open) {
 					this.$nextTick(() => {
-						this.focusFilterFind();
 						this.syncFilterHost();
+						this.focusFilterFind();
 					});
 				}
+			},
+			cloudFeed() {
+				this.$nextTick(() => this.syncFilterHost());
 			},
 			filtersActive(active) {
 				if (active) {
@@ -5537,7 +8195,10 @@ this.BX.Disk = this.BX.Disk || {};
 				}
 			},
 			initialized() {
-				this.$nextTick(() => this.syncFilterHost());
+				this.$nextTick(() => {
+					this.syncFilterHost();
+					this.focusInitialGroup();
+				});
 			}
 		},
 		mounted() {
@@ -5557,6 +8218,11 @@ this.BX.Disk = this.BX.Disk || {};
 				main_core.Event.bind(host, 'focusout', this.filterFocusoutHandler);
 				this.filterInputHandler = event => this.handleFilterInput(event);
 				main_core.Event.bind(host, 'input', this.filterInputHandler);
+				this.filterKeydownHandler = event => this.handleFilterKeydown(event);
+				main_core.Event.bind(host, 'keydown', this.filterKeydownHandler);
+				this.filterClickHandler = () => this.enhanceFilterClearButton(host);
+				main_core.Event.bind(host, 'click', this.filterClickHandler);
+				this.enhanceFilterClearButton(host);
 			}
 			this.resizeObserver = new ResizeObserver(() => this.syncFilterHost());
 			this.resizeObserver.observe(this.$el);
@@ -5589,6 +8255,14 @@ this.BX.Disk = this.BX.Disk || {};
 				main_core.Event.unbind(host, 'input', this.filterInputHandler);
 			}
 			this.filterInputHandler = null;
+			if (host && this.filterKeydownHandler) {
+				main_core.Event.unbind(host, 'keydown', this.filterKeydownHandler);
+			}
+			this.filterKeydownHandler = null;
+			if (host && this.filterClickHandler) {
+				main_core.Event.unbind(host, 'click', this.filterClickHandler);
+			}
+			this.filterClickHandler = null;
 			if (this.resizeObserver) {
 				this.resizeObserver.disconnect();
 				this.resizeObserver = null;
@@ -5605,9 +8279,10 @@ this.BX.Disk = this.BX.Disk || {};
 				if (!host) {
 					return;
 				}
+				this.enhanceFilterClearButton(host);
 				const root = this.$el;
 				const slot = root.querySelector('[data-disk-picker-search-slot]');
-				if (!useSessionStore().searchOpen || !slot) {
+				if (!useSessionStore().searchOpen || isCloudFeed() || !slot) {
 					return;
 				}
 				this.observeHeader(slot);
@@ -5636,11 +8311,12 @@ this.BX.Disk = this.BX.Disk || {};
 			},
 			focusFilterFind() {
 				const host = this.getFilterHost();
-				const input = host?.querySelector(FILTER_FIND_SELECTOR);
+				const input = host?.querySelector(FILTER_FIND_SELECTOR) ?? null;
 				try {
 					input?.focus();
 				} catch {
 				}
+				return input !== null;
 			},
 			isSearchMeaningless() {
 				const session = useSessionStore();
@@ -5651,6 +8327,44 @@ this.BX.Disk = this.BX.Disk || {};
 				if (target instanceof HTMLInputElement && target.matches(FILTER_FIND_SELECTOR)) {
 					useSessionStore().setFilterFind(target.value);
 				}
+				const host = this.getFilterHost();
+				if (host) {
+					this.enhanceFilterClearButton(host);
+				}
+			},
+			enhanceFilterClearButton(host) {
+				if (syncNativeFilterClearButton(host)) {
+					return;
+				}
+				const button = host.querySelector(FILTER_CLEAR_SELECTOR);
+				if (!button) {
+					return;
+				}
+				if (button.getAttribute('role') !== 'button') {
+					button.setAttribute('role', 'button');
+					button.setAttribute('aria-label', this.loc('DISK_PICKER_SEARCH_CLEAR'));
+				}
+				const container = button.closest(FILTER_CLEAR_CONTAINER_SELECTOR);
+				const visible = container !== null && main_core.Dom.hasClass(container, FILTER_CLEAR_VISIBLE_CLASS);
+				if (visible) {
+					button.setAttribute('tabindex', '0');
+				} else {
+					button.removeAttribute('tabindex');
+				}
+			},
+			handleFilterKeydown(event) {
+				if (event.key !== 'Enter' && event.key !== ' ') {
+					return;
+				}
+				const target = event.target;
+				if (!(target instanceof HTMLElement) || !target.matches(FILTER_CLEAR_SELECTOR) || isNativeFilterClearButton(target)) {
+					return;
+				}
+				event.preventDefault();
+				target.click();
+			},
+			loc(messageCode) {
+				return main_core.Loc.getMessage(messageCode) ?? '';
 			},
 			collapseSearch() {
 				useSessionStore().setSearchOpen(false);
@@ -5674,7 +8388,7 @@ this.BX.Disk = this.BX.Disk || {};
 					event.stopImmediatePropagation();
 					return;
 				}
-				if (!useSessionStore().searchOpen) {
+				if (!useSessionStore().searchOpen || isCloudFeed()) {
 					return;
 				}
 				const host = this.getFilterHost();
@@ -5682,8 +8396,11 @@ this.BX.Disk = this.BX.Disk || {};
 				if (host === null || target === null) {
 					return;
 				}
+				if (isEscapeOwnedByLayerAboveFilterPopup(host)) {
+					return;
+				}
 				const insideHost = host.contains(target);
-				if (!insideHost && !isRelatedFilterTarget(target, host)) {
+				if (!insideHost && !isUnrenderedTarget(target) && !isRelatedFilterTarget(target, host)) {
 					return;
 				}
 				event.stopImmediatePropagation();
@@ -5725,24 +8442,99 @@ this.BX.Disk = this.BX.Disk || {};
 				if (useViewerStore().open) {
 					return;
 				}
-				if (getFilterSettingsPopup(this.getFilterHost()) || document.querySelector(RELATED_POPUP_SELECTOR)) {
-					return;
-				}
-				const root = this.$el;
-				const focusable = [...root.querySelectorAll(FOCUSABLE_SELECTOR)].filter(element => element.offsetParent !== null || element === document.activeElement);
-				if (focusable.length === 0) {
-					return;
-				}
-				const first = focusable[0];
-				const last = focusable[focusable.length - 1];
+				const host = this.getFilterHost();
 				const active = document.activeElement;
-				if (event.shiftKey && active === first) {
-					event.preventDefault();
-					last.focus();
-				} else if (!event.shiftKey && active === last || !root.contains(active)) {
-					event.preventDefault();
-					first.focus();
+				const filterPopup = findFilterPopup(host);
+				const modernSearchFocused = filterPopup.version === 'modern' && host?.contains(active) === true;
+				if (filterPopup.popup && !modernSearchFocused || document.querySelector(RELATED_POPUP_SELECTOR)) {
+					return;
 				}
+				if (this.isInsideSearchAwayFromEdge(active, event.shiftKey) || this.isInsideActionsAwayFromEdge(active, event.shiftKey)) {
+					return;
+				}
+				closeFilterPopupOnSearchExit(host, active);
+				event.preventDefault();
+				this.focusAdjacentGroup(this.groupOf(active), event.shiftKey ? -1 : 1);
+			},
+			groupOf(element) {
+				const container = element?.closest(`[${GROUP_ATTRIBUTE}]`) ?? null;
+				const id = container?.getAttribute(GROUP_ATTRIBUTE) ?? '';
+				return GROUP_ORDER.includes(id) ? id : null;
+			},
+			isInsideSearchAwayFromEdge(active, backwards) {
+				const host = this.getFilterHost();
+				if (!host || !this.searchOpen || isCloudFeed() || !(active instanceof HTMLElement) || !host.contains(active)) {
+					return false;
+				}
+				const controls = listFocusableControls(host);
+				if (syncNativeFilterClearButton(host)) {
+					return !isAtSearchEdge(listSearchTabStops(host, controls), active, backwards);
+				}
+				const edge = backwards ? controls[0] : controls[controls.length - 1];
+				return active !== edge;
+			},
+			isInsideActionsAwayFromEdge(active, backwards) {
+				const root = this.$refs.actions?.$el ?? null;
+				if (!root || !(active instanceof HTMLElement) || !root.contains(active)) {
+					return false;
+				}
+				const controls = listFocusableControls(root);
+				const edge = backwards ? controls[0] : controls[controls.length - 1];
+				return active !== edge;
+			},
+			focusAdjacentGroup(from, direction) {
+				const count = GROUP_ORDER.length;
+				let index = from === null ? direction > 0 ? -1 : count : GROUP_ORDER.indexOf(from);
+				for (let step = 0; step < count; step++) {
+					index = (index + direction + count) % count;
+					if (this.focusGroup(GROUP_ORDER[index], direction)) {
+						return;
+					}
+				}
+			},
+			focusGroup(id, direction) {
+				if (id === 'header' && this.searchOpen && !isCloudFeed()) {
+					return direction > 0 ? this.focusFilterFind() : this.focusFilterLastControl();
+				}
+				if (id === 'actions' && direction < 0) {
+					return this.focusActionsLastControl();
+				}
+				const owners = this.$refs;
+				return owners[id]?.focusEntry?.() === true;
+			},
+			focusFilterLastControl() {
+				const host = this.getFilterHost();
+				let controls = host ? listFocusableControls(host) : [];
+				if (host && syncNativeFilterClearButton(host)) {
+					controls = listSearchTabStops(host, controls);
+				}
+				const last = controls[controls.length - 1] ?? null;
+				try {
+					last?.focus();
+				} catch {
+				}
+				return last !== null;
+			},
+			focusActionsLastControl() {
+				const root = this.$refs.actions?.$el ?? null;
+				const controls = root ? listFocusableControls(root) : [];
+				const last = controls[controls.length - 1] ?? null;
+				last?.focus();
+				return last !== null;
+			},
+			focusInitialGroup() {
+				if (this.initialFocusHandled) {
+					return;
+				}
+				this.initialFocusHandled = true;
+				const container = this.$el.closest('.disk-picker');
+				const active = document.activeElement;
+				const focusOnContainer = active === null || active === document.body || active === container;
+				if (!focusOnContainer) {
+					return;
+				}
+				const owners = this.$refs;
+				owners.files?.focusEntry?.();
 			},
 			handleBoundaryWheel(event) {
 				preventWheelScrollChaining(event);
@@ -5751,27 +8543,30 @@ this.BX.Disk = this.BX.Disk || {};
 		template: `
 		<div class="disk-picker__root" @wheel="handleBoundaryWheel">
 			<div
+				:id="filterHostId"
 				data-disk-picker-filter-host
+				data-disk-picker-group="header"
 				data-testid="universal-disk-picker-search-filter"
-				class="disk-picker__filter-host --ui-context-content-light"
-				:class="{ '--open': searchOpen }"
+				class="disk-picker__filter-host --ui-context-edge-dark"
+				:class="{ '--open': searchShown }"
 			></div>
 			<LoadingSkeleton v-if="!initialized"/>
 			<PickerLayout v-else>
 				<template #sidebar>
-					<SourceSidebar/>
+					<SourceSidebar ref="storage"/>
 				</template>
 				<template #header>
-					<PickerToolbar/>
+					<PickerToolbar ref="header"/>
 				</template>
 				<template #list>
-					<ItemBrowser/>
+					<CloudBrowser v-if="cloudFeed" ref="files"/>
+					<ItemBrowser v-else ref="files"/>
 				</template>
 				<template #preview>
 					<PreviewPanel/>
 				</template>
 				<template #footer>
-					<SelectionFooter/>
+					<SelectionFooter ref="actions"/>
 				</template>
 			</PickerLayout>
 		</div>
@@ -5791,16 +8586,25 @@ this.BX.Disk = this.BX.Disk || {};
 		app.use(pinia);
 		ui_vue3_pinia.setActivePinia(pinia);
 		app.mixin(locMixin);
-		app.mount(container);
+		const root = app.mount(container);
+		const getFilterHost = () => root.getFilterHost?.() ?? null;
 		let filterAdapter = null;
+		let filterBridge = null;
+		const resetCloud = () => {
+			disposeCloudAuth();
+			useCloudStore().reset();
+		};
 		return {
 			unmount() {
+				disposeCloudAuth();
 				clearFolderPages();
 				resetPreviews();
 				resetRowActivation();
 				resetSelectLimitNotice();
 				filterAdapter?.dispose();
 				filterAdapter = null;
+				filterBridge?.dispose();
+				filterBridge = null;
 				app.unmount();
 				ui_vue3_pinia.disposePinia(pinia);
 				if (ui_vue3_pinia.getActivePinia() === pinia) {
@@ -5811,6 +8615,7 @@ this.BX.Disk = this.BX.Disk || {};
 				ui_vue3_pinia.setActivePinia(pinia);
 				clearFolderPages();
 				resetPreviews();
+				resetCloud();
 				const adapter = new MainUiFilterAdapter(options.filterId, pinia, options.callbacks, options.restoredFilter);
 				filterAdapter = adapter;
 				const restored = options.restoredFilter;
@@ -5822,21 +8627,38 @@ this.BX.Disk = this.BX.Disk || {};
 					resetFilters: () => adapter.resetFilters()
 				});
 				adapter.subscribe();
+				filterBridge?.dispose();
+				filterBridge = new FilterKeyboardBridge({
+					filterId: options.filterId,
+					getFilterHost,
+					isSearchOpen: () => useSessionStore(pinia).searchOpen
+				});
+				filterBridge.subscribe();
 				void loadInitialStage({
 					constraints: options.constraints,
 					restoredFilter: options.restoredFilter,
 					notify: options.callbacks.notify,
 					onContextInvalid: options.callbacks.onContextInvalid
 				});
+				const cloudSources = options.constraints.cloudSources ?? null;
+				if (cloudSources !== null) {
+					void loadCloudSources();
+					if (main_core.Type.isStringFilled(cloudSources.initialServiceId)) {
+						void openCloudService(cloudSources.initialServiceId);
+					}
+				}
 			},
 			notifyClosing() {
 				ui_vue3_pinia.setActivePinia(pinia);
+				resetCloud();
 				clearFolderPages();
 				resetPreviews();
 				resetRowActivation();
 				resetSelectLimitNotice();
 				filterAdapter?.dispose();
 				filterAdapter = null;
+				filterBridge?.dispose();
+				filterBridge = null;
 				const session = useSessionStore();
 				session.setNavigationPending(false);
 				session.setLoading(false);
@@ -5852,5 +8674,5 @@ this.BX.Disk = this.BX.Disk || {};
 	exports.readInitialFilterValues = readInitialFilterValues;
 	exports.resetInitialFilterValues = resetInitialFilterValues;
 
-})(this.BX.Disk.DiskPickerInternal = this.BX.Disk.DiskPickerInternal || {}, BX.Main, window, window, window, window, BX, BX.Vue3, BX.Vue3.Pinia, BX.UI.IconSet.Api.Disk, BX.Event, BX.UI.System.Skeleton.Vue, BX, BX.UI.IconSet, BX.UI.Vue3.Components, BX.UI.System.Typography.Vue, BX.Vue3.Components, BX.UI.System, BX.UI.Accessibility, BX.UI);
+})(this.BX.Disk.DiskPickerInternal = this.BX.Disk.DiskPickerInternal || {}, BX.Main, window, window, window, window, BX, BX.Vue3, BX.Vue3.Pinia, BX.UI.IconSet.Api.Disk, BX.Event, BX.UI.IconSet, BX.Vue3.Components, BX.UI.System.Typography.Vue, BX, BX.UI.System, BX.UI.System.Skeleton.Vue, BX.UI.Vue3.Components, BX.UI.Accessibility, BX.UI);
 //# sourceMappingURL=internal.bundle.js.map

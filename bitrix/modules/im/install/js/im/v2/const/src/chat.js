@@ -22,6 +22,7 @@ export const ChatType = Object.freeze({
 	generalChannel: 'generalChannel',
 	comment: 'comment',
 	collab: 'collab',
+	vibecodeApp: 'vibecodeApp',
 });
 
 export type ChatTypeItem = $Values<typeof ChatType>;
@@ -43,6 +44,17 @@ export const DialogAlignment = Object.freeze({
 	left: 'left',
 	center: 'center',
 });
+
+// Where an open chat is rendered. The surface provides it, components under it read it through
+// inject, so a component can tell the main messenger from the embedded copilot widget.
+export const CHAT_SURFACE = 'chatSurface';
+
+export const ChatSurface = Object.freeze({
+	main: 'chat_main',
+	sidebar: 'chat_sidebar',
+});
+
+export type ChatSurfaceItem = $Values<typeof ChatSurface>;
 
 export const DialogIdChatPrefix = 'chat';
 

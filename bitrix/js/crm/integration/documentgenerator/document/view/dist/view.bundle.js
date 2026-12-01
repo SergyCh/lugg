@@ -561,7 +561,6 @@ this.BX.Crm.Integration.DocumentGenerator.Document = this.BX.Crm.Integration.Doc
 			const previewOptions = {
 				...documentData,
 				previewNode: this.#nodes.preview,
-				imageContainer: this.#nodes.imageContainer,
 				transformationErrorNode: this.#nodes.transformError,
 				onReady: snapshot => this.applyPull(snapshot)
 			};
@@ -775,9 +774,6 @@ this.BX.Crm.Integration.DocumentGenerator.Document = this.BX.Crm.Integration.Doc
 			}
 			const preview = this.#preview;
 			if (preview?.destroy) {
-				if (main_core.Type.isDomNode(preview.imageNode)) {
-					main_core.Dom.remove(preview.imageNode);
-				}
 				preview.destroy();
 			}
 			this.#preview = null;

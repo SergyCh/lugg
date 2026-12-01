@@ -1,0 +1,4 @@
+<?php
+$MESS["BP_CRM_DEAL_MANUAL_START_TRIGGER_FIELD_CATEGORY_EMPTY"] = "Nie określono pola „Lejek”.";
+$MESS["BP_CRM_DEAL_MANUAL_START_TRIGGER_FIELD_CATEGORY_ID"] = "Pokaż w lejku";
+$MESS["BP_CRM_FCT_DOCUMENT"] = "Element workflowu";

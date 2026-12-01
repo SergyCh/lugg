@@ -4,8 +4,9 @@
 jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/route-layers', (require, exports, module) => {
 	/**
 	 * Builds the polyline layer descriptors for a route from pre-computed segments.
-	 * Solid segments produce a background + main pair (or just the coloured main line when skipBackground
-	 * drops the white kant for the clean microteam command view); gap segments produce a dashed bridge.
+	 * Solid segments produce a background + main pair and gap segments a background + dashed pair, so a
+	 * bridge carries the same white kant the solid line does; skipBackground drops the kant of both for
+	 * the clean microteam command view, leaving just the coloured line.
 	 * Layer colours are read straight from routeConfig (the caller injects a per-employee colour
 	 * into mainLayer/dashLayer for the team map). The prefix namespaces every layer id so several
 	 * routes can coexist on the map without overwriting each other's layers.
@@ -32,12 +33,40 @@ jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/route-layers', 
 
 			if (segment.gap)
 			{
+				// The dashes get the same kant the solid line does. Without it the gaps of a route sat
+				// directly on the basemap while its solid stretches wore an outline, so the two halves of one
+				// path did not read as one path - and over a busy map the dashes lost their edges entirely.
+				if (!skipBackground)
+				{
+					routeLayers.push({
+						id: `${prefix}route-dash-bg-${i}`,
+						config: {
+							type: 'polyline',
+							points: segment.points,
+							// The kant of the solid line, wearing the dash pattern of the bridge it sits
+							// under: a solid background would show white between the dashes instead of
+							// outlining them. Both engines read dashArray in pixels - MapLibre divides it
+							// by the line width on conversion - so the wider background keeps the dashes
+							// of the thinner line in step with it. `collapsible` is what lets the engine
+							// hide the route's lines when the map zooms out far enough for its points to
+							// come off - see setRouteLinesCollapsed.
+							options: {
+								...routeConfig.backgroundLayer,
+								dashArray: routeConfig.dashLayer.dashArray,
+								collapsible: true,
+							},
+						},
+					});
+				}
+
 				routeLayers.push({
 					id: `${prefix}route-dash-${i}`,
 					config: {
 						type: 'polyline',
 						points: segment.points,
-						options: routeConfig.dashLayer,
+						// `collapsible` is what lets the engine hide the route's lines when the map zooms out far
+						// enough for its points to come off - see setRouteLinesCollapsed.
+						options: { ...routeConfig.dashLayer, collapsible: true },
 					},
 				});
 
@@ -51,7 +80,9 @@ jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/route-layers', 
 					config: {
 						type: 'polyline',
 						points: segment.points,
-						options: routeConfig.backgroundLayer,
+						// `collapsible` is what lets the engine hide the route's lines when the map zooms out far
+						// enough for its points to come off - see setRouteLinesCollapsed.
+						options: { ...routeConfig.backgroundLayer, collapsible: true },
 					},
 				});
 			}
@@ -61,7 +92,7 @@ jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/route-layers', 
 				config: {
 					type: 'polyline',
 					points: segment.points,
-					options: routeConfig.mainLayer,
+					options: { ...routeConfig.mainLayer, collapsible: true },
 				},
 			});
 		});

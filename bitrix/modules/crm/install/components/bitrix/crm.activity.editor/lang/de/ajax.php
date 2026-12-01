@@ -9,6 +9,7 @@ $MESS["CRM_ACTIVITY_EMAIL_CREATION_LIMITED"] = "Sie haben das Limit für die Anz
 $MESS["CRM_ACTIVITY_EMAIL_CUSTOM_LIMITED"] = "Sie haben das Limit für die Anzahl der E-Mails erreicht, die Sie pro Tag senden können. Bitte ändern Sie das Limit in den Absendereinstellungen. %link_start%Details%link_end%.";
 $MESS["CRM_ACTIVITY_EMAIL_EMPTY_FROM_FIELD"] = "Geben Sie bitte den Absender an.";
 $MESS["CRM_ACTIVITY_EMAIL_EMPTY_TO_FIELD"] = "Geben Sie bitte den Empfänger an.";
+$MESS["CRM_ACTIVITY_EMAIL_LARGE_ATTACHMENT_SEND_ERROR"] = "Link zur Datei konnte nicht verifiziert werden. Versuchen Sie, die E-Mail erneut zu senden.";
 $MESS["CRM_ACTIVITY_EMAIL_MAX_SIZE_EXCEED"] = "Maximal zulässige Größe des Anhangs überschritten (#SIZE#)";
 $MESS["CRM_ACTIVITY_EMAIL_MESSAGE_TO_MANY_RECIPIENTS"] = "Sie können nicht mehr als 10 Empfänger hinzufügen";
 $MESS["CRM_ACTIVITY_INVALID_EMAIL"] = "Die E-Mail-Adresse '#VALUE#' ist nicht korrekt.";

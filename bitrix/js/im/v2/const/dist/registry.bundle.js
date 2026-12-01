@@ -5,7 +5,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 (function (exports, imopenlines_v2_const) {
 	'use strict';
 
-	const RestMethod = Object.freeze({
+	const RestMethod = {
 		imV2ChatDetachToParent: 'im.v2.Chat.detachFromParent',
 		imV2ChatAttachToParent: 'im.v2.Chat.attachToParent',
 		imV2ChatLoad: 'im.v2.Chat.load',
@@ -15,6 +15,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		imV2ChatLoadContext: 'im.v2.Chat.loadInContext',
 		imV2ChatAdd: 'im.v2.Chat.add',
 		imV2ChatUpdate: 'im.v2.Chat.update',
+		imV2ChatAddUsers: 'im.v2.Chat.addUsers',
+		imV2ChatStructureLink: 'im.v2.Chat.Structure.link',
 		imV2ChatDelete: 'im.v2.Chat.delete',
 		imV2ChatUpdateAvatar: 'im.v2.Chat.updateAvatar',
 		imV2ChatRead: 'im.v2.Chat.read',
@@ -32,6 +34,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		imV2ChatMessageTail: 'im.v2.Chat.Message.tail',
 		imV2ChatMessageRead: 'im.v2.Chat.Message.read',
 		imV2ChatMessageMark: 'im.v2.Chat.Message.mark',
+		imV2ChatMessageUnread: 'im.v2.Chat.Message.unread',
 		imV2ChatMessageDelete: 'im.v2.Chat.Message.delete',
 		imV2ChatMessageUpdate: 'im.v2.Chat.Message.update',
 		imV2ChatMessageReactionAdd: 'im.v2.Chat.Message.Reaction.add',
@@ -39,23 +42,31 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		imV2ChatMessageReactionTail: 'im.v2.Chat.Message.Reaction.tail',
 		imV2ChatMessagePin: 'im.v2.Chat.Message.pin',
 		imV2ChatMessageUnpin: 'im.v2.Chat.Message.unpin',
+		imV2ChatMessagePinPersonal: 'im.v2.Chat.Message.pinPersonal',
+		imV2ChatMessageUnpinPersonal: 'im.v2.Chat.Message.unpinPersonal',
 		imV2ChatMessageVoteSend: 'im.v2.Chat.Message.Vote.send',
+		imV2ChatMessageBlockActionRun: 'im.v2.Chat.Message.Block.Action.run',
 		imV2ChatMessageBlockFormSubmit: 'im.v2.Chat.Message.Block.Form.submit',
 		imV2ChatMessageTailViewers: 'im.v2.Chat.Message.tailViewers',
 		imV2ChatMessageDeleteRichUrl: 'im.v2.Chat.Message.deleteRichUrl',
 		imV2ChatMessageCommentInfoList: 'im.v2.Chat.Message.CommentInfo.list',
+		imV2ChatMessageDateNavigationGetCalendar: 'im.v2.Chat.Message.DateNavigation.getCalendar',
+		imV2ChatMessageDateNavigationResolveDate: 'im.v2.Chat.Message.DateNavigation.resolveDate',
 		imV2ChatAnchorRead: 'im.v2.Chat.Anchor.read',
 		imV2ChatPinTail: 'im.v2.Chat.Pin.tail',
 		imV2ChatMentionList: 'im.v2.Chat.Mention.list',
+		imV2ChatCommandList: 'im.v2.Chat.Command.list',
 		imV2ChatListShared: 'im.v2.Chat.listShared',
 		imV2ChatCommentSubscribe: 'im.v2.Chat.Comment.subscribe',
 		imV2ChatCommentUnsubscribe: 'im.v2.Chat.Comment.unsubscribe',
 		imV2ChatCommentReadAll: 'im.v2.Chat.Comment.readAll',
+		imV2ChatCommentList: 'im.v2.Chat.Comment.list',
 		imV2ChatAddManagers: 'im.v2.Chat.addManagers',
 		imV2ChatDeleteManagers: 'im.v2.Chat.deleteManagers',
 		imV2ChatMessageDisappear: 'im.v2.Chat.Message.disappear',
 		imV2ChatSetMessagesAutoDeleteDelay: 'im.v2.Chat.setMessagesAutoDeleteDelay',
 		imV2SettingsGeneralUpdate: 'im.v2.Settings.General.update',
+		imV2SettingsGeneralList: 'im.v2.Settings.General.list',
 		imV2SettingsNotifyUpdate: 'im.v2.Settings.Notify.update',
 		imV2SettingsNotifySwitchScheme: 'im.v2.Settings.Notify.switchScheme',
 		imV2DesktopLogout: 'im.v2.Desktop.logout',
@@ -72,6 +83,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		imV2RecentLoad: 'im.v2.Recent.load',
 		imV2ChatCopilotUpdateRole: 'im.v2.Chat.Copilot.updateRole',
 		imV2ChatCopilotUpdateAiModel: 'im.v2.Chat.Copilot.updateEngine',
+		imV2CopilotMessageRegenerate: 'im.v2.Copilot.Message.regenerate',
 		imV2CopilotDraftChatGet: 'im.v2.Copilot.DraftChat.get',
 		imV2CopilotGenerationStop: 'im.v2.Copilot.Generation.stop',
 		imV2AccessCheck: 'im.v2.Access.check',
@@ -79,6 +91,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		imV2ChatMemberCheckMembership: 'im.v2.Chat.Member.checkMembership',
 		imV2ChatInputActionNotify: 'im.v2.Chat.InputAction.notify',
 		imV2DiskFileSave: 'im.v2.Disk.File.save',
+		imV2FileDownload: 'im.v2.File.download',
 		imV2ChatBotSendContext: 'im.v2.Chat.Bot.sendContext',
 		imV2ChatMemberTail: 'im.v2.Chat.Member.tail',
 		imV2DiskFileTranscribe: 'im.v2.Disk.File.transcribe',
@@ -100,8 +113,17 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		imV2FolderAdd: 'im.v2.Folder.add',
 		imV2FolderUpdate: 'im.v2.Folder.update',
 		imV2FolderDelete: 'im.v2.Folder.delete',
+		imV2FolderHide: 'im.v2.Folder.hide',
+		imV2FolderReadAll: 'im.v2.Folder.readAll',
+		imV2FolderMute: 'im.v2.Folder.mute',
+		imV2FolderUnmute: 'im.v2.Folder.unmute',
 		imV2FolderSort: 'im.v2.Folder.sort',
+		imV2FolderSaveList: 'im.v2.Folder.saveList',
 		imV2FolderAddChats: 'im.v2.Folder.addChats',
+		imV2FolderGetSources: 'im.v2.Folder.getSources',
+		imV2FolderUpdateSources: 'im.v2.Folder.updateSources',
+		imV2ChatClearHistory: 'im.v2.Chat.clearHistory',
+		imV2ChatClearHistoryForAll: 'im.v2.Chat.clearHistoryForAll',
 		imV2StickerPackLoad: 'im.v2.Sticker.Pack.load',
 		imV2StickerPackTail: 'im.v2.Sticker.Pack.tail',
 		imV2StickerPackGet: 'im.v2.Sticker.Pack.get',
@@ -115,7 +137,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		imV2StickerAdd: 'im.v2.Sticker.add',
 		imV2StickerDelete: 'im.v2.Sticker.delete',
 		imV2AnchorRead: 'im.v2.Anchor.read',
+		imV2ScheduledMessageCreate: 'im.v2.Chat.Message.ScheduledMessage.create',
+		imV2ScheduledMessageGetList: 'im.v2.Chat.Message.ScheduledMessage.getList',
+		imV2ScheduledMessageSendNow: 'im.v2.Chat.Message.ScheduledMessage.sendNow',
+		imV2ScheduledMessageUpdate: 'im.v2.Chat.Message.ScheduledMessage.update',
+		imV2ScheduledMessageReschedule: 'im.v2.Chat.Message.ScheduledMessage.reschedule',
+		imV2ScheduledMessageDelete: 'im.v2.Chat.Message.ScheduledMessage.delete',
 		imV2PromotionRead: 'im.v2.Promotion.read',
+		imV2SearchMessageSearch: 'im.v2.Search.Message.search',
 		imV2CallZoomCreate: 'im.v2.Call.Zoom.create',
 		imCallBetaCreateRoom: 'im.call.beta.createRoom',
 		imMessageAdd: 'im.message.add',
@@ -189,8 +218,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		socialnetworkMemberLeave: 'socialnetwork.collab.Member.leave',
 		intranetInviteGetLinkByCollabId: 'intranet.invite.getLinkByCollabId',
 		intranetInviteRegenerateLinkByCollabId: 'intranet.invite.regenerateLinkByCollabId',
-		imV2McpSendSelectionHintOnce: 'aiassistant.api.McpHint.sendSelectionHintOnce'
-	});
+		imV2McpSendSelectionHintOnce: 'aiassistant.api.McpHint.sendSelectionHintOnce',
+		imV2McpSelectionSave: 'aiassistant.api.McpSelection.save',
+		imV2McpSelectionClear: 'aiassistant.api.McpSelection.clear'
+	};
 
 	const EventType = {
 		// internal
@@ -201,16 +232,43 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			onMessageIsNotVisible: 'IM:Dialog:onMessageIsNotVisible',
 			onClickMessageContextMenu: 'IM:Dialog:onClickMessageContextMenu',
 			onCloseChat: 'IM:Dialog:onCloseChat',
+			onHistoryCleared: 'IM:Dialog:onHistoryCleared',
 			scrollToBottom: 'IM:Dialog:scrollToBottom',
+			pinQuestion: 'IM:Dialog:pinQuestion',
+			/**
+			 * Asks the chat to jump to a message. Nothing answers.
+			 * Payload: { dialogId: string, messageId: number, highlightDate?: boolean }.
+			 *
+			 * `highlightDate` moves the highlight from the message to the divider of its day, and that
+			 * divider announces the day it shows.
+			 */
 			goToMessageContext: 'IM:Dialog:goToMessageContext',
+			/**
+			 * Asks the chat to go to the first message of a day. Nothing answers.
+			 * Payload: { dialogId: string, date: string } - the day as `Y-m-d` of the user.
+			 *
+			 * Which message that day means is asked of the server by the chat itself: the answer moves the
+			 * list, and the one that moves the list is the one that owns it.
+			 */
+			goToMessageByDate: 'IM:Dialog:goToMessageByDate',
 			showForwardPopup: 'IM:Dialog:showForwardPopup',
+			showMessageAudiencePopup: 'IM:Dialog:showMessageAudiencePopup',
+			hideMessageAudiencePopup: 'IM:Dialog:hideMessageAudiencePopup',
 			openComments: 'IM:Dialog:openComments',
 			closeComments: 'IM:Dialog:closeComments',
 			showLoadingBar: 'IM:Dialog:showLoadingBar',
 			hideLoadingBar: 'IM:Dialog:hideLoadingBar',
 			showQuoteButton: 'IM:Dialog:showQuoteButton',
 			openBulkActionsMode: 'IM:Dialog:openBulkActionsMode',
-			closeBulkActionsMode: 'IM:Dialog:closeBulkActionsMode'
+			closeBulkActionsMode: 'IM:Dialog:closeBulkActionsMode',
+			/**
+			 * Asks the panel of pinned messages to unfold its list.
+			 * Payload: none.
+			 *
+			 * Carries no address on purpose: the one who emits it is a notification, and a notification knows
+			 * nothing about chats. The panel of the chat the user is looking at answers, the rest keep quiet.
+			 */
+			openPinnedList: 'IM:Dialog:openPinnedList'
 		},
 		textarea: {
 			onBeforeSendMessage: 'IM:Textarea:onBeforeSendMessage',
@@ -219,34 +277,84 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			replyMessage: 'IM:Textarea:replyMessage',
 			insertText: 'IM:Textarea:insertText',
 			insertMention: 'IM:Textarea:insertMention',
+			selectSlashCommand: 'IM:Textarea:selectSlashCommand',
+			closeSlashCommandPopup: 'IM:Textarea:closeSlashCommandPopup',
 			insertForward: 'IM:Textarea:insertForward',
 			sendMessage: 'IM:Textarea:sendMessage',
 			openUploadPreview: 'IM:Textarea:openUploadPreview',
 			getText: 'IM:Textarea:getText',
-			closePanel: 'IM:Textarea:closePanel'
+			closePanel: 'IM:Textarea:closePanel',
+			/**
+			 * Asks the input of one chat to take the keyboard focus.
+			 * Payload: { dialogId: string }.
+			 *
+			 * Addressed by `dialogId` like the rest of this section: several textareas can be mounted at once,
+			 * and only the one of that chat may answer. It is the chat that is ALREADY open that needs asking --
+			 * a chat opened anew mounts its input, and the input focuses itself on mount.
+			 */
+			focusInput: 'IM:Textarea:focusInput'
 		},
 		sidebar: {
 			open: 'IM:Sidebar:open',
-			close: 'IM:Sidebar:close'
+			close: 'IM:Sidebar:close',
+			/**
+			 * The two events below carry a day from the divider of the message list to the calendar of the
+			 * message search. Both are addressed by `dialogId`, and nothing answers either.
+			 * Payload of both: { dialogId: string, date: string }, the day as `Y-m-d`.
+			 *
+			 * Two steps and not one: `ChatSidebar` opens the search panel on the first event and sends the
+			 * second only once the panel is drawn, because a button not yet mounted hears nothing.
+			 */
+			openDateNavigation: 'IM:Sidebar:openDateNavigation',
+			openDateNavigationCalendar: 'IM:Sidebar:openDateNavigationCalendar'
 		},
 		header: {
 			openAddToChatPopup: 'IM:Header:openAddToChatPopup'
 		},
 		search: {
-			keyPressed: 'IM:Search:keyPressed'
+			keyPressed: 'IM:Search:keyPressed',
+			/**
+			 * The four events below are addressed with `searchAreaId`: several searches can be mounted at once,
+			 * and each reacts only to its own area, ignoring an event whose id is empty or foreign.
+			 *
+			 * Keydown in the search input, for subscribers that intercept a key before the field acts on it
+			 * (keyboard navigation over the results). Carries the keystroke that expands a collapsed search too:
+			 * a click produces no keydown, so this is the only sign of an entry from the keyboard.
+			 * Payload: { keyboardEvent: KeyboardEvent, searchAreaId: ?string }.
+			 *
+			 * MUST be emitted synchronously (`emit`, never `emitAsync`): `preventDefault()` of a subscriber only
+			 * works while the original keydown is still being dispatched.
+			 */
+			keyDown: 'IM:Search:keyDown',
+			/**
+			 * The input of a search area has lost the keyboard focus, so the keys of the navigation can no longer
+			 * reach the results through it: a subscriber holding a cursor learns that it is not movable any more.
+			 * Payload: { searchAreaId: ?string }.
+			 */
+			inputBlur: 'IM:Search:inputBlur',
+			/**
+			 * Announces the option represented by the visible cursor of an addressed search area.
+			 * Payload: { searchAreaId: string, activeDescendantId: string | null }.
+			 */
+			activeDescendantChanged: 'IM:Search:activeDescendantChanged',
+			/**
+			 * Asks a search area to take the keyboard focus back: the results know the moment (the chat opened
+			 * from them was exited and nothing holds the focus), the search decides which element takes it and
+			 * whether it may be taken at all.
+			 * Payload: { searchAreaId: string }.
+			 */
+			returnFocusToSearch: 'IM:Search:returnFocusToSearch'
 		},
 		recent: {
 			openSearch: 'IM.Recent:openSearch',
 			openNestedList: 'IM.Recent:openNestedList',
-			closeNestedList: 'IM.Recent:closeNestedList'
+			closeNestedList: 'IM.Recent:closeNestedList',
+			dayChanged: 'IM.Recent:dayChanged'
 		},
 		mention: {
 			selectItem: 'IM:Mention:selectItem',
 			onAddUserToChat: 'IM:Mention:onAddUserToChat',
 			onNestedMenuClosed: 'IM:Mention:onNestedMenuClosed'
-		},
-		reaction: {
-			onReactionSelected: 'IM:Reaction:onReactionSelected'
 		},
 		request: {
 			onAuthError: 'IM:request:onAuthError'
@@ -258,7 +366,17 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			onClickPlay: 'IM:RoundVideoPlayer:onClickPlay'
 		},
 		player: {
-			playNext: 'IM:Player:playNext'
+			playNext: 'IM:Player:playNext',
+			rateChange: 'IM:Player:rateChange',
+			scrollToRecord: 'IM:Player:scrollToRecord'
+		},
+		playback: {
+			onServiceStart: 'IM:Playback:onServiceStart',
+			onExternalPlayerStart: 'IM:Playback:onExternalPlayerStart',
+			onTrackEnded: 'IM:Playback:onTrackEnded',
+			onTrackFailed: 'IM:Playback:onTrackFailed',
+			onServiceClose: 'IM:Playback:onServiceClose',
+			onQueueAdvance: 'IM:Playback:onQueueAdvance'
 		},
 		key: {
 			onBeforeEscape: 'IM:Keys:onBeforeEscape'
@@ -355,7 +473,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		openChannel: 'openChannel',
 		generalChannel: 'generalChannel',
 		comment: 'comment',
-		collab: 'collab'
+		collab: 'collab',
+		vibecodeApp: 'vibecodeApp'
 	});
 	const DialogScrollThreshold = Object.freeze({
 		none: 'none',
@@ -372,19 +491,44 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		left: 'left',
 		center: 'center'
 	});
+
+	// Where an open chat is rendered. The surface provides it, components under it read it through
+	// inject, so a component can tell the main messenger from the embedded copilot widget.
+	const CHAT_SURFACE = 'chatSurface';
+	const ChatSurface = Object.freeze({
+		main: 'chat_main',
+		sidebar: 'chat_sidebar'
+	});
 	const DialogIdChatPrefix = 'chat';
 	const TempAiAssistantPrefix = 'temp-ai-assistant';
 
-	const CopilotRole = Object.freeze({
+	const CopilotRole = {
 		universalCode: 'copilot_assistant'
-	});
-	const CopilotGenerationStatus = Object.freeze({
+	};
+	const CopilotGenerationStatus = {
 		generating: 'generating',
 		stopped: 'stopped',
 		completed: 'completed',
 		error: 'error'
-	});
+	};
+	const CopilotMcpSelectionStatus = {
+		restoring: 'restoring',
+		ready: 'ready',
+		error: 'error',
+		unavailable: 'unavailable'
+	};
 	const AiAssistantSearchBlockName = 'aiAssistantSearch';
+
+	// The server sends COPILOT_SIMPLE_REASONING_PLAN; the message model converts params keys to
+	// camelCase before the field whitelist sees them, so this is both the incoming key and the field.
+	const CopilotSimpleReasoningPlanField = 'copilotSimpleReasoningPlan';
+
+	// Seconds from startedAt past which a plan is no longer played. Normative and shared with the server
+	// (ReasoningPlanPosition::STALE_PLAN_LIMIT): the model refuses offsets beyond it, the show stops on it.
+	const CopilotSimpleReasoningStalePlanLimit = 900;
+
+	// Offsets are cumulative seconds from startedAt, rolled by the server once per turn. The first
+	// position has offset zero, so the show starts as soon as the placeholder arrives.
 
 	const FileStatus = Object.freeze({
 		upload: 'upload',
@@ -434,6 +578,17 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		chat: 'chat',
 		sidebar: 'sidebar'
 	};
+	const PlaybackTrackState = {
+		loading: 'loading',
+		playing: 'playing',
+		paused: 'paused',
+		loadingError: 'loadingError',
+		unsupportedFormat: 'unsupportedFormat',
+		fileProcessing: 'fileProcessing',
+		accessDenied: 'accessDenied',
+		messageDeleted: 'messageDeleted',
+		fileDeleted: 'fileDeleted'
+	};
 
 	const MessageType = Object.freeze({
 		self: 'self',
@@ -448,6 +603,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		unsupported: 'UnsupportedMessage',
 		deleted: 'DeletedMessage',
 		error: 'ErrorMessage',
+		uploadLimitError: 'UploadLimitErrorMessage',
 		callInvite: 'CallInviteMessage',
 		zoomInvite: 'ZoomInviteMessage',
 		chatCreation: 'ChatCreationMessage',
@@ -470,6 +626,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		channelCreationMessage: 'ChannelCreationMessage',
 		callMessage: 'CallMessage',
 		voteMessage: 'VoteMessage',
+		contactMessage: 'ContactMessage',
 		taskChatCreationMessage: 'TaskChatCreationMessage',
 		convertToCollabMessage: 'ConvertToCollabMessage',
 		collabCreationMessage: 'CollabCreationMessage',
@@ -505,15 +662,24 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		Month: 720
 	});
 
+	const DeliveryTimeout = Object.freeze({
+		Default: 300,
+		WithFiles: 3600
+	});
+
 	const RecentCallStatus = {
 		waiting: 'waiting',
 		joined: 'joined'
 	};
 	const RecentType = {
+		// `default` is the legacy Chats folder code, `chat` is the server chat section: not a duplicate.
 		default: 'default',
+		chat: 'chat',
+		channel: 'channel',
 		copilot: 'copilot',
 		openChannel: 'openChannel',
 		collab: 'collab',
+		vibecodeApp: 'vibecodeApp',
 		taskComments: 'tasksTask',
 		openlines: 'lines',
 		calendar: 'calendar',
@@ -545,9 +711,23 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		settings: 'settings',
 		copilot: 'copilot',
 		collab: 'collab',
+		vibecodeApp: 'vibecodeApp',
 		market: 'market',
 		taskComments: 'tasksTask',
-		folder: 'folder'
+		// Named after the recent section of the meetings folder, like `taskComments` above: a layout
+		// value must not repeat a folder code.
+		meeting: 'calendar',
+		folder: 'folder',
+		// Distinct from the `all` server folder code on purpose: this value travels to the restored
+		// layout in local storage and to analytics, so it must not collide with a folder code.
+		folderAll: 'folderAll',
+		folderAllSettings: 'folderAllSettings'
+	};
+	// how a comment chat is shown next to its parent: as a channel overlay or as a thread side panel
+	const CommentsLayout = {
+		none: 'none',
+		channelOverlay: 'channelOverlay',
+		threadPanel: 'threadPanel'
 	};
 
 	const SearchEntityIdTypes = {
@@ -604,6 +784,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		chatsWithUser: 'chatsWithUser',
 		multidialog: 'multidialog',
 		sharedLink: 'sharedLink',
+		scheduled: 'scheduled',
+		thread: 'thread',
+		threadDetail: 'threadDetail',
 		none: ''
 	});
 	const SidebarFileGroups = Object.freeze({
@@ -637,7 +820,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		marketAppList: 'marketAppList',
 		multidialog: 'multidialog',
 		tariffLimit: 'tariffLimit',
-		collabHelpdesk: 'collabHelpdesk'
+		collabHelpdesk: 'collabHelpdesk',
+		vibecodeAppBanner: 'vibecodeAppBanner'
 	};
 
 	const Color = Object.freeze({
@@ -724,6 +908,38 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		dialog: 'DIALOG'
 	};
 
+	const HotkeyCombination = Object.freeze({
+		textDecoration: {
+			bold: 'Ctrl+B',
+			italic: 'Ctrl+I',
+			underline: 'Ctrl+U',
+			strikethrough: 'Ctrl+S'
+		},
+		sendMessage: {
+			byEnter: ['Enter', 'NumpadEnter'],
+			byCtrlEnter: ['Ctrl+Enter', 'Ctrl+NumpadEnter']
+		},
+		newLine: {
+			byShiftEnter: 'Shift+Enter',
+			byEnter: 'Enter',
+			byCtrlEnter: 'Ctrl+Enter'
+		},
+		editMessage: {
+			lastOwn: 'ArrowUp'
+		},
+		messageMenu: {
+			quote: 'Alt+Ctrl'
+		},
+		list: {
+			contextMenu: ['Shift+F10', 'ContextMenu'],
+			skipContextMenu: 'Alt+Shift'
+		},
+		desktop: {
+			logFolder: 'Ctrl+Shift+L',
+			devTools: 'Ctrl+Shift+D'
+		}
+	});
+
 	const WINDOW_ACTIVATION_DELAY = 300;
 	const DesktopBxLink = {
 		chat: 'chat',
@@ -775,8 +991,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		audioPlaybackRate: 'audioPlaybackRate',
 		emotePopupTab: 'emotePopupTab',
 		invitePopupTab: 'invitePopupTab',
+		invitePopupGuestTabReset: 'invitePopupGuestTabReset',
 		taskCommentsCardOpened: 'taskCommentsCardOpened',
-		copilotWidgetLastDialogId: 'copilotWidgetLastDialogId'
+		copilotWidgetLastDialogId: 'copilotWidgetLastDialogId',
+		defaultReactionPending: 'defaultReactionPending',
+		threadLocalMarks: 'threadLocalMarks'
 	});
 
 	const PlacementType = Object.freeze({
@@ -803,6 +1022,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		createChatManageUiMenu: 'im-content-create-chat-manage-ui',
 		createChatManageMessagesMenu: 'im-content-create-chat-can-post',
 		createChatManageGuestInvitesMenu: 'im-content-create-chat-manage-guest-invites',
+		createChatManageThreadCreateMenu: 'im-content-create-chat-manage-thread-create',
+		createChatManageThreadPostMenu: 'im-content-create-chat-manage-thread-post',
 		messageBaseFileMenu: 'im-message-base-file-context-menu',
 		desktopItemMenu: 'im-navigation-desktop-item-context-menu',
 		messageHistoryLimit: 'im-message-history-limit-popup',
@@ -814,7 +1035,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		mentionAddToChatDropdown: 'im-mention-add-to-chat-dropdown',
 		collabCardPromo: 'im-collab-card-promo-popup',
 		collabCreateChatPromo: 'im-collab-create-chat-promo-popup',
-		taskSideCardPromo: 'im-task-side-card-promo-popup'
+		taskSideCardPromo: 'im-task-side-card-promo-popup',
+		sendButtonMenu: 'im-send-button-menu',
+		checkInPromo: 'im-check-in-promo-popup'
 	});
 
 	const Settings = Object.freeze({
@@ -830,11 +1053,20 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			enableMail: 'notifySchemeSendEmail',
 			enablePush: 'notifySchemeSendPush'
 		},
+		sound: {
+			general: 'soundVolumeGeneral',
+			messages: 'soundVolumeMessages',
+			notifications: 'soundVolumeNotifications',
+			calls: 'soundVolumeCalls',
+			service: 'soundVolumeService',
+			muted: 'soundMuted'
+		},
 		hotkey: {
 			sendByEnter: 'sendByEnter'
 		},
 		message: {
-			bigSmiles: 'enableBigSmile'
+			bigSmiles: 'enableBigSmile',
+			defaultReaction: 'defaultReaction'
 		},
 		recent: {
 			showBirthday: 'viewBirthday',
@@ -851,6 +1083,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	});
 	const SettingsSection = Object.freeze({
 		appearance: 'appearance',
+		sound: 'sound',
 		notification: 'notification',
 		hotkey: 'hotkey',
 		message: 'message',
@@ -875,6 +1108,30 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		stop: 'stop',
 		error: 'error'
 	};
+	const SoundCategory = Object.freeze({
+		messages: 'messages',
+		notifications: 'notifications',
+		calls: 'calls',
+		service: 'service'
+	});
+	const SoundTypeCategory = Object.freeze({
+		[SoundType.newMessage1]: SoundCategory.messages,
+		[SoundType.newMessage2]: SoundCategory.messages,
+		[SoundType.reminder]: SoundCategory.notifications,
+		[SoundType.ringtone]: SoundCategory.calls,
+		[SoundType.ringtoneModern]: SoundCategory.calls,
+		[SoundType.dialtone]: SoundCategory.calls,
+		[SoundType.start]: SoundCategory.calls,
+		[SoundType.send]: SoundCategory.service,
+		[SoundType.stop]: SoundCategory.service,
+		[SoundType.error]: SoundCategory.service
+	});
+	const SoundCategoryPreview = Object.freeze({
+		[SoundCategory.messages]: SoundType.newMessage1,
+		[SoundCategory.notifications]: SoundType.reminder,
+		[SoundCategory.calls]: SoundType.ringtoneModern,
+		[SoundCategory.service]: SoundType.send
+	});
 
 	const PromoId = Object.freeze({
 		createGroupChat: 'im:group-chat-create:20062023:all',
@@ -898,7 +1155,14 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		taskSideCard: 'im:task-chat-side-card:24062026:all',
 		collabProjectAi: 'socialnetwork:collab-project-ai:28042026:all',
 		collabAi: 'socialnetwork:collab-project-ai:28042026:all',
-		bitrixGptAgent: 'im:bitrix-gpt-agent:20052026:all'
+		bitrixGptAgent: 'im:bitrix-gpt-agent:20052026:all',
+		folderAllOnboarding: 'im:folder-all-onboarding:12082026:all',
+		mainReactionOnboarding: 'im:main-reaction-onboarding:20072026:all',
+		scheduledMessage: 'im:scheduled-message:02092026:all',
+		voiceMessageRecording: 'im:voice-message-recording:26082026:old',
+		checkInFromChat: 'im:check-in-from-chat:28082026:all',
+		soundVolume: 'im:sound-volume:14092026:all',
+		folderAllSettingsBanner: 'im:folder-all-settings-banner:19102026:all'
 	});
 
 	const ActionByRole = Object.freeze({
@@ -922,6 +1186,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		readMessage: 'readMessage',
 		openComments: 'openComments',
 		subscribeToComments: 'subscribeToComments',
+		createThread: 'createThread',
+		postInThread: 'postInThread',
 		openSidebar: 'openSidebar',
 		pinMessage: 'pinMessage',
 		setReaction: 'setReaction',
@@ -936,7 +1202,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		createDocumentSign: 'createDocumentSign',
 		createCalendarSlots: 'createCalendarSlots',
 		changeMessagesAutoDeleteDelay: 'changeMessagesAutoDeleteDelay',
-		attachToParent: 'attachToParent'
+		attachToParent: 'attachToParent',
+		deleteHistoryForSelf: 'deleteHistoryForSelf',
+		deleteHistoryForAll: 'deleteHistoryForAll',
+		linkStructureNode: 'linkStructureNode'
 	});
 	const ChatActionGroup = Object.freeze({
 		manageSettings: 'manageSettings',
@@ -945,7 +1214,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		manageUsersDelete: 'manageUsersDelete',
 		manageMessages: 'manageMessages',
 		manageGuestInvites: 'manageGuestInvites',
-		manageDelete: 'manageDelete'
+		manageDelete: 'manageDelete',
+		manageThreadCreate: 'manageThreadCreate',
+		manageThreadPost: 'manageThreadPost'
 	});
 	const ActionByUserType = Object.freeze({
 		getChannels: 'getChannels',
@@ -956,12 +1227,15 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		createChannel: 'createChannel',
 		createChat: 'createChat',
 		createConference: 'createConference',
+		createAnyTask: 'createAnyTask',
+		createCalendarEvent: 'createCalendarEvent',
 		leaveCollab: 'leaveCollab',
 		changeMessagesAutoDeleteDelay: 'changeMessagesAutoDeleteDelay',
 		changeStickerPack: 'changeStickerPack',
 		createStickerPack: 'createStickerPack',
 		extend: 'extend',
-		manageGuestLink: 'manageGuestLink'
+		manageGuestLink: 'manageGuestLink',
+		linkStructureNode: 'linkStructureNode'
 	});
 
 	const RawBotType = Object.freeze({
@@ -1005,6 +1279,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		openCollab: 'IM_COLLAB',
 		openSharedLink: 'IM_CODE',
 		openTaskComments: 'IM_TASK',
+		openThread: 'IM_THREAD',
 		botContext: 'BOT_CONTEXT',
 		desktopChatTabMode: 'IM_TAB',
 		backgroundType: 'IM_BACKGROUND',
@@ -1012,12 +1287,23 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		recentType: 'IM_RECENT_TYPE'
 	};
 
+	// LINK-01: the value of `IM_THREAD` that asks for the thread of `IM_MESSAGE` to be expanded over its
+	// parent chat. The format of the link is shared with the mobile client, so the flag is named here
+	// instead of being spelled out at every place that writes or reads it.
+	const ThreadLinkFlag = 'Y';
+
 	const TextareaPanelType = {
 		edit: 'edit',
 		reply: 'reply',
 		forward: 'forward',
 		market: 'market',
 		none: ''
+	};
+
+	// input field an insert event is addressed to; absence of the address means the main field
+	const TextareaTarget = {
+		main: 'main',
+		uploadCaption: 'uploadCaption'
 	};
 
 	const ChatEntityLinkType = Object.freeze({
@@ -1028,7 +1314,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		contact: 'CONTACT',
 		deal: 'DEAL',
 		lead: 'LEAD',
-		dynamic: 'DYNAMIC'
+		dynamic: 'DYNAMIC',
+		vibecodeApp: 'VIBECODE_APP'
 	});
 
 	const MultidialogStatus = Object.freeze({
@@ -1064,27 +1351,80 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		},
 		chat: {
 			accessDenied: 'ACCESS_DENIED',
-			notFound: 'CHAT_NOT_FOUND'
+			notFound: 'CHAT_NOT_FOUND',
+			// CONTRACT-UNREAD-01: told apart from accessDenied because access to a message and a relation in
+			// the chat that carries it are not the same thing in an open channel
+			readUserNotInChat: 'READ_USER_NOT_IN_CHAT_ERROR'
+		},
+		structureLink: {
+			chatTypeNotSupported: 'CHAT_TYPE_NOT_SUPPORTED',
+			tooManyNodes: 'TOO_MANY_NODES',
+			nodeNotAvailable: 'NODE_NOT_AVAILABLE',
+			structureNotAvailable: 'STRUCTURE_NOT_AVAILABLE'
 		},
 		message: {
 			accessDenied: 'MESSAGE_ACCESS_DENIED',
 			accessDeniedByTariff: 'MESSAGE_ACCESS_DENIED_BY_TARIFF',
-			notFound: 'MESSAGE_NOT_FOUND'
+			notFound: 'MESSAGE_NOT_FOUND',
+			// the stored composition is verified after the message is saved, so this refusal comes back on an
+			// edit that went through
+			filesMismatch: 'MESSAGE_FILES_MISMATCH'
 		},
 		user: {
 			invitedFromStructure: 'USER_INVITED_FROM_STRUCTURE',
 			notFound: 'USER_NOT_FOUND'
 		},
 		file: {
-			maxFileSize: 'MAX_FILE_SIZE_EXCEEDED'
+			maxFileSize: 'MAX_FILE_SIZE_EXCEEDED',
+			videoNoteDownloadRestricted: 'VIDEO_NOTE_DOWNLOAD_RESTRICTED'
+		},
+		folder: {
+			chatNotEligible: 'FOLDER_CHAT_NOT_ELIGIBLE',
+			pinsLimitExceeded: 'FOLDER_PINS_LIMIT_EXCEEDED',
+			sortStaleScreen: 'FOLDER_SORT_STALE_SCREEN',
+			hideNotAllowed: 'FOLDER_HIDE_NOT_ALLOWED',
+			sortInvalid: 'FOLDER_SORT_INVALID'
 		},
 		sticker: {
 			maxPacks: 'MAX_PACKS_ERROR',
 			maxStickers: 'MAX_STICKERS_ERROR'
+		},
+		scheduledMessage: {
+			sendAtOutOfRange: 'SCHEDULED_MESSAGE_SEND_AT_OUT_OF_RANGE',
+			invalidSendAt: 'SCHEDULED_MESSAGE_INVALID_SEND_AT',
+			invalidUuid: 'SCHEDULED_MESSAGE_INVALID_UUID',
+			chatNotFound: 'SCHEDULED_MESSAGE_CHAT_NOT_FOUND',
+			accessDenied: 'SCHEDULED_MESSAGE_ACCESS_DENIED',
+			perChatLimitExceeded: 'SCHEDULED_MESSAGE_PER_CHAT_LIMIT_EXCEEDED',
+			notFound: 'SCHEDULED_MESSAGE_NOT_FOUND',
+			sendingFailed: 'SCHEDULED_MESSAGE_SENDING_FAILED'
+		},
+		// DTO-05: the server tells the reasons a discussion is refused apart, and the code is the only
+		// source the client has for the text. wrongParentChat covers three of them at once - the type of
+		// the parent admits no threads, the parent is missing, the parent is the chat itself.
+		thread: {
+			notAvailable: 'THREADS_NOT_AVAILABLE',
+			disabled: 'THREADS_DISABLED',
+			createAccessDenied: 'CREATE_THREAD_ACCESS_DENIED',
+			postAccessDenied: 'POST_IN_THREAD_ACCESS_DENIED',
+			wrongParentChat: 'WRONG_PARENT_CHAT'
+		},
+		aiTask: {
+			// the deduplication slot of the chat is still busy with this very selection
+			creationInProgress: 'AI_TASK_CREATION_IN_PROGRESS',
+			// no task can be made of such a source: a system message, a sticker, a deleted message,
+			// an open line, a support chat, a network dialog
+			sourceNotSupported: 'AI_TASK_SOURCE_NOT_SUPPORTED'
+		},
+		dateNavigation: {
+			// mirrors Bitrix\Im\V2\Message\DateNavigation\DateNavigationError: the picked day is
+			// past the last message of the chat
+			messageNotFound: 'DATE_NAVIGATION_MESSAGE_NOT_FOUND'
 		}
 	});
 
 	const NavigationMenuItem = Object.freeze({
+		messenger: 'messenger',
 		[Layout.chat]: Layout.chat,
 		[Layout.copilot]: Layout.copilot,
 		[Layout.collab]: Layout.collab,
@@ -1095,6 +1435,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		[Layout.market]: Layout.market,
 		[Layout.settings]: Layout.settings,
 		[Layout.taskComments]: Layout.taskComments,
+		[Layout.meeting]: Layout.meeting,
+		[Layout.vibecodeApp]: Layout.vibecodeApp,
 		call: 'call',
 		timemanager: 'timemanager',
 		homepage: 'homepage'
@@ -1134,9 +1476,18 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 
 	const SelectorEntity = {
 		user: 'user',
+		bot: 'im-bot',
 		department: 'department',
+		structureNode: 'structure-node',
 		recent: 'im-recent-v2'
 	};
+
+	/**
+	 * One source of a block, the way the server sends it: `metaData` is null when the server knows
+	 * nothing about the source beyond its address.
+	 */
+
+	// Sources of a block, addressed by the id the server gave each of them.
 
 	const MessageBuilderPlainColorToken = {
 		base: 'base',
@@ -1150,12 +1501,40 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		'ai-assistant': 'ai-assistant'
 	};
 	const MessageBuilderBackgroundPlainToken = 'plain';
+
+	// Mirrors SendContextualStatus::THINKING_SEARCH_BLOCK_ID. messages/builder/updateBlock silently
+	// does nothing on a mismatched id, so the plan player must address the block by the server's id.
+	const AiAssistantThinkingBlockId = 'aiassistant-thinking-search';
 	const FormFieldType = Object.freeze({
 		singleLineText: 'singleLineText',
 		multilineText: 'multilineText',
 		select: 'select',
 		radio: 'radio',
 		checkbox: 'checkbox'
+	});
+
+	// The `kind` field of a footer element (DTO-01) - how it looks. Mirrors the server enum
+	// (Footer\Kind): an element of an unknown kind is drawn as a button.
+	const FooterElementKind = Object.freeze({
+		button: 'button',
+		chip: 'chip'
+	});
+
+	// The `footerSpacing` field of a block - the gap it keeps between its content and its footer.
+	// Mirrors the server enum (Footer\Spacing); a step the web does not know falls back to the default,
+	// because the gap is a look and not what the element is recognized by.
+	const FooterSpacing = Object.freeze({
+		none: 'none',
+		sm: 'sm',
+		md: 'md',
+		lg: 'lg'
+	});
+
+	// The `type` field of a footer element (DTO-01) - what the element does, not how it looks.
+	// An element with a behaviour missing from this list is not drawn and is not an error (AC-021, ERR-008).
+	const FooterElementBehavior = Object.freeze({
+		linkButton: 'linkButton',
+		eventButton: 'eventButton'
 	});
 
 	const ParentChatScope = {
@@ -1167,6 +1546,31 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		system: 'system',
 		personal: 'personal'
 	};
+	// Mirror of the system folder rest codes (`BaseFolder::getRestCode()`) - exactly what the server puts
+	// into the `code` field of a folder. Not the domain `CODE`: `OpenLineFolder` keeps `CODE = 'openlines'`
+	// but overrides `REST_CODE = 'lines'`, and the client only ever sees the rest code.
+	// Neither a subset nor a superset of recent sections: `all` has no section, while the `calendar`
+	// section backs two folders - the visible `meeting` and its hidden source `meetingRoot`.
+	const SystemFolderCode = {
+		default: 'default',
+		chat: 'chat',
+		channel: 'channel',
+		openChannel: 'openChannel',
+		copilot: 'copilot',
+		collab: 'collab',
+		tasksTask: 'tasksTask',
+		tasksTaskRoot: 'tasksTaskRoot',
+		meeting: 'meeting',
+		meetingRoot: 'meetingRoot',
+		openlines: 'lines',
+		all: 'all',
+		vibecodeApp: 'vibecodeApp'
+	};
+	// System folders the server never lets take a notification rule (`MuteService::setMuted()`): `all` owns
+	// no rule of its own, the open-channel showcase lists no section of the recent list for a rule to
+	// cover, and the list of open lines is drawn by imopenlines, which follows no rule of a folder.
+	// A rule such a folder still carries is ignored on the server, and the client ignores it too.
+	const UnmutableSystemFolderCodes = Object.freeze([SystemFolderCode.all, SystemFolderCode.openChannel, SystemFolderCode.openlines]);
 
 	/**
 	 * Statuses and content types of the "AI task from messages" flow. Single source of truth
@@ -1191,9 +1595,26 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 		message: 'message'
 	});
 
+	const ScheduledMessageStatus = Object.freeze({
+		scheduled: 'scheduled',
+		failed: 'failed'
+	});
+	const ScheduledMessageField = Object.freeze({
+		chatId: 'chatId',
+		uuid: 'uuid',
+		message: 'message',
+		sendAt: 'sendAt'
+	});
+
+	// the two task entries are one product type in two server generations: `tasks` is the legacy entity
+	// chat of a task, `taskComments` is the chat a task opens today, so dropping either one takes the
+	// feature out of task chats on a portal of that generation
+	const ScheduledMessageChatTypes = Object.freeze([ChatType.user, ChatType.chat, ChatType.sonetGroup, ChatType.tasks, ChatType.taskComments, ChatType.collab, ChatType.channel, ChatType.openChannel, ChatType.generalChannel]);
+
 	exports.ActionByRole = ActionByRole;
 	exports.ActionByUserType = ActionByUserType;
 	exports.AiAssistantSearchBlockName = AiAssistantSearchBlockName;
+	exports.AiAssistantThinkingBlockId = AiAssistantThinkingBlockId;
 	exports.AiTaskContentType = AiTaskContentType;
 	exports.AiTaskStatus = AiTaskStatus;
 	exports.AnchorType = AnchorType;
@@ -1205,15 +1626,22 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	exports.BotCode = BotCode;
 	exports.BotCommand = BotCommand;
 	exports.BotType = BotType;
+	exports.CHAT_SURFACE = CHAT_SURFACE;
 	exports.ChatActionGroup = ChatActionGroup;
 	exports.ChatEntityLinkType = ChatEntityLinkType;
+	exports.ChatSurface = ChatSurface;
 	exports.ChatType = ChatType;
 	exports.CollabEntityType = CollabEntityType;
 	exports.Color = Color;
 	exports.ColorToken = ColorToken;
+	exports.CommentsLayout = CommentsLayout;
 	exports.CopilotGenerationStatus = CopilotGenerationStatus;
+	exports.CopilotMcpSelectionStatus = CopilotMcpSelectionStatus;
 	exports.CopilotRole = CopilotRole;
+	exports.CopilotSimpleReasoningPlanField = CopilotSimpleReasoningPlanField;
+	exports.CopilotSimpleReasoningStalePlanLimit = CopilotSimpleReasoningStalePlanLimit;
 	exports.DataAttribute = DataAttribute;
+	exports.DeliveryTimeout = DeliveryTimeout;
 	exports.DesktopBroadcastAction = DesktopBroadcastAction;
 	exports.DesktopBxLink = DesktopBxLink;
 	exports.DialogAlignment = DialogAlignment;
@@ -1229,8 +1657,12 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	exports.FileType = FileType;
 	exports.FileViewerContext = FileViewerContext;
 	exports.FolderType = FolderType;
+	exports.FooterElementBehavior = FooterElementBehavior;
+	exports.FooterElementKind = FooterElementKind;
+	exports.FooterSpacing = FooterSpacing;
 	exports.FormFieldType = FormFieldType;
 	exports.GetParameter = GetParameter;
+	exports.HotkeyCombination = HotkeyCombination;
 	exports.KeyboardButtonAction = KeyboardButtonAction;
 	exports.KeyboardButtonContext = KeyboardButtonContext;
 	exports.KeyboardButtonDisplay = KeyboardButtonDisplay;
@@ -1254,6 +1686,7 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	exports.ParentChatScope = ParentChatScope;
 	exports.Path = Path;
 	exports.PlacementType = PlacementType;
+	exports.PlaybackTrackState = PlaybackTrackState;
 	exports.PlaylistScope = PlaylistScope;
 	exports.PopupType = PopupType;
 	exports.PromoId = PromoId;
@@ -1261,6 +1694,9 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	exports.RecentCallStatus = RecentCallStatus;
 	exports.RecentType = RecentType;
 	exports.RestMethod = RestMethod;
+	exports.ScheduledMessageChatTypes = ScheduledMessageChatTypes;
+	exports.ScheduledMessageField = ScheduledMessageField;
+	exports.ScheduledMessageStatus = ScheduledMessageStatus;
 	exports.SearchEntityIdTypes = SearchEntityIdTypes;
 	exports.SelectorEntity = SelectorEntity;
 	exports.Settings = Settings;
@@ -1270,14 +1706,21 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	exports.SidebarFileTabGroups = SidebarFileTabGroups;
 	exports.SidebarMainPanelBlock = SidebarMainPanelBlock;
 	exports.SliderCode = SliderCode;
+	exports.SoundCategory = SoundCategory;
+	exports.SoundCategoryPreview = SoundCategoryPreview;
 	exports.SoundType = SoundType;
+	exports.SoundTypeCategory = SoundTypeCategory;
 	exports.SpecialMentionDialogId = SpecialMentionDialogId;
 	exports.StickerPackType = StickerPackType;
 	exports.StickerType = StickerType;
+	exports.SystemFolderCode = SystemFolderCode;
 	exports.TabId = TabId;
 	exports.TempAiAssistantPrefix = TempAiAssistantPrefix;
 	exports.TextareaPanelType = TextareaPanelType;
+	exports.TextareaTarget = TextareaTarget;
+	exports.ThreadLinkFlag = ThreadLinkFlag;
 	exports.TranscriptionStatus = TranscriptionStatus;
+	exports.UnmutableSystemFolderCodes = UnmutableSystemFolderCodes;
 	exports.UserIdNetworkPrefix = UserIdNetworkPrefix;
 	exports.UserRole = UserRole;
 	exports.UserStatus = UserStatus;

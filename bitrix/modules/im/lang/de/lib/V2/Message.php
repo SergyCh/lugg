@@ -9,3 +9,5 @@ $MESS["IM_MESSAGE_IMAGE"] = "Bilder";
 $MESS["IM_MESSAGE_QUOTE"] = "Zitat";
 $MESS["IM_MESSAGE_SYSTEM"] = "Systemnachricht";
 $MESS["IM_MESSAGE_VIDEO"] = "Video";
+$MESS['IM_MESSAGE_VOICE_NOTE'] = 'Sprachnachricht';
+$MESS['IM_MESSAGE_VOICE_NOTE_WITH_DURATION'] = 'Sprachnachricht (#DURATION#)';

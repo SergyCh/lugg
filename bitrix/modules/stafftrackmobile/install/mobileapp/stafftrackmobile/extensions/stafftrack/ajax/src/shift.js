@@ -25,6 +25,19 @@ jn.define('stafftrack/ajax/shift', (require, exports, module) => {
 		}
 
 		/**
+		 * A shift is written optimistically, so a lost answer has to be told from a saved shift:
+		 * without this answer the write path would keep a check-in that exists on the device only.
+		 * @returns {Object}
+		 */
+		getTransportFailureAnswer()
+		{
+			return {
+				status: 'error',
+				errors: [{ code: 'TRANSPORT_ERROR', message: 'Request failed' }],
+			};
+		}
+
+		/**
 		 * @param date
 		 * @returns {Promise<Object, void>}
 		 */

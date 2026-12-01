@@ -3,10 +3,9 @@
 	inset: 0;
 	z-index: 30;
 	display: flex;
-	align-items: center;
-	justify-content: center;
 	box-sizing: border-box;
 	padding: var(--ui-space-inset-md);
+	overflow: auto;
 	background-color: var(--ui-color-designer-bp-background, #ecf0f2);
 	background-image:
 		linear-gradient(to right, rgba(161, 184, 217, 0.06) 1px, transparent 1px),
@@ -14,18 +13,22 @@
 	background-size: 15px 15px, 15px 15px;
 }
 
+/* Auto margins center the content and collapse to zero once the window becomes too short for it,
+   so the content is scrolled to instead of being clipped on both sides as align-items would do. */
 .bizprocdesigner-template-not-found-state__content {
+	margin: auto;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: var(--ui-space-stack-xl);
+	gap: var(--ui-space-stack-6xl);
 }
 
-.bizprocdesigner-template-not-found-state__image {
-	width: 320px;
-	height: 163px;
-	opacity: 0.8;
-	background: url('./images/template-not-found.png') no-repeat center / contain;
+/* The icon sits this close to the text, while the buttons keep the wider gap of the content */
+.bizprocdesigner-template-not-found-state__head {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--ui-space-stack-lg);
 }
 
 .bizprocdesigner-template-not-found-state__text {
@@ -33,6 +36,7 @@
 	flex-direction: column;
 	align-items: center;
 	gap: var(--ui-space-stack-sm);
+	/* Keeps the description line breaks of the mockup */
 	max-width: 420px;
 }
 
@@ -42,4 +46,13 @@
 
 .bizprocdesigner-template-not-found-state__description {
 	color: var(--ui-color-base-3);
+}
+
+.bizprocdesigner-template-not-found-state__actions {
+	display: flex;
+	/* Wraps instead of being clipped by the overflow of the state on narrow viewports */
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: var(--ui-space-inline-md2);
 }

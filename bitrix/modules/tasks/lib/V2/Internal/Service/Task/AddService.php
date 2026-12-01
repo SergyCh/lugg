@@ -35,6 +35,7 @@ use Bitrix\Tasks\V2\Internal\Service\Task\Action\Add\RunIntegration;
 use Bitrix\Tasks\V2\Internal\Service\Task\Action\Add\SendAnalytics;
 use Bitrix\Tasks\V2\Internal\Service\Task\Action\Add\SendNotification;
 use Bitrix\Tasks\V2\Internal\Service\Task\Action\Add\SendPush;
+use Bitrix\Tasks\V2\Internal\LoggerInterface;
 use Bitrix\Tasks\V2\Internal\Repository\TaskRepositoryInterface;
 use Bitrix\Tasks\V2\Internal\Service\Counter;
 use Bitrix\Tasks\V2\Internal\Service\Esg\EgressInterface;
@@ -47,16 +48,21 @@ class AddService
 		private readonly TaskRepositoryInterface $repository,
 		private readonly EgressInterface $egressController,
 		private readonly Counter\Service $counterService,
+		private readonly LoggerInterface $logger,
 	)
 	{
 	}
 
 	/**
-	 * @return array{Entity\Task, array}
+	 * @return array{Entity\Task, array, array}
 	 *
 	 * @throws TaskNotExistsException
 	 */
-	public function add(Entity\Task $task, AddConfig $config): array
+	public function add(
+		Entity\Task $task,
+		AddConfig $config,
+		bool $deferSearchIndex = false,
+	): array
 	{
 		$this->loadMessages();
 
@@ -112,7 +118,10 @@ class AddService
 
 		$fullTaskData = $compatibilityRepository->getTaskData($fields['ID']);
 
-		(new AddSearchIndex())($fullTaskData);
+		if (!$deferSearchIndex)
+		{
+			(new AddSearchIndex())($fullTaskData);
+		}
 
 		(new CleanCache($config))($fullTaskData);
 
@@ -130,7 +139,7 @@ class AddService
 
 		(new Pin($config))($fields);
 
-		(new RunIntegration($config))($fields, $source);
+		(new RunIntegration($config, $this->logger))($fields, $source);
 
 		(new SendAnalytics($config))($fields);
 
@@ -146,7 +155,7 @@ class AddService
 			throw new TaskNotExistsException();
 		}
 
-		return [$task, $fields];
+		return [$task, $fields, $fullTaskData];
 	}
 
 	private function loadMessages(): void

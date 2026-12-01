@@ -23,4 +23,4 @@ $MESS["TRACKING_SOURCE_EXPENSES_FIELD_UTM_MEDIUM_FULL"] = "Трафик түрі
 $MESS["TRACKING_SOURCE_EXPENSES_FIELD_UTM_SOURCE"] = "Трафик көзінің ID-і";
 $MESS["TRACKING_SOURCE_EXPENSES_FIELD_UTM_SOURCE_FULL"] = "Трафик көзінің идентификаторы. Мысалы, Бұл пайдаланушы келген сайттың, платформаның немесе арнаның атауы болуы мүмкін";
 $MESS["TRACKING_SOURCE_EXPENSES_TABLE"] = "Жарнама шығындары";
-$MESS["TRACKING_SOURCE_EXPENSES_TABLE_DESCRIPTION_FULL"] = "Жинақта күнделікті жарнама шығындары, валюта, шертулер, әсерлер және әрекеттер туралы мәліметтер бар.";
+$MESS["TRACKING_SOURCE_EXPENSES_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Жарнамаға жұмсалған шығындар туралы деректер: көздері, науқандары, топтары мен хабарландырулары, шығындары, шертулері, көрсетілімдері, әрекеттері және UTM-белгілері.";

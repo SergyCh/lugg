@@ -228,9 +228,10 @@ class CIMMessageParam
 
 		$sql = "
 			SELECT 
-				C.ID as CHAT_ID, 
+				C.ID as CHAT_ID,
 				C.PARENT_ID as CHAT_PARENT_ID,
-				C.TYPE as MESSAGE_TYPE, 
+				C.PARENT_MID as CHAT_PARENT_MID,
+				C.TYPE as MESSAGE_TYPE,
 				M.AUTHOR_ID, 
 				C.ENTITY_TYPE as CHAT_ENTITY_TYPE, 
 				C.ENTITY_ID as CHAT_ENTITY_ID,
@@ -306,7 +307,11 @@ class CIMMessageParam
 
 		if ($messageData['MESSAGE_TYPE'] === IM\V2\Chat::IM_TYPE_COMMENT)
 		{
-			CPullWatch::AddToStack('IM_PUBLIC_COMMENT_'.$messageData['CHAT_PARENT_ID'], $pull);
+			IM\V2\Service\Locator::getPullSender()->sendToPostCommentSubscribers(
+				(int)$messageData['CHAT_PARENT_ID'],
+				(int)$messageData['CHAT_PARENT_MID'],
+				$pull
+			);
 		}
 		else
 		{
@@ -401,6 +406,11 @@ class CIMMessageParam
 		if ($paramName && $paramName <> '')
 		{
 			$filter['=PARAM_NAME'] = $paramName;
+			if ($paramName === IM\V2\Message\Params::FILE_ID)
+			{
+				// applyFileOrder() needs the order row, and the pick by name at the end of the method drops it again
+				$filter['=PARAM_NAME'] = [$paramName, IM\V2\Message\Params::FILE_ORDER];
+			}
 		}
 		$messageParameters = IM\Model\MessageParamTable::getList(array(
 			'select' => array('ID', 'MESSAGE_ID', 'PARAM_NAME', 'PARAM_VALUE', 'PARAM_JSON'),
@@ -437,6 +447,11 @@ class CIMMessageParam
 			}
 		}
 
+		foreach ($arResult as $id => $rawValues)
+		{
+			$arResult[$id] = self::applyFileOrder($rawValues);
+		}
+
 		if (is_array($messageId))
 		{
 			foreach ($messageId as $key)
@@ -455,6 +470,35 @@ class CIMMessageParam
 		}
 
 		return $arResult;
+	}
+
+	/**
+	 * Applies the chosen sequence of the attachments to FILE_ID while the order is still here: PrepareValues() drops
+	 * FILE_ORDER as unknown to GetDefault(), so this is the last point where the legacy readers can be ordered at all.
+	 * Only the sequence of the identifiers changes, and a message without the order row is left untouched.
+	 */
+	private static function applyFileOrder(array $rawValues): array
+	{
+		$fileIds = $rawValues[IM\V2\Message\Params::FILE_ID] ?? null;
+		$orderRows = $rawValues[IM\V2\Message\Params::FILE_ORDER] ?? null;
+		if (!is_array($fileIds) || !is_array($orderRows) || empty($orderRows))
+		{
+			return $rawValues;
+		}
+
+		// several rows of a scalar param are read as the last one, the way Params does it
+		$fileOrder = end($orderRows);
+		if (!is_array($fileOrder))
+		{
+			return $rawValues;
+		}
+
+		$rawValues[IM\V2\Message\Params::FILE_ID] = IM\V2\Message\Param\FileOrderRule::orderedFileIds(
+			array_map('intval', $fileIds),
+			array_map('intval', array_filter($fileOrder, 'is_numeric')),
+		);
+
+		return $rawValues;
 	}
 
 	public static function GetMessageIdByParam($paramName, $paramValue, $chatId = null)
@@ -772,6 +816,7 @@ class CIMMessageParamAttach
 
 	public function SetDescription($text)
 	{
+		$text = is_scalar($text) ? (string)$text : '';
 		$text = self::removeNewLine($text);
 		$text = \Bitrix\Im\Text::convertHtmlToBbCode($text);
 		$this->result['DESCRIPTION'] = trim($text);
@@ -785,7 +830,7 @@ class CIMMessageParamAttach
 		}
 		else if ($color != self::CHAT)
 		{
-			if (!$color || !preg_match('/^#([a-fA-F0-9]){3}(([a-fA-F0-9]){3})?\b$/D', $color))
+			if (!is_string($color) || !preg_match('/^#([a-fA-F0-9]){3}(([a-fA-F0-9]){3})?\b$/D', $color))
 			{
 				$color = Bitrix\Im\Color::getRandomColor();
 			}
@@ -795,7 +840,7 @@ class CIMMessageParamAttach
 
 	public function setColorToken($color): void
 	{
-		$this->result['COLOR_TOKEN'] = IM\V2\Message\Color\Color::validateColor($color);
+		$this->result['COLOR_TOKEN'] = IM\V2\Message\Color\Color::validateColor(is_string($color) ? $color : null);
 	}
 
 	public function AddUser($params)
@@ -985,7 +1030,10 @@ class CIMMessageParamAttach
 
 	public function AddMessage($message, $asDescription = false)
 	{
-		$message = trim($message);
+		if (!is_scalar($message))
+			return false;
+
+		$message = trim((string)$message);
 		if ($message == '')
 			return false;
 
@@ -1006,14 +1054,19 @@ class CIMMessageParamAttach
 
 		foreach ($params as $grid)
 		{
+			if (!is_array($grid))
+			{
+				continue;
+			}
+
+			$grid['NAME'] = isset($grid['NAME']) && is_scalar($grid['NAME']) ? (string)$grid['NAME'] : '';
+			$grid['VALUE'] = isset($grid['VALUE']) && is_scalar($grid['VALUE']) ? (string)$grid['VALUE'] : '';
+
 			$result = Array();
 
 			if ($grid['DISPLAY'] != 'LINE')
 			{
-				if (
-					!isset($grid['NAME']) && !isset($grid['VALUE'])
-					|| trim($grid['NAME']) == '' && trim($grid['VALUE']) == ''
-				)
+				if (trim($grid['NAME']) === '' && trim($grid['VALUE']) === '')
 				{
 					continue;
 				}
@@ -1040,7 +1093,7 @@ class CIMMessageParamAttach
 
 			$result['VALUE'] = str_replace(['#BR#'], '[BR]', trim($grid['VALUE']));
 
-			if (isset($grid['COLOR']) && preg_match('/^#([a-fA-F0-9]){3}(([a-fA-F0-9]){3})?\b$/D', $grid['COLOR']))
+			if (isset($grid['COLOR']) && is_string($grid['COLOR']) && preg_match('/^#([a-fA-F0-9]){3}(([a-fA-F0-9]){3})?\b$/D', $grid['COLOR']))
 			{
 				$result['COLOR'] = $grid['COLOR'];
 			}
@@ -1060,12 +1113,13 @@ class CIMMessageParamAttach
 			{
 				$result['CHAT_ID'] = intval($grid['CHAT_ID']);
 			}
-			if (isset($grid['LINK']) && preg_match('#^(?:/|https?://)#', $grid['LINK']))
+			if (isset($grid['LINK']) && is_string($grid['LINK']) && preg_match('#^(?:/|https?://)#', $grid['LINK']))
 			{
 				$result['LINK'] = $grid['LINK'];
 			}
 
-			$result['COLOR_TOKEN'] = IM\V2\Message\Color\Color::validateColor($grid['COLOR_TOKEN'] ?? null);
+			$colorToken = isset($grid['COLOR_TOKEN']) && is_string($grid['COLOR_TOKEN']) ? $grid['COLOR_TOKEN'] : null;
+			$result['COLOR_TOKEN'] = IM\V2\Message\Color\Color::validateColor($colorToken);
 
 			$add[] = $result;
 		}
@@ -1085,12 +1139,12 @@ class CIMMessageParamAttach
 		{
 			$result = Array();
 
-			if (!isset($images['LINK']) || isset($images['LINK']) && !preg_match('#^(?:/|https?://)#', $images['LINK']))
+			if (!isset($images['LINK']) || !is_string($images['LINK']) || !preg_match('#^(?:/|https?://)#', $images['LINK']))
 				continue;
 
-			if (isset($images['NAME']) && trim($images['NAME']) <> '')
+			if (isset($images['NAME']) && is_scalar($images['NAME']) && trim((string)$images['NAME']) <> '')
 			{
-				$result['NAME'] = (trim($images['NAME']));
+				$result['NAME'] = trim((string)$images['NAME']);
 			}
 
 			$result['LINK'] = $images['LINK'];
@@ -1104,7 +1158,7 @@ class CIMMessageParamAttach
 				$result['HEIGHT'] = intval($images['HEIGHT']);
 			}
 
-			if (isset($images['PREVIEW']) && preg_match('#^(?:/|https?://)#', $images['PREVIEW']))
+			if (isset($images['PREVIEW']) && is_string($images['PREVIEW']) && preg_match('#^(?:/|https?://)#', $images['PREVIEW']))
 			{
 				$result['PREVIEW'] = $images['PREVIEW'];
 			}

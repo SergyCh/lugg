@@ -1,9 +1,11 @@
 import { Text } from 'main.core';
 import { EventEmitter } from 'main.core.events';
 import { Menu } from 'main.popup';
+import { MediaKind, MediaLog, MediaLogEvent, MediaLogLevel, MediaSource } from 'call.lib.media-log';
 
 import Util from '../util';
-import { STREAM_MANAGER_SUPERSEDED } from '../media-stream-manager';
+import { STREAM_MANAGER_SUPERSEDED, STREAM_MANAGER_WITHHELD } from '../media-stream-manager';
+import { AuthoritativeUserNameService } from './authoritative-user-name-service';
 
 /**
  * Manages call window layout: fold/unfold, fullscreen, detached mode, chat visibility, and window focus.
@@ -11,15 +13,15 @@ import { STREAM_MANAGER_SUPERSEDED } from '../media-stream-manager';
 export class LayoutService extends EventEmitter
 {
 	#pendingTalkingUsers = new Set();
+	#authoritativeUserNameService = new AuthoritativeUserNameService();
 
 	/**
 	 * @param {object} config
 	 * @param {*} config.viewPort
 	 * @param {*} config.container
 	 * @param {*} config.resizeObserver
-	 * @param {*} [config.callStore]
 	 */
-	constructor({ viewPort, container, resizeObserver, callStore })
+	constructor({ viewPort, container, resizeObserver })
 	{
 		super();
 		this.setEventNamespace('BX.Call.LayoutService');
@@ -27,7 +29,6 @@ export class LayoutService extends EventEmitter
 		this.viewPort = viewPort;
 		this.container = container;
 		this.resizeObserver = resizeObserver;
-		this.callStore = callStore ?? null;
 
 		this.folded = false;
 		this.detached = false;
@@ -36,34 +37,19 @@ export class LayoutService extends EventEmitter
 		this.roomMenu = null;
 		this.roomListMenu = null;
 		this.webScreenSharePopup = null;
+		this.webScreenShareSessionActive = false;
+		this.webScreenSharePopupDismissed = false;
 	}
 
 	/**
-	 * Returns user model from userRegistry or callStore.
+	 * Returns user model from userRegistry.
 	 *
 	 * @param {number|string} userId
 	 * @returns {{ name: string, avatar: string } | null}
 	 */
 	#getUserModel(userId)
 	{
-		const registryModel = this.viewPort.userRegistry?.get(userId) ?? null;
-
-		if (registryModel)
-		{
-			return registryModel;
-		}
-
-		if (this.callStore)
-		{
-			const storeUser = this.callStore.users[userId];
-
-			if (storeUser)
-			{
-				return { name: storeUser.name, avatar: storeUser.avatar };
-			}
-		}
-
-		return null;
+		return this.viewPort.userRegistry?.get(userId) ?? null;
 	}
 
 	/**
@@ -80,14 +66,21 @@ export class LayoutService extends EventEmitter
 
 		this.folded = true;
 		this.resizeObserver.unobserve(this.container);
+
+		// Asked while the window is still rendered: once it is hidden, a focus of its own is
+		// indistinguishable from a focus lost for any other reason.
+		const focusWasOurs = this.viewPort.releaseFocusBeforeHide();
+
 		this.container.classList.add('bx-messenger-call-overlay-folded');
+
+		// Only now does the focus history skip the hidden window and resolve outside it (ALG-02).
+		if (focusWasOurs)
+		{
+			this.viewPort.restoreFocusAfterHide();
+		}
+
 		this.viewPort.setTitle(title);
 		this.viewPort.setSize('folded');
-
-		if (this.callStore)
-		{
-			this.callStore.setCallTitle(title);
-		}
 
 		this.emit('LayoutService::onFold');
 	}
@@ -96,25 +89,30 @@ export class LayoutService extends EventEmitter
 	 * Restores the call window from the folded state.
 	 *
 	 * @param {object} options
+	 * @param {boolean} [options.fromPiP]
+	 * @param {boolean} [options.isReturnGesture] the caller is an explicit "return to call" control,
+	 *        not a side effect of an action taken inside the call window
 	 */
 	unfold(options = {})
 	{
-		const { fromPiP = false } = options;
+		const { fromPiP = false, isReturnGesture = false } = options;
 
 		if (this.detached)
 		{
 			this.container.style.removeProperty('width');
 			this.viewPort.show();
 			this.detached = false;
-			this.emit('LayoutService::onUnfoldDetached');
+			this.emit('LayoutService::onUnfoldDetached', { isReturnGesture });
 		}
 
 		if (this.folded)
 		{
 			this.folded = false;
+
 			this.container.classList.remove('bx-messenger-call-overlay-folded');
+
 			this.viewPort.setSize('full');
-			this.emit('LayoutService::onUnfold', { fromPiP });
+			this.emit('LayoutService::onUnfold', { fromPiP, isReturnGesture });
 		}
 
 		this.emit('LayoutService::onUnfoldComplete');
@@ -232,41 +230,26 @@ export class LayoutService extends EventEmitter
 	{
 		this.isWindowFocus = isActive;
 		this.viewPort.setWindowFocusState(isActive);
-
-		if (this.callStore)
-		{
-			this.callStore.setWindowFocus(isActive);
-		}
 	}
 
 	/**
-	 * Sets call window size and syncs to Pinia store.
+	 * Sets call window size.
 	 *
 	 * @param {string} size
 	 */
 	setSize(size)
 	{
 		this.viewPort.setSize(size);
-
-		if (this.callStore)
-		{
-			this.callStore.setSize(size);
-		}
 	}
 
 	/**
-	 * Sets max width of call window and syncs to Pinia store.
+	 * Sets max width of call window.
 	 *
 	 * @param {number|null} maxWidth
 	 */
 	setMaxWidth(maxWidth)
 	{
 		this.viewPort.setMaxWidth(maxWidth);
-
-		if (this.callStore)
-		{
-			this.callStore.setMaxWidth(maxWidth);
-		}
 	}
 
 	/**
@@ -449,6 +432,13 @@ export class LayoutService extends EventEmitter
 	 */
 	showWebScreenSharePopup(WebScreenSharePopupClass, bindElement, onStopSharingClick, targetContainer = null)
 	{
+		this.webScreenShareSessionActive = true;
+
+		if (this.webScreenSharePopupDismissed)
+		{
+			return;
+		}
+
 		if (this.webScreenSharePopup)
 		{
 			this.webScreenSharePopup.show();
@@ -468,13 +458,37 @@ export class LayoutService extends EventEmitter
 				this.webScreenSharePopup?.destroy();
 				this.webScreenSharePopup = null;
 			},
-			onStopSharingClick: () => {
-				onStopSharingClick();
+			onStopSharingClick: (event) => {
+				onStopSharingClick(event);
 				this.webScreenSharePopup?.destroy();
 				this.webScreenSharePopup = null;
 			},
 		});
 		this.webScreenSharePopup.show();
+	}
+
+	/**
+	 * Dismisses the popup until the current screen share session ends.
+	 */
+	dismissWebScreenSharePopupForCurrentSession()
+	{
+		if (!this.webScreenShareSessionActive)
+		{
+			return;
+		}
+
+		this.webScreenSharePopupDismissed = true;
+		this.closeWebScreenSharePopup();
+	}
+
+	/**
+	 * Finishes the current screen share session and allows the popup for the next one.
+	 */
+	endWebScreenShareSession()
+	{
+		this.webScreenShareSessionActive = false;
+		this.webScreenSharePopupDismissed = false;
+		this.closeWebScreenSharePopup();
 	}
 
 	/**
@@ -513,15 +527,20 @@ export class LayoutService extends EventEmitter
 		{
 			if (event.stopped)
 			{
-				if ('mediaRenderer' in event)
+				// Release by kind, not by the presence of a renderer: the engine attaches one for
+				// every kind, so a renderer says nothing about the kind of media behind it.
+				// Visual kinds are released through the renderer, audio kinds by detaching the
+				// track.
+				if (!('mediaRenderer' in event))
 				{
-					if (event.kind === 'video' || event.kind === 'sharing')
-					{
-						event.mediaRenderer.stream = null;
-						this.viewPort.setVideoRenderer(event.userId, event.mediaRenderer);
-					}
+					this.viewPort.setUserMedia(event.userId, event.kind, null);
 				}
-				else
+				else if (event.kind === 'video' || event.kind === 'sharing')
+				{
+					event.mediaRenderer.stream = null;
+					this.viewPort.setVideoRenderer(event.userId, event.mediaRenderer);
+				}
+				else if (event.kind === 'audio' || event.kind === 'sharingAudio')
 				{
 					this.viewPort.setUserMedia(event.userId, event.kind, null);
 				}
@@ -578,7 +597,7 @@ export class LayoutService extends EventEmitter
 			else
 			{
 				this.emit('LayoutService::onHideScreenShare');
-				this.closeWebScreenSharePopup();
+				this.endWebScreenShareSession();
 			}
 
 			if (currentCall && currentCall.provider === 'Plain')
@@ -630,6 +649,13 @@ export class LayoutService extends EventEmitter
 				break;
 			case 'onConnectionQualityChanged':
 				this.viewPort.setUserConnectionQuality(event.userId, event.score);
+				break;
+			case 'onQoSStateChanged':
+				this.viewPort.setUserQosState(event.userId, {
+					state: event.qosState,
+					reason: event.qosReason,
+					source: event.source,
+				});
 				break;
 			case 'onUserVoiceStarted':
 			{
@@ -702,13 +728,28 @@ export class LayoutService extends EventEmitter
 
 			return stream;
 		}).catch((error) => {
-			if (error?.name === STREAM_MANAGER_SUPERSEDED)
+			if (error?.name === STREAM_MANAGER_SUPERSEDED || error?.name === STREAM_MANAGER_WITHHELD)
 			{
-				// Superseded by a newer device selection - not a media failure. Don't retry with fallback
-				// constraints; that capture would register after the newest request and unseat the selected
-				// device. Rethrow: callers already handle a prepareLocalStream rejection.
+				// Superseded by a newer device selection, or withheld on purpose - neither is a media
+				// failure, and neither is retried with fallback constraints. After a supersession that
+				// capture would register behind the newest request and unseat the device it selected;
+				// after a withholding it would open the camera the effect has just been kept away from -
+				// doubling the wait and the notification, and landing a live track in the local stream of
+				// a camera whose state already says off. Rethrow: callers already handle a
+				// prepareLocalStream rejection.
 				throw error;
 			}
+
+			MediaLog.write({
+				event: MediaLogEvent.CameraGumFailed,
+				level: fallback ? MediaLogLevel.Error : MediaLogLevel.Warning,
+				kind: MediaKind.Camera,
+				source: MediaSource.System,
+				phase: 'prepare',
+				fallbackMode: fallback,
+				constraints: MediaLog.describeConstraints(constraints),
+				error: MediaLog.describeError(error),
+			});
 
 			if (!fallback)
 			{
@@ -777,28 +818,100 @@ export class LayoutService extends EventEmitter
 	{
 		if (!this.viewPort)
 		{
-			return;
+			return event?.userData ?? {};
 		}
 
 		if (eventName === 'onUserInvited')
 		{
+			const userData = this.#resolveUserData(currentCall, event.userData, [event.userId]);
+
 			if (Util.isLegacyCall(currentCall.provider, currentCall.scheme))
 			{
 				this.emit('LayoutService::onUpdateCallViewUsers', { callId: currentCall.id, users: [event.userId] });
 			}
 			else
 			{
-				Util.setUserData(event.userData);
-				this.viewPort.updateUserData(event.userData);
+				Util.setUserData(userData);
+				this.viewPort.updateUserData(userData);
+				this.#fetchAuthoritativeUserData(currentCall, [event.userId]);
 			}
 			this.viewPort.addUser(event.userId);
+
+			return userData;
 		}
 		else if (eventName === 'onUserJoined')
 		{
-			Util.setUserData(event.userData);
-			this.viewPort.updateUserData(event.userData);
+			const userData = this.#resolveUserData(currentCall, event.userData, [event.userId]);
+			Util.setUserData(userData);
+			this.viewPort.updateUserData(userData);
 			this.viewPort.addUser(event.userId, BX.Call.UserState.Connected);
+			this.#fetchAuthoritativeUserData(currentCall, [event.userId]);
+
+			return userData;
 		}
+
+		return event?.userData ?? {};
+	}
+
+	updateUsers(currentCall, userData, userIds, options = {})
+	{
+		const resolvedUserData = this.#resolveUserData(
+			currentCall,
+			userData,
+			userIds,
+			options.getCurrentName,
+		);
+
+		if (Object.keys(resolvedUserData).length > 0)
+		{
+			Util.setUserData(resolvedUserData);
+			this.viewPort?.updateUserData(resolvedUserData);
+		}
+
+		if (options.fetch !== false)
+		{
+			this.refreshUsers(currentCall, userIds, { force: options.forceFetch === true });
+		}
+
+		return resolvedUserData;
+	}
+
+	refreshUsers(currentCall, userIds, options = {})
+	{
+		this.#fetchAuthoritativeUserData(currentCall, userIds, options);
+	}
+
+	setAuthoritativeUserName(userId, name)
+	{
+		this.#authoritativeUserNameService.setAuthoritativeUserName(userId, name);
+	}
+
+	#resolveUserData(currentCall, userData, userIds, getCurrentName = null)
+	{
+		return this.#authoritativeUserNameService.resolveUserData(
+			currentCall,
+			userData,
+			userIds,
+			getCurrentName ?? ((userId) => this.#getUserModel(userId)?.name),
+		);
+	}
+
+	#fetchAuthoritativeUserData(currentCall, userIds, options = {})
+	{
+		if (!currentCall)
+		{
+			return;
+		}
+
+		this.#authoritativeUserNameService.fetchUserData(currentCall, userIds, options).then((userData) => {
+			if (!this.viewPort || Object.keys(userData).length === 0)
+			{
+				return;
+			}
+
+			Util.setUserData(userData);
+			this.viewPort.updateUserData(userData);
+		});
 	}
 
 	/**
@@ -806,8 +919,8 @@ export class LayoutService extends EventEmitter
 	 */
 	destroy()
 	{
-		this.callStore = null;
 		this.#pendingTalkingUsers.clear();
+		this.#authoritativeUserNameService.reset();
 
 		if (this.roomMenu)
 		{

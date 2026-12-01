@@ -16,6 +16,11 @@
 	align-items: center;
 	height: 28px;
 	margin-top: 13px;
+	transition: color 200ms ease;
+}
+
+.editor-chart-node-settings-add-item-button:hover {
+	color: var(--ui-color-blue-57, #4A9DFF);
 }
 
 .editor-chart-node-settings-add-item-button:focus-visible {

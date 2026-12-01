@@ -5,9 +5,13 @@ this.BX.Call.Lib = this.BX.Call.Lib || {};
 (function (exports) {
 	'use strict';
 
-	const CallViewName = 'CallView';
+	const CallWindowNameType = Object.freeze({
+		Private: 'private',
+		Group: 'group',
+		Conference: 'conference'
+	});
 
-	exports.CallViewName = CallViewName;
+	exports.CallWindowNameType = CallWindowNameType;
 
 })(this.BX.Call.Lib.ViewContract = this.BX.Call.Lib.ViewContract || {});
 //# sourceMappingURL=call-lib-view-contract.bundle.js.map

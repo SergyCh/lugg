@@ -1,17 +1,9 @@
 import { defineComponent, type PropType } from 'ui.vue3';
-import { locMixin } from 'ui.vue3.mixins.loc-mixin';
 import { BIcon } from 'ui.icon-set.api.vue';
 import 'ui.icon-set.outline';
-import { LabelSize, LabelStyle } from 'ui.system.label';
-import { UiLabel } from 'ui.system.label.vue';
 
 import { resolveSectionIcon } from '../../lib/section-icon';
 import { type Capability } from '../../model/types';
-
-type CapabilityBadge = Readonly<{
-	text: string,
-	style: string,
-}>;
 
 type InteractiveListeners = Readonly<{
 	click: () => void,
@@ -20,8 +12,7 @@ type InteractiveListeners = Readonly<{
 
 export const CrmSettingsHubCapabilityCard = defineComponent({
 	name: 'CrmSettingsHubCapabilityCard',
-	components: { BIcon, UiLabel },
-	mixins: [locMixin],
+	components: { BIcon },
 	props: {
 		capability: {
 			type: Object as PropType<Capability>,
@@ -33,33 +24,10 @@ export const CrmSettingsHubCapabilityCard = defineComponent({
 		},
 	},
 	emits: ['select'],
-	setup(): Object
-	{
-		return { LabelSize };
-	},
 	computed: {
 		safeIcon(): string
 		{
 			return resolveSectionIcon(this.capability.icon);
-		},
-		badge(): CapabilityBadge | null
-		{
-			const badges: Record<string, CapabilityBadge> = {
-				on: {
-					text: this.loc('CRM_SETTINGS_HUB_CAP_STATE_ON'),
-					style: LabelStyle.FILLED_SUCCESS,
-				},
-				partial: {
-					text: this.loc('CRM_SETTINGS_HUB_CAP_STATE_PARTIAL'),
-					style: LabelStyle.FILLED_WARNING,
-				},
-				off: {
-					text: this.loc('CRM_SETTINGS_HUB_CAP_STATE_OFF'),
-					style: LabelStyle.OUTLINE_NO_ACCENT,
-				},
-			};
-
-			return badges[this.capability.state] ?? null;
 		},
 		interactiveAttributes(): Record<string, string | number>
 		{
@@ -98,7 +66,6 @@ export const CrmSettingsHubCapabilityCard = defineComponent({
 		>
 			<div class="crm-settings-hub-application__cap-card-head">
 				<span class="crm-settings-hub-application__cap-icon"><BIcon :name="safeIcon"/></span>
-				<UiLabel v-if="badge" :size="LabelSize.SM" :style="badge.style" :value="badge.text"/>
 			</div>
 			<span class="crm-settings-hub-application__cap-title">{{ capability.title }}</span>
 			<span class="crm-settings-hub-application__cap-task">{{ capability.task }}</span>

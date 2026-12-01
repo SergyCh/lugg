@@ -4,14 +4,17 @@
 jn.define('more-menu/block/company/bitrix-answers', (require, exports, module) => {
 	const { makeLibraryImagePath } = require('asset-manager');
 	const { PureComponent } = require('layout/pure-component');
-	const { Loc } = require('loc');
+	const { Loc } = require('loc/ai');
+	const { BitrixAnswersScreenOpener } = require('more-menu/block/company/bitrix-answers/screen');
 	const { Color, Indent } = require('tokens');
 	const { Card, CardCorner } = require('ui-system/layout/card');
-	const { Text2, Text5 } = require('ui-system/typography/text');
+	const { Text3, Text5 } = require('ui-system/typography/text');
 	const { createTestIdGenerator } = require('utils/test');
 	const { PropTypes } = require('utils/validation');
 
 	const CARD_MIN_HEIGHT = 92;
+
+	const BORDER_OPACITY = 0.35;
 
 	// box repeats the mascot asset aspect ratio (348x289): `contain` centers the graphic, so in a taller
 	// box the letterbox would lift it off the card edges instead of keeping it flush with them
@@ -42,16 +45,25 @@ jn.define('more-menu/block/company/bitrix-answers', (require, exports, module) =
 				{
 					testId: this.getTestId(),
 					corner: CardCorner.L,
-					// no-op on purpose: the target scenario arrives separately. No pressed state either -
-					// `withPressed` only repaints `backgroundColor`, and the gradient is painted over it
-					onClick: () => {},
+					border: true,
+					// the same outline the card of the working day and the check-in wears in the menu, held
+					// back a little: this card is the lightest surface of the section and a line at full
+					// strength reads as a frame around it
+					borderColor: Color.cardStrokeGradient1.toHex(BORDER_OPACITY),
+					// no pressed state: `withPressed` only repaints `backgroundColor`, and the gradient is
+					// painted over it
+					onClick: () => this.#openScreen(),
 					style: {
 						minHeight: CARD_MIN_HEIGHT,
+						// the card is taller than its captions, and without this the whole spare height lands
+						// under them: the text would sit against the top padding with a gap twice as big below
+						justifyContent: 'center',
 						// the mascot is taller than the card: clip it by the card edge and by the rounded corner
 						overflow: 'hidden',
-						// the mockup axis runs from the top left corner to the bottom right one. The native
-						// angle starts from the x axis (0 points right), 90 behind the css one, so the
-						// 135deg of the mockup becomes 45 here
+						// The mockup axis runs from the top left corner to the bottom right one, 135deg.
+						// What stands here is 45: the native angle is the css one with 0 pointing up
+						// (checked on a simulator with an opaque probe), so this axis is not the one of
+						// the mockup - left as it is rather than repainting the card along the way
 						backgroundColorGradient: {
 							start: Color.accentSoftBlue2.toHex(),
 							end: Color.accentSoftBlue1.toHex(),
@@ -83,7 +95,7 @@ jn.define('more-menu/block/company/bitrix-answers', (require, exports, module) =
 							paddingRight: TEXT_MASCOT_INSET,
 						},
 					},
-					Text2({
+					Text3({
 						testId: this.getTestId('title'),
 						text: Loc.getMessage('MORE_MENU_COMPANY_BITRIX_ANSWERS_TITLE'),
 						color: Color.base1,
@@ -100,10 +112,40 @@ jn.define('more-menu/block/company/bitrix-answers', (require, exports, module) =
 				),
 			);
 		}
+
+		// The data of the block travels to the screen untouched, and the title is the phrase of the card.
+		// An address the answer brought none of opens nothing - that rule belongs to the opener.
+		#openScreen()
+		{
+			this.props.onCardClick?.();
+
+			const { url, layout, canUseSupport, helpdeskUrl, supportBotId, analyticsSection } = this.props;
+
+			void BitrixAnswersScreenOpener.open({
+				url,
+				title: Loc.getMessage('MORE_MENU_COMPANY_BITRIX_ANSWERS_TITLE'),
+				parentWidget: layout,
+				canUseSupport,
+				helpdeskUrl,
+				supportBotId,
+				analyticsSection,
+			});
+		}
 	}
 
 	BitrixAnswers.propTypes = {
 		testId: PropTypes.string.isRequired,
+		// the section listens to the tap; nobody else mounting the card hands the handler over
+		onCardClick: PropTypes.func,
+		// the widget the card is drawn in: the screen of the answers opens inside it
+		layout: PropTypes.object,
+		// the data of the block: the page the screen opens and where the tap of support inside it goes
+		url: PropTypes.string,
+		supportBotId: PropTypes.number,
+		helpdeskUrl: PropTypes.string,
+		canUseSupport: PropTypes.bool,
+		// the screen the card is drawn in; left out, the events of support carry no section
+		analyticsSection: PropTypes.string,
 	};
 
 	module.exports = { BitrixAnswers };

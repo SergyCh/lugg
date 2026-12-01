@@ -1,2 +1,24 @@
 <?php
+$MESS["AI_PROCESSING_ACTIVITY_CONTENT_BLOCK_EMPTY"] = "El proveedor de IA no está seleccionado";
+$MESS["AI_PROCESSING_ACTIVITY_DISABLED"] = "Se superó el número máximo de consultas. Intente de nuevo más tarde.";
+$MESS["AI_PROCESSING_ACTIVITY_EMPTY_ENGINE"] = "El proveedor de IA no está seleccionado.";
+$MESS["AI_PROCESSING_ACTIVITY_EMPTY_PROMPT"] = "El prompt de IA no está especificado.";
+$MESS["AI_PROCESSING_ACTIVITY_EMPTY_RETURN_TYPE"] = "Formato de respuesta incorrecto.";
+$MESS["AI_PROCESSING_ACTIVITY_ENGINE_NOT_FOUND"] = "El proveedor de IA seleccionado no está disponible.";
 $MESS["AI_PROCESSING_ACTIVITY_EXECUTION_TIMEOUT_ERROR"] = "Se agotó el tiempo de respuesta del agente de IA. Intente de nuevo más tarde.";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_ENGINE_NAME"] = "Proveedor de IA";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_JSON_SCHEMA_DESC"] = "Describa la estructura JSON esperada. Este campo es obligatorio si se selecciona el formato de respuesta \"Esquema JSON estricto\".";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_JSON_SCHEMA_NAME"] = "Resultado del esquema JSON";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_PROMPT_NAME"] = "Prompt";
+$MESS["AI_PROCESSING_ACTIVITY_FIELD_RETURN_TYPE"] = "Formato de respuesta";
+$MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_INVALID"] = "Esquema JSON incorrecto (error de sintaxis o formato no compatible).";
+$MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_REQUIRED"] = "Esquema JSON no especificado para el formato de respuesta seleccionado.";
+$MESS["AI_PROCESSING_ACTIVITY_JSON_SCHEMA_TEMPLATE_BTN"] = "Aplicar la plantilla";
+$MESS["AI_PROCESSING_ACTIVITY_MODULE_NOT_INSTALLED"] = "El módulo \"Integración de IA\" no está instalado.";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_ERROR"] = "No se pudo poner la tarea en fila de espera. Error: #ERROR#.";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_FAIL"] = "No se pudo procesar la tarea en fila de espera: #MESSAGE# (#CODE#).";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_RESULT"] = "El prompt de IA fue procesado. Resultado: #RESULT#.";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_UNEXPECTED_FAIL"] = "No se pudo procesar la tarea en fila de espera. Lo sentimos, algo salió mal.";
+$MESS["AI_PROCESSING_ACTIVITY_QUEUE_UNEXPECTED_RESULT"] = "No se puede mostrar el resultado del procesamiento del prompt de la IA en el formato requerido.";
+$MESS["AI_PROCESSING_ACTIVITY_RETURN_TYPE_JSON"] = "Esquema JSON estricto";
+$MESS["AI_PROCESSING_ACTIVITY_RETURN_TYPE_STRING"] = "Texto";

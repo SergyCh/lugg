@@ -1,5 +1,5 @@
 <?
-define("STOP_STATISTICS", true);
+defined('STOP_STATISTICS') || define('STOP_STATISTICS', true);
 
 require_once($_SERVER["DOCUMENT_ROOT"]."/bitrix/modules/main/include/prolog_before.php");
 
@@ -15,4 +15,3 @@ if ($MODE && $IBLOCK_ID > 0)
 }
 
 require_once($_SERVER["DOCUMENT_ROOT"].BX_ROOT."/modules/main/include/epilog_after.php");
-?>

@@ -38,7 +38,6 @@ this.BX.Landing.UI = this.BX.Landing.UI || {};
 			_this.lsCache = new main_core.Cache.LocalStorageCache();
 			_this.cache = new main_core.Cache.MemoryCache();
 			_this.switcher = _this.getSwitcher();
-			_this.closeByEsc = false;
 			main_core.Dom.addClass(_this.layout, 'landing-ui-panel-style');
 			main_core.Dom.addClass(_this.overlay, 'landing-ui-panel-style-overlay');
 			main_core.Dom.attr(_this.layout, 'hidden', 'true');
@@ -176,10 +175,16 @@ this.BX.Landing.UI = this.BX.Landing.UI || {};
 			key: "getInstance",
 			value: function getInstance() {
 				var rootWindow = landing_pageobject.PageObject.getRootWindow();
-				if (!rootWindow.BX.Landing.UI.Panel.StylePanel.instance && !StylePanel.instance) {
-					rootWindow.BX.Landing.UI.Panel.StylePanel.instance = new StylePanel();
+				// Outside the editor the root window is the portal page and has no landing namespace,
+				// so the panel keeps its instance in the current window.
+				var rootWindowPanel = rootWindow.BX.getClass('BX.Landing.UI.Panel.StylePanel');
+				if (!(rootWindowPanel !== null && rootWindowPanel !== void 0 && rootWindowPanel.instance) && !StylePanel.instance) {
+					StylePanel.instance = new StylePanel();
+					if (rootWindowPanel) {
+						rootWindowPanel.instance = StylePanel.instance;
+					}
 				}
-				return rootWindow.BX.Landing.UI.Panel.StylePanel.instance || StylePanel.instance;
+				return (rootWindowPanel === null || rootWindowPanel === void 0 ? void 0 : rootWindowPanel.instance) || StylePanel.instance;
 			}
 		}, {
 			key: enableEditorPointerEvents,

@@ -1,0 +1,23 @@
+<?php
+$MESS["TASK_RESULT_FIELD_CHANGED_DATE"] = "Änderungsdatum der Statuszusammenfassung";
+$MESS["TASK_RESULT_FIELD_CHANGED_DATE_FULL"] = "Datum und Uhrzeit, wann die Zusammenfassung des Aufgabenstatus zuletzt geändert wurde.";
+$MESS["TASK_RESULT_FIELD_CREATED_BY"] = "ID und Name des Nutzers, der die Statuszusammenfassung erstellte";
+$MESS["TASK_RESULT_FIELD_CREATED_BY_FULL"] = "ID, Vor- und Nachname des Nutzers, der die Statuszusammenfassung erstellte.";
+$MESS["TASK_RESULT_FIELD_CREATED_BY_ID"] = "ID des Nutzers, der die Statuszusammenfassung erstellte";
+$MESS["TASK_RESULT_FIELD_CREATED_BY_ID_FULL"] = "ID des Nutzers, der die Statuszusammenfassung erstellte.";
+$MESS["TASK_RESULT_FIELD_CREATED_BY_NAME"] = "Name des Nutzers, der die Statuszusammenfassung erstellte";
+$MESS["TASK_RESULT_FIELD_CREATED_BY_NAME_FULL"] = "Vor- und Nachname des Nutzers, der die Statuszusammenfassung erstellte.";
+$MESS["TASK_RESULT_FIELD_CREATED_DATE"] = "Erstellungsdatum der Statuszusammenfassung";
+$MESS["TASK_RESULT_FIELD_CREATED_DATE_FULL"] = "Datum und Uhrzeit, wann die Zusammenfassung des Aufgabenstatus erstellt wurde.";
+$MESS["TASK_RESULT_FIELD_ID"] = "ID der Statuszusammenfassung";
+$MESS["TASK_RESULT_FIELD_ID_FULL"] = "ID der Zusammenfassung des Aufgabenstatus.";
+$MESS["TASK_RESULT_FIELD_STATUS"] = "Status der Zusammenfassung";
+$MESS["TASK_RESULT_FIELD_STATUS_FULL"] = "Status der Zusammenfassung des Aufgabenstatus: offen oder geschlossen.";
+$MESS["TASK_RESULT_FIELD_STATUS_VALUE_CLOSED"] = "Geschlossen";
+$MESS["TASK_RESULT_FIELD_STATUS_VALUE_OPENED"] = "Offen";
+$MESS["TASK_RESULT_FIELD_TASK_ID"] = "ID der Aufgabe";
+$MESS["TASK_RESULT_FIELD_TASK_ID_FULL"] = "ID der Aufgabe, zu der die Statuszusammenfassung gehört.";
+$MESS["TASK_RESULT_FIELD_TEXT"] = "Text der Statuszusammenfassung";
+$MESS["TASK_RESULT_FIELD_TEXT_FULL"] = "Vollständiger Text der Zusammenfassung des Aufgabenstatus.";
+$MESS["TASK_RESULT_TABLE"] = "Zusammenfassungen des Aufgabenstatus";
+$MESS["TASK_RESULT_TABLE_DESCRIPTION_FULL"] = "Daten zu Zusammenfassungen des Aufgabenstatus: Texte der Zusammenfassungen, deren Autoren, Status und Daten.";

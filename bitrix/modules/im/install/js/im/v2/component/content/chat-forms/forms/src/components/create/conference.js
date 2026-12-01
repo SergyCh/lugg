@@ -83,6 +83,8 @@ export const ConferenceCreation = {
 	},
 	beforeUnmount()
 	{
+		EventEmitter.unsubscribe(EventType.layout.onLayoutChange, this.onLayoutChange);
+
 		if (this.exitByCancel || this.exitByChatTypeSwitch)
 		{
 			return;
@@ -263,7 +265,11 @@ export const ConferenceCreation = {
 			</div>
 			<CreateChatHeading :text="loc('IM_CREATE_CHAT_MEMBERS_TITLE')" />
 			<div class="bx-im-content-chat-forms__members_container">
-				<ChatMembersSelector :chatMembers="chatMembers" @membersChange="onMembersChange" />
+				<ChatMembersSelector
+					:chatMembers="chatMembers"
+					:chatType="ChatType.videoconf"
+					@membersChange="onMembersChange"
+				/>
 			</div>
 			<ConferenceSection
 				:passwordNeeded="conference.passwordNeeded"

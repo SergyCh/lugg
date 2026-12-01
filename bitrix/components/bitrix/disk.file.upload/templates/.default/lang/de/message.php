@@ -1,12 +1,17 @@
 <?php
 $MESS["DFU_CANCEL"] = "Abbrechen";
+$MESS['DFU_CANCEL_UPLOAD_ARIA'] = 'Hochladen von #FILE_NAME# abbrechen';
 $MESS["DFU_CHANGE_BP_PARAMETERS"] = "Workflow-Parameter bearbeiten";
 $MESS["DFU_CLOSE"] = "Schließen";
 $MESS["DFU_DND1"] = "Datei oder Bild hochladen";
 $MESS["DFU_DND2"] = "Per drag'n'drop hinzufügen";
 $MESS["DFU_DUPLICATE"] = "Eine Datei mit diesem Namen existiert bereits.";
+$MESS['DFU_FILE_UPLOADED'] = 'Hochgeladen';
 $MESS["DFU_FILL_BP_PARAMETERS"] = "Workflow-Parameter bearbeiten";
+$MESS['DFU_REMOVE_FROM_LIST_ARIA'] = 'Datei #FILE_NAME# aus der Liste entfernen';
 $MESS["DFU_REPLACE"] = "Ersetzen";
+$MESS['DFU_REPLACE_FILE_ARIA'] = '#FILE_NAME# ersetzen';
+$MESS['DFU_RETRY_UPLOAD_ARIA'] = '#FILE_NAME# erneut hochladen';
 $MESS["DFU_SAVE_BP"] = "Parameter speichern";
 $MESS["DFU_SAVE_BP_DIALOG"] = "Hochladen";
 $MESS["DFU_UPLOAD"] = "Mehr hochladen";

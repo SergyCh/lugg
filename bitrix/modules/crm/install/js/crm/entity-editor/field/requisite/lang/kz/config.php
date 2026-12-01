@@ -1,5 +1,6 @@
 <?php
 $MESS["CLIENT_REQUISITES_ADDRESS_SHOW_ADDRESS"] = "Мекенжайды көрсету";
+$MESS['REQUISITE_BANK_DETAIL_SELECT_ARIA_LABEL'] = 'Банк деректемелерін таңдау';
 $MESS["REQUISITE_LABEL_DETAILS_SELECT"] = "таңдау";
 $MESS["REQUISITE_LABEL_DETAILS_TEXT"] = "толығырақ";
 $MESS["REQUISITE_LIST_EMPTY_PRESET_LIST"] = "Деректеме үлгілері табылмады";
@@ -8,6 +9,7 @@ $MESS["REQUISITE_LIST_ITEM_DELETE_CONFIRMATION_TITLE"] = "Деректемені
 $MESS["REQUISITE_LIST_ITEM_ERROR_CAPTION"] = "Қате";
 $MESS["REQUISITE_LIST_ITEM_HIDE_CONFIRMATION_CONTENT"] = "Шынымен деректеме өрістерін тазалағыңыз келе ме?";
 $MESS["REQUISITE_LIST_ITEM_HIDE_CONFIRMATION_TITLE"] = "Деректеме өрістерін тазалау";
+$MESS['REQUISITE_SELECT_ARIA_LABEL'] = 'Деректемені таңдау';
 $MESS["REQUISITE_TOOLTIP_ADD"] = "Деректемелерді қосу";
 $MESS["REQUISITE_TOOLTIP_ADD_BANK_DETAILS"] = "банк деректемелерін қосу";
 $MESS["REQUISITE_TOOLTIP_BANK_DETAILS_TITLE"] = "Банк деректемелері";

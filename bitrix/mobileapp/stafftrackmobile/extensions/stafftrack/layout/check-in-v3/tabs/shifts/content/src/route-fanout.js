@@ -25,16 +25,34 @@ jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/route-fanout', 
 	const FEATHER_METERS = 10;
 
 	// The shared-edge detection is O(N^2) across the edges that survive the box gates (tracksWithinRange
-	// and its per-edge twin in isEdgeShared). The server returns a whole day of points with
+	// and its per-edge twin in scanEdge). The server returns a whole day of points with
 	// no cap and a subordinate can inflate a day with many auto check-ins, so an unbounded track could
-	// freeze the manager's main JS thread on open (client-side DoS). Two bounds keep it in check: above
-	// MAX_FANOUT_TRACK_POINTS vertices fan-out degrades to exact geometry (no deck-of-cards shift, only
-	// the overlap disambiguation is lost, never route correctness); and each OTHER track a lane is tested
-	// against is decimated to ~DETECT_STEP_METERS first, so a dense minute-by-minute track costs a bounded
-	// number of comparisons. The step stays far below SHARED_DISTANCE_METERS (25 m), so the
+	// freeze the manager's main JS thread on open (client-side DoS). Two bounds keep it in check: a lane
+	// above MAX_FANOUT_TRACK_POINTS vertices drops out of the detection and is drawn at exact geometry,
+	// so the scan the other lanes pay for is bounded by their own size (no deck-of-cards shift for that
+	// lane, only the overlap disambiguation is lost, never route correctness); and each OTHER track a lane
+	// is tested against is decimated to ~DETECT_STEP_METERS first, so a dense minute-by-minute track costs
+	// a bounded number of comparisons. The step stays far below SHARED_DISTANCE_METERS (25 m), so the
 	// shared-corridor detection is unchanged. A lane's own track is never decimated: its shifted
 	// polyline must stay vertex-for-vertex with the original.
-	const MAX_FANOUT_TRACK_POINTS = 2000;
+	//
+	// The cap is sized on what a day of the tracker really emits and not on its daily budget: the budget
+	// slows the stream down, it does not cut it off, so the worst day - the coarsening pinned at its
+	// ceiling for twelve hours - reaches 8843 points and clears any cap derived from the budget. Set
+	// below that emission, an honest dense day loses its fan-out (and stops disambiguating the colleagues
+	// who walked with it) - and the guard exists for a track no honest day produces.
+	const MAX_FANOUT_TRACK_POINTS = 9000;
+	// Whole-pass bound on the O(N^2) scan, over the per-lane cap. A unit is one pair walked, plus
+	// FULL_TEST_WORK_UNITS more when that pair reached the distance and bearing tests; spent, NO lane is
+	// fanned out and the team is drawn at exact geometry. 25e6 units keep the two configurations this
+	// branch accepted and let the scan peak near 88 ms in the scale of this branch - desktop only, never
+	// measured on a phone, and the linear work is outside the count.
+	const MAX_FANOUT_DETECTION_WORK = 25_000_000;
+	// What one full distance/bearing test costs in units of one box-rejected pair. Not constant over the
+	// family it was measured on - 18 at a share of full tests of 1.0, up to 31 near 0.17 - and this is the
+	// conservative end: under-charging is what let a perpendicular pair of 3465-point lanes cost 1268 ms.
+	// It lowers the middle of the distribution, not the peak above, which the box-rejected regime sets.
+	const FULL_TEST_WORK_UNITS = 32;
 	const DETECT_STEP_METERS = 6;
 	// Floor for the cosine the box gates divide by, so a track near a pole cannot blow the longitude
 	// margin up to Infinity: below it the margin already spans the globe and every pair passes the gate.
@@ -121,7 +139,7 @@ jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/route-fanout', 
 	// SHARED_DISTANCE_METERS. Northing is a metre and frame-independent; longitude is grown by the margin
 	// taken at the smallest cosine in the team, which is the widest that distance can get in longitude
 	// anywhere on these tracks - so a pair the gate drops could never have passed the distance test. A
-	// team spread across the city skips the scan track by track this way (isEdgeShared applies the same
+	// team spread across the city skips the scan track by track this way (scanEdge applies the same
 	// test edge by edge, which is what keeps a long shared corridor from being scanned end to end).
 	const tracksWithinRange = (own, other, lonMarginRad) => (
 		own.minNorthing - SHARED_DISTANCE_METERS <= other.maxNorthing
@@ -171,18 +189,23 @@ jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/route-fanout', 
 		return Math.min(diff, Math.PI - diff) <= PARALLEL_TOLERANCE_RAD;
 	};
 
-	const isEdgeShared = (own, edge, others, lonMarginRad) => {
+	// Returns the work this edge cost the scan, negated when the edge turned out to be shared. One number
+	// instead of a flag and an out-parameter keeps the counting out of the hot inner loop: a pair the box
+	// rejects pays nothing, because the pairs walked are charged once per other track.
+	const scanEdge = (own, edge, others, lonMarginRad) => {
 		// This edge's box, grown by the shared distance: an edge outside it cannot be within that distance,
 		// so it is skipped before any projection or square root (same reasoning as tracksWithinRange).
 		const minNorthing = own.edgeMinNorthing[edge] - SHARED_DISTANCE_METERS;
 		const maxNorthing = own.edgeMaxNorthing[edge] + SHARED_DISTANCE_METERS;
 		const minLonRad = own.edgeMinLonRad[edge] - lonMarginRad;
 		const maxLonRad = own.edgeMaxLonRad[edge] + lonMarginRad;
+		let units = 0;
 
 		for (let o = 0; o < others.length; o++)
 		{
 			const other = others[o];
-			for (let f = 0; f < other.count - 1; f++)
+			const otherEdges = other.count - 1;
+			for (let f = 0; f < otherEdges; f++)
 			{
 				if (
 					other.edgeMinNorthing[f] > maxNorthing
@@ -194,17 +217,20 @@ jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/route-fanout', 
 					continue;
 				}
 
+				units += FULL_TEST_WORK_UNITS;
 				if (
 					segmentDistanceMeters(own, edge, other, f) <= SHARED_DISTANCE_METERS
 					&& isParallel(own, edge, other, f)
 				)
 				{
-					return true;
+					return -(units + f + 1);
 				}
 			}
+
+			units += otherEdges;
 		}
 
-		return false;
+		return units;
 	};
 
 	const applyRunLengthFilter = (shared, track) => {
@@ -412,68 +438,167 @@ jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/route-fanout', 
 	 *        finite input vertices (order preserved): a vertex inside a shared run is offset by
 	 *        `lane * STACK_STEP_METERS`, feathered to 0 at the boundaries of a multi-vertex run; a
 	 *        single-edge run has no interior vertex, so it is offset by the step its length allows (no
-	 *        feathered seam) to still fan out. Every other vertex and lane 0 keep their exact coordinates.
+	 *        feathered seam) to still fan out. Every other vertex and lane 0 keep their exact coordinates,
+	 *        as does every vertex of a lane above MAX_FANOUT_TRACK_POINTS (that lane alone skips fan-out)
+	 *        and every lane at all once the detection pass spends MAX_FANOUT_DETECTION_WORK.
 	 */
-	const computeFanout = (entries) => {
+	const computeFanout = (entries) => computeFanoutReport(entries).shiftedByLane;
+
+	/**
+	 * @typedef {object} FanoutReport
+	 * @property {Map<number, Array<{ lat: number, lon: number }>>} shiftedByLane what computeFanout hands
+	 *           back: lane -> shifted track.
+	 * @property {?('lane-cap'|'budget')} degraded which of the two thresholds the pass ran into, or null
+	 *           when it ran whole. 'budget' outranks 'lane-cap': it leaves the WHOLE team at exact
+	 *           geometry, while a capped lane only takes itself out of the detection.
+	 * @property {Array<number>} flatLanes lanes handed back at exact geometry although they took part in a
+	 *           team of two or more - the ones the vertex cap left out, or every one of them once the
+	 *           budget ran out.
+	 * @property {Array<number>} sanitizedLanes lanes that had non-finite vertices dropped. Their shifted
+	 *           track is no longer vertex-for-vertex with the track it was built from, so the caller draws
+	 *           them at exact geometry too (route-assets) - the one of the three that nothing says aloud.
+	 */
+
+	/**
+	 * The fan-out and what it had to give up to finish. Two thresholds and one sanitising pass end in
+	 * lanes lying on one another, and none of the three is visible in what is drawn: two colleagues
+	 * walking the same street and two colleagues the detection gave up on look exactly alike, to the user
+	 * and to support both. So the pass says what it did, and the caller carries it out to where it can be
+	 * read (extension.js, the perf point of the team redraw).
+	 *
+	 * @param {Array<{ lane: number, track: Array<{ lat: number, lon: number }> }>} entries see computeFanout
+	 * @returns {FanoutReport}
+	 */
+	const computeFanoutReport = (entries) => {
 		const result = new Map();
 		// Sanitise first: drop non-finite vertices from every track before detection and the shifted-line
 		// build. A NaN lat/lon otherwise never satisfies `dist < bestDist` in shiftPointToLane, leaving
 		// `best` at 0, and leaks straight into the shifted line and the markers/arrows anchored to it.
 		// Tracks left with fewer than two finite vertices are ignored, and the vertex-cap guard below
 		// counts the surviving finite vertices.
+		const sanitizedLanes = [];
 		const valid = (Array.isArray(entries) ? entries : [])
 			.filter((entry) => entry && Array.isArray(entry.track))
-			.map((entry) => ({ lane: entry.lane, track: entry.track.filter(isFinitePoint) }))
+			.map((entry) => {
+				const track = entry.track.filter(isFinitePoint);
+				if (track.length !== entry.track.length)
+				{
+					sanitizedLanes.push(entry.lane);
+				}
+
+				return { lane: entry.lane, track };
+			})
 			.filter((entry) => entry.track.length >= 2);
 
-		// DoS guard: above the vertex cap the pairwise detection could freeze the thread, so fan-out
-		// degrades to exact geometry (lines drawn straight, no shift) rather than block the UI.
-		if (valid.some((entry) => entry.track.length > MAX_FANOUT_TRACK_POINTS))
-		{
-			valid.forEach((entry) => {
+		// DoS guard, lane by lane: a track past the vertex cap degrades to exact geometry (drawn straight,
+		// no shift) and stays out of the detection on BOTH sides, so what the remaining lanes scan is
+		// bounded by their own size; they still fan out among themselves. Scanning the capped lane as an
+		// other track would keep it geometrically cleaner, but it puts the very input the cap exists to
+		// bound back in the O(N^2) loop: measured on three lanes (9928 + 3400 + 3438 points) it costs
+		// 135 ms against 60 ms, and 219 ms once the capped day is twice as long, while the excluding
+		// variant stays at 60 ms. The price of excluding it is local: a colleague who shared a street with
+		// the capped lane is no longer stepped aside from it.
+		// Runs BEFORE the work budget below, which is then spent only on what survives here: one inflated day
+		// among ordinary ones is a different question from a team dense enough as a whole.
+		const spread = [];
+		const cappedLanes = [];
+		valid.forEach((entry) => {
+			if (entry.track.length > MAX_FANOUT_TRACK_POINTS)
+			{
 				result.set(entry.lane, entry.track.map((point) => ({ lat: point.lat, lon: point.lon })));
-			});
+				cappedLanes.push(entry.lane);
 
-			return result;
-		}
+				return;
+			}
+
+			spread.push(entry);
+		});
 
 		// Each track is decimated and projected ONCE, not once per lane it is compared against: the
 		// decimated copy is what every other lane scans, the full copy is what that lane scans with (its
 		// own shifted polyline must stay vertex-for-vertex with the original).
-		const ownFrames = valid.map((entry) => buildDetectionFrame(entry.track));
-		const otherFrames = valid.map((entry) => buildDetectionFrame(
+		const ownFrames = spread.map((entry) => buildDetectionFrame(entry.track));
+		const otherFrames = spread.map((entry) => buildDetectionFrame(
 			decimateByDistance(entry.track, DETECT_STEP_METERS),
 		));
 
-		// SHARED_DISTANCE_METERS as longitude, at the smallest cosine anywhere in the team: the margin the
-		// box gates grow by, never narrower than the distance test they stand in front of.
+		// SHARED_DISTANCE_METERS as longitude, at the smallest cosine among the lanes that take part in the
+		// detection: the margin the box gates grow by, never narrower than the distance test they stand in
+		// front of.
 		const minCosLat = Math.max(
 			ownFrames.reduce((smallest, frame) => Math.min(smallest, frame.minCosLat), 1),
 			MIN_GATE_COSINE,
 		);
 		const lonMarginRad = SHARED_DISTANCE_METERS / (minCosLat * EARTH_RADIUS_M);
 
-		valid.forEach((entry, index) => {
-			const { lane, track } = entry;
+		// One fixed scan order (by lane, the employee's team index), so how early scanEdge exits - and with it
+		// the work counted below - follows the geometry and not the order the entries arrived in: on a pair
+		// walking a corridor plus a third lane sharing their box, input order alone moved work by 1.67x.
+		const scanOrder = spread
+			.map((entry, index) => index)
+			.sort((a, b) => (spread[a].lane - spread[b].lane) || (a - b));
+		const othersByIndex = ownFrames.map((own, index) => scanOrder
+			.filter((i) => i !== index && tracksWithinRange(own, otherFrames[i], lonMarginRad))
+			.map((i) => otherFrames[i]));
+
+		// Whole-pass guard: spent, the scan is abandoned where it stands and the whole team is drawn at exact
+		// geometry - lanes that shared a street are left lying on one another. Checked after each own edge and
+		// not before it, so the verdict is exactly "the whole pass costs more than the budget".
+		const sharedByIndex = [];
+		let work = 0;
+		let overBudget = false;
+		for (let index = 0; index < spread.length && !overBudget; index++)
+		{
+			const { track } = spread[index];
 			const own = ownFrames[index];
-			const others = otherFrames.filter(
-				(other, i) => i !== index && tracksWithinRange(own, other, lonMarginRad),
-			);
+			const others = othersByIndex[index];
 
 			const shared = new Array(track.length - 1).fill(false);
 			if (others.length > 0)
 			{
 				for (let e = 0; e < track.length - 1; e++)
 				{
-					shared[e] = isEdgeShared(own, e, others, lonMarginRad);
+					const spent = scanEdge(own, e, others, lonMarginRad);
+					shared[e] = spent < 0;
+					work += Math.abs(spent);
+					if (work > MAX_FANOUT_DETECTION_WORK)
+					{
+						overBudget = true;
+						break;
+					}
 				}
 			}
-			applyRunLengthFilter(shared, track);
 
-			result.set(lane, buildShiftedTrack(track, shared, lane));
+			if (!overBudget)
+			{
+				applyRunLengthFilter(shared, track);
+				sharedByIndex.push(shared);
+			}
+		}
+
+		spread.forEach((entry, index) => {
+			result.set(entry.lane, overBudget
+				? entry.track.map((point) => ({ lat: point.lat, lon: point.lon }))
+				: buildShiftedTrack(entry.track, sharedByIndex[index], entry.lane));
 		});
 
-		return result;
+		return {
+			shiftedByLane: result,
+			degraded: fanoutDegradation(overBudget, cappedLanes),
+			flatLanes: overBudget
+				? [...cappedLanes, ...spread.map((entry) => entry.lane)]
+				: cappedLanes,
+			sanitizedLanes,
+		};
+	};
+
+	const fanoutDegradation = (overBudget, cappedLanes) => {
+		if (overBudget)
+		{
+			return 'budget';
+		}
+
+		return cappedLanes.length > 0 ? 'lane-cap' : null;
 	};
 
 	/**
@@ -520,10 +645,12 @@ jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/route-fanout', 
 
 	module.exports = {
 		computeFanout,
+		computeFanoutReport,
 		shiftPointToLane,
 		SHARED_DISTANCE_METERS,
 		MIN_SHARED_RUN_METERS,
 		STACK_STEP_METERS,
 		MAX_FANOUT_TRACK_POINTS,
+		MAX_FANOUT_DETECTION_WORK,
 	};
 });

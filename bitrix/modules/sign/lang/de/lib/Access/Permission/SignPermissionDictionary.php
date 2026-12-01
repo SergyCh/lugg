@@ -1,5 +1,6 @@
 <?php
 $MESS["SIGN_ACCESS_RIGHTS"] = "Zugriffsrechte bearbeiten";
+$MESS['SIGN_B2E_HCM_LINK_MONITORING'] = 'Integrationsmonitoring anzeigen';
 $MESS["SIGN_B2E_MEMBER_DYNAMIC_FIELDS_DELETE"] = "Benutzerdefinierte Dokumentfelder löschen";
 $MESS["SIGN_B2E_MY_SAFE"] = "Tresor des Unternehmens anzeigen";
 $MESS["SIGN_B2E_MY_SAFE_DOCUMENTS"] = "Zugriff auf Dokumente im Tresor des Unternehmens";

@@ -22,6 +22,7 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 	const { Entry } = require('stafftrack/entry');
 	const { CheckInTypeEnum } = require('stafftrack/check-in-v2/enums');
 	const { CheckInCacheStorage } = require('stafftrack/check-in-v2/cache');
+	const { resolveInitialChat } = require('stafftrack/layout/check-in-shared/initial-chat');
 	const { DisabledCheckInView } = require('stafftrack/layout/check-in-v2/disabled-view');
 	const { CheckInView } = require('stafftrack/layout/check-in-v2/form/src/ui/check-in-view');
 	const { LoadingView } = require('stafftrack/layout/check-in-v2/form/src/ui/loading-view');
@@ -73,6 +74,7 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 						dialogId: options?.dialogId,
 						dialogName: options?.dialogName,
 						onCheckInAdded: options?.onCheckInAdded,
+						shouldShowSuccessToast: options?.shouldShowSuccessToast,
 					});
 				},
 			})
@@ -116,6 +118,7 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 			this.isWorkDayExpired = false;
 			this.isWorkDayOpened = false;
 			this.isNotWorkingDay = false;
+			this.isFirstManualCheckIn = false;
 			this.confirmStartWorkDayResult = null;
 
 			this.currentBaseHeight = BACKDROP_BASE_HEIGHT;
@@ -142,22 +145,22 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 				return;
 			}
 
-			const [geoResult, isCheckInToolEnabled] = await Promise.all([
-				new Geo().requestPosition(),
-				this.#loadIsCheckInToolEnabled(),
-			]);
-
-			if (isCheckInToolEnabled !== true)
-			{
-				BX.postComponentEvent('check-in-settings:disabled');
-			}
+			const checkInToolEnabled = this.#loadIsCheckInToolEnabled();
+			const geoResult = await new Geo({ shouldShowUnavailableAlert: true }).requestPosition();
 
 			if (geoResult.status !== GeoStatus.SUCCESS)
 			{
+				void checkInToolEnabled.then((isEnabled) => this.#notifyIfCheckInToolDisabled(isEnabled));
+				console.error(
+					`CheckInForm: the sheet is closed because the position is not available, geo status "${geoResult.status}"`,
+				);
 				this.#layoutWidget.close();
 
 				return;
 			}
+
+			const isCheckInToolEnabled = await checkInToolEnabled;
+			this.#notifyIfCheckInToolDisabled(isCheckInToolEnabled);
 
 			const initialState = await this.#getInitialState(geoResult, isCheckInToolEnabled);
 			if (initialState)
@@ -170,6 +173,14 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 		componentWillUnmount()
 		{
 			this.#unsubscribeEvents();
+		}
+
+		#notifyIfCheckInToolDisabled(isCheckInToolEnabled)
+		{
+			if (isCheckInToolEnabled !== true)
+			{
+				BX.postComponentEvent('check-in-settings:disabled');
+			}
 		}
 
 		#loadIsCheckInToolEnabled()
@@ -259,6 +270,7 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 				users,
 				dialogName,
 				dialogId,
+				isFirstManualCheckIn,
 			} = result;
 
 			this.latitude = latitude;
@@ -269,38 +281,33 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 			this.isWorkDayExpired = computeIsExpiredFromRecord(workDaySettings?.record);
 			this.isWorkDayOpened = computeIsOpenedFromRecord(workDaySettings?.record);
 			this.isNotWorkingDay = workDaySettings?.isNotWorkingDay ?? false;
+			this.isFirstManualCheckIn = isFirstManualCheckIn ?? false;
 
 			if (Type.isArrayFilled(users))
 			{
 				dispatch(usersUpserted(users));
 			}
 
-			const [initialDialogId, initialDialogName] = this.#resolveInitialChat(dialogId, dialogName);
+			const initialChat = this.#getInitialChat(dialogId, dialogName);
 
 			return {
 				isLoading: false,
 				isDisabled: isCheckInToolEnabled !== true,
 				snapshotUrl: snapshot?.imageUrl,
 				address: address?.address,
-				dialogId: initialDialogId,
-				dialogName: initialDialogName,
+				dialogId: initialChat.dialogId,
+				dialogName: initialChat.dialogName,
 			};
 		}
 
-		#resolveInitialChat(serverDialogId, serverDialogName)
+		#getInitialChat(serverDialogId, serverDialogName)
 		{
-			if (this.props.dialogId)
-			{
-				return [this.props.dialogId, this.props.dialogName];
-			}
-
-			const persisted = Application.storage.getObject(CHAT_SELECTION_STORAGE_KEY, null);
-			if (persisted)
-			{
-				return [persisted.dialogId ?? null, persisted.dialogName ?? null];
-			}
-
-			return [serverDialogId ?? null, serverDialogName ?? null];
+			return resolveInitialChat({
+				passedChat: { dialogId: this.props.dialogId, dialogName: this.props.dialogName },
+				chatExpected: this.props.chatExpected,
+				persistedChat: Application.storage.getObject(CHAT_SELECTION_STORAGE_KEY, null),
+				serverChat: { dialogId: serverDialogId, dialogName: serverDialogName },
+			});
 		}
 
 		async #getCheckInFormData(latitude, longitude)
@@ -465,7 +472,7 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 
 		get #hasInputError()
 		{
-			return this.latestDescription.length >= MAX_DESCRIPTION_LENGTH;
+			return this.latestDescription.length > MAX_DESCRIPTION_LENGTH;
 		}
 
 		get #remainderCharacters()
@@ -477,6 +484,7 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 
 		#onChangeDescription = (description) => {
 			this.latestDescription = description;
+
 			this.#refreshDescription();
 		};
 
@@ -639,8 +647,16 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 			}
 
 			const finalCoords = { latitude: this.latitude, longitude: this.longitude };
+			const isFirstToday = this.isFirstManualCheckIn === true;
+			const { shouldShowSuccessToast = true } = this.props;
 			this.#layoutWidget.close(() => {
-				showToast({ message: Loc.getMessage('M_STAFFTRACK_ADD_CHECK_IN_SUCCESS_TOAST') });
+				if (shouldShowSuccessToast)
+				{
+					const message = isFirstToday
+						? Loc.getMessage('M_STAFFTRACK_ADD_CHECK_IN_SUCCESS_TOAST')
+						: Loc.getMessage('M_STAFFTRACK_ADD_CHECK_IN_SENT_TOAST');
+					showToast({ message });
+				}
 				this.props.onCheckInAdded?.(finalCoords);
 			});
 		};
@@ -695,20 +711,26 @@ jn.define('stafftrack/layout/check-in-v2/form', (require, exports, module) => {
 	CheckInForm.defaultProps = {
 		dialogId: null,
 		dialogName: null,
+		source: null,
+		chatExpected: false,
 		loadingViewStyle: {},
 		title: null,
 		onCheckInSent: null,
 		onCheckInAdded: null,
+		shouldShowSuccessToast: true,
 	};
 
 	CheckInForm.propTypes = {
 		layoutWidget: PropTypes.object.isRequired,
 		dialogId: PropTypes.string,
 		dialogName: PropTypes.string,
+		source: PropTypes.string,
+		chatExpected: PropTypes.bool,
 		loadingViewStyle: PropTypes.object,
 		title: PropTypes.string,
 		onCheckInSent: PropTypes.func,
 		onCheckInAdded: PropTypes.func,
+		shouldShowSuccessToast: PropTypes.bool,
 	};
 
 	module.exports = { CheckInForm };

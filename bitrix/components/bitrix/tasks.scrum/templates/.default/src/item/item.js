@@ -1,4 +1,4 @@
-import {Type, Dom, Event, Tag, Text} from 'main.core';
+import {Type, Dom, Event, Loc, Tag, Text} from 'main.core';
 import {BaseEvent, EventEmitter} from 'main.core.events';
 import {Dialog} from 'ui.entity-selector';
 import {Toggle} from './task/toggle';
@@ -65,6 +65,14 @@ export type ItemParams = {
 	pathToTask: string
 };
 
+const FOCUSABLE_CONTROL_SELECTORS = [
+	'.tasks-scrum__item--link',
+	'.tasks-scrum__item--title',
+	'.tasks-scrum__item--comment-counter',
+	'.tasks-scrum__item--attachment-counter',
+	'.tasks-scrum__item--entity-tasks',
+];
+
 export class Item extends EventEmitter
 {
 	constructor(params: ItemParams)
@@ -75,6 +83,8 @@ export class Item extends EventEmitter
 
 		this.groupMode = false;
 		this.decompositionMode = false;
+
+		this.actionPanelRequestedByKeyboard = false;
 
 		this.node = null;
 
@@ -144,6 +154,11 @@ export class Item extends EventEmitter
 		return item;
 	}
 
+	static getFocusableControls(cardNode: HTMLElement): Array<HTMLElement>
+	{
+		return [...cardNode.querySelectorAll(FOCUSABLE_CONTROL_SELECTORS.join(','))];
+	}
+
 	setToggle(visible: boolean)
 	{
 		const toggle = new Toggle({ visible });
@@ -166,6 +181,9 @@ export class Item extends EventEmitter
 
 	setName(inputName: string)
 	{
+		const currentNameNode = this.name ? this.name.getNode() : null;
+		const isNameFocused = currentNameNode === document.activeElement;
+		const currentTabIndex = currentNameNode ? currentNameNode.tabIndex : -1;
 		const name = new Name({
 			name: inputName,
 			isCompleted: this.isCompleted(),
@@ -176,10 +194,14 @@ export class Item extends EventEmitter
 
 		if (this.name)
 		{
-			Dom.replace(this.name.getNode(), name.render());
+			const nameNode = name.render();
+			nameNode.tabIndex = currentTabIndex;
+			Dom.replace(currentNameNode, nameNode);
 		}
 
 		this.name = name;
+
+		this.updateAriaLabel();
 
 		this.name.subscribe('click', () => {
 			this.emit('showTask');
@@ -187,6 +209,13 @@ export class Item extends EventEmitter
 		this.name.subscribe('urlClick', () => {
 			this.emit('destroyActionPanel');
 		});
+
+		if (isNameFocused)
+		{
+			this.name.getNode().focus();
+		}
+
+		this.updateAriaLabel();
 	}
 
 	getName(): Name
@@ -196,14 +225,14 @@ export class Item extends EventEmitter
 
 	setChecklist(complete: number, all: number)
 	{
-		const checklist = new Checklist({ complete, all });
-
 		if (this.checklist)
 		{
-			Dom.replace(this.checklist.getNode(), checklist.render());
+			this.checklist.update({ complete, all });
+
+			return;
 		}
 
-		this.checklist = checklist;
+		this.checklist = new Checklist({ complete, all });
 
 		this.checklist.subscribe('click', () => this.emit('showTask'));
 	}
@@ -215,14 +244,14 @@ export class Item extends EventEmitter
 
 	setFiles(count: number)
 	{
-		const files = new Files(count);
-
 		if (this.files)
 		{
-			Dom.replace(this.files.getNode(), files.render());
+			this.files.update(count);
+
+			return;
 		}
 
-		this.files = files;
+		this.files = new Files(count);
 
 		this.files.subscribe('click', () => this.emit('showTask'));
 	}
@@ -234,14 +263,14 @@ export class Item extends EventEmitter
 
 	setComments(taskCounter: TaskCounter)
 	{
-		const comments = new Comments(taskCounter);
-
 		if (this.comments)
 		{
-			Dom.replace(this.comments.getNode(), comments.render());
+			this.comments.update(taskCounter);
+
+			return;
 		}
 
-		this.comments = comments;
+		this.comments = new Comments(taskCounter);
 
 		this.comments.subscribe('click', () => this.emit('showTask'));
 	}
@@ -338,10 +367,16 @@ export class Item extends EventEmitter
 	setStoryPoints(inputStoryPoints: string)
 	{
 		const storyPoints = new StoryPoints(inputStoryPoints);
+		const storyPointsTabIndex = this.storyPoints?.getTabIndex() ?? -1;
+		let storyPointsEditorState = null;
 
 		if (this.storyPoints)
 		{
-			Dom.replace(this.storyPoints.getNode(), storyPoints.render());
+			const storyPointsNode = storyPoints.render();
+
+			storyPoints.setTabIndex(storyPointsTabIndex);
+
+			storyPointsEditorState = this.storyPoints.replaceNode(storyPointsNode);
 		}
 
 		if (this.isDisabled())
@@ -352,6 +387,13 @@ export class Item extends EventEmitter
 		this.storyPoints = storyPoints;
 
 		this.storyPoints.subscribe('setStoryPoints', this.onSetStoryPoints.bind(this));
+		this.storyPoints.subscribe('returnFocus', this.onStoryPointsReturnFocus.bind(this));
+
+		if (storyPointsEditorState !== null)
+		{
+			this.storyPoints.focus();
+			this.storyPoints.restoreEditorState(storyPointsEditorState);
+		}
 	}
 
 	getStoryPoints(): StoryPoints
@@ -591,6 +633,8 @@ export class Item extends EventEmitter
 			{
 				Dom.removeClass(this.getNode(), '--subtasks');
 			}
+
+			this.updateAriaLabel();
 		}
 	}
 
@@ -690,6 +734,11 @@ export class Item extends EventEmitter
 
 	activateGroupMode()
 	{
+		if (this.storyPoints?.isFocused())
+		{
+			this.getNode()?.focus();
+		}
+
 		Dom.addClass(this.getNode(), '--checked');
 	}
 
@@ -726,6 +775,8 @@ export class Item extends EventEmitter
 		Dom.addClass(this.getNode(), ['--group-mode']);
 
 		this.getNode().querySelector('.tasks-scrum__item--group-mode-input').checked = true;
+
+		this.updateAriaLabel();
 	}
 
 	removeItemFromGroupMode()
@@ -735,6 +786,8 @@ export class Item extends EventEmitter
 		Dom.removeClass(this.getNode(), ['--group-mode']);
 
 		this.getNode().querySelector('.tasks-scrum__item--group-mode-input').checked = false;
+
+		this.updateAriaLabel();
 	}
 
 	isGroupMode(): boolean
@@ -873,6 +926,11 @@ export class Item extends EventEmitter
 
 	removeYourself()
 	{
+		if (this.subTasks)
+		{
+			this.subTasks.removeYourself();
+		}
+
 		Dom.remove(this.node);
 
 		this.node = null;
@@ -890,6 +948,42 @@ export class Item extends EventEmitter
 		}
 	}
 
+	getAriaLabel(): string
+	{
+		let messageId;
+
+		if (this.isSubTask() && this.isGroupMode())
+		{
+			messageId = 'TASKS_SCRUM_A11Y_SUBTASK_LABEL_SELECTED';
+		}
+		else if (this.isSubTask())
+		{
+			messageId = 'TASKS_SCRUM_A11Y_SUBTASK_LABEL';
+		}
+		else if (this.isGroupMode())
+		{
+			messageId = 'TASKS_SCRUM_A11Y_ITEM_LABEL_SELECTED';
+		}
+		else
+		{
+			messageId = 'TASKS_SCRUM_A11Y_ITEM_LABEL';
+		}
+
+		return Loc.getMessage(messageId, {
+			'#name#': (this.name ? this.name.getValue() : ''),
+		});
+	}
+
+	updateAriaLabel()
+	{
+		if (!this.getNode())
+		{
+			return;
+		}
+
+		Dom.attr(this.getNode(), 'aria-label', this.getAriaLabel());
+	}
+
 	renderShortView(): HTMLElement
 	{
 		const typeClass = (this.isParentTask() ? ' --parent-tasks ' : ' ') + (this.isSubTask() ? ' --subtasks ' : '');
@@ -902,9 +996,18 @@ export class Item extends EventEmitter
 				class="tasks-scrum__item${typeClass}${subClass}${linkedClass}tasks-scrum__item--drag --short-view ${entityClass}"
 				data-id="${Text.encode(this.getId())}"
 				data-sort="${Text.encode(this.getSort())}"
+				role="listitem"
+				aria-label="${Text.encode(this.getAriaLabel())}"
+				tabindex="-1"
+				data-testid="tasks-scrum-item"
 			>
 			<div class="tasks-scrum__item--bg"></div>
-				<div class="tasks-scrum__item--link"></div>
+				<button
+					type="button"
+					class="tasks-scrum__item--link"
+					tabindex="-1"
+					aria-label="${Text.encode(Loc.getMessage('TASKS_SCRUM_A11Y_LINKED_TASK_LABEL'))}"
+				></button>
 				<div class="tasks-scrum__item--info">
 					${this.toggle ? this.toggle.render() : ''}
 					<div class="tasks-scrum__item--main-info">
@@ -925,7 +1028,8 @@ export class Item extends EventEmitter
 				${this.responsible ? this.responsible.render() : ''}
 				${!this.isSubTask() && this.storyPoints ? this.storyPoints.render() : ''}
 				<div class="tasks-scrum__item--group-mode">
-					<input type="checkbox" class="tasks-scrum__item--group-mode-input">
+					<input type="checkbox" class="tasks-scrum__item--group-mode-input" tabindex="-1" aria-hidden="true" data-testid="tasks-scrum-item-group-mode-checkbox">
+
 				</div>
 				<div class="tasks-scrum__item--substrate"></div>
 				<div class="tasks-scrum__item--dragstrate"></div>
@@ -933,6 +1037,7 @@ export class Item extends EventEmitter
 		`;
 
 		Event.bind(this.node, 'click', this.onItemClick.bind(this));
+		Event.bind(this.node, 'keydown', this.onItemKeyDown.bind(this));
 
 		this.updateBorderColor();
 
@@ -951,10 +1056,19 @@ export class Item extends EventEmitter
 				class="tasks-scrum__item${typeClass}${subClass}${linkedClass}tasks-scrum__item--drag --full-view ${entityClass}"
 				data-id="${Text.encode(this.getId())}"
 				data-sort="${Text.encode(this.getSort())}"
+				role="listitem"
+				aria-label="${Text.encode(this.getAriaLabel())}"
+				tabindex="-1"
+				data-testid="tasks-scrum-item"
 			>
 			<div class="tasks-scrum__item--bg"></div>
 			<div class="tasks-scrum__item--info-task--basic">
-				<div class="tasks-scrum__item--link"></div>
+				<button
+					type="button"
+					class="tasks-scrum__item--link"
+					tabindex="-1"
+					aria-label="${Text.encode(Loc.getMessage('TASKS_SCRUM_A11Y_LINKED_TASK_LABEL'))}"
+				></button>
 				<div class="tasks-scrum__item--info">
 					${this.toggle ? this.toggle.render() : ''}
 					<div class="tasks-scrum__item--main-info">
@@ -979,7 +1093,8 @@ export class Item extends EventEmitter
 			</div>
 
 				<div class="tasks-scrum__item--group-mode">
-					<input type="checkbox" class="tasks-scrum__item--group-mode-input">
+					<input type="checkbox" class="tasks-scrum__item--group-mode-input" tabindex="-1" aria-hidden="true" data-testid="tasks-scrum-item-group-mode-checkbox">
+
 				</div>
 				<div class="tasks-scrum__item--substrate"></div>
 				<div class="tasks-scrum__item--dragstrate"></div>
@@ -989,6 +1104,7 @@ export class Item extends EventEmitter
 		this.updateTagsVisibility();
 
 		Event.bind(this.node, 'click', this.onItemClick.bind(this));
+		Event.bind(this.node, 'keydown', this.onItemKeyDown.bind(this));
 
 		this.updateBorderColor();
 
@@ -1091,6 +1207,37 @@ export class Item extends EventEmitter
 		this.emit('toggleActionPanel');
 	}
 
+	onItemKeyDown(event: KeyboardEvent)
+	{
+		if (event.key !== 'Enter' && event.key !== ' ')
+		{
+			return;
+		}
+
+		if (event.target !== this.getNode())
+		{
+			return;
+		}
+
+		if (this.isDisabled() || this.isSubTask())
+		{
+			return;
+		}
+
+		event.preventDefault();
+
+		this.actionPanelRequestedByKeyboard = true;
+
+		this.emit('toggleActionPanel');
+
+		this.actionPanelRequestedByKeyboard = false;
+	}
+
+	isActionPanelRequestedByKeyboard(): boolean
+	{
+		return this.actionPanelRequestedByKeyboard;
+	}
+
 	onResponsibleClick()
 	{
 		if (this.isGroupMode())
@@ -1169,6 +1316,11 @@ export class Item extends EventEmitter
 		this.setStoryPoints(baseEvent.getData());
 	}
 
+	onStoryPointsReturnFocus()
+	{
+		this.getNode()?.focus();
+	}
+
 	onShowToggle()
 	{
 		this.emit('showSubTasks', this.getSubTasks());
@@ -1191,22 +1343,12 @@ export class Item extends EventEmitter
 			return !Type.isUndefined(result);
 		}
 
-		if (!skipParent && searchNode.isEqualNode(parentNode))
+		if (searchNode === parentNode)
 		{
-			return true;
+			return !skipParent;
 		}
 
-		const nodes = parentNode.getElementsByTagName('*');
-
-		for (let k = 0; k < nodes.length; k++)
-		{
-			if (searchNode.isEqualNode(nodes[k]))
-			{
-				return true;
-			}
-		}
-
-		return false;
+		return parentNode.contains(searchNode);
 	}
 
 	activateBlinking()

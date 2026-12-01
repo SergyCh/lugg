@@ -1,5 +1,7 @@
 <?php
 
+use Bitrix\Main\Web\Uri;
+
 IncludeModuleLangFile(__FILE__);
 
 /**
@@ -182,6 +184,13 @@ class CCatalogMenu extends CAdminMenu
 	 */
 	public static function fReplaceUrl($submenu, $urlCurrent)
 	{
+		$uri = new Uri(trim(str_replace(["\t", "\r", "\n"], '', $urlCurrent), "\x00..\x20"));
+		if (!in_array($uri->getScheme(), ['', 'http', 'https'], true))
+		{
+			return $submenu;
+		}
+
+		$urlCurrent = (string)$uri;
 		$urlCurrentDefault = $urlCurrent;
 
 		$arUrlAdd = array("set_filter" => "Y");
@@ -198,12 +207,12 @@ class CCatalogMenu extends CAdminMenu
 				if ($tmp[0] == "find_section_section")
 					$tmp[0] = "filter_section";
 
-				$urlCurrent = CHTTP::urlDeleteParams($urlCurrent, array($tmp[0]));
+				$urlCurrent = (string)(new Uri($urlCurrent))->deleteParams([$tmp[0]]);
 				$arUrlAdd[$tmp[0]] = $tmp[1];
 			}
 		}
 
-		$url = CHTTP::urlAddParams($urlCurrent, $arUrlAdd, array("encode", "skip_empty"));
+		$url = (string)(new Uri($urlCurrent))->addParams($arUrlAdd);
 		$submenu["url"] = $url;
 
 		if (isset($submenu["items"]) && count($submenu["items"]) > 0)

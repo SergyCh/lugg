@@ -222,20 +222,20 @@ final class OpenLine extends AIActivity
 	{
 		if ($this->isAIScope() && $this->getAIService()->isFieldsFillingWrong())
 		{
-			return [
+			return $this->limitScenariosForExtendedEntityTypes([
 				Scenario::CONFIRM_FIELDS_SCENARIO,
 				Scenario::SUMMARIZE_SCENARIO, // in menu only
 				Scenario::ANALYZE_COMMUNICATION_SCENARIO, // in menu only
 				Scenario::FULL_SCENARIO, // in menu only
-			];
+			]);
 		}
 
-		return [
+		return $this->limitScenariosForExtendedEntityTypes([
 			Scenario::SUMMARIZE_SCENARIO, // in menu only
 			Scenario::FILL_FIELDS_SCENARIO,
 			Scenario::ANALYZE_COMMUNICATION_SCENARIO, // in menu only
 			Scenario::FULL_SCENARIO, // in menu only
-		];
+		]);
 	}
 
 	protected function canShowAIActions(): bool

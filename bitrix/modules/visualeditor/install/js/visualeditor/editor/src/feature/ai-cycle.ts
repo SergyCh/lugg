@@ -1,9 +1,12 @@
 import { Loc, Text, Type } from 'main.core';
 
 import {
-	type AiCompleted, type AiDocument, type AiFailure, type AiOptions, type AiPrepared, type AiResumed,
-	type EditorAi, type SdkEditor, type SdkReply,
+	type AiCompleted, type AiDocument, type AiFailure, type AiHistoryStep, type AiOptions, type AiPrepared,
+	type AiResumed, type EditorAi, type SdkEditor, type SdkReply,
 } from '../ai-types';
+import { type EditorAdapter } from '../editor-adapter';
+
+type PreparationReader = Pick<EditorAdapter, 'beginPreparationRead' | 'endPreparationRead'>;
 
 type AiResult = AiPrepared | AiResumed | AiCompleted | AiFailure;
 type Cycle = {
@@ -12,10 +15,15 @@ type Cycle = {
 	operationId?: string,
 	external: boolean,
 	cancelRequested: boolean,
-	completing: boolean,
+	completion?: Promise<AiCompleted | AiFailure>,
+	historyStep?: AiHistoryStep,
+	syncedWithoutHistory?: boolean,
+	syncId?: string,
 	pending: Promise<AiResult> | null,
 	timer?: ReturnType<typeof setTimeout>,
 	requestTimeoutMs?: number,
+	preparation?: { id: string, read?: { meta?: unknown } },
+	beforeVersion?: string,
 	selection?: { path: string, selectors: string[] },
 };
 
@@ -46,12 +54,14 @@ export class AiCycle implements EditorAi
 	#cycle: Cycle | null = null;
 	#completed: Set<string> = new Set();
 	#destroyed = false;
+	#preparationReader?: PreparationReader;
 
 	constructor(
 		sdk: SdkEditor,
 		options: AiOptions = {},
 		pendingAdmission: () => boolean = () => false,
 		openAdmission: () => void = () => {},
+		preparationReader?: PreparationReader,
 	)
 	{
 		validateAiOptions(options);
@@ -59,6 +69,7 @@ export class AiCycle implements EditorAi
 		this.#options = { ...options, features: { ...options.features } };
 		this.#pendingAdmission = pendingAdmission;
 		this.#openAdmission = openAdmission;
+		this.#preparationReader = preparationReader;
 	}
 
 	get activeCycleId(): string | null
@@ -133,19 +144,20 @@ export class AiCycle implements EditorAi
 		}) as Promise<AiResumed | AiFailure>;
 	}
 
-	finish(cycleId: string): Promise<AiCompleted | AiFailure>
+	finish(cycleId: string, options: { historyStep?: AiHistoryStep } = {}): Promise<AiCompleted | AiFailure>
 	{
-		return this.#complete(cycleId, true);
+		return this.#complete(cycleId, true, false, options.historyStep);
 	}
 
 	cancel(cycleId: string, options: { finished?: true } = {}): Promise<AiCompleted | AiFailure>
 	{
-		return this.#complete(cycleId, options.finished === true);
+		return this.#complete(cycleId, options.finished === true, true);
 	}
 
 	destroy(): void
 	{
 		this.#destroyed = true;
+		this.#preparationReader?.endPreparationRead();
 		if (this.#cycle)
 		{
 			this.#clearTimer(this.#cycle);
@@ -191,7 +203,7 @@ export class AiCycle implements EditorAi
 				};
 			}
 		}
-		const prepared = await this.#sdk.prepareEditing!(cycle.lockId);
+		const prepared = await this.#prepareDocument();
 		inactive = this.#inactive(cycle);
 		if (inactive)
 		{
@@ -233,27 +245,59 @@ export class AiCycle implements EditorAi
 		{
 			return context as AiFailure;
 		}
-		const begun = await this.#sdk.beginEditingOperation!(cycle.lockId, {
-			preparationId: prepared.preparationId,
+
+		return this.#begin(prepared, context);
+	}
+
+	async #begin(prepared: SdkReply, context: unknown): Promise<AiPrepared | AiFailure>
+	{
+		const cycle = this.#cycle!;
+		const begun = await this.#sdk.beginEditingOperation!(cycle.lockId!, {
+			preparationId: prepared.preparationId!,
 		});
+		const read = cycle.preparation?.read;
 		if (begun.ok && begun.operationId)
 		{
 			cycle.operationId = begun.operationId;
+			cycle.preparation = undefined;
 		}
-		inactive = this.#inactive(cycle);
+		const inactive = this.#inactive(cycle);
 		if (inactive)
 		{
 			return inactive;
 		}
 
-		if (!begun.ok || !cycle.operationId || !this.#sameDocument(prepared.document, begun.document))
+		if (!begun.ok || !cycle.operationId || !this.#sameDocument(prepared.document!, begun.document))
 		{
 			return this.#failure(begun, cycle);
 		}
+		cycle.beforeVersion = read && Object.hasOwn(read, 'meta') ? begun.document!.version : undefined;
 		cycle.external = true;
 		this.#startTimer();
 
-		return { ok: true, cycleId: cycle.id, document: prepared.document, context };
+		return { ok: true, cycleId: cycle.id, document: prepared.document!, context, ...read };
+	}
+
+	async #prepareDocument(): Promise<SdkReply>
+	{
+		const cycle = this.#cycle!;
+		let prepared: SdkReply | null = null;
+		this.#preparationReader?.beginPreparationRead();
+		try
+		{
+			prepared = await this.#sdk.prepareEditing!(cycle.lockId!);
+
+			return prepared;
+		}
+		finally
+		{
+			const id = prepared?.ok && prepared.document ? prepared.preparationId : undefined;
+			const read = this.#preparationReader?.endPreparationRead(id);
+			if (id && !this.#inactive(cycle) && (read || cycle.preparation?.id !== id))
+			{
+				cycle.preparation = { id, read };
+			}
+		}
 	}
 
 	async #selection(prepared: SdkReply, cycle: Cycle): Promise<unknown>
@@ -284,7 +328,12 @@ export class AiCycle implements EditorAi
 		return selection;
 	}
 
-	#complete(cycleId: string, finished: boolean): Promise<AiCompleted | AiFailure>
+	#complete(
+		cycleId: string,
+		finished: boolean,
+		cancelling: boolean,
+		requestedStep?: AiHistoryStep,
+	): Promise<AiCompleted | AiFailure>
 	{
 		if (this.#destroyed)
 		{
@@ -301,60 +350,164 @@ export class AiCycle implements EditorAi
 			return Promise.resolve(this.#failure('cycle-not-found'));
 		}
 
-		if (cycle.completing && cycle.pending)
+		if (cycle.completion)
 		{
-			return cycle.pending as Promise<AiCompleted | AiFailure>;
+			return cycle.completion;
 		}
 
 		if (cycle.external && !finished)
 		{
 			return Promise.resolve(this.#failure('external-completion-required', cycle));
 		}
+
+		let historyStep = cancelling || cycle.syncedWithoutHistory ? undefined : cycle.historyStep;
+		if (requestedStep !== undefined)
+		{
+			const validated = this.#validateHistoryStep(cycle, requestedStep);
+			if (!validated)
+			{
+				return Promise.resolve(this.#failure('invalid-argument', cycle));
+			}
+
+			historyStep = validated;
+		}
+
 		cycle.cancelRequested = true;
 		this.#clearTimer(cycle);
-		if (cycle.pending)
+		cycle.completion = Promise.resolve(cycle.pending)
+			.then(() => this.#release(cycle.id, historyStep))
+			.catch((error: unknown) => this.#failure(error, cycle))
+			.finally(() => {
+				cycle.completion = undefined;
+			})
+		;
+
+		return cycle.completion;
+	}
+
+	#validateHistoryStep(cycle: Cycle, requestedStep: AiHistoryStep): AiHistoryStep | null
+	{
+		if (!cycle.beforeVersion || cycle.syncedWithoutHistory || !Type.isPlainObject(requestedStep))
 		{
-			return cycle.pending.then(() => this.#complete(cycleId, finished));
+			return null;
 		}
-		cycle.completing = true;
 
-		return this.#run(async () => {
-			let release: { syncId: string } | { cancel: true } = { cancel: true };
-			if (cycle.operationId)
+		const { id, expectedVersion, label } = requestedStep;
+		if (!Type.isString(id) || id.length === 0
+			|| !Type.isString(expectedVersion) || !/^[\da-f]{12}$/.test(expectedVersion)
+			|| (label !== undefined && (!Type.isString(label) || label.length === 0)))
+		{
+			return null;
+		}
+
+		const previous = cycle.historyStep;
+		if (previous && (id !== previous.id || expectedVersion !== previous.expectedVersion || label !== previous.label))
+		{
+			return null;
+		}
+
+		return previous ?? { id, expectedVersion, ...(label === undefined ? {} : { label }) };
+	}
+
+	async #release(cycleId: string, historyStep?: AiHistoryStep): Promise<AiCompleted | AiFailure>
+	{
+		const cycle = this.#cycle;
+		if (this.#destroyed || cycle?.id !== cycleId)
+		{
+			return this.#failure(this.#destroyed ? 'editor-destroyed' : 'cycle-not-found');
+		}
+
+		if (cycle.lockId)
+		{
+			const unlocked = await this.#releaseLock(historyStep);
+			if (this.#destroyed || this.#cycle !== cycle)
 			{
-				const synced = await this.#sdk.syncEditingLock!(cycle.lockId!, {
-					operationId: cycle.operationId, finished: true,
-				});
-				if (this.#destroyed || this.#cycle !== cycle)
-				{
-					return this.#failure('editor-destroyed');
-				}
-
-				if (!synced.ok || !synced.syncId)
-				{
-					return this.#failure(synced, cycle);
-				}
-				release = { syncId: synced.syncId };
+				return this.#failure('editor-destroyed');
 			}
 
-			if (cycle.lockId)
+			if (!unlocked.ok)
 			{
-				const unlocked = await this.#sdk.unlockEditing!(cycle.lockId, release);
-				if (this.#destroyed || this.#cycle !== cycle)
-				{
-					return this.#failure('editor-destroyed');
-				}
-
-				if (!unlocked.ok)
-				{
-					return this.#failure(unlocked, cycle);
-				}
+				return this.#failure(unlocked, cycle);
 			}
-			this.#completed.add(cycle.id);
-			this.#cycle = null;
+		}
 
-			return { ok: true, cycleId: cycle.id };
-		}) as Promise<AiCompleted | AiFailure>;
+		this.#completed.add(cycle.id);
+		this.#cycle = null;
+
+		return { ok: true, cycleId: cycle.id };
+	}
+
+	async #releaseLock(historyStep?: AiHistoryStep): Promise<SdkReply>
+	{
+		const cycle = this.#cycle!;
+		const unlocked = await this.#unlock(cycle, historyStep);
+		if (!cycle.syncId || unlocked.ok || unlocked.code !== 'editing-sync-stale')
+		{
+			return unlocked;
+		}
+
+		cycle.syncId = undefined;
+		const retried = await this.#unlock(cycle, historyStep);
+		if (!retried.ok && retried.code === 'editing-sync-stale')
+		{
+			cycle.syncId = undefined;
+		}
+
+		return retried;
+	}
+
+	async #unlock(cycle: Cycle, historyStep?: AiHistoryStep): Promise<SdkReply>
+	{
+		if (this.#destroyed || this.#cycle !== cycle)
+		{
+			return { ok: false, code: 'editor-destroyed' };
+		}
+
+		if (cycle.operationId && !cycle.syncId)
+		{
+			const synced = await this.#sync(historyStep);
+			if (!synced.ok || !cycle.syncId || this.#destroyed || this.#cycle !== cycle)
+			{
+				return { ...synced, ok: false };
+			}
+		}
+
+		return this.#sdk.unlockEditing!(cycle.lockId!, cycle.syncId ? { syncId: cycle.syncId } : { cancel: true });
+	}
+
+	async #sync(historyStep?: AiHistoryStep): Promise<SdkReply>
+	{
+		const cycle = this.#cycle!;
+		const previous = cycle.historyStep;
+		if (historyStep)
+		{
+			cycle.historyStep = historyStep;
+		}
+		const synced = await this.#sdk.syncEditingLock!(cycle.lockId!, {
+			operationId: cycle.operationId!,
+			finished: true,
+			...(historyStep && {
+				expectedVersion: historyStep.expectedVersion,
+				history: {
+					id: historyStep.id,
+					beforeVersion: cycle.beforeVersion!,
+					...(historyStep.label === undefined ? {} : { label: historyStep.label }),
+				},
+			}),
+		});
+		// The SDK can return these errors after committing the history step.
+		if (synced.ok === false && synced.code !== 'editing-sync-stale' && synced.code !== 'mount-failed')
+		{
+			cycle.historyStep = previous;
+		}
+
+		if (synced.ok && synced.syncId)
+		{
+			cycle.syncId = synced.syncId;
+			cycle.syncedWithoutHistory = historyStep === undefined;
+		}
+
+		return synced;
 	}
 
 	#run(operation: () => Promise<AiResult>): Promise<AiResult>
@@ -376,7 +529,6 @@ export class AiCycle implements EditorAi
 			if (cycle.pending === pending)
 			{
 				cycle.pending = null;
-				cycle.completing = false;
 			}
 			settle(result);
 		});
@@ -390,7 +542,6 @@ export class AiCycle implements EditorAi
 			id: Text.getRandom(32),
 			external: mode === 'hold',
 			cancelRequested: false,
-			completing: false,
 			pending: null,
 			requestTimeoutMs,
 		};

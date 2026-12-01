@@ -6,6 +6,6 @@ $MESS["CRM_ENTITY_TYPE_CONTACT"] = "Client";
 $MESS["CRM_ENTITY_TYPE_DEAL"] = "Transaction";
 $MESS["CRM_ENTITY_TYPE_LEAD"] = "Prospect";
 $MESS["CRM_ENTITY_TYPE_QUOTE_MSGVER_1"] = "Devis";
-$MESS["CRM_EVENT_COUNT"] = "Nombre d'évènements sur la page";
+$MESS["CRM_EVENT_COUNT"] = "Nombre d'événements sur la page";
 $MESS["CRM_EVENT_ENTITY_LINK"] = "Afficher le titre d'essence";
 $MESS["CRM_NAME_TEMPLATE"] = "Format du nom";

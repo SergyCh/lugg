@@ -10,7 +10,7 @@ jn.define('stafftrack/check-in-v2/location-permission-popup', (require, exports,
 	const { H2 } = require('ui-system/typography/heading');
 	const { Text3 } = require('ui-system/typography/text');
 	const { IconView, Icon } = require('ui-system/blocks/icon');
-	const { Button, ButtonSize } = require('ui-system/form/buttons/button');
+	const { Button, ButtonDesign, ButtonSize } = require('ui-system/form/buttons/button');
 
 	const TEST_ID = 'location-permission-popup';
 
@@ -32,6 +32,14 @@ jn.define('stafftrack/check-in-v2/location-permission-popup', (require, exports,
 		],
 	};
 
+	// Where the permission is already granted, the primary button asks for the consent the variant is
+	// about: offering to allow the auto check-ins on the screen about the start of the work day would
+	// name a setting this employee does not have.
+	const GRANTED_BUTTON_KEY_BY_VARIANT = {
+		auto: 'STAFFTRACKMOBILE_LOCATION_PERMISSION_POPUP_BUTTON_ALLOW_AUTO_CHECK_IN',
+		timeman: 'STAFFTRACKMOBILE_LOCATION_PERMISSION_POPUP_BUTTON_UNDERSTOOD',
+	};
+
 	/**
 	 * @extends {LayoutComponent<LocationPermissionPopupProps>}
 	 */
@@ -45,6 +53,7 @@ jn.define('stafftrack/check-in-v2/location-permission-popup', (require, exports,
 			super(props);
 
 			this.handleAllowClick = this.handleAllowClick.bind(this);
+			this.handlePostponeClick = this.handlePostponeClick.bind(this);
 		}
 
 		getVariant()
@@ -70,8 +79,10 @@ jn.define('stafftrack/check-in-v2/location-permission-popup', (require, exports,
 					footer: BoxFooter(
 						{ testId: `${TEST_ID}-footer` },
 						this.renderButton(),
+						this.renderPostponeButton(),
 					),
 					withPaddingHorizontal: true,
+					withScroll: true,
 				},
 				this.renderImage(),
 				this.renderTitle(),
@@ -164,9 +175,24 @@ jn.define('stafftrack/check-in-v2/location-permission-popup', (require, exports,
 				size: ButtonSize.L,
 				stretched: true,
 				text: isLocationPermissionGranted
-					? Loc.getMessage('STAFFTRACKMOBILE_LOCATION_PERMISSION_POPUP_BUTTON_UNDERSTOOD')
+					? Loc.getMessage(GRANTED_BUTTON_KEY_BY_VARIANT[this.getVariant()])
 					: Loc.getMessage('STAFFTRACKMOBILE_LOCATION_PERMISSION_POPUP_BUTTON'),
 				onClick: this.handleAllowClick,
+			});
+		}
+
+		renderPostponeButton()
+		{
+			return Button({
+				testId: `${TEST_ID}-postpone`,
+				size: ButtonSize.L,
+				design: ButtonDesign.OUTLINE_ACCENT_2,
+				stretched: true,
+				text: Loc.getMessage('STAFFTRACKMOBILE_LOCATION_PERMISSION_POPUP_BUTTON_POSTPONE'),
+				style: {
+					marginTop: Indent.XL.toNumber(),
+				},
+				onClick: this.handlePostponeClick,
 			});
 		}
 
@@ -182,6 +208,13 @@ jn.define('stafftrack/check-in-v2/location-permission-popup', (require, exports,
 			{
 				console.error('LocationPermissionPopup onAllow error:', error);
 			}
+		}
+
+		handlePostponeClick()
+		{
+			const { layout } = this.props;
+
+			layout?.close();
 		}
 	}
 

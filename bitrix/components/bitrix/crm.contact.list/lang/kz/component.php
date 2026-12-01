@@ -52,6 +52,6 @@ $MESS["CRM_PRESET_CHANGE_MY"] = "Мен өзгерткендер";
 $MESS["CRM_PRESET_CHANGE_TODAY"] = "Бүгін өзгертілді";
 $MESS["CRM_PRESET_CHANGE_YESTERDAY"] = "Кеше өзгертілді";
 $MESS["CRM_PRESET_MY"] = "Менің байланыс тізімім";
-$MESS["CRM_TASKS"] = "Міндеттер";
+$MESS["CRM_TASKS"] = "Тапсырмалар";
 $MESS["CRM_TASK_TAG"] = "crm";
 $MESS["CRM_TASK_TITLE_PREFIX"] = "CRM: ";

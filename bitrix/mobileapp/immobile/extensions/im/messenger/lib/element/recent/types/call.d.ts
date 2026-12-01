@@ -9,9 +9,10 @@ export type RecentCallData = {
 		type: string,
 		userCounter: number,
 	},
-	id: string,
+	id?: number | string | null,
+	noButton?: boolean,
 	provider: string,
-	uuid: string,
+	uuid?: string | null,
 }
 
 export type RecentCallStatus = 'local' | 'none' | 'remote';
@@ -31,6 +32,8 @@ export type RecentWidgetCallItem = {
 	styles: { title: object, subtitle: object },
 	subtitle: string,
 	title: string,
+	// marks the row as self-injected for the render service; repeats RecentItemType.call
+	type: 'call',
 	unselectable: boolean,
 	useBackgroundColor: boolean,
 	useColor: boolean,

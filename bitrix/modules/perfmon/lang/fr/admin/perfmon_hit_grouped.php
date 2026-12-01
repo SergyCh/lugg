@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["PERFMON_HIT_AVG_AGENTS_TIME"] = "Agents-temps (moyen)";
 $MESS["PERFMON_HIT_AVG_CACHE_COUNT"] = "Des opérations cache (moyen)";
 $MESS["PERFMON_HIT_AVG_CACHE_COUNT_C"] = "Cache - décharge (faible)";
@@ -27,7 +27,7 @@ $MESS["PERFMON_HIT_MAX_CACHE_SIZE"] = "Cache (max)";
 $MESS["PERFMON_HIT_MAX_COMPONENTS"] = "Composants (maximum)";
 $MESS["PERFMON_HIT_MAX_COMPONENTS_TIME"] = "Composants-temps (max)";
 $MESS["PERFMON_HIT_MAX_EPILOG_TIME"] = "Epilogue-temps (max)";
-$MESS["PERFMON_HIT_MAX_EVENTS_TIME"] = "Evènements postaux-temps (max)";
+$MESS["PERFMON_HIT_MAX_EVENTS_TIME"] = "Événements postaux-temps (max)";
 $MESS["PERFMON_HIT_MAX_INCLUDED_FILES"] = "Fichiers (max)";
 $MESS["PERFMON_HIT_MAX_MEMORY_PEAK_USAGE"] = "Mémoire (maximale)";
 $MESS["PERFMON_HIT_MAX_PAGE_TIME"] = "Page-temps (max)";
@@ -44,7 +44,7 @@ $MESS["PERFMON_HIT_MIN_CACHE_SIZE"] = "Cache (minutes)";
 $MESS["PERFMON_HIT_MIN_COMPONENTS"] = "Composants (min.)";
 $MESS["PERFMON_HIT_MIN_COMPONENTS_TIME"] = "Composants-temps (min)";
 $MESS["PERFMON_HIT_MIN_EPILOG_TIME"] = "Epilogue-temps (min)";
-$MESS["PERFMON_HIT_MIN_EVENTS_TIME"] = "Evènement postaux-temps (min)";
+$MESS["PERFMON_HIT_MIN_EVENTS_TIME"] = "Événement postaux-temps (min)";
 $MESS["PERFMON_HIT_MIN_INCLUDED_FILES"] = "Fichiers (min)";
 $MESS["PERFMON_HIT_MIN_MEMORY_PEAK_USAGE"] = "Mémoire (min)";
 $MESS["PERFMON_HIT_MIN_PAGE_TIME"] = "Page-temps (min)";
@@ -68,7 +68,7 @@ $MESS["PERFMON_HIT_SUM_CACHE_SIZE"] = "Cash (somme)";
 $MESS["PERFMON_HIT_SUM_COMPONENTS"] = "Composants (montant)";
 $MESS["PERFMON_HIT_SUM_COMPONENTS_TIME"] = "Composants-temps (somme)";
 $MESS["PERFMON_HIT_SUM_EPILOG_TIME"] = "Epilogue-temps (somme)";
-$MESS["PERFMON_HIT_SUM_EVENTS_TIME"] = "Evènements postaux-temps (total)";
+$MESS["PERFMON_HIT_SUM_EVENTS_TIME"] = "Événements postaux-temps (total)";
 $MESS["PERFMON_HIT_SUM_INCLUDED_FILES"] = "Fichiers (somme)";
 $MESS["PERFMON_HIT_SUM_MEMORY_PEAK_USAGE"] = "Mémoire (somme)";
 $MESS["PERFMON_HIT_SUM_PAGE_TIME"] = "Page-temps (somme)";
@@ -78,4 +78,3 @@ $MESS["PERFMON_HIT_SUM_QUERIES_TIME"] = "Requêtes-temps (somme)";
 $MESS["PERFMON_HIT_SUM_WORK_AREA_TIME"] = "Zone de travail - temps (somme)";
 $MESS["PERFMON_HIT_TITLE2"] = "Moniteur de la productivité : pages";
 $MESS["PERFMON_HIT_TOTAL_HITS"] = "Nombre de 'hits'";
-?>

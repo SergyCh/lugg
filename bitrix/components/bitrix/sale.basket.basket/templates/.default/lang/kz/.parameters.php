@@ -1,5 +1,5 @@
 <?php
-$MESS["CP_SBB_EMPTY_BASKET_HINT_PATH"] = "Сатып алуды жалғастыру парақшасына жол";
+$MESS["CP_SBB_EMPTY_BASKET_HINT_PATH"] = "Сатып алуды жалғастыру бетіне жол";
 $MESS["CP_SBB_TPL_BRAND_PROPERTY"] = "Брендтердің қасиеті";
 $MESS["CP_SBB_TPL_COLUMNS_LIST_MOBILE"] = "Мобильді құрылғыларда көрсетілетін бағандар";
 $MESS["CP_SBB_TPL_DATA_LAYER_NAME"] = "Деректер контейнерінің атауы";
@@ -17,7 +17,7 @@ $MESS["CP_SBB_TPL_PRODUCT_BLOCK_COLUMNS"] = "Тауардың қасиеттер
 $MESS["CP_SBB_TPL_PRODUCT_BLOCK_PROPERTIES"] = "Себет қасиеттері";
 $MESS["CP_SBB_TPL_PRODUCT_BLOCK_SKU"] = "Сауда ұсынысы";
 $MESS["CP_SBB_TPL_PROPERTIES_RECALCULATE_BASKET"] = "Себеттi қайта есептеуге әсер ететін қасиеттер";
-$MESS["CP_SBB_TPL_SHOW_DISCOUNT_PERCENT"] = "Кескіннің жанында жеңілдік пайызын көрсету";
+$MESS["CP_SBB_TPL_SHOW_DISCOUNT_PERCENT"] = "Суреттің жанында жеңілдік пайызын көрсету";
 $MESS["CP_SBB_TPL_SHOW_FILTER"] = "Тауарлар сүзгісін көрсету";
 $MESS["CP_SBB_TPL_SHOW_RESTORE"] = "Жойылған тауарларды қалпына келтіруге рұқсат беру";
 $MESS["CP_SBB_TPL_TEMPLATE_THEME"] = "Түс тақырыбы";

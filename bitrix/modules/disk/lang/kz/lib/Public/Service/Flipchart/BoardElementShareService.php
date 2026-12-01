@@ -1,0 +1,7 @@
+<?php
+$MESS['DISK_BOARD_ELEMENT_SHARE_BOARD_NOT_FOUND_MESSAGE'] = 'Тақта табылмады немесе қолжетімсіз';
+$MESS['DISK_BOARD_ELEMENT_SHARE_CHAT_CREATED_FROM_BOARD'] = 'Чат «#BOARD_LINK#» тақтасынан құрылды';
+$MESS['DISK_BOARD_ELEMENT_SHARE_CHAT_NOT_CREATED_MESSAGE'] = 'Чатты құру мүмкін болмады';
+$MESS['DISK_BOARD_ELEMENT_SHARE_INVALID_ELEMENT_MESSAGE'] = 'Тақта элементі таңдалмаған';
+$MESS['DISK_BOARD_ELEMENT_SHARE_INVALID_TITLE_MESSAGE'] = 'Чат атауын енгізіңіз';
+$MESS['DISK_BOARD_ELEMENT_SHARE_INVALID_USERS_MESSAGE'] = 'Чат қатысушыларын таңдаңыз';

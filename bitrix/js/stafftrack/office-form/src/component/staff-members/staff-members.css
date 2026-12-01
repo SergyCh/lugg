@@ -1,0 +1,37 @@
+.stafftrack-office-form-staff-members
+{
+	display: flex;
+	flex-direction: column;
+	gap: var(--ui-space-stack-sm);
+}
+
+.stafftrack-office-form-staff-members__items
+{
+	display: flex;
+	flex-direction: column;
+	gap: var(--ui-space-stack-sm);
+	/* Up to about seven people are seen at once, the rest scroll inside the window */
+	max-height: 360px;
+	margin: 0;
+	padding: 0;
+	overflow-y: auto;
+	list-style: none;
+}
+
+.stafftrack-office-form-staff-members__empty
+{
+	color: var(--ui-color-base-3);
+}
+
+.stafftrack-office-form-staff-members__error
+{
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--ui-space-stack-xs);
+}
+
+.stafftrack-office-form-staff-members__error-text
+{
+	color: var(--ui-color-accent-main-alert);
+}

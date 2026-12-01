@@ -3,7 +3,7 @@ this.BX = this.BX || {};
 this.BX.Messenger = this.BX.Messenger || {};
 this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
-(function (exports, ui_designTokens_air, im_v2_const, im_v2_lib_createChat, main_core_events, main_popup, im_v2_component_content_chatForms_elements, im_v2_component_elements_avatar, im_v2_lib_feature, im_v2_lib_permission, im_v2_provider_service_chat, socialnetwork_v2_application_projectWizard, socialnetwork_v2_model_interface, im_v2_lib_utils, im_v2_lib_layout, im_v2_lib_slider, im_public, im_v2_application_core, main_core, ui_system_typography_vue, im_v2_lib_helpdesk, socialnetwork_collab_accessRights, ui_iconSet_api_vue, im_v2_lib_promo, im_v2_lib_notifier, im_v2_lib_analytics, im_v2_lib_confirm) {
+(function (exports, ui_designTokens_air, im_v2_const, im_v2_lib_createChat, main_core_events, main_popup, im_v2_component_content_chatForms_elements, im_v2_component_elements_avatar, im_v2_lib_feature, im_v2_lib_permission, im_v2_provider_service_chat, socialnetwork_v2_application_projectWizard, socialnetwork_v2_model_interface, im_v2_lib_utils, im_v2_lib_layout, im_v2_lib_slider, im_public, im_v2_application_core, main_core, ui_system_typography_vue, im_v2_lib_helpdesk, socialnetwork_collab_accessRights, ui_iconSet_api_vue, im_v2_lib_promo, im_v2_lib_notifier, im_v2_lib_analytics, im_v2_lib_channel, im_v2_lib_confirm) {
 	'use strict';
 
 	// @vue/component
@@ -243,6 +243,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				<ChatMembersSelector 
 					:chatMembers="chatMembers"
 					:undeselectedItems="undeselectedItems"
+					:chatType="ChatType.channel"
 					:allowTeamsSelect="true"
 					@membersChange="onMembersChange"
 				/>
@@ -826,6 +827,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			ChatMembersSelector: im_v2_component_content_chatForms_elements.ChatMembersSelector,
 			SettingsSection: im_v2_component_content_chatForms_elements.SettingsSection,
 			RightsSection: im_v2_component_content_chatForms_elements.RightsSection,
+			ThreadsSection: im_v2_component_content_chatForms_elements.ThreadsSection,
 			ButtonPanel: im_v2_component_content_chatForms_elements.ButtonPanel,
 			CreateChatHeading: im_v2_component_content_chatForms_elements.CreateChatHeading,
 			DescriptionBanner
@@ -848,11 +850,29 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					manageUsersDelete: '',
 					manageUi: '',
 					manageMessages: ''
+				},
+				// the keys repeat the keys of the transport, so the block travels to it as it is
+				threadSettings: {
+					threadsEnabled: true,
+					manageThreadCreate: '',
+					manageThreadPost: ''
 				}
 			};
 		},
 		computed: {
-			ChatType: () => im_v2_const.ChatType
+			ChatType: () => im_v2_const.ChatType,
+			// There is no chat to ask yet, so the thread capability of its payload is unavailable here and
+			// only the feature flag is left: a chat nested in a project is a plain group chat, and the
+			// relation registry of the tree admits threads under it.
+			hasThreadSettings() {
+				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isChatThreadsAvailable);
+			},
+			// A chat that shows no section sends none of its fields, so the server keeps its own defaults.
+			threadFieldsToSend() {
+				return this.hasThreadSettings ? {
+					...this.threadSettings
+				} : {};
+			}
 		},
 		watch: {
 			chatTitle(newValue) {
@@ -862,6 +882,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		created() {
 			main_core_events.EventEmitter.subscribe(im_v2_const.EventType.layout.onLayoutChange, this.onLayoutChange);
 			this.initDefaultRolesForRights();
+			this.initDefaultThreadRules();
 			this.undeselectedItems = im_v2_lib_createChat.CreateChatManager.getInstance().getUndeselectedItems();
 			this.rights.ownerId = im_v2_lib_createChat.CreateChatManager.getInstance().getOwnerId();
 			this.chatMembers = im_v2_lib_createChat.CreateChatManager.getInstance().getChatMembers();
@@ -873,6 +894,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		beforeUnmount() {
 			im_v2_lib_createChat.CreateChatManager.getInstance().clearPresetFields();
+			main_core_events.EventEmitter.unsubscribe(im_v2_const.EventType.layout.onLayoutChange, this.onLayoutChange);
 			if (this.exitByCancel || this.exitByChatTypeSwitch || this.exitByCreation) {
 				return;
 			}
@@ -900,6 +922,15 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}) {
 				this.rights[name] = value;
 			},
+			onThreadsEnabledChange(threadsEnabled) {
+				this.threadSettings.threadsEnabled = threadsEnabled;
+			},
+			onThreadRuleChange({
+				name,
+				value
+			}) {
+				this.threadSettings[name] = value;
+			},
 			async onCreateClick() {
 				this.isCreating = true;
 				const canAddToParent = await im_v2_component_content_chatForms_elements.checkParentAccess({
@@ -926,7 +957,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					manageUsersDelete: this.rights.manageUsersDelete,
 					manageUi: this.rights.manageUi,
 					manageMessages: this.rights.manageMessages,
-					messagesAutoDeleteDelay: this.settings.autoDeleteDelay
+					messagesAutoDeleteDelay: this.settings.autoDeleteDelay,
+					...this.threadFieldsToSend
 				}).catch(() => {
 					this.isCreating = false;
 				});
@@ -947,6 +979,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageUsersDeleteMenu)?.close();
 				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageUiMenu)?.close();
 				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageMessagesMenu)?.close();
+				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageThreadCreateMenu)?.close();
+				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageThreadPostMenu)?.close();
 			},
 			onLayoutChange(event) {
 				const {
@@ -963,6 +997,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					chatMembers: this.chatMembers,
 					settings: this.settings,
 					rights: this.rights,
+					threadSettings: this.threadSettings,
 					parentChatId: this.parentChatId
 				});
 			},
@@ -977,6 +1012,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					chatMembers,
 					settings,
 					rights,
+					threadSettings,
 					parentChatId
 				} = savedFields;
 				this.chatTitle = chatTitle;
@@ -984,7 +1020,20 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				this.chatMembers = chatMembers;
 				this.settings = settings;
 				this.rights = rights;
+				// every creation form shares one draft slot, and only some of them save thread settings
+				this.threadSettings = {
+					...this.threadSettings,
+					...threadSettings
+				};
 				this.parentChatId = parentChatId;
+			},
+			initDefaultThreadRules() {
+				const {
+					manageThreadCreate,
+					manageThreadPost
+				} = im_v2_lib_permission.PermissionManager.getInstance().getDefaultRolesForActionGroups();
+				this.threadSettings.manageThreadCreate = manageThreadCreate;
+				this.threadSettings.manageThreadPost = manageThreadPost;
 			},
 			initDefaultRolesForRights() {
 				const {
@@ -1024,6 +1073,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				<ChatMembersSelector
 					:undeselectedItems="undeselectedItems"
 					:chatMembers="chatMembers"
+					:chatType="ChatType.collab"
 					:allowTeamsSelect="true"
 					@membersChange="onMembersChange"
 				/>
@@ -1046,6 +1096,14 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				@ownerChange="onOwnerChange"
 				@managersChange="onManagersChange"
 				@rightChange="onRightChange"
+			/>
+			<ThreadsSection
+				v-if="hasThreadSettings"
+				:threadsEnabled="threadSettings.threadsEnabled"
+				:manageThreadCreate="threadSettings.manageThreadCreate"
+				:manageThreadPost="threadSettings.manageThreadPost"
+				@threadsEnabledChange="onThreadsEnabledChange"
+				@ruleChange="onThreadRuleChange"
 			/>
 		</div>
 		<ButtonPanel
@@ -1112,6 +1170,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			im_v2_lib_createChat.CreateChatManager.getInstance().setChatAvatar(this.avatarFile);
 		},
 		beforeUnmount() {
+			main_core_events.EventEmitter.unsubscribe(im_v2_const.EventType.layout.onLayoutChange, this.onLayoutChange);
 			if (this.exitByCancel || this.exitByChatTypeSwitch) {
 				return;
 			}
@@ -1272,7 +1331,11 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			</div>
 			<CreateChatHeading :text="loc('IM_CREATE_CHAT_MEMBERS_TITLE')" />
 			<div class="bx-im-content-chat-forms__members_container">
-				<ChatMembersSelector :chatMembers="chatMembers" @membersChange="onMembersChange" />
+				<ChatMembersSelector
+					:chatMembers="chatMembers"
+					:chatType="ChatType.videoconf"
+					@membersChange="onMembersChange"
+				/>
 			</div>
 			<ConferenceSection
 				:passwordNeeded="conference.passwordNeeded"
@@ -1317,6 +1380,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			ChatMembersSelector: im_v2_component_content_chatForms_elements.ChatMembersSelector,
 			SettingsSection: im_v2_component_content_chatForms_elements.SettingsSection,
 			RightsSection: im_v2_component_content_chatForms_elements.RightsSection,
+			ThreadsSection: im_v2_component_content_chatForms_elements.ThreadsSection,
 			ButtonPanel: im_v2_component_content_chatForms_elements.ButtonPanel,
 			CreateChatHeading: im_v2_component_content_chatForms_elements.CreateChatHeading
 		},
@@ -1340,8 +1404,30 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					manageUi: '',
 					manageMessages: '',
 					manageGuestInvites: ''
+				},
+				// the keys repeat the keys of the transport, so the block travels to it as it is
+				threadSettings: {
+					threadsEnabled: true,
+					manageThreadCreate: '',
+					manageThreadPost: ''
 				}
 			};
+		},
+		computed: {
+			ChatType: () => im_v2_const.ChatType,
+			// There is no chat to ask yet, so the thread capability of its payload is unavailable here and
+			// only the feature flag is left: this form creates a plain group chat, and the relation
+			// registry of the tree admits threads under it. A videoconference has a creation form of its
+			// own and never reaches this one.
+			hasThreadSettings() {
+				return im_v2_lib_feature.FeatureManager.isFeatureAvailable(im_v2_lib_feature.Feature.isChatThreadsAvailable);
+			},
+			// A chat that shows no section sends none of its fields, so the server keeps its own defaults.
+			threadFieldsToSend() {
+				return this.hasThreadSettings ? {
+					...this.threadSettings
+				} : {};
+			}
 		},
 		watch: {
 			chatTitle(newValue) {
@@ -1351,6 +1437,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		created() {
 			main_core_events.EventEmitter.subscribe(im_v2_const.EventType.layout.onLayoutChange, this.onLayoutChange);
 			this.initDefaultRolesForRights();
+			this.initDefaultThreadRules();
 			this.undeselectedItems = im_v2_lib_createChat.CreateChatManager.getInstance().getUndeselectedItems();
 			this.rights.ownerId = im_v2_lib_createChat.CreateChatManager.getInstance().getOwnerId();
 			this.chatMembers = im_v2_lib_createChat.CreateChatManager.getInstance().getChatMembers();
@@ -1361,6 +1448,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 		},
 		beforeUnmount() {
 			im_v2_lib_createChat.CreateChatManager.getInstance().clearPresetFields();
+			main_core_events.EventEmitter.unsubscribe(im_v2_const.EventType.layout.onLayoutChange, this.onLayoutChange);
 			if (this.exitByCancel || this.exitByChatTypeSwitch || this.exitByCreation) {
 				return;
 			}
@@ -1391,6 +1479,15 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			}) {
 				this.rights[name] = value;
 			},
+			onThreadsEnabledChange(threadsEnabled) {
+				this.threadSettings.threadsEnabled = threadsEnabled;
+			},
+			onThreadRuleChange({
+				name,
+				value
+			}) {
+				this.threadSettings[name] = value;
+			},
 			async onCreateClick() {
 				this.isCreating = true;
 				const {
@@ -1408,7 +1505,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					manageUi: this.rights.manageUi,
 					manageMessages: this.rights.manageMessages,
 					messagesAutoDeleteDelay: this.settings.autoDeleteDelay,
-					manageGuestInvites: this.rights.manageGuestInvites
+					manageGuestInvites: this.rights.manageGuestInvites,
+					...this.threadFieldsToSend
 				}).catch(() => {
 					this.isCreating = false;
 				});
@@ -1430,6 +1528,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageUiMenu)?.close();
 				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageMessagesMenu)?.close();
 				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageGuestInvitesMenu)?.close();
+				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageThreadCreateMenu)?.close();
+				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageThreadPostMenu)?.close();
 			},
 			onLayoutChange(event) {
 				const {
@@ -1445,7 +1545,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					avatarFile: this.avatarFile,
 					chatMembers: this.chatMembers,
 					settings: this.settings,
-					rights: this.rights
+					rights: this.rights,
+					threadSettings: this.threadSettings
 				});
 			},
 			restoreFields() {
@@ -1458,13 +1559,27 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					avatarFile,
 					chatMembers,
 					settings,
-					rights
+					rights,
+					threadSettings
 				} = savedFields;
 				this.chatTitle = chatTitle;
 				this.avatarFile = avatarFile;
 				this.chatMembers = chatMembers;
 				this.settings = settings;
 				this.rights = rights;
+				// every creation form shares one draft slot, and only some of them save thread settings
+				this.threadSettings = {
+					...this.threadSettings,
+					...threadSettings
+				};
+			},
+			initDefaultThreadRules() {
+				const {
+					manageThreadCreate,
+					manageThreadPost
+				} = im_v2_lib_permission.PermissionManager.getInstance().getDefaultRolesForActionGroups();
+				this.threadSettings.manageThreadCreate = manageThreadCreate;
+				this.threadSettings.manageThreadPost = manageThreadPost;
 			},
 			initDefaultRolesForRights() {
 				const {
@@ -1505,6 +1620,7 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				<ChatMembersSelector 
 					:undeselectedItems="undeselectedItems" 
 					:chatMembers="chatMembers"
+					:chatType="ChatType.chat"
 					:allowTeamsSelect="true"
 					@membersChange="onMembersChange"
 				/>
@@ -1528,6 +1644,14 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				@ownerChange="onOwnerChange"
 				@managersChange="onManagersChange"
 				@rightChange="onRightChange"
+			/>
+			<ThreadsSection
+				v-if="hasThreadSettings"
+				:threadsEnabled="threadSettings.threadsEnabled"
+				:manageThreadCreate="threadSettings.manageThreadCreate"
+				:manageThreadPost="threadSettings.manageThreadPost"
+				@threadsEnabledChange="onThreadsEnabledChange"
+				@ruleChange="onThreadRuleChange"
 			/>
 		</div>
 		<ButtonPanel
@@ -1616,7 +1740,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			CreateChatHeading: im_v2_component_content_chatForms_elements.CreateChatHeading,
 			ChatMembersSelector: im_v2_component_content_chatForms_elements.ChatMembersSelector,
 			SettingsSection: im_v2_component_content_chatForms_elements.SettingsSection,
-			RightsSection: im_v2_component_content_chatForms_elements.RightsSection
+			RightsSection: im_v2_component_content_chatForms_elements.RightsSection,
+			ThreadsSection: im_v2_component_content_chatForms_elements.ThreadsSection
 		},
 		props: {
 			dialogId: {
@@ -1646,6 +1771,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					manageUi: '',
 					manageMessages: '',
 					manageGuestInvites: ''
+				},
+				// the keys repeat the keys of the transport, so the block travels to it as it is
+				threadSettings: {
+					threadsEnabled: true,
+					manageThreadCreate: '',
+					manageThreadPost: ''
 				}
 			};
 		},
@@ -1675,6 +1806,20 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			},
 			canChangeSearchAvailability() {
 				return [im_v2_const.ChatType.open, im_v2_const.ChatType.chat].includes(this.dialog.type);
+			},
+			// The form serves chat, open and videoconf alike, and a videoconference admits no threads, so
+			// the question is asked of the chat and not of the form. The predicate is the client mirror of
+			// the server Chat::ownsThreadSettings(): the feature flag, the thread capability of the chat
+			// out of its payload and the channel family left out.
+			hasThreadSettings() {
+				return im_v2_lib_channel.ThreadManager.areThreadsAvailable(this.dialogId);
+			},
+			// A chat that shows no section sends none of its fields: the switch defaults to true in the
+			// model, so an unconditional payload would turn the threads of such a chat back on.
+			threadFieldsToSend() {
+				return this.hasThreadSettings ? {
+					...this.threadSettings
+				} : {};
 			}
 		},
 		async created() {
@@ -1706,6 +1851,15 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			onDescriptionChange(description) {
 				this.settings.description = description;
 			},
+			onThreadsEnabledChange(threadsEnabled) {
+				this.threadSettings.threadsEnabled = threadsEnabled;
+			},
+			onThreadRuleChange({
+				name,
+				value
+			}) {
+				this.threadSettings[name] = value;
+			},
 			async fillForm() {
 				this.chatTitle = this.dialog.name;
 				this.avatarUrl = this.dialog.avatar;
@@ -1719,6 +1873,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				this.rights.manageUsersDelete = this.dialog.permissions.manageUsersDelete;
 				this.rights.manageGuestInvites = this.dialog.permissions.manageGuestInvites;
 				this.settings.isAvailableInSearch = this.dialog.type === im_v2_const.ChatType.open;
+				this.threadSettings.threadsEnabled = this.dialog.threadsEnabled;
+				this.threadSettings.manageThreadCreate = this.dialog.permissions.manageThreadCreate;
+				this.threadSettings.manageThreadPost = this.dialog.permissions.manageThreadPost;
 			},
 			async getMemberEntities() {
 				const {
@@ -1751,7 +1908,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					manageUsersDelete: this.rights.manageUsersDelete,
 					manageUi: this.rights.manageUi,
 					manageMessages: this.rights.manageMessages,
-					manageGuestInvites: this.rights.manageGuestInvites
+					manageGuestInvites: this.rights.manageGuestInvites,
+					...this.threadFieldsToSend
 				}).catch(() => {
 					this.isUpdating = false;
 				});
@@ -1772,6 +1930,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageUiMenu)?.close();
 				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageMessagesMenu)?.close();
 				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageGuestInvitesMenu)?.close();
+				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageThreadCreateMenu)?.close();
+				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageThreadPostMenu)?.close();
 			},
 			getChatService() {
 				if (!this.chatService) {
@@ -1819,6 +1979,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					<ChatMembersSelector
 						:customElements="collapsedUsers"
 						:chatMembers="chatMembers"
+						:chatType="chatType"
+						:dialogId="dialogId"
 						:allowTeamsSelect="dialog.type !== ChatType.videoconf"
 						@membersChange="onMembersChange"
 					/>
@@ -1843,6 +2005,14 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					@ownerChange="onOwnerChange"
 					@managersChange="onManagersChange"
 					@rightChange="onRightChange"
+				/>
+				<ThreadsSection
+					v-if="hasThreadSettings"
+					:threadsEnabled="threadSettings.threadsEnabled"
+					:manageThreadCreate="threadSettings.manageThreadCreate"
+					:manageThreadPost="threadSettings.manageThreadPost"
+					@threadsEnabledChange="onThreadsEnabledChange"
+					@ruleChange="onThreadRuleChange"
 				/>
 			</template>
 		</div>
@@ -2101,6 +2271,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					<ChatMembersSelector
 						:customElements="collapsedUsers"
 						:chatMembers="chatMembers"
+						:chatType="chatType"
+						:dialogId="dialogId"
 						:allowTeamsSelect="true"
 						@membersChange="onMembersChange"
 					/>
@@ -2402,7 +2574,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			CreateChatHeading: im_v2_component_content_chatForms_elements.CreateChatHeading,
 			ChatMembersSelector: im_v2_component_content_chatForms_elements.ChatMembersSelector,
 			SettingsSection: im_v2_component_content_chatForms_elements.SettingsSection,
-			RightsSection: im_v2_component_content_chatForms_elements.RightsSection
+			RightsSection: im_v2_component_content_chatForms_elements.RightsSection,
+			ThreadsSection: im_v2_component_content_chatForms_elements.ThreadsSection
 		},
 		props: {
 			dialogId: {
@@ -2430,6 +2603,12 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					manageUsersDelete: '',
 					manageUi: '',
 					manageMessages: ''
+				},
+				// the keys repeat the keys of the transport, so the block travels to it as it is
+				threadSettings: {
+					threadsEnabled: true,
+					manageThreadCreate: '',
+					manageThreadPost: ''
 				}
 			};
 		},
@@ -2453,6 +2632,19 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					onclick: this.onCollapsedUsersClick
 				});
 				return [element];
+			},
+			// Asked of the chat and not of the form: the predicate is the client mirror of the server
+			// Chat::ownsThreadSettings() - the feature flag, the thread capability of the chat out of its
+			// payload and the channel family left out.
+			hasThreadSettings() {
+				return im_v2_lib_channel.ThreadManager.areThreadsAvailable(this.dialogId);
+			},
+			// A chat that shows no section sends none of its fields: the switch defaults to true in the
+			// model, so an unconditional payload would turn the threads of such a chat back on.
+			threadFieldsToSend() {
+				return this.hasThreadSettings ? {
+					...this.threadSettings
+				} : {};
 			}
 		},
 		async created() {
@@ -2481,6 +2673,15 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 			onDescriptionChange(description) {
 				this.settings.description = description;
 			},
+			onThreadsEnabledChange(threadsEnabled) {
+				this.threadSettings.threadsEnabled = threadsEnabled;
+			},
+			onThreadRuleChange({
+				name,
+				value
+			}) {
+				this.threadSettings[name] = value;
+			},
 			async fillForm() {
 				this.chatTitle = this.dialog.name;
 				this.avatarUrl = this.dialog.avatar;
@@ -2492,6 +2693,9 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				this.rights.manageUi = this.dialog.permissions.manageUi;
 				this.rights.manageUsersAdd = this.dialog.permissions.manageUsersAdd;
 				this.rights.manageUsersDelete = this.dialog.permissions.manageUsersDelete;
+				this.threadSettings.threadsEnabled = this.dialog.threadsEnabled;
+				this.threadSettings.manageThreadCreate = this.dialog.permissions.manageThreadCreate;
+				this.threadSettings.manageThreadPost = this.dialog.permissions.manageThreadPost;
 			},
 			async getMemberEntities() {
 				const {
@@ -2534,7 +2738,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					manageUsersAdd: this.rights.manageUsersAdd,
 					manageUsersDelete: this.rights.manageUsersDelete,
 					manageUi: this.rights.manageUi,
-					manageMessages: this.rights.manageMessages
+					manageMessages: this.rights.manageMessages,
+					...this.threadFieldsToSend
 				}).catch(() => {
 					this.isUpdating = false;
 				});
@@ -2555,6 +2760,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageUsersDeleteMenu)?.close();
 				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageUiMenu)?.close();
 				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageMessagesMenu)?.close();
+				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageThreadCreateMenu)?.close();
+				main_popup.MenuManager.getMenuById(im_v2_const.PopupType.createChatManageThreadPostMenu)?.close();
 			},
 			getChatService() {
 				if (!this.chatService) {
@@ -2605,6 +2812,8 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					<ChatMembersSelector
 						:customElements="collapsedUsers"
 						:chatMembers="chatMembers"
+						:chatType="dialog.type"
+						:dialogId="dialogId"
 						:allowTeamsSelect="dialog.type !== ChatType.videoconf"
 						@membersChange="onMembersChange"
 					/>
@@ -2626,6 +2835,14 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 					@ownerChange="onOwnerChange"
 					@managersChange="onManagersChange"
 					@rightChange="onRightChange"
+				/>
+				<ThreadsSection
+					v-if="hasThreadSettings"
+					:threadsEnabled="threadSettings.threadsEnabled"
+					:manageThreadCreate="threadSettings.manageThreadCreate"
+					:manageThreadPost="threadSettings.manageThreadPost"
+					@threadsEnabledChange="onThreadsEnabledChange"
+					@ruleChange="onThreadRuleChange"
 				/>
 			</template>
 		</div>
@@ -2718,5 +2935,5 @@ this.BX.Messenger.v2.Component = this.BX.Messenger.v2.Component || {};
 	exports.CollabV2CopyContent = CollabV2CopyContent;
 	exports.CreateChatContent = CreateChatContent;
 	exports.UpdateChatContent = UpdateChatContent;
-})(this.BX.Messenger.v2.Component.Content = this.BX.Messenger.v2.Component.Content || {}, window??{}, BX?.Messenger?.v2?.Const??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Event??{}, BX?.Main??{}, BX?.Messenger?.v2?.Component?.Content??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Service??{}, BX?.Socialnetwork?.V2?.Application??{}, BX?.Socialnetwork?.V2?.Model??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Application??{}, BX??{}, BX?.UI?.System?.Typography?.Vue??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Socialnetwork?.Collab??{}, BX?.UI?.IconSet??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{});;
+})(this.BX.Messenger.v2.Component.Content = this.BX.Messenger.v2.Component.Content || {}, window??{}, BX?.Messenger?.v2?.Const??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Event??{}, BX?.Main??{}, BX?.Messenger?.v2?.Component?.Content??{}, BX?.Messenger?.v2?.Component?.Elements??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Service??{}, BX?.Socialnetwork?.V2?.Application??{}, BX?.Socialnetwork?.V2?.Model??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Application??{}, BX??{}, BX?.UI?.System?.Typography?.Vue??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Socialnetwork?.Collab??{}, BX?.UI?.IconSet??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{}, BX?.Messenger?.v2?.Lib??{});;
 //# sourceMappingURL=registry.bundle.js.map

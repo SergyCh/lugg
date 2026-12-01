@@ -7,3 +7,4 @@ $MESS["BPTA2_DESCR_IS_DELETED"] = "Міндет жойылды";
 $MESS["BPTA2_DESCR_NAME"] = "Міндет";
 $MESS["BPTA2_DESCR_NAME_1"] = "Міндет қою";
 $MESS["BPTA2_DESCR_TASKID"] = "Міндеттің ID-і";
+$MESS["TASKS_ACTIVITY_OBJECT_TASK"] = "Міндет";

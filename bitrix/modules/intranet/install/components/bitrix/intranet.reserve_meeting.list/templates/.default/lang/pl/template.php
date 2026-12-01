@@ -1,5 +1,5 @@
 <?
-$MESS["INTASK_C23T_LOAD"] = "Ładowanie…";
+$MESS["INTASK_C23T_LOAD"] = "Ładowanie...";
 $MESS["INTDT_ACTIONS"] = "Działania";
 $MESS["INTDT_GRAPH"] = "Harmonogram";
 $MESS["INTDT_NO_TASKS"] = "Brak zasobów";

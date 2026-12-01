@@ -1,5 +1,6 @@
 <?php
 $MESS["DISK_FOLDER_BTN_CREATE_FOLDER"] = "Crea";
+$MESS["DISK_FOLDER_ERROR_EMPTY_NAME_CREATE_FOLDER"] = "Inserisci un nome per la cartella.";
 $MESS["DISK_FOLDER_LABEL_NAME_CREATE_FOLDER"] = "Nome";
 $MESS["DISK_FOLDER_LIST_BIZPROC_LABEL"] = "Attiva processi aziendali";
 $MESS["DISK_FOLDER_LIST_BIZPROC_TITLE_MODAL"] = "Configura processi aziendali";
@@ -54,6 +55,9 @@ $MESS["DISK_FOLDER_LIST_PAGE_TITLE_NETWORK_DRIVE"] = "Unità di rete";
 $MESS["DISK_FOLDER_LIST_PAGE_TITLE_NETWORK_DRIVE_DESCR_MODAL"] = "Usa questo indirizzo per connetterti";
 $MESS["DISK_FOLDER_LIST_PAGE_TITLE_SEARCH_LABEL"] = "Ricerca";
 $MESS["DISK_FOLDER_LIST_PAGE_TITLE_SETTINGS_DOCS"] = "Opzioni di gestione dei documenti";
+$MESS["DISK_FOLDER_LIST_RIGHTS_ANNOUNCE_ADDED"] = "Aggiunto alle autorizzazioni di accesso: #NAME#";
+$MESS["DISK_FOLDER_LIST_RIGHTS_ANNOUNCE_REMOVED"] = "Rimosso dalle autorizzazioni di accesso: #NAME#";
+$MESS["DISK_FOLDER_LIST_RIGHTS_SELECTOR_LOAD_ERROR"] = "Impossibile caricare l'elenco. Aggiorna la pagina e riprova.";
 $MESS["DISK_FOLDER_LIST_RIGHTS_TITLE_MODAL"] = "Configurazione autorizzazioni di accesso";
 $MESS["DISK_FOLDER_LIST_RIGHTS_TITLE_MODAL_WITH_NAME"] = "Modifica le autorizzazioni di accesso per \"#OBJECT#\"";
 $MESS["DISK_FOLDER_LIST_SEARCH_INDEX_NOTICE"] = "Aggiornamento dell'indicizzazione dei file in corso. Tutti i lavori devono essere conclusi entro la fine della settimana e recupererai tutte le funzionalità di ricerca per il drive. Ci scusiamo per l'inconveniente.";

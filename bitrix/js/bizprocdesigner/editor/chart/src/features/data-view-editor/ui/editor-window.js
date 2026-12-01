@@ -1,7 +1,6 @@
 import { Event } from 'main.core';
 import { FocusTrap } from 'ui.a11y';
 
-import { InspectorCloseButton } from '../../../entities/node-data-inspector';
 import { useDataViewDefinitionStore } from '../stores/definition-store';
 import { useDataViewMetaStore } from '../stores/meta-store';
 import { DataViewEditorForm } from './editor-form';
@@ -10,37 +9,26 @@ import './data-view-editor.css';
 const ADD_DIALOG_SELECTOR = '.bizproc-dataview-modal';
 const DATE_PICKER_SELECTOR = '.ui-date-picker';
 
-let windowUidSeq = 0;
-
 /**
  * The data view editor window. It is mounted into the app-layout {@code settings-table-settings} slot,
  * which reuses the data-inspector panel's geometry (same size/position, left of the node settings) and
  * owns its visibility and enter/leave animation via {@see useDataViewDefinitionStore}'s {@code isOpen};
  * this component only fills that host section. The inner {@see DataViewEditorForm} is remounted per
- * open (keyed by {@code instanceKey}) so its state resets. Closes via ×, the form's "Cancel", or
- * Escape (unless the nested "add parameter" dialog is open).
+ * open (keyed by {@code instanceKey}) so its state resets, and carries the whole editor — header
+ * included. Closes via ×, the form's "Cancel", or Escape (unless the nested "add parameter" dialog is
+ * open).
  */
 // @vue/component
 export const DataViewEditorWindow = {
 	name: 'DataViewEditorWindow',
 	components: {
 		DataViewEditorForm,
-		InspectorCloseButton,
 	},
 	setup(): Object
 	{
 		return {
 			store: useDataViewDefinitionStore(),
 			metaStore: useDataViewMetaStore(),
-		};
-	},
-	data(): Object
-	{
-		windowUidSeq += 1;
-
-		return {
-
-			titleId: `bizproc-dataview-window-title-${windowUidSeq}`,
 		};
 	},
 	computed: {
@@ -109,19 +97,10 @@ export const DataViewEditorWindow = {
 			class="bizproc-dataview-panel"
 			role="dialog"
 			aria-modal="true"
-			:aria-labelledby="titleId"
+			:aria-label="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_TITLE')"
 			data-test-id="bizproc-dataview__panel"
 			:data-ready="isReady ? 'true' : 'false'"
 		>
-			<div class="bizproc-dataview-panel__header">
-				<div class="bizproc-dataview-panel__title" :id="titleId">
-					{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_TITLE') }}
-				</div>
-				<InspectorCloseButton
-					data-test-id="bizproc-dataview__panel-close"
-					@click="close"
-				/>
-			</div>
 			<DataViewEditorForm :key="store.instanceKey" />
 		</div>
 	`,

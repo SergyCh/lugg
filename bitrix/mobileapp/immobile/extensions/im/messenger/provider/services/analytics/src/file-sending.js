@@ -7,6 +7,7 @@ jn.define('im/messenger/provider/services/analytics/file-sending', (require, exp
 	const { serviceLocator } = require('im/messenger/lib/di/service-locator');
 	const { DialogHelper } = require('im/messenger/lib/helper');
 	const { getLoggerWithContext } = require('im/messenger/lib/logger');
+	const { AnalyticsHelper } = require('im/messenger/provider/services/analytics/helper');
 
 	/**
 	 * @class FileSending
@@ -33,6 +34,7 @@ jn.define('im/messenger/provider/services/analytics/file-sending', (require, exp
 		}
 
 		/**
+		 * @desc p4 of the event carries the channel axis only: it reports no project.
 		 * @param {DialogId} dialogId
 		 * @param {number} filesCount
 		 */
@@ -49,23 +51,15 @@ jn.define('im/messenger/provider/services/analytics/file-sending', (require, exp
 					.setCategory(category)
 					.setEvent(Analytics.Event.galleryLimitException)
 					.setSection(section)
-					.setP1(`chatType_${dialog?.type}`)
+					.setP1(AnalyticsHelper.getP1ByDialog(dialog))
 					.setP3(`filesCount_${filesCount}`)
+				;
 
-				const isChannelOrComment = helper?.isChannelOrComment;
-				if (isChannelOrComment)
-				{
-					analytics.setP4(`parentChatId_${dialog.parentChatId}`);
-				}
+				this.#setChatIdentifiers(analytics, dialog, helper);
 
-				const isCollabType = helper?.isCollab;
-				if (isCollabType)
+				if (helper?.isCollab)
 				{
-					const collabId = this.store.getters['dialoguesModel/collabModel/getCollabIdByDialogId'](dialogId);
-					const userModel = this.store.getters['usersModel/getById'](dialogId);
-					const userType = userModel?.type === 'user' ? 'user_intranet' : `user_${userModel?.type}`;
-					analytics.setP2(userType);
-					analytics.setP4(`collabId_${collabId}`);
+					analytics.setP2(AnalyticsHelper.getP2ByUserType());
 				}
 
 				analytics.send();
@@ -77,6 +71,7 @@ jn.define('im/messenger/provider/services/analytics/file-sending', (require, exp
 		}
 
 		/**
+		 * @desc p4 of the event carries the channel axis only: it reports no project.
 		 * @param {string} temporaryMessageId
 		 * @param {string} fileId
 		 */
@@ -95,22 +90,13 @@ jn.define('im/messenger/provider/services/analytics/file-sending', (require, exp
 					.setCategory(category)
 					.setEvent(Analytics.Event.cancelFileUpload)
 					.setSection(section)
-					.setP1(`chatType_${dialogModel?.type}`)
-					.setP5(`chatId_${dialogModel.chatId}`);
+					.setP1(AnalyticsHelper.getP1ByDialog(dialogModel));
 
-				const isChannelOrComment = helper?.isChannelOrComment;
-				if (isChannelOrComment)
-				{
-					analytics.setP4(`parentChatId_${dialogModel.parentChatId}`);
-				}
+				this.#setChatIdentifiers(analytics, dialogModel, helper);
 
-				const isCollabType = helper?.isCollab;
-				if (isCollabType)
+				if (helper?.isCollab)
 				{
-					const collabId = this.store.getters['dialoguesModel/collabModel/getCollabIdByDialogId'](dialogModel.dialogId);
-					const userModel = this.store.getters['usersModel/getById'](dialogModel.dialogId);
-					analytics.setP2(`user_${userModel?.type}`);
-					analytics.setP4(`collabId_${collabId}`);
+					analytics.setP2(AnalyticsHelper.getP2ByUserType());
 				}
 
 				analytics.send();
@@ -122,22 +108,39 @@ jn.define('im/messenger/provider/services/analytics/file-sending', (require, exp
 		}
 
 		/**
+		 * @desc The chat slots of the event. p4 keeps the channel axis alone - the event asks for no
+		 *       project - while a discussion names in p5 the chat it hangs on, the id that used to
+		 *       stand in p4 before the reports moved it. The discussion itself is named nowhere, and
+		 *       so is the parent of a channel that hangs on no chat.
+		 * @param {AnalyticsEvent} analytics
+		 * @param {DialoguesModelState} dialog
+		 * @param {DialogHelper|null} dialogHelper
+		 */
+		#setChatIdentifiers(analytics, dialog, dialogHelper)
+		{
+			const channelParentChatId = dialogHelper?.isChannel
+				? AnalyticsHelper.getFormattedParentChatId(dialog.parentChatId)
+				: null
+			;
+			if (channelParentChatId)
+			{
+				analytics.setP4(channelParentChatId);
+			}
+
+			const parentChatId = AnalyticsHelper.getFormattedParentChatIdByDialog(dialog);
+			if (parentChatId)
+			{
+				analytics.setP5(parentChatId);
+			}
+		}
+
+		/**
 		 * @param {DialogHelper|null} dialogHelper
 		 * @return {string}
 		 */
 		#getChatCategory(dialogHelper)
 		{
-			if (dialogHelper?.isChannelOrComment)
-			{
-				return Analytics.Category.channel;
-			}
-
-			if (dialogHelper?.isCollab)
-			{
-				return Analytics.Category.collab;
-			}
-
-			return Analytics.Category.chat;
+			return AnalyticsHelper.getCategoryByChat(dialogHelper?.dialogModel);
 		}
 
 		/**
@@ -148,7 +151,7 @@ jn.define('im/messenger/provider/services/analytics/file-sending', (require, exp
 			switch (this.#recentManager?.getActiveRecentId())
 			{
 				case NavigationTabId.channel: return Analytics.Section.channelTab;
-				case NavigationTabId.collab: return Analytics.Section.collabTab;
+				case NavigationTabId.collab: return Analytics.Section.projectTab;
 				default: return Analytics.Section.chatTab;
 			}
 		}

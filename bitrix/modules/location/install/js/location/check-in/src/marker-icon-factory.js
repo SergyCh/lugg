@@ -673,6 +673,22 @@ export class MarkerIconFactory
 	}
 
 	/**
+	 * `countCollapsedOnly` is a cross-bundle key the host puts on the "you are here" avatar, read for that
+	 * marker type only: unselected, that pin keeps its disc and so falls outside the rule that hides a
+	 * selected pin's count, while the route beside it is just as open. Its count is the summary of the
+	 * collapse, shown by css only then.
+	 */
+	static #markCountCollapsedOnly(data, config)
+	{
+		if (data.countCollapsedOnly !== true)
+		{
+			return config;
+		}
+
+		return { ...config, className: `${config.className} ci-avatar-marker--count-collapsed-only` };
+	}
+
+	/**
 	 * Create icon configuration based on marker type.
 	 * Pass `data.loading = true` to overlay a bullet loader above the marker.
 	 */
@@ -765,7 +781,7 @@ export class MarkerIconFactory
 				// `checkInCount` is a cross-bundle contract key filled by the host (stafftrack check-in v3):
 				// the badge on the pin says how many check-ins that employee has for the day being shown.
 				// Absent leaves the pin bare, which is what every caller that does not track a count gets.
-				config = this.getEmployeeAvatarIconConfig(
+				config = this.#markCountCollapsedOnly(data, this.getEmployeeAvatarIconConfig(
 					data.avatarUrl,
 					data.name,
 					data.id,
@@ -774,7 +790,7 @@ export class MarkerIconFactory
 					Number.isFinite(data.checkInCount) ? data.checkInCount : null,
 					data.live === true,
 					Number.isFinite(data.tremble) ? data.tremble : null,
-				);
+				));
 				break;
 
 			case MarkerType.STACK:

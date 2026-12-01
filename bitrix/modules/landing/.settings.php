@@ -1,11 +1,23 @@
 <?php
 return [
+	'feature-flags' => [
+		'value' => [
+			'defaultNamespace' => '\\Bitrix\\Landing\\Public\\Features'
+		],
+		'readonly' => true
+	],
 	'controllers' => [
 		'value' => [
 			'namespaces' => [
 				'\\Bitrix\\Landing\\Controller' => 'api'
 			],
 			'defaultNamespace' => '\\Bitrix\\Landing\\Controller'
+		],
+		'readonly' => true
+	],
+	'rest' => [
+		'value' => [
+			'defaultNamespace' => '\\Bitrix\\Landing\\Infrastructure\\Rest\\Controller'
 		],
 		'readonly' => true
 	],

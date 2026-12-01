@@ -1,0 +1,9 @@
+<?php
+$MESS["STOP_WORK_TIME_TRIGGER_PROPERTY_IS_FIRST_STOP"] = "Premier pointage de départ de la journée";
+$MESS["STOP_WORK_TIME_TRIGGER_PROPERTY_IS_FIRST_STOP_ANY"] = "Tous";
+$MESS["STOP_WORK_TIME_TRIGGER_PROPERTY_IS_FIRST_STOP_INCORRECT"] = "Le type de pointage de départ ne correspond pas.";
+$MESS["STOP_WORK_TIME_TRIGGER_PROPERTY_IS_FIRST_STOP_NO"] = "Non";
+$MESS["STOP_WORK_TIME_TRIGGER_PROPERTY_IS_FIRST_STOP_YES"] = "Oui";
+$MESS["STOP_WORK_TIME_TRIGGER_PROPERTY_USER_IDS"] = "Utilisateurs";
+$MESS["STOP_WORK_TIME_TRIGGER_PROPERTY_USER_IDS_EMPTY"] = "Au moins un utilisateur est requis.";
+$MESS["STOP_WORK_TIME_TRIGGER_PROPERTY_USER_IDS_INCORRECT"] = "Les utilisateurs ne correspondent pas aux paramètres.";

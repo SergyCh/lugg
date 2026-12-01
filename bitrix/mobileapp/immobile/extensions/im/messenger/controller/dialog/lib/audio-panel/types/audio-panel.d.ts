@@ -26,6 +26,8 @@ type AudioPanelPlayingState = {
 /** Argument of the panel play/pause actions triggered from the dialog view. */
 type AudioPlayActionParams = {
 	messageId: MessageId,
+	/** The tapped file, when the message holds both its own audio and an audio block. */
+	fileId?: number | string | null,
 	playingTime?: number
 }
 

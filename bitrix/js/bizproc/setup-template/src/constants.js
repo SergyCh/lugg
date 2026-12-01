@@ -19,11 +19,22 @@ export const CONSTANT_TYPES: Record<string, ConstantType> = Object.freeze({
 	PROJECT: 'project',
 	ENTITY_SELECTOR: 'entityselector',
 	TIME: 'time',
+	DATE: 'date',
+	DATETIME: 'datetime',
+	BOOL: 'bool',
 	BI_DASHBOARD: 'bi_dashboard',
 });
 
 export const DELIMITER_TYPES: Record<string, DelimiterType> = Object.freeze({
 	LINE: 'line',
+});
+
+// Keys of the value rule inside the settings of a constant: bounds of an integer, length limit of a string.
+export const VALUE_RULE_KEYS: { [string]: string } = Object.freeze({
+	ROOT: 'ValueRule',
+	MIN: 'Min',
+	MAX: 'Max',
+	MAX_LENGTH: 'MaxLength',
 });
 
 export const TEMPLATE_SETUP_EVENT_NAME = {

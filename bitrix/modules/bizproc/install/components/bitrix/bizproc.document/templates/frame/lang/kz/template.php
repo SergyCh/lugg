@@ -18,4 +18,4 @@ $MESS["IBEL_BIZPROC_SAVE"] = "Сақтау";
 $MESS["IBEL_BIZPROC_START"] = "Жаңа бизнес-процесті бастау";
 $MESS["IBEL_BIZPROC_STATE_MSGVER_1"] = "Ағымдағы мәртебе:";
 $MESS["IBEL_BIZPROC_STOP"] = "тоқтату";
-$MESS["IBEL_BIZPROC_TASKS_MSGVER_1"] = "Бизнес-процесс бойынша міндеттер:";
+$MESS["IBEL_BIZPROC_TASKS_MSGVER_1"] = "Бизнес-процесс бойынша тапсырмалар:";

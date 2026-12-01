@@ -13,6 +13,7 @@ $MESS["SIGN_DOCUMENT_SETUP_DOWNLOAD_TITLE"] = "Importation du document";
 $MESS["SIGN_DOCUMENT_SETUP_HEADER"] = "Préparer le document à signer";
 $MESS["SIGN_DOCUMENT_SETUP_NUM_LABEL"] = "Réf. du doc #";
 $MESS["SIGN_DOCUMENT_SETUP_NUM_LABEL_HINT"] = "Saisissez le # du document pour toute référence ultérieure.";
+$MESS["SIGN_DOCUMENT_SETUP_PLACEHOLDERS_BUTTON"] = "Champs symboliques";
 $MESS["SIGN_DOCUMENT_SETUP_SENDER_TYPE_COMPANY"] = "Entreprise";
 $MESS["SIGN_DOCUMENT_SETUP_SENDER_TYPE_EMPLOYEE"] = "Employés";
 $MESS["SIGN_DOCUMENT_SETUP_SENDER_TYPE_HELP_LINK"] = "[helpdesklink]Comment utiliser les modèles[/helpdesklink]";

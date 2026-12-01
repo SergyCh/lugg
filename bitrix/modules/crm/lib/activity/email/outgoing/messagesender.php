@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bitrix\Crm\Activity\Email\Outgoing;
 
 use Bitrix\Crm\Integration\Mail\MessageSender as CrmMailMessageSender;
+use Bitrix\Crm\Integration\Mail\RecipientLimitProvider;
 use Bitrix\Crm\Integration\StorageType;
 use Bitrix\Crm\Result;
 use Bitrix\Crm\Service\Container;
@@ -29,13 +30,12 @@ final class MessageSender
 	public const ERROR_FROM_INVALID = 'CRM_EMAIL_FROM_INVALID';
 	public const ERROR_RECIPIENT_BLACKLISTED = 'CRM_EMAIL_RECIPIENT_BLACKLISTED';
 
-	private const MAX_RECIPIENTS = 10;
 	private readonly \Closure $availableSendersProvider;
 
 	public function __construct(?\Closure $availableSendersProvider = null)
 	{
 		$this->availableSendersProvider = $availableSendersProvider
-			?? static fn(int $userId): array => UserSenderDataProvider::getUserAvailableSenders($userId)
+			?? static fn(int $userId): array => UserSenderDataProvider::getUserAvailableSenderIdentities($userId)
 		;
 	}
 
@@ -63,7 +63,12 @@ final class MessageSender
 		$bcc = $recipients['bcc'];
 
 		$owner = $permissionCheck->getData();
-		$senderCheck = $this->resolveSender($request->rawFrom, $request->userId);
+		$senderCheck = $this->resolveSender(
+			$request->rawFrom,
+			$request->senderId,
+			$request->mailboxId,
+			$request->userId,
+		);
 		if (!$senderCheck->isSuccess())
 		{
 			return $senderCheck;
@@ -71,41 +76,8 @@ final class MessageSender
 		$sender = $senderCheck->getData();
 
 		$messageHtml = $this->prepareBody($request->body);
-		$arComms = $this->buildCommunications(
-			(int)$owner['mainOwnerTypeId'],
-			(int)$owner['mainOwnerId'],
-			$owner['bindings'],
-			$to,
-			$cc,
-			$bcc,
-		);
 		$now = new DateTime();
-
-		$arFields = [
-			'AUTHOR_ID' => (int)($sender['mailboxOwnerId'] ?? $request->userId),
-			'OWNER_TYPE_ID' => (int)$owner['mainOwnerTypeId'],
-			'OWNER_ID' => (int)$owner['mainOwnerId'],
-			'TYPE_ID' => CCrmActivityType::Email,
-			'SUBJECT' => $request->subject,
-			'START_TIME' => $now,
-			'END_TIME' => $now,
-			'COMPLETED' => 'Y',
-			'RESPONSIBLE_ID' => $request->userId,
-			'EDITOR_ID' => $request->userId,
-			'PRIORITY' => CCrmActivityPriority::Medium,
-			'DESCRIPTION' => $messageHtml,
-			'DESCRIPTION_TYPE' => CCrmContentType::Html,
-			'DIRECTION' => CCrmActivityDirection::Outgoing,
-			'NOTIFY_TYPE' => CCrmActivityNotifyType::None,
-			'BINDINGS' => $owner['bindings'],
-			'COMMUNICATIONS' => $arComms,
-			'STORAGE_TYPE_ID' => StorageType::getDefaultTypeID(),
-			'STORAGE_ELEMENT_IDS' => [],
-		];
-		if ($request->parentActivityId !== null)
-		{
-			$arFields['PARENT_ID'] = $request->parentActivityId;
-		}
+		$arFields = $this->buildActivityFields($request, $owner, $sender, $recipients, $messageHtml, $now);
 
 		$activityOptions = [
 			'REGISTER_SONET_EVENT' => false,
@@ -133,14 +105,7 @@ final class MessageSender
 						'Message-Id' => $messageId,
 						'Reply-To' => $sender['replyTo'],
 					],
-					'EMAIL_META' => [
-						'__email' => $sender['email'],
-						'from' => $sender['display'],
-						'replyTo' => $sender['replyTo'],
-						'to' => implode(', ', $to),
-						'cc' => implode(', ', $cc),
-						'bcc' => implode(', ', $bcc),
-					],
+					'EMAIL_META' => $this->buildEmailMeta($sender, $recipients),
 				],
 			],
 			false,
@@ -150,6 +115,7 @@ final class MessageSender
 
 		try
 		{
+			$transportResult = null;
 			$sendResult = CrmMailMessageSender::send(
 				[
 					'subject' => $request->subject,
@@ -170,6 +136,9 @@ final class MessageSender
 				],
 				$request->subject,
 				$mailboxHelper,
+				$transportResult,
+				$sender['senderId'],
+				$request->userId,
 			);
 		}
 		catch (\Throwable)
@@ -181,7 +150,9 @@ final class MessageSender
 
 		if (!$sendResult)
 		{
-			$reason = $this->resolveSendFailureReason();
+			$reason = CrmMailMessageSender::getControlledTransportError($transportResult)?->getMessage()
+				?? $this->resolveSendFailureReason()
+			;
 			$this->rollbackActivity($activityId, $request->userId);
 
 			return $this->fail($reason);
@@ -221,6 +192,78 @@ final class MessageSender
 	}
 
 	/**
+	 * @param array{mainOwnerTypeId:int, mainOwnerId:int, bindings:list<array>} $owner
+	 * @param array{email:string, display:string, replyTo:string, mailboxOwnerId:?int} $sender
+	 * @param array{to:list<string>, cc:list<string>, bcc:list<string>} $recipients
+	 * @return array<string, mixed>
+	 */
+	private function buildActivityFields(
+		SendRequest $request,
+		array $owner,
+		array $sender,
+		array $recipients,
+		string $messageHtml,
+		DateTime $now,
+	): array
+	{
+		$fields = [
+			'AUTHOR_ID' => (int)($sender['mailboxOwnerId'] ?? $request->userId),
+			'OWNER_TYPE_ID' => (int)$owner['mainOwnerTypeId'],
+			'OWNER_ID' => (int)$owner['mainOwnerId'],
+			'TYPE_ID' => CCrmActivityType::Email,
+			'SUBJECT' => $request->subject,
+			'START_TIME' => $now,
+			'END_TIME' => $now,
+			'COMPLETED' => 'Y',
+			'RESPONSIBLE_ID' => $request->userId,
+			'EDITOR_ID' => $request->userId,
+			'PRIORITY' => CCrmActivityPriority::Medium,
+			'DESCRIPTION' => $messageHtml,
+			'DESCRIPTION_TYPE' => CCrmContentType::Html,
+			'DIRECTION' => CCrmActivityDirection::Outgoing,
+			'NOTIFY_TYPE' => CCrmActivityNotifyType::None,
+			'BINDINGS' => $owner['bindings'],
+			'COMMUNICATIONS' => $this->buildCommunications(
+				(int)$owner['mainOwnerTypeId'],
+				(int)$owner['mainOwnerId'],
+				$owner['bindings'],
+				$recipients['to'],
+				$recipients['cc'],
+				$recipients['bcc'],
+			),
+			'STORAGE_TYPE_ID' => StorageType::getDefaultTypeID(),
+			'STORAGE_ELEMENT_IDS' => [],
+			// the EmailSent trigger fires inside the add, so the addresses must already be in these fields
+			'SETTINGS' => [
+				'EMAIL_META' => $this->buildEmailMeta($sender, $recipients),
+			],
+		];
+		if ($request->parentActivityId !== null)
+		{
+			$fields['PARENT_ID'] = $request->parentActivityId;
+		}
+
+		return $fields;
+	}
+
+	/**
+	 * @param array{email:string, display:string, replyTo:string} $sender
+	 * @param array{to:list<string>, cc:list<string>, bcc:list<string>} $recipients
+	 * @return array<string, string>
+	 */
+	private function buildEmailMeta(array $sender, array $recipients): array
+	{
+		return [
+			'__email' => $sender['email'],
+			'from' => $sender['display'],
+			'replyTo' => $sender['replyTo'],
+			'to' => implode(', ', $recipients['to']),
+			'cc' => implode(', ', $recipients['cc']),
+			'bcc' => implode(', ', $recipients['bcc']),
+		];
+	}
+
+	/**
 	 * @return Result data array{to:list<string>, cc:list<string>, bcc:list<string>}
 	 */
 	private function prepareRecipients(SendRequest $request): Result
@@ -257,12 +300,13 @@ final class MessageSender
 		$bcc = array_values(array_diff($bcc, $to, $cc));
 
 		$totalRecipients = count($to) + count($cc) + count($bcc);
-		if ($totalRecipients > self::MAX_RECIPIENTS)
+		$recipientsLimit = RecipientLimitProvider::getTotal();
+		if ($totalRecipients > $recipientsLimit)
 		{
 			return $this->fail(sprintf(
 				'Too many recipients: %d, the limit is %d total across to/cc/bcc.',
 				$totalRecipients,
-				self::MAX_RECIPIENTS,
+				$recipientsLimit,
 			));
 		}
 
@@ -414,6 +458,7 @@ final class MessageSender
 
 	/**
 	 * @param string|null $rawFrom
+	 * @param int|null $senderId
 	 * @param int $userId
 	 * @return Result data array{
 	 *     email:string,
@@ -421,11 +466,12 @@ final class MessageSender
 	 *     encoded:string,
 	 *     replyTo:string,
 	 *     mailboxHelper:?\Bitrix\Mail\Helper\Mailbox,
-	 *     mailboxOwnerId:?int
+	 *     mailboxOwnerId:?int,
+	 *     senderId:?int
 	 * }
 	 * @throws \Exception
 	 */
-	private function resolveSender(?string $rawFrom, int $userId): Result
+	private function resolveSender(?string $rawFrom, ?int $senderId, ?int $mailboxId, int $userId): Result
 	{
 		$senders = ($this->availableSendersProvider)($userId);
 		if (empty($senders))
@@ -448,11 +494,39 @@ final class MessageSender
 		$defaultCrmEmail = mb_strtolower((string)CCrmMailHelper::extractEmail(\COption::getOptionString('crm', 'mail', '')));
 
 		$selected = null;
+		$legacySenderIdMatch = null;
 		foreach ($senders as $sender)
 		{
 			$email = mb_strtolower((string)($sender['email'] ?? ''));
 			if ($email === '')
 			{
+				continue;
+			}
+
+			if ($mailboxId !== null && $mailboxId > 0)
+			{
+				if ((int)($sender['mailboxId'] ?? 0) === $mailboxId && $email === $requestedEmail)
+				{
+					$selected = $sender;
+					break;
+				}
+
+				continue;
+			}
+
+			if ($senderId !== null && $senderId > 0)
+			{
+				if ((int)($sender['id'] ?? 0) === $senderId && $email === $requestedEmail)
+				{
+					if (empty($sender['mailboxId']))
+					{
+						$selected = $sender;
+						break;
+					}
+
+					$legacySenderIdMatch ??= $sender;
+				}
+
 				continue;
 			}
 
@@ -467,8 +541,9 @@ final class MessageSender
 				$selected = $sender;
 			}
 		}
+		$selected ??= $legacySenderIdMatch;
 
-		if ($requestedEmail !== null && $selected === null)
+		if (($senderId !== null || $mailboxId !== null || $requestedEmail !== null) && $selected === null)
 		{
 			return $this->fail(
 				'Sender email is not available for this user.',
@@ -522,6 +597,8 @@ final class MessageSender
 			'replyTo' => $replyTo,
 			'mailboxHelper' => $mailboxHelper,
 			'mailboxOwnerId' => $mailboxHelper?->getMailboxOwnerId(),
+			'senderId' => empty($selected['mailboxId']) && isset($selected['id']) ? (int)$selected['id'] : null,
+			'mailboxId' => !empty($selected['mailboxId']) ? (int)$selected['mailboxId'] : null,
 		]);
 	}
 

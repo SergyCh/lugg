@@ -1,0 +1,5 @@
+<?php
+$MESS["IMMOBILE_MESSENGER_COPILOT_GREETING_FALLBACK_DAY"] = "Қайырлы күн. Не істейміз?";
+$MESS["IMMOBILE_MESSENGER_COPILOT_GREETING_FALLBACK_EVENING"] = "Кеш кірді. Қай жерде тоқтап қалдық?";
+$MESS["IMMOBILE_MESSENGER_COPILOT_GREETING_FALLBACK_MORNING"] = "Қайырлы таң. Неден бастаймыз?";
+$MESS["IMMOBILE_MESSENGER_COPILOT_GREETING_FALLBACK_NIGHT"] = "Түн ортасында шұғыл іс бар ма?";

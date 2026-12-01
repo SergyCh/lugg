@@ -1,6 +1,7 @@
 import { Event } from 'main.core';
 import { Base } from 'landing.node.base';
 import { TableEditor } from 'landing.node.tableeditor';
+import { EscapeCoordinator } from 'landing.ui.panel.base';
 
 const escapeText = BX.Landing.Utils.escapeText;
 const matchers = BX.Landing.Utils.Matchers;
@@ -149,12 +150,19 @@ export class Text extends Base
 
 	/**
 	 * Handles escape press event
+	 * @param {KeyboardEvent} [event]
 	 */
-	onEscapePress()
+	onEscapePress(event?: KeyboardEvent)
 	{
 		// Hide editor by press on Escape button
 		if (this.isEditable())
 		{
+			// a popup or a hint above takes this Escape, editing goes on
+			if (event && EscapeCoordinator.isEscapeTakenAbove(event))
+			{
+				return;
+			}
+
 			if (this === this.currentNode)
 			{
 				if (BX.Landing.Env.getInstance().isBlockControlsEnabled())
@@ -688,13 +696,11 @@ export class Text extends Base
 			}
 		}
 
-		if (
-			BX.Dom.hasClass(srcElement, 'landing-table-td')
-			|| srcElement.closest('.landing-table-td') !== null
-		)
+		const cell = srcElement.closest('.landing-table-td');
+		if (cell)
 		{
-			setTd.push(srcElement);
-			neededButtons = [3, 2, 1, 0];
+			setTd.push(cell);
+			neededButtons = [3, 2, 1, 0, 5];
 			neededButtons.forEach((neededButton) => {
 				tableButtons[neededButton].options.target = 'cell';
 				tableButtons[neededButton].options.setTd = setTd;
@@ -977,6 +983,28 @@ export class Text extends Base
 			});
 		});
 
+		// hints of the table editor (see TableEditor.addTitles) must not get to the published page
+		const setClassesWithEditorTitle = [
+			'landing-table-th-select-all',
+			'landing-table-div-col-dnd',
+			'landing-table-col-resize',
+			'landing-table-col-add',
+			'landing-table-row-dnd',
+			'landing-table-row-add',
+		];
+		setClassesWithEditorTitle.forEach((className) => {
+			node.querySelectorAll(`.${className}`).forEach((element) => {
+				element.removeAttribute('title');
+			});
+		});
+		node.querySelectorAll('[title-added]').forEach((element) => {
+			element.removeAttribute('title-added');
+			if (element.getAttribute('title') === '')
+			{
+				element.removeAttribute('title');
+			}
+		});
+
 		return node;
 	}
 
@@ -1039,6 +1067,7 @@ export class Text extends Base
 
 	prepareToLink(text): HTMLElement
 	{
-		return `<a class='g-bg-transparent' href='${text}' target='_blank'> ${text} </a>`;
+		// Zero-width space after the link moves the caret out of it, so further typing is not part of the link
+		return `<a class='g-bg-transparent' href='${text}' target='_blank'>${text}</a>&#8203;`;
 	}
 }

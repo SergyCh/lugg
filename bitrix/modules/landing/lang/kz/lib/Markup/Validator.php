@@ -1,0 +1,20 @@
+<?php
+$MESS["LANDING_MARKUP_VALIDATOR_BAD_FORM"] = '«#TOKEN#» формасының сипаттамасы пішімге сай емес';
+$MESS["LANDING_MARKUP_VALIDATOR_BAD_KIND"] = '«#TOKEN#» токенінің сурет түрі жарамсыз';
+$MESS["LANDING_MARKUP_VALIDATOR_BAD_PATH"] = '«#PATH#» файл жолы жарамсыз немесе қайталанған';
+$MESS["LANDING_MARKUP_VALIDATOR_BAD_TOKEN"] = '«#TOKEN#» токенінің форматы қате';
+$MESS["LANDING_MARKUP_VALIDATOR_BAD_TYPE"] = '«#PATH#» файлының пішіміне қолдау көрсетілмейді немесе пішім файл мазмұнына сәйкес келмейді';
+$MESS["LANDING_MARKUP_VALIDATOR_BAD_URL"] = '«#TOKEN#» токені үшін тек https-сілтеме жарамды';
+$MESS["LANDING_MARKUP_VALIDATOR_ENTRY_TOO_BIG"] = 'Кіріс HTML-құжат 1 МБ-тан үлкен';
+$MESS["LANDING_MARKUP_VALIDATOR_FILE_TOO_BIG"] = '«#PATH#» файлының өлшемі 5 МБ-тан асады';
+$MESS["LANDING_MARKUP_VALIDATOR_FORBIDDEN_API"] = '«#PATH#» файлында тыйым салынған код бар. Ереже: #RULE#';
+$MESS["LANDING_MARKUP_VALIDATOR_NO_ENTRY"] = 'Пакетте кіріс HTML-құжат жоқ немесе бос';
+$MESS["LANDING_MARKUP_VALIDATOR_PACKAGE_TOO_BIG"] = 'Пакеттің жалпы өлшемі 15 МБ-тан асады';
+$MESS["LANDING_MARKUP_VALIDATOR_REPAIRABLE_CODE"] = '«#PATH#» файлындағы код бетте жұмыс істемейді. Ереже: #RULE#';
+$MESS["LANDING_MARKUP_VALIDATOR_REPEATED_FORM"] = 'Пакетте «#TOKEN#» формасы бір реттен артық сипатталған';
+$MESS["LANDING_MARKUP_VALIDATOR_TOO_MANY_FILES"] = 'Пакетте 50-ден артық файл бар';
+$MESS["LANDING_MARKUP_VALIDATOR_TOO_MANY_FORMS"] = 'Пакетте 5-тен көп форма бар';
+$MESS["LANDING_MARKUP_VALIDATOR_TOO_MANY_FORM_FIELDS"] = '«#TOKEN#» формасында 15-тен көп өріс бар';
+$MESS["LANDING_MARKUP_VALIDATOR_TOO_MANY_VIDEO"] = 'Пакетте бірден артық бейнефайл бар';
+$MESS["LANDING_MARKUP_VALIDATOR_UNDECLARED_TOKEN"] = '«#PATH#» файлындағы «#TOKEN#» токені пакетте жарияланбаған';
+$MESS["LANDING_MARKUP_VALIDATOR_UNREFERENCED_FILE"] = 'Пакеттегі басқа ешбір файл «#PATH#» файлына сілтеме жасамайды';

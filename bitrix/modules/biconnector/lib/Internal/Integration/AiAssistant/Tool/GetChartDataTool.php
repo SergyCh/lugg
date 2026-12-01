@@ -3,19 +3,29 @@
 namespace Bitrix\BIConnector\Internal\Integration\AiAssistant\Tool;
 
 use Bitrix\AiAssistant\Exceptions\McpException;
+use Bitrix\AiAssistant\Request\Dto\RequestSubjectDto;
+use Bitrix\BIConnector\Access\Superset\CompanyStructureFullAccessPolicy;
+use Bitrix\BIConnector\Integration\Superset\Integrator\ActAsFailure;
 use Bitrix\BIConnector\Integration\Superset\Integrator\IntegratorFactory;
+use Bitrix\BIConnector\Internal\Feature\FlagGate;
 use Bitrix\BIConnector\Internal\Integration\AiAssistant\Filter\AppliedFilters;
+use Bitrix\BIConnector\Internal\Integration\AiAssistant\Operation\OperationImpact;
 use Bitrix\BIConnector\Internal\Integration\AiAssistant\Postprocess\DashboardDataTransformer;
 use Bitrix\BIConnector\Internal\Integration\AiAssistant\Postprocess\TransformerConfig;
 use Bitrix\BIConnector\Internal\Integration\AiAssistant\UrlParameter\UrlParameters;
+use Bitrix\BIConnector\Internal\Operation\Builder\Actor;
+use Bitrix\BIConnector\Internal\Operation\Builder\Argument\BuilderArgumentContract;
+use Bitrix\BIConnector\Internal\Operation\Builder\Channel;
+use Bitrix\BIConnector\Internal\Operation\Builder\Chart\GetChartDataOperation;
+use Bitrix\BIConnector\Internal\Operation\Builder\Chart\GetChartDataQuery;
+use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Loader;
 
-final class GetChartDataTool extends BaseBiTool
+final class GetChartDataTool extends BaseSubjectAwareBiTool
 {
 	private const ROW_LIMIT_DEFAULT = 20;
 	private const ROW_LIMIT_MAX = 300;
 	private const MAX_CHARTS_PER_CALL = 5;
-
 	private const CHART_FIELDS = [
 		'id', 'name', 'kind', 'viz_label', 'tab_path', 'description',
 		'column_descriptions', 'stats', 'slice_stable',
@@ -25,6 +35,11 @@ final class GetChartDataTool extends BaseBiTool
 	public function getName(): string
 	{
 		return 'get_chart_data';
+	}
+
+	public function getImpact(): OperationImpact
+	{
+		return OperationImpact::Read;
 	}
 
 	public function getDescription(): string
@@ -61,100 +76,101 @@ final class GetChartDataTool extends BaseBiTool
 			. 'default (same range the user sees in the UI). Never hardcode "current month" '
 			. 'as a fallback; that silently narrows the range and hides data. '
 			. 'Use `sortBy`+`sortOrder` when the user asks for top/bottom-N by a specific column — '
-			. 'column names come from `column_descriptions` in the preceding get_dashboard_meta.';
+			. 'column names come from `column_descriptions` in the preceding get_dashboard_meta. '
+			. '`no_access_chart_ids` lists requested charts closed by the access rights of the user: '
+			. 'say they are not available to the user and do not guess their data. '
+			. '`failed_charts`, when present, lists requested charts whose data could not be loaded, each with '
+			. '`error` {`code`, `message`}: the call still succeeds, answer by the other charts and say these failed. '
+			. 'These failures differ from `missing_chart_ids` (charts not found) and access denials.';
 	}
 
 	public function getInputSchema(): array
 	{
-		return [
-			'type' => 'object',
-			'properties' => [
-				'dashboardId' => [
-					'type' => 'integer',
-					'description' => 'Dashboard ID from the list_dashboards tool result.',
-				],
-				'chartIds' => [
-					'type' => 'array',
-					'description' => 'BI dashboard chart ids to fetch. Take them from the `id` '
-						. 'field of charts returned by get_dashboard_meta. Up to '
-						. self::MAX_CHARTS_PER_CALL . ' ids per call — all of them are fetched in a '
-						. 'single request, so prefer batching over multiple calls.',
-					'items' => [
-						'type' => 'integer',
-					],
-					'minItems' => 1,
-					'maxItems' => self::MAX_CHARTS_PER_CALL,
-				],
-				'appliedFilters' => [
-					'type' => 'array',
-					'description' => 'Filters to apply. Reuse the SAME list passed to the preceding '
-						. 'get_dashboard_meta call verbatim. '
-						. 'For period: name="period", value={"from":"YYYY-MM-DD","to":"YYYY-MM-DD"}. '
-						. 'For column filters: column name from available_filters '
-						. '(e.g. name="finish_status", value=["Y"]). '
-						. 'If the user did not specify a period, OMIT the period entry — the server '
-						. 'applies the dashboard\'s native default.',
-					'items' => [
-						'type' => 'object',
-						'properties' => [
-							'name' => [
-								'type' => 'string',
-								'description' => 'Filter name: "period" for date range, '
-									. 'or column name for column-level filters.',
-							],
-							'value' => [
-								'description' => 'Filter value. For period: {"from":"YYYY-MM-DD","to":"YYYY-MM-DD"}. '
-									. 'For column filters: array of allowed values.',
-								'oneOf' => [
-									['type' => 'object'],
-									['type' => 'array'],
-								],
-							],
-						],
-						'required' => ['name', 'value'],
-					],
-				],
-				'urlParams' => [
-					'type' => 'object',
-					'description' => 'URL parameters for parameterized dashboards '
-						. '(e.g. {"tasks_flows_flow_id": 28}). Reuse the same urlParams that '
-						. 'were used for get_dashboard_meta on this dashboard.',
-					'additionalProperties' => true,
-				],
-				'rowLimit' => [
-					'type' => 'integer',
-					'description' => 'Max rows per chart. Default ' . self::ROW_LIMIT_DEFAULT
-						. ', hard max ' . self::ROW_LIMIT_MAX . '. Values over max are clamped.',
-					'minimum' => 1,
-					'maximum' => self::ROW_LIMIT_MAX,
-				],
-				'offset' => [
-					'type' => 'integer',
-					'description' => 'Number of rows to skip before returning, for paging through '
-						. 'a chart with more rows than `rowLimit`. Default 0. Advance by `rowLimit` '
-						. 'on each call while `has_more` is true. Combine with `sortBy` so pages are '
-						. 'deterministic; otherwise pages may overlap or skip rows.',
-					'minimum' => 0,
-				],
-				'sortBy' => [
-					'type' => 'string',
-					'description' => 'Column name to sort rows by before truncation to rowLimit. '
-						. 'Use the exact column name from `column_descriptions` in the preceding '
-						. 'get_dashboard_meta response. Omit for server default ordering.',
-				],
-				'sortOrder' => [
-					'type' => 'string',
-					'description' => 'Sort direction when `sortBy` is set. Default "desc" '
-						. '(top-N use case). Ignored when sortBy is not provided.',
-					'enum' => ['asc', 'desc'],
-				],
+		return BuilderArgumentContract::schema(
+			'biconnector.builder.chart.data.get',
+			'mcp',
+			[
+				'dashboardId' => 'Dashboard ID from the list_dashboards tool result.',
+				'chartIds' => 'BI dashboard chart ids from get_dashboard_meta. Up to five unique ids per call. '
+					. 'Duplicates are removed before the limit is checked; prefer batching over multiple calls.',
+				'appliedFilters' => 'Filters to apply. Reuse the SAME list passed to the preceding '
+					. 'get_dashboard_meta call verbatim. '
+					. 'For period: name="period", value={"from":"YYYY-MM-DD","to":"YYYY-MM-DD"}. '
+					. 'For column filters: column name from available_filters '
+					. '(e.g. name="finish_status", value=["Y"]). '
+					. 'If the user did not specify a period, OMIT the period entry — the server '
+					. 'applies the dashboard\'s native default.',
+				'appliedFilters[].name' => 'Filter name: "period" for date range, '
+					. 'or column name for column-level filters.',
+				'appliedFilters[].value' => 'Filter value. For period: {"from":"YYYY-MM-DD","to":"YYYY-MM-DD"}. '
+					. 'For column filters: array of allowed values.',
+				'urlParams' => 'URL parameters for parameterized dashboards '
+					. '(e.g. {"tasks_flows_flow_id": 28}). Reuse the same urlParams that '
+					. 'were used for get_dashboard_meta on this dashboard.',
+				'rowLimit' => 'Max rows per chart. Default 20, maximum 300.',
+				'offset' => 'Number of rows to skip before returning, for paging through '
+					. 'a chart with more rows than `rowLimit`. Default 0. Advance by `rowLimit` '
+					. 'on each call while `has_more` is true. Combine with `sortBy` so pages are '
+					. 'deterministic; otherwise pages may overlap or skip rows.',
+				'sortBy' => 'Column name to sort rows by before truncation to rowLimit. '
+					. 'Use the exact column name from `column_descriptions` in the preceding '
+					. 'get_dashboard_meta response. Omit for server default ordering.',
+				'sortOrder' => 'Sort direction when `sortBy` is set. Default "desc" '
+					. '(top-N use case). Ignored when sortBy is not provided.',
 			],
-			'required' => ['dashboardId', 'chartIds', 'appliedFilters'],
-			'additionalProperties' => false,
-		];
+		);
 	}
 
-	protected function executeStructured(int $userId, ...$args): array
+	protected function executeStructured(int $userId, ?RequestSubjectDto $subject, array $args): array
+	{
+		// A digest run keeps the previous path: its time budget and failure journal live there only.
+		if (
+			!(new FlagGate())->isEnabled(FlagGate::BUILDER_MCP_OPERATIONS, $userId)
+			|| (new PinnedArgumentResolver())->findRunId($subject) !== null
+		)
+		{
+			return $this->legacyExecuteStructured($userId, $subject, $args);
+		}
+
+		self::requireBiconnectorModule();
+
+		$rowLimit = self::ROW_LIMIT_DEFAULT;
+		if (isset($args['rowLimit']) && is_numeric($args['rowLimit']))
+		{
+			$rowLimit = (int)$args['rowLimit'];
+		}
+
+		$offset = 0;
+		if (isset($args['offset']) && is_numeric($args['offset']))
+		{
+			$offset = (int)$args['offset'];
+		}
+
+		$rawChartIds = $args['chartIds'] ?? [];
+
+		// Resolved per call: aiassistant keeps a tool as a process-wide singleton.
+		$result = ServiceLocator::getInstance()->get(GetChartDataOperation::class)->execute(
+			new GetChartDataQuery(
+				(int)$args['dashboardId'],
+				is_array($rawChartIds) ? $rawChartIds : [],
+				$args['appliedFilters'] ?? [],
+				is_array($args['urlParams'] ?? null) ? $args['urlParams'] : [],
+				$rowLimit,
+				$offset,
+				is_string($args['sortBy'] ?? null) ? $args['sortBy'] : null,
+				is_string($args['sortOrder'] ?? null) ? $args['sortOrder'] : 'desc',
+			),
+			new Actor($userId, Channel::Mcp),
+		);
+		if (!$result->isSuccess())
+		{
+			throw self::toMcpException(OperationRefusal::forTool($result));
+		}
+
+		return $result->getData();
+	}
+
+	private function legacyExecuteStructured(int $userId, ?RequestSubjectDto $subject, array $args): array
 	{
 		Loader::includeModule('biconnector');
 
@@ -218,24 +234,37 @@ final class GetChartDataTool extends BaseBiTool
 			);
 		}
 
+		$readChartIds = $requestedChartIds;
+		sort($readChartIds);
+		$pinnedArguments = new PinnedArgumentResolver();
+		$runId = $pinnedArguments->beginRunCall($subject, $userId, $this->getName(), ['chartIds' => $readChartIds]);
+		$budget = DigestCallBudget::start($runId);
+
 		$filters = new AppliedFilters($userId);
+		// The dashboard config is needed even without caller filters: a dashboard with
+		// its own period default in the builder must not get the portal period on top of it.
+		$dashboardDtoResp = IntegratorFactory::getInstance()->getDashboardById(
+			$externalId,
+			$budget->getStreamTimeout(0),
+			arbitrateServiceFailure: $runId === null,
+		);
+		if ($dashboardDtoResp->hasErrors() || !$dashboardDtoResp->getData())
+		{
+			$context = ['stage' => 'get_chart_data.dashboard_metadata', 'dashboard_id' => $dashboardId, 'user_id' => $userId];
+
+			throw $pinnedArguments->findRunFailure($runId, $userId, $dashboardDtoResp, $context)
+				?? self::integratorFailureException($dashboardDtoResp, $context);
+		}
+		$dashboardDto = $dashboardDtoResp->getData();
 		if (!empty($callerFilters))
 		{
-			$dashboardDtoResp = IntegratorFactory::getInstance()->getDashboardById($externalId);
-			if ($dashboardDtoResp->hasErrors() || !$dashboardDtoResp->getData())
-			{
-				throw self::integratorFailureException(
-					$dashboardDtoResp,
-					['stage' => 'get_chart_data.dashboard_metadata', 'dashboard_id' => $dashboardId, 'user_id' => $userId],
-				);
-			}
-			$validateResult = $filters->validate($dashboardDtoResp->getData(), $callerFilters);
+			$validateResult = $filters->validate($dashboardDto, $callerFilters);
 			if (!$validateResult->isSuccess())
 			{
 				throw self::toMcpException($validateResult);
 			}
 		}
-		$resolveResult = $filters->resolve($dashboard, $callerFilters);
+		$resolveResult = $filters->resolve($dashboard, $dashboardDto, $callerFilters);
 		if (!$resolveResult->isSuccess())
 		{
 			throw self::toMcpException($resolveResult);
@@ -256,21 +285,36 @@ final class GetChartDataTool extends BaseBiTool
 			$sort = ['by' => $sortBy, 'order' => $sortOrder];
 		}
 
+		$exhausted = $pinnedArguments->findExhaustedBudget(
+			$runId,
+			$userId,
+			$budget,
+			['stage' => 'get_chart_data.overview', 'dashboard_id' => $dashboardId, 'user_id' => $userId],
+		);
+		if ($exhausted !== null)
+		{
+			throw $exhausted;
+		}
+
 		$response = IntegratorFactory::getInstance()->getDashboardOverview(
+			self::findActAsUser($userId),
+			CompanyStructureFullAccessPolicy::forUser($userId),
 			$externalId,
 			$supersetFilters,
 			$urlParams,
+			$budget->getStreamTimeout(60 * 5),
 			chartIds: $requestedChartIds,
 			sort: $sort,
 			limit: $rowLimit,
 			offset: $offset,
+			arbitrateServiceFailure: $runId === null,
 		);
 		if ($response->hasErrors())
 		{
-			throw self::integratorFailureException(
-				$response,
-				['stage' => 'get_chart_data.overview', 'dashboard_id' => $dashboardId, 'user_id' => $userId],
-			);
+			$context = ['stage' => 'get_chart_data.overview', 'dashboard_id' => $dashboardId, 'user_id' => $userId];
+
+			throw $pinnedArguments->findRunFailure($runId, $userId, $response, $context)
+				?? self::dashboardReadFailureException($response, $context);
 		}
 
 		$rawData = $response->getData();
@@ -294,6 +338,7 @@ final class GetChartDataTool extends BaseBiTool
 
 		$matchedCharts = [];
 		$missing = [];
+		$noAccess = [];
 		if (isset($rawData['missing_chart_ids']) && is_array($rawData['missing_chart_ids']))
 		{
 			foreach ($rawData['missing_chart_ids'] as $missingId)
@@ -315,6 +360,13 @@ final class GetChartDataTool extends BaseBiTool
 
 			$chart = $chartsById[$chartId];
 
+			// Closed by the table rights of the caller: answered by the other charts, the closed one only listed.
+			if (ActAsFailure::isChartAccessDenied($chart))
+			{
+				$noAccess[] = $chartId;
+				continue;
+			}
+
 			if (isset($chart['error']) && is_string($chart['error']) && $chart['error'] !== '')
 			{
 				throw self::unavailableDashboardException(
@@ -330,6 +382,11 @@ final class GetChartDataTool extends BaseBiTool
 			}
 
 			$matchedCharts[] = $chart;
+		}
+
+		if (empty($matchedCharts) && !empty($noAccess))
+		{
+			throw new McpException(ActAsFailure::CHARTS_ACCESS_DENIED_MESSAGE);
 		}
 
 		if (empty($matchedCharts))
@@ -370,6 +427,12 @@ final class GetChartDataTool extends BaseBiTool
 		{
 			$result['missing_chart_ids'] = $missing;
 		}
+		if (!empty($noAccess))
+		{
+			$result['no_access_chart_ids'] = $noAccess;
+		}
+
+		$pinnedArguments->completeRunCall($runId, $userId, true);
 
 		return $result;
 	}

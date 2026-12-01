@@ -1,0 +1,6 @@
+<?php
+$MESS["SN_GET_PROJECT_INFO_ERROR_DURING_FETCHING_DATA"] = "Nie można uzyskać informacji o projekcie.";
+$MESS["SN_GET_PROJECT_INFO_ERROR_NOT_FOUND"] = "Nie odnaleziono projektu.";
+$MESS["SN_GET_PROJECT_INFO_FIELD_ERROR_INVALID_VALUE"] = "Nieprawidłowa wartość „#PROPERTY_NAME#”.";
+$MESS["SN_GET_PROJECT_INFO_FIELD_PROJECT_ID"] = "Projekt";
+$MESS["SN_GET_PROJECT_INFO_FIELD_PROJECT_ID_NAME"] = "Projekt";

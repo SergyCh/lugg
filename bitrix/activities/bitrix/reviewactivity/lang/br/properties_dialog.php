@@ -1,7 +1,7 @@
 <?php
 $MESS["BPAR_PD_ACCESS_CONTROL"] = "Mostrar a descrição de atribuição apenas para as pessoas responsáveis";
 $MESS["BPAR_PD_APPROVE_TYPE"] = "Solicitar leitura por";
-$MESS["BPAR_PD_APPROVE_TYPE_ALL"] = "Todos os Сolaboradores";
+$MESS["BPAR_PD_APPROVE_TYPE_ALL"] = "Todos os Colaboradores";
 $MESS["BPAR_PD_APPROVE_TYPE_ANY"] = "Qualquer Colaborador";
 $MESS["BPAR_PD_COMMENT_LABEL_MESSAGE_1"] = "Nome do campo \"Anotações\"";
 $MESS["BPAR_PD_COMMENT_REQUIRED_1"] = "Exigir anotações";

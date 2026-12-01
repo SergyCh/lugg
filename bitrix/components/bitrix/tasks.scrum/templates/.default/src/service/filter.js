@@ -7,15 +7,29 @@ type ListTypeItem = {
 	VALUE: string
 }
 
+type FilterFieldValue = string | Array<string>;
+
+type FilterFieldValues = {
+	[fieldName: string]: FilterFieldValue
+};
+
 type ValueTypeField = {
 	name: string,
-	value: string
+	value: FilterFieldValue
 }
 
 type Params = {
 	filterId: string,
 	requestSender?: RequestSender
 }
+
+type PendingApplyFocus = {
+	origin: HTMLElement,
+	technicalTarget: ?HTMLElement,
+	applyStarted: boolean,
+	userMoved: boolean,
+	stopTracking: null | (() => void)
+};
 
 export class Filter extends EventEmitter
 {
@@ -29,6 +43,7 @@ export class Filter extends EventEmitter
 		this.requestSender = params.requestSender;
 
 		this.searchFieldApplied = false;
+		this.pendingApplyFocus = null;
 
 		this.initUiFilterManager();
 		this.bindHandlers();
@@ -43,7 +58,24 @@ export class Filter extends EventEmitter
 
 	bindHandlers()
 	{
+		EventEmitter.subscribe('BX.Main.Filter:beforeApply', this.onBeforeApplyFilter.bind(this));
 		EventEmitter.subscribe('BX.Main.Filter:apply', this.onApplyFilter.bind(this));
+	}
+
+	onBeforeApplyFilter(event: BaseEvent): void
+	{
+		const [filterId] = event.getCompatData();
+		if (this.filterId !== filterId || Type.isNil(this.pendingApplyFocus))
+		{
+			return;
+		}
+
+		if (this.pendingApplyFocus.applyStarted)
+		{
+			return;
+		}
+
+		this.pendingApplyFocus.applyStarted = true;
 	}
 
 	isSearchFieldApplied(): boolean
@@ -54,6 +86,11 @@ export class Filter extends EventEmitter
 	getSearchContainer(): HTMLElement
 	{
 		return this.filterManager.getSearch().getContainer();
+	}
+
+	getSearchInput(): HTMLInputElement
+	{
+		return this.filterManager.getSearch().getInput();
 	}
 
 	getFilterManager()
@@ -126,17 +163,97 @@ export class Filter extends EventEmitter
 
 	setValueToField(value: ValueTypeField)
 	{
-		this.filterManager.getApi().extendFilter({[value.name]: value.value});
+		this.#extendFilterFromCurrentFocus({[value.name]: value.value});
 	}
 
 	setValuesToField(values: ValueTypeField[])
 	{
-		this.filterManager.getApi().extendFilter(
+		this.#extendFilterFromCurrentFocus(
 			values.reduce((res, value) => ({ ...res, [value.name]: value.value}), {})
 		);
 	}
 
-	getValueFromField(value: ValueTypeField): string
+	consumeApplyFocusOrigin(): ?HTMLElement
+	{
+		const pendingApplyFocus = this.pendingApplyFocus;
+		this.#clearPendingApplyFocus(pendingApplyFocus);
+
+		if (
+			Type.isNil(pendingApplyFocus)
+			|| !pendingApplyFocus.applyStarted
+			|| pendingApplyFocus.userMoved
+			|| document.activeElement !== pendingApplyFocus.technicalTarget
+		)
+		{
+			return null;
+		}
+
+		return pendingApplyFocus.origin;
+	}
+
+	#extendFilterFromCurrentFocus(values: FilterFieldValues): void
+	{
+		this.#clearPendingApplyFocus();
+
+		const activeElement = document.activeElement;
+		const pendingApplyFocus: ?PendingApplyFocus = Type.isElementNode(activeElement)
+			? {
+				origin: activeElement,
+				technicalTarget: null,
+				applyStarted: false,
+				userMoved: false,
+				stopTracking: null,
+			}
+			: null;
+		this.pendingApplyFocus = pendingApplyFocus;
+
+		try
+		{
+			this.filterManager.getApi().extendFilter(values);
+		}
+		catch (error)
+		{
+			this.#clearPendingApplyFocus(pendingApplyFocus);
+
+			throw error;
+		}
+
+		if (Type.isNil(pendingApplyFocus) || this.pendingApplyFocus !== pendingApplyFocus)
+		{
+			return;
+		}
+
+		if (!pendingApplyFocus.applyStarted || !Type.isElementNode(document.activeElement))
+		{
+			this.#clearPendingApplyFocus(pendingApplyFocus);
+
+			return;
+		}
+
+		pendingApplyFocus.technicalTarget = document.activeElement;
+
+		const onFocusIn = (event: FocusEvent) => {
+			if (event.target !== pendingApplyFocus.technicalTarget)
+			{
+				pendingApplyFocus.userMoved = true;
+			}
+		};
+		pendingApplyFocus.stopTracking = () => document.removeEventListener('focusin', onFocusIn);
+		document.addEventListener('focusin', onFocusIn);
+	}
+
+	#clearPendingApplyFocus(pendingApplyFocus: ?PendingApplyFocus = this.pendingApplyFocus): void
+	{
+		if (Type.isNil(pendingApplyFocus) || this.pendingApplyFocus !== pendingApplyFocus)
+		{
+			return;
+		}
+
+		this.pendingApplyFocus = null;
+		pendingApplyFocus.stopTracking?.();
+	}
+
+	getValueFromField(value: ValueTypeField): FilterFieldValue
 	{
 		const filterFieldsValues = this.filterManager.getFilterFieldsValues();
 		return filterFieldsValues[value.name];

@@ -2,7 +2,7 @@
 $MESS["P_DELIVERY"] = "Жеткізу әдісі: ";
 $MESS["P_PAY_SYS"] = "Төлеу тәсілі: ";
 $MESS["STPOL_CANCEL"] = "Тапсырысты болдырмау";
-$MESS["STPOL_CANCELED"] = "– Жойылды";
+$MESS["STPOL_CANCELED"] = "– Болдырылмады";
 $MESS["STPOL_CONTENT"] = "Тапсырыс құрамы:";
 $MESS["STPOL_CUR_ORDERS"] = "Ағымдағы тапсырыстарды қарау";
 $MESS["STPOL_DETAILS"] = "Толығырақ";

@@ -1,0 +1,22 @@
+<?php
+$MESS['CRM_CLIENT_TAB_ACTION_ERROR'] = 'Die Aktion konnte nicht ausgeführt werden. Bitte versuchen Sie es erneut.';
+$MESS['CRM_CLIENT_TAB_BIND_AFTER_CREATE_FAILED'] = 'Der Kontakt wurde erstellt, aber nicht mit diesem Element verknüpft. Klicken Sie auf "Kontakt verknüpfen" oder #LINK_START#öffnen Sie den Kontakt#LINK_END#.';
+$MESS['CRM_CLIENT_TAB_BIND_AFTER_CREATE_FAILED_COMPANIES'] = 'Das Unternehmen wurde erstellt, aber nicht mit diesem Element verknüpft. Verknüpfen Sie es über "Unternehmen verknüpfen" oder #LINK_START#öffnen Sie das Unternehmen#LINK_END#.';
+$MESS['CRM_CLIENT_TAB_BIND_DIALOG_APPLY'] = 'Verknüpfen';
+$MESS['CRM_CLIENT_TAB_CONFIRM_DISCARD_CANCEL'] = 'Abbrechen';
+$MESS['CRM_CLIENT_TAB_CONFIRM_DISCARD_OK'] = 'Verwerfen';
+$MESS['CRM_CLIENT_TAB_CONFIRM_DISCARD_TEXT'] = 'Nicht gespeicherte Änderungen im Feld "#FIELD#" gehen verloren.';
+$MESS['CRM_CLIENT_TAB_CONFIRM_DISCARD_TEXT_NO_FIELD'] = 'Nicht gespeicherte Änderungen im Feld gehen verloren.';
+$MESS['CRM_CLIENT_TAB_CONFIRM_DISCARD_TITLE'] = 'Änderungen im Feld "#FIELD#" verwerfen';
+$MESS['CRM_CLIENT_TAB_CONFIRM_DISCARD_TITLE_NO_FIELD'] = 'Feldänderungen verwerfen';
+$MESS['CRM_CLIENT_TAB_CONFIRM_UNBIND_CANCEL'] = 'Abbrechen';
+$MESS['CRM_CLIENT_TAB_CONFIRM_UNBIND_OK'] = 'Verknüpfung aufheben';
+$MESS['CRM_CLIENT_TAB_CONFIRM_UNBIND_TEXT'] = 'Die Kontakte bleiben im CRM. Nur ihre Verknüpfungen mit diesem Element werden entfernt.';
+$MESS['CRM_CLIENT_TAB_CONFIRM_UNBIND_TEXT_COMPANIES'] = 'Die Unternehmen bleiben im CRM erhalten. Nur ihre Verknüpfungen mit diesem Element werden entfernt.';
+$MESS['CRM_CLIENT_TAB_CONFIRM_UNBIND_TITLE'] = 'Verknüpfung mit ausgewählten Kontakten aufheben';
+$MESS['CRM_CLIENT_TAB_CONFIRM_UNBIND_TITLE_COMPANIES'] = 'Verknüpfung der ausgewählten Unternehmen aufheben';
+$MESS['CRM_CLIENT_TAB_FIELD_CHANGES_RESET'] = 'Nicht gespeicherte Änderungen im Feld wurden verworfen.';
+$MESS['CRM_CLIENT_TAB_FIELD_LOCK_HINT'] = 'Das Feld ist nicht verfügbar, während die Kontaktverknüpfungen aktualisiert werden.';
+$MESS['CRM_CLIENT_TAB_FIELD_LOCK_HINT_COMPANIES'] = 'Das Feld ist nicht verfügbar, während Unternehmensverknüpfungen aktualisiert werden.';
+$MESS['CRM_CLIENT_TAB_FIELD_REFRESH_FAILED'] = 'Feld konnte nicht aktualisiert werden.';
+$MESS['CRM_CLIENT_TAB_FIELD_REFRESH_RETRY'] = 'Aktualisieren';

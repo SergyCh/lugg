@@ -2,7 +2,7 @@
 $MESS["BPAR_PD_TASK_BUTTON_CANCEL_MESSAGE_MSGVER_1"] = "Texto do botão \"Recusar\" na atribuição";
 $MESS["BPRIA_PD_CANCEL_TYPE"] = "Pode ser recusado por";
 $MESS["BPRIA_PD_CANCEL_TYPE_ALL"] = "Todos os colaboradores";
-$MESS["BPRIA_PD_CANCEL_TYPE_ANY"] = "Qualquer сolaborador";
+$MESS["BPRIA_PD_CANCEL_TYPE_ANY"] = "Qualquer colaborador";
 $MESS["BPRIA_PD_SAVE_VARIABLES"] = "Salvar valores em caso de falha";
 $MESS["BPRIOA_ACT_APPROVE_TRACK"] = "O usuário #PERSON# forneceu informações adicionais #COMMENT#";
 $MESS["BPRIOA_ACT_BUTTON1"] = "Salvar";

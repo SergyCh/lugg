@@ -10,6 +10,7 @@ use Bitrix\Intranet\Internal\Integration\Security\OtpSettings;
 use Bitrix\Intranet\Internal\Integration\Security\OtpUserProvider;
 use Bitrix\Intranet\Internal\Service\Otp\MobilePush;
 use Bitrix\Intranet\Internal\Service\Otp\UserOtpStatusService;
+use Bitrix\Intranet\User;
 use Bitrix\Intranet\User\Filter\IntranetUserSettings;
 use Bitrix\Intranet\Util;
 use Bitrix\Main\DB\SqlExpression;
@@ -30,7 +31,7 @@ class IntranetUserDataProvider extends EntityDataProvider
 	private const NOT_INSTALLED_APP = 'notInstalled';
 	private IntranetUserSettings $settings;
 	private UserQueryModifier $userQueryModifier;
-	private ?UserOtpStatusService $otpStatusService = null;
+	private ?User $currentUser = null;
 
 	public function __construct(IntranetUserSettings $settings)
 	{
@@ -148,8 +149,9 @@ class IntranetUserDataProvider extends EntityDataProvider
 		$this->checkOnlineField($filterValue);
 		$this->checkVisitorField($filterValue);
 		$this->checkTagsField($filterValue);
-		$this->checkInvitedField($filterValue);
-		$this->checkWaitConfirmationField($filterValue);
+		$isInvitationModeEnabled = $this->isInvitationModeEnabled($filterValue);
+		$this->checkInvitedField($filterValue, $isInvitationModeEnabled);
+		$this->checkWaitConfirmationField($filterValue, $isInvitationModeEnabled);
 		$this->checkAppField($filterValue);
 		$this->checkOtpStatusField($filterValue);
 		$this->checkSystemUserField($filterValue);
@@ -159,6 +161,15 @@ class IntranetUserDataProvider extends EntityDataProvider
 
 	private function checkFiredField(array &$filterValue): void
 	{
+		if (
+			isset($filterValue[IntranetUserSettings::FIRED_FIELD])
+			&& $filterValue[IntranetUserSettings::FIRED_FIELD] !== ''
+			&& !in_array($filterValue[IntranetUserSettings::FIRED_FIELD], ['Y', 'N'], true)
+		)
+		{
+			$filterValue[IntranetUserSettings::FIRED_FIELD] = 'N';
+		}
+
 		if ($this->getSettings()->isFilterAvailable(IntranetUserSettings::INVITED_FIELD))
 		{
 			$invitedFilter = [
@@ -285,17 +296,28 @@ class IntranetUserDataProvider extends EntityDataProvider
 		}
 	}
 
-	private function checkInvitedField(array &$filterValue): void
+	private function checkInvitedField(array &$filterValue, bool $isInvitationModeEnabled): void
 	{
 		if (
 			!empty($filterValue[IntranetUserSettings::INVITED_FIELD])
 			&& $this->getSettings()->isFilterAvailable(IntranetUserSettings::INVITED_FIELD)
 		)
 		{
-			if ($filterValue[IntranetUserSettings::INVITED_FIELD] === 'Y')
+			if (
+				$filterValue[IntranetUserSettings::INVITED_FIELD] === 'Y'
+				&& $isInvitationModeEnabled
+			)
 			{
 				$filterValue['=ACTIVE'] = 'Y';
 				$filterValue['!CONFIRM_CODE'] = '';
+
+				if (
+					!$this->getSettings()->isCurrentUserAdmin()
+					&& $this->getCurrentUser()->isIntranet()
+				)
+				{
+					$filterValue['INVITATION.ORIGINATOR_ID'] = $this->getSettings()->getCurrentUserId();
+				}
 			}
 			elseif ($filterValue[IntranetUserSettings::INVITED_FIELD] === 'N')
 			{
@@ -393,11 +415,17 @@ class IntranetUserDataProvider extends EntityDataProvider
 		}
 	}
 
-	private function checkWaitConfirmationField(array &$filterValue): void
+	private function checkWaitConfirmationField(array &$filterValue, bool $isInvitationModeEnabled): void
 	{
-		if (isset($filterValue[IntranetUserSettings::WAIT_CONFIRMATION_FIELD]))
+		if (
+			isset($filterValue[IntranetUserSettings::WAIT_CONFIRMATION_FIELD])
+			&& $this->getSettings()->isFilterAvailable(IntranetUserSettings::WAIT_CONFIRMATION_FIELD)
+		)
 		{
-			if ($filterValue[IntranetUserSettings::WAIT_CONFIRMATION_FIELD] === 'Y')
+			if (
+				$filterValue[IntranetUserSettings::WAIT_CONFIRMATION_FIELD] === 'Y'
+				&& $isInvitationModeEnabled
+			)
 			{
 				$filterValue['=ACTIVE'] = 'N';
 				$filterValue['!CONFIRM_CODE'] = '';
@@ -407,6 +435,27 @@ class IntranetUserDataProvider extends EntityDataProvider
 				$filterValue['CONFIRM_CODE'] = '';
 			}
 		}
+	}
+
+	private function isInvitationModeEnabled(array $filterValue): bool
+	{
+		return (
+			($filterValue[IntranetUserSettings::INVITED_FIELD] ?? null) === 'Y'
+			&& $this->getSettings()->isFilterAvailable(IntranetUserSettings::INVITED_FIELD)
+		) || (
+			($filterValue[IntranetUserSettings::WAIT_CONFIRMATION_FIELD] ?? null) === 'Y'
+			&& $this->getSettings()->isFilterAvailable(IntranetUserSettings::WAIT_CONFIRMATION_FIELD)
+		);
+	}
+
+	private function getCurrentUser(): User
+	{
+		if ($this->currentUser === null)
+		{
+			$this->currentUser = new User($this->getSettings()->getCurrentUserId());
+		}
+
+		return $this->currentUser;
 	}
 
 	private function checkAppField(array &$filterValue): void
@@ -541,27 +590,25 @@ class IntranetUserDataProvider extends EntityDataProvider
 
 	private function getOtpStatusService(): UserOtpStatusService
 	{
-		if ($this->otpStatusService === null)
-		{
-			$this->otpStatusService = new UserOtpStatusService();
-		}
-
-		return $this->otpStatusService;
+		return new UserOtpStatusService();
 	}
 
 	private function checkOtpStatusField(array &$filterValue): void
 	{
-		if (
-			empty($filterValue[IntranetUserSettings::OTP_STATUS_FIELD])
-			|| !$this->getSettings()->isFilterAvailable(IntranetUserSettings::OTP_STATUS_FIELD)
-		)
+		if (!$this->getSettings()->isFilterAvailable(IntranetUserSettings::OTP_STATUS_FIELD))
 		{
 			return;
 		}
 
-		$selectedStatuses = (array)$filterValue[IntranetUserSettings::OTP_STATUS_FIELD];
+		$selectedStatuses = $filterValue[IntranetUserSettings::OTP_STATUS_FIELD] ?? null;
 		unset($filterValue[IntranetUserSettings::OTP_STATUS_FIELD]);
 
+		if (empty($selectedStatuses))
+		{
+			return;
+		}
+
+		$selectedStatuses = (array)$selectedStatuses;
 		$otpSettings = new OtpSettings();
 		$mobilePush = MobilePush::createByDefault();
 		$otpUserProvider = new OtpUserProvider();
@@ -626,10 +673,24 @@ class IntranetUserDataProvider extends EntityDataProvider
 			$activeSubset = (new \Bitrix\Intranet\Repository\UserRepository())->getActiveConfirmedUserIds($needCheck);
 		}
 
-		$enableRequired = array_values(array_intersect(
+		$candidateIds = array_values(array_intersect(
 			array_diff($mandatory, $allActiveOtp),
 			$activeSubset,
 		));
+		$mandatoryExempted = [];
+		if (!empty($candidateIds))
+		{
+			$service = new UserOtpStatusService($otpSettings, $mobilePush, $otpUserProvider);
+			$statuses = $service->getStatusesByUserIds($candidateIds);
+			foreach ($statuses as $userId => $statusInfo)
+			{
+				if ($statusInfo->status === UserOtpStatus::MandatoryExempted)
+				{
+					$mandatoryExempted[] = $userId;
+				}
+			}
+		}
+		$enableRequired = array_values(array_diff($candidateIds, $mandatoryExempted));
 
 		$updateRequired = [];
 		if ($isMandatoryPush)
@@ -653,6 +714,7 @@ class IntranetUserDataProvider extends EntityDataProvider
 			UserOtpStatus::UpdateRequired->value => $updateRequired,
 			UserOtpStatus::UpdateRecommended->value => $updateRecommended,
 			UserOtpStatus::EnableRequired->value => $enableRequired,
+			UserOtpStatus::MandatoryExempted->value => $mandatoryExempted,
 		];
 	}
 
@@ -686,7 +748,8 @@ class IntranetUserDataProvider extends EntityDataProvider
 			$statusSets[UserOtpStatus::UpdateRecommended->value] ?? [],
 		);
 		$enableRequired = $statusSets[UserOtpStatus::EnableRequired->value] ?? [];
-		$disabledExclude = array_unique(array_merge($allActiveOtp, $enableRequired));
+		$mandatoryExempted = $statusSets[UserOtpStatus::MandatoryExempted->value] ?? [];
+		$disabledExclude = array_unique(array_merge($allActiveOtp, $enableRequired, $mandatoryExempted));
 
 		if (!empty($includeIds) && $hasDisabled)
 		{

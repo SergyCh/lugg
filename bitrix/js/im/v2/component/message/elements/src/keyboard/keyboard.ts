@@ -8,7 +8,7 @@ import './keyboard.css';
 // @vue/component
 export const MessageKeyboard = defineComponent({
 	name: 'MessageKeyboard',
-	components: { Keyboard },
+	components: { Keyboard } as { Keyboard: typeof Keyboard },
 	props: {
 		item: {
 			type: Object as PropType<ImModelMessage>,

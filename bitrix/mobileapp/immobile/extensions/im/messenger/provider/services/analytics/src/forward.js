@@ -11,6 +11,14 @@ jn.define('im/messenger/provider/services/analytics/src/forward', (require, expo
 	const { getLoggerWithContext } = require('im/messenger/lib/logger');
 
 	const { AnalyticsHelper } = require('im/messenger/provider/services/analytics/helper');
+	const MAX_FORWARD_RECIPIENTS = 20;
+	const RESULT_REASON_BY_FAILURE_GROUP = Object.freeze({
+		retryable: 'transientUnknown',
+		storageFull: 'storage',
+		fileUnavailable: 'fileUnavailable',
+		chatUnavailable: 'chatUnavailable',
+		notWritable: 'notWritable',
+	});
 
 	/**
 	 * @class ForwardAnalytics
@@ -99,6 +107,65 @@ jn.define('im/messenger/provider/services/analytics/src/forward', (require, expo
 			catch (error)
 			{
 				this.logger.error('sendSelectRecipient error', error);
+			}
+		}
+
+		/**
+		 * @param {{
+		 *     fromDialogId: DialogId,
+		 *     result: ForwardOperationResult,
+		 *     attempt: 'initial' | 'retry',
+		 * }} params
+		 */
+		sendOperationResult({ fromDialogId, result, attempt })
+		{
+			try
+			{
+				const dialog = this.#getDialog(fromDialogId);
+				if (!dialog)
+				{
+					return;
+				}
+
+				const unsuccessfulCount = result.totalRecipients - result.succeededRecipients;
+				let status = Analytics.Status.success;
+				if (unsuccessfulCount === result.totalRecipients)
+				{
+					status = Analytics.Status.error;
+				}
+				else if (unsuccessfulCount > 0)
+				{
+					status = Analytics.Status.partial;
+				}
+
+				const reasonGroups = result.failedRecipients
+					.flatMap(({ deliveries }) => deliveries ?? [])
+					.map(({ failureGroup }) => RESULT_REASON_BY_FAILURE_GROUP[failureGroup])
+					.filter(Type.isStringFilled)
+				;
+				const reasons = [...new Set(reasonGroups)].sort().join(',') || 'none';
+
+				new AnalyticsEvent()
+					.setTool(Analytics.Tool.im)
+					.setCategory(AnalyticsHelper.getCategoryByChatType(dialog.type))
+					.setEvent(Analytics.Event.forwardResult)
+					.setType(Analytics.Type.ForwardResult[attempt])
+					.setStatus(status)
+					.setSection(Analytics.Section.forward)
+					.setElement(result.totalRecipients === MAX_FORWARD_RECIPIENTS
+						? Analytics.Element.ForwardResult.limitReached
+						: Analytics.Element.ForwardResult.limitNotReached)
+					.setP1(AnalyticsHelper.getP1ByDialog(dialog))
+					.setP2(AnalyticsHelper.getP2ByUserType())
+					.setP3(`recipients_${result.totalRecipients}`)
+					.setP4(`unsuccessful_${unsuccessfulCount}`)
+					.setP5(`reasons_${reasons}`)
+					.send()
+				;
+			}
+			catch (error)
+			{
+				this.logger.error('sendOperationResult error', error);
 			}
 		}
 

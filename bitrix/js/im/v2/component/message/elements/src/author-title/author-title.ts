@@ -4,6 +4,7 @@ import { defineComponent, type PropType } from 'ui.vue3';
 import { Core } from 'im.v2.application.core';
 import { MessageAuthorTitle } from 'im.v2.component.elements.chat-title';
 import { EventType, ChatType } from 'im.v2.const';
+import { CopilotManager } from 'im.v2.lib.copilot';
 import { Utils } from 'im.v2.lib.utils';
 import { type ImModelMessage, type ImModelUser, type ImModelChat } from 'im.v2.model';
 
@@ -75,12 +76,26 @@ export const AuthorTitle = defineComponent({
 
 			return this.$store.getters['users/bots/isCopilot'](authorId);
 		},
+		canMentionByClick(): boolean
+		{
+			if (!this.isCopilot)
+			{
+				return false;
+			}
+
+			return new CopilotManager().isMentionByClickAvailable(this.dialog.dialogId, this.authorDialogId);
+		},
 	},
 	methods: {
 		onAuthorNameClick()
 		{
 			const authorId = Number.parseInt(this.authorDialogId, 10);
-			if (!authorId || authorId === Core.getUserId() || this.isCopilot)
+			if (!authorId || authorId === Core.getUserId())
+			{
+				return;
+			}
+
+			if (this.isCopilot && !this.canMentionByClick)
 			{
 				return;
 			}
@@ -88,7 +103,9 @@ export const AuthorTitle = defineComponent({
 			this.getEmitter().emit(EventType.textarea.insertMention, {
 				mentionText: this.user.name,
 				mentionReplacement: Utils.text.getMentionBbCode(this.user.id, this.user.name),
+				mentionedUserId: this.user.id,
 				dialogId: this.dialog.dialogId,
+				isMentionSymbol: false,
 			});
 		},
 		getEmitter(): EventEmitter
@@ -101,7 +118,8 @@ export const AuthorTitle = defineComponent({
 			v-if="showTitle" 
 			@click="onAuthorNameClick" 
 			class="bx-im-message-author-title__container" 
-			:class="{'--clickable': !isCopilot}"
+			:class="{'--clickable': !isCopilot || canMentionByClick}"
+			data-testid="im-message-author-title"
 		>
 			<MessageAuthorTitle
 				:dialogId="authorDialogId"

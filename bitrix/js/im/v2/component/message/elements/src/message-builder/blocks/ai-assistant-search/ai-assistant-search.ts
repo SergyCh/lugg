@@ -6,15 +6,22 @@ import { BIcon, Outline as OutlineIcons } from 'ui.icon-set.api.vue';
 import { type AiAssistantSearchBlockType } from 'im.v2.const';
 
 import AiAssistantAnimation from './animation/animation.json';
+import { AiAssistantSearchProgressBar } from './components/progress-bar/progress-bar';
 
 import { BaseBlock } from '../base/base';
 
 import './ai-assistant-search.css';
 
+type BlockComponents = {
+	BaseBlock: typeof BaseBlock,
+	BIcon: typeof BIcon,
+	AiAssistantSearchProgressBar: typeof AiAssistantSearchProgressBar,
+};
+
 // @vue/component
 export const AiAssistantSearch = defineComponent({
 	name: 'AiAssistantSearch',
-	components: { BaseBlock, BIcon } as { BaseBlock: typeof BaseBlock, BIcon: typeof BIcon },
+	components: { BaseBlock, BIcon, AiAssistantSearchProgressBar } as BlockComponents,
 	props: {
 		message: {
 			type: Object,
@@ -54,6 +61,10 @@ export const AiAssistantSearch = defineComponent({
 		chevronIcon(): string
 		{
 			return this.isExpanded ? OutlineIcons.CHEVRON_TOP_L : OutlineIcons.CHEVRON_DOWN_L;
+		},
+		hasProgress(): boolean
+		{
+			return Boolean(this.aiAssistantSearchBlock.progress);
 		},
 		chevronLabel(): string
 		{
@@ -151,11 +162,17 @@ export const AiAssistantSearch = defineComponent({
 						{{ aiAssistantSearchBlock.title }}
 					</div>
 				</div>
+				<AiAssistantSearchProgressBar
+					v-if="hasProgress"
+					:progress="aiAssistantSearchBlock.progress"
+					:label="aiAssistantSearchBlock.title"
+				/>
 				<div class="bx-im-message-block-ai-assistant-search__text-container">
 					<div
 						ref="text"
 						:title="aiAssistantSearchBlock.text"
 						:class="textClasses"
+						data-testid="im-message-block-ai-assistant-search-text"
 					>
 						{{ aiAssistantSearchBlock.text }}
 					</div>
@@ -165,7 +182,7 @@ export const AiAssistantSearch = defineComponent({
 						class="bx-im-message-block-ai-assistant-search__chevron"
 						:aria-label="chevronLabel"
 						:aria-expanded="isExpanded"
-						data-testid="ai-assistant-search-expand-btn"
+						data-testid="im-message-block-ai-assistant-search-expand-btn"
 						@click.stop="toggleExpanded"
 					>
 						<BIcon

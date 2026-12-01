@@ -38,6 +38,10 @@ export const CollabHeader = {
 			type: Boolean,
 			required: true,
 		},
+		searchAreaId: {
+			type: String,
+			default: null,
+		},
 	},
 	emits: ['openSearch', 'closeSearch', 'updateSearch', 'toggleUnreadMode'],
 	data()
@@ -68,7 +72,7 @@ export const CollabHeader = {
 
 			return collabId;
 		},
-		createChatClasses(): Record<string, boolean>
+		createChatClasses(): { [key: string]: boolean }
 		{
 			return { 'ui-highlighter': this.showCreateChatPromo };
 		},
@@ -133,6 +137,7 @@ export const CollabHeader = {
 					:isLoading="searchMode && isSearchLoading"
 					:placeholder="loc('IM_LIST_CONTAINER_COLLAB_NESTED_SEARCH_INPUT_PLACEHOLDER')"
 					:activateOnEnter="true"
+					:searchAreaId="searchAreaId"
 					@openSearch="$emit('openSearch')"
 					@closeSearch="$emit('closeSearch')"
 					@updateSearch="$emit('updateSearch', $event)"

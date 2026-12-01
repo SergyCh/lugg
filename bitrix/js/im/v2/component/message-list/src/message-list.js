@@ -1,8 +1,17 @@
+/* global $Values */
 import { type JsonObject } from 'main.core';
 import { type BaseEvent, type EventEmitter } from 'main.core.events';
 
+import 'im.v2.lib.message-menu-audience';
+
 import { FadeAnimation } from 'im.v2.component.animation';
-import { ChatType, EventType, MessageComponent, ActionByRole } from 'im.v2.const';
+import {
+	ChatType,
+	EventType,
+	HotkeyCombination,
+	MessageComponent,
+	ActionByRole,
+} from 'im.v2.const';
 import { TariffManager } from 'im.v2.lib.feature';
 import { MessageMenuManager } from 'im.v2.lib.menu';
 import { MessageComponentManager } from 'im.v2.lib.message-component';
@@ -30,6 +39,7 @@ export { AvatarMenu } from './classes/avatar-menu';
 export { AuthorGroup } from './components/block/author-group';
 export { MessageComponents } from './utils/message-components';
 export { CollectionManager } from './classes/collection-manager/collection-manager';
+export { getDateGroupTitleElement } from './utils/date-group-title-element';
 
 type ContextMenuEvent = BaseEvent<{
 	message: ImModelMessage,
@@ -77,7 +87,28 @@ export const MessageList = {
 			type: [Number, null],
 			default: null,
 		},
+		scrollPinEnabled: {
+			type: Boolean,
+			default: false,
+		},
+		spacerHeight: {
+			type: Number,
+			default: 0,
+		},
+		spacerAnimated: {
+			type: Boolean,
+			default: false,
+		},
+		// external inline styles for individual messages, keyed by message id.
+		// Keys are object keys and so always strings: a pending message addressed by its
+		// send-time temporaryId (a uuid) and one addressed by a numeric server id match alike
+		messageStyles: {
+			/** @type {{ [messageId: string]: Object }} */
+			type: Object,
+			default: () => ({}),
+		},
 	},
+	emits: ['spacerRiseEnd'],
 	data(): JsonObject
 	{
 		return {
@@ -125,6 +156,14 @@ export const MessageList = {
 		},
 		showDialogStatus(): boolean
 		{
+			// DialogStatus renders inside the scroll content below the spacer; its height and
+			// late appearance disturb scroll-pin geometry (jerk the pinned question), so it is
+			// hidden in pin chats (ERR-007).
+			if (this.scrollPinEnabled)
+			{
+				return false;
+			}
+
 			return this.messageCollection.some((message) => {
 				return message.id === this.dialog.lastMessageId;
 			});
@@ -146,6 +185,8 @@ export const MessageList = {
 	beforeUnmount()
 	{
 		this.unsubscribeFromEvents();
+		// the manager is a singleton and would keep the menu opened here bound to the DOM of the list
+		MessageMenuManager.getInstance().destroyMenuInstance();
 	},
 	methods:
 	{
@@ -156,6 +197,14 @@ export const MessageList = {
 		unsubscribeFromEvents(): void
 		{
 			this.getEmitter().unsubscribe(EventType.dialog.onClickMessageContextMenu, this.onMessageContextMenuClick);
+		},
+		// the list reports the day and nothing more: the panel to open for it is the business of the sidebar
+		onDateNavigationClick(payload: { date: string }): void
+		{
+			this.getEmitter().emit(EventType.sidebar.openDateNavigation, {
+				dialogId: this.dialogId,
+				date: payload.date,
+			});
 		},
 		insertTextQuote(message: ImModelMessage): void
 		{
@@ -171,7 +220,9 @@ export const MessageList = {
 			this.getEmitter().emit(EventType.textarea.insertMention, {
 				mentionText: user.name,
 				mentionReplacement: Utils.text.getMentionBbCode(user.id, user.name),
+				mentionedUserId: user.id,
 				dialogId: this.dialogId,
+				isMentionSymbol: false,
 			});
 		},
 		openReplyPanel(messageId: number): void
@@ -209,7 +260,7 @@ export const MessageList = {
 				return;
 			}
 
-			if (Utils.key.isCombination(event, ['Alt+Ctrl']))
+			if (Utils.key.isCombination(event, HotkeyCombination.messageMenu.quote))
 			{
 				this.insertTextQuote(message);
 
@@ -266,17 +317,33 @@ export const MessageList = {
 		{
 			return this.$Bitrix.eventEmitter;
 		},
+		getMessageStyle(message: ImModelMessage): ?Object
+		{
+			return this.messageStyles[message.id] ?? null;
+		},
+		onSpacerTransitionEnd(event: TransitionEvent): void
+		{
+			if (event.propertyName === 'height')
+			{
+				this.$emit('spacerRiseEnd');
+			}
+		},
 	},
 	template: `
 		<slot v-if="!dialogInited" name="loader">
 			<DialogLoader />
 		</slot>
 		<FadeAnimation :duration="200">
-			<div v-if="dialogInited" class="bx-im-message-list__container">
+			<div v-if="dialogInited" class="bx-im-message-list__container" data-testid="im-message-list">
 				<EmptyState v-if="showEmptyState" :dialogId="dialogId" />
 				<slot name="before-messages" :getMessageComponentName="getMessageComponentName"></slot>
 				<HistoryLimitBanner v-if="isHistoryLimitExceeded" :dialogId="dialogId" :noMessages="noMessages" />
-				<DateGroup v-for="dateGroup in formattedCollection" :key="dateGroup.dateTitle" :item="dateGroup">
+				<DateGroup
+					v-for="dateGroup in formattedCollection"
+					:key="dateGroup.dateTitle"
+					:item="dateGroup"
+					@dateNavigationClick="onDateNavigationClick"
+				>
 					<!-- Slot for every date group item -->
 					<template #dateGroupItem="{ dateGroupItem, isMarkedBlock, isNewMessagesBlock, isAuthorBlock }">
 						<MarkedMessagesBlock v-if="isMarkedBlock" data-id="newMessages" />
@@ -298,12 +365,22 @@ export const MessageList = {
 									:key="message.id"
 									:data-viewed="message.viewed"
 									:containerHeight="containerHeight"
+									:style="getMessageStyle(message)"
 								>
 								</component>
 							</template>
 						</AuthorGroup>
 					</template>
 				</DateGroup>
+				<div
+					v-if="scrollPinEnabled"
+					class="bx-im-dialog-chat__scroll-pin-spacer"
+					:class="{ '--rising': spacerAnimated }"
+					:style="{ height: spacerHeight + 'px' }"
+					data-testid="im-dialog-scroll-pin-spacer"
+					aria-hidden="true"
+					@transitionend="onSpacerTransitionEnd"
+				></div>
 				<DialogStatus v-if="showDialogStatus" :dialogId="dialogId" />
 			</div>
 		</FadeAnimation>

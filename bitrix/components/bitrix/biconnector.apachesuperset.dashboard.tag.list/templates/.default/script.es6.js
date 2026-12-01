@@ -1,8 +1,10 @@
+import { resolveErrorHtml } from 'biconnector.error-message';
 import { EditableColumnManager } from 'biconnector.grid.editable-columns';
 import { Loc, Reflection, Text, ajax as Ajax } from 'main.core';
 import { UI } from 'ui.notification';
 import { MessageBox } from 'ui.dialogs.messagebox';
 import { SidePanel } from 'main.sidepanel';
+import { FocusKeeper } from 'biconnector.focus-keeper';
 import 'ui.alerts';
 
 type Props = {
@@ -12,10 +14,18 @@ type Props = {
 class SupersetDashboardTagGridManager
 {
 	#grid: BX.Main.grid;
+	#filter: ?BX.Main.Filter;
+	#focusKeeper: FocusKeeper;
 
 	constructor(props: Props)
 	{
 		this.#grid = BX.Main.gridManager.getById(props.gridId)?.instance;
+		this.#filter = BX.Main.filterManager?.getById(props.gridId) ?? null;
+		this.#focusKeeper = new FocusKeeper({
+			grid: this.#grid,
+			getFilterSearch: () => this.#filter?.getSearch?.()?.getInput?.() ?? null,
+		});
+		this.#focusKeeper.attach();
 
 		EditableColumnManager.init(
 			props.gridId,
@@ -56,21 +66,13 @@ class SupersetDashboardTagGridManager
 		return this.#grid;
 	}
 
-	#notifyErrors(errors: Array): void
-	{
-		if (errors[0] && errors[0].message)
-		{
-			BX.UI.Notification.Center.notify({
-				content: Text.encode(errors[0].message),
-			});
-		}
-	}
-
 	deleteTag(tagId: number): void
 	{
 		const grid = this.getGrid();
 		const row = grid.getRows().getById(tagId);
 		const count = row.getEditData().DASHBOARD_COUNT;
+		// The deleted row hands the focus to «...» of its neighbour, or to the search when no row is left.
+		this.#focusKeeper.setRowActionsTarget(String(tagId));
 		if (!count)
 		{
 			this.#delete(tagId);
@@ -86,6 +88,10 @@ class SupersetDashboardTagGridManager
 			},
 			Loc.getMessage('BICONNECTOR_APACHE_SUPERSET_DASHBOARD_TAG_LIST_DELETE_POPUP_YES'),
 		);
+		const popup = messageBox.getPopupWindow();
+		popup.subscribe('onAfterClose', () => {
+			this.#focusKeeper.restore('dialog', popup.getPopupContainer());
+		});
 	}
 
 	#delete(tagId: number): Promise
@@ -96,6 +102,7 @@ class SupersetDashboardTagGridManager
 			},
 		})
 			.then(() => {
+				this.#focusKeeper.snapshot();
 				this.getGrid().removeRow(tagId, null, null, () => {
 					this.#sendDeleteEventMessage(tagId);
 				});
@@ -106,10 +113,12 @@ class SupersetDashboardTagGridManager
 				});
 			})
 			.catch((response) => {
-				if (response.errors)
-				{
-					this.#notifyErrors(response.errors);
-				}
+				UI.Notification.Center.notify({
+					content: resolveErrorHtml(
+						response,
+						Loc.getMessage('BICONNECTOR_APACHE_SUPERSET_DASHBOARD_TAG_LIST_DELETE_ERROR'),
+					),
+				});
 			})
 		;
 	}

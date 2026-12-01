@@ -23,6 +23,7 @@ use Bitrix\Crm\Component\EntityList\FieldRestrictionManagerTypes;
 use Bitrix\Crm\Component\EntityList\RepeatSaleDataProvider\Segments;
 use Bitrix\Crm\Component\EntityList\UserField\GridHeaders;
 use Bitrix\Crm\Filter\RelatedEntity;
+use Bitrix\Crm\Integration\BizProc\ListDocumentStateReader;
 use Bitrix\Crm\ItemIdentifier;
 use Bitrix\Crm\Service\Container;
 use Bitrix\Crm\Service\Display\Field;
@@ -32,6 +33,7 @@ use Bitrix\Crm\WebForm\Manager as WebFormManager;
 use Bitrix\Main;
 use Bitrix\Main\Context;
 use Bitrix\Main\Localization\Loc;
+use Bitrix\Main\Web\Uri;
 
 $isErrorOccurred = false;
 $errorMessage = '';
@@ -311,6 +313,8 @@ $arResult['SESSION_ID'] = bitrix_sessid();
 $arResult['NAVIGATION_CONTEXT_ID'] = $arParams['NAVIGATION_CONTEXT_ID'] ?? '';
 $arResult['DISABLE_NAVIGATION_BAR'] = $arParams['DISABLE_NAVIGATION_BAR'] ?? 'N';
 $arResult['PRESERVE_HISTORY'] = $arParams['PRESERVE_HISTORY'] ?? false;
+$arResult['IS_REPEAT_SALE_WIDGET_DEAL_GRID'] =
+	Context::getCurrent()->getRequest()->getQuery('repeatSaleWidgetDealGrid') === 'Y';
 
 $arResult['HAVE_CUSTOM_CATEGORIES'] = DealCategory::isCustomized();
 
@@ -733,7 +737,13 @@ if (!$bInternal || $isExtendedInternal)
 		$effectiveFilterFieldIDs[] = 'CONTACT_ID';
 	}
 
+	if (!in_array('DATE_CREATE', $effectiveFilterFieldIDs, true))
+	{
+		$effectiveFilterFieldIDs[] = 'DATE_CREATE';
+	}
+
 	Tracking\UI\Filter::appendEffectiveFields($effectiveFilterFieldIDs);
+	(new Crm\RepeatSale\Segment\Field())->appendEffectiveFilterFields($effectiveFilterFieldIDs);
 
 	//Is necessary for deal funnel filter.
 	if ($arResult['CATEGORY_ID'] >= 0)
@@ -771,6 +781,12 @@ $arResult['HEADERS'] = array(
 	array('id' => 'DEAL_SUMMARY', 'name' => Loc::getMessage('CRM_COLUMN_DEAL'), 'sort' => 'title', 'width' => 200, 'default' => true, 'editable' => true),
 	array('id' => 'CATEGORY_ID', 'name' => Loc::getMessage('CRM_COLUMN_CATEGORY_ID'), 'sort' => 'category_id', 'default' => false),
 	array('id' => 'IS_RETURN_CUSTOMER', 'name' => Loc::getMessage('CRM_COLUMN_IS_RETURN_CUSTOMER'), 'sort' => 'is_return_customer', 'default' => false),
+	[
+		'id' => 'OPENED',
+		'name' => \CCrmDeal::GetFieldCaption('OPENED'),
+		'sort' => false,
+		'default' => false,
+	],
 	array('id' => 'IS_REPEATED_APPROACH', 'name' => Loc::getMessage('CRM_COLUMN_IS_REPEATED_APPROACH'), 'sort' => 'is_repeated_approach', 'default' => false),
 );
 
@@ -1119,7 +1135,9 @@ else
 				'id' => 'SOURCE_ID',
 				'name' => Loc::getMessage('CRM_COLUMN_SOURCE'),
 				'sort' => 'source_id',
-				'editable' => ['items' => CCrmStatus::GetStatusList('SOURCE')],
+				'editable' => [
+					'items' => Crm\Filter\SourceDataProvider::getListWithEmptyValue(),
+				],
 				'type' => 'list',
 			],
 			[
@@ -1772,21 +1790,18 @@ $arResult['ENABLE_TASK'] = IsModuleInstalled('tasks');
 
 if ($arResult['ENABLE_TASK'])
 {
-	$arResult['TASK_CREATE_URL'] = CHTTP::urlAddParams(
-		CComponentEngine::MakePathFromTemplate(
+	$arResult['TASK_CREATE_URL'] = str_replace('__ENTITY_KEYS__', '#ENTITY_KEYS#', (string)(new Uri(CComponentEngine::MakePathFromTemplate(
 			COption::GetOptionString('tasks', 'paths_task_user_edit', ''),
 			array(
 				'task_id' => 0,
 				'user_id' => $userID
 			)
-		),
-		array(
-			'UF_CRM_TASK' => '#ENTITY_KEYS#',
-			'TITLE' => urlencode(Loc::getMessage('CRM_TASK_TITLE_PREFIX')),
-			'TAGS' => urlencode(Loc::getMessage('CRM_TASK_TAG')),
-			'back_url' => urlencode($arParams['PATH_TO_DEAL_LIST'])
-		)
-	);
+		)))->addParams(array(
+			'UF_CRM_TASK' => '__ENTITY_KEYS__',
+			'TITLE' => Loc::getMessage('CRM_TASK_TITLE_PREFIX'),
+			'TAGS' => Loc::getMessage('CRM_TASK_TAG'),
+			'back_url' => $arParams['PATH_TO_DEAL_LIST'],
+		)));
 }
 
 // Export all fields
@@ -2513,6 +2528,22 @@ $myCompanies =
 ;
 unset($myCompanyIds);
 
+$allDocumentStates = [];
+if ($arResult['ENABLE_BIZPROC'] && !empty($arResult['DEAL']))
+{
+	$entityIds = array_map(function ($item)
+		{
+			return "DEAL_{$item['ID']}";
+		},
+		$arResult['DEAL']);
+
+	$allDocumentStates = (new ListDocumentStateReader())->read(
+		['crm', 'CCrmDocumentDeal', 'DEAL'],
+		$entityIds,
+		true,
+	);
+}
+
 foreach($arResult['DEAL'] as &$arDeal)
 {
 	$entityID = $arDeal['ID'];
@@ -2583,20 +2614,14 @@ foreach($arResult['DEAL'] as &$arDeal)
 
 	if ($arResult['CATEGORY_ID'] >= 0)
 	{
-		$arDeal['PATH_TO_DEAL_DELETE'] = CHTTP::urlAddParams(
-			CComponentEngine::makePathFromTemplate(
+		$arDeal['PATH_TO_DEAL_DELETE'] = (string)(new Uri(CComponentEngine::makePathFromTemplate(
 				$arParams['PATH_TO_DEAL_CATEGORY'] ?? '',
 				array('category_id' => $arResult['CATEGORY_ID'])
-			),
-			array('action_'.$arResult['GRID_ID'] => 'delete', 'ID' => $entityID, 'sessid' => $arResult['SESSION_ID'])
-		);
+			)))->addParams(array('action_'.$arResult['GRID_ID'] => 'delete', 'ID' => $entityID, 'sessid' => $arResult['SESSION_ID']));
 	}
 	else
 	{
-		$arDeal['PATH_TO_DEAL_DELETE'] =  CHTTP::urlAddParams(
-			$bInternal ? $APPLICATION->GetCurPage() : ($arResult['PATH_TO_CURRENT_LIST'] ?? ''),
-			array('action_'.$arResult['GRID_ID'] => 'delete', 'ID' => $entityID, 'sessid' => $arResult['SESSION_ID'])
-		);
+		$arDeal['PATH_TO_DEAL_DELETE'] =  (string)(new Uri($bInternal ? $APPLICATION->GetCurPage() : ($arResult['PATH_TO_CURRENT_LIST'] ?? '')))->addParams(array('action_'.$arResult['GRID_ID'] => 'delete', 'ID' => $entityID, 'sessid' => $arResult['SESSION_ID']));
 	}
 
 	$contactID = (int)($arDeal['~CONTACT_ID'] ?? 0);
@@ -2640,14 +2665,11 @@ foreach($arResult['DEAL'] as &$arDeal)
 
 	if ($arResult['CAN_EXCLUDE'])
 	{
-		$arDeal['PATH_TO_DEAL_EXCLUDE'] = CHTTP::urlAddParams(
-			$curPage,
-			array(
+		$arDeal['PATH_TO_DEAL_EXCLUDE'] = (string)(new Uri($curPage))->addParams(array(
 				'action_'.$arResult['GRID_ID'] => 'exclude',
 				'ID' => $entityID,
 				'sessid' => $arResult['SESSION_ID']
-			)
-		);
+			));
 	}
 
 	//region My Company
@@ -2824,8 +2846,11 @@ foreach($arResult['DEAL'] as &$arDeal)
 		}
 	}
 
-	$arDeal['DEAL_LEGEND'] = isset($arDeal['SOURCE_ID']) && isset($arResult['SOURCE_LIST'][$arDeal['SOURCE_ID']])
-		? $arResult['SOURCE_LIST'][$arDeal['SOURCE_ID']] : '';
+	$sourceID = $arDeal['~SOURCE_ID'] ?? $arDeal['SOURCE_ID'] ?? '';
+	$arDeal['~SOURCE_ID'] = $sourceID;
+	$arDeal['SOURCE_ID'] = $sourceID;
+	$arDeal['DEAL_LEGEND'] = isset($arResult['SOURCE_LIST'][$sourceID])
+		? $arResult['SOURCE_LIST'][$sourceID] : '';
 	//endregion
 
 	$originatorID = $arDeal['~ORIGINATOR_ID'] ?? '';
@@ -2849,40 +2874,31 @@ foreach($arResult['DEAL'] as &$arDeal)
 
 	if ($arResult['ENABLE_TASK'])
 	{
-		$arDeal['PATH_TO_TASK_EDIT'] = CHTTP::urlAddParams(
-			CComponentEngine::MakePathFromTemplate(COption::GetOptionString('tasks', 'paths_task_user_edit', ''),
+		$arDeal['PATH_TO_TASK_EDIT'] = (string)(new Uri(CComponentEngine::MakePathFromTemplate(COption::GetOptionString('tasks', 'paths_task_user_edit', ''),
 				array(
 					'task_id' => 0,
 					'user_id' => $userID
 				)
-			),
-			array(
+			)))->addParams(array(
 				'UF_CRM_TASK' => "D_{$entityID}",
-				'TITLE' => urlencode(Loc::getMessage('CRM_TASK_TITLE_PREFIX').' '),
-				'TAGS' => urlencode(Loc::getMessage('CRM_TASK_TAG')),
-				'back_url' => urlencode($arParams['PATH_TO_DEAL_LIST'])
-			)
-		);
+				'TITLE' => Loc::getMessage('CRM_TASK_TITLE_PREFIX').' ',
+				'TAGS' => Loc::getMessage('CRM_TASK_TAG'),
+				'back_url' => $arParams['PATH_TO_DEAL_LIST'],
+			));
 	}
 
 	if (IsModuleInstalled('sale'))
 	{
 		$arDeal['PATH_TO_QUOTE_ADD'] =
-			CHTTP::urlAddParams(
-				CComponentEngine::makePathFromTemplate(
+			(string)(new Uri(CComponentEngine::makePathFromTemplate(
 					$arParams['PATH_TO_QUOTE_EDIT'] ?? '',
 					array('quote_id' => 0)
-				),
-				array('deal_id' => $entityID)
-			);
+				)))->addParams(array('deal_id' => $entityID));
 		$arDeal['PATH_TO_INVOICE_ADD'] =
-			CHTTP::urlAddParams(
-				CComponentEngine::makePathFromTemplate(
+			(string)(new Uri(CComponentEngine::makePathFromTemplate(
 					$arParams['PATH_TO_INVOICE_EDIT'] ?? '',
 					array('invoice_id' => 0)
-				),
-				array('deal' => $entityID)
-			);
+				)))->addParams(array('deal' => $entityID));
 	}
 
 	if ($arResult['ENABLE_BIZPROC'])
@@ -2890,18 +2906,12 @@ foreach($arResult['DEAL'] as &$arDeal)
 		$arDeal['BIZPROC_STATUS'] = '';
 		$arDeal['BIZPROC_STATUS_HINT'] = '';
 
-		$arDocumentStates = CBPDocument::GetDocumentStates(
-			array('crm', 'CCrmDocumentDeal', 'DEAL'),
-			array('crm', 'CCrmDocumentDeal', "DEAL_{$entityID}")
-		);
+		$arDocumentStates = $allDocumentStates["DEAL_{$entityID}"] ?? [];
 
-		$arDeal['PATH_TO_BIZPROC_LIST'] =  CHTTP::urlAddParams(
-			CComponentEngine::MakePathFromTemplate(
+		$arDeal['PATH_TO_BIZPROC_LIST'] =  (string)(new Uri(CComponentEngine::MakePathFromTemplate(
 				$arParams['PATH_TO_DEAL_SHOW'] ?? '',
 				array('deal_id' => $entityID)
-			),
-			array('CRM_DEAL_SHOW_V12_active_tab' => 'tab_bizproc')
-		);
+			)))->addParams(array('CRM_DEAL_SHOW_V12_active_tab' => 'tab_bizproc'));
 
 		$totalTaskQty = 0;
 		$docStatesQty = count($arDocumentStates);
@@ -3243,7 +3253,10 @@ if (!empty($restrictedItemIds) && $itemsMutator)
 }
 unset($item);
 
-$arResult['ENABLE_TOOLBAR'] = $arParams['ENABLE_TOOLBAR'] ?? false;
+$arResult['ENABLE_TOOLBAR'] =
+	!$arResult['IS_REPEAT_SALE_WIDGET_DEAL_GRID']
+	&& ($arParams['ENABLE_TOOLBAR'] ?? false)
+;
 if ($arResult['ENABLE_TOOLBAR'])
 {
 	$arResult['PATH_TO_DEAL_ADD'] = CComponentEngine::MakePathFromTemplate(
@@ -3268,10 +3281,7 @@ if ($arResult['ENABLE_TOOLBAR'])
 		if (!empty($addParams))
 		{
 			$arResult['DEAL_ADD_URL_PARAMS'] = $addParams;
-			$arResult['PATH_TO_DEAL_ADD'] = CHTTP::urlAddParams(
-				$arResult['PATH_TO_DEAL_ADD'],
-				$addParams
-			);
+			$arResult['PATH_TO_DEAL_ADD'] = (string)(new Uri($arResult['PATH_TO_DEAL_ADD']))->addParams($addParams);
 		}
 	}
 	else

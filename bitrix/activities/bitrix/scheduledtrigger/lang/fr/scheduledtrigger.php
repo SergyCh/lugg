@@ -1,0 +1,20 @@
+<?php
+$MESS["BPSCT_INTERVAL"] = "Attendre entre les instances (périodes)";
+$MESS["BPSCT_INTERVAL_INVALID"] = "La valeur de \"Attendre entre les instances\" doit être comprise entre 1 et 12.";
+$MESS["BPSCT_MONTH_DAY"] = "Jour du mois";
+$MESS["BPSCT_MONTH_DAY_INVALID"] = "Le jour du mois est incorrect (les valeurs possibles sont de 1 à 31).";
+$MESS["BPSCT_RUN_AT"] = "Commencer à";
+$MESS["BPSCT_RUN_AT_EMPTY"] = "Le champ \"Commencer à\" est obligatoire.";
+$MESS["BPSCT_SCHEDULE_TYPE"] = "Périodicité";
+$MESS["BPSCT_SCHEDULE_TYPE_DAILY"] = "Jour";
+$MESS["BPSCT_SCHEDULE_TYPE_EMPTY"] = "La périodicité n'est pas spécifiée.";
+$MESS["BPSCT_SCHEDULE_TYPE_HOURLY"] = "Heure";
+$MESS["BPSCT_SCHEDULE_TYPE_MONTHLY"] = "Mois";
+$MESS["BPSCT_SCHEDULE_TYPE_WEEKLY"] = "Semaine";
+$MESS["BPSCT_SCHEDULE_TYPE_YEARLY"] = "Année";
+$MESS["BPSCT_WEEK_DAYS"] = "Jours de la semaine";
+$MESS["BPSCT_WEEK_DAYS_EMPTY"] = "Sélectionnez au moins un jour de la semaine.";
+$MESS["BPSCT_YEAR_MONTH"] = "Mois";
+$MESS["BPSCT_YEAR_MONTH_DAY"] = "Jour du mois";
+$MESS["BPSCT_YEAR_MONTH_DAY_INVALID"] = "Le jour du mois est incorrect (les valeurs possibles sont de 1 à 31).";
+$MESS["BPSCT_YEAR_MONTH_INVALID"] = "Le mois est incorrect (les valeurs possibles sont de 1 à 12).";

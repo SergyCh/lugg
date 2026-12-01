@@ -1,16 +1,31 @@
 import { Dom, Event, Loc, Type } from 'main.core';
 import { BitrixVue } from 'ui.vue3';
 
+import { ExpressionBuilder } from 'bizprocdesigner.expression-builder';
 import { Feature, FeatureCode } from 'bizprocdesigner.feature';
 
-import { mountWithChartPinia } from '../../../shared/stores';
-import { ExpressionBuilder } from '../ui/expression-builder/expression-builder';
-import { findTargetInput, insertExpression, resolveFieldHost } from './expression-builder-insert';
+import { withChartPinia } from '../../../shared/stores';
+// Direct file import (not the utils barrel) for the same reason the source collection takes it
+// that way: the barrel pulls in stores this module has no business loading.
+import { systemValuesCache } from '../../../shared/utils/system-values-cache';
+import { collectEditorSourceSections, openEditorSourcePicker, resolveValueTypes } from './expression-builder-sources';
+import {
+	SELECTOR_BUTTON_ROLE,
+	applyExpression,
+	findTargetInput,
+	isSelectorButtonHidden,
+	resolveFieldHost,
+} from './expression-builder-insert';
+import { closeReadableExpressionPopover, mountFormVeneers } from './readable-expressions-veneer';
 
-const SELECTOR_BUTTON_ROLE = 'bp-selector-button';
+import './expression-builder-mount.css';
+
 const TRIGGER_ROLE = 'expression-builder-trigger';
 const TRIGGER_TESTID = 'bizprocdesigner-expression-builder-trigger';
 const HOST_CLASS = 'bizprocdesigner-expression-builder-host';
+// The class is a style hook, so the row carries a test id of its own: a form holds one
+// trigger per field, and the row is what tells them apart.
+const HOST_TESTID = 'bizprocdesigner-expression-builder-host';
 const FIELD_LABEL_MAX_LENGTH = 60;
 
 // What is already mounted is remembered by node, not by an attribute: a row of a `Multiple` field is
@@ -28,6 +43,26 @@ type BuilderHandle = {
 let activeBuilder: ?BuilderHandle = null;
 
 /**
+ * What the value constructor over a field of a settings form offers, for the forms to hand down to the
+ * render slice (`shared/utils/settings-controls-render`). The slice is the lower layer and must not
+ * reach up for the collection itself, so the provider is built here, beside the collection, and the
+ * forms pass the ready one in.
+ *
+ * The context is read on every ask and never taken as a snapshot: a form outlives its own redraw, and
+ * the node or the port behind the same markup may be another one by the time somebody opens the
+ * constructor over a field. The field of the opening is not asked about either - the editor offers one
+ * set of sources to every field of a node, which is what the adapter allows a callback without
+ * parameters for.
+ *
+ * The collection reads the stores of the editor, and it runs on a click inside a window that is an
+ * application of its own — hence the instance of the editor named for the call, see withChartPinia().
+ */
+export function createSourcesProvider(getNodeContext: () => Object): () => mixed
+{
+	return () => withChartPinia(() => collectEditorSourceSections(getNodeContext()));
+}
+
+/**
  * Take down the open builder, if any. The window lives in `document.body` and is bound to a
  * trigger of a settings form, so whoever throws that form away has to close the builder as well:
  * a window left behind would be positioned against a detached trigger and would insert into a
@@ -35,6 +70,8 @@ let activeBuilder: ?BuilderHandle = null;
  */
 export function closeExpressionBuilder(): void
 {
+	closeReadableExpressionPopover();
+
 	if (!activeBuilder)
 	{
 		return;
@@ -59,14 +96,31 @@ function openBuilder(trigger: HTMLElement, fieldHost: HTMLElement, button: HTMLE
 	const app = BitrixVue.createApp(ExpressionBuilder, {
 		bindElement: trigger,
 		initialValue,
-		nodeContext,
+		// The editor knows the type of the value it opens the window over: the readable layer
+		// resolves the reference to its source anyway. Without it the window would open with an
+		// unknown type and offer every modifier there is until a source is picked.
+		initialValueTypes: resolveValueTypes(initialValue, nodeContext),
+		// The window owns no source of its own: what the editor offers is collected here, on the
+		// first entry into the source list, over the context of the node the trigger belongs to.
+		// The collection reads the stores of the editor, and it runs on a click inside a window that
+		// is an application of its own — hence the instance of the editor named for the call, see
+		// withChartPinia().
+		sourcesProvider: () => withChartPinia(() => collectEditorSourceSections(nodeContext)),
+		// The window offers no source list of its own here: a source is picked in the selector of the
+		// editor, the same one every field of the node settings opens, so the choice looks the same
+		// inside the window and outside it.
+		sourcePicker: (targetNode: ?HTMLElement, onOpen: ?Function): Promise<?string> => withChartPinia(
+			() => openEditorSourcePicker(nodeContext, targetNode ?? trigger, onOpen),
+		),
 		onApply: (value: string): void => {
 			// The field is gone when its form was re-rendered or closed under the open window:
-			// there is nothing to insert into any more, and writing into the detached input would
+			// there is nothing to write into any more, and writing into the detached input would
 			// report success while the value disappears. So the builder only closes.
+			// The value the field holds right now decides how it is written (see applyExpression),
+			// not `initialValue`: the field could have been edited under the open window.
 			if (fieldHost.isConnected)
 			{
-				insertExpression(findTargetInput(fieldHost, button), value);
+				applyExpression(findTargetInput(fieldHost, button), value);
 			}
 
 			closeExpressionBuilder();
@@ -76,10 +130,7 @@ function openBuilder(trigger: HTMLElement, fieldHost: HTMLElement, button: HTMLE
 		},
 	});
 
-	// The window is an application of its own and gets no Pinia installed, so it reads the stores of
-	// the editor through the active instance. The mount is where it collects its sources, and the
-	// substitution lasts exactly that long — see mountWithChartPinia() for why not `app.use()`.
-	mountWithChartPinia(() => app.mount(container));
+	app.mount(container);
 
 	activeBuilder = { app, container };
 }
@@ -211,20 +262,6 @@ function removeClonedTrigger(button: HTMLElement): void
 }
 
 /**
- * A selector button hidden by a stylesheet: a field where picking a value was switched off on
- * purpose. Such a button gets no trigger of its own — the rules that hide it match the button as the
- * next sibling of its input (`input#id_message_from + input[data-role="bp-selector-button"]`), so a
- * trigger inserted between the two would break the match and bring the hidden button back on screen.
- *
- * `display` is read off the button itself: an element inside a hidden ancestor keeps its own computed
- * display, so a form that is merely not visible yet still gets its triggers.
- */
-function isSelectorButtonHidden(button: HTMLElement): boolean
-{
-	return Dom.style(button, 'display') === 'none';
-}
-
-/**
  * DOM post-processing: after the PHP-rendered field controls are in the DOM, place an
  * additive expression-builder trigger next to each `bp-selector-button`. Shown only when the
  * `expressionBuilder` feature is available. The existing selector button is left untouched.
@@ -236,9 +273,27 @@ export function mountExpressionBuilders(root: ?HTMLElement, nodeContext: Object 
 		return;
 	}
 
+	// The readable layer has a feature flag of its own and is put over the very same fields, so it is
+	// mounted before the gate of the builder: behind it the pass would leave the fields untouched.
+	mountFormVeneers(root, nodeContext.connectedBlocks);
+
 	if (!Feature.instance().isAvailable(FeatureCode.expressionBuilder))
 	{
 		return;
+	}
+
+	// The catalog of system values is asked for as soon as a form with a selector button is processed,
+	// not when the source list is entered: a page that does not inline the settings of `bp_selector`
+	// leaves the catalog cold until someone asks, and the first look into the list would then wait for
+	// the server. The sections themselves no longer wait for one another — each one is handed over as
+	// soon as it is there (DTO-01) — so this only brings the first of them closer. Warmed only where
+	// there is a button to open the list with: a form without one has nothing to open the builder
+	// from, and the walk after the catalog would pull the legacy assets of `bp_selector` in for
+	// nothing. A hidden button counts — the field may show it later. Fire-and-forget and memoized by
+	// the cache itself: a warm one answers synchronously, a settled failure is not asked again.
+	if (root.querySelector(`[data-role="${SELECTOR_BUTTON_ROLE}"]`))
+	{
+		systemValuesCache.load();
 	}
 
 	// The context is read at click time: a form root outlives a re-render, and by the next mounting
@@ -263,6 +318,7 @@ export function mountExpressionBuilders(root: ?HTMLElement, nodeContext: Object 
 
 		mountedButtons.add(button);
 		Dom.addClass(fieldHost, HOST_CLASS);
+		Dom.attr(fieldHost, 'data-testid', HOST_TESTID);
 		removeClonedTrigger(button);
 		const trigger = createTrigger(fieldHost);
 		// Before the selector button, which the trigger sits left of on the screen: that is what

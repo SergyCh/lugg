@@ -3,7 +3,6 @@ import { Switcher } from 'ui.vue3.components.switcher';
 import { AirSwitcherStyle, SwitcherSize } from 'ui.switcher';
 
 import { CrmSettingsHubSettingField } from '../setting-field/setting-field';
-import { CrmSettingsHubSettingMeta, type SettingBadge } from '../setting-meta/setting-meta';
 import { CrmSettingsHubSettingRow } from '../setting-row/setting-row';
 import {
 	type RuntimeSettingState,
@@ -22,7 +21,6 @@ export const CrmSettingsHubToggleSettingView = defineComponent({
 	name: 'CrmSettingsHubToggleSettingView',
 	components: {
 		CrmSettingsHubSettingField,
-		CrmSettingsHubSettingMeta,
 		CrmSettingsHubSettingRow,
 		Switcher,
 	},
@@ -39,13 +37,13 @@ export const CrmSettingsHubToggleSettingView = defineComponent({
 			type: String,
 			default: '',
 		},
-		metaText: {
+		readonlyTrueLabel: {
 			type: String,
 			default: '',
 		},
-		badge: {
-			type: Object as PropType<SettingBadge | null>,
-			default: null,
+		additionalDisabled: {
+			type: Boolean,
+			default: false,
 		},
 	},
 	setup(): ToggleSettingViewSetup
@@ -63,19 +61,21 @@ export const CrmSettingsHubToggleSettingView = defineComponent({
 		},
 		displayTitle(): string
 		{
-			return this.state.title ?? this.title;
+			return this.state.title ?? '';
 		},
 		displayDescription(): string
 		{
-			return this.state.hint === undefined ? this.description : (this.state.hint ?? '');
+			return this.state.description || this.state.note || this.state.optionKey || '';
 		},
 		isDisabled(): boolean
 		{
-			return this.state.canEdit !== true || this.settingsStateContext.isPending(this.settingId);
+			return this.state.editable !== true
+				|| this.settingsStateContext.isPending(this.settingId)
+				|| this.additionalDisabled;
 		},
-		isUnknown(): boolean
+		showReadonlyTrue(): boolean
 		{
-			return this.state.state === 'undefined';
+			return this.readonlyTrueLabel !== '' && this.state.editable === false && this.state.raw === true;
 		},
 		titleId(): string
 		{
@@ -99,9 +99,16 @@ export const CrmSettingsHubToggleSettingView = defineComponent({
 				:title="displayTitle"
 				:title-id="titleId"
 				:description="displayDescription"
+				:unavailable="state.editable === false"
+				:disabled-reason="state.disabledReason ?? null"
 			>
 				<template #control>
+					<span
+						v-if="showReadonlyTrue"
+						class="crm-settings-hub-application__setting-field-readonly-value"
+					>{{ readonlyTrueLabel }}</span>
 					<Switcher
+						v-else
 						class="crm-settings-hub-application__setting-field-switch"
 						:data-testid="'crm-settings-hub-application-setting-' + settingId + '-switcher'"
 						:is-checked="state.raw === true"
@@ -118,9 +125,6 @@ export const CrmSettingsHubToggleSettingView = defineComponent({
 						@check="updateValue(true)"
 						@uncheck="updateValue(false)"
 					/>
-				</template>
-				<template #meta>
-					<CrmSettingsHubSettingMeta :text="metaText" :badge="badge" :unknown-value="isUnknown"/>
 				</template>
 				<template #dependents><slot name="dependents"/></template>
 			</CrmSettingsHubSettingField>

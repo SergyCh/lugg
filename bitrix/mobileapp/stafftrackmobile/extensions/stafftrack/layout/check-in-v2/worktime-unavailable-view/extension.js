@@ -48,12 +48,14 @@ jn.define('stafftrack/layout/check-in-v2/worktime-unavailable-view', (require, e
 							size: ButtonSize.L,
 							text: Loc.getMessage('STAFFTRACK_CHECK_IN_V2_WORKTIME_UNAVAILABLE_BUTTON'),
 							design: ButtonDesign.FILLED,
-							onClick: () => openQRAuth({
-								layout: this.parentWidget,
-								redirectUrl: '/settings/configs/?analyticContext=widget_settings_settings',
-								showHint: true,
-								analyticsSection: `stafftrack_worktime-unavailable_${this.tabId}`,
-							}),
+							onClick: () => {
+								openQRAuth({
+									layout: this.parentWidget,
+									redirectUrl: '/settings/configs/?analyticContext=widget_settings_settings',
+									showHint: true,
+									analyticsSection: `stafftrack_worktime-unavailable_${this.tabId}`,
+								});
+							},
 						}),
 					] : [],
 				}),

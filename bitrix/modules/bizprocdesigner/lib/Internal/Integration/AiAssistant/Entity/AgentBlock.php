@@ -21,12 +21,24 @@ final class AgentBlock implements Arrayable
 		 * agent can build `{=<blockId>:<outputProperty>}` references - e.g. a complex sub-action `document`
 		 * pointing at a source trigger's `ReturnDocument`. Empty for blocks that expose no outputs.
 		 *
-		 * Not consumed on the forward path (draft.push): {@see \Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Validator\AgentBlockValidator}
+		 * Not consumed on the forward path (draft.add): {@see \Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Validator\AgentBlockValidator}
 		 * never reads it, so a naive re-send of the reverse output ignores the field.
 		 *
 		 * @var list<array{id: string, name: string, type: string, multiple: bool, default: mixed}>
 		 */
 		public readonly array $returnProperties = [],
+		/**
+		 * Ids of the blocks logically grouped by a frame overlay (DTO-01). Same field name on both
+		 * directions: on the forward path (draft.add) the REST agent sets membership; on the reverse path
+		 * (template.get) the server computes it. Empty for every non-frame block.
+		 *
+		 * @var list<string>
+		 */
+		public readonly array $memberBlockIds = [],
+		/** Frame background/border colour name (DTO-01); null when the block carries no frame styling. */
+		public readonly ?string $frameColorName = null,
+		/** Frame free-text content in BBCode (DTO-01); null when the block carries no frame styling. */
+		public readonly ?string $frameContent = null,
 	) {}
 
 	public function toArray(): array
@@ -48,6 +60,21 @@ final class AgentBlock implements Arrayable
 		if ($this->returnProperties !== [])
 		{
 			$array['returnProperties'] = $this->returnProperties;
+		}
+
+		if ($this->memberBlockIds !== [])
+		{
+			$array['memberBlockIds'] = $this->memberBlockIds;
+		}
+
+		if ($this->frameColorName !== null)
+		{
+			$array['frameColorName'] = $this->frameColorName;
+		}
+
+		if ($this->frameContent !== null)
+		{
+			$array['frameContent'] = $this->frameContent;
 		}
 
 		return $array;

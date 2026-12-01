@@ -41,11 +41,19 @@ jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/marker-ids', (r
 		return separatorIndex === -1 ? null : withoutPrefix.slice(separatorIndex + 1);
 	};
 
+	// The checkInId the held-back finish disc of a closed day is minted with (route-assets,
+	// pushCollapseStandInFinish). It names no row of the day on purpose - that disc is not an event of the
+	// route, only what the map is left with once the day's figures come off - so it is declared here,
+	// beside the readers of the other ids, rather than written out at each end: it is what keeps the disc
+	// from colliding with the group it stands on, which holds the real id.
+	const COLLAPSE_PIN_CHECK_IN_ID = 'collapse-pin';
+
 	module.exports = {
 		getEmployeeMarkerId,
 		getCheckInMarkerId,
 		isEmployeeMarker,
 		getEmployeeIdFromCheckInMarker,
 		getCheckInIdFromMarker,
+		COLLAPSE_PIN_CHECK_IN_ID,
 	};
 });

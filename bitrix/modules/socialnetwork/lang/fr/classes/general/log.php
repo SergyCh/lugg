@@ -1,8 +1,8 @@
-<?
+<?php
 $MESS["SONET_GL_EMPTY_DATE_CREATE"] = "Date de création est incorrecte.";
 $MESS["SONET_GL_EMPTY_ENTITY_ID"] = "Identifiant de l'entité inconnu.";
 $MESS["SONET_GL_EMPTY_ENTITY_TYPE"] = "Le type de l'entité n'est pas spécifié.";
-$MESS["SONET_GL_EMPTY_EVENT_ID"] = "L'évènement n'est pas indiqué.";
+$MESS["SONET_GL_EMPTY_EVENT_ID"] = "L'événement n'est pas indiqué.";
 $MESS["SONET_GL_EMPTY_TITLE"] = "Nom non spécifié.";
 $MESS["SONET_GL_ERROR_CALC_ENTITY_TYPE"] = "Erreur de calcul du type de l'entité.";
 $MESS["SONET_GL_ERROR_NO_ENTITY_ID"] = "ID incorrect de l'entité est indiqué.";
@@ -26,4 +26,3 @@ $MESS["SONET_GL_TITLE_UNJOIN2"] = "Des participants ont quitté le groupe #TITLE
 $MESS["SONET_GL_TITLE_UNMODERATE1"] = "Le modérateur #TITLE# du groupe est renvoyé.";
 $MESS["SONET_GL_TITLE_UNMODERATE2"] = "Les modérateurs #TITLE# dans le groupe sont licenciés";
 $MESS["SONET_GL_WRONG_PARAMETER_ID"] = "Le paramètre ID n'est pas correct.";
-?>

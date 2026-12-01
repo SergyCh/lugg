@@ -14,4 +14,4 @@ $MESS["SALE_DOCUMENT_SALEORDER_FIELD_RESPONSIBLE_NAME"] = "Name der verantwortli
 $MESS["SALE_DOCUMENT_SALEORDER_FIELD_WAS_CANCELLED"] = "Bestandsobjekt des Verkaufs storniert";
 $MESS["SALE_DOCUMENT_SALEORDER_FIELD_WAS_CANCELLED_FULL"] = "Bestandsobjekt des Verkaufs storniert, Y/N";
 $MESS["SALE_DOCUMENT_SALEORDER_TABLE"] = "Bestandsobjekte des Verkaufs";
-$MESS["SALE_DOCUMENT_SALEORDER_TABLE_DESCRIPTION_FULL"] = "Beinhaltet die Informationen über Bestandsobjekte des Vertriebs.";
+$MESS["SALE_DOCUMENT_SALEORDER_TABLE_DESCRIPTION_FULL_MSGVER_1"] = "Daten zu Verkaufsdokumenten: Erstellungs- und Änderungsdatum, Lieferung, Versand, Währung und Verantwortliche.";

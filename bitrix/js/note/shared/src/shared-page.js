@@ -3,6 +3,7 @@ import { EventEmitter } from 'main.core.events';
 import 'ui.notification';
 import { DocumentList } from 'note.ui.document-list';
 import { NoteEvent } from 'note.sidebar';
+import { notifyError } from 'note.ui.notify';
 import { SharedService } from './services/shared-service';
 
 const PAGE_SIZE = 50;
@@ -183,7 +184,7 @@ export const NoteSharedPageComponent = {
 				return;
 			}
 
-			BX.UI.Notification.Center.notify({ content: message, position: 'top-right' });
+			notifyError({ content: message, position: 'top-right' });
 		},
 	},
 	// language=Vue

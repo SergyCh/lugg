@@ -2,7 +2,7 @@
  * @module stafftrack/layout/check-in-v3/tabs/shifts/content/src/live-position
  */
 jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/live-position', (require, exports, module) => {
-	const { MarkerType } = require('stafftrack/layout/check-in-v3/tabs/shifts/content/src/marker-type');
+	const { MarkerType } = require('stafftrack/layout/check-in-v3/marker-type');
 	const { getEmployeeMarkerId } = require('stafftrack/layout/check-in-v3/tabs/shifts/content/src/marker-ids');
 	const { VIEW_MODE } = require('stafftrack/layout/check-in-v3/tabs/shifts/content/src/initial-view');
 
@@ -20,49 +20,108 @@ jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/live-position',
 	);
 
 	/**
-	 * Coordinate an employee's list marker stands on: the live position for the tracked user, the last
-	 * check-in for everyone else - and for the user too whenever nothing is tracked. lastCheckIn is
-	 * left alone on purpose: it owns the address/time of the card and its dateCreateTs guards the
-	 * monotonic list-marker update, so a live coordinate must never be written into it.
+	 * Whether this marker is drawn on the geoposition of this very moment rather than on a place the
+	 * employee has been at. True for the own marker alone: the fix comes from the session this screen
+	 * holds, so the position is known to be current. A colleague's `livePosition` is the freshest point
+	 * their pushes carried - a place they passed through, of an age nobody on the client can tell.
 	 *
-	 * @param {{ id: number, lastCheckIn: { coords: [number, number] } }} employee
+	 * It is what the halo of the icon is set by (location.check-in, marker-icon-factory: `live`), so
+	 * the marker means the same thing in every view: the own route draws the live position as the
+	 * "you are here" overlay, the overview modes move this marker onto it.
+	 *
+	 * @param {{ id: number }} employee
+	 * @param {{ selfId: number, livePosition: ?{ latitude: number, longitude: number } }} context
+	 * @returns {boolean}
+	 */
+	const standsOnLivePosition = (employee, { selfId, livePosition } = {}) => (
+		employee?.id === selfId && livePositionCoords(livePosition) !== null
+	);
+
+	/**
+	 * Coordinate an employee's list marker stands on. The user's own marker follows the geoposition
+	 * session; a colleague's follows the technical track points their pushes carry (employee.livePosition).
+	 * Neither is a check-in, and the last check-in is what stands under both.
+	 *
+	 * The own marker never stands on a point of a push, not even with no session position to fall back
+	 * from. A push carries the technical track of the tracker - a place the employee passed through, of an
+	 * age nobody on the client can tell - and the one surface holding a fix of THIS device is this screen.
+	 * With no fix held, what is left to say where the user is is their own last check-in.
+	 *
+	 * lastCheckIn is left alone on purpose: it owns the address/time of the card and its dateCreateTs
+	 * guards the monotonic list-marker update, so a live coordinate must never be written into it.
+	 *
+	 * @param {{ id: number, livePosition: ?{ coords: number[] }, lastCheckIn: { coords: number[] } }} employee
 	 * @param {{ selfId: number, livePosition: ?{ latitude: number, longitude: number } }} context
 	 * @returns {[number, number] | undefined}
 	 */
-	const employeeMarkerCoords = (employee, { selfId, livePosition } = {}) => {
-		if (employee?.id === selfId)
+	const employeeMarkerCoords = (employee, context = {}) => {
+		if (standsOnLivePosition(employee, context))
 		{
-			const live = livePositionCoords(livePosition);
-			if (live)
-			{
-				return live;
-			}
+			return livePositionCoords(context.livePosition);
 		}
 
-		return employee?.lastCheckIn?.coords;
+		if (employee?.id === context.selfId)
+		{
+			return employee?.lastCheckIn?.coords;
+		}
+
+		return employee?.livePosition?.coords ?? employee?.lastCheckIn?.coords;
 	};
 
 	/**
-	 * Moves the terminal last-position avatar of a command-view lane onto the live position. Every
-	 * other marker passes through untouched and nothing is mutated: the caller keeps the original
-	 * descriptors (with the server coordinate) to restore once the live position is gone.
+	 * The point of a push that says where the employee is now. Two batches can reach the device in an order
+	 * other than the one they were written in, so the point is picked by its own time rather than by its
+	 * place in the list.
 	 *
-	 * @param {Array<object>} markers lane markers built by buildRouteAssets
-	 * @param {?{ latitude: number, longitude: number }} livePosition
-	 * @returns {Array<object>}
+	 * @param {Array<{ lat: number, lon: number, time: number }>} points
+	 * @returns {{ lat: number, lon: number, time: number } | null}
 	 */
-	const withLiveTerminalPosition = (markers, livePosition) => {
-		const coords = livePositionCoords(livePosition);
-		if (!coords || !Array.isArray(markers))
+	const latestLivePoint = (points) => (
+		(Array.isArray(points) ? points : []).reduce((latest, point) => {
+			if (!point || !Number.isFinite(point.lat) || !Number.isFinite(point.lon))
+			{
+				return latest;
+			}
+
+			return (latest === null || (point.time ?? 0) >= (latest.time ?? 0)) ? point : latest;
+		}, null)
+	);
+
+	/**
+	 * The live position in the units of a track point (degrees, whole seconds), or null when this screen
+	 * holds none for the timeline being opened: the position here is the user's own, so a colleague's
+	 * terminal row would stand where the user is, and the route of a past day is already finished.
+	 *
+	 * The time is the native time of the fix: a one-shot answer comes out of a cache up to
+	 * ONE_SHOT_FIX_MAX_AGE_MS deep, so labelling it "now" would date the end of the route by the opening of
+	 * the sheet. `now` is the last resort and dates the position by the read, so one and the same fix comes
+	 * out different on every read - a caller telling fixes apart hands the moment the fix arrived instead.
+	 *
+	 * The error the receiver declares travels with the fix: the radius the surfaces call "the same place"
+	 * by follows it, and a position handed over without it is judged by the floor of that radius alone.
+	 *
+	 * @param {{
+	 *   employeeId: ?number,
+	 *   selfId: number,
+	 *   isToday: boolean,
+	 *   position: ?{ latitude: number, longitude: number, accuracyMeters?: ?number },
+	 *   fixTimeMs: ?number,
+	 *   now: number,
+	 * }} context
+	 * @returns {{ lat: number, lon: number, time: number, accuracyMeters: ?number } | null}
+	 */
+	const timelineLivePosition = ({ employeeId, selfId, isToday, position, fixTimeMs, now }) => {
+		if (employeeId !== selfId || isToday !== true || !position)
 		{
-			return markers;
+			return null;
 		}
 
-		return markers.map((marker) => (
-			marker?.config?.markerIcon?.type === MarkerType.EMPLOYEE_AVATAR
-				? { ...marker, config: { ...marker.config, coords } }
-				: marker
-		));
+		return {
+			lat: position.latitude,
+			lon: position.longitude,
+			time: Math.floor((Number.isFinite(fixTimeMs) ? fixTimeMs : now) / 1000),
+			accuracyMeters: Number.isFinite(position.accuracyMeters) ? position.accuracyMeters : null,
+		};
 	};
 
 	/**
@@ -80,13 +139,69 @@ jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/live-position',
 	);
 
 	/**
+	 * Moves the terminal last-position avatar of a command-view lane onto the live position. Every
+	 * other marker passes through untouched and nothing is mutated: the caller keeps the original
+	 * descriptors (with the server coordinate) to restore once the live position is gone.
+	 *
+	 * It moves the one avatar findTerminalAvatar picks and no other, because that is the single
+	 * descriptor the restore hands back: a second avatar moved here would keep the live coordinate -
+	 * and, now, the halo with it - for the rest of the day.
+	 *
+	 * The avatar it moves stands on the fix of this moment, so it is given the same halo the own
+	 * marker wears in every other view. Only the own lane is ever passed here (isOwnLiveTeamLane) -
+	 * a colleague's lane keeps the coordinate the server answered with, and its avatar stays still.
+	 *
+	 * @param {Array<object>} markers lane markers built by buildRouteAssets
+	 * @param {?{ latitude: number, longitude: number }} livePosition
+	 * @returns {Array<object>}
+	 */
+	const withLiveTerminalPosition = (markers, livePosition) => {
+		const coords = livePositionCoords(livePosition);
+		const terminal = coords === null ? null : findTerminalAvatar(markers);
+		if (terminal === null)
+		{
+			return markers;
+		}
+
+		return markers.map((marker) => {
+			if (marker !== terminal)
+			{
+				return marker;
+			}
+
+			return {
+				...marker,
+				config: {
+					...marker.config,
+					coords,
+					markerIcon: {
+						...marker.config.markerIcon,
+						data: { ...marker.config.markerIcon.data, live: true },
+					},
+				},
+			};
+		});
+	};
+
+	/**
 	 * The employee's marker of the clustered overview list. The own marker keeps its `employee-{id}` id
 	 * whether it stands on the live position or on the last check-in: the id is what the cluster tap
 	 * handler and the marker tap handler resolve the employee by, so moving the marker must never mint
-	 * a new one. The dot under the avatar keeps encoding the check-in type, live position or not.
+	 * a new one. The badge on the pin counts the employee's check-ins for the day, live position or not.
+	 *
+	 * The pins take turns giving a little shiver (.ci-avatar--tremble): the slot comes from the context
+	 * rather than from an argument, so a marker redrawn on its own - the own pin follows the live
+	 * position and is rebuilt without the rest of the list - keeps the slot it had among its neighbours
+	 * instead of falling back to the first one and shaking out of turn.
+	 *
+	 * The context is an answer rather than a default, and since `live` joined it the answer costs
+	 * more: a marker built without one stands on the server point AND wears no halo, and it carries the
+	 * same id, so it overwrites the live marker. The paths that only ever draw a colleague pass an
+	 * empty context on purpose (map-renderer, applyLivePointFromPush) rather than leaving it out.
 	 *
 	 * @param {object} employee
-	 * @param {{ selfId: number, livePosition: ?{ latitude: number, longitude: number } }} context
+	 * @param {{ selfId: number, livePosition: ?{ latitude: number, longitude: number },
+	 *   trembleOrderById: ?Map<number, number> }} context
 	 * @returns {{ id: string, config: object }}
 	 */
 	const buildEmployeeListMarker = (employee, context) => ({
@@ -100,6 +215,11 @@ jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/live-position',
 					name: employee.name,
 					avatarUrl: employee.avatar,
 					isAuto: employee.lastCheckIn?.type === MarkerType.AUTO_CHECK_IN,
+					checkInCount: employee.checkInsCount,
+					tremble: context?.trembleOrderById?.get(employee.id) ?? null,
+					// Written only where it is earned: an absent key leaves the icon of every other
+					// avatar as it was, down to its identity (location.check-in, icon-key.js).
+					...(standsOnLivePosition(employee, context) ? { live: true } : {}),
 				},
 			},
 		},
@@ -130,6 +250,20 @@ jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/live-position',
 			},
 		};
 	};
+
+	/**
+	 * A marker descriptor carrying the engine's animated-move flag: re-adding an existing id is a move in
+	 * place, and this tells the engine to walk the marker there instead of teleporting it. On creation the
+	 * flag is ignored, so a first fix still draws instantly; the duration and its `animateDuration` knob
+	 * are written out at MARKER_MOVE_DURATION_MS in location (osm src/check-in-map-service.js).
+	 *
+	 * Applied at the moving call sites only, never inside the builders: the same builders draw the whole
+	 * list of employees, and a marker of somebody else moves on a check-in of theirs - a jump with no walk.
+	 *
+	 * @param {{ id: string, config: object }} marker
+	 * @returns {{ id: string, config: object }}
+	 */
+	const withAnimatedMove = (marker) => ({ ...marker, config: { ...marker.config, animate: true } });
 
 	/**
 	 * The own today route is the current screen - drawn already or still being opened. This is the
@@ -268,7 +402,13 @@ jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/live-position',
 	 * nobody is looking at has no reason to change, and the position it holds is answered for again by
 	 * the recompute that runs on the way back.
 	 *
-	 * @param {object} context the tracking conditions plus `isForeground`
+	 * A paused workday is read the same way and for the same reason: a break is not the end of the day, the
+	 * user has not gone anywhere, and what is drawn goes on standing for where they are. Forgetting the
+	 * position here is what used to leave the route on the last vertex of the track and the clustered list
+	 * on the last check-in - two different places on a tracked day. The sparing holds only while the pause
+	 * is the one condition missing: anything else forgets the position, pause or no pause.
+	 *
+	 * @param {object} context the tracking conditions plus `isForeground` and `isWorkdayPaused`
 	 * @returns {string} one of LIVE_STATE
 	 */
 	const desiredLiveState = (context) => {
@@ -277,7 +417,15 @@ jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/live-position',
 			return LIVE_STATE.RELEASE_KEEP_RENDER;
 		}
 
-		return shouldTrackLivePosition(context) ? LIVE_STATE.TRACK : LIVE_STATE.RELEASE_AND_FORGET;
+		if (shouldTrackLivePosition(context))
+		{
+			return LIVE_STATE.TRACK;
+		}
+
+		const pauseIsTheOnlyLoss = context?.isWorkdayPaused === true
+			&& shouldTrackLivePosition({ ...context, isWorkdayOpened: true });
+
+		return pauseIsTheOnlyLoss ? LIVE_STATE.RELEASE_KEEP_RENDER : LIVE_STATE.RELEASE_AND_FORGET;
 	};
 
 	/**
@@ -324,10 +472,13 @@ jn.define('stafftrack/layout/check-in-v3/tabs/shifts/content/src/live-position',
 	module.exports = {
 		livePositionCoords,
 		employeeMarkerCoords,
+		latestLivePoint,
 		buildEmployeeListMarker,
 		buildEmployeeLoadingMarker,
 		withLiveTerminalPosition,
+		withAnimatedMove,
 		findTerminalAvatar,
+		timelineLivePosition,
 		isOwnTodayRouteSelected,
 		isViewingOwnTodayRoute,
 		shouldTrackLivePosition,

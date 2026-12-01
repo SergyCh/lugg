@@ -362,12 +362,15 @@ import { EventEmitter } from 'main.core.events';
 			const attrs = {
 				name: editObject.NAME,
 				tabindex: '0',
+				role: 'button',
+				'aria-haspopup': 'menu',
+				'aria-expanded': 'false',
 				'data-items': JSON.stringify(items),
 				'data-value': valueItem.VALUE,
 				'data-html-entity': editObject.HTML_ENTITY,
 			};
 
-			return BX.create('div', {
+			const dropdown = BX.create('div', {
 				props: {
 					className: [
 						this.parent.settings.get('classEditor'),
@@ -382,6 +385,13 @@ import { EventEmitter } from 'main.core.events';
 					text: isHtmlEntity ? null : valueItemName,
 				})],
 			});
+
+			if (isEmptyValueCaptionSelected)
+			{
+				dropdown.setAttribute('data-value', '');
+			}
+
+			return dropdown;
 		},
 
 		createMultiselect(editObject)
@@ -625,6 +635,48 @@ import { EventEmitter } from 'main.core.events';
 				{
 					BX.fireEvent(saveButton, 'click');
 				}
+			}
+
+			if (event.code === 'Escape')
+			{
+				this._cancelEditOnEscape(event);
+			}
+		},
+
+		/**
+		 * Cancels the edit mode the same way the cancel button of the action panel does and returns
+		 * the focus to the cell the editor was opened in. The event is stopped only when the edit was
+		 * actually cancelled, so Escape still reaches a popup the grid may live in.
+		 */
+		_cancelEditOnEscape(event)
+		{
+			const cell = event.target.closest('.main-grid-cell');
+			const cancelButton = BX.Grid.Utils.getBySelector(
+				this.parent.getContainer(),
+				'#grid_cancel_button > button',
+				true,
+			);
+
+			if (!cancelButton)
+			{
+				return;
+			}
+
+			event.preventDefault();
+			event.stopPropagation();
+
+			BX.fireEvent(cancelButton, 'click');
+
+			if (BX.Type.isDomNode(cell))
+			{
+				// The cell is focusable just long enough to take the focus back: a tabindex left
+				// behind would turn every edited cell into a permanent stop for assistive tech.
+				BX.Dom.attr(cell, 'tabindex', '-1');
+				cell.focus();
+				BX.bind(cell, 'blur', function onBlur() {
+					BX.unbind(cell, 'blur', onBlur);
+					BX.Dom.attr(cell, 'tabindex', null);
+				});
 			}
 		},
 	};

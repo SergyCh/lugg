@@ -5,3 +5,4 @@ $MESS["VI_CONFIG_ERROR_MAX_GROUP_COUNT_REACHED"] = "Sie haben in Ihrem Bitrix24 
 $MESS["VI_CONFIG_ERROR_NUMBER_IN_USE_BY_GROUP"] = "Diese Durchwahl wird bereits von der Gruppe #NAME# genutzt.";
 $MESS["VI_CONFIG_ERROR_NUMBER_IN_USE_BY_USER"] = "Diese Durchwahl wird bereits von #NAME# genutzt.";
 $MESS["VI_CONFIG_ERROR_PHONE_NUMBER_TOO_LONG"] = "Die Länge einer Durchwahl darf nicht 4 Zahlen überschreiten.";
+$MESS['VI_CONFIG_ERROR_PHONE_NUMBER_TOO_LONG_2'] = 'Geben Sie eine Durchwahl mit 1 bis #MAX_LENGTH# Ziffern ein.';

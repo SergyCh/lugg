@@ -33,6 +33,8 @@ $migration->table('b_superset_server')->create(function (\Bitrix\Main\UpdateSyst
 	$table->addColumn()->datetime('DATE_START_ATTEMPT');
 	$table->addColumn()->datetime('DATE_CREATE');
 	$table->addColumn()->datetime('DATE_UPDATE');
+	$table->addColumn()->varchar('GENERATION', 32);
+	$table->addColumn()->char('PROTOCOL_REQUIRED', 1)->default('N');
 	$table->addIndex('INX_ACCOUNT', ['ACCOUNT_ID']);
 	$table->addIndex('INX_PORTAL_ID', ['PORTAL_ID']);
 });

@@ -2,8 +2,9 @@
 
 namespace Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Service;
 
-use Bitrix\Bizproc\FieldType;
 use Bitrix\Bizproc\Internal\AI\Agent\Generator\TemplateBuilder\ActivityRegistry;
+use Bitrix\Bizproc\Internal\Service\Activity\ComplexActivityService;
+use Bitrix\Bizproc\Internal\Service\Container as BizprocContainer;
 use Bitrix\Bizproc\Workflow\Template\Converter\NodesToTemplate;
 use Bitrix\BizprocDesigner\Infrastructure\Dto\Activity\Complex\PortRuleDto;
 use Bitrix\BizprocDesigner\Infrastructure\Dto\Activity\Complex\Rule\ActionExpressionDto;
@@ -12,6 +13,7 @@ use Bitrix\BizprocDesigner\Infrastructure\Dto\Activity\Complex\Rule\Construction
 use Bitrix\BizprocDesigner\Infrastructure\Dto\Activity\Complex\Rule\OutputExpressionDto;
 use Bitrix\BizprocDesigner\Infrastructure\Enum\ConstructionType;
 use Bitrix\BizprocDesigner\Internal\Entity\AgentPortDefault;
+use Bitrix\BizprocDesigner\Internal\Entity\NodeType;
 use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Entity\AgentBlock;
 use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Entity\AgentBlockCollection;
 use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Entity\AgentComplexConstruction;
@@ -22,6 +24,11 @@ use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Entity\AgentConnecti
 use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Entity\AgentSetting;
 use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Entity\AgentSettingCollection;
 use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Entity\AgentTemplate;
+use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Enum\RequestSource;
+use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Graph\UndirectedConnectivity;
+use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Layout\AgentBlockGeometry;
+use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Layout\FrameGeometry;
+use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Validator\FrameBlockMatcher;
 use Bitrix\Main\Error;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Result;
@@ -29,6 +36,28 @@ use Bitrix\Main\Result;
 final class AiAssistantWorkflowTemplateConverterService
 {
 	use AgentBlockNamingTrait;
+
+	/**
+	 * Node-shape section a saved child carries, written by {@see NodesToTemplate::convertNodeToActivity} as
+	 * `$activity['Node'] = $node`. It holds the frontend geometry (`position`/`dimensions`) and the inner
+	 * `node` block (`type`, `frame*` styling) the reverse frame branch reads. There is no exported constant
+	 * for this key in NodesToTemplate.
+	 *
+	 * Public because the geometry slice of the bound graph
+	 * ({@see AgentWorkflowResolverService::getBoundBlocks()}) reads the same saved shape: a second spelling
+	 * of the key would let the two readings of one storage format drift apart.
+	 */
+	public const NODE_ELEMENT = 'Node';
+
+	/**
+	 * Preset section a saved activity carries next to `Type`/`Name`/`Properties`: the id of the preset applied
+	 * when the node was created ({@see \Bitrix\BizprocDesigner\Internal\Entity\ActivityData::toArray}, the same
+	 * key the manual editor stamps and {@see \Bitrix\Bizproc\Workflow\Template\Converter\TemplateToNodes} reads
+	 * back for the node visuals). NodesToTemplate exports no constant for it.
+	 *
+	 * Public for the same reason as {@see self::NODE_ELEMENT}.
+	 */
+	public const PRESET_ID_ELEMENT = 'PresetId';
 
 	/**
 	 * Host graph properties that {@see \Bitrix\BizprocDesigner\Internal\Command\Activity\Complex\ConvertRuleCommand}
@@ -57,6 +86,25 @@ final class AiAssistantWorkflowTemplateConverterService
 	];
 
 	/**
+	 * State of the editor a block carries in its `Properties` and no agent authors: the collapsed/expanded flag
+	 * the legacy designer writes onto the four container blocks that can be folded on the canvas (while, foreach,
+	 * parallel, empty block), and the one the storage nodes write for their own filter section. It is the
+	 * server's to keep - `_DesMinimized` is emitted as a setting it fails
+	 * {@see \Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Validator\AgentSettingNameValidator} for
+	 * every block whose schema does not describe it, which is what refused a folded loop outright, and
+	 * `IsExpanded` would let an agent fold a section a person unfolded (BRIEF § 3.5).
+	 *
+	 * Public because the write path has to restore exactly what this one withholds
+	 * ({@see AiAssistantDraftConverterService::applyServerOwnedProperties()}): the agent is never handed the
+	 * value, so it cannot send it back, and a name dropped on one side and unrestored on the other is a value
+	 * lost on the first agent write.
+	 */
+	public const EDITOR_SERVICE_PROPERTY_NAMES = [
+		'_DesMinimized',
+		'IsExpanded',
+	];
+
+	/**
 	 * Service keys carried inside a sub-action's / node-filter's child `Properties` that are NOT agent-editable
 	 * settings. `Title` is the child's display title the forward path stamps from the node-action dictionary
 	 * ({@see \Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Service\AiAssistantDraftConverterService::mapActionExpression},
@@ -77,6 +125,7 @@ final class AiAssistantWorkflowTemplateConverterService
 	private ?AgentBlockCollection $agentBlocks = null;
 	private ?AgentConnectionCollection $agentConnections = null;
 	private ?ActivityRegistry $activityRegistry = null;
+	private ?ComplexActivityService $complexActivityService = null;
 
 	public function __construct(?AgentBlockMetadataResolver $metadataResolver = null)
 	{
@@ -96,7 +145,15 @@ final class AiAssistantWorkflowTemplateConverterService
 		return null;
 	}
 
-	public function convertFromTemplateArrayToAgentTemplate(array $template): Result
+	/**
+	 * Reverse of the forward converter. The frame overlay is a read-path concern gated by $source: only the
+	 * external REST agent receives frames ({@see RequestSource::Rest}); Marta never does (read isolation), so
+	 * the default keeps a frame out unless the REST caller explicitly opts in.
+	 */
+	public function convertFromTemplateArrayToAgentTemplate(
+		array $template,
+		RequestSource $source = RequestSource::Marta,
+	): Result
 	{
 		$this->agentBlocks = null;
 		$this->agentConnections = null;
@@ -106,7 +163,7 @@ final class AiAssistantWorkflowTemplateConverterService
 			return (new Result())->addError(new Error('Module "bizproc" is not installed.'));
 		}
 
-		$result = $this->convertTemplateArrayToAgentBlocks($template);
+		$result = $this->convertTemplateArrayToAgentBlocks($template, $source);
 		if (!$result->isSuccess())
 		{
 			return $result;
@@ -121,7 +178,7 @@ final class AiAssistantWorkflowTemplateConverterService
 		return new Result();
 	}
 
-	private function convertTemplateArrayToAgentBlocks(array $template): Result
+	private function convertTemplateArrayToAgentBlocks(array $template, RequestSource $source): Result
 	{
 		$rootElement = $template[0] ?? [];
 		$rootElementType = $rootElement[NodesToTemplate::ELEMENT_TYPE] ?? null;
@@ -140,6 +197,23 @@ final class AiAssistantWorkflowTemplateConverterService
 			;
 		}
 
+		// Frame membership is computed from the saved geometry of the OTHER blocks, so their real rectangles
+		// (top-left position sized by widget type) are gathered once up front. Only the REST agent receives
+		// frames, so Marta never pays for this pass.
+		$blockRects = $source === RequestSource::Rest
+			? $this->collectNonFrameBlockRects($rootElementChildren)
+			: []
+		;
+
+		// Geometry alone can place blocks that are not linked to each other inside one frame rectangle
+		// (a hand-drawn UI frame, manual edits). The forward membership validator requires members to form a
+		// connected sub-graph, so the reverse projection filters them by the same undirected connectivity - the
+		// graph edges are read once here from the saved Links.
+		$memberAdjacency = $source === RequestSource::Rest
+			? $this->collectMemberAdjacency($rootElement)
+			: []
+		;
+
 		$agentBlocks = new AgentBlockCollection();
 		foreach ($rootElementChildren as $child)
 		{
@@ -152,12 +226,30 @@ final class AiAssistantWorkflowTemplateConverterService
 				return $result;
 			}
 
+			// A frame overlay is a presentational block, not an activity: its membership/styling are read from
+			// the saved node geometry, and it is surfaced only to the REST agent (Marta stays frame-free on read).
+			if ($this->isFrameChild($child))
+			{
+				if ($source === RequestSource::Rest)
+				{
+					$frameBlock = $this->makeFrameAgentBlock($child, (string)$type, (string)$id, $blockRects, $memberAdjacency);
+					if ($frameBlock !== null)
+					{
+						$agentBlocks->add($frameBlock);
+					}
+				}
+
+				continue;
+			}
+
 			$title = (string)($properties[NodesToTemplate::PROPERTY_TITLE] ?? '');
-			// Мультипресетная нода не хранит presetId (в сохранённом шаблоне он часто null), но несёт
-			// Properties.Document применённого пресета — по нему восстанавливаем presetId сверкой с реальными
-			// пресетами активности. Системное имя (caption) для таких нод — имя пресета, поэтому нормализация
-			// Properties.Title идёт против пресетного имени.
-			$presetId = $this->metadataResolver->resolvePresetId((string)$type, $this->extractDocument($properties));
+			// The saved PresetId is the first source: both the manual editor and the agent write path stamp it on
+			// the activity. A node saved before the field was written does not carry it, and for those the preset
+			// is recovered from the Properties.Document the preset applies, matched against the real presets of
+			// the activity. The system name (caption) of a multi-preset node is the preset name, so the
+			// Properties.Title normalization runs against that name.
+			$presetId = $this->normalizePresetId($child[self::PRESET_ID_ELEMENT] ?? null)
+				?? $this->metadataResolver->resolvePresetId((string)$type, $this->extractDocument($properties));
 			$systemName = $this->metadataResolver->resolveSystemName((string)$type, $presetId);
 
 			$complexRulePropertyName = $this->resolveComplexRulePropertyName($type);
@@ -192,8 +284,255 @@ final class AiAssistantWorkflowTemplateConverterService
 	}
 
 	/**
+	 * Whether a saved child is a frame overlay. Detected by the frontend node marker `Node.type == 'frame'`
+	 * ({@see NodeType::Frame}) that {@see NodesToTemplate::convertNodeToActivity} preserves, not by the activity
+	 * class (a frame is stored as a plain `EmptyBlockActivity`, so the class alone is ambiguous). Null-safe.
+	 */
+	private function isFrameChild(array $child): bool
+	{
+		$node = $child[self::NODE_ELEMENT] ?? null;
+
+		return is_array($node) && ($node['type'] ?? null) === NodeType::Frame->value;
+	}
+
+	/**
+	 * Builds the agent-facing frame overlay. Its logical membership is recomputed from the saved geometry
+	 * (ALG-03, the single centre-inside criterion shared with {@see FramePostLayoutChecker}), and its styling
+	 * comes from the saved `node.frame*` section. The frame keeps the same identity as any other block: its id
+	 * is the child `Name` verbatim, and it re-declares the {@see FrameBlockMatcher::FRAME_PRESET_ID} preset so a
+	 * naive re-send of `template.get` is recognised as a frame again by the forward path (idempotent round-trip).
+	 *
+	 * Returns null for a degenerate frame whose computed membership is empty (unreadable geometry, or no block
+	 * captured centre-inside): such a frame would reach the agent without `memberBlockIds` ({@see AgentBlock::toArray}
+	 * suppresses the empty list) and fail the forward membership validator on a verbatim re-send
+	 * ({@see \Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Validator\AgentFrameMembershipValidator}:
+	 * 'memberBlockIds is empty'). It is dropped (graceful skip) so the round-trip stays idempotent, symmetric to
+	 * the orphan-link guard in {@see self::convertTemplateArrayToAgentConnections}.
+	 *
+	 * Round-trip idempotency is guaranteed only for frames produced by the forward path. A frame authored outside
+	 * the agent (drawn in the UI) with overlapping frames, geometrically disconnected groups, or content beyond the
+	 * length bound may still be rejected by the forward validator on a verbatim re-send: the reverse projection
+	 * normalises what it safely can (connectivity filter, degenerate-frame skip), not arbitrary hand-drawn geometry.
+	 *
+	 * @param array<string, array{x: int, y: int, width: int, height: int}> $blockRects
+	 * @param array<string, list<string>> $memberAdjacency undirected block graph, for the connectivity filter
+	 */
+	private function makeFrameAgentBlock(
+		array $child,
+		string $type,
+		string $id,
+		array $blockRects,
+		array $memberAdjacency,
+	): ?AgentBlock
+	{
+		$node = is_array($child[self::NODE_ELEMENT] ?? null) ? $child[self::NODE_ELEMENT] : [];
+		$style = is_array($node['node'] ?? null) ? $node['node'] : [];
+
+		$memberBlockIds = $this->computeFrameMembers($node, $blockRects, $id, $memberAdjacency);
+		if ($memberBlockIds === [])
+		{
+			return null;
+		}
+
+		return new AgentBlock(
+			type: $this->toCanonicalBlockType($type),
+			title: $this->readFrameTitle($style, $child),
+			id: $id,
+			settings: new AgentSettingCollection(),
+			presetId: FrameBlockMatcher::FRAME_PRESET_ID,
+			memberBlockIds: $memberBlockIds,
+			frameColorName: $this->readNonEmptyString($style, 'frameColorName'),
+			frameContent: $this->readNonEmptyString($style, 'frameContent'),
+		);
+	}
+
+	/**
+	 * Members of a frame: every non-frame block whose saved top-left position places its centre inside the
+	 * frame rectangle (ALG-03, {@see FrameGeometry::contains} - the same predicate the post-layout checker
+	 * uses, so the round-trip stays idempotent). A frame with no readable geometry degrades to no members
+	 * instead of failing (criterion 9). The frame never groups itself.
+	 *
+	 * The geometric hit-test can capture blocks that are not linked to each other, which the forward
+	 * membership validator rejects as disconnected. So the result is filtered to the largest connected
+	 * component over the block graph ({@see UndirectedConnectivity}, the same criterion the validator applies),
+	 * keeping the reverse output always re-sendable. A fully connected set (an agent-built frame) is a no-op.
+	 *
+	 * @param array<string, array{x: int, y: int, width: int, height: int}> $blockRects
+	 * @param array<string, list<string>> $memberAdjacency
+	 * @return list<string>
+	 */
+	private function computeFrameMembers(
+		array $frameNode,
+		array $blockRects,
+		string $frameId,
+		array $memberAdjacency,
+	): array
+	{
+		$rect = $this->extractFrameRect($frameNode);
+		if ($rect === null)
+		{
+			return [];
+		}
+
+		$members = [];
+		foreach ($blockRects as $blockId => $blockRect)
+		{
+			if ($blockId === $frameId)
+			{
+				continue;
+			}
+
+			if (FrameGeometry::contains($rect, $blockRect['x'], $blockRect['y'], $blockRect['width'], $blockRect['height']))
+			{
+				$members[] = $blockId;
+			}
+		}
+
+		return UndirectedConnectivity::largestConnectedComponent($members, $memberAdjacency);
+	}
+
+	/**
+	 * Undirected block adjacency read once from the saved root Links, in the same edge model the forward
+	 * frame-membership validator uses. Each link endpoint is "blockId:portId"; only the block id matters for
+	 * connectivity, so the port is dropped. Malformed links are ignored.
+	 *
+	 * @param array<array-key, mixed> $rootElement
+	 * @return array<string, list<string>>
+	 */
+	private function collectMemberAdjacency(array $rootElement): array
+	{
+		$links = $rootElement[NodesToTemplate::ELEMENT_PROPERTIES][NodesToTemplate::PROPERTY_LINKS] ?? [];
+		if (!is_array($links))
+		{
+			return [];
+		}
+
+		$connections = [];
+		foreach ($links as $link)
+		{
+			if (!is_array($link))
+			{
+				continue;
+			}
+
+			[$sourceBlockId] = $this->parseLinkEndpoint($link[0] ?? null, AgentPortDefault::SOURCE_PORT_ID);
+			[$destinationBlockId] = $this->parseLinkEndpoint($link[1] ?? null, AgentPortDefault::TARGET_PORT_ID);
+			$connections[] = [
+				'sourceBlockId' => $sourceBlockId,
+				'destinationBlockId' => $destinationBlockId,
+			];
+		}
+
+		return UndirectedConnectivity::buildAdjacency($connections);
+	}
+
+	/**
+	 * Real rectangles of every non-frame block, keyed by block id (the child `Name`): the saved top-left
+	 * `Node.position` sized by the block's widget type ({@see AgentBlockGeometry::hitTestSizeForType}), so the
+	 * centre-inside membership hit-test reasons about the same block centre the forward post-layout checker
+	 * uses. The type-only size keeps the reverse projection independent of the saved port/rule counts, so the
+	 * round-trip stays idempotent. Read strictly null-safe; blocks with no readable geometry are skipped.
+	 *
+	 * @param array<int, mixed> $children
+	 * @return array<string, array{x: int, y: int, width: int, height: int}>
+	 */
+	private function collectNonFrameBlockRects(array $children): array
+	{
+		$rects = [];
+		foreach ($children as $child)
+		{
+			if (!is_array($child) || $this->isFrameChild($child))
+			{
+				continue;
+			}
+
+			$id = $child[NodesToTemplate::ELEMENT_NAME] ?? null;
+			if (!is_string($id) || $id === '')
+			{
+				continue;
+			}
+
+			$node = $child[self::NODE_ELEMENT] ?? null;
+			$position = is_array($node) ? ($node['position'] ?? null) : null;
+			if (!is_array($position) || !isset($position['x'], $position['y']))
+			{
+				continue;
+			}
+
+			$type = $child[NodesToTemplate::ELEMENT_TYPE] ?? '';
+			$size = AgentBlockGeometry::hitTestSizeForType(is_string($type) ? $type : '', $this->getActivityRegistry());
+			$rects[$id] = [
+				'x' => (int)$position['x'],
+				'y' => (int)$position['y'],
+				'width' => $size['width'],
+				'height' => $size['height'],
+			];
+		}
+
+		return $rects;
+	}
+
+	/**
+	 * Frame rectangle from the saved `Node.position`/`Node.dimensions`, strictly null-safe. Returns null when
+	 * either is missing/malformed so the caller degrades to an empty membership without failing.
+	 *
+	 * @return array{x: int, y: int, width: int, height: int}|null
+	 */
+	private function extractFrameRect(array $frameNode): ?array
+	{
+		$position = $frameNode['position'] ?? null;
+		$dimensions = $frameNode['dimensions'] ?? null;
+		if (!is_array($position) || !is_array($dimensions))
+		{
+			return null;
+		}
+
+		if (!isset($position['x'], $position['y'], $dimensions['width'], $dimensions['height']))
+		{
+			return null;
+		}
+
+		return [
+			'x' => (int)$position['x'],
+			'y' => (int)$position['y'],
+			'width' => (int)$dimensions['width'],
+			'height' => (int)$dimensions['height'],
+		];
+	}
+
+	/**
+	 * Frame title: the saved node title (the value the forward path stamps from the agent title / system name),
+	 * falling back to `Properties.Title`. Empty when neither is set.
+	 *
+	 * @param array<array-key, mixed> $style saved `Node.node` section
+	 * @param array<array-key, mixed> $child saved child
+	 */
+	private function readFrameTitle(array $style, array $child): string
+	{
+		$nodeTitle = $this->readNonEmptyString($style, 'title');
+		if ($nodeTitle !== null)
+		{
+			return $nodeTitle;
+		}
+
+		$properties = $child[NodesToTemplate::ELEMENT_PROPERTIES] ?? [];
+
+		return is_array($properties) ? (string)($properties[NodesToTemplate::PROPERTY_TITLE] ?? '') : '';
+	}
+
+	/**
+	 * @param array<array-key, mixed> $source
+	 */
+	private function readNonEmptyString(array $source, string $key): ?string
+	{
+		$value = $source[$key] ?? null;
+
+		return is_string($value) && $value !== '' ? $value : null;
+	}
+
+	/**
 	 * The template carries the activity class name (PascalCase, e.g. `CrmDealComplexActivity`), but the
-	 * agent-facing catalog (`catalog.list`) and the forward validator ({@see \Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Validator\AgentBlockValidator})
+	 * agent-facing catalog (`catalog.block.list`) and the forward validator ({@see \Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Validator\AgentBlockValidator})
 	 * key blocks by the canonical catalog code - the lowercased class name (`crmdealcomplexactivity`), which is
 	 * exactly how {@see \CBPRuntime::searchActivitiesByType()} indexes them. Emitting the canonical code here
 	 * keeps `template.get` symmetric with the forward path, so a naive re-send of the reverse output is not
@@ -219,14 +558,28 @@ final class AiAssistantWorkflowTemplateConverterService
 			;
 		}
 
+		// Ids of the blocks actually emitted to the agent, so a link can be rejected when either endpoint is gone.
+		$knownBlockIds = array_fill_keys($this->agentBlocks?->getIds() ?? [], true);
+
 		$agentConnections = new AgentConnectionCollection();
-		foreach ($links as $linkKey => $link)
+		foreach ($links as $link)
 		{
 			[$sourceBlockId, $sourcePortId] = $this->parseLinkEndpoint($link[0] ?? null, AgentPortDefault::SOURCE_PORT_ID);
 			[$destinationBlockId, $targetPortId] = $this->parseLinkEndpoint($link[1] ?? null, AgentPortDefault::TARGET_PORT_ID);
+
+			// A broken/legacy link (null/empty endpoint) is skipped, not fatal: one corrupt link must not make the
+			// whole template unreadable for the agent. Degrades softly like the orphan-link guard below, which it
+			// complements - this catches a missing/malformed endpoint, that one a valid-but-deleted block.
 			if (!$this->isLinkValid($sourceBlockId, $destinationBlockId))
 			{
-				return (new Result())->addError(new Error("Invalid link $linkKey format"));
+				continue;
+			}
+
+			// Drop orphan links left by editor autosave (an endpoint block was deleted): filter by block existence,
+			// not by port, so loop-back (ForEach i1, While o0) and aux links between present blocks survive.
+			if (!isset($knownBlockIds[$sourceBlockId], $knownBlockIds[$destinationBlockId]))
+			{
+				continue;
 			}
 
 			$agentConnections->add(
@@ -249,6 +602,7 @@ final class AiAssistantWorkflowTemplateConverterService
 		$excluded = [
 			NodesToTemplate::PROPERTY_TITLE,
 			...self::DERIVED_SERVICE_PROPERTY_NAMES,
+			...self::EDITOR_SERVICE_PROPERTY_NAMES,
 		];
 
 		$settings = new AgentSettingCollection();
@@ -365,9 +719,10 @@ final class AiAssistantWorkflowTemplateConverterService
 	}
 
 	/**
-	 * Rule property name of a complex-wrapper node ({@see FieldType::RULES}, canonically `Rules`), or null
-	 * when the block is not a complex node. Mirrors the manual editor's `Complex::extractRulePropertyValue`
-	 * and the forward converter's `resolveRulePropertyName`, so both directions read the same property.
+	 * Rule property name of a complex-wrapper node (canonically `Rules`), or null when the block is not a
+	 * complex node. Resolved by name through {@see ComplexActivityService::resolveRulePropertyName()} - the
+	 * same lookup the manual editor and the forward converter use, so every direction reads one property
+	 * regardless of the order of the properties map.
 	 */
 	private function resolveComplexRulePropertyName(mixed $type): ?string
 	{
@@ -379,8 +734,8 @@ final class AiAssistantWorkflowTemplateConverterService
 		try
 		{
 			$configurator = \CBPActivity::createConfigurator($type, []);
-			$name = $configurator->getFirstPropertyByType(FieldType::RULES)['FieldName'] ?? null;
-			if (is_string($name) && $name !== '')
+			$name = $this->getComplexActivityService()->resolveRulePropertyName($configurator);
+			if ($name !== null)
 			{
 				return $name;
 			}
@@ -389,7 +744,7 @@ final class AiAssistantWorkflowTemplateConverterService
 		{
 		}
 
-		return 'Rules';
+		return ComplexActivityService::RULES_PARAM;
 	}
 
 	/**
@@ -641,6 +996,11 @@ final class AiAssistantWorkflowTemplateConverterService
 	private function getActivityRegistry(): ActivityRegistry
 	{
 		return $this->activityRegistry ??= new ActivityRegistry();
+	}
+
+	private function getComplexActivityService(): ComplexActivityService
+	{
+		return $this->complexActivityService ??= BizprocContainer::instance()->getComplexActivityService();
 	}
 
 	/**

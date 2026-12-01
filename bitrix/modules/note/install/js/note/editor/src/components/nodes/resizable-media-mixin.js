@@ -5,6 +5,7 @@ import { Loc, Type } from 'main.core';
 export const MIN_PCT = 10;
 export const FLOAT_MAX_PCT = 70;
 export const MAX_PCT = 100;
+export const KEYBOARD_RESIZE_STEP_PCT = 5;
 
 // Shared resize / align / overlay-pill logic. Host component must provide a `hasMedia` computed.
 export const ResizableMediaMixin = {
@@ -23,6 +24,7 @@ export const ResizableMediaMixin = {
 			// Extra translateX applied to the overlay pill so it stays within .note-editor-content.
 			overlayTranslateX: 0,
 			clampRafId: null,
+			measuredWidth: null,
 		};
 	},
 	computed: {
@@ -54,6 +56,39 @@ export const ResizableMediaMixin = {
 				center: Loc.getMessage('NOTE_EDITOR_TOOLBAR_ALIGN_CENTER'),
 				right: Loc.getMessage('NOTE_EDITOR_TOOLBAR_ALIGN_RIGHT'),
 			};
+		},
+		resizeTitles(): Object
+		{
+			return {
+				left: Loc.getMessage('NOTE_EDITOR_MEDIA_RESIZE_LEFT'),
+				right: Loc.getMessage('NOTE_EDITOR_MEDIA_RESIZE_RIGHT'),
+			};
+		},
+		resizeMin(): number
+		{
+			return MIN_PCT;
+		},
+		resizeMax(): number
+		{
+			return this.isFloat ? FLOAT_MAX_PCT : MAX_PCT;
+		},
+		resizeStep(): number
+		{
+			return KEYBOARD_RESIZE_STEP_PCT;
+		},
+		resizeValue(): number
+		{
+			const storedWidth = Number(this.width);
+			const currentWidth = Number.isFinite(storedWidth) && storedWidth > 0
+				? storedWidth
+				: this.measuredWidth
+			;
+			const width = Number.isFinite(currentWidth) && currentWidth > 0
+				? currentWidth
+				: this.resizeMax
+			;
+
+			return Math.round(Math.min(Math.max(width, this.resizeMin), this.resizeMax) * 100) / 100;
 		},
 		overlayStyle(): Object
 		{
@@ -113,6 +148,8 @@ export const ResizableMediaMixin = {
 		// Pill clamp: keep .note-editor-media-overlay within .note-editor-content bounds.
 		clampOverlay(): void
 		{
+			this.syncResizeValue();
+
 			const overlay = this.$el?.querySelector('.note-editor-media-overlay');
 			const content = this.$el?.closest?.('.note-editor-content');
 			if (!overlay || !content)
@@ -188,6 +225,26 @@ export const ResizableMediaMixin = {
 			const cs = getComputedStyle(parent);
 
 			return parent.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+		},
+		syncResizeValue(): void
+		{
+			const block = this.blockEl();
+			const containerWidth = this.containerWidth();
+			if (!block || containerWidth <= 0 || block.offsetWidth <= 0)
+			{
+				return;
+			}
+
+			const width = (block.offsetWidth / containerWidth) * 100;
+			this.measuredWidth = Math.round(Math.min(Math.max(width, this.resizeMin), this.resizeMax) * 100) / 100;
+		},
+		resizeWithKeyboard(width: number): void
+		{
+			this.measuredWidth = width;
+			if (Type.isFunction(this.onResize))
+			{
+				this.onResize(width);
+			}
 		},
 		startResize(side: string, event: PointerEvent): void
 		{

@@ -1,25 +1,34 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.Note = this.BX.Note || {};
-(function (exports, ui_vue3, ui_iconSet_api_vue, main_core, note_ui_assets, note_ui_loader, note_ui_popoverPosition, pull_client) {
+(function (exports, ui_vue3, ui_iconSet_api_vue, main_core, note_ui_assets, note_ui_loader, note_client, note_ui_popoverPosition, pull_client) {
 	'use strict';
 
-	// [API-01 / API-02] Client of the two backlink actions of DocumentController — one file per domain,
+	// Client of the two backlink actions of DocumentController - one file per domain,
 	// same shape as history-api.js / favorite-api.js. The server answers a missing document, a forbidden
 	// one and a switched-off feature identically with 403, so the client has nothing to tell apart here.
 	const NEUTRAL_COUNT = Object.freeze({
 		count: 0,
 		isCapped: false
 	});
+	const ACTION_LIST = 'note.infrastructure.DocumentController.getBacklinks';
+	const ACTION_COUNT = 'note.infrastructure.DocumentController.getBacklinksCount';
+	// The public read action. Same parameters and the same shape of the answer, minus the fields a
+	// visitor has no business seeing: the rows carry no knowledge base of their own (there is one, the
+	// one behind the link) and the answer stays inside the scope of the link - a source outside it is
+	// indistinguishable from a source that does not exist.
+	const PUBLIC_ACTION_LIST = 'note.external.BacklinkController.getBacklinks';
+	const PUBLIC_ACTION_COUNT = 'note.external.BacklinkController.getBacklinksCount';
 	class BacklinksApi {
-		// [API-01] Keyset page of the documents that link here. `afterCursor` is the `nextCursor` of a
+		// Keyset page of the documents that link here. `afterCursor` is the `nextCursor` of a
 		// previous answer (a raw SOURCE_ID) — an opaque value handed back verbatim, never parsed or built
 		// locally. Guard on PRESENCE, not on a filled string: the cursor is a number, so a string check
 		// would drop it and refetch the first page forever. Rejects on failure: the list owns its retry.
 		static getBacklinks({
 			documentId,
 			limit = 20,
-			afterCursor = null
+			afterCursor = null,
+			isPublicMode = false
 		}) {
 			const data = {
 				documentId: Number(documentId),
@@ -28,23 +37,19 @@ this.BX.Note = this.BX.Note || {};
 			if (afterCursor !== null && afterCursor !== undefined) {
 				data.afterSourceId = afterCursor;
 			}
-			return main_core.ajax.runAction('note.infrastructure.DocumentController.getBacklinks', {
-				data
-			});
+			return note_client.getNoteClient().run(isPublicMode === true ? PUBLIC_ACTION_LIST : ACTION_LIST, data);
 		}
 
-		// [API-02] Personal counter of the chip. Never rejects: a refusal means "nothing to show" and
+		// Personal counter of the chip. Never rejects: a refusal means "nothing to show" and
 		// has to reach the chip as a zero, not as an error — naming the refusal would leak the very
 		// existence of the sources the server just hid.
 		static getBacklinksCount({
-			documentId
+			documentId,
+			isPublicMode = false
 		}) {
-			return main_core.ajax.runAction('note.infrastructure.DocumentController.getBacklinksCount', {
-				data: {
-					documentId: Number(documentId)
-				}
-			}).then(response => {
-				const payload = response?.data;
+			return note_client.getNoteClient().run(isPublicMode === true ? PUBLIC_ACTION_COUNT : ACTION_COUNT, {
+				documentId: Number(documentId)
+			}).then(payload => {
 				if (!main_core.Type.isPlainObject(payload)) {
 					return {
 						...NEUTRAL_COUNT
@@ -67,10 +72,10 @@ this.BX.Note = this.BX.Note || {};
 	// documents, not this one, so it is never matched against documentId.
 	const ACCESS_CASCADE_PUSH_COMMAND = 'documentAccessCascade';
 
-	// [EVENT-01] Subscribes to everything that can change what this reader sees as the backlinks of one
+	// Subscribes to everything that can change what this reader sees as the backlinks of one
 	// document: the "backlinks changed" signal on the document's own channel and the ACL cascade on the
 	// reader's. `onChange()` takes no argument on purpose: the counter is personal, so no signal carries
-	// a value and a consumer re-reads its own number through [API-02]. Returns a disposer. Safe to call
+	// a value and a consumer re-reads its own number through BacklinksApi.getBacklinksCount. Returns a disposer. Safe to call
 	// before BX.PULL exists (no-op disposer).
 	function subscribeDocumentBacklinks(documentId, onChange) {
 		const id = Number(documentId);
@@ -112,7 +117,7 @@ this.BX.Note = this.BX.Note || {};
 		};
 	}
 
-	// [P2.T2 / P3.T1 / TPL-01] Backlinks widget: the "link N" chip of the activity line, counting the
+	// Backlinks widget: the "link N" chip of the activity line, counting the
 	// documents that link to the open one, plus the popover listing those sources.
 	//
 	// Unlike the neighbouring views eye there is exactly one source of the number — the server. There is
@@ -120,23 +125,23 @@ this.BX.Note = this.BX.Note || {};
 	// another document, never by the reader sitting here.
 	//
 	// The number normally arrives with the document bootstrap payload as the `initialBacklinks` prop
-	// ([DTO-01], bundled by DocumentBacklinksSnapshotResolver), so no request is issued on mount. The
+	// (bundled by DocumentBacklinksSnapshotResolver), so no request is issued on mount. The
 	// prop is absent for an older caller and for a switched-off feature; that is not an error, the
-	// widget then asks for its own number through [API-02], which answers a refusal with a plain zero.
+	// widget then asks for its own number through BacklinksApi.getBacklinksCount, which answers a refusal with a plain zero.
 	//
-	// [EVENT-01] The pushed `documentBacklinksChanged` signal carries no value on purpose: the count is
+	// The pushed `documentBacklinksChanged` signal carries no value on purpose: the count is
 	// personal (it only counts sources the reader may see), so the signal is nothing but a reason to
 	// re-read our own number.
 	//
-	// [P3.T1] The list is read once and then kept: reopening the popover costs no request, because the
-	// only thing that can change it — a source appearing or leaving — arrives as the same [EVENT-01]
+	// The list is read once and then kept: reopening the popover costs no request, because the
+	// only thing that can change it - a source appearing or leaving - arrives as the same documentBacklinksChanged
 	// push. The signal marks the list stale; a closed list is simply dropped and re-read on the next
 	// open, an open one is refreshed in place so the reader sees the change happen. The exception is a
 	// reader who has already scrolled past the first window: re-reading would move the row they are
 	// about to press, so there the refresh waits for the next open.
 	const SOURCES_PAGE_SIZE = 20;
 	const SOURCES_SCROLL_THRESHOLD_PX = 80;
-	// [API-01] Rights are applied after the keyset window is read, so an answer may be short of the
+	// Rights are applied after the keyset window is read, so an answer may be short of the
 	// limit — or empty — while the cursor is still alive. The list then asks again instead of reporting
 	// the end, but never endlessly: a reader who may see almost nothing would otherwise walk the whole
 	// index on one scroll. Hitting the guard leaves a live cursor, so the next scroll resumes.
@@ -167,11 +172,18 @@ this.BX.Note = this.BX.Note || {};
 				type: Number,
 				required: true
 			},
-			// [DTO-01] `{ count: number, isCapped: boolean } | null` from the document bootstrap payload.
+			// `{ count: number, isCapped: boolean } | null` from the document bootstrap payload.
 			// `null` (older answer, feature off) makes the widget read the count itself.
 			initialBacklinks: {
 				type: Object,
 				default: null
+			},
+			// The public-mode flag, handed down by the host. A prop and not an inject: the widget renders inside
+			// the editor's own Vue app (see EditorMount), which note.app's provide() does not reach. All it
+			// changes is which pair of actions is asked - see BacklinksApi.
+			isPublicMode: {
+				type: Boolean,
+				default: false
 			},
 			// Strings of the widget itself — the extension owns them, so a host that just places the chip
 			// in its line passes nothing. Overridable for tests and for a caller with its own dictionary.
@@ -193,7 +205,7 @@ this.BX.Note = this.BX.Note || {};
 				// itself, but it has to tell a real end of the index (cursor null) from a window that just
 				// held no visible rows (cursor alive) — see the "load more" prompt vs the terminal empty.
 				hasMoreSources: false,
-				// [P4.T2] Gate for the chip's grow/shrink transition — see settleInitialCount().
+				// Gate for the chip's grow/shrink transition - see settleInitialCount().
 				canAnimateChip: false,
 				// Roving focus of the sources menu: the row that currently owns tabindex=0. -1 while the
 				// keyboard has not entered the list, so the first arrow starts at the top instead of
@@ -306,7 +318,7 @@ this.BX.Note = this.BX.Note || {};
 				this.isCapped = snapshot?.isCapped === true;
 				this.settleInitialCount();
 			},
-			// [P4.T2] The first number the widget ever shows is not an appearance — it is the activity
+			// The first number the widget ever shows is not an appearance - it is the activity
 			// line arriving with the document. Only a count that changes while the reader is looking
 			// deserves the grow/shrink motion, so the transition stays switched off (`:css="false"`,
 			// which makes Vue skip the classes altogether) until one render has carried a real count.
@@ -318,7 +330,7 @@ this.BX.Note = this.BX.Note || {};
 					this.canAnimateChip = true;
 				});
 			},
-			// [API-02] Never rejects — a refusal reaches us as a neutral zero, which is exactly what the
+			// Never rejects - a refusal reaches us as a neutral zero, which is exactly what the
 			// chip should show for sources the reader may not know about.
 			async refreshCount() {
 				const documentId = Number(this.documentId);
@@ -331,7 +343,8 @@ this.BX.Note = this.BX.Note || {};
 					count,
 					isCapped
 				} = await BacklinksApi.getBacklinksCount({
-					documentId
+					documentId,
+					isPublicMode: this.isPublicMode === true
 				});
 				if (token !== this.countRequestToken || Number(this.documentId) !== documentId) {
 					// A newer read has been issued since (two quick pushes), or the reader moved on while the
@@ -385,7 +398,7 @@ this.BX.Note = this.BX.Note || {};
 					this.$nextTick(() => this.$refs.backlinksTrigger?.focus?.());
 				}
 			},
-			// [EVENT-01] The signal carries no payload, so "something changed" is all it says — the list has
+			// The signal carries no payload, so "something changed" is all it says - the list has
 			// to be read again. Which moment that happens in depends on where the reader is: see the class
 			// comment above.
 			invalidateSources() {
@@ -426,7 +439,7 @@ this.BX.Note = this.BX.Note || {};
 				this.isSourcesLoading = false;
 				this.isSourcesLoadingMore = false;
 			},
-			// [API-01] One visible page, possibly several requests: see MAX_PAGE_PASSES above for why an
+			// One visible page, possibly several requests: see MAX_PAGE_PASSES above for why an
 			// answer that adds no row is not the end of the list.
 			async loadSources(isFirstPage) {
 				const documentId = Number(this.documentId);
@@ -441,22 +454,23 @@ this.BX.Note = this.BX.Note || {};
 					this.isSourcesLoadingMore = true;
 				}
 				try {
-					// [API-01] Keep pulling windows until a full page is gathered, the cursor is spent or the
+					// Keep pulling windows until a full page is gathered, the cursor is spent or the
 					// pass budget runs out — a short page (say 3 visible of 20 read) with a live cursor is not
 					// enough to scroll, so stopping there would strand the accessible sources still ahead of it.
 					let passes = 0;
 					let added = 0;
 					while (passes < MAX_PAGE_PASSES && added < SOURCES_PAGE_SIZE) {
 						passes += 1;
-						const response = await BacklinksApi.getBacklinks({
+						const page = await BacklinksApi.getBacklinks({
 							documentId,
 							limit: SOURCES_PAGE_SIZE,
-							afterCursor: this.sourcesNextCursor
+							afterCursor: this.sourcesNextCursor,
+							isPublicMode: this.isPublicMode === true
 						});
 						if (token !== this.sourcesSessionToken) {
 							return;
 						}
-						added += this.appendSources(response?.data);
+						added += this.appendSources(page);
 						if (this.sourcesNextCursor === null) {
 							break;
 						}
@@ -473,7 +487,7 @@ this.BX.Note = this.BX.Note || {};
 				}
 			},
 			// Returns how many rows the answer actually added. The cursor is stored exactly as it came:
-			// [API-01] it is an opaque value (a raw SOURCE_ID), never parsed or rebuilt from a row. A
+			// it is an opaque value (a raw SOURCE_ID), never parsed or rebuilt from a row. A
 			// missing cursor (null/undefined) is the one and only end-of-index signal — test on PRESENCE,
 			// not on a filled string, or a numeric cursor would read as "the end" and paging would stop.
 			appendSources(data) {
@@ -509,7 +523,7 @@ this.BX.Note = this.BX.Note || {};
 			retrySources() {
 				void this.loadSources(this.sources.length === 0);
 			},
-			// [API-01] The auto-pass budget ran out with nothing visible yet, but the cursor is alive — the
+			// The auto-pass budget ran out with nothing visible yet, but the cursor is alive - the
 			// index is not exhausted, the first sources just happen to sit past what the passes covered
 			// (they were all filtered out by ACL). Rather than stranding the reader on a false "no
 			// backlinks", let them spend another budget by hand. Each click is a fresh MAX_PAGE_PASSES run.
@@ -527,13 +541,23 @@ this.BX.Note = this.BX.Note || {};
 				}
 				return source.title === '' ? `#${source.id}` : source.title;
 			},
+			// The combat routes /note/document/{id}/ and /note/workspace/{id}/ lead inside the portal, so a
+			// visitor gets the same paths under the base of his link instead. An address he cannot follow
+			// is not the answer: a row without `href` stops being a link at all - no tab stop, nothing for
+			// a screen reader to announce as a link, no middle click and nothing to copy - and the public
+			// circuit is where that matters most. The server has already narrowed the sources to what the
+			// link opens, so every row here has an address inside the contour.
 			sourceHref(source) {
+				const base = this.isPublicMode ? note_client.getPublicRouterBase() : '/note/';
+				if (base === '') {
+					return null;
+				}
 				if (source.isCollectionDescription) {
 					const collectionId = Number(source?.collectionId);
-					return collectionId > 0 ? `/note/workspace/${collectionId}/` : '';
+					return collectionId > 0 ? `${base}workspace/${collectionId}/` : '';
 				}
 				const id = Number(source?.id);
-				return id > 0 ? `/note/document/${id}/` : '';
+				return id > 0 ? `${base}document/${id}/` : '';
 			},
 			// A source opens as an ordinary document route, but the widget never routes itself: the meta
 			// line always lives inside the editor's own createApp() instance (EditorMount), which carries
@@ -661,7 +685,7 @@ this.BX.Note = this.BX.Note || {};
 		// The whole wrapper is dropped for a zero count, the chip is not merely hidden: an empty flex item
 		// would still take a slot gap of the activity line and reserve room for a chip that isn't there.
 		//
-		// [P4.T2] Which is why coming and going is a transition and not a step: the first incoming link
+		// Which is why coming and going is a transition and not a step: the first incoming link
 		// arrives by push while the reader sits on the page, and a chip popping into the line would jump
 		// the star and the bell sideways. See the .note-backlinks-chip-* rules in style.css.
 		//
@@ -679,6 +703,7 @@ this.BX.Note = this.BX.Note || {};
 					:aria-label="chipAriaLabel"
 					:aria-expanded="isOpen ? 'true' : 'false'"
 					:aria-controls="sourcesPopoverId"
+					aria-haspopup="menu"
 					@click="toggleOpen"
 				>
 					<BIcon :name="Outline.LINK" class="note-activity-line__control-icon" aria-hidden="true" />
@@ -702,7 +727,7 @@ this.BX.Note = this.BX.Note || {};
 								ref="sourceLinks"
 								class="note-backlinks-widget__source"
 								role="menuitem"
-								:href="sourceHref(source)"
+								:href="sourceHref(source) || null"
 								:title="sourceTitle(source)"
 								:tabindex="index === activeIndex ? 0 : -1"
 								@click="onSourceClick(source, $event)"
@@ -751,5 +776,5 @@ this.BX.Note = this.BX.Note || {};
 	exports.createBacklinksMessages = createBacklinksMessages;
 	exports.subscribeDocumentBacklinks = subscribeDocumentBacklinks;
 
-})(this.BX.Note.Ui = this.BX.Note.Ui || {}, BX.Vue3, BX.UI.IconSet, BX, BX.Note.Ui, BX.Note.Ui, BX.Note.Ui, BX);
+})(this.BX.Note.Ui = this.BX.Note.Ui || {}, BX.Vue3, BX.UI.IconSet, BX, BX.Note.Ui, BX.Note.Ui, BX.Note, BX.Note.Ui, BX);
 //# sourceMappingURL=backlinks.bundle.js.map

@@ -59,4 +59,8 @@ $MESS["SALE_SLI_LOCATION_PACK_STANDARD"] = "Standard";
 $MESS["SALE_SLI_LOCATION_PACK_EXTENDED"] = "Erweitert";
 $MESS["SALE_SLI_EXCLUDE_AREAS"] = "Kreise nicht importieren";
 $MESS["SALE_SLI_HEAVY_DUTY_HOST_NOTICE"] = "Import der Standorte kann die Belastung der Web-Server und der Datenbank kurzfristig erhöhen. Wir empfehlen Ihnen den Support Ihres Hosting-Anbieters zu konsultieren, bevor größere Pakete mit Standorten importieren würden.";
-?>
+$MESS['SALE_SLI_TABS_LABEL'] = 'Aktionen mit Standorten';
+$MESS['SALE_SLI_EXPAND_LOCATION_SET'] = 'Untergeordnete Standorte anzeigen';
+$MESS['SALE_SLI_COLLAPSE_LOCATION_SET'] = 'Untergeordnete Standorte ausblenden';
+$MESS['SALE_SLI_IMPORT_FILE_LABEL'] = 'Standortdatei';
+$MESS['SALE_SLI_IMPORT_PROGRESS'] = 'Wird importiert';

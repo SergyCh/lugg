@@ -1,0 +1,20 @@
+<?php
+$MESS["TASKS_ADD_RESULT_ACCESS_CHECK_ERROR"] = "Impossibile verificare l'autorizzazione ad aggiungere il riepilogo dello stato dell'incarico.";
+$MESS["TASKS_ADD_RESULT_ACCESS_DENIED"] = "Autorizzazioni insufficienti per aggiungere il riepilogo dello stato dell'incarico.";
+$MESS["TASKS_ADD_RESULT_ACTOR_NOT_SINGLE"] = "Puoi aggiungere il riepilogo dello stato a nome di un solo dipendente.";
+$MESS["TASKS_ADD_RESULT_ACTOR_RESOLVE_ERROR"] = "L'utente a nome del quale aggiungere il riepilogo dello stato non è valido.";
+$MESS["TASKS_ADD_RESULT_ACTOR_UNAVAILABLE"] = "Impossibile identificare l'utente a nome del quale aggiungere il riepilogo dello stato dell'incarico.";
+$MESS["TASKS_ADD_RESULT_COMMAND_VALIDATION_ERROR"] = "Impossibile aggiungere il riepilogo dello stato dell'incarico. Controlla i dati.";
+$MESS["TASKS_ADD_RESULT_INPUT_ERROR"] = "Impossibile ottenere il testo del riepilogo dello stato dell'incarico.";
+$MESS["TASKS_ADD_RESULT_INVALID_TEXT_ENCODING"] = "Testo del riepilogo dello stato dell'incarico non valido.";
+$MESS["TASKS_ADD_RESULT_INVALID_TYPE"] = "Tipo di testo del riepilogo dello stato dell'incarico non valido.";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY"] = "Autore del riepilogo dello stato";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY_DESCRIPTION"] = "Vengono verificate le autorizzazioni del dipendente selezionato ad aggiungere il riepilogo dello stato dell'incarico.";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY_EMPTY_PROP"] = "Seleziona l'autore del riepilogo dello stato.";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY_NOT_SINGLE"] = "Seleziona un dipendente o un ruolo con un solo partecipante.";
+$MESS["TASKS_ADD_RESULT_MODULE_NOT_AVAILABLE"] = "Impossibile aggiungere il riepilogo dello stato dell'incarico.";
+$MESS["TASKS_ADD_RESULT_RESULT_OUTCOME_UNKNOWN"] = "Il riepilogo dello stato potrebbe essere stato aggiunto. Controlla l'incarico.";
+$MESS["TASKS_ADD_RESULT_TARGET_UNAVAILABLE"] = "Impossibile identificare l'incarico.";
+$MESS["TASKS_ADD_RESULT_TEXT"] = "Testo del riepilogo dello stato dell'incarico";
+$MESS["TASKS_ADD_RESULT_TEXT_DESCRIPTION"] = "Questo testo verrà aggiunto all'incarico come riepilogo del suo stato.";
+$MESS["TASKS_ADD_RESULT_TEXT_TOO_LONG"] = "Impossibile aggiungere il riepilogo dello stato dell'incarico.";

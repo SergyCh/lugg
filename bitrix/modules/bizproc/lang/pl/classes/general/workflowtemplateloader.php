@@ -1,5 +1,6 @@
 <?php
 $MESS["BPCGWTL_CANT_DELETE"] = "Nie można usunąć szablonu workflowu, ponieważ jeden lub więcej aktywnych workflowów wykorzystuje ten szablon.";
+$MESS["BPCGWTL_DUPLICATE_ACTIVITY_NAME"] = "Identyfikator „#NAME#” ma duplikat.";
 $MESS["BPCGWTL_EMPTY_TEMPLATE"] = "Szablon workflowu „#ID#” jest pusty.";
 $MESS["BPCGWTL_INVALID1"] = "Wartość '#NAME#' nie jest liczbą całkowitą.";
 $MESS["BPCGWTL_INVALID2"] = "Wartość '#NAME#' nie jest liczbą rzeczywistą.";

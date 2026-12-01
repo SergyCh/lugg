@@ -30,6 +30,7 @@ $MESS["CRM_KANBAN_ERROR_STAGE_IS_SYSTEM"] = "Impossibile eliminare la fase di si
 $MESS["CRM_KANBAN_ERROR_STAGE_IS_WIN"] = "Impossibile eliminare la fase finale.";
 $MESS["CRM_KANBAN_FIELD"] = "Osservatori";
 $MESS["CRM_KANBAN_HEADER_OTHER_FIELDS"] = "Altro";
+$MESS["CRM_KANBAN_MODE_NOT_AVAILABLE"] = "La modalità di visualizzazione \"Attività\" è disabilitata dall'amministratore di Bitrix24.";
 $MESS["CRM_KANBAN_NOT_SUPPORTED"] = "Questo tipo di entità non può essere visualizzato in Kanban";
 $MESS["CRM_KANBAN_OPEN_ITEM"] = "Apri";
 $MESS["CRM_KANBAN_ORDER_TITLE"] = "Ordine ##ACCOUNT_NUMBER#";

@@ -30,7 +30,11 @@
 
 		try
 		{
-			const { isPlanningServiceEnabled, canEnableFeatures } = await loadOnboardingConfig();
+			const {
+				isPlanningServiceEnabled,
+				canEnableFeatures,
+				isGeoFeaturesAvailableByRegion,
+			} = await loadOnboardingConfig();
 
 			void Tourist.remember(ONBOARDING_TOURIST_EVENT);
 
@@ -50,6 +54,7 @@
 				},
 				isPlanningServiceEnabled,
 				canEnableFeatures,
+				isGeoFeaturesAvailableByRegion,
 			});
 		}
 		catch (error)

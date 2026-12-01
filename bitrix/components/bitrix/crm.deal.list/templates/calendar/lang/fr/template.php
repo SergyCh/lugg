@@ -1,5 +1,5 @@
 <?php
-$MESS["CRM_DEAL_CALENDAR"] = "Créer un appel ou un évènement";
+$MESS["CRM_DEAL_CALENDAR"] = "Créer un appel ou un événement";
 $MESS["CRM_DEAL_CALENDAR_TITLE"] = "Ajouter un nouvel élément au calendrier";
 $MESS["CRM_DEAL_EXCLUDE_CONFIRM"] = "Voulez-vous vraiment ajouter la transaction aux Exceptions ?";
 $MESS["CRM_DEAL_EXCLUDE_CONFIRM_HELP"] = "En savoir plus sur les Exceptions";

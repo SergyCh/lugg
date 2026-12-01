@@ -1,6 +1,6 @@
 <?php
 $MESS['LANDING_TPL_HEAD_TITLE'] = 'Ваш CRM + Интернет-магазин';
-$MESS['LANDING_TPL_WORKING_ALREADY'] = 'Почти готов, осталось совсем чуть-чуть ';
+$MESS['LANDING_TPL_WORKING_ALREADY'] = 'Почти готов, осталось совсем чуть-чуть';
 $MESS['LANDING_TPL_CURRENT_ADDRESS'] = 'Адрес вашего магазина';
 $MESS['LANDING_TPL_DEMO_PRODUCTS_IN_TRADE_CATALOG_TITLE'] = 'Так будет выглядеть карточка товара в вашем магазине';
 $MESS['LANDING_TPL_DEMO_PRODUCTS_IN_TRADE_CATALOG'] = 'Сейчас ваш магазин наполнен демо-товарами, они находятся в торговом каталоге Битрикс24.';
@@ -21,7 +21,7 @@ $MESS['LANDING_TPL_STEP3_STATUS_DONE'] = 'Выполнено';
 $MESS['LANDING_TPL_STEP3_STATUS_WAITING'] = 'Ожидает';
 $MESS['LANDING_TPL_STEP3_SHOP_VIEWED'] = 'Магазин просмотрен';
 $MESS['LANDING_TPL_STEP3_ORDER_CREATED'] = 'Заказ создан';
-$MESS['LANDING_TPL_STEP3_NEXT_READY'] = 'Всё готово, можно перейти к следующему шагу';
+$MESS['LANDING_TPL_STEP3_NEXT_READY'] = 'Готово, теперь можно перейти к следующему шагу';
 $MESS['LANDING_TPL_FORM_TITLE'] = 'Название магазина';
 $MESS['LANDING_TPL_FORM_PHONE'] = 'Телефон';
 $MESS['LANDING_TPL_FORM_PREV_STEP'] = 'Вернуться';

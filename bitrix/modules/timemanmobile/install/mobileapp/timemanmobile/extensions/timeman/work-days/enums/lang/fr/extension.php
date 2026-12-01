@@ -1,0 +1,6 @@
+<?php
+$MESS["M_TIMEMAN_WORK_DAYS_LEGEND_DAY_OFF"] = "Week-end";
+$MESS["M_TIMEMAN_WORK_DAYS_LEGEND_SICK_LEAVE"] = "Congé de maladie";
+$MESS["M_TIMEMAN_WORK_DAYS_LEGEND_TIME_OFF"] = "Jour de congé";
+$MESS["M_TIMEMAN_WORK_DAYS_LEGEND_VACATION"] = "Congés";
+$MESS["M_TIMEMAN_WORK_DAYS_LEGEND_WORK"] = "Pointage d'arrivée effectué";

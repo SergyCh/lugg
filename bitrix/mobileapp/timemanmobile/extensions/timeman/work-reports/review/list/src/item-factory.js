@@ -23,7 +23,7 @@ jn.define('timeman/work-reports/review/list/src/item-factory', (require, exports
 					...data,
 					item: {
 						...data?.item,
-						onApproveChange: ListItemsFactory.handlers.onApproveChange,
+						onMarkChange: ListItemsFactory.handlers.onMarkChange,
 					},
 				});
 			}

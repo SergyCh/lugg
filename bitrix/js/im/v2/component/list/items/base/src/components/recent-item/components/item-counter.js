@@ -31,9 +31,21 @@ export const ItemCounters = {
 			type: Boolean,
 			default: true,
 		},
+		isPinned: {
+			type: Boolean,
+			required: true,
+		},
 		withChildrenCounter: {
 			type: Boolean,
 			default: true,
+		},
+		withCounter: {
+			type: Boolean,
+			default: true,
+		},
+		compactMode: {
+			type: Boolean,
+			default: false,
 		},
 	},
 	setup(): Object
@@ -76,7 +88,7 @@ export const ItemCounters = {
 		},
 		chatCounter(): number
 		{
-			return this.$store.getters['counters/getCounterByChatId'](this.dialog.chatId);
+			return this.$store.getters['counters/getDisplayCounterByChatId'](this.dialog.chatId);
 		},
 		childrenCounter(): number
 		{
@@ -126,9 +138,15 @@ export const ItemCounters = {
 
 			return CounterStyle.FILLED;
 		},
+		canShowCounters(): boolean
+		{
+			return this.withCounter && !this.invitation.isActive;
+		},
 		showCounterContainer(): boolean
 		{
-			return !this.invitation.isActive;
+			const hasVisibleCounter = this.showMention || this.isChatMarkedUnread || this.showCounter;
+
+			return this.canShowCounters && (!this.compactMode || hasVisibleCounter);
 		},
 		showPinnedIcon(): boolean
 		{
@@ -139,7 +157,7 @@ export const ItemCounters = {
 
 			const noCounters = this.totalCounter === 0;
 
-			return this.recentItem.pinned && noCounters && !this.isChatMarkedUnread;
+			return this.isPinned && noCounters && !this.isChatMarkedUnread;
 		},
 		showUnreadWithoutCounter(): boolean
 		{
@@ -178,6 +196,7 @@ export const ItemCounters = {
 				'--children-only': this.isChildrenOnly,
 				'--with-children': this.hasChildrenLayer,
 				'--with-mention-and-counter': withMentionAndCounter,
+				'--compact': this.compactMode,
 			};
 		},
 	},
@@ -189,8 +208,12 @@ export const ItemCounters = {
 		},
 	},
 	template: `
-		<div v-if="showCounterContainer" :class="containerClasses" class="bx-im-list-recent-item__counters_wrap">
-			<div class="bx-im-list-recent-item__counters_container">
+		<div
+			v-if="showCounterContainer || compactMode"
+			:class="containerClasses"
+			class="bx-im-list-recent-item__counters_wrap"
+		>
+			<div v-if="showCounterContainer" class="bx-im-list-recent-item__counters_container">
 				<div v-if="showPinnedIcon" class="bx-im-list-recent-item__pinned-icon"></div>
 				<div v-else class="bx-im-list-recent-item__counters">
 					<div v-if="showMention" class="bx-im-list-recent-item__mention">
@@ -213,6 +236,7 @@ export const ItemCounters = {
 					</div>
 				</div>
 			</div>
+			<slot/>
 		</div>
 	`,
 };

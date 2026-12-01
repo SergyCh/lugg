@@ -10,11 +10,14 @@ use Bitrix\Main\UI\Extension;
 use Bitrix\Main\Update\Stepper;
 use Bitrix\Main\Web\Json;
 use Bitrix\Tasks\Access;
+use Bitrix\Tasks\Helper\Filter;
 use Bitrix\Tasks\Helper\RestrictionUrl;
 use Bitrix\Tasks\Integration\Bitrix24\FeatureDictionary;
 use Bitrix\Tasks\Integration\Bizproc\Automation\Factory;
+use Bitrix\Tasks\Promotion\ConsultationButton;
 use Bitrix\Tasks\Promotion\TasksNewCard;
 use Bitrix\Tasks\Promotion\TasksNewChatButton;
+use Bitrix\Tasks\Promotion\TasksNewFilters;
 use Bitrix\Tasks\Slider\Factory\SliderFactory;
 use Bitrix\Tasks\Slider\Path\TaskPathMaker;
 use Bitrix\Tasks\UI\ScopeDictionary;
@@ -23,6 +26,7 @@ use Bitrix\Tasks\Util\Restriction\Bitrix24Restriction\Limit;
 use Bitrix\Tasks\Util\View;
 use Bitrix\Tasks\V2\FormV2Feature;
 use Bitrix\Tasks\V2\Internal\DI\Container;
+use Bitrix\Tasks\V2\Internal\Service\Feedback\FeedbackSource;
 use Bitrix\UI\Buttons;
 
 /**
@@ -51,7 +55,28 @@ $showChatButton = FormV2Feature::isOn() && $showNavigation && $arResult['SHOW_CO
 $isBitrix24Template = (SITE_TEMPLATE_ID === 'bitrix24' || SITE_TEMPLATE_ID === 'air');
 $isExtranetUser = (bool)Bitrix\Tasks\Integration\Extranet\User::isExtranet();
 $viewState = \Bitrix\Tasks\Helper\Analytics::getInstance((int)$arResult['USER_ID'], (int)($arParams['GROUP_ID'] ?? 0))->getViewStateName();
-$feedbackParams = Json::encode(Container::getInstance()->getFeedbackService()->getParams());
+$isProjectContext =
+	((int)($arParams['GROUP_ID'] ?? 0) > 0)
+	|| (($arParams['PROJECT_VIEW'] ?? '') === 'Y')
+	|| in_array(
+		($arParams['SCOPE'] ?? ''),
+		[
+			ScopeDictionary::SCOPE_PROJECTS_GRID,
+			ScopeDictionary::SCOPE_SCRUM_PROJECTS_GRID,
+		],
+		true,
+	)
+;
+$feedbackSource = $isProjectContext ? FeedbackSource::PROJECTS : FeedbackSource::TASKS;
+$feedbackParams = Json::encode(Container::getInstance()->getFeedbackService()->getParams($feedbackSource));
+$isTasksGrid =
+	$isBitrix24Template
+	&& !$isProjectContext
+	&& ($arParams['SCOPE'] ?? '') === ScopeDictionary::SCOPE_TASKS_GRID
+;
+$toolbarClassName = 'ui-actions-bar task-interface-toolbar'
+	. ($isTasksGrid ? ' task-interface-toolbar--tasks-grid' : '')
+;
 
 if ($isBitrix24Template)
 {
@@ -104,10 +129,28 @@ if ($showNewTaskChatButtonPopup)
 {
 	Extension::load(['tasks.v2.component.onboarding.new-chat-button-popup']);
 }
+$showConsultationAha = $isBitrix24Template && (new ConsultationButton())->shouldShow((int)$arResult['USER_ID']);
+
+$filterId = (string)($arParams['FILTER_ID'] ?? '');
+$showNewFiltersClue =
+	$showNavigation
+	&& $filterId !== ''
+	&& Filter::getInstance(
+		(int)$arResult['OWNER_ID'],
+		(int)($arParams['GROUP_ID'] ?? 0),
+		$filterId,
+	)->isDefaultListScope()
+	&& (new TasksNewFilters())->shouldShow((int)$arResult['USER_ID'])
+;
+if ($showNewFiltersClue)
+{
+	// only the queue is needed eagerly: the hint extension itself is loaded inside the granted slot
+	Extension::load(['ui.banner-dispatcher']);
+}
 
 ?>
 
-<div class="ui-actions-bar task-interface-toolbar">
+<div class="<?= $toolbarClassName ?>">
 <?php if ($showNavigation):?>
 	<?php
 		$template = ($arParams['GROUP_ID'] > 0 ? 'PATH_TO_GROUP_TASKS' : 'PATH_TO_USER_TASKS');
@@ -174,7 +217,7 @@ if ($showNewTaskChatButtonPopup)
 	}
 	?>
 <?php if (!$isExtranetUser):?>
-		<div class="ui-actions-bar__buttons" id="task-interface-toolbar__buttons">
+		<div class="ui-actions-bar__buttons task-interface-toolbar__buttons" id="task-interface-toolbar__buttons">
 			<?php
 
 			if ($isBitrix24Template)
@@ -224,10 +267,13 @@ if ($showNewTaskChatButtonPopup)
 				$lockClass = ($showLimitSlider ? 'ui-btn-icon-lock' : 'ui-btn-icon-robots');
 				$uiClass = 'ui-btn ui-btn-xs ui-btn-light-border ui-btn-no-caps ui-btn-themes ui-btn-round';
 				$onClick = ($showLimitSlider ? $openLimitSliderAction : $openRobotSliderAction);
+				$robotsName = Loc::getMessage('TASKS_SWITCHER_ITEM_ROBOTS');
 
 				?><button class="<?=$uiClass?> <?=$lockClass?> task-interface-btn-toolbar --robots --small"
+					aria-label="<?=htmlspecialcharsbx($robotsName)?>"
+					data-testid="tasks-toolbar-robots-button"
 					<?=($showViewMode ? '' : "data-project-id='{$groupId}'")?> onclick="<?=$onClick?>">
-					<span class="ui-btn-text"><?=Loc::getMessage('TASKS_SWITCHER_ITEM_ROBOTS')?></span>
+					<span class="ui-btn-text"><?=$robotsName?></span>
 				</button><?php
 			}
 
@@ -321,6 +367,7 @@ if ($arResult['SPOTLIGHT_SIMPLE_COUNTERS'])
 			(new BX.UI.NavigationPanel({
 				target: navBlock,
 				items: <?= Json::encode($items ?? []) ?>,
+				ariaLabel: '<?= CUtil::JSEscape(Loc::getMessage('TASKS_SWITCHER_NAME')) ?>',
 			})).init();
 		}
 
@@ -375,6 +422,18 @@ if ($arResult['SPOTLIGHT_SIMPLE_COUNTERS'])
 			}
 		}
 
+		// narrow viewports hide the main button label, so the menu arc keeps its own copy of that name
+		const bindingMenuArc = document.getElementById('intranet_binding_menu_tasks_switcher');
+		const bindingMenuMainButton = document.getElementById('intranet_binding_menu_tasks_switcher_top');
+		if (bindingMenuArc && bindingMenuMainButton)
+		{
+			const bindingMenuName = bindingMenuMainButton.textContent.trim();
+			if (bindingMenuName !== '')
+			{
+				bindingMenuArc.setAttribute('aria-label', bindingMenuName);
+			}
+		}
+
 		if (document.location.hash === '#robots')
 		{
 			BX.Runtime.loadExtension('ui.tour').then(
@@ -410,6 +469,50 @@ if ($arResult['SPOTLIGHT_SIMPLE_COUNTERS'])
 
 		<?php if ($showNewTaskChatButtonPopup): ?>
 			BX.Tasks.V2.Component.Onboarding.NewChatButtonPopup.show();
+		<?php endif; ?>
+
+		<?php if ($showNewFiltersClue): ?>
+			const searchContainer = document.getElementById('<?= CUtil::JSEscape($filterId) ?>_search_container');
+			// air theme collapses the search row into a button on narrow viewports
+			if (searchContainer && searchContainer.offsetParent !== null && searchContainer.offsetWidth > 0)
+			{
+				// the place in the queue is taken synchronously, the hint bundle arrives inside the slot
+				BX.UI.BannerDispatcher.normal.toQueue((onDone) => {
+					let isSlotReleased = false;
+					let loadTimeoutId = null;
+					const releaseSlot = () => {
+						if (isSlotReleased)
+						{
+							return;
+						}
+
+						isSlotReleased = true;
+						clearTimeout(loadTimeoutId);
+						onDone();
+					};
+					loadTimeoutId = setTimeout(releaseSlot, 10000);
+
+					BX.Runtime.loadExtension('tasks.v2.component.onboarding.new-filters-hint')
+						.then((exports) => {
+							if (isSlotReleased)
+							{
+								return;
+							}
+
+							clearTimeout(loadTimeoutId);
+							exports.NewFiltersHint.show(searchContainer, releaseSlot);
+						})
+						.catch(() => {
+							releaseSlot();
+						});
+				});
+			}
+		<?php endif; ?>
+
+		<?php if ($showConsultationAha): ?>
+			BX.Runtime.loadExtension('tasks.v2.component.onboarding.consultation-button').then((exports) => {
+					exports.ConsultationButton.show();
+				});
 		<?php endif; ?>
 	});
 </script>

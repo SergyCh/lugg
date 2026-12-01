@@ -1,7 +1,7 @@
 /* eslint-disable */
 this.BX = this.BX || {};
 this.BX.Crm = this.BX.Crm || {};
-(function (exports, crm_timeline_tools, main_core, ui_vue3, main_loader, ui_iconSet_api_vue, main_date, rest_client, ui_analytics, ui_notification, ui_infoHelper, ui_system_menu, ui_buttons, ui_vue3_directives_hint, main_popup, ui_iconSet_api_core, ui_vue3_components_button, crm_field_colorSelector, main_core_events, ui_designTokens, ui_system_label, ui_cnt, crm_router, ui_dialogs_messagebox, ui_entitySelector, crm_common, ui_imageStackSteps, ui_iconSet_main, main_sidepanel, calendar_sharing_interface, calendar_util, crm_ai_call, ui_feedback_form, crm_ai_nameService, ui_system_chip_vue, location_core, location_widget, ui_system_typography_vue, crm_timeline_editors_commentEditor, ui_bbcode_formatter_htmlFormatter, ui_textEditor, ui_lottie, main_lazyload, ui_progressround, ui_avatar, crm_activity_fileUploaderPopup, ui_icons_generator, crm_audioPlayer, ui_iconSet_actions, ui_designTokens_air, crm_field_itemSelector, currency_currencyCore, ui_alerts, crm_field_pingSelector, bizproc_types, ui_hint, crm_entityEditor, pull_client, crm_entityEditor_field_paymentDocuments, ui_sidepanel, crm_integration_analytics) {
+(function (exports, crm_timeline_tools, main_core, ui_vue3, main_loader, ui_iconSet_api_vue, main_date, rest_client, ui_analytics, ui_notification, ui_infoHelper, ui_system_menu, ui_buttons, ui_vue3_directives_hint, main_popup, ui_iconSet_api_core, ui_vue3_components_button, crm_field_colorSelector, main_core_events, ui_designTokens, ui_system_label, ui_cnt, crm_timeline_dialog, crm_router, ui_entitySelector, crm_common, ui_imageStackSteps, ui_iconSet_main, ui_iconSet_solid, main_sidepanel, calendar_sharing_interface, calendar_util, ui_feedback_form, crm_ai_call, ai_ajaxErrorHandler, crm_ai_nameService, ui_a11y, ui_system_chip_vue, location_core, location_widget, ui_system_typography_vue, crm_timeline_editors_commentEditor, ui_system_skeleton_vue, ui_bbcode_formatter_htmlFormatter, ui_textEditor, ui_lottie, main_lazyload, crm_integration_analytics, ui_progressround, ui_avatar, crm_activity_fileUploaderPopup, ui_icons_generator, crm_audioPlayer, ui_iconSet_actions, ui_designTokens_air, crm_field_itemSelector, currency_currencyCore, ui_alerts, crm_field_pingSelector, bizproc_types, ui_hint, crm_entityEditor, pull_client, ui_system_dialog, crm_entityEditor_field_paymentDocuments, ui_sidepanel) {
 	'use strict';
 
 	const StreamType = {
@@ -2208,8 +2208,11 @@ this.BX.Crm = this.BX.Crm || {};
 		<span
 			v-else
 			@click="executeAction"
+			@keydown.enter="executeAction"
+			@keydown.space.prevent="executeAction"
 			:class="className"
-			tabindex="0"
+			:tabindex="action ? 0 : null"
+			:role="action ? 'button' : null"
 			:title="title"
 		>
 			{{title}}
@@ -2630,6 +2633,11 @@ this.BX.Crm = this.BX.Crm || {};
 				type: Number,
 				required: false,
 				default: StreamType.history
+			},
+			isCommentTextEditorEnabled: {
+				type: Boolean,
+				required: false,
+				default: false
 			}
 		},
 		data() {
@@ -2643,7 +2651,8 @@ this.BX.Crm = this.BX.Crm || {};
 			return {
 				isLogMessage: Boolean(this.initialLayout?.isLogMessage),
 				isReadOnly: this.isReadOnly,
-				currentUser: this.currentUser
+				currentUser: this.currentUser,
+				commentTextEditorEnabled: this.isCommentTextEditorEnabled
 			};
 		},
 		created() {
@@ -2873,10 +2882,11 @@ this.BX.Crm = this.BX.Crm || {};
 		 * @param activityId Activity ID
 		 * @param scheduleDate Date to use in editor
 		 * @param description Default description to use in editor
+		 * @param options Additional editor options
 		 *
 		 * @protected
 		 */
-		runScheduleAction(activityId, scheduleDate, description = '') {
+		runScheduleAction(activityId, scheduleDate, description = '', options = {}) {
 			const menuBar = BX.Crm?.Timeline?.MenuBar?.getDefault();
 			if (menuBar) {
 				menuBar.setActiveItemById('todo');
@@ -2886,6 +2896,9 @@ this.BX.Crm = this.BX.Crm || {};
 					todoEditor.focus();
 					todoEditor.setParentActivityId(activityId);
 					todoEditor.setDeadLine(scheduleDate);
+					if (options.activateClient === true) {
+						todoEditor.activateClientBlock();
+					}
 					if (main_core.Type.isStringFilled(description)) {
 						todoEditor.setDescription(description);
 						todoEditor.focus();
@@ -3027,6 +3040,7 @@ this.BX.Crm = this.BX.Crm || {};
 		#layout = null;
 		#streamType = null;
 		#color = null;
+		#isCommentTextEditorEnabled = false;
 		initialize(id, settings) {
 			this._setId(id);
 			settings = settings || {};
@@ -3041,6 +3055,7 @@ this.BX.Crm = this.BX.Crm || {};
 				this.#ownerTypeId = settings.ownerTypeId;
 				this.#ownerId = settings.ownerId;
 				this.#streamType = settings.streamType || StreamType.history;
+				this.#isCommentTextEditorEnabled = settings.isCommentTextEditorEnabled === true;
 			}
 			this.#controllers = ControllerManager.getInstance(this.#timelineId).getItemControllers(this);
 		}
@@ -3125,7 +3140,7 @@ this.BX.Crm = this.BX.Crm || {};
 					controller.onAfterItemRefreshLayout(this);
 				}
 				this.#layoutComponent.showLoader(false);
-			} else {
+			} else if (!this.getWrapper()) {
 				super.refreshLayout();
 			}
 		}
@@ -3198,6 +3213,7 @@ this.BX.Crm = this.BX.Crm || {};
 				isReadOnly: this.isReadOnly(),
 				currentUser: this.getCurrentUser(),
 				streamType: this.#streamType,
+				isCommentTextEditorEnabled: this.#isCommentTextEditorEnabled,
 				onAction: this.#onLayoutAppAction.bind(this)
 			};
 		}
@@ -3237,6 +3253,9 @@ this.BX.Crm = this.BX.Crm || {};
 		getOwnerTypeId() {
 			return this.#ownerTypeId;
 		}
+		isCommentTextEditorEnabled() {
+			return this.#isCommentTextEditorEnabled;
+		}
 		clone() {
 			return ConfigurableItem.create(this.getId(), {
 				timelineId: this.#timelineId,
@@ -3246,6 +3265,7 @@ this.BX.Crm = this.BX.Crm || {};
 				isReadOnly: this.#isReadOnly,
 				currentUser: this.#currentUser,
 				streamType: this.#streamType,
+				isCommentTextEditorEnabled: this.#isCommentTextEditorEnabled,
 				data: {
 					type: this.#type,
 					timestamp: this.#timestamp,
@@ -3353,15 +3373,13 @@ this.BX.Crm = this.BX.Crm || {};
 			if (action === 'Activity:Delete' && actionData && actionData.activityId) {
 				const confirmationText = actionData.confirmationText ?? '';
 				if (confirmationText) {
-					ui_dialogs_messagebox.MessageBox.show({
-						message: main_core.Text.encode(confirmationText),
-						modal: true,
-						buttons: ui_dialogs_messagebox.MessageBoxButtons.YES_NO,
-						onYes: () => {
+					// eslint-disable-next-line @bitrix24/bitrix24-rules/no-native-dialogs
+					crm_timeline_dialog.confirm({
+						content: main_core.Tag.render`<div>${main_core.Text.encode(confirmationText)}</div>`,
+						preset: 'YES_NO',
+						destructive: true,
+						onConfirm: () => {
 							return this.runDeleteAction(actionData.activityId, actionData.ownerTypeId, actionData.ownerId, animationCallbacks);
-						},
-						onNo: messageBox => {
-							messageBox.close();
 						}
 					});
 				} else {
@@ -3371,16 +3389,14 @@ this.BX.Crm = this.BX.Crm || {};
 			if (action === 'Activity:DeleteTag' && actionData && actionData.activityId) {
 				const confirmationText = actionData.confirmationText ?? '';
 				if (confirmationText) {
-					ui_dialogs_messagebox.MessageBox.show({
-						message: main_core.Text.encode(confirmationText),
-						modal: true,
-						buttons: ui_dialogs_messagebox.MessageBoxButtons.YES_CANCEL,
-						yesCaption: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_TODO_DELETE_TAG_CONFIRM_YES_CAPTION'),
-						onYes: () => {
+					// eslint-disable-next-line @bitrix24/bitrix24-rules/no-native-dialogs
+					crm_timeline_dialog.confirm({
+						content: main_core.Tag.render`<div>${main_core.Text.encode(confirmationText)}</div>`,
+						preset: 'YES_NO',
+						destructive: true,
+						confirmText: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_TODO_DELETE_TAG_CONFIRM_YES_CAPTION'),
+						onConfirm: () => {
 							return this.runDeleteTagAction(actionData.activityId, actionData.ownerTypeId, actionData.ownerId);
-						},
-						onCancel: messageBox => {
-							messageBox.close();
 						}
 					});
 				} else {
@@ -3705,6 +3721,9 @@ this.BX.Crm = this.BX.Crm || {};
 			if (!main_core.Type.isInteger(actionData.activityId) || !main_core.Type.isInteger(actionData.ownerTypeId) || !main_core.Type.isInteger(actionData.ownerId)) {
 				return;
 			}
+			void crm_router.Router.Instance.openAiReportDrawerOrLegacy('transcript', actionData, () => this.#openLegacy(actionData));
+		}
+		async #openLegacy(actionData) {
 			await top.BX.Runtime.loadExtension('crm.ai.call');
 			const transcription = new top.BX.Crm.AI.Call.Transcription({
 				activityId: actionData.activityId,
@@ -3757,10 +3776,10 @@ this.BX.Crm = this.BX.Crm || {};
 			if (!main_core.Type.isInteger(mergeUuid) || mergeUuid <= 0) {
 				return;
 			}
-			top.BX.Runtime.loadExtension('crm.ai.form-fill').then(exports$1 => {
+			top.BX.Runtime.loadExtension('crm.ai.form-fill').then(exports => {
 				const {
 					createAiFormFillApplicationInsideSlider
-				} = exports$1;
+				} = exports;
 				createAiFormFillApplicationInsideSlider({
 					...actionData,
 					mergeUuid
@@ -3770,10 +3789,10 @@ this.BX.Crm = this.BX.Crm || {};
 			});
 		}
 		#openAiDoneSlider() {
-			top.BX.Runtime.loadExtension('crm.ai.done').then(exports$1 => {
+			top.BX.Runtime.loadExtension('crm.ai.done').then(exports => {
 				const {
 					Done
-				} = exports$1;
+				} = exports;
 				new Done().start();
 			}).catch(() => {
 				throw new Error('Cant load crm.ai.done extension');
@@ -3797,10 +3816,10 @@ this.BX.Crm = this.BX.Crm || {};
 			}
 			const activityId = main_core.Text.toInteger(actionData.activityId) > 0 ? main_core.Text.toInteger(actionData.activityId) : 0;
 			animationCallbacks?.onStart?.();
-			main_core.Runtime.loadExtension('crm.ai.feedback').then(exports$1 => {
+			main_core.Runtime.loadExtension('crm.ai.feedback').then(exports => {
 				const {
 					showSendFeedbackPopup
-				} = exports$1;
+				} = exports;
 
 				/** @see BX.Crm.AI.Feedback.showSendFeedbackPopup */
 				showSendFeedbackPopup(mergeUuid, actionData.ownerTypeId, activityId, actionData.activityDirection);
@@ -3809,7 +3828,7 @@ this.BX.Crm = this.BX.Crm || {};
 			}).finally(() => animationCallbacks?.onStop?.());
 		}
 		static isItemSupported(item) {
-			return item.getType() === 'AI:EntityFieldsFillingResult' || item.getType() === 'Activity:OpenLine' || item.getType() === 'Activity:Call';
+			return item.getType() === 'AI:EntityFieldsFillingResult' || item.getType() === 'Activity:OpenLine' || item.getType() === 'Activity:Call' || item.getType() === 'Activity:Email';
 		}
 	}
 
@@ -3831,6 +3850,9 @@ this.BX.Crm = this.BX.Crm || {};
 			if (!main_core.Type.isInteger(actionData.activityId) || !main_core.Type.isInteger(actionData.ownerTypeId) || !main_core.Type.isInteger(actionData.ownerId)) {
 				return;
 			}
+			void crm_router.Router.Instance.openAiReportDrawerOrLegacy('summary-history', actionData, () => this.#openLegacy(actionData));
+		}
+		async #openLegacy(actionData) {
 			await top.BX.Runtime.loadExtension('crm.ai.call');
 			const summary = new top.BX.Crm.AI.Call.Summary({
 				activityId: actionData.activityId,
@@ -4376,6 +4398,7 @@ this.BX.Crm = this.BX.Crm || {};
 	const STICKY_WAITING_MS = 45_000;
 	class CopilotBase extends Base {
 		#copilotConfig;
+		#waitingStickyReleaseList = new Set();
 		constructor() {
 			super();
 			this.#copilotConfig = this.getCopilotConfig();
@@ -4390,6 +4413,12 @@ this.BX.Crm = this.BX.Crm || {};
 		}
 		// endregion
 
+		onAfterItemRefreshLayout(item) {
+			for (const release of this.#waitingStickyReleaseList) {
+				release();
+			}
+			this.#waitingStickyReleaseList.clear();
+		}
 		async handleCopilotLaunch(item, actionData) {
 			const isCopilotAgreementNeedShow = actionData.isCopilotAgreementNeedShow || false;
 			if (isCopilotAgreementNeedShow) {
@@ -4399,8 +4428,8 @@ this.BX.Crm = this.BX.Crm || {};
 			}
 		}
 		async openCopilotSummaryPopup(actionData, activityProvider, jobId = null) {
-			main_core.Runtime.loadExtension('crm.ai.call').then(exports$1 => {
-				const summary = new exports$1.Call.Summary({
+			main_core.Runtime.loadExtension('crm.ai.call').then(exports => {
+				const summary = new exports.Call.Summary({
 					activityId: actionData.activityId,
 					ownerTypeId: actionData.ownerTypeId,
 					ownerId: actionData.ownerId,
@@ -4454,11 +4483,15 @@ this.BX.Crm = this.BX.Crm || {};
 			const previousButtonState = aiCopilotBtnUI?.getState();
 			aiCopilotBtnUI?.setState(ui_buttons.ButtonState.AI_WAITING);
 			const releaseSticky = this.#keepWaitingSticky(aiCopilotBtnUI?.getContainer?.());
+			if (releaseSticky) {
+				this.#waitingStickyReleaseList.add(releaseSticky);
+			}
 			try {
 				const response = await this.#executeCopilotRequest(actionData);
 				this.#copilotConfig.onPostLaunch?.(item, actionData, response);
 			} catch (response) {
 				releaseSticky?.();
+				this.#waitingStickyReleaseList.delete(releaseSticky);
 				this.#handleCopilotError(item, actionData, response, aiCopilotBtnUI, previousButtonState);
 			}
 		}
@@ -4524,7 +4557,11 @@ this.BX.Crm = this.BX.Crm || {};
 			return stop;
 		}
 		#validateCopilotParams(actionData) {
-			return main_core.Type.isNumber(actionData.activityId) && main_core.Type.isNumber(actionData.ownerId) && main_core.Type.isNumber(actionData.ownerTypeId) && this.#copilotConfig.validEntityTypes.includes(parseInt(actionData.ownerTypeId, 10));
+			// Admissibility of the entity type is enforced by the backend
+			// (AIActivityService::isAIScope / AIManager::isEntityTypeSupported):
+			// the launch button is not rendered for unsupported entities, so no
+			// duplicating entity-type whitelist is kept on the frontend.
+			return main_core.Type.isNumber(actionData.activityId) && main_core.Type.isNumber(actionData.ownerId) && main_core.Type.isNumber(actionData.ownerTypeId);
 		}
 		#executeCopilotRequest(actionData) {
 			const settings = main_core.Extension.getSettings('crm.timeline.item');
@@ -4540,8 +4577,11 @@ this.BX.Crm = this.BX.Crm || {};
 			});
 		}
 		#handleCopilotError(item, actionData, response, btnUI, previousButtonState) {
-			const customData = response?.errors?.[0]?.customData;
-			if (customData) {
+			const error = response?.errors?.[0];
+			const customData = error?.customData;
+			if (error?.code === 'AI_FILL_FIELDS_ENTITY_DISABLED') {
+				this.#showGenericError(response, btnUI, previousButtonState);
+			} else if (customData) {
 				this.#showAdditionalInfo(customData, item);
 				this.#restoreButtonState(btnUI, previousButtonState);
 			} else {
@@ -4563,6 +4603,16 @@ this.BX.Crm = this.BX.Crm || {};
 			}, COPILOT_BUTTON_DISABLE_DELAY);
 		}
 		#showAdditionalInfo(data, item) {
+			const technicalLimitMessage = ai_ajaxErrorHandler.AjaxErrorHandler.getVibePlusTechnicalLimitMessage(data);
+			if (main_core.Type.isStringFilled(technicalLimitMessage)) {
+				ui_a11y.LiveAnnouncer.announce(technicalLimitMessage, 'assertive');
+				ui_notification.UI.Notification.Center.notify({
+					content: main_core.Text.encode(technicalLimitMessage),
+					autoHideDelay: COPILOT_BUTTON_DISABLE_DELAY,
+					closeButton: false
+				});
+				return;
+			}
 			if (this.#isSliderCodeExist(data)) {
 				this.#showInfoSlider(data.sliderCode);
 			} else if (this.#isAiMarketplaceAppsExist(data)) {
@@ -4599,17 +4649,13 @@ this.BX.Crm = this.BX.Crm || {};
 			}
 		}
 		#showFeedbackMessageBox() {
-			ui_dialogs_messagebox.MessageBox.show({
+			// eslint-disable-next-line @bitrix24/bitrix24-rules/no-native-dialogs
+			crm_timeline_dialog.confirm({
 				title: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_NO_AI_PROVIDER_POPUP_TITLE', crm_ai_nameService.NameService.copilotNameReplacement()),
-				message: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_NO_AI_PROVIDER_POPUP_TEXT', crm_ai_nameService.NameService.copilotNameReplacement()),
-				modal: true,
-				buttons: ui_dialogs_messagebox.MessageBoxButtons.OK_CANCEL,
-				okCaption: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_NO_AI_PROVIDER_POPUP_OK_TEXT', crm_ai_nameService.NameService.copilotNameReplacement()),
-				onOk: messageBox => {
-					messageBox.close();
-					this.#openFeedbackForm();
-				},
-				onCancel: messageBox => messageBox.close()
+				content: main_core.Tag.render`<div>${main_core.Text.encode(main_core.Loc.getMessage('CRM_TIMELINE_ITEM_NO_AI_PROVIDER_POPUP_TEXT', crm_ai_nameService.NameService.copilotNameReplacement()))}</div>`,
+				preset: 'OK_CANCEL',
+				confirmText: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_NO_AI_PROVIDER_POPUP_OK_TEXT', crm_ai_nameService.NameService.copilotNameReplacement()),
+				onConfirm: () => this.#openFeedbackForm()
 			});
 		}
 		#openFeedbackForm() {
@@ -4634,18 +4680,44 @@ this.BX.Crm = this.BX.Crm || {};
 			});
 		}
 		#showMarketMessageBox() {
-			ui_dialogs_messagebox.MessageBox.show({
+			// eslint-disable-next-line @bitrix24/bitrix24-rules/no-native-dialogs
+			crm_timeline_dialog.confirm({
 				title: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_AI_PROVIDER_POPUP_TITLE', crm_ai_nameService.NameService.copilotNameReplacement()),
-				message: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_AI_PROVIDER_POPUP_TEXT', {
-					'[helpdesklink]': `<br><br><a href="##" onclick="top.BX.Helper.show('redirect=detail&code=${COPILOT_HELPDESK_CODE$1}');">`,
-					'[/helpdesklink]': '</a>',
-					'#COPILOT_NAME#': crm_ai_nameService.NameService.copilotName()
-				}),
-				modal: true,
-				buttons: ui_dialogs_messagebox.MessageBoxButtons.OK_CANCEL,
-				okCaption: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_AI_PROVIDER_POPUP_OK_TEXT'),
-				onOk: () => crm_router.Router.openSlider(main_core.Loc.getMessage('AI_APP_COLLECTION_MARKET_LINK')),
-				onCancel: messageBox => messageBox.close()
+				content: this.#buildMarketMessageBoxContent(),
+				preset: 'OK_CANCEL',
+				confirmText: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_AI_PROVIDER_POPUP_OK_TEXT'),
+				onConfirm: () => crm_router.Router.openSlider(main_core.Loc.getMessage('AI_APP_COLLECTION_MARKET_LINK'))
+			});
+		}
+		#buildMarketMessageBoxContent() {
+			const messageText = main_core.Loc.getMessage('CRM_TIMELINE_ITEM_AI_PROVIDER_POPUP_TEXT', {
+				'#COPILOT_NAME#': crm_ai_nameService.NameService.copilotName()
+			});
+			const [beforeLink, linkAndAfter] = messageText.split('[helpdesklink]');
+			if (linkAndAfter === undefined) {
+				return main_core.Dom.create('div', {
+					text: messageText
+				});
+			}
+			const [linkLabel, afterLink] = linkAndAfter.split('[/helpdesklink]');
+			if (afterLink === undefined) {
+				return main_core.Dom.create('div', {
+					text: messageText
+				});
+			}
+			const helpdeskLink = main_core.Dom.create('a', {
+				attrs: {
+					href: '##',
+					'data-testid': 'crm-timeline-copilot-market-helpdesk-link'
+				},
+				text: linkLabel
+			});
+			main_core.Event.bind(helpdeskLink, 'click', e => {
+				e.preventDefault();
+				top.BX.Helper.show(`redirect=detail&code=${COPILOT_HELPDESK_CODE$1}`);
+			});
+			return main_core.Dom.create('div', {
+				children: [beforeLink, main_core.Dom.create('br'), main_core.Dom.create('br'), helpdeskLink, afterLink]
 			});
 		}
 		#isSliderCodeExist(data) {
@@ -4670,7 +4742,21 @@ this.BX.Crm = this.BX.Crm || {};
 			this.#bindAdditionalCopilotActions(item);
 		}
 		onAfterItemLayout(item, options) {
+			this.#markCallClient(item);
 			this.#emitCallScoringV2TourEvent(item);
+		}
+		onAfterItemRefreshLayout(item) {
+			super.onAfterItemRefreshLayout(item);
+			void item.getLayoutComponent()?.$nextTick(() => {
+				this.#markCallClient(item);
+			});
+		}
+		#markCallClient(item) {
+			const clientContact = item.getWrapper()?.querySelector('[data-id="clientContact"]');
+			const clientValue = clientContact?.closest('.crm-timeline__card-container_info-value');
+			if (main_core.Type.isElementNode(clientValue)) {
+				main_core.Dom.addClass(clientValue, 'crm-timeline__call-client');
+			}
 		}
 		onBeforeItemClearLayout(item) {
 			this.#unbindCallScoringV2ScrollHandler();
@@ -4764,7 +4850,6 @@ this.BX.Crm = this.BX.Crm || {};
 		getCopilotConfig() {
 			return {
 				actionEndpoint: 'crm.timeline.ai.launchCopilot',
-				validEntityTypes: [BX.CrmEntityType.enumeration.lead, BX.CrmEntityType.enumeration.deal],
 				agreementContext: 'audio',
 				onPreLaunch: (...args) => this.#handlePreLaunch(...args),
 				onPostLaunch: (...args) => this.#handlePostLaunch(...args),
@@ -4821,8 +4906,8 @@ this.BX.Crm = this.BX.Crm || {};
 			if (actionData.activityId > 0) {
 				params.SRC_ACTIVITY_ID = actionData.activityId;
 			}
-			main_core.Runtime.loadExtension('im.public').then(exports$1 => {
-				exports$1.Messenger.startPhoneCall(actionData.phone, params);
+			main_core.Runtime.loadExtension('im.public').then(exports => {
+				exports.Messenger.startPhoneCall(actionData.phone, params);
 			}).catch(exception => {
 				console.error('Error loading "im.public":', exception);
 			});
@@ -4885,8 +4970,16 @@ this.BX.Crm = this.BX.Crm || {};
 			if (!main_core.Type.isInteger(payload?.activityId) || !main_core.Type.isInteger(payload?.ownerTypeId) || !main_core.Type.isInteger(payload?.ownerId)) {
 				return;
 			}
-			main_core.Runtime.loadExtension('crm.ai.call').then(exports$1 => {
-				const transcription = new exports$1.Call.Transcription({
+			void crm_router.Router.Instance.openAiReportDrawerOrLegacy('call-assessment', {
+				activityId: payload.activityId,
+				ownerTypeId: payload.ownerTypeId,
+				ownerId: payload.ownerId,
+				targetBlock: 'transcription'
+			}, () => this.#openLegacyTranscriptResult(payload));
+		}
+		async #openLegacyTranscriptResult(payload) {
+			main_core.Runtime.loadExtension('crm.ai.call').then(exports => {
+				const transcription = new exports.Call.Transcription({
 					activityId: payload?.activityId,
 					ownerTypeId: payload?.ownerTypeId,
 					ownerId: payload?.ownerId,
@@ -4898,11 +4991,15 @@ this.BX.Crm = this.BX.Crm || {};
 			});
 		}
 		#showCopilotSummary(item, actionData) {
-			void this.openCopilotSummaryPopup(actionData, crm_ai_call.ActivityProvider.call);
+			void crm_router.Router.Instance.openAiReportDrawerOrLegacy('call-assessment', {
+				activityId: actionData.activityId,
+				ownerTypeId: actionData.ownerTypeId,
+				ownerId: actionData.ownerId,
+				targetBlock: 'summary'
+			}, () => this.openCopilotSummaryPopup(actionData, crm_ai_call.ActivityProvider.call));
 		}
 		// endregion
 
-		// eslint-disable-next-line sonarjs/cognitive-complexity
 		#showCopilotWelcomeTour(item) {
 			if (!item) {
 				return;
@@ -5054,15 +5151,13 @@ this.BX.Crm = this.BX.Crm || {};
 			}
 			const confirmationText = main_core.Type.isStringFilled(actionData.confirmationText) ? actionData.confirmationText : '';
 			if (confirmationText) {
-				ui_dialogs_messagebox.MessageBox.show({
-					message: confirmationText,
-					modal: true,
-					buttons: ui_dialogs_messagebox.MessageBoxButtons.YES_NO,
-					onYes: () => {
+				// eslint-disable-next-line @bitrix24/bitrix24-rules/no-native-dialogs
+				crm_timeline_dialog.confirm({
+					content: main_core.Tag.render`<div>${main_core.Text.encode(confirmationText)}</div>`,
+					preset: 'YES_NO',
+					destructive: true,
+					onConfirm: () => {
 						return this.runDeleteAction(actionData.commentId, actionData.ownerTypeId, actionData.ownerId, animationCallbacks);
-					},
-					onNo: messageBox => {
-						messageBox.close();
 					}
 				});
 			} else {
@@ -5391,8 +5486,8 @@ this.BX.Crm = this.BX.Crm || {};
 						OWNER_ID: this.ownerId
 					}];
 				}
-				main_core.Runtime.loadExtension('im.public').then(exports$1 => {
-					exports$1.Messenger.startPhoneCall(phone, params);
+				main_core.Runtime.loadExtension('im.public').then(exports => {
+					exports.Messenger.startPhoneCall(phone, params);
 				}).catch(exception => {
 					console.error('Error loading "im.public":', exception);
 				});
@@ -5411,8 +5506,8 @@ this.BX.Crm = this.BX.Crm || {};
 				});
 			},
 			openChat(messengerValue) {
-				main_core.Runtime.loadExtension('im.public.iframe').then(exports$1 => {
-					exports$1.Messenger.openLines(messengerValue);
+				main_core.Runtime.loadExtension('im.public.iframe').then(exports => {
+					exports.Messenger.openLines(messengerValue);
 				}).catch(exception => {
 					console.error('Error loading "im.public.iframe":', exception);
 				});
@@ -5572,6 +5667,7 @@ this.BX.Crm = this.BX.Crm || {};
 	class EditableDescriptionHeight {
 		static SHORT = 'short';
 		static LONG = 'long';
+		static AUTO = 'auto';
 	}
 
 	const EditableDescription = {
@@ -5652,6 +5748,8 @@ this.BX.Crm = this.BX.Crm || {};
 			},
 			heightClassnameModifier() {
 				switch (this.height) {
+					case EditableDescriptionHeight.AUTO:
+						return '--height-auto';
 					case EditableDescriptionHeight.LONG:
 						return '--height-long';
 					case EditableDescriptionHeight.SHORT:
@@ -5704,6 +5802,15 @@ this.BX.Crm = this.BX.Crm || {};
 			},
 			isEditButtonVisible() {
 				return !(this.isReadOnly || this.isEdit);
+			},
+			copyButtonLabel() {
+				return this.$Bitrix.Loc.getMessage('CRM_TIMELINE_ITEM_EDITABLE_DESCRIPTION_COPY');
+			},
+			clearButtonLabel() {
+				return this.$Bitrix.Loc.getMessage('CRM_TIMELINE_ITEM_EDITABLE_DESCRIPTION_CLEAR');
+			},
+			editButtonLabel() {
+				return this.$Bitrix.Loc.getMessage('CRM_TIMELINE_ITEM_EDITABLE_DESCRIPTION_EDIT');
 			}
 		},
 		methods: {
@@ -5817,6 +5924,9 @@ this.BX.Crm = this.BX.Crm || {};
 				this.isCollapsed = !this.isCollapsed;
 			},
 			checkIsLongText() {
+				if (this.height === EditableDescriptionHeight.AUTO) {
+					return false;
+				}
 				const textBlock = this.$refs.text;
 				if (!textBlock) {
 					return false;
@@ -5933,6 +6043,7 @@ this.BX.Crm = this.BX.Crm || {};
 					v-if="this.isCopied"
 					ref="copyTextBtn"
 					@click="copyText"
+					:aria-label="copyButtonLabel"
 					class="crm-timeline__text_copy-btn"
 				>
 					<i class="crm-timeline__editable-text_fixed-icon --copy"></i>
@@ -5941,6 +6052,7 @@ this.BX.Crm = this.BX.Crm || {};
 					v-if="isEdit && isEditable"
 					:disabled="isSaving"
 					@click="clearText"
+					:aria-label="clearButtonLabel"
 					class="crm-timeline__editable-text_clear-btn"
 				>
 					<i class="crm-timeline__editable-text_fixed-icon --clear"></i>
@@ -5949,6 +6061,7 @@ this.BX.Crm = this.BX.Crm || {};
 					v-if="!isEdit && isEditable && isEditButtonVisible"
 					:disabled="isSaving"
 					@click="startEditing"
+					:aria-label="editButtonLabel"
 					class="crm-timeline__editable-text_edit-btn"
 				>
 					<i class="crm-timeline__editable-text_edit-icon"></i>
@@ -6000,6 +6113,7 @@ this.BX.Crm = this.BX.Crm || {};
 				<button
 					v-if="isLongText && !isEdit"
 					@click="toggleIsCollapsed"
+					:aria-expanded="isCollapsed ? 'true' : 'false'"
 					class="crm-timeline__editable-text_collapse-btn"
 				>
 					{{ expandButtonText }}
@@ -6011,11 +6125,17 @@ this.BX.Crm = this.BX.Crm || {};
 
 	const TYPE_LOAD_FILES_BLOCK = 1;
 	const TYPE_LOAD_TEXT_CONTENT = 2;
+	const TEXT_EDITOR_EXTENSION = 'crm.timeline.editors.comment-text-editor';
+	const COMMENT_SAVED_EVENT = 'BX.Crm.Timeline.Comment:onSaved';
+	const TEXT_EDITOR_SKELETON_DELAY = 200;
 
 	/**
 	 * @extends EditableDescription
 	 */
 	var CommentContent = ui_vue3.BitrixVue.cloneComponent(EditableDescription, {
+		components: {
+			BLine: ui_system_skeleton_vue.BLine
+		},
 		props: {
 			filesCount: {
 				type: Number,
@@ -6033,6 +6153,7 @@ this.BX.Crm = this.BX.Crm || {};
 				default: () => ({})
 			}
 		},
+		inject: ['commentTextEditorEnabled'],
 		data() {
 			return {
 				...this.parentData(),
@@ -6042,18 +6163,56 @@ this.BX.Crm = this.BX.Crm || {};
 				isTextChanged: false,
 				isMoving: false,
 				isFilesBlockDisplayed: this.filesCount > 0,
-				filesHtmlBlock: null
+				filesHtmlBlock: null,
+				textEditorConfig: null,
+				textEditorComponent: null,
+				isTextEditorLoading: false,
+				isTextEditorSkeletonVisible: false,
+				isTextEditorUploading: false
 			};
 		},
 		computed: {
+			isTextEditorMode() {
+				return this.commentTextEditorEnabled === true;
+			},
+			textEditorEvents() {
+				return {
+					onMetaEnter: () => {
+						this.saveContent();
+					},
+					onEmptyContentToggle: event => {
+						this.isContentEmpty = event.getData().isEmpty;
+					}
+				};
+			},
 			textWrapperClassName() {
 				return ['crm-timeline__editable-text_content', {
-					'--is-editor-loaded': this.isEdit
+					'--is-editor-loaded': this.isEdit && !this.isTextEditorMode
 				}];
+			},
+			// the text editor draws its own frame, so the card block drops its frame and paddings
+			hasTextEditorFrame() {
+				return this.isTextEditorMode && (this.isEdit || this.isTextEditorSkeletonVisible);
+			},
+			isTextViewVisible() {
+				return !this.isEdit && !this.isTextEditorSkeletonVisible;
+			},
+			hasCornerButtonPair() {
+				return this.isLongText && this.isCopied && this.isEditable && this.isEditButtonVisible;
+			},
+			saveTextButtonState() {
+				if (this.isTextEditorUploading) {
+					return ButtonState.DISABLED;
+				}
+				return this.parentSaveTextButtonState;
 			}
 		},
 		methods: {
 			startEditing() {
+				if (this.isTextEditorMode) {
+					void this.startTextEditorEditing();
+					return;
+				}
 				this.isEdit = true;
 				this.isCollapsed = true;
 				this.$nextTick(() => {
@@ -6061,9 +6220,91 @@ this.BX.Crm = this.BX.Crm || {};
 				});
 				this.emitEvent('Comment:StartEdit');
 			},
+			async startTextEditorEditing() {
+				if (this.isEdit || this.isTextEditorLoading) {
+					return;
+				}
+				this.isTextEditorLoading = true;
+				const skeletonTimeoutId = setTimeout(() => {
+					this.isTextEditorSkeletonVisible = true;
+				}, TEXT_EDITOR_SKELETON_DELAY);
+				try {
+					const textEditorModule = await this.loadTextEditorModule();
+					if (!textEditorModule) {
+						this.notify(this.$Bitrix.Loc.getMessage('CRM_TIMELINE_ITEM_COMMENT_EDIT_LOAD_ERROR'));
+						return;
+					}
+					const config = await this.fetchTextEditorConfig(textEditorModule);
+					if (!config) {
+						return;
+					}
+					if (textEditorModule.isEditBlocked(config)) {
+						this.notify(this.$Bitrix.Loc.getMessage('CRM_TIMELINE_ITEM_COMMENT_EDIT_FILES_UNAVAILABLE'));
+						return;
+					}
+					this.textEditorModule = textEditorModule;
+					this.textEditorComponent = ui_vue3.markRaw(textEditorModule.CommentTextArea);
+					this.textEditorConfig = ui_vue3.markRaw(config);
+					this.isTextEditorUploading = false;
+					this.isContentEmpty = config.text.trim() === '';
+					this.isEdit = true;
+					this.isCollapsed = true;
+					this.$nextTick(() => {
+						this.$refs.textArea?.focusEnd();
+					});
+					this.emitEvent('Comment:StartEdit');
+				} finally {
+					clearTimeout(skeletonTimeoutId);
+					this.isTextEditorSkeletonVisible = false;
+					this.isTextEditorLoading = false;
+				}
+			},
+			async loadTextEditorModule() {
+				try {
+					const textEditorModule = await main_core.Runtime.loadExtension(TEXT_EDITOR_EXTENSION);
+					return main_core.Type.isFunction(textEditorModule?.fetchCommentEditorConfig) ? textEditorModule : null;
+				} catch {
+					return null;
+				}
+			},
+			async fetchTextEditorConfig(textEditorModule) {
+				const {
+					ownerTypeId,
+					ownerId,
+					commentId
+				} = this.saveAction?.actionParams ?? {};
+				try {
+					return await textEditorModule.fetchCommentEditorConfig({
+						ownerTypeId,
+						ownerId,
+						commentId
+					});
+				} catch (error) {
+					this.notify(main_core.Type.isStringFilled(error?.message) ? main_core.Text.encode(error.message) : this.$Bitrix.Loc.getMessage('CRM_TIMELINE_ITEM_COMMENT_EDIT_LOAD_ERROR'));
+					return null;
+				}
+			},
+			onEditKeyDown(event) {
+				// Esc neither cancels the text editor editing nor reaches the card, which listens to it on document
+				if (this.isEdit && this.isTextEditorMode && event.key === 'Escape') {
+					event.stopPropagation();
+				}
+			},
+			onTextEditorUploadStateChange(isUploading) {
+				this.isTextEditorUploading = isUploading;
+			},
+			notify(content) {
+				ui_notification.UI.Notification.Center.notify({
+					content,
+					autoHideDelay: 5000
+				});
+			},
 			cancelEditing() {
 				if (!this.isEdit || this.isSaving) {
 					return;
+				}
+				if (this.isTextEditorMode) {
+					this.$refs.textArea?.discardUploads();
 				}
 				this.value = this.oldValue;
 				this.isEdit = false;
@@ -6091,12 +6332,36 @@ this.BX.Crm = this.BX.Crm || {};
 				const textBlockMaxHeightStyle = window.getComputedStyle(textBlock).getPropertyValue('--crm-timeline__editable-text_max-height');
 				const textBlockMaxHeight = parseFloat(textBlockMaxHeightStyle.slice(0, -2));
 				const root = this.filesCount > 0 ? this.$refs.rootElement : this.$refs.rootWrapperElement;
+
+				// the inline copy button must not wrap the last line and turn a comment that fits into a long one
+				const copyButton = this.$refs.copyTextBtn;
+				const copyButtonDisplay = copyButton?.style.display;
+				if (copyButton) {
+					copyButton.style.display = 'none';
+				}
+
+				// the wider right padding of the corner pair must not keep a shortened comment long on re-measure
+				const rootElement = this.$refs.rootElement;
+				const hasCopyPairModifier = rootElement.classList.contains('--with-copy-pair');
+				if (hasCopyPairModifier) {
+					rootElement.classList.remove('--with-copy-pair');
+				}
 				const parentComputedStyles = window.getComputedStyle(root);
 				const parentHeight = root.offsetHeight - parseFloat(parentComputedStyles.paddingTop) - parseFloat(parentComputedStyles.paddingBottom);
+				if (hasCopyPairModifier) {
+					rootElement.classList.add('--with-copy-pair');
+				}
+				if (copyButton) {
+					copyButton.style.display = copyButtonDisplay;
+				}
 				const isLongText = parentHeight > textBlockMaxHeight;
 				return isLongText || this.hasInlineFiles;
 			},
 			saveContent() {
+				if (this.isTextEditorMode) {
+					this.saveTextEditorContent();
+					return;
+				}
 				const isSaveDisabled = this.saveTextButtonState === ButtonState.LOADING || !this.isEdit || !this.saveAction;
 				if (isSaveDisabled) {
 					return;
@@ -6109,7 +6374,7 @@ this.BX.Crm = this.BX.Crm || {};
 				const attachmentList = this.editor.getAttachments();
 				const attachmentAllowEditOptions = this.editor.getAttachmentsAllowEditOptions(attachmentList);
 				this.isSaving = true;
-				void this.executeSaveAction(content, attachmentList, attachmentAllowEditOptions).then(() => {
+				void this.executeSaveAction(content, attachmentList, attachmentAllowEditOptions).then(response => {
 					this.isEdit = false;
 					if (!this.isTextChanged) {
 						this.oldValue = htmlContent;
@@ -6117,12 +6382,82 @@ this.BX.Crm = this.BX.Crm || {};
 					}
 					this.$nextTick(() => {
 						this.isLongText = this.checkIsLongText();
-						this.executeLoadAction(TYPE_LOAD_FILES_BLOCK, this.$refs.files);
+						if (!this.isCommentRecreated(response)) {
+							this.executeLoadAction(TYPE_LOAD_FILES_BLOCK, this.$refs.files);
+						}
 					});
 					this.emitEvent('Comment:FinishEdit');
 				}).finally(() => {
 					this.isSaving = false;
 				});
+			},
+			saveTextEditorContent() {
+				const textArea = this.$refs.textArea;
+				if (this.isSaving || !this.isEdit || !this.saveAction || !textArea || textArea.isUploading()) {
+					return;
+				}
+				const text = textArea.getText();
+				if (text.trim() === '') {
+					return;
+				}
+				if (this.textEditorModule.isEditBlocked(this.textEditorConfig)) {
+					this.notify(this.$Bitrix.Loc.getMessage('CRM_TIMELINE_ITEM_COMMENT_EDIT_FILES_UNAVAILABLE'));
+					return;
+				}
+				const attachmentIds = textArea.getAttachmentIds();
+				const allowEditOptions = textArea.getAllowEditOptions();
+				this.isSaving = true;
+				this.executeTextEditorSaveAction(text, attachmentIds, allowEditOptions).then(response => {
+					this.isSaving = false;
+
+					// Action resolves a failed request as well, its notification is already shown
+					if (response?.status !== 'success') {
+						return;
+					}
+					this.isEdit = false;
+					this.$nextTick(() => {
+						this.isLongText = this.checkIsLongText();
+						if (!this.isCommentRecreated(response)) {
+							this.executeLoadAction(TYPE_LOAD_FILES_BLOCK, this.$refs.files);
+						}
+					});
+					this.emitEvent('Comment:FinishEdit');
+					const {
+						ownerTypeId,
+						ownerId,
+						commentId
+					} = this.saveAction.actionParams ?? {};
+					main_core_events.EventEmitter.emit(COMMENT_SAVED_EVENT, {
+						ownerTypeId,
+						ownerId,
+						commentId,
+						savedCommentId: Number(response.data) || commentId
+					});
+				}).catch(() => {
+					this.isSaving = false;
+				});
+			},
+			executeTextEditorSaveAction(text, attachmentIds, allowEditOptions) {
+				// to avoid unintended props mutation
+				const actionDescription = main_core.Runtime.clone(this.saveAction);
+				actionDescription.type = 'runAjaxJsonAction';
+				actionDescription.actionParams ??= {};
+				actionDescription.actionParams.id = actionDescription.actionParams.commentId;
+				actionDescription.actionParams.fields = {
+					COMMENT: text,
+					ATTACHMENTS: attachmentIds
+				};
+				if (Object.keys(allowEditOptions).length > 0) {
+					actionDescription.actionParams[this.textEditorModule.ALLOW_EDIT_FIELD] = allowEditOptions;
+				}
+				const action = new Action(actionDescription);
+				return action.execute(this);
+			},
+			// updating a comment bound to several entities recreates it with a new id,
+			// and pull events replace the item, so the stale id must not be loaded again
+			isCommentRecreated(response) {
+				const savedCommentId = Number(response?.data);
+				return savedCommentId > 0 && savedCommentId !== this.saveAction?.actionParams?.commentId;
 			},
 			executeSaveAction(content, attachmentList, attachmentAllowEditOptions) {
 				// to avoid unintended props mutation
@@ -6253,34 +6588,89 @@ this.BX.Crm = this.BX.Crm || {};
 			}
 		},
 		mounted() {
-			this.createEditor();
+			if (!this.isTextEditorMode) {
+				this.createEditor();
+			}
 			this.$nextTick(() => {
 				this.isLongText = this.checkIsLongText();
 				this.executeLoadAction(TYPE_LOAD_FILES_BLOCK, this.$refs.files);
 			});
 		},
 		updated() {
-			this.createEditor();
+			if (!this.isTextEditorMode) {
+				this.createEditor();
+			}
 		},
 		template: `
 		<div ref="rootWrapperElement" class="crm-timeline__editable-text_wrapper --comment">
-			<div ref="rootElement" :class="className">
+			<div
+				ref="rootElement"
+				:class="[
+					className,
+					{ '--with-copy-pair': hasCornerButtonPair, '--is-text-editor': hasTextEditorFrame },
+				]"
+			>
 				<button
-					v-if="isLongText && !isEdit && isEditable && isEditButtonVisible"
+					v-if="isLongText && isTextViewVisible && isEditable && isEditButtonVisible"
 					:disabled="isSaving"
 					@click="startEditing"
+					:aria-label="editButtonLabel"
 					class="crm-timeline__editable-text_edit-btn"
+					data-testid="crm-timeline-comment-corner-edit-btn"
 				>
 					<i class="crm-timeline__editable-text_edit-icon"></i>
 				</button>
-				<div class="crm-timeline__editable-text_inner">
+				<button
+					v-if="isLongText && isCopied && isTextViewVisible"
+					ref="copyTextBtn"
+					type="button"
+					@click="copyText"
+					:aria-label="copyButtonLabel"
+					class="crm-timeline__text_copy-btn"
+					data-testid="crm-timeline-comment-corner-copy-btn"
+				>
+					<i class="crm-timeline__editable-text_fixed-icon --copy"></i>
+				</button>
+				<div class="crm-timeline__editable-text_inner" @keydown="onEditKeyDown">
 					<div :class="textWrapperClassName">
+						<component
+							:is="textEditorComponent"
+							v-if="isEdit && isTextEditorMode"
+							ref="textArea"
+							:config="textEditorConfig"
+							:disabled="isSaving"
+							:editor-events="textEditorEvents"
+							@upload-state-change="onTextEditorUploadStateChange"
+						/>
 						<div
-							v-if="isEdit"
+							v-else-if="isEdit"
 							ref="editor"
 							:disabled="!isEdit || isSaving"
 							class="crm-timeline__editable-text_editor"
 						></div>
+						<div
+							v-else-if="isTextEditorSkeletonVisible"
+							class="crm-timeline__editable-text_skeleton"
+							data-testid="crm-timeline-comment-edit-skeleton"
+						>
+							<div class="crm-timeline__editable-text_skeleton-frame">
+								<div class="crm-timeline__editable-text_skeleton-toolbar">
+									<BLine :width="126" :height="16" :radius="8"/>
+									<BLine :width="58" :height="16" :radius="8"/>
+									<BLine :width="24" :height="16" :radius="8"/>
+								</div>
+								<div class="crm-timeline__editable-text_skeleton-body"></div>
+								<div class="crm-timeline__editable-text_skeleton-footer">
+									<BLine :width="56" :height="10" :radius="8"/>
+									<BLine :width="126" :height="10" :radius="8"/>
+									<BLine :width="84" :height="10" :radius="8"/>
+								</div>
+							</div>
+							<div class="crm-timeline__editable-text_skeleton-actions">
+								<BLine :width="100" :height="34" :radius="8"/>
+								<BLine :width="79" :height="34" :radius="8"/>
+							</div>
+						</div>
 						<span 
 							v-else
 							ref="text"
@@ -6289,11 +6679,31 @@ this.BX.Crm = this.BX.Crm || {};
 						>
 						</span>
 						<span
-							v-if="!isEdit && !isLongText && isEditable && isEditButtonVisible"
-							@click="startEditing"
-							class="crm-timeline__editable-text_text-edit-icon"
+							v-if="isTextViewVisible && !isLongText"
+							class="crm-timeline__editable-text_text-buttons"
+							data-testid="crm-timeline-comment-inline-buttons"
 						>
-							<span class="crm-timeline__editable-text_edit-icon"></span>
+							<button
+								v-if="isEditable && isEditButtonVisible"
+								type="button"
+								@click="startEditing"
+								:aria-label="editButtonLabel"
+								class="crm-timeline__editable-text_text-edit-icon"
+								data-testid="crm-timeline-comment-inline-edit-btn"
+							>
+								<span class="crm-timeline__editable-text_edit-icon"></span>
+							</button>
+							<button
+								v-if="isCopied"
+								ref="copyTextBtn"
+								type="button"
+								@click="copyText"
+								:aria-label="copyButtonLabel"
+								class="crm-timeline__editable-text_text-copy-btn"
+								data-testid="crm-timeline-comment-inline-copy-btn"
+							>
+								<span class="crm-timeline__editable-text_fixed-icon --copy"></span>
+							</button>
 						</span>
 					</div>
 					<div
@@ -6315,8 +6725,9 @@ this.BX.Crm = this.BX.Crm || {};
 					</div>
 				</div>
 				<button
-					v-if="isLongText && !isEdit"
+					v-if="isLongText && isTextViewVisible"
 					@click="toggleIsCollapsed"
+					:aria-expanded="isCollapsed ? 'true' : 'false'"
 					class="crm-timeline__editable-text_collapse-btn"
 				>
 					{{ expandButtonText }}
@@ -6484,11 +6895,26 @@ this.BX.Crm = this.BX.Crm || {};
 				if (!main_core.Type.isInteger(assessmentSettingsId)) {
 					return;
 				}
+				const data = crm_integration_analytics.Builder.CallAssessment.OpenScriptEvent.createDefault(assessmentSettingsId).buildData();
+				if (data) {
+					ui_analytics.sendData(data);
+				}
 				crm_router.Router.Instance.openCallAssessmentSlider(assessmentSettingsId);
 			},
 			showDetails() {
 				if (main_core.Type.isObject(this.action)) {
+					this.sendOpenCallScoreAnalytics();
 					void new Action(this.action).execute(this);
+				}
+			},
+			sendOpenCallScoreAnalytics() {
+				const params = this.action?.actionParams;
+				if (!main_core.Type.isPlainObject(params)) {
+					return;
+				}
+				const data = crm_integration_analytics.Builder.CallAssessment.OpenCallScoreEvent.createDefault(params.activityId).setCallAssessmentId(params.assessmentSettingsId).buildData();
+				if (data) {
+					ui_analytics.sendData(data);
 				}
 			}
 		},
@@ -6818,13 +7244,23 @@ this.BX.Crm = this.BX.Crm || {};
 				}
 			},
 			action: Object | null,
-			styleValue: String
+			styleValue: String,
+			canChangeDeadline: {
+				type: Boolean,
+				required: false,
+				default: true
+			}
 		},
 		inject: ['isReadOnly'],
 		data() {
 			return {
 				currentTimestamp: this.value,
-				initialTimestamp: this.value
+				initialTimestamp: this.value,
+				// deadline writes are serialized on this chain, so a later pick never starts before the
+				// previous request has settled and committed its authoritative value
+				requestChain: Promise.resolve(),
+				// bumped by a push update; invalidates own in-flight writes, since the push is authoritative
+				pushGeneration: 0
 			};
 		},
 		computed: {
@@ -6855,7 +7291,7 @@ this.BX.Crm = this.BX.Crm || {};
 				return `${dateFrom} - ${dateTo}`;
 			},
 			currentDateInSiteFormat() {
-				return main_date.DateTimeFormat.format(this.withTime ? crm_timeline_tools.DatetimeConverter.getSiteDateTimeFormat() : crm_timeline_tools.DatetimeConverter.getSiteDateFormat(), this.getDatetimeConverter().getValue());
+				return this.formatTimestampForSite(this.currentTimestamp);
 			},
 			calendarParams() {
 				return {
@@ -6875,11 +7311,20 @@ this.BX.Crm = this.BX.Crm || {};
 			{
 				this.initialTimestamp = newDate;
 				this.currentTimestamp = newDate;
+				// the push carries the authoritative date: drop the outcome of any own in-flight write
+				this.pushGeneration += 1;
 			}
 		},
 		methods: {
 			openCalendar(event) {
 				if (this.isPillReadonly) {
+					return;
+				}
+				if (!this.canChangeDeadline) {
+					ui_notification.UI.Notification.Center.notify({
+						content: this.$Bitrix.Loc.getMessage('CRM_TIMELINE_ITEM_DATE_PILL_CALENDAR_EVENT_ACCESS_DENIED'),
+						autoHideDelay: 5000
+					});
 					return;
 				}
 
@@ -6901,16 +7346,66 @@ this.BX.Crm = this.BX.Crm || {};
 				if (this.currentTimestamp === this.initialTimestamp) {
 					return;
 				}
+				const attemptedTimestamp = this.currentTimestamp;
+				const generation = this.pushGeneration;
+
+				// serialize writes: a later pick waits for the previous request to settle, so a successful
+				// write always commits its timestamp before the next one can revert on error. Without this,
+				// an older success followed by a newer failure would revert the UI to a stale value while
+				// the server already holds the older date.
+				this.requestChain = this.requestChain.then(() => this.performDeadlineChange(attemptedTimestamp, generation));
+			},
+			performDeadlineChange(attemptedTimestamp, generation) {
+				// a newer pick already committed this exact value, or a push replaced it: nothing to send
+				if (!this.action || attemptedTimestamp === this.initialTimestamp) {
+					return Promise.resolve();
+				}
 
 				// to avoid unintended props mutation
 				const actionDescription = main_core.Runtime.clone(this.action);
 				actionDescription.actionParams ??= {};
-				actionDescription.actionParams.value = this.currentDateInSiteFormat;
-				actionDescription.actionParams.valueTs = this.currentTimestamp;
+				actionDescription.actionParams.value = this.formatTimestampForSite(attemptedTimestamp);
+				actionDescription.actionParams.valueTs = attemptedTimestamp;
+
+				// a push update between scheduling and settling makes the push authoritative: neither commit
+				// nor revert this write's outcome
+				const isStaleRequest = () => this.pushGeneration !== generation;
+
+				// revert to the last committed timestamp, unless the user has already picked a newer one;
+				// reading initialTimestamp here (not a value captured before the request) keeps overlapping
+				// requests from reverting past the last actually committed timestamp
+				const revertShownDate = () => {
+					if (this.currentTimestamp === attemptedTimestamp) {
+						this.currentTimestamp = this.initialTimestamp;
+					}
+				};
 				const action = new Action(actionDescription);
-				action.execute(this);
-				this.initialTimestamp = this.currentTimestamp;
-				this.$emit('onChange', this.initialTimestamp);
+				return action.execute(this).then(response => {
+					if (isStaleRequest()) {
+						return;
+					}
+
+					// backend rejected the change (e.g. no rights on the linked calendar event)
+					if (main_core.Type.isArrayFilled(response?.errors)) {
+						revertShownDate();
+						return;
+					}
+
+					// the server now holds this value; record it as the last committed one even if a newer
+					// pick already moved the shown date, so a later failing write reverts to THIS date
+					this.initialTimestamp = attemptedTimestamp;
+					this.$emit('onChange', this.initialTimestamp);
+				}).catch(() => {
+					if (isStaleRequest()) {
+						return;
+					}
+
+					// a rejected action promise is treated as a rejection as well
+					revertShownDate();
+				});
+			},
+			formatTimestampForSite(timestamp) {
+				return main_date.DateTimeFormat.format(this.withTime ? crm_timeline_tools.DatetimeConverter.getSiteDateTimeFormat() : crm_timeline_tools.DatetimeConverter.getSiteDateFormat(), crm_timeline_tools.DatetimeConverter.createFromServerTimestamp(timestamp).toUserTime().getValue());
 			},
 			getDatetimeConverter() {
 				return crm_timeline_tools.DatetimeConverter.createFromServerTimestamp(this.currentTimestamp).toUserTime();
@@ -7946,6 +8441,7 @@ this.BX.Crm = this.BX.Crm || {};
 				note: this.text,
 				oldNote: this.text,
 				isEdit: false,
+				isPointerFocus: false,
 				isExist: !!this.id,
 				isSaving: false,
 				isDeleting: false,
@@ -8034,6 +8530,9 @@ this.BX.Crm = this.BX.Crm || {};
 			}
 		},
 		methods: {
+			handleTextFocus() {
+				this.isPointerFocus = document.documentElement.getAttribute('data-input-modality') === 'pointer';
+			},
 			toggleNoteLength() {
 				this.isCollapsed = !this.isCollapsed;
 			},
@@ -8051,8 +8550,12 @@ this.BX.Crm = this.BX.Crm || {};
 				});
 			},
 			adjustHeight(elem) {
-				elem.style.height = 0;
-				elem.style.height = elem.scrollHeight + "px";
+				if (!elem) {
+					return;
+				}
+				elem.style.overflowY = 'hidden';
+				elem.style.height = 'auto';
+				elem.style.height = `${elem.scrollHeight}px`;
 			},
 			setEditMode(editMode) {
 				const isEdit = editMode ? !this.isReadOnly : false;
@@ -8090,16 +8593,13 @@ this.BX.Crm = this.BX.Crm || {};
 					return;
 				}
 				if (this.deleteConfirmationText && this.deleteConfirmationText.length) {
-					ui_dialogs_messagebox.MessageBox.show({
-						message: this.deleteConfirmationText,
-						modal: true,
-						buttons: ui_dialogs_messagebox.MessageBoxButtons.YES_NO,
-						onYes: messageBox => {
-							messageBox.close();
+					// eslint-disable-next-line @bitrix24/bitrix24-rules/no-native-dialogs
+					crm_timeline_dialog.confirm({
+						content: main_core.Tag.render`<div>${main_core.Text.encode(this.deleteConfirmationText)}</div>`,
+						preset: 'YES_NO',
+						destructive: true,
+						onConfirm: () => {
 							this.executeDeleteAction();
-						},
-						onNo: messageBox => {
-							messageBox.close();
 						}
 					});
 				} else {
@@ -8201,6 +8701,7 @@ this.BX.Crm = this.BX.Crm || {};
 		<div
 			v-show="isNoteVisible"
 			class="crm-timeline__card-note"
+			data-testid="crm-timeline-note"
 		>
 			<div class="crm-timeline__card-note_user">
 				<User v-bind="user"></User>
@@ -8212,15 +8713,20 @@ this.BX.Crm = this.BX.Crm || {};
 							v-model="note"
 							@keydown.esc.stop="cancelEditing"
 							@keydown.enter="onEnterHandle"
+							@focus="handleTextFocus"
+							@pointerdown="isPointerFocus = true"
+							@blur="isPointerFocus = false"
 							:disabled="!isEdit || isSaving"
 							:placeholder="$Bitrix.Loc.getMessage('CRM_TIMELINE_USER_NOTE_PLACEHOLDER')"
 							ref="noteText"
 							class="crm-timeline__card-note_text"
+							:class="{ '--pointer-focused': isPointerFocus }"
 						></textarea>
 						<span
 							v-else
 							ref="noteText"
 							class="crm-timeline__card-note_text"
+							data-testid="crm-timeline-note-text"
 						>
 							{{noteText}}
 						</span>
@@ -8343,7 +8849,7 @@ this.BX.Crm = this.BX.Crm || {};
 		},
 		computed: {
 			messageHtml() {
-				return BX.util.htmlspecialchars(this.text).replace(/\r\n|\r|\n/g, '<br/>');
+				return main_core.Text.encode(this.text).replace(/\r\n|\r|\n/g, '<br/>');
 			}
 		},
 		template: `
@@ -8828,6 +9334,7 @@ this.BX.Crm = this.BX.Crm || {};
 		template: `
 		<div class="crm-entity-stream-advice-list-btn-box">
 			<button
+				type="button"
 				@click="executeAction"
 				class="crm-entity-stream-advice-list-btn"
 			>
@@ -8934,8 +9441,24 @@ this.BX.Crm = this.BX.Crm || {};
 			ListItem
 		},
 		methods: {
-			showMore() {
+			handleShowMore() {
 				this.isShortList = false;
+				this.$nextTick(() => {
+					const listContainer = this.$el.querySelector('.crm-entity-stream-advice-list');
+					const items = listContainer ? listContainer.querySelectorAll('.crm-entity-stream-advice-list-item') : [];
+					const firstRevealed = items[this.showMoreCnt] ?? null;
+					const moved = firstRevealed ? ui_a11y.FocusNavigator.focusFirst(firstRevealed) : null;
+					if (moved === null && listContainer) {
+						ui_a11y.FocusNavigator.focusContainer(listContainer);
+					}
+					ui_a11y.LiveAnnouncer.announce(this.getRevealedMessage(), 'polite');
+				});
+			},
+			getRevealedMessage() {
+				const revealedCount = this.listItems.length - this.showMoreCnt;
+				return main_core.Loc.getMessagePlural('CRM_TIMELINE_ITEM_EXPANDABLE_LIST_REVEALED', revealedCount, {
+					'#COUNT#': revealedCount
+				});
 			},
 			isItemVisible(index) {
 				return !this.isShortList || index < this.showMoreCnt;
@@ -8944,6 +9467,9 @@ this.BX.Crm = this.BX.Crm || {};
 		computed: {
 			isShowMoreVisible() {
 				return this.isShortList && this.listItems.length > this.shortListItemsCnt;
+			},
+			ariaExpanded() {
+				return String(!this.isShortList);
 			}
 		},
 		// language=Vue
@@ -8960,14 +9486,16 @@ this.BX.Crm = this.BX.Crm || {};
 					v-bind="item.properties"
 				></ListItem>
 			</transition-group>
-			<a
+			<button
 				v-if="isShowMoreVisible"
-				@click.prevent="showMore"
+				type="button"
+				data-testid="timeline-expandable-list-show-more"
+				:aria-expanded="ariaExpanded"
+				@click="handleShowMore"
 				class="crm-entity-stream-advice-link"
-				href="#"
 			>
 				{{showMoreText}}
-			</a>
+			</button>
 		</div>
 	`
 	};
@@ -9175,7 +9703,7 @@ this.BX.Crm = this.BX.Crm || {};
 		static #toPrintAfterRefresh = [];
 		#popupConfirm;
 		static isItemSupported(item) {
-			return item.getType() === 'Document' || item.getType() === 'DocumentViewed' || item.getType() === 'Activity:Document';
+			return item.getType() === 'Document' || item.getType() === 'DocumentViewed';
 		}
 		onItemAction(item, actionParams) {
 			const {
@@ -9199,19 +9727,12 @@ this.BX.Crm = this.BX.Crm || {};
 			// }
 			if (action === ACTION_NAMESPACE + 'Open') {
 				this.#openDocument(documentId);
-			} else if (action === ACTION_NAMESPACE + 'CopyPublicLink') {
-				// todo block button while loading
-				this.#copyPublicLink(documentId, actionData?.publicUrl);
 			} else if (action === ACTION_NAMESPACE + 'Print') {
 				this.#printDocument(actionData?.printUrl, animationCallbacks, item);
 			} else if (action === ACTION_NAMESPACE + 'DownloadPdf') {
 				this.#downloadPdf(actionData?.pdfUrl);
 			} else if (action === ACTION_NAMESPACE + 'DownloadDocx') {
 				this.#downloadDocx(actionData?.docxUrl);
-			} else if (action === ACTION_NAMESPACE + 'UpdateTitle') {
-				this.#updateTitle(documentId, actionData?.value);
-			} else if (action === ACTION_NAMESPACE + 'UpdateCreateDate') {
-				this.#updateCreateDate(documentId, actionData?.value);
 			} else if (action === ACTION_NAMESPACE + 'ConvertDeal') {
 				this.#convertDeal(documentId, animationCallbacks);
 			} else if (action === ACTION_NAMESPACE + 'ShowInfoHelperSlider') {
@@ -9219,15 +9740,13 @@ this.BX.Crm = this.BX.Crm || {};
 			} else if (action === ACTION_NAMESPACE + 'Delete') {
 				const confirmationText = actionData.confirmationText ?? '';
 				if (confirmationText) {
-					ui_dialogs_messagebox.MessageBox.show({
-						message: confirmationText,
-						modal: true,
-						buttons: ui_dialogs_messagebox.MessageBoxButtons.YES_NO,
-						onYes: () => {
+					// eslint-disable-next-line @bitrix24/bitrix24-rules/no-native-dialogs
+					crm_timeline_dialog.confirm({
+						content: main_core.Tag.render`<div>${main_core.Text.encode(confirmationText)}</div>`,
+						preset: 'YES_NO',
+						destructive: true,
+						onConfirm: () => {
 							return this.#deleteDocument(actionData.id, actionData.ownerTypeId, actionData.ownerId, animationCallbacks);
-						},
-						onNo: messageBox => {
-							messageBox.close();
 						}
 					});
 				} else {
@@ -9239,45 +9758,6 @@ this.BX.Crm = this.BX.Crm || {};
 		}
 		#openDocument(documentId) {
 			crm_router.Router.Instance.openDocumentSlider(documentId);
-		}
-		async #copyPublicLink(documentId, publicUrl) {
-			if (!main_core.Type.isStringFilled(publicUrl)) {
-				try {
-					publicUrl = await this.#createPublicUrl(documentId);
-				} catch (error) {
-					ui_dialogs_messagebox.MessageBox.alert(error.message);
-					return;
-				}
-			}
-			const isSuccess = BX.clipboard.copy(publicUrl);
-			if (isSuccess) {
-				ui_notification.UI.Notification.Center.notify({
-					content: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_LINK_IS_COPIED'),
-					autoHideDelay: 5000
-				});
-			} else {
-				ui_dialogs_messagebox.MessageBox.alert(main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_DOCUMENT_COPY_PUBLIC_LINK_ERROR'));
-			}
-		}
-		async #createPublicUrl(documentId) {
-			let response;
-			try {
-				response = await main_core.ajax.runAction('crm.documentgenerator.document.enablePublicUrl', {
-					analyticsLabel: 'enablePublicUrl',
-					data: {
-						status: 1,
-						id: documentId
-					}
-				});
-			} catch (responseWithError) {
-				console.error(responseWithError);
-				throw new Error(main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_DOCUMENT_CREATE_PUBLIC_LINK_ERROR'));
-			}
-			const publicUrl = response.data.publicUrl;
-			if (!main_core.Type.isStringFilled(publicUrl)) {
-				throw new Error(main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_DOCUMENT_CREATE_PUBLIC_LINK_ERROR'));
-			}
-			return publicUrl;
 		}
 		#printDocument(printUrl, animationCallbacks, item) {
 			if (main_core.Type.isStringFilled(printUrl)) {
@@ -9296,7 +9776,10 @@ this.BX.Crm = this.BX.Crm || {};
 			if (main_core.Type.isStringFilled(pdfUrl)) {
 				window.open(pdfUrl, '_blank');
 			} else {
-				ui_dialogs_messagebox.MessageBox.alert(main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_DOCUMENT_PDF_NOT_READY'));
+				// eslint-disable-next-line @bitrix24/bitrix24-rules/no-native-dialogs
+				crm_timeline_dialog.alert({
+					content: main_core.Tag.render`<div>${main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_DOCUMENT_PDF_NOT_READY')}</div>`
+				});
 			}
 		}
 		#downloadDocx(docxUrl) {
@@ -9304,49 +9787,6 @@ this.BX.Crm = this.BX.Crm || {};
 				window.open(docxUrl, '_blank');
 			} else {
 				console.error('Docx download url is not found. This should be an impossible case, something went wrong');
-			}
-		}
-		async #updateTitle(documentId, value) {
-			let response;
-			try {
-				response = await main_core.ajax.runAction('crm.documentgenerator.document.update', {
-					data: {
-						id: documentId,
-						values: {
-							DocumentTitle: value
-						}
-					}
-				});
-			} catch (responseWithError) {
-				console.error(responseWithError);
-				ui_dialogs_messagebox.MessageBox.alert(main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_DOCUMENT_UPDATE_DOCUMENT_ERROR'));
-				return;
-			}
-			const newTitle = response.data.document?.values?.DocumentTitle;
-			if (newTitle !== value) {
-				console.error("Updated document title without errors, but for some reason title from the backend doesn't match sent value");
-			}
-		}
-		async #updateCreateDate(documentId, value) {
-			const valueInSiteFormat = main_date.DateTimeFormat.format(crm_timeline_tools.DatetimeConverter.getSiteDateFormat(), value);
-			let response;
-			try {
-				response = await main_core.ajax.runAction('crm.documentgenerator.document.update', {
-					data: {
-						id: documentId,
-						values: {
-							DocumentCreateTime: valueInSiteFormat
-						}
-					}
-				});
-			} catch (responseWithError) {
-				console.error(responseWithError);
-				ui_dialogs_messagebox.MessageBox.alert(main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_DOCUMENT_UPDATE_DOCUMENT_ERROR'));
-				return;
-			}
-			const newCreateDate = response.data.document?.values?.DocumentCreateTime;
-			if (valueInSiteFormat !== newCreateDate) {
-				console.error("Updated document create date without errors, but for some reason date from the backend doesn't match sent value");
 			}
 		}
 		#deleteDocument(id, ownerTypeId, ownerId, animationCallbacks) {
@@ -9460,23 +9900,29 @@ this.BX.Crm = this.BX.Crm || {};
 					this.#showMessage(main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_DO_USE_PREVIOUS_MSGVER_3', {
 						'%TITLE%': '<b>' + BX.util.htmlspecialchars(response.data.TITLE || '') + '</b>',
 						'%INITIATOR%': '<b>' + BX.util.htmlspecialchars(response.data.INITIATOR || '') + '</b>'
-					}), [new BX.UI.Button({
-						text: BX.message('CRM_TIMELINE_ITEM_ACTIVITY_OLD_BUTTON_MSGVER_2'),
-						className: "ui-btn ui-btn-md ui-btn-primary",
-						events: {
-							click: () => {
-								convertDealAndStartSign(true);
-								this.#popupConfirm.destroy();
-							}
+					}), [new ui_buttons.Button({
+						text: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_OLD_BUTTON_MSGVER_2'),
+						size: ui_buttons.ButtonSize.LARGE,
+						useAirDesign: true,
+						style: ui_buttons.AirButtonStyle.FILLED,
+						dataset: {
+							testid: 'crm-timeline-document-sign-old-btn'
+						},
+						onclick: () => {
+							convertDealAndStartSign(true);
+							this.#popupConfirm.hide();
 						}
-					}), new BX.UI.Button({
+					}), new ui_buttons.Button({
 						text: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_NEW_BUTTON_MSGVER_3'),
-						className: "ui-btn ui-btn-md ui-btn-info",
-						events: {
-							click: () => {
-								convertDealAndStartSign(false);
-								this.#popupConfirm.destroy();
-							}
+						size: ui_buttons.ButtonSize.LARGE,
+						useAirDesign: true,
+						style: ui_buttons.AirButtonStyle.OUTLINE,
+						dataset: {
+							testid: 'crm-timeline-document-sign-new-btn'
+						},
+						onclick: () => {
+							convertDealAndStartSign(false);
+							this.#popupConfirm.hide();
 						}
 					})], main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_POPUP_TITLE_MSGVER_2'));
 				} else {
@@ -9488,22 +9934,14 @@ this.BX.Crm = this.BX.Crm || {};
 			BX.UI.InfoHelper.show(code);
 		}
 		#showMessage(content, buttons, title) {
-			this.#popupConfirm = new BX.PopupWindow('bx-popup-document-activity-popup', null, {
-				zIndex: 200,
-				autoHide: true,
+			this.#popupConfirm = new ui_system_dialog.Dialog({
+				title,
+				content: main_core.Tag.render`<div>${content}</div>`,
+				centerButtons: buttons,
+				hasOverlay: true,
 				closeByEsc: true,
-				buttons: buttons,
-				closeIcon: true,
-				overlay: true,
-				events: {
-					onPopupClose: () => {
-						this.#popupConfirm.destroy();
-					}
-				},
-				content: main_core.Tag.render`<div class="bx-popup-document-activity-popup-content-text">${content}</div>`,
-				titleBar: title,
-				className: 'bx-popup-document-activity-popup',
-				maxWidth: 510
+				width: 510,
+				background: 'vibrant'
 			});
 			this.#popupConfirm.show();
 		}
@@ -9522,7 +9960,45 @@ this.BX.Crm = this.BX.Crm || {};
 	`
 	};
 
-	class Email extends Base {
+	class Email extends CopilotBase {
+		static #copilotTourObserver = null;
+		static #copilotTourCallbacks = new Map();
+		#copilotSummaryMenu = null;
+		#copilotWelcomeTourTimeout = null;
+		#copilotTourTarget = null;
+
+		// region Base overridden methods
+		onInitialize(item) {
+			if (item) {
+				this.#showCopilotWelcomeTour(item);
+			}
+		}
+		onBeforeItemClearLayout(item) {
+			super.onBeforeItemClearLayout(item);
+			this.#copilotSummaryMenu?.destroy();
+			this.#copilotSummaryMenu = null;
+			if (this.#copilotWelcomeTourTimeout) {
+				clearTimeout(this.#copilotWelcomeTourTimeout);
+				this.#copilotWelcomeTourTimeout = null;
+			}
+			if (this.#copilotTourTarget) {
+				Email.#unobserveCopilotTour(this.#copilotTourTarget);
+				this.#copilotTourTarget = null;
+			}
+		}
+		// endregion
+
+		// region CopilotBase overridden methods
+		getCopilotConfig() {
+			return {
+				actionEndpoint: 'crm.timeline.ai.launchCopilot',
+				validEntityTypes: [BX.CrmEntityType.enumeration.lead, BX.CrmEntityType.enumeration.deal],
+				agreementContext: 'text'
+			};
+		}
+		// endregion
+
+		// region Base overridden methods
 		onItemAction(item, actionParams) {
 			const {
 				action,
@@ -9538,6 +10014,77 @@ this.BX.Crm = this.BX.Crm || {};
 			if (action === 'Email::Schedule' && actionData) {
 				this.runScheduleAction(actionData.activityId, actionData.scheduleDate);
 			}
+			if (action === 'Email:LaunchCopilot' && actionData) {
+				void this.handleCopilotLaunch(item, actionData);
+			}
+			if (action === 'Email::ShowCopilotSummary' && actionData) {
+				void this.#showCopilotSummary(item, actionData);
+			}
+			if (action === 'Email::ShowCopilotSummaryDrawer' && actionData) {
+				void this.#showCopilotSummaryDrawer(actionData);
+			}
+		}
+		getContentBlockComponents(Item) {
+			return {
+				ContactList
+			};
+		}
+		// endregion
+
+		// region jsEvent action handlers
+		#showCopilotSummary(item, actionData) {
+			const activityId = actionData.activityId;
+			const items = actionData.summarizeTranscriptionList;
+			if (activityId <= 0 || !items) {
+				return;
+			}
+			if (Object.keys(items).length === 1) {
+				void this.openCopilotSummaryPopup(actionData, crm_ai_call.ActivityProvider.email, Object.keys(items)[0]);
+				return;
+			}
+			if (this.#copilotSummaryMenu === null) {
+				const barTarget = item.getLayoutContentBlockById('aiActionBar')?.getContainer();
+				const elementTarget = barTarget?.querySelector('.ui-icon-set.--o-copilot');
+				const menuTarget = elementTarget || barTarget;
+				if (!menuTarget) {
+					return;
+				}
+				const menuItems = Object.entries(items).reverse().map(([jobId, timestamp]) => {
+					const converter = crm_timeline_tools.DatetimeConverter.createFromServerTimestamp(timestamp).toUserTime();
+					return {
+						title: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_EMAIL_SUMMARIZE_TRANSCRIPTION_MENU', {
+							'#DATE#': converter.toDatetimeString({
+								delimiter: ', '
+							})
+						}),
+						design: 'copilot',
+						icon: ui_iconSet_api_vue.Outline.TEXT,
+						onClick: () => {
+							this.#copilotSummaryMenu.close();
+							this.openCopilotSummaryPopup(actionData, crm_ai_call.ActivityProvider.email, jobId);
+						}
+					};
+				});
+				this.#copilotSummaryMenu = new ui_system_menu.Menu({
+					id: `crm-timeline-activity-email-copilot-summary-${activityId}-${main_core.Text.getRandom()}`,
+					animation: 'fading-slide',
+					bindElement: menuTarget,
+					autoHide: true,
+					closeByEsc: false,
+					offsetTop: 5,
+					items: menuItems
+				});
+			}
+			this.#copilotSummaryMenu.show();
+		}
+		#showCopilotSummaryDrawer(actionData) {
+			if (!Email.#isCopilotSummaryDrawerActionData(actionData)) {
+				return;
+			}
+			void crm_router.Router.Instance.openAiReportDrawer('summary-history', actionData);
+		}
+		static #isCopilotSummaryDrawerActionData(actionData) {
+			return main_core.Type.isPlainObject(actionData) && main_core.Type.isInteger(actionData.activityId) && actionData.activityId > 0 && main_core.Type.isInteger(actionData.ownerTypeId) && actionData.ownerTypeId > 0 && main_core.Type.isInteger(actionData.ownerId) && actionData.ownerId > 0 && (main_core.Type.isNil(actionData.jobId) || main_core.Type.isInteger(actionData.jobId) && actionData.jobId > 0);
 		}
 		#viewActivity(id) {
 			const editor = this.#getActivityEditor();
@@ -9557,11 +10104,76 @@ this.BX.Crm = this.BX.Crm || {};
 			}
 			this.#viewActivity(actionData.threadId);
 		}
-		getContentBlockComponents(Item) {
-			return {
-				ContactList
-			};
+		// endregion
+
+		#showCopilotWelcomeTour(item) {
+			this.#copilotWelcomeTourTimeout = setTimeout(() => {
+				this.#copilotWelcomeTourTimeout = null;
+				const aiCopilotBtn = this.getFooterCopilotButton(item);
+				const aiCopilotUIBtn = aiCopilotBtn?.getUiButton();
+				if (!aiCopilotUIBtn || aiCopilotUIBtn.getState() === ui_buttons.ButtonState.DISABLED) {
+					return;
+				}
+				const target = aiCopilotUIBtn.getContainer();
+				if (aiCopilotBtn?.isInViewport()) {
+					this.#emitShowCopilotTour(target, 1500);
+					return;
+				}
+				this.#copilotTourTarget = target;
+				void Email.#observeCopilotTour(target, () => {
+					this.#copilotTourTarget = null;
+					this.#emitShowCopilotTour(target, 1000);
+				});
+			}, 50);
 		}
+		#emitShowCopilotTour(target, delay) {
+			main_core_events.EventEmitter.emit(this, 'BX.Crm.Timeline.Email:onShowCopilotTour', {
+				target,
+				stepId: 'copilot-in-email',
+				delay
+			});
+		}
+		static #getCopilotTourObserver() {
+			if (Email.#copilotTourObserver === null) {
+				Email.#copilotTourObserver = new IntersectionObserver(entries => {
+					entries.forEach(entry => {
+						if (!entry.isIntersecting) {
+							return;
+						}
+						const callback = Email.#copilotTourCallbacks.get(entry.target);
+						Email.#unobserveCopilotTour(entry.target);
+						callback?.();
+					});
+				});
+			}
+			return Email.#copilotTourObserver;
+		}
+		static async #observeCopilotTour(target, callback) {
+			if (!target) {
+				return;
+			}
+			Email.#copilotTourCallbacks.set(target, callback);
+			if (typeof IntersectionObserver === 'undefined') {
+				await main_core.Runtime.loadExtension('main.polyfill.intersectionobserver');
+				if (!Email.#copilotTourCallbacks.has(target)) {
+					return;
+				}
+			}
+			Email.#getCopilotTourObserver().observe(target);
+		}
+		static #unobserveCopilotTour(target) {
+			if (!target) {
+				return;
+			}
+			Email.#copilotTourObserver?.unobserve(target);
+			Email.#copilotTourCallbacks.delete(target);
+			if (Email.#copilotTourCallbacks.size === 0) {
+				Email.#copilotTourObserver?.disconnect();
+				Email.#copilotTourObserver = null;
+			}
+		}
+		// endregion
+
 		static isItemSupported(item) {
 			const supportedItemTypes = ['ContactList', 'Activity:Email', 'EmailActivitySuccessfullyDelivered', 'EmailActivityNonDelivered', 'EmailLogIncomingMessage'];
 			return supportedItemTypes.includes(item.getType());
@@ -9586,10 +10198,10 @@ this.BX.Crm = this.BX.Crm || {};
 		}
 		#exclude(actionData) {
 			if (main_core.Type.isNumber(actionData.activityId) && main_core.Type.isNumber(actionData.ownerTypeId) && main_core.Type.isNumber(actionData.ownerId)) {
-				main_core.Runtime.loadExtension('ui.system.dialog').then(exports$1 => {
+				main_core.Runtime.loadExtension('ui.system.dialog').then(exports => {
 					const {
 						Dialog
-					} = exports$1;
+					} = exports;
 					const helpdesklink = main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_ENTITY_EXCLUSION_CONFIRM_DLG_HELP', {
 						'[helpdesklink]': `<a href="##" onclick="top.BX.Helper.show('redirect=detail&code=${COPILOT_HELPDESK_CODE}');">`,
 						'[/helpdesklink]': '</a>'
@@ -9854,7 +10466,6 @@ this.BX.Crm = this.BX.Crm || {};
 		getCopilotConfig() {
 			return {
 				actionEndpoint: 'crm.timeline.ai.launchCopilot',
-				validEntityTypes: [BX.CrmEntityType.enumeration.lead, BX.CrmEntityType.enumeration.deal],
 				agreementContext: 'audio' // @todo!
 			};
 		}
@@ -9862,28 +10473,33 @@ this.BX.Crm = this.BX.Crm || {};
 
 		// region jsEvent action handlers
 		#openChat(dialogId) {
-			main_core.Runtime.loadExtension('im.public.iframe').then(exports$1 => {
-				exports$1.Messenger.openLines(dialogId);
+			main_core.Runtime.loadExtension('im.public.iframe').then(exports => {
+				exports.Messenger.openLines(dialogId);
 			}).catch(exception => {
 				console.error('Error loading "im.public.iframe":', exception);
 			});
 		}
 		#onComplete(item, actionData, animationCallbacks) {
-			ui_dialogs_messagebox.MessageBox.show({
+			const uncheckChangeStreamCheckbox = () => {
+				const changeStreamButton = item.getLayoutHeaderChangeStreamButton();
+				if (changeStreamButton) {
+					changeStreamButton.markCheckboxUnchecked();
+				}
+			};
+
+			// eslint-disable-next-line promise/catch-or-return, @bitrix24/bitrix24-rules/no-native-dialogs
+			crm_timeline_dialog.confirm({
 				title: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_OPENLINE_COMPLETE_CONF_TITLE'),
-				message: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_OPENLINE_COMPLETE_CONF'),
-				modal: true,
-				okCaption: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_OPENLINE_COMPLETE_CONF_OK_TEXT'),
-				buttons: ui_dialogs_messagebox.MessageBoxButtons.OK_CANCEL,
-				onOk: () => {
+				content: main_core.Tag.render`<div>${main_core.Text.encode(main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_OPENLINE_COMPLETE_CONF'))}</div>`,
+				preset: 'OK_CANCEL',
+				confirmText: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_OPENLINE_COMPLETE_CONF_OK_TEXT'),
+				onConfirm: () => {
 					return this.#runCompleteAction(actionData.activityId, actionData.ownerTypeId, actionData.ownerId, animationCallbacks);
 				},
-				onCancel: messageBox => {
-					const changeStreamButton = item.getLayoutHeaderChangeStreamButton();
-					if (changeStreamButton) {
-						changeStreamButton.markCheckboxUnchecked();
-					}
-					messageBox.close();
+				onDismiss: uncheckChangeStreamCheckbox
+			}).then(result => {
+				if (result === 'cancel') {
+					uncheckChangeStreamCheckbox();
 				}
 			});
 		}
@@ -10065,6 +10681,10 @@ this.BX.Crm = this.BX.Crm || {};
 		}
 	}
 
+	// The card body lives in an extension of its own and is fetched when a repeat sale card is actually
+	// rendered: it is a rare card, and its component and styles would otherwise be loaded on every page
+	// carrying a timeline. Declared once - a new async wrapper per render would remount the card.
+	const RepeatSaleBody = ui_vue3.BitrixVue.defineAsyncComponent('crm.timeline.item.repeat-sale-body', 'RepeatSaleBody');
 	class RepeatSale extends CopilotBase {
 		#prevHeaderText;
 
@@ -10085,7 +10705,9 @@ this.BX.Crm = this.BX.Crm || {};
 				return;
 			}
 			if (action === 'Activity:RepeatSale:Schedule') {
-				this.runScheduleAction(actionData.activityId, actionData.scheduleDate, actionData.description);
+				this.runScheduleAction(actionData.activityId, actionData.scheduleDate, actionData.description, {
+					activateClient: true
+				});
 			}
 			if (action === 'Activity:RepeatSale:LaunchCopilot') {
 				void this.handleCopilotLaunch(item, actionData);
@@ -10100,7 +10722,6 @@ this.BX.Crm = this.BX.Crm || {};
 		getCopilotConfig() {
 			return {
 				actionEndpoint: 'crm.timeline.repeatsale.launchCopilot',
-				validEntityTypes: [BX.CrmEntityType.enumeration.deal],
 				agreementContext: 'audio',
 				// @todo!
 				onPreLaunch: (...args) => this.#handlePreLaunch(...args),
@@ -10125,7 +10746,7 @@ this.BX.Crm = this.BX.Crm || {};
 		}
 		#showRestrictionSlider() {
 			ui_infoHelper.FeaturePromotersRegistry.getPromoter({
-				featureId: 'limit_v2_crm_repeat_sale'
+				featureId: 'crm_repeat_sale'
 			}).show();
 		}
 		#openSegment(item, segmentId) {
@@ -10138,6 +10759,11 @@ this.BX.Crm = this.BX.Crm || {};
 		}
 		// endregion
 
+		getContentBlockComponents() {
+			return {
+				RepeatSaleBody
+			};
+		}
 		static isItemSupported(item) {
 			return item.getType() === 'Activity:RepeatSale' || item.getType() === 'RepeatSaleCreated' || item.getType() === 'LaunchError';
 		}
@@ -10222,21 +10848,33 @@ this.BX.Crm = this.BX.Crm || {};
 		}
 	}
 
-	let featureResolver = null;
-	let api = null;
-	main_core.Runtime.loadExtension(['sign.v2.api', 'sign.feature-resolver']).then(async exports$1 => {
-		if (exports$1?.Api && exports$1?.FeatureResolver) {
-			featureResolver = exports$1?.FeatureResolver.instance();
-			api = new exports$1.Api();
-		}
-	}).catch(errors => {
-		ui_notification.UI.Notification.Center.notify({
-			content: errors[0].message,
-			autoHideDelay: 5000
-		});
-	});
+	// sign is loaded by the first action that needs it, not together with the timeline bundle:
+	// most cards never call these actions. Retries are made by Runtime.loadExtension itself, which then keeps
+	// the failure; the failed promise is dropped here only so that every following action reports it.
+	function createSignApiLoader() {
+		let signApi = null;
+		return () => {
+			signApi ??= main_core.Runtime.loadExtension('sign.v2.api').then(exports => {
+				if (!exports?.Api) {
+					throw new Error('Extension "sign.v2.api" is not available');
+				}
+				return new exports.Api();
+			}).catch(error => {
+				signApi = null;
+				ui_notification.UI.Notification.Center.notify({
+					content: main_core.Text.encode(error?.[0]?.message ?? error?.message ?? ''),
+					autoHideDelay: 5000
+				});
+				throw error;
+			});
+			return signApi;
+		};
+	}
+
+	const loadSignApi = createSignApiLoader();
 	class SignB2eDocument extends Base {
 		#isCancellationInProgress = false;
+		#isAnnulmentInProgress = false;
 		static isItemSupported(item) {
 			return item.getType() === 'SignB2eDocument' || item.getType() === 'Activity:SignB2eDocument';
 		}
@@ -10255,14 +10893,16 @@ this.BX.Crm = this.BX.Crm || {};
 			const documentHash = actionData?.documentHash || '';
 			if (action === 'Activity:SignB2eDocument:ShowSigningCancel') {
 				this.#cancelWithConfirm(actionData?.documentUid);
+			} else if (action === 'SignB2eDocument:ShowAnnulConfirm' || action === 'Activity:SignB2eDocument:ShowAnnulConfirm') {
+				this.#annulWithConfirm(actionData?.documentUid, actionData?.annul === 'Y');
 			} else if ((action === 'SignB2eDocument:ShowSigningProcess' || action === 'Activity:SignB2eDocument:ShowSigningProcess') && processUri.length > 0) {
 				this.#showSigningProcess(processUri);
 			} else if ((action === 'SignB2eDocument:Preview' || action === 'Activity:SignB2eDocument:Preview') && documentId > 0) {
 				this.#previewDocument(actionData);
 			} else if ((action === 'SignB2eDocument:CreateDocumentChat' || action === 'Activity:SignB2eDocument:CreateDocumentChat') && documentId > 0) {
-				if (featureResolver && featureResolver.released('createDocumentChat')) {
-					this.#createDocumentChat(actionData);
-				}
+				// the server adds the chat button only when the feature is released;
+				// a failure is already reported by the sign api loader or by sign.v2.api itself
+				this.#createDocumentChat(actionData).catch(() => {});
 			} else if ((action === 'SignB2eDocument:Modify' || action === 'Activity:SignB2eDocument:Modify') && documentId > 0) {
 				this.#modifyDocument(actionData);
 			} else if (action === 'SignB2eDocument:Resend' && documentId > 0 && actionData?.recipientHash) {
@@ -10278,48 +10918,50 @@ this.BX.Crm = this.BX.Crm || {};
 			} else if (action === 'SignB2eDocument:Download' && documentHash) {
 				this.#download(actionData, animationCallbacks);
 			} else if (action === 'SignB2eDocumentEntry:Delete' && actionData?.entryId) {
-				ui_dialogs_messagebox.MessageBox.show({
-					message: actionData?.confirmationText || '',
-					modal: true,
-					buttons: ui_dialogs_messagebox.MessageBoxButtons.YES_NO,
-					onYes: () => {
+				// eslint-disable-next-line @bitrix24/bitrix24-rules/no-native-dialogs
+				crm_timeline_dialog.confirm({
+					content: main_core.Tag.render`<div>${main_core.Text.encode(actionData?.confirmationText || '')}</div>`,
+					preset: 'YES_NO',
+					destructive: true,
+					onConfirm: () => {
 						return this.#deleteEntry(actionData.entryId);
-					},
-					onNo: messageBox => {
-						messageBox.close();
 					}
 				});
 			} else if (action === 'SignB2eDocument:ModifyDateSignUntil') {
 				this.#modifyDateSignUntil(item, actionData, animationCallbacks);
+			} else if (action === 'Activity:SignB2eDocument:CopyUid') {
+				this.#copyDocumentUid(actionData?.documentUid);
 			}
+		}
+		#copyDocumentUid(uid) {
+			if (!main_core.Type.isStringFilled(uid) || !BX.clipboard.copy(uid)) {
+				return;
+			}
+			ui_notification.UI.Notification.Center.notify({
+				content: main_core.Loc.getMessage('CRM_COMMON_ACTION_COPY_TO_CLIPBOARD_SUCCESS'),
+				autoHideDelay: 2000
+			});
 		}
 		#cancelWithConfirm(documentUid) {
 			if (this.#isCancellationInProgress) {
 				return;
 			}
-			const signingCancelationDialog = new ui_dialogs_messagebox.MessageBox({
+
+			// eslint-disable-next-line @bitrix24/bitrix24-rules/no-native-dialogs
+			crm_timeline_dialog.confirm({
 				title: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_SIGNING_CANCEL_DIALOG_TITLE'),
-				message: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_SIGNING_CANCEL_DIALOG_TEXT'),
-				modal: true
-			});
-			signingCancelationDialog.setButtons([new BX.UI.Button({
-				text: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_SIGNING_CANCEL_DIALOG_YES_BUTTON_TEXT'),
-				color: BX.UI.Button.Color.DANGER,
-				onclick: () => {
+				content: main_core.Tag.render`<div>${main_core.Text.encode(main_core.Loc.getMessage('CRM_TIMELINE_ITEM_SIGNING_CANCEL_DIALOG_TEXT'))}</div>`,
+				preset: 'OK_CANCEL',
+				destructive: true,
+				confirmText: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_SIGNING_CANCEL_DIALOG_YES_BUTTON_TEXT'),
+				cancelText: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_SIGNING_CANCEL_DIALOG_NO_BUTTON_TEXT'),
+				onConfirm: () => {
 					this.#isCancellationInProgress = true;
-					signingCancelationDialog.close();
 					this.#cancelSigningProcess(documentUid).finally(() => {
 						this.#isCancellationInProgress = false;
 					});
 				}
-			}), new BX.UI.Button({
-				text: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_SIGNING_CANCEL_DIALOG_NO_BUTTON_TEXT'),
-				color: BX.UI.Button.Color.LIGHT_BORDER,
-				onclick: () => {
-					signingCancelationDialog.close();
-				}
-			})]);
-			signingCancelationDialog.show();
+			});
 		}
 		#cancelSigningProcess(documentUid) {
 			return new Promise((resolve, reject) => {
@@ -10351,6 +10993,68 @@ this.BX.Crm = this.BX.Crm || {};
 				});
 			});
 		}
+		#annulWithConfirm(documentUid, annul) {
+			if (this.#isAnnulmentInProgress) {
+				return;
+			}
+
+			// eslint-disable-next-line @bitrix24/bitrix24-rules/no-native-dialogs
+			crm_timeline_dialog.confirm({
+				title: main_core.Loc.getMessage(annul ? 'CRM_TIMELINE_ITEM_SIGN_ANNUL_DIALOG_TITLE' : 'CRM_TIMELINE_ITEM_SIGN_UNANNUL_DIALOG_TITLE'),
+				content: main_core.Tag.render`<div>${main_core.Text.encode(main_core.Loc.getMessage(annul ? 'CRM_TIMELINE_ITEM_SIGN_ANNUL_DIALOG_TEXT' : 'CRM_TIMELINE_ITEM_SIGN_UNANNUL_DIALOG_TEXT'))}</div>`,
+				preset: 'OK_CANCEL',
+				confirmText: main_core.Loc.getMessage(annul ? 'CRM_TIMELINE_ITEM_SIGN_ANNUL_DIALOG_YES_BUTTON_TEXT' : 'CRM_TIMELINE_ITEM_SIGN_UNANNUL_DIALOG_YES_BUTTON_TEXT'),
+				cancelText: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_SIGN_ANNUL_DIALOG_NO_BUTTON_TEXT'),
+				onConfirm: () => {
+					this.#isAnnulmentInProgress = true;
+					this.#annulDocument(documentUid, annul).finally(() => {
+						this.#isAnnulmentInProgress = false;
+					});
+				}
+			});
+		}
+		#annulDocument(documentUid, annul) {
+			return new Promise((resolve, reject) => {
+				main_core.ajax.runAction('sign.api_v1.document.annulByDocument', {
+					data: {
+						uid: documentUid,
+						annul
+					},
+					preparePost: false,
+					headers: [{
+						name: 'Content-Type',
+						value: 'application/json'
+					}]
+				}).then(response => {
+					ui_notification.UI.Notification.Center.notify({
+						content: this.#getAnnulResultMessage(response?.data, annul),
+						autoHideDelay: 5000
+					});
+					resolve(response);
+				}, response => {
+					response.errors.forEach(error => {
+						ui_notification.UI.Notification.Center.notify({
+							content: error.message,
+							autoHideDelay: 5000
+						});
+					});
+					reject(response.errors);
+				}).catch(() => {
+					reject();
+				});
+			});
+		}
+		#getAnnulResultMessage(data, annul) {
+			const changed = main_core.Text.toInteger(data?.changed);
+			const forbidden = main_core.Text.toInteger(data?.forbidden);
+			if (changed > 0) {
+				return main_core.Loc.getMessage(annul ? 'CRM_TIMELINE_ITEM_SIGN_ANNUL_SUCCESS' : 'CRM_TIMELINE_ITEM_SIGN_UNANNUL_SUCCESS');
+			}
+			if (forbidden > 0) {
+				return main_core.Loc.getMessage('CRM_TIMELINE_ITEM_SIGN_ANNUL_FORBIDDEN');
+			}
+			return main_core.Loc.getMessage('CRM_TIMELINE_ITEM_SIGN_ANNUL_UNCHANGED');
+		}
 		#deleteEntry(entryId) {
 			console.log(`delete entry${entryId}`);
 		}
@@ -10373,14 +11077,13 @@ this.BX.Crm = this.BX.Crm || {};
 			chatType,
 			documentId
 		}) {
-			if (api && featureResolver && featureResolver.released('createDocumentChat')) {
-				const chatId = (await api.createDocumentChat(chatType, documentId)).chatId;
-				main_core.Runtime.loadExtension('im.public.iframe').then(exports$1 => {
-					exports$1.Messenger.openChat(`chat${chatId}`);
-				}).catch(exception => {
-					console.error('Error loading "im.public.iframe":', exception);
-				});
-			}
+			const api = await loadSignApi();
+			const chatId = (await api.createDocumentChat(chatType, documentId)).chatId;
+			main_core.Runtime.loadExtension('im.public.iframe').then(exports => {
+				exports.Messenger.openChat(`chat${chatId}`);
+			}).catch(exception => {
+				console.error('Error loading "im.public.iframe":', exception);
+			});
 		}
 		#resendDocument({
 			documentId,
@@ -10451,6 +11154,7 @@ this.BX.Crm = this.BX.Crm || {};
 				valueTs
 			} = actionData;
 			try {
+				const api = await loadSignApi();
 				await api.modifyDateSignUntil(uid, valueTs);
 			} catch {
 				item.forceRefreshLayout();
@@ -10493,18 +11197,27 @@ this.BX.Crm = this.BX.Crm || {};
 			} else if (action === 'SignDocument:Download' && documentHash) {
 				this.#download(actionData, animationCallbacks);
 			} else if (action === 'SignDocumentEntry:Delete' && actionData?.entryId) {
-				ui_dialogs_messagebox.MessageBox.show({
-					message: actionData?.confirmationText || '',
-					modal: true,
-					buttons: ui_dialogs_messagebox.MessageBoxButtons.YES_NO,
-					onYes: () => {
+				// eslint-disable-next-line @bitrix24/bitrix24-rules/no-native-dialogs
+				crm_timeline_dialog.confirm({
+					content: main_core.Tag.render`<div>${main_core.Text.encode(actionData?.confirmationText || '')}</div>`,
+					preset: 'YES_NO',
+					destructive: true,
+					onConfirm: () => {
 						return this.#deleteEntry(actionData.entryId);
-					},
-					onNo: messageBox => {
-						messageBox.close();
 					}
 				});
+			} else if (action === 'Activity:SignDocument:CopyUid') {
+				this.#copyDocumentUid(actionData?.documentUid);
 			}
+		}
+		#copyDocumentUid(uid) {
+			if (!main_core.Type.isStringFilled(uid) || !BX.clipboard.copy(uid)) {
+				return;
+			}
+			ui_notification.UI.Notification.Center.notify({
+				content: main_core.Loc.getMessage('CRM_COMMON_ACTION_COPY_TO_CLIPBOARD_SUCCESS'),
+				autoHideDelay: 2000
+			});
 		}
 		#deleteEntry(entryId) {
 			console.log('delete entry' + entryId);
@@ -10615,10 +11328,13 @@ this.BX.Crm = this.BX.Crm || {};
 		}
 		if (await messageItem.shouldConfirmStateChange(params)) {
 			// eslint-disable-next-line @bitrix24/bitrix24-rules/no-native-dialogs
-			const {
-				isCancelled
-			} = await confirmStateChange();
-			if (isCancelled) {
+			const result = await crm_timeline_dialog.confirm({
+				title: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_MESSAGE_RESEND_CONFIRM_DIALOG_TITLE'),
+				content: main_core.Tag.render`<div>${main_core.Text.encode(main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_MESSAGE_RESEND_CONFIRM_DIALOG_MESSAGE'))}</div>`,
+				preset: 'OK_CANCEL',
+				confirmText: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_SMS_RESEND_CONFIRM_DIALOG_OK_BTN')
+			});
+			if (result !== 'confirm') {
 				return true;
 			}
 		}
@@ -10626,29 +11342,6 @@ this.BX.Crm = this.BX.Crm || {};
 		menuBar.setActiveItemById('message');
 		void messageItem.tryToResend(params);
 		return true;
-	}
-	function confirmStateChange() {
-		return new Promise(resolve => {
-			ui_dialogs_messagebox.MessageBox.show({
-				modal: true,
-				title: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_MESSAGE_RESEND_CONFIRM_DIALOG_TITLE'),
-				message: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_MESSAGE_RESEND_CONFIRM_DIALOG_MESSAGE'),
-				buttons: ui_dialogs_messagebox.MessageBoxButtons.OK_CANCEL,
-				okCaption: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_SMS_RESEND_CONFIRM_DIALOG_OK_BTN'),
-				onOk: messageBox => {
-					messageBox.close();
-					resolve({
-						isCancelled: false
-					});
-				},
-				onCancel: messageBox => {
-					messageBox.close();
-					resolve({
-						isCancelled: true
-					});
-				}
-			});
-		});
 	}
 
 	class Sms extends Base {
@@ -10696,17 +11389,13 @@ this.BX.Crm = this.BX.Crm || {};
 				templateId
 			} = smsItem.getSendData();
 			if (main_core.Type.isStringFilled(text) || templateId !== null) {
-				ui_dialogs_messagebox.MessageBox.show({
-					modal: true,
+				// eslint-disable-next-line @bitrix24/bitrix24-rules/no-native-dialogs
+				crm_timeline_dialog.confirm({
 					title: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_SMS_RESEND_CONFIRM_DIALOG_TITLE'),
-					message: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_SMS_RESEND_CONFIRM_DIALOG_MESSAGE'),
-					buttons: ui_dialogs_messagebox.MessageBoxButtons.OK_CANCEL,
-					okCaption: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_SMS_RESEND_CONFIRM_DIALOG_OK_BTN'),
-					onOk: messageBox => {
-						messageBox.close();
-						goToEditor();
-					},
-					onCancel: messageBox => messageBox.close()
+					content: main_core.Tag.render`<div>${main_core.Text.encode(main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_SMS_RESEND_CONFIRM_DIALOG_MESSAGE'))}</div>`,
+					preset: 'OK_CANCEL',
+					confirmText: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_SMS_RESEND_CONFIRM_DIALOG_OK_BTN'),
+					onConfirm: () => goToEditor()
 				});
 			} else {
 				goToEditor();
@@ -10714,6 +11403,139 @@ this.BX.Crm = this.BX.Crm || {};
 		}
 		static isItemSupported(item) {
 			return item.getType() === 'Activity:Sms';
+		}
+	}
+
+	function buildCallsMenuItems(data, handlers) {
+		const items = main_core.Type.isArrayFilled(data.items) ? data.items.map(call => buildCallItem(call, handlers)) : [buildDisabledItem(main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_SYNC_CALLS_MENU_EMPTY'))];
+		if (data.hasOlderCalls && data.canOpenChat) {
+			items.push({
+				title: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_SYNC_CALLS_MENU_OLDER_IN_CHAT'),
+				onClick: () => handlers.openChat()
+			});
+		}
+		return items;
+	}
+	function buildCallItem(call, handlers) {
+		const title = formatCallTitle(call.startDate);
+		if (call.hasFollowUp && main_core.Type.isStringFilled(call.detailUrl)) {
+			return {
+				title,
+				onClick: () => handlers.openCall(call.detailUrl)
+			};
+		}
+		return {
+			...buildDisabledItem(title),
+			subtitle: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_SYNC_CALLS_MENU_NO_FOLLOWUP')
+		};
+	}
+	function buildDisabledItem(title) {
+		return {
+			title,
+			design: ui_system_menu.MenuItemDesign.Disabled,
+			disabled: true
+		};
+	}
+	function formatCallTitle(startDate) {
+		if (main_core.Type.isNil(startDate)) {
+			return main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_SYNC_CALLS_MENU_CALL_NO_DATE');
+		}
+		const date = crm_timeline_tools.DatetimeConverter.createFromServerTimestamp(startDate).toUserTime().toDatetimeString({
+			delimiter: ', '
+		});
+		return main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_SYNC_CALLS_MENU_CALL', {
+			'#DATE#': date
+		});
+	}
+
+	class Sync extends Base {
+		#menu = null;
+		#isLoading = false;
+		#layoutGeneration = 0;
+		static isItemSupported(item) {
+			return item.getType() === 'Activity:Sync';
+		}
+		onItemAction(item, actionParams) {
+			const {
+				action,
+				actionType,
+				actionData
+			} = actionParams;
+			if (actionType !== 'jsEvent' || !main_core.Type.isPlainObject(actionData)) {
+				return;
+			}
+			if (action === 'Activity:Sync:OpenChat') {
+				this.#openChat(actionData.dialogId);
+			} else if (action === 'Activity:Sync:ShowCalls') {
+				this.#showCalls(item, main_core.Text.toInteger(actionData.activityId), actionData.dialogId);
+			}
+		}
+		onBeforeItemClearLayout(item) {
+			super.onBeforeItemClearLayout(item);
+			this.#menu?.destroy();
+			this.#menu = null;
+			this.#isLoading = false;
+			this.#layoutGeneration++;
+		}
+		#openChat(dialogId) {
+			if (!main_core.Type.isStringFilled(dialogId)) {
+				return;
+			}
+			main_core.Runtime.loadExtension('im.public.iframe').then(exports => {
+				exports.Messenger.openChat(dialogId);
+			}).catch(exception => {
+				console.error('Error loading "im.public.iframe":', exception);
+			});
+		}
+		#showCalls(item, activityId, dialogId) {
+			if (activityId <= 0 || this.#isLoading) {
+				return;
+			}
+			this.#isLoading = true;
+			const layoutGeneration = this.#layoutGeneration;
+
+			// eslint-disable-next-line promise/catch-or-return
+			main_core.ajax.runAction('crm.activity.sync.listCalls', {
+				data: {
+					activityId
+				}
+			}).then(response => {
+				if (layoutGeneration !== this.#layoutGeneration) {
+					return;
+				}
+				this.#isLoading = false;
+				this.#openCallsMenu(item, activityId, dialogId, response.data);
+			}, response => {
+				if (layoutGeneration !== this.#layoutGeneration) {
+					return;
+				}
+				this.#isLoading = false;
+				ui_notification.UI.Notification.Center.notify({
+					content: main_core.Text.encode(response?.errors?.[0]?.message ?? ''),
+					autoHideDelay: 5000
+				});
+			});
+		}
+		#openCallsMenu(item, activityId, dialogId, data) {
+			const container = item.getLayoutContentBlockById('syncGroupOfBlocks')?.getBlockById('callsActionBar')?.getContainer();
+			const bindElement = container?.querySelector('.crm-timeline__action-bar-item .ui-chip');
+			if (!bindElement) {
+				return;
+			}
+			this.#menu?.destroy();
+			this.#menu = new ui_system_menu.Menu({
+				id: `crm-timeline-activity-sync-calls-${activityId}-${main_core.Text.getRandom()}`,
+				bindElement,
+				autoHide: true,
+				items: buildCallsMenuItems(data, {
+					openCall: detailUrl => {
+						void crm_router.Router.openSlider(detailUrl);
+						this.#menu?.close();
+					},
+					openChat: () => this.#openChat(dialogId)
+				})
+			});
+			this.#menu.show();
 		}
 	}
 
@@ -10822,11 +11644,14 @@ this.BX.Crm = this.BX.Crm || {};
 				return;
 			}
 			const entityTypeName = this.#getEntityTypeName(item);
-			const messageBox = new ui_dialogs_messagebox.MessageBox({
-				message: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_TASK_CONFIRM_DELETE'),
-				buttons: BX.UI.Dialogs.MessageBoxButtons.YES_NO,
-				onYes: () => {
-					main_core.ajax.runAction('tasks.V2.Task.delete', {
+
+			// eslint-disable-next-line @bitrix24/bitrix24-rules/no-native-dialogs
+			crm_timeline_dialog.confirm({
+				content: main_core.Tag.render`<div>${main_core.Text.encode(main_core.Loc.getMessage('CRM_TIMELINE_ITEM_TASK_CONFIRM_DELETE'))}</div>`,
+				preset: 'YES_NO',
+				destructive: true,
+				onConfirm: () => {
+					return main_core.ajax.runAction('tasks.V2.Task.delete', {
 						json: {
 							taskId: actionData.taskId
 						},
@@ -10839,21 +11664,14 @@ this.BX.Crm = this.BX.Crm || {};
 							c_sub_section: entityTypeName,
 							c_element: 'context_menu'
 						}
-					}).then(() => {
-						messageBox.close();
 					}).catch(error => {
 						ui_notification.UI.Notification.Center.notify({
 							content: error.errors[0].message ?? 'Error',
 							autoHideDelay: 3000
 						});
-						messageBox.close();
 					});
-				},
-				onNo: () => {
-					messageBox.close();
 				}
 			});
-			messageBox.show();
 		}
 		#getEntityTypeName(item) {
 			const ownerTypeId = item.getOwnerTypeId();
@@ -11222,17 +12040,13 @@ this.BX.Crm = this.BX.Crm || {};
 			const currentTemplateId = whatsAppItem.getTemplate()?.ORIGINAL_ID;
 			const currentFilledPlaceholders = whatsAppItem.getTemplate()?.FILLED_PLACEHOLDERS ?? [];
 			if (main_core.Type.isNumber(templateId) && templateId > 0 && main_core.Type.isNumber(currentTemplateId) && currentTemplateId > 0 && (templateId !== currentTemplateId || JSON.stringify(filledPlaceholders) !== JSON.stringify(currentFilledPlaceholders))) {
-				ui_dialogs_messagebox.MessageBox.show({
-					modal: true,
+				// eslint-disable-next-line @bitrix24/bitrix24-rules/no-native-dialogs
+				crm_timeline_dialog.confirm({
 					title: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_WHATSAPP_RESEND_CONFIRM_DIALOG_TITLE'),
-					message: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_WHATSAPP_RESEND_CONFIRM_DIALOG_MESSAGE'),
-					buttons: ui_dialogs_messagebox.MessageBoxButtons.OK_CANCEL,
-					okCaption: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_SMS_RESEND_CONFIRM_DIALOG_OK_BTN'),
-					onOk: messageBox => {
-						messageBox.close();
-						goToEditor();
-					},
-					onCancel: messageBox => messageBox.close()
+					content: main_core.Tag.render`<div>${main_core.Text.encode(main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_WHATSAPP_RESEND_CONFIRM_DIALOG_MESSAGE'))}</div>`,
+					preset: 'OK_CANCEL',
+					confirmText: main_core.Loc.getMessage('CRM_TIMELINE_ITEM_ACTIVITY_SMS_RESEND_CONFIRM_DIALOG_OK_BTN'),
+					onConfirm: () => goToEditor()
 				});
 			} else {
 				goToEditor();
@@ -11329,6 +12143,7 @@ this.BX.Crm = this.BX.Crm || {};
 	ControllerManager.registerController(SignB2eDocument);
 	ControllerManager.registerController(Visit);
 	ControllerManager.registerController(Zoom);
+	ControllerManager.registerController(Sync);
 	ControllerManager.registerController(Sms);
 	ControllerManager.registerController(WhatsApp);
 	ControllerManager.registerController(Telegram);
@@ -11338,11 +12153,13 @@ this.BX.Crm = this.BX.Crm || {};
 	ControllerManager.registerController(RepeatSale);
 	ControllerManager.registerController(EntityExclusion);
 
+	exports.Action = Action;
 	exports.BaseController = Base;
 	exports.ConfigurableItem = ConfigurableItem;
 	exports.ControllerManager = ControllerManager;
 	exports.Item = Item;
+	exports.ItemAction = Action;
 	exports.StreamType = StreamType;
 
-})(this.BX.Crm.Timeline = this.BX.Crm.Timeline || {}, BX.Crm.Timeline, BX, BX.Vue3, BX, BX.UI.IconSet, BX.Main, BX, BX.UI.Analytics, BX.UI.Notification, BX.UI, BX.UI.System, BX.UI, BX.Vue3.Directives, BX.Main, BX.UI.IconSet, BX.Vue3.Components, BX.Crm.Field, BX.Event, window, BX.UI.System.Label, BX.UI, BX.Crm, BX.UI.Dialogs, BX.UI.EntitySelector, BX, BX.UI, window, BX.SidePanel, BX.Calendar.Sharing, BX.Calendar, BX.Crm.AI, BX.UI.Feedback, BX.Crm.AI, BX.UI.System.Chip.Vue, BX.Location.Core, BX.Location.Widget, BX.UI.System.Typography.Vue, BX.Crm.Timeline.Editors, BX.UI.BBCode.Formatter, BX.UI.TextEditor, BX.UI, BX, BX.UI, BX.UI, BX.Crm.Activity, BX.UI.Icons.Generator, BX.Crm, window, window, BX.Crm.Field, BX.Currency, BX.UI, BX.Crm.Field, BX.Bizproc, BX.UI, BX, BX, BX.Crm, BX, BX.Crm.Integration.Analytics);
+})(this.BX.Crm.Timeline = this.BX.Crm.Timeline || {}, BX.Crm.Timeline, BX, BX.Vue3, BX, BX.UI.IconSet, BX.Main, BX, BX.UI.Analytics, BX.UI.Notification, BX.UI, BX.UI.System, BX.UI, BX.Vue3.Directives, BX.Main, BX.UI.IconSet, BX.Vue3.Components, BX.Crm.Field, BX.Event, window, BX.UI.System.Label, BX.UI, BX.Crm.Timeline, BX.Crm, BX.UI.EntitySelector, BX, BX.UI, window, window, BX.SidePanel, BX.Calendar.Sharing, BX.Calendar, BX.UI.Feedback, BX.Crm.AI, BX.AI, BX.Crm.AI, BX.UI.Accessibility, BX.UI.System.Chip.Vue, BX.Location.Core, BX.Location.Widget, BX.UI.System.Typography.Vue, BX.Crm.Timeline.Editors, BX.UI.System.Skeleton.Vue, BX.UI.BBCode.Formatter, BX.UI.TextEditor, BX.UI, BX, BX.Crm.Integration.Analytics, BX.UI, BX.UI, BX.Crm.Activity, BX.UI.Icons.Generator, BX.Crm, window, window, BX.Crm.Field, BX.Currency, BX.UI, BX.Crm.Field, BX.Bizproc, BX.UI, BX, BX, BX.UI.System, BX.Crm, BX);
 //# sourceMappingURL=index.bundle.js.map

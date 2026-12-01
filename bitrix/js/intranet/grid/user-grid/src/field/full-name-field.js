@@ -89,7 +89,10 @@ export class FullNameField extends BaseField
 			customClass: 'user-grid_label',
 		});
 
-		return label.render();
+		const node = label.render();
+		node.dataset.testid = 'intranet-user-grid-invited-badge';
+
+		return node;
 	}
 
 	#getWaitingConfirmationLabelContainer(): HTMLElement
@@ -102,7 +105,10 @@ export class FullNameField extends BaseField
 			customClass: 'user-grid_label',
 		});
 
-		return label.render();
+		const node = label.render();
+		node.dataset.testid = 'intranet-user-grid-waiting-confirmation-badge';
+
+		return node;
 	}
 
 	#getSystemUserLabelContainer(): HTMLElement

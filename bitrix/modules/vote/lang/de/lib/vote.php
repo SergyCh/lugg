@@ -11,6 +11,7 @@ $MESS["VOTE_ERROR_BY_USER_ID"] = "Sie haben bereits abgestimmt.";
 $MESS["VOTE_ERROR_DATE_START_LATER_THAN_END"] = "Das Datum des Umfrageendes ist früher als das des Anfangs.";
 $MESS["VOTE_ERROR_DATE_VOTE_IS_EMPTY"] = "Das Datum, wann die Umfrage aktiv ist, kann nicht leer sein.";
 $MESS["VOTE_ERROR_DATE_VOTE_IS_WRONG"] = "Das Datum, wann die Umfrage aktiv ist, ist nicht korrekt.";
+$MESS['VOTE_ERROR_EVENT_CANCELED'] = 'Die Umfrage konnte nicht gespeichert werden.';
 $MESS["VOTE_ERROR_SAME_DATE_VOTE_IS_ALREADY_EXISTS"] = "Der Zeitraum der Umfrage steht im Konflikt mit der Umfrage #VOTE#.";
 $MESS["VOTE_GUEST"] = "Besucher";
 $MESS["VOTE_GUESTS"] = "Besucher";

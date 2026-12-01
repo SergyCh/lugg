@@ -3,7 +3,7 @@ import { BuilderModel, type GetterTree, type ActionTree, type MutationTree, type
 
 import { Core } from 'im.v2.application.core';
 import { Utils } from 'im.v2.lib.utils';
-import { ChatType, CopilotGenerationStatus } from 'im.v2.const';
+import { ChatType, CopilotGenerationStatus, CopilotMcpSelectionStatus } from 'im.v2.const';
 
 import {
 	type ImModelCopilotAIModel,
@@ -25,10 +25,35 @@ type CopilotChat = {
 	aiModel: string,
 	titleIsCustom: boolean,
 	reasoningEnabled: boolean,
+	researchEnabled: boolean,
 	forceSearchEnabled: boolean,
 	agentModeEnabled: boolean,
 	mcpAuth: ?ImModelCopilotMcpAuth,
+	mcpAuthConfirmed: boolean,
+	mcpSelectionStatus: string,
+	mcpSelectionLoaded: boolean,
 	generationState: ?ImModelCopilotGenerationState,
+	regenerateLock: ?RegenerateLock,
+}
+
+// Ephemeral state of a repeat command in flight. Anchored to the answer it was sent for, so
+// the command survives the deletion of that answer and a switch to another chat. The attempt id
+// tells two commands for the same answer apart, so a late response cannot free a later attempt.
+type RegenerateLock = {
+	messageId: number | string,
+	attemptId: string,
+}
+
+type SetRegenerateLockPayload = {
+	dialogId: string,
+	messageId: number | string,
+	attemptId: string,
+}
+
+type SetMcpAuthPayload = {
+	dialogId: string,
+	mcpAuth: ImModelCopilotMcpAuth,
+	confirmed: boolean,
 }
 
 const AI_MODEL_DEFAULT_NAME = 'none';
@@ -52,10 +77,15 @@ export class ChatsModel extends BuilderModel
 			aiModel: '',
 			titleIsCustom: false,
 			reasoningEnabled: false,
+			researchEnabled: false,
 			forceSearchEnabled: false,
 			agentModeEnabled: false,
 			mcpAuth: null,
+			mcpAuthConfirmed: false,
+			mcpSelectionStatus: CopilotMcpSelectionStatus.ready,
+			mcpSelectionLoaded: false,
 			generationState: null,
+			regenerateLock: null,
 		};
 	}
 
@@ -106,15 +136,18 @@ export class ChatsModel extends BuilderModel
 
 				return state.collection[dialogId].titleIsCustom;
 			},
-			/** @function copilot/chats/isReasoningEnabled */
+			/** @function copilot/chats/isResearchEnabled */
 			isReasoningEnabled: (state: ChatsState) => (dialogId: string): boolean => {
+				return state.collection[dialogId]?.reasoningEnabled === true;
+			},
+			isResearchEnabled: (state: ChatsState) => (dialogId: string): boolean => {
 				const chat = state.collection[dialogId];
 				if (!chat)
 				{
 					return false;
 				}
 
-				return state.collection[dialogId].reasoningEnabled;
+				return state.collection[dialogId].researchEnabled;
 			},
 			/** @function copilot/chats/isForceSearchEnabled */
 			isForceSearchEnabled: (state: ChatsState) => (dialogId: string): boolean => {
@@ -140,6 +173,10 @@ export class ChatsModel extends BuilderModel
 			getGenerationState: (state: ChatsState) => (dialogId: string): ?ImModelCopilotGenerationState => {
 				return state.collection[dialogId]?.generationState ?? null;
 			},
+			/** @function copilot/chats/getRegenerateLock */
+			getRegenerateLock: (state: ChatsState) => (dialogId: string): ?RegenerateLock => {
+				return state.collection[dialogId]?.regenerateLock ?? null;
+			},
 			/** @function copilot/chats/getMcpAuth */
 			getMcpAuth: (state: ChatsState) => (dialogId: string): ?ImModelCopilotMcpAuth => {
 				const chat = state.collection[dialogId];
@@ -149,6 +186,24 @@ export class ChatsModel extends BuilderModel
 				}
 
 				return chat.mcpAuth;
+			},
+			/** @function copilot/chats/isMcpAuthConfirmed */
+			isMcpAuthConfirmed: (state: ChatsState) => (dialogId: string): boolean => {
+				return state.collection[dialogId]?.mcpAuthConfirmed === true;
+			},
+			/** @function copilot/chats/getMcpSelectionStatus */
+			getMcpSelectionStatus: (state: ChatsState) => (dialogId: string): string => {
+				const chat = state.collection[dialogId];
+				if (!chat?.mcpSelectionLoaded)
+				{
+					return CopilotMcpSelectionStatus.restoring;
+				}
+
+				return chat.mcpSelectionStatus;
+			},
+			/** @function copilot/chats/isMcpSelectionLoaded */
+			isMcpSelectionLoaded: (state: ChatsState) => (dialogId: string): boolean => {
+				return state.collection[dialogId]?.mcpSelectionLoaded === true;
 			},
 			/** @function copilot/chats/isTempChat */
 			isTempChat: () => (dialogId: string): boolean => {
@@ -186,12 +241,13 @@ export class ChatsModel extends BuilderModel
 				});
 
 				preparedChats.forEach((chat) => {
+					const loadedChat = this.#withServerSelectionState(chat);
 					const existingItem = store.state.collection[chat.dialogId];
 					if (existingItem)
 					{
 						store.commit('update', {
 							dialogId: chat.dialogId,
-							fields: chat,
+							fields: loadedChat,
 						});
 
 						return;
@@ -199,7 +255,7 @@ export class ChatsModel extends BuilderModel
 
 					store.commit('add', {
 						dialogId: chat.dialogId,
-						fields: { ...this.getElementState(), ...chat },
+						fields: { ...this.getElementState(), ...loadedChat },
 					});
 				});
 			},
@@ -221,14 +277,20 @@ export class ChatsModel extends BuilderModel
 
 				store.commit('setTitleIsCustom', payload);
 			},
-			/** @function copilot/chats/toggleReasoning */
+			/** @function copilot/chats/toggleResearch */
 			toggleReasoning: (store: Store, dialogId: string) => {
+				if (store.state.collection[dialogId])
+				{
+					store.commit('toggleReasoning', dialogId);
+				}
+			},
+			toggleResearch: (store: Store, dialogId: string) => {
 				if (!store.state.collection[dialogId])
 				{
 					return;
 				}
 
-				store.commit('toggleReasoning', dialogId);
+				store.commit('toggleResearch', dialogId);
 			},
 			/** @function copilot/chats/toggleForceSearch */
 			toggleForceSearch: (store: Store, dialogId: string) => {
@@ -256,7 +318,16 @@ export class ChatsModel extends BuilderModel
 					return;
 				}
 
-				// only the active generation is kept; any terminal status clears the state
+				// Only a terminal event for the active question may clear the state.
+				const messageId = Number(generationState?.messageId);
+				const hasMessageId = Number.isSafeInteger(messageId) && messageId > 0;
+				const currentMessageId = store.state.collection[dialogId]?.generationState?.messageId;
+				if (generationState?.status !== CopilotGenerationStatus.generating
+					&& hasMessageId && currentMessageId && messageId !== currentMessageId)
+				{
+					return;
+				}
+
 				if (generationState?.status !== CopilotGenerationStatus.generating)
 				{
 					if (store.state.collection[dialogId])
@@ -271,6 +342,10 @@ export class ChatsModel extends BuilderModel
 					status: CopilotGenerationStatus.generating,
 					initiatorId: Number(generationState.initiatorId) || 0,
 				};
+				if (hasMessageId)
+				{
+					preparedState.messageId = messageId;
+				}
 
 				if (store.state.collection[dialogId])
 				{
@@ -293,23 +368,67 @@ export class ChatsModel extends BuilderModel
 
 				store.commit('setGenerationState', { dialogId, generationState: null });
 			},
-			/** @function copilot/chats/setMcpAuth */
-			setMcpAuth: (store: Store, payload: { dialogId: string, mcpAuth: ImModelCopilotMcpAuth }) => {
-				if (!store.state.collection[payload.dialogId])
+			/** @function copilot/chats/setRegenerateLock */
+			setRegenerateLock: (store: Store, payload: SetRegenerateLockPayload) => {
+				const { dialogId, messageId, attemptId } = payload ?? {};
+				if (!Type.isStringFilled(dialogId) || !messageId || !Type.isStringFilled(attemptId))
 				{
 					return;
 				}
 
-				store.commit('setMcpAuth', payload);
+				const regenerateLock = { messageId, attemptId };
+				if (store.state.collection[dialogId])
+				{
+					store.commit('setRegenerateLock', { dialogId, regenerateLock });
+
+					return;
+				}
+
+				store.commit('add', {
+					dialogId,
+					fields: { ...this.getElementState(), dialogId, regenerateLock },
+				});
 			},
-			/** @function copilot/chats/clearMcpAuth */
-			clearMcpAuth: (store: Store, dialogId: string) => {
+			/** @function copilot/chats/clearRegenerateLock */
+			clearRegenerateLock: (store: Store, dialogId: string) => {
 				if (!store.state.collection[dialogId])
 				{
 					return;
 				}
 
+				store.commit('setRegenerateLock', { dialogId, regenerateLock: null });
+			},
+			/** @function copilot/chats/setMcpAuth */
+			setMcpAuth: (store: Store, payload: SetMcpAuthPayload) => {
+				const { dialogId } = payload ?? {};
+				if (!Type.isStringFilled(dialogId))
+				{
+					return;
+				}
+
+				this.#addChatIfMissing(store, dialogId);
+				store.commit('setMcpAuth', payload);
+			},
+			/** @function copilot/chats/clearMcpAuth */
+			clearMcpAuth: (store: Store, dialogId: string) => {
+				if (!Type.isStringFilled(dialogId))
+				{
+					return;
+				}
+
+				this.#addChatIfMissing(store, dialogId);
 				store.commit('clearMcpAuth', dialogId);
+			},
+			/** @function copilot/chats/setMcpSelectionStatus */
+			setMcpSelectionStatus: (store: Store, payload: { dialogId: string, status: string }) => {
+				const { dialogId } = payload ?? {};
+				if (!Type.isStringFilled(dialogId))
+				{
+					return;
+				}
+
+				this.#addChatIfMissing(store, dialogId);
+				store.commit('setMcpSelectionStatus', payload);
 			},
 			/** @function copilot/chats/delete */
 			delete: (store: Store, dialogId: string) => {
@@ -330,9 +449,14 @@ export class ChatsModel extends BuilderModel
 				}
 
 				const userFields = {
+					reasoningEnabled: source.reasoningEnabled,
+					researchEnabled: source.researchEnabled,
 					forceSearchEnabled: source.forceSearchEnabled,
 					agentModeEnabled: source.agentModeEnabled,
 					mcpAuth: source.mcpAuth,
+					mcpAuthConfirmed: source.mcpAuthConfirmed,
+					// the migrated selection is all there is to restore for the created chat
+					mcpSelectionLoaded: true,
 				};
 
 				const target = store.state.collection[toDialogId];
@@ -430,6 +554,9 @@ export class ChatsModel extends BuilderModel
 			toggleReasoning: (state: ChatsState, dialogId: string) => {
 				state.collection[dialogId].reasoningEnabled = !state.collection[dialogId].reasoningEnabled;
 			},
+			toggleResearch: (state: ChatsState, dialogId: string) => {
+				state.collection[dialogId].researchEnabled = !state.collection[dialogId].researchEnabled;
+			},
 			toggleForceSearch: (state: ChatsState, dialogId: string) => {
 				state.collection[dialogId].forceSearchEnabled = !state.collection[dialogId].forceSearchEnabled;
 			},
@@ -439,11 +566,21 @@ export class ChatsModel extends BuilderModel
 			setGenerationState: (state: ChatsState, payload: { dialogId: string, generationState: ?ImModelCopilotGenerationState }) => {
 				state.collection[payload.dialogId].generationState = payload.generationState;
 			},
-			setMcpAuth: (state: ChatsState, payload: { dialogId: string, mcpAuth: ImModelCopilotMcpAuth }) => {
+			setRegenerateLock: (state: ChatsState, payload: { dialogId: string, regenerateLock: ?RegenerateLock }) => {
+				state.collection[payload.dialogId].regenerateLock = payload.regenerateLock;
+			},
+			setMcpAuth: (state: ChatsState, payload: SetMcpAuthPayload) => {
 				state.collection[payload.dialogId].mcpAuth = payload.mcpAuth;
+				state.collection[payload.dialogId].mcpAuthConfirmed = payload.confirmed === true;
 			},
 			clearMcpAuth: (state: ChatsState, dialogId: string) => {
 				state.collection[dialogId].mcpAuth = null;
+				state.collection[dialogId].mcpAuthConfirmed = false;
+			},
+			setMcpSelectionStatus: (state: ChatsState, payload: { dialogId: string, status: string }) => {
+				state.collection[payload.dialogId].mcpSelectionStatus = payload.status;
+				// a status written by the client is a known one, restoring included
+				state.collection[payload.dialogId].mcpSelectionLoaded = true;
 			},
 			delete: (state: ChatsState, dialogId: string) => {
 				delete state.collection[dialogId];
@@ -460,5 +597,35 @@ export class ChatsModel extends BuilderModel
 	formatFields(fields: JsonObject): JsonObject
 	{
 		return formatFieldsWithConfig(fields, chatFieldsConfig);
+	}
+
+	// a selection dropped for a chat whose data has not arrived would stay restoring forever
+	#addChatIfMissing(store: Store, dialogId: string): void
+	{
+		if (store.state.collection[dialogId])
+		{
+			return;
+		}
+
+		store.commit('add', {
+			dialogId,
+			fields: { ...this.getElementState(), dialogId },
+		});
+	}
+
+	// a payload without the mcpAuth field says nothing about the selection saved on the server
+	#withServerSelectionState(chat: JsonObject): JsonObject
+	{
+		if (Type.isUndefined(chat.mcpAuth))
+		{
+			return { ...chat };
+		}
+
+		return {
+			...chat,
+			mcpSelectionLoaded: true,
+			mcpAuthConfirmed: Boolean(chat.mcpAuth)
+				&& chat.mcpSelectionStatus === CopilotMcpSelectionStatus.ready,
+		};
 	}
 }

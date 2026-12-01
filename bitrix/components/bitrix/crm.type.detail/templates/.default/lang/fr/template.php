@@ -18,6 +18,7 @@ $MESS["CRM_TYPE_DETAIL_DELETE_CONFIRM"] = "Voulez-vous vraiment supprimer ce pro
 $MESS["CRM_TYPE_DETAIL_FIELDS_SECTION_TITLE"] = "Champs du processus intelligent";
 $MESS["CRM_TYPE_DETAIL_FIELD_CLIENT"] = "\"Client\"";
 $MESS["CRM_TYPE_DETAIL_FIELD_DATES"] = "\"Date de début\" \"Date de fin\"";
+$MESS["CRM_TYPE_DETAIL_FIELD_DAYS_BEFORE_CLOSE"] = "Durée prévue du cycle de l'élément des processus intelligents, en jours";
 $MESS["CRM_TYPE_DETAIL_FIELD_MY_COMPANY"] = "\"Informations de l'entreprise\"";
 $MESS["CRM_TYPE_DETAIL_FIELD_OBSERVERS"] = "\"Observateurs\"";
 $MESS["CRM_TYPE_DETAIL_FIELD_RECURRING"] = "\"Élément récurrent\"";

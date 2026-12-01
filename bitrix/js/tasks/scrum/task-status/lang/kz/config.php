@@ -1,5 +1,8 @@
 <?php
 $MESS["TST_ERROR_POPUP_TITLE"] = "Қате орын алды";
+$MESS["TST_PARENT_CHECKLIST_COMPLETE_SUBTITLE"] = "Барлық қосымша міндеттер орындалды, бірақ чек-парақта аяқталмаған тармақтар қалды. Барлығы дайын екенін тексеріңіз";
+$MESS["TST_PARENT_CHECKLIST_COMPLETE_TITLE"] = "«[titleLink]#name#[/titleLink]» негізгі міндетін аяқтау керек пе?";
+$MESS["TST_PARENT_CHECKLIST_CONTINUE_BUTTON"] = "Әзірге аяқтамау";
 $MESS["TST_PARENT_COMPLETE_CANCEL_CAPTION"] = "Аяқтамау";
 $MESS["TST_PARENT_COMPLETE_MESSAGE"] = "\"<b>#name#</b>\" базалық міндеттің барлық қосымша міндеттері аяқталды<br><br>\"<b>#name#</b>\" базалық міндетін аяқтағыңыз келеді ме немесе онымен жұмысты жалғастырғыңыз келеді ме?";
 $MESS["TST_PARENT_COMPLETE_NOTIFY"] = "Базалық міндет сәтті аяқталды";

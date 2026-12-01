@@ -13,6 +13,7 @@ use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Service\LastWorkflow
 use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Service\UserBlockService;
 use Bitrix\BizprocDesigner\Internal\Integration\Pull\BizprocDesignerPullManager;
 use Bitrix\BizprocDesigner\Internal\Integration\AiAssistant\Repository\AiAssistantDraftRepository;
+use Bitrix\BizprocDesigner\Internal\Service\Activity\NodeFilterAvailability;
 use Bitrix\Main\DI\Exception\CircularDependencyException;
 use Bitrix\Main\DI\Exception\ServiceNotFoundException;
 use Bitrix\Main\DI\ServiceLocator;
@@ -125,5 +126,17 @@ class Container
 	public static function getAiAssistantUserBlockService(): UserBlockService
 	{
 		return self::getService('bizprocdesigner.ai.assistant.user.block.service');
+	}
+
+	/**
+	 * @throws ServiceNotFoundException when lib/ arrives without the matching .settings.php entry
+	 */
+	public static function getNodeFilterAvailability(): NodeFilterAvailability
+	{
+		$name = 'bizprocdesigner.activity.node.filter.availability';
+
+		return self::getService($name)
+			?? throw new ServiceNotFoundException("Could not find service by code {$name}.")
+		;
 	}
 }

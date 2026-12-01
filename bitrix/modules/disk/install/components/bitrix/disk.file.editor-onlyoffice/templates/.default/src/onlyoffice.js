@@ -1,11 +1,21 @@
 import { ajax as Ajax, Type } from 'main.core';
 import { BaseEvent, EventEmitter } from 'main.core.events';
 import { PULL, PullClient } from 'pull.client';
-import type { EditorOptions, DocumentSession, Context, SessionBoostOptions } from './types';
+import type {
+	EditorOptions,
+	DocumentSession,
+	Context,
+	SessionBoostOptions,
+	EditorWarningEvent,
+} from './types';
 import ServerCommandHandler from './server-command-handler';
 import { ExternalLink, ExternalLinkForUnifiedLink } from 'disk.external-link';
 import CustomErrorControl from './custom-error-controls';
 import SaveAdapter from './save-adapter';
+import SaveFailureWatch from './save-failure-watch';
+import { readUnifiedLinkSignature } from './unified-link-signature';
+import { readShortLinkEditForm } from './short-link-edit-form';
+import { shortLinkContinuationOf, submitShortLinkContinuation } from './short-link-continuation';
 import { BeforeStartEditEvent, DocumentHeader, PresenceChannel } from 'disk.document-header';
 import type { PresenceConfig, SessionBoostContext } from 'disk.document-header';
 import { MessageBox, MessageBoxButtons } from 'ui.dialogs.messagebox';
@@ -32,6 +42,7 @@ export default class OnlyOffice
 	linkToEdit: string = null;
 	linkToView: string = null;
 	linkToDownload: string = null;
+	shortLink: ?{ url: string, code: string } = null;
 	downloadSizeValue: string = null;
 	pullConfig: any = null;
 	pullUserConfig: any = null;
@@ -48,6 +59,9 @@ export default class OnlyOffice
 	documentHeader: ?DocumentHeader = null;
 	presenceConfig: ?PresenceConfig = null;
 	presenceChannel: ?PresenceChannel = null;
+	/** The interval of the signal of activity, kept so that a failure of saving can stop it. */
+	trackWorkTimer: ?number = null;
+	saveFailureWatch: ?SaveFailureWatch = null;
 	#beforeStartEditHandler: ?Function = null;
 
 	constructor(editorOptions: EditorOptions)
@@ -60,6 +74,7 @@ export default class OnlyOffice
 		this.linkToEdit = options.linkToEdit;
 		this.linkToView = options.linkToView;
 		this.linkToDownload = options.linkToDownload;
+		this.shortLink = options.shortLink ?? null;
 		this.downloadSizeValue = options.downloadSizeValue;
 		this.targetNode = options.targetNode;
 		this.editorNode = options.editorNode;
@@ -75,7 +90,9 @@ export default class OnlyOffice
 		this.autoForceReloadAfter = options.autoForceReloadAfter || 300_000; // default is 5 minutes in ms
 		this.texts = options.texts || {};
 		this.presenceConfig = options.presenceConfig || null;
-		this.saveAdapter = new SaveAdapter();
+		this.saveAdapter = new SaveAdapter({
+			showHint: (message: string, isFinal: boolean) => this.showSaveHint(message, isFinal),
+		});
 
 		this.mountDocumentHeader(options);
 		this.initializeEditor(options.editorJson);
@@ -90,6 +107,7 @@ export default class OnlyOffice
 
 		this.initPull();
 		this.bindEvents();
+		this.watchSaveFailures();
 		if (this.isEditMode())
 		{
 			this.registerTimerToTrackWork();
@@ -110,10 +128,13 @@ export default class OnlyOffice
 
 		this.documentHeader = new DocumentHeader(options.headerContainerNode, {
 			documentSessionHash: this.documentSession.hash,
+			unifiedLinkSignature: readUnifiedLinkSignature(this.linkToDownload),
 			adapter: this.getSaveAdapter(),
 			boostContainerId: BOOST_BUTTON_CONTAINER_ID,
 			logoUrl: Type.isString(options.logoUrl) ? options.logoUrl : '',
 			editUrl: Type.isString(this.linkToEdit) ? this.linkToEdit : '',
+			editForm: readShortLinkEditForm(options.shortLink),
+			shortLinkCode: readShortLinkEditForm(options.shortLink)?.shortLinkCode,
 			sessionBoost: mapSessionBoost(options.sessionBoostOptions),
 			shouldShowPromoImmediately: options.promoShowImmediately === true,
 			composition: options.headerComposition ?? null,
@@ -125,7 +146,23 @@ export default class OnlyOffice
 
 	registerTimerToTrackWork(): void
 	{
-		setInterval(this.#trackWork.bind(this), SECONDS_TO_MARK_AS_STILL_WORKING * 1000);
+		if (this.trackWorkTimer)
+		{
+			return;
+		}
+
+		this.trackWorkTimer = setInterval(() => this.#trackWork(), SECONDS_TO_MARK_AS_STILL_WORKING * 1000);
+	}
+
+	stopTimerToTrackWork(): void
+	{
+		if (!this.trackWorkTimer)
+		{
+			return;
+		}
+
+		clearInterval(this.trackWorkTimer);
+		this.trackWorkTimer = null;
 	}
 
 	#trackWork(): void
@@ -417,6 +454,12 @@ export default class OnlyOffice
 	{
 		if (this.isViewMode())
 		{
+			// A GET of a short address chooses the mode of the source again, so viewing is posted to it.
+			if (submitShortLinkContinuation(shortLinkContinuationOf(this.shortLink, 'view')))
+			{
+				return;
+			}
+
 			document.location = this.linkToView;
 		}
 	}
@@ -426,9 +469,12 @@ export default class OnlyOffice
 		this.caughtInfoEvent = Date.now();
 	}
 
-	handleWarning(d): void
+	/** The editor reports a refused save (-331) and its own breakdown (-25) as warnings, never as errors. */
+	handleWarning(d: EditorWarningEvent): void
 	{
 		console.log('onlyoffice warning:', d.data);
+
+		this.saveAdapter.handleEditorWarning(d.data);
 	}
 
 	handleError(d): void
@@ -451,9 +497,45 @@ export default class OnlyOffice
 					this.getContainer(),
 					this.linkToDownload,
 					this.downloadSizeValue,
+					true,
 				);
 			}, 100);
 		}
+	}
+
+	/**
+	 * What to do about a failure of saving: the indicator of the header keeps the state of the document
+	 * in one short line, and the longer instruction beside it is told by a notification. The one about
+	 * a breakdown of the editor waits for the user - nothing else will change after it.
+	 */
+	showSaveHint(message: string, isFinal: boolean): void
+	{
+		if (!Type.isStringFilled(message))
+		{
+			return;
+		}
+
+		BX.UI.Notification.Center.notify({
+			content: message,
+			autoHide: !isFinal,
+		});
+	}
+
+	/** The signal of activity belongs to a page which still saves, so a failure of saving stops it. */
+	watchSaveFailures(): void
+	{
+		this.saveFailureWatch = new SaveFailureWatch({
+			adapter: this.saveAdapter,
+			sessionId: this.context.documentSession.id,
+			documentSessionHash: this.context.documentSession.hash,
+			onFailure: () => this.stopTimerToTrackWork(),
+			onRecovered: () => {
+				if (this.isEditMode())
+				{
+					this.registerTimerToTrackWork();
+				}
+			},
+		});
 	}
 
 	processBrokenDocument(): void
@@ -463,7 +545,8 @@ export default class OnlyOffice
 			return;
 		}
 
-		const key = `oo_broken_doc_${this.context.documentSession.id}`;
+		// the recovery opens a new session of the same document, so the attempt belongs to the document
+		const key = `oo_broken_object_${this.context.object.id}`;
 		const lastTime = cache.get(key);
 		if (lastTime && Date.now() - lastTime < 1000 * 60)
 		{
@@ -480,6 +563,13 @@ export default class OnlyOffice
 		}).then((response) => {
 			if (response.status === 'success')
 			{
+				// A short opening is recovered at its own address, in the mode it had.
+				const continuation = shortLinkContinuationOf(this.shortLink, this.isEditMode() ? 'edit' : 'view');
+				if (submitShortLinkContinuation(continuation))
+				{
+					return;
+				}
+
 				document.location.href = response.data.link;
 			}
 		});
@@ -514,7 +604,9 @@ export default class OnlyOffice
 	 * the header is already answered by then and a live event never overtakes it. An opening the server
 	 * gave no presence configuration to - a public external link among them - simply keeps no channel.
 	 * The roster comes to the private channel of the user, which this page already listens to, so the
-	 * header is given that client instead of opening a second connection to the same channel.
+	 * header is given that client instead of opening a second connection to the same channel. The
+	 * confirmations travel a channel of their own, which no page listens to, and the header connects to
+	 * that one itself.
 	 */
 	startPresence(): void
 	{

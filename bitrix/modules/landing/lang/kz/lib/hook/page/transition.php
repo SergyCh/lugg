@@ -1,2 +1,2 @@
 <?php
-$MESS["LANDING_HOOK_TRANSITION_COLOR"] = "Парақшалар арасындағы ауысу түсі";
+$MESS["LANDING_HOOK_TRANSITION_COLOR"] = "Беттер арасындағы ауысу түсі";

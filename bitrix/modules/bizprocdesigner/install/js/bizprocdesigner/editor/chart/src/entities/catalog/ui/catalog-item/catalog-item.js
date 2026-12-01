@@ -1,26 +1,28 @@
-import { Type } from 'main.core';
+import { Text, Type } from 'main.core';
 import { DragBlock, useContextMenu, type DragData } from 'ui.block-diagram';
 import { BIcon, Outline } from 'ui.icon-set.api.vue';
-import { computed, ref, useTemplateRef, toValue } from 'ui.vue3';
+import { computed, ref, useTemplateRef } from 'ui.vue3';
 import { hint } from 'ui.vue3.directives.hint';
 
 import { BLOCK_TYPES } from '../../../../entities/blocks';
-import { type Block } from '../../../../shared/types';
-import { createUniqueId, getBackgroundImage } from '../../../../shared/utils';
-import { type CatalogMenuItem } from '../../types';
-import { getDragItemSlotName, type GetDragItemSlotName } from '../../utils';
+import { getBackgroundImage } from '../../../../shared/utils';
+import { getDragItemSlotName, prepareNewBlock, type CatalogDragBlock, type GetDragItemSlotName } from '../../utils';
 
 import './catalog-item.css';
+import '../catalog-focus-ring.css';
 
 type CatalogItemSetup = {
-	preparedBlock: Block,
+	preparedBlock: CatalogDragBlock,
+	subtitleId: string,
 	catalogItemClassNames: { [string]: boolean },
 	iconWrapperClassNames: { [string]: boolean },
+	isTrigger: boolean,
 	getDragItemSlotName: GetDragItemSlotName,
 	getIconName: (name: ?string) => string,
 	getIconColor: (colorIndex: ?Number) => ?string;
 	isUrl: (value: string) => boolean,
 	getBackgroundImage: (value: string) => Object,
+	onDragStartCapture: (event: DragEvent) => void,
 	onDragStart: (event: DragEvent) => void,
 	onDragEnd: (event: DragEvent) => void,
 };
@@ -58,6 +60,11 @@ const ICON_COLORS = {
 
 const DEFAULT_ICON_NAME = Outline.FOLDER;
 
+function createCatalogItemSubtitleId(): string
+{
+	return `editor-chart-catalog-item-subtitle-${Text.getRandom().toLowerCase()}`;
+}
+
 // @vue/component
 export const CatalogItem = {
 	name: 'catalog-item',
@@ -78,13 +85,16 @@ export const CatalogItem = {
 			type: Boolean,
 			default: false,
 		},
+		dragDisabled: {
+			type: Boolean,
+			default: false,
+		},
 	},
-	// eslint-disable-next-line max-lines-per-function
 	setup(props): CatalogItemSetup
 	{
 		const iconSet = Outline;
 		const draggedItem = useTemplateRef('draggedItem');
-		const preparedBlock: Block = ref(getPreparedNewBlock(props.item));
+		const preparedBlock: CatalogDragBlock = ref(prepareNewBlock(props.item));
 
 		const catalogItemClassNames = computed((): { [string]: boolean } => ({
 			[CATALOG_ITEM_CLASS_NAMES.base]: true,
@@ -121,6 +131,8 @@ export const CatalogItem = {
 			return baseStyles;
 		});
 
+		const isTrigger = computed((): boolean => props.item.type === BLOCK_TYPES.TRIGGER);
+
 		const dragPayload = computed(() => ({
 			dragData: preparedBlock,
 			dragImage: draggedItem,
@@ -148,79 +160,10 @@ export const CatalogItem = {
 			return null;
 		}
 
-		function getPreparedNewBlock(item: CatalogMenuItem): Block
-		{
-			const id = createUniqueId();
-			const {
-				id: itemId,
-				type,
-				presetId,
-				title,
-				properties = {},
-				returnProperties = [],
-				colorIndex,
-				contentBlockColor = null,
-				icon = DEFAULT_ICON_NAME,
-				hasAuxPorts = false,
-				relationsAvailable = null,
-				contentBlock = null,
-				defaultSettings: {
-					width,
-					height,
-					ports = [],
-					frameColorName = null,
-					frameTextAlign = null,
-					frameSeparatorPosition = null,
-					frameContent = null,
-					frameContentFiles = null,
-				},
-			} = toValue(item);
-
-			return {
-				id,
-				type,
-				activity: {
-					Name: id,
-					Type: itemId,
-					PresetId: presetId,
-					Properties: {
-						Title: title,
-						...properties,
-					},
-					ReturnProperties: returnProperties || [],
-					Activated: 'Y',
-					...(contentBlock ? { ContentBlock: contentBlock } : {}),
-				},
-				dimensions: {
-					width: type === 'frame' ? 417 : width,
-					height: type === 'frame' ? 417 : height,
-				},
-				position: {
-					x: 0,
-					y: 0,
-				},
-				ports,
-				node: {
-					colorIndex,
-					icon,
-					title,
-					type,
-					shouldShowAuxPorts: hasAuxPorts === true,
-					...(relationsAvailable !== null ? { relationsAvailable } : {}),
-					...(contentBlockColor !== null ? { contentBlockColor } : {}),
-					...(frameColorName !== null ? { frameColorName } : {}),
-					...(frameTextAlign !== null ? { frameTextAlign } : {}),
-					...(frameSeparatorPosition !== null ? { frameSeparatorPosition: 380 } : {}),
-					...(frameContent !== null ? { frameContent: '' } : {}),
-					...(frameContentFiles !== null ? { frameContentFiles: [] } : {}),
-				},
-			};
-		}
-
 		function getDragPayload(): DragData
 		{
 			return {
-				dragData: getPreparedNewBlock(props.item),
+				dragData: prepareNewBlock(props.item),
 				dragImage: draggedItem,
 			};
 		}
@@ -240,17 +183,31 @@ export const CatalogItem = {
 			closeContextMenu();
 		}
 
+		function onDragStartCapture(event: DragEvent): void
+		{
+			if (!props.dragDisabled)
+			{
+				return;
+			}
+
+			event.preventDefault();
+			event.stopImmediatePropagation();
+		}
+
 		return {
 			dragPayload,
 			preparedBlock,
+			subtitleId: createCatalogItemSubtitleId(),
 			catalogItemClassNames,
 			iconWrapperClassNames,
+			isTrigger,
 			getDragItemSlotName,
 			getDragPayload,
 			getIconName,
 			getIconColor,
 			isUrl,
 			getBackgroundImage,
+			onDragStartCapture,
 			onDragStart,
 		};
 	},
@@ -259,6 +216,11 @@ export const CatalogItem = {
 			v-drag-block="getDragPayload"
 			:class="catalogItemClassNames"
 			:data-test-id="$testId('catalogItem', item.id)"
+			role="button"
+			tabindex="-1"
+			:aria-label="item.title"
+			:aria-describedby="item.subtitle ? subtitleId : null"
+			@dragstart.capture="onDragStartCapture"
 			@dragstart="onDragStart"
 		>
 			<div
@@ -284,6 +246,20 @@ export const CatalogItem = {
 						:size="28"
 						class="editor-chart-catalog-item__icon"
 					/>
+					<span
+						v-if="isTrigger"
+						class="editor-chart-catalog-item__trigger-badge"
+					>
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							viewBox="0 0 13 13"
+							aria-hidden="true"
+							class="editor-chart-catalog-item__trigger-badge-glyph"
+						>
+							<rect x="4" y="3" width="5" height="1" rx=".5"/>
+							<rect x="6" y="3" width="1" height="7" rx=".5"/>
+						</svg>
+					</span>
 				</div>
 			</div>
 			<div class="editor-chart-catalog-item__content">
@@ -292,6 +268,7 @@ export const CatalogItem = {
 				</div>
 				<div
 					v-if="item.subtitle"
+					:id="subtitleId"
 					class="editor-chart-catalog-item__subtitle">
 					{{ item.subtitle }}
 				</div>

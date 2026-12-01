@@ -1,4 +1,4 @@
-import {ajax, Loc} from 'main.core';
+import { ajax, Loc, Type } from 'main.core';
 import Options from './options';
 
 export default class Backend
@@ -139,6 +139,31 @@ export default class Backend
 				}
 			}
 		});
+	}
+
+	static async getMainToolState(): Promise
+	{
+		const { data } = await ajax.runAction('intranet.v2.MainTool.getState', {
+			method: 'POST',
+			timeout: 30,
+			data: {},
+		});
+		if (
+			!Type.isPlainObject(data)
+			|| !Type.isBoolean(data.canChangePersonal)
+			|| !Type.isBoolean(data.canManageAll)
+			|| !Type.isArray(data.availablePresets)
+			|| !data.availablePresets.every((preset) => (
+				Type.isPlainObject(preset)
+				&& Type.isStringFilled(preset.id)
+				&& Type.isBoolean(preset.canApplyForAll)
+			))
+		)
+		{
+			throw new Error('Invalid main tool state.');
+		}
+
+		return data;
 	}
 
 	static postponeSystemPreset(mode)

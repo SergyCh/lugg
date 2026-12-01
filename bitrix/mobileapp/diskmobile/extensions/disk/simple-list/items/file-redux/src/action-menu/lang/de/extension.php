@@ -4,6 +4,7 @@ $MESS["M_DISK_FILE_ACTIONS_DOWNLOAD"] = "Herunterladen";
 $MESS["M_DISK_FILE_ACTIONS_DOWNLOAD_ERROR_DESCRIPTION"] = "Datei konnte nicht heruntergeladen werden.";
 $MESS["M_DISK_FILE_ACTIONS_DOWNLOAD_ERROR_TITLE"] = "Fehler";
 $MESS["M_DISK_FILE_ACTIONS_MOVE"] = "Verschieben";
+$MESS["M_DISK_FILE_ACTIONS_MOVE_COPY"] = "Kopie verschieben";
 $MESS["M_DISK_FILE_ACTIONS_REMOVE"] = "Löschen";
 $MESS["M_DISK_FILE_ACTIONS_REMOVE_CONFIRM_ACCEPT"] = "Löschen";
 $MESS["M_DISK_FILE_ACTIONS_REMOVE_FILE_CONFIRM_DESCRIPTION"] = "Die Datei wird 30 Tage lang im Papierkorb aufbewahrt.";

@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["BIZPROC_MODULE_NOT_INSTALLED"] = "Le module bizproc n'a pas été installé.";
 $MESS["CATEGORY_NAME"] = "Catégorie";
 $MESS["IBLOCK_MODULE_NOT_INSTALLED"] = "Le module des blocs d'informations n'a pas été installé.";
@@ -14,9 +14,10 @@ La base de connaissances (ou Wiki, comme on l'appelle sur Internet) est un recue
 wikipedia.org est l'exemple le plus populaire d'encyclopédie Wiki créé par 'tout le monder''.<br>
 Apprenez des détails sur Wiki: [http://fr.wikipedia.org/wiki/Wiki fr.wikipedia.org/wiki/Wiki]";
 $MESS["WIKI_MODULE_NOT_INSTALLED"] = "Module wiki n'a pas été installé.";
+$MESS["WIKI_NOTE_ACCESS_DENIED_DESCRIPTION"] = "Veuillez contacter votre administrateur Bitrix24.";
+$MESS["WIKI_NOTE_ACCESS_DENIED_TITLE"] = "L'accès à la base de connaissances a été refusé";
 $MESS["WIKI_PAGE_TEXT"] = "La page Wiki demandée n'est pas encore créée.";
 $MESS["WIKI_PAGE_TEXT_CREATE"] = "Vous pouvez la/le créer [[%NAME%|créer]].";
 $MESS["WIKI_REDIRECT"] = "Rediriger";
 $MESS["WIKI_REDIRECT_FROM"] = "Redirigé depuis la page";
 $MESS["WIKI_SOCNET_INITIALIZING_FAILED"] = "Erreur d'initialisation du réseau social.";
-?>

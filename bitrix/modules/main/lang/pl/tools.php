@@ -1,5 +1,5 @@
 <?php
-$MESS["AJAX_WAIT"] = "Ładowanie…";
+$MESS["AJAX_WAIT"] = "Ładowanie...";
 $MESS["CAL_BUTTON"] = "wybierz";
 $MESS["CAL_TIME"] = "Czas";
 $MESS["CAL_TIME_SET"] = "Ustaw czas";

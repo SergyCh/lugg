@@ -83,14 +83,17 @@ export const CatalogItemTooltip = {
 				right = 0,
 				y = 0,
 			} = this.$refs.tooltip?.getBoundingClientRect() ?? {};
-			const { scrollX = 0, scrollY = 0 } = window;
 
 			this.popup?.destroy();
 			this.popup = new Popup({
 				id: `bx-vue-hint-${Date.now()}`,
 				bindElement: {
-					left: right + TOOLTIP_OFFSET_LEFT + scrollX,
-					top: y + scrollY,
+					left: right + TOOLTIP_OFFSET_LEFT,
+					top: y,
+					windowScroll: {
+						scrollLeft: 0,
+						scrollTop: 0,
+					},
 				},
 				width: TOOLTIP_WIDTH,
 				bindOptions: {
@@ -99,18 +102,20 @@ export const CatalogItemTooltip = {
 				events: {
 					onBeforeAdjustPosition: (event) => {
 						const popupHeight = this.popup?.getPopupContainer()?.offsetHeight ?? 0;
-						const minTop = window.scrollY + TOOLTIP_VIEWPORT_MARGIN;
-						const maxTop = window.scrollY + window.innerHeight - popupHeight - TOOLTIP_VIEWPORT_MARGIN;
+						const minTop = TOOLTIP_VIEWPORT_MARGIN;
+						const maxTop = window.innerHeight - popupHeight - TOOLTIP_VIEWPORT_MARGIN;
+						const top = Math.max(minTop, Math.min(event.top, maxTop));
 
-						event.top = Math.max(minTop, Math.min(event.top, maxTop));
+						// eslint-disable-next-line no-param-reassign
+						event.top = top;
 
 						const rect = this.$refs.tooltip?.getBoundingClientRect();
 						if (rect)
 						{
-							const elementCenter = rect.top + window.scrollY + rect.height / 2;
+							const elementCenter = rect.top + rect.height / 2;
 							this.popup.setAngle({
 								position: 'left',
-								offset: elementCenter - event.top - TOOLTIP_ANGLE_ARROW_CENTER,
+								offset: elementCenter - top - TOOLTIP_ANGLE_ARROW_CENTER,
 							});
 						}
 					},
@@ -129,7 +134,7 @@ export const CatalogItemTooltip = {
 				autoHide: true,
 				cacheable: false,
 				focusTrap: false,
-				fixed: false,
+				fixed: true,
 				animation: 'fading',
 				className: 'ui-hint-popup editor-chart-catalog-item-tooltip__tooltip-content',
 				targetContainer: document.body,

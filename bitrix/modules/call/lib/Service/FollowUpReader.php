@@ -54,6 +54,7 @@ class FollowUpReader
 	private const
 		FIELD_CALL_ID = 'callId',
 		FIELD_CALL_TYPE = 'callType',
+		FIELD_CHAT_ID = 'chatId',
 		FIELD_INITIATOR_ID = 'initiatorId',
 		FIELD_START_DATE = 'startDate',
 		FIELD_END_DATE = 'endDate',
@@ -85,12 +86,14 @@ class FollowUpReader
 	 * Opt-in meta-fields. Valid as `select` entries but excluded from the default
 	 * payload because each one triggers an extra DB query / join or is rarely needed:
 	 *   - uuid          → cheap (in b_call row) but a niche identifier, opt-in by request
+	 *   - chatId        → cheap (in b_call row); opt-in keeps the default payload unchanged
 	 *   - participants  → b_call_user + b_user
 	 *   - tracks        → b_call_track (per-call call)
 	 *   - outcomes / language / version / createdAt → b_call_outcome + properties
 	 */
 	private const OPT_IN_META_FIELDS = [
 		self::FIELD_UUID,
+		self::FIELD_CHAT_ID,
 		self::FIELD_PARTICIPANTS,
 		self::FIELD_TRACKS,
 		self::FIELD_OUTCOMES,
@@ -247,6 +250,9 @@ class FollowUpReader
 	 * @param int $participantFilter 0 = all participants (admin), >0 = filter to that user.
 	 * @param array<string, string>|null $order e.g. ['startDate' => 'desc']
 	 * @param array{limit?: int, afterCursor?: array{startDate: string, id: int}}|null $pagination
+	 * @param int[]|null $chatIds Restrict the selection to calls of these chats. Null = every chat;
+	 *     an empty or fully non-positive list selects nothing rather than everything.
+	 * @param string|null $stateFilter Restrict to calls in that state, e.g. {@see Call::STATE_FINISHED}.
 	 * @return array{items: DtoCollection, hasMore: bool, afterCursor: ?array}
 	 */
 	public function list(
@@ -257,6 +263,8 @@ class FollowUpReader
 		?array $order,
 		?array $pagination,
 		string $mentionFormat = self::MENTION_FORMAT_BB,
+		?array $chatIds = null,
+		?string $stateFilter = null,
 	): array
 	{
 		$this->mentionFormat = $this->normalizeMentionFormat($mentionFormat);
@@ -266,7 +274,16 @@ class FollowUpReader
 		$limit = $this->clampLimit($normalizedSelect, $pagination['limit'] ?? null);
 		$afterCursor = $pagination['afterCursor'] ?? null;
 
-		$rows = $this->queryCalls($dateFrom, $dateTo, $participantFilter, $direction, $limit + 1, $afterCursor);
+		$rows = $this->queryCalls(
+			$dateFrom,
+			$dateTo,
+			$participantFilter,
+			$direction,
+			$limit + 1,
+			$afterCursor,
+			$chatIds,
+			$stateFilter,
+		);
 
 		$hasMore = count($rows) > $limit;
 		if ($hasMore)
@@ -314,6 +331,7 @@ class FollowUpReader
 			}
 			$outcomesByCall = $this->loadOutcomesByCallId($callIds, $outcomeTypesFilter);
 		}
+		$this->preloadMentionedUsers($outcomesByCall);
 
 		$items = new DtoCollection(FollowUpDto::class);
 		$last = null;
@@ -345,6 +363,132 @@ class FollowUpReader
 			'hasMore' => $hasMore,
 			'afterCursor' => $nextCursor,
 		];
+	}
+
+	/**
+	 * Finished calls of one chat, each marked with whether a Follow-up exists for it.
+	 *
+	 * Unlike `list`, the selection is not narrowed to calls that already carry an outcome:
+	 * a chat timeline needs every finished call, and `hasFollowUp` only tells whether at
+	 * least one outcome row is stored for that call. No AI payload is read, so a single
+	 * page-size cap applies: a requested positive limit is capped at {@see MAX_LIMIT_LIGHT}.
+	 * Access checks stay with the caller, as everywhere in this class.
+	 *
+	 * A child or cloned call ({@see Call::createChildCall()}, {@see Call::makeClone()}) inherits
+	 * the CHAT_ID of its parent, so one such chain leaves several rows in the same chat. The chain
+	 * is not collapsed here: every finished session of it is a timeline item of its own, carrying
+	 * its own `hasFollowUp`.
+	 *
+	 * @param array<string, string>|null $order e.g. ['startDate' => 'desc']. Default: desc.
+	 * @param array{limit?: int, afterCursor?: array{startDate: string, id: int}}|null $pagination
+	 * @return Result Data on success: array{
+	 *     items: array<int, array{callId: int, startDate: ?string, hasFollowUp: bool}>,
+	 *     hasMore: bool,
+	 *     afterCursor: ?array{startDate: string, id: int}
+	 * }. Error code `invalid_chat_id` when the chat id is not positive - no query is made.
+	 * The `invalid_order` / `invalid_pagination` errors of {@see validateOrder()} and
+	 * {@see validatePagination()} are passed through as they are.
+	 */
+	public function listByChat(
+		int $chatId,
+		?array $order = null,
+		?array $pagination = null,
+	): Result
+	{
+		$result = new Result();
+		if ($chatId <= 0)
+		{
+			return $result->addError(new Error('chatId must be a positive integer.', 'invalid_chat_id'));
+		}
+
+		$orderValidation = $this->validateOrder($order);
+		if (!$orderValidation->isSuccess())
+		{
+			return $result->addErrors($orderValidation->getErrors());
+		}
+		$paginationValidation = $this->validatePagination($pagination);
+		if (!$paginationValidation->isSuccess())
+		{
+			return $result->addErrors($paginationValidation->getErrors());
+		}
+
+		$direction = $orderValidation->getData()['direction'];
+		$pagination = $paginationValidation->getData();
+		// A non-positive limit never reaches here: validatePagination() rejects it above.
+		$requestedLimit = $pagination['limit'] ?? null;
+		$limit = $requestedLimit !== null ? min($requestedLimit, self::MAX_LIMIT_LIGHT) : self::DEFAULT_LIMIT;
+
+		$rows = $this->queryCallsByChat(
+			$chatId,
+			$direction,
+			$limit + 1,
+			$pagination['afterCursor'] ?? null,
+		);
+
+		$hasMore = count($rows) > $limit;
+		if ($hasMore)
+		{
+			$rows = array_slice($rows, 0, $limit);
+		}
+
+		$callsWithOutcome = $this->loadCallIdsWithOutcome(array_column($rows, 'ID'));
+
+		$items = [];
+		$last = null;
+		foreach ($rows as $row)
+		{
+			$callId = (int)$row['ID'];
+			$items[] = [
+				'callId' => $callId,
+				'startDate' => $this->formatDateTime($row['START_DATE'] ?? null),
+				'hasFollowUp' => isset($callsWithOutcome[$callId]),
+			];
+			$last = $row;
+		}
+
+		$nextCursor = null;
+		if ($hasMore && $last)
+		{
+			$nextCursor = [
+				'startDate' => $this->formatDateTime($last['START_DATE'] ?? null, self::CURSOR_DATE_FORMAT),
+				'id' => (int)$last['ID'],
+			];
+		}
+
+		return $result->setData([
+			'items' => $items,
+			'hasMore' => $hasMore,
+			'afterCursor' => $nextCursor,
+		]);
+	}
+
+	/**
+	 * Resolves every user mentioned across the page in one query, before any text is rendered.
+	 * A mention is rendered from the id inside its own tag, so without this each distinct id would
+	 * cost a lookup of its own. Structured overview fields remove mentions even for the `bb` output,
+	 * therefore every AI-enabled list preloads the page-wide user set.
+	 *
+	 * @param array<int, OutcomeEntity[]> $outcomesByCall
+	 */
+	private function preloadMentionedUsers(array $outcomesByCall): void
+	{
+		$contents = [];
+		foreach ($outcomesByCall as $outcomes)
+		{
+			foreach ($outcomes as $outcome)
+			{
+				$content = $outcome->getSenseContent();
+				if ($content !== null)
+				{
+					$contents[] = $content;
+				}
+			}
+		}
+
+		if ($contents !== [])
+		{
+			MentionService::getInstance()->preloadMentionedUsers($contents);
+		}
 	}
 
 	/**
@@ -662,16 +806,42 @@ class FollowUpReader
 		string $direction,
 		int $limit,
 		?array $afterCursor,
+		?array $chatIds = null,
+		?string $stateFilter = null,
 	): array
 	{
 		$dir = strtoupper($direction) === 'ASC' ? 'ASC' : 'DESC';
 
+		if ($chatIds !== null)
+		{
+			$chatIds = array_values(array_unique(array_filter(
+				array_map('intval', $chatIds),
+				static fn (int $chatId): bool => $chatId > 0,
+			)));
+			// An asked-for but empty chat list means "no chat qualifies", never "every chat".
+			if ($chatIds === [])
+			{
+				return [];
+			}
+		}
+
 		$query = CallTable::query()
-			->setSelect(['ID', 'TYPE', 'INITIATOR_ID', 'PROVIDER', 'STATE', 'UUID', 'START_DATE', 'END_DATE'])
+			->setSelect([
+				'ID', 'TYPE', 'CHAT_ID', 'INITIATOR_ID', 'PROVIDER', 'STATE', 'UUID', 'START_DATE', 'END_DATE',
+			])
 			->where('START_DATE', '>=', $from)
 			->where('START_DATE', '<=', $to)
 			->setOrder(['START_DATE' => $dir, 'ID' => $dir])
 			->setLimit($limit);
+
+		if ($chatIds !== null)
+		{
+			$query->whereIn('CHAT_ID', $chatIds);
+		}
+		if ($stateFilter !== null)
+		{
+			$query->where('STATE', $stateFilter);
+		}
 
 		$query->registerRuntimeField(
 			new Reference(
@@ -685,13 +855,6 @@ class FollowUpReader
 
 		if ($participantFilter > 0)
 		{
-			// Match Call::checkAccess() semantics — a user "has access" to the call if either:
-			//   1) they are a direct participant (row in b_call_user), OR
-			//   2) they are a member of the chat associated with the call (b_im_relation).
-			// We LEFT-JOIN both relations on (CALL_ID, USER_ID) and (CHAT_ID, USER_ID)
-			// respectively, and require at least one to match. This keeps `list` symmetric
-			// with `get` (which uses $call->checkAccess($userId)) — a chat member who
-			// didn't actually join the call still sees the follow-up in their list.
 			Loader::includeModule('im');
 
 			$query->registerRuntimeField(
@@ -736,6 +899,73 @@ class FollowUpReader
 		}
 
 		return $query->fetchAll();
+	}
+
+	/**
+	 * Finished calls of one chat, one row per call.
+	 *
+	 * Unlike {@see queryCalls()}, no outcome join narrows or annotates the selection: a chat
+	 * timeline keeps calls without a Follow-up, and the flag itself is resolved for the rows of
+	 * the page by {@see loadCallIdsWithOutcome()}. Without a join there is nothing to group by,
+	 * so the read stays a plain ordered scan of the page.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function queryCallsByChat(int $chatId, string $direction, int $limit, ?array $afterCursor): array
+	{
+		$dir = strtoupper($direction) === 'ASC' ? 'ASC' : 'DESC';
+
+		$query = CallTable::query()
+			->setSelect(['ID', 'START_DATE'])
+			->where('CHAT_ID', $chatId)
+			->where('STATE', Call::STATE_FINISHED)
+			->setOrder(['START_DATE' => $dir, 'ID' => $dir])
+			->setLimit($limit);
+
+		if ($afterCursor)
+		{
+			$op = $dir === 'ASC' ? '>' : '<';
+			// Same keyset boundary as queryCalls(): the cursor carries sub-second precision
+			// (see CURSOR_DATE_FORMAT), so the equality branch stays exact and the boundary
+			// row is never served twice.
+			$boundaryDate = $afterCursor['startDate'];
+			$query->where(
+				\Bitrix\Main\ORM\Query\Query::filter()->logic('or')
+					->where('START_DATE', $op, $boundaryDate)
+					->where(
+						\Bitrix\Main\ORM\Query\Query::filter()
+							->where('START_DATE', $boundaryDate)
+							->where('ID', $op, $afterCursor['id'])
+					),
+			);
+		}
+
+		return $query->fetchAll();
+	}
+
+	/**
+	 * Which of the given calls carry at least one outcome row.
+	 *
+	 * One query per page, not per call: the grouping collapses several outcomes of one call into
+	 * a single row, and only the column the calls are looked up by is read.
+	 *
+	 * @param int[] $callIds
+	 * @return array<int, int>  Set of call ids to test with isset().
+	 */
+	private function loadCallIdsWithOutcome(array $callIds): array
+	{
+		if (!$callIds)
+		{
+			return [];
+		}
+
+		$rows = CallOutcomeTable::query()
+			->setSelect(['CALL_ID'])
+			->whereIn('CALL_ID', $callIds)
+			->setGroup(['CALL_ID'])
+			->fetchAll();
+
+		return array_flip(array_map(static fn ($row): int => (int)$row['CALL_ID'], $rows));
 	}
 
 	/**
@@ -899,6 +1129,7 @@ class FollowUpReader
 		return [
 			'ID' => $call->getId(),
 			'TYPE' => $call->getType(),
+			'CHAT_ID' => $call->getChatId(),
 			'INITIATOR_ID' => $call->getInitiatorId(),
 			'START_DATE' => $call->getStartDate(),
 			'END_DATE' => $call->getEndDate(),
@@ -925,6 +1156,10 @@ class FollowUpReader
 		if (isset($paths[self::FIELD_CALL_TYPE]))
 		{
 			$dto->callType = (int)$row['TYPE'];
+		}
+		if (isset($paths[self::FIELD_CHAT_ID]))
+		{
+			$dto->chatId = (int)$row['CHAT_ID'];
 		}
 		if (isset($paths[self::FIELD_INITIATOR_ID]))
 		{
@@ -1010,6 +1245,7 @@ class FollowUpReader
 	{
 		$dto->callId = $call->getId();
 		$dto->callType = $call->getType();
+		$dto->chatId = $call->getChatId();
 		$dto->initiatorId = $call->getInitiatorId();
 		$dto->startDate = $this->formatDateTime($call->getStartDate());
 		$dto->endDate = $this->formatDateTime($call->getEndDate());
@@ -1511,9 +1747,14 @@ class FollowUpReader
 		return array_keys($types);
 	}
 
+	/**
+	 * The language of the transcription the reader shows, which is the latest contentful one
+	 * {@see self::findTranscriptionContent()} - an empty repeated run stores a result of the type
+	 * on top and would otherwise name the language of a transcription nobody reads.
+	 */
 	private function extractLanguage(OutcomeCollection $outcomes): ?string
 	{
-		$transcription = $outcomes->getOutcomeByType(SenseType::TRANSCRIBE->value);
+		$transcription = $outcomes->getLatestContentfulByType(SenseType::TRANSCRIBE->value);
 		$content = $transcription?->getSenseContent();
 		if ($content instanceof Transcription && $content->language !== '')
 		{

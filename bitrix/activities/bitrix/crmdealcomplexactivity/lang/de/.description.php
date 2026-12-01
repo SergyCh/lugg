@@ -1,10 +1,10 @@
 <?php
-$MESS["CRM_COMPLEX_ACTIVITY_DEAL_DESCRIPTION"] = "Erstellt und ändert Aufträge, legt verantwortliche Personen fest, ändert Phasen und führt andere Aktionen in Aufträgen aus.";
+$MESS['CRM_COMPLEX_ACTIVITY_DEAL_DESCRIPTION_1'] = 'Ermöglicht es, eine Aktion für einen Auftrag im CRM auszuwählen: Auftrag erstellen oder Daten ändern';
 $MESS["CRM_COMPLEX_ACTIVITY_DEAL_DESCRIPTION_NODE_ACTION_CHANGE_CATEGORY"] = "Pipeline ändern";
 $MESS["CRM_COMPLEX_ACTIVITY_DEAL_DESCRIPTION_NODE_ACTION_CHANGE_COMPANY"] = "Verknüpftes Unternehmen ändern";
 $MESS["CRM_COMPLEX_ACTIVITY_DEAL_DESCRIPTION_NODE_ACTION_CHANGE_CONTACT"] = "Verknüpften Kontakt ändern";
 $MESS["CRM_COMPLEX_ACTIVITY_DEAL_DESCRIPTION_NODE_ACTION_CHANGE_DEAL"] = "Auftrag ändern";
 $MESS["CRM_COMPLEX_ACTIVITY_DEAL_DESCRIPTION_NODE_ACTION_CHANGE_STATUS"] = "Phase ändern";
-$MESS["CRM_COMPLEX_ACTIVITY_DEAL_DESCRIPTION_NODE_ACTION_CREATE_DEAL"] = "Eine neue Phase erstellen";
+$MESS["CRM_COMPLEX_ACTIVITY_DEAL_DESCRIPTION_NODE_ACTION_CREATE_DEAL"] = "Einen neuen Auftrag erstellen";
 $MESS["CRM_COMPLEX_ACTIVITY_DEAL_DESCRIPTION_NODE_ACTION_DELETE_DEAL"] = "Auftrag löschen";
 $MESS["CRM_COMPLEX_ACTIVITY_DEAL_NAME"] = "Auftrag";

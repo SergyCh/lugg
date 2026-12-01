@@ -89,11 +89,11 @@ export class BitrixGptAgentPromo
 			events: {
 				onAfterPopupShow: () => {
 					this.#trackInteractions();
-					Analytics.getInstance().bitrixGptAgentPromo.onBannerView();
+					Analytics.getInstance().bitrixGptAgentPromo.onPopupView();
 					void PromoManager.getInstance().markAsWatched(PromoId.bitrixGptAgent);
 				},
 				onPopupClose: () => {
-					Analytics.getInstance().bitrixGptAgentPromo.onBannerClose();
+					Analytics.getInstance().bitrixGptAgentPromo.onPopupClose();
 				},
 				onPopupDestroy: () => {
 					this.#untrackInteractions();

@@ -1,0 +1,20 @@
+<?php
+$MESS['LANDING_MARKUP_VALIDATOR_BAD_FORM'] = 'Die Beschreibung des Formulars "#TOKEN#" hat ein ungültiges Format.';
+$MESS['LANDING_MARKUP_VALIDATOR_BAD_KIND'] = 'Ungültige Bildart für Token "#TOKEN#".';
+$MESS['LANDING_MARKUP_VALIDATOR_BAD_PATH'] = 'Ungültiger oder doppelter Dateipfad: "#PATH#".';
+$MESS['LANDING_MARKUP_VALIDATOR_BAD_TOKEN'] = 'Ungültiges Tokenformat: "#TOKEN#".';
+$MESS['LANDING_MARKUP_VALIDATOR_BAD_TYPE'] = 'Das Dateiformat von "#PATH#" wird nicht unterstützt oder entspricht nicht dem Dateiinhalt.';
+$MESS['LANDING_MARKUP_VALIDATOR_BAD_URL'] = 'Für das Bildtoken "#TOKEN#" sind nur HTTPS-Links zulässig.';
+$MESS['LANDING_MARKUP_VALIDATOR_ENTRY_TOO_BIG'] = 'Das HTML-Einstiegsdokument ist größer als 1 MB.';
+$MESS['LANDING_MARKUP_VALIDATOR_FILE_TOO_BIG'] = 'Die Datei "#PATH#" ist größer als 5 MB.';
+$MESS['LANDING_MARKUP_VALIDATOR_FORBIDDEN_API'] = 'Die Datei "#PATH#" enthält unzulässigen Code. Regel: #RULE#.';
+$MESS['LANDING_MARKUP_VALIDATOR_NO_ENTRY'] = 'Das HTML-Eingabedokument fehlt im Paket oder ist leer.';
+$MESS['LANDING_MARKUP_VALIDATOR_PACKAGE_TOO_BIG'] = 'Die Gesamtgröße des Pakets überschreitet 15 MB.';
+$MESS['LANDING_MARKUP_VALIDATOR_REPAIRABLE_CODE'] = 'Die Datei "#PATH#" enthält Code, der auf der Seite nicht funktioniert. Regel: #RULE#';
+$MESS['LANDING_MARKUP_VALIDATOR_REPEATED_FORM'] = 'Das Formular "#TOKEN#" ist im Paket mehrfach definiert.';
+$MESS['LANDING_MARKUP_VALIDATOR_TOO_MANY_FILES'] = 'Das Paket enthält mehr als 50 Dateien.';
+$MESS['LANDING_MARKUP_VALIDATOR_TOO_MANY_FORMS'] = 'Das Paket enthält mehr als 5 Formulare.';
+$MESS['LANDING_MARKUP_VALIDATOR_TOO_MANY_FORM_FIELDS'] = 'Das Formular "#TOKEN#" enthält mehr als 15 Felder.';
+$MESS['LANDING_MARKUP_VALIDATOR_TOO_MANY_VIDEO'] = 'Das Paket enthält mehr als eine Videodatei.';
+$MESS['LANDING_MARKUP_VALIDATOR_UNDECLARED_TOKEN'] = 'Token "#TOKEN#" in der Datei "#PATH#" ist im Paket nicht deklariert.';
+$MESS['LANDING_MARKUP_VALIDATOR_UNREFERENCED_FILE'] = 'Die Datei "#PATH#" wird von keiner anderen Datei im Paket referenziert.';

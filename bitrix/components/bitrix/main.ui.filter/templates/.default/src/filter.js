@@ -3576,7 +3576,7 @@ import { Presets } from './presets';
 
 			this.saveRestoreFilter();
 			this.disableAddPreset();
-			this.disableEdit();
+			this.disableEditWithoutApply();
 
 			if (!applyPresetId)
 			{
@@ -4183,6 +4183,17 @@ import { Presets } from './presets';
 		 */
 		disableEdit: function()
 		{
+			this.disableEditWithoutApply();
+			this.applyFilter(null, true);
+		},
+
+
+		/**
+		 * Leaves edit mode without reloading the grid. Callers that follow up with their own
+		 * reload use it: a second one races the first and leaves the grid half updated.
+		 */
+		disableEditWithoutApply: function()
+		{
 			var Preset = this.getPreset();
 			var presets = Preset.getPresets();
 
@@ -4208,7 +4219,6 @@ import { Presets } from './presets';
 			BX.removeClass(this.getSidebarControlsContainer(), this.settings.classDisabled);
 			this.editablePresets = null;
 			this.isEditEnabledState = false;
-			this.applyFilter(null, true);
 		},
 
 

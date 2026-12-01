@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace Bitrix\Intranet\Internal\Integration\Humanresources;
 
+use Bitrix\HumanResources\Enum\NodeActiveFilter;
 use Bitrix\HumanResources\Internals\Service\Container as HumanResourcesContainer;
+use Bitrix\HumanResources\Public\Service\Container as PublicHrContainer;
+use Bitrix\HumanResources\Service\Container as HrContainer;
+use Bitrix\HumanResources\Type\MemberEntityType;
+use Bitrix\HumanResources\Type\NodeEntityType;
 use Bitrix\Intranet\Entity\Collection\DepartmentCollection;
 use Bitrix\Main\Loader;
 
@@ -53,6 +58,87 @@ final class UserDepartmentProvider
 		);
 	}
 
+	public function hasDepartmentMembership(int $userId): bool
+	{
+		if (!$this->isAvailable)
+		{
+			throw new \RuntimeException('Human resources module is unavailable');
+		}
+
+		return !HrContainer::getNodeMemberRepository()
+			->findAllByEntityIdAndEntityTypeAndNodeType(
+				entityId: $userId,
+				entityType: MemberEntityType::USER,
+				nodeType: NodeEntityType::DEPARTMENT,
+				limit: 1,
+				activeFilter: NodeActiveFilter::ALL,
+			)
+			->empty()
+		;
+	}
+
+	/** @return array<int> */
+	public function getExistingDepartmentIds(int $userId): array
+	{
+		$members = HrContainer::getNodeMemberRepository()->findAllByEntityIdAndEntityTypeAndNodeType(
+			$userId, MemberEntityType::USER, NodeEntityType::DEPARTMENT,
+			activeFilter: NodeActiveFilter::ALL,
+		);
+
+		return array_map(static fn ($member): int => $member->nodeId, $members->getValues());
+	}
+
+	public function hasSelectedEmployeeDepartments(int $userId, array $departmentIds): bool
+	{
+		$roles = [
+			HrContainer::getRoleHelperService()->getEmployeeRoleId(),
+			HrContainer::getRoleHelperService()->getHeadRoleId(),
+			HrContainer::getRoleHelperService()->getDeputyRoleId(),
+		];
+		$members = HrContainer::getNodeMemberRepository()->findAllByEntityIdAndEntityTypeAndNodeType(
+			$userId, MemberEntityType::USER, NodeEntityType::DEPARTMENT,
+			activeFilter: NodeActiveFilter::ALL,
+		);
+		$assignedIds = [];
+		foreach ($members as $member)
+		{
+			if (array_intersect($roles, $member->roles ?? []))
+			{
+				$assignedIds[] = $member->nodeId;
+			}
+		}
+
+		return !array_diff($departmentIds, $assignedIds);
+	}
+
+	public function hasExactEmployeeDepartments(int $userId, array $departmentIds): bool
+	{
+		$members = PublicHrContainer::getNodeMemberService()->findAllByEntityIds(
+			[$userId],
+			nodeActiveFilter: NodeActiveFilter::ALL,
+		);
+		$employeeRoleId = HrContainer::getRoleHelperService()->getEmployeeRoleId();
+		if ($employeeRoleId === null)
+		{
+			return false;
+		}
+
+		$actualIds = [];
+		foreach ($members as $member)
+		{
+			$roleIds = array_map('intval', $member->roles ?? []);
+			if ($member->active !== true || $roleIds !== [$employeeRoleId])
+			{
+				return false;
+			}
+			$actualIds[] = $member->nodeId;
+		}
+		sort($actualIds);
+		sort($departmentIds);
+
+		return $actualIds === $departmentIds;
+	}
+
 	private function normalizeUserIds(array $userIds): array
 	{
 		return array_values(array_unique(array_filter(
@@ -75,8 +161,9 @@ final class UserDepartmentProvider
 
 	private function getNodeIdsDataByUserIds(array $userIds): array
 	{
-		$nodeMemberCollection = HumanResourcesContainer::getNodeMemberRepository()->findAllByEntityIds(
+		$nodeMemberCollection = PublicHrContainer::getNodeMemberService()->findAllByEntityIds(
 			$userIds,
+			memberActive: null,
 		);
 
 		if ($nodeMemberCollection->empty())

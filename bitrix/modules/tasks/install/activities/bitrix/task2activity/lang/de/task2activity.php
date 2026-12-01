@@ -1,6 +1,16 @@
 <?php
 $MESS["BPCDA_FIELD_REQUIED"] = "Das '#FIELD#' Feld ist erforderlich.";
+$MESS['BPSA_CHECK_LISTS_COUNT_ERROR'] = 'Die Aktion darf nicht mehr als #LIMIT# Checklisten enthalten.';
+$MESS['BPSA_CHECK_LISTS_COUNT_LIMITED'] = 'In der Aufgabe wurden nur die ersten #LIMIT# Checklisten erstellt. Nicht erstellte Checklisten: #COUNT#.';
+$MESS['BPSA_CHECK_LIST_ADD_ERROR_MSGVER_1'] = 'Checkliste Nr. #LIST_NUMBER# konnte nicht erstellt werden.';
+$MESS['BPSA_CHECK_LIST_FORM_ERROR'] = 'Die Checklisten konnten nicht gespeichert werden. Aktualisieren Sie die Seite und versuchen Sie es erneut.';
 $MESS["BPSA_CHECK_LIST_ITEMS"] = "Checkliste";
+$MESS["BPSA_CHECK_LIST_ITEMS_COUNT_ERROR"] = "Eine Checkliste darf nicht mehr als #LIMIT# Punkte enthalten.";
+$MESS['BPSA_CHECK_LIST_ITEMS_COUNT_LIMITED_MSGVER_1'] = 'Zu Checkliste Nr. #LIST_NUMBER# wurden nur die ersten #LIMIT# Punkte hinzugefügt. Nicht hinzugefügte Punkte: #COUNT#.';
+$MESS['BPSA_CHECK_LIST_ITEM_ADD_ERROR_MSGVER_1'] = 'Punkt Nr. #NUMBER# konnte nicht zu Checkliste Nr. #LIST_NUMBER# hinzugefügt werden.';
+$MESS["BPSA_CHECK_LIST_ITEM_LENGTH_ERROR"] = "Ein Checklistenpunkt darf nicht länger als #LIMIT# Zeichen sein.";
+$MESS['BPSA_CHECK_LIST_TITLE'] = 'Checkliste #NUMBER#';
+$MESS['BPSA_CHECK_LIST_TITLE_LENGTH_ERROR'] = 'Kürzen Sie den Checklistennamen auf höchstens #LIMIT# Zeichen.';
 $MESS["BPSA_CREATED_BY_ERROR"] = "Aufgabenersteller ist nicht angegeben.";
 $MESS["BPSA_CYCLING_ERROR_1"] = "Aufgaben wurde nicht erstellt, weil eine oder mehrere Aktionen eine unendliche Rekursion verursachen kann.";
 $MESS["BPSA_TRACK_CLOSED"] = "Aufgabe abgeschlossen am #DATE#";

@@ -53,7 +53,10 @@ export class SettingsPanel
 	render(): void
 	{
 		const list = Tag.render`
-			<div class="biconnector-settings-panel__card-list"></div>
+			<div
+				class="biconnector-settings-panel__card-list"
+				data-testid="biconnector-settings-panel"
+			></div>
 		`;
 
 		for (const card of this.#cards)
@@ -91,9 +94,9 @@ export class SettingsPanel
 					return;
 				}
 
-				body.style.overflow = 'hidden';
+				Dom.style(body, 'overflow', 'hidden');
 				void body.offsetHeight;
-				body.style.overflow = '';
+				Dom.style(body, 'overflow', null);
 				window.dispatchEvent(new Event('resize'));
 			},
 		);

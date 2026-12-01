@@ -9,4 +9,5 @@ $MESS["CRM_CLE2_REMOVE"] = "Löschen";
 $MESS["CRM_CLE2_TAB_EXTERNAL_MORE"] = "Mehr";
 $MESS["CRM_CLE2_HEADING_GEO"] = "Geographische Daten";
 $MESS["CRM_CLE2_HEADING_NAMES"] = "Sprachbezeichnungen";
-?>
+$MESS['CRM_CLE2_EXTERNAL_ROW'] = 'Zeile #NUMBER# der externen Daten';
+$MESS['CRM_CLE2_EXTERNAL_NEW_ROW'] = 'Neue Zeile #NUMBER# der externen Daten';

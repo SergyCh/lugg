@@ -2,7 +2,7 @@ import { Loc } from 'main.core';
 import { defineComponent } from 'ui.vue3';
 
 import { CrmSettingsHubSidePanelLink } from '../../component/side-panel-link/side-panel-link';
-import { buildPortalUrl } from '../../lib/portal-url';
+import { composeNavigationSearchText } from '../../model/hub-filter';
 import { type SettingRegistration } from '../../model/types';
 
 function getMessage(key: string): string
@@ -11,24 +11,15 @@ function getMessage(key: string): string
 }
 
 const settingId = 'currencies';
+const navigationId = 'currencies';
 const title = getMessage(
 	'CRM_SETTINGS_HUB_SETTING_CURRENCIES_TITLE',
 );
 const why = getMessage(
 	'CRM_SETTINGS_HUB_SETTING_CURRENCIES_WHY',
 );
-const note = getMessage(
-	'CRM_SETTINGS_HUB_SETTING_CURRENCIES_NOTE',
-);
 const optionKey = '';
-const description = why || note || optionKey;
-const metaText = [
-	why !== '' && note !== '' ? note : '',
-	optionKey === description ? '' : optionKey,
-].filter((text) => text !== '').join(' - ');
-const badge = null;
-const url = buildPortalUrl('crm/configs/currency/');
-const options = { cacheable: false };
+const description = why || optionKey;
 
 export const CrmSettingsHubCurrenciesLink = defineComponent({
 	name: 'CrmSettingsHubCurrenciesSetting',
@@ -37,17 +28,14 @@ export const CrmSettingsHubCurrenciesLink = defineComponent({
 	},
 	setup(): Object
 	{
-		return { badge, description, metaText, options, settingId, title, url };
+		return { description, navigationId, settingId, title };
 	},
 	template: `
 		<CrmSettingsHubSidePanelLink
 			:setting-id="settingId"
-			:badge="badge"
+			:navigation-id="navigationId"
 			:description="description"
-			:meta-text="metaText"
-			:options="options"
 			:title="title"
-			:url="url"
 		/>
 	`,
 });
@@ -56,10 +44,7 @@ export const CrmSettingsHubCurrenciesSetting = CrmSettingsHubCurrenciesLink;
 
 export const registration: SettingRegistration = {
 	id: settingId,
+	navigationId,
 	component: CrmSettingsHubCurrenciesLink,
-	searchText: [
-		title,
-		why,
-		note,
-	],
+	searchText: composeNavigationSearchText(title, optionKey, '', why),
 };

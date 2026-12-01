@@ -1,13 +1,13 @@
 .disk-picker-item-table {
 	width: 100%;
 	table-layout: fixed;
-	/* A table row takes neither margin nor flex gap, so the air between rows is
-	   border-spacing; row height plus it is the advance TABLE_ROW_HEIGHT declares in
-	   item-browser.ts - change the two together. */
+	/* A table row takes neither margin nor flex gap, so the air between rows is border-spacing;
+	   row height plus it is the advance declared in picker-layout.css, which the virtual scroll
+	   counts. */
 	border-collapse: separate;
-	border-spacing: 0 var(--ui-space-stack-xs);
+	border-spacing: 0 var(--disk-picker-list-row-gap);
 	/* border-spacing also lays a gap above the first row; the table is pulled up by it. */
-	margin-top: calc(-1 * var(--ui-space-stack-xs));
+	margin-top: calc(-1 * var(--disk-picker-list-row-gap));
 }
 
 .disk-picker-item-table col.--size {
@@ -32,10 +32,29 @@
 	transition: background-color var(--disk-picker-duration-state) var(--disk-picker-ease);
 }
 
-/* The head separates itself only once rows pass underneath. */
+/* The head separates itself only once rows pass underneath. The fill goes on the cells and not
+   on the row: the row is what is stuck, and a sticky `tr` paints no background of its own —
+   the names travelled under a head that stayed clear. The blur stays on the row, where it
+   works. */
 .disk-picker-item-browser.--scrolled .disk-picker-item-table__head {
-	background: var(--ui-color-bg-content-primary);
 	backdrop-filter: blur(3px);
+}
+
+.disk-picker-item-browser.--scrolled .disk-picker-item-table__head .disk-picker-item-table__cell {
+	background: var(--ui-color-bg-content-primary);
+}
+
+/* The fill runs to the edges of the plate, not to the edges of the table: the list inset lives
+   on the scrolling box, so the table stands an inset short of them and the names travelling under
+   the head showed in those two strips. A shadow with no blur and no offset beyond the side it
+   extends is the fill itself, carried past the table — the cells cannot be widened without
+   moving the columns. */
+.disk-picker-item-browser.--scrolled .disk-picker-item-table__head .disk-picker-item-table__cell:first-child {
+	box-shadow: calc(-1 * var(--ui-space-inset-sm)) 0 0 var(--ui-color-bg-content-primary);
+}
+
+.disk-picker-item-browser.--scrolled .disk-picker-item-table__head .disk-picker-item-table__cell:last-child {
+	box-shadow: var(--ui-space-inset-sm) 0 0 var(--ui-color-bg-content-primary);
 }
 
 .disk-picker-item-browser.--scrolled .disk-picker-item-table__head-label {
@@ -50,44 +69,45 @@
 /* The row paints nothing itself, but the radius stays on it: an outline follows the radius
    of the element it is set on, and the focus ring sits on the row. */
 .disk-picker-item-table__row {
+	height: calc(var(--disk-picker-table-row-advance) - var(--disk-picker-list-row-gap));
 	border: none;
-	border-radius: var(--ui-border-radius-xl);
+	border-radius: var(--ui-border-radius-md);
 	cursor: pointer;
 }
 
-/* A table row takes no border-radius, so the plate and its outer corners live on the cells.
-   Fill and corner repeat the list row so both views read alike. */
+/* A table row takes no border-radius, so the outer corners live on the cells. Like the list
+   row, a cell paints nothing until the row is pointed at. */
 .disk-picker-item-table__row .disk-picker-item-table__cell {
-	background: color-mix(in srgb, var(--ui-color-base-white-fixed) 48%, transparent);
+	background: none;
 	transition: background-color var(--disk-picker-duration-state) var(--disk-picker-ease);
 }
 
 .disk-picker-item-table__row .disk-picker-item-table__cell:first-child {
-	border-top-left-radius: var(--ui-border-radius-xl);
-	border-bottom-left-radius: var(--ui-border-radius-xl);
+	border-top-left-radius: var(--ui-border-radius-md);
+	border-bottom-left-radius: var(--ui-border-radius-md);
 }
 
 .disk-picker-item-table__row .disk-picker-item-table__cell:last-child {
-	border-top-right-radius: var(--ui-border-radius-xl);
-	border-bottom-right-radius: var(--ui-border-radius-xl);
+	border-top-right-radius: var(--ui-border-radius-md);
+	border-bottom-right-radius: var(--ui-border-radius-md);
 }
 
 .disk-picker-item-table__row:hover .disk-picker-item-table__cell {
-	background: color-mix(in srgb, var(--ui-color-base-white-fixed) 68%, transparent);
+	background: var(--ui-color-bg-content-primary);
 }
 
-/* The gradient has to run the width of the row, so it is painted on the row and the cells
-   go transparent for it. */
-.disk-picker-item-table__row.--selected {
-	background: linear-gradient(
-		90deg,
-		var(--ui-color-blue-80) 0%,
-		var(--ui-color-blue-60) 100%
-	);
-}
-
+/* The fill goes on the cells, not on the row: WebKit does not always paint the background of
+   a `tr`, and a picked row then showed its white text on the bare plate. The cells stand edge
+   to edge, so the flat fill still reads as one bar, with the outer corners on the end cells. */
 .disk-picker-item-table__row.--selected .disk-picker-item-table__cell {
-	background: transparent;
+	background: var(--ui-color-accent-main-primary);
+}
+
+/* The name column takes whatever the fixed columns leave, so its edge usually falls between
+   pixels and both cells antialias it, letting the plate show through as a hairline. Each cell
+   but the last carries its fill a pixel under its neighbour to close that seam. */
+.disk-picker-item-table__row.--selected .disk-picker-item-table__cell:not(:last-child) {
+	box-shadow: 1px 0 0 var(--ui-color-accent-main-primary);
 }
 
 /* The typography components carry their own colour, so a rule on the cell would never
@@ -101,14 +121,14 @@
 }
 
 .disk-picker-item-table__row.--active:not(.--selected) .disk-picker-item-table__cell {
-	background: color-mix(in srgb, var(--ui-color-base-white-fixed) 68%, transparent);
+	background: var(--ui-color-bg-content-primary);
 }
 
 .disk-picker-item-table__cell {
 	min-width: 0;
 	box-sizing: border-box;
 	/* The inset the list row uses, so a name does not shift when the views are switched. */
-	padding: var(--ui-space-inset-xs2);
+	padding: var(--ui-space-inset-xs);
 	color: var(--ui-color-base-1);
 	text-align: left;
 }
@@ -148,9 +168,15 @@
 }
 
 .disk-picker-item-table__action:focus-visible {
-	outline: 2px solid var(--ui-color-accent-main-primary);
+	outline: 2px solid var(--ui-color-accent-main-link);
 	outline-offset: 2px;
 	border-radius: var(--ui-border-radius-2xs);
+}
+
+/* On a picked row the ring lies on the accent it is a shade of, and the two ran together. There
+   the ring takes the content colour of a filled surface — the colour the row's own text has. */
+.disk-picker-item-table__row.--selected .disk-picker-item-table__action:focus-visible {
+	outline-color: var(--ui-color-design-filled-content);
 }
 
 .disk-picker-item-table__cell.--size,
@@ -158,13 +184,19 @@
 	color: var(--ui-color-base-3);
 }
 
-/* The button stands at the right edge of the row, so only the outer inset stays. */
+/* The button stands at the right edge of the row, so only the outer inset stays. Its own height
+   is what the row would otherwise be measured by — 28 of button against 24 of icon in the name
+   cell — so the vertical inset here is a step smaller and the row keeps the 40 the list row has;
+   the row advance in picker-layout.css counts on it. */
 .disk-picker-item-table__cell.--preview {
+	padding-top: var(--ui-space-inset-2xs2);
+	padding-bottom: var(--ui-space-inset-2xs2);
 	padding-left: 0;
 }
 
+/* The square itself goes to the end of the cell; inside it the button stays centred. */
 .disk-picker-item-table__cell.--preview .disk-picker-preview-button {
-	justify-content: flex-end;
+	margin-left: auto;
 }
 
 /* Same rule as the list row: hidden only where a pointer can bring it back, on hover and
@@ -186,7 +218,54 @@
 	white-space: nowrap;
 }
 
-/* The cells stay transparent so the head's own fill, which sits on the row, shows through. */
+/* Until the list is scrolled the head carries nothing: the plate shows through it. The inset
+   above holds the names off the header rule — it lives here rather than on the scrolling box,
+   so that the fill of a stuck head reaches the top of the plate with nothing above it. */
 .disk-picker-item-table__head .disk-picker-item-table__cell {
+	padding-top: var(--ui-space-inset-md);
 	background: none;
+}
+
+/* A sortable header is a bare native button around the label: it keeps the look of the plain
+   header and only the pointer and the focus ring tell it apart. */
+.disk-picker-item-table__sort {
+	display: inline-flex;
+	align-items: center;
+	max-width: 100%;
+	margin: 0;
+	padding: 0;
+	border: none;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.disk-picker-item-table__sort:focus {
+	outline: none;
+}
+
+.disk-picker-item-table__sort:focus-visible {
+	outline: 2px solid var(--ui-color-accent-main-link);
+	outline-offset: 2px;
+	border-radius: var(--ui-border-radius-2xs);
+}
+
+/* The chevron keeps its place while hidden, so the label never moves when it shows. An inactive
+   column reveals the direction of its first click on hover only, not on keyboard focus: the
+   direction is already told by aria-sort. */
+.disk-picker-item-table__sort-chevron {
+	--ui-icon-set__icon-color: var(--ui-color-base-3);
+	--ui-icon-set__icon-size: var(--ui-size-md);
+	flex-shrink: 0;
+	visibility: hidden;
+	/* Centred in the box, the glyph reads a pixel high against the label. A transform moves it
+	   without touching the layout, so the label and the row stay where they are. */
+	transform: translateY(1px);
+}
+
+.disk-picker-item-table__sort-chevron.--active,
+.disk-picker-item-table__sort:hover .disk-picker-item-table__sort-chevron {
+	visibility: visible;
 }

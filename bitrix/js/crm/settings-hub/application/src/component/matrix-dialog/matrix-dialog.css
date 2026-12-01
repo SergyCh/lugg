@@ -39,6 +39,26 @@
 	gap: 4px;
 	max-height: 52vh;
 	overflow-y: auto;
+	scrollbar-width: thin;
+	scrollbar-color: var(--ui-color-base-6) transparent;
+	scrollbar-gutter: stable;
+}
+
+.crm-settings-hub-application__matrix-list::-webkit-scrollbar {
+	width: var(--ui-size-2xs);
+}
+
+.crm-settings-hub-application__matrix-list::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+.crm-settings-hub-application__matrix-list::-webkit-scrollbar-thumb {
+	border-radius: var(--ui-border-radius-pill);
+	background: var(--ui-color-base-6);
+}
+
+.crm-settings-hub-application__matrix-list::-webkit-scrollbar-thumb:hover {
+	background: var(--ui-color-base-5);
 }
 
 .crm-settings-hub-application__matrix-row {
@@ -69,4 +89,9 @@
 	color: var(--ui-color-base-4);
 	font-size: 14px;
 	line-height: 19px;
+}
+
+.crm-settings-hub-application__matrix-actions {
+	display: flex;
+	gap: var(--ui-space-inline-xs);
 }

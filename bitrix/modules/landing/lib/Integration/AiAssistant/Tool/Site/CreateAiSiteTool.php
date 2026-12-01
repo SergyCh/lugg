@@ -11,14 +11,27 @@ use Bitrix\Landing\Integration\AiAssistant\Dto\CreateAiSiteDto;
 use Bitrix\Landing\Integration\AiAssistant\Schema\Site\CreateAiSiteSchema;
 use Bitrix\Landing\Integration\AiAssistant\Tool\BaseTool;
 use Bitrix\Landing\Integration\AiAssistant\UseCase\CreateAiSiteHandler;
-use Bitrix\Landing\Rights;
 use Bitrix\Main\Validation\ValidationService;
 
 class CreateAiSiteTool extends BaseTool
 {
-	use AiSiteRuntimeAvailabilityToolGate;
+	use AiSiteLegacyModeToolGate;
+	use AiSiteRuntimeAvailabilityToolGate {
+		AiSiteRuntimeAvailabilityToolGate::canList as private availabilityGateCanList;
+		AiSiteRuntimeAvailabilityToolGate::canRun as private availabilityGateCanRun;
+	}
 
 	public const ACTION_NAME = 'create_ai_site';
+
+	public function canList(int $userId): bool
+	{
+		return $this->availabilityGateCanList($userId) && $this->isAiSiteLegacyModeSelected();
+	}
+
+	public function canRun(int $userId): bool
+	{
+		return $this->availabilityGateCanRun($userId) && $this->isAiSiteLegacyModeSelected();
+	}
 
 	public function __construct(
 		private readonly CreateAiSiteHandler $handler,
@@ -62,6 +75,8 @@ class CreateAiSiteTool extends BaseTool
 
 	protected function executeStructured(int $userId, ...$args): array
 	{
+		$this->assertAiSiteLegacyModeSelected();
+
 		$dto = CreateAiSiteDto::fromArray($args);
 		$effectiveUserId = $this->resolveEffectiveUserId($userId);
 
@@ -71,11 +86,6 @@ class CreateAiSiteTool extends BaseTool
 
 			return $this->runInUserContext($effectiveUserId, function() use ($dto, $effectiveUserId)
 			{
-				$this->assertPermission(
-					Rights::hasAdditionalRight(Rights::ADDITIONAL_RIGHTS['create']),
-					'Access denied. You do not have permission to create landing sites.',
-				);
-
 				return $this->handler->handle($dto, $effectiveUserId);
 			});
 		}

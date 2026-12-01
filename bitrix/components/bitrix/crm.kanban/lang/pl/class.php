@@ -1,6 +1,6 @@
 <?php
 $MESS["CRM_ACCESS_NOTIFY_MESSAGE"] = "Proszę, <a href=\"#URL#\">skonfiguruj etapy CRM kanban</a> dla mnie, lub nadaj mi odpowiednie uprawnienia, bym mógł to zrobić samodzielnie.";
-$MESS["CRM_ACCESS_NOTIFY_MESSAGE_PLAIN_TEXT"] = "Skonfiguruj etapy lub przekaż to zadanie komuś innemu.";
+$MESS["CRM_ACCESS_NOTIFY_MESSAGE_PLAIN_TEXT"] = "Skonfiguruj etapy lub oddeleguj to zadanie komuś innemu.";
 $MESS["CRM_ACCESS_NOTIFY_MESSAGE_SUBJECT"] = "#AUTHOR# prosi o <a href=\"#URL#\">skonfigurowanie etapów Kanban CRM</a>.";
 $MESS["CRM_KANBAN_AUTOMATED_SOLUTION_STUB_DESCRIPTION"] = "Aby rozpocząć, utwórz element.";
 $MESS["CRM_KANBAN_AUTOMATED_SOLUTION_STUB_TITLE"] = "Tutaj znajdziesz swoje SPA.";
@@ -30,6 +30,7 @@ $MESS["CRM_KANBAN_ERROR_STAGE_IS_SYSTEM"] = "Etap systemowy nie może zostać us
 $MESS["CRM_KANBAN_ERROR_STAGE_IS_WIN"] = "Ostatni etap nie może zostać usunięty.";
 $MESS["CRM_KANBAN_FIELD"] = "Obserwatorzy";
 $MESS["CRM_KANBAN_HEADER_OTHER_FIELDS"] = "Inne";
+$MESS["CRM_KANBAN_MODE_NOT_AVAILABLE"] = "Tryb widoku „Aktywności” wyłączony przez administratora Bitrix24.";
 $MESS["CRM_KANBAN_NOT_SUPPORTED"] = "Tego typu obiektu nie można wyświetlić w ramach metody Kanban";
 $MESS["CRM_KANBAN_OPEN_ITEM"] = "Otwórz";
 $MESS["CRM_KANBAN_ORDER_TITLE"] = "Zamówienie ##ACCOUNT_NUMBER#";

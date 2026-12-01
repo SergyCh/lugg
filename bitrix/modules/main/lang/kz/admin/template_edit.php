@@ -1,9 +1,9 @@
 <?php
-$MESS["FILEMAN_EDIT_HBF"] = "Үлгінің қызмет көрсету аймақтарын редакциялау (<head>)";
+$MESS["FILEMAN_EDIT_HBF"] = "Үлгінің қызмет көрсету аймақтарын өңдеу (<head>)";
 $MESS["FILEMAN_INSERT_WA"] = "#WORK_AREA# үлгі бөлгішін ендіру";
 $MESS["FILEMAN_PREVIEW_TEMPLATE"] = "Алдын ала қарау";
 $MESS["FILEMAN_PREVIEW_TEMPLATE_TITLE"] = "Өзгертулерді сақтамай енгізілген өзгертулермен үлгіні алдын ала қарау";
-$MESS["FILEMAN_TOOLBAR_TITLE"] = "Үлгіні редакциялау";
+$MESS["FILEMAN_TOOLBAR_TITLE"] = "Үлгіні өңдеу";
 $MESS["MAIN_COPY_RECORD"] = "Көшіру";
 $MESS["MAIN_COPY_RECORD_TITLE"] = "Үлгі көшірмесін жасау";
 $MESS["MAIN_DELETE_RECORD"] = "Жою";
@@ -60,8 +60,8 @@ $MESS["MAIN_T_EDIT_STYLES"] = "Стильдер файлы (styles.css):";
 $MESS["MAIN_T_EDIT_TEMPL_LIST"] = "Үлгілер тізімі";
 $MESS["MAIN_T_EDIT_TEMPL_LIST_THEME"] = "Тақырыптар тізімі";
 $MESS["MAIN_T_EDIT_TEMPL_LIST_TITLE"] = "Үлгілер тізіміне өту";
-$MESS["MAIN_T_EDIT_TITLE_EDIT"] = "Үлгіні редакциялау";
-$MESS["MAIN_T_EDIT_TITLE_EDIT_THEME"] = "Тақырыпты редакциялау";
+$MESS["MAIN_T_EDIT_TITLE_EDIT"] = "Үлгіні өңдеу";
+$MESS["MAIN_T_EDIT_TITLE_EDIT_THEME"] = "Тақырыпты өңдеу";
 $MESS["MAIN_T_EDIT_TITLE_NEW"] = "Жаңа үлгі";
 $MESS["MAIN_T_EDIT_TITLE_NEW_THEME"] = "Жаңа тақырып";
 $MESS["SITE_TEMPL_EDIT_SORT"] = "Тәртібі:";

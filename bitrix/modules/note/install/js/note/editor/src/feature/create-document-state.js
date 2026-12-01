@@ -26,6 +26,10 @@ export function createDocumentState(): Object
 		titleDraft: '',
 		collectionId: 0,
 		collectionTitle: '',
+		// live | archived - the state of the base itself, not of the document lying in it. The path
+		// above the title names the base wherever the document is read, but opens it only while the
+		// base is live: an archived base has no page to go to.
+		collectionState: 'live',
 		ancestors: [],
 		canEdit: false,
 		canEditCollection: false,
@@ -39,6 +43,16 @@ export function createDocumentState(): Object
 		isOrphan: false,
 		canRestore: false,
 		canHardDelete: false,
+		// Open context of a node: what lies inside it. The counter feeds the block of nested
+		// documents; an answer built before the contract shipped carries none, and the neutral
+		// default then draws no counter.
+		childCount: 0,
+		hasChildren: false,
+		// When the cleanup agent takes a deleted document away - the warning above its title.
+		trashExpiresAt: null,
+		// The document went to the bin with its base, not on its own. The warning then names the
+		// base, because that is what the reader has to bring back.
+		trashedWithCollection: false,
 		sharedAccess: false,
 		collaborationStatus: 'idle',
 		// Id of the document the server refused a collaborative baseline for: an out-of-band REST
@@ -64,21 +78,28 @@ export function createDocumentState(): Object
 		// to ViewsWidgetComponent so it can skip its own getViews call on mount (see type.js's
 		// DocumentViewsSnapshot).
 		initialViews: null,
-		// [DTO-01] Backlinks counter bundled with the document bootstrap — handed down to
+		// Backlinks counter bundled with the document bootstrap - handed down to
 		// BacklinksWidgetComponent so it can skip its own count request on mount (see type.js's
 		// DocumentBacklinksSnapshot).
 		initialBacklinks: null,
+		// The files map of the document answer (`fileId -> payload`), seeded into the editor so that
+		// the files it knows are not resolved by a second request.
+		initialFiles: null,
 		// [#2] `{ authors, time } | null` — last content-change snapshot bundled with the
 		// document bootstrap, handed down to ActivityLineComponent's chip (see type.js's
 		// DocumentLastChange).
 		lastChange: null,
-		// [P8.T5] ISO-8601 creation timestamp from the bootstrap payload — the activity-line chip
+		// ISO-8601 creation timestamp from the bootstrap payload - the activity-line chip
 		// falls back to "Created <date>" when there is no last-change info to show.
 		createdAt: null,
+		// ISO-8601 timestamp of the last change from the bootstrap payload. The visitor's meta
+		// line shows it as a date, because the public answer carries no author to build the
+		// ordinary chip from.
+		updatedAt: null,
 		// Bell state bundled with the document bootstrap, handed down to SubscriptionBellComponent
 		// so it skips its own getState request on mount.
 		initialSubscription: null,
-		// [TPL-01] "In favorites" flag bundled with the document bootstrap, handed down to the
+		// "In favorites" flag bundled with the document bootstrap, handed down to the
 		// activity-line star. `null` means the bootstrap reported nothing, so the star keeps reading
 		// the sidebar store alone.
 		initialFavorite: null,

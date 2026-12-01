@@ -9,6 +9,7 @@ $MESS["MAIL_CLIENT_ELEMENT_DENIED"] = "Odmowa dostępu";
 $MESS["MAIL_CLIENT_ELEMENT_NOT_FOUND"] = "Element nie został znaleziony.";
 $MESS["MAIL_CLIENT_FORM_ERROR"] = "Błąd przetwarzania formularza";
 $MESS["MAIL_CLIENT_HOME_TITLE"] = "Poczta";
+$MESS["MAIL_CLIENT_HOME_TITLE_MSGVER_1"] = "Poczta internetowa";
 $MESS["MAIL_CLIENT_MAILBOX_ADD"] = "Połącz nowe";
 $MESS["MAIL_CLIENT_MAILBOX_INDEX_BAR"] = "Indeksowanie";
 $MESS["MAIL_CLIENT_MAILBOX_SYNC_BAR"] = "Synchronizacja";
@@ -22,6 +23,8 @@ $MESS["MAIL_FOLDER_SORT_BTN_HINT"] = "Kolejność sortowania folderów";
 $MESS["MAIL_FOLDER_SORT_DEFAULT"] = "Domyślnie";
 $MESS["MAIL_FOLDER_SORT_GUIDE_DESCRIPTION"] = "Można sortować foldery alfabetycznie lub użyć sortowania usługi poczty elektronicznej.";
 $MESS["MAIL_FOLDER_SORT_GUIDE_TITLE"] = "Wybierz kolejność sortowania folderów";
+$MESS["MAIL_FOLDER_SORT_MANUAL"] = "Niestandardowe";
+$MESS["MAIL_FOLDER_SORT_MODE_SAVE_ERROR"] = "Nie można zapisać trybu sortowania folderów. Spróbuj ponownie.";
 $MESS["MAIL_MAILBOX_LICENSE_CONNECTED_MAILBOXES_LIMIT_BODY"] = "Liczba skrzynek pocztowych na pracownika zależy od aktywnego planu Bitrix24.
 <br><br>
 Twój obecny plan pozwala na #LIMIT# skrzynek pocztowych na pracownika.";
@@ -70,6 +73,7 @@ $MESS["MAIL_MESSAGE_ICAL_NOTIFY_ERROR"] = "Wystąpił błąd podczas przetwarzan
 $MESS["MAIL_MESSAGE_ICAL_NOTIFY_REJECT"] = "Zaproszenie odrzucone";
 $MESS["MAIL_MESSAGE_ICAL_REJECT"] = "Odrzuć";
 $MESS["MAIL_MESSAGE_LIST_ADDRESSBOOK_LINK"] = "Kontakty";
+$MESS["MAIL_MESSAGE_LIST_ADDRESSBOOK_LINK_MSGVER_1"] = "Moje kontakty mailowe";
 $MESS["MAIL_MESSAGE_LIST_ATTACH_ICON_HINT"] = "Zawiera załączniki";
 $MESS["MAIL_MESSAGE_LIST_BLACKLIST_LINK"] = "Czarna lista";
 $MESS["MAIL_MESSAGE_LIST_BTN_DELETE"] = "Usuń";

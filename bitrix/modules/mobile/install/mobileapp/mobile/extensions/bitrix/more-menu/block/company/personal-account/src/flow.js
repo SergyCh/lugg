@@ -12,6 +12,13 @@ jn.define('more-menu/block/company/personal-account/src/flow', (require, exports
 	const { PullHandler } = require('more-menu/block/company/personal-account/src/pull/pull-handler');
 	const { StepperSlide } = require('more-menu/block/company/personal-account/src/slides/stepper-slide');
 	const { DocumentSlide, DocStage } = require('more-menu/block/company/personal-account/src/slides/document-slide');
+	const {
+		FlowReport,
+		ErrorScope,
+		DocumentFailure,
+		classifyError,
+	} = require('more-menu/block/company/personal-account/src/flow-report');
+	const { HrResultStatus } = require('my-company/analytics');
 
 	const StepType = {
 		FORM: 'form',
@@ -27,10 +34,10 @@ jn.define('more-menu/block/company/personal-account/src/flow', (require, exports
 	const BACKDROP_HEIGHT = 320;
 	// Top gap left above the sheet when it is expanded to show the document (mirrors alwaysOnTop).
 	const DOC_TOP_OFFSET = 70;
-	// Loader stays at least this long before an error, so a fast reject still shows feedback.
+	// A PIN request stays pending at least this long before a failure may replace it.
 	const PIN_REQUEST_MIN_VISIBLE_MS = 1000;
-	// The arrived PIN is shown filled for this long (with the primary button in a loading
-	// state) before advancing, so the auto-fill is visible instead of an instant jump.
+	// An auto-delivered PIN is shown filled for this long before advancing, so its arrival reads as
+	// a state change instead of an instant jump.
 	const PIN_AUTOFILL_VISIBLE_MS = 2000;
 
 	/**
@@ -45,6 +52,9 @@ jn.define('more-menu/block/company/personal-account/src/flow', (require, exports
 	 */
 	class PersonalAccountFlow extends LayoutComponent
 	{
+		/** @type {FlowReport} */
+		#flowReport;
+
 		/**
 		 * Builds the ordered step set and whether a progress indicator is shown.
 		 *
@@ -78,13 +88,25 @@ jn.define('more-menu/block/company/personal-account/src/flow', (require, exports
 		}
 
 		/**
-		 * @param {{ type: string, companies: Array<object>, parentLayout?: object }} params
+		 * @param {object} params
+		 * @param {string} params.type
+		 * @param {Array<object>} params.companies
+		 * @param {object} [params.parentLayout]
+		 * @param {function} [params.onFlowStep] a step of the run: (type, step, status?)
 		 * @return {Promise<object>}
 		 */
-		static async open({ type, companies, parentLayout })
+		static async open({ type, companies, parentLayout, onFlowStep = null })
 		{
 			const { steps, showProgress } = PersonalAccountFlow.buildFlow(type, companies);
-			const component = new PersonalAccountFlow({ type, companies, steps, showProgress, parentLayout });
+			const component = new PersonalAccountFlow({
+				type,
+				companies,
+				steps,
+				showProgress,
+				parentLayout,
+				onFlowStep,
+			});
+			component.#flowReport.start();
 
 			const bottomSheet = new BottomSheet({
 				titleParams: {
@@ -147,7 +169,13 @@ jn.define('more-menu/block/company/personal-account/src/flow', (require, exports
 		}
 
 		/**
-		 * @param {{ type: string, companies: Array<object>, steps: Array<object>, showProgress: boolean, parentLayout?: object }} props
+		 * @param {object} props
+		 * @param {string} props.type
+		 * @param {Array<object>} props.companies
+		 * @param {Array<object>} props.steps
+		 * @param {boolean} props.showProgress
+		 * @param {object} [props.parentLayout]
+		 * @param {function} [props.onFlowStep] a step of the run: (type, step, status?)
 		 */
 		constructor(props)
 		{
@@ -158,15 +186,19 @@ jn.define('more-menu/block/company/personal-account/src/flow', (require, exports
 			this.layoutWidget = null;
 			// Late REST answers must not revive the flow after the sheet is closed.
 			this.isUnmounted = false;
+			this.#flowReport = new FlowReport({ type: props.type, onStep: props.onFlowStep });
 
 			this.pinHandler = null;
 			this.docHandler = null;
 			this.pinWaitPoint = null;
 			this.docWaitPoint = null;
 			this.docRequested = false;
+			// Guards the transition a complete code starts: the cells report completion for a code
+			// written from the outside too, so the push route would restart its own timer.
+			this.pinTransitionStarted = false;
 			this.pinRequestStartedAt = null;
 			this.pinFailTimer = null;
-			this.pinAutoFillTimer = null;
+			this.pinAcceptedTimer = null;
 
 			// Preselect the first company always; salary defaults the period to the current month.
 			const defaultCompany = props.companies[0] ?? null;
@@ -179,9 +211,9 @@ jn.define('more-menu/block/company/personal-account/src/flow', (require, exports
 				period: props.type === 'salary' ? PersonalAccountFlow.#lastCompletedMonthPeriod() : null,
 				pin: '',
 				requestPinAt: null,
-				pinWaiting: false,
 				pinFailed: false,
-				pinAutoFilled: false,
+				// The code is complete and the step is advancing: the cells stay frozen until it does.
+				pinAccepted: false,
 				docStage: null,
 				documentHtml: null,
 			};
@@ -201,7 +233,7 @@ jn.define('more-menu/block/company/personal-account/src/flow', (require, exports
 			this.#stopPinHandler();
 			this.#stopDocHandler();
 			this.#clearPinFailTimer();
-			this.#clearPinAutoFillTimer();
+			this.#clearPinAcceptedTimer();
 		}
 
 		setLayoutWidget(widget)
@@ -232,13 +264,13 @@ jn.define('more-menu/block/company/personal-account/src/flow', (require, exports
 				employeeId: this.state.employeeId,
 				period: this.state.period,
 				pin: this.state.pin,
-				pinWaiting: this.state.pinWaiting,
 				pinFailed: this.state.pinFailed,
-				pinAutoFilled: this.state.pinAutoFilled,
+				pinAccepted: this.state.pinAccepted,
 				requestPinAt: this.state.requestPinAt,
 				primaryButton: this.#getPrimaryButton(step),
 				onFormChange: this.handleFormChange,
 				onPinChange: this.handlePinChange,
+				onPinComplete: this.handlePinComplete,
 				onPinResend: this.handlePinResend,
 			});
 		}
@@ -253,24 +285,22 @@ jn.define('more-menu/block/company/personal-account/src/flow', (require, exports
 			});
 		}
 
+		/**
+		 * @return {?object} primary action of the step, absent on the PIN step: a complete code is
+		 *   its own confirmation, so the resend control is the only thing that footer carries.
+		 */
 		#getPrimaryButton(step)
 		{
-			if (step.type === StepType.FORM)
+			if (step.type !== StepType.FORM)
 			{
-				return {
-					text: Loc.getMessage('MORE_MENU_COMPANY_PERSONAL_ACCOUNT_NEXT'),
-					testId: this.getTestId('form-next'),
-					disabled: !this.#isFormValid(step),
-					onClick: this.handleFormSubmit,
-				};
+				return null;
 			}
 
 			return {
-				text: Loc.getMessage('MORE_MENU_COMPANY_PERSONAL_ACCOUNT_CONTINUE'),
-				testId: this.getTestId('pin-continue'),
-				disabled: !this.#isPinFilled(),
-				loading: this.state.pinAutoFilled,
-				onClick: this.handlePinContinue,
+				text: Loc.getMessage('MORE_MENU_COMPANY_PERSONAL_ACCOUNT_NEXT'),
+				testId: this.getTestId('form-next'),
+				disabled: !this.#isFormValid(step),
+				onClick: this.handleFormSubmit,
 			};
 		}
 
@@ -296,23 +326,29 @@ jn.define('more-menu/block/company/personal-account/src/flow', (require, exports
 			this.setState({ pin });
 		};
 
-		handlePinContinue = () => {
-			// Manual path: user typed the PIN and pressed "Continue" - same route as auto.
-			if (this.state.pin)
-			{
-				this.#enterDocumentAndRequest(this.state.pin);
-			}
+		handlePinComplete = (pin) => {
+			// Typed by hand, and advancing at once. The code a push delivers is accepted by #onPinReady
+			// instead: the cells report completion for it too, and that report must not cut short the
+			// beat it is being shown for.
+			this.#acceptPin(pin, false);
 		};
 
 		handlePinResend = () => {
 			const { type } = this.props;
 			const { companyId, employeeId } = this.state;
 
-			// Optimistic: show the loader and drop any prior error the moment the request starts.
+			this.#flowReport.retry();
+
+			// Optimistic: drop any prior error and restart the countdown the moment the request starts.
 			this.#clearPinFailTimer();
-			this.#clearPinAutoFillTimer();
+			this.#clearPinAcceptedTimer();
+			this.pinTransitionStarted = false;
 			this.pinRequestStartedAt = Date.now();
-			this.setState({ pinWaiting: true, pinFailed: false, pinAutoFilled: false, requestPinAt: Date.now() });
+			this.setState({
+				pinFailed: false,
+				pinAccepted: false,
+				requestPinAt: Date.now(),
+			});
 
 			this.api
 				.requestPin({ companyId, employeeId, type })
@@ -322,7 +358,6 @@ jn.define('more-menu/block/company/personal-account/src/flow', (require, exports
 						return;
 					}
 
-					this.setState({ pinWaiting: true, pinFailed: false });
 					this.#startPinHandler(taskId);
 				})
 				.catch((response) => this.#handleRequestPinError(response));
@@ -337,11 +372,18 @@ jn.define('more-menu/block/company/personal-account/src/flow', (require, exports
 			const { type } = this.props;
 			const { companyId, employeeId } = this.state;
 
-			// Optimistic: show the loader and drop any prior error the moment the request starts.
+			this.#flowReport.request();
+
+			// Optimistic: drop any prior error and restart the countdown the moment the request starts.
 			this.#clearPinFailTimer();
-			this.#clearPinAutoFillTimer();
+			this.#clearPinAcceptedTimer();
+			this.pinTransitionStarted = false;
 			this.pinRequestStartedAt = Date.now();
-			this.setState({ pinWaiting: true, pinFailed: false, pinAutoFilled: false, requestPinAt: Date.now() });
+			this.setState({
+				pinFailed: false,
+				pinAccepted: false,
+				requestPinAt: Date.now(),
+			});
 
 			// Idempotent by contract: the server throttles requestPin (60s window per
 			// company+employee) and reuses a recent job, so re-entering the PIN step on a
@@ -354,7 +396,6 @@ jn.define('more-menu/block/company/personal-account/src/flow', (require, exports
 						return;
 					}
 
-					this.setState({ pinWaiting: true, pinFailed: false });
 					this.#startPinHandler(taskId);
 				})
 				.catch((response) => this.#handleRequestPinError(response));
@@ -375,7 +416,7 @@ jn.define('more-menu/block/company/personal-account/src/flow', (require, exports
 				companyId,
 				employeeId,
 				onDone: (result) => this.#onPinReady(result),
-				onError: (reason) => this.#onAsyncError(reason, 'pin'),
+				onError: (reason) => this.#onAsyncError(reason, ErrorScope.PIN),
 			});
 			this.pinHandler.start();
 		}
@@ -389,28 +430,57 @@ jn.define('more-menu/block/company/personal-account/src/flow', (require, exports
 
 			if (!pin)
 			{
-				// PIN did not arrive - stop waiting so the user can request it again.
-				this.setState({ pinWaiting: false, requestPinAt: null, pinFailed: true });
+				this.#failPin(result);
 
 				return;
 			}
 
-			this.#showAutoFilledThenRequest(pin);
+			this.#acceptPin(pin, true);
 		}
 
-		#showAutoFilledThenRequest(pin)
+		/**
+		 * The one route past a complete code, however it got complete: the code stops being editable
+		 * and the document is requested. An auto-delivered code waits out a beat first so its arrival
+		 * is visible; a hand-typed one goes straight through.
+		 * @param {string} pin
+		 * @param {boolean} isAutoFilled - the code arrived on its own, and is shown for a beat first
+		 */
+		#acceptPin(pin, isAutoFilled)
 		{
-			// Show the PIN filled in for a beat so the auto-fill reads as a state change,
-			// then advance. The PIN channel is done - silence it and drop the keyboard.
-			this.#stopPinHandler();
-			Keyboard.dismiss();
-			this.setState({ pin, pinWaiting: false, pinFailed: false, pinAutoFilled: true });
+			if (this.pinTransitionStarted)
+			{
+				return;
+			}
+			this.pinTransitionStarted = true;
 
-			this.#clearPinAutoFillTimer();
-			this.pinAutoFillTimer = setTimeout(() => {
-				this.pinAutoFillTimer = null;
-				this.#enterDocumentAndRequest(pin);
-			}, PIN_AUTOFILL_VISIBLE_MS);
+			// The PIN channel is done - silence it.
+			this.#stopPinHandler();
+
+			// Everything past the code waits for the cells to be rendered frozen: while they still take
+			// input, the input returns the focus to its active cell after the keystroke that completed
+			// the code, and a keyboard dropped before that is pulled straight back up.
+			this.setState(
+				{
+					pin,
+					pinFailed: false,
+					pinAccepted: true,
+				},
+				() => {
+					Keyboard.dismiss();
+
+					if (!isAutoFilled)
+					{
+						this.#enterDocumentAndRequest(pin);
+
+						return;
+					}
+
+					this.pinAcceptedTimer = setTimeout(() => {
+						this.pinAcceptedTimer = null;
+						this.#enterDocumentAndRequest(pin);
+					}, PIN_AUTOFILL_VISIBLE_MS);
+				},
+			);
 		}
 
 		#enterDocumentAndRequest(pin)
@@ -426,8 +496,8 @@ jn.define('more-menu/block/company/personal-account/src/flow', (require, exports
 				return;
 			}
 
-			// Hide the keyboard so it never lingers over the document (incl. the auto-PIN path).
-			Keyboard.dismiss();
+			// The keyboard is already down: #acceptPin, the only route here, drops it once the cells
+			// have stopped taking input.
 			this.setState({ onDocumentSlide: true }, () => {
 				this.#expandSheet();
 			});
@@ -449,7 +519,6 @@ jn.define('more-menu/block/company/personal-account/src/flow', (require, exports
 
 			this.setState({
 				pin,
-				pinWaiting: false,
 				docStage: DocStage.LOADING,
 				documentHtml: null,
 			});
@@ -482,7 +551,7 @@ jn.define('more-menu/block/company/personal-account/src/flow', (require, exports
 				companyId,
 				employeeId,
 				onDone: (result) => this.#onDocumentReady(result),
-				onError: (reason) => this.#onAsyncError(reason, 'document'),
+				onError: (reason) => this.#onAsyncError(reason, ErrorScope.DOCUMENT),
 			});
 			this.docHandler.start();
 		}
@@ -496,36 +565,59 @@ jn.define('more-menu/block/company/personal-account/src/flow', (require, exports
 			if (!documentHtml)
 			{
 				// A DONE document job without a payload is an anomaly - fail the flow.
-				this.#failWithToast();
+				this.#failWithToast(classifyError(ErrorScope.DOCUMENT, DocumentFailure.EMPTY));
 
 				return;
 			}
 
 			// PIN is a short-lived secret - drop it now that the document is ready.
-			this.setState({ pin: '', docStage: DocStage.READY, documentHtml });
+			this.setState(
+				{ pin: '', docStage: DocStage.READY, documentHtml },
+				() => this.#flowReport.showResult(HrResultStatus.SUCCESS),
+			);
 		}
 
-		#failWithToast()
+		/**
+		 * Every terminal of the flow routes through here: a document that came back empty, a failure of
+		 * the request and a failure of the wait alike.
+		 *
+		 * @param {string} status one of HrResultStatus
+		 */
+		#failWithToast(status)
 		{
+			this.#flowReport.showResult(status);
 			this.#stopPinHandler();
 			this.#stopDocHandler();
 			this.layoutWidget?.close();
 			showErrorToast({ message: Loc.getMessage('MORE_MENU_COMPANY_PERSONAL_ACCOUNT_ERROR_TOAST') });
 		}
 
+		/**
+		 * PIN did not arrive - stop waiting so the user can request it again. Only the move into the failed
+		 * state is a new show of the result.
+		 */
+		#failPin(reason)
+		{
+			if (!this.state.pinFailed)
+			{
+				this.#flowReport.showResult(classifyError(ErrorScope.PIN, reason));
+			}
+
+			this.setState({ requestPinAt: null, pinFailed: true });
+		}
+
 		#onAsyncError(reason, scope)
 		{
-			if (scope === 'document')
+			if (scope === ErrorScope.DOCUMENT)
 			{
-				this.#failWithToast();
+				this.#failWithToast(classifyError(ErrorScope.DOCUMENT, reason));
 
 				return;
 			}
 
 			this.pinWaitPoint?.end();
 
-			// PIN did not arrive - stop waiting so the user can request it again.
-			this.setState({ pinWaiting: false, requestPinAt: null, pinFailed: true });
+			this.#failPin(reason);
 		}
 
 		#handleRequestPinError(response)
@@ -535,14 +627,14 @@ jn.define('more-menu/block/company/personal-account/src/flow', (require, exports
 				return;
 			}
 
-			// Keep the loader up for a moment so an instant reject still reads as a state change.
+			// Keep the request pending for a moment so an instant reject still reads as a state change.
 			const elapsed = Date.now() - (this.pinRequestStartedAt || 0);
 			const delay = Math.max(0, PIN_REQUEST_MIN_VISIBLE_MS - elapsed);
 
 			this.#clearPinFailTimer();
 			this.pinFailTimer = setTimeout(() => {
 				this.pinFailTimer = null;
-				this.setState({ pinWaiting: false, requestPinAt: null, pinFailed: true });
+				this.#failPin(response);
 			}, delay);
 		}
 
@@ -553,7 +645,7 @@ jn.define('more-menu/block/company/personal-account/src/flow', (require, exports
 				return;
 			}
 
-			this.#failWithToast();
+			this.#failWithToast(classifyError(ErrorScope.DOCUMENT, response));
 		}
 
 		#expandSheet()
@@ -605,12 +697,12 @@ jn.define('more-menu/block/company/personal-account/src/flow', (require, exports
 			}
 		}
 
-		#clearPinAutoFillTimer()
+		#clearPinAcceptedTimer()
 		{
-			if (this.pinAutoFillTimer)
+			if (this.pinAcceptedTimer)
 			{
-				clearTimeout(this.pinAutoFillTimer);
-				this.pinAutoFillTimer = null;
+				clearTimeout(this.pinAcceptedTimer);
+				this.pinAcceptedTimer = null;
 			}
 		}
 
@@ -624,13 +716,6 @@ jn.define('more-menu/block/company/personal-account/src/flow', (require, exports
 			const needPeriod = Boolean(step.period);
 
 			return this.state.companyId !== null && (!needPeriod || this.state.period !== null);
-		}
-
-		#isPinFilled()
-		{
-			const { pin } = this.state;
-
-			return typeof pin === 'string' && pin.length > 0;
 		}
 
 		#currentStep()

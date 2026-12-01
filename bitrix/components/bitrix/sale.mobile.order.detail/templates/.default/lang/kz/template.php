@@ -27,4 +27,4 @@ $MESS["SMOD_PAY_CONFIRM"] = "Төлемді растау";
 $MESS["SMOD_PAY_FOR_ORDER"] = "Тапсырысты төлеу";
 $MESS["SMOD_SAVE"] = "Сақтау";
 $MESS["SMOD_STATUS"] = "Тапсырыс мәртебесі";
-$MESS["SMOD_USER_ACCESSIBLE"] = "Сатып алушы көре алады";
+$MESS["SMOD_USER_ACCESSIBLE"] = "Сатып алушы қарай алады";

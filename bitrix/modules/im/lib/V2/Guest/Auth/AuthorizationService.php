@@ -25,6 +25,22 @@ class AuthorizationService
 	public const COOKIE_HASH = 'BITRIX_IM_GUEST_HASH';
 	public const COOKIE_INVITE_CODE = 'BITRIX_IM_GUEST_INVITE_CODE';
 
+	/**
+	 * Counts the exits from the guest scope {@see self::suspendCurrentGuestSession}. Kept against the guest
+	 * and not in a session, because the session is not there to be read where it matters most: '/rest/'
+	 * runs on a virtual one - a NullSessionHandler under a freshly generated id on every hit, see
+	 * rest/services/rest/index.php - and that is exactly where the guest is authorized back from the
+	 * token cookie. A mark in the session is invisible to REST, so it would not hold the exit at all.
+	 */
+	private const OPTION_CATEGORY = 'im';
+	private const OPTION_SCOPE_EXIT_ATTEMPTS = 'guest_scope_exit_attempts';
+
+	/**
+	 * A returned authorization must not stop the exit, and must not let it loop either: an open tab of
+	 * the guest chat can keep restoring SESS_AUTH for as long as it lives.
+	 */
+	private const SCOPE_EXIT_ATTEMPT_LIMIT = 3;
+
 	protected static ?self $instance = null;
 
 	private ?string $inviteCode = null;
@@ -63,6 +79,13 @@ class AuthorizationService
 		if ((int)$globalUser->GetID() === $user->getId())
 		{
 			return $result;
+		}
+
+		// The single point that writes SESS_AUTH for a guest, so the single point the suspension has to
+		// hold: a suspended session must not be authorized back into the scope from the cookie.
+		if ($this->isGuestScopeSuspended($user->getId()))
+		{
+			return $result->addError(new AuthError(AuthError::GUEST_SESSION_SUSPENDED));
 		}
 
 		if (!$globalUser->Authorize($user->getId(), false, false, GuestApplication::ID))
@@ -140,9 +163,9 @@ class AuthorizationService
 	}
 
 	/**
-	 * The single way to end a guest session: drop server-side auth and clear the guest cookies
-	 * WITHOUT calling Logout(). Cookies must go together with the auth slot — a leftover
-	 * BITRIX_IM_GUEST_HASH would re-authenticate the guest on the next request.
+	 * Ends a guest session for good: drop server-side auth and clear the guest cookies WITHOUT calling
+	 * Logout(). Cookies must go with the auth slot: a leftover BITRIX_IM_GUEST_HASH would re-authenticate
+	 * the guest. To end it while the guest stays themselves, use {@see self::suspendCurrentGuestSession}.
 	 *
 	 * Logout() is off limits for the whole guest contour, for two independent reasons:
 	 *
@@ -174,6 +197,97 @@ class AuthorizationService
 
 		$this->notifyLogoutAndClearCookies($globalUser);
 		$this->clearServerSideAuth();
+	}
+
+	/**
+	 * Ends the guest session without touching a cookie: the identity has to survive, or the return
+	 * through the invite link would create a second guest. Dropping SESS_AUTH alone does not end it -
+	 * the page's ajax burst authorizes the guest back from that cookie - so the mark counts the exits.
+	 *
+	 * @return bool false when the attempts are spent and the caller has to let the request through
+	 */
+	public function suspendCurrentGuestSession(): bool
+	{
+		// Read before the authorization is dropped: afterwards there is no one left to mark.
+		$guestId = $this->getCurrentGuestId();
+		if ($guestId === null)
+		{
+			return false;
+		}
+
+		$attempts = $this->countScopeExits($guestId);
+		if ($attempts >= self::SCOPE_EXIT_ATTEMPT_LIMIT)
+		{
+			return false;
+		}
+
+		$this->clearServerSideAuth();
+		\CUserOptions::SetOption(
+			self::OPTION_CATEGORY,
+			self::OPTION_SCOPE_EXIT_ATTEMPTS,
+			$attempts + 1,
+			false,
+			$guestId
+		);
+
+		return true;
+	}
+
+	/**
+	 * Re-opens the guest scope for a suspended guest and resets the attempts. Following the invite link is
+	 * the one act that does it: the guest asks for the guest page itself, so no burst is left to guard the
+	 * exit from.
+	 */
+	public function allowGuestReentry(int $userId): void
+	{
+		\CUserOptions::DeleteOption(self::OPTION_CATEGORY, self::OPTION_SCOPE_EXIT_ATTEMPTS, false, $userId);
+	}
+
+	/**
+	 * Hands the lock of the general session back instead of holding it until shutdown. Call it only after
+	 * everything this request writes to that session: a later write re-opens it in the 'separated' mode
+	 * alone, in the shipped 'default' one that write is lost without a word.
+	 */
+	public function releaseSessionLock(): void
+	{
+		$session = Application::getInstance()->getSession();
+		if ($session->isStarted())
+		{
+			$session->save();
+		}
+	}
+
+	/** Answers on every entry point, with a session or without one - the reason the mark lives on the guest. */
+	public function isGuestScopeSuspended(int $userId): bool
+	{
+		return $this->countScopeExits($userId) > 0;
+	}
+
+	private function countScopeExits(int $userId): int
+	{
+		return (int)\CUserOptions::GetOption(
+			self::OPTION_CATEGORY,
+			self::OPTION_SCOPE_EXIT_ATTEMPTS,
+			0,
+			$userId
+		);
+	}
+
+	/** Only a guest of our own scope is ever marked or suspended, whoever else the request belongs to. */
+	private function getCurrentGuestId(): ?int
+	{
+		$globalUser = Locator::getContext()->getCUser();
+		if ($globalUser === null || !$globalUser->IsAuthorized())
+		{
+			return null;
+		}
+
+		if ($globalUser->GetParam('EXTERNAL_AUTH_ID') !== UserGuest::AUTH_ID)
+		{
+			return null;
+		}
+
+		return (int)$globalUser->GetID();
 	}
 
 	private function notifyLogoutAndClearCookies(\CUser $globalUser): void

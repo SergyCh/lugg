@@ -1,2 +1,2 @@
 <?php
-$MESS["SIGN_CMP_NOT_AVAILABLE_PAGE_TITLE"] = "Жасырын бет";
+$MESS["SIGN_CMP_NOT_AVAILABLE_PAGE_TITLE"] = "Жасырын парақша";

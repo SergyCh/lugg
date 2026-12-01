@@ -1,5 +1,6 @@
 import { Core } from 'im.v2.application.core';
 import { FakeDraftMessagePrefix, FakeMessagePrefix, MessageComponent } from 'im.v2.const';
+import { Feature, FeatureManager } from 'im.v2.lib.feature';
 import { Utils } from 'im.v2.lib.utils';
 import { type ImModelMessage } from 'im.v2.model';
 
@@ -8,15 +9,7 @@ type MessageId = string | number;
 export const MessageManager = {
 	isEditable(id: MessageId): boolean
 	{
-		if (!isEditableMessageType(id) || !isExistingOwnMessage(id))
-		{
-			return false;
-		}
-
-		const isForward = Core.getStore().getters['messages/isForward'](id);
-		const isVideoNote = Core.getStore().getters['messages/isVideoNote'](id);
-
-		return !isForward && !isVideoNote;
+		return isEditableMessageType(id) && isExistingOwnMessage(id);
 	},
 	isOwnMessage(id: MessageId): boolean
 	{
@@ -79,6 +72,11 @@ export const MessageManager = {
 	},
 };
 
+export function messageHasError(message: ImModelMessage): boolean
+{
+	return Boolean(message.error || message.notDelivered);
+}
+
 function isEditableMessageType(id: MessageId): boolean
 {
 	const isSticker = Core.getStore().getters['stickers/messages/isSticker'](id);
@@ -86,9 +84,16 @@ function isEditableMessageType(id: MessageId): boolean
 	const isCall = MessageManager.isCallMessage(id);
 	const isBuilder = Core.getStore().getters['messages/builder/hasBlocks'](id);
 	const isForward = Core.getStore().getters['messages/isForward'](id);
+	const isContact = Core.getStore().getters['messages/getById'](id)?.componentId === MessageComponent.contactMessage;
+
+	return !isSticker && !isCheckIn && !isCall && !isBuilder && !isForward && !isContact && isEditableVideoNote(id);
+}
+
+function isEditableVideoNote(id: MessageId): boolean
+{
 	const isVideoNote = Core.getStore().getters['messages/isVideoNote'](id);
 
-	return !isSticker && !isCheckIn && !isCall && !isBuilder && !isForward && !isVideoNote;
+	return !isVideoNote || FeatureManager.isFeatureAvailable(Feature.isVideoNoteCaptionAvailable);
 }
 
 function isExistingOwnMessage(id: MessageId): boolean

@@ -1,0 +1,34 @@
+<?php
+$MESS["TIMEMAN_WORK_TIME_REPORT_AUTO_IN_PROGRESS_TEXT"] = "Création d'un résumé de tout ce qui s'est passé ce jour-là. Cela peut prendre un certain temps.";
+$MESS["TIMEMAN_WORK_TIME_REPORT_AUTO_IN_PROGRESS_TEXT_MSGVER_1"] = "Résumé de tout ce qui s'est passé aujourd'hui. Cela peut prendre un certain temps.
+Vous trouverez le rapport dans le chat.";
+$MESS["TIMEMAN_WORK_TIME_REPORT_AUTO_TITLE_DAY"] = "Rapport quotidien";
+$MESS["TIMEMAN_WORK_TIME_REPORT_AUTO_TITLE_DAY_PENDING"] = "Votre rapport quotidien est presque prêt.";
+$MESS["TIMEMAN_WORK_TIME_REPORT_AUTO_TITLE_MONTH"] = "Rapport mensuel";
+$MESS["TIMEMAN_WORK_TIME_REPORT_AUTO_TITLE_MONTH_PENDING"] = "Votre rapport mensuel est presque prêt.";
+$MESS["TIMEMAN_WORK_TIME_REPORT_AUTO_TITLE_WEEK"] = "Rapport hebdomadaire";
+$MESS["TIMEMAN_WORK_TIME_REPORT_AUTO_TITLE_WEEK_PENDING"] = "Votre rapport hebdomadaire est presque prêt.";
+$MESS["TIMEMAN_WORK_TIME_REPORT_BUTTON_POSTPONE"] = "Me le rappeler dans 1 heure";
+$MESS["TIMEMAN_WORK_TIME_REPORT_BUTTON_SUBMIT"] = "Envoyer le rapport";
+$MESS["TIMEMAN_WORK_TIME_REPORT_DONE_TODAY_TITLE"] = "Rapport de la journée de travail";
+$MESS["TIMEMAN_WORK_TIME_REPORT_GPT_IN_PROGRESS_TEXT"] = "#COPILOT_NAME# résume tout ce qui s'est passé ce jour-là. Veuillez patienter.";
+$MESS["TIMEMAN_WORK_TIME_REPORT_GPT_IN_PROGRESS_TEXT_MSGVER_1"] = "#COPILOT_NAME# résume tout ce qui s'est passé ce jour-là. Cela peut prendre un certain temps. Vous trouverez le rapport dans le chat.";
+$MESS["TIMEMAN_WORK_TIME_REPORT_GPT_TITLE_DAY"] = "Rapport quotidien assisté par #COPILOT_NAME#";
+$MESS["TIMEMAN_WORK_TIME_REPORT_GPT_TITLE_DAY_PENDING"] = "#COPILOT_NAME# va bientôt préparer votre rapport quotidien.";
+$MESS["TIMEMAN_WORK_TIME_REPORT_GPT_TITLE_MONTH"] = "Rapport mensuel assisté par #COPILOT_NAME#";
+$MESS["TIMEMAN_WORK_TIME_REPORT_GPT_TITLE_MONTH_PENDING"] = "#COPILOT_NAME# va bientôt préparer votre rapport mensuel.";
+$MESS["TIMEMAN_WORK_TIME_REPORT_GPT_TITLE_WEEK"] = "Rapport hebdomadaire assisté par #COPILOT_NAME#";
+$MESS["TIMEMAN_WORK_TIME_REPORT_GPT_TITLE_WEEK_PENDING"] = "#COPILOT_NAME# va bientôt préparer votre rapport hebdomadaire.";
+$MESS["TIMEMAN_WORK_TIME_REPORT_PLACEHOLDER"] = "Saisissez votre rapport ici";
+$MESS["TIMEMAN_WORK_TIME_REPORT_PLAN_AUTO_IN_PROGRESS_TEXT"] = "Tri des tâches et événements pour aujourd'hui. Vous trouverez votre plan du jour dans le chat.";
+$MESS["TIMEMAN_WORK_TIME_REPORT_PLAN_AUTO_TITLE"] = "Plan du jour";
+$MESS["TIMEMAN_WORK_TIME_REPORT_PLAN_AUTO_TITLE_PENDING"] = "Votre plan du jour est presque prêt.";
+$MESS["TIMEMAN_WORK_TIME_REPORT_PLAN_GPT_IN_PROGRESS_TEXT"] = "#COPILOT_NAME# trie les tâches et événements pour aujourd'hui. Vous trouverez votre plan du jour dans le chat.";
+$MESS["TIMEMAN_WORK_TIME_REPORT_PLAN_GPT_TITLE"] = "Plan du jour par #COPILOT_NAME#";
+$MESS["TIMEMAN_WORK_TIME_REPORT_PLAN_GPT_TITLE_PENDING"] = "Votre plan du jour par #COPILOT_NAME# est presque prêt.";
+$MESS["TIMEMAN_WORK_TIME_REPORT_PLAN_TITLE"] = "Plan du jour";
+$MESS["TIMEMAN_WORK_TIME_REPORT_REVIEW_CHAT_TITLE"] = "Rapport de travail pour le #DATE#";
+$MESS["TIMEMAN_WORK_TIME_REPORT_REVIEW_DISCUSS"] = "Discuter du rapport";
+$MESS["TIMEMAN_WORK_TIME_REPORT_REVIEW_SUBMITTED"] = "Envoyé le #DATE#";
+$MESS["TIMEMAN_WORK_TIME_REPORT_TITLE"] = "Rapport de travail";
+$MESS["TIMEMAN_WORK_TIME_REPORT_WRITE_COMMENT"] = "Ajouter un commentaire";

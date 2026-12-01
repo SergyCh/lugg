@@ -1,5 +1,5 @@
 <?php
-$MESS["BXU_AccessDenied"] = "Жүктеу үшін бумаға құқықтар жеткіліксіз. Әкімшіге хабарласыңыз.";
+$MESS["BXU_AccessDenied"] = "Жүктеуге бумаға құқықтар жеткіліксіз. Әкімшіге хабарласыңыз.";
 $MESS["BXU_EmptyData"] = "Бос деректер";
 $MESS["BXU_FileIsBlockedByOtherProcess"] = "Файлды басқа процесс бұғаттайды.";
 $MESS["BXU_FileIsFailed"] = "Файл тексеруден өткен жоқ.";

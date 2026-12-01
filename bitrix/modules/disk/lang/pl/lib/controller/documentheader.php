@@ -1,0 +1,7 @@
+<?php
+$MESS["DISK_CONTROLLER_DOCUMENT_HEADER_ERROR_ACCESS_DENIED"] = "Odmówiono dostępu do dokumentu.";
+$MESS["DISK_CONTROLLER_DOCUMENT_HEADER_ERROR_INVALID_NAME"] = "Nieprawidłowa nazwa pliku.";
+$MESS["DISK_CONTROLLER_DOCUMENT_HEADER_ERROR_OBJECT_NOT_FOUND"] = "Nie znaleziono dokumentu.";
+$MESS["DISK_CONTROLLER_DOCUMENT_HEADER_ERROR_PRESENCE_NOT_AVAILABLE"] = "Nie można wyświetlić aktywnych przeglądających.";
+$MESS["DISK_CONTROLLER_DOCUMENT_HEADER_ERROR_RENAME_FAILED"] = "Nie można zmienić nazwy dokumentu.";
+$MESS["DISK_CONTROLLER_DOCUMENT_HEADER_ERROR_SESSION_NOT_FOUND"] = "Nie znaleziono sesji dokumentu.";

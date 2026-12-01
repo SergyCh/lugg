@@ -1,0 +1,5 @@
+<?php
+$MESS["BIZPROC_UNIFIED_NODE_DESCRIPTION"] = "Envia uma notificação ao usuário.";
+$MESS["BIZPROC_UNIFIED_NODE_NAME"] = "Notificação";
+$MESS["BIZPROC_UNIFIED_NODE_PRESET_NOTIFICATION_DESCRIPTION"] = "Envia uma notificação ao usuário.";
+$MESS["BIZPROC_UNIFIED_NODE_PRESET_NOTIFICATION_NAME"] = "Notificação";

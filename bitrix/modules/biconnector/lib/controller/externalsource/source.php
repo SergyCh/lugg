@@ -3,20 +3,27 @@
 namespace Bitrix\BIConnector\Controller\ExternalSource;
 
 use Bitrix\BIConnector;
+use Bitrix\BIConnector\Access\AccessController;
+use Bitrix\BIConnector\Access\ActionDictionary;
+use Bitrix\BIConnector\Access\Service\SourceAccessService;
 use Bitrix\BIConnector\ExternalSource;
+use Bitrix\BIConnector\ExternalSource\Access\SourceAccessGuard;
 use Bitrix\BIConnector\ExternalSource\Internal\ExternalSourceRestConnectorTable;
 use Bitrix\BIConnector\ExternalSource\SourceManager;
 use Bitrix\BIConnector\Superset\ActionFilter;
+use Bitrix\BIConnector\Superset\Error\UserFacingError;
 use Bitrix\Crm;
 use Bitrix\Intranet\ActionFilter\IntranetUser;
 use Bitrix\Main\Engine\Controller;
-use Bitrix\Main\Error;
+use Bitrix\Main\Engine\CurrentUser;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Result;
 
 class Source extends Controller
 {
+	public const ERROR_ACCESS_DENIED = 'ACCESS_DENIED';
+
 	protected function getDefaultPreFilters(): array
 	{
 		$additionalFilters = [
@@ -37,6 +44,11 @@ class Source extends Controller
 
 	public function changeActivityAction(int $id, string $moduleId): ?bool
 	{
+		if (!$this->checkSourceManageAccess($id, $moduleId))
+		{
+			return null;
+		}
+
 		$sourceResult = $this->getSource($id, $moduleId);
 		if (!$sourceResult->isSuccess())
 		{
@@ -59,7 +71,8 @@ class Source extends Controller
 		$saveResult = $source->save();
 		if (!$saveResult->isSuccess())
 		{
-			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_SOURCE_ERROR_NOT_SAVED') ?? ''));
+			$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_SOURCE_ERROR_NOT_SAVED');
+			$this->addError(new UserFacingError($errorMessage));
 
 			return null;
 		}
@@ -71,15 +84,22 @@ class Source extends Controller
 	{
 		if ($moduleId !== 'BI')
 		{
-			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_SOURCE_DELETE_ERROR_WRONG_MODULE') ?? ''));
+			$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_SOURCE_DELETE_ERROR_WRONG_MODULE');
+			$this->addError(new UserFacingError($errorMessage));
 
+			return null;
+		}
+
+		if (!$this->checkSourceManageAccess($id, $moduleId))
+		{
 			return null;
 		}
 
 		$source = BIConnector\ExternalSource\Internal\ExternalSourceTable::getById($id)->fetchObject();
 		if (!$source)
 		{
-			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_SOURCE_ERROR_NOT_FOUND') ?? ''));
+			$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_SOURCE_ERROR_NOT_FOUND');
+			$this->addError(new UserFacingError($errorMessage));
 
 			return null;
 		}
@@ -99,8 +119,14 @@ class Source extends Controller
 	{
 		if ($moduleId !== 'BI')
 		{
-			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_SOURCE_DELETE_ERROR_WRONG_MODULE') ?? ''));
+			$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_SOURCE_DELETE_ERROR_WRONG_MODULE');
+			$this->addError(new UserFacingError($errorMessage));
 
+			return null;
+		}
+
+		if (!$this->checkSourceManageAccess($id, $moduleId))
+		{
 			return null;
 		}
 
@@ -117,10 +143,16 @@ class Source extends Controller
 
 	public function checkExistingConnectionAction(int $sourceId): ?bool
 	{
+		if (!$this->checkSourceManageAccess($sourceId, 'BI'))
+		{
+			return null;
+		}
+
 		$sourceEntity = BIConnector\ExternalSource\Internal\ExternalSourceTable::getById($sourceId)->fetchObject();
 		if (!$sourceEntity)
 		{
-			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_SOURCE_ERROR_NOT_FOUND') ?? ''));
+			$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_SOURCE_ERROR_NOT_FOUND');
+			$this->addError(new UserFacingError($errorMessage));
 
 			return null;
 		}
@@ -140,25 +172,110 @@ class Source extends Controller
 		return true;
 	}
 
+	/**
+	 * Connecting to an external database must not be left to the interface check alone:
+	 * a direct controller call bypasses the component guard.
+	 */
+	private function checkExternalDashboardConfigAccess(): bool
+	{
+		if (AccessController::getCurrent()->check(ActionDictionary::ACTION_BIC_EXTERNAL_DASHBOARD_CONFIG))
+		{
+			return true;
+		}
+
+		$this->addError(new UserFacingError(
+			Loc::getMessage('BICONNECTOR_CONTROLLER_SOURCE_ERROR_ACCESS_DENIED'),
+			self::ERROR_ACCESS_DENIED,
+		));
+
+		return false;
+	}
+
+	/**
+	 * Sources of the CRM module are not part of the source permission axis: as the other sources outside
+	 * the axis, they follow the right to add external data, which the migration gives for the old right.
+	 */
+	private function checkSourceManageAccess(int $id, string $moduleId): bool
+	{
+		$accessError = $moduleId === 'BI' ? SourceAccessGuard::checkManage($id) : SourceAccessGuard::checkAdd();
+		if ($accessError)
+		{
+			$this->addError($accessError);
+
+			return false;
+		}
+
+		return true;
+	}
+
+	/**
+	 * A new source is managed by the roles of its creator that give the right to add external data.
+	 *
+	 * @param int $sourceId
+	 *
+	 * @return string[] Names of the roles that got the management.
+	 */
+	private function grantCreatorRoles(int $sourceId): array
+	{
+		$roles = SourceAccessService::getInstance()->grantCreatorRoles($sourceId, (int)CurrentUser::get()->getId());
+
+		return array_values($roles);
+	}
+
 	public function checkConnectionByDataAction(array $data): ?bool
 	{
-		if (!isset($data['type']) || !$data['type'])
+		if (!$this->checkExternalDashboardConfigAccess())
 		{
-			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_SOURCE_ERROR_FIELDS_INCOMPLETE') ?? ''));
+			return null;
+		}
+
+		// the server connects to whatever the request names, so only a person who may add or edit a source checks it;
+		// the guard lets an unknown id through, and here it would connect anyway, so such an id is a new connection
+		$sourceId = (int)($data['id'] ?? 0);
+		$isExistingSource = $sourceId > 0 && SourceAccessService::getInstance()->sourceExists($sourceId);
+		$accessError = $isExistingSource ? SourceAccessGuard::checkManage($sourceId) : SourceAccessGuard::checkAdd();
+		if ($accessError)
+		{
+			$this->addError($accessError);
 
 			return null;
 		}
 
-		$configKey = $data['code'];
-		$requiredFields = ExternalSource\SourceManager::getFieldsConfig()[$configKey];
+		if (!isset($data['type']) || !$data['type'])
+		{
+			$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_SOURCE_ERROR_FIELDS_INCOMPLETE');
+			$this->addError(new UserFacingError($errorMessage));
+
+			return null;
+		}
+
+		$fieldsConfig = ExternalSource\SourceManager::getFieldsConfig();
+		$configKey = $data['code'] ?? '';
+		if (!isset($fieldsConfig[$configKey]))
+		{
+			$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_SOURCE_ERROR_TYPE_UNAVAILABLE');
+			$this->addError(new UserFacingError($errorMessage));
+
+			return null;
+		}
+
+		$requiredFields = $fieldsConfig[$configKey];
 		$settings = ExternalSource\Internal\ExternalSourceSettingsTable::createCollection();
 		foreach ($requiredFields as $requiredField)
 		{
-			if (!isset($data[$requiredField['code']]) || !$data[$requiredField['code']])
+			if ($requiredField['required'] ?? true)
 			{
-				$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_SOURCE_ERROR_FIELDS_INCOMPLETE') ?? ''));
+				if (!isset($data[$requiredField['code']]) || !$data[$requiredField['code']])
+				{
+					$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_SOURCE_ERROR_FIELDS_INCOMPLETE');
+					$this->addError(new UserFacingError($errorMessage));
 
-				return null;
+					return null;
+				}
+			}
+			elseif (!isset($data[$requiredField['code']]) || $data[$requiredField['code']] === '')
+			{
+				continue;
 			}
 
 			$settingItem = ExternalSource\Internal\ExternalSourceSettingsTable::createObject();
@@ -174,7 +291,7 @@ class Source extends Controller
 		$type = ExternalSource\Type::tryFrom($data['type']);
 		if (!$type)
 		{
-			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_SOURCE_ERROR_UNKNOWN_TYPE', [
+			$this->addError(new UserFacingError(Loc::getMessage('BICONNECTOR_CONTROLLER_SOURCE_ERROR_UNKNOWN_TYPE', [
 				'#CONNECTION_TYPE#' => htmlspecialcharsbx($data['type']),
 			]) ?? ''));
 
@@ -184,12 +301,13 @@ class Source extends Controller
 		$source = ExternalSource\Source\Factory::getSource($type, 0);
 		if ($source instanceof ExternalSource\Source\Rest)
 		{
-			$connectorId = (int)str_replace('rest_', '', $data['code']);
+			$connectorId = (int)str_replace('rest_', '', $configKey);
 			$connector = ExternalSourceRestConnectorTable::getByPrimary($connectorId)->fetchObject();
 
 			if (!$connector)
 			{
-				$this->errorCollection[] = new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_SOURCE_ERROR_NOT_FOUND') ?? '');
+				$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_SOURCE_ERROR_NOT_FOUND');
+				$this->errorCollection[] = new UserFacingError($errorMessage);
 
 				return null;
 			}
@@ -209,10 +327,23 @@ class Source extends Controller
 
 	public function saveAction(array $data): ?array
 	{
+		if (!$this->checkExternalDashboardConfigAccess())
+		{
+			return null;
+		}
+
 		$sourceId = null;
 		if (isset($data['id']))
 		{
 			$sourceId = (int)$data['id'];
+		}
+
+		$accessError = $sourceId ? SourceAccessGuard::checkManage($sourceId) : SourceAccessGuard::checkAdd();
+		if ($accessError)
+		{
+			$this->addError($accessError);
+
+			return null;
 		}
 
 		if ($sourceId)
@@ -231,12 +362,28 @@ class Source extends Controller
 			return null;
 		}
 
-		return $saveResult->getData();
+		$data = $saveResult->getData();
+		if (!$sourceId)
+		{
+			$grantedRoles = $this->grantCreatorRoles((int)($data['connection']['id'] ?? 0));
+			if (SourceAccessService::getInstance()->isEnabled())
+			{
+				// the form tells the creator nobody but the administrators sees the source when the list is empty
+				$data['grantedRoles'] = $grantedRoles;
+			}
+		}
+
+		return $data;
 	}
 
 	public function updateCommentAction(string $id, string $value): ?bool
 	{
 		[$id, $moduleId] = explode('.', $id);
+
+		if (!$this->checkSourceManageAccess((int)$id, $moduleId))
+		{
+			return null;
+		}
 
 		$sourceResult = $this->getSource((int)$id, $moduleId);
 		if (!$sourceResult->isSuccess())
@@ -253,7 +400,8 @@ class Source extends Controller
 		$saveResult = $source->save();
 		if (!$saveResult->isSuccess())
 		{
-			$this->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_SOURCE_ERROR_NOT_SAVED') ?? ''));
+			$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_SOURCE_ERROR_NOT_SAVED');
+			$this->addError(new UserFacingError($errorMessage));
 
 			return null;
 		}
@@ -274,7 +422,8 @@ class Source extends Controller
 		{
 			if (!Loader::includeModule('crm'))
 			{
-				$result->addError(new Error('Module crm is not installed'));
+				$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_SOURCE_ERROR_MODULE_UNAVAILABLE');
+				$result->addError(new UserFacingError($errorMessage));
 
 				return $result;
 			}
@@ -283,7 +432,8 @@ class Source extends Controller
 
 		if (!$source)
 		{
-			$result->addError(new Error(Loc::getMessage('BICONNECTOR_CONTROLLER_SOURCE_ERROR_NOT_FOUND') ?? ''));
+			$errorMessage = Loc::getMessage('BICONNECTOR_CONTROLLER_SOURCE_ERROR_NOT_FOUND');
+			$result->addError(new UserFacingError($errorMessage));
 
 			return $result;
 		}

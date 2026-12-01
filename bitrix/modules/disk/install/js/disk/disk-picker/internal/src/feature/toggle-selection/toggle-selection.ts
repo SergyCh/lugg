@@ -145,3 +145,15 @@ export function toggleSelection(item: PickerItem, deps: ToggleSelectionDeps): vo
 
 	selection.add(item.objectId, snapshotOf(item));
 }
+
+// SEL-01 Space: single replaces, multiple adds or removes without a modifier;
+// a folder and an unavailable file are no-ops.
+export function toggleFileSelection(item: PickerItem, deps: ToggleSelectionDeps): void
+{
+	if (item.isFolder || !item.selectable)
+	{
+		return;
+	}
+
+	toggleSelection(item, deps);
+}

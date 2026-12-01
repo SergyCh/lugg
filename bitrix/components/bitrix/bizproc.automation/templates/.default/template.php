@@ -233,7 +233,13 @@ if (!isset($arParams['HIDE_TOOLBAR']) || $arParams['HIDE_TOOLBAR'] !== 'Y')
 			<span class="ui-alert-message"><?=GetMessage('BIZPROC_AUTOMATION_ROBOTS_LIMIT_MAIN_ALERT', ['#LIMIT#' => $robotsLimit])?></span>
 		</div>
 	<?php endif;?>
-	<div class="automation-base-node">
+	<div
+		class="automation-base-node"
+		data-testid="bizproc-automation-status-scroll"
+		role="region"
+		tabindex="0"
+		aria-label="<?=htmlspecialcharsbx(Loc::getMessage('BIZPROC_AUTOMATION_CMP_SUBTITLE'))?>"
+	>
 		<div class="bizproc-automation-status">
 			<div class="bizproc-automation-status-list">
 				<?php if (count($arResult['STATUSES']) > 1): foreach ($arResult['STATUSES'] as $statusId => $status):

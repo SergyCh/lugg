@@ -60,6 +60,10 @@ export type RequestConfig = {
 	 * before its call is rejected with a `TimeoutError`. `0` disables the guard.
 	 * Applies together with `crossTabLockKey` only; defaults to `timeout` when
 	 * that one is set, so the mechanism adds no limit the caller did not ask for.
+	 * A request that can be retried waits out the whole series of the leader
+	 * instead: `(retries + 1) * timeout + retries * maxDelay`, capped by
+	 * `totalTimeout + timeout` when the series has a budget. An own
+	 * `calculateDelay` is not bounded by `maxDelay` — set this bound explicitly then.
 	 *
 	 * The two budgets are consecutive, not shared: the request timeout is armed
 	 * after the lock is acquired, so waiting out this bound and then leading the
@@ -121,6 +125,13 @@ export type EffectiveRequestConfig = Omit<RequestConfig, 'headers'> & {
 	 * start of the operation instead of granting it a second full budget.
 	 */
 	startedAt?: number;
+	/**
+	 * Internal: the request is sent past the cross-tab lock whatever key the
+	 * request interceptors leave on it. Only the action path sets it — for the own
+	 * request of a waiting tab, which has to be answered by the server and never
+	 * by a message of another tab.
+	 */
+	skipCrossTabLock?: boolean;
 };
 
 /**

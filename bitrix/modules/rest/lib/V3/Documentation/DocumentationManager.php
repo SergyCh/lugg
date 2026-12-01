@@ -3,6 +3,7 @@
 namespace Bitrix\Rest\V3\Documentation;
 
 use Bitrix\Main\DI\ServiceLocator;
+use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\LocalizableMessage;
 use Bitrix\Main\Type\Date;
 use Bitrix\Main\Type\DateTime;
@@ -13,8 +14,9 @@ use Bitrix\Rest\V3\Documentation\Attributes\Deprecated;
 use Bitrix\Rest\V3\Documentation\Attributes\Hidden;
 use Bitrix\Rest\V3\Dto\Dto;
 use Bitrix\Rest\V3\Dto\DtoCollection;
-use Bitrix\Rest\V3\Dto\DtoField;
 use Bitrix\Rest\V3\Dto\DynamicEnum\DynamicEnumRegistry;
+use Bitrix\Rest\V3\Dto\Meta\FieldMetaInterface;
+use Bitrix\Rest\V3\Dto\TypeHelper;
 use Bitrix\Rest\V3\Interaction\Request\Request;
 use Bitrix\Rest\V3\Interaction\Response\AddResponse;
 use Bitrix\Rest\V3\Interaction\Response\AggregateResponse;
@@ -106,8 +108,12 @@ class DocumentationManager
 		$customModuleSchemas = $this->getCustomModuleSchemas();
 		$customModuleMethods = $this->getCustomModuleMethods();
 		$customModuleRoutes = $this->schemaManager->getRouteAliases();
+		$methodDescriptions = array_filter(
+			$this->schemaManager->getMethodDescriptions(),
+			static fn(MethodDescription $methodDescription): bool => $methodDescription->isEnabled && !$methodDescription->isHidden,
+		);
+		$this->schemaManager->ensureGeneratedDtoClassesLoadedFromMethodDescriptions($methodDescriptions);
 		$moduleControllers = $this->schemaManager->getControllersByModules();
-		$methodDescriptions = $this->schemaManager->getMethodDescriptions();
 
 		foreach ($moduleControllers as $moduleId => $controllers)
 		{
@@ -174,7 +180,7 @@ class DocumentationManager
 						{
 							foreach ($this->getExtraResponseProperties($returnType) as $extraResponseProperty)
 							{
-								if (is_subclass_of($extraResponseProperty, Dto::class))
+								if (TypeHelper::isDto($extraResponseProperty))
 								{
 									$extraDto = $this->getDtoByClass($extraResponseProperty);
 									if ($extraDto !== null)
@@ -243,10 +249,10 @@ class DocumentationManager
 
 		$dtoSchema = $this->getDtoProperties($dto);
 		$dtoSchemas[$dtoSchemaName] = $dtoSchema;
-		foreach ($dto->getFields() as $field)
+		foreach ($dto->getFields()->getMetaList() as $field)
 		{
 			$type = $field->getPropertyType();
-			if (is_subclass_of($type, Dto::class))
+			if (TypeHelper::isDto($type))
 			{
 				$dto = $this->getDtoByClass($type);
 				if ($dto === null)
@@ -255,7 +261,7 @@ class DocumentationManager
 				}
 				$this->collectDtoSchemas($dto, $customSchemas, $dtoSchemas);
 			}
-			elseif ($type === DtoCollection::class && $field->getElementType() && is_subclass_of($field->getElementType(), Dto::class))
+			elseif ($type === DtoCollection::class && TypeHelper::isDto($field->getElementType()))
 			{
 				$dto = $this->getDtoByClass($field->getElementType());
 				$this->collectDtoSchemas($dto, $customSchemas, $dtoSchemas);
@@ -271,6 +277,11 @@ class DocumentationManager
 		{
 			if (!empty($moduleConfig->documentation['schemas']) && is_array($moduleConfig->documentation['schemas']))
 			{
+				if (!Loader::includeModule($moduleId))
+				{
+					continue;
+				}
+
 				foreach ($moduleConfig->documentation['schemas'] as $schemaObject => $schemaClass)
 				{
 					if (is_subclass_of($schemaClass, SchemaProvider::class))
@@ -293,6 +304,11 @@ class DocumentationManager
 		{
 			if (!empty($moduleConfig->documentation['methods']) && is_array($moduleConfig->documentation['methods']))
 			{
+				if (!Loader::includeModule($moduleId))
+				{
+					continue;
+				}
+
 				foreach ($moduleConfig->documentation['methods'] as $methodUri => $methodDocumentationClass)
 				{
 					if (is_subclass_of($methodDocumentationClass, MethodProvider::class))
@@ -408,7 +424,7 @@ class DocumentationManager
 
 		foreach (self::AVAILABLE_DEFAULT_RESPONSES as $responseClass)
 		{
-			if (is_subclass_of($returnTypeClass, $responseClass))
+			if (TypeHelper::isSubclassOf($returnTypeClass, $responseClass))
 			{
 				$base = $getResponseByClass($responseClass);
 
@@ -429,7 +445,7 @@ class DocumentationManager
 		}
 
 		// Custom Response subclasses (e.g. DownloadResultResponse): describe public properties.
-		if (is_subclass_of($returnTypeClass, Response::class))
+		if (TypeHelper::isSubclassOf($returnTypeClass, Response::class))
 		{
 			return $baseResponse([
 				'type' => 'object',
@@ -452,7 +468,7 @@ class DocumentationManager
 
 		foreach ($extras as $extraPropertyName => $extraPropertyType)
 		{
-			if (is_subclass_of($extraPropertyType, Dto::class))
+			if (TypeHelper::isDto($extraPropertyType))
 			{
 				$extraProperty = $this->getDtoByClass($extraPropertyType);
 				if ($extraProperty === null)
@@ -474,7 +490,7 @@ class DocumentationManager
 
 	private function getExtraResponseProperties(string $returnTypeClass): array
 	{
-		if (!class_exists($returnTypeClass))
+		if (!TypeHelper::classExists($returnTypeClass))
 		{
 			return [];
 		}
@@ -509,7 +525,7 @@ class DocumentationManager
 		return $aggregationProperties;
 	}
 
-	private function getFieldTypeFormat(DtoField $field): array
+	private function getFieldTypeFormat(FieldMetaInterface $field): array
 	{
 		if ($field->isMultiple())
 		{
@@ -537,7 +553,7 @@ class DocumentationManager
 		return $result;
 	}
 
-	private function getFormatByType(DtoField $field): array
+	private function getFormatByType(FieldMetaInterface $field): array
 	{
 		if ($field->getDynamicEnumProvider() !== null)
 		{
@@ -559,14 +575,14 @@ class DocumentationManager
 			return $this->getDtoCollectionProperty($field);
 		}
 
-		if (is_subclass_of($field->getPropertyType(), Dto::class))
+		if (TypeHelper::isDto($field->getPropertyType()))
 		{
 			$dto = $this->getDtoByClass($field->getPropertyType());
 
 			return ['$ref' => '#/components/schemas/' . TypeAliasRegistry::toPublicType($dto)];
 		}
 
-		if (is_subclass_of($field->getPropertyType(), \BackedEnum::class))
+		if (TypeHelper::isBackedEnum($field->getPropertyType()))
 		{
 			return $this->getBackedEnumFormat($field->getPropertyType());
 		}
@@ -591,7 +607,7 @@ class DocumentationManager
 		];
 	}
 
-	private function getDtoCollectionProperty(DtoField $field): array
+	private function getDtoCollectionProperty(FieldMetaInterface $field): array
 	{
 		if ($field->getElementType())
 		{
@@ -612,8 +628,7 @@ class DocumentationManager
 			'properties' => [],
 		];
 
-		/** @var DtoField $field */
-		foreach ($dto->getFields() as $field)
+		foreach ($dto->getFields()->getMetaList() as $field)
 		{
 			$result['properties'][$field->getPropertyName()] = $this->getFieldTypeFormat($field);
 		}
@@ -671,7 +686,7 @@ class DocumentationManager
 			return $primitive;
 		}
 
-		if (is_subclass_of($typeName, \BackedEnum::class))
+		if (TypeHelper::isBackedEnum($typeName))
 		{
 			return $this->getBackedEnumFormat($typeName);
 		}
@@ -932,8 +947,7 @@ class DocumentationManager
 	{
 		$selectable = $editable = $sortable = $required = [];
 
-		/** @var DtoField $dtoField */
-		foreach ($dto->getFields() as $dtoField)
+		foreach ($dto->getFields()->getMetaList() as $dtoField)
 		{
 			if ($dtoField->getRelation() !== null)
 			{

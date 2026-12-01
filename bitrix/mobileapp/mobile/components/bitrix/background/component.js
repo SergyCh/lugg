@@ -1,5 +1,6 @@
 (() => {
 	const require = (ext) => jn.require(ext);
+	require('bitrix-gpt/button').startButtonBroker();
 	const { isModuleInstalled } = require('module');
 
 	const { AvaMenu } = require('ava-menu');
@@ -7,6 +8,9 @@
 	void registerPushNotificationHandlers();
 
 	AvaMenu.init();
+
+	const { initAssignmentNotification } = require('tab-presets/assignment-notification');
+	initAssignmentNotification().catch((e) => console.error(e));
 
 	try
 	{
@@ -33,6 +37,18 @@
 
 	const { registerDeeplink } = require('in-app-url/deeplink');
 	registerDeeplink();
+
+	// the address with the intent code is spent by the native authentication and does not reach the
+	// routes, so the code of the section is taken from the native slot of the last notification
+	try
+	{
+		const { applyIntentFromBridge } = require('intent/entry');
+		applyIntentFromBridge();
+	}
+	catch (e)
+	{
+		console.error(e);
+	}
 
 	const { AppRatingBackgroundClient } = require('app-rating-background-client');
 	AppRatingBackgroundClient.subscribeToUserEvents();

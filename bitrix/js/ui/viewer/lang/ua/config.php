@@ -1,6 +1,12 @@
 <?php
+$MESS["JS_UI_VIEWER_AUDIO_DOWNLOAD"] = "Завантажити аудіофайл";
+$MESS["JS_UI_VIEWER_AUDIO_PLAYBACK_ERROR"] = "Не вдалося відтворити аудіофайл у цьому браузері. Завантажте файл, щоб відкрити його на пристрої.";
+$MESS["JS_UI_VIEWER_AUDIO_PLAYER_LABEL"] = "Аудіоплеєр";
 $MESS["JS_UI_VIEWER_DEFAULT_ERROR_TITLE"] = "Сталася помилка";
 $MESS["JS_UI_VIEWER_IMAGE_VIEW_FULL_SIZE_MSGVER_1"] = "Відкрити оригінал";
+$MESS["JS_UI_VIEWER_ITEM_ACTION_COPY_LINK"] = "Копіювати посилання";
+$MESS["JS_UI_VIEWER_ITEM_ACTION_COPY_LINK_ERROR"] = "Не вдалося скопіювати посилання.";
+$MESS["JS_UI_VIEWER_ITEM_ACTION_COPY_LINK_SUCCESS"] = "Посилання скопійовано.";
 $MESS["JS_UI_VIEWER_ITEM_ACTION_DELETE"] = "Видалити";
 $MESS["JS_UI_VIEWER_ITEM_ACTION_DOWNLOAD"] = "Скачати";
 $MESS["JS_UI_VIEWER_ITEM_ACTION_EDIT"] = "Редагувати";

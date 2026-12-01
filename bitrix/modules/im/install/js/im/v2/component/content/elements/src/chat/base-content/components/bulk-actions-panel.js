@@ -1,5 +1,7 @@
 import { Extension } from 'main.core';
 import { type EventEmitter } from 'main.core.events';
+import { Outline } from 'ui.icon-set.api.core';
+import 'ui.icon-set.outline';
 import { Button as UiButton, ButtonSize as UiButtonSize, AirButtonStyle } from 'ui.vue3.components.button';
 import { hint } from 'ui.vue3.directives.hint';
 
@@ -28,12 +30,17 @@ export const BulkActionsPanel = {
 			type: String,
 			default: '',
 		},
+		compactMode: {
+			type: Boolean,
+			default: false,
+		},
 	},
 	data(): Object
 	{
 		return {
 			showForwardPopup: false,
 			messagesIds: [],
+			isAiTaskStarting: false,
 		};
 	},
 	computed:
@@ -43,6 +50,7 @@ export const BulkActionsPanel = {
 		ButtonColor: () => ButtonColor,
 		UiButtonSize: () => UiButtonSize,
 		AirButtonStyle: () => AirButtonStyle,
+		Outline: () => Outline,
 		dialog(): ImModelChat
 		{
 			return this.$store.getters['chats/get'](this.dialogId, true);
@@ -107,6 +115,9 @@ export const BulkActionsPanel = {
 		{
 			return this.dialog.type === ChatType.copilot;
 		},
+		// The shared multi-action limit, fed by MessageService::getMultipleActionMessageLimit();
+		// Task::createByAiAction() refuses an oversized selection by that same method, so the caption
+		// and the server cannot disagree. The fallback repeats the constant and has to move with it.
 		bulkActionMessageLimit(): number
 		{
 			const settings = Extension.getSettings('im.v2.component.message-list');
@@ -115,7 +126,7 @@ export const BulkActionsPanel = {
 		},
 		canCreateAiTask(): boolean
 		{
-			return !this.isCopilotChat && FeatureManager.isFeatureAvailable(Feature.isAiTaskFromMessageAvailable);
+			return FeatureManager.isFeatureAvailable(Feature.isAiTaskFromMessageAvailable);
 		},
 		isAiTaskDisabled(): boolean
 		{
@@ -134,7 +145,7 @@ export const BulkActionsPanel = {
 				});
 			}
 
-			return this.loc('IM_CONTENT_BULK_ACTIONS_PANEL_AI_TASK');
+			return this.loc('IM_CONTENT_BULK_ACTIONS_PANEL_AI_TASK_MSGVER_1');
 		},
 		messageCounterText(): string
 		{
@@ -178,8 +189,17 @@ export const BulkActionsPanel = {
 			this.messagesIds = [];
 			this.showForwardPopup = false;
 		},
-		onCreateAiTaskButtonClick()
+		async onCreateAiTaskButtonClick(): Promise<void>
 		{
+			// Waiting does not lock the button for good: a selection emptied and refilled meanwhile
+			// re-applies `disabled` over the waiting state and lets a tap through before the answer.
+			if (this.isAiTaskStarting)
+			{
+				return;
+			}
+
+			Analytics.getInstance().bulkActionsPanel.onCreateAiTask(this.dialogId);
+
 			const messageIds = [...this.selectedMessages];
 			const chatId = this.dialog.chatId;
 			// Anchor = newest (max id) selected message. Must match the backend, which reports every
@@ -198,12 +218,25 @@ export const BulkActionsPanel = {
 			}
 
 			const anchorMessageId = Math.max(...numericMessageIds);
-			void (new AiTaskService()).createForMessages(numericMessageIds, {
-				chatId,
-				anchorMessageId,
-				messageCount: numericMessageIds.length,
-			});
-			this.closeBulkActionsMode();
+			this.isAiTaskStarting = true;
+			try
+			{
+				const started = await (new AiTaskService()).createForMessages(numericMessageIds, {
+					chatId,
+					anchorMessageId,
+				});
+				// Closing the mode drops the selection, and a selection holds up to twenty messages a user
+				// picked one by one. A refused start leaves nothing behind to make that worth it: the reason
+				// is shown, and the very same selection is what the user needs to try again with.
+				if (started)
+				{
+					this.closeBulkActionsMode();
+				}
+			}
+			finally
+			{
+				this.isAiTaskStarting = false;
+			}
 		},
 		async onDeleteButtonClick(): Promise<boolean>
 		{
@@ -244,8 +277,76 @@ export const BulkActionsPanel = {
 		},
 	},
 	template: `
-		<div class="bx-im-content-bulk-actions-panel">
-			<div class="bx-im-content-bulk-actions-panel__container">
+		<div
+			class="bx-im-content-bulk-actions-panel"
+			:class="{ '--compact': compactMode }"
+		>
+			<div v-if="compactMode" class="bx-im-content-bulk-actions-panel__container">
+				<div class="bx-im-content-bulk-actions-panel__left-section">
+					<UiButton
+						class="bx-im-content-bulk-actions-panel__cancel-button"
+						:size="UiButtonSize.MEDIUM"
+						:style="AirButtonStyle.PLAIN_NO_ACCENT"
+						:text="loc('UI_BUTTONS_CANCEL_BTN_TEXT')"
+						:leftIcon="Outline.CROSS_M"
+						collapsed
+						@click="closeBulkActionsMode"
+					/>
+					<div class="bx-im-content-bulk-actions-panel__counter-container">
+						<span class="bx-im-content-bulk-actions-panel__counter-name">{{ messageCounterText }}</span>
+						<span class="bx-im-content-bulk-actions-panel__counter-number">{{ formattedMessagesCounter }}</span>
+					</div>
+				</div>
+				<div class="bx-im-content-bulk-actions-panel__right-section">
+					<div v-if="!isCopilotChat" class="bx-im-content-bulk-actions-panel__delete-button">
+						<div
+							v-if="isBlockedDeletion"
+							v-hint="tooltipSettings"
+							class="bx-im-content-bulk-actions-panel__tooltip"
+						>
+						</div>
+						<UiButton
+							class="bx-im-content-bulk-actions-panel__delete-action"
+							:size="UiButtonSize.MEDIUM"
+							:style="AirButtonStyle.TINTED_ALERT"
+							:disabled="!selectedMessagesSize || isBlockedDeletion"
+							:text="loc('IM_CONTENT_BULK_ACTIONS_PANEL_DELETE')"
+							:leftIcon="Outline.TRASHCAN"
+							collapsed
+							@click="onDeleteButtonClick"
+						/>
+					</div>
+					<UiButton
+						v-if="canCreateAiTask"
+						class="bx-im-content-bulk-actions-panel__ai-task-button"
+						:size="UiButtonSize.MEDIUM"
+						:style="AirButtonStyle.TINTED_BITRIX_GPT"
+						:disabled="isAiTaskDisabled"
+						:loading="isAiTaskStarting"
+						:text="aiTaskButtonLabel"
+						:leftIcon="Outline.AI_STARS"
+						collapsed
+						@click="onCreateAiTaskButtonClick"
+					/>
+					<UiButton
+						class="bx-im-content-bulk-actions-panel__forward-button"
+						:size="UiButtonSize.MEDIUM"
+						:style="AirButtonStyle.FILLED"
+						:disabled="!selectedMessagesSize"
+						:text="loc('IM_CONTENT_BULK_ACTIONS_PANEL_FORWARD')"
+						:leftIcon="Outline.FORWARD"
+						collapsed
+						@click="onForwardButtonClick"
+					/>
+				</div>
+				<ForwardPopup
+					v-if="showForwardPopup"
+					:messagesIds="messagesIds"
+					:dialogId="dialogId"
+					@close="closeForwardPopup"
+				/>
+			</div>
+			<div v-else class="bx-im-content-bulk-actions-panel__container">
 				<div class="bx-im-content-bulk-actions-panel__left-section">
 					<div @click="closeBulkActionsMode" class="bx-im-content-bulk-actions-panel__cancel"></div>
 					<div class="bx-im-content-bulk-actions-panel__counter-container">
@@ -274,10 +375,12 @@ export const BulkActionsPanel = {
 					</div>
 					<UiButton
 						v-if="canCreateAiTask"
+						class="bx-im-content-bulk-actions-panel__ai-task-button"
 						:size="UiButtonSize.MEDIUM"
 						:style="AirButtonStyle.TINTED_BITRIX_GPT"
 						:disabled="isAiTaskDisabled"
-						:text="loc('IM_CONTENT_BULK_ACTIONS_PANEL_AI_TASK')"
+						:loading="isAiTaskStarting"
+						:text="loc('IM_CONTENT_BULK_ACTIONS_PANEL_AI_TASK_MSGVER_1')"
 						:aria-label="aiTaskButtonLabel"
 						:aria-disabled="isAiTaskDisabled ? 'true' : 'false'"
 						:title="isAiTaskOverLimit ? aiTaskButtonLabel : null"
@@ -285,6 +388,7 @@ export const BulkActionsPanel = {
 						@click="onCreateAiTaskButtonClick"
 					/>
 					<ChatButton
+						class="bx-im-content-bulk-actions-panel__forward-button"
 						:size="ButtonSize.L"
 						:icon="ButtonIcon.Forward"
 						:color="ButtonColor.Forward"

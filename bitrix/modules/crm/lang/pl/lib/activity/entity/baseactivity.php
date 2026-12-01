@@ -1,5 +1,6 @@
 <?php
 $MESS["CRM_TODO_ENTITY_ACTIVITY_ALREADY_COMPLETED"] = "Nie można edytować zakończonej aktywności.";
+$MESS["CRM_TODO_ENTITY_ACTIVITY_CALENDAR_EVENT_ACCESS_DENIED"] = "Niewystarczające uprawnienia do zmiany wydarzenia w kalendarzu aktywności.";
 $MESS["CRM_TODO_ENTITY_ACTIVITY_DEFAULT_SUBJECT"] = "Skontaktuj się z klientem";
 $MESS["CRM_TODO_ENTITY_ACTIVITY_DESCRIPTION_CONTACT_CLIENT"] = "Skontaktuj się z klientem";
 $MESS["CRM_TODO_ENTITY_ACTIVITY_DESCRIPTION_CONTACT_CLIENT_IN_DEAL"] = "Skontaktuj się z klientem";

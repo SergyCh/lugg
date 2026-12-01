@@ -112,6 +112,13 @@ class note extends CModule
 		{
 			\Bitrix\Note\Internal\Access\Install\AccessInstaller::install();
 
+			// Before the welcome content, so that the head the cursors are parked at is the one the
+			// portal had before the install - the same baseline the updater writes. Nothing of the
+			// welcome content is stepped over by that order: it is written straight through the
+			// repositories and records no journal event at all, and an article that has only just
+			// appeared has no subscribers to deliver to in any case.
+			(new \Bitrix\Note\Internal\Setup\NotificationCursorInstaller())->install();
+
 			if ($freshSchema)
 			{
 				(new \Bitrix\Note\Internal\Setup\WelcomeContentInstaller())->install();
@@ -161,6 +168,18 @@ class note extends CModule
 		CopyDirFiles(
 			$_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/note/install/templates',
 			$_SERVER['DOCUMENT_ROOT'] . '/bitrix/templates',
+			true,
+			true
+		);
+		CopyDirFiles(
+			$_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/note/install/activities',
+			$_SERVER['DOCUMENT_ROOT'] . '/bitrix/activities',
+			true,
+			true
+		);
+		CopyDirFiles(
+			$_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/note/install/mobileapp',
+			$_SERVER['DOCUMENT_ROOT'] . '/bitrix/mobileapp',
 			true,
 			true
 		);
@@ -229,6 +248,8 @@ class note extends CModule
 			$_SERVER['DOCUMENT_ROOT'] . '/bitrix/js'
 		);
 		DeleteDirFilesEx('/bitrix/templates/note_document_detail');
+		// Without this the mobile workspace outlives the module and keeps being served to the app.
+		DeleteDirFilesEx('/bitrix/mobileapp/note');
 
 		return true;
 	}

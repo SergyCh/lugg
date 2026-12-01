@@ -1,0 +1,23 @@
+<?php
+$MESS["SIGN_REST_V3_EXCEPTION_AUTHTYPENOTALLOWEDEXCEPTION_MSG"] = 'Әдіс тек қосымшалар мен кіріс вебхуктар үшін қолжетімді';
+$MESS["SIGN_REST_V3_EXCEPTION_B2EACCESSDENIEDEXCEPTION_MSG"] = 'Қызметкерлермен қол қоюда бұл әрекетке құқықтар жеткіліксіз. Битрикс24 әкімшісіне хабарласыңыз';
+$MESS["SIGN_REST_V3_EXCEPTION_B2ETARIFFRESTRICTEDEXCEPTION_MSG"] = 'Қызметкерлермен қол қою қазіргі тарифте қолжетімсіз';
+$MESS["SIGN_REST_V3_EXCEPTION_B2EUNAVAILABLEEXCEPTION_MSG"] = 'Қызметкерлермен қол қою осы Битрикс24-те қолжетімсіз';
+$MESS["SIGN_REST_V3_EXCEPTION_BATCHNOTSUPPORTEDEXCEPTION_MSG"] = 'Әдіс пакеттік сұрауда қолжетімсіз. Оны бөлек шақырыңыз';
+$MESS["SIGN_REST_V3_EXCEPTION_EXTERNALSETTINGSFROMINTEGRATIONEXCEPTION_MSG"] = 'Бұл өріс үлгі баптаулары бойынша 1С-тен толтырылады. Оны сұраудан алып тастаңыз';
+$MESS["SIGN_REST_V3_EXCEPTION_LEGALACCESSDENIEDEXCEPTION_MSG"] = 'Қызметкердің профиліндегі заңдық ақпаратты қарауға немесе өзгертуге құқық жеткіліксіз. Битрикс24 әкімшісіне хабарласыңыз';
+$MESS["SIGN_REST_V3_EXCEPTION_LEGALFIELDSINVALIDEXCEPTION_MSG"] = 'Жіберілген заңдық ақпарат өрістерін тексеріңіз';
+$MESS["SIGN_REST_V3_EXCEPTION_LEGALUSERINACTIVEEXCEPTION_MSG"] = 'Қызметкер жұмыстан шығарылған, сондықтан заңдық ақпаратты көрсетуге болмайды';
+$MESS["SIGN_REST_V3_EXCEPTION_LEGALUSERNOTFOUNDEXCEPTION_MSG"] = 'Көрсетілген ID бойынша қызметкер табылмады';
+$MESS["SIGN_REST_V3_EXCEPTION_LEGALUSERNOTSUPPORTEDEXCEPTION_MSG"] = 'Қызметкер — қызметтік тіркелгі немесе коллаб қонағы, сондықтан заңдық ақпаратты көрсетуге болмайды';
+$MESS["SIGN_REST_V3_EXCEPTION_MEMBERROLENOTRESOLVEDEXCEPTION_MSG"] = 'Бұл қол қоюшы үшін үлгідегі рөлі бар қызметкер табылмады. Компанияның құрылымын тексеріңіз немесе басқа қол қоюшыны көрсетіңіз';
+$MESS["SIGN_REST_V3_EXCEPTION_RESPONSIBLENOTALLOWEDEXCEPTION_MSG"] = 'Бұл қызметкерді жауапты етіп тағайындауға болмайды. Осы үлгі бойынша құжаттарды жіберуге құқығы бар қызметкерді көрсетіңіз';
+$MESS["SIGN_REST_V3_EXCEPTION_SCOPEREQUIREDEXCEPTION_MSG"] = '#SCOPE# қолжетімділік құқықтары жетіспейді. Оны қосымшаның немесе кіріс вебхуктың баптауларында қосыңыз';
+$MESS["SIGN_REST_V3_EXCEPTION_SIGNERNOTFOUNDEXCEPTION_MSG"] = 'Қызметкер табылмады немесе құжаттарға қол қоя алмайды. Басқа қол қоюшыны көрсетіңіз';
+$MESS["SIGN_REST_V3_EXCEPTION_SIGNINGSERVICETEMPORARYERROREXCEPTION_MSG"] = 'Қол қою сервисі уақытша қолжетімсіз, құжат жіберілмеді. Сұрауды кейінірек қайталаңыз';
+$MESS["SIGN_REST_V3_EXCEPTION_TEMPLATECOMPANYNOTFOUNDEXCEPTION_MSG"] = 'Үлгіге байланысты компания табылмады';
+$MESS["SIGN_REST_V3_EXCEPTION_TEMPLATEFILEINVALIDEXCEPTION_MSG"] = 'Үлгі файлы қолжетімсіз. Файлды Битрикс24-те ауыстырыңыз немесе басқа үлгіні таңдаңыз';
+$MESS["SIGN_REST_V3_EXCEPTION_TEMPLATEFOLDERNOTFOUNDEXCEPTION_MSG"] = 'Жиынтық табылмады немесе жіберуге қолжетімсіз. Қолжетімді жиынтықтар тізімінен жиынтық таңдаңыз';
+$MESS["SIGN_REST_V3_EXCEPTION_TEMPLATEFOLDERSUNAVAILABLEEXCEPTION_MSG"] = 'Үлгі жиынтықтары осы Битрикс24-те қолжетімсіз';
+$MESS["SIGN_REST_V3_EXCEPTION_TEMPLATENOTFOUNDEXCEPTION_MSG"] = 'Үлгі табылмады немесе жіберуге қолжетімсіз. Қолжетімді үлгілер тізімінен үлгі таңдаңыз';
+$MESS["SIGN_REST_V3_EXCEPTION_TEMPLATESUNAVAILABLEEXCEPTION_MSG"] = 'Қызметкерлермен қол қою үлгілері осы Битрикс24-те қолжетімсіз';

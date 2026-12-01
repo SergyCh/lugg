@@ -1,0 +1,6 @@
+.stafftrack-office-form-photo-field
+{
+	display: flex;
+	flex-direction: column;
+	gap: var(--ui-space-stack-xs);
+}

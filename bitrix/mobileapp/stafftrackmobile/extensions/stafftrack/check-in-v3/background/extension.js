@@ -5,8 +5,14 @@
 	const { Feature } = require('feature');
 	const { Tourist } = require('tourist');
 	const { Geo, GeoStatus } = require('utils/geo');
+	const { MemoryStorage } = require('native/memorystore');
 	const { requireLazy } = require('require-lazy');
 	const { OnboardingUIManager } = require('stafftrack/check-in-v3/onboarding/ui-manager');
+	const {
+		ONBOARDING_RUN_RESULT_EVENT,
+		ONBOARDING_RUN_RESULT_KEY,
+		ONBOARDING_RUN_RESULT_STORAGE_ID,
+	} = require('stafftrack/check-in-v3/onboarding/const');
 	const { LocationPermissionPopupUIManager } = require('stafftrack/check-in-v3/location-permission-popup/ui-manager');
 	const {
 		LocationPermissionGrantedPopupUIManager,
@@ -18,40 +24,66 @@
 		LOCATION_PERMISSION_POPUP_REVEAL_CHECK_IN,
 		LOCATION_PERMISSION_GRANTED_REMEMBERED,
 	} = require('stafftrack/check-in-v3/location-permission-popup/const');
-	const { getLocationPermissionPopupState } = require('stafftrack/check-in-v3/location-permission-popup/api');
-	const { NO_RESULT, createCancellationToken, withDeadline } = require('stafftrack/check-in-v3/deadline');
+	const {
+		getLiveLocationPermissionPopupState,
+		postponeLocationPermission,
+		registerLocationPermissionGranted,
+	} = require('stafftrack/check-in-v3/location-permission-popup/api');
+	const {
+		NO_RESULT,
+		BACKGROUND_RETRY_DELAYS_MS,
+		BACKGROUND_RETRY_JITTER_RATIO,
+		BACKGROUND_MIN_WAKE_INTERVAL_MS,
+		retryUntilConfirmed,
+		joinUnfinished,
+	} = require('stafftrack/check-in-rollout');
+	const { rememberAccessHintDue } = require('stafftrack/geo-access/hint-marks');
+	const { LaunchPopup, markShownInThisLaunch } = require('stafftrack/check-in-v3/launch-popups');
 	const { Entry } = require('stafftrack/entry');
+	const { startWorkReportCounterSync } = require('stafftrack/check-in-v3/work-report-counter');
 
-	// The bound every request-shaped wait of the subsystem carries: answers to those are bimodal -
-	// back within milliseconds, or never back at all. This one decides whether the tracker is created
-	// at all, and left unbounded a request the transport accepted and then lost keeps the whole
-	// background from starting for the rest of the session - invisibly, since the journal of the
-	// tracking lives inside the object that was never built.
+	// Bounds a single attempt only: a lapsed attempt is not a verdict, its late answer is still accepted.
 	const STATE_WAIT_TIMEOUT_MS = 5000;
 
-	// The tracker measures the same request against the same bound, but it does so up to three times,
-	// so no single lapse there is final. This gate has one answer and it stands for the whole session,
-	// while the request it stands on is made at the coldest moment there is - a start where nothing is
-	// cached yet and the whole application is asking for something. So a lapsed bound is not a verdict
-	// here: the request is never cancelled and lives on, and the second wait below is on that very same
-	// one. Only a silence as long as the three attempts of the tracker add up to hands the session over.
-	const STATE_LATE_ANSWER_TIMEOUT_MS = 10000;
-
-	const readState = async () => {
-		const request = getLocationPermissionPopupState();
-		const state = await withDeadline(request, STATE_WAIT_TIMEOUT_MS, createCancellationToken());
-
-		if (state !== NO_RESULT)
-		{
-			return state;
-		}
-
-		return withDeadline(request, STATE_LATE_ANSWER_TIMEOUT_MS, createCancellationToken());
-	};
+	// Only a live answer of the server decides the generation: a loaded state or a refusal of access. The
+	// cache of the executor is not read here, since a cached state may predate a rollout switched off, a
+	// regional ban or a refusal of access. Silence or a transient error is retried with no overall budget,
+	// since a budget would lapse before the network appears and hand the session to the wrong generation.
+	// An attempt made while the previous request is still unanswered waits for that request again instead
+	// of sending another one.
+	const readState = () => retryUntilConfirmed(joinUnfinished(getLiveLocationPermissionPopupState), {
+		isConfirmed: (state) => state?.isLoaded === true || state?.isAccessDenied === true,
+		attemptTimeoutMs: STATE_WAIT_TIMEOUT_MS,
+		delaysMs: BACKGROUND_RETRY_DELAYS_MS,
+		jitterRatio: BACKGROUND_RETRY_JITTER_RATIO,
+		wakeEvents: ['online', 'onAppActive'],
+		minWakeIntervalMs: BACKGROUND_MIN_WAKE_INTERVAL_MS,
+	}).promise;
 
 	let backgroundManagersUserId = null;
 
 	const getCurrentUserId = () => Number(env.userId) || 0;
+
+	// How the decision about the tour ended is not this contour's alone any more: the popup about the
+	// presence list waits on the very same answer, and it is drawn on a screen this contour never sees.
+	// So the result is published twice over - announced for whoever is up already, and written down for
+	// whoever comes up after. The write is on the device and concerns nobody in the chain below, so the
+	// chain does not wait for it, and a store that refused the write leaves the reader with an unknown
+	// decision, which is what it had before the write.
+	const publishOnboardingRunResult = async (onboardingRunResult) => {
+		BX.postComponentEvent(ONBOARDING_RUN_RESULT_EVENT, [onboardingRunResult]);
+
+		try
+		{
+			await new MemoryStorage(ONBOARDING_RUN_RESULT_STORAGE_ID)
+				.set(ONBOARDING_RUN_RESULT_KEY, onboardingRunResult)
+			;
+		}
+		catch (error)
+		{
+			console.error(error);
+		}
+	};
 
 	const runBackgroundManagersIfNeeded = async () => {
 		const userId = getCurrentUserId();
@@ -63,20 +95,31 @@
 
 		backgroundManagersUserId = userId;
 
-		await OnboardingUIManager.openInBackgroundIfNeeded();
+		// The popup waits for the tour only where this very start has queued it, so the manager of the popup
+		// is told how the decision about the tour ended.
+		const onboardingRunResult = await OnboardingUIManager.openInBackgroundIfNeeded();
 
 		if (getCurrentUserId() !== userId)
 		{
 			return;
 		}
 
-		await LocationPermissionPopupUIManager.openInBackgroundIfNeeded();
+		void publishOnboardingRunResult(onboardingRunResult);
+
+		await LocationPermissionPopupUIManager.openInBackgroundIfNeeded(onboardingRunResult);
 	};
 
 	const rememberLocationPermissionGrantedIfNeeded = async (isAutoCheckInEnabledInSettings) => {
 		if (isAutoCheckInEnabledInSettings === true)
 		{
 			await Tourist.remember(LOCATION_PERMISSION_GRANTED_REMEMBERED);
+		}
+	};
+
+	const forgetLocationPermissionGrantedIfNeeded = async (isAutoCheckInEnabledInSettings) => {
+		if (isAutoCheckInEnabledInSettings === true)
+		{
+			await Tourist.forget(LOCATION_PERMISSION_GRANTED_REMEMBERED);
 		}
 	};
 
@@ -103,7 +146,13 @@
 			BX.addCustomEvent(LOCATION_PERMISSION_POPUP_OPEN_EVENT, async (state = {}) => {
 				status = await Geo.getLocationStatus();
 
-				if (Geo.isLocationPermissionGranted(status))
+				// No path to the popup goes around the limit, this one included. Where the permission is not
+				// granted yet, the limit is asked for before the popup: the state of the event comes from
+				// switching the features on and knows nothing of it, so only the live answer decides. A manager
+				// the limit keeps the popup from is taken to the check-in they have just switched on, the same
+				// as one with the permission: the row of the auto check-ins in its settings grants that access.
+				if (Geo.isLocationPermissionGranted(status)
+					|| await LocationPermissionPopupUIManager.isBlockedByPostponementLimit())
 				{
 					setTimeout(() => {
 						void Entry.revealCheckInEntry();
@@ -127,6 +176,30 @@
 			}) => {
 				if (!wasAllowClicked)
 				{
+					// Turning down the drawer about the auto check-ins takes back the consent to the
+					// collection of routes, which the drawer about the check-in at the start of the day never
+					// asked for. The plaque of the timeline is shown by the mark of the postponement below,
+					// while the routes are collected by this marker: left in place, it would have them
+					// collected under a plaque saying the access was never given. The forget goes first,
+					// being a write on the device that waits on no network, and a failed one ends the branch
+					// before the mark is sent, so the postponement is never marked while the marker stands.
+					await forgetLocationPermissionGrantedIfNeeded(isAutoCheckInEnabledInSettings);
+
+					// Awaited, unlike the granted permission below: nothing is waiting behind this
+					// branch - the screen is already closing and no next screen of ours follows it - so
+					// the wait costs the employee nothing either way.
+					await postponeLocationPermission();
+
+					// The hint by the button of three dots is owed only where the drawer that was turned
+					// down is the one about the auto check-ins: the variant about the check-in at the start
+					// of the day says nothing about the collection of routes, and a hint about where that
+					// access is granted would answer a question the employee was never asked. The swipe and
+					// the button of the postponement arrive as one and the same closing, so both queue it.
+					if (isAutoCheckInEnabledInSettings === true)
+					{
+						await rememberAccessHintDue();
+					}
+
 					return;
 				}
 
@@ -134,6 +207,11 @@
 
 				if (Geo.isLocationPermissionGranted(status))
 				{
+					// Written on the granted permission in every scenario, so it stands apart from the
+					// marker below, which is written only where the auto check-in is on. Not awaited:
+					// a lost request would otherwise hold back the screen the employee is waiting for.
+					void registerLocationPermissionGranted();
+
 					await announceLocationPermissionGranted(isAutoCheckInEnabledInSettings);
 
 					return;
@@ -142,6 +220,8 @@
 				const result = await new Geo({ shouldShowAlert: true }).requestPosition();
 				if (result.status === GeoStatus.SUCCESS)
 				{
+					void registerLocationPermissionGranted();
+
 					await announceLocationPermissionGranted(isAutoCheckInEnabledInSettings);
 
 					setTimeout(() => {
@@ -149,6 +229,8 @@
 							isAutoCheckInEnabledInSettings: isAutoCheckInEnabledInSettings === true,
 							isCheckInRequiredOnWorkDayStart: isCheckInRequiredOnWorkDayStart === true,
 						});
+						// the popup about the presence list gives way to this one until the next start
+						void markShownInThisLaunch(LaunchPopup.AUTO_CHECK_INS_ENABLED);
 					}, 300);
 				}
 			});
@@ -165,23 +247,27 @@
 
 	void (async () => {
 		const state = await readState();
-		const {
-			isLoaded,
-			isCheckInRolloutEnabled,
-			isGeoFeaturesAvailableByRegion,
-		} = state === NO_RESULT ? {} : state;
 
-		// An unknown state - the request failed, or both its bounds lapsed - is the state the previous
-		// generation is left with no background of its own on: no tracking, no permission popups and
-		// no onboarding for the rest of the session. This generation loses nothing to the handover,
-		// its own preconditions read the very same unloaded answer and raise no cycle either way.
-		if (!isLoaded || !isCheckInRolloutEnabled)
+		// NO_RESULT comes only from stopped retries: nothing is known, so no generation is started.
+		if (state === NO_RESULT)
+		{
+			return;
+		}
+
+		const { isAccessDenied, isCheckInRolloutEnabled, isGeoFeaturesAvailableByRegion } = state;
+
+		// A refusal of access means the new check-in is not on for this user, the same as a rollout that is off.
+		const isNewCheckIn = !(isAccessDenied === true || isCheckInRolloutEnabled === false);
+
+		// Ahead of both gates below: the section of the work reports is open to either generation, and in a
+		// region the check-in is switched off in as well.
+		startWorkReportCounterSync({ isNewCheckIn });
+
+		if (!isNewCheckIn)
 		{
 			// The previous generation ships with the background of the application, so this is answered
-			// out of the local registry and not over the network - the state being unknown is what an
-			// installation with no network looks like, and that is exactly where the handover matters.
-			// Nothing is started until it is asked to: one decision, taken here, is what keeps the two
-			// generations from tracking the same employee at once.
+			// out of the local registry and not over the network. One decision, taken here, is what keeps
+			// the two generations from tracking the same employee at once.
 			const { startCheckInBackground } = await requireLazy('stafftrack:check-in-v2/background', false) ?? {};
 
 			startCheckInBackground?.();

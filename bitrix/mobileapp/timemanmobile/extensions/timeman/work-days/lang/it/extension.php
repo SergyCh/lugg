@@ -1,0 +1,3 @@
+<?php
+$MESS["M_TIMEMAN_WORK_DAYS_MORE_MENU_HELP"] = "Come funziona?";
+$MESS["M_TIMEMAN_WORK_DAYS_MORE_MENU_SETTINGS"] = "Impostazioni";

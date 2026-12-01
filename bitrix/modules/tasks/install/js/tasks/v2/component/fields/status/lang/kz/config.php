@@ -14,3 +14,4 @@ $MESS["TASKS_V2_STATUS_RESUME_ACTION"] = "Қайта бастау";
 $MESS["TASKS_V2_STATUS_START_ACTION"] = "Орындауды бастау";
 $MESS["TASKS_V2_STATUS_SUPPOSEDLY_COMPLETED_MSGVER_1"] = "Бақылауды күтуде";
 $MESS["TASKS_V2_STATUS_TITLE"] = "Мәртебесі";
+$MESS["TASKS_V2_STATUS_VALUE_ARIA_LABEL"] = "Міндет мәртебесі: #STATUS#";

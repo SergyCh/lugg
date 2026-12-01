@@ -9,6 +9,6 @@ $MESS["BX24_INVITE_DIALOG_INVITE_MESSAGE_TITLE"] = "Treść Zaproszenia";
 $MESS["BX24_INVITE_DIALOG_INVITE_MORE"] = "Zaproś więcej użytkowników";
 $MESS["BX24_INVITE_DIALOG_INVITE_TITLE"] = "Zaproś użytkownika";
 $MESS["DOWN_TEXT"] = "Zwolnij, aby odświeżyć";
-$MESS["LOAD_TEXT"] = "Aktualizowanie…";
+$MESS["LOAD_TEXT"] = "Aktualizowanie...";
 $MESS["PULL_TEXT"] = "Przeciągnij, aby odświeżyć";
 ?>

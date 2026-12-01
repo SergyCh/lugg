@@ -3,7 +3,7 @@ this.BX = this.BX || {};
 this.BX.Tasks = this.BX.Tasks || {};
 this.BX.Tasks.V2 = this.BX.Tasks.V2 || {};
 this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
-(function (exports, tasks_v2_core, tasks_v2_component_elements_participants, tasks_v2_provider_service_taskService, main_core, tasks_v2_const) {
+(function (exports, tasks_v2_core, tasks_v2_const, tasks_v2_component_elements_participants, tasks_v2_provider_service_taskService, main_core) {
 	'use strict';
 
 	const creatorMeta = Object.freeze({
@@ -28,6 +28,9 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			};
 		},
 		computed: {
+			creator() {
+				return this.$store.getters[`${tasks_v2_const.Model.Users}/getById`](this.task.creatorId);
+			},
 			currentUserId() {
 				return tasks_v2_core.Core.getParams().currentUser.id;
 			},
@@ -65,14 +68,18 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 			}
 		},
 		template: `
+		<span v-if="!creator">{{ loc('TASKS_V2_CREATOR_DELETED_USER') }}</span>
 		<Participants
+			v-if="creator || task.rights.edit"
 			:taskId
 			:context="creatorMeta.id"
-			:userIds="[task.creatorId || currentUserId]"
+			:userIds="creator ? [task.creatorId] : []"
 			:canAdd="task.rights.edit"
 			:canRemove="task.rights.edit"
 			:withHint="!isAdmin && !isEdit && (task.responsibleIds.length > 1 || task.responsibleIds[0] !== currentUserId)"
 			:hintText
+			:ariaLabel="loc('TASKS_V2_CREATOR_TITLE')"
+			:ariaHaspopup="task.rights.edit ? 'dialog' : ''"
 			single
 			inline
 			:dataset
@@ -86,5 +93,5 @@ this.BX.Tasks.V2.Component = this.BX.Tasks.V2.Component || {};
 	exports.Creator = Creator;
 	exports.creatorMeta = creatorMeta;
 
-})(this.BX.Tasks.V2.Component.Fields = this.BX.Tasks.V2.Component.Fields || {}, BX.Tasks.V2, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Provider.Service, BX, BX.Tasks.V2.Const);
+})(this.BX.Tasks.V2.Component.Fields = this.BX.Tasks.V2.Component.Fields || {}, BX.Tasks.V2, BX.Tasks.V2.Const, BX.Tasks.V2.Component.Elements, BX.Tasks.V2.Provider.Service, BX);
 //# sourceMappingURL=creator.bundle.js.map

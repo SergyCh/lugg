@@ -35,6 +35,6 @@ $MESS["wiz_site_id_already_exists"] = "Мұндай идентификаторы
 $MESS["wiz_site_id_error"] = "Сайт идентификаторында 2 символ болуы керек";
 $MESS["wiz_site_id_not_exists_error"] = "Мұндай идентификаторы бар сайт жоқ";
 $MESS["wiz_site_new"] = "Жаңа";
-$MESS["wiz_site_new_title"] = "Идентификаторы (ID) бар шешімді орнату үшін жаңа сайт құру: #SITE_ID#, ол директорияда орналастырылады: #SITE_DIR#.";
+$MESS["wiz_site_new_title"] = "Идентификаторы (ID) бар шешімді орнату үшін жаңа сайт жасау: #SITE_ID#, ол директорияда орналастырылады: #SITE_DIR#.";
 $MESS["wiz_template"] = "Шешімнің үлгісін таңдаңыз";
 $MESS["wiz_template_color"] = "Үлгінің түс схемасын таңдаңыз";

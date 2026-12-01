@@ -2,6 +2,8 @@ import { openHelpdeskArticle } from 'im.v2.lib.helpdesk';
 
 import '../css/create-chat-help.css';
 
+export const HELP_ARTICLE_CODE = '17412872';
+
 // @vue/component
 export const CreateChatHelp = {
 	emits: ['articleOpen'],
@@ -13,8 +15,7 @@ export const CreateChatHelp = {
 	{
 		openHelpArticle()
 		{
-			const ARTICLE_CODE = '17412872';
-			openHelpdeskArticle(ARTICLE_CODE);
+			openHelpdeskArticle(HELP_ARTICLE_CODE);
 			this.$emit('articleOpen');
 		},
 		loc(phraseCode: string): string

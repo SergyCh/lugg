@@ -23,6 +23,7 @@ jn.define('stafftrack/layout/check-in-v3/disabled-view', (require, exports, modu
 		/**
 		 * @param {Object} props
 		 * @param {function|null} [props.onCheckInEnabled=null]
+		 * @param {ElementStyle} [props.style]
 		 */
 		constructor(props)
 		{
@@ -61,6 +62,7 @@ jn.define('stafftrack/layout/check-in-v3/disabled-view', (require, exports, modu
 						bottom: true,
 					},
 					resizableByKeyboard: false,
+					style: this.props.style,
 					testId: this.getTestId('box'),
 				},
 				this.#renderContent(),
@@ -132,6 +134,7 @@ jn.define('stafftrack/layout/check-in-v3/disabled-view', (require, exports, modu
 
 	DisabledCheckInView.propTypes = {
 		onCheckInEnabled: PropTypes.func,
+		style: PropTypes.object,
 	};
 
 	module.exports = { DisabledCheckInView };

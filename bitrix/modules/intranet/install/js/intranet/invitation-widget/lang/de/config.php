@@ -1,6 +1,6 @@
 <?php
 $MESS["INTRANET_INVITATION_WIDGET_COLLAB"] = "Zu Collabs einladen";
-$MESS["INTRANET_INVITATION_WIDGET_COLLAB_CREATE"] = "Ein Collab erstellen";
+$MESS["INTRANET_INVITATION_WIDGET_COLLAB_CREATE"] = "Ein Projekt erstellen";
 $MESS["INTRANET_INVITATION_WIDGET_COLLAB_DESC"] = "Was ist das?";
 $MESS["INTRANET_INVITATION_WIDGET_DESC"] = "warum einladen?";
 $MESS["INTRANET_INVITATION_WIDGET_DISABLED_TEXT"] = "Nur Ihr Bitrix24 Administrator kann neue Nutzer in Ihr Bitrix24 einladen. Sie sollten Ihren Administrator kontaktieren, damit neue Nutzer eingeladen werden können oder damit Sie Zugriffsrechte zum Einladen gewährt bekommen.";
@@ -14,6 +14,8 @@ $MESS["INTRANET_INVITATION_WIDGET_EXTRANET_DESC"] = "was ist Extranet?";
 $MESS["INTRANET_INVITATION_WIDGET_INVITE"] = "Einladen";
 $MESS["INTRANET_INVITATION_WIDGET_INVITE_EMPLOYEE"] = "Nutzer einladen";
 $MESS["INTRANET_INVITATION_WIDGET_PROJECT"] = "Projekte";
+$MESS["INTRANET_INVITATION_WIDGET_PROJECT_DESC"] = "Arbeiten Sie mit Kollegen und Gästen zusammen.";
 $MESS["INTRANET_INVITATION_WIDGET_SETTING_ADMIN_INVITE"] = "Nur Administratoren können einladen";
 $MESS["INTRANET_INVITATION_WIDGET_SETTING_ALL_INVITE"] = "Jeder kann einladen";
+$MESS["INTRANET_INVITATION_WIDGET_SETTING_BUTTON_LABEL"] = "Zugriffsrechte für Einladung einstellen";
 $MESS["INTRANET_INVITATION_WIDGET_STRUCTURE"] = "Struktur";

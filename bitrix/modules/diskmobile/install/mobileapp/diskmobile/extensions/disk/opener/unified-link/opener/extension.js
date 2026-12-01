@@ -11,9 +11,12 @@ jn.define('disk/opener/unified-link/opener', (require, exports, module) => {
 	const { showErrorToast, showOfflineToast, showToast } = require('toast');
 	const { PasswordInputBox } = require('layout/ui/password-input-box');
 	const {
+		getShortLinkNativeOpening,
 		getUnifiedLinkData,
+		getUnifiedLinkDataWithRights,
 		validateUnifiedLinkPassword,
 	} = require('disk/opener/unified-link/rest');
+	const { openFolder } = require('disk/opener/folder');
 	const { Icon } = require('ui-system/blocks/icon');
 	const { Loc } = require('loc');
 
@@ -31,29 +34,52 @@ jn.define('disk/opener/unified-link/opener', (require, exports, module) => {
 		FileType.FLIPCHART,
 	]);
 
+	const showUnifiedLinkForbiddenToast = (parentWidget) => {
+		showToast(
+			{
+				message: Loc.getMessage('M_DISK_UNIFIED_LINK_OPENER_FORBIDDEN_TOAST'),
+				icon: Icon.LOCK,
+			},
+			parentWidget,
+		);
+	};
+
 	/**
 	 * @class UnifiedOpener
 	 */
 	class UnifiedOpener
 	{
 		#uniqueCode;
+		#shortLinkCode = null;
 		#props = {};
+		#isFolderLink = false;
+		#isResolveOnly = false;
 
 		/**
 		 * @typedef UnifiedOpenerProps
 		 * @property props
 		 * @property props.uniqueCode {string}
 		 * @property props.url {string}
+		 * @property [props.shortLinkCode] {string} the file is then the one the server issues for the short link
 		 * @property [props.parentWidget] {Object}
 		 * @property [props.queryParams] {Object}
 		 * @property [props.canOpenInDefault] {boolean}
+		 * @property [props.isFolderLink] {boolean}
+		 * @property [props.isResolveOnly] {boolean}
 		 *
 		 * @param {UnifiedOpenerProps} props
 		 */
 		constructor(props)
 		{
-			this.#props = props ?? {};
-			this.#uniqueCode = props.uniqueCode ? props.uniqueCode.replace('#__bx_android_click_detect__', '') : null;
+			const { isFolderLink = false, isResolveOnly = false, shortLinkCode = null, ...restProps } = props ?? {};
+
+			this.#props = restProps;
+			this.#shortLinkCode = shortLinkCode || null;
+			this.#isFolderLink = isFolderLink;
+			this.#isResolveOnly = isResolveOnly;
+			// a route hands over the path variable as it was captured, fragment and all, while a
+			// unique code never carries one: the app appends its own marker to a tapped href
+			this.#uniqueCode = props.uniqueCode ? props.uniqueCode.replace(/#.*$/, '') : null;
 		}
 
 		/**
@@ -62,6 +88,11 @@ jn.define('disk/opener/unified-link/opener', (require, exports, module) => {
 		 */
 		async open()
 		{
+			if (this.#shortLinkCode)
+			{
+				return this.#openShortLink();
+			}
+
 			if (isEmpty(this.#uniqueCode))
 			{
 				return Promise.reject(new Error('uniqueCode is required'));
@@ -81,7 +112,7 @@ jn.define('disk/opener/unified-link/opener', (require, exports, module) => {
 
 				if (error?.errors?.some((ajaxError) => Boolean(ajaxError?.code === 'FORBIDDEN')))
 				{
-					this.#showForbiddenToast();
+					showUnifiedLinkForbiddenToast(this.#getParentWidget());
 
 					return null;
 				}
@@ -94,9 +125,49 @@ jn.define('disk/opener/unified-link/opener', (require, exports, module) => {
 			return this.#openLinkData(linkData);
 		}
 
+		/**
+		 * The app opens natively only the file the server issues for the short link, and reads the file by its
+		 * unified link under the same short link. Anything the app cannot show the way the address does opens
+		 * the page of the address: a refusal of the file, a password included, gets no form or toast here.
+		 * The answers carry the codes and links of the file, so none of them is written to the console.
+		 */
+		async #openShortLink()
+		{
+			let linkData = null;
+			try
+			{
+				const opening = await getShortLinkNativeOpening(this.#shortLinkCode);
+				const uniqueCode = opening?.data?.uniqueCode;
+				if (typeof uniqueCode === 'string' && !isEmpty(uniqueCode))
+				{
+					this.#uniqueCode = uniqueCode;
+					linkData = await getUnifiedLinkData(this.#uniqueCode, null, null, this.#shortLinkCode);
+				}
+			}
+			catch (error)
+			{
+				if (this.#isNetworkError(error))
+				{
+					showOfflineToast({}, this.#getParentWidget());
+
+					return null;
+				}
+
+				// a disk module of before the action refuses the code the same way
+				return this.#openPortalPage();
+			}
+
+			if (!this.#isSuccessful(linkData))
+			{
+				return this.#openPortalPage();
+			}
+
+			return this.factoryOpeners(this.#extractDiskObject(linkData));
+		}
+
 		#openLinkData(linkData)
 		{
-			if (isEmpty(linkData) || linkData.status !== 'success')
+			if (!this.#isSuccessful(linkData))
 			{
 				console.error('disk/opener/unified-link: unexpected link data', linkData);
 				void showInternalAlert();
@@ -104,11 +175,50 @@ jn.define('disk/opener/unified-link/opener', (require, exports, module) => {
 				return null;
 			}
 
-			return this.factoryOpeners(linkData?.data?.object || {});
+			const diskObject = this.#extractDiskObject(linkData);
+
+			if (this.#isResolveOnly)
+			{
+				if (this.#isFolder(diskObject))
+				{
+					return diskObject;
+				}
+
+				void this.factoryOpeners(diskObject);
+
+				return null;
+			}
+
+			return this.factoryOpeners(diskObject);
 		}
 
 		async factoryOpeners(fileData)
 		{
+			if (this.#isFolder(fileData))
+			{
+				if (!this.#isFolderLink)
+				{
+					console.warn('UnifiedOpener: folder payload came through a file link -', fileData.id);
+
+					return null;
+				}
+
+				return this.#openFolder(fileData);
+			}
+
+			if (this.#shortLinkCode && (fileData.links?.htmlViewer || fileData.typeFile === FileType.FLIPCHART))
+			{
+				// both would be opened by the rights of the file rather than by those of the short link
+				return this.#openPortalPage();
+			}
+
+			if (fileData.links?.htmlViewer)
+			{
+				// the server issues this address only for a file its viewer page opens; the file is a
+				// plain KNOWN file, so every branch below would download it instead of showing the page
+				return this.#openHtmlViewer(fileData);
+			}
+
 			const link = fileData.links?.download;
 			if (!link || !this.#isSupportedFileType(fileData.typeFile))
 			{
@@ -144,16 +254,60 @@ jn.define('disk/opener/unified-link/opener', (require, exports, module) => {
 		}
 
 		#getUnifiedLinkData = () => {
+			if (this.#isFolderLink)
+			{
+				return getUnifiedLinkDataWithRights(this.#uniqueCode);
+			}
+
 			const { version, versionId, attachedId } = this.#getQueryParams();
 
 			return getUnifiedLinkData(this.#uniqueCode, attachedId, version || versionId);
 		};
 
-		#validateUnifiedLinkPassword = (password) => {
+		#validateUnifiedLinkPassword = async (password) => {
+			if (this.#isFolderLink)
+			{
+				const passwordData = await validateUnifiedLinkPassword(this.#uniqueCode, password);
+
+				// validatePassword returns the object without rights
+				return this.#isSuccessful(passwordData)
+					? getUnifiedLinkDataWithRights(this.#uniqueCode)
+					: passwordData;
+			}
+
 			const { version, versionId } = this.#getQueryParams();
 
 			return validateUnifiedLinkPassword(this.#uniqueCode, password, version || versionId);
 		};
+
+		#isSuccessful(linkData)
+		{
+			return !isEmpty(linkData) && linkData.status === 'success';
+		}
+
+		#extractDiskObject(linkData)
+		{
+			return linkData?.data?.diskObject || linkData?.data?.object || {};
+		}
+
+		#isFolder(diskObject)
+		{
+			return Boolean(diskObject.id) && !diskObject.typeFile;
+		}
+
+		#openFolder(folder)
+		{
+			return openFolder(
+				folder.id,
+				null,
+				this.#getParentWidget(),
+				null,
+				{
+					folder,
+					uniqueCode: this.#uniqueCode,
+				},
+			);
+		}
 
 		#shouldOpenPasswordInputBox(error)
 		{
@@ -246,6 +400,13 @@ jn.define('disk/opener/unified-link/opener', (require, exports, module) => {
 
 		#showErrorToast(error)
 		{
+			if (this.#isNetworkError(error))
+			{
+				showOfflineToast({}, this.#getParentWidget());
+
+				return;
+			}
+
 			const message = error?.errors?.find((ajaxError) => Boolean(ajaxError?.message))?.message;
 
 			showErrorToast(
@@ -254,15 +415,9 @@ jn.define('disk/opener/unified-link/opener', (require, exports, module) => {
 			);
 		}
 
-		#showForbiddenToast(error)
+		#isNetworkError(error)
 		{
-			showToast(
-				{
-					message: Loc.getMessage('M_DISK_UNIFIED_LINK_OPENER_FORBIDDEN_TOAST'),
-					icon: Icon.LOCK,
-				},
-				this.#getParentWidget(),
-			);
+			return Boolean(error?.errors?.some((ajaxError) => ajaxError?.code === 'NETWORK_ERROR'));
 		}
 
 		#getParentWidget()
@@ -275,6 +430,21 @@ jn.define('disk/opener/unified-link/opener', (require, exports, module) => {
 			const { queryParams } = this.#props;
 
 			return queryParams ?? {};
+		}
+
+		/**
+		 * The address the server sent names the portal page, which the app webview is not served: it is
+		 * read for the decision it carries, and the viewer is opened by its mobile page instead.
+		 */
+		async #openHtmlViewer(fileData)
+		{
+			const { htmlViewerOpener } = await requireLazy('disk:opener/html-viewer');
+
+			return htmlViewerOpener({
+				uniqueCode: this.#uniqueCode,
+				title: fileData.name,
+				parentWidget: this.#getParentWidget(),
+			});
 		}
 
 		async #openBoard(fileData)
@@ -299,5 +469,12 @@ jn.define('disk/opener/unified-link/opener', (require, exports, module) => {
 		unifiedOpener: (props) => {
 			return (new UnifiedOpener(props)).open();
 		},
+		unifiedFolderOpener: (props) => {
+			return (new UnifiedOpener({ ...props, isFolderLink: true })).open();
+		},
+		resolveUnifiedFolder: (props) => {
+			return (new UnifiedOpener({ ...props, isFolderLink: true, isResolveOnly: true })).open();
+		},
+		showUnifiedLinkForbiddenToast,
 	};
 });

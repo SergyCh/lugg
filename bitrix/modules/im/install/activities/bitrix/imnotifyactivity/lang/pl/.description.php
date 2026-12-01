@@ -1,4 +1,3 @@
-<?
-$MESS["BPIMNA_DESCR_DESCR"] = "Wysyła powiadomienia z użyciem Komunikatora";
-$MESS["BPIMNA_DESCR_NAME"] = "User notification";
-?>
+<?php
+$MESS["BPIMNA_DESCR_DESCR"] = "Wysyła powiadomienia z użyciem komunikatora.";
+$MESS["BPIMNA_DESCR_NAME"] = "Powiadom użytkownika";

@@ -6,6 +6,7 @@ $MESS["SALESCENTER_SP_CASHBOX_EMAIL_HINT"] = "Чектерді басып шығ
 $MESS["SALESCENTER_SP_CASHBOX_ERROR_NO_HANDLER_EXIST"] = "Дұрыс емес касса өңдегіші";
 $MESS["SALESCENTER_SP_CASHBOX_MARK_ATTENTION"] = "Таңбалау кодын кодтау талаптарын онлайн-касса белгілейді. Әдетте стандарт ретінде base64 кодтауы болып табылады, бірақ кейбір онлайн-кассалық машиналар параметрді өзгеріссіз беруді талап етеді. Кодтау пішімін қосылған онлайн кассалық қызметтен білу қажет";
 $MESS["SALESCENTER_SP_CASHBOX_MARK_HINT"] = "Таңбалау коды тұтынушыларды хабардар ету үшін кассалық чекке беріледі";
+$MESS['SALESCENTER_SP_CASHBOX_MEASURE_ATTENTION'] = 'Онлайн-касса ФФД 1.2 бойынша жұмыс істесе, баптауды қосулы қалдырыңыз. Касса ФФД 1.05 бойынша жұмыс істесе, баптауды өшіріңіз, әйтпесе чек қабылданбайды';
 $MESS["SALESCENTER_SP_CASHBOX_MEASURE_HINT"] = "Өлшем бірлігі сатып алушыларға хабарлау үшін кассалық чекке жіберіледі";
 $MESS["SALESCENTER_SP_CASHBOX_OFD_OPTION_OTHER"] = "Басқа";
 $MESS["SALESCENTER_SP_CASHBOX_OFD_SETTINGS"] = "ФДО баптаулары";

@@ -1,4 +1,5 @@
 <?php
+$MESS['SOD_BASKET_LIST_TITLE'] = 'Bestellinhalt';
 $MESS["SOD_COMMON_DISCOUNT"] = "Sie sparen";
 $MESS["SOD_COMMON_SUM_NEW"] = "Elemente gesamt";
 $MESS["SOD_DELIVERY"] = "Lieferung";
@@ -6,6 +7,7 @@ $MESS["SOD_FREE"] = "Kostenlos";
 $MESS["SOD_SUB_PAYMENT_TITLE"] = "Zahlung ##ACCOUNT_NUMBER#, #DATE_ORDER_CREATE#";
 $MESS["SOD_SUB_PAYMENT_TITLE_SHORT"] = "Zahlung ##ACCOUNT_NUMBER#";
 $MESS["SOD_SUMMARY"] = "Gesamt";
+$MESS['SOD_TOTALS_TABLE_TITLE'] = 'Bestellsumme';
 $MESS["SPOD_ACCESS_DENIED"] = "Zugriff eingeschränkt";
 $MESS["SPOD_CATALOG_MODULE_NOT_INSTALL"] = "Loggen Sie sich bitte ein, um die Bestellung anzuzeigen.";
 $MESS["SPOD_DOCUMENT_ACTION_DOWNLOAD"] = "Herunterladen";

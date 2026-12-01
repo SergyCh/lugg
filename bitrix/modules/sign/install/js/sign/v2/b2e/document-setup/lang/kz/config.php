@@ -1,7 +1,7 @@
 <?php
 $MESS["SIGN_DOCUMENT_SETUP_ADD_ANOTHER_DOCUMENT"] = "Тағы құжат";
 $MESS["SIGN_DOCUMENT_SETUP_ADD_DOCUMENT"] = "Құжатты қосу";
-$MESS["SIGN_DOCUMENT_SETUP_ADD_DOCUMENT_HINT"] = "Сіз қазір редакциялап жатырсыз.";
+$MESS["SIGN_DOCUMENT_SETUP_ADD_DOCUMENT_HINT"] = "Сіз қазір өңдеп жатырсыз.";
 $MESS["SIGN_DOCUMENT_SETUP_ADD_DOCUMENT_NOTICE"] = "Бірнеше құжатты бір уақытта қол қоюға жіберуге болады. Әрбір құжатқа жеке қол қойылады.";
 $MESS["SIGN_DOCUMENT_SETUP_COMBINED_IMAGE_DOCUMENT"] = "Біріктірілген құжат";
 $MESS["SIGN_DOCUMENT_SETUP_DATE_LABEL"] = "Құжаттың жасалған күні";
@@ -24,6 +24,7 @@ $MESS["SIGN_DOCUMENT_SETUP_TITLE_HINT"] = "Құжаттың атауын бар�
 $MESS["SIGN_DOCUMENT_SETUP_TITLE_TEMPLATE_HEAD_LABEL"] = "Үлгі атауы";
 $MESS["SIGN_DOCUMENT_SETUP_TYPE"] = "Құжат коды";
 $MESS["SIGN_DOCUMENT_SETUP_TYPE_HINT"] = "Кадрлық құжаттарды сақтау үшін қажет құжат коды. РФ Еңбек мин. №578н бұйрығына сүйеніп оны көрсетіңіз";
+$MESS["SIGN_V2_B2E_DOCUMENT_SETUP_BATCH_COMMIT_ERROR"] = "Құжаттарды қосу мүмкін болмады. Қайталап көріңіз";
 $MESS["SIGN_V2_B2E_DOCUMENT_SETUP_BLOCK_EDITOR_UNAVAILABLE_HINT"] = "Өріс блоктары бар редакторды ашу үшін келесі қадамдарда провайдерді және басқа қол қою параметрлерін таңдаңыз";
 $MESS["SIGN_V2_B2E_DOCUMENT_SETUP_COMPONENTS_POPUP_CANCEL"] = "Болдырмау";
 $MESS["SIGN_V2_B2E_DOCUMENT_SETUP_COMPONENTS_POPUP_CONFIRM"] = "Ауыстыру";
@@ -33,3 +34,6 @@ $MESS["SIGN_V2_B2E_DOCUMENT_SETUP_COMPONENTS_POPUP_TITLE"] = "Құжатты а�
 $MESS["SIGN_V2_B2E_DOCUMENT_SETUP_COMPONENTS_POPUP_UPLOAD_CONFIRM"] = "Ауыстыру";
 $MESS["SIGN_V2_B2E_DOCUMENT_SETUP_COMPONENTS_POPUP_UPLOAD_DESCRIPTION"] = "Құжатты ауыстырғаннан кейін қажет болса өрістер редакторына қосылған орнын реттеңіз";
 $MESS["SIGN_V2_B2E_DOCUMENT_SETUP_EDITOR_APPLY_ERROR"] = "Редактордан өзгертулерді қолдану мүмкін болмады";
+$MESS["SIGN_V2_B2E_DOCUMENT_SETUP_REPLACE_STATE_ERROR"] = 'Файл ауыстырылды, бірақ жаңа құжатты ашу мүмкін болмады. Қайталап көріңіз';
+$MESS["SIGN_V2_B2E_DOCUMENT_SETUP_REPLACE_STATE_RETRY"] = 'Құжатты қайта ашу';
+$MESS["SIGN_V2_B2E_DOCUMENT_SETUP_STEP_BUSY"] = 'Құжат өңделуде. Қадам баптаулары әзірге қолжетімсіз';

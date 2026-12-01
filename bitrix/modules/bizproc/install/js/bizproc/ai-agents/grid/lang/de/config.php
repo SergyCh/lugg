@@ -1,6 +1,13 @@
 <?php
 $MESS["BIZPROC_AI_AGENTS_BUTTON_LAUNCH"] = "Starten";
 $MESS["BIZPROC_AI_AGENTS_BUTTON_LAUNCH_ERROR"] = "KI-Agent konnte nicht gestartet werden. Bitte versuchen Sie es später erneut.";
+$MESS["BIZPROC_AI_AGENTS_GRID_CHANGE_OWNER_BUTTON_CANCEL"] = "Abbrechen";
+$MESS["BIZPROC_AI_AGENTS_GRID_CHANGE_OWNER_BUTTON_CONFIRM"] = "OK";
+$MESS["BIZPROC_AI_AGENTS_GRID_CHANGE_OWNER_NO_RECIPIENT_ERROR"] = "Besitzer ist erforderlich.";
+$MESS["BIZPROC_AI_AGENTS_GRID_CHANGE_OWNER_SELECTOR_ADD_BUTTON"] = "Auswählen";
+$MESS["BIZPROC_AI_AGENTS_GRID_CHANGE_OWNER_SELECTOR_PLACEHOLDER"] = "Neuer Besitzer";
+$MESS["BIZPROC_AI_AGENTS_GRID_CHANGE_OWNER_TITLE"] = "Besitzer ändern";
+$MESS["BIZPROC_AI_AGENTS_GRID_CHANGE_OWNER_WARNING"] = "Der Agent wird dem Nutzer gehören, den Sie unten auswählen, und wird von diesem Nutzer verwaltet. Diese Aktion kann nicht rückgängig gemacht werden. Nur der neue Besitzer, Bitrix24 Administrator oder ein Nutzer mit der Bearbeitungsberechtigung für diesen Agenten können den Besitzer ändern.";
 $MESS["BIZPROC_AI_AGENTS_GRID_DEFAULT_ACTION_ERROR"] = "Aktion kann nicht ausgeführt werden.";
 $MESS["BIZPROC_AI_AGENTS_GRID_DEFAULT_AJAX_ERROR"] = "Anfrage konnte nicht ausgeführt werden.";
 $MESS["BIZPROC_AI_AGENTS_GRID_DELETE_ACTION_BUTTON_CANCEL"] = "Abbrechen";
@@ -32,4 +39,10 @@ $MESS["BIZPROC_AI_AGENTS_GRID_USED_BY_DEPARTMENT"] = "Abteilung \"#NAME#\"";
 $MESS["BIZPROC_AI_AGENTS_GRID_USED_BY_OPEN_CHAT"] = "Chat \"#NAME#\" öffnen";
 $MESS["BIZPROC_AI_AGENTS_GRID_USED_BY_SHOW_ALL_CHATS"] = "Alle Chats anzeigen";
 $MESS["BIZPROC_AI_AGENTS_GRID_USED_BY_SHOW_MORE"] = "Vollständige Liste anzeigen";
+$MESS["BIZPROC_AI_AGENTS_GRID_VERSION_CUSTOMIZED"] = 'Logik angepasst';
+$MESS["BIZPROC_AI_AGENTS_GRID_VERSION_CUSTOMIZED_UPGRADE_AVAILABLE"] = 'Logik angepasst, neue Version verfügbar';
+$MESS["BIZPROC_AI_AGENTS_GRID_VERSION_MANUAL_BUILD"] = 'Manuell erstellt';
+$MESS["BIZPROC_AI_AGENTS_GRID_VERSION_UNDETERMINED"] = 'Nicht definiert';
+$MESS["BIZPROC_AI_AGENTS_GRID_VERSION_UPGRADE_AVAILABLE"] = 'Neue Version verfügbar';
+$MESS["BIZPROC_AI_AGENTS_GRID_VERSION_UP_TO_DATE"] = 'Aktuell';
 $MESS["BIZPROC_AI_AGENTS_LAUNCHED_BY_PLACEHOLDER"] = "Nutzer";

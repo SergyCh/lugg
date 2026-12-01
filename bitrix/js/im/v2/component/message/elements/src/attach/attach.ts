@@ -9,7 +9,7 @@ import './attach.css';
 // @vue/component
 export const MessageAttach = defineComponent({
 	name: 'MessageAttach',
-	components: { Attach },
+	components: { Attach } as { Attach: typeof Attach },
 	props: {
 		item: {
 			type: Object as PropType<ImModelMessage>,

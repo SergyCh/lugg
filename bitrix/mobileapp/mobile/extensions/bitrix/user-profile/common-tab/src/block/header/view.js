@@ -20,10 +20,18 @@ jn.define('user-profile/common-tab/src/block/header/view', (require, exports, mo
 	const { ProfileUserCard } = require('user-profile/common-tab/src/block/header/user-card');
 	const { UserProfileAnalytics } = require('user-profile/analytics');
 	const { showToast } = require('toast');
+	const { requireLazy } = require('require-lazy');
+	const { PopupMenu } = require('ui-system/popups/popup-menu');
+	const { syncEntryLoader, SYNC_AVAILABILITY_CHANGED_EVENT } = require('syncconnector-loader');
 	const { ReinviteEntry } = require('intranet/reinvite/entry');
 	const { PropTypes } = require('utils/validation');
 	const { isCloudAccount } = require('user/account');
-	const { getTextColorByTheme } = require('user/theme');
+	const {
+		getTextColorByTheme,
+		resolveAppearanceTextColorMode,
+		applyAppearanceTextColorMode,
+		subscribeToAppearanceTextColorModeChange,
+	} = require('user/theme');
 
 	const { dispatch } = require('statemanager/redux/store');
 	const { connect } = require('statemanager/redux/connect');
@@ -58,6 +66,10 @@ jn.define('user-profile/common-tab/src/block/header/view', (require, exports, mo
 	 */
 	class Header extends LayoutComponent
 	{
+		#isReinviteOpening = false;
+		#isSubscribedToSyncAvailability = false;
+		#videoCallButtonRef = null;
+
 		constructor(props)
 		{
 			super(props);
@@ -67,24 +79,99 @@ jn.define('user-profile/common-tab/src/block/header/view', (require, exports, mo
 				context: this,
 			});
 			this.avatarPicker = new AvatarPicker();
+			this.isComponentMounted = false;
+			this.unsubscribeFromAppearanceTextColorModeChange = null;
 
 			this.#initState(props);
+		}
+
+		componentDidMount()
+		{
+			this.isComponentMounted = true;
+
+			this.#loadAppearanceTextColorMode();
+
+			this.unsubscribeFromAppearanceTextColorModeChange = subscribeToAppearanceTextColorModeChange(
+				() => this.state.appearanceTextColorMode,
+				(appearanceTextColorMode) => this.#applyAppearanceTextColorMode(appearanceTextColorMode),
+			);
+
+			this.#subscribeToSyncAvailability();
+		}
+
+		componentWillUnmount()
+		{
+			this.isComponentMounted = false;
+
+			this.unsubscribeFromAppearanceTextColorModeChange?.();
+			this.unsubscribeFromAppearanceTextColorModeChange = null;
+
+			this.#unsubscribeFromSyncAvailability();
 		}
 
 		componentWillReceiveProps(props)
 		{
 			this.#initState(props);
+			this.#subscribeToSyncAvailability();
 		}
+
+		#subscribeToSyncAvailability()
+		{
+			if (!this.isComponentMounted || this.#isSubscribedToSyncAvailability || !this.#isColleagueProfile())
+			{
+				return;
+			}
+
+			BX.addCustomEvent(SYNC_AVAILABILITY_CHANGED_EVENT, this.#onSyncAvailabilityChanged);
+			this.#isSubscribedToSyncAvailability = true;
+			void syncEntryLoader.request();
+		}
+
+		#unsubscribeFromSyncAvailability()
+		{
+			if (!this.#isSubscribedToSyncAvailability)
+			{
+				return;
+			}
+
+			BX.removeCustomEvent(SYNC_AVAILABILITY_CHANGED_EVENT, this.#onSyncAvailabilityChanged);
+			this.#isSubscribedToSyncAvailability = false;
+		}
+
+		#onSyncAvailabilityChanged = () => {
+			void syncEntryLoader.requestOnEvent();
+		};
 
 		#initState(props)
 		{
-			const { status: oldStatus } = this.state;
+			const { status: oldStatus, appearanceTextColorMode } = this.state;
 			const { status: newStatus, image } = props;
 
 			this.state = {
 				image: image ?? null,
 				status: oldStatus === UserStatus.REINVITED && newStatus === UserStatus.INVITED ? oldStatus : newStatus,
+				appearanceTextColorMode: appearanceTextColorMode ?? null,
 			};
+		}
+
+		#loadAppearanceTextColorMode()
+		{
+			void resolveAppearanceTextColorMode().then((appearanceTextColorMode) => {
+				this.#applyAppearanceTextColorMode(appearanceTextColorMode);
+			});
+		}
+
+		#applyAppearanceTextColorMode(appearanceTextColorMode)
+		{
+			if (this.isComponentMounted)
+			{
+				this.setState({ appearanceTextColorMode });
+			}
+		}
+
+		get currentTheme()
+		{
+			return applyAppearanceTextColorMode(this.props.currentTheme, this.state.appearanceTextColorMode);
 		}
 
 		render()
@@ -131,14 +218,15 @@ jn.define('user-profile/common-tab/src/block/header/view', (require, exports, mo
 				fullName,
 				isExtranet,
 				isCollaber,
+				isSystemUser,
 				workPosition,
-				currentTheme,
 				GMTString,
 				lastSeenDate,
 				personalGender,
 				onVacationDateTo,
 				isBirthday,
 				isRootAdmin,
+				isAdmin,
 			} = this.props;
 			const { status } = this.state;
 
@@ -149,10 +237,12 @@ jn.define('user-profile/common-tab/src/block/header/view', (require, exports, mo
 					fullName,
 					isExtranet,
 					isCollaber,
+					isSystemUser,
 					workPosition,
 					isRootAdmin,
+					isAdmin,
 				},
-				currentTheme,
+				currentTheme: this.currentTheme,
 				GMTString,
 				lastSeenDate,
 				personalGender,
@@ -218,10 +308,10 @@ jn.define('user-profile/common-tab/src/block/header/view', (require, exports, mo
 
 		#renderFullName()
 		{
-			const { fullName, currentTheme } = this.props;
+			const { fullName } = this.props;
 
 			const color = Feature.canUseWidgetBackground()
-				? getTextColorByTheme(currentTheme)
+				? getTextColorByTheme(this.currentTheme)
 				: Color.base1;
 
 			return H3({
@@ -234,7 +324,7 @@ jn.define('user-profile/common-tab/src/block/header/view', (require, exports, mo
 
 		#renderWorkPosition()
 		{
-			const { workPosition, currentTheme } = this.props;
+			const { workPosition } = this.props;
 
 			if (Type.isNil(workPosition) || workPosition === '')
 			{
@@ -242,7 +332,7 @@ jn.define('user-profile/common-tab/src/block/header/view', (require, exports, mo
 			}
 
 			const color = Feature.canUseWidgetBackground()
-				? getTextColorByTheme(currentTheme)
+				? getTextColorByTheme(this.currentTheme)
 				: Color.base2;
 
 			return Text5({
@@ -347,8 +437,7 @@ jn.define('user-profile/common-tab/src/block/header/view', (require, exports, mo
 				];
 			}
 
-			const isCurrentUserProfile = Number(this.props.id) === Number(env.userId);
-			if (isCurrentUserProfile)
+			if (!this.#isColleagueProfile())
 			{
 				return [
 					Button({
@@ -385,9 +474,63 @@ jn.define('user-profile/common-tab/src/block/header/view', (require, exports, mo
 					design: ButtonDesign.FILLED,
 					size: ButtonSize.L,
 					stretched: true,
-					onClick: this.#createCall,
+					forwardRef: this.#bindVideoCallButtonRef,
+					onClick: this.#onVideoCallButtonClick,
 				}),
 			];
+		}
+
+		#isColleagueProfile()
+		{
+			const { status } = this.state;
+
+			return (
+				status !== UserStatus.FIRED
+				&& status !== UserStatus.INVITED
+				&& status !== UserStatus.REINVITED
+				&& Number(this.props.id) !== Number(env.userId)
+			);
+		}
+
+		#bindVideoCallButtonRef = (ref) => {
+			this.#videoCallButtonRef = ref;
+		};
+
+		#onVideoCallButtonClick = () => {
+			if (syncEntryLoader.isCallAvailable())
+			{
+				this.#showCallMenu();
+
+				return;
+			}
+
+			void this.#createCall();
+		};
+
+		#showCallMenu()
+		{
+			const menu = new PopupMenu({
+				items: [
+					{
+						id: 'video-call',
+						testId: this.getTestId('call-menu-video'),
+						title: Loc.getMessage('M_PROFILE_HEADER_VIDEO_CALL_BUTTON_TEXT'),
+						onItemSelected: () => {
+							void this.#createCall();
+						},
+					},
+					{
+						id: 'sync-call',
+						testId: this.getTestId('call-menu-sync'),
+						title: Loc.getMessage('M_PROFILE_HEADER_CALL_MENU_SYNC_TEXT'),
+						onItemSelected: () => {
+							syncEntryLoader.startCall(Number(this.props.id));
+						},
+					},
+				],
+			});
+
+			menu.show({ target: this.#videoCallButtonRef });
 		}
 
 		#openChat = () => DialogOpener.open({ dialogId: this.props.id });
@@ -484,6 +627,7 @@ jn.define('user-profile/common-tab/src/block/header/view', (require, exports, mo
 		}).isRequired,
 		isCollaber: PropTypes.bool,
 		isExtranet: PropTypes.bool,
+		isSystemUser: PropTypes.bool,
 		GMTString: PropTypes.string,
 		lastSeenDate: PropTypes.number,
 		personalGender: PropTypes.string,
@@ -506,7 +650,9 @@ jn.define('user-profile/common-tab/src/block/header/view', (require, exports, mo
 			avatarSizeOriginal,
 			isCollaber,
 			isExtranet,
+			isSystemUser,
 			isRootAdmin,
+			isAdmin,
 		} = usersSelector.selectById(state, ownerId);
 
 		return {
@@ -515,7 +661,9 @@ jn.define('user-profile/common-tab/src/block/header/view', (require, exports, mo
 			workPosition,
 			isCollaber,
 			isExtranet,
+			isSystemUser,
 			isRootAdmin,
+			isAdmin,
 			image: {
 				previewUrl: avatarSize100,
 				originalImage: avatarSizeOriginal,

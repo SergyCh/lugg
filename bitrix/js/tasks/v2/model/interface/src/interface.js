@@ -11,9 +11,11 @@ import {
 	type InterfaceModelState,
 	type CheckListCompletionCallback,
 	type DeadlineUserOption,
+	type HideCompleted,
 	type StateFlags,
 	type UserFieldScheme,
 	type TaskListOptions,
+	type FilesViewMode,
 } from './types';
 import { type TaskModel } from 'tasks.v2.model.tasks';
 
@@ -35,6 +37,11 @@ export class Interface extends BuilderModel
 				? JSON.parse(params.userOptions.fullCard.taskListOptions)
 				: undefined
 			,
+			filesViewMode: params.userOptions.filesViewMode || 'tile',
+			hideCompleted: {
+				task: params.userOptions.hideCompleted?.task ?? false,
+				template: params.userOptions.hideCompleted?.template ?? false,
+			},
 		});
 	}
 
@@ -79,6 +86,8 @@ export class Interface extends BuilderModel
 				showSubTasks: true,
 				showSubTemplates: true,
 			}),
+			filesViewMode: this.getVariable('filesViewMode', 'tile'),
+			hideCompleted: this.getVariable('hideCompleted', { task: false, template: false }),
 		};
 	}
 
@@ -137,6 +146,10 @@ export class Interface extends BuilderModel
 			taskWithActiveTimer: (state: InterfaceModelState): ?TaskModel => state.taskWithActiveTimer,
 			/** @function interface/taskListOptions */
 			taskListOptions: (state: InterfaceModelState): TaskListOptions => state.taskListOptions,
+			/** @function interface/filesViewMode */
+			filesViewMode: (state: InterfaceModelState): FilesViewMode => state.filesViewMode,
+			/** @function interface/hideCompleted */
+			hideCompleted: (state: InterfaceModelState): HideCompleted => state.hideCompleted,
 		};
 	}
 
@@ -204,6 +217,14 @@ export class Interface extends BuilderModel
 			updateTaskListOptions: (store, taskListOptions: TaskListOptions) => {
 				store.commit('setTaskListOptions', taskListOptions);
 			},
+			/** @function interface/updateFilesViewMode */
+			updateFilesViewMode: (store, filesViewMode: FilesViewMode) => {
+				store.commit('setFilesViewMode', filesViewMode);
+			},
+			/** @function interface/setHideCompleted */
+			setHideCompleted: (store, { entityType, hide }: { entityType: string, hide: boolean }) => {
+				store.commit('setHideCompleted', { entityType, hide });
+			},
 		};
 	}
 
@@ -270,12 +291,19 @@ export class Interface extends BuilderModel
 			setTaskListOptions: (state: InterfaceModelState, taskListOptions: TaskListOptions) => {
 				state.taskListOptions = taskListOptions;
 			},
+			setFilesViewMode: (state: InterfaceModelState, filesViewMode: FilesViewMode) => {
+				state.filesViewMode = filesViewMode;
+			},
+			setHideCompleted: (state: InterfaceModelState, { entityType, hide }: { entityType: string, hide: boolean }) => {
+				state.hideCompleted = { ...state.hideCompleted, [entityType]: hide };
+			},
 		};
 	}
 }
 
 const updateSkeleton = (width: number) => {
-	const style = width ? `style="width: ${width}px;"` : '';
+	const widthStyle = width ? `width: ${width}px; ` : '';
+	const style = `style="${widthStyle}min-width: 0; max-width: 100%;"`;
 
 	localStorage.set('tasks-skeleton-width', style, 315_360_000);
 };

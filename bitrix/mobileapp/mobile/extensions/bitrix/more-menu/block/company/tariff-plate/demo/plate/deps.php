@@ -9,10 +9,8 @@ return [
 		'ui-system/blocks/icon',
 		'ui-system/layout/card',
 		'ui-system/typography/text',
+		'utils/store',
 		'utils/test',
 		'utils/validation',
-	],
-	'bundle' => [
-		'./src/chevron-badge',
 	],
 ];

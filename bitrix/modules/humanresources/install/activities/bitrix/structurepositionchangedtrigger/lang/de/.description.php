@@ -1,0 +1,12 @@
+<?php
+$MESS['HUMAN_RESOURCES_STRUCTURE_POSITION_TRIGGER_DESCR'] = 'Wird ausgelöst, wenn der ausgewählte Mitarbeiter zu einer Abteilung oder einem Team hinzugefügt, daraus entfernt, in eine andere Einheit versetzt, als Vorgesetzter, Stellvertreter oder in eine andere Strukturrolle eingesetzt oder daraus entfernt wird';
+$MESS['HUMAN_RESOURCES_STRUCTURE_POSITION_TRIGGER_NAME'] = 'Position des Mitarbeiters in der Struktur geändert';
+$MESS['HUMAN_RESOURCES_STRUCTURE_POSITION_TRIGGER_RETURN_FIELD_CHANGE_TYPE'] = 'Änderungstyp';
+$MESS['HUMAN_RESOURCES_STRUCTURE_POSITION_TRIGGER_RETURN_FIELD_EVENT_DATE_TIME'] = 'Datum und Uhrzeit der Änderung';
+$MESS['HUMAN_RESOURCES_STRUCTURE_POSITION_TRIGGER_RETURN_FIELD_NEW_DEPARTMENTS'] = 'Neue Abteilungen und Teams';
+$MESS['HUMAN_RESOURCES_STRUCTURE_POSITION_TRIGGER_RETURN_FIELD_NEW_DEPARTMENT_IDS'] = 'IDs der neuen Abteilungen und Teams';
+$MESS['HUMAN_RESOURCES_STRUCTURE_POSITION_TRIGGER_RETURN_FIELD_NEW_ROLE'] = 'Neue Rolle';
+$MESS['HUMAN_RESOURCES_STRUCTURE_POSITION_TRIGGER_RETURN_FIELD_PREVIOUS_DEPARTMENTS'] = 'Vorherige Abteilungen und Teams';
+$MESS['HUMAN_RESOURCES_STRUCTURE_POSITION_TRIGGER_RETURN_FIELD_PREVIOUS_DEPARTMENT_IDS'] = 'IDs der vorherigen Abteilungen und Teams';
+$MESS['HUMAN_RESOURCES_STRUCTURE_POSITION_TRIGGER_RETURN_FIELD_PREVIOUS_ROLE'] = 'Vorherige Rolle';
+$MESS['HUMAN_RESOURCES_STRUCTURE_POSITION_TRIGGER_RETURN_FIELD_USER'] = 'Mitarbeiter';

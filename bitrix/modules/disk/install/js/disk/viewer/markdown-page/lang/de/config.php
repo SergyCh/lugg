@@ -1,0 +1,21 @@
+<?php
+$MESS['DISK_MARKDOWN_PAGE_DOCUMENT_REGION_ARIA'] = 'Dokument';
+$MESS['DISK_MARKDOWN_PAGE_DOWNLOAD'] = 'Herunterladen';
+$MESS['DISK_MARKDOWN_PAGE_EDITOR_LOADING_ARIA'] = 'Editor wird geladen';
+$MESS['DISK_MARKDOWN_PAGE_EDIT_FAILED'] = 'Der Editor konnte nicht geöffnet werden. Laden Sie die Seite neu und versuchen Sie es erneut.';
+$MESS['DISK_MARKDOWN_PAGE_ERROR_GENERIC'] = 'Das Dokument kann nicht angezeigt werden. Laden Sie die Datei herunter, um sie zu öffnen.';
+$MESS['DISK_MARKDOWN_PAGE_ERROR_SIZE_LIMIT'] = 'Die Datei ist für die Vorschau zu groß. Laden Sie sie herunter, um sie zu öffnen.';
+$MESS['DISK_MARKDOWN_PAGE_ERROR_UNAVAILABLE'] = 'Die Vorschau von Markdown-Dateien ist derzeit nicht verfügbar. Laden Sie die Datei herunter, um sie zu öffnen.';
+$MESS['DISK_MARKDOWN_PAGE_LEAVE_DISCARD'] = 'Änderungen verwerfen';
+$MESS['DISK_MARKDOWN_PAGE_LEAVE_STAY'] = 'Weiter bearbeiten';
+$MESS['DISK_MARKDOWN_PAGE_LEAVE_TEXT'] = 'Wenn Sie zur Ansicht wechseln, gehen nicht gespeicherte Änderungen verloren.';
+$MESS['DISK_MARKDOWN_PAGE_LEAVE_TITLE'] = 'Änderungen nicht gespeichert';
+$MESS['DISK_MARKDOWN_PAGE_LOADING_ARIA'] = 'Dokument wird geladen';
+$MESS['DISK_MARKDOWN_PAGE_NEW_VERSION'] = 'Eine neue Version der Datei ist verfügbar.';
+$MESS['DISK_MARKDOWN_PAGE_NEW_VERSION_RELOAD'] = 'Neu laden';
+$MESS['DISK_MARKDOWN_PAGE_SAVE_NETWORK_ERROR'] = 'Keine Verbindung zum Server. Änderungen wurden nicht gespeichert.';
+$MESS['DISK_MARKDOWN_PAGE_PREVIEW_ERROR'] = 'Die Vorschau konnte nicht angezeigt werden. Das Speichern Ihrer Änderungen ist davon nicht betroffen.';
+$MESS['DISK_MARKDOWN_PAGE_PREVIEW_LOADING_ARIA'] = 'Vorschau wird geladen';
+$MESS['DISK_MARKDOWN_PAGE_PREVIEW_REGION_ARIA'] = 'Dokumentvorschau';
+$MESS['DISK_MARKDOWN_PAGE_PREVIEW_SIZE_LIMIT'] = 'Das Dokument ist zu groß für die Vorschau.';
+$MESS['DISK_MARKDOWN_PAGE_PREVIEW_TOO_LARGE'] = 'Das Dokument ist zu groß für die Vorschau während der Bearbeitung.';

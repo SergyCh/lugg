@@ -45,6 +45,10 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 	function getMaxParallelLoads(chunks) {
 		return Math.floor(MAX_PARALLEL_LOADS / chunks.length);
 	}
+	function takeWithinBatchLimit(files, existingCount, maxFilesCount = MAX_FILES_COUNT) {
+		const capacity = Math.max(0, maxFilesCount - existingCount);
+		return files.slice(0, capacity);
+	}
 
 	const FileValidationError = {
 		INVALID_FILE_FORMAT: 'INVALID_FILE_FORMAT',
@@ -154,30 +158,55 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			}
 			return policy.allowedExtensions.map(ext => `.${ext}`).join(',');
 		}
-		async addLocalFiles(params) {
+		async addFilesToPreview(params) {
 			const {
 				files,
 				dialogId,
-				autoUpload = false,
-				sendAsFile = false
+				messageId = null,
+				sendAsFile = false,
+				compositionCount = null
 			} = params;
 			const policy = resolveFileUploadPolicy(dialogId);
+			const service = this.#getUploadingService();
+			let sessionId = service.getPreviewSessionId({
+				dialogId,
+				messageId
+			}) ?? null;
+			if (sessionId !== null && service.getPreviewSessionOrigin(sessionId) !== 'local') {
+				service.destroyPreviewSession(sessionId);
+				sessionId = null;
+			}
+			sessionId = sessionId ?? (await service.createPreviewSession({
+				dialogId,
+				messageId,
+				origin: 'local'
+			}));
+			const existing = service.getPreviewSessionFiles(sessionId).map(file => ({
+				name: file.getName(),
+				size: file.getSize()
+			}));
 			const {
 				annotated,
 				errors
-			} = validateFileList(files, [], policy);
-			const acceptedFiles = annotated.map(item => item.file);
-			const multiUploadingResult = await this.upload({
-				files: acceptedFiles,
+			} = validateFileList(files, existing, policy);
+			const withinLimit = this.#takeWithinScopeLimit(annotated, {
 				dialogId,
-				autoUpload,
-				sendAsFile,
-				maxFilesCount: policy?.maxFilesPerMessage
+				messageId,
+				sessionCount: existing.length,
+				compositionCount
 			});
-			this.#annotateValidationErrors(multiUploadingResult.uploaderIds, annotated, policy);
+			const accepted = withinLimit.map(item => item.file);
+			service.addFilesToPreviewSession({
+				sessionId,
+				files: accepted,
+				sendAsFile
+			});
+			this.#annotateValidationErrors([sessionId], withinLimit, policy);
 			const setLevelErrors = errors.filter(error => SET_LEVEL_ERROR_CODES.has(error.code));
 			return {
-				...multiUploadingResult,
+				sessionId,
+				addedCount: accepted.length,
+				overLimitCount: annotated.length - withinLimit.length,
 				errors: this.#resolveErrors(setLevelErrors, policy)
 			};
 		}
@@ -185,21 +214,11 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 			const {
 				files,
 				dialogId,
-				replyId
+				messageId = null
 			} = params;
 			const policy = resolveFileUploadPolicy(dialogId);
+			const uploadingId = im_v2_lib_utils.Utils.text.getUuidV4();
 			const diskFiles = Object.values(files ?? {});
-			if (!policy) {
-				this.#getUploadingService().uploadFileFromDisk(diskFiles, dialogId, replyId);
-				return {
-					uploadingId: '',
-					uploaderIds: [],
-					sourceFilesCount: diskFiles.length,
-					loadAllComplete: Promise.resolve(),
-					uploadAllComplete: Promise.resolve(),
-					errors: []
-				};
-			}
 			const normalized = diskFiles.map(file => ({
 				name: file.name ?? '',
 				size: Number(file.sizeInt ?? file.size ?? 0),
@@ -209,28 +228,121 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				annotated,
 				errors
 			} = validateFileList(normalized, [], policy);
-			const acceptedFiles = annotated.map(item => item.file.original);
+			const withinLimit = this.#takeWithinScopeLimit(annotated, {
+				dialogId,
+				messageId
+			});
+			const acceptedFiles = withinLimit.map(item => item.file.original);
+			const {
+				sessionId,
+				uploaderFiles,
+				uploadAllComplete
+			} = messageId === null ? await this.#pickDiskFilesForDraft(acceptedFiles, dialogId) : await this.#pickDiskFilesForEdit(acceptedFiles, dialogId, messageId);
+			if (sessionId === null) {
+				return {
+					uploadingId,
+					uploaderIds: [],
+					sourceFilesCount: diskFiles.length,
+					overLimitCount: 0,
+					loadAllComplete: Promise.resolve(),
+					uploadAllComplete: Promise.resolve(),
+					errors: []
+				};
+			}
+			this.#annotateValidationErrors([sessionId], withinLimit, policy);
+			this.#annotateDiskLoadErrors(uploaderFiles);
+			const setLevelErrors = errors.filter(error => SET_LEVEL_ERROR_CODES.has(error.code));
+			if (messageId === null && main_core.Type.isArrayFilled(uploaderFiles)) {
+				const diskEntries = uploaderFiles.map(file => {
+					const diskFileId = file.getCustomData('diskFileId');
+					return {
+						temporaryFileId: file.getId(),
+						realFileId: diskFileId.toString().slice(1)
+					};
+				});
+				const registration = {
+					id: uploadingId,
+					dialogId,
+					uploaderIds: [],
+					diskEntries,
+					holderUploaderIds: [sessionId]
+				};
+				this.#getUploadingService().registerSendBatch?.(registration);
+			}
+			return {
+				uploadingId,
+				uploaderIds: main_core.Type.isArrayFilled(uploaderFiles) ? [sessionId] : [],
+				sourceFilesCount: diskFiles.length,
+				overLimitCount: annotated.length - withinLimit.length,
+				loadAllComplete: Promise.resolve(),
+				uploadAllComplete,
+				errors: this.#resolveErrors(setLevelErrors, policy)
+			};
+		}
+		async #pickDiskFilesForDraft(files, dialogId) {
 			const {
 				uploaderId,
 				uploaderFiles,
 				loadAllComplete,
 				uploadAllComplete
 			} = await this.#getUploadingService().addFilesFromDisk({
-				files: acceptedFiles,
+				files,
 				dialogId
 			});
 			await loadAllComplete;
-			this.#annotateValidationErrors([uploaderId], annotated, policy);
-			this.#annotateDiskLoadErrors(uploaderId);
-			const setLevelErrors = errors.filter(error => SET_LEVEL_ERROR_CODES.has(error.code));
 			return {
-				uploadingId: im_v2_lib_utils.Utils.text.getUuidV4(),
-				uploaderIds: main_core.Type.isArrayFilled(uploaderFiles) ? [uploaderId] : [],
-				sourceFilesCount: diskFiles.length,
-				loadAllComplete: Promise.resolve(),
-				uploadAllComplete,
-				errors: this.#resolveErrors(setLevelErrors, policy)
+				sessionId: uploaderId,
+				uploaderFiles,
+				uploadAllComplete
 			};
+		}
+		async #pickDiskFilesForEdit(files, dialogId, messageId) {
+			const {
+				sessionId,
+				uploaderFiles,
+				loadAllComplete
+			} = await this.#getUploadingService().addDiskFilesToPreviewSession({
+				files,
+				dialogId,
+				messageId
+			});
+			const isBatchAlive = await loadAllComplete.then(() => true, () => false);
+			if (!isBatchAlive) {
+				return {
+					sessionId: null,
+					uploaderFiles: [],
+					uploadAllComplete: Promise.resolve()
+				};
+			}
+			return {
+				sessionId,
+				uploaderFiles,
+				uploadAllComplete: Promise.resolve()
+			};
+		}
+		#takeWithinScopeLimit(portion, scope) {
+			const {
+				dialogId,
+				messageId,
+				sessionCount = null,
+				compositionCount = null
+			} = scope;
+			if (messageId !== null) {
+				return takeWithinBatchLimit(portion, this.#getEditedCompositionCount(dialogId, messageId, compositionCount), MAX_FILES_COUNT_IN_ONE_MESSAGE);
+			}
+			return sessionCount === null ? portion : takeWithinBatchLimit(portion, sessionCount);
+		}
+		#getEditedCompositionCount(dialogId, messageId, shownCount) {
+			if (main_core.Type.isNumber(shownCount)) {
+				return shownCount;
+			}
+			const service = this.#getUploadingService();
+			const sessionId = service.getPreviewSessionId({
+				dialogId,
+				messageId
+			}) ?? null;
+			const message = im_v2_application_core.Core.getStore().getters['messages/getById'](messageId);
+			return (message?.files?.length ?? 0) + (sessionId === null ? 0 : service.getPreviewSessionFiles(sessionId).length);
 		}
 		async upload(params) {
 			const {
@@ -238,7 +350,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				dialogId,
 				autoUpload = false,
 				sendAsFile = false,
-				maxFilesCount
+				maxFilesCount,
+				fileParams
 			} = params;
 			const chunks = makeChunks({
 				files,
@@ -251,7 +364,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					maxParallelUploads: MAX_PARALLEL_UPLOADS,
 					dialogId,
 					autoUpload,
-					sendAsFile
+					sendAsFile,
+					fileParams
 				});
 			}));
 			const uploaderIds = [];
@@ -269,12 +383,23 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 					uploadCompletePromises.push(uploadAllComplete);
 				}
 			});
+			const uploadingId = im_v2_lib_utils.Utils.text.getUuidV4();
+			if (main_core.Type.isArrayFilled(uploaderIds)) {
+				const registration = {
+					id: uploadingId,
+					dialogId,
+					uploaderIds
+				};
+				this.#getUploadingService().registerSendBatch?.(registration);
+			}
+			const uploadAllComplete = Promise.all(uploadCompletePromises);
+			void uploadAllComplete.catch(() => {});
 			return {
-				uploadingId: im_v2_lib_utils.Utils.text.getUuidV4(),
+				uploadingId,
 				uploaderIds,
 				sourceFilesCount: files.length,
 				loadAllComplete: Promise.all(loadCompletePromises),
-				uploadAllComplete: Promise.all(uploadCompletePromises)
+				uploadAllComplete
 			};
 		}
 		#annotateValidationErrors(uploaderIds, annotated, policy) {
@@ -298,9 +423,8 @@ this.BX.Messenger.v2 = this.BX.Messenger.v2 || {};
 				});
 			});
 		}
-		#annotateDiskLoadErrors(uploaderId) {
-			const uploadingService = this.#getUploadingService();
-			uploadingService.getFiles(uploaderId).forEach(uploaderFile => {
+		#annotateDiskLoadErrors(files) {
+			files.forEach(uploaderFile => {
 				const fileModel = im_v2_application_core.Core.getStore().getters['files/get'](uploaderFile.getId());
 				const alreadyFlagged = Boolean(fileModel?.validationError);
 				if (!alreadyFlagged && uploaderFile.getStatus?.() === ui_uploader_core.FileStatus.LOAD_FAILED) {

@@ -59,6 +59,11 @@ export class RequestSender
 		return this.sendRequestToComponent(data, 'updateItemSort');
 	}
 
+	moveItemsBeforeItem(data): Promise
+	{
+		return this.sendRequestToComponent(data, 'moveItemsBeforeItem');
+	}
+
 	addTag(data): Promise
 	{
 		return new Promise((resolve, reject) => {

@@ -1,5 +1,5 @@
 <?php
-$MESS["SALE_ACCESS_DENIED"] = "Пайдаланушы шотын көру үшін авторландыру керек.";
+$MESS["SALE_ACCESS_DENIED"] = "Пайдаланушы шотын қарау үшін авторландыру керек.";
 $MESS["SOPC_EMPTY_PAY_SYSTEM_ID"] = "Төлем жүйесінің дұрыс емес ID-і";
 $MESS["SOPC_EMPTY_PAY_SYSTEM_LIST"] = "Төлем жүйелерінің тізімі";
 $MESS["SOPC_ERROR_INNER_PAY_SYSTEM_RESTRICTED"] = "Төлем жүйесінің қатесі. Ішкі шоттан төлеу мүмкіндігі шектеулі.";

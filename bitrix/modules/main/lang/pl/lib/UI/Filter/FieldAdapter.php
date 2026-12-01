@@ -1,6 +1,6 @@
 <?php
-$MESS["MAIN_UI_FILTER__AFTER"] = "Po…";
-$MESS["MAIN_UI_FILTER__BEFORE"] = "Przed…";
+$MESS["MAIN_UI_FILTER__AFTER"] = "Po...";
+$MESS["MAIN_UI_FILTER__BEFORE"] = "Przed...";
 $MESS["MAIN_UI_FILTER__LAST_MONTH"] = "Ostatni miesiąc";
 $MESS["MAIN_UI_FILTER__LAST_WEEK"] = "Poprzedni tydzień";
 $MESS["MAIN_UI_FILTER__NO"] = "Nie";

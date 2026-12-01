@@ -12,7 +12,7 @@ $MESS["DISK_VOLUME_GROUP_FILE_VERSION_DELETE_OK"] = "Пайдаланылмағ�
 $MESS["DISK_VOLUME_NOTIFICATION_SEND_OK"] = "Ескерту жіберілді";
 $MESS["DISK_VOLUME_NOTIFY_CHAT"] = "Ескерту!  \"#TITLE#\" чатыңыздың файлдары тым көп көлемді алады #FILE_SIZE#.";
 $MESS["DISK_VOLUME_NOTIFY_FOLDER"] = "Ескерту! Бумаңыз<a href=\"#URL#\">\"#TITLE#\"</a> тым көп көлемді алады #FILE_SIZE#.";
-$MESS["DISK_VOLUME_NOTIFY_RECOMMENDATION"] = "Ұсынымдар: файлдарды басқа қоймаларға тасымалдаңыз; <a href=\"#URL_TRASHCAN#\">Себетті тазарту</a> орындаңыз; <a href=\"#URL_CLEAR#\">қажет емес файлдарды жойыңыз</a>. Әйтпесе, әкімші тазалауды өз қалауы бойынша орындайды.";
+$MESS["DISK_VOLUME_NOTIFY_RECOMMENDATION"] = "Ұсынымдар: файлдарды басқа қоймаларға тасымалдаңыз; <a href=\"#URL_TRASHCAN#\">Себетті тазарту</a> орындаңыз; <a href=\"#URL_CLEAR#\">қажет емес файлдарды жойыңыз</a>. Әйтпесе, әкімші тазартуды өз қалауы бойынша орындайды.";
 $MESS["DISK_VOLUME_NOTIFY_STORAGE_GROUP"] = "Ескерту! <a href=\"#URL#\">Тобыңыздың </a> дискісі \"#TITLE#\" тым көп көлемді алады #FILE_SIZE#.";
 $MESS["DISK_VOLUME_NOTIFY_STORAGE_STORAGE"] = "Ескерту! Дискіңіз <a href=\"#URL#\">\"#TITLE#\"</a> тым көп көлемді алады #FILE_SIZE#. ";
 $MESS["DISK_VOLUME_NOTIFY_STORAGE_TRASHCAN"] = "Ескерту! <a href=\"#URL#\">Себетіңіз </a> тым көп көлемді алады #FILE_SIZE#.";

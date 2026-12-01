@@ -11,3 +11,4 @@ $MESS["LANDING_TYPE_MAINPAGE"] = "Startseite";
 $MESS["LANDING_TYPE_PAGE"] = "Landing";
 $MESS["LANDING_TYPE_SMN"] = "Projekt";
 $MESS["LANDING_TYPE_STORE"] = "Onlineshop";
+$MESS['LANDING_UPDATE_FOLDER_ERROR_INDEX_OUT_OF_SITE'] = 'Die Indexseite des Ordners muss eine Seite derselben Website sein.';

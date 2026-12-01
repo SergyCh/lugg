@@ -7,3 +7,4 @@ $MESS["LOCATION_WIDGET_PROMPT_RESULTS_NOT_FOUND"] = "Нәтижелер табы
 $MESS["LOCATION_WIDGET_SHOW_ON_MAP"] = "Картада көрсету";
 $MESS["LOCATION_WIDGET_START_PRINTING_OR_SHOW_ON_MAP"] = "Мекенжайды енгізіңіз немесе картада көрсетіңіз";
 $MESS["LOCATION_WIDGET_THIRD_PARTY_WARNING"] = "Назар аударыңыз, бұл сервис Битрикс24 бөлігі емес және үшінші тараптармен қадағаланады. 1С-Битрикс ұсынылған немесе көрсетілген ақпарат үшін жауап бермейді. ";
+$MESS["LOCATION_WIDGET_PROMPT_LIST_ARIA"] = "Мекенжай нұсқалары";

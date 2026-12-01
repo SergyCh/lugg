@@ -52,4 +52,4 @@ $MESS["SONET_GALLERY_IS_NOT_ACTIVE"] = "Ihre Fotogalerie wurde blockiert. Bitte 
 $MESS["SONET_CONTENT_SEARCH_CHAIN"] = "Suche";
 $MESS["SONET_ACCESS_DENIED"] = "Zugriff auf Profil des Nutzers ist verweigert.";
 $MESS["SONET_NO_USER"] = "Der Nutzer wurde nicht gefunden.";
-?>
+$MESS['SONET_TASKS_PAGE_TITLE_USER_TASKS_REGULAR'] = 'Aufgaben mit Wiederholung';

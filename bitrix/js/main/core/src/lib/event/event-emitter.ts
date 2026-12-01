@@ -25,6 +25,8 @@ export type ListenerOptions = {
 	thisArg?: any,
 };
 
+type CompatibleListener = (...args: any[]) => void;
+
 export default class EventEmitter
 {
 	[key: symbol]: any;
@@ -117,20 +119,35 @@ export default class EventEmitter
 	 * Subscribes listener on specified global event
 	 * @param {object} target
 	 * @param {string} eventName
-	 * @param {Function<BaseEvent>} listener
+	 * @param {Function} listener
 	 * @param {object} options
 	 */
+	static subscribe(
+		eventName: string,
+		listener: CompatibleListener,
+		options: ListenerOptions & { compatMode: true },
+	): void;
+
+	static subscribe(
+		target: object,
+		eventName: string,
+		listener: CompatibleListener,
+		options: ListenerOptions & { compatMode: true },
+	): void;
+
 	static subscribe<T = any>(
 		eventName: string,
 		listener: (event: BaseEvent<T>) => void,
 		options?: ListenerOptions,
 	): void;
+
 	static subscribe<T = any>(
 		target: object,
 		eventName: string,
 		listener: (event: BaseEvent<T>) => void,
 		options?: ListenerOptions,
 	): void;
+
 	static subscribe(
 		target: any,
 		eventName: any,
@@ -229,7 +246,7 @@ export default class EventEmitter
 		if (Type.isArrayFilled(options))
 		{
 			(options as any[]).forEach((events: any) => {
-				this.subscribeFromOptions(events);
+				this.subscribeFromOptions(events, aliases, compatMode);
 			});
 
 			return;
@@ -276,6 +293,7 @@ export default class EventEmitter
 		eventName: string,
 		listener: (event: BaseEvent<T>) => void,
 	): void;
+
 	static subscribeOnce(target: any, eventName: any, listener?: any): void
 	{
 		if (Type.isString(target))
@@ -346,20 +364,35 @@ export default class EventEmitter
 	 * Unsubscribes an event listener
 	 * @param {object} target
 	 * @param {string} eventName
-	 * @param {Function<BaseEvent>} listener
+	 * @param {Function} listener
 	 * @param options
 	 */
+	static unsubscribe(
+		eventName: string,
+		listener: CompatibleListener,
+		options?: ListenerOptions,
+	): void;
+
+	static unsubscribe(
+		target: object,
+		eventName: string,
+		listener: CompatibleListener,
+		options?: ListenerOptions,
+	): void;
+
 	static unsubscribe<T = any>(
 		eventName: string,
 		listener: (event: BaseEvent<T>) => void,
 		options?: ListenerOptions,
 	): void;
+
 	static unsubscribe<T = any>(
 		target: object,
 		eventName: string,
 		listener: (event: BaseEvent<T>) => void,
 		options?: ListenerOptions,
 	): void;
+
 	static unsubscribe(
 		target: any,
 		eventName: any,
@@ -485,6 +518,9 @@ export default class EventEmitter
 		event?: BaseEvent<T> | T,
 		options?: ListenerOptions,
 	): Array<any>;
+
+	// oxlint-disable complexity -- the dispatch order is the contract
+	// eslint-disable-next-line sonarjs/cognitive-complexity -- the dispatch order is the contract
 	static emit(
 		target: any,
 		eventName?: any,
@@ -566,6 +602,7 @@ export default class EventEmitter
 
 		return result;
 	}
+	// oxlint-enable complexity
 
 	/**
 	 * Emits specified event with specified event object

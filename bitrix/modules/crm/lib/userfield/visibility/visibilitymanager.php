@@ -53,6 +53,9 @@ class VisibilityManager
 			$permissionId,
 			CCrmOwnerType::ResolveUserFieldEntityID($entityTypeId),
 		);
+
+		UserFieldPermissionTable::cleanCache();
+		static::cleanUserFieldsAccessCodesCache($entityTypeId);
 	}
 
 	/**
@@ -60,7 +63,11 @@ class VisibilityManager
 	 * @param array|null $userAccessCodes
 	 * @return array
 	 */
-	public static function getNotAccessibleFields(int $entityTypeId, ?array $userAccessCodes = null): array
+	public static function getNotAccessibleFields(
+		int $entityTypeId,
+		?array $userAccessCodes = null,
+		?int $userId = null,
+	): array
 	{
 		if (
 			$userAccessCodes !== null
@@ -72,7 +79,7 @@ class VisibilityManager
 
 		if (
 			$userAccessCodes === null
-			&& Container::getInstance()->getUserPermissions()->isAdmin()
+			&& Container::getInstance()->getUserPermissions($userId)->isAdmin()
 		)
 		{
 			return [];
@@ -84,7 +91,7 @@ class VisibilityManager
 			return [];
 		}
 
-		$userAccessCodes = $userAccessCodes ?? static::getUserAccessCodes();
+		$userAccessCodes = $userAccessCodes ?? static::getUserAccessCodes($userId);
 
 		$excludedFields = [];
 		foreach ($userFieldAccessCodes as $name => $item)
@@ -161,6 +168,11 @@ class VisibilityManager
 		}
 
 		return self::prepareFieldsAccessCodes($fields, $accessCodesInfo);
+	}
+
+	private static function cleanUserFieldsAccessCodesCache(int $entityTypeId): void
+	{
+		unset(self::$userFieldAccessCodes[$entityTypeId]);
 	}
 
 	private static function loadUserFieldsAccessCodes(int $entityTypeID): array

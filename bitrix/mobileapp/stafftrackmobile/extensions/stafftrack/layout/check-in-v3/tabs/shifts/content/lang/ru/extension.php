@@ -6,8 +6,6 @@ $MESS['M_STAFFTRACK_CHECKIN_SHIFTS_LAST'] = 'Последний #TIME#';
 $MESS['M_STAFFTRACK_CHECK_IN_TOAST_ERROR'] = 'Не удалось выполнить действие. Попробуйте ещё раз немного позже';
 $MESS['M_STAFFTRACK_CHECK_IN_SEARCH_PRESET_DEPARTMENT'] = 'Чекины отдела';
 $MESS['M_STAFFTRACK_CHECK_IN_SEARCH_PRESET_EMPLOYEES'] = 'Сотрудники и отделы';
-$MESS['M_STAFFTRACK_CHECK_IN_SEARCH_EMPTY_STATE_TITLE'] = 'Чекины не найдены';
-$MESS['M_STAFFTRACK_CHECK_IN_SEARCH_EMPTY_STATE_DESCRIPTION'] = 'Попробуйте изменить параметры поиска';
+$MESS['M_STAFFTRACK_CHECK_IN_SEARCH_EMPLOYEES_SELECTOR_TITLE'] = 'Сотрудники и отделы';
 $MESS['M_STAFFTRACK_CHECK_IN_DATE_PICKER_TITLE'] = 'Дата чекинов';
 $MESS['M_STAFFTRACK_CHECK_IN_DATE_PICKER_BUTTON'] = 'Показать';
-

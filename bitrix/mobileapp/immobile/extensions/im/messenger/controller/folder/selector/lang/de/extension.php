@@ -1,3 +1,6 @@
 <?php
+$MESS['IMMOBILE_FOLDER_PICKER_HIDDEN_SECTION_NOTE'] = 'Der Chat wird hinzugefügt, der Ordner bleibt aber ausgeblendet.';
+$MESS['IMMOBILE_FOLDER_PICKER_HIDDEN_SECTION_TITLE'] = 'Ausgeblendete Ordner';
 $MESS["IMMOBILE_FOLDER_PICKER_SAVE_BUTTON"] = "Speichern";
 $MESS["IMMOBILE_FOLDER_PICKER_TITLE"] = "Ordner";
+$MESS['IMMOBILE_FOLDER_PICKER_VISIBLE_SECTION_TITLE'] = 'Sichtbare Ordner';

@@ -54,6 +54,12 @@ use Bitrix\Main\UserField;
  * @method Type setCustomSectionId(?int $customSectionId)
  * @method bool|null getIsCountersEnabled()
  * @method Type  setIsCountersEnabled(bool $isCountersEnabled)
+ * @method bool|null getIsStartCatalogEnabled()
+ * @method Type setIsStartCatalogEnabled(bool $isStartCatalogEnabled)
+ * @method int|null getStartCatalogFormId()
+ * @method Type setStartCatalogFormId(?int $startCatalogFormId)
+ * @method bool|null getIsCreateByFormEnabled()
+ * @method Type setIsCreateByFormEnabled(bool $isCreateByFormEnabled)
  * @method DateTime|null getCreatedTime()
  * @method Type setCreatedTime(DateTime $createdTime)
  * @method int|null getCreatedBy()
@@ -62,6 +68,8 @@ use Bitrix\Main\UserField;
  * @method Type setUpdatedBy(int $createdById)
  * @method DateTime|null getUpdatedTime()
  * @method Type setUpdatedTime(DateTime $updatedTime)
+ * @method string|null getDescription()
+ * @method Type setDescription(?string $description)
  */
 class Type extends UserField\Internal\Type implements \JsonSerializable
 {

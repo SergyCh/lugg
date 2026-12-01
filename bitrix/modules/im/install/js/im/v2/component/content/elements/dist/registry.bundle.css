@@ -23,6 +23,17 @@
 	flex-shrink: 0;
 }
 
+/*
+ * The last fallback of ALG-01: the header root is focused programmatically when the control that held
+ * the focus is gone and no neighbour can take it. It is not an ordinary stop (tabindex="-1"), so it
+ * carries no shared --focus-visible class - and the bar is full-bleed, so the ring is drawn inside
+ * to stay whole without moving the layout.
+ */
+.bx-im-messenger__scope .bx-im-chat-header__container:focus-visible {
+	outline: var(--ui-focus-outline-width) solid var(--ui-color-focus-outline);
+	outline-offset: var(--ui-focus-outline-offset-inset);
+}
+
 .bx-im-chat-header__left {
 	display: flex;
 	align-items: center;
@@ -41,6 +52,17 @@
 	display: flex;
 	align-items: center;
 	flex-shrink: 0;
+}
+
+/*
+ * The place of the external call widget in the walk. It keeps the box the widget root took as a flex item
+ * of the header, so the look does not change, and it is programmatically focusable (tabindex="-1") only as
+ * the fallback target of ALG-01 - the stop of the walk stays the button inside the widget.
+ */
+.bx-im-chat-header__call-position {
+	display: flex;
+	align-items: center;
+	border-radius: var(--ui-border-radius-pill);
 }
 
 .bx-im-chat-header__avatar {
@@ -119,7 +141,7 @@
 }
 
 /* Keep the entity link (e.g. "Open meeting") from collapsing when it shares the subtitle row with the user/guest counter; the counter truncates instead. */
-.bx-im-chat-header__subtitle_container .bx-im-chat-header-entity-button__container {
+.bx-im-chat-header__subtitle_container .bx-im-entity-button {
 	flex-shrink: 0;
 }
 
@@ -291,6 +313,100 @@
 	}
 }
 
+/*
+ * The header action primitive. Every declaration that only undoes the browser default sits inside
+ * :where() - zero specificity - so the geometry classes the consumer puts on the very same element
+ * (bx-im-chat-header__icon, the subtitle row, the entity button) keep winning without an override war.
+ */
+:where(.bx-im-chat-header-action) {
+	appearance: none;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: inherit;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+:where(.bx-im-chat-header-action:disabled) {
+	cursor: default;
+}
+
+/* The decorative content of a control that already carries its own accessible name. No box of its own,
+   so the consumer geometry is untouched, and the subtree is pruned from the tree by aria-hidden. */
+.bx-im-chat-header-action__content {
+	display: contents;
+}
+
+/* A round control gets a round ring, a text or outlined one keeps the form it draws itself: a radius
+   set here loses to any radius of the consumer, and applies only where the consumer sets none. */
+:where(.bx-im-chat-header-action.--shape-circle) {
+	border-radius: var(--ui-border-radius-circle);
+}
+
+:where(.bx-im-chat-header-action.--shape-rounded) {
+	border-radius: var(--im-focus-ring__border-radius);
+}
+
+:where(.bx-im-chat-header-action.--shape-text) {
+	border-radius: var(--im-focus-ring__border-radius_text);
+}
+
+/*
+ * The other half of the text shape, and the reason it is a shape and not just a radius: a border-radius
+ * on the very element that carries a clipping overflow cuts the content along the arcs of the corners, so
+ * the last glyph of a line loses its corner. The control keeps the radius, because the ring follows the
+ * element that takes the focus, and gives the clip up: what has to be cut off with an ellipsis is cut by
+ * the content box above. Unlike the resets of this file this one has to win over the consumer, since it
+ * is the consumer that used to clip - hence the full selector instead of :where().
+ *
+ * The zero minimum comes with it. A clipping flex item has an automatic minimum size of zero, and that is
+ * what used to let the counter of a collab give its width away to the row; take the clip off and the item
+ * goes back to refusing to shrink below its own text, so the ellipsis never appears. The clip is gone from
+ * here, so the side effect it carried has to be stated.
+ */
+.bx-im-messenger__scope .bx-im-chat-header-action.--shape-text {
+	min-width: 0;
+	overflow: visible;
+}
+
+/*
+ * The picture of a chat is drawn in several shapes - round, a square with rounded corners, a hexagon -
+ * and which one it took is decided by `ui.avatar` and shows as a class on the root it renders. So the
+ * ring of an avatar stop is drawn on that root instead of on the control: it reads the shape from the
+ * very place the picture takes it, and no second rule by chat type can drift away from the first. The
+ * box of the control is not the box of the picture either - the picture is an inline-flex, so the line
+ * box adds a descender under it - and the ring has to hug the picture and not the line.
+ */
+.bx-im-messenger__scope .bx-im-chat-header-action.--shape-avatar:focus-visible {
+	outline: none;
+}
+
+.bx-im-messenger__scope .bx-im-chat-header-action.--shape-avatar:focus-visible .ui-avatar,
+.bx-im-messenger__scope .bx-im-chat-header-action.--shape-avatar:focus-visible .bx-im-legacy-avatar__content {
+	outline: var(--ui-focus-outline-width) solid var(--ui-color-focus-outline);
+	outline-offset: var(--ui-focus-outline-offset);
+}
+
+/*
+ * The design-system avatar cuts its silhouette with an SVG mask and carries no radius of its own, so the
+ * radius of its ring is named per shape it reports: round is its own default and stays the default here,
+ * and the square of a channel takes the token nearest to the corner of its mask (12 of the 102 units of
+ * the path, i.e. 5.2px at the 44px step of the header). A hexagon keeps the round ring - no radius
+ * follows a hexagon, and the round one lies outside it everywhere, so it cuts nothing off. The legacy
+ * avatar draws its own radius on the very element the ring is on and is therefore left alone.
+ */
+.bx-im-messenger__scope .bx-im-chat-header-action.--shape-avatar:focus-visible .ui-avatar {
+	border-radius: var(--ui-border-radius-circle);
+}
+
+.bx-im-messenger__scope .bx-im-chat-header-action.--shape-avatar:focus-visible .ui-avatar.--square {
+	border-radius: var(--ui-border-radius-xs);
+}
+
 .bx-im-chat-header-entity-button__container {
 	display: flex;
 	margin-left: 12px;
@@ -317,12 +433,14 @@
 .bx-im-chat-header-entity-button__container:hover .bx-im-chat-header-entity-button__text {
 	border-bottom: 1px solid var(--ui-color-accent-main-link);
 }
+
 .bx-im-content-chat__scope {
 	--im-content-chat__max-width_message_container: 830px;
 	--im-content-chat__max-width_textarea_container: 900px;
 }
 
 .bx-im-content-chat__container {
+	position: relative;
 	display: flex;
 	width: 100%;
 	height: 100%;
@@ -333,16 +451,57 @@
 
 	display: flex;
 	flex-direction: column;
-	width: 100%;
+	flex: 1 1 0;
 	height: 100%;
 	min-width: 0;
 	opacity: 1;
 
-	transition: opacity 0.3s ease;
+	transition: flex-grow 0.3s ease, opacity 0.3s ease;
+}
+
+/* The expanded thread is the panel of the sidebar at the width of the whole content area, and the
+   feed of the parent is left alone: it keeps its column and its width, and the panel travels over it
+   (`sidebar.css`, the panel of a thread). Two ways of doing this were tried and are worth naming.
+
+   Giving the column away - the feed at `flex-grow: 0` - reflowed it to zero and back on every switch
+   of width: every line of every message rewrapped and the chat visibly moved under the panel.
+
+   Taking the feed out of the flow instead - keeping its width, letting the panel grow in the row -
+   freed the place the feed held, so the panel jumped to the start of the row and only then widened;
+   and on the way back the feed returned to the flow at once and grew out from under the still wide
+   panel. Hence neither: the row does not change at all, only the panel moves.
+
+   The feed holds layers of its own that stand high above the panel - the sticky avatars of author
+   groups at 75, the plates of dates at 89, the composer at 90, the status of the connection at 100 -
+   and covered by the panel they poked through it: a second column of avatars, a second composer. The
+   feed is therefore closed into a stacking context of its own, and its inner order stays inside it.
+
+   The isolation is held for as long as the panel lies over the feed, and that is longer than the wide
+   state: the switch of width takes `--thread-expanded` off in one frame while the panel travels back
+   to its column for 300 ms more, and a feed already out of its own context showed through it for the
+   whole way. What the panel is out of the flow for is said by the sidebar - the same modifier it lays
+   the trip out by - and the sidebar is the sibling of the feed, hence the selector. */
+.bx-im-content-chat__container:has(> .bx-im-sidebar__container.--thread-panel) > .bx-im-content-chat__content {
+	isolation: isolate;
+}
+
+/* Clipped only at the width the panel actually covers the feed at - the state this was needed in. */
+.bx-im-content-chat__container.--thread-expanded > .bx-im-content-chat__content {
+	overflow: hidden;
+}
+
+/* The bound of a detail area, not a box: the area needs one element the focus context can register,
+   while its content keeps the very place it had in the flex column of the content. */
+.bx-im-content-chat__pre-feed_container,
+.bx-im-content-chat__composer_container {
+	display: contents;
 }
 
 .bx-im-content-chat__dialog_container {
 	position: relative;
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: hidden;
 }
 
 .bx-im-content-chat__dialog_content {
@@ -382,81 +541,6 @@
 .drop-area-fade-enter-from,
 .drop-area-fade-leave-to {
 	opacity: 0;
-}
-
-.bx-im-ai-task-panel {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	position: relative;
-	width: 100%;
-	height: 28px;
-	padding: 0 var(--ui-space-inset-md);
-	box-sizing: border-box;
-	border-radius: 0 0 var(--ui-border-radius-sm) var(--ui-border-radius-sm);
-	border-bottom: 1px solid rgba(255, 255, 255, 0.5);
-	background: var(--im-gradient-ai-assistant-tinted);
-	overflow: hidden;
-}
-
-.bx-im-ai-task-panel.--error {
-	background: var(--ui-color-accent-main-alert);
-}
-
-.bx-im-ai-task-panel__content {
-	display: flex;
-	align-items: center;
-	gap: 3px;
-	min-width: 0;
-}
-
-.bx-im-ai-task-panel__icon {
-	flex-shrink: 0;
-	width: 20px;
-	height: 20px;
-	background: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' viewBox='0 0 10 10'%3E%3Cpath fill='url(%23a)' d='M3.873 8.39c-.317-.754-.26-1.587-.163-2.136a.766.766 0 0 1 .776-.65c.308.004.744.034 1.34.12.666.098 1.341.305 1.881.503.47.173.485.795.044 1.033-.356.192-.819.447-.997.56-.468.294-.763.519-.97.67s-1.38 1.163-1.91-.1'/%3E%3Cpath fill='url(%23b)' d='M7.982 7.058c-.815.073-1.592-.233-2.085-.492a.766.766 0 0 1-.386-.937c.098-.291.258-.698.522-1.24.294-.605.696-1.186 1.049-1.64.307-.396.904-.221.997.271.075.397.178.915.231 1.12.14.534.264.884.346 1.126.081.243.69 1.668-.674 1.792'/%3E%3Cpath fill='url(%23c)' d='M8.01 2.728c-.18.797-.712 1.442-1.11 1.832a.766.766 0 0 1-1.01.08 11 11 0 0 1-1.02-.879c-.485-.465-.914-1.026-1.238-1.502-.283-.414.067-.928.564-.865.401.05.926.112 1.136.124.552.031.923.02 1.18.018.255-.003 1.798-.145 1.496 1.192'/%3E%3Cpath fill='url(%23d)' d='M3.946 1.37c.698.427 1.139 1.136 1.38 1.638a.766.766 0 0 1-.248.982 11 11 0 0 1-1.159.685c-.597.31-1.266.536-1.82.691-.483.135-.858-.362-.639-.812.177-.364.403-.841.482-1.037.207-.512.316-.867.395-1.11S2.777.655 3.946 1.37'/%3E%3Cpath fill='url(%23e)' d='M1.367 4.86c.619-.535 1.428-.74 1.98-.817.39-.055.744.16.86.536.09.294.198.718.3 1.312.114.663.126 1.369.105 1.944-.019.5-.606.707-.968.361a24 24 0 0 0-.84-.774c-.427-.353-.731-.564-.94-.714-.207-.15-1.533-.952-.497-1.848'/%3E%3Cg fill='%23fff' filter='url(%23f)'%3E%3Cpath d='M4.703 2.903a.247.247 0 0 1 .48 0l.191.704a1.5 1.5 0 0 0 1.023 1.055l.681.198c.243.07.243.425 0 .495l-.681.198a1.5 1.5 0 0 0-1.023 1.055l-.191.704a.247.247 0 0 1-.48 0l-.192-.704A1.5 1.5 0 0 0 3.49 5.553l-.682-.198c-.243-.07-.243-.425 0-.495l.682-.198a1.5 1.5 0 0 0 1.02-1.055zm1.917-.526c.047-.17.28-.17.327 0l.036.133a.57.57 0 0 0 .39.403l.129.037c.164.048.164.289 0 .337l-.129.037a.57.57 0 0 0-.39.403l-.036.132a.168.168 0 0 1-.326 0l-.036-.132a.57.57 0 0 0-.39-.403l-.13-.037c-.164-.048-.164-.289 0-.337l.13-.037a.57.57 0 0 0 .39-.403z'/%3E%3C/g%3E%3Cdefs%3E%3ClinearGradient id='a' x1='3.75' x2='6.56' y1='8.625' y2='5.062' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='.226' stop-color='%233b76ff'/%3E%3Cstop offset='1' stop-color='%234e80ff' stop-opacity='.1'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='6.75' x2='8.209' y1='7.125' y2='2.06' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='.227' stop-color='%23da5dff'/%3E%3Cstop offset='1' stop-color='%23c753e9' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='c' x1='7.375' x2='3.76' y1='3.75' y2='4.411' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='.162' stop-color='%23ffa600'/%3E%3Cstop offset='.814' stop-color='%23ffa600' stop-opacity='.3'/%3E%3C/linearGradient%3E%3ClinearGradient id='d' x1='4.5' x2='.468' y1='2.25' y2='4.381' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='.217' stop-color='%2362d7fe'/%3E%3Cstop offset='1' stop-color='%2362d7fe' stop-opacity='.4'/%3E%3C/linearGradient%3E%3ClinearGradient id='e' x1='2.103' x2='4.264' y1='4.446' y2='8.871' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='.217' stop-color='%2344a8ff'/%3E%3Cstop offset='1' stop-color='%23447cff' stop-opacity='.4'/%3E%3C/linearGradient%3E%3Cfilter id='f' width='6.098' height='6.348' x='2.076' y='2.067' color-interpolation-filters='sRGB' filterUnits='userSpaceOnUse'%3E%3CfeFlood flood-opacity='0' result='BackgroundImageFix'/%3E%3CfeColorMatrix in='SourceAlpha' result='hardAlpha' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0'/%3E%3CfeOffset dy='.366'/%3E%3CfeGaussianBlur stdDeviation='.275'/%3E%3CfeComposite in2='hardAlpha' operator='out'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.05 0'/%3E%3CfeBlend in2='BackgroundImageFix' result='effect1_dropShadow'/%3E%3CfeBlend in='SourceGraphic' in2='effect1_dropShadow' result='shape'/%3E%3C/filter%3E%3C/defs%3E%3C/svg%3E") center / 20px 20px no-repeat;
-}
-
-.bx-im-ai-task-panel__text {
-	color: var(--ui-color-base-white-fixed);
-	font-size: var(--im-font-size-sm);
-	font-weight: var(--im-font-weight-medium);
-	line-height: 17px;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-
-.bx-im-ai-task-panel__close {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	position: absolute;
-	right: var(--ui-space-inset-xs);
-	padding: 0;
-	border: none;
-	background: none;
-	color: var(--ui-color-base-white-fixed);
-	cursor: pointer;
-	--ui-icon-set__icon-size: 20px;
-	--ui-icon-set__icon-color: var(--ui-color-base-white-fixed);
-}
-
-.bx-im-ai-task-panel__close:focus-visible {
-	outline: 2px solid var(--ui-color-base-white-fixed);
-	outline-offset: 2px;
-	border-radius: var(--ui-border-radius-2xs);
-}
-
-.bx-im-ai-task-panel-transition-enter-active,
-.bx-im-ai-task-panel-transition-leave-active {
-	transition: opacity 200ms ease, transform 200ms ease;
-}
-
-.bx-im-ai-task-panel-transition-enter-from,
-.bx-im-ai-task-panel-transition-leave-to {
-	opacity: 0;
-	transform: translateY(-100%);
 }
 
 .bx-im-content-bulk-actions-panel {
@@ -581,6 +665,49 @@
 	padding: 12px;
 }
 
+.bx-im-content-bulk-actions-panel.--compact {
+	flex-basis: auto;
+	min-height: 0;
+	padding: 0;
+}
+
+.bx-im-content-bulk-actions-panel.--compact .bx-im-content-bulk-actions-panel__container {
+	flex-wrap: nowrap;
+	gap: var(--ui-space-inline-xs);
+	width: 100%;
+	min-width: 0;
+	min-height: 34px;
+	padding: var(--ui-space-inset-xs);
+}
+
+.bx-im-content-bulk-actions-panel.--compact .bx-im-content-bulk-actions-panel__left-section {
+	flex: 1 1 auto;
+	flex-wrap: nowrap;
+	gap: var(--ui-space-inline-2xs);
+	min-width: 0;
+}
+
+.bx-im-content-bulk-actions-panel.--compact .bx-im-content-bulk-actions-panel__counter-container {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.bx-im-content-bulk-actions-panel.--compact .bx-im-content-bulk-actions-panel__counter-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.bx-im-content-bulk-actions-panel.--compact .bx-im-content-bulk-actions-panel__counter-number {
+	flex: 0 0 auto;
+}
+
+.bx-im-content-bulk-actions-panel.--compact .bx-im-content-bulk-actions-panel__right-section {
+	flex: 0 0 auto;
+	flex-wrap: nowrap;
+	gap: var(--ui-space-inline-2xs);
+}
+
 .bx-im-panel-transition-enter-active,
 .bx-im-panel-transition-leave-active {
 	transition: opacity 0.2s ease-in-out;
@@ -602,6 +729,7 @@
 	right: 0;
 	opacity: 0;
 }
+
 .bx-im-chat-content-disclaimer__container {
 	display: flex;
 	align-items: center;

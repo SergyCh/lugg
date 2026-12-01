@@ -5,6 +5,7 @@ use Bitrix\Calendar\Access\Model\SectionModel;
 use Bitrix\Calendar\Access\SectionAccessController;
 use Bitrix\Calendar\Core\Event\Tools\Dictionary;
 use Bitrix\Calendar\Core\Section\Section;
+use Bitrix\Calendar\Infrastructure\Localization\DefaultSectionNameResolver;
 use Bitrix\Calendar\Integration\Pull\PushCommand;
 use Bitrix\Calendar\Integration\SocialNetwork\Collab;
 use Bitrix\Calendar\Internal\Integration\Socialnetwork\CollabService;
@@ -1317,11 +1318,18 @@ class CCalendarSect
 			|| $params['type'] === Dictionary::CALENDAR_TYPE['group']
 		)
 		{
+			// the name is not localizable here, so the description stays in the request language
 			$name = CCalendar::GetOwnerName($params['type'], $params['ownerId']);
+			$description = Loc::getMessage('EC_DEF_SECT_DESC');
 		}
 		else
 		{
-			$name = $params['type'] === 'location' ? Loc::getMessage('EC_DEF_SECT_LOCATION_CAL') : Loc::getMessage('EC_DEF_SECT_GROUP_CAL');
+			$nameResolver = DefaultSectionNameResolver::forPortal();
+			$name = $params['type'] === Dictionary::CALENDAR_TYPE['location']
+				? $nameResolver->getLocationName()
+				: $nameResolver->getGroupName()
+			;
+			$description = $nameResolver->getDescription();
 		}
 
 		$userId = $params['type'] === 'user' ? $params['ownerId'] : CCalendar::GetCurUserId();
@@ -1347,7 +1355,7 @@ class CCalendarSect
 			$arFields = [
 				'CAL_TYPE' => $params['type'],
 				'NAME' => $name,
-				'DESCRIPTION' => Loc::getMessage('EC_DEF_SECT_DESC'),
+				'DESCRIPTION' => $description,
 				'COLOR' => $color,
 				'OWNER_ID' => $params['ownerId'],
 				'IS_EXCHANGE' => 0,
@@ -1575,18 +1583,15 @@ class CCalendarSect
 			{
 				self::GetArrayPermissions([$sectId]);
 			}
-			$perms = self::$Permissions[$sectId];
+			// a section that no longer exists leaves the key unfilled and ends up without operations below
+			$perms = self::$Permissions[$sectId] ?? null;
 
 			self::$arOp[$key] = [];
 			if (is_array($perms))
 			{
-				foreach ($perms as $code => $taskId)
-				{
-					if (in_array($code, $codes, true))
-					{
-						self::$arOp[$key] = array_merge(self::$arOp[$key], CTask::GetOperations($taskId, true));
-					}
-				}
+				self::$arOp[$key] = self::collectPermissionOperations(
+					$perms, $codes, static fn($taskId) => CTask::GetOperations($taskId, true),
+				);
 			}
 		}
 
@@ -1599,6 +1604,40 @@ class CCalendarSect
 		self::$bClearOperationCache = false;
 
 		return self::$arOp[$key];
+	}
+
+	public static function collectPermissionOperations(
+		array $permissions,
+		array $accessCodes,
+		callable $getTaskOperations,
+	): array
+	{
+		$operations = [];
+		foreach ($permissions as $code => $taskId)
+		{
+			if (in_array($code, $accessCodes, true))
+			{
+				$operations = array_merge($operations, $getTaskOperations($taskId));
+			}
+		}
+
+		return $operations;
+	}
+
+	public static function addOwnerPermission(
+		array $permissions,
+		string $calendarType,
+		int $ownerId,
+		int|false $accessTaskId,
+	): array
+	{
+		if ($ownerId > 0)
+		{
+			$code = $calendarType === 'group' ? 'SG' . $ownerId . '_A' : 'U' . $ownerId;
+			$permissions[$code] = $accessTaskId;
+		}
+
+		return $permissions;
 	}
 
 	public static function GetCalDAVConnectionId($section = 0)
@@ -2280,18 +2319,15 @@ class CCalendarSect
 				self::$Permissions[$sectionId] = $section['ACCESS'];
 			}
 
-			if ($section['CAL_TYPE'] !== 'group' && (int)$section['OWNER_ID'] > 0) // Owner for user or other calendar types
+			if ((int)$section['OWNER_ID'] > 0)
 			{
-				self::$Permissions[$sectionId]['U'.$section['OWNER_ID']] = CCalendar::GetAccessTasksByName('calendar_section', 'calendar_access');
-			}
-
-			if ($section['CAL_TYPE'] === 'group' && (int)$section['OWNER_ID'] > 0) // Owner for group
-			{
-				self::$Permissions[$sectionId]['SG'.$section['OWNER_ID'].'_A'] = CCalendar::GetAccessTasksByName('calendar_section', 'calendar_access');
+				self::$Permissions[$sectionId] = self::addOwnerPermission(
+					self::$Permissions[$sectionId], (string)$section['CAL_TYPE'], (int)$section['OWNER_ID'],
+					CCalendar::GetAccessTasksByName('calendar_section', 'calendar_access'),
+				);
 			}
 		}
 	}
-
 
 	public static function CleanAccessTable(string $sectionId)
 	{

@@ -1,0 +1,22 @@
+<?php
+$MESS['CRM_CLIENT_TAB_ACTION_ERROR'] = 'Әрекетті орындау мүмкін болмады. Қайталап көріңіз';
+$MESS['CRM_CLIENT_TAB_BIND_AFTER_CREATE_FAILED'] = 'Байланыс жасалды, бірақ карточкаға қосылмады. Оны «Байланысты қосу» батырмасымен қосыңыз немесе #LINK_START#байланысты ашыңыз#LINK_END#';
+$MESS['CRM_CLIENT_TAB_BIND_AFTER_CREATE_FAILED_COMPANIES'] = 'Компания жасалды, бірақ карточкаға байланыстырылмады. Оны «Компанияны байланыстыру» батырмасымен байланыстырыңыз немесе #LINK_START#компанияны ашыңыз#LINK_END#';
+$MESS['CRM_CLIENT_TAB_BIND_DIALOG_APPLY'] = 'Байланыстыру';
+$MESS['CRM_CLIENT_TAB_CONFIRM_DISCARD_CANCEL'] = 'Болдырмау';
+$MESS['CRM_CLIENT_TAB_CONFIRM_DISCARD_OK'] = 'Тастау';
+$MESS['CRM_CLIENT_TAB_CONFIRM_DISCARD_TEXT'] = '«#FIELD#» өрісіндегі сақталмаған өзгерістер жойылады';
+$MESS['CRM_CLIENT_TAB_CONFIRM_DISCARD_TEXT_NO_FIELD'] = 'Өрістегі сақталмаған өзгерістер жойылады';
+$MESS['CRM_CLIENT_TAB_CONFIRM_DISCARD_TITLE'] = '«#FIELD#» өрісіндегі өзгерістерді болдырмау керек пе?';
+$MESS['CRM_CLIENT_TAB_CONFIRM_DISCARD_TITLE_NO_FIELD'] = 'Өрістегі өзгерістерді тастау керек пе?';
+$MESS['CRM_CLIENT_TAB_CONFIRM_UNBIND_CANCEL'] = 'Болдырмау';
+$MESS['CRM_CLIENT_TAB_CONFIRM_UNBIND_OK'] = 'Ажырату';
+$MESS['CRM_CLIENT_TAB_CONFIRM_UNBIND_TEXT'] = 'Байланыстар CRM-де қалады. Олар тек осы карточкадан ажыратылады';
+$MESS['CRM_CLIENT_TAB_CONFIRM_UNBIND_TEXT_COMPANIES'] = 'Компаниялар CRM-де қалады. Тек олардың осы карточкамен байланыстары жойылады';
+$MESS['CRM_CLIENT_TAB_CONFIRM_UNBIND_TITLE'] = 'Таңдалған байланыстарды ажырату керек пе?';
+$MESS['CRM_CLIENT_TAB_CONFIRM_UNBIND_TITLE_COMPANIES'] = 'Таңдалған компаниялардың байланысын үзу керек пе?';
+$MESS['CRM_CLIENT_TAB_FIELD_CHANGES_RESET'] = 'Өрістегі сақталмаған өзгерістер жойылды';
+$MESS['CRM_CLIENT_TAB_FIELD_LOCK_HINT'] = 'Контактілермен байланыстар жаңартылып жатқанда өріс қолжетімсіз';
+$MESS['CRM_CLIENT_TAB_FIELD_LOCK_HINT_COMPANIES'] = 'Компаниялармен байланыстар жаңартылып жатқанда өріс қолжетімсіз';
+$MESS['CRM_CLIENT_TAB_FIELD_REFRESH_FAILED'] = 'Өрісті жаңарту мүмкін болмады';
+$MESS['CRM_CLIENT_TAB_FIELD_REFRESH_RETRY'] = 'Жаңарту';

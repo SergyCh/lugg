@@ -1,0 +1,21 @@
+<?php
+$MESS['CRM_TIMELINE_NAV_EMPTY'] = 'Ештеңе табылмады';
+$MESS['CRM_TIMELINE_NAV_ERROR'] = 'Оқиға түрлерін жүктеу мүмкін болмады';
+$MESS['CRM_TIMELINE_NAV_ERROR_ARIA_STATUS'] = 'Тарихты жаңарту мүмкін болмады';
+$MESS['CRM_TIMELINE_NAV_LOADING_ARIA_STATUS'] = 'Тарих жаңартылуда';
+$MESS['CRM_TIMELINE_NAV_RETRY'] = 'Қайталау';
+$MESS['CRM_TIMELINE_NAV_SEARCH_ARIA_LABEL'] = 'Тарихтан іздеу';
+$MESS['CRM_TIMELINE_NAV_SEARCH_CLEAR_ARIA_LABEL'] = 'Тарих бойынша іздеуді тазарту';
+$MESS['CRM_TIMELINE_NAV_SEARCH_PLACEHOLDER'] = 'Оқиғаны табу';
+$MESS['CRM_TIMELINE_NAV_STOCK_FILTER'] = 'Тарих сүзгісі';
+$MESS['CRM_TIMELINE_NAV_TECHNICAL'] = 'Техникалық оқиғалар';
+$MESS['CRM_TIMELINE_NAV_TYPES_ALL'] = 'Көрсету';
+$MESS['CRM_TIMELINE_NAV_TYPES_ARIA_DIALOG'] = 'Оқиға түрлері';
+$MESS['CRM_TIMELINE_NAV_TYPES_ARIA_OPEN'] = 'Оқиға түрлерін таңдау';
+$MESS['CRM_TIMELINE_NAV_TYPES_CHIP_ALL'] = 'Барлық оқиғалар';
+$MESS['CRM_TIMELINE_NAV_TYPES_CHIP_EXCEPT_MORE'] = 'Қоспағанда: #TYPE# +#COUNT#';
+$MESS['CRM_TIMELINE_NAV_TYPES_CHIP_EXCEPT_ONE'] = 'Қоспағанда: #TYPE#';
+$MESS['CRM_TIMELINE_NAV_TYPES_CHIP_EXCEPT_TITLE'] = 'Жасырылғандар: #TYPES#';
+$MESS['CRM_TIMELINE_NAV_TYPES_CHIP_MORE'] = '#TYPE# +#COUNT#';
+$MESS['CRM_TIMELINE_NAV_TYPES_CHIP_TITLE'] = 'Істің түрі';
+$MESS['CRM_TIMELINE_NAV_TYPES_MODE_EXCEPT'] = 'Қоспау';

@@ -13,4 +13,5 @@ $MESS["BX24_INVITE_DIALOG_SELF"] = "<b>Gl체ckwunsch!</b><br><br>Einstellungen f�
 $MESS["BX24_INVITE_DIALOG_SELF_SUCCESS"] = "Einstellungen f체r die Schnellregistrierung wurden aktualisiert.";
 $MESS["BX24_INVITE_DIALOG_WARNING_CREATE_MAILBOX_ERROR"] = "Fehler beim Erstellen einer neuen Mailbox:";
 $MESS["BX24_INVITE_DIALOG_WARNING_MAILBOX_PASSWORD_CONFIRM"] = "Ihr Passwort und Ihre Passwortbest채tigung stimmen nicht 체berein";
+$MESS['INTRANET_INVITE_DIALOG_ERROR_CREATE_LINK'] = 'Es gibt keine verf체gbare Abteilung, in die ein Mitarbeiter eingeladen werden kann.';
 $MESS["INTRANET_INVITE_DIALOG_ERROR_LENGTH"] = "Maximale L채nge von 50 zeichen 체berschritten";

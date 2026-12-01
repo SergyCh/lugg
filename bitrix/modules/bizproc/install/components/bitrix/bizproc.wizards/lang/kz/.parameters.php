@@ -13,4 +13,4 @@ $MESS["BPWC_WP_SEF_VIEW"] = "Іске қосылған процесті қара
 $MESS["BPWC_WP_SETVAR"] = "Бизнес-процестердің айнымалылары";
 $MESS["BPWC_WP_SET_NAV_CHAIN"] = "Навигация тізбегін орнату";
 $MESS["BPWC_WP_SKIP_BLOCK"] = "Тек бір процесс";
-$MESS["BPWC_WP_TASK"] = "Міндет";
+$MESS["BPWC_WP_TASK"] = "Тапсырма";

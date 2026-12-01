@@ -6,6 +6,7 @@ $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_BUTTON_CONFIRM"] = "Дані акту�
 $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_BUTTON_SETTINGS"] = "Перейти до налаштувань";
 $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_DESCRIPTION"] = "Переконайтеся, що дані актуальні — вони використовуються для підтвердження входу у ваш акаунт.";
 $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_DEVICE_TITLE"] = "Довірений пристрій";
+$MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_EMAIL_TITLE"] = "Адреса ел. пошти для надсилання кодів";
 $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_PHONE_NUMBER_NOT_SET"] = "не вказано";
 $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_PHONE_NUMBER_TITLE"] = "Номер телефону для надсилання кодів";
 $MESS["INTRANET_TRUST_DEVICE_CONFIRMATION_TITLE"] = "Перевірте дані для входу";

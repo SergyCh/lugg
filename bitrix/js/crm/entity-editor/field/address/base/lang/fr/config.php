@@ -1,6 +1,6 @@
 <?php
 $MESS["CRM_ADDRESS_ADD"] = "Ajouter";
-$MESS["CRM_ADDRESS_COPY1"] = "сopie";
+$MESS["CRM_ADDRESS_COPY1"] = "copie";
 $MESS["CRM_ADDRESS_COPY2"] = "Copie";
 $MESS["CRM_ADDRESS_COPY_TITLE"] = "Adresse de copie";
 $MESS["CRM_ADDRESS_COPY_TO"] = "Copier dans :";

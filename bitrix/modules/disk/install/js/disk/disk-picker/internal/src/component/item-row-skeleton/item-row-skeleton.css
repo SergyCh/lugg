@@ -1,4 +1,4 @@
-/* The same box the loaded row has: 10 of inset around a 32 icon makes the 52 of height, and
+/* The same box the loaded row has: 8 of inset around a 24 icon makes the 40 of height, and
    the gap below is the row advance the virtual scroll counts. Keeping them equal is what stops
    the list from shifting when the rows it stands for take its place. */
 .disk-picker-item-row-skeleton {
@@ -10,7 +10,9 @@
 	flex-shrink: 0;
 	width: 100%;
 	margin-bottom: var(--ui-space-stack-xs);
-	padding: var(--ui-space-inset-xs2);
-	border-radius: var(--ui-border-radius-xl);
-	background: color-mix(in srgb, var(--ui-color-base-white-fixed) 48%, transparent);
+	padding: var(--ui-space-inset-xs);
+	border-radius: var(--ui-border-radius-lg);
+	/* The loaded row carries no fill either: while the list is on the way, the placeholders
+	   inside the box are the only thing that shows. */
+	background: none;
 }

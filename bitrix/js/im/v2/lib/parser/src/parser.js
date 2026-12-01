@@ -1,4 +1,4 @@
-import { Text, Loc } from 'main.core';
+import { Text, Loc, Type } from 'main.core';
 
 import { type ApplicationContext } from 'im.v2.const';
 import { type ImModelMessage } from 'im.v2.model';
@@ -35,6 +35,35 @@ export const Parser = {
 	decodeHtml: (text) => Decoder.decodeHtml(text),
 	decodeSmile: (text, options) => Decoder.decodeSmile(text, options),
 	decodeSmileForLegacyCore: (text, options) => Decoder.decodeSmileForLegacyCore(text, options),
+
+	getContactPreviewText(message: ImModelMessage, includeCaption: boolean = false): string | null
+	{
+		const componentParams = message.componentParams;
+		if (!componentParams)
+		{
+			return null;
+		}
+
+		const firstName = Type.isStringFilled(componentParams.firstName) ? componentParams.firstName.trim() : '';
+		const lastName = Type.isStringFilled(componentParams.lastName) ? componentParams.lastName.trim() : '';
+		const phone = Type.isArrayFilled(componentParams.phones) && Type.isString(componentParams.phones[0])
+			? componentParams.phones[0].trim()
+			: '';
+		const name = [lastName, firstName].filter(Boolean).join(' ');
+		const previewText = [name, phone].filter(Boolean).join('\n');
+		if (!includeCaption || previewText === '')
+		{
+			return previewText;
+		}
+
+		const cardLine = name === '' ? phone : `${name}, ${phone}`;
+		const cardLineSuffix = `\n${cardLine}`;
+		const caption = message.text?.endsWith(cardLineSuffix)
+			? message.text.slice(0, -cardLineSuffix.length)
+			: '';
+
+		return [caption, previewText].filter(Boolean).join('\n');
+	},
 
 	prepareQuote(message: ImModelMessage, quoteText: string = ''): string
 	{

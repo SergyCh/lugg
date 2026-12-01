@@ -1,3 +1,3 @@
 <?
-$MESS["P_LOADING"] = "Ładowanie…";
+$MESS["P_LOADING"] = "Ładowanie...";
 ?>

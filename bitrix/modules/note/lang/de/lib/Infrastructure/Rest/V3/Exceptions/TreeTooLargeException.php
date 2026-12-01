@@ -1,2 +1,2 @@
 <?php
-$MESS['NOTE_REST_V3_EXCEPTION_TREETOOLARGEEXCEPTION_MSG'] = 'Die Wissensbasis enthält mehr als #MAX_NODES# Artikel. Sie können nicht alle gleichzeitig angezeigt werden.';
+$MESS['NOTE_REST_V3_EXCEPTION_TREETOOLARGEEXCEPTION_MSG'] = 'Das Space enthält über #MAX_NODES# Artikel. Ein Baum der angeforderten Größe kann nicht abgerufen werden. Rufen Sie sie seitenweise mit der Methode note.document.list ab.';

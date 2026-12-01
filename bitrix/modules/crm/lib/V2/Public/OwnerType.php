@@ -229,6 +229,11 @@ class OwnerType
 
 	/**
 	 * String name of the type ('LEAD', 'DEAL', 'DYNAMIC_128'...).
+	 *
+	 * Returns an empty string for unknown types (asymmetric with {@see getCode()}, which returns null).
+	 * This is intentional and must not change to null: the return type is non-nullable `string` and
+	 * {@see \CCrmOwnerType::ResolveName()} relies on the empty-string sentinel to fall back to legacy
+	 * type resolution. Use {@see fromName()}/{@see fromCode()} when you need explicit "unknown" handling.
 	 */
 	public function getName(): string
 	{
@@ -249,6 +254,10 @@ class OwnerType
 
 	/**
 	 * PascalCase code of the type ('Lead', 'Deal', 'SmartProcess128'...).
+	 *
+	 * Returns null for unknown types (asymmetric with {@see getName()}, which returns an empty string
+	 * for backward compatibility with the legacy string contract). null is the correct sentinel here as
+	 * there are no callers depending on an empty-string fallback for codes.
 	 */
 	public function getCode(): ?string
 	{

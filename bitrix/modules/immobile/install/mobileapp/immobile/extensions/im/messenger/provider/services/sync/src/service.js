@@ -3,6 +3,7 @@
  */
 jn.define('im/messenger/provider/services/sync/service', (require, exports, module) => {
 	const { Type } = require('type');
+	const { PerfPoint } = require('debug/prism');
 
 	const { AppStatus } = require('im/messenger/const');
 	const { Feature } = require('im/messenger/lib/feature');
@@ -22,6 +23,16 @@ jn.define('im/messenger/provider/services/sync/service', (require, exports, modu
 	 */
 	class SyncService
 	{
+		/**
+		 * Whether the changelog reported itself broken (`navigationData.resetRequired`) in the last
+		 * completed run, in the run before it and in the run going on now. The sign is sticky - the
+		 * answer of a reset hands back the previous cursor and the next run gets the reset again -
+		 * so the first detection is told apart from a repetition.
+		 */
+		#isResetRequiredInLastRun = false;
+		#isResetRequiredInPreviousRun = false;
+		#isResetRequiredInCurrentRun = false;
+
 		constructor()
 		{
 			this.syncInProgress = false;
@@ -32,6 +43,11 @@ jn.define('im/messenger/provider/services/sync/service', (require, exports, modu
 			this.syncStartDate = null;
 			this.syncFinishDate = null;
 			this.lastSyncDuration = null;
+
+			this.syncPageCount = 0;
+			this.syncItemCount = 0;
+			/** @type {PerfPoint|null} */
+			this.syncPerfPoint = null;
 
 			this.logList = [];
 
@@ -127,6 +143,27 @@ jn.define('im/messenger/provider/services/sync/service', (require, exports, modu
 		}
 
 		/**
+		 * The changelog was broken in the last completed run. Holds until the next run and keeps the
+		 * full first page in the request of the recent tab while it holds.
+		 *
+		 * @return {boolean}
+		 */
+		wasResetRequired()
+		{
+			return this.#isResetRequiredInLastRun;
+		}
+
+		/**
+		 * The changelog became broken in the last completed run and was not in the run before it.
+		 *
+		 * @return {boolean}
+		 */
+		isResetDetectedNow()
+		{
+			return this.#isResetRequiredInLastRun && !this.#isResetRequiredInPreviousRun;
+		}
+
+		/**
 		 * @param {AppStatusType} appStatus
 		 * @return {Promise<void>}
 		 */
@@ -136,6 +173,10 @@ jn.define('im/messenger/provider/services/sync/service', (require, exports, modu
 			this.appStatus = appStatus;
 			this.syncStartDate = Date.now();
 
+			this.syncPageCount = 0;
+			this.syncItemCount = 0;
+			this.syncPerfPoint = new PerfPoint('sync-changelog', appStatus).start();
+
 			try
 			{
 				this.logger.warn(`performSync: ${this.#isBackgroundSync() ? 'background synchronization' : 'synchronization'} started`);
@@ -144,7 +185,9 @@ jn.define('im/messenger/provider/services/sync/service', (require, exports, modu
 				const lastSyncServerDate = await this.#getLastSyncServerDate();
 				const lastSyncDate = await this.#getLastSyncDate();
 
+				this.#isResetRequiredInCurrentRun = false;
 				await this.#loadChangelog({ fromDate: lastSyncDate, fromServerDate: lastSyncServerDate });
+				this.#completeResetRequiredRun();
 
 				await this.#syncComplete();
 			}
@@ -157,6 +200,9 @@ jn.define('im/messenger/provider/services/sync/service', (require, exports, modu
 			}
 			finally
 			{
+				this.syncPerfPoint.end();
+				this.syncPerfPoint = null;
+
 				this.syncInProgress = false;
 				this.appStatus = null;
 				this.currentSyncPromise = null;
@@ -260,11 +306,50 @@ jn.define('im/messenger/provider/services/sync/service', (require, exports, modu
 		 */
 		async #loadChangelog({ fromDate, fromServerDate, lastId })
 		{
-			const result = await this.#loadPage(fromDate, fromServerDate, lastId);
+			this.syncPageCount += 1;
+			const pageNumber = this.syncPageCount;
+			const loadPointKey = `page-load-${pageNumber}`;
+			const applyPointKey = `page-apply-${pageNumber}`;
 
-			await this.#applyData(result);
+			let result = null;
+			this.syncPerfPoint?.startPoint(loadPointKey, `page ${pageNumber}`);
+			try
+			{
+				result = await this.#loadPage(fromDate, fromServerDate, lastId);
+			}
+			catch (error)
+			{
+				this.syncPerfPoint?.endPoint(loadPointKey, { error: error?.message });
+
+				throw error;
+			}
+
+			const pageItemCount = this.#getPageItemCount(result);
+			this.syncItemCount += pageItemCount;
+			this.syncPerfPoint?.endPoint(loadPointKey, {
+				itemCount: pageItemCount,
+				totalItemCount: this.syncItemCount,
+			});
+
+			this.syncPerfPoint?.startPoint(
+				applyPointKey,
+				`page ${pageNumber}: ${pageItemCount} items, ${this.syncItemCount} total`,
+			);
+			try
+			{
+				await this.#applyData(result);
+			}
+			finally
+			{
+				this.syncPerfPoint?.endPoint(applyPointKey);
+			}
 
 			const { navigationData } = result;
+			if (navigationData?.resetRequired === true)
+			{
+				this.#isResetRequiredInCurrentRun = true;
+			}
+
 			await this.#updateServerDate(navigationData.lastServerDate);
 
 			const hasMore = navigationData.hasMore === true
@@ -278,6 +363,18 @@ jn.define('im/messenger/provider/services/sync/service', (require, exports, modu
 					fromServerDate: navigationData.lastServerDate,
 					lastId: navigationData.lastId,
 				});
+			}
+		}
+
+		#completeResetRequiredRun()
+		{
+			this.#isResetRequiredInPreviousRun = this.#isResetRequiredInLastRun;
+			this.#isResetRequiredInLastRun = this.#isResetRequiredInCurrentRun;
+			this.#isResetRequiredInCurrentRun = false;
+
+			if (this.#isResetRequiredInLastRun)
+			{
+				this.#processWarning('the changelog requires a reset', { detectedNow: this.isResetDetectedNow() });
 			}
 		}
 
@@ -309,6 +406,17 @@ jn.define('im/messenger/provider/services/sync/service', (require, exports, modu
 				CRITICAL_AWAIT_TIMEOUT_COMMON,
 				'syncFiller.applyData',
 			);
+		}
+
+		/**
+		 * @param {SyncListResult} result
+		 * @return {number}
+		 */
+		#getPageItemCount(result)
+		{
+			const sizeOf = (section) => (Type.isArray(section) ? section.length : 0);
+
+			return sizeOf(result?.messages) + sizeOf(result?.recentItems) + sizeOf(result?.chats);
 		}
 
 		/**
@@ -441,6 +549,7 @@ jn.define('im/messenger/provider/services/sync/service', (require, exports, modu
 			this.syncFinishDate = Date.now();
 			this.lastSyncDuration = this.syncFinishDate - this.syncStartDate;
 
+			this.logger.warn(`syncComplete: changelog pages: ${this.syncPageCount}, items: ${this.syncItemCount}`);
 			this.logger.warn(`syncComplete: synchronization completed in ${this.lastSyncDuration / 1000} seconds.`);
 
 			this.syncStartDate = null;

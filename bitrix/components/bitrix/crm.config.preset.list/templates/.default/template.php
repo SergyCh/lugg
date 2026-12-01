@@ -6,6 +6,7 @@ if(!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 }
 
 use Bitrix\Main\Localization\Loc;
+use Bitrix\Main\Web\Uri;
 
 /** @var array $arParams */
 /** @var array $arResult */
@@ -50,12 +51,18 @@ $APPLICATION->IncludeComponent(
 				'TEXT' => GetMessage('CRM_PRESET_TOOLBAR_ADD'),
 				'TITLE' => GetMessage('CRM_PRESET_TOOLBAR_ADD_TITLE'),
 				'LINK' => htmlspecialcharsbx('javascript:BX.Crm["'.CUtil::JSEscape($presetListManagerId).'"].addPreset();'),
+				'LINK_PARAM' => 'data-testid="crm-config-preset-list-add-btn"',
 				'ICON' => 'btn-add-field'
 			),
 			array(
 				'TEXT' => GetMessage('CRM_PRESET_TOOLBAR_UFIELDS'),
 				'TITLE' => GetMessage('CRM_PRESET_TOOLBAR_UFIELDS_TITLE'),
 				'LINK' => htmlspecialcharsbx($presetUfieldsUrl),
+				'LINK_PARAM' => 'data-testid="crm-config-preset-list-ufields-btn"'
+					. (($arParams['IS_SETTINGS_HUB'] ?? false) === true
+						? ' data-slider-ignore-autobinding="true" target="_self"'
+						: ''
+					),
 				'ICON' => 'btn-view-elements'
 			),
 		)
@@ -104,22 +111,16 @@ foreach($arResult['LIST_DATA'] as $key => &$listRow)
 		if (!((isset($row['~REQUISITE_DEF_FOR_COMPANY']) && $row['~REQUISITE_DEF_FOR_COMPANY'] === 'Y')
 				|| (isset($row['~REQUISITE_DEF_FOR_CONTACT']) && $row['~REQUISITE_DEF_FOR_CONTACT'] === 'Y')))
 		{
-			$presetSetDefForCompanyUrl = CHTTP::urlAddParams(
-				str_replace(
+			$presetSetDefForCompanyUrl = (string)(new Uri(str_replace(
 					array('#entity_type#'),
 					array($arResult['ENTITY_TYPE_ID']),
 					$arResult['PRESET_LIST_URL']
-				),
-				array('action_'.$arResult['GRID_ID'] => 'set_def_for_company', 'ID' => $key, 'sessid' => bitrix_sessid())
-			);
-			$presetSetDefForContactUrl = CHTTP::urlAddParams(
-				str_replace(
+				)))->addParams(array('action_'.$arResult['GRID_ID'] => 'set_def_for_company', 'ID' => $key, 'sessid' => bitrix_sessid()));
+			$presetSetDefForContactUrl = (string)(new Uri(str_replace(
 					array('#entity_type#'),
 					array($arResult['ENTITY_TYPE_ID']),
 					$arResult['PRESET_LIST_URL']
-				),
-				array('action_'.$arResult['GRID_ID'] => 'set_def_for_contact', 'ID' => $key, 'sessid' => bitrix_sessid())
-			);
+				)))->addParams(array('action_'.$arResult['GRID_ID'] => 'set_def_for_contact', 'ID' => $key, 'sessid' => bitrix_sessid()));
 			$itemActions[] =  array(
 				'ICONCLASS' => 'edit',
 				'TEXT' => GetMessage('CRM_PRESET_LIST_ACTION_MENU_SET_DEF_FOR_COMPANY'),
@@ -150,7 +151,7 @@ foreach($arResult['LIST_DATA'] as $key => &$listRow)
 		'actions' => $itemActions,
 		'columns' => array(
 			/*'NAME' => '<a target="_self" href="'.$presetEditUrl.'">'.htmlspecialcharsbx($listRow['NAME']).'</a>',*/
-			'NAME' => '<span style="color: #2067b0; cursor: pointer;" onclick="'.htmlspecialcharsbx('javascript:BX.Crm["'.CUtil::JSEscape($presetListManagerId).'"].editPreset('.$key.');').'">'.htmlspecialcharsbx($listRow['NAME']).'</span>',
+			'NAME' => '<span data-testid="crm-config-preset-list-name-'.(int)$key.'" style="color: #2067b0; cursor: pointer;" onclick="'.htmlspecialcharsbx('javascript:BX.Crm["'.CUtil::JSEscape($presetListManagerId).'"].editPreset('.$key.');').'">'.htmlspecialcharsbx($listRow['NAME']).'</span>',
 			'ACTIVE' => $listRow['ACTIVE'] == 'Y' ? GetMessage('MAIN_YES') : GetMessage('MAIN_NO'),
 			'COUNTRY_ID' => $countryValue
 		),

@@ -1,0 +1,87 @@
+/* One height for the whole panel: the popup is centered once, when it is shown, and never
+   re-centered, so a filtered list must not resize it and a long list must not push the footer
+   off screen. */
+.bizprocdesigner-hotkeys
+{
+	display: flex;
+	flex-direction: column;
+	height: min(480px, 60vh);
+}
+
+.bizprocdesigner-hotkeys__search
+{
+	flex-shrink: 0;
+	padding-bottom: var(--ui-space-inset-sm);
+}
+
+.bizprocdesigner-hotkeys__list
+{
+	flex: 1;
+	overflow-y: auto;
+}
+
+.bizprocdesigner-hotkeys__group + .bizprocdesigner-hotkeys__group
+{
+	margin-top: var(--ui-space-stack-md);
+}
+
+.bizprocdesigner-hotkeys__group-title
+{
+	display: block;
+	padding-bottom: var(--ui-space-inset-2xs);
+	color: var(--ui-color-base-3);
+}
+
+.bizprocdesigner-hotkeys__empty
+{
+	display: block;
+	padding: var(--ui-space-inset-xl) 0;
+	color: var(--ui-color-base-4);
+	text-align: center;
+}
+
+.bizprocdesigner-hotkeys-row
+{
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--ui-space-inline-sm);
+	padding: var(--ui-space-inset-2xs) 0;
+}
+
+.bizprocdesigner-hotkeys-row__label
+{
+	color: var(--ui-color-base-1);
+}
+
+.bizprocdesigner-hotkeys-row__state
+{
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	gap: var(--ui-space-inline-xs);
+}
+
+.bizprocdesigner-hotkeys-row__mark
+{
+	color: var(--ui-color-base-3);
+}
+
+.bizprocdesigner-hotkeys-row__combo
+{
+	display: inline-flex;
+	align-items: center;
+	padding: 0;
+	border: none;
+	background: transparent;
+}
+
+.bizprocdesigner-hotkeys-row__combo.--assignable
+{
+	cursor: pointer;
+}
+
+.bizprocdesigner-hotkeys-row__empty
+{
+	color: var(--ui-color-base-4);
+}

@@ -11,4 +11,6 @@ $MESS["SIGN_V2_B2E_LINK_EMPLOYEE_SIGNED_DOC_NOT_READY"] = "Dokument jest przetwa
 $MESS["SIGN_V2_B2E_LINK_ERROR_CODE_ACCESS_DENIED"] = "Odmówiono dostępu do dokumentu";
 $MESS["SIGN_V2_B2E_LINK_ERROR_MESSAGE_PLACEHOLDER"] = "Spróbuj ponownie później.";
 $MESS["SIGN_V2_B2E_LINK_ERROR_TITLE_PLACEHOLDER"] = "Coś poszło nie tak.";
+$MESS["SIGN_V2_B2E_LINK_PROCESS_DONE_EDITOR"] = "Pola kompletne. Dokument został wysłany do kolejnych stron podpisujących.";
+$MESS["SIGN_V2_B2E_LINK_PROCESS_DONE_REVIEWER"] = "Dokument został zaakceptowany.";
 $MESS["SIGN_V2_B2E_LINK_SLIDER_TITLE"] = "Podpisywanie";

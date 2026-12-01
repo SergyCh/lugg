@@ -3,7 +3,7 @@ $MESS["CRM_ACTION_ASSIGN_TO"] = "Жауапты адамды тағайында�
 $MESS["CRM_ACTION_CLICK_TO_COMPLETE"] = "Орындалғанын белгілеу үшін басыңыз";
 $MESS["CRM_ACTION_COMPLETED"] = "Орындалды";
 $MESS["CRM_ACTION_CONVERTING_OF_CALENDAR_EVENTS"] = "CRM-ге қатысты бірақ тізімде жоқ күнтізбелік оқиғалар табылды. Сіз <a href=\"#URL_EXECUTE_CONVERTING#\">оларды тізімге қосу</a> немесе <a href=\"#URL_SKIP_CONVERTING#\">өткізіп жіберіңіз</a>.";
-$MESS["CRM_ACTION_CONVERTING_OF_TASKS"] = "CRM-ге қатысты бірақ тізімде жоқ міндеттер табылды. Сіз <a href=\"#URL_EXECUTE_CONVERTING#\">оларды тізімге қосу</a> немесе <a href=\"#URL_SKIP_CONVERTING#\">өткізіп жіберіңіз</a>.";
+$MESS["CRM_ACTION_CONVERTING_OF_TASKS"] = "CRM-ге қатысты бірақ тізімде жоқ тапсырмалар табылды. Сіз <a href=\"#URL_EXECUTE_CONVERTING#\">оларды тізімге қосу</a> немесе <a href=\"#URL_SKIP_CONVERTING#\">өткізіп жіберіңіз</a>.";
 $MESS["CRM_ACTION_DELETE"] = "Жою";
 $MESS["CRM_ACTION_EDIT"] = "Істі редакциялау";
 $MESS["CRM_ACTION_IMPORTANT"] = "Маңызды іс";
@@ -19,7 +19,7 @@ $MESS["CRM_ACTION_TYPE_CALL_OUTGOING"] = "Клиентке қоңырау шал
 $MESS["CRM_ACTION_TYPE_EMAIL_INCOMING"] = "Клиенттен хат";
 $MESS["CRM_ACTION_TYPE_EMAIL_OUTGOING"] = "Клиентке хат";
 $MESS["CRM_ACTION_TYPE_MEETING"] = "Клиентпен кездесу";
-$MESS["CRM_ACTION_TYPE_TASK"] = "Міндет";
+$MESS["CRM_ACTION_TYPE_TASK"] = "Тапсырма";
 $MESS["CRM_ACTIVITY_BUILD_TIMELINE_DLG_TITLE"] = "Істер тарихын дайындау";
 $MESS["CRM_ACTIVITY_BUILD_TIMELINE_STATE"] = "#total# ішінен #processed#";
 $MESS["CRM_ACTIVITY_LIST_ADD"] = "Қосу";
@@ -31,8 +31,8 @@ $MESS["CRM_ACTIVITY_LIST_ADD_EVENT"] = "Оқиғаны қосу";
 $MESS["CRM_ACTIVITY_LIST_ADD_EVENT_SHORT"] = "Оқиға";
 $MESS["CRM_ACTIVITY_LIST_ADD_MEETING"] = "Кездесуді қосу";
 $MESS["CRM_ACTIVITY_LIST_ADD_MEETING_SHORT"] = "Кездесу";
-$MESS["CRM_ACTIVITY_LIST_ADD_TASK"] = "Міндетті қосу";
-$MESS["CRM_ACTIVITY_LIST_ADD_TASK_SHORT"] = "Міндет";
+$MESS["CRM_ACTIVITY_LIST_ADD_TASK"] = "Тапсырманы қосу";
+$MESS["CRM_ACTIVITY_LIST_ADD_TASK_SHORT"] = "Тапсырма";
 $MESS["CRM_ACTIVITY_LIST_APPLY_BUTTON"] = "Қолдану";
 $MESS["CRM_ACTIVITY_LIST_CHOOSE_ACTION"] = "Әрекетті таңдаңыз";
 $MESS["CRM_ACTIVITY_LIST_CREATE"] = "Жасау";

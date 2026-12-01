@@ -1,0 +1,391 @@
+.stafftrack-offices-detail-layer
+{
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	overflow: clip;
+	border-radius: inherit;
+	pointer-events: none;
+}
+
+.stafftrack-offices-detail-layer .stafftrack-offices-detail-popup,
+.stafftrack-offices-detail-layer .stafftrack-offices-route-menu
+{
+	pointer-events: auto;
+}
+
+.stafftrack-offices-detail-popup.--rehanging
+{
+	transition: top 200ms ease, clip-path 200ms ease;
+}
+
+.stafftrack-offices-detail-popup .popup-window-content
+{
+	overflow: hidden;
+	border-radius: var(--ui-border-radius-lg);
+	background: var(--ui-color-bg-content-primary);
+}
+
+.stafftrack-offices-detail-frame
+{
+	position: relative;
+}
+
+.stafftrack-offices-detail-frame__actions
+{
+	position: absolute;
+	z-index: 1;
+	top: var(--ui-space-stack-xs2);
+	right: var(--ui-space-inline-5xl);
+	display: flex;
+	gap: var(--ui-space-inline-xs);
+}
+
+.stafftrack-offices-detail__loading
+{
+	display: flex;
+	flex-direction: column;
+	padding-bottom: var(--ui-space-inset-md);
+	gap: var(--ui-space-stack-sm);
+}
+
+.stafftrack-offices-detail__loading > *:not(:first-child)
+{
+	margin-left: var(--ui-space-inset-md);
+}
+
+.stafftrack-offices-detail
+{
+	overflow: hidden auto;
+	font-family: var(--ui-font-family-system);
+}
+
+.stafftrack-offices-detail__photos
+{
+	position: relative;
+	overflow: hidden;
+	height: 140px;
+	background: var(--ui-color-bg-content-secondary);
+}
+
+.stafftrack-offices-detail__photos.--empty
+{
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: var(--ui-space-stack-xs);
+	font-size: var(--ui-font-size-sm);
+	line-height: var(--ui-font-line-height-md);
+	color: var(--ui-color-base-4);
+}
+
+.stafftrack-offices-detail__photos-track
+{
+	display: flex;
+	height: 140px;
+	transition: transform 400ms ease;
+}
+
+.stafftrack-offices-detail__photo
+{
+	display: block;
+	flex: 0 0 100%;
+	width: 100%;
+	height: 140px;
+	object-fit: cover;
+}
+
+.stafftrack-offices-detail__photos-zones
+{
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	display: flex;
+}
+
+.stafftrack-offices-detail__photos-zone
+{
+	flex: 1;
+	padding: 0;
+	border: none;
+	background-color: transparent;
+	cursor: pointer;
+}
+
+.stafftrack-offices-detail__photos-zone:focus-visible
+{
+	outline: 1px solid var(--ui-color-accent-main-link);
+	outline-offset: -3px;
+	border-radius: var(--ui-border-radius-xs);
+}
+
+.stafftrack-offices-detail__photos-bars
+{
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	display: flex;
+	padding: 0 var(--ui-space-inset-xs) var(--ui-space-inset-2xs);
+	gap: 5px;
+}
+
+.stafftrack-offices-detail__photos-bar
+{
+	flex: 1;
+	overflow: hidden;
+	height: 4px;
+	padding: 0;
+	border: none;
+	border-radius: var(--ui-border-radius-3xs);
+	background: var(--ui-color-base-3);
+	cursor: pointer;
+}
+
+.stafftrack-offices-detail__photos-bar:focus-visible
+{
+	outline: 1px solid var(--ui-color-accent-main-link);
+	outline-offset: 2px;
+}
+
+.stafftrack-offices-detail__photos-bar-fill
+{
+	display: block;
+	width: 0;
+	height: 100%;
+	border-radius: var(--ui-border-radius-3xs);
+	background: var(--ui-color-base-white-fixed);
+}
+
+@keyframes stafftrack-offices-photos-bar-fill
+{
+	from
+	{
+		width: 0;
+	}
+
+	to
+	{
+		width: 100%;
+	}
+}
+
+.stafftrack-offices-detail__photos-bar-fill.--running
+{
+	width: 100%;
+	animation: stafftrack-offices-photos-bar-fill var(--stafftrack-offices-photos-duration) linear;
+}
+
+.stafftrack-offices-detail__photos.--paused .stafftrack-offices-detail__photos-bar-fill.--running
+{
+	animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce)
+{
+	.stafftrack-offices-detail-popup.--rehanging,
+	.stafftrack-offices-detail__photos-track
+	{
+		transition: none;
+	}
+
+	.stafftrack-offices-detail__photos-bar-fill.--running
+	{
+		animation: none;
+	}
+}
+
+.stafftrack-offices-detail__photos-counter
+{
+	position: absolute;
+	right: var(--ui-space-inset-xs);
+	bottom: var(--ui-space-inset-sm);
+	display: flex;
+	align-items: center;
+	padding: var(--ui-space-inset-3xs) var(--ui-space-inset-2xs);
+	border-radius: var(--ui-border-radius-sm);
+	background: var(--ui-color-design-filled-black-bg);
+	font-size: var(--ui-font-size-xs);
+	line-height: var(--ui-font-line-height-md);
+	color: var(--ui-color-design-filled-black-content);
+	gap: var(--ui-space-inline-3xs);
+}
+
+.stafftrack-offices-detail__body
+{
+	padding: var(--ui-space-inset-sm) var(--ui-space-inset-md) var(--ui-space-inset-md);
+}
+
+.stafftrack-offices-detail__title
+{
+	font-size: var(--ui-font-size-lg);
+	font-weight: var(--ui-font-weight-medium);
+	line-height: var(--ui-font-line-height-md);
+	color: var(--ui-color-base-1);
+	text-align: center;
+}
+
+.stafftrack-offices-detail__working-hours
+{
+	margin-top: var(--ui-space-stack-3xs);
+	font-size: var(--ui-font-size-sm);
+	line-height: var(--ui-font-line-height-md);
+	color: var(--ui-color-base-3);
+	text-align: center;
+}
+
+.stafftrack-offices-detail__address
+{
+	display: flex;
+	flex-direction: column;
+	margin-top: var(--ui-space-stack-sm);
+	padding: var(--ui-space-inset-xs);
+	border-radius: var(--ui-border-radius-md);
+	background: var(--ui-color-accent-soft-blue-3);
+	gap: var(--ui-space-stack-xs);
+}
+
+.stafftrack-offices-detail__address-row
+{
+	display: flex;
+	align-items: flex-start;
+	gap: var(--ui-space-inline-xs);
+}
+
+.stafftrack-offices-detail__address-icon
+{
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	border-radius: var(--ui-border-radius-xs);
+	background: var(--ui-color-accent-main-success);
+}
+
+.stafftrack-offices-detail__address-value
+{
+	font-size: var(--ui-font-size-sm);
+	line-height: var(--ui-font-line-height-md);
+	color: var(--ui-color-base-1);
+}
+
+.stafftrack-offices-detail__assigned-count
+{
+	margin-top: var(--ui-space-stack-sm);
+	font-size: var(--ui-font-size-sm);
+	line-height: var(--ui-font-line-height-md);
+	color: var(--ui-color-base-3);
+}
+
+.stafftrack-offices-detail__employees
+{
+	max-height: 240px;
+	margin-top: var(--ui-space-stack-2xs);
+	overflow-y: auto;
+}
+
+.stafftrack-offices-detail__employee
+{
+	display: flex;
+	align-items: center;
+	padding: var(--ui-space-inset-2xs) 0;
+	border-top: 1px solid var(--ui-color-divider-less);
+	gap: var(--ui-space-inline-xs);
+}
+
+.stafftrack-offices-detail__employee:first-child
+{
+	border-top: 0;
+}
+
+.stafftrack-offices-detail__employee.--interactive
+{
+	border-radius: var(--ui-border-radius-xs);
+	cursor: pointer;
+}
+
+.stafftrack-offices-detail__employee.--interactive:hover
+{
+	background: var(--ui-color-bg-content-secondary);
+}
+
+.stafftrack-offices-detail__employee.--interactive:focus-visible
+{
+	outline: 1px solid var(--ui-color-accent-main-link);
+	outline-offset: -1px;
+}
+
+.stafftrack-offices-detail__employee-name
+{
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	font-size: var(--ui-font-size-sm);
+	line-height: var(--ui-font-line-height-md);
+	color: var(--ui-color-base-1);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.stafftrack-offices-detail__presence
+{
+	flex: 0 0 auto;
+	font-size: var(--ui-font-size-xs);
+	line-height: var(--ui-font-line-height-md);
+	color: var(--ui-color-base-3);
+}
+
+.stafftrack-offices-detail__presence.--present
+{
+	color: var(--ui-color-accent-main-success);
+}
+
+.stafftrack-offices-detail__no-access
+{
+	margin-top: var(--ui-space-stack-2xs);
+	padding: var(--ui-space-inset-xs);
+	border: 1px solid var(--ui-color-divider-less);
+	border-radius: var(--ui-border-radius-md);
+	background: var(--ui-color-bg-content-secondary);
+}
+
+.stafftrack-offices-detail__no-access-text
+{
+	margin-bottom: var(--ui-space-stack-xs);
+	font-size: var(--ui-font-size-xs);
+	line-height: var(--ui-font-line-height-lg);
+	color: var(--ui-color-base-3);
+}
+
+.stafftrack-offices-detail__access-status
+{
+	font-size: var(--ui-font-size-xs);
+	line-height: var(--ui-font-line-height-lg);
+	color: var(--ui-color-base-3);
+}
+
+.stafftrack-offices-detail__access-status:not(:last-child)
+{
+	margin-bottom: var(--ui-space-stack-xs);
+}
+
+.stafftrack-offices-detail__access-status.--pending
+{
+	color: var(--ui-color-accent-main-success);
+}
+
+.stafftrack-offices-detail__error
+{
+	padding: var(--ui-space-inset-md);
+	font-family: var(--ui-font-family-system);
+	font-size: var(--ui-font-size-sm);
+	font-weight: var(--ui-font-weight-normal);
+	line-height: var(--ui-font-line-height-md);
+	color: var(--ui-color-base-3);
+	text-align: center;
+}

@@ -44,7 +44,7 @@ $MESS["CRM_RESTR_MGR_HX_VIEW_MSG_CONTENT_2"] = "<div class=\"crm-history-tab-con
 		Bitrix24 protokolliert alle Änderungen im CRM. Wenn Sie Ihren Account upgraden und erweitertes CRM nutzen werden, können Sie die komplette Änderungshistory anzeigen (Sie werden also sehen, wer was im CRM gemacht hat) und falls erforderlich ursprüngliche Werte wiederherstellen.
 	</div>
 	<div class=\"crm-history-tab-text\">So sieht es aus:</div>
-	<img alt=\"Tab History\" class=\"crm-history-tab-img\" src=\"/bitrix/js/crm/images/history-de.png\"/>
+	#HISTORY_IMAGE#
 	<div class=\"crm-history-tab-text\">
 		Fügen Sie diese und andere Funktionen zu Ihrem Bitrix24 hinzu. Erweiterte Telefonie + Erweitertes CRM und andere Funktionen stehen Ihnen in bestimmten kostenpflichtigen Tarifen zur Verfügung. 
 	<a target=\"_blank\" href=\"https://www.bitrix24.de/pro/crm.php\">Mehr erfahren</a>
@@ -55,6 +55,7 @@ $MESS["CRM_RESTR_MGR_HX_VIEW_MSG_CONTENT_2"] = "<div class=\"crm-history-tab-con
 	</div>
 </div>
 ";
+$MESS["CRM_RESTR_MGR_HX_VIEW_MSG_IMAGE_ALT"] = "Tab History";
 $MESS["CRM_RESTR_MGR_INVOICE_RECURRING_POPUP_CONTENT"] = "Nutzen Sie die Funktion der Rechnungsautomatisierung, um sich Zeit zu sparen und Rechnungen an Ihre Kunden regelmäßig zu senden.
 Erstellen Sie eine Rechnung und geben Sie an, wie oft diese Rechnung in Zukunft gesendet werden soll. Das System wird dann eine neue Rechnung erstellen und diese entsprechend Ihren Zeitparametern an den Kunden senden.
 <ul class=\"hide-features-list\">

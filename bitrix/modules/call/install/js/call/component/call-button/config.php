@@ -4,6 +4,12 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 	die();
 }
 
+use Bitrix\Main\Loader;
+use Bitrix\Main\Localization\Loc;
+use Bitrix\Call\Integration\AI\CallAISettings;
+
+Loc::loadMessages(__FILE__);
+
 return [
 	'css' => 'dist/call-button.bundle.css',
 	'js' => 'dist/call-button.bundle.js',
@@ -24,8 +30,30 @@ return [
 		'im.v2.lib.rest',
 		'main.core',
 		'main.core.events',
+		'ui.info-helper',
+		'ui.notification',
 		'ui.system.menu',
+		'ui.vue3',
 		'ui.vue3.directives.hint',
 	],
+	'oninit' => function ()
+	{
+		if (!Loader::includeModule('call'))
+		{
+			return [];
+		}
+
+		$copilotNameReplace = ['#COPILOT_NAME#' => CallAISettings::getCopilotName()];
+		$copilotLangData = Loc::loadLanguageFile(__DIR__ . '/copilot.php');
+		$copilotPhrases = [];
+		foreach ($copilotLangData as $key => $template)
+		{
+			$copilotPhrases[$key] = strtr($template, $copilotNameReplace);
+		}
+
+		return [
+			'lang_additional' => $copilotPhrases,
+		];
+	},
 	'skip_core' => false,
 ];

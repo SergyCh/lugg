@@ -7,7 +7,7 @@ jn.define('more-menu/block/company/integrator', (require, exports, module) => {
 	const { PropTypes } = require('utils/validation');
 	const { createTestIdGenerator } = require('utils/test');
 	const { PureComponent } = require('layout/pure-component');
-	const { Card, CardCorner } = require('ui-system/layout/card');
+	const { Card, CardCorner, CardDesign } = require('ui-system/layout/card');
 	const { Avatar, AvatarShape } = require('ui-system/blocks/avatar');
 	const { IconView, Icon } = require('ui-system/blocks/icon');
 	const { Text3, Text5 } = require('ui-system/typography/text');
@@ -23,7 +23,7 @@ jn.define('more-menu/block/company/integrator', (require, exports, module) => {
 	const { RunActionExecutor } = require('rest/run-action-executor');
 	const { Haptics } = require('haptics');
 	const { Alert } = require('alert');
-	const { MoreMenuAnalytics } = require('more-menu/analytics');
+	const { getCardBorderColor } = require('more-menu/block/company/card-border');
 	const { IntegratorContactCard } = require('more-menu/block/company/integrator/src/contact-card');
 	const {
 		IntegratorState,
@@ -37,8 +37,17 @@ jn.define('more-menu/block/company/integrator', (require, exports, module) => {
 	const SENDER_PAGE = 'more_menu';
 
 	const ICON_SIZE = 24;
-	const ICON_BOX_SIZE = 36;
-	const AVATAR_SIZE = 36;
+	// the diameter the round graphic of this card and of the specialists tile next to it both keep
+	const ICON_BOX_SIZE = 38;
+	const AVATAR_SIZE = 38;
+
+	// The card takes the whole height it is given and keeps the call to action at its bottom edge.
+	// The company block of the menu leaves no spare height, so both rules are inert there; in the
+	// half-width tile of the "My company" section they are what makes the pair of tiles even.
+	const FILL_HEIGHT_STYLE = {
+		flexGrow: 1,
+		justifyContent: 'space-between',
+	};
 
 	/**
 	 * @typedef {Object} IntegratorInfo
@@ -65,8 +74,10 @@ jn.define('more-menu/block/company/integrator', (require, exports, module) => {
 		/**
 		 * @param props
 		 * @param {IntegratorInfo} props.integrator
+		 * @param {LayoutWidget} props.layout the widget the tile opens its screens on top of
 		 * @param {string} props.testId
 		 * @param {Function} [props.onIntegratorChange] called after the integrator relation is dropped
+		 * @param {Function} [props.onCardClick] the tile was tapped, whichever of its states drew it
 		 */
 		constructor(props)
 		{
@@ -90,9 +101,10 @@ jn.define('more-menu/block/company/integrator', (require, exports, module) => {
 				{
 					testId: this.getTestId('promo'),
 					corner: CardCorner.L,
-					style: {
-						backgroundColor: Color.bgContentSecondaryInvert.toHex(),
-					},
+					design: CardDesign.PRIMARY,
+					border: true,
+					borderColor: getCardBorderColor(),
+					style: FILL_HEIGHT_STYLE,
 				},
 				View(
 					{
@@ -127,7 +139,7 @@ jn.define('more-menu/block/company/integrator', (require, exports, module) => {
 						color: Color.base1,
 						accent: true,
 						style: {
-							marginTop: Indent.XL.toNumber(),
+							marginTop: Indent.M.toNumber(),
 						},
 					}),
 					Text5({
@@ -166,9 +178,10 @@ jn.define('more-menu/block/company/integrator', (require, exports, module) => {
 				{
 					testId: this.getTestId('connected'),
 					corner: CardCorner.L,
-					style: {
-						backgroundColor: Color.bgContentSecondaryInvert.toHex(),
-					},
+					design: CardDesign.PRIMARY,
+					border: true,
+					borderColor: getCardBorderColor(),
+					style: FILL_HEIGHT_STYLE,
 				},
 				View(
 					{
@@ -195,10 +208,10 @@ jn.define('more-menu/block/company/integrator', (require, exports, module) => {
 						}),
 						Text5({
 							testId: this.getTestId('connected-label'),
-							text: Loc.getMessage('MORE_MENU_COMPANY_INTEGRATOR_CONNECTED_LABEL'),
-							color: Color.base4,
+							text: Loc.getMessage('MORE_MENU_COMPANY_INTEGRATOR_CONNECTED_OWNED_LABEL'),
+							color: Color.base2,
 							style: {
-								marginTop: Indent.XL.toNumber(),
+								marginTop: Indent.M.toNumber(),
 							},
 						}),
 						Text3({
@@ -231,40 +244,40 @@ jn.define('more-menu/block/company/integrator', (require, exports, module) => {
 			);
 		}
 
+		// The button belongs to the corner of the card, so it keeps the top edge of the row rather than the
+		// middle of the avatar next to it. The tap area stays the whole icon box.
 		#renderMenuButton(menuActions)
 		{
 			return IconView({
 				testId: this.getTestId('connected-menu-button'),
 				size: ICON_SIZE,
 				icon: Icon.MORE,
-				color: Color.base4,
+				color: Color.base3,
 				forwardRef: (ref) => {
 					this.menuButtonRef = ref;
 				},
 				onClick: () => this.#handleMenuClick(menuActions),
 				style: {
 					marginLeft: Indent.M.toNumber(),
-					marginTop: (AVATAR_SIZE - ICON_SIZE) / 2,
 				},
 			});
 		}
 
 		#handlePromoClick = () => {
 			Haptics.impactLight();
-			MoreMenuAnalytics.sendIntegratorPromoClickEvent();
-			InfoHelper.openByCode(PROMO_INFO_HELPER_CODE);
+			this.props.onCardClick?.();
+			InfoHelper.openByCode(PROMO_INFO_HELPER_CODE, this.props.layout);
 		};
 
 		#handleContactClick = () => {
 			Haptics.impactLight();
-			MoreMenuAnalytics.sendIntegratorContactClickEvent();
+			this.props.onCardClick?.();
 			this.#openContactCard();
 		};
 
 		#handleMenuClick(menuActions)
 		{
 			Haptics.impactLight();
-			MoreMenuAnalytics.sendIntegratorMenuClickEvent();
 
 			new PopupMenu(menuActions).show({ target: this.menuButtonRef });
 		}
@@ -293,13 +306,11 @@ jn.define('more-menu/block/company/integrator', (require, exports, module) => {
 
 		#handleFeedbackSelected = () => {
 			Haptics.impactLight();
-			MoreMenuAnalytics.sendIntegratorFeedbackClickEvent();
 			this.#openFeedbackForm();
 		};
 
 		#handleRefuseSelected = () => {
 			Haptics.impactLight();
-			MoreMenuAnalytics.sendIntegratorRefuseClickEvent();
 			this.#openRefusalForm();
 		};
 
@@ -307,7 +318,7 @@ jn.define('more-menu/block/company/integrator', (require, exports, module) => {
 		{
 			IntegratorContactCard.open({
 				integrator: this.props.integrator,
-				parentWidget: PageManager,
+				parentWidget: this.props.layout,
 			});
 		}
 
@@ -345,7 +356,6 @@ jn.define('more-menu/block/company/integrator', (require, exports, module) => {
 					if (response?.status === 'success')
 					{
 						Haptics.notifySuccess();
-						MoreMenuAnalytics.sendIntegratorRefuseSuccessEvent();
 						this.props.onIntegratorChange?.();
 
 						return;
@@ -369,7 +379,10 @@ jn.define('more-menu/block/company/integrator', (require, exports, module) => {
 	Integrator.propTypes = {
 		testId: PropTypes.string,
 		integrator: PropTypes.object,
+		layout: PropTypes.object.isRequired,
 		onIntegratorChange: PropTypes.func,
+		// the row of the section listens to the tap; the menu mounting the tile hands no handler over
+		onCardClick: PropTypes.func,
 	};
 
 	Integrator.defaultProps = {

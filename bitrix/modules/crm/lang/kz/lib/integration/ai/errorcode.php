@@ -8,3 +8,6 @@ $MESS["CRM_INTEGRATION_AI_ERROR_NOT_AVAILABLE"] = "AI модулі орнаты�
 $MESS["CRM_INTEGRATION_AI_ERROR_NOT_ENOUGH_MESSAGES"] = "Чатта өрістерді толтыру үшін әлі хабарламалар жеткіліксіз";
 $MESS["CRM_INTEGRATION_AI_ERROR_SCENARIO_DISABLED"] = "Бұл мүмкіндік Битрикс24 баптауларында өшірілген";
 $MESS["CRM_INTEGRATION_AI_ERROR_WRONG_REPEAT_SALE_PAYLOAD_MARKERS"] = "Бұл клиент туралы мәміледе немесе клиент картасында ақпарат жеткіліксіз";
+$MESS['CRM_INTEGRATION_AI_ERROR_FILL_FIELDS_ENTITY_DISABLED'] = 'CRM элементтерінің осы түрінде #COPILOT_NAME# көмегімен өрістерді толтыру өшірілген';
+$MESS['CRM_INTEGRATION_AI_ERROR_WRONG_SCORE_CALL_V2_PAYLOAD_MARKERS'] = 'Диалог сапасын бағалау үшін ақпарат жеткіліксіз';
+$MESS['CRM_INTEGRATION_AI_ERROR_WRONG_SELECT_CALL_SCORE_PAYLOAD_MARKERS'] = 'Скриптті таңдау үшін ақпарат жеткіліксіз';

@@ -1,0 +1,20 @@
+<?php
+$MESS["TASKS_ADD_RESULT_ACCESS_CHECK_ERROR"] = "Не вдалося перевірити права на додавання результату.";
+$MESS["TASKS_ADD_RESULT_ACCESS_DENIED"] = "Недостатньо прав для додавання результату.";
+$MESS["TASKS_ADD_RESULT_ACTOR_NOT_SINGLE"] = "Результат можна додати від імені лише одного співробітника.";
+$MESS["TASKS_ADD_RESULT_ACTOR_RESOLVE_ERROR"] = "Некоректно вказано, від чийого імені додати результат.";
+$MESS["TASKS_ADD_RESULT_ACTOR_UNAVAILABLE"] = "Не вдалося визначити, від чийого імені додати результат.";
+$MESS["TASKS_ADD_RESULT_COMMAND_VALIDATION_ERROR"] = "Не вдалося додати результат. Перевірте дані.";
+$MESS["TASKS_ADD_RESULT_INPUT_ERROR"] = "Не вдалося отримати текст результату.";
+$MESS["TASKS_ADD_RESULT_INVALID_TEXT_ENCODING"] = "Некоректний текст результату.";
+$MESS["TASKS_ADD_RESULT_INVALID_TYPE"] = "Некоректний тип тексту результату.";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY"] = "Автор результату";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY_DESCRIPTION"] = "Права на додавання результату перевіряються для вибраного співробітника.";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY_EMPTY_PROP"] = "Виберіть автора результату.";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY_NOT_SINGLE"] = "Виберіть одного співробітника або роль з одним учасником.";
+$MESS["TASKS_ADD_RESULT_MODULE_NOT_AVAILABLE"] = "Не вдалося додати результат.";
+$MESS["TASKS_ADD_RESULT_RESULT_OUTCOME_UNKNOWN"] = "Можливо, результат було додано. Перевірте завдання.";
+$MESS["TASKS_ADD_RESULT_TARGET_UNAVAILABLE"] = "Не вдалося визначити завдання.";
+$MESS["TASKS_ADD_RESULT_TEXT"] = "Текст результату";
+$MESS["TASKS_ADD_RESULT_TEXT_DESCRIPTION"] = "Цей текст буде додано до завдання як результат.";
+$MESS["TASKS_ADD_RESULT_TEXT_TOO_LONG"] = "Не вдалося додати результат.";

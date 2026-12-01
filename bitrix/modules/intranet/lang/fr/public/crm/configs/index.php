@@ -17,5 +17,5 @@ $MESS["CRM_MENU_SALE"] = "Boutiques en ligne";
 $MESS["CRM_MENU_SENDSAVE"] = "Intégration avec l'email";
 $MESS["CRM_MENU_SLOT"] = "Rapports analytiques";
 $MESS["CRM_MENU_STATUS"] = "Listes de sélection";
-$MESS["CRM_MENU_TAX"] = "Impôts";
+$MESS["CRM_MENU_TAX"] = "Taxes";
 $MESS["CRM_TITLE"] = "Paramètres";

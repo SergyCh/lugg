@@ -26,8 +26,11 @@ if (!CModule::IncludeModule('sale'))
 }
 
 $CCrmInvoice = new CCrmInvoice();
+$deleteRequest = \Bitrix\Crm\Component\InvoiceEdit\DeleteRequest::createFromCurrentRequest((int)($arParams['ELEMENT_ID'] ?? 0));
+$isDeleteRequest = $deleteRequest->isDelete();
 if (
-	!\Bitrix\Crm\Service\Container::getInstance()->getUserPermissions()->entityType()->canUpdateItems(CCrmOwnerType::Invoice)
+	!$isDeleteRequest
+	&& !\Bitrix\Crm\Service\Container::getInstance()->getUserPermissions()->entityType()->canUpdateItems(CCrmOwnerType::Invoice)
 	&& !\Bitrix\Crm\Service\Container::getInstance()->getUserPermissions()->entityType()->canAddItems(CCrmOwnerType::Invoice)
 )
 {
@@ -176,7 +179,7 @@ elseif ($bEdit || $bCopy)
 {
 	$arFilter = array(
 		'ID' => $arParams['ELEMENT_ID'],
-		'PERMISSION' => 'WRITE'
+		'PERMISSION' => $deleteRequest->getLoadPermission()
 	);
 	$obFields = CCrmInvoice::GetList(array(), $arFilter);
 	$arFields = $obFields->GetNext();
@@ -496,8 +499,9 @@ if (!$bEdit && !$bCopy)
 }
 
 if (
-	($bEdit && !\Bitrix\Crm\Service\Container::getInstance()->getUserPermissions()->item()->canUpdate(CCrmOwnerType::Invoice, $arParams['ELEMENT_ID']))
-	|| (!$bEdit && !\Bitrix\Crm\Service\Container::getInstance()->getUserPermissions()->entityType()->canAddItems(CCrmOwnerType::Invoice))
+	($isDeleteRequest && !$bEdit)
+	|| (!$isDeleteRequest && $bEdit && !\Bitrix\Crm\Service\Container::getInstance()->getUserPermissions()->item()->canUpdate(CCrmOwnerType::Invoice, $arParams['ELEMENT_ID']))
+	|| (!$isDeleteRequest && !$bEdit && !\Bitrix\Crm\Service\Container::getInstance()->getUserPermissions()->entityType()->canAddItems(CCrmOwnerType::Invoice))
 )
 {
 	ShowError(GetMessage('CRM_PERMISSION_DENIED'));
@@ -1340,10 +1344,20 @@ else
 			$ID = isset($arResult['ELEMENT']['ID']) ? $arResult['ELEMENT']['ID'] : 0;
 			if($arResult['CALL_LIST_ID'] > 0 && $arResult['CALL_LIST_ELEMENT'] > 0)
 			{
-				$callList = \Bitrix\Crm\CallList\CallList::createWithId($arResult['CALL_LIST_ID']);
-				if($callList && $ID > 0)
+				try
 				{
-					$callList->addCreatedEntity($arResult['CALL_LIST_ELEMENT'], CCrmOwnerType::InvoiceName, $ID);
+					$callList = \Bitrix\Crm\CallList\CallList::createWithId($arResult['CALL_LIST_ID']);
+					if($callList && $ID > 0)
+					{
+						$callList->addCreatedEntity($arResult['CALL_LIST_ELEMENT'], CCrmOwnerType::InvoiceName, $ID);
+					}
+				}
+				catch (\Bitrix\Main\SystemException $exception)
+				{
+					if (!in_array((int)$exception->getCode(), [403, 404], true))
+					{
+						throw $exception;
+					}
 				}
 			}
 

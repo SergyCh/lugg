@@ -1,0 +1,4 @@
+<?php
+$MESS['MAIL_CREATE_MAILBOX_FINAL_MAIL_BANNER_BUTTON'] = 'E-Mail öffnen';
+$MESS['MAIL_CREATE_MAILBOX_FINAL_MAIL_BANNER_DESCRIPTION'] = 'Sie können jetzt E-Mails in Ihrem Bitrix24 verwalten.';
+$MESS['MAIL_CREATE_MAILBOX_FINAL_MAIL_BANNER_TITLE'] = 'Mailbox erstellt';

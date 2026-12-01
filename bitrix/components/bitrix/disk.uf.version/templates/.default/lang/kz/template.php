@@ -1,4 +1,6 @@
 <?php
 $MESS["DISK_UF_HEAD_VERSION_HISTORY_FILE"] = "Файл:";
 $MESS["DISK_UF_VERSION_HISTORY_FILE"] = "#NUMBER# нұсқасы:";
+$MESS['DISK_UF_VERSION_LOCKED_TEXT'] = 'Өңдеу бұғатталған';
 $MESS["DISK_UF_VERSION_MORE_ACTIONS"] = "Тағы";
+$MESS['DISK_UF_VERSION_MORE_ACTIONS_LABEL'] = 'Тағы: «#FILE_NAME#» файлымен әрекеттер';

@@ -67,6 +67,8 @@ final class Service
 			cc: $request->cc,
 			bcc: $request->bcc,
 			rawFrom: $request->rawFrom,
+			senderId: $request->senderId,
+			mailboxId: $request->mailboxId,
 		));
 	}
 }

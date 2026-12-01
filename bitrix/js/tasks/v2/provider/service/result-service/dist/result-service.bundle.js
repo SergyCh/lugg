@@ -18,7 +18,8 @@ this.BX.Tasks.V2.Provider = this.BX.Tasks.V2.Provider || {};
 			fileIds: resultDto.fileIds,
 			previewId: resultDto.previewId,
 			rights: resultDto.rights,
-			files: resultDto.files
+			files: resultDto.files,
+			archiveLink: resultDto.archiveLink
 		};
 	}
 	function mapModelToDto(result) {

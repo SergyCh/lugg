@@ -1,4 +1,5 @@
 const path = require('path');
+const typescript = require('typescript');
 
 const resolveTiptapPm = {
 	name: 'resolve-tiptap-pm',
@@ -41,6 +42,42 @@ const resolveMarked = {
 	},
 };
 
+// Chef's JS entry mode does not transform imported TypeScript files.
+const transformClipboardSerializer = {
+	name: 'transform-clipboard-serializer',
+	transform(source, id)
+	{
+		if (id !== path.resolve(__dirname, 'src/services/clipboard/plain-text-serializer.ts'))
+		{
+			return null;
+		}
+
+		const result = typescript.transpileModule(source, {
+			fileName: id,
+			reportDiagnostics: true,
+			compilerOptions: {
+				target: typescript.ScriptTarget.ES2017,
+				module: typescript.ModuleKind.ESNext,
+				sourceMap: true,
+				inlineSources: true,
+			},
+		});
+		for (const diagnostic of result.diagnostics ?? [])
+		{
+			if (diagnostic.category === typescript.DiagnosticCategory.Error)
+			{
+				this.error({
+					message: `TS${diagnostic.code}: ${typescript.flattenDiagnosticMessageText(diagnostic.messageText, '\n')}`,
+					id,
+					pos: diagnostic.start,
+				});
+			}
+		}
+
+		return { code: result.outputText, map: JSON.parse(result.sourceMapText) };
+	},
+};
+
 module.exports = {
 	input: 'src/index.js',
 	output: 'dist/editor.bundle.js',
@@ -52,6 +89,7 @@ module.exports = {
 			resolveTiptapPm,
 			resolveTiptapY,
 			resolveMarked,
+			transformClipboardSerializer,
 		],
 	},
 };

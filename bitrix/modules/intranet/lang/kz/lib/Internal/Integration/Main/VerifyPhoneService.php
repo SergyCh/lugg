@@ -1,2 +1,3 @@
 <?php
 $MESS["INTRANET_INTERNAL_INTEGRATION_MAIN_VERIFY_PHONE_SERVICE_PHONE_IN_USE"] = "Бұл нөмір басқа пайдаланушыда";
+$MESS['INTRANET_INTERNAL_INTEGRATION_MAIN_VERIFY_PHONE_SERVICE_PHONE_REQUIRED_BY_PORTAL'] = 'Телефон нөмірін жою мүмкін емес: Битрикс24-те ол міндетті';

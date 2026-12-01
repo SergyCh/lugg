@@ -9,10 +9,11 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 
 use Bitrix\BIConnector\Access\AccessController;
 use Bitrix\BIConnector\Access\ActionDictionary;
+use Bitrix\BIConnector\Access\Service\SourceAccessService;
 use Bitrix\BIConnector\ExternalSource;
+use Bitrix\BIConnector\ExternalSource\Access\SourceAccessGuard;
 use Bitrix\BIConnector\ExternalSource\Internal\ExternalSourceRestConnectorTable;
 use Bitrix\BIConnector\ExternalSource\Internal\ExternalSourceRestTable;
-use Bitrix\BIConnector\ExternalSource\Internal\ExternalSourceSettingsTable;
 use Bitrix\BIConnector\ExternalSource\Internal\ExternalSourceTable;
 use Bitrix\BIConnector\ExternalSource\Type;
 use Bitrix\BiConnector\Settings;
@@ -47,15 +48,28 @@ class ExternalConnectionComponent extends CBitrixComponent implements Controller
 		{
 			$this->arResult['ERROR_MESSAGES'] = $checkAccessResult->getErrorMessages();
 			$this->includeComponentTemplate();
-			Application::getInstance()->terminate();
+
+			// terminating here cut the page off before the footer, which failed on the top panel
+			return;
 		}
 
 		$this->arResult['SOURCE_FIELDS'] = [];
+		$this->arResult['CAN_MANAGE'] = false;
+		$this->arResult['CREATOR_ROLES'] = null;
+		if (!$this->arParams['SOURCE_ID'] && SourceAccessService::getInstance()->isEnabled())
+		{
+			// the roles that will manage the new source, named to the creator before the save
+			$this->arResult['CREATOR_ROLES'] = array_values(SourceAccessService::getInstance()->getCreatorRoles());
+		}
+
 		if ($this->arParams['SOURCE_ID'])
 		{
 			$source = ExternalSourceTable::getById((int)$this->arParams['SOURCE_ID'])->fetchObject();
 			if ($source)
 			{
+				$canManage = SourceAccessService::getInstance()->canManage((int)$source->getId());
+				$this->arResult['CAN_MANAGE'] = $canManage;
+
 				$this->arResult['SOURCE_FIELDS'] = [
 					'id' => $source->getId(),
 					'title' => htmlspecialcharsbx($source->getTitle()),
@@ -64,16 +78,12 @@ class ExternalConnectionComponent extends CBitrixComponent implements Controller
 					'active' => $source->getActive(),
 				];
 
-				$settings = ExternalSourceSettingsTable::getList([
-					'filter' => [
-						'SOURCE_ID' => $source->getId(),
-					],
-				])->fetchAll();
-				foreach ($settings as $setting)
+				// Connection parameters are disclosed to managers only.
+				if ($canManage)
 				{
-					if ($setting['CODE'] !== 'password')
+					foreach (ExternalSource\SourceManager::getPublicSettings($source) as $code => $value)
 					{
-						$this->arResult['SOURCE_FIELDS'][$setting['CODE']] = htmlspecialcharsbx($setting['VALUE']);
+						$this->arResult['SOURCE_FIELDS'][$code] = htmlspecialcharsbx($value);
 					}
 				}
 
@@ -107,6 +117,7 @@ class ExternalConnectionComponent extends CBitrixComponent implements Controller
 				elseif (
 					$this->arParams['CONNECTOR_TYPE'] === Type::Mysql->value
 					|| $this->arParams['CONNECTOR_TYPE'] === Type::Pgsql->value
+					|| $this->arParams['CONNECTOR_TYPE'] === Type::Clickhouse->value
 				)
 				{
 					$this->arResult['SOURCE_FIELDS']['code'] = $this->arParams['CONNECTOR_TYPE'];
@@ -142,6 +153,13 @@ class ExternalConnectionComponent extends CBitrixComponent implements Controller
 			$result->addError(new Error(Loc::getMessage('EXTERNAL_CONNECTION_ERROR_ACCESS')));
 
 			return $result;
+		}
+
+		$sourceId = (int)($this->arParams['SOURCE_ID'] ?? 0);
+		$accessError = $sourceId > 0 ? SourceAccessGuard::checkUse($sourceId) : SourceAccessGuard::checkAdd();
+		if ($accessError)
+		{
+			$result->addError(new Error($accessError->getMessage()));
 		}
 
 		return $result;

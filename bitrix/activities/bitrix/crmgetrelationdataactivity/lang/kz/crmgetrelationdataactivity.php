@@ -4,4 +4,4 @@ $MESS['CRM_GRDA_EMPTY_TARGET'] = 'Мақсатты смарт-процес та�
 $MESS['CRM_GRDA_INCORRECT_DOCUMENT'] = 'Байланыс деректері берілмеді: бастапқы элемент CRM-ге жатпайды';
 $MESS['CRM_GRDA_RELATION_SOURCE_DOCUMENT'] = 'Байланыс көзі';
 $MESS['CRM_GRDA_SOURCE_DOCUMENT'] = 'Бастапқы элемент';
-$MESS['CRM_GRDA_TARGET_ENTITY_TYPE'] = 'Мақсатты смарт-процес';
+$MESS['CRM_GRDA_TARGET_ENTITY_TYPE'] = 'Нысаналы мән';

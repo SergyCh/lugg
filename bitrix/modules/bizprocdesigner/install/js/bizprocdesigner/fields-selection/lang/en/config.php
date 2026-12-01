@@ -1,0 +1,2 @@
+<?php
+$MESS['BIZPROCDESIGNER_FIELDS_SELECTION_BUILD_VALUE'] = 'Open value builder';

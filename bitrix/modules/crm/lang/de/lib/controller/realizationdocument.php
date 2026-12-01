@@ -1,5 +1,6 @@
 <?php
 $MESS["CRM_CONTROLLER_REALIZATION_DOCUMENT_ACCESS_DENIED"] = "Sie haben nicht genügend Rechte, um diese Operation auszuführen.";
+$MESS['CRM_CONTROLLER_REALIZATION_DOCUMENT_DELETED_STORE_ACCESS_DENIED'] = 'Das Lager des Dokuments "Vertrieb ##ID#" wurde gelöscht. Nur Mitarbeiter mit Zugriff auf alle Lager können dieses Dokument verarbeiten, stornieren oder löschen.';
 $MESS["CRM_CONTROLLER_REALIZATION_DOCUMENT_DELETE_DEDUCTED_ERROR"] = "Bestellung \"Vertrieb ##ID#\" kann nicht gelöscht werden, weil sie bereits verarbeitet wurde.";
 $MESS["CRM_CONTROLLER_REALIZATION_DOCUMENT_DELETE_ERROR"] = "Sie haben nicht genügend Rechte, um die Bestellung \"Sales order ##ID#\" zu löschen.";
 $MESS["CRM_CONTROLLER_REALIZATION_DOCUMENT_NOT_USED_INVENTORY_MANAGEMENT"] = "Sie müssen Bestandsverwaltung aktivieren, um das Element zu verarbeiten.";

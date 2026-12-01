@@ -1,5 +1,11 @@
 import {EventEmitter} from 'main.core.events';
 
+const eventEmitter = EventEmitter ?? BX.Event.EventEmitter;
+if (!EventEmitter)
+{
+	BX.EventEmitter = eventEmitter;
+}
+
 export type UpdateParams = {
 	id: number,
 	groupId: number,
@@ -7,7 +13,7 @@ export type UpdateParams = {
 	tmpId?: string
 }
 
-export class PullItem extends EventEmitter
+export class PullItem extends eventEmitter
 {
 	constructor()
 	{

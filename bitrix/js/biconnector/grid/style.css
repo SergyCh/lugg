@@ -53,7 +53,7 @@
 
 .biconnector-empty__info {
 	font-size: var(--ui-font-size-lg);
-	color: var(--ui-color-base-50);
+	color: var(--ui-color-gray-80);
 }
 
 .biconnector-empty__info a {
@@ -75,6 +75,55 @@
 	height: 22px;
 }
 
+.biconnector-grid-username-cell {
+	box-sizing: content-box;
+	display: inline-flex;
+	align-items: center;
+	vertical-align: middle;
+	overflow: hidden;
+	height: 22px;
+	padding: 3px 12px 3px 3px;
+	margin-top: -4px;
+	white-space: nowrap;
+	border: 0;
+	border-radius: 14px;
+	background: transparent;
+	font: inherit;
+	color: inherit;
+	text-align: inherit;
+	transition: 0.1s linear all;
+	cursor: pointer;
+}
+
+.biconnector-grid-username-cell:hover {
+	background: #C0EDFD;
+	text-decoration: none !important;
+}
+
+.biconnector-grid-username-cell-active {
+	background: #C0EDFD;
+	text-decoration: none !important;
+}
+
+.biconnector-grid-username {
+	display: inline-block;
+	padding-left: 10px;
+	height: 20px;
+	line-height: 20px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* At 200 % of a 1280 px window an author chip wraps its name instead of cutting it. */
+@media (max-width: 640px) {
+	.biconnector-grid-username-cell,
+	.biconnector-grid-username-cell .biconnector-grid-username {
+		height: auto;
+		overflow: visible;
+		white-space: normal;
+	}
+}
+
 .biconnector-grid-username-inner {
 	display: inline-block;
 	vertical-align: middle;
@@ -87,7 +136,7 @@
 	text-overflow: ellipsis
 }
 
-.biconnector-grid-username {
+.biconnector-grid-username-wrapper .biconnector-grid-username {
 	display: inline-block;
 	overflow: hidden;
 	vertical-align: middle;
@@ -98,12 +147,12 @@
 	margin: -5px 0;
 }
 
-.biconnector-grid-username:hover {
+.biconnector-grid-username-wrapper .biconnector-grid-username:hover {
 	background: #C0EDFD;
 	text-decoration: none !important;
 }
 
-.biconnector-grid-username:hover {
+.biconnector-grid-username-wrapper .biconnector-grid-username:hover {
 	color: #525c69;
 	text-decoration: none;
 }
@@ -118,7 +167,7 @@
 	white-space: nowrap;
 }
 
-.biconnector-grid-username {
+.biconnector-grid-username-wrapper .biconnector-grid-username {
 	max-width: 100%;
 	display: inline-flex;
 	align-items: center;
@@ -134,4 +183,207 @@
 	height: 29px;
 	background: transparent;
 	border-radius: 14.5px;
+}
+
+.biconnector-grid-date-time
+{
+	display: inline-flex;
+	flex-direction: column;
+}
+
+#biconnector-external-source-grid .biconnector-grid-market-cell {
+	display: inline-flex;
+	align-items: center;
+	vertical-align: middle;
+}
+
+:is(
+	#biconnector-external-dataset-grid,
+	#biconnector-external-source-grid,
+	#biconnector-unused-elements-grid
+) .main-grid-cell
+{
+	vertical-align: middle;
+}
+
+:is(
+	#biconnector-external-dataset-grid,
+	#biconnector-external-source-grid,
+	#biconnector-unused-elements-grid
+) .main-grid-cell-content
+{
+	margin-block: var(--ui-space-stack-sm);
+}
+
+:is(
+	#biconnector-external-dataset-grid,
+	#biconnector-external-source-grid,
+	#biconnector-unused-elements-grid
+) :is(
+	.biconnector-grid-type-cell,
+	.biconnector-grid-username-cell,
+	.biconnector-grid-market-cell
+)
+{
+	margin-top: 0;
+}
+
+#biconnector-external-source-grid td[data-column-id="DESCRIPTION"] .editable-column-content {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+:is(
+	.biconnector-workspace-analytic-page,
+	#biconnector-dashboard-grid
+) .main-grid-col-sortable .main-grid-head-title {
+	display: block;
+}
+
+:is(
+	.biconnector-workspace-analytic-page,
+	#biconnector-dashboard-grid
+) .main-grid-col-sortable .main-grid-control-sort {
+	position: absolute;
+	top: calc(50% - 7px);
+	right: 16px;
+	left: auto;
+}
+
+.biconnector-grid-date-time__time {
+	color: var(--ui-color-gray-80);
+	font-size: var(--ui-font-size-xs);
+	line-height: var(--ui-font-line-height-sm);
+}
+
+.biconnector-grid-stub {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--ui-space-stack-3xl);
+}
+
+.biconnector-grid-stub__image {
+	display: block;
+	height: 100px;
+}
+
+.biconnector-grid-stub__content {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	width: 524px;
+	max-width: 100%;
+	gap: var(--ui-space-stack-xs2);
+}
+
+.biconnector-grid-stub__description {
+	color: var(--ui-color-base-2);
+	max-width: 476px;
+	white-space: pre-line;
+}
+
+/* the stub content already has a 10px gap, this keeps the reviewed 24px above the button */
+.biconnector-grid-stub__button {
+	margin-top: var(--ui-space-stack-sm2);
+}
+
+.biconnector-grid-menu-item {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+}
+
+.biconnector-grid-menu-item-icon {
+	margin-left: 32px;
+	--ui-icon-set__icon-size: 24px;
+	--ui-icon-set__icon-color: var(--ui-color-base-5);
+}
+
+/* ui-icon-set paints the icon mask with the background shorthand, so the colour variable takes a gradient. */
+.biconnector-grid-menu-item-icon-bitrix-gpt {
+	--ui-icon-set__icon-color: linear-gradient(
+		257.74deg,
+		var(--ui-color-design-outline-bitrix-gpt-content-gradient-5, rgb(249, 98, 105)) 1.67%,
+		var(--ui-color-design-outline-bitrix-gpt-content-gradient-4, rgb(240, 70, 183)) 21.82%,
+		var(--ui-color-design-outline-bitrix-gpt-content-gradient-3, rgb(157, 72, 255)) 52.44%,
+		var(--ui-color-design-outline-bitrix-gpt-content-gradient-2, rgb(63, 104, 255)) 76.41%,
+		var(--ui-color-design-outline-bitrix-gpt-content-gradient-1, rgb(0, 152, 234)) 97.21%
+	);
+}
+
+.biconnector-grid-menu-item.alert {
+	color: var(--ui-color-red-80);
+}
+
+.biconnector-grid-menu-item-icon.alert {
+	background-color: var(--ui-color-accent-soft-border-red);
+}
+
+h2.biconnector-grid-stub__title {
+	margin: 0;
+}
+
+.biconnector-grid-sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border: 0;
+}
+
+/* The same ring as the cell controls of main.ui.grid: the keyboard modality rule draws it where the engine
+   did not raise :focus-visible because the focus was moved by a script. */
+[data-bic-focus-role]:focus-visible,
+.editable-column-pencil:focus-visible,
+.editable-column-apply:focus-visible,
+.editable-column-cancel:focus-visible,
+html[data-input-modality="keyboard"] [data-bic-focus-role]:focus:not(:focus-visible),
+html[data-input-modality="keyboard"] .editable-column-pencil:focus:not(:focus-visible),
+html[data-input-modality="keyboard"] .editable-column-apply:focus:not(:focus-visible),
+html[data-input-modality="keyboard"] .editable-column-cancel:focus:not(:focus-visible) {
+	outline: var(--ui-focus-outline-width) solid var(--ui-color-accent-main-link);
+	outline-offset: var(--ui-focus-outline-offset-inset);
+}
+
+html[data-input-modality="pointer"] [data-bic-focus-role]:focus-visible,
+html[data-input-modality="pointer"] .editable-column-pencil:focus-visible,
+html[data-input-modality="pointer"] .editable-column-apply:focus-visible,
+html[data-input-modality="pointer"] .editable-column-cancel:focus-visible {
+	outline: none;
+}
+
+/* The cell rule of main.ui.grid draws its ring inside the box; on the switcher of a key the coloured track and the
+   cursor paint over it. The ring goes outside, as ui.switcher draws it everywhere else. */
+#biconnector_key_list .main-grid-cell .ui-switcher[role="switch"]:focus-visible,
+html[data-input-modality="keyboard"] #biconnector_key_list
+	.main-grid-cell .ui-switcher[role="switch"]:focus:not(:focus-visible) {
+	outline: var(--ui-focus-outline-width) solid var(--ui-color-accent-main-link);
+	outline-offset: var(--ui-focus-outline-offset);
+}
+
+html[data-input-modality="pointer"] #biconnector_key_list .main-grid-cell .ui-switcher[role="switch"]:focus-visible {
+	outline: none;
+}
+
+@media (forced-colors: active) {
+	[data-bic-focus-role]:focus-visible,
+	.editable-column-pencil:focus-visible,
+	.editable-column-apply:focus-visible,
+	.editable-column-cancel:focus-visible,
+	html[data-input-modality="keyboard"] [data-bic-focus-role]:focus:not(:focus-visible),
+	html[data-input-modality="keyboard"] .editable-column-pencil:focus:not(:focus-visible),
+	html[data-input-modality="keyboard"] .editable-column-apply:focus:not(:focus-visible),
+	html[data-input-modality="keyboard"] .editable-column-cancel:focus:not(:focus-visible),
+	#biconnector_key_list .main-grid-cell .ui-switcher[role="switch"]:focus-visible,
+	html[data-input-modality="keyboard"] #biconnector_key_list
+		.main-grid-cell .ui-switcher[role="switch"]:focus:not(:focus-visible) {
+		outline-color: Highlight;
+	}
 }

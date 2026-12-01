@@ -153,6 +153,7 @@ $arDefaultUrlTemplates404 = array(
 	"user_tasks_projects_overview" => "user/#user_id#/tasks/projects/",
 	"user_tasks_flow" => "user/#user_id#/tasks/flow/",
 	"user_tasks_flow_create" => "tasks/flow/create/",
+	"user_tasks_regular" => "user/#user_id#/tasks/regular/",
 	"user_tasks_scrum_overview" => "user/#user_id#/tasks/scrum/",
 	"user_tasks_effective" => "user/#user_id#/tasks/effective/",
 	"user_tasks_effective_detail" => "user/#user_id#/tasks/effective/show/",
@@ -199,6 +200,7 @@ $taskPageTitles = array(
 	'user_tasks_report_construct' => GetMessage('SONET_TASKS_PAGE_TITLE_USER_TASKS_REPORT_CONSTRUCT'),
 	'user_tasks_report_view' => GetMessage('SONET_TASKS_PAGE_TITLE_USER_TASKS_REPORT_VIEW'),
 	'user_tasks_templates' => GetMessage('SONET_TASKS_PAGE_TITLE_USER_TASKS_TEMPLATES'),
+	'user_tasks_regular' => GetMessage('SONET_TASKS_PAGE_TITLE_USER_TASKS_REGULAR'),
 	'user_templates_template' => GetMessage('SONET_TASKS_PAGE_TITLE_USER_TEMPLATES_TEMPLATE'),
 );
 
@@ -233,6 +235,14 @@ if($diskEnabled)
 	$arDefaultUrlTemplates404["user_external_link_list"] = "user/#user_id#/disk/external";
 	$arDefaultUrlTemplates404["user_disk_help"] = "user/#user_id#/disk/help";
 	$arDefaultUrlTemplates404["user_disk_volume"] = "user/#user_id#/disk/volume/#ACTION#";
+
+	// Restrictions of the Disk are portal-wide administration, and the section is reached from the
+	// settings menu of any Disk. It is offered under the same check its own page uses, so an
+	// address that resolves is an address that answers.
+	if (\Bitrix\Main\Engine\CurrentUser::get()->isAdmin())
+	{
+		$arDefaultUrlTemplates404["user_disk_restrictions"] = "user/#user_id#/disk/restrictions/";
+	}
 
 	if (\Bitrix\Main\Config\Option::get('disk', 'documents_enabled', 'N') === 'Y')
 	{
@@ -378,6 +388,7 @@ $arDefaultUrlTemplatesN404 = array(
 	"user_tasks_effective_detail"     => "page=user_tasks_effective_detail&user_id=#user_id#",
 	"user_tasks_effective_inprogress" => "page=user_tasks_effective_inprogress&user_id=#user_id#",
 	"user_tasks_templates" => "page=user_tasks_templates&user_id=#user_id#",
+	"user_tasks_regular" => "page=user_tasks_regular&user_id=#user_id#",
 	"user_tasks_employee_plan" => "page=user_tasks_employee_plan&user_id=#user_id#",
 	"user_templates_template" => "page=user_templates_template&user_id=#user_id#&action=#action#&template_id=#template_id#",
 

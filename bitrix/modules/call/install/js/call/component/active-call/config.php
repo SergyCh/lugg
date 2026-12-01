@@ -18,6 +18,7 @@ return [
 		'im.v2.const',
 		'main.core',
 		'main.core.events',
+		'ui.dialogs.messagebox',
 	],
 	'skip_core' => false,
 ];

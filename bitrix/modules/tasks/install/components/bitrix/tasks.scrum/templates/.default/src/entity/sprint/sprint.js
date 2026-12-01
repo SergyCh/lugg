@@ -1,4 +1,4 @@
-import {Dom, Event, Tag, Type} from 'main.core';
+import {Dom, Event, Loc, Tag, Text, Type} from 'main.core';
 import {BaseEvent} from 'main.core.events';
 
 import {Entity} from '../entity';
@@ -120,8 +120,12 @@ export class Sprint extends Entity
 
 		this.header.subscribe('changeName', this.onChangeName.bind(this));
 		this.header.subscribe('removeSprint', () => this.emit('removeSprint'));
-		this.header.subscribe('completeSprint', () => this.emit('completeSprint'));
-		this.header.subscribe('startSprint', () => this.emit('startSprint'));
+		this.header.subscribe('completeSprint', (baseEvent: BaseEvent) => {
+			this.emit('completeSprint', baseEvent.getData());
+		});
+		this.header.subscribe('startSprint', (baseEvent: BaseEvent) => {
+			this.emit('startSprint', baseEvent.getData());
+		});
 		this.header.subscribe('changeSprintDeadline', this.onChangeSprintDeadline.bind(this));
 		this.header.subscribe('toggleVisibilityContent', () => {
 			this.toggleVisibilityContent(this.getContentContainer());
@@ -210,14 +214,17 @@ export class Sprint extends Entity
 		}
 	}
 
-	removeItem(item: Item)
+	removeItems(items: Array<Item>, removeNodes: boolean = false): number
 	{
-		super.removeItem(item);
+
+		const removedCount = super.removeItems(items, removeNodes);
 
 		if (this.isEmpty())
 		{
 			this.emit('showDropzone');
 		}
+
+		return removedCount;
 	}
 
 	setName(name)
@@ -227,6 +234,10 @@ export class Sprint extends Entity
 		if (this.isNodeCreated())
 		{
 			this.header.setName(this);
+
+			Dom.attr(this.getNode(), 'aria-label', this.getName());
+
+			this.getListItems().updateListLabel();
 		}
 	}
 
@@ -403,7 +414,7 @@ export class Sprint extends Entity
 		return this.allowedActions.complete === true;
 	}
 
-	setNumberTasks(numberTasks: number)
+	setNumberTasks(numberTasks: ?number)
 	{
 		super.setNumberTasks(numberTasks);
 
@@ -554,8 +565,15 @@ export class Sprint extends Entity
 		}
 	}
 
+	getFocusFallbackNode(): ?HTMLElement
+	{
+		return this.getNode()?.closest('.tasks-scrum__sprints');
+	}
+
 	removeYourself()
 	{
+		this.moveFocusOutOf(this.node);
+
 		Event.bind(this.node, 'transitionend', this.removeNode.bind(this));
 
 		/* eslint-disable */
@@ -567,6 +585,13 @@ export class Sprint extends Entity
 
 	removeNode()
 	{
+		this.moveFocusOutOf(this.node);
+
+		if (this.getListItems())
+		{
+			this.getListItems().deactivateFocusZone();
+		}
+
 		Dom.remove(this.node);
 		this.node = null;
 	}
@@ -575,15 +600,18 @@ export class Sprint extends Entity
 	{
 		const openClass = this.isHideContent() ? '' : '--open';
 		const defaultContentStyle = this.isHideContent() ? 'height: 0;' : '';
+		const defaultContentInert = this.isHideContent() ? 'inert' : '';
 
 		this.node = Tag.render`
 			<div
 				class="tasks-scrum__content --with-header ${openClass}"
 				data-sprint-sort="${this.sort}"
 				data-sprint-id="${this.getId()}"
+				role="group"
+				aria-label="${Text.encode(this.getName())}"
 			>
 				${this.header ? this.header.render() : ''}
-				<div class="tasks-scrum__content-container" style="${defaultContentStyle}">
+				<div class="tasks-scrum__content-container" style="${defaultContentStyle}" ${defaultContentInert}>
 					${this.blank ? this.blank.render() : ''}
 					${this.dropzone ? this.dropzone.render() : ''}
 					${this.emptySearchStub ? this.emptySearchStub.render() : ''}
@@ -595,7 +623,7 @@ export class Sprint extends Entity
 		Event.bind(
 			this.getContentContainer(),
 			'transitionend',
-			this.onTransitionEnd.bind(this, this.getContentContainer())
+			this.onTransitionEnd.bind(this, this.getContentContainer(), true),
 		);
 
 		return this.node;
@@ -665,37 +693,11 @@ export class Sprint extends Entity
 
 	onChangeName(baseEvent: BaseEvent)
 	{
-		const header: Header = baseEvent.getTarget();
-		const input: HTMLInputElement = baseEvent.getData();
+		this.setName(baseEvent.getData());
 
-		header.activateEditMode();
-
-		const length = input.value.length;
-
-		input.focus();
-		input.setSelectionRange(length, length);
-
-		Event.bind(input, 'keydown', (event: KeyboardEvent) => {
-			if (event.isComposing || event.key === 'Escape' || event.key === 'Enter')
-			{
-				input.blur();
-
-				event.stopImmediatePropagation();
-			}
-		});
-
-		Event.bindOnce(input, 'blur', () => {
-			if (this.getName() !== input.value)
-			{
-				this.setName(input.value);
-
-				this.emit('changeSprintName', {
-					sprintId: this.getId(),
-					name: this.getName()
-				});
-			}
-
-			header.deactivateEditMode();
+		this.emit('changeSprintName', {
+			sprintId: this.getId(),
+			name: this.getName()
 		});
 	}
 
@@ -715,9 +717,9 @@ export class Sprint extends Entity
 		}
 	}
 
-	onTransitionEnd(node: HTMLElement)
+	onTransitionEnd(node: HTMLElement, normalizeHeight: boolean = true)
 	{
-		if (Dom.style(node, 'height') !== '0px')
+		if (normalizeHeight && Dom.style(node, 'height') !== '0px')
 		{
 			Dom.style(node, 'height', 'auto');
 		}
@@ -734,7 +736,7 @@ export class Sprint extends Entity
 		this.emit('transitionEnd');
 	}
 
-	toggleVisibilityContent(node: HTMLElement)
+	toggleVisibilityContent(node: HTMLElement, withAnimation: boolean = true)
 	{
 		this.toggling = true;
 
@@ -742,7 +744,7 @@ export class Sprint extends Entity
 
 		if (this.isHideContent())
 		{
-			this.showContent(node);
+			this.showContent(node, withAnimation);
 
 			if (this.isCompleted())
 			{
@@ -751,6 +753,11 @@ export class Sprint extends Entity
 					this.emit('getSprintCompletedItems');
 				}
 			}
+
+			if (!withAnimation)
+			{
+				this.onTransitionEnd(node, false);
+			}
 		}
 		else
 		{
@@ -758,13 +765,15 @@ export class Sprint extends Entity
 		}
 	}
 
-	showContent(node: HTMLElement): Promise
+	showContent(node: HTMLElement, withAnimation: boolean = true): Promise
 	{
 		this.hideCont = false;
 
+		this.updateContentInteractivity();
+
 		if (node)
 		{
-			Dom.style(node, 'height', `${ node.scrollHeight }px`);
+			Dom.style(node, 'height', withAnimation ? `${ node.scrollHeight }px` : 'auto');
 		}
 
 		if (this.header)
@@ -774,14 +783,21 @@ export class Sprint extends Entity
 
 		Dom.addClass(this.node, '--open');
 
-		return new Promise((resolve) => {
-			Event.bindOnce(this.getContentContainer(), 'transitionend', () => resolve());
-		});
+		return withAnimation
+			? new Promise((resolve) => {
+				Event.bindOnce(this.getContentContainer(), 'transitionend', () => resolve());
+			})
+			: Promise.resolve()
+		;
 	}
 
 	hideContent(node?: HTMLElement): Promise
 	{
 		this.hideCont = true;
+
+		this.#moveFocusOutOfContent();
+
+		this.updateContentInteractivity();
 
 		if (node)
 		{
@@ -804,6 +820,30 @@ export class Sprint extends Entity
 		});
 	}
 
+	#moveFocusOutOfContent()
+	{
+		if (!this.getNode())
+		{
+			return;
+		}
+
+		const headerNode = this.header?.getNode();
+
+		if (!headerNode)
+		{
+			this.moveFocusOutOf(this.getContentContainer());
+
+			return;
+		}
+
+		if (!this.hasFocusInside(this.getContentContainer()))
+		{
+			return;
+		}
+
+		this.focusProgrammatically(headerNode);
+	}
+
 	showSprint()
 	{
 		if (this.node)
@@ -823,6 +863,31 @@ export class Sprint extends Entity
 	getContentContainer(): HTMLElement
 	{
 		return this.node.querySelector('.tasks-scrum__content-container');
+	}
+
+	updateContentInteractivity()
+	{
+		if (!this.getNode())
+		{
+			return;
+		}
+
+		Dom.attr(this.getContentContainer(), 'inert', this.isHideContent() ? '' : null);
+
+		if (this.getListItems())
+		{
+			this.getListItems().refreshFocusZone();
+		}
+	}
+
+	announceSprintEvent(messageId: string): void
+	{
+		this.emit('a11yAnnounce', {
+			message: Loc.getMessage(messageId, {
+				'#name#': this.getName(),
+			}),
+			politeness: 'polite',
+		});
 	}
 
 	fadeOut()
@@ -853,4 +918,3 @@ export class Sprint extends Entity
 		return this.subTaskLoadingActive === true;
 	}
 }
-

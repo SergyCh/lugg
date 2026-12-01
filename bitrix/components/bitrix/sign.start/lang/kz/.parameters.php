@@ -1,6 +1,6 @@
 <?php
 $MESS["SIGN_CMP_START_PAR_URL_DOCUMENT"] = "Құжаттың URL үлгісі";
-$MESS["SIGN_CMP_START_PAR_URL_EDIT"] = "Құжатты редакциялаудың URL үлгісі";
+$MESS["SIGN_CMP_START_PAR_URL_EDIT"] = "Құжатты өңдеудің URL үлгісі";
 $MESS["SIGN_CMP_START_PAR_URL_KANBAN"] = "Канбан URL үлгісі";
 $MESS["SIGN_CMP_START_PAR_URL_LIST"] = "Тізім URL үлгісі";
 $MESS["SIGN_CMP_START_PAR_URL_MAIN_PAGE"] = "Басты парақша бөлімінің URL үлгісі";

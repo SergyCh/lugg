@@ -1,6 +1,6 @@
 /* eslint-disable */
 this.BX = this.BX || {};
-(function (exports, calendar_util, main_core, calendar_entry, calendar_controls, main_core_events, calendar_planner, ui_vue3, ui_avatar, calendar_sectionmanager, viewer, main_date, calendar_entityrelation) {
+(function (exports, calendar_util, main_core, calendar_entry, calendar_controls, main_core_events, calendar_planner, ui_vue3, ui_buttons, ui_avatar, calendar_sectionmanager, viewer, main_date, calendar_entityrelation) {
 	'use strict';
 
 	const UserAvatar = {
@@ -115,6 +115,14 @@ this.BX = this.BX || {};
 					userIndex: this.params.userIndex
 				}),
 				isInvited: false,
+				guestLinkAvailable: Boolean(this.params.guestLinkAvailable),
+				guestLinkUrl: this.params.guestLinkUrl ?? null,
+				guestLinkLoading: false,
+				// Two independent generations: the pull-driven reload and the explicit link request
+				// race each other, and a shared counter would let whichever started last discard the
+				// other's answer (see handleGetGuestLink and the reload below).
+				guestLinkReloadId: 0,
+				guestLinkActionId: 0,
 				updateParamsDebounce: main_core.Runtime.debounce(this.updateParams, 500, this),
 				hasPulls: false,
 				backgroundPullEvent: null
@@ -144,6 +152,7 @@ this.BX = this.BX || {};
 			}
 		},
 		beforeUnmount() {
+			this.guestLinkActionId += 1;
 			if (this.params.eventExists) {
 				main_core_events.EventEmitter.unsubscribe('onPullEvent-calendar', this.handlePullEvent);
 				main_core_events.EventEmitter.unsubscribe(`MeetingStatusControl_${this.id}:onSetStatus`, this.handleStatusUpdate);
@@ -297,6 +306,13 @@ this.BX = this.BX || {};
 				if (pullData.ACCESSIBILITY) {
 					this.accessibility = pullData.ACCESSIBILITY;
 				}
+
+				// The guest link is written both here and by the explicit link request, so this reload
+				// is tagged with a monotonic id and applies the link only while it stays the latest one.
+				this.guestLinkReloadId += 1;
+				const guestLinkReloadId = this.guestLinkReloadId;
+				const guestLinkActionId = this.guestLinkActionId;
+				const guestLinkActionInProgress = this.guestLinkLoading;
 				BX.ajax.runAction('calendar.api.calendareventviewform.getCalendarViewSliderParams', {
 					data: {
 						entryId: this.eventId,
@@ -333,6 +349,14 @@ this.BX = this.BX || {};
 					this.canAttendeeEditCalendar = newData.canAttendeeEditCalendar;
 					this.canDeleteEvent = newData.canDeleteEvent;
 					this.showComments = newData.showComments;
+					if (guestLinkReloadId === this.guestLinkReloadId) {
+						this.guestLinkAvailable = Boolean(newData.guestLinkAvailable);
+						const reloadedUrl = newData.guestLinkUrl ?? null;
+						const overlapsGuestLinkAction = guestLinkActionInProgress || guestLinkActionId !== this.guestLinkActionId;
+						if (reloadedUrl !== null || !overlapsGuestLinkAction) {
+							this.guestLinkUrl = reloadedUrl;
+						}
+					}
 					this.filesView = this.getComponentHTML(newData.filesView);
 					if (this.filesView) {
 						// wait for div element created
@@ -348,6 +372,66 @@ this.BX = this.BX || {};
 					this.updateUserList();
 					this.reloadPlanner();
 				});
+			},
+			handleGetGuestLink() {
+				if (this.guestLinkLoading) {
+					return;
+				}
+				this.guestLinkLoading = true;
+				this.guestLinkActionId += 1;
+				const guestLinkActionId = this.guestLinkActionId;
+				BX.ajax.runAction('calendar.api.calendarajax.getEventGuestLink', {
+					data: {
+						entryId: this.eventId
+					}
+				}).then(response => {
+					// Only a newer click of the same button may supersede this answer - a reload
+					// that started in between no longer counts.
+					if (guestLinkActionId === this.guestLinkActionId) {
+						this.guestLinkLoading = false;
+						this.guestLinkUrl = response.data.url;
+						this.$nextTick(() => this.$refs.guestLinkCopyButton?.focus());
+					}
+				}, response => {
+					if (guestLinkActionId !== this.guestLinkActionId) {
+						return;
+					}
+					this.guestLinkLoading = false;
+					const errorMessage = response.errors && response.errors.length > 0 ? response.errors[0].message : main_core.Loc.getMessage('EC_GUEST_LINK_ERROR_UNKNOWN');
+					// ui.dialogs.messagebox is intentionally not a hard dependency:
+					// the alert is needed in the error branch only, so the dialog
+					// is loaded on demand instead of on every card render.
+					main_core.Runtime.loadExtension('ui.dialogs.messagebox').then(({
+						MessageBox
+					}) => {
+						if (guestLinkActionId === this.guestLinkActionId) {
+							MessageBox.alert(errorMessage);
+						}
+					}).catch(() => {});
+				});
+			},
+			handleCopyGuestLink() {
+				if (!this.guestLinkUrl || !BX.clipboard.copy(this.guestLinkUrl)) {
+					return;
+				}
+				const popup = new BX.PopupWindow(`calendar_guest_link_copy_${main_core.Text.getRandom().toLowerCase()}`, this.$refs.guestLinkCopyButton, {
+					content: main_core.Loc.getMessage('EC_GUEST_LINK_COPIED'),
+					darkMode: true,
+					autoHide: true,
+					zIndex: 1000,
+					angle: true,
+					offsetLeft: 20,
+					cachable: false
+				});
+				popup.show();
+				setTimeout(() => popup.close(), 1500);
+
+				// ui.a11y is intentionally not a hard dependency: the announcer is
+				// loaded only when the link actually gets copied (the visual popup
+				// above does not depend on it).
+				main_core.Runtime.loadExtension('ui.a11y').then(({
+					LiveAnnouncer
+				}) => LiveAnnouncer.announce(main_core.Loc.getMessage('EC_GUEST_LINK_COPIED'))).catch(() => {});
 			},
 			handleCopilotMenuShow() {
 				const copilotPopups = [...document.querySelectorAll('.ai__copilot-menu-popup')];
@@ -566,6 +650,43 @@ this.BX = this.BX || {};
 							<div class="calendar-slider-sidebar-string-name">{{$Bitrix.Loc.getMessage('EC_T_REPEAT')}}:</div>
 							<div class="calendar-slider-sidebar-string-value calendar-slider-sidebar-rrule-desc">{{rruleDescription}}</div>
 						</div>
+						<div class="calendar-slider-sidebar-row calendar-slider-sidebar-border-bottom" v-if="guestLinkAvailable" data-testid="calendar-event-guest-link-block">
+							<div class="calendar-slider-sidebar-string-name calendar-slider-sidebar-guest-link-name">{{$Bitrix.Loc.getMessage('EC_GUEST_LINK_TITLE')}}:</div>
+							<div class="calendar-slider-sidebar-string-value calendar-slider-sidebar-guest-link-value">
+								<template v-if="guestLinkUrl !== null">
+									<a
+										class="calendar-slider-sidebar-guest-link-url"
+										:href="guestLinkUrl"
+										target="_blank"
+										rel="noopener"
+										:title="guestLinkUrl"
+										data-testid="calendar-event-guest-link-url"
+									>{{guestLinkUrl}}</a>
+									<button
+										type="button"
+										ref="guestLinkCopyButton"
+										class="ui-btn ui-btn-xs ui-btn-light-border calendar-slider-sidebar-guest-link-btn"
+										data-testid="calendar-event-guest-link-copy-btn"
+										@click="handleCopyGuestLink"
+									>
+										{{$Bitrix.Loc.getMessage('EC_GUEST_LINK_COPY')}}
+									</button>
+								</template>
+								<template v-else>
+									<button
+										type="button"
+										class="ui-btn ui-btn-xs ui-btn-light-border calendar-slider-sidebar-guest-link-btn"
+										:class="{ 'ui-btn-wait': guestLinkLoading }"
+										:disabled="guestLinkLoading"
+										:aria-busy="guestLinkLoading ? 'true' : 'false'"
+										data-testid="calendar-event-guest-link-get-btn"
+										@click="handleGetGuestLink"
+									>
+										{{$Bitrix.Loc.getMessage('EC_GUEST_LINK_GET')}}
+									</button>
+								</template>
+							</div>
+						</div>
 					</div>
 					<div class="calendar-slider-sidebar-copy" style="display: none;">
 						<span class="calendar-slider-sidebar-copy-link">{{$Bitrix.Loc.getMessage('EC_VIEW_SLIDER_COPY_LINK')}}</span>
@@ -678,6 +799,16 @@ this.BX = this.BX || {};
 		entityChanged = false;
 		LOAD_DELAY = 500;
 		app = null;
+		// Planner.update replaces accessibility, so partial responses are accumulated within a snapshot.
+		prevUserList = [];
+		loadedAccessibilityData = {};
+		allUsersAccessibilityLoaded = false;
+		currentPlannerData = null;
+		plannerRequestId = 0;
+		plannerLimitState = null;
+		plannerLimitHint = null;
+		plannerRevealTimeout = null;
+		destroyed = false;
 		constructor(options = {}) {
 			this.type = options.type || 'user';
 			this.attendees = [];
@@ -687,12 +818,14 @@ this.BX = this.BX || {};
 			this.entryId = options.entryId || null;
 			this.calendarContext = options.calendarContext || null;
 			this.entryDateFrom = options.entryDateFrom || null;
-			this.timezoneOffset = options.timezoneOffset || null;
+			this.timezoneOffset = options.timezoneOffset ?? null;
 			this.BX = calendar_util.Util.getBX();
 			this.sliderOnLoad = this.onLoadSlider.bind(this);
 			this.showUserListPopupBind = this.showUserListPopup.bind(this);
 			this.keyHandlerBind = this.keyHandler.bind(this);
 			this.destroyBind = this.destroy.bind(this);
+			this.reloadPlannerFromPullBind = this.reloadPlannerFromPull.bind(this);
+			this.handleToggleAttendeesListBind = this.handleToggleAttendeesList.bind(this);
 			this.loadPlannerDataDebounce = main_core.Runtime.debounce(this.loadPlannerData, this.LOAD_DELAY, this);
 			this.pullEventList = new Set();
 		}
@@ -712,9 +845,20 @@ this.BX = this.BX || {};
 			return this.opened;
 		}
 		destroy() {
+			this.destroyed = true;
+			this.plannerRequestId += 1;
 			main_core_events.EventEmitter.unsubscribe(this.slider, 'SidePanel.Slider:onLoad', this.sliderOnLoad);
 			main_core_events.EventEmitter.unsubscribe(this.slider, 'SidePanel.Slider:onCloseComplete', this.destroyBind);
 			main_core.Event.unbind(document, 'keydown', this.keyHandlerBind);
+			if (this.planner) {
+				this.planner.unsubscribe('onToggleAttendeesList', this.handleToggleAttendeesListBind);
+				this.planner.destroy();
+				this.planner = null;
+			}
+			clearTimeout(this.plannerRevealTimeout);
+			this.plannerRevealTimeout = null;
+			this.plannerLimitHint?.destroy();
+			this.plannerLimitHint = null;
 			if (this.app) {
 				this.app.unmount();
 			}
@@ -799,7 +943,8 @@ this.BX = this.BX || {};
 						// set vue component to slider
 						this.app = ui_vue3.BitrixVue.createApp(ViewEventSlider, {
 							params,
-							reloadPlannerCallback: this.loadPlannerDataDebounce,
+							// Pull-driven planner reload goes through the inactive-tab guard.
+							reloadPlannerCallback: this.reloadPlannerFromPullBind,
 							showUserListPopupCallback: this.showUserListPopupBind
 						});
 						this.app.mount(viewEventSliderRoot);
@@ -1016,28 +1161,98 @@ this.BX = this.BX || {};
 				this.planner.currentFromDate = new Date(this.entry.from.getTime());
 				this.planner.currentToDate = this.entry.isLongWithTime() ? new Date(this.entry.from.getTime()) : new Date(this.entry.to.getTime());
 			}
+
+			// Lazy accessibility load: when the user expands the attendees list, load the
+			// accessibility of the deferred attendees that was skipped on open.
+			this.planner.subscribe('onToggleAttendeesList', this.handleToggleAttendeesListBind);
 			this.planner.show();
 			this.planner.showLoader();
-			this.planner.setEntriesCount(this.attendees.length);
-			setTimeout(() => {
+			this.plannerRevealTimeout = setTimeout(() => {
 				if (this.DOM.plannerWrapOuter) {
 					main_core.Dom.removeClass(this.DOM.plannerWrapOuter, 'hidden');
 				}
 			}, 500);
-			const plannerData = {
+			this.currentPlannerData = null;
+			const plannerData = this.getPlannerData();
+			this.currentPlannerData = plannerData;
+			this.plannerRequestId += 1;
+
+			// Lazy accessibility load: on open compute only the priority portion
+			// (the planner's initial visible rows), defer the rest.
+			// prevUserList is used more broadly than its original meaning ("already loaded"):
+			// here it also holds not-yet-loaded deferred users so the server skips them.
+			this.loadedAccessibilityData = {};
+			this.prevUserList = this.getDeferredUserIds(plannerData.entityList, plannerData.hostId);
+			this.allUsersAccessibilityLoaded = false;
+			this.loadPlannerDataDebounce(plannerData, this.plannerRequestId);
+		}
+		getPlannerData() {
+			return this.currentPlannerData ?? {
 				entryId: this.entry.id || 0,
 				entryLocation: this.entry.data.LOCATION || '',
 				ownerId: this.ownerId,
 				hostId: this.entry.getMeetingHost(),
 				type: this.type,
 				entityList: this.entry.getAttendeesEntityList(),
+				attendeesProvided: 'Y',
 				dateFrom: calendar_util.Util.formatDate(this.entry.from.getTime() - calendar_util.Util.getDayLength() * 3),
 				dateTo: calendar_util.Util.formatDate(this.entry.to.getTime() + calendar_util.Util.getDayLength() * 10),
 				timezone: this.userTimezone,
 				location: this.entry.getLocation(),
 				entry: this.entry
 			};
-			this.loadPlannerDataDebounce(plannerData);
+		}
+		handleToggleAttendeesList(event) {
+			if (!(event instanceof main_core_events.BaseEvent)) {
+				return;
+			}
+
+			// Load the deferred accessibility only once, on the first expand.
+			// Re-expanding/collapsing must not trigger new requests.
+			if (event.getData().expanded !== true || this.allUsersAccessibilityLoaded) {
+				return;
+			}
+			this.allUsersAccessibilityLoaded = true;
+			if (!this.prevUserList.some(id => main_core.Type.isUndefined(this.loadedAccessibilityData[id]))) {
+				return;
+			}
+
+			// prevUserList currently holds both the deferred users (added on open so the server
+			// skips them) and the already-loaded priority users. Keep only the loaded ones, so
+			// this request computes the deferred attendees while not re-requesting the loaded ones.
+			this.prevUserList = this.prevUserList.filter(id => !main_core.Type.isUndefined(this.loadedAccessibilityData[id]));
+
+			// Not debounced: this is an explicit user action, not a pull-driven reload, so it must
+			// not be delayed or coalesced with background reloads and is not subject to the tab guard.
+			this.loadPlannerData(this.getPlannerData());
+		}
+		reloadPlannerFromPull(plannerData) {
+			if (this.destroyed) {
+				return;
+			}
+			this.plannerRequestId += 1;
+			this.currentPlannerData = plannerData;
+			this.loadedAccessibilityData = {};
+			this.prevUserList = this.allUsersAccessibilityLoaded ? [] : this.getDeferredUserIds(plannerData.entityList, plannerData.hostId);
+			this.loadPlannerDataDebounce(plannerData, this.plannerRequestId);
+		}
+		getDeferredUserIds(entityList, hostId) {
+			if (!main_core.Type.isArray(entityList) || entityList.some(entity => entity?.entityId !== 'user')) {
+				return [];
+			}
+			const normalizedUserIds = entityList.filter(entity => /^[0-9]+$/.test(entity.id)).map(entity => Number(entity.id)).filter(id => Number.isSafeInteger(id) && id > 0);
+			const userIds = [...new Set(normalizedUserIds)];
+			const hostIndex = userIds.indexOf(Number(hostId));
+			if (hostIndex > 0) {
+				userIds.unshift(...userIds.splice(hostIndex, 1));
+			}
+
+			// Planner shows all rows at the +1 boundary without offering expansion.
+			const initialLimit = this.planner.initialMinEntryRows;
+			if (userIds.length <= initialLimit + 1) {
+				return [];
+			}
+			return userIds.slice(initialLimit);
 		}
 		showUserListPopup(node, userList) {
 			if (this.userListPopup) {
@@ -1203,19 +1418,104 @@ this.BX = this.BX || {};
 		plannerIsShown() {
 			return this.DOM.plannerWrap && main_core.Dom.hasClass(this.DOM.plannerWrap, 'calendar-edit-planner-wrap-shown');
 		}
-		loadPlannerData(plannerData) {
-			return new Promise(resolve => {
-				this.BX.ajax.runAction('calendar.api.calendarajax.updatePlanner', {
-					data: plannerData
-				}).then(response => {
-					this.planner.hideLoader();
-					this.planner.update(response.data.entries, response.data.accessibility);
-					this.planner.updateSelector(calendar_util.Util.adjustDateForTimezoneOffset(plannerData.entry.from, plannerData.entry.userTimezoneOffsetFrom, plannerData.entry.fullDay), calendar_util.Util.adjustDateForTimezoneOffset(plannerData.entry.to, plannerData.entry.userTimezoneOffsetTo, plannerData.entry.fullDay), plannerData.entry.fullDay);
-					resolve(response);
-				}, response => {
-					resolve(response);
-				});
+		loadPlannerData(plannerData, expectedRequestId = this.plannerRequestId) {
+			if (this.destroyed || expectedRequestId !== this.plannerRequestId) {
+				return Promise.resolve();
+			}
+			const requestPrevUserList = this.prevUserList;
+			const requestId = this.plannerRequestId += 1;
+
+			// BX.ajax.runAction returns BX.Promise without finally().
+			return Promise.resolve(this.BX.ajax.runAction('calendar.api.calendarajax.updatePlanner', {
+				data: {
+					...plannerData,
+					attendeesProvided: 'Y',
+					// prevUserList contains ids of users whose accessibility the server should skip.
+					// The meeting room comes through a separate channel (location) and is not involved here.
+					prevUserList: requestPrevUserList
+				}
+			})).then(response => {
+				// Ignore a response that is not from the latest dispatched request.
+				if (requestId !== this.plannerRequestId) {
+					return response;
+				}
+				const plannerLimitExceeded = this.applyPlannerLimitState(response.data);
+
+				// Merge accessibility into the accumulator without overwriting the previously loaded data.
+				for (const id in response.data.accessibility) {
+					if (response.data.accessibility.hasOwnProperty(id)) {
+						this.loadedAccessibilityData[id] = response.data.accessibility[id];
+					}
+				}
+
+				// Rebuild the accumulator from this request's skip list plus the users just loaded,
+				// so it stays consistent regardless of concurrent paths.
+				if (main_core.Type.isArray(response.data.entries)) {
+					const knownUserIds = new Set(plannerLimitExceeded ? [] : requestPrevUserList);
+					response.data.entries.forEach(entry => {
+						const userId = parseInt(entry.id, 10);
+						const hasAccessibility = this.loadedAccessibilityData[entry.id];
+						if (entry.type === 'user' && !knownUserIds.has(userId) && hasAccessibility) {
+							knownUserIds.add(userId);
+						}
+					});
+					this.prevUserList = Array.from(knownUserIds);
+				}
+				this.planner.update(response.data.entries, this.loadedAccessibilityData);
+				this.planner.updateSelector(calendar_util.Util.adjustDateForTimezoneOffset(plannerData.entry.from, plannerData.entry.userTimezoneOffsetFrom, plannerData.entry.fullDay), calendar_util.Util.adjustDateForTimezoneOffset(plannerData.entry.to, plannerData.entry.userTimezoneOffsetTo, plannerData.entry.fullDay), plannerData.entry.fullDay);
+				return response;
+			}, response => response).finally(() => {
+				if (requestId === this.plannerRequestId) {
+					this.planner?.hideLoader();
+				}
 			});
+		}
+		applyPlannerLimitState(data) {
+			const exceeded = data.plannerLimitExceeded === true;
+			const wasExceeded = this.plannerLimitState?.exceeded ?? false;
+			this.plannerLimitState = {
+				exceeded,
+				maxPlannerUsers: parseInt(data.maxPlannerUsers, 10) || 0,
+				peopleCount: parseInt(data.plannerPeopleCount, 10) || 0
+			};
+			if (exceeded) {
+				this.loadedAccessibilityData = {};
+				this.prevUserList = [];
+			}
+			if (exceeded !== wasExceeded) {
+				this.handlePlannerLimitStateChange(new main_core_events.BaseEvent({
+					data: {
+						...this.plannerLimitState
+					}
+				}));
+			}
+			return exceeded;
+		}
+		handlePlannerLimitStateChange(event) {
+			if (!this.plannerFeatureEnabled) {
+				return;
+			}
+			const {
+				exceeded,
+				maxPlannerUsers
+			} = event.getData();
+			if (exceeded) {
+				this.getPlannerLimitHint(maxPlannerUsers)?.show();
+			} else {
+				this.plannerLimitHint?.close();
+			}
+		}
+		getPlannerLimitHint(maxPlannerUsers) {
+			if (!this.plannerLimitHint && this.DOM.plannerWrapOuter) {
+				this.plannerLimitHint = new calendar_controls.PlannerLimitHint({
+					bindElement: this.DOM.plannerWrapOuter,
+					targetContainer: this.DOM.content,
+					zIndex: this.zIndex,
+					maxPlannerUsers
+				});
+			}
+			this.plannerLimitHint?.setMaxPlannerUsers(maxPlannerUsers);
+			return this.plannerLimitHint;
 		}
 		keyHandler(e) {
 			if (e.keyCode === calendar_util.Util.getKeyCode('delete')
@@ -1271,12 +1571,14 @@ this.BX = this.BX || {};
 			});
 		}
 		handleEditButtonClick() {
+			const timezoneOffset = main_core.Type.isStringFilled(this.userTimezone) ? -calendar_util.Util.getTimeZoneOffset(this.userTimezone, this.entry?.from) * 60 : this.timezoneOffset;
 			this.BX.SidePanel.Instance.close(false, () => {
 				calendar_entry.EntryManager.openEditSlider({
 					entry: this.entry,
 					type: this.type,
 					ownerId: this.ownerId,
-					userId: this.userId
+					userId: this.userId,
+					timezoneOffset
 				});
 			});
 		}
@@ -1284,5 +1586,5 @@ this.BX = this.BX || {};
 
 	exports.EventViewForm = EventViewForm;
 
-})(this.BX.Calendar = this.BX.Calendar || {}, BX.Calendar, BX, BX.Calendar, BX.Calendar.Controls, BX.Event, BX.Calendar, BX.Vue3, BX.UI, BX.Calendar, BX, BX.Main, BX.Calendar);
+})(this.BX.Calendar = this.BX.Calendar || {}, BX.Calendar, BX, BX.Calendar, BX.Calendar.Controls, BX.Event, BX.Calendar, BX.Vue3, BX.UI, BX.UI, BX.Calendar, BX, BX.Main, BX.Calendar);
 //# sourceMappingURL=eventviewform.bundle.js.map

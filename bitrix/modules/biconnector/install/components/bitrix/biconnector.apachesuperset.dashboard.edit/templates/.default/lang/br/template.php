@@ -1,4 +1,14 @@
 <?php
+$MESS["DASHBOARD_EDIT_AHA_TEXT"] = "Alterar o nome do painel também o atualizará no Criador de BI.";
+$MESS["DASHBOARD_EDIT_AHA_TITLE"] = "Importante: alteração de nome";
+$MESS["DASHBOARD_EDIT_ATTACHED_CARD_DETACH"] = "Descadastrar";
+$MESS["DASHBOARD_EDIT_ATTACHED_CARD_TITLE"] = "Este painel foi cadastrado no Criador de BI.";
+$MESS["DASHBOARD_EDIT_ATTACH_CANCEL"] = "Cancelar";
+$MESS["DASHBOARD_EDIT_ATTACH_CONFIRM"] = "Cadastrar";
+$MESS["DASHBOARD_EDIT_ATTACH_DIALOG_SUBTITLE"] = "Esses painéis existem no Criador de BI mas não estão cadastrados neste Bitrix24.";
+$MESS["DASHBOARD_EDIT_ATTACH_DIALOG_TITLE"] = "Painéis não cadastrados";
+$MESS["DASHBOARD_EDIT_ATTACH_EMPTY_TITLE"] = "Todos os painéis estão cadastrados neste Bitrix24.";
+$MESS["DASHBOARD_EDIT_ATTACH_MENU_ITEM"] = "Cadastrar painéis do Criador de BI";
 $MESS["DASHBOARD_EDIT_COVER"] = "Imagem do painel:";
 $MESS["DASHBOARD_EDIT_COVER_CHANGE"] = "Alterar";
 $MESS["DASHBOARD_EDIT_COVER_HINT"] = "Proporção de aspecto de imagem recomendada: 16:9, máximo 10 MB.";
@@ -14,7 +24,9 @@ $MESS["DASHBOARD_EDIT_GALLERY_UPLOAD_ERROR"] = "Não foi possível carregar a im
 $MESS["DASHBOARD_EDIT_GALLERY_UPLOAD_IN_PROGRESS"] = "As imagens estão sendo carregadas. Aguarde...";
 $MESS["DASHBOARD_EDIT_MAIN_SECTION_TITLE"] = "Geral";
 $MESS["DASHBOARD_EDIT_NAME"] = "Nome do painel:";
+$MESS["DASHBOARD_EDIT_PERIOD"] = "Período:";
 $MESS["DASHBOARD_EDIT_PERIOD_FROM"] = "Data de início:";
 $MESS["DASHBOARD_EDIT_PERIOD_TO"] = "Data de término:";
 $MESS["DASHBOARD_EDIT_SAVE_RESPONSE_ERROR"] = "Não foi possível obter os dados do painel salvo. Tente novamente.";
+$MESS["DASHBOARD_EDIT_TITLE_ATTACH_HINT"] = "Alterar o nome do painel também o atualizará no Criador de BI.";
 $MESS["DASHBOARD_EDIT_TOP_BLOCK"] = "Forneça o nome do painel e selecione uma imagem de capa.";

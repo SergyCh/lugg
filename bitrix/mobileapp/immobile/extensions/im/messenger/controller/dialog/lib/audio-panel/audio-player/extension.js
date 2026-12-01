@@ -11,7 +11,7 @@ jn.define('im/messenger/controller/dialog/lib/audio-panel/audio-player', (requir
 	const { AudioPlayer } = require('native/media');
 	const { PerfPoint } = require('debug/prism');
 	const { AsyncQueue } = require('im/messenger/lib/utils');
-	const { DialogHelper } = require('im/messenger/lib/helper');
+	const { DialogHelper, MessageHelper } = require('im/messenger/lib/helper');
 	const { Logger } = require('im/messenger/lib/logger');
 	const { AudioEvents, AudioPlayingState } = require('im/messenger/const');
 	const { AnalyticsService } = require('im/messenger/provider/services/analytics');
@@ -260,11 +260,12 @@ jn.define('im/messenger/controller/dialog/lib/audio-panel/audio-player', (requir
 
 		/**
 		 * @param {MessageId} messageId
+		 * @param {number|string|null} [preferredFileId] file of the tapped audio, when the message holds several
 		 * @returns {Array<NativeAudioItem>}
 		 */
-		createPlayList(messageId)
+		createPlayList(messageId, preferredFileId = null)
 		{
-			const files = this.#getAudioFiles(messageId);
+			const files = this.#getAudioFiles(messageId, preferredFileId);
 
 			if (isEmpty(files))
 			{
@@ -294,7 +295,7 @@ jn.define('im/messenger/controller/dialog/lib/audio-panel/audio-player', (requir
 		 */
 		play(options)
 		{
-			const { messageId, playingTime } = options;
+			const { messageId, fileId = null, playingTime } = options;
 			// The resume position must be resolved BEFORE the state is updated: after
 			// the new messageId is stored, #getPlayingTime can no longer tell whether
 			// the kept progress belongs to this message or to the previous one.
@@ -305,7 +306,7 @@ jn.define('im/messenger/controller/dialog/lib/audio-panel/audio-player', (requir
 			Logger.log('AudioPanel.play: messageId: ', messageId, ' playingTime:', resumeTime);
 			this.#startPlayPerfPoint(messageId);
 			this.#setPlayingState({ messageId, playingTime: resumeTime });
-			this.#playListByMessageId(messageId, resumeTime);
+			this.#playListByMessageId(messageId, resumeTime, fileId);
 		}
 
 		/**
@@ -434,11 +435,12 @@ jn.define('im/messenger/controller/dialog/lib/audio-panel/audio-player', (requir
 		/**
 		 * @param {MessageId} messageId
 		 * @param {number} [playingTime]
+		 * @param {number|string|null} [preferredFileId]
 		 */
-		#playListByMessageId(messageId, playingTime = 0)
+		#playListByMessageId(messageId, playingTime = 0, preferredFileId = null)
 		{
 			this.#playPerfPoint?.startPoint('Build Playlist');
-			const playList = this.createPlayList(messageId);
+			const playList = this.createPlayList(messageId, preferredFileId);
 			this.#playPerfPoint?.endPoint('Build Playlist', { itemsCount: playList.length });
 
 			if (isEmpty(playList))
@@ -519,10 +521,15 @@ jn.define('im/messenger/controller/dialog/lib/audio-panel/audio-player', (requir
 		}
 
 		/**
+		 * Audio of the chat messages starting from the given one, in the order of the chat.
+		 * A message with two or more files stays out of the queue; a message of the builder keeps
+		 * its audio in the block, so the file is resolved by the shared chain.
+		 *
 		 * @param {MessageId} messageId
+		 * @param {number|string|null} [preferredFileId]
 		 * @return {Array<(FilesModelState & { messageId: MessageId })>}
 		 */
-		#getAudioFiles(messageId)
+		#getAudioFiles(messageId, preferredFileId = null)
 		{
 			const messageList = [];
 			const dialog = this.#getDialog();
@@ -550,9 +557,17 @@ jn.define('im/messenger/controller/dialog/lib/audio-panel/audio-player', (requir
 			}
 
 			return messageList
-				.filter((message) => message.id >= messageId && message.files?.length === 1)
+				.filter((message) => message.id >= messageId)
 				.map((message) => {
-					const file = this.store.getters['filesModel/getById'](message.files[0]);
+					const clickedFileId = String(message.id) === String(messageId) ? preferredFileId : null;
+					const preferredId = clickedFileId ?? MessageHelper.getAudioBlockFileId(this.store, message);
+					const file = MessageHelper.resolveAudioFile(this.store, message, preferredId);
+					const hasSeveralMessageFiles = message.files?.length > 1;
+					const isBlockFile = file && MessageHelper.isAudioBlockFile(this.store, message, file.id);
+					if (hasSeveralMessageFiles && !isBlockFile)
+					{
+						return null;
+					}
 
 					return file ? { ...file, messageId: message.id } : null;
 				})

@@ -8,11 +8,55 @@ import {
 	Util,
 	LOCAL_STREAM_QUALITY_HEIGHT,
 	Hardware,
+	isQoSEnabled,
 } from 'call.core';
-import {logPlaybackError} from './tools';
-import type {UserModel} from './user-registry'
+import { logPlaybackError, setSrcObject } from './tools';
+import { shouldShowVideo } from './user/video-visibility';
+import { describeRendererRoles, rendererRolesKey } from './user/renderer-roles';
+import type {UserModel} from './user/user-registry'
 import { Utils } from 'im.v2.lib.utils';
 import { VideoFrameKeeper } from './video-frame-keeper.js';
+import { MediaLog } from 'call.lib.media-log';
+
+// Share of the shorter card side the emoji takes, capped on both ends for full-screen and side-list cards.
+const REACTION_SIZE_RATIO = 0.38;
+const REACTION_MIN_SIZE = 24;
+const REACTION_MAX_SIZE = 96;
+// a card that is not laid out yet reports no size of its own
+const REACTION_FALLBACK_SIZE = 48;
+
+/**
+ * @param {?HTMLElement} card
+ * @returns {number}
+ */
+function reactionSizeFor(card)
+{
+	const width = card ? card.offsetWidth : 0;
+	const height = card ? card.offsetHeight : 0;
+	if (width <= 0 || height <= 0)
+	{
+		return REACTION_FALLBACK_SIZE;
+	}
+
+	const side = Math.round(Math.min(width, height) * REACTION_SIZE_RATIO);
+
+	return Math.min(REACTION_MAX_SIZE, Math.max(REACTION_MIN_SIZE, side));
+}
+
+// the duration is read back from tile.css so a card rebuilt after the flash does not replay it
+const TILE_FLASH_ANIMATION_NAME = 'bx-call-reaction-tile-flash';
+const TILE_FLASH_DURATION_PROPERTY = '--bx-call-reaction-tile-flash-duration';
+
+/**
+ * @returns {?number} null while the stylesheet that names the flash is not loaded
+ */
+function tileFlashDurationMs()
+{
+	const value = getComputedStyle(document.documentElement).getPropertyValue(TILE_FLASH_DURATION_PROPERTY).trim();
+	const duration = Number.parseFloat(value);
+
+	return value.endsWith('ms') && Number.isFinite(duration) ? duration : null;
+}
 
 type CallUserElements = {
 	root?: HTMLElement,
@@ -35,6 +79,8 @@ type CallUserElements = {
 	changeNameLoader?: HTMLElement,
 	introduceYourselfContainer?: HTMLElement,
 	floorRequest?: HTMLElement,
+	reaction?: HTMLElement,
+	reactionTint?: HTMLElement,
 	badNetworkIndicator?: HTMLElement,
 	state?: HTMLElement,
 	removeButton?: HTMLElement,
@@ -49,6 +95,7 @@ type CallUserElements = {
 	connectionProblem?: HTMLElement,
 	statsOverlay?: HTMLElement,
 	connectionQualityIcon?: HTMLElement,
+	connectionQualityLabel?: HTMLElement,
 }
 
 type CallUserParams = {
@@ -88,6 +135,8 @@ export class CallUser
 	elements: CallUserElements = {}
 	menu: ?Menu
 	remoteParticipantMenu: ?Menu
+	#videoDecision = null;
+	#rendererRolesKey = null;
 
 	constructor(config: CallUserParams = {})
 	{
@@ -96,7 +145,10 @@ export class CallUser
 		this.userModel.subscribe('changed', this._onUserFieldChangedHandler);
 		this.parentContainer = config.parentContainer;
 		this.screenSharingUser = Type.isBoolean(config.screenSharingUser) ? config.screenSharingUser : false;
-		this.allowBackgroundItem = Type.isBoolean(config.allowBackgroundItem) ? config.allowBackgroundItem : true;
+		// a function is asked every time it is needed; see backgroundItemAllowed
+		this.allowBackgroundItem = Type.isBoolean(config.allowBackgroundItem) || Type.isFunction(config.allowBackgroundItem)
+			? config.allowBackgroundItem
+			: true;
 		this.allowMaskItem = Type.isBoolean(config.allowMaskItem) ? config.allowMaskItem : true;
 		this._allowPinButton = Type.isBoolean(config.allowPinButton) ? config.allowPinButton : true;
 		this.externalSpeakerManagement = config.externalSpeakerManagement || false;
@@ -161,6 +213,11 @@ export class CallUser
 		this.mediaServerId = null;
 		this.connectionStatsVisible = false;
 
+		// P4.T1: QoS chip — timer handle for the 6-second label auto-collapse in 'bad' state.
+		this._qosBadCollapseTimer = null;
+		// Track previous QoS state to detect transitions (e.g. bad→bad re-entry).
+		this._qosPrevState = null;
+
 		this.avatarBackground = config.avatarBackground || Util.getAvatarBackground();
 
 		this.removeAvatarPulseTimer = null;
@@ -212,14 +269,6 @@ export class CallUser
 			return;
 		}
 		this._audioTrack = audioTrack;
-
-		if (!this._audioTrack)
-		{
-			Util.sendLog({
-				description: 'trying to set not defined audioTrack!',
-				userModelId: this.userModel?.id,
-			});
-		}
 
 		this._audioStream = this._audioTrack ? new MediaStream([this._audioTrack]) : null;
 		this.playAudio()
@@ -296,9 +345,12 @@ export class CallUser
 			this._videoTrack = null;
 		}
 
-		if (this._badNetworkIndicator)
+		if (this._badNetworkIndicator && (!isQoSEnabled() || !this._qosState))
 		{
-			// Voximplant calls logic with support of streams disabling
+			// Voximplant calls logic with support of streams disabling.
+			// Skip this path only once a real QoS state drives the antenna; transports
+			// that never emit QoSState (Voximplant, legacy plain P2P) keep the legacy
+			// hide-video-on-bad-network behaviour instead of re-showing the stream.
 			if (videoRenderer.stream)
 			{
 				this._tempVideoRenderer = videoRenderer;
@@ -359,8 +411,37 @@ export class CallUser
 			}
 		}
 
+		this.#logRendererRoles();
 		this.update();
 		this.updateRendererState();
+	}
+
+	// A screen squeezed into the round preview is a complaint the card alone cannot take apart:
+	// the kinds it was given look correct even when the media behind them is crossed. So every
+	// change of the roles goes to the call log together with the media that took them.
+	#logRendererRoles()
+	{
+		const roles = describeRendererRoles({
+			videoRenderer: this.videoRenderer,
+			previewRenderer: this.previewRenderer,
+		});
+		const key = rendererRolesKey(roles);
+		const previousKey = this.#rendererRolesKey;
+
+		this.#rendererRolesKey = key;
+
+		if (previousKey === key)
+		{
+			return;
+		}
+
+		Util.sendLog({
+			description: 'video renderer roles changed',
+			userModelId: this.userModel?.id,
+			screenSharingUser: this.screenSharingUser,
+			main: roles.main,
+			preview: roles.preview,
+		});
 	}
 
 	get previewRenderer()
@@ -401,23 +482,33 @@ export class CallUser
 		}
 
 		this._badNetworkIndicator = badNetworkIndicator;
-		if (this._badNetworkIndicator)
+
+		// When QoS drives this participant, quality is shown via the antenna independently
+		// of camera/video state, so we do not hide the video renderer here. Keep the original
+		// "hide video on bad network" logic when QoS is off OR when this participant has no
+		// QoS state at all (e.g. Voximplant calls emit only badNetworkIndicator, never QoSState,
+		// so the flag alone must not regress their behaviour).
+		if (!isQoSEnabled() || !this._qosState)
 		{
-			if (this._videoRenderer)
+			if (this._badNetworkIndicator)
 			{
-				this._tempVideoRenderer = this._videoRenderer;
-				this._videoRenderer = null;
+				if (this._videoRenderer)
+				{
+					this._tempVideoRenderer = this._videoRenderer;
+					this._videoRenderer = null;
+				}
 			}
-		}
-		else
-		{
-			if (this._tempVideoRenderer)
+			else
 			{
-				this._videoRenderer = this._tempVideoRenderer;
-				this._tempVideoRenderer = null;
+				if (this._tempVideoRenderer)
+				{
+					this._videoRenderer = this._tempVideoRenderer;
+					this._tempVideoRenderer = null;
+				}
 			}
 		}
 
+		this.#logRendererRoles();
 		this.update();
 	}
 
@@ -436,6 +527,14 @@ export class CallUser
 	set connectionQuality(connectionQuality)
 	{
 		this._connectionQuality = connectionQuality;
+
+		// Once a QoS state has arrived it drives the icon (via the qosState setter), so
+		// skip the scalar mapping. Transports that never emit QoSState (legacy plain P2P)
+		// keep the existing scalar-quality fallback instead of a stuck neutral antenna.
+		if (isQoSEnabled() && this._qosState)
+		{
+			return;
+		}
 
 		const connectionQualityIcons = {
 			excellent: '--excellent-quality-icon',
@@ -470,6 +569,207 @@ export class CallUser
 
 			this.elements.connectionQualityIcon.style.setProperty('--connection-quality-icon', `var(${resultIcon})`);
 		}
+	}
+
+	// Sets QoS state chip on the antenna widget (QoS feature, Phase 2+).
+	// Accepts { state: 'neutral'|'medium'|'bad', reason, source } or null to clear.
+	// States:
+	//   neutral — solid white antenna, no background, no label.
+	//   medium  — yellow antenna (accent-main-warning), no background, no label.
+	//   bad     — pill chip: semi-transparent dark background + red antenna + text label
+	//             that auto-collapses after 6 s (class 'qos-collapsed' hides the label).
+	// Note: subscription gating for remote participants is enforced upstream in call_api.js;
+	// this setter does not enforce that itself.
+	set qosState(qos)
+	{
+		if (!isQoSEnabled())
+		{
+			return;
+		}
+
+		const state  = qos?.state || 'neutral';
+		const reason = qos?.reason || 'none';
+		const source = qos?.source || 'server';
+
+		// Skip redundant DOM/ARIA writes when the normalized state has not changed: the local
+		// user receives a QoSState on every stats tick, so identical repeats are common and each
+		// would otherwise rewrite style/classList/label/aria for every tile in a large call.
+		const cur = this._qosState;
+		if (cur
+			&& (cur.state || 'neutral') === state
+			&& (cur.reason || 'none') === reason
+			&& (cur.source || 'server') === source)
+		{
+			return;
+		}
+
+		const prevState = this._qosPrevState;
+		this._qosState  = qos;
+		this._qosPrevState = state;
+
+		const icon  = this.elements.connectionQualityIcon;
+		const label = this.elements.connectionQualityLabel;
+
+		if (!icon)
+		{
+			return;
+		}
+
+		// --- Icon visual: drive via CSS icon variable (one SVG file per state). ---
+		// neutral → white antenna  (qos-neutral.svg,  #ffffff)
+		// medium  → yellow antenna (qos-warning.svg,  accent-main-warning) — PRD colour
+		// bad     → red antenna    (qos-critical.svg, #f2473d)
+		const qosIcons = {
+			neutral: '--qos-neutral-icon',
+			medium:  '--qos-warning-icon', // yellow antenna
+			bad:     '--qos-critical-icon', // red antenna
+		};
+		const iconVar = qosIcons[state] || qosIcons.neutral;
+		icon.style.setProperty('--connection-quality-icon', `var(${iconVar})`);
+
+		// --- State classes on the icon element for CSS chip styling. ---
+		// NOTE: 'qos-collapsed' is managed explicitly below (NOT cleared on every tick),
+		// otherwise the local user's per-tick 'bad' updates would keep re-expanding the chip.
+		icon.classList.remove('qos-state-neutral', 'qos-state-medium', 'qos-state-bad');
+		icon.classList.add(`qos-state-${state}`);
+
+		// --- Chip label + 6-second auto-collapse. ---
+		// The timer starts ONLY on the transition INTO 'bad' (prevState !== 'bad').
+		// Repeated 'bad' updates (the local user gets one every stats tick) must NOT restart
+		// the timer or re-expand the chip — otherwise the label never collapses on own video.
+		if (state === 'bad')
+		{
+			if (prevState !== 'bad')
+			{
+				// Entering 'bad': show the generic label, expand the chip, (re)start the 6s timer.
+				icon.classList.remove('qos-collapsed');
+				if (label)
+				{
+					label.textContent = this._getQoSChipLabel();
+					label.classList.remove('qos-label-hidden');
+				}
+
+				if (this._qosBadCollapseTimer)
+				{
+					clearTimeout(this._qosBadCollapseTimer);
+				}
+				this._qosBadCollapseTimer = setTimeout(() => {
+					this._qosBadCollapseTimer = null;
+					// Collapse: drop the pill background AND hide the label (CSS .qos-collapsed),
+					// leaving only the bare red antenna.
+					icon.classList.add('qos-collapsed');
+					if (label)
+					{
+						label.classList.add('qos-label-hidden');
+					}
+				}, 6000);
+			}
+			// Staying 'bad': intentionally a no-op (preserve running timer / collapsed state).
+		}
+		else
+		{
+			// Leaving 'bad': cancel the timer and reset collapse + label.
+			if (this._qosBadCollapseTimer)
+			{
+				clearTimeout(this._qosBadCollapseTimer);
+				this._qosBadCollapseTimer = null;
+			}
+			icon.classList.remove('qos-collapsed');
+			if (label)
+			{
+				label.textContent = '';
+				label.classList.add('qos-label-hidden');
+			}
+		}
+
+		// A11y: keep the accessible name in sync with the visual state/reason so screen
+		// reader users perceive the quality change (WCAG 4.1.2).
+		icon.setAttribute('aria-label', this._getQoSAriaLabel());
+	}
+
+	/**
+	 * Builds the accessible name for the QoS quality icon-button.
+	 * Combines the quality state with the human-readable reason so the icon is
+	 * meaningful when announced by a screen reader.
+	 *
+	 * @returns {string}
+	 */
+	_getQoSAriaLabel(): string
+	{
+		const baseLabel = BX.message('CALL_QOS_ICON_LABEL') || BX.message('IM_M_CALL_CONNECTION_QUALITY_HINT') || '';
+		const state = this._qosState?.state;
+
+		if (!state || state === 'neutral')
+		{
+			return baseLabel;
+		}
+
+		const reasonText = this._getQoSReasonText(this._qosState?.reason || '', state);
+
+		return reasonText ? `${baseLabel}: ${reasonText}` : baseLabel;
+	}
+
+	/**
+	 * Returns the text displayed inside the QoS chip label for the 'bad' state.
+	 * Uses the reason-specific string when available; falls back to the generic
+	 * "Poor connection" key when reason is 'none', empty, or unknown.
+	 *
+	 * @param {string} reason - Reason code: 'none'|'network'|'loss'|'cpu'|'bandwidth'.
+	 * @returns {string}
+	 */
+	_getQoSChipLabel(): string
+	{
+		// Per design: a single generic phrase for all bad-connection reasons (for now).
+		return BX.message('CALL_QOS_CHIP_BAD') || '';
+	}
+
+	/**
+	 * Toggles the connection-stats debug overlay. Shared by the mouse click handler
+	 * and the keyboard (Enter/Space) handler on the quality icon-button so both
+	 * interaction modes behave identically.
+	 */
+	_toggleConnectionStatsOverlay(): void
+	{
+		this.connectionStatsVisible = !this.connectionStatsVisible;
+		if (this.connectionStatsVisible)
+		{
+			this.showConnectionStats();
+			this.elements.statsOverlay.classList.add('stats-overlay-visble');
+		}
+		else
+		{
+			this.elements.statsOverlay.classList.remove('stats-overlay-visble');
+		}
+	}
+
+	/**
+	 * Returns a human-readable localized text for the given QoS reason code.
+	 * Maps reason string codes from the backend DTO-01 enum to BX.message keys.
+	 * Falls back to the state label (medium/bad) when reason is unknown or 'none'.
+	 *
+	 * @param {string} reason - Reason code from QoS state: 'none'|'network'|'loss'|'cpu'|'bandwidth'.
+	 * @param {string} state  - QoS state: 'medium' | 'bad'.
+	 * @returns {string}
+	 */
+	_getQoSReasonText(reason: string, state: string): string
+	{
+		// Mapping of DTO-01 reason codes to localisation keys.
+		const reasonKeyMap = {
+			network:   'CALL_QOS_REASON_NETWORK',
+			loss:      'CALL_QOS_REASON_LOSS',
+			cpu:       'CALL_QOS_REASON_CPU',
+			bandwidth: 'CALL_QOS_REASON_BANDWIDTH',
+			// 'none' intentionally omitted — falls through to state label below.
+		};
+
+		if (reason && reasonKeyMap[reason])
+		{
+			return BX.message(reasonKeyMap[reason]) || reason;
+		}
+
+		// Fallback to state label.
+		const stateKey = state === 'bad' ? 'CALL_QOS_STATE_BAD' : 'CALL_QOS_STATE_MEDIUM';
+		return BX.message(stateKey) || state;
 	}
 
 	set audioElement(audioElement)
@@ -532,7 +832,7 @@ export class CallUser
 		}
 		this.elements.root = Dom.create('div', {
 			props: {className: 'bx-messenger-videocall-user'},
-			dataset: {userId: this.userModel.id, order: this.userModel.order},
+			dataset: {userId: this.userModel.id, order: this.userModel.order, testid: `call-participant-${this.userModel.id}`},
 			children: [
 				this.elements.videoBorder = Dom.create('div', {
 					props: {
@@ -544,6 +844,7 @@ export class CallUser
 					children: [
 						this.elements.avatarContainer = Dom.create('div', {
 							props: {className: 'bx-messenger-videocall-user-avatar-border'},
+							dataset: {testid: 'call-participant-avatar'},
 							children: [
 								this.elements.avatar = Dom.create('div', {
 									props: {className: 'bx-messenger-videocall-user-avatar'},
@@ -584,6 +885,7 @@ export class CallUser
 									children: [
 										this.elements.name = Dom.create('span', {
 											props: {className: 'bx-messenger-videocall-user-name', title: (this.screenSharingUser ? BX.message('IM_CALL_USERS_SCREEN').replace('#NAME#', this.userModel.name) : this.userModel.name)},
+											dataset: {testid: 'call-participant-name'},
 											text: (this.screenSharingUser ? BX.message('IM_CALL_USERS_SCREEN').replace('#NAME#', this.userModel.name) : this.userModel.name),
 										}),
 										this.elements.changeNameIcon = Dom.create('div', {
@@ -598,6 +900,7 @@ export class CallUser
 									children: [
 										this.elements.changeNameCancel = Dom.create('div', {
 											props: {className: 'bx-messenger-videocall-user-change-name-cancel'},
+											dataset: { testid: 'call-participant-name-cancel' },
 											events: {
 												click: this.toggleNameInput.bind(this)
 											}
@@ -605,7 +908,9 @@ export class CallUser
 										this.elements.changeNameInput = Dom.create('input', {
 											props: {
 												className: 'bx-messenger-videocall-user-change-name-input'
-											}, attrs: {
+											},
+											dataset: { testid: 'call-participant-name-input' },
+											attrs: {
 												type: 'text', value: this.userModel.name, placeholder: BX.message('IM_CALL_GUEST_INPUT_NAME')
 											}, events: {
 												keydown: this.onNameInputKeyDown.bind(this),
@@ -618,6 +923,7 @@ export class CallUser
 										}),
 										this.elements.changeNameConfirm = Dom.create('div', {
 											props: {className: 'bx-messenger-videocall-user-change-name-confirm'},
+											dataset: { testid: 'call-participant-name-confirm' },
 											events: {
 												click: this.changeName.bind(this)
 											}
@@ -634,6 +940,7 @@ export class CallUser
 								}),
 								this.elements.introduceYourselfContainer = Dom.create('div', {
 									props: {className: 'bx-messenger-videocall-user-introduce-yourself-container' + (!this.userModel.allowRename || this.userModel.wasRenamed ? ' hidden' : '')},
+									dataset: { testid: 'call-participant-introduce-hint' },
 									children: [
 										Dom.create('div', {
 											props: {className: 'bx-messenger-videocall-user-introduce-yourself-text'},
@@ -651,6 +958,7 @@ export class CallUser
 						}),
 						this.elements.statsOverlay = Dom.create('div', {
 							props: {className: 'bx-messenger-videocall-user-stats-overlay'},
+							attrs: isQoSEnabled() ? {'data-testid': 'call-qos-debug'} : {},
 						})
 					]
 				}),
@@ -679,29 +987,65 @@ export class CallUser
 			children: [
 				Dom.create('div', {
 					props: {
+						// A11y (QoS feature): mark the wrapper so CSS can keep the keyboard
+						// focus ring of the inner icon-button from being clipped (overflow).
+						// In QoS mode the wrapper also acts as the chip container.
 						className: 'bx-messenger-videocall-user-debug-panel-button connection-stats'
+							+ (isQoSEnabled() ? ' qos-quality-button' : '')
 					},
 					children: [
 						this.elements.connectionQualityIcon = Dom.create('div', {
 							props: {
 								className: 'bx-messenger-videocall-user-debug-panel-button-icon connection-quality-icon',
-								title: BX.message('IM_M_CALL_CONNECTION_QUALITY_HINT'),
+								title: isQoSEnabled() ? '' : BX.message('IM_M_CALL_CONNECTION_QUALITY_HINT'),
 							},
+							// A11y (QoS feature): make the quality icon a real, keyboard-operable button.
+							// role/tabindex are added only under QoS so the legacy icon stays untouched.
+							attrs: isQoSEnabled()
+								? {
+									role: 'button',
+									tabindex: '0',
+									'aria-haspopup': 'true',
+									'aria-label': this._getQoSAriaLabel(),
+									'data-testid': 'call-qos-antenna',
+								}
+								: {},
+							events: {
+								// A11y: activate via Enter/Space to toggle the debug stats overlay.
+								// Hover-hint (QoS Phase 2) has been replaced by the inline chip; no
+								// mouseover/mouseout handlers are needed anymore.
+								keydown: (e) => {
+									if (!isQoSEnabled())
+									{
+										return;
+									}
+
+									if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar')
+									{
+										e.preventDefault();
+										e.stopPropagation();
+										this._toggleConnectionStatsOverlay();
+									}
+								},
+							},
+							children: isQoSEnabled()
+								? [
+									this.elements.connectionQualityLabel = Dom.create('span', {
+										props: {
+											className: 'connection-quality-label qos-label-hidden',
+										},
+										attrs: {
+											'aria-hidden': 'true', // label is redundant for AT; aria-label on icon covers it
+										},
+									}),
+								]
+								: [],
 						}),
 					],
 					events: {
 						click: e => {
 							e.stopPropagation();
-							this.connectionStatsVisible = !this.connectionStatsVisible;
-							if (this.connectionStatsVisible)
-							{
-								this.showConnectionStats();
-								this.elements.statsOverlay.classList.add('stats-overlay-visble');
-							}
-							else
-							{
-								this.elements.statsOverlay.classList.remove('stats-overlay-visble');
-							}
+							this._toggleConnectionStatsOverlay();
 						}
 					}
 				}),
@@ -730,6 +1074,28 @@ export class CallUser
 			]
 		});
 
+		// In QoS mode set the default 'neutral' chip state until real data arrives (ERR-001/AC-017).
+		// Without QoS the CSS default (excellent quality icon) is preserved unchanged.
+		if (isQoSEnabled() && this.elements.connectionQualityIcon)
+		{
+			if (this._qosState)
+			{
+				// A real QoS state arrived before this tile had a DOM icon (lazily rendered
+				// participant in a large call): the value was stored but never painted.
+				// Paint it now the icon exists. Clear the dedup guard first so the setter
+				// does not skip it as an unchanged repeat and leave the antenna neutral.
+				const storedQos = this._qosState;
+				this._qosState = null;
+				this._qosPrevState = null;
+				this.qosState = storedQos;
+			}
+			else
+			{
+				this.elements.connectionQualityIcon.style.setProperty('--connection-quality-icon', 'var(--qos-neutral-icon)');
+				this.elements.connectionQualityIcon.classList.add('qos-state-neutral');
+			}
+		}
+
 		if (this.userModel.localUser)
 		{
 			this.elements.root.classList.add('bx-messenger-videocall-user-self');
@@ -757,6 +1123,7 @@ export class CallUser
 					props: {
 						className: 'bx-messenger-videocall-video', volume: 0, autoplay: true
 					},
+					dataset: {testid: 'call-participant-video'},
 					attrs: {
 						playsinline: true, muted: true
 					}
@@ -775,6 +1142,7 @@ export class CallUser
 									props: {
 										className: 'bx-messenger-videocall-preview-video', volume: 0, autoplay: true,
 									},
+									dataset: { testid: 'call-participant-preview-video' },
 									attrs: {
 										playsinline: true, muted: true
 									}
@@ -952,12 +1320,14 @@ export class CallUser
 							className: `bx-messenger-videocall-user-name-icon bx-messenger-videocall-user-device-state camera${
 							this.isVisibleCameraStateIcon() ? '' : ' hidden'}`,
 						},
+						dataset: {testid: 'call-participant-camera-state'},
 					}),
 				],
 			}),
 		);
 
 		this.updatePanelDeferred();
+		this.updateReactionState();
 		return this.elements.root;
 	};
 
@@ -1004,6 +1374,23 @@ export class CallUser
 			statsString += `Bitrate: ${audioStats?.bitrate || 0}\n`;
 			statsString += `PacketsLost: ${audioStats?.packetsLostExtended || 0}\n`;
 			statsString += `Codec: ${audioStats?.codecName || '-'}`;
+		}
+
+		// P4.T3: append QoS debug section when feature flag is enabled.
+		if (isQoSEnabled() && this._qosState !== undefined)
+		{
+			statsString += '\n\n--- QoS ---\n';
+			const qos = this._qosState;
+			if (qos)
+			{
+				statsString += `State: ${qos.state || 'neutral'}\n`;
+				statsString += `Reason: ${qos.reason || '-'}\n`;
+				statsString += `Source: ${qos.source || '-'}`;
+			}
+			else
+			{
+				statsString += 'State: neutral\nReason: -\nSource: -';
+			}
 		}
 
 		this.elements.statsOverlay.innerText = statsString;
@@ -1079,11 +1466,21 @@ export class CallUser
 			case 'microphoneState':
 				return this.updateMicrophoneState();
 			case 'cameraState':
-				return this.updateCameraState();
+				if (!this.userModel.cameraState)
+				{
+					this.hideLastVideoFrame();
+				}
+				this.updateCameraState();
+
+				// the avatar comes back at the redraw of the card and nowhere else: the rerender
+				// queue of the grid leaves an already mounted card alone
+				return this.update();
 			case 'videoPaused':
 				return this.updateVideoPaused();
 			case 'floorRequestState':
 				return this.updateFloorRequestState();
+			case 'reactionState':
+				return this.updateReactionState();
 			case 'screenState':
 				return this.updateScreenState();
 			case 'pinned':
@@ -1122,6 +1519,7 @@ export class CallUser
 		if (this.isChangingName)
 		{
 			this.isChangingName = false;
+			this.setRenameInFlight(false);
 			if (!this.userModel.wasRenamed)
 			{
 				this.elements.introduceYourselfContainer.classList.remove('hidden');
@@ -1177,9 +1575,29 @@ export class CallUser
 
 	};
 
+	setRenameInFlight(inFlight)
+	{
+		if (!this.elements.changeNameConfirm || !this.elements.changeNameLoader)
+		{
+			return;
+		}
+
+		// Absolute, never a bare toggle: three different paths write this pair, and a toggle
+		// assumes a starting state none of them can guarantee.
+		this.elements.changeNameConfirm.classList.toggle('hidden', inFlight);
+		this.elements.changeNameLoader.classList.toggle('hidden', !inFlight);
+	};
+
 	changeName(event)
 	{
 		event.stopPropagation();
+
+		// A request is already on the wire: a second submit would queue a duplicate rename and
+		// restore the idle look while the first one is still running.
+		if (this.userModel.renameRequested)
+		{
+			return;
+		}
 
 		const inputValue = this.elements.changeNameInput.value;
 		const newName = inputValue.trim();
@@ -1191,8 +1609,7 @@ export class CallUser
 
 		if (needToUpdate)
 		{
-			this.elements.changeNameConfirm.classList.toggle('hidden');
-			this.elements.changeNameLoader.classList.toggle('hidden');
+			this.setRenameInFlight(true);
 			this.callBacks.onUserRename(newName);
 		}
 		else
@@ -1201,11 +1618,25 @@ export class CallUser
 		}
 	};
 
+	/**
+	 * Whether this tile offers the background settings. The answer can change while the call
+	 * runs: a machine nobody has measured yet is measured on the first open of the gallery, and
+	 * one the measurement refuses loses the feature from that moment. A tile built at the start
+	 * of the call must not go on offering what the gate has since taken away, so the owner of
+	 * the condition may hand it over as a function and be asked at every use.
+	 */
+	get backgroundItemAllowed(): boolean
+	{
+		return Type.isFunction(this.allowBackgroundItem)
+			? this.allowBackgroundItem() === true
+			: this.allowBackgroundItem === true;
+	}
+
 	showMenu()
 	{
 		const menuItems = [];
 
-		if (this.userModel.localUser && this.allowBackgroundItem)
+		if (this.userModel.localUser && this.backgroundItemAllowed)
 		{
 			menuItems.push({
 				text: (this.allowMaskItem ? BX.message('IM_CALL_CHANGE_BG_MASK') : BX.message('IM_CALL_CHANGE_BACKGROUND')),
@@ -1384,6 +1815,9 @@ export class CallUser
 		if (this.elements.root)
 		{
 			this.elements.root.dataset.userId = this.userModel.id;
+			// The local user is built before its id is known, so a testid baked at render time
+			// stays on the placeholder id for good and addresses nothing.
+			this.elements.root.dataset.testid = `call-participant-${this.userModel.id}`;
 		}
 	};
 
@@ -1392,15 +1826,20 @@ export class CallUser
 		if (this.isChangingName)
 		{
 			this.isChangingName = false;
-			this.elements.changeNameConfirm.classList.toggle('hidden');
-			this.elements.changeNameLoader.classList.toggle('hidden');
+			this.setRenameInFlight(false);
 			this.elements.changeNameContainer.classList.add('hidden');
 			this.elements.nameContainer.classList.remove('hidden');
 		}
 
 		if (this.elements.name)
 		{
-			this.elements.name.innerText = this.screenSharingUser ? BX.message('IM_CALL_USERS_SCREEN').replace('#NAME#', this.userModel.name) : this.userModel.name;
+			const name = this.screenSharingUser
+				? BX.message('IM_CALL_USERS_SCREEN').replace('#NAME#', this.userModel.name)
+				: this.userModel.name
+			;
+
+			this.elements.name.innerText = name;
+			this.elements.name.title = name;
 		}
 		if (this.userModel.avatar === '' && this.elements.avatar)
 		{
@@ -1443,9 +1882,29 @@ export class CallUser
 
 	updateRenameRequested()
 	{
-		if (this.userModel.allowRename)
+		if (!this.userModel.allowRename || !this.elements.introduceYourselfContainer)
 		{
-			this.elements.introduceYourselfContainer.classList.add('hidden');
+			return;
+		}
+
+		if (this.userModel.renameRequested)
+		{
+			Dom.addClass(this.elements.introduceYourselfContainer, 'hidden');
+
+			return;
+		}
+
+		// The request is over: an open input returns to the state it has when nothing is in flight,
+		// otherwise it keeps the loader instead of the confirm button and can never be submitted again.
+		if (this.isChangingName)
+		{
+			this.setRenameInFlight(false);
+		}
+
+		// Rename failed: the tile keeps neither a name nor an input, so the hint is the only way back.
+		if (!this.userModel.wasRenamed && !this.isChangingName)
+		{
+			Dom.removeClass(this.elements.introduceYourselfContainer, 'hidden');
 		}
 	};
 
@@ -1476,13 +1935,28 @@ export class CallUser
 		const hasRemoteControlBtn = Boolean(remoteControlBtn && remoteControlBtn.parentElement === this.elements.panel);
 		const shouldShowRemoteControlBtn = this.#shouldShowRemoteParticipantButton() && Boolean(remoteControlBtn);
 		const remoteBtnChanged = hasRemoteControlBtn !== shouldShowRemoteControlBtn;
+		const canChangeBackground = this.userModel.localUser && this.backgroundItemAllowed;
+		// the wide panel carries the button, the narrow one the menu behind it; either way this
+		// tile is offering the background settings right now
+		const showsBackgroundBtn = this.elements.buttonBackground.parentElement === this.elements.panel
+			|| this.elements.buttonMenu.parentElement === this.elements.panel;
+		// A machine can lose the feature in the middle of a call: the first open of the gallery is
+		// what measures it, and a measurement that refuses takes the item away. The button is
+		// already in the panel by then, and nothing about the width has changed to bring the
+		// update below round to noticing.
+		const backgroundBtnChanged = showsBackgroundBtn !== canChangeBackground;
 
-		if (this.lastWIdth && this.lastWIdth === width && !initialUpdate && !remoteBtnChanged)
+		if (
+			this.lastWIdth
+			&& this.lastWIdth === width
+			&& !initialUpdate
+			&& !remoteBtnChanged
+			&& !backgroundBtnChanged
+		)
 		{
 			return;
 		}
 
-		const canChangeBackground = this.userModel.localUser && this.allowBackgroundItem;
 		const needChangeBackgroundButton = this.lastWIdth
 			|| (this.lastWIdth <= 300 && width > 300)
 			|| (this.lastWIdth > 300 && width <= 300);
@@ -1490,17 +1964,22 @@ export class CallUser
 		const needChangeUnPinButton = !this.userModel.pinned && Boolean(this.elements.buttonUnPin.parentElement);
 		const needToUpdate = initialUpdate
 			|| (canChangeBackground && needChangeBackgroundButton)
+			|| backgroundBtnChanged
 			|| needChangePinButton
 			|| needChangeUnPinButton;
 
 		this.lastWIdth = width;
 
+		// The panel is emptied for any of several reasons - a width step, a pin toggle, the
+		// background item appearing or going - and each of them takes the other buttons with it.
+		// So what goes back is decided by what belongs there now, not by which reason fired:
+		// listing the reasons again per button is how the background item took the pin with it.
 		if (needToUpdate)
 		{
 			Dom.clean(this.elements.panel);
 		}
 
-		if (canChangeBackground && (needChangeBackgroundButton || initialUpdate))
+		if (canChangeBackground && needToUpdate)
 		{
 			if (width > 300)
 			{
@@ -1514,7 +1993,7 @@ export class CallUser
 
 		if (this.allowPinButton)
 		{
-			if (initialUpdate || needChangePinButton || needChangeUnPinButton)
+			if (needToUpdate)
 			{
 				if (this.userModel.pinned)
 				{
@@ -1599,7 +2078,9 @@ export class CallUser
 			return;
 		}
 
-		if (this.hasVideo()/* && this.visible*/)
+		const showVideo = this.hasVideo() && this.#showsVideoOfKind(this.videoRenderer?.kind);
+
+		if (showVideo)
 		{
 			if (this.visible)
 			{
@@ -1607,7 +2088,9 @@ export class CallUser
 				{
 					this.videoRenderer.render(this.elements.video);
 					this.playVideoElements(this.elements.video);
-					if (this._previewRenderer)
+					// the preview renderer is always the camera, so an off camera empties it while
+					// the main element goes on showing the screen
+					if (this._previewRenderer && this.#showsVideoOfKind(this._previewRenderer.kind))
 					{
 						this._previewRenderer.render(this.elements.preview);
 					}
@@ -1648,6 +2131,9 @@ export class CallUser
 		{
 			this.elements.video.srcObject = null;
 			this.elements.preview.srcObject = null;
+			// the blur of a paused video is latched: the class is toggled without an explicit value,
+			// so only a call that gets this far takes it off the element the video will come back to
+			this.blurVideo(false);
 			if (this.elements.avatarContainer)
 			{
 				this.elements.avatarContainer.classList.remove('bx-messenger-videocall-hidden-avatar');
@@ -1663,16 +2149,80 @@ export class CallUser
 			this.elements.container.appendChild(this.elements.debugPanel);
 		}
 		this.updatePanelDeferred();
+		this.#logVideoDecision(showVideo);
 	};
+
+	// The camera state gates the camera alone; hasVideo() stays the wider question the grid asks.
+	#showsVideoOfKind(videoRendererKind: ?string): boolean
+	{
+		return shouldShowVideo({
+			isScreenSharingCard: this.screenSharingUser,
+			videoRendererKind,
+			cameraState: this.userModel.cameraState,
+		});
+	}
+
+	// A card redraws in a stream on an active grid, so only a change of the decision goes to the
+	// call log: next to the mute signals of the media layer it tells an unhandled signal from a
+	// wrong condition when a complaint is taken apart. One participant has more than one card --
+	// the tile of the participant and the tile of the screen are given the same model -- so the
+	// record names the role of the card that wrote it.
+	#logVideoDecision(showVideo: boolean)
+	{
+		const decision = showVideo ? 'video' : 'avatar';
+		const previousDecision = this.#videoDecision;
+
+		this.#videoDecision = decision;
+
+		if (previousDecision === null || previousDecision === decision)
+		{
+			return;
+		}
+
+		Util.sendLog({
+			description: 'video decision changed',
+			userModelId: this.userModel?.id,
+			screenSharingUser: this.screenSharingUser,
+			decision,
+			reason: this.#videoDecisionReason(showVideo),
+		});
+	}
+
+	#videoDecisionReason(showVideo: boolean): string
+	{
+		if (showVideo)
+		{
+			return 'videoShown';
+		}
+
+		if (Hardware.maxLocalStreamQualityHeight === LOCAL_STREAM_QUALITY_HEIGHT.NO_VIDEO)
+		{
+			return 'videoQualityOff';
+		}
+
+		if (this.userModel.state !== UserState.Connected)
+		{
+			return 'notConnected';
+		}
+
+		if (!this.videoTrack && !this.videoRenderer)
+		{
+			return 'noMedia';
+		}
+
+		return 'cameraOff';
+	}
 
 	playAudio()
 	{
 		if (!this.audioStream)
 		{
-			this.elements.audio.srcObject = null;
+			setSrcObject(this.elements.audio, null);
 
+			// An absent stream is the release of the track, not a failure: it is how the sound of a
+			// participant who left is freed. One record per release - the setter is the only caller.
 			Util.sendLog({
-				description: 'no audioStream to play',
+				description: 'audio track released',
 				userModelId: this.userModel?.id,
 			});
 
@@ -1681,7 +2231,7 @@ export class CallUser
 
 		if (this.externalSpeakerManagement)
 		{
-			this.elements.audio.srcObject = this.audioStream;
+			setSrcObject(this.elements.audio, this.audioStream);
 			this.callBacks.onAudioElementCreated(this.elements.audio);
 			this.elements.audio.play().catch(logPlaybackError);
 			this.callBacks.onAudioPlay(this.elements.audio);
@@ -1691,15 +2241,28 @@ export class CallUser
 
 		if (this.speakerId && Type.isFunction(this.elements.audio.setSinkId))
 		{
-			this.elements.audio.setSinkId(this.speakerId).then(function ()
-			{
-				this.elements.audio.srcObject = this.audioStream;
+			// the value the selection was made with: the handlers run later, when the field may have moved on
+			const requestedSpeakerId = this.speakerId;
+			this.elements.audio.setSinkId(requestedSpeakerId).then(() => {
+				setSrcObject(this.elements.audio, this.audioStream);
 				this.elements.audio.play().catch(logPlaybackError);
-			}.bind(this)).catch(console.error);
+			}, (error) => {
+				// the second handler of then() and not a catch: only the refusal of the selection
+				// belongs to this record, not a failure of the attachment below it. The stream is
+				// attached in the first handler alone, so a refused device leaves the element silent.
+				Util.sendLog({
+					description: 'speaker selection failed',
+					scope: 'callUser',
+					userModelId: this.userModel?.id,
+					speakerId: MediaLog.describeDeviceId(requestedSpeakerId),
+					errorName: error?.name,
+					errorMessage: error?.message,
+				});
+			});
 		}
 		else
 		{
-			this.elements.audio.srcObject = this.audioStream;
+			setSrcObject(this.elements.audio, this.audioStream);
 			this.elements.audio.play().catch(logPlaybackError);
 		}
 	};
@@ -1826,6 +2389,7 @@ export class CallUser
 			this._previewRenderer = null;
 			this._audioTrack = null;
 			this._audioStream = null;
+			this.#logRendererRoles();
 		}
 
 		this.elements.state.innerText = this.getStateMessage(this.userModel.state, this.userModel.videoPaused);
@@ -1947,6 +2511,95 @@ export class CallUser
 		}
 	};
 
+	/** Idempotent: restores the reaction from the model whenever the grid rebuilds the card. */
+	updateReactionState()
+	{
+		const state = this.userModel.reactionState;
+		if (!this.elements.container || !state || !state.reactionId || state.expiresAt <= Date.now())
+		{
+			this.removeReaction();
+
+			return;
+		}
+
+		this.updateReactionTint(state);
+
+		if (!this.elements.reaction)
+		{
+			// the feed announces the reaction; the badge would repeat it with no context
+			this.elements.reaction = Dom.create('div', {
+				props: {className: 'bx-messenger-videocall-user-reaction'},
+				attrs: {'aria-hidden': 'true'},
+			});
+		}
+
+		Dom.clean(this.elements.reaction);
+		Dom.adjust(this.elements.reaction, {
+			dataset: {
+				testid: 'call-participant-reaction',
+				reactionId: state.reactionId,
+				authorId: this.userModel.id,
+			},
+		});
+
+		if (Type.isFunction(state.renderIcon))
+		{
+			this.elements.reaction.appendChild(state.renderIcon(reactionSizeFor(this.elements.root)));
+		}
+
+		this.elements.container.appendChild(this.elements.reaction);
+	};
+
+	/** Rebuilt on every call: a reused node could keep its running animation on top of the new delay. */
+	updateReactionTint(state)
+	{
+		this.removeReactionTint();
+
+		const startedAt = Type.isNumber(state.startedAt) ? state.startedAt : Date.now();
+		const elapsed = Math.max(0, Date.now() - startedAt);
+		const duration = tileFlashDurationMs();
+		if (duration !== null && elapsed >= duration)
+		{
+			return;
+		}
+
+		const tint = Dom.create('div', {
+			props: {className: 'bx-messenger-videocall-user-reaction-tint'},
+			dataset: {testid: 'call-participant-reaction-tint'},
+			style: {animationDelay: `${-elapsed}ms`},
+			events: {
+				animationend: (event) => {
+					if (event.animationName === TILE_FLASH_ANIMATION_NAME && this.elements.reactionTint === tint)
+					{
+						this.removeReactionTint();
+					}
+				},
+			},
+		});
+
+		this.elements.reactionTint = tint;
+		this.elements.container.appendChild(tint);
+	};
+
+	removeReactionTint()
+	{
+		Dom.remove(this.elements.reactionTint);
+		this.elements.reactionTint = null;
+	};
+
+	removeReaction()
+	{
+		this.removeReactionTint();
+
+		if (!this.elements.reaction)
+		{
+			return;
+		}
+
+		Dom.remove(this.elements.reaction);
+		this.elements.reaction = null;
+	};
+
 	updateScreenState()
 	{
 		if (!this.elements.video)
@@ -2031,6 +2684,7 @@ export class CallUser
 				this.elements.video.srcObject = null;
 			}
 			this._videoRenderer = null;
+			this.#logRendererRoles();
 		}
 		else
 		{
@@ -2047,7 +2701,11 @@ export class CallUser
 		let limitationsString = '';
 
 		resultString += `Bitrate: ${videoStats?.bitrate || 0}\n`;
-		resultString += `Track ID: ${videoStats?.trackIdentifier || 'no track id!'}\n`;
+		// outbound-rtp reports of the local stream carry no trackIdentifier
+		if (!this.userModel.localUser)
+		{
+			resultString += `Track ID: ${videoStats?.trackIdentifier || 'no track id!'}\n`;
+		}
 		resultString += `PacketsLost: ${videoStats?.packetsLostExtended || 0}\n`;
 		resultString += `Codec: ${videoStats?.codecName || '-'}\n`;
 		resultString += `Resolution: ${videoStats?.frameWidth || 0}x${videoStats?.frameHeight || 0} \n`;
@@ -2145,7 +2803,23 @@ export class CallUser
 			return;
 		}
 
+		// the bridge repeats the terms of the redraw except the gap it exists for: missing media and
+		// a participant on the way back are what the saved frame covers, while an off camera and the
+		// local "no video" quality give the card an avatar the frame must not come back over
+		if (
+			Hardware.maxLocalStreamQualityHeight === LOCAL_STREAM_QUALITY_HEIGHT.NO_VIDEO
+			|| !this.#showsVideoOfKind(this.videoRenderer?.kind)
+		)
+		{
+			return;
+		}
+
 		this.videoFrameKeeper.showLastFrame(this.elements.videoContainer);
+	}
+
+	hideLastVideoFrame()
+	{
+		this.videoFrameKeeper?.hideLastFrame();
 	}
 
 	destroy()
@@ -2155,6 +2829,14 @@ export class CallUser
 			this.hintManager.hide();
 			this.hintManager = null;
 		}
+
+		// P4.T1: clear the QoS chip 6-second collapse timer to prevent post-destroy callbacks.
+		if (this._qosBadCollapseTimer)
+		{
+			clearTimeout(this._qosBadCollapseTimer);
+			this._qosBadCollapseTimer = null;
+		}
+
 		this.userModel.unsubscribe('changed', this._onUserFieldChangedHandler);
 		this.releaseStream();
 		clearInterval(this.checkAspectInterval);

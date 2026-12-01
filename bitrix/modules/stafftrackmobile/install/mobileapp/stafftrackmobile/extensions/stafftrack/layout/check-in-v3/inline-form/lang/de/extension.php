@@ -1,0 +1,4 @@
+<?php
+$MESS["M_STAFFTRACK_INLINE_CHECK_IN_AUTO_CHECK_IN_BADGE"] = "Automatische Meldung aktiviert";
+$MESS["M_STAFFTRACK_INLINE_CHECK_IN_DESCRIPTION_PLACEHOLDER"] = "Einen Kommentar hinzufügen";
+$MESS['M_STAFFTRACK_INLINE_CHECK_IN_POSITION_RETRY'] = 'Standort wird ermittelt...';

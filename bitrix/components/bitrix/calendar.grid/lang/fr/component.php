@@ -1,7 +1,7 @@
 <?php
-$MESS["CALENDAR_UPDATE_EVENT_WITH_LOCATION"] = "Conversion d'évènements";
+$MESS["CALENDAR_UPDATE_EVENT_WITH_LOCATION"] = "Conversion d'événements";
 $MESS["CALENDAR_UPDATE_STRUCTURE_TITLE"] = "Optimisation de la structure";
-$MESS["EC_CALENDAR_INDEX"] = "Indexer les évènements du calendrier";
+$MESS["EC_CALENDAR_INDEX"] = "Indexer les événements du calendrier";
 $MESS["EC_CALENDAR_NOT_PERMISSIONS_TO_VIEW_GRID_CONTENT"] = "Veuillez contacter votre administrateur Bitrix24 pour obtenir de l'aide";
 $MESS["EC_CALENDAR_NOT_PERMISSIONS_TO_VIEW_GRID_TITLE"] = "L'accès au calendrier a été restreint par votre administrateur Bitrix24";
 $MESS["EC_CALENDAR_SPOTLIGHT_LIST"] = "Basculez entre différents affichages du calendrier, selon votre convenance. Essayez notre nouvel affichage des Programmes pour les professionnels occupés qui ont besoin de voir en une liste tous leurs rendez-vous et toutes leurs réunions.";

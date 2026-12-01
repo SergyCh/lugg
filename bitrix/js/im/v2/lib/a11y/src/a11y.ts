@@ -2,6 +2,31 @@ import { PopupWindowManager } from 'main.popup';
 
 import { FocusKeys, FocusZone, type FocusZoneOptions } from 'ui.a11y';
 
+export {
+	CHAT_DETAIL_FOCUS_CONTEXT,
+	ChatDetailFocusContext,
+	DetailArea,
+	DetailLayer,
+} from './chat-detail-focus-context';
+export type {
+	DetailAreaType,
+	DetailFocusIntent,
+	DetailLayerType,
+	HeaderControlRegistration,
+	HeaderControlSnapshotEntry,
+} from './chat-detail-focus-context';
+export {
+	armKeyboardFocusHandoff,
+	clearKeyboardFocusHandoff,
+	getKeyboardFocusHandoff,
+	holdKeyboardFocusHandoffForNestedList,
+	isKeyboardFocusHandoffHeldByNestedList,
+	isKeyboardFocusHandoffOfAreaHeldByNestedList,
+	isKeyboardFocusHandoffPending,
+	releaseKeyboardFocusHandoffFromNestedList,
+} from './keyboard-focus-handoff';
+export type { KeyboardFocusHandoff, NestedListHandoff } from './keyboard-focus-handoff';
+
 const VERTICAL_LIST_BIND_KEYS: number = FocusKeys.ArrowVertical | FocusKeys.HomeAndEnd;
 
 /**

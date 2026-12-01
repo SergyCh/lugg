@@ -190,9 +190,12 @@ export const TaskSettings = {
 			this.localFlags.needsControl = this.isTaskControlLocked
 				? false
 				: (this.templateStateFlags.needsControl ?? false);
+			// The replication sheet's skip-weekends toggle reads/writes task.matchesWorkTime, so seed
+			// from the task to keep both surfaces in sync. On template create the task is already
+			// initialized from templateStateFlags, so the default value is unchanged.
 			this.localFlags.matchesWorkTime = this.isMatchesWorkTimeLocked
 				? false
-				: (this.templateStateFlags.matchesWorkTime ?? false);
+				: (this.task.matchesWorkTime ?? false);
 		}
 		else
 		{
@@ -250,6 +253,7 @@ export const TaskSettings = {
 			</TaskSetting>
 			<TaskSetting
 				v-model="matchesWorkTime"
+				:hasContent="false"
 				:label="loc('TASKS_V2_TASK_SETTINGS_POPUP_WORK_TIME_LABEL')"
 				:questionMarkHint="loc('TASKS_V2_TASK_SETTINGS_POPUP_WORK_TIME_HINT')"
 				:lock="isMatchesWorkTimeLocked"

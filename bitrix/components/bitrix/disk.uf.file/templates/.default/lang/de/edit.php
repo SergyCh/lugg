@@ -5,6 +5,7 @@ $MESS["DISK_UF_FILE_CLOUD_IMPORT_TITLE_SERVICE_OFFICE365"] = "Office 365";
 $MESS["DISK_UF_FILE_EDIT_SERVICE_LABEL"] = "Neues Dokument mit #NAME# erstellen";
 $MESS["WDUF_ALLOW_COLLAGE"] = "Fotocollage erlauben";
 $MESS["WDUF_ALLOW_EDIT"] = "Dokumentbearbeitung erlauben";
+$MESS["WDUF_CREATE_DOCUMENT_MSGVER_1"] = "Dokument erstellen";
 $MESS["WDUF_CREATE_DOCX"] = "Dokument";
 $MESS["WDUF_CREATE_PPTX"] = "Präsentation";
 $MESS["WDUF_CREATE_XLSX"] = "Tabelle";

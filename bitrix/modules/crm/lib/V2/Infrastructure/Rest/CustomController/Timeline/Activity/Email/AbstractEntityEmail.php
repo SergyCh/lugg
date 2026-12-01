@@ -56,7 +56,22 @@ abstract class AbstractEntityEmail extends AbstractEmail
 		EntityType $entityType,
 	): ArrayResponse
 	{
-		$result = (new Send\Service())->send(new Send\Request(
+		$result = (new Send\Service())->send($this->createSendRequest($request, $currentUser, $entityType));
+
+		(new CrmActivityMailErrorMapper())->throwOnFailure($result);
+
+		return new ArrayResponse(
+			(new CrmActivityMailResponseMapper())->mapSendResult($result->getData()),
+		);
+	}
+
+	protected function createSendRequest(
+		SendRequest $request,
+		CurrentUser $currentUser,
+		EntityType $entityType,
+	): Send\Request
+	{
+		return new Send\Request(
 			userId: (int)$currentUser->getId(),
 			entityTypeId: $entityType->getId(),
 			entityId: $this->validatePositiveId($request->id, 'id'),
@@ -66,12 +81,8 @@ abstract class AbstractEntityEmail extends AbstractEmail
 			subject: (string)($request->subject ?? ''),
 			body: $this->validateBody($request->body),
 			rawFrom: $this->normalizeOptionalString($request->from),
-		));
-
-		(new CrmActivityMailErrorMapper())->throwOnFailure($result);
-
-		return new ArrayResponse(
-			(new CrmActivityMailResponseMapper())->mapSendResult($result->getData()),
+			senderId: $this->validateOptionalPositiveId($request->senderId, 'senderId'),
+			mailboxId: $this->validateOptionalPositiveId($request->mailboxId, 'mailboxId'),
 		);
 	}
 }

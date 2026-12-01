@@ -4,6 +4,7 @@ namespace Bitrix\Superset\Public\Providers;
 
 use Bitrix\Main\Result;
 use Bitrix\Superset\Internal\Services\DashboardService;
+use Bitrix\Superset\Public\Dto\SupersetUserReferenceDto;
 use Bitrix\Superset\Public\Support\AbstractPublicEntryPoint;
 
 final class DashboardProvider extends AbstractPublicEntryPoint
@@ -13,9 +14,25 @@ final class DashboardProvider extends AbstractPublicEntryPoint
 		return $this->getService()->get($dashboardId);
 	}
 
+	/**
+	 * Returns the complete chart membership without querying chart data.
+	 *
+	 * @param int $dashboardId
+	 * @return Result Data contains chartIds: list<int> on success.
+	 */
+	public function getChartIds(int $dashboardId): Result
+	{
+		return $this->getService()->getChartIds($dashboardId);
+	}
+
 	public function list(array $ids = [], array $neqIds = []): Result
 	{
 		return $this->getService()->list($ids, $neqIds);
+	}
+
+	public function listOwnedBy(int $ownerId, array $ids = [], array $neqIds = []): Result
+	{
+		return $this->getService()->list($ids, $neqIds, $ownerId);
 	}
 
 	public function getEmbedded(int $dashboardId): Result
@@ -23,9 +40,27 @@ final class DashboardProvider extends AbstractPublicEntryPoint
 		return $this->getService()->getEmbedded($dashboardId);
 	}
 
-	public function issueGuestToken(int $dashboardId, array $supersetUserData, array $rlsRules = [], int $expSeconds = 0): Result
+	public function issueGuestToken(
+		int $dashboardId,
+		array $supersetUserData,
+		array $rlsRules = [],
+		int $expSeconds = 0,
+		?bool $dataExport = null,
+		?array $exportContext = null,
+		bool $companyStructureFullAccess = false,
+		?array $exportRights = null,
+	): Result
 	{
-		return $this->getService()->getGuestToken($dashboardId, $supersetUserData, $rlsRules, $expSeconds);
+		return $this->getService()->getGuestToken(
+			$dashboardId,
+			$supersetUserData,
+			$rlsRules,
+			$expSeconds,
+			dataExport: $dataExport,
+			exportContext: $exportContext,
+			companyStructureFullAccess: $companyStructureFullAccess,
+			exportRights: $exportRights,
+		);
 	}
 
 	public function getDatasets(int $dashboardId): Result
@@ -51,6 +86,8 @@ final class DashboardProvider extends AbstractPublicEntryPoint
 		array $sort = [],
 		?int $limit = null,
 		int $offset = 0,
+		?SupersetUserReferenceDto $user = null,
+		bool $companyStructureFullAccess = false,
 	): Result
 	{
 		return $this->getService()->getOverview(
@@ -62,6 +99,8 @@ final class DashboardProvider extends AbstractPublicEntryPoint
 			$sort,
 			$limit,
 			$offset,
+			$user?->getLogin(),
+			$companyStructureFullAccess,
 		);
 	}
 
@@ -73,6 +112,8 @@ final class DashboardProvider extends AbstractPublicEntryPoint
 		?string $search = null,
 		?int $limit = null,
 		int $streamTimeout = 60,
+		?SupersetUserReferenceDto $user = null,
+		bool $companyStructureFullAccess = false,
 	): Result
 	{
 		return $this->getService()->getFilterValues(
@@ -83,6 +124,8 @@ final class DashboardProvider extends AbstractPublicEntryPoint
 			$search,
 			$limit,
 			$streamTimeout,
+			$user?->getLogin(),
+			$companyStructureFullAccess,
 		);
 	}
 

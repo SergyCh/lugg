@@ -16,7 +16,7 @@ import 'ui.icon-set.outline';
 import { Chip, ChipDesign, ChipSize } from 'ui.system.chip.vue';
 import { HeadlineSm, Text2Xs, TextSm, TextXs } from 'ui.system.typography.vue';
 
-import { Action } from 'crm.timeline.item';
+import { ItemAction } from 'crm.timeline.item';
 
 import './repeat-sale-body.css';
 
@@ -293,7 +293,7 @@ export const RepeatSaleBody = {
 				return;
 			}
 
-			void new Action(this.segmentAction).execute(this);
+			void new ItemAction(this.segmentAction).execute(this);
 		},
 		restCount(row: Object): number {
 			return row.prodRest?.length ?? 0;

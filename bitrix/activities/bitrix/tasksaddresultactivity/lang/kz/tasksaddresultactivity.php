@@ -1,0 +1,20 @@
+<?php
+$MESS["TASKS_ADD_RESULT_ACCESS_CHECK_ERROR"] = "Нәтиже қосу құқықтарын тексеру мүмкін болмады";
+$MESS["TASKS_ADD_RESULT_ACCESS_DENIED"] = "Нәтиже қосуға құқықтар жеткіліксіз";
+$MESS["TASKS_ADD_RESULT_ACTOR_NOT_SINGLE"] = "Нәтижені тек бір қызметкердің атынан қосуға болады";
+$MESS["TASKS_ADD_RESULT_ACTOR_RESOLVE_ERROR"] = "Нәтижені кімнің атынан қосу керектігі дұрыс көрсетілмеген";
+$MESS["TASKS_ADD_RESULT_ACTOR_UNAVAILABLE"] = "Нәтижені кімнің атынан қосу керектігін анықтау мүмкін болмады";
+$MESS["TASKS_ADD_RESULT_COMMAND_VALIDATION_ERROR"] = "Нәтижені қосу мүмкін болмады. Деректерді тексеріңіз";
+$MESS["TASKS_ADD_RESULT_INPUT_ERROR"] = "Нәтиже мәтінін алу мүмкін болмады";
+$MESS["TASKS_ADD_RESULT_INVALID_TEXT_ENCODING"] = "Нәтиже мәтіні қате";
+$MESS["TASKS_ADD_RESULT_INVALID_TYPE"] = "Нәтиже мәтінінің түрі қате";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY"] = "Нәтиженің авторы";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY_DESCRIPTION"] = "Таңдалған қызметкер үшін нәтижені қосу құқықтары тексерілуде";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY_EMPTY_PROP"] = "Нәтиженің авторын таңдаңыз";
+$MESS["TASKS_ADD_RESULT_MODIFIED_BY_NOT_SINGLE"] = "Бір қызметкерді немесе бір қатысушысы бар рөлді таңдаңыз";
+$MESS["TASKS_ADD_RESULT_MODULE_NOT_AVAILABLE"] = "Нәтижені қосу мүмкін болмады";
+$MESS["TASKS_ADD_RESULT_RESULT_OUTCOME_UNKNOWN"] = "Нәтиже қосылған болуы мүмкін. Тапсырманы тексеріңіз.";
+$MESS["TASKS_ADD_RESULT_TARGET_UNAVAILABLE"] = "Тапсырманы анықтау мүмкін болмады";
+$MESS["TASKS_ADD_RESULT_TEXT"] = "Нәтиже мәтіні";
+$MESS["TASKS_ADD_RESULT_TEXT_DESCRIPTION"] = "Тапсырмаға нәтиже ретінде қосылады";
+$MESS["TASKS_ADD_RESULT_TEXT_TOO_LONG"] = "Нәтижені қосу мүмкін болмады";

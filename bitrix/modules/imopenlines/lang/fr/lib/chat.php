@@ -49,6 +49,7 @@ $MESS["IMOL_CHAT_NOTIFY_RATING_VALUE_4"] = "4";
 $MESS["IMOL_CHAT_NOTIFY_RATING_VALUE_5"] = "5";
 $MESS["IMOL_CHAT_NOTIFY_RATING_VALUE_DISLIKE"] = "négative";
 $MESS["IMOL_CHAT_NOTIFY_RATING_VALUE_LIKE"] = "positif";
+$MESS["IMOL_CHAT_NOTIFY_SCHEMA_GROUP"] = "Canaux ouverts";
 $MESS["IMOL_CHAT_NOTIFY_SCHEMA_RATING_CLIENT_new"] = "Notification d'évaluation du client";
 $MESS["IMOL_CHAT_NOTIFY_SCHEMA_RATING_HEAD"] = "Notification d'évaluation du superviseur";
 $MESS["IMOL_CHAT_NO_OPERATOR_AVAILABLE_IN_QUEUE_NEW"] = "La demande a été renvoyée en file d'attente parce qu'aucun agent n'est disponible";

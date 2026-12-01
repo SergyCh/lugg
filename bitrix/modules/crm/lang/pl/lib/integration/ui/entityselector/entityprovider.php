@@ -1,0 +1,3 @@
+<?php
+$MESS["CRM_ENTITY_SELECTOR_ALL_TYPE_ITEM"] = "#TYPE#: wszystkie";
+$MESS["CRM_ENTITY_SELECTOR_UNBOUND_ITEM"] = "Nie powiązano z CRM";

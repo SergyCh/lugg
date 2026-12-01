@@ -1,0 +1,12 @@
+<?php
+$MESS['UI_AUDIOPLAYER_CLOSE_ARIA'] = 'Schließen';
+$MESS['UI_AUDIOPLAYER_LOADING_ARIA'] = 'Wird geladen';
+$MESS['UI_AUDIOPLAYER_PAUSE_ARIA'] = 'Wiedergabe pausieren';
+$MESS['UI_AUDIOPLAYER_PLAYBACK_RATE_ARIA'] = 'Wiedergabegeschwindigkeit: #RATE#';
+$MESS['UI_AUDIOPLAYER_PLAY_ARIA'] = 'Aufnahme wiedergeben';
+$MESS['UI_AUDIOPLAYER_SEEK_ARIA'] = 'Wiedergabeposition';
+$MESS['UI_AUDIOPLAYER_SEEK_VALUE_ARIA'] = '#CURRENT# von #TOTAL#';
+$MESS['UI_AUDIOPLAYER_TRANSCRIPTION_CREATE_ARIA'] = 'Aufnahme transkribieren';
+$MESS['UI_AUDIOPLAYER_TRANSCRIPTION_FAILED_ARIA'] = 'Nicht transkribiert';
+$MESS['UI_AUDIOPLAYER_TRANSCRIPTION_OPEN_ARIA'] = 'Transkription öffnen';
+$MESS['UI_AUDIOPLAYER_TRANSCRIPTION_PENDING_ARIA'] = 'Wird transkribiert';

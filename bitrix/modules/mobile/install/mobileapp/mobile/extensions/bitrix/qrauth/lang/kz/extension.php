@@ -12,7 +12,7 @@ $MESS["SCAN_QR_BUTTON_MSGVER_2"] = "QR-кодын сканерлеңіз";
 $MESS["STEP_CAMERA_TITLE"] = "Камераны QR-кодқа бағыттаңыз";
 $MESS["STEP_OPEN_SITE_MSGVER_2"] = "Компьютерде ашыңыз";
 $MESS["STEP_PRESS_CLOUD"] = "[B]Кіру[/B] және [IMG WIDTH=\"22\" HEIGHT=\"22\"]#URL#[/IMG][B]QR-кодты[/B] басыңыз";
-$MESS["STEP_PRESS_SELF_HOSTED_MSGVER_2"] = "[B]QR-коды[/B] белгішесін басыңыз";
 $MESS["STEP_PRESS_SELF_HOSTED_MSGVER_3"] = "Экранның жоғарғы оң жақ бұрышындағы [B]Кіру[/B] батырмасын басыңыз";
 $MESS["STEP_SCAN"] = "QR-кодты сканерлеңіз";
 $MESS["WRONG_QR"] = "Дұрыс емес qr-код";
+$MESS["WRONG_QR_MSGVER_1"] = "Телефон камерасымен QR-кодты сканерлеңіз";

@@ -9,16 +9,16 @@ use Bitrix\Market\Application\Installed;
 use Bitrix\Market\Application\License;
 use Bitrix\Market\Application\MarketDetail;
 use Bitrix\Market\Application\Rights;
-use Bitrix\Market\Application\VibePlusApplicationLimit;
+use Bitrix\Market\Application\ApplicationLimit;
 use Bitrix\Market\Application\Versions;
 use Bitrix\Market\Detail\DetailType;
 use Bitrix\Market\Menu;
 use Bitrix\Market\Subscription\Status;
 use Bitrix\Rest\AppTable;
 use Bitrix\Rest\Engine\Access;
+use Bitrix\Rest\Internal\Integration\Bitrix24\UpsellHelperCodeProvider;
 use Bitrix\Rest\Marketplace\Client;
 use Bitrix\Rest\Marketplace\Url;
-use Bitrix\Rest\Service\ServiceContainer;
 use Bitrix\Market\Internal;
 use Bitrix\Market\Loadable;
 
@@ -87,8 +87,11 @@ class RestMarketDetail extends CBitrixComponent implements Loadable
 
 	private function loadDetailResult(): void
 	{
+		$this->arResult['SEARCH_CONTEXT'] = Internal\Services\AiSearch\Context::fromToken(
+			$this->getRequestValue('search_context'),
+		)?->toToken() ?? '';
 		$this->prepareInfo();
-		$this->arResult['VIBE_PLUS_APPLICATION_LIMIT'] = (new VibePlusApplicationLimit())->getProjection();
+		$this->arResult['VIBE_PLUS_APPLICATION_LIMIT'] = (new ApplicationLimit())->getProjection();
 
 		$marketDetail = new MarketDetail($this->arParams['APP_CODE'], DetailType::App);
 		$marketDetail->setVersion($this->version);
@@ -184,8 +187,7 @@ class RestMarketDetail extends CBitrixComponent implements Loadable
 			$this->arResult['APP']['IS_TRIALED'] = $this->appItem['IS_TRIALED'];
 			$this->arResult['APP']['WAS_INSTALLED'] = 'Y';
 			$this->arResult['APP']['HAS_APP_FORM'] = !empty($this->appItem['URL_SETTINGS'])
-				&& isset($this->arResult['APP']['OPEN_API'])
-				&& $this->arResult['APP']['OPEN_API'] === 'Y';
+				&& \CRestUtil::checkAppAccess($this->appItem['CLIENT_ID'], $this->appItem);
 		}
 
 		if (
@@ -215,10 +217,11 @@ class RestMarketDetail extends CBitrixComponent implements Loadable
 			isset($this->arResult['APP']['BY_SUBSCRIPTION'])
 			&& $this->arResult['APP']['BY_SUBSCRIPTION'] === 'Y'
 		;
-		$isTariffApplicationLimit = ServiceContainer::getInstance()
-			->getVibePlusTariffAccessService()
-			->getMarketApplicationLimit() !== null
-		;
+		$isTariffApplicationLimit = in_array(
+			$this->arResult['VIBE_PLUS_APPLICATION_LIMIT']['limit']['state'] ?? null,
+			['finite', 'unlimited'],
+			true,
+		);
 		$canInstallApp = $this->isAppInstalled() || Access::canInstallApp($this->arResult['APP']);
 
 		if (
@@ -245,7 +248,9 @@ class RestMarketDetail extends CBitrixComponent implements Loadable
 			&& !$canInstallApp
 		)
 		{
-			$this->arResult['ACCESS_HELPER_CODE'] = self::MARKET_APPLICATION_LIMIT_HELPER_CODE;
+			$this->arResult['ACCESS_HELPER_CODE'] = (new UpsellHelperCodeProvider())->getHelperCode(
+				self::MARKET_APPLICATION_LIMIT_HELPER_CODE,
+			);
 		}
 
 		$this->arResult['PRICE_POLICY_SLIDER'] = $appBySubscription ? Status::getSlider() : '';

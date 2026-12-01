@@ -11,7 +11,7 @@ jn.define('im/messenger/controller/chat-composer/update/group-chat', (require, e
 	const { NestedDepartmentSelector } = require('selector/widget/entity/tree-selectors/nested-department-selector');
 	const { MemberSelector } = require('im/messenger/controller/selector/member');
 
-	const { WidgetTitleParamsType, DialogType } = require('im/messenger/const');
+	const { WidgetTitleParamsType, DialogType, EntitySelectorContext } = require('im/messenger/const');
 	const { AnalyticsService } = require('im/messenger/provider/services/analytics');
 	const { Notification } = require('im/messenger/lib/ui/notification');
 	const { ChatPermission } = require('im/messenger/lib/permission-manager');
@@ -350,7 +350,7 @@ jn.define('im/messenger/controller/chat-composer/update/group-chat', (require, e
 				},
 				canUseRecent: false,
 				provider: {
-					context: 'IMMOBILE_UPDATE_GROUP_CHAT_PARTICIPANT',
+					context: EntitySelectorContext.chatMembers,
 					options: {
 						useLettersForEmptyAvatar: true,
 						allowFlatDepartments: true,
@@ -395,10 +395,13 @@ jn.define('im/messenger/controller/chat-composer/update/group-chat', (require, e
 				.then((widget) => {
 					this.rulesListView = new RulesListView(
 						{
+							dialogId: this.dialogId,
 							dialogType: this.dialogModel.type,
 							permissions: this.dialogModel.permissions,
+							threadsEnabled: this.dialogModel.threadsEnabled,
 							callbacks: {
 								onChangeUserRoleInRule: this.onChangeUserRoleInRule.bind(this),
+								onChangeThreadsEnabled: this.onChangeThreadsEnabled.bind(this),
 								onDestroyView: () => {
 									this.rulesListView = null;
 								},
@@ -520,6 +523,32 @@ jn.define('im/messenger/controller/chat-composer/update/group-chat', (require, e
 				})
 				.catch((error) => logger.log(`${this.constructor.name}.onChangeDialogType.catch:`, error));
 
+		}
+
+		/**
+		 * @protected
+		 * @desc update the threads switch of the chat
+		 * @param {boolean} threadsEnabled
+		 * @return {Promise<boolean>} whether the server took the value
+		 */
+		onChangeThreadsEnabled(threadsEnabled)
+		{
+			return this.restChatUpdate({ threadsEnabled })
+				.then((result) => {
+					if (result !== true)
+					{
+						return false;
+					}
+					this.showSuccessfullyToast();
+					this.updateDialogModel({ threadsEnabled });
+
+					return true;
+				})
+				.catch((error) => {
+					logger.log(`${this.constructor.name}.onChangeThreadsEnabled.catch:`, error);
+
+					return false;
+				});
 		}
 
 		/**
@@ -747,6 +776,11 @@ jn.define('im/messenger/controller/chat-composer/update/group-chat', (require, e
 				this.updateRulesListState(payload.data?.fields?.permissions);
 			}
 
+			if (Type.isBoolean(payload.data?.fields?.threadsEnabled))
+			{
+				this.updateRulesListThreadsEnabled(payload.data.fields.threadsEnabled);
+			}
+
 			this.updateGroupChatViewState(payload);
 			this.setDialogModel();
 			this.setPermissions();
@@ -780,6 +814,21 @@ jn.define('im/messenger/controller/chat-composer/update/group-chat', (require, e
 			}
 
 			this.rulesListView.setState(newPermissions);
+		}
+
+		/**
+		 * @protected
+		 * @desc keeps the switch of the open rules list in step with the chat, whoever moved it
+		 * @param {boolean} threadsEnabled
+		 */
+		updateRulesListThreadsEnabled(threadsEnabled)
+		{
+			if (Type.isNil(this.rulesListView))
+			{
+				return;
+			}
+
+			this.rulesListView.setState({ threadsEnabled });
 		}
 
 		/**

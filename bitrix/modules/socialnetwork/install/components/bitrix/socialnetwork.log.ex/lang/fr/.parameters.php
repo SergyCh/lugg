@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["SONET_GROUP_VAR"] = "Nom de la variable pour le groupe";
 $MESS["SONET_LOG_DATE_DAYS"] = "Indiquez le nombre de jours";
 $MESS["SONET_LOG_LOG_CNT"] = "Nombre des enregistrements affichés";
@@ -14,6 +14,5 @@ $MESS["SONET_PATH_TO_USER"] = "Modèle de chemin d'accès au profil de l'utilisa
 $MESS["SONET_SET_NAVCHAIN"] = "Configurer le fil d'Ariane";
 $MESS["SONET_USER_ID"] = "Identifiant de l'utilisateur";
 $MESS["SONET_USER_VAR"] = "Nom de la variable pour l'utilisateur";
-$MESS["SONET_USE_COMMENTS"] = "Afficher les commentaires avec le rattachement aux évènements";
+$MESS["SONET_USE_COMMENTS"] = "Afficher les commentaires avec le rattachement aux événements";
 $MESS["SONET_VARIABLE_ALIASES"] = "Noms des variables";
-?>

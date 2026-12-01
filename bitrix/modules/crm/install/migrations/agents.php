@@ -1,6 +1,10 @@
 <?php
 
+use Bitrix\Crm\WebForm\Telemetry\AttemptCleanupAgent;
+
 $agent = \Bitrix\Main\UpdateSystem\Migration::getInstance()->agent();
+
+$agent->add([AttemptCleanupAgent::class, 'run'], 86400);
 
 $agent->add('\Bitrix\Crm\Agent\Recyclebin\RecyclebinAgent::run();', 3600,);
 
@@ -21,6 +25,8 @@ $agent->add('Bitrix\Crm\Agent\Activity\CompleteOldActivities::run();', 86400);
 $agent->add('Bitrix\Crm\Agent\Activity\LightCounterAgent::run();', 60);
 
 \Bitrix\Crm\Update\RemoveDuplicatingMultifieldsStepper::bindOnCrmModuleInstall();
+
+\Bitrix\Crm\Agent\Timeline\BindCreatedBackfillAgent::register();
 
 $agent->add("Bitrix\\Crm\\Agent\\Activity\\PingAgent::run();", 60);
 $agent->add('Bitrix\Crm\Agent\Badge\RemoveOldEntityBadgesAgent::run();', 60);
@@ -45,3 +51,22 @@ $agent->add('Bitrix\Crm\Agent\Copilot\CallScriptMaintenanceAgent::run();', 60480
  * @see \Bitrix\Crm\Agent\Copilot\CallScoringV2BootstrapAgent
  */
 $agent->add('Bitrix\Crm\Agent\Copilot\CallScoringV2BootstrapAgent::run();', 86400);
+/**
+ * @see \Bitrix\Crm\V2\Internal\Integration\AiAssistant\Trigger\Install\TriggerSyncAgent
+ */
+$agent->add([\Bitrix\Crm\V2\Internal\Integration\AiAssistant\Trigger\Install\TriggerSyncAgent::class, 'run'], 1200);
+
+// One-time rollout of the RepeatSale "subscription seen" marker: on portals that already have a
+// subscription, mark it as seen so the first onSubscriptionRenew does not misfire as a
+// "first appearance" and enable all AI scenarios on an already configured portal.
+if (\Bitrix\Main\Loader::includeModule('crm'))
+{
+	$seenMarker = new \Bitrix\Crm\RepeatSale\Segment\SubscriptionSeenMarker();
+	if (
+		!$seenMarker->isSet()
+		&& (new \Bitrix\Crm\Integration\Rest\Marketplace\Client())->isSubscriptionUsed()
+	)
+	{
+		$seenMarker->set();
+	}
+}

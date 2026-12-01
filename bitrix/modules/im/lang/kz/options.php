@@ -46,3 +46,5 @@ $MESS["IM_TAB_TITLE_PATH"] = "IM компоненттері үшін жол үл
 $MESS["IM_TAB_TITLE_SETTINGS"] = "Модуль параметрлерін баптау";
 $MESS["IM_VIEW_GROUP"] = "Пайдаланушылар топтарын жасыру";
 $MESS["IM_VIEW_OFFLINE"] = "Жоқ пайдаланушыларды жасыру";
+$MESS['IM_VOICE_MESSAGE_RECORDING_AVAILABLE'] = 'Дауыстық хабарлама жазуды қосу';
+$MESS['IM_VOICE_MESSAGE_RECORDING_HTTPS_REQUIRED'] = 'Баптау күшіне енбейді: браузер микрофонға тек қорғалған қосылым (https) арқылы рұқсат береді';

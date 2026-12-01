@@ -9,6 +9,7 @@ use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Type\DateTime;
 use Bitrix\Main\Validation\ValidationService;
 use Bitrix\Tasks\Control\Exception\TaskNotExistsException;
+use Bitrix\Tasks\Control\Exception\TaskStageValidationException;
 use Bitrix\Tasks\Control\Exception\TaskUpdateException;
 use Bitrix\Tasks\Internals\TaskObject;
 use Bitrix\Tasks\V2\Internal\DI\Container;
@@ -30,6 +31,7 @@ use Bitrix\Tasks\V2\Internal\Service\Task\Action\Update\RunIntegration;
 use Bitrix\Tasks\V2\Internal\Service\Task\Action\Update\RunUpdateEvent;
 use Bitrix\Tasks\V2\Internal\Service\Task\Action\Update\SendNotification;
 use Bitrix\Tasks\V2\Internal\Service\Task\Action\Update\SendPush;
+use Bitrix\Tasks\V2\Internal\Service\Task\Action\Update\StartTimer;
 use Bitrix\Tasks\V2\Internal\Service\Task\Action\Update\StopTimer;
 use Bitrix\Tasks\V2\Internal\Service\Task\Action\Update\UpdateRelatedTasks;
 use Bitrix\Tasks\V2\Internal\Service\Task\Action\Update\UpdateHistoryLog;
@@ -44,6 +46,7 @@ use Bitrix\Tasks\V2\Internal\Repository\TaskRepositoryInterface;
 use Bitrix\Tasks\V2\Internal\Service\Esg\EgressInterface;
 use Bitrix\Tasks\V2\Internal\Entity;
 use Bitrix\Tasks\V2\Internal\Service\Task\Prepare\Update\EntityFieldService;
+use Bitrix\Tasks\V2\Internal\Service\Task\Stage\StageCompatibilityService;
 use CTaskLog;
 
 class UpdateService
@@ -54,12 +57,15 @@ class UpdateService
 		private readonly EgressInterface $egressController,
 		private readonly ValidationService $validationService,
 		private readonly Counter\Service $counterService,
+		private readonly StageCompatibilityService $stageCompatibilityService,
 	)
 	{
 
 	}
 
 	/**
+	 * @return array{Entity\Task, array, Entity\Task, TaskObject, array, array, array}
+	 *
 	 * @throws TaskNotExistsException
 	 * @throws CommandValidationException
 	 * @throws TaskUpdateException
@@ -67,6 +73,7 @@ class UpdateService
 	public function update(
 		Entity\Task $task,
 		UpdateConfig $config,
+		bool $deferSearchIndex = false,
 	): array
 	{
 		$this->loadMessages();
@@ -75,6 +82,18 @@ class UpdateService
 		if ($entityBefore === null)
 		{
 			throw new TaskNotExistsException();
+		}
+
+		if ($task->stage !== null)
+		{
+			$stageId = $task->stage->id;
+			if ($stageId === null)
+			{
+				$this->stageCompatibilityService->throwNotFound();
+			}
+
+			$targetGroupId = $task->group?->id ?? $entityBefore->group?->id ?? 0;
+			$this->stageCompatibilityService->validateStageId($stageId, $targetGroupId);
 		}
 
 		// we do validation here, because we need merge states and get new entity to check
@@ -135,8 +154,12 @@ class UpdateService
 		(new AutoClose($config))($fields, $fullTaskData);
 
 		(new SendNotification($config))($fields, $sourceTaskData, $taskObject);
+		$searchIndexFields = $fields;
 
-		(new UpdateSearchIndex())($fullTaskData, $fields);
+		if (!$deferSearchIndex)
+		{
+			(new UpdateSearchIndex())($fullTaskData, $fields);
+		}
 
 		(new UpdateSync())($fields, $sourceTaskData);
 
@@ -166,6 +189,8 @@ class UpdateService
 		(new SendPush($config))($fullTaskData, $sourceTaskData, $changes);
 
 		(new StopTimer($config))($fullTaskData, $changes);
+
+		(new StartTimer($config))($fullTaskData, $changes);
 
 		// get task object with prepopulated data
 		$this->repository->invalidate($taskObject->getId());
@@ -211,7 +236,7 @@ class UpdateService
 
 		(new RunInternalEvent())($entityBefore, $taskAfterUpdate);
 
-		if ($task->responsible || $entityBefore->responsible->id !== $taskAfterUpdate->responsible->id)
+		if ($task->responsible || $entityBefore->responsible?->id !== $taskAfterUpdate->responsible?->id)
 		{
 			$context = \Bitrix\Main\Context::getCurrent();
 			Container::getInstance()
@@ -222,8 +247,8 @@ class UpdateService
 						'taskId' => $task->id,
 						'requestStartTime' => $context?->getServer()->get('REQUEST_TIME_FLOAT'),
 						'action' => $context?->getRequest()->get('action'),
-						'responsibleBefore' => $entityBefore->responsible->id,
-						'responsibleAfter' => $taskAfterUpdate->responsible->id,
+						'responsibleBefore' => $entityBefore->responsible?->id,
+						'responsibleAfter' => $taskAfterUpdate->responsible?->id,
 						'members' => $updateMemberInfo,
 						'trace' => debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS),
 					],
@@ -233,7 +258,15 @@ class UpdateService
 
 		(new SendAnalytics($config))($entityBefore, $taskAfterUpdate);
 
-		return [$taskAfterUpdate, $fields, $entityBefore, $taskObjectBeforeUpdate, $sourceTaskData];
+		return [
+			$taskAfterUpdate,
+			$fields,
+			$entityBefore,
+			$taskObjectBeforeUpdate,
+			$sourceTaskData,
+			$fullTaskData,
+			$searchIndexFields,
+		];
 	}
 
 	private function getChanges(array $fields, array $fullTaskData): array

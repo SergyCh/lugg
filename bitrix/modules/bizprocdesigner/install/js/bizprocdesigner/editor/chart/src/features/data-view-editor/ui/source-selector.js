@@ -3,22 +3,70 @@ import { type BaseEvent } from 'main.core.events';
 import { Dialog, type ItemOptions, type TabOptions } from 'ui.entity-selector';
 import { OPERATION, SOURCE_ALIAS, SOURCE_ALIASES, splitSource } from 'bizproc.dataview';
 
+import { focusFirstAvailable, isTemplateId } from '../../../shared/utils';
 import { useDataViewDefinitionStore } from '../stores/definition-store';
 import { useDataViewMetaStore, sourceKey } from '../stores/meta-store';
 
 const SOURCE_ENTITY_ID = 'bizproc-dataview-source';
 
-/** Catalog tab per module, in the order the catalog (API-04) lists them. */
-const MODULE_TAB_TITLE = Object.freeze({
-	bizproc: 'BIZPROC_JS_DATAVIEW_SOURCE_TAB_BIZPROC',
-	crm: 'BIZPROC_JS_DATAVIEW_SOURCE_TAB_CRM',
+const VARIABLES_TAB_ID = 'bizproc-variables';
+const CONSTANTS_TAB_ID = 'bizproc-constants';
+
+/**
+ * Catalog tab of every bizproc variable kind (DTO-03). All of them come from the module the storages
+ * come from, so grouping them by module would bury them under the storages tab; the catalog groups
+ * them by what they are, variables apart from constants, while the scope a source belongs to (the
+ * portal or the edited template) is told by its label.
+ */
+const VARIABLE_TAB_ID = Object.freeze({
+	globalVariable: VARIABLES_TAB_ID,
+	globalConstant: CONSTANTS_TAB_ID,
+	templateConstant: CONSTANTS_TAB_ID,
 });
 
-function tabTitle(module: string): string
-{
-	const code = MODULE_TAB_TITLE[module];
+/** Kinds the edited template owns; every other source of the catalog is portal-wide. */
+const TEMPLATE_SCOPED_ENTITIES = Object.freeze(['templateConstant']);
 
-	return Type.isStringFilled(code) ? Loc.getMessage(code) : module;
+/** Title per catalog tab: an ordinary source is tabbed by its module, a variable by its kind. */
+const TAB_TITLE = Object.freeze({
+	bizproc: 'BIZPROC_JS_DATAVIEW_SOURCE_TAB_BIZPROC',
+	crm: 'BIZPROC_JS_DATAVIEW_SOURCE_TAB_CRM',
+	[VARIABLES_TAB_ID]: 'BIZPROC_JS_DATAVIEW_SOURCE_TAB_VARIABLES',
+	[CONSTANTS_TAB_ID]: 'BIZPROC_JS_DATAVIEW_SOURCE_TAB_CONSTANTS',
+});
+
+/** Source providers are discovered per installed module, so a tab may come from a module named nowhere above. */
+const OTHER_TAB_TITLE = 'BIZPROC_JS_DATAVIEW_SOURCE_TAB_OTHER';
+
+/** Loc.getMessage answers undefined for a phrase the extension did not deliver: never show that. */
+function resolveMessage(code: ?string, replacements: ?Object = null): string
+{
+	const text = Type.isStringFilled(code) ? Loc.getMessage(code, replacements) : '';
+
+	return Type.isStringFilled(text) ? text : '';
+}
+
+/** Whether the source is one of the bizproc variable kinds the catalog tabs by kind (DTO-03). */
+function isVariableSource(descriptor: ?Object): boolean
+{
+	return Type.isStringFilled(VARIABLE_TAB_ID[descriptor?.entity]);
+}
+
+/**
+ * The catalog tab a source is listed under: the kind of a bizproc variable, the module of anything
+ * else. Grouping reads the descriptor itself and never its place in the catalog. The order API-06
+ * returns descriptors in is not a contract.
+ */
+function sourceTabId(descriptor: ?Object): string
+{
+	return isVariableSource(descriptor)
+		? VARIABLE_TAB_ID[descriptor.entity]
+		: String(descriptor?.module ?? '');
+}
+
+function tabTitle(tabId: string): string
+{
+	return resolveMessage(TAB_TITLE[tabId]) || resolveMessage(OTHER_TAB_TITLE);
 }
 
 /**
@@ -51,20 +99,55 @@ export function sourceDescriptorTitle(descriptor: ?Object): string
 }
 
 /**
+ * The label a catalog item is listed under. The variable tabs mix the portal's own sources with those
+ * of the edited template and the title alone does not say which is which, so a template-owned source
+ * is prefixed with its scope. The title itself is shown exactly as the backend sent it: the "default
+ * values" marker of a template variable (DTO-03) is already part of it.
+ */
+function sourceItemTitle(descriptor: ?Object): string
+{
+	const title = sourceDescriptorTitle(descriptor);
+	if (!TEMPLATE_SCOPED_ENTITIES.includes(descriptor?.entity))
+	{
+		return title;
+	}
+
+	return resolveMessage('BIZPROC_JS_DATAVIEW_SOURCE_SCOPE_TEMPLATE', { '#TITLE#': title }) || title;
+}
+
+/**
  * The test id an e2e test addresses a catalog item by. The catalog is drawn by ui.entity-selector,
  * whose item nodes carry no native test id (a known canon gap), so this label is hung on the item
- * container from our side ({@see BizprocDataViewSourceSelector.tagCatalogItems}). A bizproc storage —
- * the only source kind that lists two entries of the same entity — is keyed by its storage id so the
- * two never collide; every other source is keyed by its module and entity.
+ * container from our side ({@see BizprocDataViewSourceSelector.tagCatalogItems}). A source kind that
+ * lists more than one entry (a bizproc storage, a bizproc variable) is keyed by what tells its
+ * entries apart; a kind that lists a single entry is keyed by its module and entity.
  */
 export function sourceItemTestId(descriptor: ?Object): string
 {
-	const storageId = Number(descriptor?.params?.storageTypeId);
-	const suffix = Number.isInteger(storageId) && storageId > 0
-		? String(storageId)
-		: `${descriptor?.module ?? ''}-${descriptor?.entity ?? ''}`;
+	return `bizproc-dataview__source-item-${testIdSuffix(descriptor)}`;
+}
 
-	return `bizproc-dataview__source-item-${suffix}`;
+function testIdSuffix(descriptor: ?Object): string
+{
+	const storageId = Number(descriptor?.params?.storageTypeId);
+	if (Number.isInteger(storageId) && storageId > 0)
+	{
+		return String(storageId);
+	}
+
+	if (!isVariableSource(descriptor))
+	{
+		return `${descriptor?.module ?? ''}-${descriptor?.entity ?? ''}`;
+	}
+
+	// A tab lists many variables of one entity, so the code is what tells them apart; two templates
+	// may declare the same code, so a template-owned one carries the template it was declared in.
+	const code = String(descriptor.params?.code ?? '');
+	const { templateId } = descriptor.params ?? {};
+
+	return isTemplateId(templateId)
+		? `${descriptor.entity}-${Number(templateId)}-${code}`
+		: `${descriptor.entity}-${code}`;
 }
 
 /**
@@ -87,6 +170,14 @@ export const SourceSelector = {
 			type: String,
 			default: '',
 		},
+		/**
+		 * Whether the picker offers the pair of sources a merge reads. The parameter dialog asks for it
+		 * while the merge is being built, which is before the definition commits to a join.
+		 */
+		merging: {
+			type: Boolean,
+			default: false,
+		},
 	},
 	setup(): Object
 	{
@@ -106,14 +197,20 @@ export const SourceSelector = {
 	},
 	computed: {
 		/**
-		 * Aliases the current operation asks for: a join combines two sources; a projection and an
-		 * aggregate each read one.
+		 * Whether two sources are being picked: the definition already joins them, or the dialog above is
+		 * building the merge that will.
+		 */
+		isPair(): boolean
+		{
+			return this.merging || this.definitionStore.operation === OPERATION.JOIN;
+		},
+		/**
+		 * Aliases the pick asks for: a join combines two sources; a projection and an aggregate each
+		 * read one.
 		 */
 		aliases(): Array<string>
 		{
-			return this.definitionStore.operation === OPERATION.JOIN
-				? [...SOURCE_ALIASES]
-				: [SOURCE_ALIAS.LEADING];
+			return this.isPair ? [...SOURCE_ALIASES] : [SOURCE_ALIAS.LEADING];
 		},
 		leadingSource(): ?Object
 		{
@@ -156,6 +253,14 @@ export const SourceSelector = {
 				'#RIGHT#': this.suggestedPair?.right ?? '',
 			});
 		},
+		sectionCaption(): string
+		{
+			return Loc.getMessage(
+				this.aliases.length > 1
+					? 'BIZPROC_JS_DATAVIEW_SOURCE_SECTION_LABEL'
+					: 'BIZPROC_JS_DATAVIEW_SOURCE_SECTION_LABEL_SINGLE',
+			);
+		},
 	},
 	watch: {
 		pairKey: {
@@ -193,7 +298,7 @@ export const SourceSelector = {
 		aliasLabel(alias: string): string
 		{
 			// Only a join names its sources first and second; a one-source table just calls it the source.
-			if (this.definitionStore.operation !== OPERATION.JOIN)
+			if (!this.isPair)
 			{
 				return Loc.getMessage('BIZPROC_JS_DATAVIEW_SOURCE_LABEL_SINGLE');
 			}
@@ -210,14 +315,17 @@ export const SourceSelector = {
 			this.isSuggestionApplied = false;
 
 			const sources = [this.leadingSource, this.secondSource].filter(Boolean);
-			await Promise.all(sources.map((source) => this.metaStore.loadSchema(source)));
+			// A source of the edited template describes itself only under that template (API-07); the
+			// context is read from the definition rather than kept here, so it can never go stale.
+			const { templateId } = this.definitionStore;
+			await Promise.all(sources.map((source) => this.metaStore.loadSchema(source, templateId)));
 
 			this.applySuggestion();
 		},
 		/** Keys already in the definition — hydrated or picked by hand — are never overwritten. */
 		applySuggestion(): void
 		{
-			if (this.definitionStore.operation !== OPERATION.JOIN || !this.leadingSource || !this.secondSource)
+			if (!this.isPair || !this.leadingSource || !this.secondSource)
 			{
 				return;
 			}
@@ -242,20 +350,18 @@ export const SourceSelector = {
 			return this.metaStore.sources.map((descriptor) => ({
 				id: sourceKey(descriptor),
 				entityId: SOURCE_ENTITY_ID,
-				title: Type.isStringFilled(descriptor.title)
-					? descriptor.title
-					: `${descriptor.module}.${descriptor.entity}`,
-				tabs: descriptor.module,
+				title: sourceItemTitle(descriptor),
+				tabs: sourceTabId(descriptor),
 				searchable: true,
 			}));
 		},
 		catalogTabs(): Array<TabOptions>
 		{
-			const modules = [...new Set(this.metaStore.sources.map((descriptor) => descriptor.module))];
+			const tabIds = [...new Set(this.metaStore.sources.map((descriptor) => sourceTabId(descriptor)))];
 
-			return modules.map((module) => ({
-				id: module,
-				title: tabTitle(module),
+			return tabIds.map((tabId) => ({
+				id: tabId,
+				title: tabTitle(tabId),
 				icon: 'elements',
 				stub: true,
 				stubOptions: {
@@ -402,8 +508,13 @@ export const SourceSelector = {
 			this.dropAlias(alias);
 			this.definitionStore.setSources([...this.definitionStore.sources, source]);
 		},
+		/**
+		 * The remove button goes away with the source: the focus moves to the button that picks a
+		 * source for the same row, or to the last remaining row when the operation drops the row too.
+		 */
 		removeSource(alias: string): void
 		{
+			const index = this.aliases.indexOf(alias);
 			this.dropAlias(alias);
 
 			// Removing the second source leaves nothing to join by: the table falls back to a plain
@@ -414,6 +525,11 @@ export const SourceSelector = {
 			{
 				this.definitionStore.setOperation(OPERATION.PROJECT);
 			}
+
+			this.$nextTick(() => {
+				const buttons = this.$refs.pickButtons ?? [];
+				focusFirstAvailable(buttons[index], buttons.at(-1));
+			});
 		},
 		dropAlias(alias: string): void
 		{
@@ -428,46 +544,44 @@ export const SourceSelector = {
 		},
 	},
 	template: `
-		<div class="bizproc-dataview-sources" data-test-id="bizproc-dataview__sources">
-			<label class="bizproc-dataview__field-label">
-				{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_SOURCE_SECTION_LABEL') }}
-			</label>
-			<div
-				v-for="alias in aliases"
-				:key="alias"
-				class="bizproc-dataview-sources__row"
-			>
-				<span class="bizproc-dataview-sources__alias">{{ aliasLabel(alias) }}</span>
-				<button
-					type="button"
-					class="bizproc-dataview-sources__pick"
-					:class="{ '--unavailable': isUnavailable(alias) }"
-					aria-haspopup="dialog"
-					:aria-expanded="openAlias === alias ? 'true' : 'false'"
-					:data-test-id="'bizproc-dataview__source-pick-' + alias"
-					@click="openCatalog(alias, $event)"
-				>
-					<span v-if="sourceTitle(alias) !== ''" class="bizproc-dataview-sources__title">
-						{{ sourceTitle(alias) }}
-					</span>
-					<span v-else class="bizproc-dataview-sources__placeholder">
-						{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_SOURCE_PLACEHOLDER') }}
-					</span>
-				</button>
-				<span
-					v-if="isUnavailable(alias)"
-					class="bizproc-dataview-sources__unavailable"
-					role="status"
-					:data-test-id="'bizproc-dataview__source-unavailable-' + alias"
-				>{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_SOURCE_UNAVAILABLE') }}</span>
-				<button
-					v-if="sourceByAlias(alias)"
-					type="button"
-					class="bizproc-dataview-sources__remove"
-					:aria-label="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_SOURCE_REMOVE')"
-					:data-test-id="'bizproc-dataview__source-remove-' + alias"
-					@click="removeSource(alias)"
-				><span aria-hidden="true">&times;</span></button>
+		<div data-test-id="bizproc-dataview__sources">
+			<span class="bizproc-dataview__caption">{{ sectionCaption }}</span>
+			<div class="bizproc-dataview-sources">
+				<template v-for="(alias, index) in aliases" :key="alias">
+					<span v-if="index > 0" class="bizproc-dataview-sources__plus" aria-hidden="true">+</span>
+					<div class="bizproc-dataview-sources__row">
+						<button
+							ref="pickButtons"
+							type="button"
+							class="bizproc-dataview-sources__pick"
+							:class="{ '--unavailable': isUnavailable(alias) }"
+							aria-haspopup="dialog"
+							:aria-expanded="openAlias === alias ? 'true' : 'false'"
+							:aria-label="aliasLabel(alias)"
+							:data-test-id="'bizproc-dataview__source-pick-' + alias"
+							@click="openCatalog(alias, $event)"
+						>
+							<template v-if="sourceTitle(alias) !== ''">{{ sourceTitle(alias) }}</template>
+							<span v-else class="bizproc-dataview-sources__placeholder">
+								{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_SOURCE_PLACEHOLDER') }}
+							</span>
+						</button>
+						<span
+							v-if="isUnavailable(alias)"
+							class="bizproc-dataview-sources__unavailable"
+							role="status"
+							:data-test-id="'bizproc-dataview__source-unavailable-' + alias"
+						>{{ $Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_SOURCE_UNAVAILABLE') }}</span>
+						<button
+							v-if="sourceByAlias(alias)"
+							type="button"
+							class="bizproc-dataview-sources__remove"
+							:aria-label="$Bitrix.Loc.getMessage('BIZPROC_JS_DATAVIEW_SOURCE_REMOVE')"
+							:data-test-id="'bizproc-dataview__source-remove-' + alias"
+							@click="removeSource(alias)"
+						><span aria-hidden="true">&times;</span></button>
+					</div>
+				</template>
 			</div>
 			<p
 				v-if="isSuggestionShown"

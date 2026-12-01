@@ -519,12 +519,9 @@ class Block
 							$blocks[$block]->updateNodes($components, $additional);
 						}
 					}
+					// the editor attribute leaks into the saved content; drop it in attribute position only
 					$blocks[$block]->saveContent(
-						str_replace(
-							'contenteditable="true"',
-							'',
-							$blocks[$block]->getContent()
-						)
+						Sanitizer::removeContentEditableAttribute($blocks[$block]->getContent()),
 					);
 					$result->setResult($blocks[$block]->save());
 					$result->setError($blocks[$block]->getError());
@@ -1176,6 +1173,17 @@ class Block
 
 		if ($landing->exist())
 		{
+			if (!$landing->canEdit())
+			{
+				$error->addError(
+					'ACCESS_DENIED',
+					Loc::getMessage('LANDING_BLOCK_ACCESS_DENIED')
+				);
+				$result->setError($error);
+
+				return $result;
+			}
+
 			$file = Manager::savePicture($picture, $ext, $params);
 			if ($file)
 			{

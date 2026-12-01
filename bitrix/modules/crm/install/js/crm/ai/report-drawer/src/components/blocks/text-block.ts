@@ -3,9 +3,15 @@ import { Type } from 'main.core';
 
 import { BlockShell } from './block-shell';
 import { ScriptName } from '../elements/script-name';
+import { TranscriptContent } from '../elements/transcript-content';
 
 import { type BlockData, type LegacyAssessmentBlockData } from '../../types';
 import { formatCreatedAt } from '../../lib/datetime';
+import { copyToClipboard } from '../../lib/clipboard';
+import { showCopiedInformer } from '../../lib/copied-informer';
+import { clearHighlightsForRoot, refreshHighlightsForRoot } from '../../lib/search-highlight';
+import { sendReaction, type ReactionType } from '../../feature/send-reaction/send-reaction';
+import { openFeedback } from '../../feature/open-feedback/open-feedback';
 
 export const TextBlock = defineComponent({
 	name: 'TextBlock',
@@ -13,6 +19,7 @@ export const TextBlock = defineComponent({
 	components: {
 		BlockShell,
 		ScriptName,
+		TranscriptContent,
 	},
 
 	props: {
@@ -20,9 +27,18 @@ export const TextBlock = defineComponent({
 			type: Object as PropType<BlockData>,
 			required: true,
 		},
+		ownerTypeId: {
+			type: Number,
+			required: true,
+		},
 	},
 
 	computed: {
+		testIdPrefix(): string
+		{
+			return `crm-ai-report-drawer-text-block-${this.blockData.blockId}`;
+		},
+
 		hasAiLanguage(): boolean
 		{
 			return Type.isStringFilled(this.blockData.aiLanguage?.trim());
@@ -55,7 +71,10 @@ export const TextBlock = defineComponent({
 
 		textClass(): string
 		{
-			return this.blockData.blockType === 'transcription'
+			return (
+				this.blockData.blockType === 'transcription'
+				|| (this.blockData.blockType === 'summary' && this.blockData.preserveWhitespace === true)
+			)
 				? 'crm-ai-report-drawer__text-transcription'
 				: ''
 			;
@@ -72,16 +91,92 @@ export const TextBlock = defineComponent({
 		},
 	},
 
-	data(): { searchArea: null | HTMLElement }
+	watch: {
+		blockData(): void
+		{
+			this.selectedReaction = null;
+		},
+	},
+
+	methods: {
+		updateSearchArea(): void
+		{
+			const transcript = this.$refs.transcriptContent as { getSearchArea: () => HTMLElement } | undefined;
+			this.searchArea = transcript?.getSearchArea() ?? this.$refs.textContainer as HTMLElement;
+		},
+		handleReactionClick(type: ReactionType): void
+		{
+			if (this.selectedReaction === type)
+			{
+				return;
+			}
+
+			this.selectedReaction = type;
+			const context = this.blockData.blockType === 'legacyAssessment'
+				? 'call_scoring'
+				: this.blockData.blockType
+			;
+			sendReaction(type, context, this.ownerTypeId, this.blockData.jobId);
+			if (type === 'dislike')
+			{
+				void openFeedback();
+			}
+		},
+
+		async copyText(event: MouseEvent): Promise<void>
+		{
+			// Read before the await: currentTarget is nulled once the event finishes dispatching.
+			const icon = event.currentTarget as HTMLElement;
+
+			const transcript = this.$refs.transcriptContent as { getCopyText: () => string } | undefined;
+			const text = transcript?.getCopyText() ?? this.blockData.text;
+
+			if (await copyToClipboard(text))
+			{
+				showCopiedInformer(icon);
+			}
+		},
+	},
+
+	data(): {
+		searchArea: null | HTMLElement,
+		selectedReaction: ReactionType | null,
+	}
 	{
 		return {
 			searchArea: null,
+			selectedReaction: null,
 		};
 	},
 
 	mounted(): void
 	{
-		this.searchArea = this.$refs.textContainer as HTMLElement;
+		this.updateSearchArea();
+	},
+
+	beforeUpdate(): void
+	{
+		if (this.searchArea)
+		{
+			clearHighlightsForRoot(this.searchArea);
+		}
+	},
+
+	updated(): void
+	{
+		this.updateSearchArea();
+		if (this.searchArea)
+		{
+			refreshHighlightsForRoot(this.searchArea);
+		}
+	},
+
+	beforeUnmount(): void
+	{
+		if (this.searchArea)
+		{
+			clearHighlightsForRoot(this.searchArea);
+		}
 	},
 
 	template: `
@@ -90,6 +185,8 @@ export const TextBlock = defineComponent({
 			:iconClass="iconClass"
 			:searchArea="searchArea"
 			:initiallyMinimized="blockData.minimized"
+			:testIdPrefix="testIdPrefix"
+			:data-testid="testIdPrefix"
 		>
 			<template v-if="legacyAssessmentData" #contentMeta>
 				<div class="crm-ai-report-drawer__content-block-legacy-assessment-script-section">
@@ -100,19 +197,62 @@ export const TextBlock = defineComponent({
 					/>
 				</div>
 			</template>
+			<TranscriptContent
+				v-if="blockData.blockType === 'transcription'"
+				:blockData="blockData"
+				:testIdPrefix="testIdPrefix"
+				ref="transcriptContent"
+			/>
 			<p
+				v-else
 				:class="textClass"
+				:data-testid="testIdPrefix + '-body'"
 				ref="textContainer"
 			>
 				{{ blockData.text }}
 			</p>
-			<template v-if="hasAiLanguage || hasCreatedAt" #footer>
+			<template v-if="hasAiLanguage" #contentNote>
 				<div
-					v-if="hasAiLanguage"
 					class="crm-ai-report-drawer__content-block-message ui-typography-text-sm"
+					:data-testid="testIdPrefix + '-content-note'"
 					v-html="blockData.aiLanguage"
 				/>
-				<div v-if="hasCreatedAt" class="crm-ai-report-drawer__content-block-date ui-typography-text-xs">
+			</template>
+			<template v-if="hasCreatedAt" #footer>
+				<div class="crm-ai-report-drawer__content-block-actions" :data-testid="testIdPrefix + '-footer'">
+					<button
+						type="button"
+						class="crm-ai-report-drawer__content-block-action --copy"
+						:data-testid="testIdPrefix + '-copy-button'"
+						:aria-label="loc('CRM_AI_REPORT_DRAWER_ACTION_COPY')"
+						@click="copyText"
+					/>
+					<button
+						type="button"
+						:data-testid="testIdPrefix + '-like-button'"
+						:class="[
+							'crm-ai-report-drawer__content-block-action',
+							'--like',
+							{ '--selected': selectedReaction === 'like' },
+						]"
+						:aria-label="loc('CRM_AI_REPORT_DRAWER_ACTION_LIKE')"
+						:aria-pressed="selectedReaction === 'like'"
+						@click="handleReactionClick('like')"
+					/>
+					<button
+						type="button"
+						:data-testid="testIdPrefix + '-dislike-button'"
+						:class="[
+							'crm-ai-report-drawer__content-block-action',
+							'--dislike',
+							{ '--selected': selectedReaction === 'dislike' },
+						]"
+						:aria-label="loc('CRM_AI_REPORT_DRAWER_ACTION_DISLIKE')"
+						:aria-pressed="selectedReaction === 'dislike'"
+						@click="handleReactionClick('dislike')"
+					/>
+				</div>
+				<div class="crm-ai-report-drawer__content-block-date ui-typography-text-xs" :data-testid="testIdPrefix + '-date'">
 					{{ createdAtText }}
 				</div>
 			</template>

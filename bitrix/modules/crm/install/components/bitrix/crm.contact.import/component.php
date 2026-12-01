@@ -28,6 +28,7 @@ use Bitrix\Crm\EntityRequisite;
 use Bitrix\Crm\Requisite;
 use Bitrix\Crm\RequisiteAddress;
 use Bitrix\Crm\Settings\ContactSettings;
+use Bitrix\Main\Web\Uri;
 
 if (!\Bitrix\Crm\Service\Container::getInstance()->getUserPermissions()->entityType()->canImportItems(CCrmOwnerType::Contact))
 {
@@ -1362,15 +1363,14 @@ elseif (isset($_REQUEST['import']) && file_exists($_SESSION['CRM_IMPORT_FILE'] ?
 											$userFilter['LAST_NAME'] = $nameParts['LAST_NAME'];
 										}
 
-										$userFilter['IS_REAL_USER'] = 'Y';
-										$user = \Bitrix\Main\UserTable::getList(
-											array(
-												'order' => array('ID' => 'ASC'),
-												'filter' => $userFilter,
-												'select' => array('ID'),
-												'limit' => 1
-											)
-										)->fetch();
+										$user = \Bitrix\Main\UserTable::query()
+											->setSelect(['ID'])
+											->setFilter($userFilter)
+											->where('REAL_USER', 'expr', true)
+											->setOrder(['ID' => 'ASC'])
+											->setLimit(1)
+											->fetch()
+										;
 										if(is_array($user))
 										{
 											$userID = $user['ID'] = intval($user['ID']);
@@ -2635,10 +2635,7 @@ if(!$enableFixedOrigin)
 			'onclick="'.htmlspecialcharsbx('BX.Crm.ContactImportSampleLink.items["'.
 				CUtil::JSEscape($arResult['IMPORT_SAMPLE_LINK_ID']).'"].getSample("'.
 				CUtil::JSEscape(
-					CHTTP::urlAddParams(
-						CComponentEngine::makePathFromTemplate($arParams['PATH_TO_CONTACT_IMPORT']),
-						array('getSample' => 'csv', 'ncc' => 1)
-					)
+					(string)(new Uri(CComponentEngine::makePathFromTemplate($arParams['PATH_TO_CONTACT_IMPORT'])))->addParams(array('getSample' => 'csv', 'ncc' => 1))
 				).'");return false;').'">'.GetMessage('CRM_DOWNLOAD').'</a>'
 	);
 

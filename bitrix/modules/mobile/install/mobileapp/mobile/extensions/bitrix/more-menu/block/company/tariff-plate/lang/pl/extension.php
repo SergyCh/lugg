@@ -1,0 +1,13 @@
+<?php
+$MESS["M_TARIFF_PLATE_BUY_TARIFF"] = "Kup plan";
+$MESS["M_TARIFF_PLATE_DAYS_LEFT_PLURAL_0"] = "Pozostało #VALUE# dni";
+$MESS["M_TARIFF_PLATE_DAYS_LEFT_PLURAL_1"] = "Pozostało #VALUE# dni";
+$MESS["M_TARIFF_PLATE_DAYS_LEFT_PLURAL_2"] = "Pozostało #VALUE# dni";
+$MESS["M_TARIFF_PLATE_DEMO_DATE"] = "Aktywny do #VALUE#";
+$MESS["M_TARIFF_PLATE_DEMO_NAME"] = "Okres próbny";
+$MESS["M_TARIFF_PLATE_ENABLE_DEMO"] = "Rozpocznij okres próbny";
+$MESS["M_TARIFF_PLATE_EXPIRED"] = "Wygasłe";
+$MESS["M_TARIFF_PLATE_EXPIRE_DATE"] = "Aktywny do #VALUE#";
+$MESS["M_TARIFF_PLATE_RENEW"] = "Odnów";
+$MESS["M_TARIFF_PLATE_UPGRADE"] = "Rozszerz";
+$MESS["M_TARIFF_PLATE_YOUR_TARIFF"] = "Twój plan";

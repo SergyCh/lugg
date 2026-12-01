@@ -34,6 +34,7 @@ $MESS["INTRANET_SETTINGS_FIELD_LABEL_POST_FEED_MSGVER_1"] = "Autoriser les publi
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_PUBLISH_TO_ALL_DEFAULT"] = "Ajouter tous les employés comme destinataires par défaut (diffusion)";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_SELECT_FILE_VIEWER"] = "Consulter les documents en utilisant :";
 $MESS["INTRANET_SETTINGS_FIELD_LABEL_SELECT_UNIFIED_LINK_DEFAULT_ACCESS"] = "Permission de lien de fichier par défaut :";
+$MESS["INTRANET_SETTINGS_FIELD_LABEL_SELECT_UNIFIED_LINK_FOLDER_DEFAULT_ACCESS"] = "Permission par défaut du dossier lors d'un accès via un lien :";
 $MESS["INTRANET_SETTINGS_SECTION_TITLE_CHANNELS"] = "Canaux généraux";
 $MESS["INTRANET_SETTINGS_SECTION_TITLE_CHATS"] = "Chats";
 $MESS["INTRANET_SETTINGS_SECTION_TITLE_DISK"] = "Drive";

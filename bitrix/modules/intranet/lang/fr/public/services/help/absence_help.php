@@ -1,4 +1,4 @@
-<?
+<?php
 $MESS["SERVICES_INFO"] = "Voulez-vous organiser une réunion ? Soucieux, si le temps arrangé convient à tous vos collègues ? Pas de problème pour réunir tous ensemble ! Si le calendrier de l'employé n'a pas d'évènements avec le statut <b>Je suis absent</b> à cette date, alors l'invitation à la réunion est possible ! Pour faire cela:
 <ul>
  <li>créer un évènement dans le calendrier à l'aide de l'ordre <b>planificateur d'évènements</b> :
@@ -24,7 +24,7 @@ Et comment spécifier que vous êtes occupé ? C'est très facile, créez l'év�
 <ul>
  <li>passez au calendrier personnel sur votre page personnelle;</li>
 
- <li>créez le nouveau évènement sur le signet <b>Evènement</b> dans le champ <b>Occupation de l'utilisateur</b> choisissez <b>Absent (Introduire dans l'horaire d'absences)</b>:
+ <li>créez le nouveau évènement sur le signet <b>Évènement</b> dans le champ <b>Occupation de l'utilisateur</b> choisissez <b>Absent (Introduire dans l'horaire d'absences)</b>:
 
 <p><img height='387' border='0' width='532' src='#SITE#images/docs/new_personal_absence.png' /></p>
 </li>
@@ -38,7 +38,5 @@ Et comment spécifier que vous êtes occupé ? C'est très facile, créez l'év�
 <p><img height='294' border='0' width='853' src='#SITE#images/docs/graph.png' /></p>
 
 <p>Vous planifiez un voyage, vous allez au théâtre ou au concert ou tout simplement à la clinique ou dans le département du logement - <b>affichez cela dans le calendrier</b>! Vous serez plus calme et il sera plus facile pour votre compagnie de <b>planifier les évènements collectifs</b>, contrôler l'emploi et l'absence des employés dans le bureau.</p>
-<p>Les dates de vos vacances seront marquées dans le calendrier général par les représentats du service d personnel, quand votre demande est signée par le chef et transmise .</p>
-";
+<p>Les dates de vos vacances seront marquées dans le calendrier général par les représentats du service d personnel, quand votre demande est signée par le chef et transmise .</p>";
 $MESS["SERVICES_TITLE"] = "Planifier les évènements en groupe";
-?>

@@ -60,7 +60,7 @@ $dayMonthFormat = \Bitrix\Main\Context::getCurrent()->getCulture()->getDayMonthF
 				'dataType': 'json',
 				'url': '<?= $componentPath?>/ajax.php',
 				'data':  data,
-				'onsuccess': (response) => resolve(response),
+				'onsuccess': (response) => response?.status === 'ok' ? resolve(response) : reject(response),
 				'onfailure': (response) => reject(response),
 			});
 		});
@@ -73,14 +73,14 @@ $dayMonthFormat = \Bitrix\Main\Context::getCurrent()->getCulture()->getDayMonthF
 					...response?.data,
 					linkProvider: linkProvider,
 					appConnectingProvider: appConnectingHandler,
+					enablePostConnectFlow: false,
+					mandatoryLoginMode: true,
 				});
 
 				const popup = provider.onlyPushOtp();
 
-				popup.subscribe('onClose', (event) => {
-					const context = event.getData()?.context;
-					const qrView = context?.getViewByCode('qr');
-					if (qrView?.isAppSuccessConnected() === true)
+				popup.subscribe('onClose', () => {
+					if (provider.isConnectionCompleted())
 					{
 						location.reload();
 					}
@@ -97,6 +97,7 @@ $dayMonthFormat = \Bitrix\Main\Context::getCurrent()->getCulture()->getDayMonthF
 			endDate: <?= $arResult['END_MANDATORY_PERIOD'] ?? time() ?>,
 			promoteMode: '<?= $arResult['PROMOTE_MODE'] ?>',
 			formatEndDate: '<?= CUtil::JSEscape($dayMonthFormat) ?>',
+			helpdeskUrl: <?= Json::encode($arResult['HELPDESK_URL']) ?>,
 			pushOtpPopupProvider: pushOtpPopupProvider,
 		});
 	popup.show();

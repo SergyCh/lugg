@@ -4,3 +4,4 @@ $MESS["TASKS_TEMPLATE_RECYCLEBIN_REMOVE_CONFIRM"] = "Шаблон буде ви�
 $MESS["TASKS_TEMPLATE_RECYCLEBIN_REMOVE_MESSAGE"] = "Шаблон успішно видалений";
 $MESS["TASKS_TEMPLATE_RECYCLEBIN_RESTORE_CONFIRM"] = "Хочете відновити вибраний шаблон та повернути його у список?";
 $MESS["TASKS_TEMPLATE_RECYCLEBIN_RESTORE_MESSAGE"] = "Шаблон успішно відновлений";
+$MESS["TASKS_TEMPLATE_RECYCLEBIN_RESTORE_RESTRICTED"] = "Відновлення шаблону з кошика недоступне на поточному тарифі.";

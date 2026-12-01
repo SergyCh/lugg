@@ -1,0 +1,120 @@
+body.ui-page-slider-wrapper
+{
+	height: 100% !important;
+}
+
+.ui-slider-page
+{
+	height: 100%;
+}
+
+.ui-side-panel-wrap-workarea
+{
+	box-sizing: border-box;
+}
+
+.stafftrack-offices
+{
+	height: 100%;
+}
+
+.stafftrack-offices-search
+{
+	width: 320px;
+	max-width: 40vw;
+	min-width: 0;
+	flex-shrink: 1;
+}
+
+.stafftrack-offices-search .ui-system-input-cross.--clear
+{
+	-webkit-mask-image: none;
+	mask-image: none;
+	background: none;
+}
+
+.stafftrack-offices-search-empty
+{
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	display: flex;
+	padding: var(--ui-space-inset-lg);
+	box-sizing: border-box;
+	overflow: auto;
+	background: var(--ui-color-bg-vibrant-less-more);
+	backdrop-filter: var(--ui-bg-blur-less-more);
+	cursor: default;
+}
+
+.stafftrack-offices-search-empty__content
+{
+	display: flex;
+	flex-direction: column;
+	max-width: 400px;
+	margin: auto;
+	gap: var(--ui-space-stack-xs);
+	align-items: center;
+	text-align: center;
+}
+
+.stafftrack-offices-search-empty__title
+{
+	font-family: var(--ui-font-family-system);
+	font-size: var(--ui-font-size-2xl);
+	font-weight: var(--ui-font-weight-semi-bold);
+	line-height: var(--ui-font-line-height-md);
+	color: var(--ui-color-base-1);
+}
+
+.stafftrack-offices-search-empty__description
+{
+	font-family: var(--ui-font-family-system);
+	font-size: var(--ui-font-size-md);
+	line-height: var(--ui-font-line-height-md);
+	color: var(--ui-color-base-2);
+}
+
+.stafftrack-offices-map
+{
+	position: relative;
+	height: 100%;
+	min-height: 320px;
+	overflow: hidden;
+	border-radius: var(--ui-border-radius-md);
+}
+
+.stafftrack-offices-map .maplibregl-canvas-container
+{
+	isolation: isolate;
+}
+
+.stafftrack-offices-map .stafftrack-offices-cluster-marker:focus-visible
+{
+	outline: 1px solid var(--ui-color-accent-main-link);
+	outline-offset: 2px;
+	border-radius: var(--ui-border-radius-circle);
+}
+
+.stafftrack-offices-route-panel
+{
+	position: absolute;
+	top: var(--ui-space-inset-md);
+	bottom: var(--ui-space-inset-md);
+	left: var(--ui-space-inset-md);
+	z-index: 2;
+	width: 30%;
+	min-width: calc(var(--ui-size-8xl) * 4);
+	max-width: calc(var(--ui-size-8xl) * 5);
+	overflow: hidden;
+	border-radius: var(--ui-border-radius-md);
+	box-shadow: var(--ui-shadow-bottom-s);
+}
+
+.stafftrack-offices-route-panel.--collapsed
+{
+	bottom: auto;
+	width: auto;
+	min-width: 0;
+	max-width: calc(var(--ui-size-8xl) * 4);
+}

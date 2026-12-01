@@ -158,7 +158,11 @@
 	align-items: center;
 	gap: var(--ui-space-inline-xs, 8px);
 	box-sizing: border-box;
-	max-width: 1000px;
+	max-width: calc(
+		var(--crm-settings-hub-application-panel-max-width)
+		- var(--ui-space-inline-xl, 24px)
+		- var(--ui-space-inline-xl, 24px)
+	);
 	margin: var(--ui-space-stack-xl, 24px) var(--ui-space-inline-xl, 24px) 0;
 	padding:
 		var(--ui-space-stack-xs, 8px)

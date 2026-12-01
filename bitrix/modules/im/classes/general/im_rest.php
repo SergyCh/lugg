@@ -7,10 +7,12 @@ use Bitrix\Im\V2\Chat\NotifyChat;
 use Bitrix\Im\V2\Entity\User\Data\BotData;
 use Bitrix\Im\V2\Link\File\FileCollection;
 use Bitrix\Im\V2\Link\File\FileItem;
+use Bitrix\Im\V2\Link\File\Subtype;
 use Bitrix\Im\V2\Link\File\SubtypeGroup;
 use Bitrix\Im\V2\Message\CounterService;
 use Bitrix\Im\V2\Permission\Action;
 use Bitrix\Im\V2\Rest\RestAdapter;
+use Bitrix\Im\V2\TariffLimit\Limit;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Type\DateTime;
@@ -528,7 +530,7 @@ class CIMRestService extends IRestService
 
 		if (isset($arParams['FIRST_ID']))
 		{
-			if (!preg_match('/^\d{1,}$/i', $arParams['FIRST_ID']))
+			if (!is_scalar($arParams['FIRST_ID']) || !preg_match('/^\d{1,}$/i', $arParams['FIRST_ID']))
 			{
 				throw new Bitrix\Rest\RestException("First ID can't be string", "FIRST_ID_STRING", CRestServer::STATUS_WRONG_REQUEST);
 			}
@@ -536,7 +538,7 @@ class CIMRestService extends IRestService
 		}
 		else if (isset($arParams['LAST_ID']))
 		{
-			if (!preg_match('/^\d{1,}$/i', $arParams['LAST_ID']))
+			if (!is_scalar($arParams['LAST_ID']) || !preg_match('/^\d{1,}$/i', $arParams['LAST_ID']))
 			{
 				throw new Bitrix\Rest\RestException("Last ID can't be string", "LAST_ID_STRING", CRestServer::STATUS_WRONG_REQUEST);
 			}
@@ -564,12 +566,16 @@ class CIMRestService extends IRestService
 		$order = [
 			'ID' => $arParams['ORDER']['ID'] ?? 'DESC',
 		];
-		if (!isset($filter['CHAT_ID']))
+		if (
+			!isset($filter['CHAT_ID'])
+			|| !is_scalar($filter['CHAT_ID'])
+			|| !preg_match('/^\d+$/D', (string)$filter['CHAT_ID'])
+		)
 		{
 			throw new \Bitrix\Rest\RestException('CHAT_ID can`t be empty', 'CHAT_ID_EMPTY', \CRestServer::STATUS_WRONG_REQUEST);
 		}
 
-		$chatId = $filter['CHAT_ID'];
+		$chatId = (int)$filter['CHAT_ID'];
 		$chat = \Bitrix\Im\V2\Chat::getInstance($chatId);
 
 		if (!$chat->checkAccess()->isSuccess())
@@ -1049,33 +1055,41 @@ class CIMRestService extends IRestService
 		{
 			$config['WITH_COUNTERS'] = 'N';
 		}
-		if (isset($arParams['SKIP_OPENLINES']) && $arParams['SKIP_OPENLINES'] === 'Y')
+		// ONLY_OPENLINES is the leading mode: chat type filters are mutually exclusive with it
+		if (isset($arParams['ONLY_OPENLINES']) && $arParams['ONLY_OPENLINES'] === 'Y')
 		{
-			$config['SKIP_OPENLINES'] = 'Y';
+			$config['ONLY_OPENLINES'] = 'Y';
+		}
+		else
+		{
+			if (isset($arParams['SKIP_OPENLINES']) && $arParams['SKIP_OPENLINES'] === 'Y')
+			{
+				$config['SKIP_OPENLINES'] = 'Y';
+			}
+			if (isset($arParams['ONLY_COPILOT']) && $arParams['ONLY_COPILOT'] === 'Y')
+			{
+				$config['ONLY_COPILOT'] = 'Y';
+			}
+			if (isset($arParams['ONLY_CHANNEL']) && $arParams['ONLY_CHANNEL'] === 'Y')
+			{
+				$config['ONLY_CHANNEL'] = 'Y';
+			}
+			if ($skipChatParam === 'Y')
+			{
+				$config['SKIP_CHAT'] = 'Y';
+			}
+			if ($skipDialogParam === 'Y')
+			{
+				$config['SKIP_DIALOG'] = 'Y';
+			}
 		}
 		if (isset($arParams['SKIP_UNDISTRIBUTED_OPENLINES']) && $arParams['SKIP_UNDISTRIBUTED_OPENLINES'] === 'Y')
 		{
 			$config['SKIP_UNDISTRIBUTED_OPENLINES'] = 'Y';
 		}
-		if (isset($arParams['ONLY_COPILOT']) && $arParams['ONLY_COPILOT'] === 'Y')
-		{
-			$config['ONLY_COPILOT'] = 'Y';
-		}
-		if (isset($arParams['ONLY_CHANNEL']) && $arParams['ONLY_CHANNEL'] === 'Y')
-		{
-			$config['ONLY_CHANNEL'] = 'Y';
-		}
 		if (isset($arParams['CAN_MANAGE_MESSAGES']) && $arParams['CAN_MANAGE_MESSAGES'] === 'Y')
 		{
 			$config['CAN_MANAGE_MESSAGES'] = 'Y';
-		}
-		if ($skipChatParam === 'Y')
-		{
-			$config['SKIP_CHAT'] = 'Y';
-		}
-		if ($skipDialogParam === 'Y')
-		{
-			$config['SKIP_DIALOG'] = 'Y';
 		}
 		if ($unreadOnly === 'Y')
 		{
@@ -1702,7 +1716,10 @@ class CIMRestService extends IRestService
 		}
 
 		$arParams['CHAT_ID'] = intval($arParams['CHAT_ID']);
-		$arParams['TITLE'] = trim($arParams['TITLE']);
+		$arParams['TITLE'] = isset($arParams['TITLE']) && is_scalar($arParams['TITLE'])
+			? trim((string)$arParams['TITLE'])
+			: ''
+		;
 
 		if ($arParams['CHAT_ID'] <= 0)
 		{
@@ -2100,12 +2117,16 @@ class CIMRestService extends IRestService
 		$order = [
 			'MESSAGE_ID' => $arParams['ORDER']['MESSAGE_ID'] ?? 'DESC'
 		];
-		if (!isset($filter['CHAT_ID']))
+		if (
+			!isset($filter['CHAT_ID'])
+			|| !is_scalar($filter['CHAT_ID'])
+			|| !preg_match('/^\d+$/D', (string)$filter['CHAT_ID'])
+		)
 		{
 			throw new \Bitrix\Rest\RestException('CHAT_ID can`t be empty', 'CHAT_ID_EMPTY', \CRestServer::STATUS_WRONG_REQUEST);
 		}
 
-		$chatId = $filter['CHAT_ID'];
+		$chatId = (int)$filter['CHAT_ID'];
 		$chat = \Bitrix\Im\V2\Chat::getInstance($chatId);
 
 		if (!$chat->checkAccess()->isSuccess())
@@ -2173,12 +2194,16 @@ class CIMRestService extends IRestService
 	public static function chatUrlCounterGet($arParams, $n, CRestServer $server)
 	{
 		$arParams = array_change_key_case($arParams, CASE_UPPER);
-		if (!isset($arParams['CHAT_ID']))
+		if (
+			!isset($arParams['CHAT_ID'])
+			|| !is_scalar($arParams['CHAT_ID'])
+			|| !preg_match('/^\d+$/D', (string)$arParams['CHAT_ID'])
+		)
 		{
 			throw new \Bitrix\Rest\RestException('CHAT_ID can`t be empty', 'CHAT_ID_EMPTY', \CRestServer::STATUS_WRONG_REQUEST);
 		}
 
-		$chatId = $arParams['CHAT_ID'];
+		$chatId = (int)$arParams['CHAT_ID'];
 		$chat = \Bitrix\Im\V2\Chat::getInstance($chatId);
 
 		if (!$chat->checkAccess()->isSuccess())
@@ -2196,9 +2221,15 @@ class CIMRestService extends IRestService
 	public static function chatFileGet($arParams, $n, CRestServer $server)
 	{
 		$arParams = array_change_key_case($arParams, CASE_UPPER);
+		$order = self::getFileOrder($arParams);
+		self::checkFileOrderScope($arParams, $order);
+		$hasAnchor = self::hasFileAnchor($arParams, $order);
+		$lastDate = self::getFileCursorDate($arParams, $order);
+
 		$filter = [
 			'SEARCH_FILE_NAME' => $arParams['SEARCH_FILE_NAME'] ?? null,
 			'LAST_ID' => $arParams['LAST_ID'] ?? null,
+			'LAST_DATE' => $lastDate,
 			'SUBTYPE' => $arParams['SUBTYPE'] ?? null,
 			'USER_ID' => $arParams['USER_ID'] ?? null,
 			'CHAT_ID' => $arParams['CHAT_ID'] ?? null,
@@ -2207,15 +2238,17 @@ class CIMRestService extends IRestService
 			'GROUP' => $arParams['GROUP'] ?? null,
 		];
 		$limit = self::getLimit($arParams);
-		$order = [
-			'ID' => $arParams['ORDER']['ID'] ?? 'DESC',
-		];
-		if (!isset($filter['CHAT_ID']))
+
+		if (
+			!isset($filter['CHAT_ID'])
+			|| !is_scalar($filter['CHAT_ID'])
+			|| !preg_match('/^\d+$/D', (string)$filter['CHAT_ID'])
+		)
 		{
 			throw new \Bitrix\Rest\RestException('CHAT_ID can`t be empty', 'CHAT_ID_EMPTY', \CRestServer::STATUS_WRONG_REQUEST);
 		}
 
-		$chatId = $filter['CHAT_ID'];
+		$chatId = (int)$filter['CHAT_ID'];
 		$chat = \Bitrix\Im\V2\Chat::getInstance($chatId);
 
 		if (!$chat->checkAccess()->isSuccess())
@@ -2239,6 +2272,13 @@ class CIMRestService extends IRestService
 			$filter['START_ID'] = $startId;
 		}
 
+		if ($hasAnchor)
+		{
+			$anchor = self::getFileAnchor($arParams, $chat, $startId);
+			$filter['LAST_DATE'] = $anchor->getDateCreate();
+			$filter['LAST_ID'] = $anchor->getPrimaryId();
+		}
+
 		$files = FileCollection::find($filter, $order, $limit, new \Bitrix\Im\V2\Service\Context());
 
 		return (new RestAdapter($files))->toRestFormat();
@@ -2251,12 +2291,16 @@ class CIMRestService extends IRestService
 			'CHAT_ID' => $arParams['CHAT_ID'] ?? null,
 		];
 		$limit = self::getLimit($arParams);
-		if (!isset($filter['CHAT_ID']))
+		if (
+			!isset($filter['CHAT_ID'])
+			|| !is_scalar($filter['CHAT_ID'])
+			|| !preg_match('/^\d+$/D', (string)$filter['CHAT_ID'])
+		)
 		{
 			throw new \Bitrix\Rest\RestException('CHAT_ID can`t be empty', 'CHAT_ID_EMPTY', \CRestServer::STATUS_WRONG_REQUEST);
 		}
 
-		$chatId = $filter['CHAT_ID'];
+		$chatId = (int)$filter['CHAT_ID'];
 		$chat = \Bitrix\Im\V2\Chat::getInstance($chatId);
 
 		if (!$chat->checkAccess()->isSuccess())
@@ -2302,17 +2346,28 @@ class CIMRestService extends IRestService
 		$order = [
 			'ID' => $arParams['ORDER']['ID'] ?? 'DESC',
 		];
-		if (!isset($filter['CHAT_ID']))
+		if (
+			!isset($filter['CHAT_ID'])
+			|| !is_scalar($filter['CHAT_ID'])
+			|| !preg_match('/^\d+$/D', (string)$filter['CHAT_ID'])
+		)
 		{
 			throw new \Bitrix\Rest\RestException('CHAT_ID can`t be empty', 'CHAT_ID_EMPTY', \CRestServer::STATUS_WRONG_REQUEST);
 		}
 
-		$chatId = $filter['CHAT_ID'];
+		$chatId = (int)$filter['CHAT_ID'];
 		$chat = \Bitrix\Im\V2\Chat::getInstance($chatId);
 
 		if (!$chat->checkAccess()->isSuccess())
 		{
 			throw new \Bitrix\Rest\RestException('You do not have access to this chat', Bitrix\Im\V2\Rest\RestError::ACCESS_ERROR, \CRestServer::STATUS_FORBIDDEN);
+		}
+
+		$startId = $chat->getStartId();
+
+		if ($startId > 0)
+		{
+			$filter['START_ID'] = $startId;
 		}
 
 		$favoriteMessage = \Bitrix\Im\V2\Link\Favorite\FavoriteCollection::find($filter, $order, $limit);
@@ -2395,12 +2450,16 @@ class CIMRestService extends IRestService
 	public static function chatFavoriteCounterGet($arParams, $n, CRestServer $server)
 	{
 		$arParams = array_change_key_case($arParams, CASE_UPPER);
-		if (!isset($arParams['CHAT_ID']))
+		if (
+			!isset($arParams['CHAT_ID'])
+			|| !is_scalar($arParams['CHAT_ID'])
+			|| !preg_match('/^\d+$/D', (string)$arParams['CHAT_ID'])
+		)
 		{
 			throw new \Bitrix\Rest\RestException('CHAT_ID can`t be empty', 'CHAT_ID_EMPTY', \CRestServer::STATUS_WRONG_REQUEST);
 		}
 
-		$chatId = $arParams['CHAT_ID'];
+		$chatId = (int)$arParams['CHAT_ID'];
 		$chat = \Bitrix\Im\V2\Chat::getInstance($chatId);
 
 		if (!$chat->checkAccess()->isSuccess())
@@ -2428,12 +2487,16 @@ class CIMRestService extends IRestService
 		$order = [
 			'ID' => $arParams['ORDER']['ID'] ?? 'DESC'
 		];
-		if (!isset($filter['CHAT_ID']))
+		if (
+			!isset($filter['CHAT_ID'])
+			|| !is_scalar($filter['CHAT_ID'])
+			|| !preg_match('/^\d+$/D', (string)$filter['CHAT_ID'])
+		)
 		{
 			throw new \Bitrix\Rest\RestException('CHAT_ID can`t be empty', 'CHAT_ID_EMPTY', \CRestServer::STATUS_WRONG_REQUEST);
 		}
 
-		$chatId = $filter['CHAT_ID'];
+		$chatId = (int)$filter['CHAT_ID'];
 		$chat = \Bitrix\Im\V2\Chat::getInstance($chatId);
 
 		if (!$chat->checkAccess()->isSuccess())
@@ -2569,12 +2632,16 @@ class CIMRestService extends IRestService
 		$order = [
 			'ID' => $arParams['ORDER']['ID'] ?? 'DESC'
 		];
-		if (!isset($filter['CHAT_ID']))
+		if (
+			!isset($filter['CHAT_ID'])
+			|| !is_scalar($filter['CHAT_ID'])
+			|| !preg_match('/^\d+$/D', (string)$filter['CHAT_ID'])
+		)
 		{
 			throw new \Bitrix\Rest\RestException('CHAT_ID can`t be empty', 'CHAT_ID_EMPTY', \CRestServer::STATUS_WRONG_REQUEST);
 		}
 
-		$chatId = $filter['CHAT_ID'];
+		$chatId = (int)$filter['CHAT_ID'];
 		$chat = \Bitrix\Im\V2\Chat::getInstance($chatId);
 
 		if (!$chat->checkAccess()->isSuccess())
@@ -2843,12 +2910,16 @@ class CIMRestService extends IRestService
 		$order = [
 			'ID' => $arParams['ORDER']['ID'] ?? 'DESC',
 		];
-		if (!isset($filter['CHAT_ID']))
+		if (
+			!isset($filter['CHAT_ID'])
+			|| !is_scalar($filter['CHAT_ID'])
+			|| !preg_match('/^\d+$/D', (string)$filter['CHAT_ID'])
+		)
 		{
 			throw new \Bitrix\Rest\RestException('CHAT_ID can`t be empty', 'CHAT_ID_EMPTY', \CRestServer::STATUS_WRONG_REQUEST);
 		}
 
-		$chatId = $filter['CHAT_ID'];
+		$chatId = (int)$filter['CHAT_ID'];
 		$chat = \Bitrix\Im\V2\Chat::getInstance($chatId);
 
 		if (!$chat->checkAccess()->isSuccess())
@@ -2863,7 +2934,9 @@ class CIMRestService extends IRestService
 			$filter['START_ID'] = $startId;
 		}
 
-		$pins = \Bitrix\Im\V2\Link\Pin\PinCollection::find($filter, $order, $limit);
+		// the cursor of this method is the pin row, as it has always been: its callers page by the `id`
+		// of the answer. The canonical order of the feature belongs to the im.v2.Chat.Pin.* methods
+		$pins = \Bitrix\Im\V2\Link\Pin\PinCollection::findOrderedByPinId($filter, $order, $limit);
 
 		return (new RestAdapter($pins))->toRestFormat();
 	}
@@ -2903,7 +2976,12 @@ class CIMRestService extends IRestService
 			$error = $pinResult->getErrors()[0];
 			if (isset($error))
 			{
-				throw new \Bitrix\Rest\RestException($error->getMessage(), $error->getCode(), \CRestServer::STATUS_WRONG_REQUEST);
+				$exception = new \Bitrix\Rest\RestException($error->getMessage(), $error->getCode(), \CRestServer::STATUS_WRONG_REQUEST);
+				// The constructor takes the text and the code only, so the custom data of the error -
+				// the pin limit among it - reaches the integration solely through this call.
+				$exception->setAdditional((array)$error->getCustomData());
+
+				throw $exception;
 			}
 		}
 
@@ -2970,17 +3048,28 @@ class CIMRestService extends IRestService
 		$order = [
 			'ID' => $arParams['ORDER']['ID'] ?? 'DESC',
 		];
-		if (!isset($filter['CHAT_ID']))
+		if (
+			!isset($filter['CHAT_ID'])
+			|| !is_scalar($filter['CHAT_ID'])
+			|| !preg_match('/^\d+$/D', (string)$filter['CHAT_ID'])
+		)
 		{
 			throw new \Bitrix\Rest\RestException('CHAT_ID can`t be empty', 'CHAT_ID_EMPTY', \CRestServer::STATUS_WRONG_REQUEST);
 		}
 
-		$chatId = $filter['CHAT_ID'];
+		$chatId = (int)$filter['CHAT_ID'];
 		$chat = \Bitrix\Im\V2\Chat::getInstance($chatId);
 
 		if (!$chat->checkAccess()->isSuccess())
 		{
 			throw new \Bitrix\Rest\RestException('You do not have access to this chat', Bitrix\Im\V2\Rest\RestError::ACCESS_ERROR, \CRestServer::STATUS_FORBIDDEN);
+		}
+
+		$startId = $chat->getStartId();
+
+		if ($startId > 0)
+		{
+			$filter['START_ID'] = $startId;
 		}
 
 		$reminders = \Bitrix\Im\V2\Link\Reminder\ReminderCollection::find($filter, $order, $limit);
@@ -3135,6 +3224,11 @@ class CIMRestService extends IRestService
 
 		if (isset($arParams['DIALOG_ID']))
 		{
+			if (!is_scalar($arParams['DIALOG_ID']))
+			{
+				throw new Bitrix\Rest\RestException("Dialog ID can't be empty", "DIALOG_ID_EMPTY", CRestServer::STATUS_WRONG_REQUEST);
+			}
+
 			if (\Bitrix\Im\Common::isChatId($arParams['DIALOG_ID']))
 			{
 				$arParams['CHAT_ID'] = \Bitrix\Im\Dialog::getChatId($arParams['DIALOG_ID']);
@@ -3872,7 +3966,7 @@ class CIMRestService extends IRestService
 
 		if (isset($arParams['LAST_ID']) )
 		{
-			if (!preg_match('/^\d+$/', $arParams['LAST_ID']))
+			if (!is_scalar($arParams['LAST_ID']) || !preg_match('/^\d+$/', $arParams['LAST_ID']))
 			{
 				throw new Bitrix\Rest\RestException(
 					"Last notification ID can't be string",
@@ -4098,6 +4192,11 @@ class CIMRestService extends IRestService
 	{
 		$arParams = array_change_key_case($arParams, CASE_UPPER);
 
+		if (isset($arParams['SEARCH_TEXT']))
+		{
+			$arParams['SEARCH_TEXT'] = is_scalar($arParams['SEARCH_TEXT']) ? (string)$arParams['SEARCH_TEXT'] : '';
+		}
+
 		if (
 			!($arParams['SEARCH_TYPE'] ?? null)
 			&& !($arParams['SEARCH_DATE'] ?? null)
@@ -4148,7 +4247,7 @@ class CIMRestService extends IRestService
 
 		if (isset($arParams['LAST_ID']))
 		{
-			if (!preg_match('/^\d+$/', $arParams['LAST_ID']))
+			if (!is_scalar($arParams['LAST_ID']) || !preg_match('/^\d+$/', $arParams['LAST_ID']))
 			{
 				throw new Bitrix\Rest\RestException(
 					"Last notification ID can't be string",
@@ -4230,12 +4329,16 @@ class CIMRestService extends IRestService
 		$lastId = $arParams['LAST_ID'] ?? null;
 		$fileName = $arParams['SEARCH_FILE_NAME'] ?? null;
 		$limit = self::getLimit($arParams);
-		if (!isset($arParams['CHAT_ID']))
+		if (
+			!isset($arParams['CHAT_ID'])
+			|| !is_scalar($arParams['CHAT_ID'])
+			|| !preg_match('/^\d+$/D', (string)$arParams['CHAT_ID'])
+		)
 		{
 			throw new \Bitrix\Rest\RestException('CHAT_ID can`t be empty', 'CHAT_ID_EMPTY', \CRestServer::STATUS_WRONG_REQUEST);
 		}
 
-		$chatId = $arParams['CHAT_ID'];
+		$chatId = (int)$arParams['CHAT_ID'];
 		$chat = \Bitrix\Im\V2\Chat::getInstance($chatId);
 
 		if (!$chat->checkAccess()->isSuccess())
@@ -4318,7 +4421,10 @@ class CIMRestService extends IRestService
 			throw new Bitrix\Rest\RestException("Chat ID can't be empty", "CHAT_ID_EMPTY", CRestServer::STATUS_WRONG_REQUEST);
 		}
 
-		$arParams['MESSAGE'] = trim($arParams['MESSAGE']);
+		$arParams['MESSAGE'] = isset($arParams['MESSAGE']) && is_scalar($arParams['MESSAGE'])
+			? trim((string)$arParams['MESSAGE'])
+			: ''
+		;
 		if ($arParams['MESSAGE'] == '')
 		{
 			unset($arParams['MESSAGE']);
@@ -4357,6 +4463,7 @@ class CIMRestService extends IRestService
 			$replyId = (int)$replyValidation->getResult()['REPLY_ID'];
 		}
 
+		$arParams['SYMLINK'] = isset($arParams['SYMLINK']) && $arParams['SYMLINK'] == 'Y';
 		$files = Array();
 		if (isset($arParams['FILE_ID']))
 		{
@@ -4379,11 +4486,6 @@ class CIMRestService extends IRestService
 			{
 				$files[$fileId] = 'disk'.$fileId;
 			}
-
-			if (isset($arParams['SYMLINK']))
-			{
-				$arParams['SYMLINK'] = $arParams['SYMLINK'] == 'Y';
-			}
 		}
 		else if (isset($arParams['UPLOAD_ID']))
 		{
@@ -4400,6 +4502,24 @@ class CIMRestService extends IRestService
 		if (empty($files))
 		{
 			throw new Bitrix\Rest\RestException("List of files in not specified", "FILES_ERROR", CRestServer::STATUS_WRONG_REQUEST);
+		}
+
+		$fileAccessValidation = (new \Bitrix\Im\V2\Message\Send\DiskFileAccessValidator(CIMDisk::GetUserId()))
+			->validate(array_map('intval', array_keys($files)));
+		if (!$fileAccessValidation->isSuccess())
+		{
+			$fileAccessError = $fileAccessValidation->getErrors()[0];
+			$fileAccessStatus =
+				$fileAccessError->getCode() === \Bitrix\Im\V2\Entity\File\FileError::ACCESS_ERROR
+					? CRestServer::STATUS_FORBIDDEN
+					: CRestServer::STATUS_WRONG_REQUEST
+			;
+
+			throw new Bitrix\Rest\RestException(
+				$fileAccessError->getMessage(),
+				$fileAccessError->getCode(),
+				$fileAccessStatus,
+			);
 		}
 
 		// Server-side file policy for copilot chats. Runs before any copy/side effect.
@@ -4440,14 +4560,95 @@ class CIMRestService extends IRestService
 			'AS_FILE' => $arParams['AS_FILE'] ?? 'N',
 			'WAIT_FULL_EXECUTION' => 'N',
 			'FILE_PARAMS' => $arParams['FILE_PARAMS'] ?? null,
+			'SENT_FROM_UI' => $server->getAuthType() === \Bitrix\Rest\SessionAuth\Auth::AUTH_TYPE,
 		];
 		if ($replyId > 0)
 		{
 			$uploadOptions['PARAMS']['REPLY_ID'] = $replyId;
 		}
-		$result = CIMDisk::UploadFileFromDisk($chatId, array_values($files), $arParams['MESSAGE'], $uploadOptions);
+		if (
+			(isset($arParams['FILE_ID']) || isset($arParams['DISK_ID']))
+			&& !$uploadOptions['SYMLINK']
+		)
+		{
+			$quotaStop = CIMDisk::GetFileCommitQuotaStop(
+				$chatId,
+				array_keys($files),
+				\Bitrix\Im\Common::getUserId(),
+			);
+			if ($quotaStop !== null)
+			{
+				$exception = new Bitrix\Rest\RestException(
+					'Disk quota exceeded',
+					'DISK_QUOTA_EXCEEDED',
+					CRestServer::STATUS_WRONG_REQUEST,
+				);
+				$exception->setAdditional([
+					'infoHelperCode' => $quotaStop->getInfoHelperCode(),
+				]);
+
+				throw $exception;
+			}
+		}
+
+		try
+		{
+			$vCardConversionResult = (new \Bitrix\Im\V2\Message\Contact\VCardConversionService())->tryConvert(
+				$targetChat,
+				array_values($files),
+				$arParams['MESSAGE'] ?? null,
+				$uploadOptions,
+				CIMDisk::GetUserId(),
+			);
+		}
+		catch (\Bitrix\Main\AccessDeniedException)
+		{
+			throw new Bitrix\Rest\RestException(
+				"Action unavailable",
+				"ACCESS_ERROR",
+				CRestServer::STATUS_FORBIDDEN,
+			);
+		}
+		if (is_array($vCardConversionResult))
+		{
+			return $vCardConversionResult;
+		}
+		if ($vCardConversionResult === false)
+		{
+			throw new Bitrix\Rest\RestException(
+				"Error during saving file to chat",
+				"SAVE_ERROR",
+				CRestServer::STATUS_WRONG_REQUEST,
+			);
+		}
+
+		try
+		{
+			$result = CIMDisk::UploadFileFromDisk(
+				$chatId,
+				array_values($files),
+				$arParams['MESSAGE'],
+				$uploadOptions,
+			);
+		}
+		catch (\Throwable $exception)
+		{
+			$reservation = $uploadOptions['MESSAGE_UUID_RESERVATION'] ?? null;
+			if ($reservation instanceof \Bitrix\Im\Message\Uuid)
+			{
+				$reservation->deleteIfPending();
+			}
+
+			throw $exception;
+		}
 		if (!$result)
 		{
+			$reservation = $uploadOptions['MESSAGE_UUID_RESERVATION'] ?? null;
+			if ($reservation instanceof \Bitrix\Im\Message\Uuid)
+			{
+				$reservation->deleteIfPending();
+			}
+
 			throw new Bitrix\Rest\RestException("Error during saving file to chat", "SAVE_ERROR", CRestServer::STATUS_WRONG_REQUEST);
 		}
 
@@ -4518,6 +4719,21 @@ class CIMRestService extends IRestService
 		if ($fileId <= 0)
 		{
 			throw new Bitrix\Rest\RestException("File ID can't be empty", "FILE_ID_EMPTY", CRestServer::STATUS_WRONG_REQUEST);
+		}
+
+		$policy = \Bitrix\Im\V2\Service\Locator::getVideoNoteDownloadPolicy();
+		if (!$policy->isDiskFileAllowed($fileId, \Bitrix\Im\V2\Entity\User\User::getCurrent()))
+		{
+			// The same phrase and code as the V2 points: the client tells the policy apart from FILE_SAVE_ERROR.
+			$error = new \Bitrix\Im\V2\Entity\File\FileError(
+				\Bitrix\Im\V2\Entity\File\FileError::VIDEO_NOTE_DOWNLOAD_RESTRICTED
+			);
+
+			throw new Bitrix\Rest\RestException(
+				$error->getMessage(),
+				$error->getCode(),
+				CRestServer::STATUS_FORBIDDEN
+			);
 		}
 
 		$result = CIMDisk::SaveToLocalDisk($fileId);
@@ -6542,7 +6758,7 @@ class CIMRestService extends IRestService
 		}
 
 		$commands = \Bitrix\Im\Command::getListCache();
-		if (!isset($commands[$arParams['COMMAND_ID']]))
+		if (!is_scalar($arParams['COMMAND_ID'] ?? null) || !isset($commands[$arParams['COMMAND_ID']]))
 		{
 			throw new Bitrix\Rest\RestException("Command not found", "COMMAND_ID_ERROR", CRestServer::STATUS_WRONG_REQUEST);
 		}
@@ -6584,7 +6800,7 @@ class CIMRestService extends IRestService
 		}
 
 		$commands = \Bitrix\Im\Command::getListCache();
-		if (!isset($commands[$arParams['COMMAND_ID']]))
+		if (!is_scalar($arParams['COMMAND_ID'] ?? null) || !isset($commands[$arParams['COMMAND_ID']]))
 		{
 			throw new Bitrix\Rest\RestException("Command not found", "COMMAND_ID_ERROR", CRestServer::STATUS_WRONG_REQUEST);
 		}
@@ -6702,7 +6918,7 @@ class CIMRestService extends IRestService
 		$commands = \Bitrix\Im\Command::getListCache();
 		if (isset($arParams['COMMAND_ID']))
 		{
-			if (!isset($commands[$arParams['COMMAND_ID']]))
+			if (!is_scalar($arParams['COMMAND_ID']) || !isset($commands[$arParams['COMMAND_ID']]))
 			{
 				throw new Bitrix\Rest\RestException("Command not found", "COMMAND_ID_ERROR", CRestServer::STATUS_WRONG_REQUEST);
 			}
@@ -6738,7 +6954,10 @@ class CIMRestService extends IRestService
 			throw new Bitrix\Rest\RestException("Message ID can't be empty", "MESSAGE_ID_EMPTY", CRestServer::STATUS_WRONG_REQUEST);
 		}
 
-		$arMessageFields['MESSAGE'] = trim($arParams['MESSAGE']);
+		$arMessageFields['MESSAGE'] = isset($arParams['MESSAGE']) && is_scalar($arParams['MESSAGE'])
+			? trim((string)$arParams['MESSAGE'])
+			: ''
+		;
 		if ($arMessageFields['MESSAGE'] == '')
 		{
 			throw new Bitrix\Rest\RestException("Message can't be empty", "MESSAGE_EMPTY", CRestServer::STATUS_WRONG_REQUEST);
@@ -7076,7 +7295,7 @@ class CIMRestService extends IRestService
 		}
 
 		$apps = \Bitrix\Im\App::getListCache();
-		if (!isset($apps[$arParams['APP_ID']]))
+		if (!is_scalar($arParams['APP_ID'] ?? null) || !isset($apps[$arParams['APP_ID']]))
 		{
 			throw new Bitrix\Rest\RestException("App not found", "CHAT_APP_ID_ERROR", CRestServer::STATUS_WRONG_REQUEST);
 		}
@@ -7116,7 +7335,7 @@ class CIMRestService extends IRestService
 		}
 
 		$apps = \Bitrix\Im\App::getListCache();
-		if (!isset($apps[$arParams['APP_ID']]))
+		if (!is_scalar($arParams['APP_ID'] ?? null) || !isset($apps[$arParams['APP_ID']]))
 		{
 			throw new Bitrix\Rest\RestException("App not found", "CHAT_APP_ID_ERROR", CRestServer::STATUS_WRONG_REQUEST);
 		}
@@ -7573,6 +7792,229 @@ class CIMRestService extends IRestService
 		}
 
 		return (int)$options['OFFSET'];
+	}
+
+	private static function getFileOrder($options = [])
+	{
+		$requested = $options['ORDER'] ?? null;
+		$requested = is_array($requested) ? array_change_key_case($requested, CASE_UPPER) : [];
+
+		$order = [
+			'ID' => $requested['ID'] ?? 'DESC',
+		];
+
+		if (isset($requested['DATE_CREATE']))
+		{
+			$order['DATE_CREATE'] = $requested['DATE_CREATE'];
+		}
+
+		// the core uppercases the direction before validating it, so the cursor has to read the same value
+		foreach ($order as $field => $direction)
+		{
+			if (is_string($direction))
+			{
+				$order[$field] = mb_strtoupper($direction);
+			}
+		}
+
+		return $order;
+	}
+
+	/**
+	 * The order by the date is served by the index (CHAT_ID, SUBTYPE, DATE_CREATE, ID), so it reads in order
+	 * inside one subtype only: the index holds no common order across several of them, and everything the
+	 * filter covers is sorted before the limit cuts the answer. The tab that asks for this order is a single
+	 * tab, that is a single group of subtypes, so the scope is checked by the normalized composition of the
+	 * filter rather than by the presence of a key: a request naming every subtype at once, or every group at
+	 * once, passes a check of presence and pays the very sort of the whole file history that check forbids.
+	 *
+	 * A filter whose values are all unknown keeps its former answer: nothing is left to read, the query is
+	 * closed by an impossible condition, and an empty list costs no sort.
+	 */
+	private static function checkFileOrderScope(array $options, array $order): void
+	{
+		if (!isset($order['DATE_CREATE']))
+		{
+			return;
+		}
+
+		$groups = self::getFileOrderGroups($options);
+
+		if ($groups === null)
+		{
+			throw new \Bitrix\Rest\RestException(
+				'ORDER.DATE_CREATE is accepted only together with SUBTYPE or GROUP',
+				'FILE_ORDER_WITHOUT_SUBTYPE',
+				\CRestServer::STATUS_WRONG_REQUEST
+			);
+		}
+
+		if (count($groups) > 1)
+		{
+			throw new \Bitrix\Rest\RestException(
+				'ORDER.DATE_CREATE is accepted for a single subtype group only',
+				'FILE_ORDER_ACROSS_GROUPS',
+				\CRestServer::STATUS_WRONG_REQUEST
+			);
+		}
+	}
+
+	/**
+	 * The groups the filter covers, resolved from the same values the collection resolves its subtypes from:
+	 * SUBTYPE wins over GROUP, and a value outside the enumeration is dropped rather than widened.
+	 *
+	 * @return string[]|null Null when the filter names neither a subtype nor a group.
+	 */
+	private static function getFileOrderGroups(array $options): ?array
+	{
+		$subtypeFilter = FileItem::normalizeFilterFromJsonFormat($options['SUBTYPE'] ?? null);
+		$groupFilter = FileItem::normalizeFilterFromJsonFormat($options['GROUP'] ?? null);
+
+		if (isset($subtypeFilter))
+		{
+			$subtypes = Subtype::getSubtypeFilter($subtypeFilter);
+		}
+		elseif (isset($groupFilter))
+		{
+			$subtypes = SubtypeGroup::getSubtypeFilter($groupFilter);
+		}
+		else
+		{
+			return null;
+		}
+
+		$groups = [];
+
+		foreach ($subtypes as $subtype)
+		{
+			$group = SubtypeGroup::tryFromSubtype(Subtype::from($subtype));
+			$groups[$group->value] = $group->value;
+		}
+
+		return array_values($groups);
+	}
+
+	/**
+	 * The composite cursor of the date order is a pair. Half of it builds the page by a boundary the other
+	 * half contradicts: a lone LAST_ID walks by the record id while the rows come out by the date, so a
+	 * record above the boundary by date but below it by id is served twice. An incomplete pair is refused
+	 * instead of served wrong; without the date order the cursor stays the plain LAST_ID one.
+	 */
+	private static function getFileCursorDate(array $options, array $order): ?DateTime
+	{
+		if (!isset($order['DATE_CREATE']))
+		{
+			return null;
+		}
+
+		if (isset($options['LAST_ID']) !== isset($options['LAST_DATE']))
+		{
+			throw new \Bitrix\Rest\RestException(
+				'LAST_ID and LAST_DATE must be given together when ORDER.DATE_CREATE is set',
+				'FILE_CURSOR_INCOMPLETE',
+				\CRestServer::STATUS_WRONG_REQUEST
+			);
+		}
+
+		if (!isset($options['LAST_DATE']))
+		{
+			return null;
+		}
+
+		return new DateTime($options['LAST_DATE'], DateTimeInterface::RFC3339);
+	}
+
+	/**
+	 * The anchor names the record a page of the date order starts right after. Its form is checked without the
+	 * database and ahead of the access to the chat, so a refusal of the form tells nothing about the records.
+	 */
+	private static function hasFileAnchor(array $options, array $order): bool
+	{
+		$hasMessageId = isset($options['ANCHOR_MESSAGE_ID']);
+		$hasFileId = isset($options['ANCHOR_FILE_ID']);
+
+		if (!$hasMessageId && !$hasFileId)
+		{
+			return false;
+		}
+
+		if ($hasMessageId !== $hasFileId)
+		{
+			throw new \Bitrix\Rest\RestException(
+				'ANCHOR_MESSAGE_ID and ANCHOR_FILE_ID must be given together',
+				'FILE_ANCHOR_INCOMPLETE',
+				\CRestServer::STATUS_WRONG_REQUEST
+			);
+		}
+
+		if (
+			!self::isFileAnchorIdValid($options['ANCHOR_MESSAGE_ID'])
+			|| !self::isFileAnchorIdValid($options['ANCHOR_FILE_ID'])
+		)
+		{
+			throw new \Bitrix\Rest\RestException(
+				'ANCHOR_MESSAGE_ID and ANCHOR_FILE_ID must be positive integers',
+				'FILE_ANCHOR_INVALID',
+				\CRestServer::STATUS_WRONG_REQUEST
+			);
+		}
+
+		if (!isset($order['DATE_CREATE']))
+		{
+			throw new \Bitrix\Rest\RestException(
+				'ANCHOR_MESSAGE_ID and ANCHOR_FILE_ID are accepted only together with ORDER.DATE_CREATE',
+				'FILE_ANCHOR_WITHOUT_DATE_ORDER',
+				\CRestServer::STATUS_WRONG_REQUEST
+			);
+		}
+
+		if (isset($options['LAST_ID']) || isset($options['LAST_DATE']))
+		{
+			throw new \Bitrix\Rest\RestException(
+				'ANCHOR_MESSAGE_ID and ANCHOR_FILE_ID are not accepted together with LAST_ID or LAST_DATE',
+				'FILE_ANCHOR_WITH_CURSOR',
+				\CRestServer::STATUS_WRONG_REQUEST
+			);
+		}
+
+		return true;
+	}
+
+	private static function isFileAnchorIdValid(mixed $value): bool
+	{
+		return
+			(is_int($value) || is_string($value))
+			&& preg_match('/^[0-9]+$/D', (string)$value) === 1
+			&& (int)$value > 0
+		;
+	}
+
+	/**
+	 * One refusal answers every anchor the reader may not start from: a pair that is no record, a record of
+	 * another chat, one below the personal boundary of the reader or beyond the tariff limit of the history.
+	 */
+	private static function getFileAnchor(array $options, \Bitrix\Im\V2\Chat $chat, int $startId): FileItem
+	{
+		$anchor = FileItem::getByMessageIdAndDiskFileId(
+			(int)$options['ANCHOR_MESSAGE_ID'],
+			(int)$options['ANCHOR_FILE_ID']
+		);
+
+		if (
+			$anchor === null
+			|| $anchor->getChatId() !== $chat->getChatId()
+			|| ($startId > 0 && $anchor->getMessageId() < $startId)
+			|| !Limit::getInstance()->hasAccessByDate((new FileCollection())->add($anchor), $anchor->getDateCreate())
+		)
+		{
+			throw new \Bitrix\Rest\RestException(
+				'The anchor record is not found in this chat',
+				'FILE_ANCHOR_NOT_FOUND',
+				\CRestServer::STATUS_NOT_FOUND
+			);
+		}
+
+		return $anchor;
 	}
 
 	private static function getRawParam(string $paramName)

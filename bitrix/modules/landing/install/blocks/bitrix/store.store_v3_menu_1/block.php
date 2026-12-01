@@ -14,6 +14,7 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 		<nav
 			class="navbar u-navbar-modal u-navbar-slider g-pa-0 u-navbar-color-gray-dark-v1 u-navbar-color-gray-dark-v1--hover flex-nowrap"
 			data-modal-alert-classes="d-none d-lg-block order-2 w-100"
+			role="presentation"
 		>
 			<div class="landing-block-node-title-container order-1 d-flex w-100 align-items-center g-overflow-hidden g-font-weight-700 g-letter-spacing-0_5 text-uppercase">
 				<a
@@ -38,59 +39,76 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 							/>
 						</svg>
 					</span>
-					<span class="landing-block-node-text d-none d-md-block g-font-size-17 g-font-weight-500 g-nowrap g-pl-10">
+					<span class="landing-block-node-text sr-only d-md-block g-font-size-17 g-font-weight-500 g-nowrap g-pl-10">
 						#crmPhoneTitle1
 					</span>
 				</a>
 
-				<?php if ($classBlock->get('SHOW_CART')): ?>
-					<?php
-					$basketParams = [
-						'PATH_TO_BASKET' => '#system_order',
-						'PATH_TO_ORDER' => '#system_order',
-						'PATH_TO_PERSONAL' => '#system_personal',
-						'PATH_TO_REGISTER' => '',
-						'PATH_TO_PROFILE' => '#system_personal',
-						'PATH_TO_AUTHORIZE' => '#system_personal?SECTION=private',
-						'SHOW_PERSONAL_LINK' => 'N',
-						'SHOW_NUM_PRODUCTS' => 'Y',
-						'SHOW_TOTAL_PRICE' => 'Y',
-						'SHOW_PRODUCTS' => 'N',
-						'POSITION_FIXED' => 'Y',
-						'SHOW_AUTHOR' => $classBlock->get('SHOW_PERSONAL_LINK'),
-						'SHOW_REGISTRATION' => 'N',
-						'COMPONENT_TEMPLATE' => 'store_v3',
-						'SHOW_EMPTY_VALUES' => 'N',
-						'POSITION_HORIZONTAL' => $classBlock->get('CART_POSITION_HORIZONTAL'),
-						'POSITION_VERTICAL' => $classBlock->get('CART_POSITION_VERTICAL'),
-						'HIDE_ON_BASKET_PAGES' => 'N',
-						'CONTEXT_SITE_ID' => $classBlock->get('SITE_ID'),
-					];
-					?>
-					<div class="landing-block-node-basket-container d-none d-lg-block g-brd-left g-brd-1 g-brd-black-opacity-0_1 g-pl-25">
-						<?php $APPLICATION->IncludeComponent(
-							'bitrix:sale.basket.basket.line',
-							'store_v3_inline',
-							$basketParams,
-							false
-						); ?>
-					</div>
-					<?php if(!$classBlock->get('IS_ORDER_PAGE')): ?>
-						<div class="landing-block-node-basket-float-container d-block d-lg-none">
-							<?php $APPLICATION->IncludeComponent(
-								'bitrix:sale.basket.basket.line',
-								'store_v3',
-								$basketParams,
-								false
-							); ?>
-						</div>
-					<?php endif; ?>
-				<?php endif; ?>
+				<!--#env:basket-inline-->
+				<div class="landing-block-node-basket-container d-none d-lg-block g-brd-left g-brd-1 g-brd-black-opacity-0_1 g-pl-25">
+					<?php $APPLICATION->IncludeComponent(
+						'bitrix:sale.basket.basket.line',
+						'store_v3_inline',
+						[
+							'PATH_TO_BASKET' => '={$classBlock->get("PATH_TO_BASKET")}',
+							'PATH_TO_ORDER' => '#system_order',
+							'PATH_TO_PERSONAL' => '#system_personal',
+							'PATH_TO_REGISTER' => '',
+							'PATH_TO_PROFILE' => '#system_personal',
+							'PATH_TO_AUTHORIZE' => '#system_personal?SECTION=private',
+							'SHOW_PERSONAL_LINK' => 'N',
+							'SHOW_NUM_PRODUCTS' => 'Y',
+							'SHOW_TOTAL_PRICE' => 'Y',
+							'SHOW_PRODUCTS' => 'N',
+							'POSITION_FIXED' => 'Y',
+							'SHOW_AUTHOR' => '={$classBlock->get("SHOW_PERSONAL_LINK")}',
+							'SHOW_REGISTRATION' => 'N',
+							'COMPONENT_TEMPLATE' => 'store_v3',
+							'SHOW_EMPTY_VALUES' => 'N',
+							'POSITION_HORIZONTAL' => '={$classBlock->get("CART_POSITION_HORIZONTAL")}',
+							'POSITION_VERTICAL' => '={$classBlock->get("CART_POSITION_VERTICAL")}',
+							'HIDE_ON_BASKET_PAGES' => 'N',
+							'CONTEXT_SITE_ID' => '={$classBlock->get("SITE_ID")}',
+						],
+						false
+					); ?>
+				</div>
+				<!--/#env:basket-inline-->
+				<!--#env:basket-float-->
+				<div class="landing-block-node-basket-float-container d-block d-lg-none">
+					<?php $APPLICATION->IncludeComponent(
+						'bitrix:sale.basket.basket.line',
+						'store_v3',
+						[
+							'PATH_TO_BASKET' => '={$classBlock->get("PATH_TO_BASKET")}',
+							'PATH_TO_ORDER' => '#system_order',
+							'PATH_TO_PERSONAL' => '#system_personal',
+							'PATH_TO_REGISTER' => '',
+							'PATH_TO_PROFILE' => '#system_personal',
+							'PATH_TO_AUTHORIZE' => '#system_personal?SECTION=private',
+							'SHOW_PERSONAL_LINK' => 'N',
+							'SHOW_NUM_PRODUCTS' => 'Y',
+							'SHOW_TOTAL_PRICE' => 'Y',
+							'SHOW_PRODUCTS' => 'N',
+							'POSITION_FIXED' => 'Y',
+							'SHOW_AUTHOR' => '={$classBlock->get("SHOW_PERSONAL_LINK")}',
+							'SHOW_REGISTRATION' => 'N',
+							'COMPONENT_TEMPLATE' => 'store_v3',
+							'SHOW_EMPTY_VALUES' => 'N',
+							'POSITION_HORIZONTAL' => '={$classBlock->get("CART_POSITION_HORIZONTAL")}',
+							'POSITION_VERTICAL' => '={$classBlock->get("CART_POSITION_VERTICAL")}',
+							'HIDE_ON_BASKET_PAGES' => 'N',
+							'CONTEXT_SITE_ID' => '={$classBlock->get("SITE_ID")}',
+						],
+						false
+					); ?>
+				</div>
+				<!--/#env:basket-float-->
 
 				<button
 					class="navbar-toggler btn collapsed g-line-height-1 g-brd-none g-pa-0 d-block d-lg-none"
 					type="button"
-					aria-label="Toggle navigation"
+					aria-label="MESS[LNDBLCK_STOREMENUV3_1_MENU_TOGGLE_LABEL]"
 					aria-expanded="false"
 					aria-controls="navBar"
 					data-toggle="collapse"
@@ -139,7 +157,7 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 				<ul class="landing-block-node-menu-bottom navbar-nav g-py-10">
 					<li class="landing-block-node-menu-bottom-item nav-item g-pl-17 g-pr-17 g-py-9">
 						<a
-							class="landing-block-node-menu-bottom-link d-flex justify-content-between align-items-center g-text-decoration-none--hover g-font-size-16 g-opacity-0_6"
+							class="landing-block-node-menu-bottom-link d-flex justify-content-between align-items-center g-text-decoration-none--hover g-font-size-16"
 							href="#"
 						>
 							<span class="landing-block-node-menu-bottom-text">Business Card</span>
@@ -148,7 +166,7 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 					</li>
 					<li class="landing-block-node-menu-bottom-item nav-item g-pl-17 g-pr-17 g-py-9">
 						<a
-							class="landing-block-node-menu-bottom-link d-flex justify-content-between align-items-center g-text-decoration-none--hover g-font-size-16 g-opacity-0_6"
+							class="landing-block-node-menu-bottom-link d-flex justify-content-between align-items-center g-text-decoration-none--hover g-font-size-16"
 							href="#"
 						>
 							<span class="landing-block-node-menu-bottom-text">Payment Options</span>

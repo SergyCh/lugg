@@ -18,5 +18,5 @@ $MESS["CT_BST_GLOBAL_SEARCH_SITE"] = "Sites";
 $MESS["CT_BST_GLOBAL_SEARCH_STREAM"] = "Flux d'activités";
 $MESS["CT_BST_GLOBAL_SEARCH_TASKS"] = "Tâches";
 $MESS["CT_BST_SEARCH_BUTTON"] = "Recherche";
-$MESS["CT_BST_SEARCH_HINT"] = "chercher un employé, un document ou autre…";
+$MESS["CT_BST_SEARCH_HINT"] = "chercher un employé, un document ou autre...";
 $MESS["CT_BST_WAITER_TEXT"] = "Recherche...";

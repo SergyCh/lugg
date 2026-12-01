@@ -1,7 +1,7 @@
 /**
- * @module stafftrack/analytics/enum/checkin-sent
+ * @module stafftrack/analytics/src/enum/checkin-sent
  */
-jn.define('stafftrack/analytics/enum/checkin-sent', (require, exports, module) => {
+jn.define('stafftrack/analytics/src/enum/checkin-sent', (require, exports, module) => {
 	const { BaseEnum } = require('utils/enums/base');
 
 	/**
@@ -9,9 +9,7 @@ jn.define('stafftrack/analytics/enum/checkin-sent', (require, exports, module) =
 	 */
 	class CheckinSentEnum extends BaseEnum
 	{
-		// eslint-disable-next-line @bitrix24/bitrix24-janative/no-static-variable-in-class
 		static DONE = new CheckinSentEnum('DONE', 'done');
-		// eslint-disable-next-line @bitrix24/bitrix24-janative/no-static-variable-in-class
 		static CANCELLED = new CheckinSentEnum('CANCELLED', 'cancelled');
 	}
 

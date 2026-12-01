@@ -21,6 +21,8 @@ final readonly class Request
 		public string $subject,
 		public string $body,
 		public ?string $rawFrom = null,
+		public ?int $senderId = null,
+		public ?int $mailboxId = null,
 	)
 	{
 	}

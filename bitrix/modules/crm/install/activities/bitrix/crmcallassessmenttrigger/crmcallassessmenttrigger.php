@@ -22,6 +22,7 @@ use Bitrix\Crm\Integration\AI\Operation\TranscribeCallRecording;
 use Bitrix\Crm\Service\Container;
 use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Loader;
+use Bitrix\Main\Type\DateTime;
 
 class CBPCrmCallAssessmentTrigger extends BaseTrigger implements IBPEventActivity, IBPActivityExternalEventListener
 {
@@ -45,6 +46,7 @@ class CBPCrmCallAssessmentTrigger extends BaseTrigger implements IBPEventActivit
 			'ActivityId' => null,
 			'AssessmentSettingsId' => null,
 			'UserId' => null,
+			'EventDateTime' => null,
 			//return
 			'Transcription' => null,
 			'ClientType' => null,
@@ -55,6 +57,7 @@ class CBPCrmCallAssessmentTrigger extends BaseTrigger implements IBPEventActivit
 			'ActivityId' => ['Type' => FieldType::INT],
 			'AssessmentSettingsId' => ['Type' => FieldType::INT],
 			'UserId' => ['Type' => FieldType::INT],
+			'EventDateTime' => ['Type' => FieldType::DATETIME],
 			'Transcription' => ['Type' => FieldType::STRING],
 			'ClientType' => ['Type' => FieldType::INT],
 			'CallType' => ['Type' => FieldType::INT],
@@ -109,6 +112,7 @@ class CBPCrmCallAssessmentTrigger extends BaseTrigger implements IBPEventActivit
 			'ActivityId' => $activityId,
 			'AssessmentSettingsId' => $assessmentSettingsId,
 			'UserId' => $userId,
+			'EventDateTime' => (new DateTime())->format(DateTime::getFormat()),
 		]);
 
 		$transcriptionResult = JobRepository::getInstance()
@@ -139,7 +143,7 @@ class CBPCrmCallAssessmentTrigger extends BaseTrigger implements IBPEventActivit
 				'CallType' => $this->resolveCallType($activityId),
 			]);
 
-			return parent::execute();
+			return CBPActivityExecutionStatus::Closed;
 		}
 
 		// Job failed and retries are exhausted
@@ -188,7 +192,7 @@ class CBPCrmCallAssessmentTrigger extends BaseTrigger implements IBPEventActivit
 		{
 			throw new \LogicException(
 				static::class . '::subscribe() called before event subscription hash was initialized.'
-				. ' Use subscribeAndWait() to start the subscription.'
+				. ' Use subscribeAndWait() to start the subscription.',
 			);
 		}
 
@@ -211,6 +215,15 @@ class CBPCrmCallAssessmentTrigger extends BaseTrigger implements IBPEventActivit
 	{
 		if ($this->isExternalEventIrrelevant($arEventParameters, self::LISTEN_EVENTS))
 		{
+			return;
+		}
+
+		if (!Loader::includeModule('crm') || !Loader::includeModule('ai'))
+		{
+			$this->trackError('Required modules crm and ai are not available');
+			$this->unsubscribe($this);
+			$this->workflow->cancelActivity($this);
+
 			return;
 		}
 

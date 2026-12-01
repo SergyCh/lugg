@@ -7,6 +7,7 @@ namespace Bitrix\Crm\Copilot\CallScriptEditReview;
 use Bitrix\Crm\Copilot\CallScriptEditReview\Entity\CallScriptEditReviewTable;
 use Bitrix\Crm\Traits\Singleton;
 use Bitrix\Main\Application;
+use Bitrix\Main\DB\SqlExpression;
 use Bitrix\Main\Type\DateTime;
 
 final class EditReviewRepository
@@ -81,6 +82,26 @@ final class EditReviewRepository
 			$assessmentId,
 			$expectedJobId,
 		));
+
+		return $connection->getAffectedRowsCount() > 0;
+	}
+
+	public function clear(int $assessmentId): bool
+	{
+		if ($assessmentId <= 0)
+		{
+			return false;
+		}
+
+		$connection = Application::getConnection();
+		$sql = (new SqlExpression(
+			'DELETE FROM ?# WHERE ?# = ?i',
+			CallScriptEditReviewTable::getTableName(),
+			'ASSESSMENT_ID',
+			$assessmentId,
+		))->compile();
+
+		$connection->queryExecute($sql);
 
 		return $connection->getAffectedRowsCount() > 0;
 	}

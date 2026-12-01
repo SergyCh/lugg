@@ -193,6 +193,30 @@ export const FileUtil = {
 		return `${roundedSize} ${phrase}`;
 	},
 
+	/**
+	 * Splits a file name into the part a layout may shorten and the extension it may not.
+	 * Unlike getFileExtension, which normalizes the extension for an icon lookup, the parts are kept
+	 * exactly as they are written: a name with no dot, or one that only starts with it (`.gitignore`),
+	 * has no extension at all.
+	 */
+	getFileNameParts(fileName: string): { base: string, extension: string }
+	{
+		if (!Type.isStringFilled(fileName))
+		{
+			return { base: '', extension: '' };
+		}
+
+		const dotIndex = fileName.lastIndexOf('.');
+		const hasExtension = dotIndex > 0 && dotIndex < fileName.length - 1;
+
+		if (!hasExtension)
+		{
+			return { base: fileName, extension: '' };
+		}
+
+		return { base: fileName.slice(0, dotIndex), extension: fileName.slice(dotIndex) };
+	},
+
 	getShortFileName(fileName: string, maxLength: number): string
 	{
 		if (!fileName || fileName.length < maxLength)
@@ -275,6 +299,19 @@ export const FileUtil = {
 		return fileType === FileType.image;
 	},
 
+	/**
+	 * An unfilled image size (null - a shortened payload of an old message) still goes to the gallery; only
+	 * a dropped one (false) does not. The message and the window editing it must not disagree here.
+	 */
+	isGallery(files: ImModelFile[]): boolean
+	{
+		const galleryTypes: Set<string> = new Set([FileType.image, FileType.video]);
+		const isMediaOnly: boolean = files.every((file: ImModelFile) => galleryTypes.has(file.type));
+		const hasPreviewSize: boolean = files.some((file: ImModelFile) => file.image !== false);
+
+		return isMediaOnly && hasPreviewSize;
+	},
+
 	getBase64(file: File): Promise<string>
 	{
 		const reader = new FileReader();
@@ -312,8 +349,15 @@ export const FileUtil = {
 		return { height: newHeight, width: newWidth };
 	},
 
-	downloadFiles(files: ImModelFile[])
+	downloadFiles(files: ImModelFile[]): boolean
 	{
+		// an empty urlDownload is a valid server answer, and putting it into href reloads the page
+		const downloadableFiles = files.filter((file) => Type.isStringFilled(file.urlDownload));
+		if (downloadableFiles.length === 0)
+		{
+			return false;
+		}
+
 		const a = Dom.create('a');
 		Dom.style(a, {
 			display: 'none',
@@ -322,13 +366,13 @@ export const FileUtil = {
 
 		// we need delay for some browsers, like Safari
 		const downloadFileWithDelay = (index) => {
-			if (index >= files.length)
+			if (index >= downloadableFiles.length)
 			{
 				return;
 			}
 
-			Dom.attr(a, 'download', files[index].name);
-			a.setAttribute('href', files[index].urlDownload);
+			Dom.attr(a, 'download', downloadableFiles[index].name);
+			a.setAttribute('href', downloadableFiles[index].urlDownload);
 
 			a.click();
 
@@ -339,6 +383,8 @@ export const FileUtil = {
 
 		downloadFileWithDelay(0);
 		Dom.remove(a);
+
+		return true;
 	},
 
 	getViewerDataForImageSrc({

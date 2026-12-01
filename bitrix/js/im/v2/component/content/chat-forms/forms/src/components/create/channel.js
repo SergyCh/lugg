@@ -285,6 +285,7 @@ export const ChannelCreation = {
 				<ChatMembersSelector 
 					:chatMembers="chatMembers"
 					:undeselectedItems="undeselectedItems"
+					:chatType="ChatType.channel"
 					:allowTeamsSelect="true"
 					@membersChange="onMembersChange"
 				/>

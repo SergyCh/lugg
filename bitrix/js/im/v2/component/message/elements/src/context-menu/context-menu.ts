@@ -2,6 +2,7 @@ import { type EventEmitter } from 'main.core.events';
 import { defineComponent, type PropType } from 'ui.vue3';
 
 import { EventType } from 'im.v2.const';
+import { messageHasError } from 'im.v2.lib.message';
 import { Utils } from 'im.v2.lib.utils';
 import { type ImModelMessage } from 'im.v2.model';
 
@@ -35,13 +36,9 @@ export const ContextMenu = defineComponent({
 		{
 			return this.message;
 		},
-		messageHasError(): boolean
-		{
-			return this.messageItem.error;
-		},
 		canShowContextMenu(): boolean
 		{
-			return this.showContextMenu && !this.messageHasError;
+			return this.showContextMenu && !messageHasError(this.messageItem);
 		},
 		isBulkActionsMode(): boolean
 		{

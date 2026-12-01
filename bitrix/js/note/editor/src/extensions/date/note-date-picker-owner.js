@@ -1,16 +1,9 @@
 import { DatePicker, DatePickerEvent } from 'ui.date-picker';
 import { NodeSelection } from '@tiptap/pm/state';
-import { NoteThemeContext } from 'note.ui.theme-context';
+import { NOTE_DATE_PICKER_POPUP_CLASS, NoteThemeContext } from 'note.ui.theme-context';
 import { normalizeDateString, normalizeDateValue } from './note-date-parser';
 
 const NODE_NAME = 'noteDate';
-
-// Same class the color popup already uses for its own scoped dark-theme overrides
-// (highlight-link-group.js) - the widget it decorates is foreign the same way.
-// Paired by hand with the dark-theme rules in note.ui.theme-context (theme-context.css): a stylesheet
-// cannot import this constant, so renaming it here without renaming it there silently drops the dark
-// theme of the calendar - and nothing but the eye would notice.
-const POPUP_CLASS = 'note-editor-date-picker-popup';
 
 /**
  * Builds the local calendar-midnight Date the picker expects for a `YYYY-MM-DD` value.
@@ -129,7 +122,17 @@ export class NoteDatePickerOwner
 		this.#picker = new DatePicker({
 			type: 'date',
 			popupOptions: {
-				className: POPUP_CLASS,
+				className: NOTE_DATE_PICKER_POPUP_CLASS,
+				// An open calendar isolates the page behind it (ui.date-picker builds its focus trap
+				// with `isolateOutside`), and an isolated node takes no click at all - the move of the
+				// calendar from one date to another would never reach open(). The exception is the
+				// editor root and not the date nodes themselves: FocusTrap marks the siblings of every
+				// ancestor of an exception as inert, so an exception inside the root would put `inert`
+				// on the neighbouring paragraphs, ProseMirror would read that attribute change as a DOM
+				// edit and swap the date's NodeSelection for a TextSelection, and the pick would be lost.
+				focusTrap: {
+					outsideExceptionSelectors: ['.note-editor-prose'],
+				},
 			},
 		});
 

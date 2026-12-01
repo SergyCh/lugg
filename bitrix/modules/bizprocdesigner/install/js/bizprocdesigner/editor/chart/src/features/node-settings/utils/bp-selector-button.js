@@ -2,6 +2,18 @@ import { ValueSelector } from '../../../entities/common-node-settings';
 
 const SELECTOR_BUTTON_ROLE = 'bp-selector-button';
 
+function findSelectorButton(target: ?EventTarget): ?HTMLElement
+{
+	if (!(target instanceof HTMLElement))
+	{
+		return null;
+	}
+
+	const button = target.closest(`[data-role="${SELECTOR_BUTTON_ROLE}"]`);
+
+	return button instanceof HTMLElement ? button : null;
+}
+
 function findTargetInput(form: ?HTMLElement, button: HTMLElement): ?HTMLElement
 {
 	const propsAttribute = button.getAttribute('data-bp-selector-props');
@@ -18,19 +30,23 @@ function findTargetInput(form: ?HTMLElement, button: HTMLElement): ?HTMLElement
 		}
 	}
 
-	return button.closest('.field-row')?.querySelector('input[type="text"], textarea') ?? null;
+	return button
+		.closest('.field-row')
+		?.querySelector('input[type="text"], textarea')
+		?? null
+	;
 }
 
 async function insertSelectedValue(button: HTMLElement, context): Promise<void>
 {
-	const { form, store, block, portId, connectedBlocks = null, onChange } = context;
+	const { form, store, block, portId, connectedBlocks = null, evaluationStage, onChange } = context;
 	const inputElement = findTargetInput(form, button);
 	if (!inputElement)
 	{
 		return;
 	}
 
-	const selector = new ValueSelector(store, block, portId, connectedBlocks);
+	const selector = new ValueSelector(store, block, portId, connectedBlocks, evaluationStage);
 	try
 	{
 		const value = await selector.show(button);
@@ -40,7 +56,9 @@ async function insertSelectedValue(button: HTMLElement, context): Promise<void>
 		inputElement.value = beforePart + value + afterPart;
 		inputElement.selectionEnd = beforePart.length + value.length;
 		inputElement.focus();
-		inputElement.dispatchEvent(new window.Event('change'));
+		// Reported for the spec of the insert: the click hands control back before the value lands.
+		context.onValueInserted?.({ button, inputElement, value });
+		inputElement.dispatchEvent(new window.Event('change', { bubbles: true }));
 		onChange();
 	}
 	catch (error)
@@ -49,14 +67,21 @@ async function insertSelectedValue(button: HTMLElement, context): Promise<void>
 	}
 }
 
+// The very check handleBpSelectorButtonClick makes, exposed so a form-wide handler can filter the
+// click before it builds a context of its own.
+export function isBpSelectorButtonTarget(target: ?EventTarget): boolean
+{
+	return findSelectorButton(target) !== null;
+}
+
 export function handleBpSelectorButtonClick(event: MouseEvent, context): void
 {
-	const { target } = event;
-	if (!(target instanceof HTMLElement) || target.getAttribute('data-role') !== SELECTOR_BUTTON_ROLE)
+	const button = findSelectorButton(event.target);
+	if (!button)
 	{
 		return;
 	}
 
 	event.stopPropagation();
-	void insertSelectedValue(target, context);
+	void insertSelectedValue(button, context);
 }

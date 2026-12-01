@@ -337,6 +337,8 @@ class Config
 		Ajax.runComponentAction('bitrix:main.field.config.detail', 'getSettings', {
 			data: {
 				userTypeId,
+				entityId: this.getInputValue('entityId'),
+				moduleId: this.moduleId,
 			},
 			analyticsLabel: 'mainUserFieldConfigGetSettings',
 			mode: 'class',

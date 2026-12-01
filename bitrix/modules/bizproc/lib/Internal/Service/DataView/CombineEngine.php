@@ -67,6 +67,7 @@ final class CombineEngine
 		private readonly ?DataViewRepositoryInterface $dataViewRepository = null,
 		?int $rowLimit = null,
 		int $dataByteLimit = self::DEFAULT_DATA_BYTE_LIMIT,
+		private readonly ?ValuePresenter $valuePresenter = null,
 	) {
 		$this->rowLimit = max(1, $rowLimit ?? $this->limitsService->getResultRowsLimit());
 		$this->dataByteLimit = max(1, $dataByteLimit);
@@ -78,24 +79,83 @@ final class CombineEngine
 		return $this->rowLimit;
 	}
 
-	public function combine(DataView $view, int $actorId): CombineResult
+	/**
+	 * @param bool $withComputedColumns formulas of the definition are applied to the whole result, as
+	 *   materialization needs them; a preview turns them off to compute the page it shows instead
+	 */
+	public function combine(DataView $view, int $actorId, bool $withComputedColumns = true): CombineResult
 	{
 		$this->dataViewTypeIds = null;
 
 		$definition = $view->getDefinition();
-		$operation = (string)($definition['operation'] ?? '');
 
-		if ($operation === self::OPERATION_AGGREGATE)
+		$result = match ((string)($definition['operation'] ?? ''))
 		{
-			return $this->combineAggregate($definition, $actorId);
+			self::OPERATION_AGGREGATE => $this->combineAggregate($definition, $actorId),
+			self::OPERATION_PROJECT => $this->combineProject($definition, $actorId),
+			default => $this->combineJoin($definition, $actorId),
+		};
+
+		return $withComputedColumns ? $this->applyFormulas($definition, $result, $actorId) : $result;
+	}
+
+	/**
+	 * Computed columns are the last step of a row. A row that fails to compute keeps an empty cell
+	 * instead of failing the whole materialization. A formula asking for an output modifier is answered
+	 * here as well, so the value written to the result storage is the value the preview showed.
+	 *
+	 * A computed cell is memory of its own — a formula may hold far more than the source value it
+	 * replaces — so it is charged against the same budget the source rows are, and charged as computed:
+	 * the raw value is what the run holds, while presentation may replace it with a shorter label.
+	 */
+	private function applyFormulas(array $definition, CombineResult $result, int $actorId): CombineResult
+	{
+		if ($result->isEmpty() || ColumnFormula::mapByColumnCode($definition) === [])
+		{
+			return $result;
 		}
 
-		if ($operation === self::OPERATION_PROJECT)
+		$values = [];
+		foreach ($result->getRows() as $index => $row)
 		{
-			return $this->combineProject($definition, $actorId);
+			$values[$index] = $row->values;
 		}
 
-		return $this->combineJoin($definition, $actorId);
+		$values = $this->computeFormulas($definition, $values, $actorId);
+
+		$rows = [];
+		foreach ($result->getRows() as $index => $row)
+		{
+			$rows[] = new CombineRow($row->leftRecordId, $row->rightRecordId, $values[$index]);
+		}
+
+		return new CombineResult($rows);
+	}
+
+	/**
+	 * Computed cells of the given rows, in the shape they are shown in. A preview computes the page it
+	 * shows through here, so its cells are charged against the very budget the materialized ones are and
+	 * a value inflating formula cannot answer a preview it would fail a materialization with.
+	 *
+	 * @param array<array-key, array<string, mixed>> $rows
+	 * @return array<array-key, array<string, mixed>>
+	 * @throws DataVolumeLimitExceededException
+	 */
+	public function computeFormulas(array $definition, array $rows, int $actorId): array
+	{
+		$evaluators = ColumnFormula::evaluatorsByColumnCode($definition);
+		if ($rows === [] || $evaluators === [])
+		{
+			return $rows;
+		}
+
+		foreach ($rows as $index => $row)
+		{
+			$rows[$index] = ColumnFormula::applyToRow($evaluators, $row);
+			$this->chargeDataBudget(array_intersect_key($rows[$index], $evaluators));
+		}
+
+		return $this->valuePresenter?->presentComputedColumns($definition, $rows, $actorId) ?? $rows;
 	}
 
 	/**

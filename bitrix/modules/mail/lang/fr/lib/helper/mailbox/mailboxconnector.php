@@ -11,6 +11,7 @@ $MESS["MAIL_MAILBOX_CONNECTOR_CLIENT_THERE_ARE_NO_MAIL_SERVICES"] = "Le fourniss
 $MESS["MAIL_MAILBOX_CONNECTOR_EMAIL_EXISTS_NEW_OWNER"] = "Cette boîte de réception est déjà connectée pour cet utilisateur. Essayez de sélectionner un autre utilisateur ou déconnectez la boîte de réception.";
 $MESS["MAIL_MAILBOX_CONNECTOR_REMOVE_DELETE_ERROR_DENIED"] = "Permissions insuffisantes pour déconnecter cette boîte de réception. Veuillez contacter votre administrateur Bitrix24.";
 $MESS["MAIL_MAILBOX_CONNECTOR_REMOVE_DELETE_ERROR_NO_MAILBOX"] = "Cette boîte de réception est déjà déconnectée.";
+$MESS["MAIL_MAILBOX_CONNECTOR_SHARED_LIMIT_EXCEEDED"] = "Vous avez atteint le nombre maximal de boîtes de réception partagées autorisé par votre forfait. Essayez de désactiver l'accès partagé à l'une des boîtes de réception et réessayez.";
 $MESS["MAIL_MAILBOX_CONNECTOR_SMTP_PASS_BAD_SYMBOLS"] = "Le mot de passe SMTP inclut des caractères non valides. Veuillez contacter votre administrateur Bitrix24.";
 $MESS["MAIL_MAILBOX_CONNECTOR_SMTP_PORT_BAD"] = "Le port du serveur SMTP n'est pas valide.";
 $MESS["MAIL_MAILBOX_CONNECTOR_SMTP_SERVER_BAD"] = "L'adresse du serveur SMTP n'est pas valide.";

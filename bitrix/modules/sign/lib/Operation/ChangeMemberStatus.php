@@ -3,6 +3,8 @@
 namespace Bitrix\Sign\Operation;
 
 use Bitrix\Sign\Callback\Messages\Member\MemberStatusChanged;
+use Bitrix\Sign\Debug\EntityLogTokens;
+use Bitrix\Sign\Debug\UidFormat;
 use Bitrix\Sign\Integration\CRM\Model\EventData;
 use Bitrix\Sign\Operation\DocumentChat\AddMemberByDocument;
 use Bitrix\Sign\Operation\Kanban\B2e\SendUpdateEntityPullEvent;
@@ -13,6 +15,7 @@ use Bitrix\Sign\Service\B2e\MyDocumentsGrid;
 use Bitrix\Sign\Service\HrBotMessageService;
 use Bitrix\Sign\Service\Container;
 use Bitrix\Sign\Service\Integration\HumanResources\HcmLinkService;
+use Bitrix\Sign\Service\Integration\Im\InviteCardService;
 use Bitrix\Sign\Service\Sign\Document\ProviderCodeService;
 use Bitrix\Sign\Service\Sign\LegalLogService;
 use Bitrix\Sign\Service\Sign\MemberService;
@@ -41,10 +44,11 @@ final class ChangeMemberStatus implements Contract\Operation
 	private readonly MyDocumentsGrid\EventService $myDocumentGridService;
 	private readonly AnalyticService $analyticService;
 	private readonly HcmLinkService $hcmLinkService;
+	private readonly InviteCardService $inviteCardService;
 	private readonly LoggerInterface $logger;
 
 	public function __construct(
-		private readonly Item\Member $member,
+		private Item\Member $member,
 		private readonly Item\Document $document,
 		private readonly string $status,
 		?ProviderCodeService $providerService = null,
@@ -61,6 +65,7 @@ final class ChangeMemberStatus implements Contract\Operation
 		$this->myDocumentGridService = Container::instance()->getMyDocumentGridEventService();
 		$this->analyticService = Container::instance()->getAnalyticService();
 		$this->hcmLinkService = Container::instance()->getHcmLinkService();
+		$this->inviteCardService = Container::instance()->getInviteCardService();
 		$this->logger = $logger ?? Container::instance()->getLogger('Operation');
 	}
 
@@ -90,34 +95,101 @@ final class ChangeMemberStatus implements Contract\Operation
 			return $result->addError(new Main\Error("Unknown member status '{$this->member->status}'"));
 		}
 
+		$completion = null;
 		if (
-			$this->message === null
-			&& $this->member->status === $this->status
+			$this->status === Type\MemberStatus::DONE
+			&& Type\DocumentScenario::isB2EScenario($this->document->scenario ?? '')
 		)
 		{
-			return $result->addError(
-				new Main\Error(
-					'Member status is already set.',
-					self::MEMBER_STATUS_ALREADY_SET_ERROR_CODE,
-				),
+			$completionResult = $this->memberRepository->completeValidationMember(
+				$this->member->id,
+				$this->document->id,
+				$this->message === null,
 			);
+			if (!$completionResult->isSuccess())
+			{
+				if ($this->message !== null)
+				{
+					return $result->addErrors($completionResult->getErrors());
+				}
+				$code = 'SIGN_VALIDATION_CRM_MARKER_ARM_FAILED';
+				$this->logger->error('Validation CRM marker persistence failed.', [
+					'code' => $code,
+					'phase' => 'arm',
+				]);
+
+				return $result->addError(new Main\Error('Validation CRM marker persistence failed.', $code));
+			}
+			$data = $completionResult->getData();
+			if ($data['applicable'])
+			{
+				$completion = $data;
+				$this->member->status = $data['after']->status;
+				$this->member->dateSigned = $data['after']->dateSigned;
+				$this->member->dateStatusChanged = $data['after']->dateStatusChanged;
+				$this->member = $data['after'];
+				if ($this->message === null && !$data['changed'])
+				{
+					return $result;
+				}
+			}
 		}
 
-		if ($this->member->status !== $this->status)
+		if ($completion !== null)
 		{
-			$this->member->dateStatusChanged =  new Main\Type\DateTime();
+			$oldStatus = $completion['before']->status;
+			$actionWasOver = InviteCardService::isActionOver($completion['before'], $this->document);
 		}
-		$oldStatus = $this->member->status;
-		$this->member->status = $this->status;
-		if ($this->member->dateSigned === null && $this->status === Type\MemberStatus::DONE)
+		else
 		{
-			$this->member->dateSigned = new Main\Type\DateTime();
-		}
+			if ($this->message === null && $this->member->status === $this->status)
+			{
+				return $result->addError(
+					new Main\Error(
+						'Member status is already set.',
+						self::MEMBER_STATUS_ALREADY_SET_ERROR_CODE,
+					),
+				);
+			}
 
-		$updateResult = $this->memberRepository->update($this->member);
-		if (!$updateResult->isSuccess())
+			if ($this->member->status !== $this->status)
+			{
+				$this->member->dateStatusChanged = new Main\Type\DateTime();
+			}
+			$oldStatus = $this->member->status;
+			$actionWasOver = InviteCardService::isActionOver($this->member, $this->document);
+			$this->member->status = $this->status;
+			if ($this->member->dateSigned === null && $this->status === Type\MemberStatus::DONE)
+			{
+				$this->member->dateSigned = new Main\Type\DateTime();
+			}
+
+			$updateResult = $this->memberRepository->update($this->member);
+			if (!$updateResult->isSuccess())
+			{
+				return $result->addErrors($updateResult->getErrors());
+			}
+		}
+		$this->logStatusChanged($oldStatus);
+
+		// Right here on purpose, and not at the end of the method: the status is already committed,
+		// while the B2E block below can still return early. The call is subordinate to signing. It
+		// never throws and its failure never reaches this result, which the callers read as the
+		// outcome of the signing itself. B2E only: HR bot cards exist nowhere else.
+		//
+		// And only where this very change ends the action. The operation runs on every status change,
+		// and most of them are steps between two states that both expect an action - the card is the
+		// same before and after, and asking for it would cost a lookup over the whole parameter table
+		// of the chat. What the participant is left holding does not depend on this: a card leaves
+		// already carrying the state of the domain, and a document that ends without moving its
+		// participants is caught where it is stopped.
+		if (
+			Type\DocumentScenario::isB2EScenario($this->document->scenario ?? '')
+			&& !$actionWasOver
+			&& InviteCardService::isActionOver($this->member, $this->document)
+		)
 		{
-			return $result->addErrors($updateResult->getErrors());
+			$this->inviteCardService->markCompletedForMember($this->member);
 		}
 
 		$this->processMemberStatusChange($this->member, $this->document, $oldStatus);
@@ -143,7 +215,36 @@ final class ChangeMemberStatus implements Contract\Operation
 		{
 			$this->legalLogService->registerFromMemberStatusChanged($this->document, $this->member, $this->message);
 
-			$this->eventHandlerService->handleCurrentMemberStatus($this->document, $this->member, $this->message);
+			try
+			{
+				$this->eventHandlerService->handleCurrentMemberStatus(
+					$this->document,
+					$this->member,
+					$this->message,
+					$oldStatus,
+				);
+			}
+			catch (Main\SystemException $error)
+			{
+				$code = match ($error->getCode()) {
+					25967002 => 'SIGN_VALIDATION_CRM_MARKER_HANDLED_FAILED',
+					25967007 => 'SIGN_VALIDATION_CRM_GUARD_ACQUIRE_FAILED',
+					25967004 => 'SIGN_VALIDATION_CRM_GUARD_RELEASE_FAILED',
+					25967005 => 'SIGN_VALIDATION_CRM_GUARD_REENTRY',
+					25967006 => 'SIGN_VALIDATION_CRM_GUARD_STATE_FAILED',
+					default => null,
+				};
+				if ($code === null)
+				{
+					throw $error;
+				}
+
+				return $result->addError(new Main\Error(
+					$error->getCode() === 25967002
+						? 'Validation CRM marker persistence failed.' : 'Validation CRM guard failed.',
+					$code,
+				));
+			}
 
 			$sendMessageResult = $this->hrBotMessageService->handleMemberStatusChangedMessage($this->document, $this->member);
 			$result->addErrors($sendMessageResult->getErrors());
@@ -182,6 +283,33 @@ final class ChangeMemberStatus implements Contract\Operation
 		$this->saveAnalytics();
 
 		return $result;
+	}
+
+	/**
+	 * A repeated callback saves the status the member already has: nothing has changed, so nothing is written.
+	 *
+	 * The UID of a member is the `HASH` column, and on a legacy document it holds the md5 secret of the signing
+	 * link in the same form. Only a document UID of its form tells the two apart, so without it the member UID
+	 * stays out of the record.
+	 */
+	private function logStatusChanged(?string $oldStatus): void
+	{
+		if ($oldStatus === $this->status)
+		{
+			return;
+		}
+
+		$this->logger->info(
+			'Member status changed: '
+			. EntityLogTokens::build(
+				documentId: $this->document->id,
+				documentUid: $this->document->uid,
+				memberId: $this->member->id,
+				memberUid: UidFormat::isDocumentUid($this->document->uid) ? $this->member->uid : null,
+				statusFrom: $oldStatus,
+				statusTo: $this->status,
+			),
+		);
 	}
 
 	/**
@@ -289,6 +417,12 @@ final class ChangeMemberStatus implements Contract\Operation
 		}
 
 		if (in_array($this->member->role,  [Type\Member\Role::REVIEWER, Type\Member\Role::EDITOR], true) === false)
+		{
+			return false;
+		}
+
+		// the turn of the representative is the decision on the document, not a stage of the approval
+		if (MemberService::isProcessingRepresentativeMember($this->document, $this->member))
 		{
 			return false;
 		}

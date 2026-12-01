@@ -1,16 +1,27 @@
-import type { FullReportToSend } from '../../api/types';
+import type { FullReportToSend, ReportSettings } from '../../api/types';
 
-type WorkReportApproveChange = (reportId: number, isApproved: boolean) => void;
+declare global
+{
+	type WorkReportMarkChange = (reportId: number, markState: MarkStateValue) => void;
 
-type WorkReportDetailProps = {
-	item: FullReportToSend,
-	onApproveChange?: WorkReportApproveChange,
-};
+	type WorkReportDetailProps = {
+		item: FullReportToSend,
+		settings?: ReportSettings | null,
+		onMarkChange?: WorkReportMarkChange,
+	};
 
-type WorkReportDetailOpenOptions = {
-	item: FullReportToSend,
-	onApproveChange?: WorkReportApproveChange,
-	parentWidget?: object,
-};
+	type WorkReportDetailState = {
+		markState: MarkStateValue,
+		discussionUrl: string | null,
+		isAiReportsSchemeOn: boolean | null,
+	};
 
-export { WorkReportDetailProps, WorkReportDetailOpenOptions };
+	type WorkReportDetailOpenOptions = {
+		item: FullReportToSend,
+		settings?: ReportSettings | null,
+		onMarkChange?: WorkReportMarkChange,
+		parentWidget?: object,
+	};
+}
+
+export {};

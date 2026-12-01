@@ -8,6 +8,7 @@ use Bitrix\Calendar\Application\Command\CreateEventCommand;
 use Bitrix\Calendar\Application\Command\CreateEventHandler;
 use Bitrix\Calendar\Application\Command\UpdateEventCommand;
 use Bitrix\Calendar\Application\Command\UpdateEventHandler;
+use Bitrix\Calendar\Core\Event\Event;
 use Bitrix\Calendar\Core\Event\Tools\Dictionary;
 use Bitrix\Calendar\Core\Managers\Accessibility;
 use Bitrix\Calendar\Core\Mappers;
@@ -19,6 +20,7 @@ use Bitrix\Calendar\OpenEvents\Exception\MaxAttendeesReachedException;
 use Bitrix\Calendar\Relation\Item\Relation;
 use Bitrix\Calendar\Relation\RelationProvider;
 use Bitrix\Calendar\Integration\Tasks\TaskQueryParameter;
+use Bitrix\Calendar\Internal\GuestLink\GuestLinkRequisite;
 use Bitrix\Calendar\Internals\Exception\InvalidDate;
 use Bitrix\Calendar\Rooms;
 use Bitrix\Calendar\Internals;
@@ -28,6 +30,7 @@ use Bitrix\Calendar\Util;
 use Bitrix\Main\ArgumentException;
 use Bitrix\Main\ArgumentNullException;
 use Bitrix\Main\ArgumentTypeException;
+use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Engine\ActionFilter;
 use Bitrix\Main\Engine\CurrentUser;
 use Bitrix\Main\Error;
@@ -40,6 +43,7 @@ use Bitrix\Intranet;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Web\MimeType;
 use Bitrix\UI\FileUploader\Uploader;
+use Bitrix\Main\Web\Uri;
 
 Loc::loadMessages($_SERVER['DOCUMENT_ROOT'].BX_ROOT.'/modules/calendar/lib/controller/calendarajax.php');
 
@@ -51,6 +55,8 @@ class CalendarEntryAjax extends \Bitrix\Main\Engine\Controller
 	protected const DIRECTION_PREVIOUS = 'previous';
 	protected const DIRECTION_NEXT = 'next';
 	protected const DIRECTION_BOTH = 'both';
+
+	private const GUEST_LINK_LOG_CHANNEL = 'card-ics';
 
 	public function configureActions(): array
 	{
@@ -584,32 +590,50 @@ class CalendarEntryAjax extends \Bitrix\Main\Engine\Controller
 
 			if (!$busyWarning && !$locationBusyWarning)
 			{
-				if ($request->getPost('recursive') === 'Y')
+				try
 				{
-					\CCalendar::SaveEventEx(
-						[
-							'arFields' => $arFields,
-							'silentErrorMode' => false,
-							'recursionEditMode' => 'this',
-							'currentEventDateFrom' => \CCalendar::Date(
-								\CCalendar::Timestamp($request->getPost('current_date_from')),
-								false
-							),
-							'sendInvitesToDeclined' => $sendInvitesToDeclined,
-							'requestUid' => $requestUid,
-						]
-					);
+					if ($request->getPost('recursive') === 'Y')
+					{
+						$saveResult = \CCalendar::SaveEventEx(
+							[
+								'arFields' => $arFields,
+								'checkLocationOccupancy' => 'Y',
+								'silentErrorMode' => false,
+								'recursionEditMode' => 'this',
+								'currentEventDateFrom' => \CCalendar::Date(
+									\CCalendar::Timestamp($request->getPost('current_date_from')),
+									false
+								),
+								'sendInvitesToDeclined' => $sendInvitesToDeclined,
+								'requestUid' => $requestUid,
+							]
+						);
+					}
+					else
+					{
+						$id = \CCalendar::SaveEvent(
+							[
+								'arFields' => $arFields,
+								'checkLocationOccupancy' => 'Y',
+								'silentErrorMode' => false,
+								'sendInvitesToDeclined' => $sendInvitesToDeclined,
+								'requestUid' => $requestUid,
+							]
+						);
+						$saveResult = $id;
+					}
+
+					if ($saveResult === false)
+					{
+						$this->addError(new Error(Loc::getMessage('EC_JS_EV_SAVE_ERR'), 'edit_entry_save'));
+
+						return null;
+					}
 				}
-				else
+				catch (Rooms\OccupancyCheckerException|Rooms\OccupancyLockedException)
 				{
-					$id = \CCalendar::SaveEvent(
-						[
-							'arFields' => $arFields,
-							'silentErrorMode' => false,
-							'sendInvitesToDeclined' => $sendInvitesToDeclined,
-							'requestUid' => $requestUid,
-						]
-					);
+					$locationBusyWarning = true;
+					$reload = true;
 				}
 			}
 		}
@@ -634,15 +658,16 @@ class CalendarEntryAjax extends \Bitrix\Main\Engine\Controller
 
 		try
 		{
+			$locationAvailabilityChecker = new Rooms\LegacyLocationAvailabilityChecker();
 			if ($id)
 			{
 				$command = $this->getUpdateCommand($request);
-				$event = (new UpdateEventHandler())($command);
+				$event = (new UpdateEventHandler($locationAvailabilityChecker))($command);
 			}
 			else
 			{
 				$command = $this->getCreateCommand($request);
-				$event = (new CreateEventHandler())($command);
+				$event = (new CreateEventHandler($locationAvailabilityChecker))($command);
 			}
 			$newId = $event->getId();
 			$response['reload'] = true;
@@ -684,8 +709,35 @@ class CalendarEntryAjax extends \Bitrix\Main\Engine\Controller
 		}
 		catch (Rooms\OccupancyCheckerException $e)
 		{
-			$this->addError(new Error(Loc::getMessage('EC_LOCATION_BUSY_RECURRENCE'), 'edit_entry_location_busy_recurrence'));
-			$this->addError(new Error($e->getMessage(), 'edit_entry_location_repeat_busy'));
+			if ($e->isInvalidInterval())
+			{
+				$this->addError(new Error(
+					$e->getMessage(),
+					Rooms\OccupancyCheckerException::INVALID_INTERVAL_ERROR_CODE,
+				));
+			}
+			elseif ($this->isRecurringOccupancyRequest($request))
+			{
+				$this->addError(new Error(Loc::getMessage('EC_LOCATION_BUSY_RECURRENCE'), 'edit_entry_location_busy_recurrence'));
+				$this->addError(new Error($this->getOccupancyConflictMessage($e), 'edit_entry_location_repeat_busy'));
+			}
+			else
+			{
+				$this->addError(new Error(Loc::getMessage('EC_LOCATION_BUSY'), 'edit_entry_location_busy'));
+			}
+		}
+		catch (Rooms\OccupancyLockedException)
+		{
+			$this->addError(
+				new Error(
+					Loc::getMessage('EC_LOCATION_BUSY') ?: 'Meeting room occupancy is locked.',
+					Rooms\OccupancyLockedException::ERROR_CODE,
+				),
+			);
+		}
+		catch (ArgumentException $exception)
+		{
+			$this->addError(new Error($exception->getMessage(), 'edit_entry_invalid_argument'));
 		}
 		catch (MaxAttendeesReachedException)
 		{
@@ -791,7 +843,7 @@ class CalendarEntryAjax extends \Bitrix\Main\Engine\Controller
 		$pathToCalendar = \CCalendar::GetPathForCalendarEx($userId);
 		foreach($eventList as $ind => $event)
 		{
-			$eventList[$ind]['~URL'] = \CHTTP::urlAddParams($pathToCalendar, ['EVENT_ID' => $event['ID']]);
+			$eventList[$ind]['~URL'] = (string)(new Uri($pathToCalendar))->addParams(['EVENT_ID' => $event['ID']]);
 		}
 
 		$response['eventList'] = $eventList;
@@ -802,6 +854,12 @@ class CalendarEntryAjax extends \Bitrix\Main\Engine\Controller
 		UserSettings::set($userSettings, $userId);
 
 		return $response;
+	}
+
+	private function isRecurringOccupancyRequest(HttpRequest $request): bool
+	{
+		return !empty($request->getPost('EVENT_RRULE'))
+			|| in_array($request->getPost('rec_edit_mode'), ['this', 'next', 'all'], true);
 	}
 
 	/**
@@ -871,13 +929,39 @@ class CalendarEntryAjax extends \Bitrix\Main\Engine\Controller
 			$this->getUFfields($id, $request),
 			($request['sendInvitesAgain'] ?? 'N') === 'Y',
 			$requestUid,
-			($request['doCheckOccupancy'] ?? 'N') === 'Y',
+			$this->getOccupancyCheckMode($request),
 			(int)($request['max_attendees'] ?? 0),
 			$request['category'] !== null ? (int)$request['category'] : null,
 			$request['analyticsSubSection'] ?? null,
 			(int)($request['analyticsChatId'] ?? 0),
 			$eventType,
 		];
+	}
+
+	private function getOccupancyConflictMessage(Rooms\OccupancyCheckerException $exception): string
+	{
+		if (Rooms\Manager::canExposeOccupancyDates($exception->getOccupancyData()))
+		{
+			return $exception->getMessage();
+		}
+
+		return Loc::getMessage('EC_LOCATION_BUSY') ?: 'Meeting room is busy.';
+	}
+
+	private function getOccupancyCheckMode(HttpRequest $request): string
+	{
+		$mode = $request->getPost('doCheckOccupancy');
+		if ($mode === null)
+		{
+			return 'Y';
+		}
+
+		if (!in_array($mode, ['Y', 'N'], true))
+		{
+			throw new ArgumentException('doCheckOccupancy must be either Y or N.');
+		}
+
+		return $mode;
 	}
 
 	private function getUFfields(int $eventId, HttpRequest $request): array
@@ -1110,8 +1194,16 @@ class CalendarEntryAjax extends \Bitrix\Main\Engine\Controller
 		}
 
 		$event = (new Mappers\Event())->getById($eventId);
+		if (!$event)
+		{
+			$this->addError(new Error('Event not found'));
 
-		return IcalIcsBuilder::buildFromEvent($event)->getContent();
+			return null;
+		}
+
+		$guestLinkUrl = $this->prepareGuestLinkForIcs($event, (int)$currentUser->getId());
+
+		return IcalIcsBuilder::buildFromEvent($event, $guestLinkUrl)->getContent();
 	}
 
 	/**
@@ -1177,7 +1269,9 @@ class CalendarEntryAjax extends \Bitrix\Main\Engine\Controller
 			return null;
 		}
 
-		$fileContent = IcalIcsBuilder::buildFromEvent($event)->getContent();
+		$guestLinkUrl = $this->prepareGuestLinkForIcs($event, (int)$currentUser->getId());
+
+		$fileContent = IcalIcsBuilder::buildFromEvent($event, $guestLinkUrl)->getContent();
 
 		$fileType = 'ics';
 		$mimeType = MimeType::getByFileExtension($fileType);
@@ -1187,5 +1281,29 @@ class CalendarEntryAjax extends \Bitrix\Main\Engine\Controller
 			->addHeader('Content-Disposition', "attachment;filename=event.$fileType")
 			->setContent($fileContent)
 		;
+	}
+
+	/**
+	 * Returns the guest invite link the event already has, or null, and clears the legacy
+	 * link line from the description so the ics does not carry the two of them at once.
+	 *
+	 * Read-only by design: downloading the ics must not create the meeting chat and mint
+	 * a link as a side effect - the link is created by an explicit action in the event
+	 * card. No link yet means no requisite in the ics.
+	 *
+	 * The link is resolved for the current user, who has already passed the
+	 * ACTION_EVENT_VIEW_FULL check of the calling action. Normalization of an attendee
+	 * copy to the parent event, where the chat lives, is the resolver's job.
+	 */
+	private function prepareGuestLinkForIcs(Event $event, int $userId): ?string
+	{
+		$requisite = new GuestLinkRequisite(self::GUEST_LINK_LOG_CHANNEL);
+		$guestLinkUrl = $requisite->resolveExistingUrl((int)$event->getId(), $userId);
+		if ($guestLinkUrl !== null)
+		{
+			GuestLinkRequisite::stripLegacyLink($event);
+		}
+
+		return $guestLinkUrl;
 	}
 }
