@@ -133,6 +133,17 @@ final class SzBuilder
 		// «Валюта» принимается, даже если её нет в шаблоне: от неё зависит формат сумм
 		$labels = self::parseLabels((string)($in['labels_text'] ?? ''), array_merge($known, ['Валюта']));
 
+		// процессы, запущенные до появления меток «Инициатор» и «Дата», их не передают: подставляем сами
+		$initiatorId = (int)($in['initiator_id'] ?? 0);
+		if (in_array('Инициатор', $known, true) && trim((string)($labels['Инициатор'] ?? '')) === '' && $initiatorId > 0)
+		{
+			$labels['Инициатор'] = 'user_' . $initiatorId;
+		}
+		if (in_array('Дата', $known, true) && trim((string)($labels['Дата'] ?? '')) === '')
+		{
+			$labels['Дата'] = trim((string)($in['doc_date'] ?? '')) !== '' ? (string)$in['doc_date'] : date('d.m.Y');
+		}
+
 		$labels = self::normalizeLabels($labels, $users);
 
 		$currency = \Luggar\DocGen\Positions\Money::code((string)($labels['Валюта'] ?? ''));
