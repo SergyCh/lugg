@@ -229,6 +229,9 @@ class RowsTable
         if (is_array($value) && isset($value['TEXT'])) {
             $value = $value['TEXT'];
         }
+        if (is_array($value) && (isset($value['ROWS']) || isset($value['ROWS_SENT']))) {
+            $value = is_array($value['ROWS'] ?? null) ? array_values($value['ROWS']) : []; // значение из формы
+        }
         if (is_string($value)) {
             $value = trim($value) === '' ? [] : json_decode($value, true);
         }
@@ -269,6 +272,11 @@ class RowsTable
         return static::editHtml($property, $value, $ctrl);
     }
 
+    /**
+     * Ячейки отправляются формой напрямую: <VALUE>[ROWS][i][CODE] — сохранение не зависит от JS
+     * (форма списка может вставить поле без выполнения встроенного скрипта).
+     * JS нужен только для «Добавить строку» / «Удалить»; без JS всегда есть одна пустая строка в запасе.
+     */
     private static function editHtml($property, $value, $ctrl): string
     {
         $columns = static::getSettings($property)['COLUMNS'];
@@ -276,10 +284,8 @@ class RowsTable
             return '<span style="color:#a00">Табличное поле: не заданы колонки</span>';
         }
         $rows = static::rows($value, $columns);
-        $json = $rows ? json_encode($rows, JSON_UNESCAPED_UNICODE) : '';
-        if (!$rows) {
-            $rows = [array_fill_keys(array_column($columns, 0), '')];
-        }
+        $rows[] = array_fill_keys(array_column($columns, 0), ''); // запасная пустая строка
+        $base = htmlspecialcharsbx((string)$ctrl['VALUE']);
 
         $head = '<th style="width:28px">№</th>';
         foreach ($columns as [$code, $title, $req]) {
@@ -291,16 +297,17 @@ class RowsTable
         foreach ($rows as $i => $row) {
             $body .= '<tr><td class="luggar-rows-n" style="text-align:center">' . ($i + 1) . '</td>';
             foreach ($columns as [$code]) {
-                $body .= '<td style="padding:2px 4px"><input type="text" data-col="' . htmlspecialcharsbx($code) . '" value="'
-                    . htmlspecialcharsbx($row[$code] ?? '') . '" style="width:100%;box-sizing:border-box" oninput="LuggarRows.sync(this)"></td>';
+                $body .= '<td style="padding:2px 4px"><input type="text" data-col="' . htmlspecialcharsbx($code) . '"'
+                    . ' name="' . $base . '[ROWS][' . $i . '][' . htmlspecialcharsbx($code) . ']"'
+                    . ' value="' . htmlspecialcharsbx($row[$code] ?? '') . '" style="width:100%;box-sizing:border-box"></td>';
             }
-            $body .= '<td><a href="javascript:void(0)" title="Удалить строку" onclick="LuggarRows.del(this)" style="text-decoration:none;font-size:16px">&times;</a></td></tr>';
+            $body .= '<td><a href="javascript:void(0)" title="Удалить строку" onclick="if(window.LuggarRows){LuggarRows.del(this)}" style="text-decoration:none;font-size:16px">&times;</a></td></tr>';
         }
 
-        return '<div class="luggar-rows">'
-            . '<input type="hidden" class="luggar-rows-value" name="' . htmlspecialcharsbx((string)$ctrl['VALUE']) . '" value="' . htmlspecialcharsbx($json) . '">'
+        return '<div class="luggar-rows" data-base="' . $base . '">'
+            . '<input type="hidden" name="' . $base . '[ROWS_SENT]" value="Y">'
             . '<table style="width:100%;border-collapse:collapse"><thead><tr>' . $head . '</tr></thead><tbody>' . $body . '</tbody></table>'
-            . '<a href="javascript:void(0)" onclick="LuggarRows.add(this)" style="display:inline-block;margin-top:6px">+ Добавить строку</a>'
+            . '<a href="javascript:void(0)" onclick="if(window.LuggarRows){LuggarRows.add(this)}" style="display:inline-block;margin-top:6px">+ Добавить строку</a>'
             . '</div>' . static::script();
     }
 
@@ -311,38 +318,30 @@ class RowsTable
 if (!window.LuggarRows) {
     window.LuggarRows = {
         root: function (el) { while (el && !(el.classList && el.classList.contains('luggar-rows'))) { el = el.parentNode; } return el; },
-        renumber: function (root) {
-            var n = root.querySelectorAll('td.luggar-rows-n');
-            for (var i = 0; i < n.length; i++) { n[i].textContent = String(i + 1); }
-        },
-        sync: function (el) {
-            var root = this.root(el), rows = [], trs = root.querySelectorAll('tbody tr');
+        reindex: function (root) {
+            var base = root.getAttribute('data-base'), trs = root.querySelectorAll('tbody tr');
             for (var i = 0; i < trs.length; i++) {
-                var row = {}, any = false, inputs = trs[i].querySelectorAll('input[data-col]');
+                var n = trs[i].querySelector('td.luggar-rows-n');
+                if (n) { n.textContent = String(i + 1); }
+                var inputs = trs[i].querySelectorAll('input[data-col]');
                 for (var j = 0; j < inputs.length; j++) {
-                    row[inputs[j].getAttribute('data-col')] = inputs[j].value;
-                    if (inputs[j].value.replace(/\s+/g, '') !== '') { any = true; }
+                    inputs[j].name = base + '[ROWS][' + i + '][' + inputs[j].getAttribute('data-col') + ']';
                 }
-                if (any) { rows.push(row); }
             }
-            var hidden = root.querySelector('input.luggar-rows-value');
-            hidden.value = rows.length ? JSON.stringify(rows) : '';
-            if (typeof Event === 'function') { hidden.dispatchEvent(new Event('change', {bubbles: true})); }
         },
         add: function (el) {
             var root = this.root(el), tbody = root.querySelector('tbody'), tr = tbody.querySelector('tr').cloneNode(true);
             var inputs = tr.querySelectorAll('input');
             for (var i = 0; i < inputs.length; i++) { inputs[i].value = ''; }
             tbody.appendChild(tr);
-            this.renumber(root);
+            this.reindex(root);
             if (inputs.length) { inputs[0].focus(); }
         },
         del: function (el) {
             var root = this.root(el), tr = el.parentNode.parentNode, tbody = root.querySelector('tbody');
             if (tbody.querySelectorAll('tr').length > 1) { tbody.removeChild(tr); }
             else { var inputs = tr.querySelectorAll('input'); for (var i = 0; i < inputs.length; i++) { inputs[i].value = ''; } }
-            this.renumber(root);
-            this.sync(root);
+            this.reindex(root);
         }
     };
 }
