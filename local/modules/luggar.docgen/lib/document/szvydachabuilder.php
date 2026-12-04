@@ -6,14 +6,17 @@ use Luggar\DocGen\ApprovalSheet\SheetBuilder;
 use Luggar\DocGen\Positions\Money;
 
 /**
- * Служебная записка на выдачу со склада (BP-018): шаблон templates/sz_vydacha.docx, PDF на Диск.
- * Метки шаблона: Дата, Номер, Кому_Должность, Кому_ФИО; таблица позиций (№, Наименование, Ед, Кол-во);
+ * Служебная записка на выдачу со склада (BP-018), PDF на Диск. Два шаблона, выбор по виду позиций:
+ * - по номенклатуре: templates/sz_vydacha.docx, таблица (№, Наименование, Ед, Кол-во);
+ * - по УПД (у позиций есть ключ upd): templates/sz_vydacha_upd.docx, таблица (№, Номер УПД, Количество, Направление расхода).
+ * Метки шаблона: Дата, Номер, Кому_Должность, Кому_ФИО, Инициатор_Должность, Инициатор_ФИО;
  * лист согласования (Должность, ФИО, Статус = «Согласовано», без даты).
  * Не зависит от СЗ НИОКР: SzBuilder не меняется.
  */
 final class SzVydachaBuilder
 {
 	public const DEFAULT_TEMPLATE = 'templates/sz_vydacha.docx';
+	public const UPD_TEMPLATE = 'templates/sz_vydacha_upd.docx';
 	public const STATUS = 'Согласовано';
 
 	/**
@@ -41,7 +44,7 @@ final class SzVydachaBuilder
 				throw new \RuntimeException('Не указан ID папки на Диске');
 			}
 
-			$template = self::templatePath((string)($in['template_path'] ?? ''));
+			$template = self::templatePath((string)($in['template_path'] ?? ''), self::isUpd((array)($in['items'] ?? [])));
 			$data = self::prepare($in);
 
 			$tmp = tempnam(sys_get_temp_dir(), 'lsv');
@@ -118,7 +121,14 @@ final class SzVydachaBuilder
 			'Номер' => trim((string)($in['number'] ?? '')),
 			'Кому_Должность' => '',
 			'Кому_ФИО' => '',
+			'Инициатор_Должность' => '',
+			'Инициатор_ФИО' => '',
 		];
+		if ($initiatorId > 0 && isset($users[$initiatorId]))
+		{
+			$labels['Инициатор_Должность'] = trim($users[$initiatorId]['position']);
+			$labels['Инициатор_ФИО'] = SzBuilder::shortName($users[$initiatorId]['name']);
+		}
 		if ($recipientId > 0 && isset($users[$recipientId]))
 		{
 			// должность — из пользовательского свойства UF_POSITION_DP (дательный падеж),
@@ -129,14 +139,22 @@ final class SzVydachaBuilder
 		}
 
 		$items = [];
-		foreach ((array)($in['items'] ?? []) as $i => $it)
+		$isUpd = self::isUpd((array)($in['items'] ?? []));
+		foreach (array_values((array)($in['items'] ?? [])) as $i => $it)
 		{
-			$items[] = ['cells' => [
-				'№' => (string)($it['n'] ?? ($i + 1)),
-				'Наименование' => (string)($it['name'] ?? ''),
-				'Ед' => (string)($it['unit'] ?? ''),
-				'Кол-во' => Money::qty((float)($it['qty'] ?? 0)),
-			]];
+			$items[] = $isUpd
+				? ['cells' => [
+					'№' => (string)($it['n'] ?? ($i + 1)),
+					'Номер УПД' => (string)($it['upd'] ?? ''),
+					'Количество' => (string)($it['qty'] ?? ''),
+					'Направление расхода' => (string)($it['direction'] ?? ''),
+				]]
+				: ['cells' => [
+					'№' => (string)($it['n'] ?? ($i + 1)),
+					'Наименование' => (string)($it['name'] ?? ''),
+					'Ед' => (string)($it['unit'] ?? ''),
+					'Кол-во' => Money::qty((float)($it['qty'] ?? 0)),
+				]];
 		}
 
 		$sheetRows = [];
@@ -240,12 +258,21 @@ final class SzVydachaBuilder
 		return $out;
 	}
 
-	private static function templatePath(string $path): string
+	/** Позиции по УПД (из UpdRowsParser) отличаются от номенклатуры ключом upd. */
+	public static function isUpd(array $items): bool
+	{
+		$first = reset($items);
+
+		return is_array($first) && array_key_exists('upd', $first);
+	}
+
+	/** Явно заданный путь (свойство активити TemplatePath) важнее; иначе шаблон по виду позиций. */
+	private static function templatePath(string $path, bool $upd = false): string
 	{
 		$path = trim($path);
 		if ($path === '')
 		{
-			$path = dirname(__DIR__, 2) . '/' . self::DEFAULT_TEMPLATE;
+			$path = dirname(__DIR__, 2) . '/' . ($upd ? self::UPD_TEMPLATE : self::DEFAULT_TEMPLATE);
 		}
 		if (!is_file($path))
 		{
