@@ -273,9 +273,13 @@ class RowsTable
     }
 
     /**
-     * Ячейки отправляются формой напрямую: <VALUE>[ROWS][i][CODE] — сохранение не зависит от JS
-     * (форма списка может вставить поле без выполнения встроенного скрипта).
-     * JS нужен только для «Добавить строку» / «Удалить»; без JS всегда есть одна пустая строка в запасе.
+     * Два режима отправки, по имени поля:
+     * - форма списка / админка (имя с [ ], например PROPERTY_123[n0][VALUE]): каждая ячейка отправляется сама,
+     *   <имя>[ROWS][i][CODE] — сохранение не зависит от JS;
+     * - формы бизнес-процесса (имя без [ ], например FixUpdRows): процесс берёт значение поля целиком как строку,
+     *   поэтому отправляется одно скрытое поле с JSON. Оно заранее заполнено текущими строками
+     *   (без правок данные не теряются) и обновляется скриптом при вводе.
+     * JS нужен для «Добавить строку» / «Удалить» и для обновления JSON в формах процесса.
      */
     private static function editHtml($property, $value, $ctrl): string
     {
@@ -284,8 +288,11 @@ class RowsTable
             return '<span style="color:#a00">Табличное поле: не заданы колонки</span>';
         }
         $rows = static::rows($value, $columns);
+        $json = $rows ? json_encode($rows, JSON_UNESCAPED_UNICODE) : '';
         $rows[] = array_fill_keys(array_column($columns, 0), ''); // запасная пустая строка
-        $base = htmlspecialcharsbx((string)$ctrl['VALUE']);
+        $name = (string)$ctrl['VALUE'];
+        $jsonMode = strpos($name, '[') === false;
+        $base = htmlspecialcharsbx($name);
 
         $head = '<th style="width:28px">№</th>';
         foreach ($columns as [$code, $title, $req]) {
@@ -298,14 +305,19 @@ class RowsTable
             $body .= '<tr><td class="luggar-rows-n" style="text-align:center">' . ($i + 1) . '</td>';
             foreach ($columns as [$code]) {
                 $body .= '<td style="padding:2px 4px"><input type="text" data-col="' . htmlspecialcharsbx($code) . '"'
-                    . ' name="' . $base . '[ROWS][' . $i . '][' . htmlspecialcharsbx($code) . ']"'
-                    . ' value="' . htmlspecialcharsbx($row[$code] ?? '') . '" style="width:100%;box-sizing:border-box"></td>';
+                    . ($jsonMode ? '' : ' name="' . $base . '[ROWS][' . $i . '][' . htmlspecialcharsbx($code) . ']"')
+                    . ' value="' . htmlspecialcharsbx($row[$code] ?? '') . '" style="width:100%;box-sizing:border-box"'
+                    . ' oninput="if(window.LuggarRows){LuggarRows.sync(this)}" onchange="if(window.LuggarRows){LuggarRows.sync(this)}"></td>';
             }
             $body .= '<td><a href="javascript:void(0)" title="Удалить строку" onclick="if(window.LuggarRows){LuggarRows.del(this)}" style="text-decoration:none;font-size:16px">&times;</a></td></tr>';
         }
 
-        return '<div class="luggar-rows" data-base="' . $base . '">'
-            . '<input type="hidden" name="' . $base . '[ROWS_SENT]" value="Y">'
+        $hidden = $jsonMode
+            ? '<input type="hidden" class="luggar-rows-json" name="' . $base . '" value="' . htmlspecialcharsbx($json) . '">'
+            : '<input type="hidden" name="' . $base . '[ROWS_SENT]" value="Y">';
+
+        return '<div class="luggar-rows" data-base="' . $base . '" data-mode="' . ($jsonMode ? 'json' : 'cells') . '">'
+            . $hidden
             . '<table style="width:100%;border-collapse:collapse"><thead><tr>' . $head . '</tr></thead><tbody>' . $body . '</tbody></table>'
             . '<a href="javascript:void(0)" onclick="if(window.LuggarRows){LuggarRows.add(this)}" style="display:inline-block;margin-top:6px">+ Добавить строку</a>'
             . '</div>' . static::script();
@@ -319,15 +331,31 @@ if (!window.LuggarRows) {
     window.LuggarRows = {
         root: function (el) { while (el && !(el.classList && el.classList.contains('luggar-rows'))) { el = el.parentNode; } return el; },
         reindex: function (root) {
-            var base = root.getAttribute('data-base'), trs = root.querySelectorAll('tbody tr');
+            var base = root.getAttribute('data-base'), cells = root.getAttribute('data-mode') === 'cells', trs = root.querySelectorAll('tbody tr');
             for (var i = 0; i < trs.length; i++) {
                 var n = trs[i].querySelector('td.luggar-rows-n');
                 if (n) { n.textContent = String(i + 1); }
-                var inputs = trs[i].querySelectorAll('input[data-col]');
-                for (var j = 0; j < inputs.length; j++) {
-                    inputs[j].name = base + '[ROWS][' + i + '][' + inputs[j].getAttribute('data-col') + ']';
+                if (cells) {
+                    var inputs = trs[i].querySelectorAll('input[data-col]');
+                    for (var j = 0; j < inputs.length; j++) {
+                        inputs[j].name = base + '[ROWS][' + i + '][' + inputs[j].getAttribute('data-col') + ']';
+                    }
                 }
             }
+        },
+        sync: function (el) {
+            var root = this.root(el), hidden = root ? root.querySelector('input.luggar-rows-json') : null;
+            if (!hidden) { return; }
+            var rows = [], trs = root.querySelectorAll('tbody tr');
+            for (var i = 0; i < trs.length; i++) {
+                var row = {}, any = false, inputs = trs[i].querySelectorAll('input[data-col]');
+                for (var j = 0; j < inputs.length; j++) {
+                    row[inputs[j].getAttribute('data-col')] = inputs[j].value;
+                    if (inputs[j].value.replace(/\s+/g, '') !== '') { any = true; }
+                }
+                if (any) { rows.push(row); }
+            }
+            hidden.value = rows.length ? JSON.stringify(rows) : '';
         },
         add: function (el) {
             var root = this.root(el), tbody = root.querySelector('tbody'), tr = tbody.querySelector('tr').cloneNode(true);
@@ -342,6 +370,7 @@ if (!window.LuggarRows) {
             if (tbody.querySelectorAll('tr').length > 1) { tbody.removeChild(tr); }
             else { var inputs = tr.querySelectorAll('input'); for (var i = 0; i < inputs.length; i++) { inputs[i].value = ''; } }
             this.reindex(root);
+            this.sync(root);
         }
     };
 }
