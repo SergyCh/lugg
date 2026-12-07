@@ -50,6 +50,7 @@ final class UpdRowsParser
 			$result['items'][] = [
 				'n' => $i + 1,
 				'upd' => $numbers[$i],
+				'date' => '',
 				'qty' => $qty[$i],
 				'direction' => $directions[$i],
 			];
@@ -60,12 +61,12 @@ final class UpdRowsParser
 	}
 
 	/** Колонки табличного поля «Строки УПД» (пресет luggar_rows_upd) => ключи позиции. */
-	public const COLUMNS = ['UPD_NOMER' => 'upd', 'UPD_KOLICHESTVO' => 'qty', 'UPD_NAPRAVLENIE' => 'direction'];
+	public const COLUMNS = ['UPD_NOMER' => 'upd', 'DATA_UPD' => 'date', 'UPD_KOLICHESTVO' => 'qty', 'UPD_NAPRAVLENIE' => 'direction'];
 
 	/**
-	 * Строки из табличного поля (JSON или массив [{UPD_NOMER, UPD_KOLICHESTVO, UPD_NAPRAVLENIE}, …]).
+	 * Строки из табличного поля (JSON или массив [{UPD_NOMER, DATA_UPD, UPD_KOLICHESTVO, UPD_NAPRAVLENIE}, …]).
 	 * Каждая строка должна быть заполнена целиком.
-	 * @return array{items: array<int,array{n:int,upd:string,qty:string,direction:string}>, errors: string[], count: int}
+	 * @return array{items: array<int,array{n:int,upd:string,date:string,qty:string,direction:string}>, errors: string[], count: int}
 	 */
 	public static function parseTable($value): array
 	{
@@ -80,7 +81,7 @@ final class UpdRowsParser
 			return $result;
 		}
 
-		$titles = ['upd' => 'номер УПД', 'qty' => 'количество', 'direction' => 'направление расхода'];
+		$titles = ['upd' => 'номер УПД', 'date' => 'Дата УПД', 'qty' => 'количество', 'direction' => 'направление расхода'];
 		$n = 0;
 		foreach ($rows as $i => $row)
 		{
