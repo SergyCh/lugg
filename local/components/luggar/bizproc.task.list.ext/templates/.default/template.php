@@ -7,12 +7,18 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) die();
 
 \Bitrix\Main\UI\Extension::load(['ui.alerts', 'sidepanel']);
 
-$isB24Template = (SITE_TEMPLATE_ID === 'bitrix24');
+// Фильтр выводим прямо над списком: не во всех шаблонах коробки есть область 'inside_pagetitle'.
+// Если захотите фильтр в шапке страницы - передайте в компонент 'FILTER_IN_TITLE' => 'Y'.
+$isB24Template = (($arParams['FILTER_IN_TITLE'] ?? 'N') === 'Y');
 
 if ($isB24Template)
 {
 	$this->SetViewTarget('inside_pagetitle', 100);
 	echo '<div class="pagetitle-container pagetitle-flexible-space">';
+}
+else
+{
+	echo '<div style="margin-bottom:16px;max-width:100%">';
 }
 
 $APPLICATION->IncludeComponent('bitrix:main.ui.filter', '', [
@@ -28,6 +34,10 @@ if ($isB24Template)
 {
 	echo '</div>';
 	$this->EndViewTarget();
+}
+else
+{
+	echo '</div>';
 }
 
 if (!$arResult['TEMPLATE_ID']): ?>
