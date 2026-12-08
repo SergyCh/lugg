@@ -18,10 +18,12 @@ class CBPLuggarFindManager extends CBPActivity
 			'User' => '',
 			'GroupId' => 0,
 			'MaxLevels' => 10,
+			'UseDeputies' => 'N',
 			'Found' => 'N',
 			'ManagerId' => null,
 			'Level' => 0,
 			'Path' => '',
+			'Via' => '',
 			'ErrorText' => '',
 		];
 		$this->SetPropertiesTypes([
@@ -29,6 +31,7 @@ class CBPLuggarFindManager extends CBPActivity
 			'ManagerId' => ['Type' => 'user'],
 			'Level' => ['Type' => 'int'],
 			'Path' => ['Type' => 'text'],
+			'Via' => ['Type' => 'string'],
 			'ErrorText' => ['Type' => 'text'],
 		]);
 	}
@@ -38,7 +41,7 @@ class CBPLuggarFindManager extends CBPActivity
 		$this->Found = 'N';
 		$this->ManagerId = null;
 		$this->Level = 0;
-		$this->Path = $this->ErrorText = '';
+		$this->Path = $this->Via = $this->ErrorText = '';
 
 		try
 		{
@@ -59,11 +62,19 @@ class CBPLuggarFindManager extends CBPActivity
 				throw new \RuntimeException('Не указана группа');
 			}
 
-			$res = \Luggar\DocGen\Bizproc\ManagerFinder::find($userId, $groupId, (int)$this->MaxLevels);
+			$res = \Luggar\DocGen\Bizproc\ManagerFinder::find(
+				$userId,
+				$groupId,
+				(int)$this->MaxLevels,
+				null,
+				null,
+				$this->UseDeputies === 'Y' || $this->UseDeputies === true
+			);
 			$this->Found = $res['found'] ? 'Y' : 'N';
 			$this->ManagerId = $res['found'] ? 'user_' . $res['manager_id'] : null;
 			$this->Level = (int)$res['level'];
 			$this->Path = implode("\n", $res['path']);
+			$this->Via = (string)$res['via'];
 		}
 		catch (\Throwable $e)
 		{
@@ -72,7 +83,7 @@ class CBPLuggarFindManager extends CBPActivity
 
 		$this->WriteToTrackingService(
 			$this->ErrorText !== '' ? 'Поиск руководителя: ' . $this->ErrorText
-				: ($this->Found === 'Y' ? 'Руководитель найден, уровень ' . $this->Level : 'Руководитель из группы не найден')
+				: ($this->Found === 'Y' ? 'Руководитель найден, уровень ' . $this->Level . ($this->Via === 'deputy' ? ' (заместитель)' : '') : 'Руководитель из группы не найден')
 		);
 
 		return CBPActivityExecutionStatus::Closed;
@@ -125,6 +136,7 @@ class CBPLuggarFindManager extends CBPActivity
 				'user' => $p['User'] ?? '',
 				'group_id' => $p['GroupId'] ?? '',
 				'max_levels' => $p['MaxLevels'] ?? 10,
+				'use_deputies' => $p['UseDeputies'] ?? 'N',
 			];
 		}
 
@@ -147,6 +159,7 @@ class CBPLuggarFindManager extends CBPActivity
 			'User' => $arCurrentValues['user'] ?? '',
 			'GroupId' => $arCurrentValues['group_id'] ?? '',
 			'MaxLevels' => (int)($arCurrentValues['max_levels'] ?? 10) ?: 10,
+			'UseDeputies' => ($arCurrentValues['use_deputies'] ?? 'N') === 'Y' ? 'Y' : 'N',
 		];
 		$arErrors = self::ValidateProperties($properties, new CBPWorkflowTemplateUser(CBPWorkflowTemplateUser::CurrentUser));
 		if (count($arErrors) > 0)

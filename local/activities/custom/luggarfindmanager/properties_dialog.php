@@ -18,3 +18,13 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 	<td align="right">Максимум уровней вверх:</td>
 	<td><?= CBPDocument::ShowParameterField('int', 'max_levels', $arCurrentValues['max_levels'] ?? 10, ['size' => 5]) ?></td>
 </tr>
+<tr>
+	<td align="right">Учитывать заместителей:</td>
+	<td>
+		<select name="use_deputies">
+			<option value="N"<?= ($arCurrentValues['use_deputies'] ?? 'N') !== 'Y' ? ' selected' : '' ?>>Нет</option>
+			<option value="Y"<?= ($arCurrentValues['use_deputies'] ?? 'N') === 'Y' ? ' selected' : '' ?>>Да</option>
+		</select>
+		<br><small>Если руководитель неактивен, не в группе или отсутствует, берётся заместитель подразделения.</small>
+	</td>
+</tr>
