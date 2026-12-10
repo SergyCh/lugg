@@ -24,3 +24,5 @@ $MESS['LUGGAR_MP_WIDGET_FEED_DEMO_AUTHOR_4'] = 'Олег Васильев';
 $MESS['LUGGAR_MP_WIDGET_FEED_DEMO_INITIALS_4'] = 'ОВ';
 $MESS['LUGGAR_MP_WIDGET_FEED_DEMO_TEXT_4'] = 'На складе обновили адресное хранение — новые схемы стеллажей в разделе «Инструкции».';
 $MESS['LUGGAR_MP_WIDGET_FEED_DEMO_DATE_4'] = '7 декабря, 16:20';
+$MESS['LUGGAR_MP_WIDGET_FEED_EXTEND'] = 'Развернуть';
+$MESS['LUGGAR_MP_WIDGET_FEED_VIEW_ALL'] = 'Вся лента';

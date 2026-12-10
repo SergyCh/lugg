@@ -15,21 +15,17 @@ return [
 		'disableEditButton' => Vibe::isUseDemoData(),
 	],
 	'nodes' => [
-		'luggar:landing.blocks.mp_widget.feed' => [
+		// Системный компонент из белого списка AllowedComponents, вёрстка и данные — наш шаблон luggar_feed
+		'bitrix:landing.blocks.mp_widget.livefeed' => [
 			'type' => 'component',
 			'extra' => [
 				'editable' => [
 					'TITLE' => [],
-					'COUNT' => [],
-					'BUTTON' => [],
 					// visual
 					'COLOR_HEADERS' => [
 						'style' => true,
 					],
 					'COLOR_BG' => [
-						'style' => true,
-					],
-					'COLOR_ACCENT' => [
 						'style' => true,
 					],
 				],

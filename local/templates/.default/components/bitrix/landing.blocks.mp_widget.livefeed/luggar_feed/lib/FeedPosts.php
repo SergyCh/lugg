@@ -1,6 +1,7 @@
 <?php
 
-use Bitrix\Landing\Vibe\Vibe;
+namespace Luggar\MainPage;
+
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\Type\DateTime;
@@ -11,18 +12,14 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 	die();
 }
 
-CBitrixComponent::includeComponentClass('bitrix:landing.blocks.mp_widget.base');
-
 /**
- * Виджет главной страницы: последние сообщения Ленты новостей.
- * Сделан по образцу bitrix:landing.blocks.mp_widget.bp.
+ * Последние сообщения Ленты для виджета главной страницы.
+ * Фразы берутся из lang/<язык>/result_modifier.php шаблона.
  */
-class LuggarLandingBlocksMainpageWidgetFeed extends LandingBlocksMainpageWidgetBase
+final class FeedPosts
 {
-	private const DEFAULT_COUNT = 6;
-	private const MAX_COUNT = 20;
-	private const COLLAPSED_COUNT = 3;   // сколько видно до кнопки «Развернуть»
-	private const SIDEBAR_COUNT = 3;     // сколько показывать в узкой колонке
+	public const DEFAULT_COUNT = 6;
+	public const MAX_COUNT = 20;
 	private const TEXT_LENGTH = 220;
 
 	/** Записи Ленты, которые считаем «сообщениями» */
@@ -33,61 +30,10 @@ class LuggarLandingBlocksMainpageWidgetFeed extends LandingBlocksMainpageWidgetB
 		'blog_post_vote',
 	];
 
-	private const WIDGET_CSS_VAR_PROPERTIES = [
-		'COLOR_BG' => '--widget-color-bg',
-		'COLOR_ACCENT' => '--widget-lfeed-color-accent',
-	];
-
-	public function executeComponent(): void
-	{
-		$this->checkParam('COLOR_HEADERS', 'var(--primary)');
-		$this->checkParam('COLOR_BG', '#f3fbfe');
-		$this->checkParam('COLOR_ACCENT', 'var(--primary)');
-
-		foreach (self::WIDGET_CSS_VAR_PROPERTIES as $property => $cssVar)
-		{
-			$this->addCssVarProperty($property, $cssVar);
-		}
-
-		$this->getData();
-
-		parent::executeComponent();
-	}
-
-	protected function getData(): void
-	{
-		$this->checkParam('TITLE', Loc::getMessage('LUGGAR_MP_WIDGET_FEED_TITLE'));
-		$this->checkParam('BUTTON', Loc::getMessage('LUGGAR_MP_WIDGET_FEED_BUTTON'));
-		$this->checkParam('COUNT', (string)self::DEFAULT_COUNT);
-
-		$count = (int)$this->arParams['COUNT'];
-		if ($count <= 0)
-		{
-			$count = self::DEFAULT_COUNT;
-		}
-		$count = min($count, self::MAX_COUNT);
-
-		$posts = Vibe::isUseDemoData()
-			? $this->getDemoData()
-			: $this->getRealData($count);
-
-		$this->arResult['POSTS'] = array_slice($posts, 0, $count);
-		$this->arResult['SIDEBAR_POSTS'] = array_slice($this->arResult['POSTS'], 0, self::SIDEBAR_COUNT);
-		$this->arResult['SHOW_EMPTY_STATE'] = count($this->arResult['POSTS']) === 0;
-		$this->arResult['IS_SHOW_EXTEND_BUTTON'] = count($this->arResult['POSTS']) > self::COLLAPSED_COUNT;
-
-		$this->arResult['TITLE'] = $this->arParams['TITLE'];
-		$this->arResult['BUTTON'] = $this->arParams['BUTTON'];
-		$this->arResult['FEED_URL'] = '/stream/';
-
-		$this->arResult['PHRASES'] = [];
-		$this->arResult['PHRASES']['NAVIGATOR_BUTTON'] = $this->getNavigatorButtonPhrases();
-	}
-
 	/**
-	 * Последние сообщения Ленты с учётом прав текущего пользователя.
+	 * Последние сообщения с учётом прав текущего пользователя.
 	 */
-	protected function getRealData(int $count): array
+	public static function get(int $count): array
 	{
 		global $USER;
 
@@ -103,7 +49,7 @@ class LuggarLandingBlocksMainpageWidgetFeed extends LandingBlocksMainpageWidgetB
 
 		// 1. Записи Ленты, видимые пользователю
 		$logItems = [];
-		$res = CSocNetLog::GetList(
+		$res = \CSocNetLog::GetList(
 			['LOG_DATE' => 'DESC', 'ID' => 'DESC'],
 			[
 				'EVENT_ID' => self::EVENT_IDS,
@@ -129,7 +75,7 @@ class LuggarLandingBlocksMainpageWidgetFeed extends LandingBlocksMainpageWidgetB
 		// 2. Тексты постов
 		$postIds = array_map(static fn($i) => (int)$i['SOURCE_ID'], $logItems);
 		$blogPosts = [];
-		$res = CBlogPost::GetList(
+		$res = \CBlogPost::GetList(
 			[],
 			['ID' => $postIds],
 			false,
@@ -143,7 +89,7 @@ class LuggarLandingBlocksMainpageWidgetFeed extends LandingBlocksMainpageWidgetB
 
 		// 3. Авторы
 		$authorIds = array_unique(array_map(static fn($i) => (int)$i['USER_ID'], $logItems));
-		$users = $this->getUsers($authorIds);
+		$users = self::getUsers($authorIds);
 
 		// 4. Результат в порядке Ленты
 		$posts = [];
@@ -157,18 +103,20 @@ class LuggarLandingBlocksMainpageWidgetFeed extends LandingBlocksMainpageWidgetB
 			}
 
 			$authorId = (int)$post['AUTHOR_ID'];
-			$user = $users[$authorId] ?? ['NAME' => Loc::getMessage('LUGGAR_MP_WIDGET_FEED_NO_AUTHOR'), 'INITIALS' => '', 'AVATAR' => ''];
-
-			$title = $post['MICRO'] === 'Y' ? '' : $this->cleanText((string)$post['TITLE'], 120);
+			$user = $users[$authorId] ?? [
+				'NAME' => Loc::getMessage('LUGGAR_MP_WIDGET_FEED_NO_AUTHOR'),
+				'INITIALS' => '',
+				'AVATAR' => '',
+			];
 
 			$posts[] = [
 				'ID' => $postId,
 				'AUTHOR' => $user['NAME'],
 				'INITIALS' => $user['INITIALS'],
 				'AVATAR' => $user['AVATAR'],
-				'TITLE' => $title,
-				'TEXT' => $this->cleanText((string)$post['DETAIL_TEXT'], self::TEXT_LENGTH),
-				'DATE' => $this->formatDate($post['DATE_PUBLISH'] ?: $item['LOG_DATE']),
+				'TITLE' => $post['MICRO'] === 'Y' ? '' : self::cleanText((string)$post['TITLE'], 120),
+				'TEXT' => self::cleanText((string)$post['DETAIL_TEXT'], self::TEXT_LENGTH),
+				'DATE' => self::formatDate($post['DATE_PUBLISH'] ?: $item['LOG_DATE']),
 				'COMMENTS' => (int)($item['COMMENTS_COUNT'] ?? $post['NUM_COMMENTS'] ?? 0),
 				'IMPORTANT' => $item['EVENT_ID'] === 'blog_post_important',
 				'URL' => '/company/personal/user/' . $authorId . '/blog/' . $postId . '/',
@@ -178,7 +126,30 @@ class LuggarLandingBlocksMainpageWidgetFeed extends LandingBlocksMainpageWidgetB
 		return $posts;
 	}
 
-	protected function getUsers(array $ids): array
+	public static function getDemo(): array
+	{
+		$demo = [];
+		$comments = [3, 12, 0, 5];
+		for ($i = 1; $i <= 4; $i++)
+		{
+			$demo[] = [
+				'ID' => $i,
+				'AUTHOR' => Loc::getMessage('LUGGAR_MP_WIDGET_FEED_DEMO_AUTHOR_' . $i),
+				'INITIALS' => Loc::getMessage('LUGGAR_MP_WIDGET_FEED_DEMO_INITIALS_' . $i),
+				'AVATAR' => '',
+				'TITLE' => '',
+				'TEXT' => Loc::getMessage('LUGGAR_MP_WIDGET_FEED_DEMO_TEXT_' . $i),
+				'DATE' => Loc::getMessage('LUGGAR_MP_WIDGET_FEED_DEMO_DATE_' . $i),
+				'COMMENTS' => $comments[$i - 1],
+				'IMPORTANT' => $i === 1,
+				'URL' => '',
+			];
+		}
+
+		return $demo;
+	}
+
+	private static function getUsers(array $ids): array
 	{
 		$users = [];
 		if (!$ids)
@@ -196,7 +167,7 @@ class LuggarLandingBlocksMainpageWidgetFeed extends LandingBlocksMainpageWidgetB
 			$avatar = '';
 			if ((int)$row['PERSONAL_PHOTO'] > 0)
 			{
-				$file = CFile::ResizeImageGet(
+				$file = \CFile::ResizeImageGet(
 					(int)$row['PERSONAL_PHOTO'],
 					['width' => 100, 'height' => 100],
 					BX_RESIZE_IMAGE_EXACT
@@ -217,7 +188,7 @@ class LuggarLandingBlocksMainpageWidgetFeed extends LandingBlocksMainpageWidgetB
 	/**
 	 * Убирает BB-коды и HTML, обрезает текст.
 	 */
-	protected function cleanText(string $text, int $length): string
+	private static function cleanText(string $text, int $length): string
 	{
 		$text = preg_replace('~\[(USER|URL|PROJECT|DEPARTMENT)=[^\]]*\](.*?)\[/\1\]~isu', '$2', $text);
 		$text = preg_replace('~\[DISK FILE ID=[^\]]*\]~iu', '', $text);
@@ -228,16 +199,9 @@ class LuggarLandingBlocksMainpageWidgetFeed extends LandingBlocksMainpageWidgetB
 		return mb_strlen($text) > $length ? rtrim(mb_substr($text, 0, $length)) . '…' : $text;
 	}
 
-	protected function formatDate($date): string
+	private static function formatDate($date): string
 	{
-		if ($date instanceof DateTime)
-		{
-			$timestamp = $date->getTimestamp();
-		}
-		else
-		{
-			$timestamp = MakeTimeStamp((string)$date);
-		}
+		$timestamp = $date instanceof DateTime ? $date->getTimestamp() : MakeTimeStamp((string)$date);
 		if (!$timestamp)
 		{
 			return '';
@@ -258,27 +222,5 @@ class LuggarLandingBlocksMainpageWidgetFeed extends LandingBlocksMainpageWidgetB
 		$format = date('Y', $timestamp) === date('Y') ? 'j F, H:i' : 'j F Y';
 
 		return FormatDate($format, $timestamp);
-	}
-
-	protected function getDemoData(): array
-	{
-		$demo = [];
-		for ($i = 1; $i <= 4; $i++)
-		{
-			$demo[] = [
-				'ID' => $i,
-				'AUTHOR' => Loc::getMessage('LUGGAR_MP_WIDGET_FEED_DEMO_AUTHOR_' . $i),
-				'INITIALS' => Loc::getMessage('LUGGAR_MP_WIDGET_FEED_DEMO_INITIALS_' . $i),
-				'AVATAR' => '',
-				'TITLE' => '',
-				'TEXT' => Loc::getMessage('LUGGAR_MP_WIDGET_FEED_DEMO_TEXT_' . $i),
-				'DATE' => Loc::getMessage('LUGGAR_MP_WIDGET_FEED_DEMO_DATE_' . $i),
-				'COMMENTS' => [3, 12, 0, 5][$i - 1],
-				'IMPORTANT' => $i === 1,
-				'URL' => '',
-			];
-		}
-
-		return $demo;
 	}
 }
