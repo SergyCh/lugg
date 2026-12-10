@@ -1,0 +1,5 @@
+<?php
+$MESS["LANDING_BLOCK_FAQ_4"] = "项目在右侧，项目内容在左侧";
+$MESS["LANDING_BLOCK_FAQ_4_CARD"] = "块";
+$MESS["LANDING_BLOCK_FAQ_4_TEXT"] = "文本";
+$MESS["LANDING_BLOCK_FAQ_4_TITLE"] = "标题";

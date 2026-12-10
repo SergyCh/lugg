@@ -1,0 +1,6 @@
+<?
+$MESS["LANDING_BLOCK_MENU_24-LINK"] = "ลิงก์";
+$MESS["LANDING_BLOCK_MENU_24-NAME"] = "เมนูแนวตั้ง";
+$MESS["LANDING_BLOCK_MENU_24-NAVBAR"] = "เมนู";
+$MESS["LANDING_BLOCK_MENU_24-TEXT"] = "ข้อความลิงก์";
+?>

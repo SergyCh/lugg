@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_BLOCK_MENU16__CONTACTS__PRESET_LINK"] = "संपर्क लिंक";
+$MESS["LANDING_BLOCK_MENU16__CONTACTS__PRESET_TEXT"] = "संपर्क टेक्स्ट";
+?>

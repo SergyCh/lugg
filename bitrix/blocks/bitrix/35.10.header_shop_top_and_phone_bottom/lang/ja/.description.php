@@ -1,0 +1,4 @@
+<?php
+$MESS["LNDNG_BLCK_35_10_HEADER_NAME"] = "上に会社名、下にモットーのあるヘッダー";
+$MESS["LNDNG_BLCK_35_10_HEADER_SLOGAN"] = "テキスト";
+$MESS["LNDNG_BLCK_35_10_HEADER_TITLE"] = "名前";

@@ -1,0 +1,4 @@
+<?php
+$MESS["LNDNG_BLCK_35_10_HEADER_NAME"] = "页眉的顶部为公司名称，下面为格言";
+$MESS["LNDNG_BLCK_35_10_HEADER_SLOGAN"] = "文本";
+$MESS["LNDNG_BLCK_35_10_HEADER_TITLE"] = "名称";

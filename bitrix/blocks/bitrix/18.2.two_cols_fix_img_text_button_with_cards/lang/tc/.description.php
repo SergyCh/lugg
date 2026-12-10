@@ -1,0 +1,8 @@
+<?
+$MESS["LANDING_BLOCK_18.2_CARD"] = "區塊元素";
+$MESS["LANDING_BLOCK_18.2_IMG"] = "影像";
+$MESS["LANDING_BLOCK_18.2_LINK"] = "連結";
+$MESS["LANDING_BLOCK_18.2_NAME"] = "頁面清單左側有小圖像 ";
+$MESS["LANDING_BLOCK_18.2_TEXT"] = "文字";
+$MESS["LANDING_BLOCK_18.2_TITLE"] = "標題";
+?>

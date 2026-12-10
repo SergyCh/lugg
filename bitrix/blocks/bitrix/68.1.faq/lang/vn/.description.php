@@ -1,0 +1,5 @@
+<?php
+$MESS["LANDING_BLOCK_FAQ_1"] = "Accordion";
+$MESS["LANDING_BLOCK_FAQ_1_CARD"] = "Các khối";
+$MESS["LANDING_BLOCK_FAQ_1_TEXT"] = "Văn bản";
+$MESS["LANDING_BLOCK_FAQ_1_TITLE"] = "Tiêu đề";

@@ -1,0 +1,4 @@
+<?php
+$MESS["LNDNG_BLCK_35_10_HEADER_NAME"] = "公司名稱的標題位於頂部和格言下方";
+$MESS["LNDNG_BLCK_35_10_HEADER_SLOGAN"] = "文字";
+$MESS["LNDNG_BLCK_35_10_HEADER_TITLE"] = "名稱";

@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_BLOCK_MENU16__CONTACTS__PRESET_LINK"] = "ลิงค์ติดต่อ";
+$MESS["LANDING_BLOCK_MENU16__CONTACTS__PRESET_TEXT"] = "ข้อความติดต่อ";
+?>

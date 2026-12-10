@@ -1,0 +1,7 @@
+<?
+$MESS["LANDING_BLOCK_MENU_26-HAMBURGER"] = "เมนูแฮมเบอร์เกอร์";
+$MESS["LANDING_BLOCK_MENU_26-LINK"] = "ลิงก์";
+$MESS["LANDING_BLOCK_MENU_26-NAME"] = "เมนูแนวตั้งที่ยุบ";
+$MESS["LANDING_BLOCK_MENU_26-NAVBAR"] = "เมนู";
+$MESS["LANDING_BLOCK_MENU_26-TEXT"] = "ข้อความ";
+?>

@@ -1,0 +1,10 @@
+<?
+$MESS["LANDING_BLOCK_WEBFORM"] = "แบบฟอร์ม CRM";
+$MESS["LANDING_BLOCK_WEBFORM_NO_FORM"] = "ไม่มีแบบฟอร์ม CRM ที่ใช้งานอยู่";
+$MESS["LANDING_BLOCK_WEBFORM_SHOW_HEADER"] = "ชื่อแบบฟอร์ม";
+$MESS["LANDING_BLOCK_WEBFORM_SHOW_HEADER_N"] = "ซ่อน";
+$MESS["LANDING_BLOCK_WEBFORM_SHOW_HEADER_Y"] = "แสดง";
+$MESS["LANDING_BLOCK_WEBFORM_USE_STYLE"] = "สไตล์แบบฟอร์ม";
+$MESS["LANDING_BLOCK_WEBFORM_USE_STYLE_N"] = "ใช้สไตล์แบบฟอร์ม CRM";
+$MESS["LANDING_BLOCK_WEBFORM_USE_STYLE_Y"] = "ใช้สไตล์คอนเทนเนอร์";
+?>

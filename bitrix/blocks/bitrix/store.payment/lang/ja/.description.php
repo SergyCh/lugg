@@ -1,0 +1,3 @@
+<?
+$MESS["LANDING_BLOCK_STORE.PAY_NAME"] = "注文の支払い";
+?>

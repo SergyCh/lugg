@@ -1,0 +1,3 @@
+<?
+$MESS["LANDING_BLOCK_STORE.ORDER_NAME"] = "結帳";
+?>

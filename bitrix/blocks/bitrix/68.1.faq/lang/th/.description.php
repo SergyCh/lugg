@@ -1,0 +1,5 @@
+<?php
+$MESS["LANDING_BLOCK_FAQ_1"] = "หีบเพลง";
+$MESS["LANDING_BLOCK_FAQ_1_CARD"] = "บล็อก";
+$MESS["LANDING_BLOCK_FAQ_1_TEXT"] = "ข้อความ";
+$MESS["LANDING_BLOCK_FAQ_1_TITLE"] = "ชื่อ";

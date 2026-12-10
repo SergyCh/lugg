@@ -1,0 +1,10 @@
+<?
+$MESS["LANDING_BLOCK_31_6-CARD"] = "ブロック要素";
+$MESS["LANDING_BLOCK_31_6-COLUMN"] = "カラム";
+$MESS["LANDING_BLOCK_31_6-IMAGE"] = "画像";
+$MESS["LANDING_BLOCK_31_6-LINK"] = "リンク";
+$MESS["LANDING_BLOCK_31_6-NAME"] = "右側に画像、左側にリンクのあるページのリスト";
+$MESS["LANDING_BLOCK_31_6-SUBTITLE"] = "サブタイトル";
+$MESS["LANDING_BLOCK_31_6-TEXT"] = "テキスト";
+$MESS["LANDING_BLOCK_31_6-TITLE"] = "タイトル";
+?>

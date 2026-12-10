@@ -1,0 +1,5 @@
+<?
+$MESS["LANDING_BLOCK_MENU_22-LINK"] = "Pautan";
+$MESS["LANDING_BLOCK_MENU_22-NAME"] = "Menu menegak";
+$MESS["LANDING_BLOCK_MENU_22-NAVBAR"] = "Menu";
+?>
