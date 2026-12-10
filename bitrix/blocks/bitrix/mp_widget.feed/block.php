@@ -15,7 +15,7 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 >
 <?php
 $APPLICATION->IncludeComponent(
-	'luggar:landing.blocks.mp_widget.feed',
+	'bitrix:landing.blocks.mp_widget.feed',
 	'',
 	[
 
