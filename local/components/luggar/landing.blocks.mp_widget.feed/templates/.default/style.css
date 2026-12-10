@@ -1,0 +1,268 @@
+/* Виджет «Последние сообщения Ленты». Переменные и сетка — по образцу виджета бизнес-процессов. */
+
+.landing-widget-lfeed {
+	--widget-lfeed-color-accent-default: var(--primary);
+	display: flex;
+	flex-direction: column;
+	cursor: default;
+}
+
+.landing-widget-lfeed .landing-widget-view-main {
+	margin: 15px 14px 20px 14px;
+	padding: 24px 31px 26px 31px;
+	border-radius: var(--ui-border-radius-xl, 12px);
+	background: var(--widget-color-bg);
+}
+
+.landing-widget-lfeed-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin: 0 0 24px 4px;
+}
+
+.landing-widget-lfeed-header-title {
+	font-size: 28px;
+	font-weight: var(--ui-font-weight-medium, 500);
+	color: var(--widget-color-h);
+}
+
+/* Сетка карточек */
+.landing-widget-lfeed-content {
+	display: grid;
+	gap: 18px;
+	grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+	max-height: 196px;
+	padding: 2px 2px 8px;
+	transition: max-height .3s;
+	overflow: hidden;
+}
+
+.landing-widget-lfeed-content.extended {
+	max-height: 1240px;
+}
+
+.landing-widget-lfeed-item {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 16px 18px 14px;
+	min-height: 186px;
+	border-radius: var(--ui-border-radius-xl, 12px);
+	background-color: var(--ui-color-background-primary, #fff);
+	box-shadow: 0 4px 9px 0 rgba(0, 0, 0, .06);
+	box-sizing: border-box;
+	transition: box-shadow .2s;
+}
+
+.landing-widget-lfeed-item[data-url] {
+	cursor: pointer;
+}
+
+.landing-widget-lfeed-item[data-url]:hover {
+	box-shadow: 0 6px 16px 0 rgba(0, 0, 0, .12);
+}
+
+.landing-widget-lfeed-item.--important::before {
+	content: '';
+	position: absolute;
+	top: 14px;
+	bottom: 14px;
+	left: 0;
+	width: 4px;
+	border-radius: 0 4px 4px 0;
+	background: #ff5752;
+}
+
+.landing-widget-lfeed-item-head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+}
+
+.landing-widget-lfeed-avatar {
+	flex-shrink: 0;
+	width: 38px;
+	height: 38px;
+	border-radius: 50%;
+	object-fit: cover;
+}
+
+.landing-widget-lfeed-avatar.--empty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--widget-lfeed-color-accent, var(--widget-lfeed-color-accent-default));
+	color: #fff;
+	font-size: 13px;
+	font-weight: var(--ui-font-weight-semi-bold, 600);
+}
+
+.landing-widget-lfeed-meta {
+	flex: 1;
+	min-width: 0;
+}
+
+.landing-widget-lfeed-author {
+	font-size: var(--ui-font-size-md, 14px);
+	font-weight: var(--ui-font-weight-semi-bold, 600);
+	color: var(--ui-color-text-primary, #151515);
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	overflow: hidden;
+}
+
+.landing-widget-lfeed-date {
+	font-size: var(--ui-font-size-xs, 12px);
+	color: var(--ui-color-base-60, #959ca4);
+}
+
+.landing-widget-lfeed-badge {
+	flex-shrink: 0;
+	padding: 2px 8px;
+	border-radius: 10px;
+	background: #ffe8e8;
+	color: #e0393f;
+	font-size: 11px;
+	font-weight: var(--ui-font-weight-semi-bold, 600);
+}
+
+.landing-widget-lfeed-title {
+	font-size: 16px;
+	font-weight: var(--ui-font-weight-medium, 500);
+	color: #151515;
+	display: -webkit-box;
+	-webkit-line-clamp: 1;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+.landing-widget-lfeed-text {
+	flex: 1;
+	font-size: var(--ui-font-size-md, 14px);
+	line-height: 1.45;
+	color: var(--ui-color-text-secondary, #525c69);
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	word-break: break-word;
+}
+
+.landing-widget-lfeed-footer {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+}
+
+.landing-widget-lfeed-comments {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	font-size: var(--ui-font-size-xs, 12px);
+	color: var(--ui-color-base-60, #959ca4);
+}
+
+.landing-widget-lfeed-comments-icon {
+	width: 14px;
+	height: 14px;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23959ca4' d='M2 2h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6l-3 3v-3H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.landing-widget-lfeed-open {
+	font-size: var(--ui-font-size-sm, 13px);
+	font-weight: var(--ui-font-weight-semi-bold, 600);
+	color: var(--widget-lfeed-color-accent, var(--widget-lfeed-color-accent-default));
+}
+
+.landing-widget-lfeed-button-box {
+	display: flex;
+	justify-content: flex-end;
+	margin-top: 20px;
+}
+
+/* region Empty State */
+.landing-widget-lfeed-empty-state {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 20px 0;
+}
+
+.landing-widget-lfeed-empty-state-icon {
+	margin-bottom: 20px;
+	width: 200px;
+	height: 160px;
+	background: url(/bitrix/components/bitrix/landing.blocks.mp_widget.bp/templates/.default/images/landing-widget-bp-icon.svg) center / contain no-repeat;
+}
+
+.landing-widget-lfeed-empty-state-text {
+	color: var(--ui-color-base-60, #959ca4);
+	font-size: var(--ui-font-size-2xl, 20px);
+	text-align: center;
+}
+/* endregion */
+
+/* region Sidebar */
+.landing-widget-lfeed .landing-widget-view-sidebar {
+	padding: 14px 10px 19px 11px;
+}
+
+.landing-widget-view-sidebar .landing-widget-lfeed-header {
+	margin: 0 0 12px 3px;
+}
+
+.landing-widget-view-sidebar .landing-widget-lfeed-header-title {
+	font-size: 17px;
+}
+
+.landing-widget-view-sidebar .landing-widget-lfeed-content {
+	grid-template-columns: 1fr;
+	gap: 10px;
+	max-height: none;
+	padding: 12px 10px;
+	border-radius: 8px;
+	background: var(--widget-color-bg);
+}
+
+.landing-widget-view-sidebar .landing-widget-lfeed-item {
+	min-height: 0;
+	gap: 6px;
+	padding: 10px 12px;
+}
+
+.landing-widget-view-sidebar .landing-widget-lfeed-avatar {
+	width: 30px;
+	height: 30px;
+}
+
+.landing-widget-view-sidebar .landing-widget-lfeed-avatar.--empty {
+	font-size: 11px;
+}
+
+.landing-widget-view-sidebar .landing-widget-lfeed-text {
+	font-size: var(--ui-font-size-sm, 13px);
+	-webkit-line-clamp: 2;
+}
+
+.landing-widget-view-sidebar .landing-widget-lfeed-footer:empty,
+.landing-widget-view-sidebar .landing-widget-lfeed-comments:empty {
+	display: none;
+}
+
+.landing-widget-view-sidebar .landing-widget-lfeed-button-box {
+	margin-top: 6px;
+	justify-content: center;
+}
+
+.landing-widget-view-sidebar .landing-widget-lfeed-empty-state-icon {
+	width: 140px;
+	height: 112px;
+}
+
+.landing-widget-view-sidebar .landing-widget-lfeed-empty-state-text {
+	font-size: var(--ui-font-size-lg, 15px);
+}
+/* endregion */

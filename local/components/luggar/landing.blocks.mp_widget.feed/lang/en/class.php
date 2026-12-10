@@ -1,0 +1,26 @@
+<?php
+$MESS['LUGGAR_MP_WIDGET_FEED_TODAY'] = 'today, #TIME#';
+$MESS['LUGGAR_MP_WIDGET_FEED_YESTERDAY'] = 'yesterday, #TIME#';
+$MESS['LUGGAR_MP_WIDGET_FEED_TITLE'] = 'Feed';
+$MESS['LUGGAR_MP_WIDGET_FEED_BUTTON'] = 'Open';
+$MESS['LUGGAR_MP_WIDGET_FEED_NO_AUTHOR'] = 'Employee';
+
+$MESS['LUGGAR_MP_WIDGET_FEED_DEMO_AUTHOR_1'] = 'Anna Smith';
+$MESS['LUGGAR_MP_WIDGET_FEED_DEMO_INITIALS_1'] = 'AS';
+$MESS['LUGGAR_MP_WIDGET_FEED_DEMO_TEXT_1'] = 'Starting Monday, the updated request approval procedure is in effect.';
+$MESS['LUGGAR_MP_WIDGET_FEED_DEMO_DATE_1'] = 'today, 09:15';
+
+$MESS['LUGGAR_MP_WIDGET_FEED_DEMO_AUTHOR_2'] = 'Igor Peters';
+$MESS['LUGGAR_MP_WIDGET_FEED_DEMO_INITIALS_2'] = 'IP';
+$MESS['LUGGAR_MP_WIDGET_FEED_DEMO_TEXT_2'] = 'Congratulations to the sales team on hitting the quarterly target!';
+$MESS['LUGGAR_MP_WIDGET_FEED_DEMO_DATE_2'] = 'yesterday, 17:40';
+
+$MESS['LUGGAR_MP_WIDGET_FEED_DEMO_AUTHOR_3'] = 'Mary Cole';
+$MESS['LUGGAR_MP_WIDGET_FEED_DEMO_INITIALS_3'] = 'MC';
+$MESS['LUGGAR_MP_WIDGET_FEED_DEMO_TEXT_3'] = 'Reminder: corporate training on Friday at 3 PM.';
+$MESS['LUGGAR_MP_WIDGET_FEED_DEMO_DATE_3'] = 'December 8, 11:02';
+
+$MESS['LUGGAR_MP_WIDGET_FEED_DEMO_AUTHOR_4'] = 'Oleg Vasiliev';
+$MESS['LUGGAR_MP_WIDGET_FEED_DEMO_INITIALS_4'] = 'OV';
+$MESS['LUGGAR_MP_WIDGET_FEED_DEMO_TEXT_4'] = 'Warehouse storage layout has been updated.';
+$MESS['LUGGAR_MP_WIDGET_FEED_DEMO_DATE_4'] = 'December 7, 16:20';
