@@ -32,10 +32,17 @@ class LuggarBizprocTaskListExtComponent extends CBitrixComponent
 	const DEFAULT_PROP_FIELDS = 4;
 
 	protected $currentUserId = 0;
+	/** Видит ли пользователь чьи-то задания кроме своих (поле и колонка «Ответственный») */
 	protected $isAdmin = false;
+	/** Видит задания всех сотрудников (админ или группа из VIEW_ALL_GROUPS) */
+	protected $canSeeAll = false;
+	/** Чьи задания разрешено смотреть: null - всех, массив - эти ID (сам + подчинённые) */
+	protected $allowedUserIds = [];
 	/** @var FilterOptions */
 	protected $filterOptions;
 	protected $userNames = [];
+	/** Выбранные в фильтре ответственные (для JS: при смене - перезагрузка страницы) */
+	protected $userScopeKey = '';
 
 	public function onPrepareComponentParams($params)
 	{
@@ -49,8 +56,14 @@ class LuggarBizprocTaskListExtComponent extends CBitrixComponent
 		{
 			$params['PAGE_SIZE'] = 50;
 		}
-		// Список групп, которым разрешено смотреть задания других сотрудников (кроме админов)
-		$params['MANAGER_GROUPS'] = array_filter(array_map('intval', (array)($params['MANAGER_GROUPS'] ?? [])));
+		// Группы, которые видят задания ВСЕХ сотрудников (админы видят всегда).
+		// MANAGER_GROUPS - старое имя параметра, поддерживается для совместимости.
+		$groups = array_merge((array)($params['VIEW_ALL_GROUPS'] ?? []), (array)($params['MANAGER_GROUPS'] ?? []));
+		$params['VIEW_ALL_GROUPS'] = array_values(array_filter(array_map('intval', $groups)));
+		// Руководители подразделений видят задания своих сотрудников
+		$params['HEADS_SEE_SUBORDINATES'] = (($params['HEADS_SEE_SUBORDINATES'] ?? 'Y') === 'N') ? 'N' : 'Y';
+		// ... включая сотрудников дочерних подразделений
+		$params['HEADS_RECURSIVE'] = (($params['HEADS_RECURSIVE'] ?? 'Y') === 'N') ? 'N' : 'Y';
 
 		return $params;
 	}
@@ -71,12 +84,10 @@ class LuggarBizprocTaskListExtComponent extends CBitrixComponent
 		}
 
 		$this->currentUserId = (int)$USER->GetID();
-		$this->isAdmin = $USER->IsAdmin()
-			|| (!empty($this->arParams['MANAGER_GROUPS'])
-				&& array_intersect($this->arParams['MANAGER_GROUPS'], array_map('intval', $USER->GetUserGroupArray())));
+		$this->resolvePermissions();
 		$this->filterOptions = new FilterOptions(self::FILTER_ID);
 
-		// 1. Чьи задания смотрим
+		// 1. Чьи задания смотрим (с учётом прав)
 		$userField = null;
 		if ($this->isAdmin)
 		{
@@ -124,6 +135,13 @@ class LuggarBizprocTaskListExtComponent extends CBitrixComponent
 		]);
 		$rows = $this->sortRows($rows, $sorting['sort']);
 
+		// Выгрузка в Excel: все отфильтрованные строки, без постранички
+		if ($this->request->get('export') === 'xlsx')
+		{
+			$this->exportExcel($rows, $props, $gridOptions);
+			return;
+		}
+
 		// 6. Постраничная навигация
 		$navParams = $gridOptions->GetNavParams(['nPageSize' => $this->arParams['PAGE_SIZE']]);
 		$nav = new PageNavigation(self::NAV_ID);
@@ -144,6 +162,7 @@ class LuggarBizprocTaskListExtComponent extends CBitrixComponent
 			'TEMPLATE_ID' => $templateId,
 			'TEMPLATE_HAS_PROPS' => (bool)$props,
 			'IS_ADMIN' => $this->isAdmin,
+			'USER_SCOPE' => $this->userScopeKey,
 		];
 
 		$this->includeComponentTemplate();
@@ -547,6 +566,64 @@ class LuggarBizprocTaskListExtComponent extends CBitrixComponent
 
 	/* ===================== Фильтр ===================== */
 
+	/* ===================== Права ===================== */
+
+	/**
+	 * Админ и группы VIEW_ALL_GROUPS - все сотрудники.
+	 * Руководитель подразделения - он сам + сотрудники его подразделений (и дочерних).
+	 * Остальные - только свои задания.
+	 * Права проверяются на сервере при каждой загрузке и выгрузке в Excel:
+	 * значения из фильтра обрезаются до разрешённых.
+	 */
+	protected function resolvePermissions()
+	{
+		global $USER;
+
+		$this->canSeeAll = $USER->IsAdmin()
+			|| (!empty($this->arParams['VIEW_ALL_GROUPS'])
+				&& array_intersect($this->arParams['VIEW_ALL_GROUPS'], array_map('intval', $USER->GetUserGroupArray())));
+
+		if ($this->canSeeAll)
+		{
+			$this->allowedUserIds = null;
+			$this->isAdmin = true;
+			return;
+		}
+
+		$subordinates = $this->arParams['HEADS_SEE_SUBORDINATES'] === 'Y' ? $this->loadSubordinateIds() : [];
+		$this->allowedUserIds = array_values(array_unique(array_merge([$this->currentUserId], $subordinates)));
+		$this->isAdmin = !empty($subordinates);
+	}
+
+	protected function loadSubordinateIds()
+	{
+		if (!Loader::includeModule('intranet') || !method_exists('CIntranetUtils', 'GetSubordinateDepartments'))
+		{
+			return [];
+		}
+
+		$departments = CIntranetUtils::GetSubordinateDepartments(
+			$this->currentUserId,
+			$this->arParams['HEADS_RECURSIVE'] === 'Y'
+		);
+		$departments = array_values(array_filter(array_map('intval', (array)$departments)));
+		if (!$departments)
+		{
+			return [];
+		}
+
+		$ids = [];
+		$by = 'ID';
+		$order = 'ASC';
+		$res = CUser::GetList($by, $order, ['UF_DEPARTMENT' => $departments, 'ACTIVE' => 'Y'], ['FIELDS' => ['ID']]);
+		while ($u = $res->Fetch())
+		{
+			$ids[] = (int)$u['ID'];
+		}
+
+		return array_values(array_diff(array_unique($ids), [$this->currentUserId]));
+	}
+
 	protected function buildUserScopeField()
 	{
 		$connection = Application::getConnection();
@@ -556,6 +633,11 @@ class LuggarBizprocTaskListExtComponent extends CBitrixComponent
 		{
 			$ids[] = (int)$r['USER_ID'];
 		}
+		// руководитель видит в списке только себя и своих сотрудников
+		if ($this->allowedUserIds !== null)
+		{
+			$ids = array_values(array_intersect($ids, $this->allowedUserIds));
+		}
 		$this->loadUserNames($ids);
 
 		$items = [];
@@ -564,7 +646,7 @@ class LuggarBizprocTaskListExtComponent extends CBitrixComponent
 			$items[$id] = $this->userNames[$id] ?? ('#' . $id);
 		}
 		asort($items);
-		$items = ['all' => '— Все сотрудники —'] + $items;
+		$items = ['all' => $this->canSeeAll ? '— Все сотрудники —' : '— Все мои сотрудники —'] + $items;
 
 		return [
 			'id' => 'USER_ID',
@@ -581,15 +663,23 @@ class LuggarBizprocTaskListExtComponent extends CBitrixComponent
 		$raw = $this->filterOptions->getFilter([$userField]);
 		$value = (array)($raw['USER_ID'] ?? []);
 		$value = array_filter($value, static function ($v) { return $v !== '' && $v !== null; });
+		$sorted = array_map('strval', $value);
+		sort($sorted);
+		$this->userScopeKey = implode(',', $sorted);
 		if (!$value)
 		{
 			return [$this->currentUserId];
 		}
-		if (in_array('all', $value, true))
+		if (in_array('all', array_map('strval', $value), true))
 		{
-			return null;
+			return $this->allowedUserIds; // null = все сотрудники
 		}
-		return array_map('intval', $value);
+		$ids = array_map('intval', $value);
+		if ($this->allowedUserIds !== null)
+		{
+			$ids = array_values(array_intersect($ids, $this->allowedUserIds));
+		}
+		return $ids ?: [$this->currentUserId];
 	}
 
 	protected function buildTemplateField(array $rows)
@@ -956,6 +1046,292 @@ class LuggarBizprocTaskListExtComponent extends CBitrixComponent
 			];
 		}
 		return $gridRows;
+	}
+
+	/* ===================== Выгрузка в Excel ===================== */
+
+	/**
+	 * Отдаёт .xlsx с текущей выборкой. Колонки - видимые колонки грида в том же порядке
+	 * + ссылка на задание. Даты и числа пишутся настоящими значениями Excel,
+	 * поэтому в файле работают сортировка и автофильтр.
+	 */
+	protected function exportExcel(array $rows, array $props, GridOptions $gridOptions)
+	{
+		global $APPLICATION;
+
+		$allColumns = [];
+		foreach ($this->buildColumns($props) as $col)
+		{
+			$allColumns[$col['id']] = $col;
+		}
+
+		$visible = (array)$gridOptions->GetVisibleColumns();
+		$columnIds = [];
+		foreach ($visible as $id)
+		{
+			if (isset($allColumns[$id]))
+			{
+				$columnIds[] = $id;
+			}
+		}
+		if (!$columnIds)
+		{
+			foreach ($allColumns as $id => $col)
+			{
+				if (!empty($col['default']))
+				{
+					$columnIds[] = $id;
+				}
+			}
+		}
+		$columnIds[] = 'LINK';
+		$allColumns['LINK'] = ['id' => 'LINK', 'name' => 'Ссылка на задание'];
+
+		$header = [];
+		foreach ($columnIds as $id)
+		{
+			$header[] = $allColumns[$id]['name'];
+		}
+
+		$data = [];
+		foreach ($rows as $row)
+		{
+			$line = [];
+			foreach ($columnIds as $id)
+			{
+				$line[] = $this->exportCell($row, $id, $props);
+			}
+			$data[] = $line;
+		}
+
+		$date = date('Y-m-d');
+		$APPLICATION->RestartBuffer();
+		while (ob_get_level() > 0)
+		{
+			ob_end_clean();
+		}
+
+		if (class_exists('ZipArchive'))
+		{
+			$file = $this->buildXlsx($header, $data, $columnIds);
+			header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+			header('Content-Disposition: attachment; filename="bp_tasks_' . $date . '.xlsx"; filename*=UTF-8\'\'' . rawurlencode('Задания БП ' . $date . '.xlsx'));
+			header('Content-Length: ' . filesize($file));
+			header('Cache-Control: no-store');
+			readfile($file);
+			@unlink($file);
+		}
+		else
+		{
+			// Запасной вариант без zip: CSV, который Excel открывает корректно (BOM + ;)
+			header('Content-Type: text/csv; charset=UTF-8');
+			header('Content-Disposition: attachment; filename="bp_tasks_' . $date . '.csv"');
+			$out = fopen('php://output', 'w');
+			fwrite($out, "\xEF\xBB\xBF");
+			fputcsv($out, $header, ';');
+			foreach ($data as $line)
+			{
+				$plain = [];
+				foreach ($line as [$type, $value])
+				{
+					if ($type === 'dt') $plain[] = $value ? ConvertTimeStamp($value, 'FULL') : '';
+					elseif ($type === 'd') $plain[] = $value ? ConvertTimeStamp($value, 'SHORT') : '';
+					else $plain[] = (string)$value;
+				}
+				fputcsv($out, $plain, ';');
+			}
+			fclose($out);
+		}
+		die();
+	}
+
+	/**
+	 * @return array [тип, значение]; типы: s - текст, n - число, dt - дата и время, d - дата
+	 */
+	protected function exportCell(array $row, $columnId, array $props)
+	{
+		switch ($columnId)
+		{
+			case 'ID': return ['n', $row['ID']];
+			case 'TASK_NAME': return ['s', $row['TASK_NAME']];
+			case 'DOCUMENT_NAME': return ['s', $row['DOCUMENT_NAME']];
+			case 'TEMPLATE_NAME': return ['s', $row['TEMPLATE_NAME']];
+			case 'STATE_TITLE': return ['s', $row['STATE_TITLE']];
+			case 'MODIFIED': return ['dt', $row['MODIFIED_TS']];
+			case 'OVERDUE_DATE': return ['dt', $row['OVERDUE_TS']];
+			case 'STARTED': return ['dt', $row['STARTED_TS']];
+			case 'STARTED_BY': return ['s', $this->userNames[$row['STARTED_BY']] ?? ''];
+			case 'USER': return ['s', $this->userNames[$row['USER_ID']] ?? ''];
+			case 'LINK':
+				$url = str_replace('#ID#', $row['ID'], $this->arParams['TASK_URL']);
+				$host = ($this->request->isHttps() ? 'https://' : 'http://') . $this->request->getHttpHost();
+				return ['s', $host . $url];
+		}
+
+		if (strpos($columnId, 'PROP_') === 0)
+		{
+			$propId = (int)substr($columnId, 5);
+			$prop = $props[$propId] ?? null;
+			$value = $row['PROPS'][$propId] ?? null;
+			if (!$prop || !$value)
+			{
+				return ['s', ''];
+			}
+			// одно значение числа/даты - пишем как число/дату, несколько - текстом через запятую
+			if (count($value['RAW']) === 1)
+			{
+				if ($prop['KIND'] === 'number')
+				{
+					return ['n', reset($value['RAW'])];
+				}
+				if ($prop['KIND'] === 'date')
+				{
+					return [$prop['WITH_TIME'] ? 'dt' : 'd', reset($value['RAW'])];
+				}
+			}
+			return ['s', $value['TEXT']];
+		}
+
+		return ['s', ''];
+	}
+
+	/**
+	 * Минимальный xlsx без сторонних библиотек: один лист, жирная шапка,
+	 * закреплённая первая строка, автофильтр.
+	 */
+	protected function buildXlsx(array $header, array $data, array $columnIds)
+	{
+		$esc = static function ($v) {
+			$v = preg_replace('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}]/u', '', (string)$v);
+			if (mb_strlen($v) > 32000)
+			{
+				$v = mb_substr($v, 0, 32000);
+			}
+			return htmlspecialchars($v, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+		};
+		$colLetter = static function ($i) {
+			$s = '';
+			for ($i++; $i > 0; $i = intdiv($i - 1, 26))
+			{
+				$s = chr(65 + ($i - 1) % 26) . $s;
+			}
+			return $s;
+		};
+		$excelDate = static function ($ts) {
+			return ($ts + (int)date('Z', $ts)) / 86400 + 25569;
+		};
+
+		$colCount = count($header);
+		$lastCol = $colLetter($colCount - 1);
+		$lastRow = count($data) + 1;
+
+		// ширина колонок
+		$widths = [];
+		foreach ($columnIds as $i => $id)
+		{
+			$widths[$i] = in_array($id, ['TASK_NAME', 'DOCUMENT_NAME', 'LINK'], true) ? 45
+				: (in_array($id, ['ID'], true) ? 8 : 20);
+		}
+
+		$sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+			. '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+			. '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+			. '<cols>';
+		foreach ($widths as $i => $w)
+		{
+			$n = $i + 1;
+			$sheet .= '<col min="' . $n . '" max="' . $n . '" width="' . $w . '" customWidth="1"/>';
+		}
+		$sheet .= '</cols><sheetData>';
+
+		$sheet .= '<row r="1">';
+		foreach ($header as $i => $title)
+		{
+			$sheet .= '<c r="' . $colLetter($i) . '1" t="inlineStr" s="1"><is><t>' . $esc($title) . '</t></is></c>';
+		}
+		$sheet .= '</row>';
+
+		foreach ($data as $r => $line)
+		{
+			$rowNum = $r + 2;
+			$sheet .= '<row r="' . $rowNum . '">';
+			foreach ($line as $i => [$type, $value])
+			{
+				$ref = $colLetter($i) . $rowNum;
+				if (($type === 'dt' || $type === 'd') && $value)
+				{
+					$sheet .= '<c r="' . $ref . '" s="' . ($type === 'dt' ? 2 : 3) . '"><v>' . $excelDate($value) . '</v></c>';
+				}
+				elseif ($type === 'n' && $value !== '' && $value !== null)
+				{
+					$sheet .= '<c r="' . $ref . '"><v>' . (0 + $value) . '</v></c>';
+				}
+				elseif ($type === 's' && (string)$value !== '')
+				{
+					$sheet .= '<c r="' . $ref . '" t="inlineStr"><is><t xml:space="preserve">' . $esc($value) . '</t></is></c>';
+				}
+			}
+			$sheet .= '</row>';
+		}
+		$sheet .= '</sheetData>'
+			. '<autoFilter ref="A1:' . $lastCol . $lastRow . '"/>'
+			. '</worksheet>';
+
+		$workbook = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+			. '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+			. '<sheets><sheet name="Задания" sheetId="1" r:id="rId1"/></sheets>'
+			. '<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\'Задания\'!$A$1:$' . $lastCol . '$' . $lastRow . '</definedName></definedNames>'
+			. '</workbook>';
+
+		$styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+			. '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+			. '<numFmts count="1"><numFmt numFmtId="164" formatCode="dd.mm.yyyy hh:mm"/></numFmts>'
+			. '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
+			. '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'
+			. '<fill><patternFill patternType="solid"><fgColor rgb="FFE8EEF5"/><bgColor indexed="64"/></patternFill></fill></fills>'
+			. '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
+			. '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+			. '<cellXfs count="4">'
+			. '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+			. '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>'
+			. '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+			. '<xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+			. '</cellXfs>'
+			. '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+			. '</styleSheet>';
+
+		$contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+			. '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+			. '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+			. '<Default Extension="xml" ContentType="application/xml"/>'
+			. '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+			. '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+			. '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+			. '</Types>';
+
+		$rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+			. '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+			. '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+			. '</Relationships>';
+
+		$workbookRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+			. '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+			. '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+			. '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+			. '</Relationships>';
+
+		$file = tempnam(sys_get_temp_dir(), 'bpx');
+		$zip = new ZipArchive();
+		$zip->open($file, ZipArchive::OVERWRITE);
+		$zip->addFromString('[Content_Types].xml', $contentTypes);
+		$zip->addFromString('_rels/.rels', $rootRels);
+		$zip->addFromString('xl/workbook.xml', $workbook);
+		$zip->addFromString('xl/_rels/workbook.xml.rels', $workbookRels);
+		$zip->addFromString('xl/styles.xml', $styles);
+		$zip->addFromString('xl/worksheets/sheet1.xml', $sheet);
+		$zip->close();
+
+		return $file;
 	}
 
 	/* ===================== Утилиты ===================== */

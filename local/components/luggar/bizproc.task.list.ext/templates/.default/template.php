@@ -5,7 +5,11 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) die();
 /** @var CBitrixComponentTemplate $this */
 /** @global CMain $APPLICATION */
 
-\Bitrix\Main\UI\Extension::load(['ui.alerts', 'sidepanel']);
+\Bitrix\Main\UI\Extension::load(['ui.alerts', 'ui.buttons', 'ui.buttons.icons', 'sidepanel']);
+
+$exportUrl = $APPLICATION->GetCurPageParam('export=xlsx', ['export']);
+$exportButton = '<a class="ui-btn ui-btn-light-border ui-btn-icon-download" href="' . htmlspecialcharsbx($exportUrl) . '"'
+	. ' title="Выгрузить все отобранные задания с текущими колонками">Выгрузить в Excel</a>';
 
 // Фильтр выводим прямо над списком: не во всех шаблонах коробки есть область 'inside_pagetitle'.
 // Если захотите фильтр в шапке страницы - передайте в компонент 'FILTER_IN_TITLE' => 'Y'.
@@ -18,7 +22,8 @@ if ($isB24Template)
 }
 else
 {
-	echo '<div style="margin-bottom:16px;max-width:100%">';
+	echo '<div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:16px">';
+	echo '<div style="flex:1;min-width:0">';
 }
 
 $APPLICATION->IncludeComponent('bitrix:main.ui.filter', '', [
@@ -38,6 +43,13 @@ if ($isB24Template)
 else
 {
 	echo '</div>';
+	echo '<div style="flex:none">' . $exportButton . '</div>';
+	echo '</div>';
+}
+
+if ($isB24Template)
+{
+	echo '<div style="text-align:right;margin-bottom:12px">' . $exportButton . '</div>';
 }
 
 if (!$arResult['TEMPLATE_ID']): ?>
@@ -93,8 +105,21 @@ BX.ready(function () {
 	var filterId = <?= CUtil::PhpToJSObject($arResult['FILTER_ID']) ?>;
 	var gridId = <?= CUtil::PhpToJSObject($arResult['GRID_ID']) ?>;
 	var currentTemplate = <?= CUtil::PhpToJSObject((string)$arResult['TEMPLATE_ID']) ?>;
+	var currentUsers = <?= CUtil::PhpToJSObject((string)$arResult['USER_SCOPE']) ?>;
 
-	// Сменили процесс в фильтре -> набор полей документа другой, перезагружаем страницу целиком
+	function usersKey(value) {
+		if (!value) {
+			return '';
+		}
+		var list = (typeof value === 'object') ? Object.keys(value).map(function (k) { return value[k]; }) : [value];
+		return list
+			.map(function (v) { return String(v); })
+			.filter(function (v) { return v !== ''; })
+			.sort()
+			.join(',');
+	}
+
+	// Сменили процесс или ответственного в фильтре -> набор полей фильтра другой, перезагружаем страницу целиком
 	BX.addCustomEvent('Grid::updated', function (grid) {
 		if (!grid || typeof grid.getId !== 'function' || grid.getId() !== gridId) {
 			return;
@@ -105,7 +130,9 @@ BX.ready(function () {
 		}
 		var values = filter.getFilterFieldsValues() || {};
 		var selected = values.TEMPLATE_ID ? String(values.TEMPLATE_ID) : '0';
-		if (selected !== currentTemplate) {
+		// Сменили процесс -> другие поля документа; сменили ответственного -> другой список процессов
+		var usersChanged = <?= $arResult['IS_ADMIN'] ? 'true' : 'false' ?> && usersKey(values.USER_ID) !== currentUsers;
+		if (selected !== currentTemplate || usersChanged) {
 			window.location.reload();
 		}
 	});
