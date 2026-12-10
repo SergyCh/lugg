@@ -2,6 +2,7 @@
 use Bitrix\Main\Application;
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\Loader;
+use Bitrix\Main\UserTable;
 use Luggar\DocGen\Settings\Settings;
 
 /** @global CMain $APPLICATION */
@@ -14,12 +15,14 @@ if (!$USER->IsAdmin()) {
 }
 
 Loader::includeModule($moduleId);
+Loader::includeModule('iblock');
 
 $definitions = Settings::definitions();
 $request = Application::getInstance()->getContext()->getRequest();
 $pageUrl = $APPLICATION->GetCurPage() . '?mid=' . urlencode($moduleId) . '&lang=' . LANGUAGE_ID;
 
 if ($request->isPost() && $request->getPost('Update') !== null && check_bitrix_sessid()) {
+    // --- Вкладка «Настройки» (реестр оплат) ---
     foreach ($definitions as $code => $definition) {
         $value = trim((string)$request->getPost($code));
         $isSecret = !empty($definition[2]);
@@ -30,21 +33,61 @@ if ($request->isPost() && $request->getPost('Update') !== null && check_bitrix_s
         }
         Option::set($moduleId, $code, $value);
     }
-    LocalRedirect($pageUrl . '&saved=Y');
+
+    // --- Вкладка «Увольнение» ---
+    Option::set($moduleId, 'subst_iblock_id', (string)(int)$request->getPost('subst_iblock_id'));
+
+    $notifyIds = array_unique(array_filter(array_map(
+        'intval',
+        preg_split('/[\s,;]+/', (string)$request->getPost('subst_notify_users'))
+    )));
+    Option::set($moduleId, 'subst_notify_users', implode(',', $notifyIds));
+
+    Option::set($moduleId, 'subst_notify_empty', $request->getPost('subst_notify_empty') === 'Y' ? 'Y' : 'N');
+
+    $activeTab = (string)$request->getPost('luggarDocgenTabs_active_tab');
+    LocalRedirect($pageUrl . '&saved=Y' . ($activeTab !== '' ? '&luggarDocgenTabs_active_tab=' . urlencode($activeTab) : ''));
 }
 
 if ($request->get('saved') === 'Y') {
     CAdminMessage::ShowNote('Настройки сохранены');
 }
 
+// --- Данные для вкладки «Увольнение» ---
+$substIblockId = (int)Option::get($moduleId, 'subst_iblock_id', 49);
+$substNotifyUsers = Option::get($moduleId, 'subst_notify_users', '1');
+$substNotifyEmpty = Option::get($moduleId, 'subst_notify_empty', 'N');
+
+$lists = [];
+$res = CIBlock::GetList(['NAME' => 'ASC'], ['TYPE' => 'lists', 'CHECK_PERMISSIONS' => 'N']);
+while ($ib = $res->Fetch()) {
+    $lists[(int)$ib['ID']] = $ib['NAME'];
+}
+
+$notifyNames = [];
+$ids = array_filter(array_map('intval', explode(',', $substNotifyUsers)));
+if ($ids) {
+    $uRes = UserTable::getList([
+        'select' => ['ID', 'NAME', 'LAST_NAME', 'LOGIN', 'ACTIVE'],
+        'filter' => ['@ID' => $ids],
+    ]);
+    while ($u = $uRes->fetch()) {
+        $n = trim($u['LAST_NAME'] . ' ' . $u['NAME']);
+        $notifyNames[] = ($n !== '' ? $n : $u['LOGIN']) . ' (' . $u['ID'] . ')'
+            . ($u['ACTIVE'] !== 'Y' ? ' — неактивен!' : '');
+    }
+}
+
 $tabControl = new CAdminTabControl('luggarDocgenTabs', [
     ['DIV' => 'main', 'TAB' => 'Настройки', 'TITLE' => 'Настройки реестра оплат'],
+    ['DIV' => 'dismissal', 'TAB' => 'Увольнение', 'TITLE' => 'Проверка списка «Замещение» при увольнении'],
 ]);
 
 $tabControl->Begin();
 ?>
 <form method="post" action="<?= htmlspecialcharsbx($pageUrl) ?>">
     <?= bitrix_sessid_post() ?>
+
     <?php $tabControl->BeginNextTab(); ?>
     <?php foreach ($definitions as $code => $definition): ?>
         <?php
@@ -68,6 +111,46 @@ $tabControl->Begin();
             </td>
         </tr>
     <?php endforeach; ?>
+
+    <?php $tabControl->BeginNextTab(); ?>
+    <tr>
+        <td width="40%">
+            Список «Замещение»
+            <br><small style="color:#777">В каком списке искать уволенного сотрудника</small>
+        </td>
+        <td width="60%">
+            <select name="subst_iblock_id">
+                <option value="0">— не выбрано —</option>
+                <?php foreach ($lists as $id => $name): ?>
+                    <option value="<?= $id ?>"<?= $id === $substIblockId ? ' selected' : '' ?>>
+                        [<?= $id ?>] <?= htmlspecialcharsbx($name) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </td>
+    </tr>
+    <tr>
+        <td width="40%">
+            Кому отправлять уведомление
+            <br><small style="color:#777">ID пользователей через запятую</small>
+        </td>
+        <td width="60%">
+            <input type="text" name="subst_notify_users" value="<?= htmlspecialcharsbx($substNotifyUsers) ?>" size="50">
+            <?php if ($notifyNames): ?>
+                <br><small style="color:#777">Сейчас: <?= htmlspecialcharsbx(implode(', ', $notifyNames)) ?></small>
+            <?php endif; ?>
+        </td>
+    </tr>
+    <tr>
+        <td width="40%">
+            Уведомлять, если ничего не найдено
+            <br><small style="color:#777">Прислать сообщение, даже если сотрудника нет в списке</small>
+        </td>
+        <td width="60%">
+            <input type="checkbox" name="subst_notify_empty" value="Y"<?= $substNotifyEmpty === 'Y' ? ' checked' : '' ?>>
+        </td>
+    </tr>
+
     <?php $tabControl->Buttons(); ?>
     <input type="submit" name="Update" value="Сохранить" class="adm-btn-save">
     <?php $tabControl->End(); ?>
