@@ -1,0 +1,8 @@
+<?
+$MESS["LANDING_BLOCK_51_3_COUNTDOWN_08--DATW"] = "समाप्ति तिथि";
+$MESS["LANDING_BLOCK_51_3_COUNTDOWN_08--IMG"] = "बैकग्राउंड इमेज";
+$MESS["LANDING_BLOCK_51_3_COUNTDOWN_08--NAME"] = "मंद बैकग्राउंड तस्वीर पर एक फ्रेम में टाइमर";
+$MESS["LANDING_BLOCK_51_3_COUNTDOWN_08--NUMBER_NUMBER"] = "नंबर";
+$MESS["LANDING_BLOCK_51_3_COUNTDOWN_08--NUMBER_TEXT"] = "टेक्स्ट";
+$MESS["LANDING_BLOCK_51_3_COUNTDOWN_08--TITLE"] = "शीर्षक";
+?>

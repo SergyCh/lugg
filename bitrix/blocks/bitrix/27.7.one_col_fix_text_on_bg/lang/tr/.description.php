@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_BLOCK_27_7_ONE_COL_FIX_TEXT_BG_NAME_NEW"] = "Renkli arka plan üzerinde sabit uzunluklu metin";
+$MESS["LANDING_BLOCK_27_7_ONE_COL_FIX_TEXT_BG_NODES_LANDINGBLOCKNODE_TEXT"] = "Metin";
+?>

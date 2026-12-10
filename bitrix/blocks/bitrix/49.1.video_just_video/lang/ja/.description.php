@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_BLOCK_49_JUST_VIDEO_EMBED"] = "ビデオリンク";
+$MESS["LANDING_BLOCK_49_JUST_VIDEO_NAME"] = "固定幅のビデオを中央に配置";
+?>

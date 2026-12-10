@@ -1,0 +1,9 @@
+<?php
+$MESS["LANDING_BLOCK_28_4_TEAM_4_COLS--MEMBER"] = "Nhân viên";
+$MESS["LANDING_BLOCK_28_4_TEAM_4_COLS--MEMBER_HOVER"] = "Nhân viên (di chuột)";
+$MESS["LANDING_BLOCK_28_4_TEAM_4_COLS--MEMBER_NAME"] = "Tên";
+$MESS["LANDING_BLOCK_28_4_TEAM_4_COLS--MEMBER_PHOTO"] = "Ảnh";
+$MESS["LANDING_BLOCK_28_4_TEAM_4_COLS--MEMBER_POST"] = "Chức danh công việc";
+$MESS["LANDING_BLOCK_28_4_TEAM_4_COLS--MEMBER_TEXT"] = "Văn bản";
+$MESS["LANDING_BLOCK_28_4_TEAM_4_COLS--NAME"] = "Sổ lật chứa ảnh nhân viên với thông tin khi di chuột";
+$MESS["LANDING_BLOCK_28_4_TEAM_4_COLS_SLIDER"] = "Thanh trượt";

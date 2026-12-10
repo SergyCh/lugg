@@ -1,0 +1,8 @@
+<?
+$MESS["LANDING_BLOCK_51_3_COUNTDOWN_08--DATW"] = "Ngày kết thúc";
+$MESS["LANDING_BLOCK_51_3_COUNTDOWN_08--IMG"] = "Ảnh nền";
+$MESS["LANDING_BLOCK_51_3_COUNTDOWN_08--NAME"] = "Đồng hồ đếm ngược đóng khung trên một ảnh nền được làm mờ";
+$MESS["LANDING_BLOCK_51_3_COUNTDOWN_08--NUMBER_NUMBER"] = "Số";
+$MESS["LANDING_BLOCK_51_3_COUNTDOWN_08--NUMBER_TEXT"] = "Văn bản";
+$MESS["LANDING_BLOCK_51_3_COUNTDOWN_08--TITLE"] = "Tiêu đề";
+?>

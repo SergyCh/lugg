@@ -1,0 +1,5 @@
+<?php
+$MESS["LANDING_BLOCK_67_4_BLOCK"] = "區塊";
+$MESS["LANDING_BLOCK_67_4_JMG"] = "圖像";
+$MESS["LANDING_BLOCK_67_4_NAME"] = "圖像左側為表格";
+$MESS["LANDING_BLOCK_67_4_TEXT_2"] = "表格中的文字";

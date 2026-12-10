@@ -1,0 +1,5 @@
+<?php
+$MESS["LANDING_BLOCK_67_5_BLOCK"] = "块";
+$MESS["LANDING_BLOCK_67_5_IMG"] = "图像";
+$MESS["LANDING_BLOCK_67_5_NAME"] = "图片右侧有表格";
+$MESS["LANDING_BLOCK_67_5_TEXT_2"] = "表格中的文本";

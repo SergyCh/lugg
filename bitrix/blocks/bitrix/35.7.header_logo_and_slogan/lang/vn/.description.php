@@ -1,0 +1,6 @@
+<?
+$MESS["LANDING_BLOCK_35_7_HEADER--CONTAINER"] = "Khối";
+$MESS["LANDING_BLOCK_35_7_HEADER--LOGO"] = "Logo";
+$MESS["LANDING_BLOCK_35_7_HEADER--NAME"] = "Đầu đề với logo và khẩu hiệu";
+$MESS["LANDING_BLOCK_35_7_HEADER--SLOGAN"] = "Khẩu hiệu";
+?>

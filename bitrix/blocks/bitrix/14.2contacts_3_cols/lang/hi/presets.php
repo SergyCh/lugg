@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_BLOCK__CONTACTS__PRESET_LINK"] = "लिंक के साथ";
+$MESS["LANDING_BLOCK__CONTACTS__PRESET_TEXT"] = "टेक्स्ट";
+?>

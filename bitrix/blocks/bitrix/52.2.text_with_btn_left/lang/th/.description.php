@@ -1,0 +1,5 @@
+<?
+$MESS["LANDING_BLOCK_52_TEXT_WITH_BTN_LEFT-BTN"] = "ปุ่ม";
+$MESS["LANDING_BLOCK_52_TEXT_WITH_BTN_LEFT-NAME"] = "ข้อความและปุ่มอยู่ด้านซ้าย";
+$MESS["LANDING_BLOCK_52_TEXT_WITH_BTN_LEFT-TEXT"] = "ข้อความ";
+?>

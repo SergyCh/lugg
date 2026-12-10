@@ -1,0 +1,6 @@
+<?
+$MESS["LANDING_BLOCK_32_12-IMG"] = "画像";
+$MESS["LANDING_BLOCK_32_12-NAME"] = "2枚のパノラマ画像";
+$MESS["LANDING_BLOCK_32_12-ROW"] = "文字列";
+$MESS["LANDING_BLOCK_32_12-TITLE"] = "名前";
+?>

@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_BLOCK_FORM_33_10--PRESET_LINK"] = "Pautan kenalan";
+$MESS["LANDING_BLOCK_FORM_33_10--PRESET_TEXT"] = "Teks kenalan";
+?>

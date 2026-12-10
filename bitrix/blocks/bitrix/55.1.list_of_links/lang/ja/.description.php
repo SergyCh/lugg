@@ -1,0 +1,6 @@
+<?php
+$MESS["LANDING_BLOCK_55_1-LINK"] = "リンク";
+$MESS["LANDING_BLOCK_55_1-LINK_ICON"] = "アイコン";
+$MESS["LANDING_BLOCK_55_1-LINK_TEXT"] = "リンクテキスト";
+$MESS["LANDING_BLOCK_55_1-LIST"] = "リスト";
+$MESS["LANDING_BLOCK_55_1-NAME"] = "カラム内に配置したリンク";

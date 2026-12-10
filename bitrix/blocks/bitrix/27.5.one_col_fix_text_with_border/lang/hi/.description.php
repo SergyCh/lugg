@@ -1,0 +1,4 @@
+<?
+$MESS["LANDING_BLOCK_27_5_ONE_COL_FIX_TEXT_BRD_NAME_NEW"] = "फ्रेम में निश्चित लंबाई वाला टेक्स्ट";
+$MESS["LANDING_BLOCK_27_5_ONE_COL_FIX_TEXT_BRD_NODES_LANDINGBLOCKNODE_TEXT"] = "टेक्स्ट";
+?>

@@ -1,0 +1,6 @@
+<?
+$MESS["LANDING_BLOCK_32_12-IMG"] = "圖像";
+$MESS["LANDING_BLOCK_32_12-NAME"] = "兩個全景圖像";
+$MESS["LANDING_BLOCK_32_12-ROW"] = "字串";
+$MESS["LANDING_BLOCK_32_12-TITLE"] = "名稱";
+?>
