@@ -43,7 +43,9 @@ if ($request->isPost() && $request->getPost('Update') !== null && check_bitrix_s
     )));
     Option::set($moduleId, 'subst_notify_users', implode(',', $notifyIds));
 
-    Option::set($moduleId, 'subst_notify_empty', $request->getPost('subst_notify_empty') === 'Y' ? 'Y' : 'N');
+    foreach (['subst_notify_empty', 'subst_check_templates', 'subst_check_globals'] as $flag) {
+        Option::set($moduleId, $flag, $request->getPost($flag) === 'Y' ? 'Y' : 'N');
+    }
 
     $activeTab = (string)$request->getPost('luggarDocgenTabs_active_tab');
     LocalRedirect($pageUrl . '&saved=Y' . ($activeTab !== '' ? '&luggarDocgenTabs_active_tab=' . urlencode($activeTab) : ''));
@@ -57,6 +59,8 @@ if ($request->get('saved') === 'Y') {
 $substIblockId = (int)Option::get($moduleId, 'subst_iblock_id', 49);
 $substNotifyUsers = Option::get($moduleId, 'subst_notify_users', '1');
 $substNotifyEmpty = Option::get($moduleId, 'subst_notify_empty', 'N');
+$substCheckTemplates = Option::get($moduleId, 'subst_check_templates', 'Y');
+$substCheckGlobals = Option::get($moduleId, 'subst_check_globals', 'Y');
 
 $lists = [];
 $res = CIBlock::GetList(['NAME' => 'ASC'], ['TYPE' => 'lists', 'CHECK_PERMISSIONS' => 'N']);
@@ -139,6 +143,23 @@ $tabControl->Begin();
             <?php if ($notifyNames): ?>
                 <br><small style="color:#777">Сейчас: <?= htmlspecialcharsbx(implode(', ', $notifyNames)) ?></small>
             <?php endif; ?>
+        </td>
+    </tr>
+    <tr>
+        <td width="40%">
+            Проверять шаблоны бизнес-процессов
+            <br><small style="color:#777">Сотрудник указан прямо в шаблоне БП или робота: в действиях, параметрах, константах</small>
+        </td>
+        <td width="60%">
+            <input type="checkbox" name="subst_check_templates" value="Y"<?= $substCheckTemplates === 'Y' ? ' checked' : '' ?>>
+        </td>
+    </tr>
+    <tr>
+        <td width="40%">
+            Проверять глобальные переменные и константы
+        </td>
+        <td width="60%">
+            <input type="checkbox" name="subst_check_globals" value="Y"<?= $substCheckGlobals === 'Y' ? ' checked' : '' ?>>
         </td>
     </tr>
     <tr>
