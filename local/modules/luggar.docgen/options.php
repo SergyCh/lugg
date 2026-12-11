@@ -47,6 +47,11 @@ if ($request->isPost() && $request->getPost('Update') !== null && check_bitrix_s
         Option::set($moduleId, $flag, $request->getPost($flag) === 'Y' ? 'Y' : 'N');
     }
 
+    // --- Вкладка «Чек-лист из поля задачи» ---
+    $taskHtmlUf = trim((string)$request->getPost('task_html_uf'));
+    Option::set($moduleId, 'task_html_uf', preg_match('/^UF_[A-Z0-9_]+$/', $taskHtmlUf) ? $taskHtmlUf : '');
+    Option::set($moduleId, 'task_html_checklist_title', trim((string)$request->getPost('task_html_checklist_title')));
+
     $activeTab = (string)$request->getPost('luggarDocgenTabs_active_tab');
     LocalRedirect($pageUrl . '&saved=Y' . ($activeTab !== '' ? '&luggarDocgenTabs_active_tab=' . urlencode($activeTab) : ''));
 }
@@ -82,9 +87,28 @@ if ($ids) {
     }
 }
 
+// --- Данные для вкладки «Чек-лист из поля задачи» ---
+$taskHtmlUf = Option::get($moduleId, 'task_html_uf', '');
+$taskChecklistTitle = Option::get($moduleId, 'task_html_checklist_title', 'Чек-лист из описания');
+
+$taskUfOptions = [];
+$ufRes = CUserTypeEntity::GetList(
+    ['SORT' => 'ASC', 'FIELD_NAME' => 'ASC'],
+    ['ENTITY_ID' => 'TASKS_TASK', 'LANG' => LANGUAGE_ID]
+);
+while ($uf = $ufRes->Fetch()) {
+    if ($uf['MULTIPLE'] === 'Y') {
+        continue; // множественные поля не подходят
+    }
+    $label = trim((string)($uf['EDIT_FORM_LABEL'] ?: $uf['LIST_COLUMN_LABEL']));
+    $taskUfOptions[$uf['FIELD_NAME']] = ($label !== '' ? $label . ' ' : '')
+        . '[' . $uf['FIELD_NAME'] . '] (' . $uf['USER_TYPE_ID'] . ')';
+}
+
 $tabControl = new CAdminTabControl('luggarDocgenTabs', [
     ['DIV' => 'main', 'TAB' => 'Настройки', 'TITLE' => 'Настройки реестра оплат'],
     ['DIV' => 'dismissal', 'TAB' => 'Увольнение', 'TITLE' => 'Проверка списка «Замещение» при увольнении'],
+    ['DIV' => 'tasks_checklist', 'TAB' => 'Чек-лист из поля задачи', 'TITLE' => 'Создание чек-листа задачи из HTML-поля'],
 ]);
 
 $tabControl->Begin();
@@ -169,6 +193,44 @@ $tabControl->Begin();
         </td>
         <td width="60%">
             <input type="checkbox" name="subst_notify_empty" value="Y"<?= $substNotifyEmpty === 'Y' ? ' checked' : '' ?>>
+        </td>
+    </tr>
+
+    <?php $tabControl->BeginNextTab(); ?>
+    <tr>
+        <td width="40%">
+            Поле задачи с HTML
+            <br><small style="color:#777">Из него берутся пункты чек-листа. Не выбрано — обработка выключена</small>
+        </td>
+        <td width="60%">
+            <select name="task_html_uf">
+                <option value="">— не выбрано —</option>
+                <?php foreach ($taskUfOptions as $code => $name): ?>
+                    <option value="<?= htmlspecialcharsbx($code) ?>"<?= $code === $taskHtmlUf ? ' selected' : '' ?>>
+                        <?= htmlspecialcharsbx($name) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+            <?php if ($taskHtmlUf !== '' && !isset($taskUfOptions[$taskHtmlUf])): ?>
+                <br><small style="color:#c00">Сохранённое поле <?= htmlspecialcharsbx($taskHtmlUf) ?> не найдено у задач</small>
+            <?php endif; ?>
+        </td>
+    </tr>
+    <tr>
+        <td width="40%">
+            Название чек-листа
+            <br><small style="color:#777">Под ним собираются пункты из поля; другие чек-листы задачи не затрагиваются</small>
+        </td>
+        <td width="60%">
+            <input type="text" name="task_html_checklist_title" value="<?= htmlspecialcharsbx($taskChecklistTitle) ?>" size="50">
+        </td>
+    </tr>
+    <tr>
+        <td colspan="2">
+            <?= BeginNote() ?>
+            При создании задачи и при изменении выбранного поля пункты списков (&lt;li&gt;) или строки из поля
+            переносятся в чек-лист. Отметки выполненных пунктов сохраняются, пункты, удалённые из поля, удаляются.
+            <?= EndNote() ?>
         </td>
     </tr>
 
