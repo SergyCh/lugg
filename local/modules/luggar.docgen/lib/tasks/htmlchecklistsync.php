@@ -16,8 +16,10 @@ use Bitrix\Tasks\CheckList\Task\TaskCheckListFacade;
  * Логика:
  *  - срабатывает для любой задачи, где заполнено / изменено HTML-поле (без привязки к пользователям);
  *  - ведёт ОДИН «свой» чек-лист с фиксированным названием, другие чек-листы задачи не трогает;
- *  - при изменении поля: новые пункты добавляет, исчезнувшие удаляет, совпадающие по тексту
- *    оставляет как есть (их отметки «выполнено» сохраняются);
+ *  - формат поля: «Наименование|Кол-во;Наименование|Кол-во;» (см. TableTextParser),
+ *    пункт чек-листа: «Наименование — Кол-во»; если формат другой, разбирается HTML-список или строки;
+ *  - при изменении поля: новые пункты добавляет, исчезнувшие удаляет, совпадающие по наименованию
+ *    оставляет (отметка «выполнено» сохраняется), у них обновляется количество в тексте;
  *  - если поле очистили, свой чек-лист удаляется.
  *
  * Синхронизация запускается фоновым заданием (после ответа сервера). Иначе форма задачи
@@ -137,7 +139,8 @@ class HtmlChecklistSync
 
             // Действуем от имени постановщика: у него точно есть права на чек-лист
             $actorId = (int)$task['CREATED_BY'];
-            $tree = HtmlListParser::parse($task['HTML']);
+            // Сначала таблица «Наименование|Кол-во;», иначе HTML-список или строки
+            $tree = TableTextParser::parse($task['HTML']) ?? HtmlListParser::parse($task['HTML']);
 
             self::applyTree($taskId, $actorId, $tree);
         }
@@ -236,22 +239,32 @@ class HtmlChecklistSync
         $byKey = [];
         foreach ($existing as $item)
         {
-            $byKey[self::key((string)$item['TITLE'])][] = $item;
+            $byKey[TableTextParser::keyFromTitle((string)$item['TITLE'])][] = $item;
         }
 
         foreach ($nodes as $sort => $node)
         {
-            $key = self::key($node['title']);
+            $key = $node['key'] ?? TableTextParser::keyFromTitle($node['title']);
 
             if (!empty($byKey[$key]))
             {
-                // Пункт уже есть: не трогаем, отметка «выполнено» сохраняется
+                // Пункт уже есть: отметка «выполнено» сохраняется,
+                // при необходимости обновляем текст (изменилось количество) и порядок
                 $item = array_shift($byKey[$key]);
                 $itemId = (int)$item['ID'];
 
+                $changes = [];
+                if ((string)$item['TITLE'] !== $node['title'])
+                {
+                    $changes['TITLE'] = $node['title'];
+                }
                 if ((int)($item['SORT_INDEX'] ?? -1) !== $sort)
                 {
-                    self::updateItem($taskId, $actorId, $item, ['SORT_INDEX' => $sort]);
+                    $changes['SORT_INDEX'] = $sort;
+                }
+                if ($changes)
+                {
+                    self::updateItem($taskId, $actorId, $item, $changes);
                 }
 
                 $itemChildren = $childrenByParent[$itemId] ?? [];
@@ -332,10 +345,6 @@ class HtmlChecklistSync
     // Вспомогательное
     // ---------------------------------------------------------------------
 
-    private static function key(string $title): string
-    {
-        return mb_strtolower(trim(preg_replace('~\s+~u', ' ', $title)));
-    }
 
     private static function normalizeHtml($value): string
     {
