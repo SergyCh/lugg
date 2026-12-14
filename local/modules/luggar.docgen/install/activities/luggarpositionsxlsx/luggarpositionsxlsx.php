@@ -45,8 +45,30 @@ class CBPLuggarPositionsXlsx extends CBPActivity
 		]);
 	}
 
+	/**
+	 * Процессы, запущенные до обновления активности, хранят её прежний набор свойств: без новых свойств
+	 * запись $this->WarningText и т.п. выбрасывает исключение. Добавляем недостающие со значениями по умолчанию.
+	 */
+	private function ensureProperties(): void
+	{
+		$defaults = [
+			'Currency' => '',
+			'ModeField' => 'PROPERTY_VID_TABLICY_POZICIY',
+			'TableMode' => '',
+			'WarningText' => '',
+		];
+		foreach ($defaults as $name => $value)
+		{
+			if (!array_key_exists($name, $this->arProperties))
+			{
+				$this->arProperties[$name] = $value;
+			}
+		}
+	}
+
 	public function Execute()
 	{
+		$this->ensureProperties();
 		$this->Count = 0;
 		$this->MissingSum = 0;
 		$this->Total = 0;
@@ -156,7 +178,8 @@ class CBPLuggarPositionsXlsx extends CBPActivity
 		$this->WarningText = \Luggar\DocGen\Positions\TableRender::warningsText($t['warnings']);
 		if ($t['errors'])
 		{
-			$this->ErrorText = implode("\n", $t['errors']);
+			// файл возвращается инициатору: показываем и ошибки, и замечания, чтобы исправить всё за один раз
+			$this->ErrorText = implode("\n", array_merge($t['errors'], $t['warnings']));
 		}
 	}
 
