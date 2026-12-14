@@ -4,6 +4,8 @@ namespace Luggar\DocGen\Document;
 
 use Luggar\DocGen\ApprovalSheet\SheetBuilder;
 use Luggar\DocGen\Positions\PositionsTable;
+use Luggar\DocGen\Positions\TableParser;
+use Luggar\DocGen\Positions\TableRender;
 
 /**
  * Служебная записка НИОКР в Word: шаблон templates/sz_niokr.docx + позиции + строки согласования.
@@ -48,6 +50,12 @@ final class SzBuilder
 				throw new \RuntimeException('Не удалось создать временный файл');
 			}
 			$fill = TemplateFiller::fill($template, $tmp, $data['labels'], $data['tables']);
+
+			// таблица «из файла»: столбцы как в Excel пользователя вместо стандартной таблицы шаблона
+			if (!empty($data['file_table']))
+			{
+				DocxTable::replace($tmp, $data['file_table']);
+			}
 
 			// QR-код с идентификатором процесса в колонтитул каждой страницы (для автоматического разбора сканов)
 			$qrWarning = '';
@@ -105,7 +113,7 @@ final class SzBuilder
 					$result['FileName'] = $name;
 				}
 			}
-			$result['RowsCount'] = count($data['tables'][0]['rows']);
+			$result['RowsCount'] = !empty($data['file_table']) ? count($data['file_table']['rows']) : count($data['tables'][0]['rows']);
 			$result['Unknown'] = implode(', ', $fill['unknown']);
 		}
 		catch (\Throwable $e)
@@ -125,7 +133,7 @@ final class SzBuilder
 
 	/**
 	 * @param array<int,array{name:string,position:string}>|null $users справочник пользователей (null: из базы)
-	 * @return array{labels:array<string,string>,tables:array}
+	 * @return array{labels:array<string,string>,tables:array,file_table:?array}
 	 */
 	public static function prepare(array $in, string $template, ?array $users = null): array
 	{
@@ -159,6 +167,16 @@ final class SzBuilder
 		$items = (array)($in['items'] ?? []);
 		$total = (float)($in['total'] ?? 0);
 		$labels['Итого'] = PositionsTable::totalText($total, \Luggar\DocGen\Positions\Money::STYLE_PLAIN, $currency);
+
+		// «Позиции (JSON)» может содержать таблицу «из файла» (вид таблицы позиций в записке)
+		$fileTable = TableParser::fromJson($in['table'] ?? null) ?? TableParser::fromJson($in['items'] ?? null);
+		if ($fileTable !== null)
+		{
+			$fileTable['currency'] = $currency;
+			$items = (array)($fileTable['items'] ?? []);
+			$total = (float)($fileTable['total_value'] ?? 0);
+			$labels['Итого'] = TableRender::totalText($fileTable['total'] ?? null, $currency);
+		}
 
 		$sheet = SheetBuilder::prepare([
 			'log_json' => (string)($in['log_json'] ?? ''),
@@ -211,11 +229,15 @@ final class SzBuilder
 		return [
 			'labels' => $labels,
 			'tables' => [
-				['anchor' => '№', 'rows' => PositionsTable::wordRows($items, \Luggar\DocGen\Positions\Money::STYLE_PLAIN, $currency)],
+				['anchor' => '№', 'rows' => $fileTable !== null
+					// строка-заглушка: таблицу целиком заменит DocxTable после заполнения шаблона
+					? [['cells' => ['№' => '', 'Позиция' => '', 'Кол-во' => '', 'Сумма' => ''], 'shade' => false]]
+					: PositionsTable::wordRows($items, \Luggar\DocGen\Positions\Money::STYLE_PLAIN, $currency)],
 				!empty($in['no_sheet'])
 					? ['anchor' => 'Должность', 'rows' => [], 'remove' => true, 'heading' => 'Лист согласования']
 					: ['anchor' => 'Должность', 'rows' => $rows],
 			],
+			'file_table' => $fileTable,
 		];
 	}
 
@@ -260,6 +282,12 @@ final class SzBuilder
 	 */
 	public static function normalizeLabels(array $labels, ?array $users = null): array
 	{
+		// «Подзаголовок» — поле HTML: Битрикс при переводе в текст режет строки по 70 байт (≈35 русских букв)
+		// и оставляет HTML-обозначения вроде &nbsp;. Подзаголовок — один абзац: склеиваем и чистим.
+		if (isset($labels['Подзаголовок']))
+		{
+			$labels['Подзаголовок'] = self::plainParagraph($labels['Подзаголовок']);
+		}
 		if (array_key_exists('Проект', $labels) && trim($labels['Проект']) === '')
 		{
 			$labels['Проект'] = '------';
@@ -295,6 +323,18 @@ final class SzBuilder
 		}
 
 		return $labels;
+	}
+
+	/** HTML или текст с переносами -> один абзац обычного текста. */
+	public static function plainParagraph(string $value): string
+	{
+		$value = preg_replace('~<br\s*/?>|</p>~iu', ' ', $value) ?? $value;
+		$value = strip_tags($value);
+		$value = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+		$value = str_replace("\u{00A0}", ' ', $value);
+		$value = preg_replace('/\s+/u', ' ', $value) ?? $value;
+
+		return trim($value);
 	}
 
 	/** «Петров Пётр Петрович» -> «Петров П.П.». */

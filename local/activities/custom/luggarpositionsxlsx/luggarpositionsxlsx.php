@@ -26,6 +26,9 @@ class CBPLuggarPositionsXlsx extends CBPActivity
 			'Bb' => '',
 			'ErrorText' => '',
 			'Currency' => '',     // код валюты записки (из поля PROPERTY_VALYUTA), пусто/нет поля — RUB
+			'ModeField' => 'PROPERTY_VID_TABLICY_POZICIY', // поле записки «Вид таблицы позиций»; нет поля/пусто — стандартная
+			'TableMode' => '',    // standard | file_recalc | file_asis
+			'WarningText' => '',  // замечания к таблице «из файла» (процесс не останавливают)
 		];
 		$this->SetPropertiesTypes([
 			'Count' => ['Type' => 'int'],
@@ -37,6 +40,8 @@ class CBPLuggarPositionsXlsx extends CBPActivity
 			'Bb' => ['Type' => 'text'],
 			'ErrorText' => ['Type' => 'text'],
 			'Currency' => ['Type' => 'string'],
+			'TableMode' => ['Type' => 'string'],
+			'WarningText' => ['Type' => 'text'],
 		]);
 	}
 
@@ -45,7 +50,8 @@ class CBPLuggarPositionsXlsx extends CBPActivity
 		$this->Count = 0;
 		$this->MissingSum = 0;
 		$this->Total = 0;
-		$this->TotalText = $this->ItemsJson = $this->Html = $this->Bb = $this->ErrorText = '';
+		$this->TotalText = $this->ItemsJson = $this->Html = $this->Bb = $this->ErrorText = $this->WarningText = '';
+		$this->TableMode = \Luggar\DocGen\Positions\TableParser::MODE_STANDARD;
 		$loaded = false;
 
 		try
@@ -65,9 +71,17 @@ class CBPLuggarPositionsXlsx extends CBPActivity
 				$this->WriteToTrackingService('Позиции читаются из исправленного файла, загруженного в задании: ' . $alt);
 				$this->storeToDocument((string)$alt);
 			}
-			$parsed = \Luggar\DocGen\Positions\PositionsParser::parseFile($path);
 			$currency = $this->currencyFromDocument();
 			$this->Currency = $currency;
+			$mode = $this->tableModeFromDocument();
+			$this->TableMode = $mode;
+			if ($mode !== \Luggar\DocGen\Positions\TableParser::MODE_STANDARD)
+			{
+				$this->executeFileTable($path, $mode, $currency);
+
+				return $this->finish();
+			}
+			$parsed = \Luggar\DocGen\Positions\PositionsParser::parseFile($path);
 			$plain = \Luggar\DocGen\Positions\Money::STYLE_PLAIN;
 			$spaced = \Luggar\DocGen\Positions\Money::STYLE_SPACED;
 
@@ -103,13 +117,80 @@ class CBPLuggarPositionsXlsx extends CBPActivity
 			$this->ErrorText = $e->getMessage();
 		}
 
+		return $this->finish();
+	}
+
+	private function finish()
+	{
 		$this->WriteToTrackingService(
 			$this->ErrorText === ''
-				? 'Позиции прочитаны: ' . $this->Count . ', без суммы ' . $this->MissingSum
+				? 'Позиции прочитаны (' . $this->TableMode . '): ' . $this->Count . ', без суммы ' . $this->MissingSum
 				: 'Позиции: ' . $this->ErrorText
 		);
+		if ($this->WarningText !== '')
+		{
+			$this->WriteToTrackingService($this->WarningText);
+		}
 
 		return CBPActivityExecutionStatus::Closed;
+	}
+
+	/**
+	 * Таблица «из файла»: все столбцы с заголовками, как в Excel. Ошибки (нет заголовков, нет строк) — в ErrorText,
+	 * замечания (столбец без заголовка, расхождения сумм) — в WarningText, на согласование такая таблица уходит.
+	 */
+	private function executeFileTable(string $path, string $mode, string $currency): void
+	{
+		$t = \Luggar\DocGen\Positions\TableParser::parseFile($path, $mode, $currency);
+		$this->Count = (int)$t['count'];
+		$this->MissingSum = (int)$t['missing_sum'];
+		$this->Total = (float)$t['total_value'];
+		$this->TotalText = \Luggar\DocGen\Positions\TableRender::totalText($t['total'], $currency);
+		$this->ItemsJson = \Luggar\DocGen\Positions\TableParser::toJson($t);
+		$this->Html = \Luggar\DocGen\Positions\TableRender::html($t);
+		$this->Bb = \Luggar\DocGen\Positions\TableRender::bb($t);
+		$this->WarningText = \Luggar\DocGen\Positions\TableRender::warningsText($t['warnings']);
+		if ($t['errors'])
+		{
+			$this->ErrorText = implode("\n", $t['errors']);
+		}
+	}
+
+	/** Вид таблицы из поля записки (список: код варианта или название). Поля нет или пусто — стандартная таблица. */
+	private function tableModeFromDocument(): string
+	{
+		$field = trim((string)$this->ModeField);
+		if ($field === '')
+		{
+			return \Luggar\DocGen\Positions\TableParser::MODE_STANDARD;
+		}
+		try
+		{
+			$ds = $this->workflow->GetService('DocumentService');
+			$fields = $ds->GetDocumentFields($this->GetDocumentType());
+			if (!isset($fields[$field]))
+			{
+				return \Luggar\DocGen\Positions\TableParser::MODE_STANDARD;
+			}
+			$doc = $ds->GetDocument($this->GetDocumentId(), $this->GetDocumentType());
+			$value = $doc[$field] ?? '';
+			if (is_array($value))
+			{
+				$value = reset($value);
+			}
+			$value = (string)$value;
+			$options = $fields[$field]['Options'] ?? null;
+			if (is_array($options) && isset($options[$value]))
+			{
+				$value .= ' ' . (string)$options[$value];
+			}
+
+			return \Luggar\DocGen\Positions\TableParser::mode($value);
+		}
+		catch (\Throwable $e)
+		{
+			return \Luggar\DocGen\Positions\TableParser::MODE_STANDARD;
+		}
 	}
 
 	/**
