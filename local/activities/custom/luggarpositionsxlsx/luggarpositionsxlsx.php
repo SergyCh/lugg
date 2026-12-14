@@ -93,6 +93,10 @@ class CBPLuggarPositionsXlsx extends CBPActivity
 			$this->Html = \Luggar\DocGen\Positions\PositionsTable::html($parsed['items'], (float)$parsed['total'], (int)$parsed['missing_sum'], $spaced, $currency);
 			$this->Bb = \Luggar\DocGen\Positions\PositionsTable::bb($parsed['items'], (float)$parsed['total'], (int)$parsed['missing_sum'], $spaced, $currency);
 			$errors = $parsed['errors'];
+			if ($errors && (int)$parsed['count'] === 0)
+			{
+				$errors[] = 'Если таблица нестандартная (свои столбцы), выберите в записке «Вид таблицы позиций» → «Из файла…».';
+			}
 			// позиции без суммы не пропускаем: предупреждение со списком строк, на согласование такой файл не уходит
 			$noSum = array_values(array_filter($parsed['items'], static fn ($i) => $i['sum'] === null));
 			foreach (array_slice($noSum, 0, 15) as $i)
@@ -174,15 +178,17 @@ class CBPLuggarPositionsXlsx extends CBPActivity
 			}
 			$doc = $ds->GetDocument($this->GetDocumentId(), $this->GetDocumentType());
 			$value = $doc[$field] ?? '';
+			// значение списка приходит как [XML_ID => название] или строкой (XML_ID/название): учитываем и код, и название
 			if (is_array($value))
 			{
-				$value = reset($value);
+				$key = (string)key($value);
+				$value = $key . ' ' . (string)reset($value);
 			}
 			$value = (string)$value;
 			$options = $fields[$field]['Options'] ?? null;
-			if (is_array($options) && isset($options[$value]))
+			if (is_array($options) && isset($options[trim($value)]))
 			{
-				$value .= ' ' . (string)$options[$value];
+				$value .= ' ' . (string)$options[trim($value)];
 			}
 
 			return \Luggar\DocGen\Positions\TableParser::mode($value);
