@@ -52,6 +52,28 @@ if ($request->isPost() && $request->getPost('Update') !== null && check_bitrix_s
     Option::set($moduleId, 'task_html_uf', preg_match('/^UF_[A-Z0-9_]+$/', $taskHtmlUf) ? $taskHtmlUf : '');
     Option::set($moduleId, 'task_html_checklist_title', trim((string)$request->getPost('task_html_checklist_title')));
 
+    // --- Вкладка «Совещания» ---
+    Option::set($moduleId, 'mc_enabled', $request->getPost('mc_enabled') === 'Y' ? 'Y' : 'N');
+
+    $mcSectionIds = array_unique(array_filter(array_map('intval', (array)$request->getPost('mc_section_ids'))));
+    Option::set($moduleId, 'mc_section_ids', implode(',', $mcSectionIds));
+
+    $mcOrganizerIds = array_unique(array_filter(array_map(
+        'intval',
+        preg_split('/[\s,;]+/', (string)$request->getPost('mc_organizer_ids'))
+    )));
+    Option::set($moduleId, 'mc_organizer_ids', implode(',', $mcOrganizerIds));
+
+    $mcLimits = [
+        'mc_horizon_days' => [1, 30],
+        'mc_snooze_minutes' => [0, 1440],
+        'mc_recheck_minutes' => [1, 60],
+    ];
+    foreach ($mcLimits as $code => [$min, $max]) {
+        $value = (int)$request->getPost($code);
+        Option::set($moduleId, $code, (string)max($min, min($max, $value)));
+    }
+
     $activeTab = (string)$request->getPost('luggarDocgenTabs_active_tab');
     LocalRedirect($pageUrl . '&saved=Y' . ($activeTab !== '' ? '&luggarDocgenTabs_active_tab=' . urlencode($activeTab) : ''));
 }
@@ -105,10 +127,48 @@ while ($uf = $ufRes->Fetch()) {
         . '[' . $uf['FIELD_NAME'] . '] (' . $uf['USER_TYPE_ID'] . ')';
 }
 
+// --- Данные для вкладки «Совещания» ---
+$mcEnabled = Option::get($moduleId, 'mc_enabled', 'Y');
+$mcSectionIds = array_filter(array_map('intval', explode(',', Option::get($moduleId, 'mc_section_ids', ''))));
+$mcOrganizerIdsRaw = Option::get($moduleId, 'mc_organizer_ids', '');
+$mcHorizonDays = (int)Option::get($moduleId, 'mc_horizon_days', '3');
+$mcSnoozeMinutes = (int)Option::get($moduleId, 'mc_snooze_minutes', '0');
+$mcRecheckMinutes = (int)Option::get($moduleId, 'mc_recheck_minutes', '5');
+$mcCalType = Option::get($moduleId, 'mc_cal_type', 'company_calendar') ?: 'company_calendar';
+
+// Разделы (календари) компании
+$mcSections = [];
+if (Loader::includeModule('calendar')) {
+    $sectRes = CCalendarSect::GetList([
+        'arFilter' => ['CAL_TYPE' => $mcCalType, 'ACTIVE' => 'Y'],
+        'checkPermissions' => false,
+        'getPermissions' => false,
+    ]);
+    foreach ((array)$sectRes as $sect) {
+        $mcSections[(int)$sect['ID']] = (string)$sect['NAME'];
+    }
+}
+
+// Имена организаторов
+$mcOrganizerNames = [];
+$mcOrgIds = array_filter(array_map('intval', explode(',', $mcOrganizerIdsRaw)));
+if ($mcOrgIds) {
+    $uRes = UserTable::getList([
+        'select' => ['ID', 'NAME', 'LAST_NAME', 'LOGIN', 'ACTIVE'],
+        'filter' => ['@ID' => $mcOrgIds],
+    ]);
+    while ($u = $uRes->fetch()) {
+        $n = trim($u['LAST_NAME'] . ' ' . $u['NAME']);
+        $mcOrganizerNames[] = ($n !== '' ? $n : $u['LOGIN']) . ' (' . $u['ID'] . ')'
+            . ($u['ACTIVE'] !== 'Y' ? ' — неактивен!' : '');
+    }
+}
+
 $tabControl = new CAdminTabControl('luggarDocgenTabs', [
     ['DIV' => 'main', 'TAB' => 'Настройки', 'TITLE' => 'Настройки реестра оплат'],
     ['DIV' => 'dismissal', 'TAB' => 'Увольнение', 'TITLE' => 'Проверка списка «Замещение» при увольнении'],
     ['DIV' => 'tasks_checklist', 'TAB' => 'Чек-лист из поля задачи', 'TITLE' => 'Создание чек-листа задачи из HTML-поля'],
+    ['DIV' => 'meeting_confirm', 'TAB' => 'Совещания', 'TITLE' => 'Окно подтверждения совещаний календаря компании'],
 ]);
 
 $tabControl->Begin();
@@ -230,6 +290,83 @@ $tabControl->Begin();
             <?= BeginNote() ?>
             При создании задачи и при изменении выбранного поля пункты списков (&lt;li&gt;) или строки из поля
             переносятся в чек-лист. Отметки выполненных пунктов сохраняются, пункты, удалённые из поля, удаляются.
+            <?= EndNote() ?>
+        </td>
+    </tr>
+
+    <?php $tabControl->BeginNextTab(); ?>
+    <tr>
+        <td width="40%">
+            Показывать окно
+            <br><small style="color:#777">Окно со списком совещаний, на которые сотрудник не ответил</small>
+        </td>
+        <td width="60%">
+            <input type="checkbox" name="mc_enabled" value="Y"<?= $mcEnabled === 'Y' ? ' checked' : '' ?>>
+        </td>
+    </tr>
+    <tr>
+        <td width="40%">
+            Календари компании
+            <br><small style="color:#777">Ничего не выбрано — все календари компании. Несколько — с Ctrl</small>
+        </td>
+        <td width="60%">
+            <?php if ($mcSections): ?>
+                <select name="mc_section_ids[]" multiple size="<?= min(8, max(3, count($mcSections))) ?>">
+                    <?php foreach ($mcSections as $id => $name): ?>
+                        <option value="<?= $id ?>"<?= in_array($id, $mcSectionIds, true) ? ' selected' : '' ?>>
+                            [<?= $id ?>] <?= htmlspecialcharsbx($name) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            <?php else: ?>
+                <small style="color:#c00">Календари компании не найдены</small>
+            <?php endif; ?>
+        </td>
+    </tr>
+    <tr>
+        <td width="40%">
+            Организаторы
+            <br><small style="color:#777">ID пользователей через запятую. Пусто — события любого организатора</small>
+        </td>
+        <td width="60%">
+            <input type="text" name="mc_organizer_ids" value="<?= htmlspecialcharsbx($mcOrganizerIdsRaw) ?>" size="50">
+            <?php if ($mcOrganizerNames): ?>
+                <br><small style="color:#777">Сейчас: <?= htmlspecialcharsbx(implode(', ', $mcOrganizerNames)) ?></small>
+            <?php endif; ?>
+        </td>
+    </tr>
+    <tr>
+        <td width="40%">
+            Горизонт, рабочих дней
+            <br><small style="color:#777">Совещания до конца N-го рабочего дня после сегодняшнего (1–30)</small>
+        </td>
+        <td width="60%">
+            <input type="number" name="mc_horizon_days" value="<?= $mcHorizonDays ?>" min="1" max="30">
+        </td>
+    </tr>
+    <tr>
+        <td width="40%">
+            Повторный показ после закрытия, минут
+            <br><small style="color:#777">0 — при следующей загрузке страницы</small>
+        </td>
+        <td width="60%">
+            <input type="number" name="mc_snooze_minutes" value="<?= $mcSnoozeMinutes ?>" min="0" max="1440">
+        </td>
+    </tr>
+    <tr>
+        <td width="40%">
+            Проверка новых приглашений, минут
+            <br><small style="color:#777">Как часто проверять сервер, если неотвеченных совещаний нет (1–60)</small>
+        </td>
+        <td width="60%">
+            <input type="number" name="mc_recheck_minutes" value="<?= $mcRecheckMinutes ?>" min="1" max="60">
+        </td>
+    </tr>
+    <tr>
+        <td colspan="2">
+            <?= BeginNote() ?>
+            В окно попадают совещания из календаря компании, куда сотрудник приглашён участником и ещё не ответил.
+            Выходные и праздники берутся из настроек модуля «Календарь». Совещания на сегодня и ближайший рабочий день выделяются.
             <?= EndNote() ?>
         </td>
     </tr>
