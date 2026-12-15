@@ -58,6 +58,35 @@ class Settings
         return max(1, (int)Option::get(self::MODULE_ID, 'mc_recheck_minutes', '5'));
     }
 
+    /** Утреннее push-уведомление с кнопками включено. */
+    public static function isPushEnabled(): bool
+    {
+        return Option::get(self::MODULE_ID, 'mc_push_enabled', 'Y') === 'Y';
+    }
+
+    /** Время утреннего уведомления, ЧЧ:ММ. */
+    public static function getPushTime(): string
+    {
+        $value = trim((string)Option::get(self::MODULE_ID, 'mc_push_time', '08:30'));
+
+        return self::normalizeTime($value) ?? '08:30';
+    }
+
+    /** Привести строку к ЧЧ:ММ или вернуть null. */
+    public static function normalizeTime(string $value): ?string
+    {
+        if (!preg_match('/^(\d{1,2})[:.](\d{2})$/', trim($value), $m)) {
+            return null;
+        }
+        $h = (int)$m[1];
+        $i = (int)$m[2];
+        if ($h > 23 || $i > 59) {
+            return null;
+        }
+
+        return sprintf('%02d:%02d', $h, $i);
+    }
+
     private static function parseIds(string $value): array
     {
         $ids = array_map('intval', preg_split('/[\s,;]+/', $value, -1, PREG_SPLIT_NO_EMPTY) ?: []);

@@ -64,6 +64,12 @@ if ($request->isPost() && $request->getPost('Update') !== null && check_bitrix_s
     )));
     Option::set($moduleId, 'mc_organizer_ids', implode(',', $mcOrganizerIds));
 
+    Option::set($moduleId, 'mc_push_enabled', $request->getPost('mc_push_enabled') === 'Y' ? 'Y' : 'N');
+    $mcPushTime = \Luggar\Docgen\MeetingConfirm\Settings::normalizeTime((string)$request->getPost('mc_push_time'));
+    if ($mcPushTime !== null) {
+        Option::set($moduleId, 'mc_push_time', $mcPushTime);
+    }
+
     $mcLimits = [
         'mc_horizon_days' => [1, 30],
         'mc_snooze_minutes' => [0, 1440],
@@ -135,6 +141,9 @@ $mcHorizonDays = (int)Option::get($moduleId, 'mc_horizon_days', '3');
 $mcSnoozeMinutes = (int)Option::get($moduleId, 'mc_snooze_minutes', '0');
 $mcRecheckMinutes = (int)Option::get($moduleId, 'mc_recheck_minutes', '5');
 $mcCalType = Option::get($moduleId, 'mc_cal_type', 'company_calendar') ?: 'company_calendar';
+$mcPushEnabled = Option::get($moduleId, 'mc_push_enabled', 'Y');
+$mcPushTime = Option::get($moduleId, 'mc_push_time', '08:30');
+$mcPushLastDay = Option::get($moduleId, 'mc_push_last_day', '');
 
 // Разделы (календари) компании
 $mcSections = [];
@@ -360,6 +369,30 @@ $tabControl->Begin();
         </td>
         <td width="60%">
             <input type="number" name="mc_recheck_minutes" value="<?= $mcRecheckMinutes ?>" min="1" max="60">
+        </td>
+    </tr>
+    <tr class="heading">
+        <td colspan="2">Утреннее уведомление в мобильное и десктоп-приложение</td>
+    </tr>
+    <tr>
+        <td width="40%">
+            Отправлять уведомление
+            <br><small style="color:#777">Один раз в рабочий день: о сегодняшних совещаниях без ответа, с кнопками «Приду / Не приду»</small>
+        </td>
+        <td width="60%">
+            <input type="checkbox" name="mc_push_enabled" value="Y"<?= $mcPushEnabled === 'Y' ? ' checked' : '' ?>>
+        </td>
+    </tr>
+    <tr>
+        <td width="40%">
+            Время отправки
+            <br><small style="color:#777">ЧЧ:ММ. Совещания, начавшиеся раньше, не попадают в рассылку</small>
+        </td>
+        <td width="60%">
+            <input type="time" name="mc_push_time" value="<?= htmlspecialcharsbx($mcPushTime) ?>">
+            <?php if ($mcPushLastDay !== ''): ?>
+                <br><small style="color:#777">Последняя рассылка: <?= htmlspecialcharsbx(date('d.m.Y', strtotime($mcPushLastDay))) ?></small>
+            <?php endif; ?>
         </td>
     </tr>
     <tr>

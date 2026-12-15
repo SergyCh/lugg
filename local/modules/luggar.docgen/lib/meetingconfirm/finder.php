@@ -121,6 +121,8 @@ class Finder
                 'ts' => $ts,
                 'location' => self::formatLocation((string)($event['LOCATION'] ?? '')),
                 'host' => $hostNames[$candidate['hostId']] ?? '',
+                'hostId' => (int)$candidate['hostId'],
+                'allDay' => (bool)$candidate['allDay'],
                 'recurring' => !empty($event['RRULE']),
                 'urgent' => $ts <= $urgentEnd,
                 'url' => '/company/personal/user/' . $userId . '/calendar/?EVENT_ID=' . (int)$event['ID']
@@ -134,8 +136,10 @@ class Finder
     /**
      * Сохранить ответ участника: Y — приду, N — не приду.
      * Для повторяющегося события ответ ставится на всю серию.
+     * $removeNotify — убрать утреннее уведомление с кнопками по этому совещанию
+     * (не нужно, когда ответ пришёл из самого уведомления: его закрывает мессенджер).
      */
-    public static function answer(int $userId, int $eventId, string $status): void
+    public static function answer(int $userId, int $eventId, string $status, bool $removeNotify = true): void
     {
         $status = strtoupper($status);
         if ($userId <= 0 || $eventId <= 0 || !in_array($status, ['Y', 'N'], true)) {
@@ -191,6 +195,10 @@ class Finder
 
         if (class_exists(\CCalendar::class) && method_exists(\CCalendar::class, 'ClearCache')) {
             \CCalendar::ClearCache();
+        }
+
+        if ($removeNotify) {
+            Reminder::removeNotify($eventId);
         }
     }
 
