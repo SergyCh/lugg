@@ -196,17 +196,18 @@ class Finder
 
     private static function loadParents(array $ids): array
     {
-        $rows = \CCalendarEvent::GetList([
-            'arFilter' => ['ID' => $ids, 'DELETED' => 'N'],
-            'parseRecursion' => false,
-            'fetchAttendees' => false,
-            'checkPermissions' => false,
-            'setDefaultLimit' => false,
-        ]);
-
+        // GetById, а не GetList с массивом ID: на портале выборка GetList по массиву ID
+        // не вернула родителя. Родителей немного (по одному на совещание).
         $result = [];
-        foreach ((array)$rows as $row) {
-            $result[(int)$row['ID']] = $row;
+        foreach ($ids as $id) {
+            $id = (int)$id;
+            if ($id <= 0) {
+                continue;
+            }
+            $row = \CCalendarEvent::GetById($id, false);
+            if (is_array($row) && ($row['DELETED'] ?? 'N') !== 'Y') {
+                $result[$id] = $row;
+            }
         }
 
         return $result;
