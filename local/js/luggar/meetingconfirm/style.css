@@ -1,0 +1,114 @@
+.luggar-mc {
+	font-size: 14px;
+	color: #333;
+}
+
+.luggar-mc__title {
+	font-weight: 600;
+	margin-bottom: 12px;
+}
+
+.luggar-mc__list {
+	max-height: 55vh;
+	overflow-y: auto;
+	margin: 0 -4px;
+	padding: 0 4px;
+}
+
+.luggar-mc__item {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 10px 12px;
+	margin-bottom: 8px;
+	border: 1px solid #e3e6e9;
+	border-left: 4px solid #2fc6f6;
+	border-radius: 6px;
+	background: #fff;
+	transition: opacity .2s;
+}
+
+.luggar-mc__item--urgent {
+	border-left-color: #ff5752;
+	background: #fff5f4;
+}
+
+.luggar-mc__item--busy {
+	opacity: .5;
+	pointer-events: none;
+}
+
+.luggar-mc__info {
+	min-width: 0;
+	flex: 1;
+}
+
+.luggar-mc__when {
+	font-size: 12px;
+	font-weight: 600;
+	color: #525c69;
+	margin-bottom: 2px;
+}
+
+.luggar-mc__item--urgent .luggar-mc__when {
+	color: #d0312d;
+}
+
+.luggar-mc__name {
+	display: block;
+	font-weight: 600;
+	color: #2067b0;
+	text-decoration: none;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.luggar-mc__name:hover {
+	text-decoration: underline;
+}
+
+.luggar-mc__meta {
+	font-size: 12px;
+	color: #828b95;
+	margin-top: 2px;
+}
+
+.luggar-mc__error {
+	font-size: 12px;
+	color: #d0312d;
+	margin-top: 4px;
+}
+
+.luggar-mc__error:empty {
+	display: none;
+}
+
+.luggar-mc__actions {
+	display: flex;
+	gap: 6px;
+	flex-shrink: 0;
+}
+
+.luggar-mc__actions .ui-btn {
+	margin: 0;
+}
+
+.luggar-mc__footer {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 12px;
+	margin-top: 8px;
+	font-size: 12px;
+}
+
+.luggar-mc__hint {
+	color: #828b95;
+}
+
+.luggar-mc__calendar-link {
+	color: #2067b0;
+	white-space: nowrap;
+}
