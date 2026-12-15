@@ -43,10 +43,13 @@ class Settings
         return max(1, (int)Option::get(self::MODULE_ID, 'mc_horizon_days', '3'));
     }
 
-    /** Через сколько минут окно появится снова, если закрыть его без ответа. */
+    /**
+     * Через сколько минут окно появится снова, если закрыть его без ответа.
+     * 0 — при каждой загрузке страницы.
+     */
     public static function getSnoozeMinutes(): int
     {
-        return max(1, (int)Option::get(self::MODULE_ID, 'mc_snooze_minutes', '60'));
+        return max(0, (int)Option::get(self::MODULE_ID, 'mc_snooze_minutes', '0'));
     }
 
     /** Как часто перепроверять, если неподтверждённых совещаний нет (минуты). */

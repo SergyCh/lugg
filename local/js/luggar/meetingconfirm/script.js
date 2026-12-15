@@ -1,7 +1,8 @@
 /**
  * Окно подтверждения совещаний (luggar.docgen).
  * Показывает одно окно со списком совещаний без ответа; кнопки «Приду / Не приду» по каждой строке.
- * Закрыли без ответа — окно появится снова через snoozeMinutes (во всех вкладках).
+ * Закрыли без ответа — окно появится при следующей загрузке страницы
+ * (или через snoozeMinutes, если в настройках задано больше 0).
  */
 (function () {
 	'use strict';
@@ -42,6 +43,11 @@
 		}
 	}
 
+	// snoozeMinutes = 0: крестик скрывает окно только до следующей загрузки страницы.
+	function isSnoozed() {
+		return cfg.snoozeMinutes > 0 && getNum('snoozeUntil') > now();
+	}
+
 	function init(config) {
 		cfg = config;
 
@@ -58,7 +64,7 @@
 			}
 		});
 
-		if (getNum('snoozeUntil') > now() || getNum('emptyUntil') > now()) {
+		if (isSnoozed() || getNum('emptyUntil') > now()) {
 			return;
 		}
 
@@ -84,7 +90,7 @@
 			}
 
 			setNum('emptyUntil', 0);
-			if (force || getNum('snoozeUntil') <= now()) {
+			if (force || !isSnoozed()) {
 				show(list);
 			}
 		}, function () {
@@ -130,7 +136,7 @@
 				events: {
 					onPopupClose: function () {
 						// Закрыли, не ответив на всё — отложить показ.
-						if (items.length && !suppressSnooze) {
+						if (items.length && !suppressSnooze && cfg.snoozeMinutes > 0) {
 							setNum('snoozeUntil', now() + cfg.snoozeMinutes * 60000);
 						}
 					}
