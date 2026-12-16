@@ -21,7 +21,7 @@ class Finder
      */
     public static function getPending(int $userId): array
     {
-        if ($userId <= 0 || !Loader::includeModule('calendar')) {
+        if ($userId <= 0 || Settings::isUserExcluded($userId) || !Loader::includeModule('calendar')) {
             return [];
         }
 
@@ -76,24 +76,41 @@ class Finder
             return [];
         }
 
-        // 2. Проверяем родительские события: календарь компании, раздел, организатор.
+        // 2. Проверяем родительские события: источник (календарь компании или
+        //    личный календарь из списка), раздел, организатор.
         $parents = self::loadParents(array_keys($candidates));
         $calType = Settings::getCalType();
         $sectionIds = Settings::getSectionIds();
+        $personalOwnerIds = Settings::getPersonalOwnerIds();
+        $personalSectionIds = Settings::getPersonalSectionIds();
         $organizerIds = Settings::getOrganizerIds();
 
         $selected = [];
         foreach ($candidates as $parentId => $candidate) {
             $parent = $parents[$parentId] ?? null;
-            if (!$parent || ($parent['CAL_TYPE'] ?? '') !== $calType) {
+            if (!$parent) {
                 continue;
             }
-            if ($sectionIds) {
-                $sectionId = (int)($parent['SECTION_ID'] ?? $parent['SECT_ID'] ?? 0);
-                if (!in_array($sectionId, $sectionIds, true)) {
+
+            $parentType = (string)($parent['CAL_TYPE'] ?? '');
+            $sectionId = (int)($parent['SECTION_ID'] ?? $parent['SECT_ID'] ?? 0);
+
+            if ($parentType === $calType) {
+                // Календарь компании
+                if ($sectionIds && !in_array($sectionId, $sectionIds, true)) {
                     continue;
                 }
+            } elseif ($parentType === 'user'
+                && in_array((int)($parent['OWNER_ID'] ?? 0), $personalOwnerIds, true)
+            ) {
+                // Личный календарь сотрудника из списка (например, офис-менеджера)
+                if ($personalSectionIds && !in_array($sectionId, $personalSectionIds, true)) {
+                    continue;
+                }
+            } else {
+                continue;
             }
+
             $hostId = (int)($parent['MEETING_HOST'] ?? $candidate['event']['MEETING_HOST'] ?? 0);
             if ($organizerIds && !in_array($hostId, $organizerIds, true)) {
                 continue;

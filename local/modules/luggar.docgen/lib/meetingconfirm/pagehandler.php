@@ -55,6 +55,9 @@ class PageHandler
             }
 
             $userId = (int)$USER->GetID();
+            if (Settings::isUserExcluded($userId)) {
+                return;
+            }
 
             Extension::load(['main.core', 'main.popup', 'ui.buttons']);
             try {

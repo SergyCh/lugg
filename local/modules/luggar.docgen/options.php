@@ -64,6 +64,17 @@ if ($request->isPost() && $request->getPost('Update') !== null && check_bitrix_s
     )));
     Option::set($moduleId, 'mc_organizer_ids', implode(',', $mcOrganizerIds));
 
+    foreach (['mc_personal_owner_ids', 'mc_excluded_user_ids'] as $code) {
+        $ids = array_unique(array_filter(array_map(
+            'intval',
+            preg_split('/[\s,;]+/', (string)$request->getPost($code))
+        )));
+        Option::set($moduleId, $code, implode(',', $ids));
+    }
+
+    $mcPersonalSectionIds = array_unique(array_filter(array_map('intval', (array)$request->getPost('mc_personal_section_ids'))));
+    Option::set($moduleId, 'mc_personal_section_ids', implode(',', $mcPersonalSectionIds));
+
     Option::set($moduleId, 'mc_push_enabled', $request->getPost('mc_push_enabled') === 'Y' ? 'Y' : 'N');
     $mcPushTime = \Luggar\Docgen\MeetingConfirm\Settings::normalizeTime((string)$request->getPost('mc_push_time'));
     if ($mcPushTime !== null) {
@@ -158,18 +169,53 @@ if (Loader::includeModule('calendar')) {
     }
 }
 
-// Имена организаторов
-$mcOrganizerNames = [];
-$mcOrgIds = array_filter(array_map('intval', explode(',', $mcOrganizerIdsRaw)));
-if ($mcOrgIds) {
+// Имена пользователей для подсказок под полями с ID
+$mcUserNames = static function (string $raw): array {
+    $ids = array_filter(array_map('intval', explode(',', $raw)));
+    if (!$ids) {
+        return [];
+    }
+    $names = [];
     $uRes = UserTable::getList([
         'select' => ['ID', 'NAME', 'LAST_NAME', 'LOGIN', 'ACTIVE'],
-        'filter' => ['@ID' => $mcOrgIds],
+        'filter' => ['@ID' => $ids],
     ]);
     while ($u = $uRes->fetch()) {
         $n = trim($u['LAST_NAME'] . ' ' . $u['NAME']);
-        $mcOrganizerNames[] = ($n !== '' ? $n : $u['LOGIN']) . ' (' . $u['ID'] . ')'
+        $names[] = ($n !== '' ? $n : $u['LOGIN']) . ' (' . $u['ID'] . ')'
             . ($u['ACTIVE'] !== 'Y' ? ' — неактивен!' : '');
+    }
+
+    return $names;
+};
+
+$mcPersonalOwnerIdsRaw = Option::get($moduleId, 'mc_personal_owner_ids', '');
+$mcPersonalSectionIds = array_filter(array_map('intval', explode(',', Option::get($moduleId, 'mc_personal_section_ids', ''))));
+$mcExcludedIdsRaw = Option::get($moduleId, 'mc_excluded_user_ids', '');
+
+$mcOrganizerNames = $mcUserNames($mcOrganizerIdsRaw);
+$mcPersonalOwnerNames = $mcUserNames($mcPersonalOwnerIdsRaw);
+$mcExcludedNames = $mcUserNames($mcExcludedIdsRaw);
+
+// Разделы личных календарей выбранных сотрудников
+$mcPersonalSections = [];
+if (Loader::includeModule('calendar')) {
+    $ownerNames = [];
+    foreach ($mcPersonalOwnerNames as $label) {
+        if (preg_match('/\((\d+)\)/', $label, $m)) {
+            $ownerNames[(int)$m[1]] = trim(preg_replace('/\s*\(\d+\).*$/', '', $label));
+        }
+    }
+    foreach (array_filter(array_map('intval', explode(',', $mcPersonalOwnerIdsRaw))) as $ownerId) {
+        $sectRes = CCalendarSect::GetList([
+            'arFilter' => ['CAL_TYPE' => 'user', 'OWNER_ID' => $ownerId, 'ACTIVE' => 'Y'],
+            'checkPermissions' => false,
+            'getPermissions' => false,
+        ]);
+        foreach ((array)$sectRes as $sect) {
+            $mcPersonalSections[(int)$sect['ID']] = ($ownerNames[$ownerId] ?? ('ID ' . $ownerId))
+                . ': ' . (string)$sect['NAME'];
+        }
     }
 }
 
@@ -177,7 +223,7 @@ $tabControl = new CAdminTabControl('luggarDocgenTabs', [
     ['DIV' => 'main', 'TAB' => 'Настройки', 'TITLE' => 'Настройки реестра оплат'],
     ['DIV' => 'dismissal', 'TAB' => 'Увольнение', 'TITLE' => 'Проверка списка «Замещение» при увольнении'],
     ['DIV' => 'tasks_checklist', 'TAB' => 'Чек-лист из поля задачи', 'TITLE' => 'Создание чек-листа задачи из HTML-поля'],
-    ['DIV' => 'meeting_confirm', 'TAB' => 'Совещания', 'TITLE' => 'Окно подтверждения совещаний календаря компании'],
+    ['DIV' => 'meeting_confirm', 'TAB' => 'Совещания', 'TITLE' => 'Окно подтверждения совещаний'],
 ]);
 
 $tabControl->Begin();
@@ -346,6 +392,49 @@ $tabControl->Begin();
     </tr>
     <tr>
         <td width="40%">
+            Личные календари сотрудников
+            <br><small style="color:#777">ID через запятую. Совещания из их личных календарей тоже попадут в окно (например, офис-менеджер)</small>
+        </td>
+        <td width="60%">
+            <input type="text" name="mc_personal_owner_ids" value="<?= htmlspecialcharsbx($mcPersonalOwnerIdsRaw) ?>" size="50">
+            <?php if ($mcPersonalOwnerNames): ?>
+                <br><small style="color:#777">Сейчас: <?= htmlspecialcharsbx(implode(', ', $mcPersonalOwnerNames)) ?></small>
+            <?php endif; ?>
+        </td>
+    </tr>
+    <tr>
+        <td width="40%">
+            Разделы личных календарей
+            <br><small style="color:#777">Ничего не выбрано — все разделы. Список обновится после сохранения сотрудников</small>
+        </td>
+        <td width="60%">
+            <?php if ($mcPersonalSections): ?>
+                <select name="mc_personal_section_ids[]" multiple size="<?= min(8, max(3, count($mcPersonalSections))) ?>">
+                    <?php foreach ($mcPersonalSections as $id => $name): ?>
+                        <option value="<?= $id ?>"<?= in_array($id, $mcPersonalSectionIds, true) ? ' selected' : '' ?>>
+                            [<?= $id ?>] <?= htmlspecialcharsbx($name) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            <?php else: ?>
+                <small style="color:#777">Сначала укажите сотрудников и сохраните</small>
+            <?php endif; ?>
+        </td>
+    </tr>
+    <tr>
+        <td width="40%">
+            Не показывать сотрудникам
+            <br><small style="color:#777">ID через запятую. Им не будет ни окна, ни утреннего уведомления (например, ген. директор)</small>
+        </td>
+        <td width="60%">
+            <input type="text" name="mc_excluded_user_ids" value="<?= htmlspecialcharsbx($mcExcludedIdsRaw) ?>" size="50">
+            <?php if ($mcExcludedNames): ?>
+                <br><small style="color:#777">Сейчас: <?= htmlspecialcharsbx(implode(', ', $mcExcludedNames)) ?></small>
+            <?php endif; ?>
+        </td>
+    </tr>
+    <tr>
+        <td width="40%">
             Горизонт, рабочих дней
             <br><small style="color:#777">Совещания до конца N-го рабочего дня после сегодняшнего (1–30)</small>
         </td>
@@ -398,7 +487,7 @@ $tabControl->Begin();
     <tr>
         <td colspan="2">
             <?= BeginNote() ?>
-            В окно попадают совещания из календаря компании, куда сотрудник приглашён участником и ещё не ответил.
+            В окно попадают совещания из календаря компании и из личных календарей указанных сотрудников, куда сотрудник приглашён участником и ещё не ответил.
             Выходные и праздники берутся из настроек модуля «Календарь». Совещания на сегодня и ближайший рабочий день выделяются.
             <?= EndNote() ?>
         </td>

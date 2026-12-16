@@ -37,6 +37,29 @@ class Settings
         return self::parseIds((string)Option::get(self::MODULE_ID, 'mc_organizer_ids', ''));
     }
 
+    /** ID сотрудников, чьи личные календари тоже участвуют (например, офис-менеджер). */
+    public static function getPersonalOwnerIds(): array
+    {
+        return self::parseIds((string)Option::get(self::MODULE_ID, 'mc_personal_owner_ids', ''));
+    }
+
+    /** ID разделов этих личных календарей; пусто — все их разделы. */
+    public static function getPersonalSectionIds(): array
+    {
+        return self::parseIds((string)Option::get(self::MODULE_ID, 'mc_personal_section_ids', ''));
+    }
+
+    /** ID сотрудников, которым окно и уведомления не показываются (например, ген. директор). */
+    public static function getExcludedUserIds(): array
+    {
+        return self::parseIds((string)Option::get(self::MODULE_ID, 'mc_excluded_user_ids', ''));
+    }
+
+    public static function isUserExcluded(int $userId): bool
+    {
+        return in_array($userId, self::getExcludedUserIds(), true);
+    }
+
     /** Горизонт показа в рабочих днях. */
     public static function getHorizonWorkdays(): int
     {
