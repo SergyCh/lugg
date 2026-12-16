@@ -13,7 +13,9 @@ namespace Luggar\DocGen\Positions;
  *  - объединённые ячейки сохраняются (по вертикали и по горизонтали);
  *  - режим file_recalc: стоимость = количество × цена, итог — сумма стоимостей;
  *    если нет столбца количества или цены — значения как в файле, с предупреждением;
- *  - режим file_asis: всё как в файле, итог из строки «Итого»; расчёт сверяется, расхождения — предупреждения.
+ *  - режим file_asis: всё как в файле, итог из строки «Итого»; расчёт сверяется, расхождения — предупреждения;
+ *  - режим file_plain (выдача со склада): таблица как в файле, без сумм и итога; строка «Итого/Всего» остаётся строкой таблицы
+ *    (в позиции и счётчик не входит); итог не нужен, ошибки — только нет заголовков или нет строк.
  * Предупреждения не останавливают процесс, ошибки (нет заголовков, нет строк, нет итога) — останавливают.
  */
 final class TableParser
@@ -21,6 +23,7 @@ final class TableParser
 	public const MODE_STANDARD = 'standard';
 	public const MODE_RECALC = 'file_recalc';
 	public const MODE_ASIS = 'file_asis';
+	public const MODE_PLAIN = 'file_plain';
 
 	public const MAX_WARNINGS = 15;
 
@@ -47,6 +50,10 @@ final class TableParser
 		if (strpos($t, self::MODE_RECALC) !== false || (mb_strpos($t, 'файл') !== false && mb_strpos($t, 'пересчит') !== false))
 		{
 			return self::MODE_RECALC;
+		}
+		if (strpos($t, self::MODE_PLAIN) !== false || mb_strpos($t, 'из файла') !== false)
+		{
+			return self::MODE_PLAIN;
 		}
 
 		return self::MODE_STANDARD;
@@ -81,7 +88,9 @@ final class TableParser
 	 */
 	public static function parse(array $sheet, string $mode, string $currency = 'RUB'): array
 	{
-		$mode = $mode === self::MODE_ASIS ? self::MODE_ASIS : self::MODE_RECALC;
+		$mode = in_array($mode, [self::MODE_ASIS, self::MODE_PLAIN], true) ? $mode : self::MODE_RECALC;
+		$plain = $mode === self::MODE_PLAIN;
+		$summary = []; // строки «Итого/Всего» в режиме file_plain: остаются в таблице, но не позиции
 		$res = [
 			'v' => 2, 'mode' => $mode, 'recalc' => $mode === self::MODE_RECALC, 'currency' => $currency,
 			'columns' => [], 'rows' => [], 'total' => null, 'items' => [], 'count' => 0, 'missing_sum' => 0,
@@ -211,6 +220,12 @@ final class TableParser
 			}
 			if ($first !== null && preg_match('/^\s*(итого|всего)\b/iu', $first))
 			{
+				if ($plain)
+				{
+					$summary[$r] = true;
+					$dataRows[] = $r;
+					continue;
+				}
 				$totalRow = $r;
 				break;
 			}
@@ -399,82 +414,85 @@ final class TableParser
 			$cols[$si]['num'] = true;
 		}
 
-		// итог
-		$sumCol = $role['sum'] ?? null;
-		$columnTotal = null;
-		if ($sumCol !== null)
+		if (!$plain)
 		{
-			$columnTotal = 0.0;
-			foreach ($table as $tr)
+			// итог
+			$sumCol = $role['sum'] ?? null;
+			$columnTotal = null;
+			if ($sumCol !== null)
 			{
-				$cell = $tr['cells'][$sumCol];
-				if ($cell !== null && $cell['n'] !== null)
+				$columnTotal = 0.0;
+				foreach ($table as $tr)
 				{
-					$columnTotal += $cell['n'];
-				}
-			}
-			$columnTotal = round($columnTotal, 2);
-		}
-		$fileTotal = null;
-		$fileTotalCol = $sumCol;
-		if ($totalRow !== null)
-		{
-			if ($sumCol !== null && !($cols[$sumCol]['added'] ?? false))
-			{
-				$fileTotal = self::numeric((string)($rows[$totalRow][$colIdx[$sumCol]] ?? ''));
-			}
-			if ($fileTotal === null)
-			{
-				foreach (array_reverse($colIdx, true) as $i => $c)
-				{
-					$v = self::numeric((string)($rows[$totalRow][$c] ?? ''));
-					if ($v !== null)
+					$cell = $tr['cells'][$sumCol];
+					if ($cell !== null && $cell['n'] !== null)
 					{
-						$fileTotal = $v;
-						$fileTotalCol = $i;
-						break;
+						$columnTotal += $cell['n'];
+					}
+				}
+				$columnTotal = round($columnTotal, 2);
+			}
+			$fileTotal = null;
+			$fileTotalCol = $sumCol;
+			if ($totalRow !== null)
+			{
+				if ($sumCol !== null && !($cols[$sumCol]['added'] ?? false))
+				{
+					$fileTotal = self::numeric((string)($rows[$totalRow][$colIdx[$sumCol]] ?? ''));
+				}
+				if ($fileTotal === null)
+				{
+					foreach (array_reverse($colIdx, true) as $i => $c)
+					{
+						$v = self::numeric((string)($rows[$totalRow][$c] ?? ''));
+						if ($v !== null)
+						{
+							$fileTotal = $v;
+							$fileTotalCol = $i;
+							break;
+						}
 					}
 				}
 			}
-		}
-		$label = $totalRow !== null ? self::cleanText((string)($rows[$totalRow][$colIdx[0]] ?? '')) : '';
-		$label = $label !== '' && preg_match('/^\s*(итого|всего)/iu', $label) ? rtrim($label, ': ') : 'Итого';
+			$label = $totalRow !== null ? self::cleanText((string)($rows[$totalRow][$colIdx[0]] ?? '')) : '';
+			$label = $label !== '' && preg_match('/^\s*(итого|всего)/iu', $label) ? rtrim($label, ': ') : 'Итого';
 
-		if ($recalc)
-		{
-			$res['total'] = ['label' => $label, 'value' => (float)$columnTotal, 'col' => (int)$sumCol];
-			if ($fileTotal !== null && abs($fileTotal - (float)$columnTotal) > 0.01)
+			if ($recalc)
 			{
-				$res['warnings'][] = 'Итого в файле ' . Money::number($fileTotal, Money::STYLE_SPACED)
-					. ', после пересчёта ' . Money::number((float)$columnTotal, Money::STYLE_SPACED) . '. В документ попадёт пересчитанное.';
+				$res['total'] = ['label' => $label, 'value' => (float)$columnTotal, 'col' => (int)$sumCol];
+				if ($fileTotal !== null && abs($fileTotal - (float)$columnTotal) > 0.01)
+				{
+					$res['warnings'][] = 'Итого в файле ' . Money::number($fileTotal, Money::STYLE_SPACED)
+						. ', после пересчёта ' . Money::number((float)$columnTotal, Money::STYLE_SPACED) . '. В документ попадёт пересчитанное.';
+				}
 			}
-		}
-		elseif ($fileTotal !== null)
-		{
-			$res['total'] = ['label' => $label, 'value' => $fileTotal, 'col' => (int)$fileTotalCol];
-			if ($columnTotal !== null && $fileTotalCol === $sumCol && abs($fileTotal - $columnTotal) > 0.01)
+			elseif ($fileTotal !== null)
 			{
-				$res['warnings'][] = 'Итого в файле ' . Money::number($fileTotal, Money::STYLE_SPACED)
-					. ' не совпадает с суммой столбца «' . $cols[$sumCol]['title'] . '»: ' . Money::number($columnTotal, Money::STYLE_SPACED) . '.';
+				$res['total'] = ['label' => $label, 'value' => $fileTotal, 'col' => (int)$fileTotalCol];
+				if ($columnTotal !== null && $fileTotalCol === $sumCol && abs($fileTotal - $columnTotal) > 0.01)
+				{
+					$res['warnings'][] = 'Итого в файле ' . Money::number($fileTotal, Money::STYLE_SPACED)
+						. ' не совпадает с суммой столбца «' . $cols[$sumCol]['title'] . '»: ' . Money::number($columnTotal, Money::STYLE_SPACED) . '.';
+				}
 			}
-		}
-		elseif ($columnTotal !== null)
-		{
-			$res['total'] = ['label' => 'Итого', 'value' => $columnTotal, 'col' => (int)$sumCol];
-		}
+			elseif ($columnTotal !== null)
+			{
+				$res['total'] = ['label' => 'Итого', 'value' => $columnTotal, 'col' => (int)$sumCol];
+			}
 
-		// без итога записка дальше не идёт (решение заказчика для обоих режимов «из файла»)
-		if ($res['total'] === null)
-		{
-			$res['errors'][] = $mode === self::MODE_RECALC
-				? 'В таблице нет итога: не удалось пересчитать суммы. Добавьте столбцы «Количество» и «Цена» (тогда итог посчитается сам) '
-					. 'или строку «Итого» с суммой под таблицей.'
-				: 'В таблице нет итога. Добавьте под таблицей строку «Итого» с суммой '
-					. 'или столбец «Сумма»/«Стоимость» — тогда итог посчитается по нему.';
+			// без итога записка дальше не идёт (решение заказчика для обоих режимов «из файла»)
+			if ($res['total'] === null)
+			{
+				$res['errors'][] = $mode === self::MODE_RECALC
+					? 'В таблице нет итога: не удалось пересчитать суммы. Добавьте столбцы «Количество» и «Цена» (тогда итог посчитается сам) '
+						. 'или строку «Итого» с суммой под таблицей.'
+					: 'В таблице нет итога. Добавьте под таблицей строку «Итого» с суммой '
+						. 'или столбец «Сумма»/«Стоимость» — тогда итог посчитается по нему.';
+			}
 		}
 
 		// сверка «как в файле»: количество × цена = сумма
-		if (!$recalc && isset($role['qty'], $role['price'], $role['sum']))
+		if (!$plain && !$recalc && isset($role['qty'], $role['price'], $role['sum']))
 		{
 			foreach ($table as $tr)
 			{
@@ -494,6 +512,11 @@ final class TableParser
 			}
 		}
 
+		if ($plain && !isset($role['qty']))
+		{
+			$res['warnings'][] = 'В таблице не найден столбец количества (заголовок должен начинаться со слов «Количество»/«Кол-во»). Таблица перенесена как в файле.';
+		}
+
 		// позиции в прежнем формате: для счётчиков карточки и будущего распределения по счетам
 		$ni = $role['name'];
 		$last = [];
@@ -506,6 +529,10 @@ final class TableParser
 				{
 					$last[$i] = $cell;
 				}
+			}
+			if (isset($summary[$tr['row']]))
+			{
+				continue; // строка «Итого» в таблице есть, позицией не считается
 			}
 			$val = static function (?string $key) use ($role, $tr) {
 				if ($key === null || !isset($role[$key]))

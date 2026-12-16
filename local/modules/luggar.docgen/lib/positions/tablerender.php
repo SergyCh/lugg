@@ -116,6 +116,21 @@ final class TableRender
 		return $out . '[/TABLE]';
 	}
 
+	/** Простой текст: заголовок и строки, значения через « | » (для журнала и текстовых полей). */
+	public static function text(array $table): string
+	{
+		$lines = [implode(' | ', array_map(static fn ($c) => (string)$c['title'], (array)$table['columns']))];
+		foreach ((array)$table['rows'] as $tr)
+		{
+			$lines[] = implode(' | ', array_map(
+				static fn ($cell) => $cell === null ? '' : str_replace(["\r", "\n"], ' ', (string)$cell['t']),
+				(array)$tr['cells']
+			));
+		}
+
+		return implode("\n", $lines);
+	}
+
 	/** Текст предупреждений для задания инициатору (пусто, если замечаний нет). */
 	public static function warningsText(array $warnings): string
 	{

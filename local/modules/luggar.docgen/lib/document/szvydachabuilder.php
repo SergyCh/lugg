@@ -4,11 +4,14 @@ namespace Luggar\DocGen\Document;
 
 use Luggar\DocGen\ApprovalSheet\SheetBuilder;
 use Luggar\DocGen\Positions\Money;
+use Luggar\DocGen\Positions\TableParser;
 
 /**
  * Служебная записка на выдачу со склада (BP-018), PDF на Диск. Два шаблона, выбор по виду позиций:
  * - по номенклатуре: templates/sz_vydacha.docx, таблица (№, Наименование, Ед, Кол-во);
- * - по УПД (у позиций есть ключ upd): templates/sz_vydacha_upd.docx, таблица (№, Номер УПД, Дата УПД, Количество, Направление расхода).
+ * - по УПД (у позиций есть ключ upd): templates/sz_vydacha_upd.docx, таблица (№, Номер УПД, Дата УПД, Количество, Направление расхода);
+ * - номенклатура «из файла» (в позициях JSON-таблица v2 от TableParser, режим file_plain): шаблон sz_vydacha.docx, но таблица
+ *   позиций целиком заменяется на таблицу с теми столбцами, что в Excel (DocxTable::replace после заполнения шаблона).
  * Метки шаблона: Дата, Номер, Кому_Должность, Кому_ФИО, Инициатор_Должность, Инициатор_ФИО;
  * лист согласования (Должность, ФИО, Статус = «Согласовано», без даты).
  * Не зависит от СЗ НИОКР: SzBuilder не меняется.
@@ -53,6 +56,11 @@ final class SzVydachaBuilder
 				throw new \RuntimeException('Не удалось создать временный файл');
 			}
 			$fill = TemplateFiller::fill($template, $tmp, $data['labels'], $data['tables']);
+			if ($data['file_table'] !== null)
+			{
+				// строка-заглушка уже в шаблоне: таблицу позиций целиком заменяем на таблицу «из файла»
+				DocxTable::replace($tmp, $data['file_table'], '№');
+			}
 
 			$name = SheetBuilder::fileName((string)($in['file_name'] ?? '') ?: 'Служебная записка', '');
 			$userId = (int)($in['created_by'] ?? 0);
@@ -83,7 +91,7 @@ final class SzVydachaBuilder
 					PdfConverter::cleanup($pdf);
 				}
 			}
-			$result['RowsCount'] = count($data['tables'][0]['rows']);
+			$result['RowsCount'] = $data['file_table'] !== null ? (int)($data['file_table']['count'] ?? 0) : count($data['tables'][0]['rows']);
 			$result['Unknown'] = implode(', ', $fill['unknown']);
 		}
 		catch (\Throwable $e)
@@ -105,7 +113,7 @@ final class SzVydachaBuilder
 	 * Метки и таблицы без обращения к Диску. $users: справочник [id => [name, position]] (null: из базы).
 	 *
 	 * @param array<int,array{name:string,position:string,position_dp?:string}>|null $users
-	 * @return array{labels:array<string,string>,tables:array}
+	 * @return array{labels:array<string,string>,tables:array,file_table:?array}
 	 */
 	public static function prepare(array $in, ?array $users = null): array
 	{
@@ -139,8 +147,10 @@ final class SzVydachaBuilder
 		}
 
 		$items = [];
+		$fileTable = TableParser::fromJson($in['items'] ?? null);
 		$isUpd = self::isUpd((array)($in['items'] ?? []));
-		foreach (array_values((array)($in['items'] ?? [])) as $i => $it)
+		$positions = $fileTable !== null ? [] : array_values((array)($in['items'] ?? []));
+		foreach ($positions as $i => $it)
 		{
 			$items[] = $isUpd
 				? ['cells' => [
@@ -172,9 +182,16 @@ final class SzVydachaBuilder
 			]];
 		}
 
+		if ($fileTable !== null)
+		{
+			// строка-заглушка: таблицу целиком заменит DocxTable после заполнения шаблона
+			$items = [['cells' => ['№' => '', 'Наименование' => '', 'Ед' => '', 'Кол-во' => '']]];
+		}
+
 		$withSheet = !empty($in['with_sheet']);
 
 		return [
+			'file_table' => $fileTable,
 			'labels' => $labels,
 			'tables' => [
 				['anchor' => '№', 'rows' => $items],
@@ -262,6 +279,10 @@ final class SzVydachaBuilder
 	/** Позиции по УПД (из UpdRowsParser) отличаются от номенклатуры ключом upd. */
 	public static function isUpd(array $items): bool
 	{
+		if (TableParser::fromJson($items) !== null)
+		{
+			return false;
+		}
 		$first = reset($items);
 
 		return is_array($first) && array_key_exists('upd', $first);
