@@ -234,16 +234,19 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			return;
 		}
 
-		$userId = intval($arEventParameters['USER_ID']);
-		$realUserId = !empty($arEventParameters['REAL_USER_ID']) ? intval($arEventParameters['REAL_USER_ID']) : $userId;
+		$eventUserId = intval($arEventParameters['USER_ID']);
+		$realUserId = !empty($arEventParameters['REAL_USER_ID']) ? intval($arEventParameters['REAL_USER_ID']) : $eventUserId;
 		$approve = (bool)$arEventParameters['APPROVE'];
 		$comment = (string)($arEventParameters['COMMENT'] ?? '');
 		$restartAll = !empty($arEventParameters['RESTART_ALL']);
 
-		if (!isset($this->tasks[$userId]))
+		// задание могли делегировать: решение пришло от нового исполнителя, а место в маршруте — прежнего
+		$userId = $this->slotFor($eventUserId, (int)($arEventParameters['TASK_ID'] ?? 0));
+		if ($userId === null)
 		{
 			return;
 		}
+		$delegated = $userId !== $eventUserId;
 
 		$taskService = $this->workflow->GetService('TaskService');
 		$taskId = $this->tasks[$userId];
@@ -287,6 +290,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 
 		$this->refreshFields(
 			$this->userName($realUserId) . ($approve ? ' согласовал' : ' отправил на доработку')
+			. ($delegated ? ' (задание делегировано, за ' . $this->userName($userId) . ')' : '')
 			. ($comment !== '' ? ' (' . $comment . ')' : '')
 		);
 
@@ -305,6 +309,66 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 		if (empty($this->tasks) && !$this->advance())
 		{
 			$this->complete(true);
+		}
+	}
+
+	/**
+	 * Чьё место в маршруте занимает решение пользователя $userId.
+	 * Обычно это он сам. Если администратор делегировал задание (меню «Делегировать» в списке заданий),
+	 * Битрикс переназначает задание на другого сотрудника, а активность по-прежнему хранит его под прежним
+	 * согласующим: ищем по ID задания (передаётся из формы) и проверяем, что задание сейчас у этого пользователя.
+	 */
+	private function slotFor(int $userId, int $taskId): ?int
+	{
+		// сначала по ID задания: если делегировали тому, кто сам есть в маршруте, решение по делегированному
+		// заданию не должно засчитаться в его собственное место
+		if ($taskId > 0)
+		{
+			$slot = array_search($taskId, $this->tasks, false);
+			if ($slot !== false)
+			{
+				return ((int)$slot === $userId || in_array($userId, $this->taskAssignees($taskId), true)) ? (int)$slot : null;
+			}
+		}
+		if (isset($this->tasks[$userId]))
+		{
+			return $userId;
+		}
+		// форма без ID задания (старые формы, массовое действие) — ищем среди выданных заданий
+		foreach ($this->tasks as $slot => $tid)
+		{
+			if (in_array($userId, $this->taskAssignees((int)$tid), true))
+			{
+				return (int)$slot;
+			}
+		}
+
+		return null;
+	}
+
+	/** Кому задание назначено сейчас (после делегирования — новый исполнитель). @return int[] */
+	private function taskAssignees(int $taskId): array
+	{
+		if ($taskId <= 0)
+		{
+			return [];
+		}
+		try
+		{
+			$res = \Bitrix\Main\Application::getConnection()->query(
+				'SELECT USER_ID FROM b_bp_task_user WHERE TASK_ID = ' . $taskId . ' AND STATUS = ' . (int)CBPTaskUserStatus::Waiting
+			);
+			$out = [];
+			while ($row = $res->fetch())
+			{
+				$out[] = (int)$row['USER_ID'];
+			}
+
+			return $out;
+		}
+		catch (\Throwable $e)
+		{
+			return [];
 		}
 	}
 
@@ -819,7 +883,15 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 
 		if ((string)$this->PendingField !== '')
 		{
-			$fields[$this->PendingField] = array_map(fn($id) => 'user_' . $id, array_keys($this->tasks));
+			$pending = [];
+			foreach ($this->tasks as $id => $taskId)
+			{
+				foreach ($this->taskAssignees((int)$taskId) ?: [$id] as $assignee)
+				{
+					$pending['user_' . $assignee] = true;
+				}
+			}
+			$fields[$this->PendingField] = array_keys($pending);
 		}
 		if ((string)$this->DoneField !== '')
 		{
@@ -828,6 +900,8 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			{
 				if ($vote)
 				{
+					// здесь — согласующий по маршруту (а не тот, кому делегировали): по этому полю
+					// после доработки определяется, кому задание повторно не выдавать
 					$done[] = 'user_' . $userId;
 				}
 			}
@@ -977,6 +1051,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 
 			$arEventParameters = [
 				'USER_ID' => $userId,
+				'TASK_ID' => (int)($arTask['ID'] ?? 0),
 				'REAL_USER_ID' => $realUserId,
 				'USER_NAME' => $userName,
 				'COMMENT' => trim($arRequest['fields']['task_comment'] ?? ($arRequest['task_comment'] ?? '')),
