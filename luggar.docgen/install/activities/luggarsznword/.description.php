@@ -11,8 +11,10 @@ $arActivityDescription = [
 	'CLASS' => 'LuggarSzNword',
 	'JSTYPE' => 'BizProcActivity',
 	'CATEGORY' => [
-		'ID' => 'document',
-	],
+    			'ID' => 'other',
+            	'OWN_ID' => 'luggar',
+            	'OWN_NAME' => 'Луггар',
+    	],
 	'RETURN' => [
 		'ObjectId' => ['NAME' => 'ID файла на Диске (PDF, если сформирован, иначе Word)', 'TYPE' => 'int'],
 		'PdfObjectId' => ['NAME' => 'ID PDF на Диске', 'TYPE' => 'int'],

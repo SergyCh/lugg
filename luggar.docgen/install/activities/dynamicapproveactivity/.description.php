@@ -12,8 +12,10 @@ $arActivityDescription = [
 	'CLASS' => 'DynamicApproveActivity',
 	'JSCLASS' => 'BizProcActivity',
 	'CATEGORY' => [
-		'ID' => 'document',
-	],
+    			'ID' => 'other',
+            	'OWN_ID' => 'luggar',
+            	'OWN_NAME' => 'Луггар',
+    	],
 	'RETURN' => [
 		'Comments' => [
 			'NAME' => 'Комментарии согласующих',

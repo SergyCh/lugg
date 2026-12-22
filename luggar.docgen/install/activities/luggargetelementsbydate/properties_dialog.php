@@ -2,42 +2,96 @@
 if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) {
     die();
 }
+
 /** @var array $arCurrentValues */
-
-$row = function ($label, $html, $hint = '') {
-    echo '<tr><td align="right" width="30%" valign="top"><span>' . $label . ':</span></td><td width="70%">' . $html;
-    if ($hint !== '') {
-        echo '<div style="color:#777;font-size:11px;margin-top:3px;line-height:1.4">' . $hint . '</div>';
-    }
-    echo '</td></tr>';
+$v = function ($key) use ($arCurrentValues) {
+    return htmlspecialcharsbx((string)($arCurrentValues[$key] ?? ''));
 };
-$field = function ($type, $name, $params = []) use ($arCurrentValues) {
-    return CBPDocument::ShowParameterField($type, $name, $arCurrentValues[$name] ?? '', $params);
+$sel = function ($key, $value) use ($arCurrentValues) {
+    return ((string)($arCurrentValues[$key] ?? '') === $value) ? ' selected' : '';
 };
-$select = function ($name, $options) use ($arCurrentValues) {
-    $h = '<select name="' . $name . '">';
-    foreach ($options as $v => $t) {
-        $sel = ((string)($arCurrentValues[$name] ?? '') === (string)$v) ? ' selected' : '';
-        $h .= '<option value="' . htmlspecialcharsbx($v) . '"' . $sel . '>' . htmlspecialcharsbx($t) . '</option>';
-    }
-    return $h . '</select>';
-};
-
-$filterHint = 'JSON в формате фильтра CIBlockElement::GetList. Выражения {=Template:..} пишите внутри кавычек.<br>'
-    . 'Примеры: <code>{"=PROPERTY_STATUS":"Оплачен"}</code>; <code>{"&gt;=PROPERTY_PAYDATE":"@ymd:{=Template:Date}","&lt;=PROPERTY_PAYDATE":"@ymd_end:{=Template:Date}"}</code>; '
-    . '<code>{"=PROPERTY_REESTR":false}</code> (поле пусто).<br>'
-    . 'Макросы дат: <b>@ymd:</b> → 2026-11-03 (свойства), <b>@ymd_end:</b> → 2026-11-03 23:59:59, '
-    . '<b>@site:</b>/<b>@site_end:</b> → начало/конец дня в формате сайта (для DATE_CREATE и других полей).';
 ?>
-<table class="adm-detail-content-table edit-table">
-<?php
-$row('ID списка (инфоблока)', $field('string', 'IblockId', ['size' => 10]));
-$row('Фильтр (JSON)', $field('text', 'Filter', ['rows' => 7, 'cols' => 60]), $filterHint);
-$row('Поля результата', $field('text', 'Fields', ['rows' => 8, 'cols' => 60]),
-    'По строке «ключ=источник»: <code>id=ID</code>, <code>dognum=PROPERTY_DOGNUM</code>, <code>sum=PROPERTY_SUM</code>. '
-    . 'Для свойств-списков: <code>PROPERTY_КОД:ENUM_ID</code> или <code>:XML_ID</code>. Строки с # игнорируются.');
-$row('Сортировка', $field('string', 'SortBy', ['size' => 20]) . ' ' . $select('SortOrder', ['ASC' => 'по возрастанию', 'DESC' => 'по убыванию']));
-$row('Максимум элементов', $field('string', 'Limit', ['size' => 8]));
-$row('Журнал в /upload/luggar_getelements.log', $select('Debug', ['N' => 'Нет', 'Y' => 'Да']));
-?>
-</table>
+<tr>
+    <td align="right" width="40%"><span class="adm-required-field">ID списка (инфоблока):</span></td>
+    <td width="60%"><input type="text" name="IblockId" size="10" value="<?= $v('IblockId') ?>"></td>
+</tr>
+<tr>
+    <td align="right" width="40%" valign="top">Фильтр (JSON для CIBlockElement::GetList):</td>
+    <td width="60%">
+        <textarea name="Filter" rows="4" cols="50"><?= $v('Filter') ?></textarea><br>
+        <small>Например: {"=PROPERTY_STATUS_REESTRA":"Ожидает"}. Для свойства-списка — ID варианта
+            или ключ PROPERTY_КОД_VALUE. Даты: "@ymd:{=Document:...}"</small>
+    </td>
+</tr>
+<tr>
+    <td align="right" width="40%">Только эти ID (необязательно):</td>
+    <td width="60%">
+        <input type="text" name="Ids" size="40" value="<?= $v('Ids') ?>"><br>
+        <small>Например {=Variable:SelectedPayments}. Если задано, но ID не пришли — результат пустой</small>
+    </td>
+</tr>
+<tr>
+    <td colspan="2" align="center"><b>Отбор по статусу бизнес-процесса</b></td>
+</tr>
+<tr>
+    <td align="right" width="40%">ID шаблона БП:</td>
+    <td width="60%">
+        <input type="text" name="WorkflowTemplateId" size="10" value="<?= $v('WorkflowTemplateId') ?>"><br>
+        <small>Шаблон, запущенный на элементах. Пусто — любой шаблон</small>
+    </td>
+</tr>
+<tr>
+    <td align="right" width="40%" valign="top">Статусы (каждый с новой строки):</td>
+    <td width="60%">
+        <textarea name="WorkflowStates" rows="3" cols="50"><?= $v('WorkflowStates') ?></textarea><br>
+        <small>* — любые символы: «Формирование*», «*реестр*». Без * — точное совпадение.<br>Пусто — отбор по статусу не выполняется</small>
+    </td>
+</tr>
+<tr>
+    <td align="right" width="40%">Сравнивать по:</td>
+    <td width="60%">
+        <select name="WorkflowStateField">
+            <option value="STATE_TITLE"<?= $sel('WorkflowStateField', 'STATE_TITLE') ?>>Текст статуса (последовательный БП)</option>
+            <option value="STATE"<?= $sel('WorkflowStateField', 'STATE') ?>>Системное имя статуса (БП со статусами)</option>
+        </select>
+    </td>
+</tr>
+<tr>
+    <td align="right" width="40%">Только незавершённые процессы:</td>
+    <td width="60%">
+        <select name="OnlyRunning">
+            <option value="Y"<?= $sel('OnlyRunning', 'Y') ?>>Да</option>
+            <option value="N"<?= $sel('OnlyRunning', 'N') ?>>Нет</option>
+        </select>
+    </td>
+</tr>
+<tr>
+    <td colspan="2" align="center"><b>Результат</b></td>
+</tr>
+<tr>
+    <td align="right" width="40%" valign="top">Поля (ключ=ИСТОЧНИК, построчно):</td>
+    <td width="60%"><textarea name="Fields" rows="6" cols="50"><?= $v('Fields') ?></textarea></td>
+</tr>
+<tr>
+    <td align="right" width="40%">Сортировка:</td>
+    <td width="60%">
+        <input type="text" name="SortBy" size="15" value="<?= $v('SortBy') ?>">
+        <select name="SortOrder">
+            <option value="ASC"<?= $sel('SortOrder', 'ASC') ?>>по возрастанию</option>
+            <option value="DESC"<?= $sel('SortOrder', 'DESC') ?>>по убыванию</option>
+        </select>
+    </td>
+</tr>
+<tr>
+    <td align="right" width="40%">Лимит:</td>
+    <td width="60%"><input type="text" name="Limit" size="10" value="<?= $v('Limit') ?>"></td>
+</tr>
+<tr>
+    <td align="right" width="40%">Отладка (лог в /upload/luggar_getelements.log):</td>
+    <td width="60%">
+        <select name="Debug">
+            <option value="N"<?= $sel('Debug', 'N') ?>>Нет</option>
+            <option value="Y"<?= $sel('Debug', 'Y') ?>>Да</option>
+        </select>
+    </td>
+</tr>

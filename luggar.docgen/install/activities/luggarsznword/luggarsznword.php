@@ -32,6 +32,10 @@ class CBPLuggarSzNword extends CBPActivity
 			'FileNameText' => '',
 			'NoSheet' => 'N',
 			'OutputFormat' => 'docx', // docx | pdf | both (PDF через LibreOffice на сервере; при ошибке сохраняется Word)
+			'QrEnabled' => 'N',   // Y: QR-код с ID процесса в колонтитул каждой страницы (для разбора сканов)
+			'QrTag' => 'SZ',      // метка документа в QR: по ней разбор сканов выбирает поле для файла
+			'QrCorner' => 'tr',   // tr | tl | br | bl
+			'QrCode' => '',
 			'PdfObjectId' => 0,
 			'DocxObjectId' => 0,
 			'Warning' => '',     // Y: без листа согласования (черновик на согласование)
@@ -50,12 +54,13 @@ class CBPLuggarSzNword extends CBPActivity
 			'RowsCount' => ['Type' => 'int'],
 			'Unknown' => ['Type' => 'string'],
 			'ErrorText' => ['Type' => 'text'],
+			'QrCode' => ['Type' => 'string'],
 		]);
 	}
 
 	public function Execute()
 	{
-		$result = ['ObjectId' => 0, 'PdfObjectId' => 0, 'DocxObjectId' => 0, 'FileName' => '', 'RowsCount' => 0, 'Unknown' => '', 'ErrorText' => '', 'Warning' => ''];
+		$result = ['ObjectId' => 0, 'PdfObjectId' => 0, 'DocxObjectId' => 0, 'FileName' => '', 'RowsCount' => 0, 'Unknown' => '', 'ErrorText' => '', 'Warning' => '', 'QrCode' => ''];
 		$loaded = false;
 
 		try
@@ -116,6 +121,7 @@ class CBPLuggarSzNword extends CBPActivity
 				'no_sheet' => $this->NoSheet === 'Y',
 				'format' => in_array((string)$this->OutputFormat, ['pdf', 'both'], true) ? (string)$this->OutputFormat : 'docx',
 				'created_by' => $initiatorId,
+				'qr' => $this->qrOptions(),
 			]);
 		}
 		catch (\Throwable $e)
@@ -135,6 +141,7 @@ class CBPLuggarSzNword extends CBPActivity
 		$this->RowsCount = (int)$result['RowsCount'];
 		$this->Unknown = (string)$result['Unknown'];
 		$this->ErrorText = (string)$result['ErrorText'];
+		$this->QrCode = (string)($result['QrCode'] ?? '');
 
 		$this->WriteToTrackingService(
 			$this->ErrorText === ''
@@ -143,6 +150,21 @@ class CBPLuggarSzNword extends CBPActivity
 		);
 
 		return CBPActivityExecutionStatus::Closed;
+	}
+
+	/** Настройки QR-кода для SzBuilder; пустой массив, если QR выключен. */
+	private function qrOptions(): array
+	{
+		if (!$this->isPropertyExists('QrEnabled') || (string)$this->QrEnabled !== 'Y')
+		{
+			return [];
+		}
+		$corner = (string)$this->QrCorner;
+
+		return [
+			'payload' => \Luggar\DocGen\Scan\ScanCode::make($this->GetWorkflowInstanceId(), (string)$this->QrTag),
+			'corner' => isset(\Luggar\DocGen\Document\DocxQrStamp::CORNERS[$corner]) ? $corner : 'tr',
+		];
 	}
 
 	/** Метки, значения которых берутся из свойств-справочников (HL-блок): в документе хранится ID/XML_ID, в Word нужно название. */
@@ -314,6 +336,9 @@ class CBPLuggarSzNword extends CBPActivity
 			'file_name_text' => 'FileNameText',
 			'no_sheet' => 'NoSheet',
 			'output_format' => 'OutputFormat',
+			'qr_enabled' => 'QrEnabled',
+			'qr_tag' => 'QrTag',
+			'qr_corner' => 'QrCorner',
 		];
 	}
 

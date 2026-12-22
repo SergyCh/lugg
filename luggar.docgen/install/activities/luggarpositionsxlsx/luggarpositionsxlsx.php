@@ -25,6 +25,10 @@ class CBPLuggarPositionsXlsx extends CBPActivity
 			'Html' => '',
 			'Bb' => '',
 			'ErrorText' => '',
+			'Currency' => '',     // код валюты записки (из поля PROPERTY_VALYUTA), пусто/нет поля — RUB
+			'ModeField' => 'PROPERTY_VID_TABLICY_POZICIY', // поле записки «Вид таблицы позиций»; нет поля/пусто — стандартная
+			'TableMode' => '',    // standard | file_recalc | file_asis
+			'WarningText' => '',  // замечания к таблице «из файла» (процесс не останавливают)
 		];
 		$this->SetPropertiesTypes([
 			'Count' => ['Type' => 'int'],
@@ -35,15 +39,41 @@ class CBPLuggarPositionsXlsx extends CBPActivity
 			'Html' => ['Type' => 'text'],
 			'Bb' => ['Type' => 'text'],
 			'ErrorText' => ['Type' => 'text'],
+			'Currency' => ['Type' => 'string'],
+			'TableMode' => ['Type' => 'string'],
+			'WarningText' => ['Type' => 'text'],
 		]);
+	}
+
+	/**
+	 * Процессы, запущенные до обновления активности, хранят её прежний набор свойств: без новых свойств
+	 * запись $this->WarningText и т.п. выбрасывает исключение. Добавляем недостающие со значениями по умолчанию.
+	 */
+	private function ensureProperties(): void
+	{
+		$defaults = [
+			'Currency' => '',
+			'ModeField' => 'PROPERTY_VID_TABLICY_POZICIY',
+			'TableMode' => '',
+			'WarningText' => '',
+		];
+		foreach ($defaults as $name => $value)
+		{
+			if (!array_key_exists($name, $this->arProperties))
+			{
+				$this->arProperties[$name] = $value;
+			}
+		}
 	}
 
 	public function Execute()
 	{
+		$this->ensureProperties();
 		$this->Count = 0;
 		$this->MissingSum = 0;
 		$this->Total = 0;
-		$this->TotalText = $this->ItemsJson = $this->Html = $this->Bb = $this->ErrorText = '';
+		$this->TotalText = $this->ItemsJson = $this->Html = $this->Bb = $this->ErrorText = $this->WarningText = '';
+		$this->TableMode = \Luggar\DocGen\Positions\TableParser::MODE_STANDARD;
 		$loaded = false;
 
 		try
@@ -63,25 +93,41 @@ class CBPLuggarPositionsXlsx extends CBPActivity
 				$this->WriteToTrackingService('Позиции читаются из исправленного файла, загруженного в задании: ' . $alt);
 				$this->storeToDocument((string)$alt);
 			}
+			$currency = $this->currencyFromDocument();
+			$this->Currency = $currency;
+			$mode = $this->tableModeFromDocument();
+			$this->TableMode = $mode;
+			if ($mode !== \Luggar\DocGen\Positions\TableParser::MODE_STANDARD)
+			{
+				$this->executeFileTable($path, $mode, $currency);
+
+				return $this->finish();
+			}
 			$parsed = \Luggar\DocGen\Positions\PositionsParser::parseFile($path);
+			$plain = \Luggar\DocGen\Positions\Money::STYLE_PLAIN;
+			$spaced = \Luggar\DocGen\Positions\Money::STYLE_SPACED;
 
 			$this->Count = (int)$parsed['count'];
 			$this->MissingSum = (int)$parsed['missing_sum'];
 			$this->Total = (float)$parsed['total'];
-			$this->TotalText = \Luggar\DocGen\Positions\PositionsTable::totalText((float)$parsed['total']);
+			$this->TotalText = \Luggar\DocGen\Positions\PositionsTable::totalText((float)$parsed['total'], $plain, $currency);
 			$this->ItemsJson = (string)json_encode($parsed['items'], JSON_UNESCAPED_UNICODE);
-			$this->Html = \Luggar\DocGen\Positions\PositionsTable::html($parsed['items'], (float)$parsed['total'], (int)$parsed['missing_sum']);
-			$this->Bb = \Luggar\DocGen\Positions\PositionsTable::bb($parsed['items'], (float)$parsed['total'], (int)$parsed['missing_sum']);
+			$this->Html = \Luggar\DocGen\Positions\PositionsTable::html($parsed['items'], (float)$parsed['total'], (int)$parsed['missing_sum'], $spaced, $currency);
+			$this->Bb = \Luggar\DocGen\Positions\PositionsTable::bb($parsed['items'], (float)$parsed['total'], (int)$parsed['missing_sum'], $spaced, $currency);
 			$errors = $parsed['errors'];
+			if ($errors && (int)$parsed['count'] === 0)
+			{
+				$errors[] = 'Если таблица нестандартная (свои столбцы), выберите в записке «Вид таблицы позиций» → «Из файла…».';
+			}
 			// позиции без суммы не пропускаем: предупреждение со списком строк, на согласование такой файл не уходит
 			$noSum = array_values(array_filter($parsed['items'], static fn ($i) => $i['sum'] === null));
 			foreach (array_slice($noSum, 0, 15) as $i)
 			{
-				$errors[] = 'Строка ' . $i['row'] . ' («' . mb_substr((string)$i['name'], 0, 40) . '»): не указана сумма.';
+				$errors[] = 'Строка ' . $i['row'] . ' («' . mb_substr((string)$i['name'], 0, 40) . '»): не указана цена за единицу.';
 			}
 			if (count($noSum) > 15)
 			{
-				$errors[] = 'И ещё позиций без суммы: ' . (count($noSum) - 15) . '.';
+				$errors[] = 'И ещё позиций без цены: ' . (count($noSum) - 15) . '.';
 			}
 			if ($errors)
 			{
@@ -97,13 +143,119 @@ class CBPLuggarPositionsXlsx extends CBPActivity
 			$this->ErrorText = $e->getMessage();
 		}
 
+		return $this->finish();
+	}
+
+	private function finish()
+	{
 		$this->WriteToTrackingService(
 			$this->ErrorText === ''
-				? 'Позиции прочитаны: ' . $this->Count . ', без суммы ' . $this->MissingSum
+				? 'Позиции прочитаны (' . $this->TableMode . '): ' . $this->Count . ', без суммы ' . $this->MissingSum
 				: 'Позиции: ' . $this->ErrorText
 		);
+		if ($this->WarningText !== '')
+		{
+			$this->WriteToTrackingService($this->WarningText);
+		}
 
 		return CBPActivityExecutionStatus::Closed;
+	}
+
+	/**
+	 * Таблица «из файла»: все столбцы с заголовками, как в Excel. Ошибки (нет заголовков, нет строк) — в ErrorText,
+	 * замечания (столбец без заголовка, расхождения сумм) — в WarningText, на согласование такая таблица уходит.
+	 */
+	private function executeFileTable(string $path, string $mode, string $currency): void
+	{
+		$t = \Luggar\DocGen\Positions\TableParser::parseFile($path, $mode, $currency);
+		$this->Count = (int)$t['count'];
+		$this->MissingSum = (int)$t['missing_sum'];
+		$this->Total = (float)$t['total_value'];
+		$this->TotalText = \Luggar\DocGen\Positions\TableRender::totalText($t['total'], $currency);
+		$this->ItemsJson = \Luggar\DocGen\Positions\TableParser::toJson($t);
+		$this->Html = \Luggar\DocGen\Positions\TableRender::html($t);
+		$this->Bb = \Luggar\DocGen\Positions\TableRender::bb($t);
+		$this->WarningText = \Luggar\DocGen\Positions\TableRender::warningsText($t['warnings']);
+		if ($t['errors'])
+		{
+			// файл возвращается инициатору: показываем и ошибки, и замечания, чтобы исправить всё за один раз
+			$this->ErrorText = implode("\n", array_merge($t['errors'], $t['warnings']));
+		}
+	}
+
+	/** Вид таблицы из поля записки (список: код варианта или название). Поля нет или пусто — стандартная таблица. */
+	private function tableModeFromDocument(): string
+	{
+		$field = trim((string)$this->ModeField);
+		if ($field === '')
+		{
+			return \Luggar\DocGen\Positions\TableParser::MODE_STANDARD;
+		}
+		try
+		{
+			$ds = $this->workflow->GetService('DocumentService');
+			$fields = $ds->GetDocumentFields($this->GetDocumentType());
+			if (!isset($fields[$field]))
+			{
+				return \Luggar\DocGen\Positions\TableParser::MODE_STANDARD;
+			}
+			$doc = $ds->GetDocument($this->GetDocumentId(), $this->GetDocumentType());
+			$value = $doc[$field] ?? '';
+			// значение списка приходит как [XML_ID => название] или строкой (XML_ID/название): учитываем и код, и название
+			if (is_array($value))
+			{
+				$key = (string)key($value);
+				$value = $key . ' ' . (string)reset($value);
+			}
+			$value = (string)$value;
+			$options = $fields[$field]['Options'] ?? null;
+			if (is_array($options) && isset($options[trim($value)]))
+			{
+				$value .= ' ' . (string)$options[trim($value)];
+			}
+
+			return \Luggar\DocGen\Positions\TableParser::mode($value);
+		}
+		catch (\Throwable $e)
+		{
+			return \Luggar\DocGen\Positions\TableParser::MODE_STANDARD;
+		}
+	}
+
+	/**
+	 * Валюта записки из поля документа PROPERTY_VALYUTA (список или строка). Поля нет или пусто — RUB.
+	 * Для поля-списка берётся название пункта, из него определяется код (USD, «Доллар США» и т.п.).
+	 */
+	private function currencyFromDocument(): string
+	{
+		$field = 'PROPERTY_VALYUTA';
+		try
+		{
+			$ds = $this->workflow->GetService('DocumentService');
+			$fields = $ds->GetDocumentFields($this->GetDocumentType());
+			if (!isset($fields[$field]))
+			{
+				return 'RUB';
+			}
+			$doc = $ds->GetDocument($this->GetDocumentId(), $this->GetDocumentType());
+			$value = $doc[$field] ?? '';
+			if (is_array($value))
+			{
+				$value = reset($value);
+			}
+			$value = (string)$value;
+			$options = $fields[$field]['Options'] ?? null;
+			if (is_array($options) && isset($options[$value]))
+			{
+				$value = (string)$options[$value] . ' ' . $value;
+			}
+
+			return \Luggar\DocGen\Positions\Money::code($value);
+		}
+		catch (\Throwable $e)
+		{
+			return 'RUB';
+		}
 	}
 
 	/** Положить исправленный файл в поле документа, чтобы он был виден в карточке (не критично, ошибки не выбрасываются). */

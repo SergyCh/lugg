@@ -3,11 +3,14 @@
 namespace Luggar\DocGen\Positions;
 
 /**
- * Позиции СЗ из .xlsx: берутся только «Позиция», «Количество» и «Сумма с НДС», остальные колонки игнорируются.
+ * Позиции СЗ из .xlsx: берутся только «Позиция», «Количество» и «Цена за единицу» (или «Сумма» в старых файлах),
+ * остальные колонки игнорируются.
  *
  * Правила (решения заказчика):
- *  - пустая сумма допустима, позиция остаётся без суммы;
- *  - расхождение суммы с «количество × цена» не проверяется, сумма берётся как есть;
+ *  - столбец «Цена за единицу»: сумма по строке = количество × цена;
+ *  - столбец «Сумма» (старый шаблон, без столбца цены): сумма по строке берётся как есть, без умножения;
+ *    если в файле есть оба столбца, используется цена;
+ *  - пустая цена/сумма допустима, позиция остаётся без суммы;
  *  - названия читаются как текст (числовые названия не превращаются в числа), дубли не схлопываются;
  *  - колонки ищутся по заголовкам (лишние пробелы и регистр не важны), а не по номерам.
  */
@@ -17,6 +20,10 @@ final class PositionsParser
 	private const HEADERS = [
 		'name' => ['позиция', 'наименование', 'номенклатурное наименование'],
 		'qty' => ['количество', 'кол-во', 'колво', 'кол.'],
+		'price' => [
+			'цена за единицу', 'цена за единицу с ндс', 'цена за ед.', 'цена за ед', 'цена за ед. с ндс',
+			'цена', 'цена с ндс', 'цена, руб.', 'цена, руб', 'цена за единицу, руб.', 'цена за единицу, руб',
+		],
 		'sum' => ['сумма с ндс', 'сумма'],
 	];
 
@@ -39,7 +46,7 @@ final class PositionsParser
 		[$headerRow, $cols] = self::findHeader($rows);
 		if ($headerRow === null)
 		{
-			$result['errors'][] = 'В файле не найдена строка заголовков: нужны колонки «Позиция» и «Количество» (и «Сумма с НДС»).';
+			$result['errors'][] = 'В файле не найдена строка заголовков: нужны колонки «Позиция», «Количество» и «Цена за единицу».';
 
 			return $result;
 		}
@@ -53,7 +60,11 @@ final class PositionsParser
 			}
 			$name = self::cleanText($cells[$cols['name']] ?? '');
 			$qtyRaw = trim($cells[$cols['qty']] ?? '');
-			$sumRaw = isset($cols['sum']) ? trim($cells[$cols['sum']] ?? '') : '';
+			// цена за единицу (новый шаблон) важнее суммы (старый шаблон)
+			$byPrice = isset($cols['price']);
+			$valueCol = $byPrice ? $cols['price'] : ($cols['sum'] ?? null);
+			$sumRaw = $valueCol !== null ? trim($cells[$valueCol] ?? '') : '';
+			$what = $byPrice ? 'цена' : 'сумма';
 
 			if ($name === '' && $qtyRaw === '')
 			{
@@ -71,26 +82,30 @@ final class PositionsParser
 				continue;
 			}
 			$sum = null;
-			if ($sumRaw !== '')
-			{
-				$sum = self::number($sumRaw);
-				if ($sum === null)
-				{
-					$result['errors'][] = "Строка $rowNo («" . mb_substr($name, 0, 40) . "»): сумма «$sumRaw» не число.";
-					continue;
-				}
-			}
+            if ($sumRaw !== '') {
+                $sum = self::number($sumRaw);
+                if ($sum === null) {
+                    $result['errors'][] = "Строка $rowNo («" . mb_substr($name, 0, 40) . "»): $what «{$sumRaw}» не число.";
+                    continue;
+                }
+            }
 
-			$n++;
-			$result['items'][] = ['n' => $n, 'row' => (int)$rowNo, 'name' => $name, 'qty' => $qty, 'sum' => $sum];
-			if ($sum === null)
-			{
-				$result['missing_sum']++;
-			}
-			else
-			{
-				$result['total'] += $sum;
-			}
+            // по цене: количество × цена; по старому столбцу «Сумма»: как есть
+            $lineTotal = ($sum === null) ? null : round($byPrice ? $qty * $sum : $sum, 2);
+
+            $n++;
+            $result['items'][] = [
+                'n'    => $n,
+                'row'  => (int)$rowNo,
+                'name' => $name,
+                'qty'  => $qty,
+                'sum'  => $lineTotal,   // сумма по строке
+            ];
+            if ($lineTotal === null) {
+                $result['missing_sum']++;
+            } else {
+                $result['total'] += $lineTotal;
+            }
 		}
 
 		$result['total'] = round($result['total'], 2);

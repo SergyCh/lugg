@@ -52,7 +52,8 @@ class luggar_docgen extends CModule
         $this->UnInstallFiles();
         // Настройки модуля при удалении не стираем, чтобы переустановка их не теряла.
         ModuleManager::unRegisterModule($this->MODULE_ID);
-
+$em->unRegisterEventHandler('main', 'OnBeforeUserUpdate', 'luggar.docgen', $class, 'onBeforeUserUpdate');
+ $em->unRegisterEventHandler('main', 'OnAfterUserUpdate',  'luggar.docgen', $class, 'onAfterUserUpdate');
         $APPLICATION->IncludeAdminFile('Удаление модуля ' . $this->MODULE_ID, __DIR__ . '/unstep.php');
     }
 
@@ -73,6 +74,8 @@ class luggar_docgen extends CModule
         DeleteDirFilesEx('/local/activities/custom/luggarpositionsxlsx');
         DeleteDirFilesEx('/local/activities/custom/luggarsznword');
         DeleteDirFilesEx('/local/activities/custom/luggarfindmanager');
+        DeleteDirFilesEx('/local/activities/custom/luggarscansplit');
+        DeleteDirFilesEx('/local/activities/custom/luggarscanwait');
         return true;
     }
 

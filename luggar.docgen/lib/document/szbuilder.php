@@ -4,6 +4,8 @@ namespace Luggar\DocGen\Document;
 
 use Luggar\DocGen\ApprovalSheet\SheetBuilder;
 use Luggar\DocGen\Positions\PositionsTable;
+use Luggar\DocGen\Positions\TableParser;
+use Luggar\DocGen\Positions\TableRender;
 
 /**
  * Служебная записка НИОКР в Word: шаблон templates/sz_niokr.docx + позиции + строки согласования.
@@ -17,13 +19,14 @@ final class SzBuilder
 	 * @param array{
 	 *   template_path?:string, labels_text?:string, items?:array, total?:float, missing_sum?:int,
 	 *   log_json?:string, approvers?:int[], roles?:string, initiator_id?:int, doc_date?:string,
-	 *   folder_id?:int, file_name?:string, created_by?:int
+	 *   folder_id?:int, file_name?:string, created_by?:int,
+	 *   qr?:array{payload:string,corner?:string,size_mm?:float,margin_mm?:float}
 	 * } $in
 	 * @return array{ObjectId:int,FileName:string,RowsCount:int,Unknown:string,ErrorText:string}
 	 */
 	public static function build(array $in): array
 	{
-		$result = ['ObjectId' => 0, 'PdfObjectId' => 0, 'DocxObjectId' => 0, 'FileName' => '', 'RowsCount' => 0, 'Unknown' => '', 'ErrorText' => '', 'Warning' => ''];
+		$result = ['ObjectId' => 0, 'PdfObjectId' => 0, 'DocxObjectId' => 0, 'FileName' => '', 'RowsCount' => 0, 'Unknown' => '', 'ErrorText' => '', 'Warning' => '', 'QrCode' => ''];
 		$tmp = '';
 
 		try
@@ -47,6 +50,28 @@ final class SzBuilder
 				throw new \RuntimeException('Не удалось создать временный файл');
 			}
 			$fill = TemplateFiller::fill($template, $tmp, $data['labels'], $data['tables']);
+
+			// таблица «из файла»: столбцы как в Excel пользователя вместо стандартной таблицы шаблона
+			if (!empty($data['file_table']))
+			{
+				DocxTable::replace($tmp, $data['file_table']);
+			}
+
+			// QR-код с идентификатором процесса в колонтитул каждой страницы (для автоматического разбора сканов)
+			$qrWarning = '';
+			$qr = (array)($in['qr'] ?? []);
+			if (($qr['payload'] ?? '') !== '')
+			{
+				try
+				{
+					DocxQrStamp::stamp($tmp, (string)$qr['payload'], $qr);
+					$result['QrCode'] = (string)$qr['payload'];
+				}
+				catch (\Throwable $e)
+				{
+					$qrWarning = 'QR-код не поставлен: ' . $e->getMessage();
+				}
+			}
 
 			$name = SheetBuilder::fileName((string)($in['file_name'] ?? '') ?: 'Служебная записка', '');
 			$userId = (int)($in['created_by'] ?? 0);
@@ -88,7 +113,7 @@ final class SzBuilder
 					$result['FileName'] = $name;
 				}
 			}
-			$result['RowsCount'] = count($data['tables'][0]['rows']);
+			$result['RowsCount'] = !empty($data['file_table']) ? count($data['file_table']['rows']) : count($data['tables'][0]['rows']);
 			$result['Unknown'] = implode(', ', $fill['unknown']);
 		}
 		catch (\Throwable $e)
@@ -108,18 +133,50 @@ final class SzBuilder
 
 	/**
 	 * @param array<int,array{name:string,position:string}>|null $users справочник пользователей (null: из базы)
-	 * @return array{labels:array<string,string>,tables:array}
+	 * @return array{labels:array<string,string>,tables:array,file_table:?array}
 	 */
 	public static function prepare(array $in, string $template, ?array $users = null): array
 	{
 		$known = TemplateFiller::listLabels($template);
-		$labels = self::parseLabels((string)($in['labels_text'] ?? ''), $known);
+		// «Валюта» принимается, даже если её нет в шаблоне: от неё зависит формат сумм
+		$labels = self::parseLabels((string)($in['labels_text'] ?? ''), array_merge($known, ['Валюта']));
+
+		// процессы, запущенные до появления меток «Инициатор» и «Дата», их не передают: подставляем сами
+		$initiatorId = (int)($in['initiator_id'] ?? 0);
+		if (in_array('Инициатор', $known, true) && trim((string)($labels['Инициатор'] ?? '')) === '' && $initiatorId > 0)
+		{
+			$labels['Инициатор'] = 'user_' . $initiatorId;
+		}
+		if (in_array('Дата', $known, true) && trim((string)($labels['Дата'] ?? '')) === '')
+		{
+			$labels['Дата'] = trim((string)($in['doc_date'] ?? '')) !== '' ? (string)$in['doc_date'] : date('d.m.Y');
+		}
 
 		$labels = self::normalizeLabels($labels, $users);
 
+		$currency = \Luggar\DocGen\Positions\Money::code((string)($labels['Валюта'] ?? ''));
+		if (in_array('Валюта', $known, true))
+		{
+			$labels['Валюта'] = \Luggar\DocGen\Positions\Money::UNITS[$currency] ?? $currency;
+		}
+		else
+		{
+			unset($labels['Валюта']);
+		}
+
 		$items = (array)($in['items'] ?? []);
 		$total = (float)($in['total'] ?? 0);
-		$labels['Итого'] = PositionsTable::totalText($total);
+		$labels['Итого'] = PositionsTable::totalText($total, \Luggar\DocGen\Positions\Money::STYLE_PLAIN, $currency);
+
+		// «Позиции (JSON)» может содержать таблицу «из файла» (вид таблицы позиций в записке)
+		$fileTable = TableParser::fromJson($in['table'] ?? null) ?? TableParser::fromJson($in['items'] ?? null);
+		if ($fileTable !== null)
+		{
+			$fileTable['currency'] = $currency;
+			$items = (array)($fileTable['items'] ?? []);
+			$total = (float)($fileTable['total_value'] ?? 0);
+			$labels['Итого'] = TableRender::totalText($fileTable['total'] ?? null, $currency);
+		}
 
 		$sheet = SheetBuilder::prepare([
 			'log_json' => (string)($in['log_json'] ?? ''),
@@ -172,11 +229,15 @@ final class SzBuilder
 		return [
 			'labels' => $labels,
 			'tables' => [
-				['anchor' => '№', 'rows' => PositionsTable::wordRows($items)],
+				['anchor' => '№', 'rows' => $fileTable !== null
+					// строка-заглушка: таблицу целиком заменит DocxTable после заполнения шаблона
+					? [['cells' => ['№' => '', 'Позиция' => '', 'Кол-во' => '', 'Сумма' => ''], 'shade' => false]]
+					: PositionsTable::wordRows($items, \Luggar\DocGen\Positions\Money::STYLE_PLAIN, $currency)],
 				!empty($in['no_sheet'])
 					? ['anchor' => 'Должность', 'rows' => [], 'remove' => true, 'heading' => 'Лист согласования']
 					: ['anchor' => 'Должность', 'rows' => $rows],
 			],
+			'file_table' => $fileTable,
 		];
 	}
 
@@ -211,7 +272,8 @@ final class SzBuilder
 	}
 
 	/**
-	 * Правила для отдельных меток: «Проект» пустой -> «------»; «Срок_поставки» без времени;
+	 * Правила для отдельных меток: «Проект» пустой -> «------»; «Срок_поставки» и «Дата» без времени;
+	 * «Инициатор» вида user_12 -> «Петров П.П., должность»;
 	 * «ГД_ФИО» вида user_12 (так отдаёт БП значение пользователя) -> «Петров П.П.».
 	 *
 	 * @param array<string,string> $labels
@@ -220,13 +282,33 @@ final class SzBuilder
 	 */
 	public static function normalizeLabels(array $labels, ?array $users = null): array
 	{
+		// «Подзаголовок» — поле HTML: Битрикс при переводе в текст режет строки по 70 байт (≈35 русских букв)
+		// и оставляет HTML-обозначения вроде &nbsp;. Подзаголовок — один абзац: склеиваем и чистим.
+		if (isset($labels['Подзаголовок']))
+		{
+			$labels['Подзаголовок'] = self::plainParagraph($labels['Подзаголовок']);
+		}
 		if (array_key_exists('Проект', $labels) && trim($labels['Проект']) === '')
 		{
 			$labels['Проект'] = '------';
 		}
-		if (isset($labels['Срок_поставки']) && preg_match('/^\s*(\d{2}\.\d{2}\.\d{4})/', $labels['Срок_поставки'], $m))
+		foreach (['Срок_поставки', 'Дата'] as $dateLabel)
 		{
-			$labels['Срок_поставки'] = $m[1];
+			if (isset($labels[$dateLabel]) && preg_match('/^\s*(\d{2}\.\d{2}\.\d{4})/', $labels[$dateLabel], $m))
+			{
+				$labels[$dateLabel] = $m[1];
+			}
+		}
+		// «Инициатор=user_12» -> «Петров П.П., инженер-конструктор»
+		if (isset($labels['Инициатор']) && preg_match('/^\s*(?:user_)?(\d+)\s*$/u', $labels['Инициатор'], $m))
+		{
+			$id = (int)$m[1];
+			$list = isset($users[$id]) ? $users : self::loadUsers([$id]);
+			if (isset($list[$id]))
+			{
+				$position = trim((string)$list[$id]['position']);
+				$labels['Инициатор'] = self::lastFirst($list[$id]['name']) . ($position !== '' ? ', ' . $position : '');
+			}
 		}
 		// «user_12» -> «Петров П.П.»; «user_12:дат» -> «Петрову П.П.» (падежи: род, дат, вин, тв, пр)
 		if (isset($labels['ГД_ФИО']) && preg_match('/^\s*(?:user_)?(\d+)\s*(?::\s*(им|род|дат|вин|тв|пр))?\s*$/u', $labels['ГД_ФИО'], $m))
@@ -241,6 +323,18 @@ final class SzBuilder
 		}
 
 		return $labels;
+	}
+
+	/** HTML или текст с переносами -> один абзац обычного текста. */
+	public static function plainParagraph(string $value): string
+	{
+		$value = preg_replace('~<br\s*/?>|</p>~iu', ' ', $value) ?? $value;
+		$value = strip_tags($value);
+		$value = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+		$value = str_replace("\u{00A0}", ' ', $value);
+		$value = preg_replace('/\s+/u', ' ', $value) ?? $value;
+
+		return trim($value);
 	}
 
 	/** «Петров Пётр Петрович» -> «Петров П.П.». */
