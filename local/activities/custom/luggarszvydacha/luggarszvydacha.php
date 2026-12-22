@@ -8,9 +8,13 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
  * Активити «СЗ на выдачу со склада (PDF)». Тонкая обёртка над \Luggar\DocGen\Document\SzVydachaBuilder::build().
  * Ошибки наружу не выбрасываются: ErrorText заполняется, ObjectId = 0.
  * Согласовавшие передаются прямо списком пользователей (переменная процесса), поля документа не нужны.
+ * Проект (метка {{Проект}}): значение поля заявки. Если это ID записи справочника (HL-блок, тип luggar_hl_*),
+ * в документ подставляется название записи; поле справочника берётся из ProjectField (по умолчанию PROPERTY_PROEKT).
  */
 class CBPLuggarSzVydacha extends CBPActivity
 {
+	private const DEFAULT_PROJECT_FIELD = 'PROPERTY_PROEKT';
+
 	public function __construct($name)
 	{
 		parent::__construct($name);
@@ -20,6 +24,8 @@ class CBPLuggarSzVydacha extends CBPActivity
 			'ItemsJson' => '',
 			'Number' => '',
 			'DocDate' => '',
+			'Project' => '',
+			'ProjectField' => self::DEFAULT_PROJECT_FIELD,
 			'Recipient' => '',
 			'Initiator' => '',
 			'Approvers' => '',
@@ -47,8 +53,58 @@ class CBPLuggarSzVydacha extends CBPActivity
 		]);
 	}
 
+	/** Запущенные до обновления процессы хранят копию активности без новых свойств. */
+	private function ensureProperties(): void
+	{
+		foreach (['Project' => '', 'ProjectField' => self::DEFAULT_PROJECT_FIELD] as $name => $value)
+		{
+			if (!array_key_exists($name, $this->arProperties))
+			{
+				$this->arProperties[$name] = $value;
+			}
+		}
+	}
+
+	/** Название проекта: ID записи HL-справочника → UF_NAME (по настройкам поля заявки); иначе значение как есть. */
+	private function projectName(): string
+	{
+		$raw = $this->Project;
+		if (is_array($raw))
+		{
+			$raw = reset($raw);
+		}
+		$raw = trim((string)$raw);
+		if ($raw === '')
+		{
+			return '';
+		}
+		try
+		{
+			$field = trim((string)$this->ProjectField) ?: self::DEFAULT_PROJECT_FIELD;
+			$fields = $this->workflow->GetService('DocumentService')->GetDocumentFields($this->GetDocumentType());
+			$def = $fields[$field] ?? null;
+			$type = (string)($def['TypeReal'] ?? '');
+			if ($def && strpos($type, 'luggar_hl_') !== false && class_exists('\\Luggar\\DocGen\\Property\\HlReference'))
+			{
+				$property = [
+					'USER_TYPE' => preg_replace('/^S:/', '', $type),
+					'USER_TYPE_SETTINGS' => $def['UserTypeSettings'] ?? [],
+				];
+				$names = \Luggar\DocGen\Property\HlReference::getNames($property, [$raw]);
+
+				return trim((string)($names[0] ?? $raw));
+			}
+		}
+		catch (\Throwable $e)
+		{
+		}
+
+		return $raw;
+	}
+
 	public function Execute()
 	{
+		$this->ensureProperties();
 		$result = ['ObjectId' => 0, 'PdfObjectId' => 0, 'DocxObjectId' => 0, 'FileName' => '', 'RowsCount' => 0, 'Unknown' => '', 'ErrorText' => '', 'Warning' => ''];
 		$loaded = false;
 
@@ -81,6 +137,7 @@ class CBPLuggarSzVydacha extends CBPActivity
 				'items' => $items,
 				'number' => (string)$this->Number,
 				'doc_date' => (string)$this->DocDate,
+				'project' => $this->projectName(),
 				'recipient_id' => (int)($recipient[0] ?? 0),
 				'initiator_id' => $initiatorId,
 				'approvers' => $this->users($this->Approvers, $documentId),
@@ -162,6 +219,8 @@ class CBPLuggarSzVydacha extends CBPActivity
 			'items_json' => 'ItemsJson',
 			'number' => 'Number',
 			'doc_date' => 'DocDate',
+			'project' => 'Project',
+			'project_field' => 'ProjectField',
 			'recipient' => 'Recipient',
 			'initiator' => 'Initiator',
 			'approvers' => 'Approvers',
@@ -214,6 +273,10 @@ class CBPLuggarSzVydacha extends CBPActivity
 			$properties[$property] = $arCurrentValues[$key] ?? '';
 		}
 		$properties['WithSheet'] = ($properties['WithSheet'] === 'Y') ? 'Y' : 'N';
+		if (trim((string)$properties['ProjectField']) === '')
+		{
+			$properties['ProjectField'] = self::DEFAULT_PROJECT_FIELD;
+		}
 
 		$arErrors = self::ValidateProperties($properties, new CBPWorkflowTemplateUser(CBPWorkflowTemplateUser::CurrentUser));
 		if (count($arErrors) > 0)
