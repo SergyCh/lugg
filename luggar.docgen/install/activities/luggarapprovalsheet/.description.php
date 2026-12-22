@@ -5,8 +5,8 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 }
 
 $arActivityDescription = [
-	'NAME' => 'Лист согласования (Word)',
-	'DESCRIPTION' => 'Формирует лист согласования в формате Word для любого числа согласующих и сохраняет его на Диск',
+	'NAME' => 'Лист согласования (Word, PDF)',
+	'DESCRIPTION' => 'Формирует лист согласования в формате Word или PDF для любого числа согласующих и сохраняет его на Диск',
 	'TYPE' => 'activity',
 	'CLASS' => 'LuggarApprovalSheet',
 	'JSTYPE' => 'BizProcActivity',
@@ -30,6 +30,10 @@ $arActivityDescription = [
 		],
 		'ErrorText' => [
 			'NAME' => 'Текст ошибки',
+			'TYPE' => 'string',
+		],
+		'Warning' => [
+			'NAME' => 'Замечание (PDF не получился, сохранён Word)',
 			'TYPE' => 'string',
 		],
 	],

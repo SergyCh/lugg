@@ -240,6 +240,17 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 		$comment = (string)($arEventParameters['COMMENT'] ?? '');
 		$restartAll = !empty($arEventParameters['RESTART_ALL']);
 
+		// Делегированное задание решает другой сотрудник: место в составе ищем по заданию, а не по сотруднику.
+		// Дальше $userId - кому задание было назначено, $realUserId - кто решил (он попадёт в лист согласования).
+		if (!empty($arEventParameters['TASK_ID']))
+		{
+			$assignedId = array_search((int)$arEventParameters['TASK_ID'], array_map('intval', $this->tasks), true);
+			if ($assignedId === false)
+			{
+				return;
+			}
+			$userId = (int)$assignedId;
+		}
 		if (!isset($this->tasks[$userId]))
 		{
 			return;
@@ -976,6 +987,7 @@ class CBPDynamicApproveActivity extends CBPCompositeActivity implements
 			}
 
 			$arEventParameters = [
+				'TASK_ID' => (int)($arTask['ID'] ?? 0),
 				'USER_ID' => $userId,
 				'REAL_USER_ID' => $realUserId,
 				'USER_NAME' => $userName,

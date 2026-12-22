@@ -5,7 +5,7 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 }
 
 /**
- * Активити «Лист согласования (Word)».
+ * Активити «Лист согласования (Word, PDF)».
  * Тонкая обёртка над \Luggar\DocGen\ApprovalSheet\SheetBuilder::build().
  * Исключения наружу не выбрасываются: результат и текст ошибки идут в выходные свойства.
  * Состав и решения берутся из полей документа, которые ведёт активити «Согласование (динамический состав)».
@@ -28,11 +28,13 @@ class CBPLuggarApprovalSheet extends CBPActivity
 			'DiskFolderId' => '',
 			'FileNameText' => '',
 			'TemplatePath' => '',
+			'Format' => 'docx',       // docx или pdf
 			// выходные
 			'ObjectId' => 0,
 			'FileName' => '',
 			'RowsCount' => 0,
 			'ErrorText' => '',
+			'Warning' => '',
 		];
 
 		$this->SetPropertiesTypes([
@@ -40,12 +42,16 @@ class CBPLuggarApprovalSheet extends CBPActivity
 			'FileName' => ['Type' => 'string'],
 			'RowsCount' => ['Type' => 'int'],
 			'ErrorText' => ['Type' => 'string'],
+			'Warning' => ['Type' => 'string'],
 		]);
 	}
 
 	public function Execute()
 	{
-		$result = ['ObjectId' => 0, 'FileName' => '', 'RowsCount' => 0, 'ErrorText' => ''];
+		// запущенные процессы хранят старую копию активити без новых свойств
+		$this->arProperties += ['Format' => 'docx', 'Warning' => ''];
+
+		$result = ['ObjectId' => 0, 'FileName' => '', 'RowsCount' => 0, 'ErrorText' => '', 'Warning' => ''];
 		$moduleLoaded = false;
 
 		try
@@ -98,6 +104,7 @@ class CBPLuggarApprovalSheet extends CBPActivity
 				'template_path' => (string)$this->TemplatePath,
 				'created_by' => $initiatorId,
 				'file_name' => (string)$this->FileNameText,
+				'format' => (string)$this->Format,
 			]);
 		}
 		catch (\Throwable $e)
@@ -113,10 +120,12 @@ class CBPLuggarApprovalSheet extends CBPActivity
 		$this->FileName = (string)$result['FileName'];
 		$this->RowsCount = (int)$result['RowsCount'];
 		$this->ErrorText = (string)$result['ErrorText'];
+		$this->Warning = (string)$result['Warning'];
 
 		$this->WriteToTrackingService(
 			$this->ErrorText === ''
 				? 'Лист согласования сформирован: файл ' . $this->ObjectId . ', строк ' . $this->RowsCount
+					. ($this->Warning !== '' ? '. ' . $this->Warning : '')
 				: 'Лист согласования не сформирован: ' . $this->ErrorText
 		);
 
@@ -192,6 +201,7 @@ class CBPLuggarApprovalSheet extends CBPActivity
 			'disk_folder_id' => 'DiskFolderId',
 			'file_name_text' => 'FileNameText',
 			'template_path' => 'TemplatePath',
+			'format' => 'Format',
 		];
 	}
 

@@ -4,9 +4,10 @@ namespace Luggar\DocGen\ApprovalSheet;
 
 use Bitrix\Main\Loader;
 use Bitrix\Main\UserTable;
+use Luggar\DocGen\Document\PdfConverter;
 
 /**
- * Лист согласования в формате Word для любого числа согласующих.
+ * Лист согласования в формате Word или PDF (format = 'pdf') для любого числа согласующих.
  * Данные: журнал решений (JSON, его ведёт активити «Согласование (динамический состав)») и состав согласующих.
  * Файл собирается из шаблона templates/approval_sheet.docx и сохраняется на Диск.
  */
@@ -17,14 +18,15 @@ final class SheetBuilder
 	/**
 	 * @param array{
 	 *   log_json?:string, approvers?:int[], header_lines?:string, title?:string, doc_number?:string,
-	 *   doc_date?:string, initiator_id?:int, folder_id?:int, template_path?:string, created_by?:int, file_name?:string
+	 *   doc_date?:string, initiator_id?:int, folder_id?:int, template_path?:string, created_by?:int, file_name?:string,
+	 *   format?:string
 	 * } $in
-	 * @return array{ObjectId:int,FileName:string,RowsCount:int,ErrorText:string}
+	 * @return array{ObjectId:int,FileName:string,RowsCount:int,ErrorText:string,Warning:string}
 	 */
 	public static function build(array $in): array
 	{
 		$tmp = '';
-		$result = ['ObjectId' => 0, 'FileName' => '', 'RowsCount' => 0, 'ErrorText' => ''];
+		$result = ['ObjectId' => 0, 'FileName' => '', 'RowsCount' => 0, 'ErrorText' => '', 'Warning' => ''];
 
 		try
 		{
@@ -58,8 +60,36 @@ final class SheetBuilder
 			DocxFiller::fill($template, $tmp, $data['scalars'], $data['header'], $data['rows']);
 
 			$name = self::fileName((string)($in['file_name'] ?? ''), (string)($in['doc_number'] ?? ''));
-			$result['ObjectId'] = self::upload($tmp, $name, $folderId, (int)($in['created_by'] ?? 0));
-			$result['FileName'] = $name;
+			$userId = (int)($in['created_by'] ?? 0);
+
+			$pdf = '';
+			if (($in['format'] ?? '') === 'pdf')
+			{
+				try
+				{
+					$pdf = PdfConverter::convert($tmp);
+					$pdfName = preg_replace('/\.docx$/u', '', $name) . '.pdf';
+					$result['ObjectId'] = self::upload($pdf, $pdfName, $folderId, $userId, 'application/pdf');
+					$result['FileName'] = $pdfName;
+				}
+				catch (\Throwable $e)
+				{
+					// PDF не получился: сохраняем Word, чтобы процесс не остановился
+					$result['Warning'] = 'PDF не сформирован, сохранён Word: ' . $e->getMessage();
+				}
+				finally
+				{
+					if ($pdf !== '')
+					{
+						PdfConverter::cleanup($pdf);
+					}
+				}
+			}
+			if ($result['ObjectId'] === 0)
+			{
+				$result['ObjectId'] = self::upload($tmp, $name, $folderId, $userId);
+				$result['FileName'] = $name;
+			}
 			$result['RowsCount'] = count($data['rows']);
 		}
 		catch (\Throwable $e)
@@ -195,7 +225,10 @@ final class SheetBuilder
 		return $out;
 	}
 
-	/** «Контрагент: ООО Ромашка» -> label «Контрагент: », value «ООО Ромашка». Пустые строки пропускаются. */
+	/**
+	 * «Контрагент: ООО Ромашка» -> label «Контрагент: », value «ООО Ромашка». Пустые строки пропускаются.
+	 * Пустое значение выводится как «—», число в строке «Сумма…» — с разрядами и копейками.
+	 */
 	public static function headerLines(string $text): array
 	{
 		$lines = [];
@@ -209,9 +242,18 @@ final class SheetBuilder
 			$p = mb_strpos($line, ':');
 			if ($p !== false && $p < 60)
 			{
+				$value = trim(mb_substr($line, $p + 1));
+				if ($value === '')
+				{
+					$value = '—';
+				}
+				elseif (is_numeric($value) && mb_strpos($line, 'Сумма') === 0)
+				{
+					$value = number_format((float)$value, 2, ',', "\u{a0}");
+				}
 				$lines[] = [
 					'label' => mb_substr($line, 0, $p + 1) . ' ',
-					'value' => trim(mb_substr($line, $p + 1)),
+					'value' => $value,
 				];
 			}
 			else

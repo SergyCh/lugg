@@ -79,7 +79,7 @@ $fieldSelect = function (string $name, array $fields, $current, string $mode = '
 	<td width="60%"><?= CBPDocument::ShowParameterField('string', 'disk_folder_id', $arCurrentValues['disk_folder_id'] ?? '', ['size' => 15]) ?></td>
 </tr>
 <tr>
-	<td align="right" width="40%">Имя файла (без .docx):</td>
+	<td align="right" width="40%">Имя файла (без расширения):</td>
 	<td width="60%">
 		<?= CBPDocument::ShowParameterField('string', 'file_name_text', $arCurrentValues['file_name_text'] ?? '', ['size' => 40]) ?>
 		<small>Пусто: «Лист согласования номер».</small>
@@ -90,5 +90,16 @@ $fieldSelect = function (string $name, array $fields, $current, string $mode = '
 	<td width="60%">
 		<?= CBPDocument::ShowParameterField('string', 'template_path', $arCurrentValues['template_path'] ?? '', ['size' => 50]) ?>
 		<small>Пусто: templates/approval_sheet.docx в каталоге модуля luggar.docgen.</small>
+	</td>
+</tr>
+<tr>
+	<td align="right" width="40%">Формат файла:</td>
+	<td width="60%">
+		<?php $format = $arCurrentValues['format'] ?? ''; ?>
+		<select name="format">
+			<option value="docx"<?= $format !== 'pdf' ? ' selected' : '' ?>>Word (.docx)</option>
+			<option value="pdf"<?= $format === 'pdf' ? ' selected' : '' ?>>PDF</option>
+		</select>
+		<small>Для PDF на сервере нужен LibreOffice. Если PDF не получится, сохранится Word.</small>
 	</td>
 </tr>
